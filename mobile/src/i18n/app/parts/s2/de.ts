@@ -19,7 +19,7 @@ export const s2de: S2Dict = {
   "account.saved": "Gespeichert",
   "account.deleting": "Wird gelöscht\u00a0…",
   "account.syncNote":
-    "Mit einem Konto begleiten Sie Favoriten, Einstellungen und Meine Pfarrei auf anderen Geräten und auf der Website.",
+    "Mit einem Konto haben Sie Ihre Favoriten, Einstellungen und „Meine Pfarrei“ auch auf Ihren anderen Geräten und auf der Website.",
   "parish.choose.title": "Wählen Sie Ihre Pfarrei",
   "parish.choose.lede": "Die Seite und die Website Ihrer Pfarrei, direkt hier.",
   "parish.nearMe": "Pfarreien in meiner Nähe",
@@ -39,7 +39,7 @@ export const s2de: S2Dict = {
   "parish.web.elsewhere": "Die Website dieser Pfarrei liegt auf {host} und öffnet sich im Browser.",
   "parish.web.open": "Website öffnen",
   "parish.web.tryAgain": "Erneut versuchen",
-  "parish.web.downloading": "Die Datei wird im Browser geöffnet…",
+  "parish.web.downloading": "Die Datei wird im Browser geöffnet …",
   "parish.web.lackPermission": "Die Datei öffnet sich im Browser.",
   "parish.mapCredit": "Kartendaten © OpenStreetMap-Mitwirkende",
 };

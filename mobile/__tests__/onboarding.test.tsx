@@ -234,7 +234,7 @@ function said(): string[] {
 /** The entering's one accessible element (1.3.1, A2.2), and what it says. */
 const DOORS = "The cathedral doors are opening.";
 const DOORS_HINT = "Double-tap to skip.";
-const WELCOME = "Welcome, Emma. You're signed in.";
+const WELCOME = "Welcome, Emma. You're logged in.";
 
 /** Log in from the landing: the page slides in; the account is set; the page goes back. */
 async function logIn(r: { getPathname(): string }) {
@@ -779,7 +779,7 @@ describe("the sign-in wall, on the app", () => {
       const r = await renderRouter(APP, { initialUrl: "/" });
       await logIn(r);
       await waitFor(() => expect(tabsShowing()).toBe(true), { timeout: 3000 });
-      await waitFor(() => expect(said()).toContain("Welcome, Emma. You're signed in."), {
+      await waitFor(() => expect(said()).toContain("Welcome, Emma. You're logged in."), {
         timeout: 3000,
       });
       // Queued behind the main page's heading, it has not been spoken through yet.
@@ -788,7 +788,7 @@ describe("the sign-in wall, on the app", () => {
       });
       expect(screen.queryByTestId("first-entry")).toBeNull();
       await act(async () => {
-        finished?.({ announcement: "Welcome, Emma. You're signed in.", success: true });
+        finished?.({ announcement: "Welcome, Emma. You're logged in.", success: true });
       });
       expect(
         await screen.findByRole("header", { name: "Find parishes near you" }, { timeout: 3000 }),
@@ -807,7 +807,7 @@ describe("the sign-in wall, on the app", () => {
     expect(r.getPathname()).toBe("/");
     expect(r.getSegments()[0]).toBe("(tabs)");
     expect(screen.queryByTestId("landing")).toBeNull();
-    await waitFor(() => expect(said()).toContain("Welcome, Emma. You're signed in."), {
+    await waitFor(() => expect(said()).toContain("Welcome, Emma. You're logged in."), {
       timeout: 3000,
     });
     // Both permissions were already answered on this device: nothing is asked.
@@ -932,7 +932,7 @@ describe("the sign-in wall, on the app", () => {
         "When you tap “Parishes near me” or “Use my location”, Via Fidei sends your approximate location (about 1 km) to find parishes near you. It is not linked to your account.",
       ),
     ).toBeTruthy();
-    expect(screen.getByText("You can change this later in Settings.")).toBeTruthy();
+    expect(screen.getByText("You can change this later in your device's Settings.")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     await waitFor(() =>
       expect(Location.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(1),
@@ -1071,7 +1071,7 @@ describe("the sign-in wall, on the app", () => {
       timeout: 4000,
     });
     expect(tabsShowing()).toBe(true);
-    await waitFor(() => expect(said()).toContain("Welcome, Emma. You're signed in."), {
+    await waitFor(() => expect(said()).toContain("Welcome, Emma. You're logged in."), {
       timeout: 3000,
     });
     // Over the tabs, with Close (Not now goes on into the app).
@@ -1734,7 +1734,7 @@ describe("links that arrive while the app is open, signed out or entering", () =
     expect(await redirectSystemPath({ path: LINK, initial: false })).toBe("");
     expect(rootStack(r)).toEqual(["landing"]);
     await waitFor(() => expect(r.getPathname()).toContain("hail-mary"), { timeout: 8000 });
-    const welcome = "Welcome, Emma. You're signed in.";
+    const welcome = "Welcome, Emma. You're logged in.";
     await waitFor(() => expect(said()).toContain(welcome), { timeout: 3000 });
     await act(async () => {
       jest.advanceTimersByTime(5000);

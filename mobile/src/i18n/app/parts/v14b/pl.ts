@@ -39,14 +39,14 @@ export const v14bpl: V14BDict = {
   "goals.restore": "Przywróć",
   "goals.completeTitle": "Oznaczyć cel „{title}” jako osiągnięty?",
   "goals.completeBody":
-    "Cel trafi do sekcji Osiągnięte i stanie się kamieniem milowym. Tego nie można cofnąć.",
+    "Cel trafi do sekcji „Osiągnięte” i stanie się kamieniem milowym. Tego nie można cofnąć.",
   "goals.deleteKeepsJournals": "Jego wpisy pozostaną w Twoich dziennikach.",
   "goals.deleteKeepsMilestone": "Jego kamień milowy pozostanie wśród Twoich kamieni milowych.",
   "goals.started": "Cel rozpoczęty.",
   "goals.saved": "Cel zapisany.",
   "goals.finished":
-    "Cel „{title}” został osiągnięty. Znajdziesz go w sekcji Osiągnięte i wśród swoich kamieni milowych.",
-  "goals.archivedSaid": "Cel zarchiwizowany. Jest w sekcji Zarchiwizowane na stronie Cele.",
+    "Cel „{title}” został osiągnięty. Znajdziesz go w sekcji „Osiągnięte” i wśród swoich kamieni milowych.",
+  "goals.archivedSaid": "Cel zarchiwizowany. Jest w sekcji „Zarchiwizowane” na stronie „Cele”.",
   "goals.restored": "Cel przywrócony. Jest znowu w toku.",
   "goals.deleted": "Cel usunięty.",
   "goals.failed.completed": "Ten cel został już osiągnięty, więc nie można go zmienić.",

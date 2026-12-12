@@ -7,6 +7,6 @@ export const s1ko: S1Dict = {
   "onboarding.notifications.title": "매일의 독서와 알림",
   "onboarding.notifications.body":
     "Via Fidei는 정해 둔 시간에 그날의 독서와 선택한 기도문을 알려 드릴 수 있습니다. 그 밖의 알림은 보내지 않습니다.",
-  "onboarding.changeLater": "나중에 설정에서 변경할 수 있습니다.",
+  "onboarding.changeLater": "나중에 기기의 설정에서 변경할 수 있습니다.",
   "onboarding.continue": "계속",
 };

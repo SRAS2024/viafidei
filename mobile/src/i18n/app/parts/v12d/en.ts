@@ -35,7 +35,7 @@ export const v12den = {
   "myContent.kind.readings": "The day's readings",
   "myContent.chooseHour": "Which Hour",
   "myContent.remindMe": "Remind me",
-  "myContent.prayerFromPage": "Or open any prayer and choose Pray this daily.",
+  "myContent.prayerFromPage": "Or open any prayer and choose “Pray this daily”.",
   "myContent.findPrayer": "Find a prayer",
   "myContent.findNovena": "Find a novena",
   "myContent.findDevotion": "Find a devotion",

@@ -282,7 +282,7 @@ export const v14ept: V14EDict = {
   "mass.note.sixthSunday":
     "Onde a Ascensão é celebrada no domingo seguinte, podem ser lidos nesta Missa a segunda leitura e o Evangelho do 7º domingo da Páscoa (Lecionário {number}).",
   "mass.note.national":
-    "As leituras desta celebração são próprias do Lecionário deste país e ainda não estão em Via Fidei.",
+    "As leituras desta celebração são próprias do Lecionário deste país e ainda não estão no Via Fidei.",
   "mass.note.ascension":
     "Nas províncias eclesiásticas de Boston, Hartford, Nova York, Omaha e Filadélfia, a Ascensão do Senhor é celebrada na quinta-feira, {thursday}, como dia de preceito. Todas as outras províncias dos Estados Unidos a celebram no domingo, {sunday}.",
   "mystery.joyful.1": "A Anunciação do Anjo a Maria",

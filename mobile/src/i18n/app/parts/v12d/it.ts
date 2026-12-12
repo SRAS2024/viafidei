@@ -2,7 +2,7 @@ import type { V12DDict } from "./en";
 
 export const v12dit: V12DDict = {
   "myContent.prayingLede":
-    "Apri una preghiera per recitarla, poi segnala come completata. Ognuna può ricordartelo alla sua ora.",
+    "Apri una preghiera per recitarla, poi contrassegnala come completata. Ognuna può ricordartelo alla sua ora.",
   "myContent.state.done": "Pregato oggi",
   "myContent.state.due": "Previsto oggi alle {time}",
   "myContent.state.later": "Prossima volta: {date}",
@@ -12,7 +12,7 @@ export const v12dit: V12DDict = {
   "myContent.reminderFor": "Promemoria per {title}",
   "myContent.complete": "Completa",
   "myContent.prayed": "Pregato",
-  "myContent.completeNamed": "Segna {title} come pregato oggi",
+  "myContent.completeNamed": "Segna come pregato oggi: {title}",
   "myContent.uncompleteNamed": "Togli il segno di pregato da {title}",
   "myContent.editNamed": "Modifica il promemoria di {title}",
   "myContent.action.complete": "Segna come pregato",
@@ -21,7 +21,7 @@ export const v12dit: V12DDict = {
   "myContent.action.reminderOff": "Disattiva il promemoria",
   "myContent.action.edit": "Modifica promemoria",
   "myContent.prayHint": "La apre per pregarla.",
-  "myContent.said.done": "{title}: segnato come pregato oggi.",
+  "myContent.said.done": "Segnato come pregato oggi: {title}.",
   "myContent.said.undone": "{title}: segno di pregato tolto.",
   "myContent.said.reminderOn": "Promemoria attivato per {title}.",
   "myContent.add": "Aggiungi una preghiera",
@@ -32,7 +32,7 @@ export const v12dit: V12DDict = {
   "myContent.kind.readings": "Le letture del giorno",
   "myContent.chooseHour": "Quale Ora",
   "myContent.remindMe": "Ricordamelo",
-  "myContent.prayerFromPage": "Oppure apri qualsiasi preghiera e scegli Prega ogni giorno.",
+  "myContent.prayerFromPage": "Oppure apri qualsiasi preghiera e scegli «Prega ogni giorno».",
   "myContent.findPrayer": "Trova una preghiera",
   "myContent.findNovena": "Trova una novena",
   "myContent.findDevotion": "Trova una devozione",

@@ -7,6 +7,6 @@ export const s1vi: S1Dict = {
   "onboarding.notifications.title": "Bài đọc hằng ngày và lời nhắc",
   "onboarding.notifications.body":
     "Via Fidei có thể nhắc bạn về các bài đọc trong ngày và các kinh nguyện bạn chọn, vào những giờ bạn đặt. Ngoài ra không gửi gì khác.",
-  "onboarding.changeLater": "Bạn có thể thay đổi điều này sau trong Cài đặt.",
+  "onboarding.changeLater": "Bạn có thể thay đổi điều này sau trong phần cài đặt của thiết bị.",
   "onboarding.continue": "Tiếp tục",
 };

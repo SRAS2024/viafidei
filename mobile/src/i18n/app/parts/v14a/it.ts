@@ -24,7 +24,8 @@ export const v14ait: V14ADict = {
     "Non è arrivata alcuna risposta, ma il tuo accesso è terminato: molto probabilmente il tuo account è stato eliminato. Per averne la certezza, prova ad accedere: se ci riesci ancora, ripeti l’eliminazione.",
   "account.passwordMaybeChanged":
     "Questa non è la tua password attuale. Il tuo ultimo tentativo è rimasto senza risposta, quindi potrebbe essere riuscito: forse la nuova password è già in uso.",
-  "account.signedOut": "Sei uscito. I tuoi preferiti restano su questo dispositivo.",
+  "account.signedOut":
+    "Hai effettuato l’uscita dal tuo account. I tuoi preferiti restano su questo dispositivo.",
   "prayAlong.offlineNotDownloaded":
     "Sei offline e l’audio di questa preghiera non è scaricato. Quando torni online, scegli «Scarica per offline» nella pagina della preghiera per pregare offline.",
 };

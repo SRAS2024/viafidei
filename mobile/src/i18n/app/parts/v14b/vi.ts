@@ -39,14 +39,15 @@ export const v14bvi: V14BDict = {
   "goals.restore": "Khôi phục",
   "goals.completeTitle": "Đánh dấu mục tiêu “{title}” là đã hoàn thành?",
   "goals.completeBody":
-    "Mục tiêu sẽ chuyển sang Đã hoàn thành và trở thành một cột mốc. Không thể hoàn tác.",
+    "Mục tiêu sẽ chuyển sang “Đã hoàn thành” và trở thành một cột mốc. Không thể hoàn tác.",
   "goals.deleteKeepsJournals": "Các bài viết của mục tiêu này vẫn còn trong nhật ký của bạn.",
   "goals.deleteKeepsMilestone": "Cột mốc của mục tiêu này vẫn còn trong các cột mốc của bạn.",
   "goals.started": "Đã bắt đầu mục tiêu.",
   "goals.saved": "Đã lưu mục tiêu.",
   "goals.finished":
-    "Mục tiêu “{title}” đã hoàn thành. Bạn có thể xem trong mục Đã hoàn thành và trong các cột mốc của mình.",
-  "goals.archivedSaid": "Đã lưu trữ mục tiêu. Mục tiêu nằm trong phần Đã lưu trữ ở trang Mục tiêu.",
+    "Mục tiêu “{title}” đã hoàn thành. Bạn có thể xem trong mục “Đã hoàn thành” và trong các cột mốc của mình.",
+  "goals.archivedSaid":
+    "Đã lưu trữ mục tiêu. Mục tiêu nằm trong phần “Đã lưu trữ” ở trang “Mục tiêu”.",
   "goals.restored": "Đã khôi phục mục tiêu. Mục tiêu lại đang được thực hiện.",
   "goals.deleted": "Đã xóa mục tiêu.",
   "goals.failed.completed": "Mục tiêu này đã hoàn thành nên không thể thay đổi nữa.",

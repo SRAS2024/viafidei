@@ -36,7 +36,7 @@ export const v14ela: V14EDict = {
   "heading.when": "Quando orandum sit",
   "heading.steps": "Gradus",
   "heading.tips": "Consilia",
-  "heading.prayersOfGuide": "Orationes huius ductus",
+  "heading.prayersOfGuide": "Orationes huius enchiridii",
   "heading.prayersOfNovena": "Orationes huius novendialis",
   "heading.prayersOfDevotion": "Orationes huius devotionis",
   "filter.saints.martyrs": "Martyres",

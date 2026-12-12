@@ -31,8 +31,8 @@ export const v13bla: V13BDict = {
   "saved.removeNamed": "Remove {title} ex Orationibus et devotionibus",
   "saved.action.remove": "Remove ex Orationibus et devotionibus",
   "saved.said.reminderOff": "Monitum pro {title} exstinctum. In Orationibus et devotionibus manet.",
-  "saved.said.removed": "{title} ex Orationibus et devotionibus remota est.",
-  "saved.said.added": "{title} Orationibus et devotionibus addita est.",
+  "saved.said.removed": "Ex Orationibus et devotionibus remotum: {title}.",
+  "saved.said.added": "Orationibus et devotionibus additum: {title}.",
   "saved.removeTitle": "Visne removere ex Orationibus et devotionibus?",
   "saved.removeBody": "«{title}» ex Servatis removebitur cum monito suo. Deprompta tua manent.",
   "saved.remindMeDetail":

@@ -19,7 +19,7 @@ export const s2pl: S2Dict = {
   "account.saved": "Zapisano",
   "account.deleting": "Usuwanie…",
   "account.syncNote":
-    "Z kontem ulubione, ustawienia i Moja parafia są dostępne na innych urządzeniach i na stronie.",
+    "Z kontem ulubione, ustawienia i „Moja parafia” są dostępne na innych urządzeniach i na stronie.",
   "parish.choose.title": "Wybierz swoją parafię",
   "parish.choose.lede": "Strona i witryna Twojej parafii, właśnie tutaj.",
   "parish.nearMe": "Parafie w pobliżu",
@@ -34,7 +34,7 @@ export const s2pl: S2Dict = {
   "parish.web.reload": "Odśwież",
   "parish.web.stop": "Zatrzymaj wczytywanie",
   "parish.web.openBrowser": "Otwórz w przeglądarce",
-  "parish.web.none": "Ta parafia nie ma jeszcze podanej witryny.",
+  "parish.web.none": "Dla tej parafii nie podano jeszcze witryny.",
   "parish.web.cantShow": "Witryny tej parafii nie można pokazać w aplikacji.",
   "parish.web.elsewhere":
     "Witryna tej parafii jest w serwisie {host}, który otwiera się w przeglądarce.",

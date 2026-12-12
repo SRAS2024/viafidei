@@ -20,8 +20,8 @@ export const v14dfr: V14DDict = {
   "account.agreementUnreachable":
     "Les Conditions générales n’ont pas pu être chargées : le compte n’a donc pas encore été créé. Vérifiez votre connexion et réessayez.",
   "account.agreementHeld":
-    "Les favoris et réglages de votre compte sont en pause jusqu’à ce que vous acceptiez les Conditions générales actuelles.",
+    "Les favoris et les paramètres de votre compte sont en pause jusqu’à ce que vous acceptiez les Conditions générales actuelles.",
   "account.agreementNotNow": "Pas maintenant (déconnecte le compte)",
   "account.agreementHeldSignedOut":
-    "Vous êtes déconnecté. Acceptez les Conditions générales à la connexion pour utiliser votre compte.",
+    "Déconnexion effectuée. Acceptez les Conditions générales à la connexion pour utiliser votre compte.",
 };

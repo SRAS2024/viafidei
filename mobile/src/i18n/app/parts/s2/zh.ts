@@ -23,7 +23,7 @@ export const s2zh: S2Dict = {
   "parish.choose.lede": "您堂区的页面和网站，就在这里。",
   "parish.nearMe": "我附近的堂区",
   "parish.cancelChange": "保留我的堂区",
-  "parish.nowYours": "{name}现在是您的堂区。",
+  "parish.nowYours": "“{name}”现在是您的堂区。",
   "parish.page": "堂区页面",
   "parish.menu.openWebsite": "在浏览器中打开网站",
   "parish.web.loaded": "页面已加载：{title}",

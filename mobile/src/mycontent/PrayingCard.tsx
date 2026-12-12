@@ -15,7 +15,7 @@ import { useFavorites, type Favorite } from "@/store/favorites";
 import { useReminders } from "@/store/reminders";
 import { useTheme } from "@/theme";
 import { CardFoot, DangerLink, EntryCard, type CardAction } from "./EntryCard";
-import { favoriteGroup, lineRepeatsTitle } from "./kinds";
+import { kindWords, lineRepeatsTitle } from "./kinds";
 import { prayedKindOf, type PrayingItem } from "./praying";
 import { useRemovableCard } from "./removal";
 
@@ -82,7 +82,7 @@ export function PrayingCard({
       : null;
   // A novena or a devotion says what it is first (as the website's cards), unless its name does.
   const kind = prayedKindOf(item.reminder);
-  const kindLine = kind ? t(favoriteGroup(kind).one) : null;
+  const kindLine = kind ? kindWords(t, { type: kind }) : null;
   const readingsLine =
     item.readingsNote?.kind === "unavailable"
       ? t("reminders.readings.unavailable")

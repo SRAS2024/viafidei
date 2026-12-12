@@ -20,5 +20,5 @@ export const v12azh: V12ADict = {
   "inbox.yesterday": "昨天 {time}",
   "notFound.action": "前往首页",
   "calendar.churchNote":
-    "“首页”和“日历”依照您选择的教会。若某教会的专属年历尚未收录于 Via Fidei，应用会如实说明，而不会显示其他教会的日子。",
+    "“首页”和“礼仪年历”依照您选择的教会。若某教会的专属年历尚未收录于 Via Fidei，应用会如实说明，而不会显示其他教会的日子。",
 };

@@ -35,7 +35,7 @@ export type Welcome = {
 };
 
 /**
- * Pure and tested: "Welcome, Emma. You're signed in." after a sign-in, and when it has been
+ * Pure and tested: "Welcome, Emma. You're logged in." after a log-in, and when it has been
  * heard. The first entry's pre-alert waits for it (FirstEntry.tsx), so its heading taking
  * the screen reader never cuts the welcome off or speaks over it.
  */

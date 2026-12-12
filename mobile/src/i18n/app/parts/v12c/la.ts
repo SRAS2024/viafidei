@@ -4,8 +4,8 @@ export const v12cla: V12CDict = {
   "box.prayDaily": "Cotidie ora",
   "box.prayNovena": "Hoc novendiale ora",
   "box.setParish": "Fac paroeciam meam",
-  "box.setParishHint": "Eam in pagina Paroecia mea ostendit.",
-  "box.setParishOnHint": "Paroecia tua est, in pagina Paroecia mea. Rogat antequam removeatur.",
+  "box.setParishHint": "Eam in pagina «Paroecia mea» ostendit.",
+  "box.setParishOnHint": "Paroecia tua est, in pagina «Paroecia mea». Rogat antequam removeatur.",
   "box.removeParishConfirm": "Hanc ut paroeciam tuam removere?",
   "box.parishRemoved": "{name} iam non est paroecia tua.",
   "hero.ourLady.eyebrow": "Beata Maria Virgo",
@@ -17,15 +17,15 @@ export const v12cla: V12CDict = {
   "hero.popes.subtitle": "Successores Sancti Petri.",
   "hero.rites.eyebrow": "Ecclesia Catholica",
   "hero.rites.subtitle":
-    "Traditiones liturgicae unius Ecclesiae Catholicae — ritus Latinus (Romanus) et ritus Catholici Orientales — quaeque cum historia sua.",
+    "Traditiones liturgicae unius Ecclesiae Catholicae: ritus Latinus (Romanus) et ritus Catholici Orientales, quaeque cum historia sua.",
   "hero.documents.eyebrow": "Magisterium",
   "hero.documents.subtitle":
     "Litterae encyclicae, documenta conciliaria, Catechismus et Ius Canonicum, quodque cum fonte suo publico coniunctum.",
   "hero.novenas.eyebrow": "Novem dies orationis",
   "hero.novenas.subtitle":
-    "Novena est oratio per novem dies, plerumque continuos, facta ad gratiam peculiarem petendam vel ad festum praeparandum. Novem dies sequitur quos Apostoli inter Ascensionem et Pentecosten cum Maria in oratione egerunt.",
+    "Novendiale est oratio per novem dies, plerumque continuos, facta ad gratiam peculiarem petendam vel ad festum praeparandum. Novem dies sequitur quos Apostoli inter Ascensionem et Pentecosten cum Maria in oratione egerunt.",
   "hero.parishes.subtitle":
-    "Paroeciae, sacella, sanctuaria, cathedrales et basilicae Catholicae — loco tuo utere ut proximam invenias.",
+    "Paroeciae, sacella, sanctuaria, cathedrales et basilicae Catholicae. Loco tuo utere ut proximam invenias.",
   "hero.history.title": "Historia Ecclesiae",
   "hero.sacraments.initiation": "Sacramenta initiationis christianae",
   "hero.sacraments.healing": "Sacramenta sanationis",

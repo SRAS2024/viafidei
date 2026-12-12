@@ -183,7 +183,8 @@ export const v14ede: V14EDict = {
   "liturgical.label": "Liturgische Farbe",
   "sources.forLede":
     "Die Quellen, auf die sich diese Seite stützt, mit den gelesenen Seiten und der Lizenz jeder Quelle.",
-  "downloads.lede": "Seiten und ihr Gebetston auf diesem Gerät, bereit im Flugmodus.",
+  "downloads.lede":
+    "Seiten und ihr Audio zum Mitbeten, auf diesem Gerät gespeichert und auch im Flugmodus bereit.",
   "home.featured.dominical": "Gebet des Herrn",
   "day.advent.sunday": "{nth} Adventssonntag",
   "day.advent.weekday": "{weekday} der {nth} Adventswoche",

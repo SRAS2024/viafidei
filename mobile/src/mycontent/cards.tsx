@@ -17,7 +17,7 @@ import { useNav } from "@/routes/nav";
 import { withdrawnLine } from "@/screens/withdrawn";
 import { useFavorites, type Favorite } from "@/store/favorites";
 import { CardFoot, DangerLink, EntryCard } from "./EntryCard";
-import { favoriteGroup, lineRepeatsTitle } from "./kinds";
+import { kindWords, lineRepeatsTitle } from "./kinds";
 import { useRemovableCard } from "./removal";
 
 /** Pure and tested: a size people can picture ("1.2 MB", "350 KB"; "1,2 Mo" in French). */
@@ -75,9 +75,9 @@ export function FavoriteCard({ f }: { f: Favorite }) {
       />
     );
   }
-  const kind = t(favoriteGroup(f.type).one);
+  const kind = kindWords(t, f);
   // The line was kept in the words the website had when it was saved, often English.
-  const line = lineWords(t, f.subtitle ?? "") || null;
+  const line = lineWords(t, f.subtitle ?? "", f.slug) || null;
   const lines = [lineRepeatsTitle(f.title, kind) || line === kind ? null : kind, line];
   const path = pathForItem(f);
   // The website asks before a favorite goes (its ConfirmDialog, in its own words).

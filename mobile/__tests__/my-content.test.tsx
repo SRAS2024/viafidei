@@ -933,7 +933,7 @@ describe("Saved › Sacraments (K1)", () => {
     );
     const [title, body, buttons] = alert.mock.calls[0]! as [string, string, AlertButton[]];
     expect(title).toBe("Remove saved item");
-    expect(body).toBe('Remove "Holy Communion" from your saved items?');
+    expect(body).toBe(translate("en", "site:profile.saved.removeBody", { name: "Holy Communion" }));
     expect(buttons.map((b) => b.text)).toEqual(["Cancel", "Remove"]);
     await act(async () => buttons.find((b) => b.style === "destructive")!.onPress!());
     expect(useFavorites.getState().items.map((f) => f.slug)).toEqual([
@@ -1115,6 +1115,77 @@ describe("the reminder editor and a novena's nine days (F47)", () => {
         }),
       ]),
     );
+  });
+
+  it("Save speaks of a reminder only when there is one, for a new prayer and for one kept", async () => {
+    jest.spyOn(Notifications, "getPermissionsAsync").mockResolvedValue({
+      granted: true,
+      status: "granted",
+    } as never);
+    const add = async (prayer: string, remind: boolean) => {
+      await act(async () =>
+        fireEvent.press(await screen.findByRole("button", { name: "Add a prayer" })),
+      );
+      await screen.findByTestId("screen-reminder-edit");
+      await act(async () => fireEvent.press(screen.getByTestId("kind-prayer")));
+      const page = within(screen.getByTestId("screen-reminder-edit"));
+      await act(async () => fireEvent.press(page.getByLabelText(prayer)));
+      if (!remind) await act(async () => fireEvent.press(screen.getByTestId("reminder-notify")));
+      await act(async () => fireEvent.press(screen.getByTestId("reminder-save")));
+      await waitFor(() => expect(screen.queryByTestId("screen-reminder-edit")).toBeNull());
+      await settle();
+    };
+    const change = async (remind: boolean) => {
+      const { id, notify } = useReminders
+        .getState()
+        .items.find((r) => r.prayer?.slug === "memorare")!;
+      await act(async () => router.push({ pathname: "/reminders/edit", params: { id } }));
+      await screen.findByTestId("screen-reminder-edit");
+      if ((notify !== false) !== remind) {
+        await act(async () => fireEvent.press(screen.getByTestId("reminder-notify")));
+      }
+      await act(async () => fireEvent.press(screen.getByTestId("reminder-save")));
+      await waitFor(() => expect(screen.queryByTestId("screen-reminder-edit")).toBeNull());
+      await settle();
+    };
+    await act(async () => {
+      useReminders.setState({ items: hourReminders() });
+      useFavorites.setState({
+        items: ["Memorare", "Glory Be"].map((title) => ({
+          id: title,
+          type: "prayer",
+          slug: title.toLowerCase().replace(" ", "-"),
+          title,
+          savedAt: "2026-12-01",
+        })),
+      });
+    });
+    await openPrayers();
+    await settle();
+
+    // "Remind me" off: it is in Prayers & Devotions, and no notification will come.
+    say.mockClear();
+    await add("Memorare", false);
+    expect(useReminders.getState().items.find((r) => r.prayer?.slug === "memorare")).toEqual(
+      expect.objectContaining({ enabled: true, notify: false }),
+    );
+    expect(said()).toContain("Memorare was added to Prayers & Devotions.");
+    expect(said().join(" ")).not.toMatch(/reminder/i);
+
+    say.mockClear();
+    await change(false);
+    expect(said()).toContain("Saved");
+    expect(said().join(" ")).not.toMatch(/reminder/i);
+
+    // On: the reminder is what was saved.
+    say.mockClear();
+    await change(true);
+    expect(said()).toContain("Reminder saved.");
+
+    say.mockClear();
+    await add("Glory Be", true);
+    expect(said()).toContain(translate("en", "reminders.savedPrayer"));
+    expect(translate("en", "reminders.savedPrayer")).toMatch(/^Reminder saved\./);
   });
 
   it("choosing a prayer, the editor finds one among the prayers, novenas or devotions (each prays daily)", async () => {

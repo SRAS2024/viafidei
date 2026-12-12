@@ -4,7 +4,7 @@ export const v12dtl: V12DDict = {
   "myContent.prayingLede":
     "Buksan ang isang dasal para dasalin ito, saka markahan itong tapos na. Maaari kang paalalahanan ng bawat isa sa oras nito.",
   "myContent.state.done": "Nadasal na ngayon",
-  "myContent.state.due": "Ngayon sa {time}",
+  "myContent.state.due": "Ngayong araw sa ganap na {time}",
   "myContent.state.later": "Susunod: {date}",
   "myContent.state.ended": "Natapos ang siyam na araw nito noong {date}",
   "myContent.until": "Siyam na araw, hanggang {date}",
@@ -32,7 +32,7 @@ export const v12dtl: V12DDict = {
   "myContent.kind.readings": "Ang mga pagbasa sa araw",
   "myContent.chooseHour": "Aling Oras",
   "myContent.remindMe": "Paalalahanan ako",
-  "myContent.prayerFromPage": "O buksan ang anumang dasal at piliin ang Ipagdasal araw-araw.",
+  "myContent.prayerFromPage": "O buksan ang anumang dasal at piliin ang “Dasalin araw-araw”.",
   "myContent.findPrayer": "Maghanap ng dasal",
   "myContent.findNovena": "Maghanap ng nobena",
   "myContent.findDevotion": "Maghanap ng debosyon",

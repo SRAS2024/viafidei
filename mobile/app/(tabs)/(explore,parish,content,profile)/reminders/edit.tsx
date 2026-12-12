@@ -24,7 +24,7 @@ import { useHours } from "@/hours/availability";
 import { useCompletions } from "@/inbox/completions";
 import { useLocale, useT, type MessageKey } from "@/i18n";
 import { DangerLink } from "@/mycontent/EntryCard";
-import { favoriteGroup, lineRepeatsTitle } from "@/mycontent/kinds";
+import { kindWords, lineRepeatsTitle } from "@/mycontent/kinds";
 import { downloadItem } from "@/offline/downloads";
 import {
   addDays,
@@ -248,10 +248,12 @@ export default function EditReminderScreen() {
       }).catch(() => undefined);
     }
     close(() => router.back());
+    // A reminder is spoken of only when there is one: with "Remind me" off, nobody should wait
+    // for a notification that never comes.
     announceAfterClosing(
       existing
-        ? t("reminders.saved")
-        : kept.kind === "prayer"
+        ? t(notify ? "reminders.saved" : "account.saved")
+        : notify && kept.kind === "prayer"
           ? t("reminders.savedPrayer")
           : t("saved.said.added", { title: reminderTitle(kept, t) }),
     );
@@ -316,7 +318,7 @@ export default function EditReminderScreen() {
           ) : null}
           {favoritePrayers.map((f) => {
             // A novena or a devotion says what it is, unless its name already does.
-            const kind = f.type === "prayer" ? null : t(favoriteGroup(f.type).one);
+            const kind = f.type === "prayer" ? null : kindWords(t, f);
             return (
               <ListRow
                 key={`${f.type}:${f.slug}`}

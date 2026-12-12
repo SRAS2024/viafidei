@@ -1,5 +1,6 @@
 import type { ItemType } from "@/api/types";
-import type { MessageKey } from "@/i18n";
+import type { MessageKey, Translate } from "@/i18n";
+import { doctorWords, saintWords } from "@/i18n/content";
 
 /**
  * The website's favorites (src/app/profile/favorites/page.tsx GROUPS): each item type's filter
@@ -65,6 +66,17 @@ export function favoriteGroup(type: string): (typeof FAVORITE_GROUPS)[number] {
     FAVORITE_GROUPS.find((g) => (g.types as readonly string[]).includes(type)) ??
     FAVORITE_GROUPS[0]!
   );
+}
+
+/**
+ * Pure and tested: what kind of page a card is of ("Prayer", "Novena"), in the reader's language.
+ * In most of them the word for a saint and for a Doctor of the Church is a man's or a woman's:
+ * theirs are src/i18n/content.ts's, true of the person whose page it is.
+ */
+export function kindWords(t: Translate, item: { type: string; slug?: string }): string {
+  if (item.type === "saint") return saintWords(t);
+  if (item.type === "doctor") return doctorWords(t, item.slug);
+  return t(favoriteGroup(item.type).one);
 }
 
 const fold = (s: string) =>

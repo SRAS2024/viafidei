@@ -4,9 +4,9 @@ export const v12cfr: V12CDict = {
   "box.prayDaily": "Prier chaque jour",
   "box.prayNovena": "Prier cette neuvaine",
   "box.setParish": "Choisir comme ma paroisse",
-  "box.setParishHint": "L'affiche dans l'onglet Ma paroisse.",
+  "box.setParishHint": "L’affiche dans l’onglet « Ma paroisse ».",
   "box.setParishOnHint":
-    "C'est votre paroisse, dans l'onglet Ma paroisse. Demande avant de la retirer.",
+    "C’est votre paroisse, dans l’onglet « Ma paroisse ». Demande avant de la retirer.",
   "box.removeParishConfirm": "La retirer comme votre paroisse ?",
   "box.parishRemoved": "{name} n'est plus votre paroisse.",
   "hero.ourLady.eyebrow": "La Bienheureuse Vierge Marie",
@@ -18,7 +18,7 @@ export const v12cfr: V12CDict = {
   "hero.popes.subtitle": "Les successeurs de saint Pierre.",
   "hero.rites.eyebrow": "L'Église catholique",
   "hero.rites.subtitle":
-    "Les traditions liturgiques de l'unique Église catholique — le rite latin (romain) et les rites catholiques orientaux —, chacune avec sa propre histoire.",
+    "Les traditions liturgiques de l’unique Église catholique : le rite latin (romain) et les rites catholiques orientaux, chacune avec sa propre histoire.",
   "hero.documents.eyebrow": "Le Magistère",
   "hero.documents.subtitle":
     "Encycliques, documents conciliaires, le Catéchisme et le droit canonique, chacun relié à sa source officielle.",
@@ -42,7 +42,7 @@ export const v12cfr: V12CDict = {
   "scope.searchIn": "Rechercher dans {section}",
   "parishes.showDirectory": "Afficher tout l'annuaire",
   "parishes.directionsTo": "Itinéraire vers {name}",
-  "scope.everywhereHint": "Cherche dans tout Via Fidei, pas seulement dans cette section.",
+  "scope.everywhereHint": "Cherche dans tout Via Fidei, pas seulement dans cette rubrique.",
   "scope.everywhereDone": "La recherche porte maintenant sur tout Via Fidei.",
   "hero.calendar.eyebrow": "L'année de l'Église",
   "hero.calendar.subtitle":

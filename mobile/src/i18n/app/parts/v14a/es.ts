@@ -26,5 +26,5 @@ export const v14aes: V14ADict = {
     "Esa no es tu contraseña actual. Tu último intento se quedó sin respuesta, así que puede que funcionara: quizá tu nueva contraseña ya esté en uso.",
   "account.signedOut": "Has cerrado sesión. Tus favoritos se quedan en este dispositivo.",
   "prayAlong.offlineNotDownloaded":
-    "No tienes conexión y el audio de esta oración no está descargado. Cuando vuelvas a tener conexión, elige «Descargar sin conexión» en la página de la oración para orar sin conexión.",
+    "No tienes conexión y el audio de esta oración no está descargado. Cuando vuelvas a tener conexión, elige «Descargar para usar sin conexión» en la página de la oración para rezar sin conexión.",
 };

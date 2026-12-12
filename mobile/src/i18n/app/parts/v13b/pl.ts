@@ -19,15 +19,15 @@ export const v13bpl: V13BDict = {
   "saved.empty.saints": "Brak świętych",
   "saved.empty.sacraments": "Brak sakramentów",
   "saved.prayDailyHint":
-    "Dodaje do sekcji „Modlitwy i nabożeństwa” w zakładce Zapisane, z przypomnieniem każdego dnia.",
+    "Dodaje do sekcji „Modlitwy i nabożeństwa” na karcie „Zapisane”, z przypomnieniem każdego dnia.",
   "saved.prayDailyOnHint":
-    "Jest w sekcji „Modlitwy i nabożeństwa”, w zakładce Zapisane. Otwiera przypomnienie: godzina, dni lub usunięcie.",
+    "Jest w sekcji „Modlitwy i nabożeństwa”, na karcie „Zapisane”. Otwiera przypomnienie: godzina, dni lub usunięcie.",
   "saved.prayDailyAdded":
-    "Jest teraz w sekcji „Modlitwy i nabożeństwa” w zakładce Zapisane. Przypomnienie przyjdzie codziennie o {time}.",
+    "Jest teraz w sekcji „Modlitwy i nabożeństwa” na karcie „Zapisane”. Przypomnienie przyjdzie codziennie o {time}.",
   "saved.prayNovenaHint":
-    "Dodaje jej dziewięć dni do sekcji „Modlitwy i nabożeństwa” w zakładce Zapisane, z przypomnieniem każdego dnia.",
+    "Dodaje jej dziewięć dni do sekcji „Modlitwy i nabożeństwa” na karcie „Zapisane”, z przypomnieniem każdego dnia.",
   "saved.prayNovenaAdded":
-    "Jest teraz w sekcji „Modlitwy i nabożeństwa” w zakładce Zapisane na dziewięć dni, do {date}. Przypomnienie przyjdzie codziennie o {time}.",
+    "Jest teraz w sekcji „Modlitwy i nabożeństwa” na karcie „Zapisane” na dziewięć dni, do {date}. Przypomnienie przyjdzie codziennie o {time}.",
   "saved.removeNamed": "Usuń z sekcji „Modlitwy i nabożeństwa”: {title}",
   "saved.action.remove": "Usuń z sekcji „Modlitwy i nabożeństwa”",
   "saved.said.reminderOff":
@@ -36,14 +36,14 @@ export const v13bpl: V13BDict = {
   "saved.said.added": "Dodano do sekcji „Modlitwy i nabożeństwa”: {title}.",
   "saved.removeTitle": "Usunąć z sekcji „Modlitwy i nabożeństwa”?",
   "saved.removeBody":
-    "„{title}” zostanie usunięte z zakładki Zapisane wraz z przypomnieniem. Pobrane zostają.",
+    "„{title}” zniknie z karty „Zapisane” wraz z przypomnieniem. Pobrane zostają.",
   "saved.remindMeDetail":
     "Powiadomienie o tej porze. Gdy jest wyłączone, modlitwa zostaje w sekcji „Modlitwy i nabożeństwa”.",
   "saved.addToPrayers": "Dodaj do sekcji „Modlitwy i nabożeństwa”",
   "saved.sacramentArt": "{name}: fragment obrazu Siedem sakramentów Rogiera van der Weydena",
   "saved.sacramentHint": "Otwiera jego stronę.",
   "savedReadings.saveHint":
-    "Zachowuje te czytania w sekcji „Zapisane czytania” w zakładce Zapisane.",
+    "Zachowuje te czytania w sekcji „Zapisane czytania” na karcie „Zapisane”.",
   "savedReadings.savedHint": "Są w sekcji „Zapisane czytania”. Usuwa je po potwierdzeniu.",
   "savedReadings.added": "Dodano do sekcji „Zapisane czytania”: {title}.",
   "savedReadings.removed": "Usunięto z sekcji „Zapisane czytania”: {title}.",

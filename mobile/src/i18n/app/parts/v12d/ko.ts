@@ -31,7 +31,7 @@ export const v12dko: V12DDict = {
   "myContent.kind.readings": "오늘의 독서",
   "myContent.chooseHour": "시간경 선택",
   "myContent.remindMe": "알림 받기",
-  "myContent.prayerFromPage": "또는 기도 페이지에서 매일 기도하기를 고르세요.",
+  "myContent.prayerFromPage": "또는 기도 페이지에서 ‘매일 기도하기’를 선택하세요.",
   "myContent.findPrayer": "기도 찾기",
   "myContent.findNovena": "9일 기도 찾기",
   "myContent.findDevotion": "신심 찾기",

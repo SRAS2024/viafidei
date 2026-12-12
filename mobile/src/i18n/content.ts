@@ -11,15 +11,17 @@
  * came: a saint's patronage, a place, a title, a sentence. Words left in English are marked as
  * English, so a screen reader says them in its English voice.
  *
- * For an English reader nothing here changes a letter.
+ * For an English reader no word is changed, only the long dash of the few lines the website
+ * writes with one: the app writes none in any language.
  *
- * Pure and tested (__tests__/polish-14-content.test.ts).
+ * Pure and tested (__tests__/polish-14-content.test.ts, __tests__/words-14.test.ts).
  */
 import type { SectionKey } from "@/api/types";
 import { dateOf } from "./civil";
 import {
   formatCivil,
   formatDayOfYear,
+  ordinalLabel,
   parseEnglishDate,
   romanNumeral,
   weekdayLabel,
@@ -230,7 +232,7 @@ const PHRASES: Readonly<Record<string, MessageKey>> = {
   "Latin text": "prayer.latinText",
   // A Doctor's or a saint's state of life. In several languages the word is a man's or a
   // woman's, and the record does not say which: there the website has none, and none is shown.
-  "Doctor of the Church": "site:search.type.doctor",
+  // ("Doctor of the Church" itself: doctorWords.)
   Bishop: "site:label.role.bishop",
   Priest: "site:label.role.priest",
   Deacon: "site:label.role.deacon",
@@ -261,6 +263,51 @@ const KINDS_OF_SAINT: ReadonlySet<string> = new Set([
   "A saint of the Catholic Church",
 ]);
 
+/**
+ * The women among the Doctors of the Church, by the name their saint's and their Doctor's page
+ * have in common (saint-…, doctor-…), as the website lists them: every other Doctor is a man.
+ */
+const WOMEN_DOCTORS: ReadonlySet<string> = new Set([
+  "teresa-of-avila",
+  "catherine-of-siena",
+  "therese-of-lisieux",
+  "hildegard-of-bingen",
+]);
+
+/**
+ * "Doctor of the Church", said of the saint whose page has this slug. Spanish, Portuguese and
+ * German have one word for a man and another for a woman ("Doctora de la Iglesia"); where the
+ * page is not known they say nothing, as the website does.
+ */
+export function doctorWords(t: Translate, slug?: string): string {
+  const man = t("site:label.saint.doctorOrdained");
+  const woman = t("site:label.saint.doctorWoman");
+  if (man === woman) return t("site:search.type.doctor");
+  if (!slug) return "";
+  return WOMEN_DOCTORS.has(slug.replace(/^(?:doctor|saint)-/, "")) ? woman : man;
+}
+
+/** The languages whose word for a saint is a man's or a woman's ("Santo", "Santa"). */
+const SAINT_BY_PERSON: ReadonlySet<string> = new Set([
+  "es",
+  "fr",
+  "it",
+  "de",
+  "pt",
+  "pl",
+  "la",
+  "tl",
+]);
+
+/**
+ * What a saint's card or search result is called. The API does not say whether a saint is a man
+ * or a woman, so where the word depends on it the card has the name of the saints' section
+ * ("Santos"), which is true of both: "Santo" stood under "Santa Teresa".
+ */
+export function saintWords(t: Translate): string {
+  return t(SAINT_BY_PERSON.has(t.locale) ? "site:nav.saintsTab" : "site:search.type.saint");
+}
+
 /** The kinds of Church document, the longest first ("Constitution of an Ecumenical Council"). */
 const DOCUMENT_KINDS: readonly string[] = Object.keys(PHRASES)
   .filter((phrase) => PHRASES[phrase]!.startsWith("doc."))
@@ -268,9 +315,15 @@ const DOCUMENT_KINDS: readonly string[] = Object.keys(PHRASES)
 
 /**
  * The languages that count the centuries in plain figures ("13. Jahrhundert", "13세기"); the
- * others write "XIII".
+ * others write "XIII", and French "XIIIe", the first "Ier".
  */
 const PLAIN_CENTURIES: ReadonlySet<string> = new Set(["en", "de", "tl", "ko", "zh"]);
+
+function centuryNumber(t: Translate, n: number): string {
+  if (PLAIN_CENTURIES.has(t.locale)) return String(n);
+  const roman = romanNumeral(n);
+  return t.locale === "fr" ? `${roman}${n === 1 ? "er" : "e"}` : roman;
+}
 
 /**
  * A year as a record gives it: "1226", "c. 1224", "before 304", "4 BC", "4th century". Null for
@@ -278,10 +331,7 @@ const PLAIN_CENTURIES: ReadonlySet<string> = new Set(["en", "de", "tl", "ko", "z
  */
 function yearWords(t: Translate, text: string): string | null {
   const century = /^(\d{1,2})(?:st|nd|rd|th) century$/.exec(text);
-  if (century) {
-    const n = Number(century[1]);
-    return t("date.century", { n: PLAIN_CENTURIES.has(t.locale) ? n : romanNumeral(n) });
-  }
+  if (century) return t("date.century", { n: centuryNumber(t, Number(century[1])) });
   const m = /^(?:(before|after) |(c\.) ?)?(\d{1,4})( BC)?$/.exec(text);
   if (!m) return null;
   const year = m[4] ? t("date.beforeChrist", { year: m[3]! }) : m[3]!;
@@ -389,7 +439,7 @@ function documentWords(t: Translate, text: string): string | null {
 }
 
 /** The phrases that hold a number, a date or a name of their own. */
-function patternWords(t: Translate, text: string): string | null {
+function patternWords(t: Translate, text: string, slug?: string): string | null {
   const said = yearWords(t, text) ?? dayWords(t, text) ?? durationWords(t, text);
   if (said !== null) return said;
 
@@ -418,16 +468,22 @@ function patternWords(t: Translate, text: string): string | null {
   const promulgated = /^promulgated (\d+)$/.exec(text);
   if (promulgated) return promulgated[1]!;
 
-  // A Doctor with a title of his own ("Doctor of the Church — Universal Doctor").
+  // A Doctor with a title of their own ("Doctor of the Church — Universal Doctor").
   const doctor = /^Doctor of the Church — (.+)$/.exec(text);
-  if (doctor) return `${t("site:search.type.doctor")} — ${doctor[1]!}`;
+  if (doctor) {
+    const label = doctorWords(t, slug);
+    return label ? t("explore.fact", { label, value: doctor[1]! }) : doctor[1]!;
+  }
   // When the Church declared one: "1931, by Pope Pius XI".
   const declared = /^(.+), by (?:Pope )?(?:Saint |Blessed )?(.+)$/.exec(text);
   const declaredOn = declared ? (yearWords(t, declared[1]!) ?? dayWords(t, declared[1]!)) : null;
   if (declared && declaredOn) return `${declaredOn} · ${declared[2]!}`;
 
   const ordinal = /^(\d+)(?:st|nd|rd|th) Pope$/.exec(text);
-  if (ordinal) return t("pope.ordinal", { n: ordinal[1]! });
+  if (ordinal) {
+    const n = ordinal[1]!;
+    return t("pope.ordinal", { n: t.locale === "fr" ? ordinalLabel(Number(n), "fr") : n });
+  }
   const popeSince = /^Pope since (\d+)$/.exec(text);
   if (popeSince) {
     return `${t("site:search.type.pope")} · ${t("date.since", { year: popeSince[1]! })}`;
@@ -448,14 +504,16 @@ function patternWords(t: Translate, text: string): string | null {
 /**
  * One phrase of the website's in the reader's language: null when it is not one the website
  * writes by rule (a place, a patronage, a title, words already translated), and empty when the
- * reader's language has no word for it that is true of everyone (see PHRASES).
+ * reader's language has no word for it that is true of everyone (see PHRASES). `slug` is the
+ * page the phrase is about, when it is known (doctorWords).
  */
-export function phraseWords(t: Translate, english: string): string | null {
+export function phraseWords(t: Translate, english: string, slug?: string): string | null {
   const text = english.trim();
   if (t.locale === "en" || !text) return null;
   if (KINDS_OF_SAINT.has(text)) return "";
+  if (text === "Doctor of the Church") return doctorWords(t, slug);
   const key = Object.prototype.hasOwnProperty.call(PHRASES, text) ? PHRASES[text] : undefined;
-  return key ? t(key) : patternWords(t, text);
+  return key ? t(key) : patternWords(t, text, slug);
 }
 
 /** "Nine-day novena", "30-day novena for healing". */
@@ -469,12 +527,26 @@ const FREE_ENGLISH =
   /^(?:begins|before|the|any|on|from|nine) | tradition$|^(?:.+, )?patron against /i;
 
 /**
+ * A part the website wrote with a long dash, in English or already translated ("Doctor of the
+ * Church — Angelic Doctor", "Litany — invocations and responses"): a colon instead, as the
+ * reader's language writes it.
+ */
+function withoutDash(t: Translate, part: string): string {
+  const [label, value, ...more] = part.split(" — ");
+  return label && value && !more.length ? t("explore.fact", { label, value }) : part;
+}
+
+/**
  * A line of the website's, part by part ("Marian dogma · defined 1854", "Dogma mariano ·
  * Definido en 1854"). A part that is no phrase of the website's (a place, words already in
- * the reader's language) stays as it came.
+ * the reader's language) stays as it came. `slug` is the page the line stands under.
  */
-export function lineWords(t: Translate, line: string): string {
-  if (t.locale === "en" || !line.trim()) return line;
+export function lineWords(t: Translate, line: string, slug?: string): string {
+  if (!line.trim()) return line;
+  if (t.locale === "en") {
+    const parts = line.split(" · ");
+    return parts.map((part) => withoutDash(t, part)).join(" · ");
+  }
   return line
     .split(" · ")
     .map((raw) => {
@@ -484,17 +556,17 @@ export function lineWords(t: Translate, line: string): string {
       const begins = new RegExp(`^begins ${A_DAY}(?:,.*)?$`, "u").exec(part);
       const first = begins ? dayWords(t, begins[1]!) : null;
       if (first) return t("novena.begins", { date: first });
-      return phraseWords(t, part) ?? (FREE_ENGLISH.test(part) ? "" : part);
+      return phraseWords(t, part, slug) ?? (FREE_ENGLISH.test(part) ? "" : withoutDash(t, part));
     })
     .filter((part) => part.trim())
     .join(" · ");
 }
 
-/** A search result's kind ("Saint", "Church Document"), as the website's own search names it. */
-export function typeWords(t: Translate, label: string): string {
+/** A search result's kind ("Saint", "Church Document"); `slug` is the result's page. */
+export function typeWords(t: Translate, label: string, slug?: string): string {
   if (t.locale === "en") return label;
-  if (label === "Saint") return t("site:search.type.saint");
-  return phraseWords(t, label) || label;
+  if (label === "Saint") return saintWords(t);
+  return phraseWords(t, label, slug) || label;
 }
 
 /** A fact's value: "1 janvier", "Depuis 2025"; what stays in English is marked as English. */
@@ -769,9 +841,18 @@ export function historyWords(
 }
 
 /** A link under an event: the website's own two are said, the others are names of pages. */
-export function historyLinkWords(t: Translate, link: { label: string; asDoctor?: boolean }): Said {
+export function historyLinkWords(
+  t: Translate,
+  link: { label: string; url?: string; asDoctor?: boolean },
+): Said {
   if (link.label === "Official text") return { text: t("history.officialText") };
   // A saint who is a Doctor too has two pages under one name: the second says which it is.
-  if (link.asDoctor) return { text: t("site:history.doctorOfTheChurch", { name: link.label }) };
+  if (link.asDoctor) {
+    const said = t("site:history.doctorOfTheChurch", { name: link.label });
+    const slug = /\/doctors\/([\w-]+)/.exec(link.url ?? "")?.[1];
+    // The website's sentence has the word for a man; a woman's page has hers.
+    const inThePagesWord = (man: string) => doctorWords(t, slug) || man;
+    return { text: said.replace(t("site:label.saint.doctorOrdained"), inThePagesWord) };
+  }
   return { text: link.label, lang: "en" };
 }

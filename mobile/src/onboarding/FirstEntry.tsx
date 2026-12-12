@@ -14,7 +14,7 @@ import { whenWelcomeHeard } from "./welcome";
 
 /**
  * The pre-alerts wait this long after the tabs appear, so the entering is seen whole first;
- * with a screen reader, also until the welcome ("Welcome, Emma. You're signed in.") has been
+ * with a screen reader, also until the welcome ("Welcome, Emma. You're logged in.") has been
  * heard, so the first pre-alert's heading never cuts it off or speaks over it.
  */
 export const FIRST_ENTRY_DELAY_MS = 700;

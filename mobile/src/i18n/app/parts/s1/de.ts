@@ -7,6 +7,6 @@ export const s1de: S1Dict = {
   "onboarding.notifications.title": "Tageslesungen und Erinnerungen",
   "onboarding.notifications.body":
     "Via Fidei kann Sie zu den Zeiten, die Sie festlegen, an die Lesungen des Tages und an die Gebete erinnern, die Sie wählen. Sonst wird nichts gesendet.",
-  "onboarding.changeLater": "Sie können dies später in den Einstellungen ändern.",
+  "onboarding.changeLater": "Sie können dies später in den Einstellungen Ihres Geräts ändern.",
   "onboarding.continue": "Weiter",
 };

@@ -30,13 +30,12 @@ export const v13bpt: V13BDict = {
   "saved.removeNamed": "Remover {title} de Orações e devoções",
   "saved.action.remove": "Remover de Orações e devoções",
   "saved.said.reminderOff": "Lembrete desativado para {title}. Continua em Orações e devoções.",
-  "saved.said.removed": "{title} foi removido de Orações e devoções.",
-  "saved.said.added": "{title} foi adicionado a Orações e devoções.",
+  "saved.said.removed": "Removido de Orações e devoções: {title}.",
+  "saved.said.added": "Adicionado a Orações e devoções: {title}.",
   "saved.removeTitle": "Remover de Orações e devoções?",
-  "saved.removeBody":
-    "“{title}” será removido de Salvos, com o lembrete. Seus downloads continuam.",
+  "saved.removeBody": "“{title}” e o lembrete sairão de Salvos. Seus downloads continuam.",
   "saved.remindMeDetail":
-    "Uma notificação neste horário. Desativado, a oração continua em Orações e devoções.",
+    "Uma notificação neste horário. Se você a desativar, a oração continua em Orações e devoções.",
   "saved.addToPrayers": "Adicionar a Orações e devoções",
   "saved.sacramentArt": "{name}: um detalhe dos Sete Sacramentos, de Rogier van der Weyden",
   "saved.sacramentHint": "Abre a página.",

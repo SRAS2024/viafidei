@@ -259,7 +259,7 @@ export const v14evi: V14EDict = {
   "liturgy.reading.seventh": "Bài đọc 7",
   "liturgy.reading.epistle": "Thánh Thư",
   "readings.note.psalm":
-    "Cách đánh số Thánh Vịnh: {a} trong Sách Bài đọc, {b} trong bản Douay-Rheims (Vulgata).",
+    "Cách đánh số Thánh vịnh: {a} trong Sách Bài đọc, {b} trong bản Douay-Rheims (Vulgata).",
   "readings.note.verses": "Số câu theo bản Douay-Rheims (Vulgata): {verses}.",
   "readings.note.divided": "Bản Douay-Rheims chia câu khác ở đây: {verses}.",
   "readings.note.dividedVerse": "{modern} = Douay {douay}",
@@ -376,7 +376,7 @@ export const v14evi: V14EDict = {
   "bible.mrk": "Máccô",
   "bible.luk": "Luca",
   "bible.jhn": "Gioan",
-  "bible.act": "Công vụ Tông Đồ",
+  "bible.act": "Công vụ Tông đồ",
   "bible.rom": "Rôma",
   "bible.1co": "1 Côrintô",
   "bible.2co": "2 Côrintô",

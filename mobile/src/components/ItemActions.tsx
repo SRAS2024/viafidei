@@ -248,8 +248,9 @@ export function PrayDailyBox({ target }: { target: DailyTarget }) {
         }
         if (!(await askToRemind(t))) return;
         const start = todayHere();
+        // Begun again it is reminded of each day, as the box says, also when its reminder was off.
         const r: Reminder = existing
-          ? { ...existing, enabled: true, until: novenaEnd(start) }
+          ? { ...existing, enabled: true, notify: undefined, until: novenaEnd(start) }
           : dailyReminder(target, useReminders.getState().items, Date.now(), start);
         save(r);
         if (target.kind === "prayer") {

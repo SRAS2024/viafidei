@@ -748,7 +748,7 @@ describe("Calendar day (Today's parts)", () => {
     expect(
       screen.getByRole("link", { name: "Saint Catherine Labouré. Religious, Feast November 28" }),
     ).toBeTruthy();
-    expect(screen.getByRole("header", { name: "Prayer of the day" })).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Prayer of the Day" })).toBeTruthy();
     const call = calls.find((c) => c.path === "/today" && c.query.date === todayHere());
     expect(call?.query.church).toBe("roman");
     expect(call?.query.tz).toBeTruthy();
@@ -1544,7 +1544,7 @@ describe("Item pages", () => {
     expect(pin.props.accessibilityState).toMatchObject({ checked: true });
     expect(within(pin).getByText("My Parish")).toBeTruthy();
     expect(pin.props.accessibilityHint).toBe(
-      "It is your parish, in the My Parish tab. Asks before removing it.",
+      "It is your parish, in the “My Parish” tab. Asks before removing it.",
     );
     expect(screen.queryByRole("togglebutton", { name: "Set as my parish" })).toBeNull();
     await fireEvent.press(pin);
@@ -1654,6 +1654,7 @@ describe("Item pages", () => {
 
   it("once a novena's nine days are over, its box is off again and begins nine new days (F47)", async () => {
     const today = todayHere();
+    const said = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
     await act(async () =>
       useReminders.setState({
         items: [
@@ -1662,6 +1663,8 @@ describe("Item pages", () => {
             id: "rem-novena",
             kind: "prayer",
             enabled: true,
+            // Its nine days were prayed without a reminder.
+            notify: false,
             hour: 7,
             minute: 30,
             repeat: { kind: "daily" },
@@ -1681,6 +1684,14 @@ describe("Item pages", () => {
       ),
     );
     expect(useReminders.getState().items.filter((r) => r.kind === "prayer")).toHaveLength(1);
+    // A reminder each day is what it says, and what there is.
+    expect(useReminders.getState().items.find((r) => r.id === "rem-novena")?.notify).not.toBe(
+      false,
+    );
+    await waitFor(() =>
+      expect(said.mock.calls.at(-1)?.[0]).toMatch(/\breminder\b.* at 7:30\sAM\b/),
+    );
+    said.mockRestore();
     await act(async () => useReminders.setState({ items: hourReminders() }));
   });
 
@@ -2622,9 +2633,10 @@ describe("Sources", () => {
     });
     expect(cat.props.accessibilityHint).toBe("Opens in your browser.");
     // The licence is its own stop, a link where the licence has a page.
-    expect(screen.getByRole("link", { name: "Licence: Public domain" })).toBeTruthy();
+    const licence = (name: string) => translate("en", "site:sources.licence", { licence: name });
+    expect(screen.getByRole("link", { name: licence("Public domain") })).toBeTruthy();
     expect(
-      screen.getByText("Licence: Copyright of its publisher; linked, not reproduced"),
+      screen.getByText(licence("Copyright of its publisher; linked, not reproduced")),
     ).toBeTruthy();
     // No letter index, no "Page x of y": only the numbers, the shown one selected.
     expect(screen.queryByText(/Page 1 of/)).toBeNull();
@@ -2653,7 +2665,11 @@ describe("Sources", () => {
     // A Wikipedia text: its article and its history are one tap away (CC BY-SA 4.0).
     expect(screen.getByRole("link", { name: "Article: Hail Mary" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Article history and authors" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Licence: CC BY-SA 4.0" })).toBeTruthy();
+    expect(
+      screen.getByRole("link", {
+        name: translate("en", "site:sources.licence", { licence: "CC BY-SA 4.0" }),
+      }),
+    ).toBeTruthy();
     expect(screen.getByRole("link", { name: "All sources" })).toBeTruthy();
   });
 });
@@ -2742,7 +2758,9 @@ describe("Credit lines at the foot of an item page (1.3 X1)", () => {
       ],
     });
     await renderRouter(APP, { initialUrl: "/saints/saint-catherine-laboure" });
-    const licence = await screen.findByRole("link", { name: "Licence: CC BY-SA 4.0" });
+    const licence = await screen.findByRole("link", {
+      name: translate("en", "site:sources.licence", { licence: "CC BY-SA 4.0" }),
+    });
     expect(screen.getAllByTestId("credit-licence")).toHaveLength(1);
     await act(async () => fireEvent.press(licence));
     expect(open).toHaveBeenCalledWith("https://creativecommons.org/licenses/by-sa/4.0/");

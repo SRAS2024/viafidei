@@ -32,13 +32,13 @@ export const v13bfr: V13BDict = {
   "saved.removeNamed": "Retirer {title} de Prières et dévotions",
   "saved.action.remove": "Retirer de Prières et dévotions",
   "saved.said.reminderOff": "Rappel désactivé pour {title}, qui reste dans Prières et dévotions.",
-  "saved.said.removed": "{title} a été retiré de Prières et dévotions.",
-  "saved.said.added": "{title} a été ajouté à Prières et dévotions.",
+  "saved.said.removed": "Retiré de Prières et dévotions : {title}.",
+  "saved.said.added": "Ajouté à Prières et dévotions : {title}.",
   "saved.removeTitle": "Retirer de Prières et dévotions ?",
   "saved.removeBody":
-    "« {title} » sera retiré d'Enregistrés, avec son rappel. Vos téléchargements restent.",
+    "« {title} » et son rappel ne seront plus dans Enregistrés. Vos téléchargements restent.",
   "saved.remindMeDetail":
-    "Une notification à cette heure. Désactivé, la prière reste dans Prières et dévotions.",
+    "Une notification à cette heure. Si vous la désactivez, la prière reste dans Prières et dévotions.",
   "saved.addToPrayers": "Ajouter à Prières et dévotions",
   "saved.sacramentArt": "{name} : un détail des Sept Sacrements de Rogier van der Weyden",
   "saved.sacramentHint": "Ouvre sa page.",

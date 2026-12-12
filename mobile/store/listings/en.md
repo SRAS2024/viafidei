@@ -75,7 +75,7 @@ FOR EVERYONE
 • Designed for VoiceOver, with large text, dark mode and Reduce Motion
 • Search everything, with exact matches first
 • In 12 languages: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 and 中文. Pages are written in English; where a machine translation is shown, it is clearly marked.
-• A free account, which you create or sign in to when you first open Via Fidei, keeps your favorites, goals, milestones, prayer streak, journals, saved readings, settings and My Parish on all your devices. You can delete your account in the app at any time.
+• A free account, which you create or log in to when you first open Via Fidei, keeps your favorites, goals, milestones, prayer streak, journals, saved readings, settings and My Parish on all your devices. You can delete your account in the app at any time.
 
 FREE, WITH NO ADS
 Via Fidei is free. It has no ads, no subscriptions, no in-app purchases and no tracking.
@@ -95,7 +95,7 @@ catholic,prayer,rosary,novena,mass,gospel,daily,liturgical,calendar,divine,mercy
 ### What's New
 
 ```text
-Via Fidei 1.4: Goals and Milestones are now in the app, and a prayer streak counts the days you pray in a row. Profile is simpler, with separate pages for your settings and your account, and you can log out of every device at once. The menu now lists the types of content, each with its own sections. The cathedral’s doors open after every sign-in, with VoiceOver too. Passwords now need at least 8 characters instead of 12.
+Via Fidei 1.4: Goals and Milestones are now in the app, and a prayer streak counts the days you pray in a row. Profile is simpler, with separate pages for your settings and your account, and you can log out of every device at once. The menu now lists the types of content, each with its own sections. The cathedral’s doors open every time you log in, with VoiceOver too. Passwords now need at least 8 characters instead of 12.
 ```
 
 ## Google Play
@@ -156,7 +156,7 @@ FOR EVERYONE
 • Designed for TalkBack, with large text, dark mode and reduced motion
 • Search everything, with exact matches first
 • In 12 languages: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 and 中文. Pages are written in English; where a machine translation is shown, it is clearly marked.
-• A free account, which you create or sign in to when you first open Via Fidei, keeps your favorites, goals, milestones, prayer streak, journals, saved readings, settings and My Parish on all your devices. You can delete your account in the app at any time.
+• A free account, which you create or log in to when you first open Via Fidei, keeps your favorites, goals, milestones, prayer streak, journals, saved readings, settings and My Parish on all your devices. You can delete your account in the app at any time.
 
 FREE, WITH NO ADS
 Via Fidei is free. It has no ads, no subscriptions, no in-app purchases and no tracking.
@@ -170,7 +170,7 @@ Privacy Policy: https://etviafidei.com/privacy
 ### Release notes
 
 ```text
-Via Fidei 1.4: Goals and Milestones are now in the app, and a prayer streak counts the days you pray in a row. Profile is simpler, with separate pages for your settings and your account, and you can log out of every device at once. The menu now lists the types of content, each with its own sections. The cathedral’s doors open after every sign-in, with TalkBack too. Passwords now need at least 8 characters instead of 12.
+Via Fidei 1.4: Goals and Milestones are now in the app, and a prayer streak counts the days you pray in a row. Profile is simpler, with separate pages for your settings and your account, and you can log out of every device at once. The menu now lists the types of content, each with its own sections. The cathedral’s doors open every time you log in, with TalkBack too. Passwords now need at least 8 characters instead of 12.
 ```
 
 ## Screenshot captions

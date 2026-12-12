@@ -21,7 +21,7 @@ export const v14fde: V14FDict = {
   "milestones.said.recorded": "Der Meilenstein „{name}“ wurde festgehalten.",
   "milestones.said.removed": "Der Meilenstein „{name}“ wurde entfernt.",
   "milestones.removeNamed": "„{name}“ aus Ihren Meilensteinen entfernen",
-  "milestones.removing": "Wird entfernt…",
+  "milestones.removing": "Wird entfernt …",
   "milestones.goalStays": "Das Ziel, aus dem er entstanden ist, bleibt erreicht.",
   "milestones.unavailable": "Meilensteine sind noch nicht verfügbar.",
   "milestones.recordFailed":

@@ -16,7 +16,7 @@ export const s1en = {
   "onboarding.notifications.title": "Daily readings and reminders",
   "onboarding.notifications.body":
     "Via Fidei can remind you of the day's readings and the prayers you choose, at the times you set. Nothing else is sent.",
-  "onboarding.changeLater": "You can change this later in Settings.",
+  "onboarding.changeLater": "You can change this later in your device's Settings.",
   "onboarding.continue": "Continue",
 } as const;
 

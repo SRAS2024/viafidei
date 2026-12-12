@@ -47,7 +47,7 @@ ORACIONES Y GUÍAS
 • Novenas, día por día
 • Devociones, los sacramentos, Nuestra Señora, la vida espiritual, la historia y los documentos de la Iglesia, los papas y los Doctores de la Iglesia
 
-REZAR EN VOZ ALTA
+REZAR JUNTOS
 Una voz sintetizada y serena reza en voz alta contigo muchas oraciones, novenas y el Rosario. Elige voz femenina o masculina y una velocidad de 1×, 1,25× o 1,5×. La oración sigue aunque la pantalla esté bloqueada.
 
 SANTOS
@@ -128,7 +128,7 @@ ORACIONES Y GUÍAS
 • Novenas, día por día
 • Devociones, los sacramentos, Nuestra Señora, la vida espiritual, la historia y los documentos de la Iglesia, los papas y los Doctores de la Iglesia
 
-REZAR EN VOZ ALTA
+REZAR JUNTOS
 Una voz sintetizada y serena reza en voz alta contigo muchas oraciones, novenas y el Rosario. Elige voz femenina o masculina y una velocidad de 1×, 1,25× o 1,5×. La oración sigue aunque la pantalla esté bloqueada.
 
 SANTOS

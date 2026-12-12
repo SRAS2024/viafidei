@@ -45,13 +45,13 @@ export const v14ben = {
   // What is asked first, and what is said once it is done.
   "goals.restore": "Restore",
   "goals.completeTitle": "Mark “{title}” complete?",
-  "goals.completeBody": "It moves to Completed and becomes a milestone. This cannot be undone.",
+  "goals.completeBody": "It moves to “Completed” and becomes a milestone. This cannot be undone.",
   "goals.deleteKeepsJournals": "Its entries stay in your journals.",
   "goals.deleteKeepsMilestone": "Its milestone stays in your milestones.",
   "goals.started": "Goal started.",
   "goals.saved": "Goal saved.",
-  "goals.finished": "“{title}” is finished. It is under Completed and in your milestones.",
-  "goals.archivedSaid": "Goal archived. It is under Archived on the Goals page.",
+  "goals.finished": "“{title}” is finished. It is under “Completed” and in your milestones.",
+  "goals.archivedSaid": "Goal archived. It is under “Archived” on the Goals page.",
   "goals.restored": "Goal restored. It is in progress again.",
   "goals.deleted": "Goal deleted.",
   // What did not work, and what to do about it.

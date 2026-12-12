@@ -89,7 +89,7 @@ const base = {
   "readings.douayCredit":
     "Scripture text: the Douay-Rheims (Challoner) translation, in the public domain. The Lectionary's verse numbering is mapped onto the Douay-Rheims (Vulgate) numbering.",
   "readings.sourceLink": "Readings for the day: {source}",
-  "today.prayerOfTheDay": "Prayer of the day",
+  "today.prayerOfTheDay": "Prayer of the Day",
   "today.refresh": "Pull to refresh",
   "search.exact": "Exact matches",
   "search.more": "More results",
@@ -110,7 +110,7 @@ const base = {
   "calendar.alreadyToday": "Today is already shown.",
   "calendar.previousMonth": "Previous month",
   "calendar.nextMonth": "Next month",
-  "parish.mine": "My parish",
+  "parish.mine": "My Parish",
   "parish.unpin": "Remove as my parish",
   "parish.near": "Near me",
   "parish.locationDenied":
@@ -138,8 +138,9 @@ const base = {
   "profile.speed": "Speed",
   "profile.rate": "{rate}×",
   "favorites.onThisPhone":
-    "Kept on this device. Sign in, and your favorites follow you to your other devices and to the website.",
-  "favorites.empty": "Nothing yet. Choose Favorite on any prayer, saint or guide to keep it here.",
+    "Kept on this device. Log in, and your favorites follow you to your other devices and to the website.",
+  "favorites.empty":
+    "Nothing yet. Choose “Favorite” on any prayer, saint or guide to keep it here.",
   "church.roman": "Roman (Latin)",
   "church.byzantine": "Byzantine",
   "church.maronite": "Maronite",
@@ -213,7 +214,7 @@ const base = {
   "reminders.daily": "Daily",
   "reminders.weekly": "Weekly",
   "reminders.biweekly": "Every two weeks",
-  "reminders.onDay": "On",
+  "reminders.onDay": "Day",
   "reminders.time": "Time",
   "reminders.when.daily": "Daily at {time}",
   "reminders.when.weekly": "Every {day} at {time}",
@@ -230,7 +231,7 @@ const base = {
   "time.minutes": "Minutes",
   "downloads.lede": "Pages and their pray-along audio kept on this device, ready in airplane mode.",
   "downloads.empty":
-    "Nothing downloaded yet. Choose Download for offline on any prayer, guide or novena.",
+    "Nothing downloaded yet. Choose “Download for offline” on any prayer, guide or novena.",
   "downloads.total": "{count} downloaded, {size} in all",
   "downloads.withAudio": "With audio",
   "downloads.audioPending": "Audio still being prepared",
@@ -251,7 +252,7 @@ const base = {
   "account.agreementUnreachable":
     "The Via Fidei Agreement could not be loaded, so no account was made yet. Check your connection and try again.",
   "reminders.exact.note":
-    "Reminders may arrive a few minutes late on this device. To have them at the exact time, allow Alarms & reminders for Via Fidei.",
+    "Reminders may arrive a few minutes late on this device. To have them at the exact time, allow “Alarms & reminders” for Via Fidei.",
   "reminders.exact.allow": "Allow exact times",
   "reminders.exact.on": "Reminders will arrive at the exact time.",
   "account.age.notChosen": "Not chosen",
@@ -286,9 +287,10 @@ const base = {
   "parish.withdrawn.reason.not_catholic": "It is not a Catholic church.",
   "parish.withdrawn.reason.duplicate": "It was listed twice.",
   "parish.withdrawn.choose": "Choose another parish",
-  "parish.withdrawn.chooseHint": "Goes to Find a parish.",
+  "parish.withdrawn.chooseHint": "Goes to “Find a parish”.",
   "parish.withdrawn.dismiss": "Dismiss",
-  "parish.withdrawn.dismissHint": "Hides this notice. My parish stays empty until you choose one.",
+  "parish.withdrawn.dismissHint":
+    "Hides this notice. “My Parish” stays empty until you choose a parish.",
   "parish.withdrawn.dismissed": "Notice dismissed.",
   "parish.moved": "{old} is now listed as {new}.",
   "prayAlong.pauseShort": "Pause",

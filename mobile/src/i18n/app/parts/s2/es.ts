@@ -19,7 +19,7 @@ export const s2es: S2Dict = {
   "account.saved": "Guardado",
   "account.deleting": "Eliminando…",
   "account.syncNote":
-    "Con una cuenta, tus favoritos, ajustes y Mi parroquia te acompañan en tus otros dispositivos y en el sitio web.",
+    "Con una cuenta, tus favoritos, tus ajustes y «Mi parroquia» te acompañan en tus otros dispositivos y en el sitio web.",
   "parish.choose.title": "Elige tu parroquia",
   "parish.choose.lede": "La página y el sitio web de tu parroquia, aquí mismo.",
   "parish.nearMe": "Parroquias cerca de mí",
@@ -34,8 +34,8 @@ export const s2es: S2Dict = {
   "parish.web.reload": "Volver a cargar",
   "parish.web.stop": "Detener la carga",
   "parish.web.openBrowser": "Abrir en el navegador",
-  "parish.web.none": "Todavía no hay un sitio web para esta parroquia.",
-  "parish.web.cantShow": "El sitio web de esta parroquia no se puede mostrar en la app.",
+  "parish.web.none": "Todavía no consta ningún sitio web de esta parroquia.",
+  "parish.web.cantShow": "El sitio web de esta parroquia no se puede mostrar en la aplicación.",
   "parish.web.elsewhere":
     "El sitio web de esta parroquia está en {host}, que se abre en tu navegador.",
   "parish.web.open": "Abrir el sitio web",

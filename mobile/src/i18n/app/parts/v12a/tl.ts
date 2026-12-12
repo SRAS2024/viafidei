@@ -3,7 +3,7 @@ import type { V12ADict } from "./en";
 export const v12atl: V12ADict = {
   "tabs.explore": "Galugarin",
   "tabs.myParish": "Parokya Ko",
-  "explore.lockup": "Via Fidei, Tahanan",
+  "explore.lockup": "Via Fidei, Pangunahing pahina",
   "explore.searchIn": "Maghanap sa {section}",
   "explore.fact": "{label}: {value}",
   "menu.title": "Mga Nilalaman",

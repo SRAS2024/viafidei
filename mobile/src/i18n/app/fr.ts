@@ -68,8 +68,8 @@ const base: BaseDict = {
   "item.stepByStep": "Guide pas à pas",
   "item.shareHint": "Partage le lien etviafidei.com de cette page.",
   "item.favoriteHint": "Garde cette page dans les favoris sur cet appareil.",
-  "item.favorited": "{title} ajouté aux favoris.",
-  "item.unfavorited": "{title} retiré des favoris.",
+  "item.favorited": "Ajouté aux favoris : {title}.",
+  "item.unfavorited": "Retiré des favoris : {title}.",
   "prayer.machine": "Traduction automatique",
   "prayer.instruction": "Indication : {text}",
   "prayer.versicle": "Verset : {text}",
@@ -142,7 +142,7 @@ const base: BaseDict = {
   "favorites.onThisPhone":
     "Gardés sur cet appareil. Connectez-vous, et vos favoris vous suivront sur vos autres appareils et sur le site.",
   "favorites.empty":
-    "Rien pour l’instant. Choisissez Favori sur une prière, un saint ou un guide pour le garder ici.",
+    "Rien pour l’instant. Choisissez « Favori » sur une prière, un saint ou un guide pour le garder ici.",
   "church.roman": "Romaine (latine)",
   "church.byzantine": "Byzantine",
   "church.maronite": "Maronite",
@@ -176,7 +176,7 @@ const base: BaseDict = {
   "account.syncNote":
     "Avec un compte, vos favoris, réglages et Ma paroisse vous suivent sur vos autres téléphones et sur le site.",
   "account.forgot.websiteNote":
-    "Le lien du courriel ouvre le site Via Fidei, où vous choisissez un nouveau mot de passe.",
+    "Le lien de l’e-mail ouvre le site Via Fidei, où vous choisissez un nouveau mot de passe.",
   "account.age.invalid": "Veuillez choisir le mois et l'année de votre naissance.",
   "account.agreementChanged":
     "Le Contrat Via Fidei vient de changer. Veuillez le lire et l'accepter à nouveau.",
@@ -192,7 +192,7 @@ const base: BaseDict = {
     "Vous êtes hors ligne et l'audio de cette prière n'est pas téléchargé. Téléchargez-le dans Profil, Téléchargements, pour prier hors ligne.",
   "profile.audioNoteLive": "La voix et la vitesse servent chaque fois que vous priez avec l'audio.",
   "reminders.denied":
-    "Les notifications de Via Fidei sont désactivées. Activez-les dans Réglages pour recevoir les rappels.",
+    "Les notifications de Via Fidei sont désactivées. Activez-les dans les réglages de votre appareil pour recevoir les rappels.",
   "reminders.readings.detail":
     "Chaque jour à {time}, avec les lectures du jour de votre Église. Une semaine est téléchargée à la fois tant que c'est activé.",
   "reminders.readings.saved": "Lectures enregistrées sur cet appareil pour {count} jours.",
@@ -215,7 +215,7 @@ const base: BaseDict = {
   "reminders.daily": "Chaque jour",
   "reminders.weekly": "Chaque semaine",
   "reminders.biweekly": "Toutes les deux semaines",
-  "reminders.onDay": "Le",
+  "reminders.onDay": "Jour",
   "reminders.time": "Heure",
   "reminders.when.daily": "Chaque jour à {time}",
   "reminders.when.weekly": "Chaque {day} à {time}",
@@ -232,28 +232,28 @@ const base: BaseDict = {
   "time.minutes": "Minutes",
   "downloads.lede": "Pages et leur audio de prière gardés sur cet appareil, prêts en mode avion.",
   "downloads.empty":
-    "Rien de téléchargé. Choisissez Télécharger hors ligne sur une prière, un guide ou une neuvaine.",
+    "Rien de téléchargé. Choisissez « Télécharger pour une utilisation hors ligne » sur une prière, un guide ou une neuvaine.",
   "downloads.total": "{count} téléchargés, {size} au total",
   "downloads.withAudio": "Avec l'audio",
   "downloads.audioPending": "Audio encore en préparation",
   "downloads.update": "Mettre à jour {title}",
   "downloads.remove": "Retirer {title}",
-  "downloads.removed": "{title} a été retiré de cet appareil.",
+  "downloads.removed": "Retiré de cet appareil : {title}.",
   "downloads.updated": "{title} est à jour.",
-  "downloads.failed": "{title} n'a pas pu être téléchargé. Vérifiez la connexion et réessayez.",
-  "downloads.done": "{title} est téléchargé pour une utilisation hors ligne.",
-  "downloads.download": "Télécharger hors ligne",
+  "downloads.failed": "Téléchargement impossible : {title}. Vérifiez la connexion et réessayez.",
+  "downloads.done": "Téléchargé pour une utilisation hors ligne : {title}.",
+  "downloads.download": "Télécharger pour une utilisation hors ligne",
   "downloads.downloadHint": "Garde cette page et son audio sur cet appareil.",
   "downloads.saved": "Téléchargé",
   "downloads.savedHint": "Ouvre vos téléchargements.",
   "downloads.airplane":
-    "Les pages téléchargées s'ouvrent et se prient en mode avion. Via Fidei cherche les changements environ une fois par semaine.",
+    "Les pages téléchargées s’ouvrent et prient avec vous en mode avion. Via Fidei cherche les changements environ une fois par semaine.",
   "prayAlong.otherVoiceOffline":
     "Vous êtes hors ligne : cette prière est donc lue avec la voix choisie lors du téléchargement. Elle sera téléchargée de nouveau avec la voix choisie dès votre retour en ligne.",
   "account.agreementUnreachable":
     "L'Accord Via Fidei n'a pas pu être chargé : le compte n'a donc pas encore été créé. Vérifiez votre connexion et réessayez.",
   "reminders.exact.note":
-    "Les rappels peuvent arriver avec quelques minutes de retard sur cet appareil. Pour les recevoir à l'heure exacte, autorisez Alarmes et rappels pour Via Fidei.",
+    "Les rappels peuvent arriver avec quelques minutes de retard sur cet appareil. Pour les recevoir à l’heure exacte, autorisez « Alarmes et rappels » pour Via Fidei.",
   "reminders.exact.allow": "Autoriser les heures exactes",
   "reminders.exact.on": "Les rappels arriveront à l'heure exacte.",
   "account.age.notChosen": "Non choisi",
@@ -268,7 +268,7 @@ const base: BaseDict = {
   "favorites.removeFromFavorites": "Retirer des favoris",
   "favorites.removeShort": "Retirer",
   "favorites.removeNamed": "Retirer {title} des favoris",
-  "favorites.removed": "{title} a été retiré de vos favoris.",
+  "favorites.removed": "Retiré de vos favoris : {title}.",
   "a11y.collapsed": "réduit",
   "a11y.openHint": "S’ouvre ici, sur cette page.",
   "a11y.closeHint": "Le referme.",
@@ -290,10 +290,10 @@ const base: BaseDict = {
   "parish.withdrawn.reason.not_catholic": "Ce n’est pas une église catholique.",
   "parish.withdrawn.reason.duplicate": "Elle figurait deux fois.",
   "parish.withdrawn.choose": "Choisir une autre paroisse",
-  "parish.withdrawn.chooseHint": "Va à Trouver une paroisse.",
+  "parish.withdrawn.chooseHint": "Va à « Trouver une paroisse ».",
   "parish.withdrawn.dismiss": "Masquer",
   "parish.withdrawn.dismissHint":
-    "Masque cet avis. Ma paroisse reste vide jusqu’à ce que vous en choisissiez une.",
+    "Masque cet avis. « Ma paroisse » reste vide jusqu’à ce que vous choisissiez une paroisse.",
   "parish.withdrawn.dismissed": "Avis masqué.",
   "parish.moved": "{old} figure désormais sous le nom {new}.",
   "prayAlong.pauseShort": "Pause",

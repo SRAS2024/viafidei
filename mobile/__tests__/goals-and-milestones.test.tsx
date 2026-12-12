@@ -123,7 +123,7 @@ it("Already Completed does the same", async () => {
   await press("goal-already");
   await answer("Mark complete");
   await settle();
-  expect(said()).toEqual(["“Sing” is finished. It is under Completed and in your milestones."]);
+  expect(said()).toEqual(["“Sing” is finished. It is under “Completed” and in your milestones."]);
   listIsDown = true;
   await go(PERSONAL);
   expect(theMilestone()).toHaveTextContent(/Sing/);

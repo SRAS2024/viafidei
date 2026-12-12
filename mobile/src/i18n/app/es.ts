@@ -67,8 +67,8 @@ const base: BaseDict = {
   "item.stepByStep": "Guía paso a paso",
   "item.shareHint": "Comparte el enlace de esta página en etviafidei.com.",
   "item.favoriteHint": "Guarda esta página en Favoritos en este dispositivo.",
-  "item.favorited": "{title} añadido a Favoritos.",
-  "item.unfavorited": "{title} quitado de Favoritos.",
+  "item.favorited": "Añadido a Favoritos: {title}.",
+  "item.unfavorited": "Quitado de Favoritos: {title}.",
   "prayer.machine": "Traducción automática",
   "prayer.instruction": "Indicación: {text}",
   "prayer.versicle": "Versículo: {text}",
@@ -82,7 +82,7 @@ const base: BaseDict = {
   "rosary.mystery": "Misterio {n}: {name}",
   "rosary.fruit": "Fruto: {fruit}",
   "rosary.prayedOn": "{name}: se rezan el {days}.",
-  "prayAlong.heading": "Rezar en voz alta",
+  "prayAlong.heading": "Rezar juntos",
   "readings.choose": "Elige: {label}",
   "readings.noText":
     "El texto verificado de las lecturas de este día aún no está disponible en la traducción de dominio público que se usa aquí. Abajo se muestran las citas.",
@@ -128,7 +128,7 @@ const base: BaseDict = {
   "parish.km": "{n} km",
   "profile.reminders": "Recordatorios",
   "profile.downloads": "Descargas sin conexión",
-  "profile.support": "Asistencia",
+  "profile.support": "Soporte",
   "profile.shareApp": "Compartir Via Fidei",
   "profile.shareAppDetail": "Un enlace para descargar Via Fidei",
   "profile.shareAppTitle": "Descarga Via Fidei",
@@ -140,7 +140,7 @@ const base: BaseDict = {
   "favorites.onThisPhone":
     "Guardados en este dispositivo. Inicia sesión y tus favoritos te acompañarán en tus otros dispositivos y en el sitio web.",
   "favorites.empty":
-    "Nada todavía. Elige Favorito en cualquier oración, santo o guía para guardarlo aquí.",
+    "Nada todavía. Elige «Favorito» en cualquier oración, santo o guía para guardar aquí su página.",
   "church.roman": "Romana (latina)",
   "church.byzantine": "Bizantina",
   "church.maronite": "Maronita",
@@ -188,8 +188,7 @@ const base: BaseDict = {
   "prayAlong.waitingNetwork": "Se perdió la conexión. La oración continúa en cuanto vuelva.",
   "prayAlong.offlineNotDownloaded":
     "No tienes conexión y el audio de esta oración no está descargado. Descárgalo en Perfil, Descargas, para orar sin conexión.",
-  "profile.audioNoteLive":
-    "La voz y la velocidad se usan cada vez que oras en voz alta con la app.",
+  "profile.audioNoteLive": "La voz y la velocidad se usan cada vez que rezas con el audio.",
   "reminders.denied":
     "Las notificaciones de Via Fidei están desactivadas. Actívalas en Ajustes para recibir recordatorios.",
   "reminders.readings.detail":
@@ -214,7 +213,7 @@ const base: BaseDict = {
   "reminders.daily": "Cada día",
   "reminders.weekly": "Cada semana",
   "reminders.biweekly": "Cada dos semanas",
-  "reminders.onDay": "El día",
+  "reminders.onDay": "Día",
   "reminders.time": "Hora",
   "reminders.when.daily": "Cada día a las {time}",
   "reminders.when.weekly": "Cada {day} a las {time}",
@@ -232,7 +231,7 @@ const base: BaseDict = {
   "downloads.lede":
     "Páginas y su audio para orar guardados en este dispositivo, listos en modo avión.",
   "downloads.empty":
-    "Aún no hay descargas. Elige Descargar sin conexión en cualquier oración, guía o novena.",
+    "Aún no hay descargas. Elige «Descargar para usar sin conexión» en cualquier oración, guía o novena.",
   "downloads.total": "{count} descargados, {size} en total",
   "downloads.withAudio": "Con audio",
   "downloads.audioPending": "El audio aún se está preparando",
@@ -240,26 +239,26 @@ const base: BaseDict = {
   "downloads.remove": "Quitar {title}",
   "downloads.removed": "{title} se quitó de este dispositivo.",
   "downloads.updated": "{title} está al día.",
-  "downloads.failed": "No se pudo descargar {title}. Revisa tu conexión e inténtalo de nuevo.",
-  "downloads.done": "{title} está descargado para usarlo sin conexión.",
-  "downloads.download": "Descargar sin conexión",
+  "downloads.failed": "No se pudo descargar {title}. Comprueba tu conexión e inténtalo de nuevo.",
+  "downloads.done": "Descargado para usarlo sin conexión: {title}.",
+  "downloads.download": "Descargar para usar sin conexión",
   "downloads.downloadHint": "Guarda esta página y su audio en este dispositivo.",
   "downloads.saved": "Descargado",
   "downloads.savedHint": "Abre tus descargas.",
   "downloads.airplane":
-    "Las páginas descargadas se abren y se oran en modo avión. Via Fidei busca cambios una vez por semana.",
+    "Las páginas descargadas se abren y rezan contigo en modo avión. Via Fidei busca cambios más o menos una vez por semana.",
   "prayAlong.otherVoiceOffline":
     "Estás sin conexión, así que esta oración suena con la voz con la que se descargó. Se descargará de nuevo con la voz elegida cuando vuelvas a tener conexión.",
   "account.agreementUnreachable":
     "No se pudo cargar el Acuerdo de Via Fidei, así que todavía no se creó la cuenta. Revisa tu conexión e inténtalo de nuevo.",
   "reminders.exact.note":
-    "Es posible que los recordatorios lleguen unos minutos tarde en este dispositivo. Para recibirlos a la hora exacta, permite Alarmas y recordatorios para Via Fidei.",
+    "Es posible que los recordatorios lleguen unos minutos tarde en este dispositivo. Para recibirlos a la hora exacta, permite «Alarmas y recordatorios» para Via Fidei.",
   "reminders.exact.allow": "Permitir horas exactas",
   "reminders.exact.on": "Los recordatorios llegarán a la hora exacta.",
   "account.age.notChosen": "Sin elegir",
   "sources.forLede":
     "Las fuentes en las que se basa esta página, con las páginas consultadas y la licencia de cada una.",
-  "sources.none": "Todavía no hay fuentes para esta página.",
+  "sources.none": "Todavía no constan fuentes para esta página.",
   "reminders.readings.unavailable":
     "Las lecturas del día todavía no están disponibles para esta Iglesia.",
   "favorites.synced":
@@ -289,10 +288,10 @@ const base: BaseDict = {
   "parish.withdrawn.reason.not_catholic": "No es una iglesia católica.",
   "parish.withdrawn.reason.duplicate": "Aparecía dos veces.",
   "parish.withdrawn.choose": "Elegir otra parroquia",
-  "parish.withdrawn.chooseHint": "Va a Buscar una parroquia.",
+  "parish.withdrawn.chooseHint": "Va a «Buscar una parroquia».",
   "parish.withdrawn.dismiss": "Descartar",
   "parish.withdrawn.dismissHint":
-    "Oculta este aviso. Mi parroquia queda vacía hasta que elijas una.",
+    "Oculta este aviso. «Mi parroquia» queda vacía hasta que elijas una parroquia.",
   "parish.withdrawn.dismissed": "Aviso descartado.",
   "parish.moved": "{old} ahora aparece como {new}.",
   "prayAlong.pauseShort": "Pausar",

@@ -32,7 +32,7 @@ export const v12dvi: V12DDict = {
   "myContent.kind.readings": "Các bài đọc trong ngày",
   "myContent.chooseHour": "Giờ kinh nào",
   "myContent.remindMe": "Nhắc tôi",
-  "myContent.prayerFromPage": "Hoặc mở bất kỳ kinh nào và chọn Cầu nguyện mỗi ngày.",
+  "myContent.prayerFromPage": "Hoặc mở bất kỳ kinh nào và chọn “Cầu nguyện mỗi ngày”.",
   "myContent.findPrayer": "Tìm một kinh",
   "myContent.findNovena": "Tìm một tuần cửu nhật",
   "myContent.findDevotion": "Tìm một lòng sùng kính",

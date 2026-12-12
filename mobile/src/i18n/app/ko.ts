@@ -88,8 +88,8 @@ const base: BaseDict = {
     "이날 독서의 검증된 본문은 여기서 사용하는 공유 저작물 번역본에 아직 없습니다. 아래에 성경 구절 위치를 표시합니다.",
   "readings.douayCredit":
     "성경 본문: 공유 저작물인 두에-랭스(챌로너) 번역본. 독서집의 절 번호는 두에-랭스(불가타) 번호에 맞추었습니다.",
-  "readings.sourceLink": "오늘의 독서: {source}",
-  "today.prayerOfTheDay": "오늘의 기도",
+  "readings.sourceLink": "이날의 독서: {source}",
+  "today.prayerOfTheDay": "이날의 기도",
   "today.refresh": "당겨서 새로 고침",
   "search.exact": "정확히 일치",
   "search.more": "더 많은 결과",
@@ -128,7 +128,7 @@ const base: BaseDict = {
   "parish.km": "{n}km",
   "profile.reminders": "알림",
   "profile.downloads": "오프라인용 다운로드",
-  "profile.support": "지원",
+  "profile.support": "고객 지원",
   "profile.shareApp": "Via Fidei 공유",
   "profile.shareAppDetail": "Via Fidei를 다운로드하는 링크",
   "profile.shareAppTitle": "Via Fidei 다운로드",
@@ -139,7 +139,8 @@ const base: BaseDict = {
   "profile.rate": "{rate}배",
   "favorites.onThisPhone":
     "이 기기에 보관됩니다. 로그인하면 즐겨찾기를 다른 기기와 웹사이트에서도 볼 수 있습니다.",
-  "favorites.empty": "아직 없습니다. 기도문, 성인, 안내에서 즐겨찾기를 선택하면 여기에 보관됩니다.",
+  "favorites.empty":
+    "아직 없습니다. 기도문, 성인, 안내서에서 ‘즐겨찾기’를 선택하면 여기에 보관됩니다.",
   "church.roman": "로마 (라틴)",
   "church.byzantine": "비잔틴",
   "church.maronite": "마론",
@@ -185,7 +186,7 @@ const base: BaseDict = {
   "prayAlong.waitingNetwork": "연결이 끊겼습니다. 연결되면 바로 이어서 기도합니다.",
   "prayAlong.offlineNotDownloaded":
     "오프라인 상태이며 이 기도의 음성이 다운로드되지 않았습니다. 오프라인으로 함께 기도하려면 프로필, 다운로드에서 받으세요.",
-  "profile.audioNoteLive": "함께 기도할 때마다 이 음성과 속도를 사용합니다.",
+  "profile.audioNoteLive": "함께 기도할 때마다 이 목소리와 속도를 사용합니다.",
   "reminders.denied": "Via Fidei 알림이 꺼져 있습니다. 알림을 받으려면 설정에서 켜세요.",
   "reminders.readings.detail":
     "매일 {time}에 내 교회의 오늘 독서를 알려 드립니다. 켜져 있는 동안 한 번에 일주일 분량을 내려받습니다.",
@@ -226,7 +227,7 @@ const base: BaseDict = {
   "time.minutes": "분",
   "downloads.lede": "이 기기에 저장된 페이지와 함께 기도 음성으로, 비행기 모드에서도 열립니다.",
   "downloads.empty":
-    "아직 내려받은 항목이 없습니다. 기도, 안내, 9일기도에서 오프라인용 다운로드를 고르세요.",
+    "아직 내려받은 항목이 없습니다. 기도, 안내서, 9일 기도에서 ‘오프라인용 다운로드’를 선택하세요.",
   "downloads.total": "{count}개 저장, 모두 {size}",
   "downloads.withAudio": "음성 포함",
   "downloads.audioPending": "음성 준비 중",
@@ -247,7 +248,7 @@ const base: BaseDict = {
   "account.agreementUnreachable":
     "Via Fidei 약관을 불러오지 못해 아직 계정이 만들어지지 않았습니다. 연결을 확인하고 다시 시도하세요.",
   "reminders.exact.note":
-    "이 기기에서는 알림이 몇 분 늦게 올 수 있습니다. 정확한 시간에 받으려면 Via Fidei에 알람 및 리마인더를 허용하세요.",
+    "이 기기에서는 알림이 몇 분 늦게 올 수 있습니다. 정확한 시간에 받으려면 Via Fidei에 ‘알람 및 리마인더’를 허용하세요.",
   "reminders.exact.allow": "정확한 시간 허용",
   "reminders.exact.on": "이제 알림이 정확한 시간에 옵니다.",
   "account.age.notChosen": "선택 안 함",
@@ -280,10 +281,10 @@ const base: BaseDict = {
   "parish.withdrawn.reason.not_catholic": "가톨릭 성당이 아닙니다.",
   "parish.withdrawn.reason.duplicate": "중복으로 등록되어 있었습니다.",
   "parish.withdrawn.choose": "다른 본당 선택",
-  "parish.withdrawn.chooseHint": "본당 찾기로 이동합니다.",
+  "parish.withdrawn.chooseHint": "‘본당 찾기’로 이동합니다.",
   "parish.withdrawn.dismiss": "닫기",
   "parish.withdrawn.dismissHint":
-    "이 알림을 숨깁니다. 본당을 선택할 때까지 나의 본당은 비어 있습니다.",
+    "이 알림을 숨깁니다. 본당을 선택할 때까지 ‘나의 본당’은 비어 있습니다.",
   "parish.withdrawn.dismissed": "알림을 숨겼습니다.",
   "parish.moved": "{old}은(는) 이제 {new}(으)로 등록되어 있습니다.",
   "prayAlong.pauseShort": "일시정지",

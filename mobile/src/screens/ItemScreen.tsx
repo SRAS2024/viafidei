@@ -544,7 +544,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
     ? (parish.body.designationLabel ?? null)
     : showSubtitle
       ? d?.subtitle
-        ? lineWords(t, d.subtitle) || null
+        ? lineWords(t, d.subtitle, d.slug) || null
         : null
       : null;
   const notices = d ? (

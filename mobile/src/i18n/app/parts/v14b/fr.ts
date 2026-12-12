@@ -39,14 +39,15 @@ export const v14bfr: V14BDict = {
   "goals.restore": "Restaurer",
   "goals.completeTitle": "Marquer l’objectif « {title} » comme atteint ?",
   "goals.completeBody":
-    "Il passera dans Atteints et deviendra une étape. Cette action est irréversible.",
+    "Il passera dans « Atteints » et deviendra une étape. Cette action est irréversible.",
   "goals.deleteKeepsJournals": "Ses entrées restent dans vos journaux.",
   "goals.deleteKeepsMilestone": "Son étape reste parmi vos étapes.",
   "goals.started": "Objectif commencé.",
   "goals.saved": "Objectif enregistré.",
   "goals.finished":
-    "L’objectif « {title} » est atteint. Vous le trouverez dans Atteints et parmi vos étapes.",
-  "goals.archivedSaid": "Objectif archivé. Il se trouve dans Archivés, sur la page Objectifs.",
+    "L’objectif «\u00a0{title}\u00a0» est atteint. Vous le trouverez dans «\u00a0Atteints\u00a0» et parmi vos étapes.",
+  "goals.archivedSaid":
+    "Objectif archivé. Il se trouve dans « Archivés », sur la page « Objectifs ».",
   "goals.restored": "Objectif restauré. Il est de nouveau en cours.",
   "goals.deleted": "Objectif supprimé.",
   "goals.failed.completed": "Cet objectif est déjà atteint, il ne peut donc plus être modifié.",

@@ -848,7 +848,7 @@ describe("parishes that were withdrawn or moved", () => {
       ),
     ).toBeTruthy();
     const choose = screen.getByRole("button", { name: "Choose another parish" });
-    expect(choose.props.accessibilityHint).toBe("Goes to Find a parish.");
+    expect(choose.props.accessibilityHint).toBe("Goes to “Find a parish”.");
     focus.mockClear();
     await fireEvent.press(choose);
     // The cursor goes to the search field (and the keyboard opens there for typing).
@@ -1574,7 +1574,7 @@ describe("Parish tab", () => {
       "Remove as my parish",
       "Open website in browser",
     ]);
-    expect(within(card).getByText("My parish")).toBeTruthy();
+    expect(within(card).getByText("My Parish")).toBeTruthy();
     expect(within(card).getByTestId("my-parish-kind")).toHaveTextContent("Parish");
     expect(
       within(card).getByLabelText(
@@ -1833,7 +1833,7 @@ describe("Profile", () => {
     expect(screen.getByRole("button", { name: "Log in" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Create account" })).toBeTruthy();
     expect(screen.getByTestId("sync-note")).toHaveTextContent(
-      "With an account, your favorites, settings and My parish follow you on your other devices and on the website.",
+      "With an account, your favorites, settings and “My Parish” follow you on your other devices and on the website.",
     );
     // No photo, none of the five rows, no Log out.
     expect(screen.queryByTestId("avatar")).toBeNull();
@@ -2233,7 +2233,7 @@ describe("Profile", () => {
     await act(async () => useAccount.setState({ user: null }));
     await outsideTheWall("/favorites", "(tabs)/(content)/favorites", FavoritesScreen);
     expect(await screen.findByTestId("favorites-where")).toHaveTextContent(
-      "Kept on this device. Sign in, and your favorites follow you to your other devices and to the website.",
+      "Kept on this device. Log in, and your favorites follow you to your other devices and to the website.",
     );
     expect(screen.queryByText(/When accounts arrive/)).toBeNull();
     await act(async () =>

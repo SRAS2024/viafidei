@@ -1,12 +1,12 @@
 import type { V12CDict } from "./en";
 
 export const v12ctl: V12CDict = {
-  "box.prayDaily": "Ipagdasal araw-araw",
-  "box.prayNovena": "Ipagdasal ang nobenang ito",
+  "box.prayDaily": "Dasalin araw-araw",
+  "box.prayNovena": "Dasalin ang nobenang ito",
   "box.setParish": "Gawing aking parokya",
-  "box.setParishHint": "Ipinapakita ito sa tab na Parokya Ko.",
+  "box.setParishHint": "Ipinapakita ito sa tab na “Parokya Ko”.",
   "box.setParishOnHint":
-    "Ito ang iyong parokya, nasa tab na Parokya Ko. Magtatanong muna bago ito alisin.",
+    "Ito ang iyong parokya, nasa tab na “Parokya Ko”. Magtatanong muna bago ito alisin.",
   "box.removeParishConfirm": "Alisin ito bilang iyong parokya?",
   "box.parishRemoved": "Ang {name} ay hindi na iyong parokya.",
   "hero.ourLady.eyebrow": "Ang Mahal na Birheng Maria",
@@ -18,15 +18,15 @@ export const v12ctl: V12CDict = {
   "hero.popes.subtitle": "Ang mga kahalili ni San Pedro.",
   "hero.rites.eyebrow": "Ang Simbahang Katolika",
   "hero.rites.subtitle":
-    "Ang mga tradisyong liturhikal ng iisang Simbahang Katolika — ang Ritong Latino (Romano) at ang mga Silanganing Ritong Katoliko — bawat isa'y may sariling kasaysayan.",
+    "Ang mga tradisyong liturhikal ng iisang Simbahang Katolika: ang Ritong Latino (Romano) at ang mga Silanganing Ritong Katoliko, na bawat isa’y may sariling kasaysayan.",
   "hero.documents.eyebrow": "Ang Magisteryo",
   "hero.documents.subtitle":
-    "Mga ensiklika, dokumento ng mga konsilyo, ang Katesismo, at ang Batas Kanoniko — bawat isa'y naka-link sa opisyal nitong pinagmulan.",
+    "Mga ensiklika, dokumento ng mga konsilyo, ang Katesismo, at ang Batas Kanoniko, na bawat isa’y naka-link sa opisyal nitong pinagmulan.",
   "hero.novenas.eyebrow": "Siyam na araw ng pagdarasal",
   "hero.novenas.subtitle":
-    "Ang nobena ay dasal na ginagawa sa loob ng siyam na araw, kadalasang sunud-sunod, upang humiling ng tanging biyaya o maghanda para sa isang kapistahan. Sinusundan nito ang siyam na araw na ginugol ng mga Apostol sa pananalangin kasama si Maria mula sa Pag-akyat sa Langit hanggang sa Pentekostes.",
+    "Ang nobena ay dasal na ginagawa sa loob ng siyam na araw, kadalasang sunod-sunod, upang humiling ng tanging biyaya o maghanda para sa isang kapistahan. Sinusundan nito ang siyam na araw na ginugol ng mga Apostol sa pananalangin kasama si Maria mula sa Pag-akyat sa Langit hanggang sa Pentekostes.",
   "hero.parishes.subtitle":
-    "Mga parokya, kapilya, dambana, katedral, at basilikang Katoliko — gamitin ang iyong lokasyon upang mahanap ang pinakamalapit.",
+    "Mga parokya, kapilya, dambana, katedral, at basilikang Katoliko. Gamitin ang iyong lokasyon upang mahanap ang pinakamalapit.",
   "hero.history.title": "Kasaysayan ng Simbahan",
   "hero.sacraments.initiation": "Mga Sakramento ng Pagpapasimula sa Pagka-Kristiyano",
   "hero.sacraments.healing": "Mga Sakramento ng Pagpapagaling",
@@ -42,7 +42,7 @@ export const v12ctl: V12CDict = {
   "scope.searchIn": "Hanapin sa {section}",
   "parishes.showDirectory": "Ipakita ang buong direktoryo",
   "parishes.directionsTo": "Kumuha ng direksiyon papunta sa {name}",
-  "scope.everywhereHint": "Naghahanap sa buong Via Fidei, hindi lang sa bahaging ito.",
+  "scope.everywhereHint": "Naghahanap sa buong Via Fidei, hindi lang sa seksiyong ito.",
   "scope.everywhereDone": "Hinahanap na ngayon sa buong Via Fidei.",
   "hero.calendar.eyebrow": "Ang Taon ng Simbahan",
   "hero.calendar.subtitle":

@@ -38,13 +38,13 @@ export const v14bla: V14BDict = {
   "goals.restore": "Restitue",
   "goals.completeTitle": "Visne propositum «{title}» ut perfectum notare?",
   "goals.completeBody":
-    "Inter Perfecta ponetur et inter Gradus tuos numerabitur. Hoc revocari non potest.",
+    "Inter «Perfecta» ponetur et inter Miliaria tua numerabitur. Hoc revocari non potest.",
   "goals.deleteKeepsJournals": "Scripta eius in commentariis tuis manent.",
-  "goals.deleteKeepsMilestone": "Gradus eius inter Gradus tuos manet.",
+  "goals.deleteKeepsMilestone": "Miliarium eius inter Miliaria tua manet.",
   "goals.started": "Propositum inceptum.",
   "goals.saved": "Propositum servatum.",
   "goals.finished":
-    "Propositum «{title}» perfectum est. Id inter Perfecta et inter Gradus tuos invenies.",
+    "Propositum «{title}» perfectum est. Id inter «Perfecta» et inter Miliaria tua invenies.",
   "goals.archivedSaid":
     "Propositum in tabularium repositum. Id sub titulo «In tabulario» in pagina «Proposita» invenies.",
   "goals.restored": "Propositum restitutum. Iterum in cursu est.",

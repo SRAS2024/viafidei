@@ -64,7 +64,7 @@ PARA SA LAHAT
 • Idinisenyo para sa TalkBack, may malalaking titik, dark mode at reduced motion
 • Maghanap sa lahat, una ang mga eksaktong tugma
 • Sa 12 wika: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 at 中文. Nakasulat sa Ingles ang mga pahina; kapag may machine translation, malinaw itong may marka.
-• Isang libreng account, na gagawin mo o gagamitin mo sa pag-sign in sa unang pagbukas ng Via Fidei, ang nagdadala ng iyong mga paborito, layunin, milestone, sunod-sunod na panalangin, talaarawan, naka-save na pagbasa, setting at Parokya Ko sa lahat ng iyong device. Maaari mong burahin ang iyong account sa app anumang oras.
+• Isang libreng account, na gagawin mo o gagamitin mo sa pag-log in sa unang pagbukas ng Via Fidei, ang nagdadala ng iyong mga paborito, layunin, milestone, sunod-sunod na panalangin, talaarawan, naka-save na pagbasa, setting at Parokya Ko sa lahat ng iyong device. Maaari mong burahin ang iyong account sa app anumang oras.
 
 LIBRE, WALANG ADS
 Libre ang Via Fidei. Walang ads, subscription, in-app purchase o tracking.
@@ -78,7 +78,7 @@ Patakaran sa Privacy: https://etviafidei.com/privacy
 ### Release notes
 
 ```text
-Via Fidei 1.4: nasa app na ang Mga Layunin at Mga milestone, at binibilang ng sunod-sunod na panalangin ang magkakasunod na araw ng pagdarasal mo. Mas simple ang Profile, may hiwalay na pahina ang mga setting at ang account, at puwede kang mag-log out sa lahat ng device nang sabay-sabay. Ipinapakita ng menu ang mga uri ng nilalaman, saka ang mga bahagi ng bawat isa. Bumubukas ang mga pinto ng katedral sa bawat pag-sign in, pati sa TalkBack. Sapat na ang 8 character sa password, hindi na 12.
+Via Fidei 1.4: nasa app na ang Mga Layunin at Mga milestone, at binibilang ng sunod-sunod na panalangin ang magkakasunod na araw ng pagdarasal mo. Mas simple ang Profile, may hiwalay na pahina ang mga setting at ang account, at puwede kang mag-log out sa lahat ng device nang sabay-sabay. Ipinapakita ng menu ang mga uri ng nilalaman, saka ang mga bahagi ng bawat isa. Bumubukas ang mga pinto ng katedral sa bawat pag-log in, pati sa TalkBack. Sapat na ang 8 character sa password, hindi na 12.
 ```
 
 ## Screenshot captions
