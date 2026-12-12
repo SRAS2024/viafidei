@@ -40,7 +40,7 @@ FOUR TABS
 • Explore: the website's home page, with every part of Via Fidei in its menu
 • My Parish: your parish's own website, right in the app
 • Saved: your prayers and devotions with their reminders, saved readings, saints, sacraments and journals
-• Profile: your profile and Settings
+• Profile: your goals, milestones and prayer streak, with your settings and account
 
 TODAY
 • The day's celebration, liturgical season and liturgical color, always named in words
@@ -63,7 +63,7 @@ CALENDAR
 The liturgical calendar day by day, with each day's readings. Go to any date.
 
 PARISHES
-Find a Catholic parish near you, or by name or place anywhere in the world. Keep My parish at the top and open directions in Maps. Your location is rounded to about a kilometer and used only to find nearby parishes.
+Find a Catholic parish near you, or by name or place anywhere in the world. Set yours as My Parish and get directions in Maps. Your location is rounded to about a kilometer and used only to find nearby parishes.
 
 REMINDERS
 Reminders come from your device at the times you choose, even without the internet: the day's readings each morning, the Rosary, the Divine Mercy Chaplet or any prayer you choose.
@@ -75,14 +75,15 @@ FOR EVERYONE
 • Designed for VoiceOver, with large text, dark mode and Reduce Motion
 • Search everything, with exact matches first
 • In 12 languages: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 and 中文. Pages are written in English; where a machine translation is shown, it is clearly marked.
-• A free account, which you create or sign in to when you first open Via Fidei, keeps your favorites, settings, journals, saved readings and My Parish on all your devices. You can delete your account in the app at any time.
+• A free account, which you create or sign in to when you first open Via Fidei, keeps your favorites, goals, milestones, prayer streak, journals, saved readings, settings and My Parish on all your devices. You can delete your account in the app at any time.
 
 FREE, WITH NO ADS
 Via Fidei is free. It has no ads, no subscriptions, no in-app purchases and no tracking.
 
 Via Fidei is made by Averentium LLC. It is not an official publication of the Holy See or of any diocese. Please confirm Mass times and local feasts with your parish.
 
-Terms and privacy: the Via Fidei Agreement, https://etviafidei.com/agreement
+Terms & Conditions: https://etviafidei.com/terms
+Privacy Policy: https://etviafidei.com/privacy
 ```
 
 ### Keywords
@@ -94,7 +95,7 @@ rosary,novena,mass,gospel,daily,liturgical,calendar,divine,mercy,chaplet,parish,
 ### What's New
 
 ```text
-Via Fidei 1.3 brings a new Saved tab with your prayers and devotions, saved readings, saints, sacraments and journals, all kept with your account. Profile now holds only your profile and Settings. Search opens from an icon at the top, and the app opens by entering a cathedral.
+Via Fidei 1.4: Goals and Milestones are now in the app, and a prayer streak counts the days you pray in a row. Profile is simpler, with separate pages for your settings and your account, and you can log out of every device at once. The menu opens by type of content, then shows that type's sections. The cathedral's doors open after every sign-in, with VoiceOver too. Passwords now need at least 8 characters, not 12.
 ```
 
 ## Google Play
@@ -120,7 +121,7 @@ FOUR TABS
 • Explore: the website's home page, with every part of Via Fidei in its menu
 • My Parish: your parish's own website, right in the app
 • Saved: your prayers and devotions with their reminders, saved readings, saints, sacraments and journals
-• Profile: your profile and Settings
+• Profile: your goals, milestones and prayer streak, with your settings and account
 
 TODAY
 • The day's celebration, liturgical season and liturgical color, always named in words
@@ -143,7 +144,7 @@ CALENDAR
 The liturgical calendar day by day, with each day's readings. Go to any date.
 
 PARISHES
-Find a Catholic parish near you, or by name or place anywhere in the world. Keep My parish at the top and open directions in Maps. Your location is rounded to about a kilometer and used only to find nearby parishes.
+Find a Catholic parish near you, or by name or place anywhere in the world. Set yours as My Parish and get directions in Maps. Your location is rounded to about a kilometer and used only to find nearby parishes.
 
 REMINDERS
 Reminders come from your device at the times you choose, even without the internet: the day's readings each morning, the Rosary, the Divine Mercy Chaplet or any prayer you choose.
@@ -155,20 +156,21 @@ FOR EVERYONE
 • Designed for TalkBack, with large text, dark mode and reduced motion
 • Search everything, with exact matches first
 • In 12 languages: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 and 中文. Pages are written in English; where a machine translation is shown, it is clearly marked.
-• A free account, which you create or sign in to when you first open Via Fidei, keeps your favorites, settings, journals, saved readings and My Parish on all your devices. You can delete your account in the app at any time.
+• A free account, which you create or sign in to when you first open Via Fidei, keeps your favorites, goals, milestones, prayer streak, journals, saved readings, settings and My Parish on all your devices. You can delete your account in the app at any time.
 
 FREE, WITH NO ADS
 Via Fidei is free. It has no ads, no subscriptions, no in-app purchases and no tracking.
 
 Via Fidei is made by Averentium LLC. It is not an official publication of the Holy See or of any diocese. Please confirm Mass times and local feasts with your parish.
 
-Terms and privacy: the Via Fidei Agreement, https://etviafidei.com/agreement
+Terms & Conditions: https://etviafidei.com/terms
+Privacy Policy: https://etviafidei.com/privacy
 ```
 
 ### Release notes
 
 ```text
-Via Fidei 1.3 brings a new Saved tab with your prayers and devotions, saved readings, saints, sacraments and journals, all kept with your account. Profile now holds only your profile and Settings. Search opens from an icon at the top, and the app opens by entering a cathedral.
+Via Fidei 1.4: Goals and Milestones are now in the app, and a prayer streak counts the days you pray in a row. Profile is simpler, with separate pages for your settings and your account, and you can log out of every device at once. The menu opens by type of content, then shows that type's sections. The cathedral's doors open after every sign-in, with TalkBack too. Passwords now need at least 8 characters, not 12.
 ```
 
 ## Screenshot captions
@@ -184,7 +186,7 @@ Via Fidei 1.3 brings a new Saved tab with your prayers and devotions, saved read
 6. Find a parish near you
 7. Reminders when you choose
 8. Ready in airplane mode
-9. Your favorites on every device
+9. Goals, milestones and a prayer streak
 10. Made for VoiceOver and large text
 ```
 

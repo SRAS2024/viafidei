@@ -34,7 +34,7 @@ QUATRO ABAS
 • Explorar: a página inicial do site, com todas as partes do Via Fidei no menu
 • Minha paróquia: o próprio site da sua paróquia, dentro do app
 • Salvos: as orações e devoções com os lembretes, as leituras salvas, santos, sacramentos e diários
-• Perfil: o perfil e as configurações
+• Perfil: as metas, os marcos e a sequência de oração, com as configurações e a conta
 
 HOJE
 • A celebração do dia, o tempo litúrgico e a cor litúrgica, sempre indicada também por extenso
@@ -57,7 +57,7 @@ CALENDÁRIO
 O calendário litúrgico dia a dia, com as leituras de cada dia. Vá a qualquer data.
 
 PARÓQUIAS
-Encontre paróquias católicas próximas, ou por nome ou local em todo o mundo. Mantenha Minha paróquia no topo e abra o trajeto em Mapas. A localização é arredondada a cerca de 1 km e usada apenas para encontrar paróquias próximas.
+Encontre paróquias católicas próximas, ou por nome ou local em todo o mundo. Defina a sua como Minha paróquia e abra o trajeto em Mapas. A localização é arredondada a cerca de 1 km e usada apenas para encontrar paróquias próximas.
 
 LEMBRETES
 Os lembretes chegam do próprio dispositivo nos horários escolhidos, mesmo sem internet: as leituras do dia todas as manhãs, o Rosário, o Terço da Divina Misericórdia ou qualquer oração à escolha.
@@ -69,14 +69,15 @@ PARA TODOS
 • Pensado para VoiceOver, com texto grande, modo escuro e movimento reduzido
 • Pesquisa em todo o conteúdo, com as correspondências exatas primeiro
 • Em 12 idiomas: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 e 中文. As páginas são escritas em inglês; quando aparece uma tradução automática, ela vem claramente indicada.
-• Uma conta gratuita, criada ou aberta na primeira vez que o Via Fidei é aberto, leva os favoritos, as preferências, os diários, as leituras salvas e Minha paróquia a todos os dispositivos. A conta pode ser apagada a qualquer momento, no próprio Via Fidei.
+• Uma conta gratuita, criada ou aberta na primeira vez que o Via Fidei é aberto, leva os favoritos, as metas, os marcos, a sequência de oração, os diários, as leituras salvas, as configurações e Minha paróquia a todos os dispositivos. A conta pode ser apagada a qualquer momento, no próprio Via Fidei.
 
 GRATUITO, SEM ANÚNCIOS
 O Via Fidei é gratuito: sem anúncios, sem compras e sem rastreamento.
 
 O Via Fidei é feito pela Averentium LLC. Não é uma publicação oficial da Santa Sé nem de nenhuma diocese. Confirme os horários das Missas e as festas locais com a sua paróquia.
 
-Termos e privacidade: o Acordo do Via Fidei, https://etviafidei.com/agreement
+Termos e Condições: https://etviafidei.com/terms
+Política de Privacidade: https://etviafidei.com/privacy
 ```
 
 ### Keywords
@@ -88,7 +89,7 @@ terço,rosário,novena,missa,evangelho,liturgia,calendário,misericórdia,paróq
 ### What's New
 
 ```text
-O Via Fidei 1.3 traz uma nova aba, Salvos, com as orações e devoções, as leituras salvas, santos, sacramentos e diários, tudo guardado com a conta. Perfil agora reúne só o perfil e as configurações. A busca abre por um ícone no alto, e o app abre entrando numa catedral.
+O Via Fidei 1.4 traz Metas e Marcos para dentro do app, e uma sequência de oração conta os dias seguidos em que se reza. O Perfil é mais simples, com páginas separadas para as configurações e para a conta, e é possível sair de todos os dispositivos de uma só vez. O menu abre por tipo de conteúdo e depois mostra suas seções. As portas da catedral se abrem depois de cada entrada, também com o VoiceOver. As senhas agora pedem pelo menos 8 caracteres, não 12.
 ```
 
 ## Google Play
@@ -114,7 +115,7 @@ QUATRO ABAS
 • Explorar: a página inicial do site, com todas as partes do Via Fidei no menu
 • Minha paróquia: o próprio site da sua paróquia, dentro do app
 • Salvos: as orações e devoções com os lembretes, as leituras salvas, santos, sacramentos e diários
-• Perfil: o perfil e as configurações
+• Perfil: as metas, os marcos e a sequência de oração, com as configurações e a conta
 
 HOJE
 • A celebração do dia, o tempo litúrgico e a cor litúrgica, sempre indicada também por extenso
@@ -137,7 +138,7 @@ CALENDÁRIO
 O calendário litúrgico dia a dia, com as leituras de cada dia. Vá a qualquer data.
 
 PARÓQUIAS
-Encontre paróquias católicas próximas, ou por nome ou local em todo o mundo. Mantenha Minha paróquia no topo e abra o trajeto em Mapas. A localização é arredondada a cerca de 1 km e usada apenas para encontrar paróquias próximas.
+Encontre paróquias católicas próximas, ou por nome ou local em todo o mundo. Defina a sua como Minha paróquia e abra o trajeto em Mapas. A localização é arredondada a cerca de 1 km e usada apenas para encontrar paróquias próximas.
 
 LEMBRETES
 Os lembretes chegam do próprio dispositivo nos horários escolhidos, mesmo sem internet: as leituras do dia todas as manhãs, o Rosário, o Terço da Divina Misericórdia ou qualquer oração à escolha.
@@ -149,20 +150,21 @@ PARA TODOS
 • Pensado para TalkBack, com texto grande, modo escuro e movimento reduzido
 • Pesquisa em todo o conteúdo, com as correspondências exatas primeiro
 • Em 12 idiomas: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 e 中文. As páginas são escritas em inglês; quando aparece uma tradução automática, ela vem claramente indicada.
-• Uma conta gratuita, criada ou aberta na primeira vez que o Via Fidei é aberto, leva os favoritos, as preferências, os diários, as leituras salvas e Minha paróquia a todos os dispositivos. A conta pode ser apagada a qualquer momento, no próprio Via Fidei.
+• Uma conta gratuita, criada ou aberta na primeira vez que o Via Fidei é aberto, leva os favoritos, as metas, os marcos, a sequência de oração, os diários, as leituras salvas, as configurações e Minha paróquia a todos os dispositivos. A conta pode ser apagada a qualquer momento, no próprio Via Fidei.
 
 GRATUITO, SEM ANÚNCIOS
 O Via Fidei é gratuito: sem anúncios, sem compras e sem rastreamento.
 
 O Via Fidei é feito pela Averentium LLC. Não é uma publicação oficial da Santa Sé nem de nenhuma diocese. Confirme os horários das Missas e as festas locais com a sua paróquia.
 
-Termos e privacidade: o Acordo do Via Fidei, https://etviafidei.com/agreement
+Termos e Condições: https://etviafidei.com/terms
+Política de Privacidade: https://etviafidei.com/privacy
 ```
 
 ### Release notes
 
 ```text
-O Via Fidei 1.3 traz uma nova aba, Salvos, com as orações e devoções, as leituras salvas, santos, sacramentos e diários, tudo guardado com a conta. Perfil agora reúne só o perfil e as configurações. A busca abre por um ícone no alto, e o app abre entrando numa catedral.
+O Via Fidei 1.4 traz Metas e Marcos para dentro do app, e uma sequência de oração conta os dias seguidos em que se reza. O Perfil é mais simples, com páginas separadas para as configurações e para a conta, e é possível sair de todos os dispositivos de uma só vez. O menu abre por tipo de conteúdo e depois mostra suas seções. As portas da catedral se abrem depois de cada entrada, também com o TalkBack. As senhas agora pedem pelo menos 8 caracteres, não 12.
 ```
 
 ## Screenshot captions
@@ -178,7 +180,7 @@ O Via Fidei 1.3 traz uma nova aba, Salvos, com as orações e devoções, as lei
 6. Encontre uma paróquia próxima
 7. Lembretes à sua hora
 8. Pronto no modo avião
-9. Favoritos em todos os dispositivos
+9. Metas, marcos e sequência de oração
 10. Pensado para VoiceOver e texto grande
 ```
 

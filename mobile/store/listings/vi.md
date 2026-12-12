@@ -34,7 +34,7 @@ BỐN THẺ
 • Khám phá: trang chủ của website, với mọi phần của Via Fidei trong menu
 • Giáo xứ tôi: website riêng của giáo xứ bạn, ngay trong ứng dụng
 • Đã lưu: kinh nguyện và việc sùng kính cùng lời nhắc, bài đọc đã lưu, các thánh, các bí tích và nhật ký
-• Hồ sơ: hồ sơ và cài đặt của bạn
+• Hồ sơ: mục tiêu, cột mốc và chuỗi cầu nguyện của bạn, cùng cài đặt và tài khoản
 
 HÔM NAY
 • Lễ trong ngày, mùa phụng vụ và màu phụng vụ, luôn được ghi bằng chữ
@@ -57,7 +57,7 @@ LỊCH
 Lịch phụng vụ từng ngày, kèm các bài đọc của mỗi ngày. Xem bất kỳ ngày nào.
 
 GIÁO XỨ
-Tìm giáo xứ Công giáo gần bạn, hoặc theo tên hay địa danh ở bất cứ nơi nào trên thế giới. Giữ Giáo xứ của tôi ở trên cùng và mở chỉ đường trong ứng dụng bản đồ. Vị trí của bạn được làm tròn đến khoảng một cây số và chỉ dùng để tìm các giáo xứ gần đó.
+Tìm giáo xứ Công giáo gần bạn, hoặc theo tên hay địa danh ở bất cứ nơi nào trên thế giới. Đặt giáo xứ của bạn làm Giáo xứ tôi và mở chỉ đường trong ứng dụng bản đồ. Vị trí của bạn được làm tròn đến khoảng một cây số và chỉ dùng để tìm các giáo xứ gần đó.
 
 LỜI NHẮC
 Lời nhắc đến từ thiết bị của bạn vào giờ bạn chọn, kể cả khi không có internet: các bài đọc trong ngày mỗi sáng, Kinh Mân Côi, Chuỗi Lòng Chúa Thương Xót hoặc bất kỳ kinh nguyện nào bạn chọn.
@@ -69,14 +69,15 @@ CHO MỌI NGƯỜI
 • Thiết kế cho VoiceOver, có chữ lớn, chế độ tối và giảm chuyển động
 • Tìm kiếm trong mọi nội dung, kết quả khớp chính xác hiện trước
 • Bằng 12 ngôn ngữ: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 và 中文. Các trang được viết bằng tiếng Anh; khi hiển thị bản dịch máy, bản dịch đó được đánh dấu rõ ràng.
-• Một tài khoản miễn phí, mà bạn tạo hoặc đăng nhập khi mở Via Fidei lần đầu, mang mục yêu thích, cài đặt, nhật ký, bài đọc đã lưu và Giáo xứ tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
+• Một tài khoản miễn phí, mà bạn tạo hoặc đăng nhập khi mở Via Fidei lần đầu, mang mục yêu thích, mục tiêu, cột mốc, chuỗi cầu nguyện, nhật ký, bài đọc đã lưu, cài đặt và Giáo xứ tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
 
 MIỄN PHÍ, KHÔNG QUẢNG CÁO
 Via Fidei miễn phí. Không quảng cáo, không gói đăng ký, không mua hàng trong ứng dụng và không theo dõi.
 
 Via Fidei do Averentium LLC thực hiện. Đây không phải là ấn phẩm chính thức của Tòa Thánh hay của bất kỳ giáo phận nào. Xin kiểm tra giờ lễ và các lễ địa phương với giáo xứ của bạn.
 
-Điều khoản và quyền riêng tư: Thỏa thuận Via Fidei, https://etviafidei.com/agreement
+Điều khoản và Điều kiện: https://etviafidei.com/terms
+Chính sách quyền riêng tư: https://etviafidei.com/privacy
 ```
 
 ### Keywords
@@ -88,7 +89,7 @@ mân côi,tuần cửu nhật,thánh lễ,tin mừng,phụng vụ,lòng thương
 ### What's New
 
 ```text
-Via Fidei 1.3 có thẻ mới Đã lưu, gồm kinh nguyện và việc sùng kính, bài đọc đã lưu, các thánh, các bí tích và nhật ký, tất cả được giữ cùng tài khoản của bạn. Hồ sơ giờ chỉ còn hồ sơ và cài đặt của bạn. Tìm kiếm mở từ một biểu tượng ở trên cùng, và ứng dụng mở ra bằng cách bước vào một nhà thờ chính tòa.
+Via Fidei 1.4: Mục tiêu và Cột mốc nay có ngay trong ứng dụng, và chuỗi cầu nguyện đếm số ngày bạn cầu nguyện liên tiếp. Hồ sơ gọn hơn, có trang riêng cho cài đặt và cho tài khoản, và bạn có thể đăng xuất khỏi mọi thiết bị cùng một lúc. Menu mở theo loại nội dung, rồi hiện các mục của loại đó. Cửa nhà thờ chính tòa mở ra sau mỗi lần đăng nhập, cả khi dùng VoiceOver. Mật khẩu nay cần ít nhất 8 ký tự, thay vì 12.
 ```
 
 ## Google Play
@@ -114,7 +115,7 @@ BỐN THẺ
 • Khám phá: trang chủ của website, với mọi phần của Via Fidei trong menu
 • Giáo xứ tôi: website riêng của giáo xứ bạn, ngay trong ứng dụng
 • Đã lưu: kinh nguyện và việc sùng kính cùng lời nhắc, bài đọc đã lưu, các thánh, các bí tích và nhật ký
-• Hồ sơ: hồ sơ và cài đặt của bạn
+• Hồ sơ: mục tiêu, cột mốc và chuỗi cầu nguyện của bạn, cùng cài đặt và tài khoản
 
 HÔM NAY
 • Lễ trong ngày, mùa phụng vụ và màu phụng vụ, luôn được ghi bằng chữ
@@ -137,7 +138,7 @@ LỊCH
 Lịch phụng vụ từng ngày, kèm các bài đọc của mỗi ngày. Xem bất kỳ ngày nào.
 
 GIÁO XỨ
-Tìm giáo xứ Công giáo gần bạn, hoặc theo tên hay địa danh ở bất cứ nơi nào trên thế giới. Giữ Giáo xứ của tôi ở trên cùng và mở chỉ đường trong ứng dụng bản đồ. Vị trí của bạn được làm tròn đến khoảng một cây số và chỉ dùng để tìm các giáo xứ gần đó.
+Tìm giáo xứ Công giáo gần bạn, hoặc theo tên hay địa danh ở bất cứ nơi nào trên thế giới. Đặt giáo xứ của bạn làm Giáo xứ tôi và mở chỉ đường trong ứng dụng bản đồ. Vị trí của bạn được làm tròn đến khoảng một cây số và chỉ dùng để tìm các giáo xứ gần đó.
 
 LỜI NHẮC
 Lời nhắc đến từ thiết bị của bạn vào giờ bạn chọn, kể cả khi không có internet: các bài đọc trong ngày mỗi sáng, Kinh Mân Côi, Chuỗi Lòng Chúa Thương Xót hoặc bất kỳ kinh nguyện nào bạn chọn.
@@ -149,20 +150,21 @@ CHO MỌI NGƯỜI
 • Thiết kế cho TalkBack, có chữ lớn, chế độ tối và giảm chuyển động
 • Tìm kiếm trong mọi nội dung, kết quả khớp chính xác hiện trước
 • Bằng 12 ngôn ngữ: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 và 中文. Các trang được viết bằng tiếng Anh; khi hiển thị bản dịch máy, bản dịch đó được đánh dấu rõ ràng.
-• Một tài khoản miễn phí, mà bạn tạo hoặc đăng nhập khi mở Via Fidei lần đầu, mang mục yêu thích, cài đặt, nhật ký, bài đọc đã lưu và Giáo xứ tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
+• Một tài khoản miễn phí, mà bạn tạo hoặc đăng nhập khi mở Via Fidei lần đầu, mang mục yêu thích, mục tiêu, cột mốc, chuỗi cầu nguyện, nhật ký, bài đọc đã lưu, cài đặt và Giáo xứ tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
 
 MIỄN PHÍ, KHÔNG QUẢNG CÁO
 Via Fidei miễn phí. Không quảng cáo, không gói đăng ký, không mua hàng trong ứng dụng và không theo dõi.
 
 Via Fidei do Averentium LLC thực hiện. Đây không phải là ấn phẩm chính thức của Tòa Thánh hay của bất kỳ giáo phận nào. Xin kiểm tra giờ lễ và các lễ địa phương với giáo xứ của bạn.
 
-Điều khoản và quyền riêng tư: Thỏa thuận Via Fidei, https://etviafidei.com/agreement
+Điều khoản và Điều kiện: https://etviafidei.com/terms
+Chính sách quyền riêng tư: https://etviafidei.com/privacy
 ```
 
 ### Release notes
 
 ```text
-Via Fidei 1.3 có thẻ mới Đã lưu, gồm kinh nguyện và việc sùng kính, bài đọc đã lưu, các thánh, các bí tích và nhật ký, tất cả được giữ cùng tài khoản của bạn. Hồ sơ giờ chỉ còn hồ sơ và cài đặt của bạn. Tìm kiếm mở từ một biểu tượng ở trên cùng, và ứng dụng mở ra bằng cách bước vào một nhà thờ chính tòa.
+Via Fidei 1.4: Mục tiêu và Cột mốc nay có ngay trong ứng dụng, và chuỗi cầu nguyện đếm số ngày bạn cầu nguyện liên tiếp. Hồ sơ gọn hơn, có trang riêng cho cài đặt và cho tài khoản, và bạn có thể đăng xuất khỏi mọi thiết bị cùng một lúc. Menu mở theo loại nội dung, rồi hiện các mục của loại đó. Cửa nhà thờ chính tòa mở ra sau mỗi lần đăng nhập, cả khi dùng TalkBack. Mật khẩu nay cần ít nhất 8 ký tự, thay vì 12.
 ```
 
 ## Screenshot captions
@@ -178,7 +180,7 @@ Via Fidei 1.3 có thẻ mới Đã lưu, gồm kinh nguyện và việc sùng k�
 6. Tìm giáo xứ gần bạn
 7. Lời nhắc vào giờ bạn chọn
 8. Sẵn sàng ở chế độ máy bay
-9. Mục yêu thích trên mọi thiết bị
+9. Mục tiêu, cột mốc, chuỗi cầu nguyện
 10. Cho VoiceOver và chữ lớn
 ```
 

@@ -55,6 +55,30 @@ NAMES = {
     "zh": "Via Fidei - 信仰之路",
 }
 
+# The last two lines of both descriptions since 1.4: the app's own words for its two legal pages
+# (Profile > Account management; Create account), each with its page on the website.
+LEGAL = {
+    "en": ("Terms & Conditions", "Privacy Policy"),
+    "es": ("Términos y condiciones", "Política de privacidad"),
+    "fr": ("Conditions générales", "Politique de confidentialité"),
+    "it": ("Termini e condizioni", "Informativa sulla privacy"),
+    "de": ("Allgemeine Geschäftsbedingungen", "Datenschutzerklärung"),
+    "pt": ("Termos e Condições", "Política de Privacidade"),
+    "pl": ("Regulamin", "Polityka prywatności"),
+    "tl": ("Mga Tuntunin at Kundisyon", "Patakaran sa Privacy"),
+    "vi": ("Điều khoản và Điều kiện", "Chính sách quyền riêng tư"),
+    "ko": ("약관", "개인정보 처리방침"),
+    "zh": ("条款和条件", "隐私政策"),
+}
+COLON = {"fr": " : ", "zh": "："}
+
+
+def legal_lines(lang):
+    terms, privacy = LEGAL[lang]
+    sep = COLON.get(lang, ": ")
+    return f"{terms}{sep}https://etviafidei.com/terms\n{privacy}{sep}https://etviafidei.com/privacy"
+
+
 # (section, field) -> (limit, unit). Unit "bytes" = UTF-8 bytes.
 LIMITS = {
     ("App Store", "Name"): (30, "chars"),
@@ -213,6 +237,10 @@ def main():
             # is "Via Fidei - The Way of Faith", with the tagline in each language (NAMES).
             if field in ("Name", "Title") and text != NAMES.get(lang):
                 problems.append(f"{where}: the name must be '{NAMES.get(lang)}'")
+            if field in ("Description", "Full description") and not text.endswith(
+                "\n\n" + legal_lines(lang)
+            ):
+                problems.append(f"{where}: must end with the two legal pages: {legal_lines(lang)!r}")
             hits = words_in(text, GIVING, GIVING_CJK)
             if hits:
                 problems.append(f"{where}: mentions giving ({', '.join(hits)})")

@@ -34,7 +34,7 @@ CZTERY KARTY
 • Odkrywaj: strona główna serwisu, ze wszystkimi częściami Via Fidei w menu
 • Moja parafia: własna strona internetowa Twojej parafii, w aplikacji
 • Zapisane: modlitwy i nabożeństwa z przypomnieniami, zapisane czytania, święci, sakramenty i dzienniki
-• Profil: Twój profil i ustawienia
+• Profil: Twoje cele, kamienie milowe i seria modlitwy, a także ustawienia i konto
 
 DZIŚ
 • Obchód dnia, okres liturgiczny i kolor liturgiczny, zawsze podany także słowami
@@ -57,7 +57,7 @@ KALENDARZ
 Kalendarz liturgiczny dzień po dniu, z czytaniami na każdy dzień. Przejdź do dowolnej daty.
 
 PARAFIE
-Znajdź parafię katolicką w pobliżu albo według nazwy lub miejscowości, na całym świecie. Zachowaj Moją parafię na górze listy i otwórz trasę w aplikacji map. Twoja lokalizacja jest zaokrąglana do około kilometra i służy wyłącznie do znalezienia pobliskich parafii.
+Znajdź parafię katolicką w pobliżu albo według nazwy lub miejscowości, na całym świecie. Ustaw swoją jako Moją parafię i otwórz trasę w aplikacji map. Twoja lokalizacja jest zaokrąglana do około kilometra i służy wyłącznie do znalezienia pobliskich parafii.
 
 PRZYPOMNIENIA
 Przypomnienia przychodzą z Twojego urządzenia o wybranych porach, nawet bez internetu: czytania dnia każdego ranka, różaniec, Koronka do Miłosierdzia Bożego lub dowolna wybrana modlitwa.
@@ -69,14 +69,15 @@ DLA WSZYSTKICH
 • Zaprojektowana z myślą o VoiceOver, z dużym tekstem, trybem ciemnym i ograniczeniem ruchu
 • Wyszukiwanie we wszystkich treściach, z dokładnymi trafieniami na początku
 • W 12 językach: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 i 中文. Strony są pisane po angielsku; tłumaczenie maszynowe, gdy się pojawia, jest wyraźnie oznaczone.
-• Bezpłatne konto, które zakładasz lub na które się logujesz przy pierwszym otwarciu Via Fidei, przenosi Twoje ulubione, ustawienia, dzienniki, zapisane czytania i Moją parafię na wszystkie Twoje urządzenia. Konto możesz w każdej chwili usunąć w aplikacji.
+• Bezpłatne konto, które zakładasz lub na które się logujesz przy pierwszym otwarciu Via Fidei, przenosi Twoje ulubione, cele, kamienie milowe, dzienniki, zapisane czytania i ustawienia oraz serię modlitwy i Moją parafię na wszystkie Twoje urządzenia. Konto możesz w każdej chwili usunąć w aplikacji.
 
 BEZPŁATNA, BEZ REKLAM
 Via Fidei jest bezpłatna. Nie ma reklam, subskrypcji, zakupów w aplikacji ani śledzenia.
 
 Via Fidei tworzy Averentium LLC. Nie jest to oficjalna publikacja Stolicy Apostolskiej ani żadnej diecezji. Godziny Mszy i lokalne uroczystości sprawdź w swojej parafii.
 
-Warunki i prywatność: Umowa Via Fidei, https://etviafidei.com/agreement
+Regulamin: https://etviafidei.com/terms
+Polityka prywatności: https://etviafidei.com/privacy
 ```
 
 ### Keywords
@@ -88,7 +89,7 @@ różaniec,nowenna,msza,ewangelia,liturgia,kalendarz,koronka,miłosierdzie,paraf
 ### What's New
 
 ```text
-Via Fidei 1.3 wprowadza nową kartę Zapisane: Twoje modlitwy i nabożeństwa, zapisane czytania, święci, sakramenty i dzienniki, wszystko przechowywane na Twoim koncie. Profil zawiera teraz tylko Twój profil i ustawienia. Wyszukiwanie otwiera się z ikony u góry, a aplikacja otwiera się wejściem do katedry.
+Via Fidei 1.4: Cele i Kamienie milowe są teraz w aplikacji, a seria modlitwy liczy, ile dni z rzędu się modlisz. Profil jest prostszy: ustawienia i konto mają osobne strony, a ze wszystkich urządzeń możesz wylogować się naraz. Menu otwiera się według rodzaju treści, a potem pokazuje jego działy. Drzwi katedry otwierają się po każdym zalogowaniu, także z VoiceOver. Hasło wymaga teraz co najmniej 8 znaków, a nie 12.
 ```
 
 ## Google Play
@@ -114,7 +115,7 @@ CZTERY KARTY
 • Odkrywaj: strona główna serwisu, ze wszystkimi częściami Via Fidei w menu
 • Moja parafia: własna strona internetowa Twojej parafii, w aplikacji
 • Zapisane: modlitwy i nabożeństwa z przypomnieniami, zapisane czytania, święci, sakramenty i dzienniki
-• Profil: Twój profil i ustawienia
+• Profil: Twoje cele, kamienie milowe i seria modlitwy, a także ustawienia i konto
 
 DZIŚ
 • Obchód dnia, okres liturgiczny i kolor liturgiczny, zawsze podany także słowami
@@ -137,7 +138,7 @@ KALENDARZ
 Kalendarz liturgiczny dzień po dniu, z czytaniami na każdy dzień. Przejdź do dowolnej daty.
 
 PARAFIE
-Znajdź parafię katolicką w pobliżu albo według nazwy lub miejscowości, na całym świecie. Zachowaj Moją parafię na górze listy i otwórz trasę w aplikacji map. Twoja lokalizacja jest zaokrąglana do około kilometra i służy wyłącznie do znalezienia pobliskich parafii.
+Znajdź parafię katolicką w pobliżu albo według nazwy lub miejscowości, na całym świecie. Ustaw swoją jako Moją parafię i otwórz trasę w aplikacji map. Twoja lokalizacja jest zaokrąglana do około kilometra i służy wyłącznie do znalezienia pobliskich parafii.
 
 PRZYPOMNIENIA
 Przypomnienia przychodzą z Twojego urządzenia o wybranych porach, nawet bez internetu: czytania dnia każdego ranka, różaniec, Koronka do Miłosierdzia Bożego lub dowolna wybrana modlitwa.
@@ -149,20 +150,21 @@ DLA WSZYSTKICH
 • Zaprojektowana z myślą o TalkBack, z dużym tekstem, trybem ciemnym i ograniczeniem ruchu
 • Wyszukiwanie we wszystkich treściach, z dokładnymi trafieniami na początku
 • W 12 językach: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 i 中文. Strony są pisane po angielsku; tłumaczenie maszynowe, gdy się pojawia, jest wyraźnie oznaczone.
-• Bezpłatne konto, które zakładasz lub na które się logujesz przy pierwszym otwarciu Via Fidei, przenosi Twoje ulubione, ustawienia, dzienniki, zapisane czytania i Moją parafię na wszystkie Twoje urządzenia. Konto możesz w każdej chwili usunąć w aplikacji.
+• Bezpłatne konto, które zakładasz lub na które się logujesz przy pierwszym otwarciu Via Fidei, przenosi Twoje ulubione, cele, kamienie milowe, dzienniki, zapisane czytania i ustawienia oraz serię modlitwy i Moją parafię na wszystkie Twoje urządzenia. Konto możesz w każdej chwili usunąć w aplikacji.
 
 BEZPŁATNA, BEZ REKLAM
 Via Fidei jest bezpłatna. Nie ma reklam, subskrypcji, zakupów w aplikacji ani śledzenia.
 
 Via Fidei tworzy Averentium LLC. Nie jest to oficjalna publikacja Stolicy Apostolskiej ani żadnej diecezji. Godziny Mszy i lokalne uroczystości sprawdź w swojej parafii.
 
-Warunki i prywatność: Umowa Via Fidei, https://etviafidei.com/agreement
+Regulamin: https://etviafidei.com/terms
+Polityka prywatności: https://etviafidei.com/privacy
 ```
 
 ### Release notes
 
 ```text
-Via Fidei 1.3 wprowadza nową kartę Zapisane: Twoje modlitwy i nabożeństwa, zapisane czytania, święci, sakramenty i dzienniki, wszystko przechowywane na Twoim koncie. Profil zawiera teraz tylko Twój profil i ustawienia. Wyszukiwanie otwiera się z ikony u góry, a aplikacja otwiera się wejściem do katedry.
+Via Fidei 1.4: Cele i Kamienie milowe są teraz w aplikacji, a seria modlitwy liczy, ile dni z rzędu się modlisz. Profil jest prostszy: ustawienia i konto mają osobne strony, a ze wszystkich urządzeń możesz wylogować się naraz. Menu otwiera się według rodzaju treści, a potem pokazuje jego działy. Drzwi katedry otwierają się po każdym zalogowaniu, także z TalkBack. Hasło wymaga teraz co najmniej 8 znaków, a nie 12.
 ```
 
 ## Screenshot captions
@@ -178,7 +180,7 @@ Via Fidei 1.3 wprowadza nową kartę Zapisane: Twoje modlitwy i nabożeństwa, z
 6. Znajdź parafię w pobliżu
 7. Przypomnienia, kiedy chcesz
 8. Gotowa w trybie samolotowym
-9. Ulubione na każdym urządzeniu
+9. Cele, kamienie milowe, seria modlitwy
 10. Dla VoiceOver i dużego tekstu
 ```
 
