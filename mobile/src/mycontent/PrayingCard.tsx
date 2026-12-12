@@ -6,7 +6,7 @@ import { haptics } from "@/feedback/haptics";
 import { READINGS_SESSION, useCompletions, useDone } from "@/inbox/completions";
 import { completeSession, undoSession } from "@/inbox/session";
 import { counted, useLocale, useT } from "@/i18n";
-import { askPermission } from "@/reminders/scheduler";
+import { askToRemind } from "@/reminders/ask";
 import { useScheduleText } from "@/reminders/text";
 import { dayState } from "@/reminders/today";
 import { useNav } from "@/routes/nav";
@@ -109,10 +109,7 @@ export function PrayingCard({
     announce(t("myContent.said.undone", { title }));
   };
   const setNotify = async (on: boolean) => {
-    if (on && !(await askPermission())) {
-      announce(t("reminders.denied"));
-      return;
-    }
+    if (on && !(await askToRemind(t))) return;
     if (readings) setReadings({ notify: on ? undefined : false });
     else setNotifyOf(item.id, on);
     announce(

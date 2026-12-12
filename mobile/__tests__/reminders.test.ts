@@ -1,15 +1,14 @@
 import {
   addDays,
   at,
-  biweeklyDates,
   CHAPLET_PATH,
   civil,
   comesRound,
+  comingTimes,
   DAILY_ITEM_TYPES,
   guideOfKind,
   hasEnded,
   isDailyItemType,
-  MAX_PENDING,
   novenaEnd,
   NOVENA_DAYS,
   pathFor,
@@ -19,7 +18,6 @@ import {
   ROSARY_PATH,
   weekFrom,
   withoutEnd,
-  type ReadingDay,
   type Reminder,
 } from "@/reminders/model";
 import { dayState } from "@/reminders/today";
@@ -43,7 +41,7 @@ const base = (over: Partial<Reminder>): Reminder => ({
 });
 const now = new Date(2026, 10, 28, 9, 0); // Saturday 28 November 2026, 9:00 local
 
-describe("the schedule stays under iOS's 64 pending notifications", () => {
+describe("what the system is given (its limits: reminder-schedule.test.ts)", () => {
   it("daily and weekly are one repeating request each; weekday 1 = Sunday", () => {
     const plan = planSchedule(
       [base({ id: "d" }), base({ id: "w", repeat: { kind: "weekly", weekday: 0 } })],
@@ -58,26 +56,21 @@ describe("the schedule stays under iOS's 64 pending notifications", () => {
 
   it("every two weeks keeps its fortnight from the anchor, future dates only", () => {
     const r = base({ repeat: { kind: "biweekly", weekday: 5, anchor: "2026-11-20" }, hour: 18 });
-    const dates = biweeklyDates(r as Reminder & { repeat: { kind: "biweekly" } }, now, 3);
-    expect(dates.map((d) => d.toDateString())).toEqual([
-      new Date(2026, 11, 4).toDateString(),
-      new Date(2026, 11, 18).toDateString(),
-      new Date(2027, 0, 1).toDateString(),
+    const dates = comingTimes(r, now, 40);
+    expect(dates.map((d) => d.date)).toEqual(["2026-12-04", "2026-12-18", "2027-01-01"]);
+    expect(dates.map((d) => new Date(d.at).getHours())).toEqual([18, 18, 18]);
+    // From its last minute on, today's is past.
+    expect(comingTimes(r, new Date(2026, 11, 4, 18, 0), 14).map((d) => d.date)).toEqual([
+      "2026-12-18",
     ]);
-    expect(dates[0]!.getHours()).toBe(18);
   });
 
-  it("the reading days are dated 8:00 a.m. local, past ones skipped, and the total is capped", () => {
-    const many = Array.from({ length: 40 }, (_, i) =>
-      base({ id: `b${i}`, repeat: { kind: "biweekly", weekday: 1, anchor: "2026-11-30" } }),
-    );
-    const days = weekFrom("2026-11-28").map((date) => ({ date, celebration: date }));
+  it("the reading days are dated 8:00 a.m. local, past ones skipped", () => {
     const plan = planSchedule(
-      [...hourReminders().map((h) => ({ ...h, enabled: true })), ...many],
-      { enabled: true, days },
+      hourReminders().map((h) => ({ ...h, enabled: true })),
+      { enabled: true, days: [] },
       now,
     );
-    expect(plan.length).toBe(MAX_PENDING);
     const readings = plan.filter((p) => p.kind === "readings");
     expect(readings[0]!.date).toBe("2026-11-29"); // today's 8:00 has passed
     expect(new Date((readings[0]!.trigger as { at: number }).at).getHours()).toBe(8);
@@ -192,6 +185,10 @@ describe("a tap opens the exact screen", () => {
 });
 
 describe("stored reminders", () => {
+  it("however many there are, all of them are read back", () => {
+    const items = Array.from({ length: 300 }, (_, i) => base({ id: `r${i}`, minute: i % 60 }));
+    expect(cleanReminders({ items }).filter((r) => r.kind !== "hour")).toEqual(items);
+  });
   it("keeps well-formed ones, always the seven Hours, drops junk", () => {
     const out = cleanReminders({
       items: [
@@ -352,10 +349,11 @@ describe("times are worked out in the phone's zone by name", () => {
   });
   it("the reading days follow the zone handed in", () => {
     const now = new Date("2026-11-29T06:00:00Z");
-    const days = ["2026-11-29", "2026-11-30"].map((date) => ({ date }) as ReadingDay);
-    const plan = planSchedule([], { enabled: true, days }, now, "America/Los_Angeles");
+    const plan = planSchedule([], { enabled: true, days: [] }, now, "America/Los_Angeles");
     expect(
-      plan.map((p) => (p.trigger.type === "date" ? new Date(p.trigger.at).toISOString() : "")),
+      plan
+        .slice(0, 2)
+        .map((p) => (p.trigger.type === "date" ? new Date(p.trigger.at).toISOString() : "")),
     ).toEqual(["2026-11-29T16:00:00.000Z", "2026-11-30T16:00:00.000Z"]);
   });
   it("civil dates and the week are calendar arithmetic", () => {

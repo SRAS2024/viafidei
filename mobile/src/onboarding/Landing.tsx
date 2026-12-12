@@ -27,6 +27,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   focusScreenReaderOn,
+  moveCursor,
   returnTargetOnLeave,
   ScreenFocusContext,
   type PressNote,
@@ -424,12 +425,10 @@ export function Landing() {
   useEffect(() => {
     if (stage !== "ready" || !focused || user) return undefined;
     const back = returnTo.current;
-    const id = setTimeout(() => {
+    return moveCursor(() => {
       returnTo.current = null;
-      const node = back?.current ?? heading.current;
-      if (node) AccessibilityInfo.sendAccessibilityEvent(node, "focus");
+      return back?.current ?? heading.current;
     }, 450);
-    return () => clearTimeout(id);
   }, [stage, focused, user]);
 
   // What happened to the login that was here: drawn above Log in, and said once, after the

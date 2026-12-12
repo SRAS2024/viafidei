@@ -14,6 +14,7 @@ import { onAgreementPrompt, promptAgreement } from "@/account/agreementPrompt";
 import { TermsNotice } from "@/account/TermsNotice";
 import { useReduceMotion } from "@/a11y";
 import { useMagicTapPrayAlong } from "@/audio/magicTap";
+import { PrayAlongVoice } from "@/audio/PrayAlongVoice";
 import { probeHours } from "@/hours/availability";
 import { restoreDownloads } from "@/offline/downloads";
 import { FirstEntry } from "@/onboarding/FirstEntry";
@@ -184,6 +185,7 @@ function Navigation({ gate }: { gate: Gate }) {
       <View style={{ flex: 1 }} {...magicTap}>
         <AccountGate done={inside && gate.tabsMounted && onboardingDone} />
         <TermsNotice ready={inside && gate.tabsMounted && onboardingDone} />
+        <PrayAlongVoice />
         <View
           style={{ flex: 1 }}
           accessibilityElementsHidden={firstEntry}

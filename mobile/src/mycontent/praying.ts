@@ -36,11 +36,13 @@ export type PrayingItem = {
 /**
  * Pure and tested: the prayers the person prays, in the order of the day (earliest first): every
  * reminder they added, each chosen Hour, and the day's readings while their reminder is on.
- * `items` are the reminders in use (src/hours/availability.ts remindersInUse).
+ * `items` are the reminders in use (src/hours/availability.ts remindersInUse); `today` is the
+ * reader's civil date.
  */
 export function prayingList(
   items: readonly Reminder[],
-  readings: ReadingsPlan & { unavailable?: boolean },
+  readings: ReadingsPlan,
+  today: string,
 ): PrayingItem[] {
   const out: PrayingItem[] = items
     .filter((r) => r.kind !== "hour" || r.enabled)
@@ -56,6 +58,8 @@ export function prayingList(
       reminder: r,
     }));
   if (readings.enabled) {
+    // The days still to come: after some days offline, those behind are of no use any more.
+    const saved = readings.days.filter((d) => d.date >= today).length;
     out.push({
       id: READINGS_SESSION,
       hour: READINGS_HOUR,
@@ -67,8 +71,8 @@ export function prayingList(
       // As 1.1's Reminders page said it: the week kept on the device, or why none is.
       ...(readings.unavailable && !readings.days.length
         ? { readingsNote: { kind: "unavailable" as const } }
-        : readings.days.length
-          ? { readingsNote: { kind: "saved" as const, days: readings.days.length } }
+        : saved
+          ? { readingsNote: { kind: "saved" as const, days: saved } }
           : null),
     });
   }

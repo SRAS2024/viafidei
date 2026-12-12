@@ -22,7 +22,8 @@ const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 jest.mock("expo-router", () => ({
   useSegments: () => [],
   useRouter: () => mockRouter,
-  useFocusEffect: () => undefined,
+  useFocusEffect: (run: () => void | (() => void)) =>
+    jest.requireActual<typeof import("react")>("react").useEffect(run, [run]),
 }));
 
 /** The server's answers, in order (the last one stays), and what this device has kept. */
@@ -143,7 +144,11 @@ beforeEach(async () => {
 /** No page of the text ever leaves the app. */
 afterEach(() => expect(opened).not.toHaveBeenCalled());
 
-const saidWords = () => said.mock.calls.map((c) => c[0] as string);
+/** What has been said, with what waits a tick for a move that may come with it (voice.ts). */
+const saidWords = () => {
+  jest.advanceTimersByTime(1);
+  return said.mock.calls.map((c) => c[0] as string);
+};
 
 describe("which Parts a page holds", () => {
   const parts = [
@@ -245,11 +250,20 @@ describe("the Privacy Policy's link at the top of the terms", () => {
 });
 
 describe("signed out, offline, and when the server cannot answer", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  const settle = (ms = 800) => act(async () => jest.advanceTimersByTimeAsync(ms));
+  /** The page, once it has been named. */
+  const open = async (page: React.ReactElement) => {
+    await show(page);
+    await settle();
+  };
+
   it("this device's copy is drawn at once; the server is asked for its own, and the newer text takes its place", async () => {
     let answer: (c: AgreementCheck) => void = () => undefined;
     mockServer.answers = [new Promise<AgreementCheck>((r) => (answer = r))];
     mockKept.copy = { doc: DOC, locale: "en" };
-    await show(terms());
+    await open(terms());
     expect(screen.getByText("The terms.")).toBeTruthy();
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(mockCheck).toHaveBeenCalledWith("en", true);
@@ -271,7 +285,7 @@ describe("signed out, offline, and when the server cannot answer", () => {
   it("offline, with this language's copy: the text, and the app's usual line about a saved copy", async () => {
     mockServer.answers = [{ doc: DOC, state: "live", saved: true }];
     mockKept.copy = { doc: DOC, locale: "en" };
-    await show(terms());
+    await open(terms());
     expect(screen.getByText("The terms.")).toBeTruthy();
     expect(screen.getByTestId("agreement-notice")).toHaveTextContent(en("offline.showingSaved"));
     // It asks nothing of the reader: not said over the page's name, and no button.
@@ -282,7 +296,7 @@ describe("signed out, offline, and when the server cannot answer", () => {
   it("a server that has lost the text still leaves this device's copy to read", async () => {
     mockServer.answers = [{ doc: null, state: "absent", error: new ApiError("not_found", 404) }];
     mockKept.copy = { doc: DOC, locale: "en" };
-    await show(terms());
+    await open(terms());
     expect(screen.getByText("The terms.")).toBeTruthy();
     expect(screen.getByTestId("agreement-notice")).toHaveTextContent(en("offline.showingSaved"));
   });
@@ -290,7 +304,7 @@ describe("signed out, offline, and when the server cannot answer", () => {
   it("offline, with a copy in another language only: that copy, its language named and spoken in, and Try again", async () => {
     mockServer.answers = [offline, live(DOC)];
     mockKept.copy = { doc: SPANISH, locale: "es" };
-    await show(terms());
+    await open(terms());
     const words = "This is the copy saved on this device, in another language: Español.";
     expect(en("terms.savedIn", { language: "Español" })).toBe(words);
     expect(screen.getByTestId("agreement-notice")).toHaveTextContent(new RegExp(words));
@@ -304,7 +318,7 @@ describe("signed out, offline, and when the server cannot answer", () => {
     expect(screen.getByText("The terms.")).toBeTruthy();
     expect(screen.queryByText("Las condiciones.")).toBeNull();
     expect(screen.queryByTestId("agreement-notice")).toBeNull();
-    await act(() => new Promise((r) => setTimeout(r, 600)));
+    await settle(600);
     expect(focus).toHaveBeenCalledWith(expect.anything(), "focus");
     expect(saidWords()).toEqual([words]);
     focus.mockRestore();
@@ -312,7 +326,7 @@ describe("signed out, offline, and when the server cannot answer", () => {
 
   it("offline, with no copy at all: what the page needs, and Try again that says so each time", async () => {
     mockServer.answers = [offline, offline, live(DOC)];
-    await show(terms());
+    await open(terms());
     const words = en("terms.needsInternet");
     expect(headers()).toEqual(["Terms & Conditions"]);
     expect(screen.getByTestId("agreement-notice")).toHaveTextContent(
@@ -328,13 +342,13 @@ describe("signed out, offline, and when the server cannot answer", () => {
     expect(screen.getByText("The terms.")).toBeTruthy();
     expect(screen.queryByTestId("agreement-notice")).toBeNull();
     expect(saidWords()).toEqual([words, words]);
-    await act(() => new Promise((r) => setTimeout(r, 600)));
+    await settle(600);
   });
 
   it("while it asks again the button waits in its place: two presses ask once", async () => {
     let answer: (c: AgreementCheck) => void = () => undefined;
     mockServer.answers = [offline, new Promise<AgreementCheck>((r) => (answer = r))];
-    await show(<LegalText part="privacy" place="stack" />);
+    await open(<LegalText part="privacy" place="stack" />);
     await fireEvent.press(screen.getByTestId("agreement-try-again"));
     await act(async () => undefined);
     await fireEvent.press(screen.getByTestId("agreement-try-again"));
@@ -345,12 +359,12 @@ describe("signed out, offline, and when the server cannot answer", () => {
     });
     await act(async () => answer(live(DOC)));
     expect(screen.getByText("What is kept.")).toBeTruthy();
-    await act(() => new Promise((r) => setTimeout(r, 600)));
+    await settle(600);
   });
 
   it("the server failing with a connection is not called offline", async () => {
     mockServer.answers = [serverDown];
-    await show(<LegalText part="privacy" place="stack" />);
+    await open(<LegalText part="privacy" place="stack" />);
     expect(screen.getByTestId("agreement-notice")).toHaveTextContent(
       new RegExp(en("error.generic").slice(0, 20)),
     );
@@ -361,7 +375,7 @@ describe("signed out, offline, and when the server cannot answer", () => {
   it("a page left while it asked again says nothing over the next one", async () => {
     let answer: (c: AgreementCheck) => void = () => undefined;
     mockServer.answers = [offline, new Promise<AgreementCheck>((r) => (answer = r))];
-    await show(terms());
+    await open(terms());
     expect(saidWords()).toHaveLength(1);
     await fireEvent.press(screen.getByTestId("agreement-try-again"));
     await act(async () => undefined);
@@ -376,7 +390,7 @@ describe("signed out, offline, and when the server cannot answer", () => {
       await act(async () => useSettings.setState({ locale: l }));
       mockServer.answers = [offline];
       mockKept.copy = { doc: DOC, locale: "en" };
-      await show(terms());
+      await open(terms());
       expect(headers()[0]).toBe(translate(l, "terms.title"));
       const words = translate(l, "terms.savedIn", { language: "English" });
       expect(saidWords()).toEqual([words]);

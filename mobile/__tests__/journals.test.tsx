@@ -21,8 +21,9 @@ import {
 import { ApiError } from "@/api/errors";
 import { clearAccountDataHere, handOver, signOut } from "@/account";
 import { refreshJournals, saveJournal } from "@/journal/actions";
-import { todayDate, type JournalEntry, type JournalFields } from "@/journal/model";
+import type { JournalEntry, JournalFields } from "@/journal/model";
 import { signedInForTests } from "@/onboarding/gate";
+import { todayHere } from "@/reminders/useToday";
 import { useAccount } from "@/store/account";
 import { forgetJournals, NEW_DRAFT, useJournals } from "@/store/journals";
 import { useSettings } from "@/store/settings";
@@ -161,7 +162,11 @@ afterEach(async () => {
   });
 });
 
-const said = () => say.mock.calls.map((c) => c[0] as string);
+/** What has been said, with what waits a tick for a move that may come with it (voice.ts). */
+const said = () => {
+  jest.advanceTimersByTime(1);
+  return say.mock.calls.map((c) => c[0] as string);
+};
 
 /**
  * What a press on `el` runs, found as fireEvent finds it (the components that drew it). Called
@@ -176,9 +181,11 @@ function pressOf(el: unknown): () => void {
   throw new Error("Nothing here answers a press.");
 }
 
+/** The page, once it has been named. */
 async function open(url = "/saved/journals") {
   const app = await renderRouter(APP, { initialUrl: "/" });
   await act(async () => router.navigate(url));
+  await act(async () => jest.advanceTimersByTimeAsync(800));
   return app;
 }
 
@@ -501,7 +508,7 @@ describe("writing a journal", () => {
           id: expect.stringMatching(/^[a-z][a-z0-9]{19,39}$/),
           title: "Gratitude",
           body: "Thank you, Lord.",
-          date: todayDate(),
+          date: todayHere(),
         },
         { auth: true },
       ),

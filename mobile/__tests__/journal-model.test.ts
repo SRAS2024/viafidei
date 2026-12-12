@@ -16,7 +16,6 @@ import {
   parseJournal,
   sortJournals,
   storableJournalText,
-  todayDate,
   validJournalDate,
   type JournalEntry,
 } from "@/journal/model";
@@ -158,11 +157,6 @@ describe("limits, dates and order", () => {
 
   it("text is stored as the website stores it", () => {
     expect(storableJournalText("a\r\nb\rc\0d")).toBe("a\nb\ncd");
-  });
-
-  it("today is the local calendar day", () => {
-    expect(todayDate(new Date(2026, 11, 6, 23, 59))).toBe("2026-12-06");
-    expect(todayDate(new Date(2026, 0, 1, 0, 1))).toBe("2026-01-01");
   });
 
   it("a date must be real and in 1970-2099", () => {

@@ -1,15 +1,16 @@
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 
-import { announce } from "@/a11y";
+import { useAnnounced } from "@/a11y";
 import { useTheme } from "@/theme";
 import { border, siteRadius, space } from "@/theme/tokens";
 import { Text } from "./Text";
 
 /**
- * A notice with the website's 3 px left bar. `live` notices are spoken once when they appear
- * (iOS: queued announcement; Android: polite live region), with `spokenText` when the
- * drawn words differ from what should be heard.
+ * A notice with the website's 3 px left bar. A `live` notice says itself once, when it comes to
+ * stand on the page that is in front ("anywhere", for the answer to what was asked for on the
+ * page: wherever the member is by then), with `spokenText` when the drawn words differ from what
+ * should be heard. It is no live region: Android would say it a second time.
  */
 export function Notice({
   text,
@@ -21,15 +22,13 @@ export function Notice({
 }: {
   text: string;
   tone?: "info" | "error" | "offline";
-  live?: boolean;
+  live?: boolean | "anywhere";
   spokenText?: string;
   action?: ReactNode;
   testID?: string;
 }) {
   const { colors } = useTheme();
-  useEffect(() => {
-    if (live) announce(spokenText ?? text);
-  }, [live, spokenText, text]);
+  useAnnounced(live ? (spokenText ?? text) : null, live === "anywhere");
   // The website's bar: the link colour (light blue in dark, where the blue fill is too dim),
   // red for an error, the control grey for offline.
   const bar =
@@ -37,7 +36,6 @@ export function Notice({
   return (
     <View
       testID={testID}
-      accessibilityLiveRegion={live ? "polite" : "none"}
       style={{
         borderLeftWidth: border.noticeBar,
         borderLeftColor: bar,

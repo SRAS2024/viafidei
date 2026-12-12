@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import { RefreshControl, useWindowDimensions, View } from "react-native";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
+import { useWindowDimensions, View } from "react-native";
 
-import type { ViewRef } from "@/a11y";
+import { focusScreenReaderOn, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import type { Today } from "@/api/types";
 import { Screen } from "@/components";
@@ -15,14 +15,15 @@ import {
 import { dateOnOneLine, homeColumns, homeWide } from "@/explore/HomeParts";
 import { featuredCards, featuredDayKey } from "@/explore/homeWords";
 import { usePrayerLibrary } from "@/explore/usePrayerLibrary";
-import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
+import { useToday, watchTheDay } from "@/reminders/useToday";
 import { dayResult, DayNotices } from "@/screens/DayView";
-import { refreshLabel } from "@/screens/SectionParts";
-import { civilDate, deviceTimeZone } from "@/screens/time";
+import { usePullToRefresh } from "@/screens/SectionParts";
+import { deviceTimeZone } from "@/screens/time";
 import { useSettings } from "@/store/settings";
-import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
+
+const followUtc = (changed: () => void) => watchTheDay(changed, () => ["UTC"]);
 
 /**
  * The Explore tab's main page (1.2, E1): the website's home page, section by section, with the
@@ -32,30 +33,31 @@ import { space } from "@/theme/tokens";
  */
 export default function ExploreHome() {
   const t = useT();
-  const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
   const church = useSettings((s) => s.church);
   const headingRef = useRef<ViewRef>(null);
-  const [date, setDate] = useState(() => civilDate(new Date()));
+  const dayRef = useRef<ViewRef>(null);
+  const date = useToday();
   // The website's featured prayers change with the day in UTC (its server's day).
-  const [dayKey, setDayKey] = useState(() => featuredDayKey());
-  // A device left open past midnight moves on to the new day when it comes back.
-  useEffect(() => {
-    const id = setInterval(() => {
-      const now = civilDate(new Date());
-      setDate((d) => (d === now ? d : now));
-      const key = featuredDayKey();
-      setDayKey((k) => (k === key ? k : key));
-    }, 60_000);
-    return () => clearInterval(id);
-  }, []);
-  const today = useApiResource<Today>("/today", {
+  const dayKey = useSyncExternalStore(followUtc, () => featuredDayKey());
+  const answer = useApiResource<Today>("/today", {
     query: { date, tz: deviceTimeZone(), church },
   });
-  const { shown, failed } = dayResult(today, date, church);
-  const loading = today.status === "loading";
+  const { shown, failed } = dayResult(answer, date, church);
+  const loading = answer.status === "loading";
   // Section III: the website's six of the day, from the whole prayer library.
   const library = usePrayerLibrary();
+  // What asks for the day again asks for the prayers too.
+  const { reload: reloadLibrary } = library;
+  const { reload: reloadDay } = answer;
+  const reload = useCallback(() => {
+    reloadLibrary();
+    return reloadDay();
+  }, [reloadLibrary, reloadDay]);
+  const refreshControl = usePullToRefresh(reload, {
+    saved: shown !== null,
+    server: t("error.generic"),
+  });
   const featured = featuredCards(library.items, library.failed, dayKey);
 
   const [width, setWidth] = useState(0);
@@ -64,16 +66,6 @@ export default function ExploreHome() {
   const columns = homeColumns(content, fontScale);
   const wide = homeWide(content, fontScale);
   const dateOneLine = dateOnOneLine(content, fontScale);
-
-  const [refreshing, setRefreshing] = useState(false);
-  const before = useRef<Today | null>(null);
-  // The spinner stays until a fresh answer (or an error) arrives, at most ten seconds.
-  useEffect(() => {
-    if (!refreshing) return;
-    if (today.data !== before.current || today.error) setRefreshing(false);
-    const id = setTimeout(() => setRefreshing(false), 10_000);
-    return () => clearTimeout(id);
-  }, [refreshing, today.data, today.error]);
 
   return (
     <Screen
@@ -84,23 +76,7 @@ export default function ExploreHome() {
       headingRef={headingRef}
       wide
       testID="screen-explore"
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          tintColor={colors.accent}
-          colors={[colors.accent]}
-          accessibilityLabel={refreshLabel(t("today.refresh"))}
-          onRefresh={() => {
-            haptics.light();
-            before.current = today.data;
-            setRefreshing(true);
-            setDate(civilDate(new Date()));
-            setDayKey(featuredDayKey());
-            today.reload();
-            library.reload();
-          }}
-        />
-      }
+      refreshControl={refreshControl}
     >
       <View
         testID="home-page"
@@ -123,7 +99,15 @@ export default function ExploreHome() {
           failed={failed !== null}
           columns={columns}
           dateOneLine={dateOneLine}
-          notices={<DayNotices day={today} failed={failed} shown={shown} />}
+          headingRef={dayRef}
+          notices={
+            <DayNotices
+              day={{ ...answer, reload }}
+              failed={failed}
+              shown={shown}
+              onLoaded={() => focusScreenReaderOn(dayRef, 250)}
+            />
+          }
         />
         <HomeFeatured items={featured} width={content} />
         <HomeMission wide={wide} />

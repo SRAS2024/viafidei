@@ -1,14 +1,23 @@
-import { useEffect, useMemo, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { useWindowDimensions, View } from "react-native";
 
-import { useReduceMotion, type ViewRef } from "@/a11y";
-import { Focusable, Icon, pressedLook, Text, useCardFrame } from "@/components";
+import { useAnnounced, useReduceMotion, type ViewRef } from "@/a11y";
+import { Focusable, Icon, pressedLook, Screen, Text, useCardFrame } from "@/components";
 import { probeHours, remindersInUse, useHours } from "@/hours/availability";
+import { useToday } from "@/reminders/useToday";
 import { useNav } from "@/routes/nav";
 import { useReminders } from "@/store/reminders";
 import { useTheme } from "@/theme";
 import { site, space } from "@/theme/tokens";
 import { prayingList, type PrayingItem } from "./praying";
+import { RemovablePart } from "./removal";
 
 /**
  * The prayers the member prays (the reminders they keep, the Hours they chose once the website
@@ -18,13 +27,79 @@ export function usePrayingList(): PrayingItem[] {
   const hoursServed = useHours((s) => s.available);
   const stored = useReminders((s) => s.items);
   const readings = useReminders((s) => s.readings);
+  const today = useToday();
   // The Hours appear once the website serves their texts.
   useEffect(() => {
     void probeHours();
   }, []);
   return useMemo(
-    () => prayingList(remindersInUse(stored, hoursServed), readings),
-    [stored, hoursServed, readings],
+    () => prayingList(remindersInUse(stored, hoursServed), readings, today),
+    [stored, hoursServed, readings, today],
+  );
+}
+
+/**
+ * A page whose cards the member can remove (the Saved pages, Favorites, Downloads): the cards
+ * one under another, as many as were saved (the screen keeps only those near the window drawn),
+ * or, with none, the page's words. A removed card hands the screen reader to its neighbour, the
+ * last one to the words.
+ */
+export function SavedPage<T>({
+  title,
+  lede,
+  ledeTestID,
+  testID,
+  items,
+  idOf,
+  card,
+  empty,
+  above,
+  below,
+}: {
+  title: string;
+  lede?: string;
+  ledeTestID?: string;
+  testID: string;
+  items: readonly T[];
+  idOf: (item: T) => string;
+  card: (item: T) => ReactElement;
+  empty: { text: string; testID: string; action?: ReactNode };
+  /** Over the cards (what Prayers & Devotions says of its reminders, Favorites' filter). */
+  above?: ReactNode;
+  /** Under the last card. */
+  below?: ReactNode;
+}) {
+  const words = useRef<ViewRef>(null);
+  const ids = useMemo(() => items.map(idOf), [items, idOf]);
+  const side = { paddingHorizontal: space.gutter };
+  return (
+    <RemovablePart ids={ids} heading={words}>
+      <Screen
+        header="stack"
+        title={title}
+        lede={lede}
+        ledeTestID={ledeTestID}
+        testID={testID}
+        list={{
+          data: items,
+          keyExtractor: idOf,
+          gap: space.close,
+          renderItem: (item) => <View style={side}>{card(item)}</View>,
+          footer: (
+            <View style={[side, { paddingBottom: space.section }]}>
+              {below && items.length ? (
+                <View style={{ paddingTop: space.close }}>{below}</View>
+              ) : null}
+            </View>
+          ),
+        }}
+      >
+        <View style={[side, { paddingTop: space.related }]}>
+          {above}
+          {items.length ? null : <CenteredEmpty {...empty} focusRef={words} />}
+        </View>
+      </Screen>
+    </RemovablePart>
   );
 }
 
@@ -97,21 +172,24 @@ export function SavedNavCard({
  * A Saved page with nothing in it: its words in the middle of the page, faded, under the website's
  * short rule (EmptyState's look: the owner's "No Saints"), with what may be done under them
  * (Prayers & Devotions' Add a prayer). `focusRef` is the words' one stop: after the last card
- * of the page is removed, the screen reader lands there (removal.tsx).
+ * of the page is removed, the screen reader lands there (removal.tsx). `live`: as EmptyState's.
  */
 export function CenteredEmpty({
   text,
+  live = false,
   action,
   focusRef,
   testID,
 }: {
   text: string;
+  live?: boolean;
   action?: ReactNode;
   focusRef?: RefObject<ViewRef | null>;
   testID?: string;
 }) {
   const { height } = useWindowDimensions();
   const { colors } = useTheme();
+  useAnnounced(live ? text : null);
   return (
     <View
       testID={testID}

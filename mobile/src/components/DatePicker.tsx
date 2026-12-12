@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { View } from "react-native";
 
+import { announce } from "@/a11y";
 import { useT, useWeekStart } from "@/i18n";
-import { addDays, civilDate, formatDate, inRange, monthOf } from "@/screens/time";
+import { dateOf } from "@/i18n/civil";
+import { useToday } from "@/reminders/useToday";
+import { addDays, formatDate, inRange, monthOf } from "@/screens/time";
 import { space } from "@/theme/tokens";
 import { Button, IconButton } from "./Button";
 import { MonthGrid } from "./MonthGrid";
@@ -14,50 +17,53 @@ export function stepMonth(
   shown: { y: number; m: number },
   n: number,
 ): { y: number; m: number } | null {
-  const d = new Date(shown.y, shown.m + n, 1, 12);
-  if (!inRange(civilDate(d)) && !inRange(addDays(civilDate(d), 27))) return null;
-  return { y: d.getFullYear(), m: d.getMonth() };
+  const first = dateOf(shown.y, shown.m + 1 + n, 1);
+  if (!inRange(first) && !inRange(addDays(first, 27))) return null;
+  return monthOf(first);
 }
 
 /**
- * The month between its arrows ("‹ December 2026 ›"), centred; the name is a heading that
- * says the new month when it changes.
+ * The month between its arrows ("‹ December 2026 ›"), centred. The arrows are answered with the
+ * name of the month they bring.
  */
 export function MonthHeader({
   shown,
-  onStep,
+  onMonth,
   testIDPrefix = "",
 }: {
   shown: { y: number; m: number };
-  onStep: (n: number) => void;
+  onMonth: (month: { y: number; m: number }) => void;
   testIDPrefix?: string;
 }) {
   const t = useT();
-  const label = formatDate(civilDate(new Date(shown.y, shown.m, 1, 12)), t.locale, {
-    month: "long",
-    year: "numeric",
-  });
+  const nameOf = (month: { y: number; m: number }) =>
+    formatDate(dateOf(month.y, month.m + 1, 1), t.locale, { month: "long", year: "numeric" });
+  const step = (n: number) => {
+    const next = stepMonth(shown, n);
+    if (!next) return;
+    onMonth(next);
+    announce(nameOf(next));
+  };
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: space.close }}>
       <IconButton
         icon="chevronLeft"
         label={t("calendar.previousMonth")}
         testID={`${testIDPrefix}previous-month`}
-        onPress={() => onStep(-1)}
+        onPress={() => step(-1)}
       />
       <Text
         variant="subsection"
         accessibilityRole="header"
-        accessibilityLiveRegion="polite"
         style={{ flex: 1, textAlign: "center", fontSize: 21, lineHeight: 27 }}
       >
-        {label}
+        {nameOf(shown)}
       </Text>
       <IconButton
         icon="chevronRight"
         label={t("calendar.nextMonth")}
         testID={`${testIDPrefix}next-month`}
-        onPress={() => onStep(1)}
+        onPress={() => step(1)}
       />
     </View>
   );
@@ -81,7 +87,7 @@ export function DatePicker({
 }) {
   const t = useT();
   const weekStart = useWeekStart();
-  const today = civilDate(new Date());
+  const today = useToday();
   const [shown, setShown] = useState(() => monthOf(value ?? today));
   return (
     <Sheet
@@ -91,13 +97,7 @@ export function DatePicker({
       testID="date-picker"
     >
       <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
-        <MonthHeader
-          shown={shown}
-          onStep={(n) => {
-            const next = stepMonth(shown, n);
-            if (next) setShown(next);
-          }}
-        />
+        <MonthHeader shown={shown} onMonth={setShown} />
         <MonthGrid
           month={shown}
           value={value}

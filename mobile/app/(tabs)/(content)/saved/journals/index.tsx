@@ -49,7 +49,7 @@ export default function JournalsPage() {
 
   // With none, the words stand in the middle of the page, as on the other Saved pages.
   const empty = unavailable ? (
-    <CenteredEmpty testID="journals-unavailable" text={t("journals.unavailable")} />
+    <CenteredEmpty live testID="journals-unavailable" text={t("journals.unavailable")} />
   ) : entries.length ? null : fetched ? (
     <CenteredEmpty testID="journals-empty" text={t("journals.empty")} />
   ) : problem ? (
@@ -58,7 +58,7 @@ export default function JournalsPage() {
     </View>
   ) : (
     <View style={{ paddingHorizontal: space.gutter }}>
-      <Text variant="meta" tone="faint" accessibilityLiveRegion="polite">
+      <Text variant="meta" tone="faint">
         {t("site:common.loading")}
       </Text>
     </View>

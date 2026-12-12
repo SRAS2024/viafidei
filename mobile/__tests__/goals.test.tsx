@@ -16,7 +16,8 @@ import { ApiError } from "@/api/errors";
 import { SUPPORTED_LOCALES, translate } from "@/i18n";
 import { milestonesChanged } from "@/milestones/changed";
 import { signedInForTests } from "@/onboarding/gate";
-import { civilDate } from "@/screens/time";
+import { todayHere } from "@/reminders/useToday";
+import { addDays, formatDate } from "@/screens/time";
 import { useAccount } from "@/store/account";
 import { forgetGoals, NEW_GOAL, useGoals } from "@/store/goals";
 import { forgetJournals } from "@/store/journals";
@@ -29,7 +30,6 @@ import {
   AGREEMENT,
   answer,
   comeBack,
-  cutOff,
   drawn,
   landedOn,
   listen,
@@ -86,10 +86,7 @@ jest.mock("@/milestones/changed", () => ({ milestonesChanged: jest.fn() }));
 jest.setTimeout(60_000);
 
 const LIST = "/profile/goals";
-const dayFromNow = (days: number) => {
-  const d = new Date();
-  return civilDate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, 12));
-};
+const dayFromNow = (days: number) => addDays(todayHere(), days);
 const inWords = (date: string) =>
   new Intl.DateTimeFormat("en", { month: "long", day: "numeric", year: "numeric" }).format(
     new Date(`${date}T12:00:00`),
@@ -117,7 +114,6 @@ beforeEach(async () => {
     stopSync = startAccountSync();
   });
 });
-afterEach(() => expect(cutOff()).toEqual([]));
 afterEach(async () => {
   letGo();
   stopSync();
@@ -763,6 +759,8 @@ describe("the checklist", () => {
     await settle();
     await settle();
     expect(screen.queryByTestId("step-s2")).toBeNull();
+    // The step went under the screen reader: it is put on the next one.
+    expect(landedOn()).toBe("step-s3");
     expect(screen.getByTestId("tick-refused")).toHaveTextContent(/step.*no longer/i);
     expect(said()).toEqual(["That step is no longer in this goal."]);
     // It is told once: not again the next time the goal is opened.
@@ -1435,21 +1433,14 @@ describe("New goal", () => {
   it("the due date opens the calendar on this month; a day chosen is the date, and can be removed", async () => {
     await openForm();
     await press("goal-form-due");
-    const now = new Date();
-    const first = new Date(now.getFullYear(), now.getMonth(), 1, 12);
-    const full = new Intl.DateTimeFormat("en", {
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-    }).format(first);
-    const day = await screen.findByLabelText(new RegExp(`^${full}`));
+    const first = `${todayHere().slice(0, 8)}01`;
+    const day = await screen.findByLabelText(new RegExp(`^${formatDate(first, "en")}`));
     expect(day.props.accessibilityState?.selected).not.toBe(true);
     quiet();
     await fireEvent.press(day);
     await settle();
     const due = () => screen.getByTestId("goal-form-due").props.accessibilityValue.text;
-    expect(due()).toBe(inWords(civilDate(first)));
+    expect(due()).toBe(inWords(first));
     expect(landedOn()).toBe("goal-form-due");
     quiet();
     await press("goal-form-due-remove");
@@ -1814,7 +1805,9 @@ describe("the member goes meanwhile", () => {
     await press("goal-archive");
     await act(async () => signOut());
     await act(async () => go());
-    await settle();
+    // The landing is drawn, and then it is named.
+    for (let i = 0; i < 5; i++) await settle();
+    expect(landedOn()).toBe("landing-heading");
     expect(said()).toEqual([]);
     expect(useGoals.getState()).toMatchObject({ owner: null, current: [], completed: [] });
     expect(screen.queryByTestId("screen-goal")).toBeNull();

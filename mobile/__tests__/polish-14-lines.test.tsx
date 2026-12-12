@@ -12,7 +12,8 @@ import {
 import { Text } from "@/components/Text";
 import { SUPPORTED_LOCALES, translate, type Locale, type MessageKey } from "@/i18n";
 import { APP_DICTIONARIES } from "@/i18n/app";
-import { formatLocalDate } from "@/i18n/format";
+import { addDays } from "@/i18n/civil";
+import { formatCivil } from "@/i18n/format";
 import { VIETNAMESE_PAIRS } from "@/i18n/pairs.vi";
 import siteEn from "@/i18n/site/en.json";
 import { useSettings } from "@/store/settings";
@@ -78,8 +79,8 @@ describe("where a line may end (holds.ts)", () => {
   });
 
   it("Vietnamese: every weekday, as the phone names it, holds", () => {
-    for (let d = 6; d <= 12; d++) {
-      const name = formatLocalDate(new Date(2026, 11, d, 12), "vi", { weekday: "long" });
+    for (let d = 0; d < 7; d++) {
+      const name = formatCivil(addDays("2026-12-06", d), "vi", { weekday: "long" });
       expect(name).toContain(" ");
       expect(held("vi", name)).toBe(name.replace(" ", "_"));
     }
@@ -94,8 +95,8 @@ describe("where a line may end (holds.ts)", () => {
   });
 
   it("Latin: a weekday of two words holds", () => {
-    const friday = new Date(2026, 11, 11, 12);
-    expect(held("la", formatLocalDate(friday, "la", { weekday: "long" }))).toBe("Feria_sexta");
+    const friday = formatCivil("2026-12-11", "la", { weekday: "long" });
+    expect(held("la", friday)).toBe("Feria_sexta");
     expect(held("la", "Fer. VI, 11 Dec.")).toBe("Fer._VI, 11 Dec.");
   });
 

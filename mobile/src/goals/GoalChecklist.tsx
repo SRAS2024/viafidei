@@ -1,7 +1,7 @@
-import { useRef, useState, type ComponentRef } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import { TextInput, View } from "react-native";
 
-import { focusScreenReaderOn, useAnnounced, type ViewRef } from "@/a11y";
+import { focusScreenReaderOn, useInFront, type ViewRef } from "@/a11y";
 import { promptAgreement } from "@/account/agreementPrompt";
 import { focusField } from "@/account/forms";
 import { useWhileSignedIn } from "@/account/useMember";
@@ -28,6 +28,8 @@ import { actionFailure, stepsLine } from "./words";
 
 const ADD = "step-add";
 const REMOVE = "step-remove-";
+/** So long after a tick the screen reader still stands on the step that was ticked. */
+const THERE_STILL_MS = 5000;
 
 /** Whether an action is one of the checklist's, so that what went wrong is said by the steps. */
 export const ofChecklist = (of: string): boolean => of.startsWith(REMOVE);
@@ -62,15 +64,28 @@ export function GoalChecklist({
   const onHold = useAccount((s) => s.agreementRequired);
   const ticksWait = useWhileSignedIn(waiting && (held || onHold));
   const refused = useWhileSignedIn(useGoals((s) => s.refused[goal.id]));
-  const ticksText = t("goals.ticksWaiting");
-  const refusedText = refused
-    ? t(refused === "missing" ? "goals.step.gone" : actionFailure(refused))
-    : null;
-  useAnnounced(ticksWait ? ticksText : null);
-  useAnnounced(refusedText);
   const [error, setError] = useState<string | null>(null);
   const [boxes] = useState(() => new Map<string, ViewRef>());
   const field = useRef<ComponentRef<typeof TextInput>>(null);
+  const inFront = useInFront();
+
+  /** A step has gone, and the screen reader's place with it: on to the next, else the one before. */
+  const handOn = useCallback(
+    (id: string, among: string[]) => {
+      const next = boxes.get(neighbour(among, id) ?? "") ?? field.current;
+      if (next) focusScreenReaderOn({ current: next }, 250);
+      else screen?.focusHeading(250);
+    },
+    [boxes, screen],
+  );
+  // The server may know no more of the step that has just been ticked.
+  const ticked = useRef<{ id: string; among: string[] } | null>(null);
+  useEffect(() => {
+    const last = ticked.current;
+    if (!last || steps.some((s) => s.id === last.id)) return;
+    ticked.current = null;
+    if (inFront()) handOn(last.id, last.among);
+  }, [steps, inFront, handOn]);
 
   const check = (label: string) => {
     const text = storableGoalText(label);
@@ -108,23 +123,26 @@ export function GoalChecklist({
     });
   };
 
+  const ids = () => steps.map((s) => s.id);
+
   const remove = (step: GoalStep) => {
     if (!actions.newPress()) return;
     void actions.go({
       of: `${REMOVE}${step.id}`,
       run: () => removeStep(goal.id, step.id),
-      // The button has gone with its step: on to the next one, else the one before it.
       done: (shown) => {
-        const ids = steps.map((s) => s.id);
-        const next = boxes.get(neighbour(ids, step.id) ?? "") ?? field.current;
-        if (shown && next) focusScreenReaderOn({ current: next }, 250);
-        else if (shown) screen?.focusHeading(250);
+        if (shown) handOn(step.id, ids());
         return t("goals.step.removed", { label: step.label });
       },
     });
   };
 
   const tick = (step: GoalStep, isCompleted: boolean) => {
+    const last = { id: step.id, among: ids() };
+    ticked.current = last;
+    setTimeout(() => {
+      if (ticked.current === last) ticked.current = null;
+    }, THERE_STILL_MS);
     tickStep(goal.id, step.id, isCompleted);
     // Held until the Agreement is accepted: it is shown, as for a favorite.
     if (onHold) promptAgreement("favorite");
@@ -165,8 +183,17 @@ export function GoalChecklist({
             )}
           </View>
         ))}
-        {ticksWait ? <Notice testID="ticks-waiting" tone="offline" text={ticksText} /> : null}
-        {refusedText ? <Notice testID="tick-refused" tone="error" text={refusedText} /> : null}
+        {ticksWait ? (
+          <Notice live testID="ticks-waiting" tone="offline" text={t("goals.ticksWaiting")} />
+        ) : null}
+        {refused ? (
+          <Notice
+            live
+            testID="tick-refused"
+            tone="error"
+            text={t(refused === "missing" ? "goals.step.gone" : actionFailure(refused))}
+          />
+        ) : null}
         {actions.failed && ofChecklist(actions.failed.action.of) ? (
           <ActionFailure {...actions} />
         ) : null}

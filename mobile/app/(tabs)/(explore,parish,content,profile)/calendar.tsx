@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { RefreshControl, View } from "react-native";
+import { View } from "react-native";
 
 import { announce, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
@@ -15,7 +15,6 @@ import {
   PageHero,
   Screen,
   Sheet,
-  stepMonth,
   Text,
   WeekStrip,
 } from "@/components";
@@ -23,7 +22,7 @@ import { haptics } from "@/feedback/haptics";
 import { useT, useWeekStart, type MessageKey } from "@/i18n";
 import { READINGS_PATH } from "@/reminders/model";
 import { parseWeek } from "@/reminders/readings";
-import { todayHere } from "@/reminders/useToday";
+import { usePrayingDay, useToday } from "@/reminders/useToday";
 import {
   CalendarControls,
   CalendarDayResult,
@@ -33,11 +32,10 @@ import {
   calendarMassParam,
 } from "@/screens/CalendarParts";
 import { DayAside, dayResult } from "@/screens/DayView";
-import { refreshLabel } from "@/screens/SectionParts";
+import { usePullToRefresh } from "@/screens/SectionParts";
 import {
   addDays,
   calendarDateParam,
-  civilDate,
   deviceTimeZone,
   formatDate,
   inRange,
@@ -102,8 +100,21 @@ export default function CalendarScreen() {
   const church = linkChurch ?? settingsChurch;
   const jumpToReadings = jumpFor === link;
   const jumped = useCallback(() => setJumpFor(null), []);
-  const [date, setDate] = useState(() => asked ?? civilDate(new Date()));
-  const [gridMonth, setGridMonth] = useState(() => monthOf(asked ?? civilDate(new Date())));
+  // Today is what is marked, and gone to. The page itself stays on the day it was opened on while
+  // that day may still be read (over midnight), and is today's again in the morning, unless
+  // another day was asked for or chosen.
+  const today = useToday();
+  const own = usePrayingDay();
+  const [date, setDate] = useState(() => asked ?? own);
+  const [gridMonth, setGridMonth] = useState(() => monthOf(asked ?? own));
+  const [seenOwn, setSeenOwn] = useState(own);
+  if (seenOwn !== own) {
+    setSeenOwn(own);
+    if (date === seenOwn) {
+      setDate(own);
+      setGridMonth(monthOf(own));
+    }
+  }
   const lastAsked = useRef(asked);
   useEffect(() => {
     // A later link to another day, with the Calendar already open, moves to that day.
@@ -117,7 +128,6 @@ export default function CalendarScreen() {
   const [choosingChurch, setChoosingChurch] = useState(false);
   const tz = deviceTimeZone();
   const day = useApiResource<Today>("/today", { query: { date, tz, church } });
-  const today = civilDate(new Date());
 
   // The week's colours (one cached call per week; without it the dots are simply absent).
   const weekFirst = startOfWeek(date, weekStart);
@@ -148,15 +158,16 @@ export default function CalendarScreen() {
 
   const { shown } = dayResult(day, date, church);
   const isToday = date === today;
+  // What is today's only (the Hours) stays with the day the page was opened on, too.
+  const asToday = isToday || date === own;
   // 1.4: opened at the readings, and today's kept open long enough to pray them: they count for
-  // the prayer streak. Browsing the calendar never does. (After a flight this page's today can
-  // still be that of the zone the app started in; the streak goes by the phone's zone now.)
+  // the prayer streak. Browsing the calendar never does.
   usePrayedHere(
     askedReadings && shown?.readings && shown.readings.hasText !== false
       ? {
           paths: [READINGS_PATH],
           seconds: () => WHOLE_PRAYER_SECONDS,
-          day: isToday ? todayHere() : date,
+          day: date,
         }
       : null,
   );
@@ -164,15 +175,13 @@ export default function CalendarScreen() {
     ? t(`liturgical.${normalizeLiturgicalColor(shown.day.color)}` as const)
     : null;
 
-  const [refreshing, setRefreshing] = useState(false);
-  const before = useRef<Today | null>(null);
-  // The spinner stays until a fresh answer (or an error) arrives, at most ten seconds.
-  useEffect(() => {
-    if (!refreshing) return;
-    if (day.data !== before.current || day.error) setRefreshing(false);
-    const id = setTimeout(() => setRefreshing(false), 10_000);
-    return () => clearTimeout(id);
-  }, [refreshing, day.data, day.error]);
+  const refreshControl = usePullToRefresh(
+    () => {
+      void week.reload();
+      return day.reload();
+    },
+    { saved: shown !== null, server: t("error.generic") },
+  );
 
   const controls = (
     <CalendarControls>
@@ -219,9 +228,9 @@ export default function CalendarScreen() {
           date={date}
           church={church}
           what={t("tabs.calendar")}
-          isToday={isToday}
+          hours={asToday}
           // The Mass the link asked for, on the day it asked for (today when it named none).
-          mass={date === (asked ?? today) ? askedMass : null}
+          mass={date === (asked ?? own) ? askedMass : null}
           jumpToReadings={jumpToReadings}
           onJumped={jumped}
         />
@@ -229,7 +238,7 @@ export default function CalendarScreen() {
     </CalendarPanel>
   );
   // Under the panel: the saints, the prayer of the day and, today, the Hours.
-  const aside = shown ? <DayAside data={shown} hours={isToday} /> : null;
+  const aside = shown ? <DayAside data={shown} hours={asToday} /> : null;
 
   return (
     <Screen
@@ -240,35 +249,14 @@ export default function CalendarScreen() {
       titleHidden
       headingRef={heroRef}
       testID="screen-calendar"
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          tintColor={colors.accent}
-          colors={[colors.accent]}
-          accessibilityLabel={refreshLabel(t("today.refresh"))}
-          onRefresh={() => {
-            haptics.light();
-            before.current = day.data;
-            setRefreshing(true);
-            day.reload();
-            week.reload();
-          }}
-        />
-      }
+      refreshControl={refreshControl}
       columns={
         twoPanes
           ? {
               left: (
                 <View testID="calendar-month-pane">
                   <View style={{ padding: space.gutter, gap: space.gutter }}>
-                    <MonthHeader
-                      shown={gridMonth}
-                      testIDPrefix="grid-"
-                      onStep={(n) => {
-                        const next = stepMonth(gridMonth, n);
-                        if (next) setGridMonth(next);
-                      }}
-                    />
+                    <MonthHeader shown={gridMonth} testIDPrefix="grid-" onMonth={setGridMonth} />
                     <MonthGrid
                       testID="month-grid"
                       month={gridMonth}

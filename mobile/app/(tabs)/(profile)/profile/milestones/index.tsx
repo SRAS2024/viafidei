@@ -2,13 +2,7 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 
-import {
-  announce,
-  announceAfterClosing,
-  focusScreenReaderOn,
-  useAnnounced,
-  type ViewRef,
-} from "@/a11y";
+import { announce, announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
 import { useWhileSignedIn } from "@/account/useMember";
 import {
   AnchorHeading,
@@ -57,7 +51,6 @@ export default function MilestonesPage() {
   const here = useWhileSignedIn(useMilestones(milestonesHere));
   const fetched = useWhileSignedIn(useMilestones((s) => s.fetched));
   const unavailable = useWhileSignedIn(useMilestones((s) => s.unavailable));
-  useAnnounced(unavailable ? t("milestones.unavailable") : null);
   const held = useWhileSignedIn(useAccount((s) => s.agreementRequired));
   const { problem, load } = useLoading(refreshMilestones);
   const [kind, setKind] = useKind();
@@ -142,7 +135,7 @@ export default function MilestonesPage() {
           </View>
         ) : null}
         {unavailable ? (
-          <EmptyState testID="milestones-unavailable" text={t("milestones.unavailable")} />
+          <EmptyState live testID="milestones-unavailable" text={t("milestones.unavailable")} />
         ) : (
           <>
             <View
@@ -194,12 +187,7 @@ export default function MilestonesPage() {
                 />
               ) : null}
               {fetched || problem ? null : (
-                <Text
-                  variant="meta"
-                  tone="faint"
-                  accessibilityLiveRegion="polite"
-                  style={{ textAlign: "center" }}
-                >
+                <Text variant="meta" tone="faint" style={{ textAlign: "center" }}>
                   {t("site:common.loading")}
                 </Text>
               )}

@@ -8,9 +8,8 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { AccessibilityInfo } from "react-native";
 
-import { announce, type ViewRef } from "@/a11y";
+import { announce, moveCursor, type ViewRef } from "@/a11y";
 
 /**
  * After a card is removed the cursor moves this much later: the question (an alert) has
@@ -37,7 +36,7 @@ type PartCards = {
 
 const PartCardsContext = createContext<PartCards | null>(null);
 
-/** A part of My Content whose cards can be removed (Praying, Saved, Downloaded). */
+/** A list whose cards can be removed (the Saved pages, Favorites, Downloads, Milestones). */
 export function RemovablePart({
   ids,
   heading,
@@ -56,8 +55,8 @@ export function RemovablePart({
  * A removable card's place for the screen reader (1.2, F57). `ref` goes on the card's one
  * stop; `removed(said)` is called once the card has been removed: in a part, the cursor goes
  * to the next card (or the one before it, or the part's heading when none is left), and then
- * `said` is said, so the cursor is never left on a card that is gone. Outside a part (the
- * Favorites and Downloads pages) it is only said, as before.
+ * `said` is said, so the cursor is never left on a card that is gone. The last card of a filter
+ * leaves neither: the list is whole again by then, and the cursor goes to its first card.
  */
 export function useRemovableCard(id: string): {
   ref: RefObject<ViewRef | null>;
@@ -77,13 +76,16 @@ export function useRemovableCard(id: string): {
       announce(said);
       return;
     }
+    const { cards, heading } = part;
     const next = neighbour(part.ids, id);
-    const target = (next ? part.cards.get(next) : undefined) ?? part.heading;
-    setTimeout(() => {
-      const node = target.current;
-      if (node) AccessibilityInfo.sendAccessibilityEvent(node, "focus");
-      announce(said);
-    }, AFTER_REMOVAL_MS);
+    moveCursor(
+      () =>
+        (next ? cards.get(next)?.current : null) ??
+        heading.current ??
+        [...cards.values()].find((card) => card.current)?.current,
+      AFTER_REMOVAL_MS,
+    );
+    announce(said);
   };
   return { ref, removed };
 }

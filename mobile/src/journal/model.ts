@@ -4,7 +4,8 @@
  * "1. " list items), so an entry reads the same in both places. Ported from the website's
  * JournalEditor.tsx (the toolbar), limits.ts and download/render-entry.ts (the reading rules).
  */
-import { civilDate, fromCivil, inRange } from "@/screens/time";
+import { isDate } from "@/i18n/civil";
+import { inRange } from "@/screens/time";
 import type { Waits } from "@/waiting/model";
 
 /** The longest a title and a body may be (the website's limits.ts; the server refuses more). */
@@ -40,19 +41,9 @@ export const JOURNAL_WORDS = {
   }),
 };
 
-/** Today, where the member is (the local calendar day, not UTC). */
-export function todayDate(now: Date = new Date()): string {
-  return civilDate(now);
-}
-
 /** Pure and tested: a real calendar day the journal covers (1970-2099). */
 export function validJournalDate(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    civilDate(fromCivil(value)) === value &&
-    inRange(value)
-  );
+  return isDate(value) && inRange(value);
 }
 
 /**

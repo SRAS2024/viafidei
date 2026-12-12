@@ -273,7 +273,7 @@ describe("Save", () => {
       await pressSave();
       const notice = screen.getByTestId("milestone-failure");
       expect(notice).toHaveTextContent(`${words}Try again`);
-      expect(notice.props.accessibilityLiveRegion).toBe("none");
+      expect(notice.props.accessibilityLiveRegion).toBeUndefined();
       await settle(2000);
       expect(heard).toEqual([`said:${words}`]);
       expect(field("title").props).toMatchObject({ value: "My wedding", editable: true });
