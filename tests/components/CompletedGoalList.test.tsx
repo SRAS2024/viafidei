@@ -247,10 +247,19 @@ describe("a finished goal with more written of it than the page holds", () => {
     expect(headings()).toEqual(days(1, 2, 3));
   });
 
+  // The version of the site before this one still answers while a new one is put up.
+  it("has no more to show when the answer does not say where the rest begin", async () => {
+    journal({ 2: { entries: [entry(3)] } });
+    render(list([LONG]));
+    await userEvent.click(more());
+    expect(await screen.findByRole("heading", { name: "Day 3" })).toHaveFocus();
+    expect(screen.queryByRole("button", { name: /^Show more/ })).not.toBeInTheDocument();
+  });
+
   it.each([
     ["no answer comes", null, /Could not load journal entries/],
     ["the server fails", 500, /Could not load journal entries/],
-    ["the reader is logged in no more", 401, /signed out/],
+    ["the reader is logged in no more", 401, /then come back and try again/],
   ])("says so when %s, and can be asked again", async (_, answer, message) => {
     const parts: Parameters<typeof journal>[0] = { 2: answer };
     journal(parts);

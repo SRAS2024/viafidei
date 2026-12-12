@@ -52,8 +52,17 @@ const ENTRIES_AT_ONCE = 200;
 export const entriesUrl = (goalId: string, skip: number) =>
   `/api/journal?goalId=${encodeURIComponent(goalId)}&sort=newest&take=${ENTRIES_AT_ONCE}&skip=${skip}`;
 
-/** Some of them, and where the rest begin. */
+/** Some of them, and where the rest begin; null when there is no more. */
 export type EntriesRead = { entries: GoalJournalEntry[]; nextSkip: number | null };
+
+/**
+ * An answer to entriesUrl. The rest begin further on or nowhere: while a new version of the
+ * site is put up the one before it still answers, and that one does not say.
+ */
+export const entriesRead = ({ entries, nextSkip }: EntriesRead, skip: number): EntriesRead => ({
+  entries,
+  nextSkip: (nextSkip ?? 0) > skip ? nextSkip : null,
+});
 
 /**
  * Entries read one part after another, each of them once: one written between two requests
@@ -70,7 +79,7 @@ async function readEntries(goalId: string): Promise<GoalJournalEntry[] | "logged
     const res: Response = await fetch(entriesUrl(goalId, skip));
     if (isLoggedOut(res)) return "logged_out";
     if (!res.ok) throw new Error(`journal answered ${res.status}`);
-    const more = (await res.json()) as EntriesRead;
+    const more = entriesRead(await res.json(), skip);
     entries.push(...more.entries);
     skip = more.nextSkip;
   }

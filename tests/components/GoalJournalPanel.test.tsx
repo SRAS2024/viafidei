@@ -302,6 +302,20 @@ describe("GoalJournalPanel, opening", () => {
     );
   });
 
+  // The version of the site before this one still answers while a new one is put up.
+  it.each([
+    ["does not say where the rest begin", undefined],
+    ["says it is where this part began", 0],
+  ])("asks once when the answer %s", async (_, nextSkip) => {
+    fetchMock.mockImplementation(async () => {
+      if (fetchMock.mock.calls.length > 5) throw new Error("asked for ever");
+      return Response.json({ entries: days(2, 1), nextSkip });
+    });
+    render(panel(true));
+    expect(await screen.findByText("Journal · 2")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("says there are none, or how many, only once it knows", async () => {
     let answer: (res: Response) => void = () => {};
     fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (answer = resolve)));

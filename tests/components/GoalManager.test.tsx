@@ -392,7 +392,12 @@ describe("a goal that was changed elsewhere while its form was open", () => {
     const words = goalLabels(createTranslator(locale), locale);
     const { elsewhere } = account();
     const { container } = show([GOAL], 0, locale);
-    fireEvent.click(button(`${words.edit}: Pray daily`));
+    // The colon between the two is the language's own.
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: (name) => name.startsWith(words.edit) && name.endsWith("Pray daily"),
+      }),
+    );
     type(screen.getByRole("textbox", { name: words.title }), "Rosarium");
     elsewhere({ title: "Angelus" });
     fireEvent.click(button(words.save));

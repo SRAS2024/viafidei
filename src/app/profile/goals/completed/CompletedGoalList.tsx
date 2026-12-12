@@ -14,6 +14,7 @@ import { stillAt } from "../../still-at";
 import { useDeleted, useLastRead } from "../../useLastRead";
 import {
   eachOnce,
+  entriesRead,
   entriesUrl,
   entryDay,
   type EntriesRead,
@@ -76,9 +77,10 @@ function CompletedGoal({
       });
       return;
     }
-    setLater({ ...data, entries: [...(later?.entries ?? []), ...data.entries] });
+    const { entries, nextSkip } = entriesRead(data, skip);
+    setLater({ nextSkip, entries: [...(later?.entries ?? []), ...entries] });
     // The reader goes on with the first that came, or is left at the last where none did.
-    const land = data.entries[0] ?? journal.at(-1);
+    const land = entries[0] ?? journal.at(-1);
     setLandOn(land ? { id: land.id } : null);
   }
 

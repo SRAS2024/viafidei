@@ -557,7 +557,12 @@ describe("an entry that was changed elsewhere while its form was open", () => {
     const words = journalLabels(createTranslator(locale), locale, false);
     const { container } = render(page([FIRST], locale));
     const user = userEvent.setup();
-    await user.click(button(`${words.edit}: A title`));
+    // The colon between the two is the language's own.
+    await user.click(
+      screen.getByRole("button", {
+        name: (name) => name.startsWith(words.edit) && name.endsWith("A title"),
+      }),
+    );
     await user.type(screen.getByLabelText(words.body), " Written here.");
     elsewhere({ body: "Written on the phone." });
     await user.click(button(words.save));
