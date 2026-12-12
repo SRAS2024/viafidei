@@ -4,8 +4,8 @@
  * rightly the same as English from one that was forgotten.
  *
  * Each language file starts as a copy of English (`{ ...en, … }`), and the feature files
- * (account, support, give, sources, signup-age, verify-email) hold their own maps, so a
- * word nobody wrote for a language silently shows the English. For each of the eleven
+ * (account, support, give, sources, signup-age, verify-email, terms) hold their own maps,
+ * so a word nobody wrote for a language silently shows the English. For each of the eleven
  * languages, every English key with a word in it is written out in that language's own
  * file or feature map, and reads differently from the English, unless it is listed in
  * SAME_AS_ENGLISH below with the reason. Translations keep English's {placeholders}, and
@@ -28,6 +28,7 @@ import { GIVE_DICTIONARIES } from "@/lib/i18n/dictionaries/give";
 import { SIGNUP_AGE_STRINGS } from "@/lib/i18n/dictionaries/signup-age";
 import { SOURCES_DICTIONARIES } from "@/lib/i18n/dictionaries/sources";
 import { SUPPORT_DICTIONARIES } from "@/lib/i18n/dictionaries/support";
+import { TERMS_DICTIONARIES } from "@/lib/i18n/dictionaries/terms";
 import { VERIFY_EMAIL_STRINGS } from "@/lib/i18n/dictionaries/verify-email";
 import { SUPPORTED_LOCALES, type Locale } from "@/lib/i18n/locales";
 
@@ -48,6 +49,7 @@ const FEATURES: Record<string, Record<Locale, Dict>> = {
   agreement: AGREEMENT_DICTIONARIES,
   "signup-age": SIGNUP_AGE_STRINGS,
   "verify-email": VERIFY_EMAIL_STRINGS,
+  terms: TERMS_DICTIONARIES,
 };
 
 /** The Agreement's words: legal text, translated only on the owner's review. */
@@ -64,6 +66,7 @@ const LICENCES = {
   "sources.licence.odbl": "Open Database License (ODbL) 1.0: the licence's own (English) title",
 };
 const LECTIO = { "label.practice.lectioDivina": "Lectio divina: the Church's Latin name" };
+const OK = { "terms.notice.ok": "OK: the button's word in this language too" };
 const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
   es: {
     ...LICENCES,
@@ -80,6 +83,7 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
   pt: {
     ...LICENCES,
     ...LECTIO,
+    ...OK,
     "nav.novenas": "Novenas: the Portuguese word",
     "search.type.novena": "Novena: the Portuguese word",
     "give.total": "Total: {total}: the Portuguese word",
@@ -89,6 +93,7 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
   fr: {
     ...LICENCES,
     ...LECTIO,
+    ...OK,
     "nav.guides": "Guides: the French word",
     "nav.litanies": "Litanies: the French word",
     "nav.rites": "Rites: the French word",
@@ -141,6 +146,7 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
   it: {
     ...LICENCES,
     ...LECTIO,
+    ...OK,
     "auth.password": "Password: the Italian word on every Italian sign-in form",
     "account.section": "Account: the Italian word, as it.ts's other account words",
     "footer.link.privacy": "Privacy: the Italian word (informativa sulla privacy)",
@@ -154,6 +160,7 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
   de: {
     ...LICENCES,
     ...LECTIO,
+    ...OK,
     "facts.region": "Region: the German word",
     "facts.status": "Status: the German word",
     "facts.tradition": "Tradition: the German word",
@@ -167,6 +174,7 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
   pl: {
     ...LICENCES,
     ...LECTIO,
+    ...OK,
     "facts.region": "Region: the Polish word",
     "facts.status": "Status: the Polish word",
   },
@@ -178,6 +186,7 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
   tl: {
     ...LICENCES,
     ...LECTIO,
+    ...OK,
     "auth.email": "Email: the word tl.ts uses",
     "auth.password": "Password: the word tl.ts uses",
     "nav.settings": "Settings: the word tl.ts uses",

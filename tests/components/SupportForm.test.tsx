@@ -168,7 +168,7 @@ describe("SupportForm", () => {
 });
 
 describe("Footer", () => {
-  it("lists Give, Support, Sources, Agreement and Privacy in a named landmark, keeps the copyright", async () => {
+  it("lists Give, Support, Sources, Terms and Privacy in a named landmark, keeps the copyright", async () => {
     requestHeaders.delete("x-vf-app");
     const html = renderToStaticMarkup(await Footer());
     document.body.innerHTML = html;
@@ -181,7 +181,7 @@ describe("Footer", () => {
       ["Give", "/give"],
       ["Support", "/support"],
       ["Sources", "/sources"],
-      ["Agreement", "/agreement"],
+      ["Terms", "/terms"],
       ["Privacy", "/privacy"],
     ]);
     // The owner's wording (2026-12-04); the licence of an adapted text is credited at the foot

@@ -60,6 +60,7 @@ export const PUBLIC_STATIC_PATHS: ReadonlyArray<{
   { path: "/history", changeFrequency: "weekly", priority: 0.7 },
   { path: "/church-documents", changeFrequency: "weekly", priority: 0.7 },
   { path: "/search", changeFrequency: "weekly", priority: 0.5 },
+  { path: "/terms", changeFrequency: "yearly", priority: 0.4 },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.4 },
 ];
 

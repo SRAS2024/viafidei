@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import type { AgreementBlock, AgreementDocument, InlineRun } from "@/lib/legal/markdown";
 
 /**
@@ -82,21 +84,26 @@ function Block({ block }: { block: AgreementBlock }) {
 export function AgreementBody({
   doc,
   partIds,
+  partLinks,
   contentsLabel,
   backLabel,
   showPreamble = true,
   chromeLang,
 }: {
   doc: AgreementDocument;
-  /** Only these parts (for /privacy); all when omitted. */
+  /** Only these parts (for /terms and /privacy); all when omitted. */
   partIds?: readonly string[];
+  /** Where a part that is not shown here is: the contents link to it in its place. */
+  partLinks?: Readonly<Record<string, string>>;
   contentsLabel: string;
   backLabel: string;
   showPreamble?: boolean;
   /** The language of the labels when it differs from the Agreement's words. */
   chromeLang?: string;
 }) {
-  const parts = partIds ? doc.parts.filter((p) => partIds.includes(p.id)) : doc.parts;
+  const shown = (id: string) => !partIds || partIds.includes(id);
+  const parts = doc.parts.filter((p) => shown(p.id));
+  const contents = doc.parts.filter((p) => shown(p.id) || partLinks?.[p.id]);
   return (
     <div className="vf-agreement">
       {showPreamble && doc.preamble.length ? (
@@ -112,22 +119,30 @@ export function AgreementBody({
           {contentsLabel}
         </h2>
         <ul>
-          {parts.map((part) => (
-            <li key={part.id}>
-              <a href={`#${part.id}`} className="vf-link">
-                {part.heading}
-              </a>
-              <ul>
-                {part.sections.map((s) => (
-                  <li key={s.id}>
-                    <a href={`#${s.id}`} className="vf-link">
-                      {s.heading}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
+          {contents.map((part) =>
+            shown(part.id) ? (
+              <li key={part.id}>
+                <a href={`#${part.id}`} className="vf-link">
+                  {part.heading}
+                </a>
+                <ul>
+                  {part.sections.map((s) => (
+                    <li key={s.id}>
+                      <a href={`#${s.id}`} className="vf-link">
+                        {s.heading}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ) : (
+              <li key={part.id}>
+                <Link href={partLinks![part.id]!} className="vf-link">
+                  {part.heading}
+                </Link>
+              </li>
+            ),
+          )}
         </ul>
       </nav>
 
