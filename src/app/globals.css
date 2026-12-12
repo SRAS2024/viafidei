@@ -7205,8 +7205,9 @@
   .vf-terms-notice-actions .vf-btn {
     overflow-wrap: anywhere;
   }
-  /* Larger text on a phone: where the line is narrow for its text, a word too long for it
-     breaks at a hyphen ("Geschäfts-bedingungen"). */
+  /* Larger text on a phone: where the line is narrow for its text, a long word breaks at a
+     hyphen ("Geschäfts-bedingungen"), four letters or more on each side; a short one goes
+     whole to the next line. */
   .vf-account-head,
   .vf-consent,
   .vf-terms-updated,
@@ -7220,6 +7221,9 @@
     .vf-terms-notice > .vf-notice > * {
       -webkit-hyphens: auto;
       hyphens: auto;
+      -webkit-hyphenate-limit-before: 4;
+      -webkit-hyphenate-limit-after: 4;
+      hyphenate-limit-chars: 10 4 4;
     }
   }
   /* The titles of the Agreement's pages: their longest word, "Geschäftsbedingungen", stays
@@ -7239,6 +7243,9 @@
     .vf-agreement h3 {
       -webkit-hyphens: auto;
       hyphens: auto;
+      -webkit-hyphenate-limit-before: 4;
+      -webkit-hyphenate-limit-after: 4;
+      hyphenate-limit-chars: 10 4 4;
     }
   }
   .vf-agreement-contents ul {
