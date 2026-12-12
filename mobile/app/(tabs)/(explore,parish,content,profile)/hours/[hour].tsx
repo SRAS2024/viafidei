@@ -10,7 +10,7 @@ import {
   DetailHeader,
   Eyebrow,
   Focusable,
-  Notice,
+  PageFailure,
   PrayDailyBox,
   Screen,
   Skeleton,
@@ -88,12 +88,8 @@ function Hour() {
       />
       <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
         {res.status === "loading" && !d ? <Skeleton what={name} layout="detail" /> : null}
-        {!d && res.status === "error" ? (
-          <Notice
-            tone={res.error?.code === "offline" ? "offline" : "error"}
-            text={res.error?.code === "offline" ? t("offline.nothingSaved") : t("error.generic")}
-            testID="hour-error"
-          />
+        {!d && res.status === "error" && res.error ? (
+          <PageFailure error={res.error} reload={res.reload} testID="hour-error" />
         ) : null}
         {d?.parts?.map((p) => (
           <View key={p.heading} style={{ gap: space.tight, paddingBottom: space.close }}>

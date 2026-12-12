@@ -595,6 +595,7 @@ export function HomeTodaySection({
   loading,
   failed,
   notices,
+  headingRef,
   columns,
   dateOneLine = false,
 }: {
@@ -604,6 +605,8 @@ export function HomeTodaySection({
   failed: boolean;
   /** The day's notices (offline, the calendar not served, a failure with Retry). */
   notices?: ReactNode;
+  /** The date's heading, where Retry puts the screen reader. */
+  headingRef?: RefObject<ViewRef | null>;
   columns: number;
   /** The date on one line (dateOnOneLine): else the weekday takes its own, as on a phone. */
   dateOneLine?: boolean;
@@ -639,6 +642,7 @@ export function HomeTodaySection({
         title={heading.whole}
         lines={dateOneLine ? [heading.oneLine] : [heading.first, heading.second]}
         testID="home-date"
+        headingRef={headingRef}
       />
       {notices}
       {cal && !cal.available ? (

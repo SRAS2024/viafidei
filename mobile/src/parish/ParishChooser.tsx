@@ -4,6 +4,7 @@ import { Linking, TextInput, View } from "react-native";
 
 import { announce, spoken, type ViewRef } from "@/a11y";
 import { getApiClient } from "@/api";
+import { PAGE_WAITS_MS } from "@/api/again";
 import { ApiError } from "@/api/errors";
 import { usePagedList } from "@/api/paged";
 import type { NearPage, ParishSummary } from "@/api/types";
@@ -12,7 +13,9 @@ import {
   ButtonRow,
   Eyebrow,
   Focusable,
+  MoreFailed,
   Notice,
+  PageFailure,
   Skeleton,
   Text,
   TextField,
@@ -22,6 +25,7 @@ import { counted, deviceLocaleTags, pluralMessage, useT, type Translate } from "
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { distanceLabel, parishDistance, usesMiles, widenedLine } from "@/screens/distance";
+import { nearBusy } from "@/screens/parishes";
 import { parishNoticeText } from "@/screens/withdrawn";
 import type { ParishNotice } from "@/store/settings";
 import { webPanel } from "@/profile/look";
@@ -161,7 +165,7 @@ type Near =
   | { state: "idle" }
   | { state: "asking" }
   | { state: "denied"; canAsk: boolean }
-  | { state: "failed" }
+  | { state: "failed"; busy: boolean }
   | { state: "done"; page: NearPage };
 
 /**
@@ -184,6 +188,7 @@ async function findNear(): Promise<NearPage | "denied" | "denied-final"> {
       lon: round(position.coords.longitude),
       limit: 25,
     },
+    patienceMs: PAGE_WAITS_MS,
   });
   return res.data;
 }
@@ -238,7 +243,7 @@ export function ParishChooser({
         );
       })
       .catch((e: unknown) => {
-        setNear({ state: "failed" });
+        setNear({ state: "failed", busy: nearBusy(e) });
         if (!(e instanceof ApiError)) announce(t("site:parishes.locate.unavailable"));
       });
   };
@@ -277,7 +282,9 @@ export function ParishChooser({
           <Notice
             live
             tone="error"
-            text={t("site:parishes.locate.lookupFailed")}
+            text={t(
+              near.busy ? "site:auth.error.rateLimited" : "site:parishes.locate.lookupFailed",
+            )}
             action={
               <Button
                 variant="secondary"
@@ -329,11 +336,10 @@ export function ParishChooser({
       {q && list.status === "loading" ? <Skeleton what={t("site:nav.parishes")} rows={6} /> : null}
       {q && list.status === "error" && list.error ? (
         <View style={{ padding: space.gutter }}>
-          <Notice
-            live
-            tone={list.error.code === "offline" ? "offline" : "error"}
-            text={list.error.code === "offline" ? t("offline.nothingSaved") : t("error.generic")}
-            action={<Button variant="secondary" label={t("error.retry")} onPress={list.reload} />}
+          <PageFailure
+            error={list.error}
+            reload={list.reload}
+            heading={searchRef as unknown as RefObject<ViewRef | null>}
           />
         </View>
       ) : null}
@@ -355,7 +361,8 @@ export function ParishChooser({
         ))}
       </View>
       {list.hasMore ? (
-        <View style={{ padding: space.gutter }}>
+        <View style={{ padding: space.gutter, gap: space.close }}>
+          <MoreFailed error={list.moreError} />
           <Button
             variant="secondary"
             label={t("list.showMore")}

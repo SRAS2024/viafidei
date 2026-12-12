@@ -91,6 +91,67 @@ it("serves the saved copy, marked stale, when the network is gone", async () => 
   expect(res.source).toBe("cache");
   expect(res.stale).toBe(true);
   expect(res.data.v).toBe(1);
+  expect(res.why).toMatchObject({ code: "offline" });
+});
+
+it("says why the saved copy stands in: the website's own refusal is not taken for no network", async () => {
+  const { client } = setup([
+    response(200, { v: 1 }),
+    response(503),
+    response(503),
+    response(503),
+    response(429, null, { "Retry-After": "60" }),
+  ]);
+  await client.get("/today");
+  expect(await client.get("/today")).toMatchObject({
+    data: { v: 1 },
+    source: "cache",
+    why: { code: "unavailable", status: 503 },
+  });
+  expect(await client.get("/today", { patienceMs: 4000 })).toMatchObject({
+    data: { v: 1 },
+    source: "cache",
+    why: { code: "rate_limited", retryAfter: 60 },
+  });
+});
+
+describe("a copy that is young enough (maxAgeMs)", () => {
+  const HOUR = 3_600_000;
+
+  it("is the answer: nobody is asked; an older one is asked for again", async () => {
+    let now = 10 * HOUR;
+    const { client, calls } = setup(
+      [response(200, { v: 1 }, { ETag: '"1"' }), response(304), response(200, { v: 2 })],
+      { now: () => now },
+    );
+    const read = () => client.get<{ v: number }>("/catalog", { maxAgeMs: HOUR });
+    await read();
+    now += HOUR - 1;
+    expect(await read()).toEqual({ data: { v: 1 }, source: "recent", stale: false });
+    expect(calls).toHaveLength(1);
+    now += 1;
+    expect(await read()).toMatchObject({ data: { v: 1 }, source: "revalidated" });
+    expect(calls).toHaveLength(2);
+    // The website has just said that it still stands.
+    now += HOUR - 1;
+    expect(await read()).toMatchObject({ source: "recent" });
+    // Asked without an age, the website always has the word.
+    expect(await client.get("/catalog")).toMatchObject({ data: { v: 2 }, source: "network" });
+    expect(calls).toHaveLength(3);
+  });
+
+  it("one kept while the phone's clock was ahead has no age that can be known", async () => {
+    let now = 10 * HOUR;
+    const { client } = setup([response(200, { v: 1 }), response(200, { v: 2 })], {
+      now: () => now,
+    });
+    await client.get("/catalog");
+    now -= 5 * HOUR;
+    expect(await client.get("/catalog", { maxAgeMs: 24 * HOUR })).toMatchObject({
+      data: { v: 2 },
+      source: "network",
+    });
+  });
 });
 
 it("says offline when there is nothing saved and no network", async () => {

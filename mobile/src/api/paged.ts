@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { PAGE_WAITS_MS } from "./again";
 import { ApiError } from "./errors";
 import { useApiResource } from "./hooks";
 import { getApiClient } from "./index";
@@ -16,6 +17,7 @@ export type PagedState<T, R> = {
   status: "loading" | "ready" | "error";
   error: ApiError | null;
   offline: boolean;
+  outdated: boolean;
   hasMore: boolean;
   loadingMore: boolean;
   moreError: ApiError | null;
@@ -58,7 +60,7 @@ export function usePagedList<T, R extends Paged<T> = Paged<T>>(
     setLoadingMore(true);
     setMoreError(null);
     getApiClient()
-      .get<R>(path, { query: { ...query, page: page.number + 1 } })
+      .get<R>(path, { query: { ...query, page: page.number + 1 }, patienceMs: PAGE_WAITS_MS })
       .then((res) => {
         if (!live.current) return;
         setMore((m) => {
@@ -88,6 +90,7 @@ export function usePagedList<T, R extends Paged<T> = Paged<T>>(
     status: first.status,
     error: first.error,
     offline: first.offline,
+    outdated: first.outdated,
     hasMore,
     loadingMore,
     moreError,

@@ -215,15 +215,7 @@ function ItemsList({ section }: { section: SectionKey }) {
           />
         </View>
       ) : null}
-      <ListNotices
-        status={list.status}
-        error={list.error}
-        offline={Boolean(list.offline)}
-        count={list.items.length}
-        title={title}
-        cards
-        reload={list.reload}
-      />
+      <ListNotices list={list} title={title} cards />
     </>
   );
   const screenProps = {
@@ -263,7 +255,7 @@ function ItemsList({ section }: { section: SectionKey }) {
           <MoreFooter
             hasMore={list.hasMore}
             loadingMore={list.loadingMore}
-            moreFailed={Boolean(list.moreError)}
+            moreError={list.moreError}
             onMore={list.loadMore}
             shown={list.items.length}
             total={total}
@@ -308,7 +300,7 @@ function HistoryList() {
           <MoreFooter
             hasMore={list.hasMore}
             loadingMore={list.loadingMore}
-            moreFailed={Boolean(list.moreError)}
+            moreError={list.moreError}
             onMore={list.loadMore}
             shown={list.items.length}
             total={total}
@@ -345,15 +337,7 @@ function HistoryList() {
           ]}
         />
       </View>
-      <ListNotices
-        status={list.status}
-        error={list.error}
-        offline={false}
-        count={list.items.length}
-        title={title}
-        cards={false}
-        reload={list.reload}
-      />
+      <ListNotices list={list} title={title} cards={false} />
     </Screen>
   );
 }

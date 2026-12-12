@@ -1,18 +1,20 @@
+import type { RefObject } from "react";
 import { useWindowDimensions, View } from "react-native";
 
+import type { ViewRef } from "@/a11y";
 import { useApiResource, type ResourceState } from "@/api/hooks";
 import type { ItemDetail, ItemSummary, Today } from "@/api/types";
 import type { PrayAlongTarget } from "@/audio";
 import {
   AnchorHeading,
-  Button,
   Card,
   GroupedList,
   GroupedRow,
   JumpChips,
   lineHeightFor,
-  Notice,
+  PageFailure,
   PrayAlongPlayer,
+  SavedCopyNotice,
   useCardFrame,
 } from "@/components";
 import { useHours } from "@/hours/availability";
@@ -77,31 +79,34 @@ export function DayNotices({
   day,
   failed,
   shown,
+  heading,
   inset = space.gutter,
 }: {
   day: ResourceState<Today>;
   failed: "offline" | "error" | null;
   shown: Today | null;
+  /** The day's own heading, where it is a part of a page (Home). */
+  heading?: RefObject<ViewRef | null>;
   /** The side margins (none inside the calendar's panel, which has its own). */
   inset?: number;
 }) {
-  const t = useT();
   return (
     <>
       {failed ? (
         <View style={{ paddingHorizontal: inset, paddingVertical: space.gutter }}>
-          <Notice
-            live
-            tone={failed}
-            text={failed === "offline" ? t("offline.nothingSaved") : t("error.generic")}
-            action={<Button variant="secondary" label={t("error.retry")} onPress={day.reload} />}
+          <PageFailure
+            error={day.error ?? { code: failed === "offline" ? "offline" : "server_error" }}
+            reload={day.reload}
+            heading={heading}
           />
         </View>
       ) : null}
-      {shown && day.offline ? (
-        <View style={{ paddingHorizontal: inset, paddingTop: space.close }}>
-          <Notice tone="offline" text={t("offline.showingSaved")} testID="day-offline" />
-        </View>
+      {shown ? (
+        <SavedCopyNotice
+          of={day}
+          style={{ paddingHorizontal: inset, paddingTop: space.close }}
+          testID="day-offline"
+        />
       ) : null}
     </>
   );

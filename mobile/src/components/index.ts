@@ -16,9 +16,11 @@ export { useOnePress } from "./onePress";
 export { Icon, type IconName } from "./Icon";
 export { ListRow } from "./ListRow";
 export { LoadProblem, NotHere, problemOf, useLoading, type Problem } from "./LoadProblem";
+export { MoreFailed, notShownBecause, SavedCopyNotice } from "./PageFailure";
 export { DraftNotice, NotKeptNotice, useKeptWords } from "./Draft";
 export { FailureNotice } from "./FailureNotice";
 export { Notice } from "./Notice";
+export { PageFailure, pageFailureTitle } from "./PageFailure";
 export { Paper } from "./Paper";
 export { PrivacyNote } from "./PrivacyNote";
 export {

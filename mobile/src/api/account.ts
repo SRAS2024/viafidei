@@ -39,7 +39,7 @@ export type AgreementCheck = {
   state: "live" | "absent" | "unknown";
   /** `doc` is the copy saved on this device: the server could not be asked just now. */
   saved?: boolean;
-  /** Why there is no doc (offline, a server error, too many requests). */
+  /** Why the server's own is not here (offline, a server error, too many requests). */
   error?: ApiError;
 };
 
@@ -260,16 +260,20 @@ export class AccountApi {
    * account made without the Agreement. The text is kept on this device (1.4: it opens
    * offline); when the server cannot be asked, that copy is the answer, marked `saved`.
    * Only the server's own doc is remembered for the run. `fresh` asks again, past any copy
-   * the network keeps.
+   * the network keeps. `patienceMs` as a page's own (GetOptions).
    */
-  agreementCheck(locale: string, fresh = false): Promise<AgreementCheck> {
+  agreementCheck(locale: string, fresh = false, patienceMs?: number): Promise<AgreementCheck> {
     if (!this.agreementProbe || fresh || this.agreementProbeLocale !== locale) {
       this.agreementProbeLocale = locale;
       const probe: Promise<AgreementCheck> = this.client
-        .get<AgreementDoc>("/agreement", { query: { locale }, keep: true, fresh })
+        .get<AgreementDoc>("/agreement", { query: { locale }, keep: true, fresh, patienceMs })
         .then((r): AgreementCheck =>
           isAgreement(r.data)
-            ? { doc: r.data, state: "live", ...(r.source === "cache" ? { saved: true } : null) }
+            ? {
+                doc: r.data,
+                state: "live",
+                ...(r.source === "cache" ? { saved: true, error: r.why } : null),
+              }
             : { doc: null, state: "unknown" },
         )
         .catch((e: unknown): AgreementCheck => ({

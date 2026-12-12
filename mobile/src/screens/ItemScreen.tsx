@@ -29,10 +29,12 @@ import {
   ListRow,
   MentionProvider,
   Notice,
+  PageFailure,
   PrayAlongPlayer,
   PrayerAccordions,
   PrayerView,
   pressedLook,
+  SavedCopyNotice,
   Screen,
   Skeleton,
   Text,
@@ -545,7 +547,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
       : null;
   const notices = d ? (
     <>
-      {item.offline ? <Notice tone="offline" text={t("offline.showingSaved")} /> : null}
+      <SavedCopyNotice of={item} />
       {movedNote ? <Notice live text={movedNote} testID="item-moved" /> : null}
     </>
   ) : null;
@@ -568,7 +570,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
         headingRef={headingRef}
         testID="item-header"
       >
-        {d && (item.offline || movedNote) ? (
+        {d && (item.offline || item.outdated || movedNote) ? (
           <View style={{ marginTop: space.close, gap: space.close }}>{notices}</View>
         ) : null}
         {parish ? (
@@ -635,22 +637,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
       ) : null}
       {item.status === "error" && item.error && !withdrawn ? (
         <View style={{ paddingHorizontal: space.gutter }}>
-          <Notice
-            live
-            tone={item.error.code === "offline" ? "offline" : "error"}
-            text={
-              item.error.code === "offline"
-                ? t("offline.nothingSaved")
-                : item.error.code === "not_found"
-                  ? t("notFound.body")
-                  : t("error.generic")
-            }
-            action={
-              item.error.code === "not_found" ? undefined : (
-                <Button variant="secondary" label={t("error.retry")} onPress={item.reload} />
-              )
-            }
-          />
+          <PageFailure error={item.error} reload={item.reload} />
         </View>
       ) : null}
       {withdrawn ? (

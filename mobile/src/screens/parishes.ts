@@ -6,6 +6,8 @@ import * as Location from "expo-location";
 import { Platform } from "react-native";
 
 import { getApiClient } from "@/api";
+import { PAGE_WAITS_MS } from "@/api/again";
+import { ApiError } from "@/api/errors";
 import type { NearPage, ParishSummary } from "@/api/types";
 import type { Translate } from "@/i18n";
 import { distanceLabel, parishDistance } from "@/screens/distance";
@@ -57,8 +59,10 @@ export function parishMapsSearchUrl(
     : `https://www.google.com/maps/search/?api=1&query=${q}`;
 }
 
-/** Why the parishes near the phone could not be listed. */
-export type NearProblem = "denied" | "denied-final" | "failed";
+/** Why the parishes near the phone could not be listed (busy: too many ask at once). */
+export type NearProblem = "denied" | "denied-final" | "busy" | "failed";
+
+export const nearBusy = (e: unknown): boolean => e instanceof ApiError && e.code === "rate_limited";
 
 /**
  * The parishes nearest the phone: asked only when the reader taps Use my location, the
@@ -80,9 +84,10 @@ export async function findParishesNear(): Promise<NearPage | NearProblem> {
         lon: round(position.coords.longitude),
         limit: 25,
       },
+      patienceMs: PAGE_WAITS_MS,
     });
     return res.data;
-  } catch {
-    return "failed";
+  } catch (e) {
+    return nearBusy(e) ? "busy" : "failed";
   }
 }

@@ -1,6 +1,6 @@
 import { atMost } from "@/sync/atMost";
 import { ApiError, codeForStatus } from "./errors";
-import type { ResponseCache } from "./cache";
+import type { CachedResponse, ResponseCache } from "./cache";
 import { exchange, type Answer, type FetchLike } from "./exchange";
 
 export type { FetchLike } from "./exchange";
@@ -39,14 +39,20 @@ export type GetOptions = {
    * soon that there are too many requests (hooks.ts). Without it, ClientOptions.maxRetryWaitMs.
    */
   patienceMs?: number;
+  /** A copy this phone has that is younger than this (ms) is the answer: nobody is asked. */
+  maxAgeMs?: number;
   signal?: AbortSignal;
 };
 
 export type ApiResult<T> = {
   data: T;
-  /** network: fresh 200; revalidated: 304 confirmed the cached copy; cache: network failed. */
-  source: "network" | "revalidated" | "cache";
+  /**
+   * network: fresh 200; revalidated: 304 confirmed the cached copy; recent: a copy younger than
+   * `maxAgeMs`; cache: the copy in place of an answer that could not be had (`why`).
+   */
+  source: "network" | "revalidated" | "recent" | "cache";
   stale: boolean;
+  why?: ApiError;
   /** Set when the server redirected an old slug (§1.3): the final URL. */
   redirectedTo?: string;
 };
@@ -239,6 +245,16 @@ export class ApiClient {
       .catch(() => undefined);
   }
 
+  /** This phone's copy of an answer; null where there is none that can be read. */
+  private async copyOf<T>(key: string): Promise<{ row: CachedResponse; data: T } | null> {
+    try {
+      const row = await this.opts.cache?.get(key);
+      return row ? { row, data: JSON.parse(row.body) as T } : null;
+    } catch {
+      return null;
+    }
+  }
+
   /** The copy this phone has of an answer stays from now on, as that of a page opened does. */
   async keep(path: string, opts: GetOptions = {}): Promise<void> {
     const { cache } = this.opts;
@@ -248,31 +264,23 @@ export class ApiClient {
 
   /** The cached copy alone (to draw instantly before revalidating). */
   async cached<T>(path: string, opts: GetOptions = {}): Promise<T | null> {
-    if (opts.auth || !this.opts.cache) return null;
-    const hit = await this.opts.cache.get(this.cacheKey(path, opts)).catch(() => null);
-    if (!hit) return null;
-    try {
-      return JSON.parse(hit.body) as T;
-    } catch {
-      return null;
-    }
+    if (opts.auth) return null;
+    return (await this.copyOf<T>(this.cacheKey(path, opts)))?.data ?? null;
   }
 
   async get<T>(path: string, opts: GetOptions = {}): Promise<ApiResult<T>> {
     const key = this.cacheKey(path, opts);
     const cache = opts.auth ? null : (this.opts.cache ?? null);
-    const hit = cache ? await cache.get(key).catch(() => null) : null;
+    const hit = cache ? await this.copyOf<T>(key) : null;
+    if (hit && opts.maxAgeMs !== undefined) {
+      const age = this.opts.now() - hit.row.fetchedAt;
+      // Under nought, the phone's clock was ahead when it was kept: its age is not known.
+      if (age >= 0 && age < opts.maxAgeMs) {
+        return { data: hit.data, source: "recent", stale: false };
+      }
+    }
     const base = (await this.opts.baseUrl()).replace(/\/+$/, "");
     const url = `${base}${path}${buildQuery(this.withLang(opts))}`;
-
-    const fromCache = (): ApiResult<T> | null => {
-      if (!hit) return null;
-      try {
-        return { data: JSON.parse(hit.body) as T, source: "cache", stale: true };
-      } catch {
-        return null;
-      }
-    };
 
     const login = this.opts.login?.();
     const tried = new Set<"newer" | "renewed">();
@@ -286,7 +294,7 @@ export class ApiClient {
         ...(opts.fresh ? { "Cache-Control": "no-cache" } : null),
         ...this.opts.headers(),
       };
-      if (hit?.etag) headers["If-None-Match"] = hit.etag;
+      if (hit?.row.etag) headers["If-None-Match"] = hit.row.etag;
       const token = opts.auth ? await this.token(login) : undefined;
       if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -304,10 +312,11 @@ export class ApiClient {
       }
 
       if (res.status === 304 && hit) {
+        const { row } = hit;
         await cache
-          ?.put({ ...hit, fetchedAt: this.opts.now(), kept: hit.kept || Boolean(opts.keep) })
+          ?.put({ ...row, fetchedAt: this.opts.now(), kept: row.kept || Boolean(opts.keep) })
           .catch(() => undefined);
-        return { data: JSON.parse(hit.body) as T, source: "revalidated", stale: false };
+        return { data: hit.data, source: "revalidated", stale: false };
       }
 
       if (res.ok) {
@@ -366,9 +375,9 @@ export class ApiClient {
       break;
     }
 
-    const stale = fromCache();
-    if (stale) return stale;
-    throw lastError ?? new ApiError("offline", 0);
+    const why = lastError ?? new ApiError("offline", 0);
+    if (hit) return { data: hit.data, source: "cache", stale: true, why };
+    throw why;
   }
 
   /**

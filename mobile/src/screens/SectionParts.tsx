@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import { Keyboard, Platform, RefreshControl, useWindowDimensions, View } from "react-native";
 
 import { announceAfterClosing, type ViewRef } from "@/a11y";
+import type { ApiError } from "@/api/errors";
+import type { PagedState } from "@/api/paged";
 import type { HistoryEvent, ItemSummary, SectionKey } from "@/api/types";
 import {
   Accordion,
@@ -17,8 +19,10 @@ import {
   Focusable,
   Icon,
   ListRow,
-  Notice,
+  MoreFailed,
+  PageFailure,
   PageHero,
+  SavedCopyNotice,
   Sheet,
   Skeleton,
   Text,
@@ -231,14 +235,14 @@ export function usePullToRefresh(items: unknown, error: unknown, reload: () => v
 export function MoreFooter({
   hasMore,
   loadingMore,
-  moreFailed,
+  moreError,
   onMore,
   shown,
   total,
 }: {
   hasMore: boolean;
   loadingMore: boolean;
-  moreFailed: boolean;
+  moreError: Pick<ApiError, "code"> | null;
   onMore: () => void;
   shown: number;
   total: number;
@@ -253,7 +257,7 @@ export function MoreFooter({
           total: formatNumber(total, t.locale),
         })}
       </Text>
-      {moreFailed ? <Notice tone="error" live text={t("list.moreFailed")} /> : null}
+      <MoreFailed error={moreError} />
       {hasMore ? (
         <Button
           variant="secondary"
@@ -288,42 +292,31 @@ export function useSectionHero(section: SectionKey) {
   };
 }
 
+/** What a list's page says while its first rows are on their way, did not come, or are old. */
 export function ListNotices({
-  status,
-  error,
-  offline,
-  count,
+  list,
   title,
   cards,
-  reload,
 }: {
-  status: string;
-  error: { code: string } | null | undefined;
-  offline: boolean;
-  count: number;
+  list: Pick<
+    PagedState<unknown, unknown>,
+    "status" | "error" | "offline" | "outdated" | "items" | "reload"
+  >;
   title: string;
   cards: boolean;
-  reload: () => void;
 }) {
   const t = useT();
+  const { status, error, items, reload } = list;
+  const count = items.length;
   return (
     <>
-      {offline && count ? (
-        <View style={{ padding: space.gutter }}>
-          <Notice tone="offline" text={t("offline.showingSaved")} />
-        </View>
-      ) : null}
+      {count ? <SavedCopyNotice of={list} style={{ padding: space.gutter }} /> : null}
       {status === "loading" ? (
         <Skeleton what={title} layout={cards ? "cards" : "list"} rows={8} testID="list-skeleton" />
       ) : null}
       {status === "error" && error ? (
         <View style={{ padding: space.gutter }}>
-          <Notice
-            live
-            tone={error.code === "offline" ? "offline" : "error"}
-            text={error.code === "offline" ? t("offline.nothingSaved") : t("error.generic")}
-            action={<Button variant="secondary" label={t("error.retry")} onPress={reload} />}
-          />
+          <PageFailure error={error} reload={reload} />
         </View>
       ) : null}
       {status === "ready" && !count ? (

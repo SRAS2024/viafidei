@@ -3,7 +3,15 @@ import { View } from "react-native";
 
 import { useApiResource } from "@/api/hooks";
 import type { SourcesPage } from "@/api/types";
-import { Button, Notice, PageNumbers, Screen, Skeleton, SourceEntry, Text } from "@/components";
+import {
+  PageFailure,
+  PageNumbers,
+  SavedCopyNotice,
+  Screen,
+  Skeleton,
+  SourceEntry,
+  Text,
+} from "@/components";
 import { useT } from "@/i18n";
 import { space } from "@/theme/tokens";
 
@@ -33,21 +41,15 @@ export default function SourcesScreen() {
       ) : null}
       {list.status === "error" && list.error ? (
         <View style={{ padding: space.gutter }}>
-          <Notice
-            live
-            tone={list.error.code === "offline" ? "offline" : "error"}
-            text={list.error.code === "offline" ? t("offline.nothingSaved") : t("error.generic")}
-            action={<Button variant="secondary" label={t("error.retry")} onPress={list.reload} />}
-          />
+          <PageFailure error={list.error} reload={list.reload} />
         </View>
       ) : null}
       {d ? (
         <View testID="sources-list">
-          {list.offline ? (
-            <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
-              <Notice tone="offline" text={t("offline.showingSaved")} />
-            </View>
-          ) : null}
+          <SavedCopyNotice
+            of={list}
+            style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}
+          />
           {items.length === 0 ? (
             <View style={{ paddingHorizontal: space.gutter }}>
               <Text variant="note">{t("sources.none")}</Text>

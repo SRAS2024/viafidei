@@ -19,7 +19,8 @@ import {
   Button,
   EmptyState,
   ListRow,
-  Notice,
+  MoreFailed,
+  PageFailure,
   PageHero,
   Screen,
   SectionHeader,
@@ -205,7 +206,8 @@ export default function SearchScreen() {
             <ResultRow item={e.item} />
           ),
         footer: results.hasMore ? (
-          <View style={{ padding: space.gutter, paddingTop: space.wide }}>
+          <View style={{ padding: space.gutter, paddingTop: space.wide, gap: space.close }}>
+            <MoreFailed error={results.moreError} />
             <Button
               variant="secondary"
               label={t("list.showMore")}
@@ -283,17 +285,11 @@ export default function SearchScreen() {
       {q && results.status === "loading" ? <Skeleton what={title} rows={6} /> : null}
       {q && results.status === "error" && results.error ? (
         <View style={{ padding: space.gutter }}>
-          <Notice
-            live
-            tone={results.error.code === "offline" ? "offline" : "error"}
-            text={
-              results.error.code === "offline"
-                ? t("offline.nothingSaved")
-                : t("site:search.unavailable")
-            }
-            action={
-              <Button variant="secondary" label={t("error.retry")} onPress={results.reload} />
-            }
+          <PageFailure
+            error={results.error}
+            reload={results.reload}
+            otherwise="site:search.unavailable"
+            heading={heroRef}
           />
         </View>
       ) : null}

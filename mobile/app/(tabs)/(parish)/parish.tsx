@@ -3,9 +3,19 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef } from "rea
 import { TextInput, View } from "react-native";
 
 import { announceAfterClosing, type ViewRef } from "@/a11y";
+import type { ApiError } from "@/api/errors";
 import { useApiResource } from "@/api/hooks";
 import type { ItemDetail, ParishBody } from "@/api/types";
-import { Button, EmptyState, Eyebrow, Notice, Screen, Skeleton, Text } from "@/components";
+import {
+  Button,
+  EmptyState,
+  Eyebrow,
+  Notice,
+  PageFailure,
+  Screen,
+  Skeleton,
+  Text,
+} from "@/components";
 import { useT } from "@/i18n";
 import { askChangeOrRemove, MANAGE_PATH, removeMyParish, useParishChange } from "@/parish/manage";
 import { MyParishCard } from "@/parish/MyParishCard";
@@ -18,7 +28,7 @@ import { parishWebState, type ParishWebState } from "@/parish/state";
 import { PARISH_WEB_IN_APP } from "@/parish/web/config";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
-import { checkMyParish } from "@/screens/myParish";
+import { checkMyParish, noteWithdrawn } from "@/screens/myParish";
 import { useSettings, type MyParish } from "@/store/settings";
 import { space } from "@/theme/tokens";
 
@@ -162,6 +172,14 @@ function MineState({ parish }: { parish: MyParish }) {
     `/items/parish/${encodeURIComponent(parish.slug)}`,
     { keep: true },
   );
+  // Its page says it is out of the directory: the parish leaves this tab, with its own words (A′),
+  // once the tab is shown (as checkMyParish).
+  const gone = detail.error?.code === "withdrawn" ? detail.error : null;
+  useFocusEffect(
+    useCallback(() => {
+      if (gone) noteWithdrawn("parish", parish.slug, gone.reason ?? null);
+    }, [gone, parish.slug]),
+  );
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const body = detail.data?.body ?? null;
   const state = parishWebState({
@@ -254,7 +272,13 @@ function MineState({ parish }: { parish: MyParish }) {
         onChoose={() => useParishChange.getState().begin(parish.id)}
         onRemove={() => removeMyParish(t, parish)}
       />
-      <StateContent state={state} openOutside={openOutside} retry={retry} />
+      <StateContent
+        state={state}
+        openOutside={openOutside}
+        retry={retry}
+        // Said as the tab is opened, never from behind another one.
+        error={gone || !opened ? null : detail.error}
+      />
     </Screen>
   );
 }
@@ -264,10 +288,13 @@ function StateContent({
   state,
   openOutside,
   retry,
+  error,
 }: {
   state: ParishWebState;
   openOutside: (url: string) => void;
   retry: () => void;
+  /** Why the parish's page, which names its website, is not here. */
+  error: ApiError | null;
 }) {
   const t = useT();
   switch (state.kind) {
@@ -330,8 +357,13 @@ function StateContent({
           }
         />
       );
-    // A server from before websites (§6.6): the card alone, no sentence.
     case "unknown":
+      // From a server from before websites (§6.6) the card stands alone, without a sentence.
+      return error ? (
+        <View style={{ padding: space.gutter, paddingTop: space.wide }}>
+          <PageFailure error={error} reload={retry} testID="parish-not-loaded" />
+        </View>
+      ) : null;
     case "loading":
     case "web":
       return null;

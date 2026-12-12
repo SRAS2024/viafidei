@@ -183,11 +183,13 @@ export default function ParishesScreen() {
         {near.state === "problem" ? (
           <Notice
             live
-            tone={near.problem === "failed" ? "error" : undefined}
+            tone={near.problem === "failed" || near.problem === "busy" ? "error" : undefined}
             text={
-              near.problem === "failed"
-                ? t("site:parishes.locate.lookupFailed")
-                : t("parish.locationDenied")
+              near.problem === "busy"
+                ? t("site:auth.error.rateLimited")
+                : near.problem === "failed"
+                  ? t("site:parishes.locate.lookupFailed")
+                  : t("parish.locationDenied")
             }
             action={
               <BoxRow>
@@ -207,17 +209,7 @@ export default function ParishesScreen() {
           />
         ) : null}
       </View>
-      {located ? null : (
-        <ListNotices
-          status={list.status}
-          error={list.error}
-          offline={Boolean(list.offline)}
-          count={list.items.length}
-          title={title}
-          cards
-          reload={list.reload}
-        />
-      )}
+      {located ? null : <ListNotices list={list} title={title} cards />}
     </>
   );
 
@@ -247,7 +239,7 @@ export default function ParishesScreen() {
               <MoreFooter
                 hasMore={list.hasMore}
                 loadingMore={list.loadingMore}
-                moreFailed={Boolean(list.moreError)}
+                moreError={list.moreError}
                 onMore={list.loadMore}
                 shown={list.items.length}
                 total={list.page?.total ?? 0}

@@ -36,6 +36,7 @@ export default function ExploreHome() {
   const { fontScale } = useWindowDimensions();
   const church = useSettings((s) => s.church);
   const headingRef = useRef<ViewRef>(null);
+  const dayRef = useRef<ViewRef>(null);
   const [date, setDate] = useState(() => civilDate(new Date()));
   // The website's featured prayers change with the day in UTC (its server's day).
   const [dayKey, setDayKey] = useState(() => featuredDayKey());
@@ -55,7 +56,7 @@ export default function ExploreHome() {
   const { shown, failed } = dayResult(today, date, church);
   const loading = today.status === "loading";
   // Section III: the website's six of the day, from the whole prayer library.
-  const library = usePrayerLibrary();
+  const library = usePrayerLibrary(dayKey);
   const featured = featuredCards(library.items, library.failed, dayKey);
 
   const [width, setWidth] = useState(0);
@@ -123,7 +124,8 @@ export default function ExploreHome() {
           failed={failed !== null}
           columns={columns}
           dateOneLine={dateOneLine}
-          notices={<DayNotices day={today} failed={failed} shown={shown} />}
+          headingRef={dayRef}
+          notices={<DayNotices day={today} failed={failed} shown={shown} heading={dayRef} />}
         />
         <HomeFeatured items={featured} width={content} />
         <HomeMission wide={wide} />
