@@ -1,8 +1,8 @@
 import { useLocalSearchParams } from "expo-router";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { announce, announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
+import { announce, announceAfterClosing, type ViewRef } from "@/a11y";
 import {
   Button,
   ButtonRow,
@@ -18,6 +18,7 @@ import {
   Text,
   TimeStepper,
   Toggle,
+  useAnchors,
 } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useHours } from "@/hours/availability";
@@ -92,6 +93,31 @@ function GroupLabel({ children }: { children: string }) {
  * favorite and downloaded for offline use, as in 1.1. A prayer's page can open this with
  * `?type=prayer&slug=…&title=…` already chosen (a novena's or a devotion's with its own type).
  */
+/**
+ * Why Save added nothing: no prayer is chosen. Save stands far under the list that waits for
+ * one, so the page goes to these words, and the screen reader with it, at every press; drawn out
+ * of sight above, they left whoever sees the page with a button that did nothing.
+ */
+function NotChosen({ asked }: { asked: number }) {
+  const t = useT();
+  const anchors = useAnchors();
+  const ref = useRef<ViewRef | null>(null);
+  useEffect(() => anchors.register("reminder-unchosen", ref), [anchors]);
+  useEffect(() => void anchors.jumpTo("reminder-unchosen"), [anchors, asked]);
+  return (
+    <View
+      ref={ref}
+      collapsable={false}
+      accessible
+      accessibilityLabel={t("reminders.notChosen")}
+      testID="reminder-unchosen"
+      style={{ paddingHorizontal: space.gutter, paddingVertical: space.close }}
+    >
+      <Notice tone="error" text={t("reminders.notChosen")} />
+    </View>
+  );
+}
+
 export default function EditReminderScreen() {
   const t = useT();
   const locale = useLocale();
@@ -149,9 +175,8 @@ export default function EditReminderScreen() {
   const [notify, setNotify] = useState(() =>
     existing ? existing.enabled && existing.notify !== false : true,
   );
-  /** Save was pressed with no prayer chosen: the list that waits for one says so. */
-  const [unchosen, setUnchosen] = useState(false);
-  const unchosenRef = useRef<ViewRef | null>(null);
+  /** How often Save was pressed with no prayer chosen: the list that waits for one says so. */
+  const [unchosen, setUnchosen] = useState(0);
   /** Save or Remove has been pressed and is being answered: a second press closes nothing more. */
   const busy = useRef(false);
   const { close } = useClosing();
@@ -165,7 +190,7 @@ export default function EditReminderScreen() {
 
   const choose = (c: Choice) => {
     setChoice(c);
-    setUnchosen(false);
+    setUnchosen(0);
     if (c === "readings") return;
     if (c === "hour") {
       // An Hour at its customary time, daily (the Hours are prayed every day): one of those that
@@ -189,9 +214,8 @@ export default function EditReminderScreen() {
   const onSave = async () => {
     if (busy.current) return;
     if (choice === "prayer" && !r.prayer) {
-      setUnchosen(true);
+      setUnchosen((times) => times + 1);
       haptics.error();
-      focusScreenReaderOn(unchosenRef, 100);
       return;
     }
     busy.current = true;
@@ -306,17 +330,7 @@ export default function EditReminderScreen() {
       {choice === "prayer" && !existing && !preset ? (
         <View accessibilityRole="radiogroup" accessibilityLabel={t("reminders.choosePrayer")}>
           <GroupLabel>{t("reminders.choosePrayer")}</GroupLabel>
-          {unchosen && !r.prayer ? (
-            <View
-              ref={unchosenRef}
-              accessible
-              accessibilityLabel={t("reminders.notChosen")}
-              testID="reminder-unchosen"
-              style={{ paddingHorizontal: space.gutter, paddingVertical: space.close }}
-            >
-              <Notice tone="error" text={t("reminders.notChosen")} />
-            </View>
-          ) : null}
+          {unchosen > 0 && !r.prayer ? <NotChosen asked={unchosen} /> : null}
           {favoritePrayers.map((f) => {
             // A novena or a devotion says what it is, unless its name already does.
             const kind = f.type === "prayer" ? null : kindWords(t, f);
