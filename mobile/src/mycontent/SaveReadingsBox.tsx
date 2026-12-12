@@ -6,6 +6,7 @@ import { promptAgreement } from "@/account/agreementPrompt";
 import { Box, BoxRow } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useLocale, useT } from "@/i18n";
+import { celebrationWords } from "@/screens/dayWords";
 import { formatDate } from "@/screens/time";
 import { useAccount } from "@/store/account";
 import { readingRef, useIsReadingSaved, useSavedReadings } from "@/store/savedReadings";
@@ -27,7 +28,7 @@ export function SaveReadingsBox({
   church: string;
   /** The Mass shown ("vigil"), or null for the day's. */
   mass: string | null;
-  /** What the day is called ("Second Sunday of Advent"). */
+  /** What the day is called, as the website names it ("2nd Sunday of Advent"). */
   title: string;
 }) {
   const t = useT();
@@ -39,11 +40,13 @@ export function SaveReadingsBox({
   const saved = useIsReadingSaved(ref);
   if (!user || !ref) return null;
   const named = title.trim() || formatDate(date, locale, { month: "long", day: "numeric" });
+  // Kept as the website names it (another device may read in another language), said in this one.
+  const said = celebrationWords(t, named).text;
   const onPress = () => {
     if (!saved) {
       save({ ...ref, title: named }, user.id);
       haptics.success();
-      announce(t("savedReadings.added", { title: named }));
+      announce(t("savedReadings.added", { title: said }));
       if (useAccount.getState().agreementRequired) promptAgreement("favorite");
       return;
     }
@@ -54,7 +57,7 @@ export function SaveReadingsBox({
         style: "destructive",
         onPress: () => {
           remove(ref);
-          announce(t("savedReadings.removed", { title: named }));
+          announce(t("savedReadings.removed", { title: said }));
         },
       },
     ]);

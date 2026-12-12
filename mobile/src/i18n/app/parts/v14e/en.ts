@@ -216,6 +216,117 @@ export const v14een = {
   // The home page's three cards when no prayer can be read: the Our Father's kind (the website's
   // English says "Dominical").
   "home.featured.dominical": "Dominical",
+  // The day's own name (the API's English: "Friday of the 2nd Week of Advent"). Each is whole, so
+  // each language puts its words in its own order. {weekday}: the day's name; {nth}: the week, as
+  // the language numbers it ("II", "2e", "2.", "二").
+  "day.advent.sunday": "{nth} Sunday of Advent",
+  "day.advent.weekday": "{weekday} of the {nth} Week of Advent",
+  "day.lent.sunday": "{nth} Sunday of Lent",
+  "day.lent.weekday": "{weekday} of the {nth} Week of Lent",
+  "day.easter.sunday": "{nth} Sunday of Easter",
+  "day.easter.weekday": "{weekday} of the {nth} Week of Easter",
+  "day.ordinary.sunday": "{nth} Sunday in Ordinary Time",
+  "day.ordinary.weekday": "{weekday} of the {nth} Week in Ordinary Time",
+  "day.easter.mercy": "2nd Sunday of Easter (Divine Mercy)",
+  "day.easter.octave": "{weekday} within the Octave of Easter",
+  "day.holyWeek": "{weekday} of Holy Week",
+  "day.afterAshes": "{weekday} after Ash Wednesday",
+  "day.afterEpiphany": "{weekday} after Epiphany",
+  "day.christmasWeekday": "Christmas Weekday ({date})",
+  "day.christmasOctave": "{nth} Day within the Octave of the Nativity of the Lord",
+  "day.christmas2": "Second Sunday after the Nativity",
+  "day.vigil": "Vigil of {name}",
+  // The great days of the seasons.
+  "day.ashWednesday": "Ash Wednesday",
+  "day.palmSunday": "Palm Sunday of the Passion of the Lord",
+  "day.holyThursday": "Holy Thursday",
+  "day.goodFriday": "Good Friday",
+  "day.easterVigil": "Holy Saturday (Easter Vigil)",
+  "day.easterSunday": "Easter Sunday",
+  "day.ascension": "The Ascension of the Lord",
+  "day.pentecost": "Pentecost Sunday",
+  "day.trinity": "The Most Holy Trinity",
+  "day.corpusChristi": "The Most Holy Body and Blood of Christ",
+  "day.sacredHeart": "The Most Sacred Heart of Jesus",
+  "day.christTheKing": "Our Lord Jesus Christ, King of the Universe",
+  "day.nativity": "The Nativity of the Lord",
+  "day.holyFamily": "The Holy Family of Jesus, Mary and Joseph",
+  "day.motherOfGod": "Mary, the Holy Mother of God",
+  "day.epiphany": "The Epiphany of the Lord",
+  "day.baptism": "The Baptism of the Lord",
+  // The other solemnities, and the days of the Lord and of Our Lady.
+  "day.immaculateConception": "The Immaculate Conception of the Blessed Virgin Mary",
+  "day.immaculateConceptionPh":
+    "The Immaculate Conception of the Blessed Virgin Mary, Patroness of the Philippines",
+  "day.joseph": "Saint Joseph, Spouse of the Blessed Virgin Mary",
+  "day.annunciation": "The Annunciation of the Lord",
+  "day.johnTheBaptist": "The Nativity of Saint John the Baptist",
+  "day.peterAndPaul": "Saints Peter and Paul, Apostles",
+  "day.assumption": "The Assumption of the Blessed Virgin Mary",
+  "day.assumptionNz":
+    "The Assumption of the Blessed Virgin Mary, Patronal Feast of Aotearoa New Zealand",
+  "day.allSaints": "All Saints",
+  "day.allSouls": "The Commemoration of All the Faithful Departed (All Souls' Day)",
+  "day.presentation": "The Presentation of the Lord",
+  "day.transfiguration": "The Transfiguration of the Lord",
+  "day.holyCross": "The Exaltation of the Holy Cross",
+  "day.lateran": "The Dedication of the Lateran Basilica",
+  "day.highPriest": "Our Lord Jesus Christ, the Eternal High Priest",
+  "day.santoNino": "The Santo Niño (the Holy Child Jesus)",
+  "day.visitation": "The Visitation of the Blessed Virgin Mary",
+  "day.nativityOfMary": "The Nativity of the Blessed Virgin Mary",
+  "day.immaculateHeart": "The Immaculate Heart of the Blessed Virgin Mary",
+  "day.motherOfTheChurch": "The Blessed Virgin Mary, Mother of the Church",
+  "day.queenship": "The Queenship of the Blessed Virgin Mary",
+  "day.sorrows": "Our Lady of Sorrows",
+  "day.rosary": "Our Lady of the Rosary",
+  "day.presentationOfMary": "The Presentation of the Blessed Virgin Mary",
+  "day.guadalupe": "Our Lady of Guadalupe",
+  "day.walsingham": "Our Lady of Walsingham",
+  "day.helpOfChristians": "Our Lady, Help of Christians",
+  "day.prayerForTheUnborn": "Day of Prayer for the Legal Protection of Unborn Children",
+  // The day's rank and its obligation, where the website's words are not a code's own.
+  "day.obligation": "Holy day of obligation",
+  "day.obligationExceptHonolulu": "Holy day of obligation (except in the Diocese of Honolulu)",
+  "liturgy.rank.dayOfPrayer": "Day of prayer",
+  "liturgy.rank.asSolemnity": "Kept as a solemnity",
+  // The readings of the Easter Vigil.
+  "liturgy.reading.third": "Third Reading",
+  "liturgy.reading.fourth": "Fourth Reading",
+  "liturgy.reading.fifth": "Fifth Reading",
+  "liturgy.reading.sixth": "Sixth Reading",
+  "liturgy.reading.seventh": "Seventh Reading",
+  "liturgy.reading.epistle": "Epistle",
+  // The notes under a reading: how the Douay-Rheims, whose text is shown, numbers it. {a}, {b}:
+  // psalms, as "98" or "42–43"; {verses}: verses, as the website writes them.
+  "readings.note.psalm": "Psalm numbers: {a} in the Lectionary, {b} in the Douay-Rheims (Vulgate).",
+  "readings.note.verses": "Verse numbers follow the Douay-Rheims: {verses}.",
+  "readings.note.divided": "The Douay-Rheims divides verses differently here: {verses}.",
+  "readings.note.dividedVerse": "{modern} = Douay {douay}",
+  "readings.note.partial":
+    "Where the lectionary reads only part of a verse (a/b/c), the whole Douay-Rheims verse is shown.",
+  "readings.note.choice": "The citation offers {count} alternative readings; the first is shown.",
+  "readings.note.withheld":
+    "Text withheld: its verse numbering is not verified against the Douay-Rheims.",
+  // The notes over a day's readings: what the calendar says of that day's Mass.
+  "mass.note.goodFriday":
+    "No Mass is celebrated on Good Friday. These are the readings of the Celebration of the Passion of the Lord.",
+  "mass.note.holySaturday":
+    "Holy Saturday has no Mass during the day. The Easter Vigil, celebrated after nightfall, is the first Mass of Easter.",
+  "mass.note.allSouls":
+    "Any readings from the Masses for the Dead may be used. These are among them.",
+  "mass.note.unborn":
+    "These are the weekday's readings. For the Day of Prayer, any readings from the Mass For Giving Thanks to God for the Gift of Human Life or the Mass For Peace and Justice may be used.",
+  "mass.note.thanksgiving":
+    "This is Thanksgiving Day in the United States. Any readings from the Mass In Thanksgiving to God may be used.",
+  "mass.note.independence":
+    "This is Independence Day in the United States. Any readings from the Mass For the Country or a City or the Mass For Peace and Justice may be used.",
+  "mass.note.sixthSunday":
+    "Where the Ascension is kept next Sunday, the Second Reading and Gospel of the Seventh Sunday of Easter (Lectionary {number}) may be read at this Mass.",
+  "mass.note.national":
+    "The readings of this celebration are proper to this country's Lectionary and are not yet in Via Fidei.",
+  "mass.note.ascension":
+    "In the ecclesiastical provinces of Boston, Hartford, New York, Omaha and Philadelphia, the Ascension of the Lord is kept on Thursday, {thursday}, as a holy day of obligation. All other provinces of the United States keep it on Sunday, {sunday}.",
 } as const;
 export type V14EKey = keyof typeof v14een;
 export type V14EDict = Record<V14EKey, string>;

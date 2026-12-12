@@ -33,6 +33,7 @@ import { CHURCHES, type Church } from "@/store/settings";
 import { useTheme } from "@/theme";
 import { liturgical, siteRadius, space } from "@/theme/tokens";
 import { DayBodySkeleton, DayChips, DayNotices, dayResult, massOf } from "./DayView";
+import { celebrationWords, obligationWords } from "./dayWords";
 import { rankLabel, seasonLabel } from "./liturgyWords";
 import { formatDate } from "./time";
 
@@ -153,7 +154,10 @@ export function CalendarField({
  */
 export function calendarFacts(t: Translate, day: LiturgicalDay): Fact[] {
   const rank = rankLabel(t, day);
-  const obligation = day.holyDayOfObligation && day.obligationLabel ? day.obligationLabel : null;
+  const obligation =
+    day.holyDayOfObligation && day.obligationLabel
+      ? obligationWords(t, day.obligationLabel, day.lang).text
+      : null;
   const colour = day.color ? t(`liturgical.${normalizeLiturgicalColor(day.color)}` as const) : null;
   const facts: (Fact | null)[] = [
     rank
@@ -183,6 +187,7 @@ function CalendarDayHeader({ data, date }: { data: Today; date: string }) {
   const day = data.day;
   const cal = data.calendar;
   const season = day ? seasonLabel(t, day) : undefined;
+  const name = day ? celebrationWords(t, day.celebration, day.lang) : null;
   return (
     <View testID="calendar-day">
       {day ? (
@@ -211,13 +216,13 @@ function CalendarDayHeader({ data, date }: { data: Today; date: string }) {
           <Text
             variant="subsection"
             accessibilityRole="header"
-            lang={day.lang}
+            lang={name?.lang}
             textBreakStrategy="balanced"
             lineBreakStrategyIOS="push-out"
             style={{ marginTop: space.hair }}
             testID="celebration"
           >
-            {day.celebration}
+            {name?.text}
           </Text>
           <Text
             variant="note"
@@ -277,7 +282,7 @@ export const READINGS_JUMP_MS = 500;
 
 /**
  * The day's readings as the website's calendar shows them: the choice of Mass, then the Mass
- * shown ("Saturday of the Thirty-fourth Week in Ordinary Time · Lectionary 508"), then the
+ * shown ("Saturday of the 34th Week in Ordinary Time · Lectionary 508"), then the
  * readings and their credits. Under the app's "Readings" heading, which the chips jump to.
  */
 function CalendarReadings({
@@ -316,7 +321,7 @@ function CalendarReadings({
   // The Mass whose readings are drawn (the chosen one once they have come).
   const shownMass = mass && chosen.data?.readings ? mass : null;
   const titleLine = [
-    readings.title,
+    readings.title && celebrationWords(t, readings.title, "en").text,
     readings.lectionaryNumber
       ? t("calendar.lectionary", { number: readings.lectionaryNumber })
       : null,

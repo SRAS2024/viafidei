@@ -24,6 +24,7 @@ import { formatNumber } from "@/i18n/format";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { massOf } from "@/screens/DayView";
+import { celebrationWords, obligationWords } from "@/screens/dayWords";
 import { massLabel } from "@/screens/liturgyWords";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
@@ -292,18 +293,23 @@ function ReadingsPart({
   const t = useT();
   const nav = useNav();
   const facts = day ? dayFacts(day, t) : [];
+  const name = day ? celebrationWords(t, day.celebration, day.lang) : null;
+  const obligation =
+    day?.holyDayOfObligation && day.obligationLabel
+      ? obligationWords(t, day.obligationLabel, day.lang)
+      : null;
   const others = day ? otherMasses(readings) : [];
   const about = (
     <>
       {day ? (
         // The app's addition: the day's celebration, as 1.1's Today opened with it.
         <View accessible testID="home-celebration" style={{ marginBottom: space.close }}>
-          <Text variant="rowTitle" lang={day.lang}>
-            {day.celebration}
+          <Text variant="rowTitle" lang={name?.lang}>
+            {name?.text}
           </Text>
-          {day.holyDayOfObligation && day.obligationLabel ? (
-            <Text variant="meta" weight="medium" style={{ marginTop: 2 }}>
-              {day.obligationLabel}
+          {obligation ? (
+            <Text variant="meta" weight="medium" lang={obligation.lang} style={{ marginTop: 2 }}>
+              {obligation.text}
             </Text>
           ) : null}
         </View>

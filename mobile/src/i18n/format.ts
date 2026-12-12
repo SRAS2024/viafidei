@@ -195,3 +195,81 @@ export function formatNumber(
       : String(Number(n.toFixed(options.maximumFractionDigits)));
   }
 }
+
+/** A figure in Roman numerals ("XXXIV"), as several languages number the Church's weeks. */
+export function romanNumeral(n: number): string {
+  const steps: readonly (readonly [number, string])[] = [
+    [100, "C"],
+    [90, "XC"],
+    [50, "L"],
+    [40, "XL"],
+    [10, "X"],
+    [9, "IX"],
+    [5, "V"],
+    [4, "IV"],
+    [1, "I"],
+  ];
+  let rest = n;
+  let out = "";
+  for (const [value, sign] of steps) {
+    while (rest >= value) {
+      out += sign;
+      rest -= value;
+    }
+  }
+  return out;
+}
+
+const CHINESE_FIGURES = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+
+/** A figure from 1 to 99 in Chinese ("二", "十二", "三十四"). */
+function chineseNumeral(n: number): string {
+  const tens = Math.floor(n / 10);
+  return `${tens > 1 ? CHINESE_FIGURES[tens] : ""}${tens ? "十" : ""}${CHINESE_FIGURES[n % 10]}`;
+}
+
+/** The first ten in Filipino, with the linker that joins each to its noun. */
+const FILIPINO_ORDINALS = [
+  "Unang",
+  "Ikalawang",
+  "Ikatlong",
+  "Ikaapat na",
+  "Ikalimang",
+  "Ikaanim na",
+  "Ikapitong",
+  "Ikawalong",
+  "Ikasiyam na",
+  "Ikasampung",
+];
+
+/**
+ * A week's or a day's place in a season, as the language numbers it beside its noun: "2nd",
+ * "II" (domingo), "2e" (dimanche), "1re" (semaine), "2." (Sonntag), "2º" (domingo), "Ikalawang"
+ * (Linggo), "2" (제2주일), "二" (第二主日). `gender` is the noun's, where a language asks it.
+ */
+export function ordinalLabel(n: number, locale: string, gender: "m" | "f" = "m"): string {
+  switch (locale) {
+    case "fr":
+      return n === 1 ? (gender === "f" ? "1re" : "1er") : `${n}e`;
+    case "pt":
+      return `${n}${gender === "f" ? "ª" : "º"}`;
+    case "es":
+    case "it":
+    case "la":
+    case "vi":
+      return romanNumeral(n);
+    case "de":
+    case "pl":
+      return `${n}.`;
+    case "tl":
+      return FILIPINO_ORDINALS[n - 1] ?? `Ika-${n}`;
+    case "ko":
+      return String(n);
+    case "zh":
+      return chineseNumeral(n);
+    default: {
+      const teen = n % 100 > 10 && n % 100 < 14;
+      return `${n}${(!teen && ["th", "st", "nd", "rd"][n % 10]) || "th"}`;
+    }
+  }
+}

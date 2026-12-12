@@ -4,6 +4,7 @@ import { View } from "react-native";
 import type { ReadingLayout, Readings, ReadingSection } from "@/api/types";
 import { useT } from "@/i18n";
 import { openExternal } from "@/routes/links";
+import { massNoteWords, readingNoteWords } from "@/screens/dayWords";
 import { massLabel, readingLabel } from "@/screens/liturgyWords";
 import { space } from "@/theme/tokens";
 import { useCardFrame } from "./Card";
@@ -53,7 +54,8 @@ function Section({
   const body = chosen ? chosen.body : section.body;
   const reference = chosen?.reference ?? section.reference ?? section.citation;
   const layout = chosen ? chosen.layout : section.layout;
-  const note = chosen ? chosen.note : section.note;
+  const written = chosen ? chosen.note : section.note;
+  const note = written ? readingNoteWords(t, written) : null;
   const misses = !body && section.kind !== "ACCLAMATION";
   const frame = useCardFrame();
   // "Erste Lesung" in the reader's language (the table's own heading where it has one).
@@ -68,10 +70,12 @@ function Section({
         {heading}
       </Text>
       {reference ? (
+        // The Douay-Rheims is an English Bible: its books have their English names.
         <Text
           variant="meta"
           tone="faint"
           weight="medium"
+          lang="en"
           accessibilityLiveRegion={alts.length > 1 ? "polite" : "none"}
         >
           {reference}
@@ -112,8 +116,8 @@ function Section({
           ) : null}
         </View>
       ) : note ? (
-        <Text variant="meta" tone="faint">
-          {note}
+        <Text variant="meta" tone="faint" lang={note.lang}>
+          {note.text}
         </Text>
       ) : null}
     </View>
@@ -146,6 +150,7 @@ export function ReadingsView({
     label: massLabel(t, m, readings.date),
   }));
   const choose = (k: string) => onChooseMass?.(k === "day" ? null : k);
+  const massNote = readings.massNote ? massNoteWords(t, readings.massNote) : null;
   return (
     <View style={{ paddingHorizontal: inset, gap: space.close }} testID="readings">
       {masses.length > 1 && onChooseMass ? (
@@ -170,9 +175,9 @@ export function ReadingsView({
         </View>
       ) : null}
       {title}
-      {readings.massNote ? (
-        <Text variant="meta" tone="faint">
-          {readings.massNote}
+      {massNote ? (
+        <Text variant="meta" tone="faint" lang={massNote.lang}>
+          {massNote.text}
         </Text>
       ) : null}
       {readings.hasText === false ? (
@@ -210,7 +215,8 @@ export function ReadingsView({
         {readings.attribution
           ?.filter((a) => a.source === "catholic-resources" && a.note)
           .map((a) => (
-            <Text key={a.source} variant="meta" tone="faint">
+            // The line its licence asks for, word for word.
+            <Text key={a.source} variant="meta" tone="faint" lang="en">
               {a.note}
             </Text>
           ))}

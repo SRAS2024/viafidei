@@ -35,6 +35,7 @@ import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { useTheme } from "@/theme";
 import { liturgical, radius, space, type TypeRole } from "@/theme/tokens";
+import { celebrationWords, obligationWords } from "./dayWords";
 import { rankLabel, seasonLabel } from "./liturgyWords";
 import { civilDate, formatDate } from "./time";
 
@@ -266,6 +267,11 @@ export function DayHeader({
           : null,
       ].filter((f): f is string => Boolean(f))
     : [];
+  const name = day ? celebrationWords(t, day.celebration, day.lang) : null;
+  const obligation =
+    day?.holyDayOfObligation && day.obligationLabel
+      ? obligationWords(t, day.obligationLabel, day.lang)
+      : null;
   const balance = {
     textAlign: "center" as const,
   };
@@ -289,20 +295,20 @@ export function DayHeader({
           accessible
           accessibilityRole="header"
           accessibilityLabel={t("tabs.today")}
-          accessibilityValue={day ? { text: day.celebration } : undefined}
+          accessibilityValue={name ? { text: name.text } : undefined}
           // One element has one voice: the interface's, so "Today" is said in its language.
           testID="today-heading"
         >
           {day ? (
             <Text
               variant="largeTitle"
-              lang={day.lang}
+              lang={name?.lang}
               style={balance}
               textBreakStrategy="balanced"
               lineBreakStrategyIOS="push-out"
               testID="celebration"
             >
-              {day.celebration}
+              {name?.text}
             </Text>
           ) : loading ? (
             <Bar width="80%" role="largeTitle" />
@@ -316,13 +322,13 @@ export function DayHeader({
         <Text
           variant="section"
           accessibilityRole="header"
-          lang={day.lang}
+          lang={name?.lang}
           style={balance}
           textBreakStrategy="balanced"
           lineBreakStrategyIOS="push-out"
           testID="celebration"
         >
-          {day.celebration}
+          {name?.text}
         </Text>
       ) : null}
       {loading && !day ? (
@@ -332,9 +338,9 @@ export function DayHeader({
         </View>
       ) : null}
       {day ? <ColorLine day={day} /> : null}
-      {day?.holyDayOfObligation && day.obligationLabel ? (
-        <Text variant="note" weight="medium" style={balance}>
-          {day.obligationLabel}
+      {obligation ? (
+        <Text variant="note" weight="medium" lang={obligation.lang} style={balance}>
+          {obligation.text}
         </Text>
       ) : null}
       {facts.length ? (
