@@ -12,21 +12,24 @@
  *   at any moment in between. So the same part may be put away twice (the second time changes
  *   nothing), and given back twice: each store joins a part to what it has by id, by day or by
  *   field, and what it has stands.
+ * - A form has one place for its words. Where others have been written there since, those on the
+ *   shelf wait on it, until their member comes back to the app and their place is free.
  * - A phone that does not take it, or cannot read it, is asked again until it does.
  */
 import { cleanCompletions, useCompletions } from "@/inbox/completions";
 import { cleanInbox, useInbox } from "@/inbox/store";
 import { useAccount } from "@/store/account";
 import { giveBackFavorites, useFavorites, type FavoritesPart } from "@/store/favorites";
-import { giveBackGoals, useGoals } from "@/store/goals";
-import { giveBackJournals, useJournals } from "@/store/journals";
-import { giveBackMilestones, useMilestones } from "@/store/milestones";
+import { giveBackGoals, takeUnsentGoals, useGoals } from "@/store/goals";
+import { giveBackJournals, takeUnsentJournals, useJournals } from "@/store/journals";
+import { giveBackMilestones, takeUnsentMilestones, useMilestones } from "@/store/milestones";
 import { holdWriting, ownValue, pause, whenAnswered, whenKept, type OwnValue } from "@/store/phone";
 import { giveBackPrayerDays, usePrayerDays, type PrayerDaysPart } from "@/store/prayerDays";
 import { giveBackReadings, useSavedReadings, type ReadingsPart } from "@/store/savedReadings";
 import { giveBackReminders, useReminders, type RemindersPart } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
 import { isText } from "@/store/stored";
+import { aFormIsOpen } from "./lastWords";
 import { giveBackSettings, type SettingsPart } from "./settingsPart";
 
 /** What is put away together, by the store it is of, each as that store gave it (plain JSON). */
@@ -57,22 +60,75 @@ export function waits({ journals, goals, milestones, ...rest }: Part): boolean {
   );
 }
 
+type Fields = Record<string, unknown>;
+const fieldsOf = (v: unknown): Fields =>
+  v && typeof v === "object" && !Array.isArray(v) ? (v as Fields) : {};
+
+/** What each store with forms has now of `owner`, who is in: a part of the same making. */
+const HERE = {
+  journals: (owner: string) => {
+    useJournals.getState().claim(owner);
+    return takeUnsentJournals();
+  },
+  goals: (owner: string) => {
+    useGoals.getState().claim(owner);
+    return takeUnsentGoals();
+  },
+  milestones: (owner: string) => {
+    useMilestones.getState().claim(owner);
+    return takeUnsentMilestones();
+  },
+};
+/** Where such a part has the words of its forms, by form. */
+const WORDS = ["drafts", "steps"];
+
+/** `v` as text, which is the same in whatever order its fields are. */
+const said = (v: unknown): string =>
+  JSON.stringify(v, (_name, x: unknown) =>
+    x && typeof x === "object" && !Array.isArray(x)
+      ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : x,
+  ) ?? "";
+
+/** Whether there is anything in what is kept of a store, beside whose it is. */
+const holdsSome = (of: Fields): boolean =>
+  Object.entries(of).some(([name, v]) => name !== "owner" && Object.keys(Object(v)).length > 0);
+
+/**
+ * `part` as what can go back to `owner` now, and the words that find their place taken: by others,
+ * or by a form that is open, which may have more than its store knows. Null for nothing.
+ */
+function split(owner: string, part: Part): { goes: Part | null; stays: Part | null } {
+  const [goes, stays]: [Part, Part] = [{ ...part }, {}];
+  for (const kind of Object.keys(HERE) as (keyof typeof HERE)[]) {
+    const of = fieldsOf(part[kind]);
+    if (!holdsSome(of)) continue;
+    const here = fieldsOf(HERE[kind](owner));
+    const [back, left]: [Fields, Fields] = [{ ...of }, {}];
+    for (const field of WORDS.filter((name) => name in of)) {
+      const forms = Object.entries(fieldsOf(of[field]));
+      const there = fieldsOf(here[field]);
+      const taken = ([form, words]: [string, unknown]) =>
+        (aFormIsOpen() || form in there) && said(there[form]) !== said(words);
+      back[field] = Object.fromEntries(forms.filter((f) => !taken(f)));
+      left[field] = Object.fromEntries(forms.filter(taken));
+    }
+    if (!holdsSome(left)) continue;
+    stays[kind] = "owner" in of ? { owner: of.owner, ...left } : left;
+    if (holdsSome(back)) goes[kind] = back;
+    else delete goes[kind];
+  }
+  const some = (p: Part) => (Object.keys(p).length ? p : null);
+  return { goes: some(goes), stays: some(stays) };
+}
+
 /** How each store takes a part back (the settings take all their parts at once). */
 const GIVE_BACK: {
   [K in Exclude<keyof Part, "settings">]-?: (owner: string, part: unknown) => void;
 } = {
-  journals: (owner, part) => {
-    useJournals.getState().claim(owner);
-    giveBackJournals(part);
-  },
-  goals: (owner, part) => {
-    useGoals.getState().claim(owner);
-    giveBackGoals(part);
-  },
-  milestones: (owner, part) => {
-    useMilestones.getState().claim(owner);
-    giveBackMilestones(part);
-  },
+  journals: (_owner, part) => giveBackJournals(part),
+  goals: (_owner, part) => giveBackGoals(part),
+  milestones: (_owner, part) => giveBackMilestones(part),
   favorites: (owner, part) => {
     giveBackFavorites(part);
     if (useFavorites.getState().synced.length) useAccount.getState().setSyncedUserId(owner);
@@ -132,6 +188,8 @@ class Shelf {
   /** Oldest first. Until `read`, only what was put here since. */
   private parts: Stored[] = [];
   private reading: Promise<void> | null = null;
+  /** Given back, all but some words that stay: the phone keeps it until that is noted. */
+  private leaving: Stored[] = [];
   /** Parts that the phone still has here and that are back in their stores. */
   private gone: string[] = [];
   private changed = false;
@@ -189,7 +247,9 @@ class Shelf {
     await this.read();
     for (let tries = 0; this.changed;) {
       this.changed = false;
-      const { owner, parts, gone } = this;
+      const { owner, leaving } = this;
+      const parts = [...leaving, ...this.parts];
+      const gone = this.gone.filter((id) => !leaving.some((p) => p.id === id));
       try {
         if (parts.length) await this.onPhone.write(JSON.stringify({ version: 1, owner, parts }));
         else await this.onPhone.erase();
@@ -216,46 +276,67 @@ class Shelf {
   }
 
   /** See takeBack. The answer ends once the stores have it, `cleared` once the shelf is empty. */
-  async giveBack(wanted: () => boolean): Promise<{ some: boolean; cleared: Promise<void> }> {
+  async giveBack(wanted: () => boolean): Promise<{ cleared: Promise<void> }> {
     await this.read();
     await whenAnswered(STORES);
-    if (!wanted()) return { some: false, cleared: Promise.resolve() };
+    if (!wanted()) return { cleared: Promise.resolve() };
+    withWords.delete(this.owner);
     const back = [...this.parts].reverse();
     // Put back by an earlier run that was stopped before the shelf was empty.
-    if (!back.length) {
-      return { some: false, cleared: this.gone.length ? this.write() : Promise.resolve() };
-    }
-    const ids = back.map((p) => p.id);
+    if (!back.length) return { cleared: this.gone.length ? this.write() : Promise.resolve() };
     const saidSo = holdWriting([useAccount]);
-    this.parts = [];
-    this.gone = [...this.gone, ...ids];
-    for (const { part } of back) {
+    // The newest first: where several have words for one form, the older ones wait.
+    const [given, staying, settings]: [Stored[], Stored[], SettingsPart[]] = [[], [], []];
+    for (const one of back) {
+      const { goes, stays } = split(this.owner, one.part);
+      const says = JSON.stringify(stays);
+      if (stays && !staying.some((p) => JSON.stringify(p.part) === says)) {
+        staying.push(goes ? { id: newId(), part: stays } : one);
+      }
+      if (goes || !stays) given.push(one);
       for (const kind of Object.keys(GIVE_BACK) as (keyof typeof GIVE_BACK)[]) {
-        const of = part[kind];
+        const of = goes?.[kind];
         if (of) safely(() => GIVE_BACK[kind](this.owner, of));
       }
+      if (goes?.settings) settings.push(goes.settings);
     }
-    const settings = back.flatMap((p) => p.part.settings ?? []);
     if (settings.length) safely(() => giveBackSettings(this.owner, settings));
+    const ids = given.map((p) => p.id);
+    this.parts = staying.reverse();
+    if (staying.length) withWords.add(this.owner);
+    this.gone = [...this.gone, ...ids];
     useAccount.setState((s) => ({ returned: [...s.returned, ...ids] }));
     const cleared = (async () => {
       await whenKept(STORES);
+      if (staying.length && given.length) {
+        // The words that stay are on the phone by themselves before the rest is noted as back.
+        this.leaving = given;
+        await this.write();
+      }
       saidSo();
       await whenKept([useAccount]);
-      await this.write();
+      this.leaving = [];
+      if (this.gone.length) await this.write();
     })();
-    return { some: true, cleared };
+    return { cleared };
   }
 
   async forget(): Promise<void> {
+    withWords.delete(this.owner);
     await this.read();
     this.parts = [];
+    this.leaving = [];
     return this.write();
   }
 }
 
 /** The shelves in use now, by their owners. */
 const shelves = new Map<string, Shelf>();
+/** Whose shelf has words that found their place taken, as far as this run knows. */
+const withWords = new Set<string>();
+
+/** Whether words of `owner`, who is here, wait on their shelf until their place is free. */
+export const wordsWaitFor = (owner: string): boolean => withWords.has(owner);
 
 function shelfOf(owner: string): Shelf {
   const shelf = shelves.get(owner) ?? new Shelf(owner);
@@ -272,15 +353,15 @@ export function putAway(owner: string, part: Part): Promise<void> {
 }
 
 /**
- * Everything on the shelf of `owner` is in its stores again when the answer ends (whether there
- * was anything), and leaves the shelf after that. `wanted`: they are still the one here.
+ * Everything on the shelf of `owner` is in its stores again when the answer ends, but the words
+ * whose place is taken, and leaves the shelf after that. `wanted`: they are still the one here.
  */
-export function takeBack(owner: string, wanted: () => boolean = () => true): Promise<boolean> {
+export function takeBack(owner: string, wanted: () => boolean): Promise<void> {
   return new Promise((resolve, reject) => {
     void shelfOf(owner)
       .use(async (shelf) => {
-        const { some, cleared } = await shelf.giveBack(wanted);
-        resolve(some);
+        const { cleared } = await shelf.giveBack(wanted);
+        resolve();
         await cleared;
       })
       .catch(reject);

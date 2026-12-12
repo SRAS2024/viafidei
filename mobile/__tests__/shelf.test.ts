@@ -11,11 +11,13 @@ import {
   accountWithAll,
   allOf,
   changes,
+  clears,
   does,
   hasAccount,
   lives,
   NOTHING,
   shows,
+  typedBy,
   types,
 } from "./support/deeds";
 import { pass, Phone, PHONE_TIME, type App } from "./support/phones";
@@ -564,17 +566,164 @@ describe("a new account", () => {
   });
 });
 
-describe("the account is deleted", () => {
-  /** Nothing of hers is on this phone, in memory or in its storage, and nothing rings. */
-  function allGone(app: App) {
-    expect(app.who()).toBeNull();
-    expect(shows(app)).toEqual(NOTHING);
-    expect(app.memory()).not.toMatch(/emma/i);
-    expect(phone.kept()).not.toMatch(/emma/i);
-    // Not even that there was an account.
-    expect(phone.kept()).not.toContain(emma.id);
-    expect(phone.scheduled.size).toBe(0);
+/** Nothing of hers is on this phone, in memory or in its storage, and nothing rings. */
+function allGone(app: App) {
+  expect(app.who()).toBeNull();
+  expect(shows(app)).toEqual(NOTHING);
+  expect(app.memory()).not.toMatch(/emma/i);
+  expect(phone.kept()).not.toMatch(/emma/i);
+  // Not even that there was an account.
+  expect(phone.kept()).not.toContain(emma.id);
+  expect(phone.scheduled.size).toBe(0);
+}
+
+describe("her shelf is slow to answer, and she is in before it does", () => {
+  it.each([false, true])(
+    "her settings are hers, with what her account had not heard of (another was here: %s)",
+    async (another) => {
+      const app = await phone.open();
+      await logIn(app, emma);
+      changes(app, emma);
+      await pass(5000);
+      expect(accountOf(emma)).toEqual(accountWithAll(emma));
+      await phone.internet(false);
+      app.useSettings.getState().setRate(1.5);
+      app.useSettings.getState().setPrayerLanguage("es");
+      await logOut(app);
+      await phone.internet(true);
+      if (another) {
+        await logIn(app, marcus);
+        nothingOf(app, emma);
+        await logOut(app);
+      }
+      // On another device she has chosen another voice, and an older prayer language.
+      emma.settings.audioVoice = "female";
+      emma.settings.prayerLanguage = "fr";
+      const answers = phone.silent();
+      await logIn(app, emma);
+      expect(app.who()).toBe(emma.id);
+      // Nothing of her account's stands in the way of what is still to come back.
+      expect(app.useSettings.getState().prayerLanguage).toBe(another ? null : "es");
+      // Changed while she waits: that is the newest.
+      app.useSettings.getState().setAppearance("dark");
+      answers();
+      await pass(5000);
+      // Hers are sent first; what is new in her account comes the next time it is asked.
+      app.heard.state("active");
+      await pass(5000);
+      expect(app.useSettings.getState()).toMatchObject({
+        ...{ prayerLanguage: "es", rate: 1.5, voice: "female", appearance: "dark" },
+        church: "maronite",
+      });
+      expect(emma.settings).toMatchObject({
+        ...{ prayerLanguage: "es", audioRate: 1.5, audioVoice: "female", theme: "dark" },
+        church: "maronite",
+      });
+    },
+  );
+
+  const SECOND = "second ";
+  /**
+   * She writes anew while she waits. Then all of it goes back but the words whose place is taken,
+   * and these are all that is left there.
+   */
+  async function writesAnew(): Promise<App> {
+    const app = await phone.open();
+    await logIn(app, emma);
+    await phone.internet(false);
+    does(app, emma);
+    await logOut(app);
+    await phone.internet(true);
+    const answers = phone.silent();
+    await logIn(app, emma);
+    expect(app.who()).toBe(emma.id);
+    expect(shows(app).typed).toEqual([]);
+    types(app, emma, SECOND);
+    answers();
+    await pass(5000);
+    bothKept(app);
+    expect(accountOf(emma)).toEqual(accountWithAll(emma));
+    return app;
   }
+  function bothKept(app: App) {
+    expect(shows(app)).toEqual({ ...allOf(emma), typed: typedBy(emma, SECOND) });
+    const shelf = phone.storage.get(`viafidei-shelf.${emma.id}`)!;
+    for (const words of typedBy(emma)) expect(shelf).toContain(words);
+    expect(shelf).not.toMatch(/second|reading|emma-/);
+  }
+
+  const COMES: [string, (app: App) => Promise<App>][] = [
+    [
+      "she comes back to the app",
+      async (app) => {
+        app.heard.state("active");
+        await pass(5000);
+        return app;
+      },
+    ],
+    [
+      "the app is opened again",
+      async () => {
+        const app = await phone.open();
+        await pass(5000);
+        return app;
+      },
+    ],
+    [
+      "she logs out, and in again",
+      async (app) => {
+        await logOut(app);
+        // Also where it is only the words that wait.
+        gone(app, "account.signedOut");
+        await logIn(app, emma);
+        return app;
+      },
+    ],
+  ];
+  it.each(COMES)("what finds others in its form waits for its place: %s", async (_name, comes) => {
+    let app = await comes(await writesAnew());
+    bothKept(app);
+    clears(app, emma);
+    await pass(2000);
+    app = await comes(app);
+    allHers(app);
+    // Once, and no more.
+    clears(app, emma);
+    await pass(2000);
+    app.heard.state("active");
+    app = await phone.open();
+    await pass(5000);
+    expect(shows(app)).toEqual({ ...allOf(emma), typed: [] });
+  });
+
+  it("nothing is put under a form that is open: it may have more than the phone knows", async () => {
+    const app = await writesAnew();
+    clears(app, emma);
+    const closed = app.lastWords.formOpened(() => undefined);
+    app.heard.state("active");
+    await pass(5000);
+    expect(shows(app).typed).toEqual([]);
+    closed();
+    app.heard.state("active");
+    await pass(5000);
+    allHers(app);
+  });
+
+  it("another member finds nothing of what waits, and it goes with her account", async () => {
+    const app = await writesAnew();
+    await logOut(app);
+    await logIn(app, marcus);
+    nothingOf(app, emma);
+    expect(shows(app).typed).toEqual([]);
+    await logOut(app);
+    await logIn(app, emma);
+    bothKept(app);
+    expect(await settled(app.account.deleteAccount(emma.password))).toBe(true);
+    allGone(app);
+  });
+});
+
+describe("the account is deleted", () => {
   /** Something of hers everywhere, with a shelf from an earlier time. */
   async function inWithEverything(): Promise<App> {
     const app = await phone.open();

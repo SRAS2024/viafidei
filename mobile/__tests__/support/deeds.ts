@@ -24,23 +24,35 @@ export function hasAccount(m: Member): Member {
   return m;
 }
 
-/** Words typed in the forms and not saved: the phone has them, the account does not. */
-export function types(app: App, m: Member): void {
+/**
+ * Words typed in the forms and not saved: the phone has them, the account does not. `what` stands
+ * in each of them, to tell them from others.
+ */
+export function types(app: App, m: Member, what = ""): void {
   const { useJournals, useGoals, useMilestones } = app;
+  const [journal, milestone, goal, step] = typedBy(m, what) as [string, string, string, string];
   useJournals.getState().claim(m.id);
-  useJournals.getState().setDraft("new", {
-    ...{ title: `${m.firstName}'s journal`, body: "", date: TODAY, failed: true },
-  });
+  useJournals.getState().setDraft("new", { title: journal, body: "", date: TODAY, failed: true });
   useGoals.getState().claim(m.id);
   useGoals.getState().setDraft("new", {
-    ...{ fields: { title: `${m.firstName}'s new goal` }, id: null, completed: false, failed: true },
+    ...{ fields: { title: goal }, id: null, completed: false, failed: true },
   });
-  useGoals.getState().setStep(goalOf(m), { id: null, label: `${m.firstName}'s new step` });
+  useGoals.getState().setStep(goalOf(m), { id: null, label: step });
+  const slug = `personal-${what}${m.firstName}`.toLowerCase().replace(" ", "-");
   useMilestones.getState().claim(m.id);
-  useMilestones.getState().setDraft({
-    ...{ slug: `personal-${m.firstName.toLowerCase()}`, title: `${m.firstName}'s milestone` },
-    description: "",
-  });
+  useMilestones.getState().setDraft({ slug, title: milestone, description: "" });
+}
+
+/** The same words, as `shows` lists them. */
+export const typedBy = (m: Member, what = ""): string[] =>
+  ["journal", "milestone", "new goal", "new step"].map((w) => `${m.firstName}'s ${what}${w}`);
+
+/** What is in these forms has been saved, or let go: there is room for other words. */
+export function clears(app: App, m: Member): void {
+  app.useJournals.getState().setDraft("new", null);
+  app.useGoals.getState().setDraft("new", null);
+  app.useGoals.getState().setStep(goalOf(m), null);
+  app.useMilestones.getState().setDraft(null);
 }
 
 /** Everything that follows a member's account, one change of each. */
@@ -126,7 +138,7 @@ export function allOf(
 ): ReturnType<typeof shows> {
   const [name, Name] = [m.firstName.toLowerCase(), m.firstName];
   return {
-    typed: ["journal", "milestone", "new goal", "new step"].map((w) => `${Name}'s ${w}`),
+    typed: typedBy(m),
     readings: [`${Name}'s reading`],
     favorites: [`${name}-kept`, `${name}-new`],
     days: [TODAY],

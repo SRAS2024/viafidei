@@ -642,6 +642,8 @@ async function pushSettings(a: AccountApi, userId: string): Promise<void> {
 export const syncSettings = oneAtATime(settingsWait, async (a, userId) => {
   const firstMerge = useAccount.getState().settingsUserId !== userId;
   if (settingsWait() && !firstMerge) return pushSettings(a, userId);
+  // Asked again once what they had changed here is back (src/account/door.ts).
+  if (useAccount.getState().settingsAwaited === userId) return;
   const was = useSettings.getState();
   try {
     const server = await a.settings();

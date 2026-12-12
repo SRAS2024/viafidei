@@ -12,6 +12,9 @@ export function formOpened(keep: () => void): () => void {
   return () => void forms.delete(keep);
 }
 
+/** Whether one is open: the phone's stores may not have its words yet. */
+export const aFormIsOpen = (): boolean => forms.size > 0;
+
 /** Every open form's words are in the phone's stores from here on. */
 export function keepLastWords(): void {
   for (const keep of [...forms]) keep();

@@ -25,6 +25,7 @@ import {
 } from "@/sync/account";
 import { atMost } from "@/sync/atMost";
 import {
+  bringTheRest,
   forgetMember,
   forgetWhatWasKept,
   handOver,
@@ -33,7 +34,7 @@ import {
   passages,
 } from "./door";
 import { keepLastWords } from "./lastWords";
-import { takeBack } from "./shelf";
+import { wordsWaitFor } from "./shelf";
 
 export { handOver } from "./door";
 
@@ -77,20 +78,26 @@ export async function bootAccount(): Promise<void> {
   setAsMember(asMember);
   watchChanges();
   AppState.addEventListener("change", (state) => {
-    if (state === "active") void refreshMe(Date.now(), ASK_ON_RETURN_MS);
+    if (state !== "active") return;
+    void refreshMe(Date.now(), ASK_ON_RETURN_MS);
+    const id = memberId();
+    // They found others in their form, which may have been saved by now.
+    if (id && wordsWaitFor(id)) void bringTheRest(id);
   });
   const here = await loginHere();
   if (here) {
     const saved = memberId();
+    let rest: Promise<void> | null = null;
     if (saved) {
       const whose = (await getSession().whose()) ?? saved;
-      // What an earlier run was stopped in giving back to them.
-      if (whose === saved && isTheirsAlone(saved)) void takeBack(saved, () => memberId() === saved);
+      if (whose === saved && isTheirsAlone(saved)) rest = bringTheRest(saved);
       // Somebody else was coming in when the app was stopped: nobody is drawn until the server
       // has said who that is, and what is left here of the one who was saved is theirs.
       else void leaveHere(null);
     }
     await findOutWhoIsHere();
+    // As at a login: before anything is synced.
+    await rest;
     startAccountSync();
     if (!memberId()) void lookAgain();
     return;

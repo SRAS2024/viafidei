@@ -67,7 +67,7 @@ import {
   takeUnsentSettings,
   type SettingsPart,
 } from "./settingsPart";
-import { forgetShelf, putAway, takeBack, waits, type Part } from "./shelf";
+import { forgetShelf, putAway, takeBack, waits, wordsWaitFor, type Part } from "./shelf";
 
 /** The stores that say whose their content is (`owner`): one member's alone, and only here while they are. */
 const THEIR_OWN = [
@@ -249,7 +249,7 @@ export function leaveHere(line: MessageKey | null): Promise<void> {
     // Not at once, when the phone had not said yet what the stores hold: they may be back.
     if (inside !== null) return inside === id ? null : takeTheirOwn(id, false);
     const taken = takeLogin(id);
-    setWhatStays(taken !== null && waits(taken));
+    setWhatStays((taken !== null && waits(taken)) || wordsWaitFor(id));
     rememberWhose(id);
     return taken;
   });
@@ -361,18 +361,30 @@ export async function handOver(userId: string): Promise<boolean> {
   const another = changeOver(userId);
   setOwner(OF_THE_PHONE, userId);
   useAccount.getState().setPrevious(null);
+  useAccount.setState({ settingsAwaited: userId });
   let late = false;
   const back = silent
     .then(() => takeBack(userId, stillIn))
-    .then((some) => {
-      // The login went on without it: it goes to their account now.
-      if (some && late) syncNow();
-    })
-    .finally(() => void whenKept(ALL).then(saidWho));
+    .finally(() => {
+      useAccount.setState((s) => (s.settingsAwaited === userId ? { settingsAwaited: null } : {}));
+      // The login went on without it: it goes to their account now, and their settings come.
+      if (late && stillIn()) syncNow();
+      void whenKept(ALL).then(saidWho);
+    });
   await atMost(DOOR_MS, back);
   late = true;
   return another;
 }
+
+/**
+ * What still waits on the shelf of `id`, who is here, is in its place when the answer ends: what
+ * an earlier run was stopped in giving back, and words whose place was taken (wordsWaitFor).
+ */
+export const bringTheRest = (id: string): Promise<void> =>
+  atMost(
+    DOOR_MS,
+    takeBack(id, () => useAccount.getState().user?.id === id),
+  );
 
 /** What is not of `userId` leaves the phone's memory, at once; whether it was another member's. */
 function changeOver(userId: string): boolean {

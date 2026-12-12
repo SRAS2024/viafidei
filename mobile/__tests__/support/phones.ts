@@ -61,6 +61,8 @@ export class Phone {
   app: App | null = null;
 
   private readonly name = `phone-${phones.size + 1}.example`;
+  /** Its openings of the app: each asks by its own address. */
+  private openings: Life[] = [];
   /** Before which of its writings the app is to be stopped. */
   private stop = Infinity;
   private lost: Rule[] = [];
@@ -152,7 +154,7 @@ export class Phone {
     });
 
   private async reach(url: string, init: RequestInit): Promise<unknown> {
-    const life = this.app?.life;
+    const life = this.openings[Number(url.split("/")[3])];
     // What an app that was stopped still does reaches nobody.
     if (!life?.on) return new Promise(() => undefined);
     const path = url.slice(url.indexOf("/api/v1") + "/api/v1".length);
@@ -207,7 +209,8 @@ export class Phone {
   async open(): Promise<App> {
     this.close();
     const life: Life = { on: true, end: () => void (life.on = false) };
-    this.app = load(this, life, `https://${this.name}/api/v1`);
+    const opening = this.openings.push(life) - 1;
+    this.app = load(this, life, `https://${this.name}/${opening}/api/v1`);
     // Each new process brings its own.
     globalThis.fetch = mockFetch as typeof fetch;
     this.app.start();

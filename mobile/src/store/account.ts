@@ -64,6 +64,12 @@ export type AccountState = {
   syncedUserId: string | null;
   /** The account whose settings this phone has taken: only then does it send what changes here. */
   settingsUserId: string | null;
+  /**
+   * The member who is coming in, while what they had changed here is on its way back from their
+   * shelf (src/account/door.ts): until then the settings of their account, which has not heard
+   * of it, are not taken. Not kept.
+   */
+  settingsAwaited: string | null;
   unsent: UnsentSettings;
   previous: PreviousAccount | null;
   asked: Asked | null;
@@ -163,6 +169,7 @@ export const useAccount = create<AccountState>()(
       agreementRequired: false,
       syncedUserId: null,
       settingsUserId: null,
+      settingsAwaited: null,
       unsent: NOTHING_UNSENT,
       previous: null,
       asked: null,

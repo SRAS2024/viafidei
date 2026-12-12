@@ -3,7 +3,16 @@
  * finds nothing of the other, and whoever comes back finds all of their own, once
  * (src/account/door.ts, shelf.ts). See shelf.test.ts for the same without a stop.
  */
-import { accountOf, accountWithAll, allOf, does, shows } from "./support/deeds";
+import {
+  accountOf,
+  accountWithAll,
+  allOf,
+  clears,
+  does,
+  shows,
+  typedBy,
+  types,
+} from "./support/deeds";
 import { pass, PHONE_TIME } from "./support/phones";
 import {
   emmaIn,
@@ -49,6 +58,46 @@ describe("Log in, stopped anywhere", () => {
       async (app, world) => {
         if (app.who() === null) await logIn(app, world.emma);
         world.allHers(app);
+      },
+    );
+    expect(stops).toBeGreaterThan(12);
+  });
+
+  it("the same member, who wrote anew before her shelf answered: all her words, each once", async () => {
+    const SECOND = "second ";
+    const stops = await stoppedAnywhere(
+      await phoneAfter(emmaLeft),
+      () => [],
+      async (app, { emma, phone }) => {
+        // Longer than a login waits for it.
+        setTimeout(phone.silent(), 10_000);
+        await app.account.signIn(emma.email, emma.password);
+        types(app, emma, SECOND);
+      },
+      (app, { emma }) => {
+        if (app.who() === null) return;
+        expect(app.who()).toBe(emma.id);
+        // In each form one of the two.
+        expect(shows(app).typed).toHaveLength(typedBy(emma).length);
+      },
+      async (app, { emma, phone }) => {
+        if (app.who() === null) await logIn(app, emma);
+        const words: string[] = [];
+        for (let left = shows(app).typed; left.length; left = shows(app).typed) {
+          words.push(...left);
+          clears(app, emma);
+          await pass(1000);
+          app.heard.state("active");
+          await pass(5000);
+        }
+        const anew = words.filter((w) => w.includes(SECOND));
+        expect(words.filter((w) => !anew.includes(w)).sort()).toEqual(typedBy(emma));
+        // As many of these as the phone had by then: they were typed a moment ago.
+        expect(typedBy(emma, SECOND)).toEqual(expect.arrayContaining(anew));
+        expect(new Set(anew).size).toBe(anew.length);
+        expect(shows(app)).toEqual({ ...allOf(emma), typed: [] });
+        expect(accountOf(emma)).toEqual(accountWithAll(emma));
+        expect(phone.storage.has(`viafidei-shelf.${emma.id}`)).toBe(false);
       },
     );
     expect(stops).toBeGreaterThan(12);

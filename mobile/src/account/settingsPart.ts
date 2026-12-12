@@ -73,10 +73,10 @@ export function forgetPersonalSettings(keepParish = false): void {
 
 /**
  * Puts them back for `owner`, the part put away last first. What they changed here since stands.
- * Once they are in, only what their account has not heard of is put back: it has told the rest.
+ * Where nobody else came, the phone still says what they had chosen.
  */
 export function giveBackSettings(owner: string, parts: readonly SettingsPart[]): void {
-  const { user, unsent: since, setUnsent, setSettingsUserId } = useAccount.getState();
+  const { unsent: since, setUnsent, setSettingsUserId } = useAccount.getState();
   const waiting = parts.flatMap((p) => p.unsent ?? []);
   const unsent: UnsentSettings = {
     settings: FOLLOWING.filter((f) => [since, ...waiting].some((u) => u.settings?.includes(f))),
@@ -86,11 +86,8 @@ export function giveBackSettings(owner: string, parts: readonly SettingsPart[]):
   };
   if (parts.some((p) => p.away)) {
     const values = Object.assign({}, ...[...parts].reverse().map((p) => p.values)) as Values;
-    const names = Object.keys(values).filter(
-      (name) =>
-        !(namesOf(since) as string[]).includes(name) &&
-        (!user || (namesOf(unsent) as string[]).includes(name)),
-    );
+    const changed: string[] = namesOf(since);
+    const names = Object.keys(values).filter((name) => !changed.includes(name));
     useSettings.setState(pick(migrateSettings(values, SETTINGS_VERSION), names));
   }
   setUnsent(unsent);

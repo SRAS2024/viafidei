@@ -139,14 +139,14 @@ export function forgetMilestones(): void {
 }
 
 /** What exists only on this phone, as plain JSON for the member's shelf; null when nothing does. */
-export function takeUnsentMilestones(): unknown {
+export function takeUnsentMilestones(): { drafts: Record<"new", MilestoneDraft> } | null {
   const { draft } = useMilestones.getState();
-  return draft ? { draft } : null;
+  return draft ? { drafts: { new: draft } } : null;
 }
 
 /** Puts such a part in again; what is here already stands. */
 export function giveBackMilestones(part: unknown): void {
-  const back = cleanDraft((part as { draft?: unknown } | null)?.draft);
+  const back = cleanDraft((part as { drafts?: { new?: unknown } } | null)?.drafts?.new);
   useMilestones.setState((s) => ({ draft: s.draft ?? back }));
 }
 
