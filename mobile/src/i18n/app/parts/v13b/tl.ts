@@ -41,7 +41,7 @@ export const v13btl: V13BDict = {
   "saved.remindMeDetail":
     "Isang notification sa oras na ito. Kapag naka-off, mananatili ang dasal sa Mga Panalangin at Debosyon.",
   "saved.addToPrayers": "Idagdag sa Mga Panalangin at Debosyon",
-  "saved.sacramentArt": "{name}: bahagi ng Ang Pitong Sakramento ni Rogier van der Weyden",
+  "saved.sacramentArt": "{name}: bahagi ng Pitong Sakramento ni Rogier van der Weyden",
   "saved.sacramentHint": "Binubuksan ang pahina nito.",
   "savedReadings.saveHint":
     "Itinatabi ang mga pagbasang ito sa Mga naka-save na pagbasa, sa Naka-save.",

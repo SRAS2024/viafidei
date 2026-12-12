@@ -330,7 +330,7 @@ describe("feedback", () => {
 describe("liturgical colour", () => {
   it("writes the colour's name (never colour alone) and is one stop", async () => {
     await render(<LiturgicalColorBar color="green" testID="c" />);
-    expect(screen.getByTestId("c").props.accessibilityLabel).toBe("Liturgical colour: Green");
+    expect(screen.getByTestId("c").props.accessibilityLabel).toBe("Liturgical color: Green");
     expect(screen.getByText("Green")).toBeTruthy();
   });
 

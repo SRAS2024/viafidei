@@ -30,6 +30,7 @@ import {
 } from "@/components";
 import { useHours } from "@/hours/availability";
 import { useT, type MessageKey } from "@/i18n";
+import { lineWords } from "@/i18n/content";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { useTheme } from "@/theme";
@@ -124,7 +125,7 @@ export function DayNotices({
 /**
  * The day's colour, season and rank on one centred line: "● Violet · Advent · Weekday", in
  * the reader's language. The colour is always named (never colour alone); for the screen
- * reader the colour is one stop ("Liturgical colour: Violet") and the season and rank another.
+ * reader the colour is one stop ("Liturgical color: Violet") and the season and rank another.
  *
  * With large text the line wraps without a separator at the start of a line: the "·" after
  * the colour fades out when the season moves to the next line, and inside "Advent · Weekday"
@@ -257,8 +258,12 @@ export function DayHeader({
   const shortDate = formatDate(date, t.locale, { weekday: "long", month: "long", day: "numeric" });
   const facts = day
     ? [
-        day.sundayCycle ? `${t("site:home.today.sundayCycle")}: ${day.sundayCycle}` : null,
-        day.weekdayCycle ? `${t("site:home.today.weekdayCycle")}: ${day.weekdayCycle}` : null,
+        day.sundayCycle
+          ? t("explore.fact", { label: t("site:home.today.sundayCycle"), value: day.sundayCycle })
+          : null,
+        day.weekdayCycle
+          ? t("explore.fact", { label: t("site:home.today.weekdayCycle"), value: day.weekdayCycle })
+          : null,
       ].filter((f): f is string => Boolean(f))
     : [];
   const balance = {
@@ -406,7 +411,7 @@ export function DaySaints({ data, variant }: { data: Today; variant: "today" | "
         <Card
           key={s.id}
           title={s.title}
-          subtitle={s.subtitle || undefined}
+          subtitle={lineWords(t, s.subtitle ?? "") || undefined}
           onPress={() => {
             const p = pathForItem(s);
             if (p) router.push(p);
@@ -439,7 +444,7 @@ export function DayPrayer({ item }: { item: ItemSummary }) {
       <AnchorHeading id="day-prayer" look="eyebrow" title={t("today.prayerOfTheDay")} />
       <Card
         title={item.title}
-        subtitle={item.subtitle || undefined}
+        subtitle={lineWords(t, item.subtitle ?? "") || undefined}
         onPress={path ? () => router.push(path) : undefined}
         // Pray along without leaving the day: the website's boxes (the round megaphone, the
         // app's speed box) inside the prayer's card.

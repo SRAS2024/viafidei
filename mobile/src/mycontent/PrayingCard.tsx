@@ -5,7 +5,7 @@ import { Button, formatTime } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { READINGS_SESSION, useCompletions, useDone } from "@/inbox/completions";
 import { completeSession, undoSession } from "@/inbox/session";
-import { useLocale, useT } from "@/i18n";
+import { counted, useLocale, useT } from "@/i18n";
 import { askPermission } from "@/reminders/scheduler";
 import { useScheduleText } from "@/reminders/text";
 import { dayState } from "@/reminders/today";
@@ -87,7 +87,7 @@ export function PrayingCard({
     item.readingsNote?.kind === "unavailable"
       ? t("reminders.readings.unavailable")
       : item.readingsNote?.kind === "saved"
-        ? t("reminders.readings.saved", { count: item.readingsNote.days })
+        ? counted(t, "reminders.readings.saved", item.readingsNote.days)
         : null;
   const lines = [
     kindLine && !lineRepeatsTitle(title, kindLine) ? kindLine : null,

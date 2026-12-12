@@ -8,6 +8,7 @@ import { Platform } from "react-native";
 import { getApiClient } from "@/api";
 import type { NearPage, ParishSummary } from "@/api/types";
 import type { Translate } from "@/i18n";
+import { formatNumber } from "@/i18n/format";
 import { parishDistance } from "@/screens/distance";
 
 /** A directory card's lines, as the website's ParishCard "list": the kind, how far, where. */
@@ -21,7 +22,7 @@ export function parishCardLines(
     ? t("site:parishes.distanceAway", {
         // In the reader's figures ("0,4 km" in German), as the website words it.
         distance: t(d.unit === "mi" ? "parish.miles" : "parish.km", {
-          n: d.n.toLocaleString(t.locale, { maximumFractionDigits: 1 }),
+          n: formatNumber(d.n, t.locale, { maximumFractionDigits: 1 }),
         }),
       })
     : null;

@@ -2,7 +2,7 @@
  * The Liturgical Calendar as the website draws it (src/app/liturgical-calendar:
  * LiturgicalCalendarBrowser and CalendarReadings): one panel holding the controls ("Choose a
  * date", "Church"), then, under a rule, the day: its season beside the colour's swatch, the
- * celebration, the date, the facts (Rank, Liturgical colour, Sunday cycle, Weekday cycle), the
+ * celebration, the date, the facts (Rank, Liturgical color, Sunday cycle, Weekday cycle), the
  * calendar's own lines, then the readings under their title and Lectionary number. The app's
  * own extras sit inside it (the week strip, Go to today, the chips to the day's parts) or under
  * it (the saints, the prayer of the day with Pray along, the Hours).
@@ -148,7 +148,7 @@ export function CalendarField({
 
 /**
  * Pure and tested: the day's facts as the website's calendar lists them, in the reader's
- * language: Rank (with the holy day of obligation beside it), Liturgical colour, Sunday cycle
+ * language: Rank (with the holy day of obligation beside it), Liturgical color, Sunday cycle
  * ("Year A"), Weekday cycle ("Year II").
  */
 export function calendarFacts(t: Translate, day: LiturgicalDay): Fact[] {
@@ -159,7 +159,7 @@ export function calendarFacts(t: Translate, day: LiturgicalDay): Fact[] {
     rank
       ? { label: t("site:facts.rank"), value: obligation ? `${rank} · ${obligation}` : rank }
       : null,
-    colour ? { label: t("site:home.today.colour"), value: colour } : null,
+    colour ? { label: t("liturgical.label"), value: colour } : null,
     day.sundayCycle
       ? {
           label: t("site:home.today.sundayCycle"),

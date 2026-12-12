@@ -3,6 +3,13 @@ import { View } from "react-native";
 import { spoken } from "@/a11y";
 import type { BodySection, Disclosure, Fact, ItemBody as Body, PrayerText } from "@/api/types";
 import { useT } from "@/i18n";
+import {
+  dayNumberWords,
+  factWords,
+  headingWords,
+  pairLabelWords,
+  prayersHeadingWords,
+} from "@/i18n/content";
 import { openExternal, pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { inRows, useTheme, useWindowClass } from "@/theme";
@@ -19,6 +26,7 @@ import { Text } from "./Text";
 
 /** A fact row: "Feast day, November 28" (one stop); a fact with links offers each link. */
 export function Facts({ facts }: { facts: Fact[] }) {
+  const t = useT();
   const router = useNav();
   const { colors } = useTheme();
   const { windowClass, multiColumn } = useWindowClass();
@@ -26,35 +34,44 @@ export function Facts({ facts }: { facts: Fact[] }) {
   // On an expanded window the facts (feast, patronage, dates) stand two to a row, name over
   // value, still read row by row in their order (DESIGN-1.1 §4.6).
   const grid = windowClass === "expanded" && multiColumn && facts.length > 1;
-  const fact = (f: Fact, i: number) => (
-    <View key={i} style={{ gap: space.hair, flex: grid ? 1 : undefined }} testID={`fact-${i}`}>
-      <View accessible accessibilityLabel={spoken(`${f.label}: ${f.value}`)} style={{ gap: 2 }}>
-        <FieldLabel tone="faint" hidden={false}>
-          {f.label}
-        </FieldLabel>
-        <Text variant="factValue" lang={f.valueLang}>
-          {f.value}
-        </Text>
+  const fact = (f: Fact, i: number) => {
+    // The API sends every value in English: a date or a phrase of its own is said in the
+    // reader's language, and what stays English is marked so.
+    const value = factWords(t, f);
+    return (
+      <View key={i} style={{ gap: space.hair, flex: grid ? 1 : undefined }} testID={`fact-${i}`}>
+        <View
+          accessible
+          accessibilityLabel={spoken(t("explore.fact", { label: f.label, value: value.text }))}
+          style={{ gap: 2 }}
+        >
+          <FieldLabel tone="faint" hidden={false}>
+            {f.label}
+          </FieldLabel>
+          <Text variant="factValue" lang={value.lang}>
+            {value.text}
+          </Text>
+        </View>
+        {f.links?.map((l, li) => {
+          const path = l.type && l.slug ? pathForItem({ type: l.type, slug: l.slug }) : null;
+          if (!path) return null;
+          return (
+            <Focusable
+              key={li}
+              accessibilityRole="link"
+              accessibilityLabel={l.title}
+              onPress={() => router.push(path)}
+              style={{ minHeight: 44, justifyContent: "center" }}
+            >
+              <Text variant="note" tone="link" style={{ textDecorationLine: "underline" }}>
+                {l.title}
+              </Text>
+            </Focusable>
+          );
+        })}
       </View>
-      {f.links?.map((l, li) => {
-        const path = l.type && l.slug ? pathForItem({ type: l.type, slug: l.slug }) : null;
-        if (!path) return null;
-        return (
-          <Focusable
-            key={li}
-            accessibilityRole="link"
-            accessibilityLabel={l.title}
-            onPress={() => router.push(path)}
-            style={{ minHeight: 44, justifyContent: "center" }}
-          >
-            <Text variant="note" tone="link" style={{ textDecorationLine: "underline" }}>
-              {l.title}
-            </Text>
-          </Focusable>
-        );
-      })}
-    </View>
-  );
+    );
+  };
   // The website's facts on a phone: one ruled block, each name (Inter 500, 14, faint) over
   // its value (Cormorant 19), a little air between facts.
   return (
@@ -109,14 +126,16 @@ function ListContent({ items, ordered }: { items: string[]; ordered?: boolean })
 /** A novena day (item 17): the day's intention set apart from its prayers, the authorized text linked. */
 function DayDisclosure({ d, intentions }: { d: Disclosure; intentions: boolean }) {
   const t = useT();
-  const title = [d.eyebrow, d.title].filter(Boolean).join(": ");
+  // "Day 3", counted as the reader's language counts ("Tag 3", "3일째"): the API says it in English.
+  const day = dayNumberWords(t, d.eyebrow);
+  const title = day && d.title ? t("explore.fact", { label: day, value: d.title }) : day || d.title;
   const intention = d.intention ?? (intentions ? d.title : null);
   // The website's novena day: a card with "Day 1" over the day's title and the authorized
   // text linked inside the card, under the title, open or closed.
   const authorized = d.authorizedTextUrl ? (
     <Focusable
       accessibilityRole="link"
-      accessibilityLabel={t("novena.authorizedText", { day: d.eyebrow ?? d.title })}
+      accessibilityLabel={t("novena.authorizedText", { day: day ?? d.title })}
       accessibilityHint={t("common.opensBrowser")}
       onPress={() => openExternal(d.authorizedTextUrl)}
       style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
@@ -129,8 +148,8 @@ function DayDisclosure({ d, intentions }: { d: Disclosure; intentions: boolean }
   return (
     <View>
       <Accordion
-        title={d.eyebrow ? d.title : title}
-        eyebrow={d.eyebrow || null}
+        title={day ? d.title : title}
+        eyebrow={day || null}
         footer={authorized}
         testID={`day-${d.eyebrow ?? d.title}`}
       >
@@ -170,19 +189,22 @@ export function SectionBody({ section }: { section: BodySection }) {
     case "pairs":
       return (
         <View style={{ gap: space.close }}>
-          {c.pairs.map((p, i) => (
-            <View
-              key={i}
-              accessible
-              accessibilityLabel={`${p.label}: ${p.value}`}
-              style={{ gap: 2 }}
-            >
-              <FieldLabel tone="faint" hidden={false}>
-                {p.label}
-              </FieldLabel>
-              <Text variant="body">{p.value}</Text>
-            </View>
-          ))}
+          {c.pairs.map((p, i) => {
+            const label = pairLabelWords(t, p.label);
+            return (
+              <View
+                key={i}
+                accessible
+                accessibilityLabel={t("explore.fact", { label, value: p.value })}
+                style={{ gap: 2 }}
+              >
+                <FieldLabel tone="faint" hidden={false}>
+                  {label}
+                </FieldLabel>
+                <Text variant="body">{p.value}</Text>
+              </View>
+            );
+          })}
         </View>
       );
     case "disclosures":
@@ -219,6 +241,18 @@ export function SectionBody({ section }: { section: BodySection }) {
     default:
       return null;
   }
+}
+
+/** The heading of a page's part, in the reader's language (the API heads most in English). */
+function SectionHeading({ section }: { section: BodySection }) {
+  const t = useT();
+  if (!section.heading) return null;
+  const heading = headingWords(t, {
+    id: section.id,
+    heading: section.heading,
+    lang: section.headingLang,
+  });
+  return <AnchorHeading id={section.id} title={heading.text} lang={heading.lang} />;
 }
 
 /** Each prayer of the page as an accordion (the website's "Prayers of this guide"). */
@@ -271,7 +305,7 @@ export function ItemBody({ body, skip = [] }: { body: Body; skip?: string[] }) {
           key={s.id}
           style={{ paddingHorizontal: space.gutter, paddingTop: space.wide, gap: space.close }}
         >
-          {s.heading ? <AnchorHeading id={s.id} title={s.heading} lang={s.headingLang} /> : null}
+          <SectionHeading section={s} />
           <SectionBody section={s} />
         </View>
       ))}
@@ -288,7 +322,7 @@ export function ItemBody({ body, skip = [] }: { body: Body; skip?: string[] }) {
       {body.prayers?.length ? (
         <PrayerAccordions
           prayers={body.prayers}
-          heading={body.prayersHeading ?? t("item.prayers")}
+          heading={prayersHeadingWords(t, body.prayersHeading)}
         />
       ) : null}
     </View>

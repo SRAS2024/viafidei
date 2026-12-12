@@ -126,7 +126,10 @@ export function MyParishCard({
       {address ? (
         <View
           accessible
-          accessibilityLabel={`${t("parish.address")}: ${address.join(", ")}`}
+          accessibilityLabel={t("explore.fact", {
+            label: t("parish.address"),
+            value: address.join(", "),
+          })}
           testID={`${testID}-address`}
           style={{
             borderTopWidth: 1,

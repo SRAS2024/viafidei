@@ -6,7 +6,8 @@
  */
 import type { ItemType, SectionKey } from "@/api/types";
 import type { SacramentBadgeKey } from "@/components/SacramentBadges";
-import type { MessageKey } from "@/i18n";
+import type { MessageKey, Translate } from "@/i18n";
+import { feastWords, lineWords, patronWords } from "@/i18n/content";
 
 export const SECTION_KEYS: ReadonlySet<SectionKey> = new Set<SectionKey>([
   "prayers",
@@ -220,19 +221,12 @@ export const OPEN_ACTION: ReadonlySet<SectionKey> = new Set<SectionKey>([
   "church-documents",
 ]);
 
-type Translate = (key: MessageKey, vars?: Record<string, string | number>) => string;
-
 /** The parts of an API subtitle ("Virgin, patron of the Americas · Feast January 1"). */
 function subtitleParts(subtitle: string | undefined): string[] {
   return (subtitle ?? "")
     .split(" · ")
     .map((p) => p.trim())
     .filter(Boolean);
-}
-
-/** "January 1" with a no-break space, so a line never ends on the month (keepDateTogether). */
-function keepDateTogether(date: string): string {
-  return date.replace(/^(\p{L}+) (\d{1,2})$/u, "$1 $2");
 }
 
 /**
@@ -245,13 +239,15 @@ export function saintCardLines(subtitle: string | undefined, t: Translate): stri
   for (const part of subtitleParts(subtitle)) {
     const feast = /^feast\s+(.+)$/i.exec(part);
     if (feast) {
-      lines.push(`${t("site:saints.feastDay")}: ${keepDateTogether(feast[1]!.trim())}`);
+      lines.push(feastWords(t, feast[1]!.trim()));
       continue;
     }
     const patron = /(?:^|,\s*)patron(?:ess)?\s+of\s+(.+)$/i.exec(part);
-    if (patron) lines.push(t("site:saints.card.patronOf", { patronages: patron[1]!.trim() }));
+    if (patron) lines.push(patronWords(t, patron[1]!.trim()));
   }
-  return lines.length ? lines : subtitle?.trim() ? [subtitle.trim()] : [];
+  // No date and no patronage: the line as it came, its English said in the reader's language.
+  const rest = lines.length ? "" : lineWords(t, subtitle ?? "").trim();
+  return rest ? [rest] : lines;
 }
 
 /**
@@ -263,13 +259,17 @@ export function saintCardLines(subtitle: string | undefined, t: Translate): stri
  * - Doctors: the Doctor's epithet ("Universal Doctor"), when he has one.
  * - Devotions, Spiritual Life, Liturgy, Our Lady: the kind of thing it is.
  * - Litanies, Novenas, Rites: no line (a novena's description and "Open →" follow).
+ *
+ * What the API words in English ("Since 2025", "Encyclical", "Marian devotion") is said in the
+ * reader's language (src/i18n/content.ts).
  */
 export function sectionCardLines(
   section: SectionKey,
   item: { subtitle?: string; meta?: readonly string[] },
   t: Translate,
 ): string[] {
-  const meta = (item.meta ?? []).filter((m) => m && m.trim());
+  const said = (line: string) => lineWords(t, line).trim();
+  const meta = (item.meta ?? []).map(said).filter(Boolean);
   const parts = subtitleParts(item.subtitle);
   switch (section) {
     case "prayers":
@@ -290,8 +290,8 @@ export function sectionCardLines(
     case "spiritual-life":
     case "liturgy":
     case "our-lady":
-      return parts.length ? [parts[0]!] : meta;
+      return parts.length ? [said(parts[0]!)].filter(Boolean) : meta;
     default:
-      return [...(item.subtitle?.trim() ? [item.subtitle.trim()] : []), ...meta];
+      return [said(item.subtitle ?? ""), ...meta].filter(Boolean);
   }
 }

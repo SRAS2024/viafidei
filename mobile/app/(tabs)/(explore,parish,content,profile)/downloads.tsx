@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { View } from "react-native";
 
 import { EmptyState, Notice, Screen, Text } from "@/components";
-import { useLocale, useT } from "@/i18n";
+import { counted, useLocale, useT } from "@/i18n";
 import { DownloadCard, sizeLabel } from "@/mycontent/cards";
 import { nameDownloadsInReadersLanguage, useDownloads } from "@/offline/downloads";
 import { space } from "@/theme/tokens";
@@ -47,7 +47,7 @@ export default function DownloadsScreen() {
             style={{ textAlign: "center" }}
             testID="downloads-total"
           >
-            {t("downloads.total", { count: items.length, size: sizeLabel(total, locale) })}
+            {counted(t, "downloads.total", items.length, { size: sizeLabel(total, locale) })}
           </Text>
           <View testID="downloads-list" style={{ gap: space.close }}>
             {items.map((d) => (

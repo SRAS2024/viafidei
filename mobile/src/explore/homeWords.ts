@@ -1,6 +1,7 @@
 import type { ItemSummary, LiturgicalDay, PrayerBody } from "@/api/types";
 import { normalizeLiturgicalColor } from "@/components/LiturgicalColorBar";
 import type { MessageKey, Translate } from "@/i18n";
+import { formatLocalDate } from "@/i18n/format";
 import { seasonLabel } from "@/screens/liturgyWords";
 import { md5Hex } from "./md5";
 
@@ -31,36 +32,19 @@ export const SAINTS_SHOWN = 5;
 /** Section III holds six prayers (listFeaturedPrayers). */
 export const FEATURED_COUNT = 6;
 
-/**
- * The website's cards when no prayer can be read (HomeFeatured.tsx's FALLBACK_PRAYERS): their
- * category lines are English, as there.
- */
+/** The website's cards when no prayer can be read (HomeFeatured.tsx's FALLBACK_PRAYERS). */
 export const FALLBACK_FEATURED: readonly ItemSummary[] = [
-  {
-    id: "fallback-1",
-    type: "prayer",
-    slug: "pater-noster",
-    title: "Pater Noster",
-    meta: ["Dominical"],
-    url: "",
-  },
-  {
-    id: "fallback-2",
-    type: "prayer",
-    slug: "ave-maria",
-    title: "Ave Maria",
-    meta: ["Marian"],
-    url: "",
-  },
-  {
-    id: "fallback-3",
-    type: "prayer",
-    slug: "anima-christi",
-    title: "Anima Christi",
-    meta: ["Eucharistic"],
-    url: "",
-  },
+  { id: "fallback-1", type: "prayer", slug: "pater-noster", title: "Pater Noster", url: "" },
+  { id: "fallback-2", type: "prayer", slug: "ave-maria", title: "Ave Maria", url: "" },
+  { id: "fallback-3", type: "prayer", slug: "anima-christi", title: "Anima Christi", url: "" },
 ];
+
+/** Their category lines, in the reader's language (the website writes them in English only). */
+const FALLBACK_CATEGORY: Readonly<Record<string, MessageKey>> = {
+  "fallback-1": "home.featured.dominical",
+  "fallback-2": "site:prayers.category.marian",
+  "fallback-3": "site:prayers.category.eucharistic",
+};
 
 /** The website's day for its featured prayers: the date in UTC (page.tsx's dayKey). */
 export function featuredDayKey(now: Date = new Date()): string {
@@ -106,7 +90,9 @@ export function featuredCards(
  * A prayer card's line under the title: its category in the reader's language (the prayer
  * list's meta), as the website's cards; "General" names no type. Never the record's kind line.
  */
-export function cardMeta(item: ItemSummary): string | null {
+export function cardMeta(item: ItemSummary, t: Translate): string | null {
+  const fallback = FALLBACK_CATEGORY[item.id];
+  if (fallback) return t(fallback);
   const line = item.meta?.[0]?.trim() ?? "";
   return line && line.toLowerCase() !== "general" ? line : null;
 }
@@ -142,38 +128,12 @@ export function dayFacts(
     { key: "weekday", label: t("site:home.today.weekdayCycle"), value: day.weekdayCycle ?? "" },
     {
       key: "colour",
-      label: t("site:home.today.colour"),
+      label: t("liturgical.label"),
       value: day.color ? t(`liturgical.${colour}` as MessageKey) : "",
     },
   ];
   return facts.filter((f) => f.value.trim().length > 0);
 }
-
-// Intl has no Latin, and would write an English date on a Latin page: the Church's own
-// names, as the website's today-words.ts.
-const LATIN_WEEKDAYS = [
-  "Dominica",
-  "Feria secunda",
-  "Feria tertia",
-  "Feria quarta",
-  "Feria quinta",
-  "Feria sexta",
-  "Sabbato",
-] as const;
-const LATIN_MONTHS = [
-  "Ianuarii",
-  "Februarii",
-  "Martii",
-  "Aprilis",
-  "Maii",
-  "Iunii",
-  "Iulii",
-  "Augusti",
-  "Septembris",
-  "Octobris",
-  "Novembris",
-  "Decembris",
-] as const;
 
 /**
  * Pure and tested: a weekday name drawn so that no line ends inside it. A name of several
@@ -232,23 +192,15 @@ export function splitAtWeekday(whole: string, weekday: string): TodayHeading {
  */
 export function todayHeadingParts(isoDate: string, locale: string): TodayHeading {
   const [y, m, d] = isoDate.split("-").map(Number);
-  const date = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1, 12));
-  if (locale === "la") {
-    const weekday = LATIN_WEEKDAYS[date.getUTCDay()] ?? "";
-    const rest = `${date.getUTCDate()} ${LATIN_MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
-    return splitAtWeekday(`${weekday}, ${rest}`, weekday);
-  }
-  const tag = locale === "tl" ? "fil" : locale;
+  const date = new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1, 12);
   try {
-    const whole = new Intl.DateTimeFormat(tag, {
+    const whole = formatLocalDate(date, locale, {
       weekday: "long",
       year: "numeric",
       month: "long",
       day: "numeric",
-      timeZone: "UTC",
-    }).format(date);
-    const weekday = new Intl.DateTimeFormat(tag, { weekday: "long", timeZone: "UTC" }).format(date);
-    return splitAtWeekday(whole, weekday);
+    });
+    return splitAtWeekday(whole, formatLocalDate(date, locale, { weekday: "long" }));
   } catch {
     return { first: isoDate, second: "", whole: isoDate, oneLine: isoDate };
   }

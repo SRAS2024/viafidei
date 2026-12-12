@@ -8,6 +8,9 @@ import {
   SPEECH_LANGUAGE,
   type Locale,
 } from "./locales";
+import { formatNumber } from "./format";
+import { fillIn } from "./names";
+import { typesetOnce } from "./typography";
 import { useSettings } from "@/store/settings";
 
 import siteEn from "./site/en.json";
@@ -48,24 +51,27 @@ const SITE: Record<Locale, Dict> = {
 export type MessageKey = AppKey | `site:${string}`;
 export type Vars = Record<string, string | number>;
 
-function interpolate(text: string, vars?: Vars): string {
-  if (!vars) return text;
-  return text.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m));
+/** The words of `key` in the locale, else in English, and which of the two they are in. */
+function wordsFor(locale: Locale, key: MessageKey): { in: Locale; text: string } | null {
+  const site = key.startsWith("site:");
+  const of = (l: Locale): string | undefined =>
+    site ? SITE[l][key.slice(5)] : APP_DICTIONARIES[l][key as AppKey];
+  const own = of(locale);
+  if (own !== undefined) return { in: locale, text: own };
+  const english = of(DEFAULT_LOCALE);
+  return english === undefined ? null : { in: DEFAULT_LOCALE, text: english };
 }
 
 /**
  * Looks a key up in the locale, then English. A missing key returns the key itself:
- * visible in review, never a crash.
+ * visible in review, never a crash. The words take their language's own punctuation
+ * (./typography.ts), and a name put into them its language's own joining (./names.ts).
  */
 export function translate(locale: Locale, key: MessageKey, vars?: Vars): string {
-  if (key.startsWith("site:")) {
-    const k = key.slice(5);
-    const text = SITE[locale][k] ?? SITE[DEFAULT_LOCALE][k] ?? k;
-    return interpolate(text, vars);
-  }
-  const appKey = key as AppKey;
-  const text = APP_DICTIONARIES[locale][appKey] ?? APP_DICTIONARIES.en[appKey] ?? key;
-  return interpolate(text, vars);
+  const words = wordsFor(locale, key);
+  if (!words) return key.startsWith("site:") ? key.slice(5) : key;
+  const text = typesetOnce(words.in, words.text);
+  return vars ? fillIn(words.in, text, vars) : text;
 }
 
 export type PluralCategory = "one" | "few" | "many" | "other";
@@ -98,7 +104,8 @@ export function pluralCategory(locale: Locale, n: number): PluralCategory {
 /**
  * Pure and tested: a counted website message in the reader's own plural (`<base>.one`,
  * `.few`, `.many` or `.other`, by pluralCategory), with the language's `.other` when it has
- * no words of that category's own. `count` is passed to the message with `vars`.
+ * no words of that category's own. `count` is passed to the message with `vars`, in the
+ * reader's own figures ("1 234 résultats").
  */
 export function pluralMessage(
   locale: Locale,
@@ -106,10 +113,24 @@ export function pluralMessage(
   count: number,
   vars: Vars = {},
 ): string {
-  const all = { ...vars, count };
+  const all = { ...vars, count: formatNumber(count, locale) };
   const key: MessageKey = `${base}.${pluralCategory(locale, count)}`;
   const text = translate(locale, key, all);
   return text === key.slice(5) ? translate(locale, `${base}.other`, all) : text;
+}
+
+/** The app's own words that count: each base has all four forms (part v14e). */
+export type CountedKey = {
+  [K in AppKey]: K extends `${infer B}.few` ? B : never;
+}[AppKey];
+
+/**
+ * Pure and tested: the app's own counted words in the reader's plural ("1 step", "2 kroki",
+ * "5 kroków"), the figure as the reader's language writes it.
+ */
+export function counted(t: Translate, base: CountedKey, count: number, vars: Vars = {}): string {
+  const key = `${base}.${pluralCategory(t.locale, count)}` as AppKey;
+  return t(key, { ...vars, count: formatNumber(count, t.locale) });
 }
 
 let deviceTagsCache: string[] | null = null;
@@ -139,7 +160,8 @@ export type Translate = ((key: MessageKey, vars?: Vars) => string) & {
   speechLanguage: string;
 };
 
-function makeT(locale: Locale): Translate {
+/** The words of one language, as a screen is handed them (useT), for code that has no hook. */
+export function translatorFor(locale: Locale): Translate {
   const t = ((key: MessageKey, vars?: Vars) => translate(locale, key, vars)) as Translate;
   t.locale = locale;
   t.speechLanguage = SPEECH_LANGUAGE[locale];
@@ -148,7 +170,7 @@ function makeT(locale: Locale): Translate {
 
 export function useT(): Translate {
   const locale = useLocale();
-  return useMemo(() => makeT(locale), [locale]);
+  return useMemo(() => translatorFor(locale), [locale]);
 }
 
 /** A language's usual region when the device names none for it (the app's speech voices). */

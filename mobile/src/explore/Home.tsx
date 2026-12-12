@@ -20,6 +20,7 @@ import { Text } from "@/components/Text";
 import { useWholeWords } from "@/components/wholeWords";
 import { useHours } from "@/hours/availability";
 import { useT, type MessageKey } from "@/i18n";
+import { formatNumber } from "@/i18n/format";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { massOf } from "@/screens/DayView";
@@ -41,7 +42,6 @@ import {
 import {
   cardMeta,
   dayFacts,
-  FALLBACK_FEATURED,
   FEATURED_COUNT,
   HOME_HOURS,
   prayerExcerpt,
@@ -400,7 +400,7 @@ function PrayerPart({ item, loading }: { item: ItemSummary | null; loading: bool
     : null;
   const body = detail.data?.body ?? null;
   // The category in the reader's language ("General" names none), never the kind line.
-  const meta = body?.categoryLabel?.trim() || (item ? cardMeta(item) : null);
+  const meta = body?.categoryLabel?.trim() || (item ? cardMeta(item, t) : null);
   const excerpt = item?.excerpt ? { text: item.excerpt } : prayerExcerpt(body);
   const reading = item?.type === "prayer" && !body && detail.status === "loading";
   const open = () => {
@@ -520,7 +520,7 @@ function SaintsPart({
             <LinkAction
               label={
                 more > 0
-                  ? t("site:home.saints.seeMore", { count: String(more) })
+                  ? t("site:home.saints.seeMore", { count: formatNumber(more, t.locale) })
                   : t("site:home.saints.fullList")
               }
               testID="home-saints-more"
@@ -685,9 +685,7 @@ export function HomeFeatured({ items, width }: { items: ItemSummary[] | null; wi
                 title={p.title}
                 // The cards' titles are the stored English, as on the website.
                 lang={p.translated ? undefined : english}
-                meta={cardMeta(p)}
-                // Only the fallback cards' categories are English.
-                metaLang={FALLBACK_FEATURED.includes(p) ? english : undefined}
+                meta={cardMeta(p, t)}
                 action={t("site:common.open")}
                 onPress={() => {
                   const path = pathForItem(p) ?? `/prayers/${encodeURIComponent(p.slug)}`;

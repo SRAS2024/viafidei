@@ -6,13 +6,15 @@ import { useApiResource } from "@/api/hooks";
 import { usePagedList } from "@/api/paged";
 import type { Catalog, NearPage, ParishSummary } from "@/api/types";
 import { Box, BoxRow, Focusable, Notice, Screen, Text } from "@/components";
-import { deviceLocaleTags, useT } from "@/i18n";
+import { counted, deviceLocaleTags, useT } from "@/i18n";
+import { formatNumber } from "@/i18n/format";
 import { openExternal } from "@/routes/links";
 import { usesMiles } from "@/screens/distance";
 import { ParishListCard } from "@/screens/ParishListCard";
 import { findParishesNear, type NearProblem } from "@/screens/parishes";
 import {
   FilterControl,
+  filterLabel,
   ListNotices,
   MoreFooter,
   usePullToRefresh,
@@ -66,7 +68,7 @@ export default function ParishesScreen() {
   const total = list.page?.total ?? 0;
   const directoryLine =
     near.state === "idle" && (list.page?.count ?? 1) > 1
-      ? t("parishes.directoryCount", { count: total.toLocaleString(t.locale) })
+      ? counted(t, "parishes.directoryCount", total)
       : null;
 
   // As the website's: never disabled and never renamed, so a second tap simply asks again
@@ -82,7 +84,7 @@ export default function ParishesScreen() {
       }
       setNear({ state: "done", page: r });
       announce(
-        r.items.length ? t("parish.nearFound", { count: r.items.length }) : t("parish.nearNone"),
+        r.items.length ? counted(t, "parish.nearFound", r.items.length) : t("parish.nearNone"),
       );
     });
   };
@@ -111,7 +113,11 @@ export default function ParishesScreen() {
             <View style={{ flexGrow: fillLine ? 1 : 0 }}>
               <FilterControl
                 label={t("site:listFilter.parishes")}
-                filters={filters.map((f) => ({ key: f.key, label: f.label, count: f.count }))}
+                filters={filters.map((f) => ({
+                  key: f.key,
+                  label: filterLabel(t, "parishes", f.key, f.label),
+                  count: f.count,
+                }))}
                 value={filter}
                 allowAll
                 onChange={(k) => setState({ filter: k })}
@@ -150,12 +156,12 @@ export default function ParishesScreen() {
             <Text variant="meta" tone="faint" style={{ textAlign: "center" }} testID="near-line">
               {[
                 located.items.length
-                  ? t("parish.nearFound", { count: located.items.length })
+                  ? counted(t, "parish.nearFound", located.items.length)
                   : t("parish.nearNone"),
                 located.widened
                   ? located.radiusKm == null
                     ? t("parish.widenedAnywhere")
-                    : t("parish.widened", { km: located.radiusKm })
+                    : t("parish.widened", { km: formatNumber(located.radiusKm, t.locale) })
                   : null,
               ]
                 .filter(Boolean)
@@ -172,7 +178,7 @@ export default function ParishesScreen() {
                 setNear({ state: "idle" });
                 // No new page is announced when the directory comes back: its size is the word.
                 if ((list.page?.count ?? 1) > 1) {
-                  announce(t("parishes.directoryCount", { count: total.toLocaleString(t.locale) }));
+                  announce(counted(t, "parishes.directoryCount", total));
                 }
               }}
               testID="show-directory"

@@ -104,7 +104,7 @@ export function Accordion({
   }, [open, reduceMotion, turn]);
   const big = titleVariant === "section";
   const card = look === "card";
-  const name = eyebrow ? `${eyebrow}: ${title}` : title;
+  const name = eyebrow ? t("explore.fact", { label: eyebrow, value: title }) : title;
   const pad = space.gutter;
   return (
     <View

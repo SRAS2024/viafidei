@@ -115,7 +115,10 @@ export function ParishDetailExtras({
         // the body's size. "Address" is spoken before it, not drawn.
         <View
           accessible
-          accessibilityLabel={`${t("parish.address")}: ${b.addressLines.join(", ")}`}
+          accessibilityLabel={t("explore.fact", {
+            label: t("parish.address"),
+            value: b.addressLines.join(", "),
+          })}
           testID="parish-address"
           style={{
             marginTop: space.tight,

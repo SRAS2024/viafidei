@@ -18,7 +18,8 @@ import {
   TextField,
   useAnchors,
 } from "@/components";
-import { deviceLocaleTags, pluralMessage, useT, type Translate } from "@/i18n";
+import { counted, deviceLocaleTags, pluralMessage, useT, type Translate } from "@/i18n";
+import { formatNumber } from "@/i18n/format";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { parishDistance, usesMiles } from "@/screens/distance";
@@ -112,7 +113,7 @@ export function parishLines(p: ParishSummary, t: Translate, miles: boolean): str
     ? t("site:parishes.distanceAway", {
         // In the reader's figures ("0,4 km" in German), as the website words it.
         distance: t(d.unit === "mi" ? "parish.miles" : "parish.km", {
-          n: d.n.toLocaleString(t.locale, { maximumFractionDigits: 1 }),
+          n: formatNumber(d.n, t.locale, { maximumFractionDigits: 1 }),
         }),
       })
     : null;
@@ -237,7 +238,7 @@ export function ParishChooser({
         }
         setNear({ state: "done", page: r });
         announce(
-          r.items.length ? t("parish.nearFound", { count: r.items.length }) : t("parish.nearNone"),
+          r.items.length ? counted(t, "parish.nearFound", r.items.length) : t("parish.nearNone"),
         );
       })
       .catch((e: unknown) => {

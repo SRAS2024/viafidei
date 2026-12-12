@@ -10,6 +10,7 @@
  */
 import type { LiturgicalDay, ReadingSection } from "@/api/types";
 import type { MessageKey, Translate } from "@/i18n";
+import { weekdayLabel } from "@/i18n/format";
 import siteEn from "@/i18n/site/en.json";
 import { fromCivil } from "./time";
 
@@ -73,25 +74,14 @@ const EN_WEEKDAYS = [
   "Friday",
   "Saturday",
 ] as const;
-// Intl has no Latin: the Church's own names for the days (as the website writes them).
-const LATIN_WEEKDAYS = [
-  "Dominica",
-  "Feria secunda",
-  "Feria tertia",
-  "Feria quarta",
-  "Feria quinta",
-  "Feria sexta",
-  "Sabbato",
-] as const;
 
 /** A day of the week in the reader's language ("Samstag", "sobota", "토요일"). */
 export function weekdayName(date: string, locale: string): string {
-  const d = fromCivil(date);
-  if (locale === "la") return LATIN_WEEKDAYS[d.getDay()]!;
+  const weekday = fromCivil(date).getDay();
   try {
-    return new Intl.DateTimeFormat(locale === "tl" ? "fil" : locale, { weekday: "long" }).format(d);
+    return weekdayLabel(weekday, locale);
   } catch {
-    return EN_WEEKDAYS[d.getDay()]!;
+    return EN_WEEKDAYS[weekday]!;
   }
 }
 
