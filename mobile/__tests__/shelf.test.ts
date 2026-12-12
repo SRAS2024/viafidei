@@ -66,7 +66,14 @@ function gone(app: App, line: string) {
   expect(shows(app)).toMatchObject({ typed: [], readings: [], days: [] });
   expect(app.useFarewell.getState()).toMatchObject({ line, stays: true });
   // Nothing of it is in the stores on the phone either: it is on her shelf.
-  for (const name of ["journals", "goals", "milestones", "saved-readings", "prayer-days", "support"]) {
+  for (const name of [
+    "journals",
+    "goals",
+    "milestones",
+    "saved-readings",
+    "prayer-days",
+    "support",
+  ]) {
     expect(phone.storage.get(`viafidei-${name}`) ?? "").not.toMatch(/emma/i);
   }
   expect([...phone.storage.keys()]).toContain(`viafidei-shelf.${emma.id}`);

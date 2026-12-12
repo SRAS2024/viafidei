@@ -52,7 +52,9 @@ export function types(app: App, m: Member, what = ""): void {
 
 /** The same words, as `shows` lists them. */
 export const typedBy = (m: Member, what = ""): string[] =>
-  ["journal", "milestone", "new goal", "new step", "question"].map((w) => `${m.firstName}'s ${what}${w}`);
+  ["journal", "milestone", "new goal", "new step", "question"].map(
+    (w) => `${m.firstName}'s ${what}${w}`,
+  );
 
 /** What is in these forms has been saved, or let go: there is room for other words. */
 export function clears(app: App, m: Member): void {

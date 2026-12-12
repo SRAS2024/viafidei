@@ -16,11 +16,7 @@ import type { Locale } from "@/i18n";
 import { keepSavedDays, savedDayCopy, savedMassCopy } from "@/mycontent/savedDays";
 import { signedInForTests } from "@/onboarding/gate";
 import { useAccount } from "@/store/account";
-import {
-  forgetSavedReadings,
-  useSavedReadings,
-  type SavedReading,
-} from "@/store/savedReadings";
+import { forgetSavedReadings, useSavedReadings, type SavedReading } from "@/store/savedReadings";
 import { useSettings } from "@/store/settings";
 import { answer, APP, listen, openAt, press, settle } from "./support/app";
 import { internet } from "./support/network";
