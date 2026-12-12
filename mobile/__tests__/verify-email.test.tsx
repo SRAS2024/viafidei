@@ -469,7 +469,7 @@ describe("the code screen", () => {
     ["sent", null, "site:auth.verify.code.resent"],
     ["refused", new ApiError("rate_limited", 429), "site:auth.verify.resendRateLimited"],
   ])(
-    "Not now while Resend was on its way, and it is %s: said, once the page in front has been named",
+    "Not now while Resend was on its way, and it is %s: said once all the same",
     async (_name, error, key) => {
       let answer: () => void = () => undefined;
       mockApi.resendVerification.mockImplementationOnce(
@@ -484,9 +484,7 @@ describe("the code screen", () => {
       );
       await screen.unmount();
       await act(async () => answer());
-      await wait(500);
-      expect(said()).toEqual([]);
-      await wait(500);
+      await wait(1000);
       expect(said()).toEqual([translate("en", key, { email: EMMA.email })]);
     },
   );

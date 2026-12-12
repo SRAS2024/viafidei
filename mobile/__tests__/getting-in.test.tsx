@@ -124,6 +124,8 @@ const server = {
         // The link needs no login, and names the member only to the member.
         server.verified = true;
         return [200, { verified: true, ...(bearer && { user: { ...user, emailVerified: true } }) }];
+      case "POST /auth/resend-verification":
+        return [200, { sent: true, email: EMAIL }];
       case "POST /auth/logout":
       case "DELETE /me":
         return [204];
@@ -383,6 +385,22 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       expect([r.getPathname(), rootOf(r)]).toEqual(["/", ["(tabs)"]]);
       wasHeard("on: A quiet place to pray, to learn, and to return.");
       expect(shut()).toBe(false);
+    }));
+
+  it("Not now while Resend is on its way: the page in front is named, then what came of it is said, whole", () =>
+    phone(async () => {
+      useSettings.setState({ onboardingDone: true });
+      const r = await launch();
+      await createAccount();
+      await theCodePageAlone(r);
+      await press("verify-resend");
+      await press("verify-later");
+      await pass(3000);
+      expect([r.getPathname(), rootOf(r)]).toEqual(["/", ["(tabs)"]]);
+      wasHeard(
+        "on: A quiet place to pray, to learn, and to return.",
+        `said: ${translate("en", "site:auth.verify.code.resent", { email: EMAIL })}`,
+      );
     }));
 
   it("the email's own link is tapped while the code page is open: one Continue, and on to the questions", () =>
