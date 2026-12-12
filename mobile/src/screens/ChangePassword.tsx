@@ -3,7 +3,7 @@ import { TextInput } from "react-native";
 
 import { announce, announceAfterClosing } from "@/a11y";
 import { changePassword, passwordMayHaveChanged } from "@/account";
-import { focusField, strongPassword } from "@/account/forms";
+import { focusField, newPasswordProblem, PASSWORD_RULES, passwordProblem } from "@/account/forms";
 import { accountErrorText } from "@/account/messages";
 import { ApiError } from "@/api/errors";
 import { Button, FormPanel, Notice, Screen, Text, TextField } from "@/components";
@@ -18,8 +18,9 @@ type Field = "current" | "next" | "again";
 /**
  * Profile settings → Change password (POST /me/password), in the website's words. Every other
  * device and browser is signed out; this one stays. A refused field takes the focus and speaks
- * its error with its name; nothing else is announced. `place`: "stack" slid in with Back (1.4,
- * in Profile's own stack), "modal" over the tabs with Close.
+ * its error with its name; what stops the change as a whole is said and stands directly above the
+ * button. `place`: "stack" slid in with Back (1.4, in Profile's own stack), "modal" over the tabs
+ * with Close.
  */
 export function ChangePassword({ place }: { place: "stack" | "modal" }) {
   const t = useT();
@@ -48,8 +49,10 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
     if (sending.current) return;
     setError(null);
     setField(null);
-    if (!current) return refuse("current", t("account.passwordMissing"));
-    if (!strongPassword(next)) return refuse("next", t("site:auth.weakPassword"));
+    const wrong = passwordProblem(t, current);
+    if (wrong) return refuse("current", wrong);
+    const weak = newPasswordProblem(t, next);
+    if (weak) return refuse("next", weak);
     if (again !== next) return refuse("again", t("site:auth.mismatch"));
     sending.current = true;
     setBusy(true);
@@ -102,7 +105,6 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
   return (
     <Screen header={place} title={t("site:account.password.heading")} testID="screen-password">
       <FormPanel>
-        {error ? <Notice live tone="error" text={error} testID="password-error" /> : null}
         <TextField
           ref={currentRef}
           testID="password-current"
@@ -112,12 +114,10 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
           value={current}
           onChangeText={setCurrent}
           secureTextEntry={!show}
-          autoCapitalize="none"
           autoComplete="current-password"
           textContentType="password"
           returnKeyType="next"
           onSubmitEditing={() => nextRef.current?.focus()}
-          maxLength={200}
           labelAction={toggle}
         />
         <TextField
@@ -129,13 +129,11 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
           value={next}
           onChangeText={setNext}
           secureTextEntry={!show}
-          autoCapitalize="none"
           autoComplete="new-password"
           textContentType="newPassword"
-          passwordRules="minlength: 8; required: lower; required: upper; required: digit; required: special;"
+          passwordRules={PASSWORD_RULES}
           returnKeyType="next"
           onSubmitEditing={() => againRef.current?.focus()}
-          maxLength={200}
         />
         {errorOf("next") ? null : (
           <Text variant="meta" tone="faint">
@@ -151,13 +149,12 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
           value={again}
           onChangeText={setAgain}
           secureTextEntry={!show}
-          autoCapitalize="none"
           autoComplete="new-password"
           textContentType="newPassword"
           returnKeyType="go"
           onSubmitEditing={() => void submit()}
-          maxLength={200}
         />
+        {error ? <Notice live tone="error" text={error} testID="password-error" /> : null}
         <Button
           label={t("site:account.password.submit")}
           busy={busy}

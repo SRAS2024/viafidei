@@ -3,9 +3,9 @@ import { TextInput } from "react-native";
 
 import { announce, announceAfterClosing } from "@/a11y";
 import { saveName } from "@/account";
-import { focusField } from "@/account/forms";
+import { focusField, nameProblem } from "@/account/forms";
 import { accountErrorText } from "@/account/messages";
-import { ApiError } from "@/api/errors";
+import { ApiError, refusedField } from "@/api/errors";
 import { Button, FormPanel, Notice, Screen, TextField } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
@@ -44,8 +44,10 @@ export function ChangeName({ place }: { place: "stack" | "modal" }) {
     if (saving.current) return;
     setError(null);
     setField(null);
-    if (!first.trim()) return refuse("first", t("account.name.required"));
-    if (!last.trim()) return refuse("last", t("account.name.required"));
+    const firstWrong = nameProblem(t, first, "account.name.required");
+    if (firstWrong) return refuse("first", firstWrong);
+    const lastWrong = nameProblem(t, last, "account.name.required");
+    if (lastWrong) return refuse("last", lastWrong);
     saving.current = true;
     setBusy(true);
     try {
@@ -55,11 +57,14 @@ export function ChangeName({ place }: { place: "stack" | "modal" }) {
       announceAfterClosing(t("account.saved"));
     } catch (e) {
       if (saidElsewhere(e)) return;
-      const placeholder = e instanceof ApiError && e.reason === "placeholder_name";
-      const text = placeholder ? t("account.error.placeholderName") : accountErrorText(t, e);
+      const noName =
+        e instanceof ApiError && e.reason === "placeholder_name"
+          ? "first"
+          : refusedField(e, { firstName: "first", lastName: "last" } as const);
+      const text = noName ? t("account.error.placeholderName") : accountErrorText(t, e);
       const now = pageNow();
       if (now === "gone") return announce(text);
-      if (placeholder && now === "open") return refuse("first", text);
+      if (noName && now === "open") return refuse(noName, text);
       haptics.error();
       setError(text);
     } finally {
@@ -73,7 +78,6 @@ export function ChangeName({ place }: { place: "stack" | "modal" }) {
   return (
     <Screen header={place} title={t("account.name.title")} testID="screen-name">
       <FormPanel>
-        {error ? <Notice live tone="error" text={error} testID="name-error" /> : null}
         <TextField
           ref={firstRef}
           testID="name-first"
@@ -87,7 +91,6 @@ export function ChangeName({ place }: { place: "stack" | "modal" }) {
           autoCapitalize="words"
           returnKeyType="next"
           onSubmitEditing={() => lastRef.current?.focus()}
-          maxLength={80}
         />
         <TextField
           ref={lastRef}
@@ -102,8 +105,9 @@ export function ChangeName({ place }: { place: "stack" | "modal" }) {
           autoCapitalize="words"
           returnKeyType="done"
           onSubmitEditing={() => void save()}
-          maxLength={80}
         />
+        {/* What stops the save as a whole stands directly above the button. */}
+        {error ? <Notice live tone="error" text={error} testID="name-error" /> : null}
         <Button
           label={t("site:common.save")}
           busy={busy}

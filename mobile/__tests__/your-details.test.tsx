@@ -49,7 +49,8 @@ const t = (key: Parameters<typeof translate>[1]) => translate("en", key);
 
 /** What happens to the next request for a path: the server never gets it, or does it and the
  *  answer is lost, or answers no. */
-type Trouble = "unreachable" | "answer lost" | { status: number; reason?: string };
+type Trouble =
+  "unreachable" | "answer lost" | { status: number; reason?: string; issues?: { path: string }[] };
 type Sent = { method: string; path: string; body: unknown; bearer: string | null };
 
 function answer(status: number, body?: unknown): Response {
@@ -125,7 +126,8 @@ class Server {
     if (this.held?.when.test(name)) await this.held.release;
     if (bad?.what === "unreachable") throw new TypeError("Network request failed");
     if (typeof bad?.what === "object") {
-      return answer(bad.what.status, { error: { reason: bad.what.reason } });
+      const { status, ...error } = bad.what;
+      return answer(status, { error });
     }
     const res = this.handle(name, request);
     if (bad?.what === "answer lost") throw new TypeError("Network request failed");
@@ -191,6 +193,9 @@ const APP = path.join(__dirname, "..", "app");
 type NavState = { index?: number; routes: { name: string; state?: NavState }[] };
 const rootStack = (r: { getRouterState: () => unknown }) =>
   ((r.getRouterState() as NavState).routes[0]?.state?.routes ?? []).map((x) => x.name);
+
+/** The parts of the page with these ids, in the order the screen reader meets them. */
+const order = (ids: RegExp) => screen.getAllByTestId(ids).map((n) => n.props.testID as string);
 
 let heard: string[] = [];
 const said = () => heard.filter((h) => h.startsWith("said:")).map((h) => h.slice(5));
@@ -575,6 +580,21 @@ describe("Delete account", () => {
     expect(useAccount.getState().previous).toBeNull();
   });
 
+  it("a password longer than any account's is never cut, nor sent: the field says so", async () => {
+    await openDelete();
+    const field = () => screen.getByTestId("delete-password").props;
+    expect(field().maxLength).toBeUndefined();
+    await type("x".repeat(257));
+    await submit();
+    await settle(100);
+    expect(server.count(DELETE)).toBe(0);
+    expect(field().accessibilityLabel).toBe(
+      `Type your password to confirm, ${translate("en", "error.tooLong", { count: 257, max: 256 })}`,
+    );
+    expect(landedOn()).toBe("focus:delete-password");
+    expect(said()).toEqual([]);
+  });
+
   it("no answer: the password stays typed; tried again, the login is found ended: most likely deleted, and how to make sure", async () => {
     const { r } = await openDelete();
     await type("Aa1!aaaaaaaa");
@@ -640,6 +660,13 @@ describe("Delete account", () => {
     server.fail(DELETE, { status: 429 });
     await submit();
     expect(await screen.findByTestId("delete-error")).toBeTruthy();
+    // Directly above the button that was pressed.
+    expect(order(/^delete-(body|password|error|submit)$/)).toEqual([
+      "delete-body",
+      "delete-password",
+      "delete-error",
+      "delete-submit",
+    ]);
     expect(said()).toEqual(["Deleting…", t("site:account.rateLimited")]);
     await type("wrong one");
     await submit();
@@ -866,6 +893,57 @@ describe("Name and Change password", () => {
     expect(said()).toEqual([t("account.error.placeholderName")]);
   });
 
+  it("what stops the save stands directly above the button, under what was typed", async () => {
+    await openName();
+    server.fail(SAVE, "unreachable");
+    await fireEvent.press(screen.getByTestId("name-save"));
+    await settle(100);
+    expect(within(screen.getByTestId("name-error")).getByText(t("account.offline"))).toBeTruthy();
+    expect(order(/^name-(first|last|error|save)$/)).toEqual([
+      "name-first",
+      "name-last",
+      "name-error",
+      "name-save",
+    ]);
+  });
+
+  it.each([
+    ["name-first", "first"],
+    ["name-last", "last"],
+  ])("%s longer than the server takes is never cut: the field says by how much", async (id) => {
+    const { r } = await openName();
+    const long = "e".repeat(81);
+    await fireEvent.changeText(screen.getByTestId(id), long);
+    expect(screen.getByTestId(id).props.maxLength).toBeUndefined();
+    await fireEvent.press(screen.getByTestId("name-save"));
+    await settle(100);
+    expect(server.count(SAVE)).toBe(0);
+    expect(screen.getByTestId(id).props).toMatchObject({
+      value: long,
+      accessibilityLabel: expect.stringContaining(
+        translate("en", "error.tooLong", { count: 81, max: 80 }),
+      ),
+    });
+    expect(landedOn()).toBe(`focus:${id}`);
+    expect(said()).toEqual([]);
+    await fireEvent.changeText(screen.getByTestId(id), long.slice(1));
+    await fireEvent.press(screen.getByTestId("name-save"));
+    await waitFor(() => expect(r.getPathname()).toBe("/profile/settings"));
+  });
+
+  it("a last name the server cannot keep (400) goes to that field, not above the button", async () => {
+    await openName();
+    server.fail(SAVE, { status: 400, issues: [{ path: "lastName" }] });
+    await fireEvent.press(screen.getByTestId("name-save"));
+    await settle(100);
+    expect(screen.getByTestId("name-last").props.accessibilityLabel).toContain(
+      t("account.error.placeholderName"),
+    );
+    expect(landedOn()).toBe("focus:name-last");
+    expect(said()).toEqual([]);
+    expect(screen.queryByTestId("name-error")).toBeNull();
+  });
+
   it("another tab was opened while it was on its way: what stopped it is written on the page and said once", async () => {
     const { r } = await openName();
     await fireEvent.changeText(screen.getByTestId("name-first"), "Anna");
@@ -880,7 +958,7 @@ describe("Name and Change password", () => {
     await settle(900);
     expect(r.getPathname()).toBe("/");
     expect(said()).toEqual([t("account.offline")]);
-    // Back in Profile, the page is as it was left: the name typed, and the reason over it.
+    // Back in Profile, the page is as it was left: the name typed, and the reason under it.
     await act(async () => router.navigate("/profile/settings/name" as never));
     await waitFor(() => expect(r.getPathname()).toBe("/profile/settings/name"));
     expect(within(screen.getByTestId("name-error")).getByText(t("account.offline"))).toBeTruthy();
@@ -955,6 +1033,67 @@ describe("Name and Change password", () => {
       "That is not your current password. No answer came back to your last try, so it may have worked: your new password may already be in use.",
     );
     expect(landedOn()).toBe("focus:password-current");
+  });
+
+  it("what stops the change stands directly above the button, under what was typed", async () => {
+    await openPassword();
+    server.fail(CHANGE, "unreachable");
+    await fireEvent.press(screen.getByTestId("password-submit"));
+    await settle(100);
+    expect(
+      within(screen.getByTestId("password-error")).getByText(t("account.offline")),
+    ).toBeTruthy();
+    expect(order(/^password-(current|new|again|error|submit)$/)).toEqual([
+      "password-current",
+      "password-new",
+      "password-again",
+      "password-error",
+      "password-submit",
+    ]);
+  });
+
+  it("a password of 256 characters is changed and is the one that works after; 257 are never cut", async () => {
+    const { r } = await openPassword();
+    const long = "Aa1!".padEnd(257, "x");
+    const both = async (text: string) => {
+      await fireEvent.changeText(screen.getByTestId("password-new"), text);
+      await fireEvent.changeText(screen.getByTestId("password-again"), text);
+    };
+    for (const id of ["password-current", "password-new", "password-again"]) {
+      expect(screen.getByTestId(id).props.maxLength).toBeUndefined();
+    }
+    await both(long);
+    await fireEvent.press(screen.getByTestId("password-submit"));
+    await settle(100);
+    expect(server.count(CHANGE)).toBe(0);
+    expect(screen.getByTestId("password-new").props).toMatchObject({
+      value: long,
+      accessibilityLabel: expect.stringContaining(
+        translate("en", "error.tooLong", { count: 257, max: 256 }),
+      ),
+    });
+    expect(landedOn()).toBe("focus:password-new");
+    await both(long.slice(0, 256));
+    await fireEvent.press(screen.getByTestId("password-submit"));
+    await waitFor(() => expect(r.getPathname()).toBe("/profile/settings"));
+    expect(server.password).toBe(long.slice(0, 256));
+  });
+
+  it("Next goes on to the following field with the keyboard up; nothing typed is corrected", async () => {
+    await openPassword();
+    const props = (id: string) => screen.getByTestId(id).props;
+    for (const id of ["password-current", "password-new"]) {
+      expect(props(id)).toMatchObject({ returnKeyType: "next", submitBehavior: "submit" });
+    }
+    await fireEvent.press(screen.getByTestId("password-show"));
+    for (const id of ["password-current", "password-new", "password-again"]) {
+      expect(props(id)).toMatchObject({
+        secureTextEntry: false,
+        autoCapitalize: "none",
+        autoCorrect: false,
+        spellCheck: false,
+      });
+    }
   });
 
   it("a wrong current password, with no lost answer before it, is only that", async () => {

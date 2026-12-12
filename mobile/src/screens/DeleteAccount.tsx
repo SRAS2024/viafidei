@@ -3,7 +3,7 @@ import { TextInput, View } from "react-native";
 
 import { announce, type ViewRef } from "@/a11y";
 import { deleteAccount } from "@/account";
-import { focusField } from "@/account/forms";
+import { focusField, passwordProblem } from "@/account/forms";
 import { accountErrorText } from "@/account/messages";
 import { ApiError } from "@/api/errors";
 import { Button, FormPanel, Notice, Screen, Text, TextField } from "@/components";
@@ -55,7 +55,8 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
     if (sending.current) return;
     setError(null);
     setFieldError(null);
-    if (!password) return refuse(t("account.passwordMissing"));
+    const problem = passwordProblem(t, password);
+    if (problem) return refuse(problem);
     sending.current = true;
     setBusy(true);
     announce(t("account.deleting"));
@@ -99,7 +100,6 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
         <Text variant="body" testID="delete-on-this-phone">
           {t("account.delete.onThisPhone")}
         </Text>
-        {error ? <Notice live tone="error" text={error} testID="delete-error" /> : null}
         <FormPanel inset={false}>
           <TextField
             ref={passwordRef}
@@ -111,13 +111,13 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
             onChangeText={setPassword}
             secureTextEntry
             autoFocus
-            autoCapitalize="none"
             autoComplete="current-password"
             textContentType="password"
             returnKeyType="go"
             onSubmitEditing={() => void run()}
-            maxLength={200}
           />
+          {/* What stops it for another reason stands directly above the button. */}
+          {error ? <Notice live tone="error" text={error} testID="delete-error" /> : null}
           {/* Red: the website's colour for what deletes. */}
           <Button
             variant="danger"
