@@ -175,6 +175,18 @@ describe("the landing's line", () => {
     expect(screen.getByTestId("landing-farewell")).toBeTruthy();
   });
 
+  it("text so large that the page scrolls passes under the clock, not through it", async () => {
+    await openLanding(LINES[0]);
+    const scroller = screen.getByTestId("landing-actions");
+    const to = (y: number) =>
+      fireEvent.scroll(scroller, { nativeEvent: { contentOffset: { x: 0, y } } });
+    expect(screen.queryByTestId("landing-clock-ground")).toBeNull();
+    await to(300);
+    expect(screen.getByTestId("landing-clock-ground")).toBeTruthy();
+    await to(0);
+    expect(screen.queryByTestId("landing-clock-ground")).toBeNull();
+  });
+
   it("goes when somebody signs in: it was about the login before", async () => {
     await openLanding("account.deleted");
     await act(async () => useAccount.getState().setUser(EMMA));
