@@ -12,8 +12,9 @@ import { Text } from "./Text";
 export type ChipOption<K extends string> = { key: K; label: string; count?: number };
 
 /**
- * The website's filter chips (.vf-chip): one choice at a time, spoken as a radio group
- * ("Marian, 2 of 6, selected"). 1.2, as the website again: Inter 500 14 in sentence case,
+ * The website's filter chips (.vf-chip): one choice at a time ("Marian, 103, selected"): a radio
+ * group on Android; on iPhone and iPad each is a button that is selected or not (Focusable).
+ * 1.2, as the website again: Inter 500 14 in sentence case,
  * the control edge, the website's 3 pt corners; the chosen one filled with the action blue,
  * its words white (a fill, not a hue alone, so it reads in grey too).
  */

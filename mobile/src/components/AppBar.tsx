@@ -513,21 +513,33 @@ function SearchBar({
             opacity: reveal,
           }}
         >
-          {/* Drawn as the website's field: a hairline edge, small corners, the paper's white. */}
           <View
             style={{
               flex: 1,
-              minHeight: 36,
+              minHeight: minTarget,
               flexDirection: "row",
               alignItems: "center",
               gap: space.tight - 2,
-              paddingHorizontal: space.close - 2,
-              borderWidth: 1,
-              borderColor: colors.ruleControl,
-              borderRadius: 3,
-              backgroundColor: colors.surfaceInput,
+              paddingHorizontal: space.close - 1,
             }}
           >
+            {/* Drawn as the website's field (a hairline edge, small corners, the paper's white),
+                a little lower than what takes the touch. */}
+            <View
+              aria-hidden
+              importantForAccessibility="no-hide-descendants"
+              style={{
+                position: "absolute",
+                top: 3,
+                bottom: 3,
+                left: 0,
+                right: 0,
+                borderWidth: 1,
+                borderColor: colors.ruleControl,
+                borderRadius: 3,
+                backgroundColor: colors.surfaceInput,
+              }}
+            />
             <Icon name="search" size={18} color={colors.inkFaint} />
             <TextInput
               ref={input}
@@ -552,7 +564,7 @@ function SearchBar({
               style={{
                 flex: 1,
                 minWidth: 0,
-                minHeight: minTarget - 8,
+                minHeight: minTarget,
                 paddingVertical: 0,
                 fontFamily: fonts.sans,
                 fontSize: type.meta.size,

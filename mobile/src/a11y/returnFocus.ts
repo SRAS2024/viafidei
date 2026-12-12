@@ -25,28 +25,34 @@ export type ScreenFocus = {
    * for a redraw that removes the focused element (Log out, Delete account). Returns a cancel.
    */
   focusHeading: (delayMs?: number) => () => void;
-  /**
-   * Runs `run` while the page is the one in front: now, or once it is. What it gives back runs
-   * when the page is left. Returns a cancel.
-   */
-  whileShown?: (run: () => Ending) => () => void;
+  /** Runs its part while the page is in front; always the same function. (Not on the landing.) */
+  whileShown?: WhileShown;
+  /** Whether the page is the one in front now (no other page over it). */
+  inFront?: () => boolean;
 };
 
 type Ending = void | (() => void);
+
+/**
+ * Runs `run` while the page is the one in front: now, or once it is. What it gives back runs when
+ * the page is left. Returns a cancel.
+ */
+export type WhileShown = (run: () => Ending) => () => void;
 
 /** What the parts of a page do while it is in front: `start` and `end` are the page's own. */
 export function createWhileShown() {
   const all = new Set<{ run: () => Ending; end: Ending }>();
   let inFront = false;
+  const add: WhileShown = (run) => {
+    const part = { run, end: inFront ? run() : undefined };
+    all.add(part);
+    return () => {
+      all.delete(part);
+      part.end?.();
+    };
+  };
   return {
-    add: (run: () => Ending) => {
-      const part = { run, end: inFront ? run() : undefined };
-      all.add(part);
-      return () => {
-        all.delete(part);
-        part.end?.();
-      };
-    },
+    add,
     start: () => {
       inFront = true;
       for (const part of all) part.end = part.run();

@@ -1,5 +1,7 @@
+import type { Ref } from "react";
 import { useWindowDimensions, View, type AccessibilityActionEvent } from "react-native";
 
+import type { ViewRef } from "@/a11y";
 import { useT, type Translate } from "@/i18n";
 import { useToday } from "@/reminders/useToday";
 import { addDays, dayOfMonth, formatDate, inRange, monthCells } from "@/screens/time";
@@ -42,6 +44,7 @@ export function MonthGrid({
   weekStart = 0,
   adjustable = false,
   colorName,
+  todayRef,
   testID,
 }: {
   /** The month shown (m 0–11). */
@@ -53,6 +56,8 @@ export function MonthGrid({
   adjustable?: boolean;
   /** The chosen day's liturgical colour in words, when known (said with the value). */
   colorName?: string | null;
+  /** Today's cell, while the month shown has it (for "Go to today"). */
+  todayRef?: Ref<ViewRef>;
   testID?: string;
 }) {
   const t = useT();
@@ -110,6 +115,7 @@ export function MonthGrid({
           return (
             <Focusable
               key={c}
+              ref={isToday ? todayRef : undefined}
               testID={`day-${c}`}
               accessibilityRole="button"
               accessibilityLabel={label}

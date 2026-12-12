@@ -79,8 +79,14 @@ export async function pickSquarePhoto(): Promise<string | null> {
 
 const UNSUPPORTED = new Set(["unsupported_type", "heic_unsupported", "invalid_image"]);
 
-/** Pure and tested: the words for a photo that could not be saved (the old one stays). */
-export function photoErrorKey(e: unknown): MessageKey {
+/**
+ * Pure and tested: the words for a photo that could not be saved (the old one stays); `failed`
+ * are the words where the reason says nothing more, for one that could not be removed.
+ */
+export function photoErrorKey(
+  e: unknown,
+  failed: MessageKey = "site:profile.avatar.error",
+): MessageKey {
   if (e instanceof ApiError) {
     if (e.code === "offline") return "account.offline";
     if (e.status === 413 || e.reason === "too_large" || e.reason === "too_many_pixels") {
@@ -89,7 +95,7 @@ export function photoErrorKey(e: unknown): MessageKey {
     if (e.reason && UNSUPPORTED.has(e.reason)) return "site:profile.avatar.unsupported";
     if (e.status === 429) return "site:account.rateLimited";
   }
-  return "site:profile.avatar.error";
+  return failed;
 }
 
 /** Pure and tested: the initials drawn without a photo ("VF" without a name). */

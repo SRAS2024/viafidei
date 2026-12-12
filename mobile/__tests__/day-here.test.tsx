@@ -202,7 +202,7 @@ describe.each(PLACES)("with the phone in %s", (zone, today, inWords) => {
     expect(screen.getByTestId("day-date")).toHaveTextContent(inWords);
     const day = screen.getByTestId(`week-day-${today}`);
     expect(day.props.accessibilityLabel).toContain("Today");
-    expect(day.props["aria-checked"] ?? day.props.accessibilityState?.checked).toBe(true);
+    expect(day).toBeSelected();
     expect(screen.getAllByLabelText(/, Today$/)).toHaveLength(1);
     expect(screen.getByTestId("go-to-today").props.accessibilityState).toMatchObject({
       disabled: true,

@@ -18,6 +18,8 @@ import TermsScreen from "../app/account/terms";
 import ProfilePrivacyScreen from "../app/(tabs)/(profile)/profile/account/privacy";
 import ProfileTermsScreen from "../app/(tabs)/(profile)/profile/account/terms";
 
+import { stands } from "./support/reader";
+
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 jest.mock("expo-router", () => ({
   useSegments: () => [],
@@ -102,6 +104,7 @@ const part = (heading: string, id?: string): AgreementTextPart => ({
 });
 const names = (parts: AgreementTextPart[]) => parts.map((p) => p.heading);
 
+const pass = (ms: number) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
 const show = async (page: React.ReactElement) => {
   await render(
     <SafeAreaProvider
@@ -113,7 +116,8 @@ const show = async (page: React.ReactElement) => {
       {page}
     </SafeAreaProvider>,
   );
-  await act(async () => undefined);
+  // The page has been named; what it opened with has been said after that.
+  await pass(1000);
 };
 const terms = (place: "stack" | "modal" = "stack") => (
   <LegalText part="terms" place={place} privacyPage="/account/privacy" />
@@ -128,6 +132,7 @@ const headers = () =>
 let said: jest.SpyInstance;
 let opened: jest.SpyInstance;
 beforeEach(async () => {
+  jest.useFakeTimers();
   mockRouter.back.mockClear();
   mockRouter.push.mockClear();
   mockCheck.mockClear();
@@ -142,7 +147,10 @@ beforeEach(async () => {
   await act(async () => useSettings.setState({ locale: null, appearance: "light" }));
 });
 /** No page of the text ever leaves the app. */
-afterEach(() => expect(opened).not.toHaveBeenCalled());
+afterEach(() => {
+  jest.useRealTimers();
+  expect(opened).not.toHaveBeenCalled();
+});
 
 /** What has been said, with what waits a tick for a move that may come with it (voice.ts). */
 const saidWords = () => {
@@ -190,7 +198,7 @@ describe("the pages", () => {
     expect(screen.getByText("The opening.")).toBeTruthy();
     expect(screen.queryByText("What is kept.")).toBeNull();
     const giving = screen.getByTestId("agreement-part-giving");
-    expect(giving.props.accessibilityState).toEqual(expect.objectContaining({ expanded: false }));
+    expect(stands(giving)).toEqual(expect.objectContaining({ expanded: false }));
     expect(screen.getByText("Applies only to gifts made on the website")).toBeTruthy();
     await fireEvent.press(giving);
     expect(screen.getByText("A gift is a voluntary payment.")).toBeTruthy();
@@ -319,8 +327,10 @@ describe("signed out, offline, and when the server cannot answer", () => {
     expect(en("terms.savedIn", { language: "Español" })).toBe(words);
     expect(screen.getByTestId("agreement-notice")).toHaveTextContent(new RegExp(words));
     expect(saidWords()).toEqual([words]);
-    expect(screen.getByText("Las condiciones.").props.accessibilityLanguage).toBe("es");
-    expect(screen.getByText("Parte 1. Condiciones de uso").props.accessibilityLanguage).toBe("es");
+    expect(screen.getByText("Las condiciones.").props.accessibilityLanguage).toBe("es-ES");
+    expect(screen.getByText("Parte 1. Condiciones de uso").props.accessibilityLanguage).toBe(
+      "es-ES",
+    );
     // Connected again: the reader's own language, no notice, and the page is named again.
     const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent");
     focus.mockClear();
@@ -363,7 +373,7 @@ describe("signed out, offline, and when the server cannot answer", () => {
     await act(async () => undefined);
     await fireEvent.press(screen.getByTestId("agreement-try-again"));
     expect(mockCheck).toHaveBeenCalledTimes(2);
-    expect(screen.getByTestId("agreement-try-again").props.accessibilityState).toMatchObject({
+    expect(stands(screen.getByTestId("agreement-try-again"))).toMatchObject({
       busy: true,
       disabled: true,
     });

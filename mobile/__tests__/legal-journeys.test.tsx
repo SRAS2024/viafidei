@@ -17,6 +17,8 @@ import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
 import { useTerms } from "@/store/terms";
 
+import { stands } from "./support/reader";
+
 const EMMA = {
   id: "u1",
   email: "emma.dawson@example.com",
@@ -160,7 +162,7 @@ describe("before an account exists", () => {
     expect(screen.getByTestId("sign-up-first").props.value).toBe("Emma");
     expect(screen.getByTestId("sign-up-email").props.value).toBe("emma.dawson@example.com");
     expect(screen.getByTestId("sign-up-password").props.value).toBe("Aa1!aaaaaaaa");
-    expect(screen.getByTestId("check-agreement").props.accessibilityState.checked).toBe(true);
+    expect(stands(screen.getByTestId("check-agreement")).checked).toBe(true);
     expect(useAccount.getState().user).toBeNull();
   });
 });
@@ -209,7 +211,7 @@ describe("inside the app", () => {
     await at(r, "/account/agreement");
     await settle();
     expect(focused.at(-1)).toBe("terms-link");
-    expect(asks.getByTestId("check-agreement").props.accessibilityState.checked).toBe(true);
+    expect(stands(asks.getByTestId("check-agreement")).checked).toBe(true);
     // Not now: logged out, and the landing alone.
     await fireEvent.press(asks.getByTestId("agreement-not-now"));
     await at(r, "/landing");

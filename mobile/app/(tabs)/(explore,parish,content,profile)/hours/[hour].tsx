@@ -29,6 +29,7 @@ import { deviceTimeZone, formatDate } from "@/screens/time";
 import { isHourKey } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
 import { usePrayedHere, WHOLE_PRAYER_SECONDS } from "@/streak/usePrayedHere";
+import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 
 /**
@@ -70,6 +71,7 @@ export default function HourScreen() {
 
 function Hour() {
   const t = useT();
+  const { minTarget } = useTheme();
   const headingRef = useRef<ViewRef>(null);
   const { hour } = useLocalSearchParams<{ hour: string }>();
   const key = isHourKey(hour) ? hour : "morning";
@@ -134,7 +136,7 @@ function Hour() {
                 accessibilityLabel={d.fullText.title}
                 accessibilityHint={t("common.opensBrowser")}
                 onPress={() => openExternal(d.fullText?.url)}
-                style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+                style={{ minHeight: minTarget, justifyContent: "center", alignSelf: "flex-start" }}
               >
                 <Text variant="meta" tone="link" style={{ textDecorationLine: "underline" }}>
                   {shortUrl(d.fullText.url)}

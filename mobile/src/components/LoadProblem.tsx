@@ -1,13 +1,13 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { View } from "react-native";
 
-import { announce, useInFront } from "@/a11y";
-import { askedByItself, hasComeByItself } from "@/api/again";
-import { problemIn, type Problem } from "@/api/errors";
+import { announce, announceAfterClosing, useInFront } from "@/a11y";
+import { hasComeByItself } from "@/api/again";
+import { type ApiError, problemIn, type Problem } from "@/api/errors";
 import type { ResourceState } from "@/api/hooks";
 import { useT, type Translate } from "@/i18n";
-import { useBackOnline, useWhenShown } from "@/routes/whenShown";
+import { askedOnce, useBackInFront, useBackOnline, useWhenShown } from "@/routes/whenShown";
 import { space } from "@/theme/tokens";
 import { Button } from "./Button";
 import { EmptyState } from "./Layout";
@@ -58,11 +58,15 @@ export function useLoading(
     loaded: false,
     problem: null,
   });
-  const load = useCallback(async () => {
-    const now = problemOf(await ask());
-    setState({ loaded: true, problem: now });
-    return now;
-  }, [ask]);
+  const load = useMemo(
+    () =>
+      askedOnce(async () => {
+        const now = problemOf(await ask());
+        setState({ loaded: true, problem: now });
+        return now;
+      }),
+    [ask],
+  );
   const shown = useWhenShown(load);
   useBackOnline(load, problem === "offline");
   const [had, setHad] = useState(false);
@@ -156,25 +160,98 @@ export function problemWords(
   }
 }
 
+/** How long a failure is fresh: the page that is shown next need not ask again at once. */
+const FRESH_MS = 3000;
+
+/**
+ * What could not be had is asked for again without a press: as soon as the internet is back, as
+ * the app comes to the front, and when the page is shown again. After a refusal that is soon over
+ * the answer itself does it, in its time (useApiResource).
+ */
+function useAsksAgain(ask: () => unknown, problem: Problem | null): void {
+  const latest = useRef(ask);
+  useEffect(() => {
+    latest.current = ask;
+  });
+  const since = useRef(0);
+  useEffect(() => {
+    since.current = Date.now();
+  }, [problem]);
+  const again = useCallback(() => {
+    if (problem && problem !== "soon") latest.current();
+  }, [problem]);
+  useFocusEffect(
+    useCallback(() => {
+      if (Date.now() - since.current > FRESH_MS) again();
+    }, [again]),
+  );
+  useBackInFront(again);
+  useBackOnline(again, problem === "offline");
+}
+
 /**
  * On a page that could not be brought from the server: why, whether what is shown is the phone's
  * copy, and Try again.
+ *
+ * It also asks by itself (useAsksAgain), and the notice goes when that has worked, with the button
+ * the screen reader may have been on. Nobody pressed anything then: a page that was empty until
+ * now is answered as Try again is; where the phone's copy was shown, the reader may be anywhere in
+ * it and stays there, and is told that it is up to date. `onCame` is for a page of which only a
+ * part was missing. That it still does not come is not said again. `failure` is why it is not here,
+ * for what comes in its own time after a refusal.
  */
 export function LoadProblem({
   problem,
   saved = false,
   load,
   onLoaded,
+  onCame,
   serverWords,
+  failure = null,
 }: {
   problem: Problem;
   /** There is a copy on the phone, and it is what the page shows. */
   saved?: boolean;
   load: () => Promise<Problem | null | undefined>;
   onLoaded?: () => void;
+  onCame?: () => void;
   serverWords?: string;
+  failure?: ApiError | null;
 }) {
   const t = useT();
+  const screen = useScreenFocus();
+  const inFront = useInFront();
+  const came =
+    onCame ??
+    (saved
+      ? () => announceAfterClosing(t("a11y.upToDate"))
+      : (onLoaded ?? (() => screen?.focusHeading(250))));
+  /** What is asked now; a press while it already asks by itself is answered by that answer. */
+  const asking = useRef<{ pressed: boolean; answer: ReturnType<typeof load> } | null>(null);
+  const ask = (pressed: boolean) => {
+    if (asking.current) {
+      asking.current.pressed ||= pressed;
+      return asking.current.answer;
+    }
+    const now = { pressed, answer: load() };
+    asking.current = now;
+    void now.answer.then((problem) => {
+      asking.current = null;
+      if (problem === null && !now.pressed && inFront()) came();
+    });
+    return now.answer;
+  };
+  useAsksAgain(() => ask(false), problem);
+  const answered = useRef(came);
+  useEffect(() => {
+    answered.current = came;
+  });
+  useEffect(
+    () => () => {
+      if (failure && hasComeByItself(failure) && inFront()) answered.current();
+    },
+    [failure, inFront],
+  );
   return (
     <TryAgain
       testID="load-problem"
@@ -182,7 +259,7 @@ export function LoadProblem({
       problem={problem}
       tone={problem === "offline" ? "offline" : "error"}
       text={problemWords(t, problem, { saved, server: serverWords })}
-      again={load}
+      again={() => ask(true)}
       onWorked={onLoaded}
     />
   );
@@ -191,67 +268,26 @@ export function LoadProblem({
 /** What a page has of one answer of the website (useApiResource, usePagedList). */
 type Answer = Pick<ResourceState<unknown>, "error" | "copy" | "reload">;
 
-/** How long a failure is fresh: the page that is shown next need not ask again at once. */
-const FRESH_MS = 3000;
-
-/**
- * What the website's answer is missing for is asked for again without a press: as soon as the
- * internet is back, and when the page is shown again (useLoading does the same). After a refusal
- * that is soon over the answer itself does it, in its time (useApiResource).
- */
-function useAsksAgain({ error, reload }: Answer, problem: Problem | null): void {
-  const since = useRef(0);
-  useEffect(() => {
-    since.current = Date.now();
-  }, [problem]);
-  useWhenShown(
-    useCallback(() => {
-      if (!problem || problem === "soon") return;
-      if (Date.now() - since.current > FRESH_MS) void reload();
-    }, [problem, reload]),
-  );
-  useBackOnline(
-    useCallback(() => {
-      if (error) askedByItself(error);
-      void reload();
-    }, [error, reload]),
-    problem === "offline",
-  );
-}
-
 /**
  * LoadProblem for what is drawn from one answer of the website: nothing while there is one. An
  * address the website does not have says so, without a button that could not help.
- *
- * When what was missing comes without a press the notice goes too: the screen reader that stood on
- * it is put on the page's heading then. `part`: it is missing in a part of a page only, or the
- * page says itself what has come (a search), and the screen reader is left where it is.
  */
 export function AnswerProblem({
   answer,
   problem = answer.error && problemIn(answer.error),
   onLoaded,
-  part = onLoaded !== undefined,
+  onCame,
   serverWords,
 }: {
   answer: Answer;
   /** Where the page knows more than the answer tells (it is not what was asked for). */
   problem?: Problem | null;
   onLoaded?: () => void;
-  part?: boolean;
+  onCame?: () => void;
   serverWords?: string;
 }) {
   const t = useT();
-  const screen = useScreenFocus();
-  const inFront = useInFront();
   const { error, reload } = answer;
-  useAsksAgain(answer, problem);
-  useEffect(
-    () => () => {
-      if (error && !part && hasComeByItself(error) && inFront()) screen?.focusHeading(250);
-    },
-    [error, part, inFront, screen],
-  );
   if (!error && !problem) return null;
   if (!problem) {
     const text = t(error?.code === "withdrawn" ? "error.withdrawn" : "notFound.body");
@@ -265,7 +301,9 @@ export function AnswerProblem({
         return now && problemIn(now);
       }}
       onLoaded={onLoaded}
+      onCame={onCame}
       serverWords={serverWords}
+      failure={error}
     />
   );
 }
@@ -273,8 +311,8 @@ export function AnswerProblem({
 /** That what the page shows is this phone's copy, and why; nothing when it is the website's answer. */
 export function SavedCopy({ answer, testID }: { answer: Answer; testID?: string }) {
   const t = useT();
-  const { copy } = answer;
-  useAsksAgain(answer, copy);
+  const { copy, reload } = answer;
+  useAsksAgain(reload, copy);
   if (!copy) return null;
   const tone = copy === "offline" ? "offline" : "info";
   return <Notice tone={tone} text={problemWords(t, copy, { saved: true })} testID={testID} />;

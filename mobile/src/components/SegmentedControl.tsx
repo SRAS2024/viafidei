@@ -10,8 +10,9 @@ import { Text } from "./Text";
 import { laidOutBroken, useWholeWords, WholeWords } from "./wholeWords";
 
 /**
- * One choice among a few (Light / Dark / Same as phone): a radio group, "Dark, 2 of 3,
- * selected". The segments share the width equally; with large text, or a label too long to
+ * One choice among a few (Light / Dark / Same as phone): a radio group on Android; on iPhone and
+ * iPad, which have no such thing, each is a button and the chosen one is selected ("Dark,
+ * selected"; Focusable). The segments share the width equally; with large text, or a label too long to
  * sit whole in its share ("Jak w urządzeniu"), they stack. 1.4: also where the window is too
  * narrow for a word at the reader's text size ("Personnelles" in a third of a small phone), as
  * the text engine's own lines tell (wholeWords.tsx). A wider window or a smaller size puts them

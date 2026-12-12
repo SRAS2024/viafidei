@@ -1,7 +1,7 @@
 import { createContext, use, useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { View } from "react-native";
 
-import type { ViewRef } from "@/a11y";
+import { useVoiceFor, type ViewRef } from "@/a11y";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
@@ -54,6 +54,7 @@ export function AnchorHeading({
   const own = useRef<ViewRef>(null);
   const ref = headingRef ?? own;
   const anchors = useAnchors();
+  const voice = useVoiceFor();
   const { colors } = useTheme();
   useEffect(() => anchors.register(id, ref), [anchors, id, ref]);
   return (
@@ -63,7 +64,7 @@ export function AnchorHeading({
       accessible
       accessibilityRole="header"
       accessibilityLabel={title}
-      accessibilityLanguage={lang}
+      accessibilityLanguage={voice(lang)}
       testID={`anchor-${id}`}
       style={
         look === "eyebrow"

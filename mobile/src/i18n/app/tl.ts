@@ -26,6 +26,7 @@ import { v14htl } from "./parts/v14h/tl";
 import { v14nettl } from "./parts/v14net/tl";
 import { v14keeptl } from "./parts/v14keep/tl";
 import { v14formstl } from "./parts/v14forms/tl";
+import { v14voicetl } from "./parts/v14voice/tl";
 
 const base: BaseDict = {
   "tabs.today": "Ngayon",
@@ -333,4 +334,5 @@ export const tl: AppDict = {
   ...v14nettl,
   ...v14keeptl,
   ...v14formstl,
+  ...v14voicetl,
 };

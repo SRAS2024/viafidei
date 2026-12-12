@@ -25,6 +25,8 @@ import { forgetFavorites, useFavorites } from "@/store/favorites";
 import { useJournals } from "@/store/journals";
 import { useSettings } from "@/store/settings";
 
+import { stands } from "./support/reader";
+
 const mockKeychain = new Map<string, string>();
 jest.mock("expo-secure-store", () => ({
   AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 0,
@@ -271,7 +273,8 @@ async function openApp(rows: string[], member: Partial<typeof EMMA> = {}) {
   await settle();
   for (const row of rows) {
     await fireEvent.press(await screen.findByTestId(row));
-    await settle();
+    // The page is named before anything is pressed on it.
+    await settle(1000);
   }
   heard = [];
   felt = [];
@@ -373,7 +376,7 @@ describe("Log out of every device", () => {
     await answerYes();
     // Asked at once; the words wait until the screen reader is back on the row.
     expect(server.count(LOGOUT_ALL)).toBe(1);
-    expect(row()).toBeBusy();
+    expect(stands(row())).toMatchObject({ busy: true });
     expect(row()).toBeDisabled();
     expect(
       screen.getByTestId("log-out-everywhere-row-busy", { includeHiddenElements: true }),
@@ -581,7 +584,7 @@ describe("Delete account", () => {
     await fireEvent.press(await screen.findByTestId(rows[1]!));
     await answerYes();
     await waitFor(() => expect(opened.r.getPathname()).toBe("/profile/account/delete"));
-    await settle();
+    await settle(1000);
     heard = [];
     felt = [];
     return opened;
@@ -1010,7 +1013,8 @@ describe("Name and Change password", () => {
     await fireEvent.press(screen.getByTestId("name-save"));
     await act(async () => router.navigate("/" as never));
     await waitFor(() => expect(r.getPathname()).toBe("/"));
-    await settle();
+    // That page has been named, and has said what it has to say itself.
+    await settle(1000);
     heard = [];
     await release();
     await settle(900);
@@ -1030,7 +1034,8 @@ describe("Name and Change password", () => {
     await fireEvent.press(screen.getByTestId("name-save"));
     await act(async () => router.navigate("/" as never));
     await waitFor(() => expect(r.getPathname()).toBe("/"));
-    await settle();
+    // That page has been named, and has said what it has to say itself.
+    await settle(1000);
     heard = [];
     await release();
     await settle(900);

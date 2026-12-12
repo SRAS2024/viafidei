@@ -174,7 +174,7 @@ describe("a card that is removed", () => {
     expect(landedOn()).toBe("favorite-prayer-glory-be-open");
     expect(said()).toEqual(["Hail Mary was removed from your favorites."]);
     await act(async () => useFavorites.setState({ items: three as never }));
-    await fireEvent.press(screen.getByRole("radio", { name: /^Saints/ }));
+    await fireEvent.press(screen.getByRole("button", { name: /^Saints/ }));
     expect(screen.queryByTestId("favorite-prayer-hail-mary-open")).toBeNull();
     await remove("saint-saint-agnes");
     expect(landedOn()).toBe("favorite-prayer-hail-mary-open");

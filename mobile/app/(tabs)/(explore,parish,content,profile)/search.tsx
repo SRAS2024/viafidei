@@ -2,7 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type Ref } from "react";
 import { View } from "react-native";
 
-import { announce, focusScreenReaderOn, useAnnounced, type ViewRef } from "@/a11y";
+import { announce, focusScreenReaderOn, spokenTogether, useAnnounced, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import { usePagedList } from "@/api/paged";
 import type {
@@ -28,7 +28,7 @@ import {
   TextField,
 } from "@/components";
 import { deviceLocaleTags, pluralMessage, useT } from "@/i18n";
-import { lineWords, typeWords } from "@/i18n/content";
+import { contentLang, lineWords, saysItsKind, typeWords } from "@/i18n/content";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { usesMiles } from "@/screens/distance";
@@ -40,7 +40,6 @@ import {
   searchPath,
   searchQuery,
   searchScope,
-  spokenTogether,
   TYPES,
 } from "@/screens/search";
 import { filterLabel, HistoryRow, MoreFooter, SectionCard } from "@/screens/SectionParts";
@@ -58,13 +57,14 @@ function ResultRow({ ref, item }: { ref?: Ref<ViewRef>; item: Result }) {
   // The API names a result's kind, and its line until that is translated, in English.
   const kind = item.typeLabel ? typeWords(t, item.typeLabel, item.slug) : null;
   const line = lineWords(t, item.subtitle || item.place || "", item.slug);
-  // A kind that opens the line as well is said once ("Novena · Novena · Comienza…").
-  const detail = [line.split(" · ")[0] === kind ? null : kind, line].filter(Boolean).join(" · ");
+  // A kind that the line says too is said once ("Novena · Comienza…", "Saint, patron of …").
+  const detail = [kind && saysItsKind(line, kind) ? null : kind, line].filter(Boolean).join(" · ");
   return (
     <ListRow
       ref={ref}
       testID={`result-${item.type}-${item.slug}`}
       title={item.title}
+      lang={contentLang(t.locale, item)}
       detail={detail || undefined}
       onPress={() => {
         const p = pathForItem(item);
@@ -282,7 +282,12 @@ export default function SearchScreen() {
       {q && results.status === "loading" ? <Skeleton what={title} rows={6} /> : null}
       {q && results.status === "error" && results.error ? (
         <View style={{ padding: space.gutter }}>
-          <AnswerProblem answer={results} part serverWords={t("site:search.unavailable")} />
+          <AnswerProblem
+            answer={results}
+            // What was found says itself (Outcome), and the reader may be typing.
+            onCame={() => undefined}
+            serverWords={t("site:search.unavailable")}
+          />
         </View>
       ) : null}
       {q && results.copy ? (

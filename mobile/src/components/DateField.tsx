@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Keyboard, View } from "react-native";
 
-import { announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
+import { announceAfterClosing, focusAfterSheet, focusScreenReaderOn, type ViewRef } from "@/a11y";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
 import { border, siteRadius, space } from "@/theme/tokens";
@@ -99,7 +99,7 @@ export function DateField({
         onChange={onChange}
         onClose={() => {
           setPicking(false);
-          focusScreenReaderOn(field, 650);
+          focusAfterSheet(field);
         }}
       />
     </View>

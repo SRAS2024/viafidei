@@ -221,7 +221,7 @@ describe("the Calendar", () => {
     await open("fr", "/calendar?date=2026-12-07");
     const title = await screen.findByTestId("celebration");
     expect(title).toHaveTextContent(AMBROSE.celebration);
-    expect(title.props.accessibilityLanguage).toBe("en");
+    expect(title.props.accessibilityLanguage).toBe("en-US");
   });
 
   it("in English: the website's words, letter for letter", async () => {
@@ -252,7 +252,7 @@ describe("Saved Readings", () => {
     expect(
       screen.getByText("Saint Lucy, Virgin and Martyr", { includeHiddenElements: true }).props
         .accessibilityLanguage,
-    ).toBe("en");
+    ).toBe("en-US");
   });
 
   it("Save keeps the website's name for every device, and says it in this one's language", async () => {

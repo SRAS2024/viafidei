@@ -111,6 +111,21 @@ jest.mock("./modules/month-year-wheel/src/NativeWheel", () => {
   const { View } = require("react-native");
   return { NativeWheel: (props) => React.createElement(View, props) };
 });
+/**
+ * What iOS lets an app tell VoiceOver (1.4, modules/screen-reader), on an English phone: plain
+ * functions, for a test to spy on. What is said in a language is heard as anything else is.
+ */
+jest.mock("./modules/screen-reader", () => ({
+  ScreenReader: {
+    phoneLanguage: () => "en-US",
+    setLanguage: () => undefined,
+    setWords: () => undefined,
+    announce: (text) =>
+      require("react-native").AccessibilityInfo.announceForAccessibilityWithOptions(text, {
+        queue: true,
+      }),
+  },
+}));
 /** The system photo picker: the person closes it unless a test says otherwise. */
 jest.mock("expo-image-picker", () => {
   const granted = { granted: true, status: "granted", canAskAgain: true, expires: "never" };

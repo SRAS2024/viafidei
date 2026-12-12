@@ -26,12 +26,37 @@ import {
   romanNumeral,
   weekdayLabel,
 } from "./format";
-import { counted, type MessageKey, type Translate } from "./index";
+import { counted, type Locale, type MessageKey, type Translate } from "./index";
 import { referenceWords } from "./scripture";
 import { NO_BREAK } from "./typography";
 
 /** Words to show, and the language they are in when it is not the reader's. */
 export type Said = { text: string; lang?: string };
+
+/**
+ * The language of an item's own title and description where it is not the reader's. The website
+ * writes in English and sends what it has not translated as it was written: the Church's history,
+ * a page whose translation is still to come, and everything in Latin, into which it translates
+ * nothing. (A title kept on the phone does not say, and is taken for translated but in Latin.) A
+ * parish is named in its own language, whatever the reader's.
+ */
+export function contentLang(
+  locale: Locale,
+  item: { type?: string; translated?: boolean },
+): string | undefined {
+  if (locale === "en" || item.type === "parish") return undefined;
+  const translated = item.translated ?? locale !== "la";
+  return item.type === "history-event" || !translated ? "en" : undefined;
+}
+
+/** The same for the words of an item's page, which says what it is shown in. */
+export function pageLang(
+  locale: Locale,
+  page: { language?: { shown: string } } | null | undefined,
+): string | undefined {
+  const shown = page?.language?.shown;
+  return shown && shown !== locale ? shown : undefined;
+}
 
 /** Every whole phrase the website can write, and the words for it. */
 const PHRASES: Readonly<Record<string, MessageKey>> = {
@@ -567,6 +592,22 @@ export function typeWords(t: Translate, label: string, slug?: string): string {
   if (t.locale === "en") return label;
   if (label === "Saint") return saintWords(t);
   return phraseWords(t, label, slug) || label;
+}
+
+const plain = (text: string) => text.replace(/\s+/gu, " ").trim().toLowerCase();
+
+/**
+ * Whether a line says itself what kind of page it stands under: one of its parts begins with the
+ * kind, as whole words ("Saint, patron of converts", "Sacrament of Healing", "Bishop · Doctor of
+ * the Church"). The kind is then not put before it as well. Both as the reader sees them.
+ */
+export function saysItsKind(line: string | null | undefined, kind: string): boolean {
+  const named = plain(kind);
+  if (!line || !named) return false;
+  return line.split("·").some((part) => {
+    const said = plain(part);
+    return said.startsWith(named) && !/^[\p{L}\p{M}\p{N}'’-]/u.test(said.slice(named.length));
+  });
 }
 
 /** A fact's value: "1 janvier", "Depuis 2025"; what stays in English is marked as English. */

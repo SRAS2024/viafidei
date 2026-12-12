@@ -13,7 +13,10 @@ import { SEARCH_FIELD_MAX_WIDE, searchBarName, searchFieldMax } from "@/componen
 import { sectionSearchHref } from "@/screens/search";
 import { lockupMarkFrame, LOCKUP } from "@/shell/lockupFrame";
 import { useLists } from "@/store/lists";
+import { ThemeProvider } from "@/theme";
 import { light, type } from "@/theme/tokens";
+
+import { stands } from "./support/reader";
 
 const mockChrome = { tabAccessory: false };
 jest.mock("@/shell/chrome", () => ({ useShellChrome: () => mockChrome }));
@@ -182,15 +185,15 @@ describe("Explore's header as drawn", () => {
   it("the bell: no dot while all is read; the red dot and the count once one is unread", async () => {
     await show(<AppBar mode="explore" home bell={bell()} />);
     const quiet = screen.getByRole("button", { name: "Notifications" });
-    expect(quiet.props.accessibilityValue?.text).toBeUndefined();
+    expect(quiet.props.accessibilityValue?.text).toBe("collapsed");
     expect(quiet.props.accessibilityHint).toBe("Shows your notifications.");
-    expect(quiet.props.accessibilityState).toEqual({ expanded: false });
+    expect(stands(quiet)).toEqual({ expanded: false });
     expect(screen.queryByTestId("header-bell-dot", hidden)).toBeNull();
 
     await show(<AppBar mode="explore" home bell={bell({ unread: 2, open: true })} />);
     const loud = screen.getByRole("button", { name: "Notifications" });
-    expect(loud.props.accessibilityValue).toEqual({ text: "Unread: 2" });
-    expect(loud.props.accessibilityState).toEqual({ expanded: true });
+    expect(loud.props.accessibilityValue).toEqual({ text: "expanded, Unread: 2" });
+    expect(stands(loud)).toEqual({ expanded: true });
     expect(loud.props.accessibilityHint).toBe("Hides your notifications.");
     expect(flat(screen.getByTestId("header-bell-dot", hidden).props.style).backgroundColor).toBe(
       light.destructive,
@@ -216,7 +219,7 @@ describe("Explore's header as drawn", () => {
     expect(screen.getByText("VIA FIDEI")).toBeTruthy();
     const search = screen.getByRole("button", { name: "Search prayers" });
     expect(search.props.accessibilityHint).toBe("Opens the search field.");
-    expect(search.props.accessibilityState).toEqual({ expanded: false });
+    expect(stands(search)).toEqual({ expanded: false });
     expect(screen.queryByTestId("header-search-input")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Back" }));
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
@@ -240,6 +243,26 @@ describe("Explore's header as drawn", () => {
       expect(screen.queryByTestId("header-search")).toBeNull();
     });
 
+    it.each([
+      ["ios", 44],
+      ["android", 48],
+    ] as const)("%s: a touch anywhere in its row, %i high, is in the field", async (os, least) => {
+      const was = Platform.OS;
+      Object.defineProperty(Platform, "OS", { value: os, configurable: true });
+      try {
+        await show(
+          <ThemeProvider>
+            <AppBar mode="explore" searchSection="prayers" />
+          </ThemeProvider>,
+        );
+        await fireEvent.press(screen.getByTestId("header-search"));
+        const field = screen.getByTestId("header-search-input");
+        expect(flat(field.props.style).minHeight).toBeGreaterThanOrEqual(least);
+      } finally {
+        Object.defineProperty(Platform, "OS", { value: was, configurable: true });
+      }
+    });
+
     it("parishes: the placeholder is the website's field words, the label the page's", async () => {
       const field = await open("parishes");
       expect(field.props.placeholder).toBe("Name, city or postal code");
@@ -255,7 +278,7 @@ describe("Explore's header as drawn", () => {
         expect.anything(),
       );
       expect(screen.queryByTestId("header-search-input")).toBeNull();
-      expect(screen.getByTestId("header-search").props.accessibilityState).toEqual({
+      expect(stands(screen.getByTestId("header-search"))).toEqual({
         expanded: false,
       });
     });
@@ -498,7 +521,7 @@ describe("Explore's header as drawn", () => {
       expect(screen.queryByRole("button", { name: "Open menu" })).toBeNull();
       const toggle = screen.getByTestId("header-search");
       expect(toggle.props.accessibilityHint).toBe("Opens the search field.");
-      expect(toggle.props.accessibilityState).toEqual({ expanded: false });
+      expect(stands(toggle)).toEqual({ expanded: false });
       expect(screen.queryByTestId("header-search-input")).toBeNull();
       await fireEvent.press(screen.getByRole("button", { name: "Back" }));
       expect(mockRouter.back).toHaveBeenCalledTimes(1);
@@ -612,7 +635,7 @@ describe("the other headers as drawn", () => {
       </SafeAreaProvider>,
     );
     expect(button()).toBeDisabled();
-    expect(button()).toBeBusy();
+    expect(stands(button())).toMatchObject({ busy: true });
     expect(flat(button().props.style).opacity).toBe(0.55);
     await fireEvent.press(button());
     expect(onPress).not.toHaveBeenCalled();

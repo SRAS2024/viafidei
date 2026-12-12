@@ -1,8 +1,8 @@
-import { announce } from "@/a11y";
+import { announce, spokenTogether } from "@/a11y";
 import type { ItemType } from "@/api/types";
 import { askFirst, Button } from "@/components";
 import { translate, useLocale, useT, type Locale } from "@/i18n";
-import { lineWords } from "@/i18n/content";
+import { contentLang, lineWords, saysItsKind } from "@/i18n/content";
 import { formatNumber } from "@/i18n/format";
 import {
   downloadFailure,
@@ -56,7 +56,8 @@ export function FavoriteCard({ f }: { f: Favorite }) {
         testID={`favorite-withdrawn-${f.type}-${f.slug}`}
         focusRef={removal.ref}
         title={f.title}
-        spokenLabel={`${f.title}. ${line}`}
+        titleLang={contentLang(t.locale, f)}
+        spokenLabel={spokenTogether(f.title, line)}
         spokenValue=""
         lines={[line]}
         actions={[{ name: "remove", label: t("site:profile.saved.remove"), onPress: remove }]}
@@ -78,7 +79,7 @@ export function FavoriteCard({ f }: { f: Favorite }) {
   const kind = kindWords(t, f);
   // The line was kept in the words the website had when it was saved, often English.
   const line = lineWords(t, f.subtitle ?? "", f.slug) || null;
-  const lines = [lineRepeatsTitle(f.title, kind) || line === kind ? null : kind, line];
+  const lines = [lineRepeatsTitle(f.title, kind) || saysItsKind(line, kind) ? null : kind, line];
   const path = pathForItem(f);
   // The website asks before a favorite goes (its ConfirmDialog, in its own words).
   const confirm = () =>
@@ -93,6 +94,7 @@ export function FavoriteCard({ f }: { f: Favorite }) {
       testID={testID}
       focusRef={removal.ref}
       title={f.title}
+      titleLang={contentLang(t.locale, f)}
       lines={lines}
       onOpen={path ? () => nav.push(path) : undefined}
       actions={[{ name: "remove", label: t("site:profile.saved.remove"), onPress: confirm }]}
@@ -141,6 +143,7 @@ export function DownloadCard({ d }: { d: Download }) {
       testID={`download-${d.slug}`}
       focusRef={removal.ref}
       title={title}
+      titleLang={contentLang(locale, d)}
       lines={[
         [
           sizeLabel(d.bytes, locale),

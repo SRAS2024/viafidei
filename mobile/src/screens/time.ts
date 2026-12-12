@@ -72,6 +72,14 @@ export function monthOf(date: string): { y: number; m: number } {
   return { y: Number(date.slice(0, 4)), m: Number(date.slice(5, 7)) - 1 };
 }
 
+/** The same day `n` months on, or that month's last day where it is shorter. */
+export function addMonths(date: string, n: number): string {
+  const { y, m } = monthOf(date);
+  const same = addDays(dateOf(y, m + 1 + n, 1), Number(date.slice(8)) - 1);
+  const last = dateOf(y, m + 2 + n, 0);
+  return same < last ? same : last;
+}
+
 /** The day's number in its month, as a grid's cell and a strip's day show it. */
 export function dayOfMonth(date: string): string {
   return String(Number(date.slice(8)));

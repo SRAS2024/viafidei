@@ -209,11 +209,16 @@ final class MonthYearWheel: UIView {
   private static func announce(_ text: String) {
     guard UIAccessibility.isVoiceOverRunning, !text.isEmpty else { return }
     let words = NSMutableAttributedString(string: text)
+    let whole = NSRange(location: 0, length: words.length)
+    if let language = UIApplication.shared.accessibilityLanguage {
+      // The app's, where it is not the phone's (modules/screen-reader): the stops take it from
+      // there by themselves, an announcement has to be given it.
+      words.addAttribute(.accessibilitySpeechLanguage, value: language, range: whole)
+    }
     if #available(iOS 17.0, *) {
       // Not cut off by the double tap's own sounds and words.
       words.addAttribute(
-        .accessibilitySpeechAnnouncementPriority, value: UIAccessibilityPriority.high,
-        range: NSRange(location: 0, length: words.length))
+        .accessibilitySpeechAnnouncementPriority, value: UIAccessibilityPriority.high, range: whole)
     }
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
       UIAccessibility.post(notification: .announcement, argument: words)

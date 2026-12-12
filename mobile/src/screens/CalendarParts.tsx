@@ -7,10 +7,10 @@
  * own extras sit inside it (the week strip, Go to today, the chips to the day's parts) or under
  * it (the saints, the prayer of the day with Pray along, the Hours).
  */
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from "react";
 import { useWindowDimensions, View } from "react-native";
 
-import { focusScreenReaderOn, spoken, type ViewRef } from "@/a11y";
+import { focusScreenReaderOn, spoken, useVoiceFor, type ViewRef } from "@/a11y";
 import { useApiResource, type ResourceState } from "@/api/hooks";
 import type { Fact, LiturgicalDay, Readings, ReadingsResponse, Today } from "@/api/types";
 import {
@@ -92,6 +92,7 @@ export function CalendarControls({ children }: { children: ReactNode }) {
  * row of settings is: "Church, Roman (Latin), button".
  */
 export function CalendarField({
+  ref,
   label,
   value,
   hint,
@@ -99,6 +100,7 @@ export function CalendarField({
   onPress,
   testID,
 }: {
+  ref?: Ref<ViewRef>;
   label: string;
   value: string;
   hint?: string;
@@ -120,6 +122,7 @@ export function CalendarField({
     >
       <FieldLabel>{label}</FieldLabel>
       <Focusable
+        ref={ref}
         testID={testID}
         accessibilityRole="button"
         accessibilityLabel={spoken(`${label}, ${value}`)}
@@ -188,6 +191,7 @@ function CalendarDayHeader({
   headingRef: RefObject<ViewRef | null>;
 }) {
   const t = useT();
+  const voice = useVoiceFor();
   const { colors } = useTheme();
   const day = data.day;
   const cal = data.calendar;
@@ -223,7 +227,7 @@ function CalendarDayHeader({
             accessible
             accessibilityRole="header"
             accessibilityLabel={name?.text}
-            accessibilityLanguage={name?.lang}
+            accessibilityLanguage={voice(name?.lang)}
             testID="celebration"
           >
             <Text
@@ -334,8 +338,9 @@ function CalendarReadings({
   if (!readings) return null;
   // The Mass whose readings are drawn (the chosen one once they have come).
   const shownMass = mass && chosen.data?.readings ? mass : null;
+  const title = readings.title ? celebrationWords(t, readings.title, "en") : null;
   const titleLine = [
-    readings.title && celebrationWords(t, readings.title, "en").text,
+    title?.text,
     readings.lectionaryNumber
       ? t("calendar.lectionary", { number: readings.lectionaryNumber })
       : null,
@@ -355,6 +360,7 @@ function CalendarReadings({
                 variant="note"
                 italic
                 tone="soft"
+                lang={title?.lang}
                 accessibilityLabel={spoken(titleLine)}
                 testID="readings-title"
               >

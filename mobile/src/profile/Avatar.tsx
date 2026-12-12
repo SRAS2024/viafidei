@@ -11,9 +11,10 @@ import {
 
 import { announce } from "@/a11y";
 import { removeProfilePhoto, setProfilePhoto } from "@/account";
+import { ApiError } from "@/api/errors";
 import { askFirst, Focusable, ListRow, Notice, Sheet, Text } from "@/components";
 import { haptics } from "@/feedback/haptics";
-import { useT } from "@/i18n";
+import { useT, type MessageKey } from "@/i18n";
 import { Glyph } from "@/parish/glyphs";
 import { onlineNow } from "@/parish/online";
 import { saidElsewhere } from "@/sync/account";
@@ -28,71 +29,88 @@ type Member = {
   photoUrl?: string | null;
 };
 
+/** The picker, the menu or the question has closed by then, and the reader is back on the photo. */
+const BACK_ON_THE_PHOTO_MS = 750;
+const backOnThePhoto = () => new Promise<void>((done) => setTimeout(done, BACK_ON_THE_PHOTO_MS));
+
 /**
  * Choosing and removing the photo (DESIGN-1.1 §5.3): only while the device is online; busy
- * while it saves, "Saving photo…" then "Photo saved" said at once (nothing moved), a Notice for
- * a refusal (the old photo stays), the Agreement shown when the account is held.
+ * while it saves, a Notice for a refusal (the old photo stays), the Agreement shown when the
+ * account is held. What there is to say ("Saving photo…", "Photo saved", "Photo removed", what
+ * stopped it) waits until the picker, the menu or the question has closed, which cuts it off.
  */
 export function usePhotoActions() {
   const t = useT();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const busyRef = useRef(false);
+  // What stopped the last try: its own notice each time, so the same reason is said again.
+  const [problem, setProblem] = useState<{ text: string; of: number } | null>(null);
+  const tries = useRef(0);
+  const underWay = useRef(false);
 
-  const run = async (work: () => Promise<void>, done: string) => {
-    if (busyRef.current) return;
-    if (!(await onlineNow())) {
-      haptics.error();
-      setError(t("account.offline"));
-      return;
-    }
-    busyRef.current = true;
-    setBusy(true);
-    setError(null);
+  /**
+   * One try at a time. `work` gives the words for its end, or null when nothing was done. It tells
+   * when the picker has closed, and when the photo is busy from then on (and what that is called).
+   */
+  const attempt = async (
+    work: (now: { closed: () => void; busy: (saying?: string) => void }) => Promise<string | null>,
+    failed?: MessageKey,
+  ) => {
+    if (underWay.current) return;
+    underWay.current = true;
+    tries.current += 1;
+    setProblem(null);
+    let back = backOnThePhoto();
+    let over = false;
     try {
-      await work();
+      if (!(await onlineNow())) throw new ApiError("offline", 0, { notSent: true });
+      const done = await work({
+        closed: () => {
+          back = backOnThePhoto();
+        },
+        busy: (saying) => {
+          setBusy(true);
+          if (saying) void back.then(() => (over ? undefined : announce(saying)));
+        },
+      });
+      over = true;
+      if (done === null) return;
       haptics.success();
+      await back;
       announce(done);
     } catch (e) {
-      if (!saidElsewhere(e)) {
-        haptics.error();
-        setError(t(photoErrorKey(e)));
-      }
+      over = true;
+      await back;
+      if (saidElsewhere(e)) return;
+      haptics.error();
+      setProblem({ text: t(photoErrorKey(e, failed)), of: tries.current });
     } finally {
-      busyRef.current = false;
+      underWay.current = false;
       setBusy(false);
     }
   };
 
-  const choose = async () => {
-    if (busyRef.current) return;
-    if (!(await onlineNow())) {
-      haptics.error();
-      setError(t("account.offline"));
-      return;
-    }
-    let photo: string | null;
-    try {
-      photo = await pickSquarePhoto();
-    } catch (e) {
-      haptics.error();
-      setError(t(photoErrorKey(e)));
-      return;
-    }
-    if (!photo) return;
-    const chosen = photo;
-    announce(t("site:profile.avatar.saving"));
-    await run(() => setProfilePhoto(chosen), t("site:profile.avatar.saved"));
-  };
+  const choose = () =>
+    attempt(async ({ closed, busy }) => {
+      const photo = await pickSquarePhoto().finally(closed);
+      if (!photo) return null;
+      busy(t("site:profile.avatar.saving"));
+      await setProfilePhoto(photo);
+      return t("site:profile.avatar.saved");
+    });
 
   const remove = () =>
     askFirst(t, {
       title: t("profile.photo.removeConfirm"),
       yes: t("site:common.remove"),
-      onYes: () => void run(removeProfilePhoto, t("profile.photo.removed")),
+      onYes: () =>
+        void attempt(async ({ busy }) => {
+          busy();
+          await removeProfilePhoto();
+          return t("profile.photo.removed");
+        }, "profile.photo.removeFailed"),
     });
 
-  return { busy, error, choose, remove, clearError: () => setError(null) };
+  return { busy, problem, choose, remove };
 }
 
 /**
@@ -178,7 +196,6 @@ export function Avatar({
   const choose = () => void actions.choose();
   const openMenu = () => {
     if (actions.busy) return;
-    actions.clearError();
     if (Platform.OS === "ios") {
       const options = stored
         ? [t("profile.photo.choose"), t("profile.photo.remove"), t("site:common.cancel")]
@@ -265,9 +282,9 @@ export function Avatar({
           <Glyph name="pencil" size={Math.round(badge * 0.56)} color={colors.paper} />
         </View>
       </Focusable>
-      {actions.error ? (
-        <View style={{ alignSelf: "stretch" }}>
-          <Notice live="anywhere" tone="error" text={actions.error} testID="photo-error" />
+      {actions.problem ? (
+        <View key={actions.problem.of} style={{ alignSelf: "stretch" }}>
+          <Notice live="anywhere" tone="error" text={actions.problem.text} testID="photo-error" />
         </View>
       ) : null}
       <Sheet

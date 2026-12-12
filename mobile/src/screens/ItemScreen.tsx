@@ -2,7 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { announce, focusScreenReaderOn, type ViewRef } from "@/a11y";
+import { announce, focusScreenReaderOn, useVoiceFor, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import type { PrayAlongTarget } from "@/audio/engine";
 import type {
@@ -41,11 +41,12 @@ import {
   Text,
   useAnchors,
 } from "@/components";
-import { counted, matchLocale, type MessageKey, SPEECH_LANGUAGE, useLocale, useT } from "@/i18n";
+import { counted, type MessageKey, useT } from "@/i18n";
 import {
   headingWords,
   lineWords,
   mysteryWords,
+  pageLang,
   phraseWords,
   prayersHeadingWords,
   rosaryDaysSentence,
@@ -71,7 +72,8 @@ import { site, space } from "@/theme/tokens";
 export function JumpLinks({ links }: { links: { id: string; title: string; lang?: string }[] }) {
   const t = useT();
   const anchors = useAnchors();
-  const { colors } = useTheme();
+  const { colors, minTarget } = useTheme();
+  const voice = useVoiceFor();
   if (links.length < 2) return null;
   return (
     <View
@@ -87,11 +89,16 @@ export function JumpLinks({ links }: { links: { id: string; title: string; lang?
             key={l.id}
             accessibilityRole="link"
             accessibilityLabel={l.title}
-            accessibilityLanguage={l.lang}
+            accessibilityLanguage={voice(l.lang)}
             accessibilityHint={t("item.jumpHint")}
             onPress={() => anchors.jumpTo(l.id)}
-            // A whole 44 pt target each way, even for a short word ("Tips").
-            style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}
+            // A whole target each way, even for a short word ("Tips").
+            style={{
+              minHeight: minTarget,
+              minWidth: minTarget,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
           >
             <Text
               variant="note"
@@ -130,6 +137,7 @@ function Mysteries({
   guide: { title: string; prayAlong?: ItemDetail["prayAlong"]; path: string };
 }) {
   const t = useT();
+  const voice = useVoiceFor();
   const { set, target, todays, choose } = useMysteries(sets, todaySet, guide.prayAlong);
   if (!set) return null;
   return (
@@ -178,6 +186,7 @@ function Mysteries({
             ]
               .filter(Boolean)
               .join(". ")}
+            accessibilityLanguage={voice(said.name.lang)}
             style={{ flexDirection: "row", gap: space.close }}
           >
             <Text variant="subsection" tone="accent" style={{ minWidth: 24, fontSize: 22 }}>
@@ -289,7 +298,10 @@ function GuideView({ d, path }: { d: ItemDetail<GuideBody>; path: string }) {
     : t("rosary.mysteries");
   return (
     <View>
-      <ItemBody body={{ ...b, eyebrow: null, lede: null, prayers: [] }} />
+      <ItemBody
+        body={{ ...b, eyebrow: null, lede: null, prayers: [] }}
+        lang={pageLang(t.locale, d)}
+      />
       {b.rosary?.sets.length ? (
         <Mysteries
           sets={b.rosary.sets}
@@ -329,15 +341,14 @@ function CreditLine({
   licenseName?: string | null;
 }) {
   const t = useT();
-  const locale = useLocale();
-  const own = matchLocale(lang);
-  const speech = !lang || own === locale ? undefined : own ? SPEECH_LANGUAGE[own] : lang;
+  const { minTarget } = useTheme();
+  const voice = useVoiceFor();
   const words = (
-    <Text variant="meta" tone="faint" lang={speech}>
+    <Text variant="meta" tone="faint" lang={lang}>
       {text}
     </Text>
   );
-  const box = { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" } as const;
+  const box = { minHeight: minTarget, justifyContent: "center", alignSelf: "flex-start" } as const;
   // A line with an address is a link; one without is plain text, never a button that cannot be
   // pressed (VoiceOver said "dimmed" after the ICEL line, as if something were switched off).
   const line = url ? (
@@ -346,7 +357,7 @@ function CreditLine({
       accessibilityRole="link"
       accessibilityLabel={text}
       accessibilityHint={t("common.opensBrowser")}
-      accessibilityLanguage={speech}
+      accessibilityLanguage={voice(lang)}
       onPress={() => openExternal(url)}
       style={box}
     >
@@ -358,7 +369,7 @@ function CreditLine({
       accessible
       accessibilityRole="text"
       accessibilityLabel={text}
-      accessibilityLanguage={speech}
+      accessibilityLanguage={voice(lang)}
       style={box}
     >
       {words}
@@ -375,7 +386,7 @@ function CreditLine({
         accessibilityLabel={t("site:sources.licence", { licence: licenseName })}
         accessibilityHint={t("common.opensBrowser")}
         onPress={() => openExternal(licenseUrl)}
-        style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+        style={box}
       >
         <Text variant="meta" tone="faint" style={{ textDecorationLine: "underline" }}>
           {t("site:sources.licence", { licence: licenseName })}
@@ -448,6 +459,7 @@ const NO_SUBTITLE = new Set(["prayer", "saint", "parish"]);
 export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES }) {
   const t = useT();
   const router = useNav();
+  const voice = useVoiceFor();
   const { minTarget } = useTheme();
   const { slug, title: passedTitle } = useLocalSearchParams<{ slug: string; title?: string }>();
   const headingRef = useRef<ViewRef>(null);
@@ -527,6 +539,8 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
     (failure ? t(failureTitle(failure)) : t("site:common.loading"));
   const titlePending = !d?.title && !handed && !keptTitle && !failure;
   const body = (d?.body ?? {}) as Body;
+  // The page's own words are in English where the website has not translated them.
+  const lang = pageLang(t.locale, d);
   const showSubtitle = d && d.subtitle && !NO_SUBTITLE.has(d.type) && !body.eyebrow && !body.lede;
   const path = `/${segment}/${d?.slug ?? slug ?? ""}`;
   // 1.4: a prayer kept open long enough to pray it counts for the prayer streak, in silence.
@@ -568,7 +582,9 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
       <DetailHeader
         eyebrow={eyebrow}
         title={title}
+        titleLang={d ? lang : undefined}
         subtitle={subtitle}
+        subtitleLang={subtitle === d?.subtitle ? lang : undefined}
         headingRef={headingRef}
         testID="item-header"
       >
@@ -608,7 +624,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
               />
             </View>
             {d.type !== "prayer" && body.lede ? (
-              <Text variant="lede" tone="soft" style={{ marginTop: space.gutter }}>
+              <Text variant="lede" tone="soft" lang={lang} style={{ marginTop: space.gutter }}>
                 {body.lede}
               </Text>
             ) : null}
@@ -632,7 +648,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
       </DetailHeader>
       {item.status === "loading" ? (
         <Skeleton
-          what={t("site:common.loading")}
+          what={titlePending ? undefined : title}
           layout={segment === "prayers" ? "prayer" : "detail"}
           rows={8}
         />
@@ -694,12 +710,13 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
           ) : guide ? (
             <GuideView d={guide} path={path} />
           ) : parish ? null : (
-            <ItemBody body={{ ...body, eyebrow: null, lede: null, facts: [] }} />
+            <ItemBody body={{ ...body, eyebrow: null, lede: null, facts: [] }} lang={lang} />
           )}
           {body.guide ? (
             <View style={{ paddingTop: space.wide }}>
               <ListRow
                 title={body.guide.title}
+                lang={lang}
                 detail={t("item.stepByStep")}
                 onPress={() => router.push(`/guides/${encodeURIComponent(body.guide!.slug)}`)}
               />
@@ -721,6 +738,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
                       key={`${r.type}:${r.slug}`}
                       accessibilityRole="link"
                       accessibilityLabel={r.title}
+                      accessibilityLanguage={voice(lang)}
                       onPress={() => router.push(p)}
                       testID={`related-${r.type}-${r.slug}`}
                       style={({ pressed }) => [
@@ -728,7 +746,12 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
                         pressedLook(pressed, true),
                       ]}
                     >
-                      <Text variant="body" tone="link" style={{ textDecorationLine: "underline" }}>
+                      <Text
+                        variant="body"
+                        tone="link"
+                        lang={lang}
+                        style={{ textDecorationLine: "underline" }}
+                      >
                         {r.title}
                       </Text>
                     </Focusable>
@@ -737,7 +760,9 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
                       key={`${r.type}:${r.slug}`}
                       style={{ minHeight: minTarget, justifyContent: "center" }}
                     >
-                      <Text variant="body">{r.title}</Text>
+                      <Text variant="body" lang={lang}>
+                        {r.title}
+                      </Text>
                     </View>
                   );
                 })}

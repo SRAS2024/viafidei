@@ -9,6 +9,7 @@ import {
 } from "react-native";
 
 import { startA11yFlags, useA11yFlags } from "@/a11y/flags";
+import { voiceFor } from "@/a11y/language";
 import { matchLocale, useLocale } from "@/i18n";
 import { fonts, type, tracking, type TypeRole } from "@/theme/tokens";
 import { useTheme } from "@/theme";
@@ -300,7 +301,7 @@ export function Text({
   const factor = fit?.factor ?? 1;
   const props: TextProps = {
     maxFontSizeMultiplier,
-    accessibilityLanguage: lang,
+    accessibilityLanguage: voiceFor(lang, locale),
     // What is drawn may hold marks no speech engine should meet: the words as written.
     accessibilityLabel: accessibilityLabel ?? (held?.marked ? (written ?? undefined) : undefined),
     // Korean on iOS: no line ends inside a word. (Android: the joiners of holds.ts.)

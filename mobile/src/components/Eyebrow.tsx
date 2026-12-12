@@ -1,4 +1,4 @@
-import type { TextProps } from "react-native";
+import { Platform, type TextProps } from "react-native";
 
 import { useLocale } from "@/i18n";
 import { EYEBROW_CAPITALS_MAX, tracking, type } from "@/theme/tokens";
@@ -75,7 +75,9 @@ export function Eyebrow({
 
 /**
  * A field's or a fact's name, drawn above it (the website's .vf-label: Inter 500, 14,
- * sentence case). Hidden from the screen reader when the control already says it.
+ * sentence case). Hidden from the screen reader when the control already says it. A group of
+ * choices says its name on Android only, as TalkBack goes into it; iOS knows no such group, and
+ * there VoiceOver reads the drawn name, before the choices ("group").
  */
 export function FieldLabel({
   children,
@@ -84,18 +86,19 @@ export function FieldLabel({
   testID,
 }: {
   children: string;
-  /** The control it names carries the same words (the usual case). */
-  hidden?: boolean;
+  /** The control it names carries the same words (the usual case), or a group does. */
+  hidden?: boolean | "group";
   tone?: Tone;
   testID?: string;
 }) {
+  const skipped = hidden === "group" ? Platform.OS === "android" : hidden;
   return (
     <Text
       variant="fieldLabel"
       weight="medium"
       tone={tone}
       testID={testID}
-      {...(hidden
+      {...(skipped
         ? { importantForAccessibility: "no" as const, accessibilityElementsHidden: true }
         : null)}
     >

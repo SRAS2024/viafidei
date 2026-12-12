@@ -16,6 +16,7 @@ import { useShowMore } from "@/screens/showMore";
 import { useSettings } from "@/store/settings";
 import { APP, comeBack, landedOn, listen, openAt, press, quiet, said, settle } from "./support/app";
 import { internet } from "./support/network";
+import { stands } from "./support/reader";
 import { asked, hold, item, newSite, site } from "./support/site";
 
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
@@ -95,7 +96,7 @@ describe.each(PAGES)("%s", (_name, url, path, place, server = en("error.notLoade
     await press("load-retry");
     await settle();
     // The notice stays, its button busy: the screen reader is still on it.
-    expect(again().props.accessibilityState).toMatchObject({ busy: true });
+    expect(stands(again())).toMatchObject({ busy: true });
     expect(notice()).toHaveTextContent(new RegExp(`^${server}`));
     expect([landedOn(), said()]).toEqual([undefined, []]);
     await answered();

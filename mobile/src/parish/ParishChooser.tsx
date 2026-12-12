@@ -268,6 +268,8 @@ export function ParishChooser({
             serverWords={t("error.generic")}
             // The results come under the field.
             onLoaded={() => anchors.jumpTo("parish-search")}
+            // How many they are is said above, and the reader may be typing.
+            onCame={() => undefined}
           />
         </View>
       ) : null}

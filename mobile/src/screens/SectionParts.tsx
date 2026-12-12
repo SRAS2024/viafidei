@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, type Ref } from "react";
 import { Keyboard, Platform, RefreshControl, useWindowDimensions, View } from "react-native";
 
-import { announce, announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
+import { announce, focusAfterSheet, focusScreenReaderOn, useVoiceFor, type ViewRef } from "@/a11y";
 import { problemIn } from "@/api/errors";
 import type { Reload } from "@/api/hooks";
 import type { PagedState } from "@/api/paged";
@@ -31,7 +31,7 @@ import {
 } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { type MessageKey, type Translate, useT } from "@/i18n";
-import { filterWords, historyLinkWords, historyWords } from "@/i18n/content";
+import { contentLang, filterWords, historyLinkWords, historyWords } from "@/i18n/content";
 import { formatNumber } from "@/i18n/format";
 import { comma } from "@/i18n/typography";
 import { openExternal, pageForLink, pathForItem } from "@/routes/links";
@@ -102,6 +102,7 @@ export function FilterControl({
   const { colors, minTarget } = useTheme();
   const { fontScale } = useWindowDimensions();
   const [open, setOpen] = useState(false);
+  const trigger = useRef<ViewRef>(null);
   if (!filters.length) return null;
   const options: FilterOption[] = allowAll
     ? [{ key: ALL, label: allLabel ?? t("site:ourLady.filter.all") }, ...filters]
@@ -119,9 +120,15 @@ export function FilterControl({
   const spokenOption = (o: FilterOption) =>
     o.count != null ? `${o.label}${comma(t.locale)}${figure(o.count)}` : o.label;
   const spokenChoice = active ? spokenOption(active) : t("list.filter");
+  // The sheet closes back onto the control, which says what is chosen.
+  const close = () => {
+    setOpen(false);
+    focusAfterSheet(trigger);
+  };
   return (
     <View style={{ flexDirection: "row", justifyContent: "center", flexGrow: fill ? 1 : 0 }}>
       <Focusable
+        ref={trigger}
         testID="filter-trigger"
         accessibilityRole="button"
         // The website's label may already end with its colon ("…by theme:").
@@ -173,7 +180,7 @@ export function FilterControl({
           color={filtered ? colors.onAccent : colors.ink}
         />
       </Focusable>
-      <Sheet visible={open} title={label} onClose={() => setOpen(false)} testID="filter-sheet">
+      <Sheet visible={open} title={label} onClose={close} testID="filter-sheet">
         <View accessibilityRole="radiogroup" accessibilityLabel={label}>
           {options.map((o) => (
             <ListRow
@@ -185,8 +192,7 @@ export function FilterControl({
               selected={o.key === chosen}
               onPress={() => {
                 pick(o.key);
-                setOpen(false);
-                announceAfterClosing(spokenOption(o));
+                close();
               }}
             />
           ))}
@@ -382,6 +388,8 @@ export function ListNotices({
  */
 export function HistoryRow({ ref, e }: { ref?: Ref<ViewRef>; e: HistoryEvent }) {
   const t = useT();
+  const { minTarget } = useTheme();
+  const voice = useVoiceFor();
   const router = useNav();
   const said = historyWords(t, e);
   const facts = [said.date, said.kind, e.location, said.era].filter(Boolean).join(" · ");
@@ -400,6 +408,7 @@ export function HistoryRow({ ref, e }: { ref?: Ref<ViewRef>; e: HistoryEvent }) 
       ref={ref}
       look="row"
       title={t("explore.fact", { label: said.date, value: e.title })}
+      lang="en"
       testID={`event-${e.slug}`}
     >
       <View style={{ gap: space.tight }}>
@@ -427,7 +436,7 @@ export function HistoryRow({ ref, e }: { ref?: Ref<ViewRef>; e: HistoryEvent }) 
             accessibilityLabel={t("history.readDocument", { title: e.title })}
             accessibilityHint={pageOf(e.document) ? undefined : t("common.opensBrowser")}
             onPress={() => open(e.document!)}
-            style={{ minHeight: 44, justifyContent: "center" }}
+            style={{ minHeight: minTarget, justifyContent: "center" }}
           >
             <Text variant="note" tone="link" style={{ textDecorationLine: "underline" }}>
               {t("history.readDocument", { title: e.title })}
@@ -441,10 +450,10 @@ export function HistoryRow({ ref, e }: { ref?: Ref<ViewRef>; e: HistoryEvent }) 
               key={l.url}
               accessibilityRole="link"
               accessibilityLabel={name.text}
-              accessibilityLanguage={name.lang}
+              accessibilityLanguage={voice(name.lang)}
               accessibilityHint={pageOf(l) ? undefined : t("common.opensBrowser")}
               onPress={() => open(l)}
-              style={{ minHeight: 44, justifyContent: "center" }}
+              style={{ minHeight: minTarget, justifyContent: "center" }}
             >
               <Text
                 variant="note"
@@ -486,6 +495,7 @@ export function SectionCard({
       title={item.title}
       meta={sectionCardLines(section, item, t)}
       excerpt={item.excerpt}
+      lang={contentLang(t.locale, item)}
       action={OPEN_ACTION.has(section) ? t("site:common.open") : undefined}
       onPress={() => {
         const p = pathForItem(item);

@@ -55,6 +55,7 @@ import {
 import { GoalsServer, OFFLINE, TOO_MANY } from "./support/goals-server";
 import { holdThePage, letGo } from "./support/nav";
 import { internet } from "./support/network";
+import { stands } from "./support/reader";
 
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
 jest.mock("@/routes/nav", () => jest.requireActual("./support/nav").withHeldBack);
@@ -256,7 +257,7 @@ describe("on the goal's page", () => {
     await answer("Delete");
     await settle();
     // The answer is slow: the menu says it is busy, and cannot ask for it again.
-    expect(screen.getByTestId("journal-more")).toBeBusy();
+    expect(stands(screen.getByTestId("journal-more"))).toMatchObject({ busy: true });
     expect(screen.getByTestId("journal-more")).toBeDisabled();
     expect(server.asked("DELETE")).toHaveLength(1);
     const closing = holdThePage();
@@ -422,7 +423,8 @@ describe("a save that does not work", () => {
     await settle();
     expect(server.entries).toMatchObject([{ title: "Day one", goalId: "g1" }]);
     expect(app.getPathname()).toBe(GOAL);
-    expect(said()).toContain("Journal saved.");
+    // Two pages have closed: what came of each is said, once the goal's page is named.
+    expect(said().slice(-2)).toEqual(["You agreed to the Terms & Conditions.", "Journal saved."]);
   });
 
   it("the Agreement closed without accepting: the page says why it waits, and nothing is lost", async () => {
@@ -457,7 +459,7 @@ describe("a save that does not work", () => {
     server.gate = new Promise<void>((resolve) => (go = resolve));
     await press("journal-save");
     await settle(5000);
-    expect(screen.getByTestId("journal-save")).toBeBusy();
+    expect(stands(screen.getByTestId("journal-save"))).toMatchObject({ busy: true });
     await press("journal-save");
     expect(server.asked("POST")).toHaveLength(1);
     await act(async () => go());

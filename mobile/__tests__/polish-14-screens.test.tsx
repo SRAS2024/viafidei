@@ -267,7 +267,7 @@ describe("the Rosary's page", () => {
     expect(screen.queryByText("Steps")).toBeNull();
     expect(screen.getByText(`1 paso · Unos 20${NB}minutos`)).toBeTruthy();
     // The other set: its name on the chip, its sentence, and the pray-along that prays it.
-    await fireEvent.press(screen.getByRole("radio", { name: "Misterios gloriosos" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Misterios gloriosos" }));
     expect(
       screen.getByText("Los misterios gloriosos se rezan los domingos y los miércoles."),
     ).toBeTruthy();
@@ -294,7 +294,7 @@ describe("the Rosary's page", () => {
     expect(
       await screen.findByText("The Joyful Mysteries are prayed on Mondays and Saturdays."),
     ).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Joyful Mysteries (today)" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Joyful Mysteries (today)" })).toBeSelected();
     expect(screen.getByText("1 step · About 20 minutes")).toBeTruthy();
     expect(screen.getByText("The Annunciation").props.accessibilityLanguage).toBeUndefined();
   });
@@ -308,10 +308,10 @@ describe("a novena's page in French", () => {
     expect(screen.getByLabelText(`Commence${NN}: 30${NB}juillet`)).toBeTruthy();
     expect(screen.getByLabelText(`Se termine${NN}: 7${NB}août`)).toBeTruthy();
     expect(screen.getByLabelText(`Sous le patronage de${NN}: Saint Dominic`)).toBeTruthy();
-    expect(screen.getByText("Saint Dominic").props.accessibilityLanguage).toBe("en");
+    expect(screen.getByText("Saint Dominic").props.accessibilityLanguage).toBe("en-US");
     // Translated by the website, it is read in the reader's voice, never in an English one.
     const translated = screen.getByText("Une pratique de toute l’Église");
-    expect(translated.props.accessibilityLanguage).toBe("fr");
+    expect(translated.props.accessibilityLanguage).toBeUndefined();
     // The day's fold-out: "Jour 1 : His zeal", its eyebrow drawn "Jour 1".
     expect(screen.getByRole("button", { name: `Jour 1${NN}: His zeal` })).toBeTruthy();
     expect(screen.queryByText("Days")).toBeNull();
@@ -330,7 +330,7 @@ describe("the saints in Korean", () => {
     expect(filter.props.accessibilityLabel).not.toMatch(/Martyrs|Apostles|All/);
     await fireEvent.press(filter);
     const martyrs = translate("ko", "filter.saints.martyrs");
-    expect(await screen.findByRole("radio", { name: new RegExp(martyrs) })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: new RegExp(martyrs) })).toBeTruthy();
     expect(screen.queryByText("Martyrs")).toBeNull();
     expect(screen.getByText("1,200")).toBeTruthy();
   });

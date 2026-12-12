@@ -1,7 +1,7 @@
 import type { ReactNode, RefObject } from "react";
 import { useWindowDimensions, View, type AccessibilityActionEvent } from "react-native";
 
-import { spoken, useReduceMotion, useScreenReaderOn, type ViewRef } from "@/a11y";
+import { spoken, useReduceMotion, useScreenReaderOn, useVoiceFor, type ViewRef } from "@/a11y";
 import { Focusable, Icon, pressedLook, Text, useCardFrame } from "@/components";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
@@ -61,6 +61,7 @@ export function EntryCard({
   const frame = useCardFrame();
   const reduceMotion = useReduceMotion();
   const screenReader = useScreenReaderOn();
+  const voice = useVoiceFor();
   const { fontScale } = useWindowDimensions();
   const shown = (lines ?? []).filter((l): l is string => Boolean(l && l.trim()));
   const value = spokenValue ?? spoken([status?.text, ...shown].filter(Boolean).join(". "));
@@ -131,7 +132,7 @@ export function EntryCard({
   const common = {
     accessible: true,
     accessibilityLabel: spokenLabel ?? title,
-    accessibilityLanguage: titleLang,
+    accessibilityLanguage: voice(titleLang),
     accessibilityValue: value ? { text: value } : undefined,
     accessibilityActions: a11yActions?.length ? a11yActions : undefined,
     onAccessibilityAction: a11yActions?.length ? onAction : undefined,

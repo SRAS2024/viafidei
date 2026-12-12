@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { announce, spoken } from "@/a11y";
+import { announce, spoken, useVoiceFor } from "@/a11y";
 import { getAccountApi } from "@/api";
 import {
   englishShownNote,
@@ -141,6 +141,7 @@ const Blocks = memo(function Blocks({
   lang?: string;
 }) {
   const { colors } = useTheme();
+  const voice = useVoiceFor();
   // A row's words after their column's name, as the text's own language joins them: "Durée : 1
   // an", "保存期限：1 年".
   const t = translatorFor(isLocale(lang) ? lang : "en");
@@ -157,7 +158,7 @@ const Blocks = memo(function Blocks({
             key={i}
             accessible
             accessibilityLabel={b.text}
-            accessibilityLanguage={lang}
+            accessibilityLanguage={voice(lang)}
             style={{ flexDirection: "row", gap: space.tight }}
           >
             <Text variant="body" tone="faint" aria-hidden style={{ width: 12 }}>
@@ -172,7 +173,7 @@ const Blocks = memo(function Blocks({
             key={i}
             accessible
             accessibilityLabel={spoken(b.text)}
-            accessibilityLanguage={lang}
+            accessibilityLanguage={voice(lang)}
             style={{
               borderLeftWidth: 2,
               borderLeftColor: colors.rule,

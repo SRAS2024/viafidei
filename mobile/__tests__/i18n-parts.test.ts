@@ -42,6 +42,7 @@ const PARTS = [
   "v14net",
   "v14keep",
   "v14forms",
+  "v14voice",
 ] as const;
 const LANGS: readonly string[] = SUPPORTED_LOCALES;
 

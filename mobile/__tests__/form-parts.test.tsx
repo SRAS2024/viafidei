@@ -40,6 +40,8 @@ import { heldForAgreement } from "@/sync/account";
 
 import { pressOf } from "./support/app";
 
+import { stands } from "./support/reader";
+
 jest.mock("expo-router", () => {
   const React = jest.requireActual("react");
   return {
@@ -216,7 +218,7 @@ describe("a checkbox that can only be read", () => {
         <Checkbox testID="open" label="Water" checked onChange={onChange} />
       </>,
     );
-    expect(screen.getByTestId("read").props.accessibilityState).toMatchObject({
+    expect(stands(screen.getByTestId("read"))).toMatchObject({
       checked: true,
       disabled: true,
     });
@@ -337,16 +339,24 @@ describe("a page that could not be read", () => {
     <SafeAreaProvider initialMetrics={METRICS}>{el}</SafeAreaProvider>
   );
 
-  it("on its way, then gone: the words are said once, and the reader is on the heading", async () => {
+  it("gone while it is being named: the name is said once, then the words", async () => {
     const { rerender } = await show(<Gone gone={null} problem={null} />);
     expect(screen.getByText(translate("en", "site:common.loading"))).toBeTruthy();
     await settle();
-    heard = [];
+    // The answer is there at once: the reader has only just been put on this same name.
     await rerender(at(<Gone gone="No longer here." problem={null} />));
     await settle();
     expect(screen.getByTestId("none")).toHaveTextContent("No longer here.");
-    expect(heard.filter((h) => h.startsWith("said:"))).toEqual(["said:No longer here."]);
-    expect(heard.filter((h) => h.startsWith("focus:"))).toEqual(["focus:screen-title"]);
+    expect(heard).toEqual(["focus:screen-title", "said:No longer here."]);
+  });
+
+  it("on its way for a while, then gone: the page is named again, then the words", async () => {
+    const { rerender } = await show(<Gone gone={null} problem={null} />);
+    await settle(5000);
+    heard = [];
+    await rerender(at(<Gone gone="No longer here." problem={null} />));
+    await settle();
+    expect(heard).toEqual(["focus:screen-title", "said:No longer here."]);
   });
 
   it("gone while it was open: what the reader stood on has gone, so it is put on the heading", async () => {

@@ -7,10 +7,12 @@ import { border, siteRadius, space } from "@/theme/tokens";
 import { Text } from "./Text";
 
 /**
- * A notice with the website's 3 px left bar. A `live` notice says itself once, when it comes to
- * stand on the page that is in front ("anywhere", for the answer to what was asked for on the
- * page: wherever the member is by then), with `spokenText` when the drawn words differ from what
- * should be heard. It is no live region: Android would say it a second time.
+ * A notice with the website's 3 px left bar. A `live` notice says itself once, whole, as it comes to
+ * stand on the page that is in front: after the page's name when it comes with the page. One that
+ * answers what was asked for on the page is said wherever the member is by then ("anywhere").
+ * `spokenText` is for when the drawn words differ from what should be heard. It is no live region:
+ * Android would say it a second time. One that stays with the same words after a press is not said
+ * again: take it away as the press begins.
  */
 export function Notice({
   text,

@@ -24,7 +24,7 @@ import { useWholeWords, WholeWords } from "./wholeWords";
  *
  * Inter 500 14 in capitals, .06em tracking, the control edge, the website's 3 pt corners, at
  * least 44 pt / 48 dp. A box that is on or off (`pressed`) is a toggle button for the screen
- * reader ("Favorite, toggle button, on") and is filled with the action blue when on, as the
+ * reader ("Favorite, on") and is filled with the action blue when on, as the
  * website's `aria-pressed` look. `round` draws an icon alone in a circle (the website's
  * pray-along megaphone); its name is then only spoken.
  *

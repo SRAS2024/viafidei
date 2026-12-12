@@ -1,7 +1,7 @@
 import * as Location from "expo-location";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { announce } from "@/a11y";
+import { announce, spokenTogether } from "@/a11y";
 import { getApiClient } from "@/api";
 import { PAGE_WAITS_MS } from "@/api/again";
 import { ApiError } from "@/api/errors";
@@ -129,7 +129,7 @@ export function nearLine(t: Translate, list: NearList, miles: boolean): string {
     : list.total === null
       ? counted(t, "parish.nearest", list.items.length)
       : counted(t, "parish.nearFound", list.total);
-  return [found, widenedLine(t, list, miles)].filter(Boolean).join(" ");
+  return spokenTogether(found, widenedLine(t, list, miles));
 }
 
 /** Pure and tested: why there is no list. */

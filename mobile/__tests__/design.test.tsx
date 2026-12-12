@@ -34,6 +34,8 @@ import {
 import { contrastRatio } from "@/theme/contrast";
 import { dark, fonts, light, size, type } from "@/theme/tokens";
 
+import { stands } from "./support/reader";
+
 jest.mock("expo-router", () => {
   const React = jest.requireActual("react");
   return {
@@ -192,9 +194,7 @@ describe("rows, labels and choices", () => {
   it("a chosen row shows a drawn tick, not a text glyph", async () => {
     await render(<ListRow title="English" role="radio" selected onPress={jest.fn()} />);
     expect(screen.queryByText("✓")).toBeNull();
-    expect(screen.getByRole("radio", { name: "English" }).props.accessibilityState).toMatchObject({
-      checked: true,
-    });
+    expect(stands(screen.getByRole("button", { name: "English" }))).toEqual({ selected: true });
   });
 
   it("segments are choices: sentence case, as the website's chips", async () => {
@@ -246,13 +246,14 @@ describe("rows, labels and choices", () => {
     expect(order).toEqual(["field", "action"]);
   });
 
-  it("a labelled control keeps its name close and hidden from the screen reader", async () => {
+  it("a group of choices has its name close above it, and it is heard (voice-groups.test)", async () => {
     await render(
-      <Labelled label="Speed">
+      <Labelled label="Speed" testID="speed">
         <View testID="ctl" />
       </Labelled>,
     );
-    expect(screen.getByText("Speed", hidden).props.accessibilityElementsHidden).toBe(true);
+    expect(screen.getByText("Speed").props.accessibilityElementsHidden).toBeUndefined();
+    expect(styleOf(screen.getByTestId("speed")).gap).toBe(6);
   });
 
   it("a switch's off track holds 3:1 against the page in both themes", () => {
@@ -263,7 +264,7 @@ describe("rows, labels and choices", () => {
   it("the switch row stays one stop that says its state", async () => {
     await render(<Toggle label="Daily reading reminder" value={false} onChange={jest.fn()} />);
     const sw = screen.getByRole("switch", { name: "Daily reading reminder" });
-    expect(sw.props.accessibilityState).toMatchObject({ checked: false });
+    expect(stands(sw)).toMatchObject({ checked: false });
   });
 });
 
@@ -276,7 +277,7 @@ describe("disclosure cards", () => {
     );
     const trigger = screen.getByTestId("d1");
     expect(trigger.props.accessibilityLabel).toBe("Day 1: All mankind, especially sinners");
-    expect(trigger.props.accessibilityState).toMatchObject({ expanded: false });
+    expect(stands(trigger)).toMatchObject({ expanded: false });
   });
 
   it("is drawn as a card: the website's fill, hairline edge and 3 pt corners (1.2)", async () => {

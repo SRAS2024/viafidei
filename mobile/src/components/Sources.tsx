@@ -1,6 +1,6 @@
 import { View } from "react-native";
 
-import { spoken } from "@/a11y";
+import { spoken, useVoiceFor } from "@/a11y";
 import type { ApiSource } from "@/api/types";
 import { useLocale, useT } from "@/i18n";
 import { openExternal } from "@/routes/links";
@@ -89,6 +89,7 @@ export function SourceEntry({ source }: { source: ApiSource }) {
   const t = useT();
   const locale = useLocale();
   const { colors } = useTheme();
+  const voice = useVoiceFor();
   const english = locale === "en" ? undefined : "en";
   const edition = editionLine(source);
   const host = hostOf(source.url);
@@ -108,7 +109,7 @@ export function SourceEntry({ source }: { source: ApiSource }) {
         accessibilityRole="link"
         accessibilityLabel={label}
         accessibilityHint={t("common.opensBrowser")}
-        accessibilityLanguage={source.titleLang ?? english}
+        accessibilityLanguage={voice(source.titleLang ?? english)}
         onPress={() => openExternal(source.url)}
         style={({ pressed }) => ({
           gap: space.hair,

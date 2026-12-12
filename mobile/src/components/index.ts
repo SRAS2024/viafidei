@@ -31,7 +31,6 @@ export { Notice } from "./Notice";
 export { Paper } from "./Paper";
 export { PrivacyNote } from "./PrivacyNote";
 export {
-  HEADING_FOCUS_MS,
   Screen,
   useScreenFocus,
   useScreenHandle,

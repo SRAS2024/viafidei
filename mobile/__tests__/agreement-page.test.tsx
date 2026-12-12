@@ -27,6 +27,8 @@ import { useTerms } from "@/store/terms";
 import { syncNow } from "@/sync/account";
 import AgreementScreen, { whatIsAsked } from "../app/account/agreement";
 
+import { stands } from "./support/reader";
+
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
 jest.mock("expo-router", () => ({
   useSegments: () => [],
@@ -174,8 +176,7 @@ async function open() {
   // The page has been named.
   await pass(800);
 }
-const stateOf = (id: string) =>
-  screen.getByTestId(id).props.accessibilityState as Record<string, boolean>;
+const stateOf = (id: string) => stands(screen.getByTestId(id));
 const box = () => screen.getByTestId("check-agreement");
 const headers = () =>
   screen.getAllByRole("header").map((h) => (h.props.accessibilityLabel as string) ?? textOf(h));
@@ -187,7 +188,8 @@ const controls = () => {
   const walk = (n: unknown) => {
     if (!n || typeof n === "string") return;
     const { props, children } = n as { props: Record<string, unknown>; children?: unknown[] };
-    if (/^(button|link|checkbox)$/.test(String(props.accessibilityRole ?? ""))) {
+    // (A box has no role that iOS knows: src/a11y/state.ts.)
+    if (/^(button|link|none)$/.test(String(props.accessibilityRole ?? ""))) {
       found.push(String(props.testID ?? props.accessibilityLabel));
     }
     children?.forEach(walk);
@@ -291,7 +293,7 @@ describe("one page", () => {
       "agreement-not-now",
       "agreement-delete-instead",
     ]);
-    expect(screen.getByRole("checkbox", { name: "I Agree with Terms & Conditions" })).toBe(box());
+    expect(screen.getByLabelText("I Agree with Terms & Conditions")).toBe(box());
     expect(stateOf("check-agreement").checked).toBe(false);
     // The button is never dimmed for an empty box: pressed, it says what is missing.
     expect(stateOf("agreement-submit")).toMatchObject({ disabled: false });
@@ -423,8 +425,18 @@ describe("one page", () => {
     await act(async () => useSettings.setState({ locale: "ko" }));
     await open();
     expect(headers()[0]).toBe(translate("ko", "terms.updated"));
-    expect(screen.getByTestId("agreement-changes").props.accessibilityLanguage).toBe("ko");
+    // In the app's own language, which the whole app is read in.
+    expect(screen.getByTestId("agreement-changes").props.accessibilityLanguage).toBeUndefined();
     expect(box().props.accessibilityLabel).toBe("약관에 동의합니다");
+  });
+
+  it("a summary that came in English is read in English", async () => {
+    mockServer.doc = { ...DOC, locale: "en", changeSummary: "The terms are shorter." };
+    await act(async () => useSettings.setState({ locale: "ko" }));
+    await open();
+    const summary = screen.getByTestId("agreement-changes");
+    expect(summary).toHaveTextContent("The terms are shorter.");
+    expect(summary.props.accessibilityLanguage).toBe("en-US");
   });
 
   it("over the tabs it is the modal with Close; on the landing a page with Back", async () => {
@@ -444,7 +456,9 @@ describe("Continue", () => {
     await pass(1000);
     moved.mockClear();
     await press("agreement-submit");
-    expect(box().props.accessibilityValue).toMatchObject({ text: "Check this box to continue." });
+    expect(box().props.accessibilityValue).toMatchObject({
+      text: "checkbox, not checked, Check this box to continue.",
+    });
     expect(
       screen.getByTestId("check-agreement-error", { includeHiddenElements: true }),
     ).toHaveTextContent("Check this box to continue.");
@@ -453,7 +467,7 @@ describe("Continue", () => {
     expect(heard()).toEqual([]);
     expect(mockServer.accepted).toEqual([]);
     await press("check-agreement");
-    expect(box().props.accessibilityValue?.text).toBeUndefined();
+    expect(box().props.accessibilityValue?.text).toBe("checkbox, checked");
   });
 
   it("agreed: both consents for the text that was shown, the account goes on, the page closes, and it is said", async () => {
@@ -543,7 +557,7 @@ describe("Continue", () => {
     expect(screen.getByTestId("agreement-changes")).toHaveTextContent("Journals are named.");
     expect(stateOf("check-agreement").checked).toBe(false);
     expect(box().props.accessibilityValue).toMatchObject({
-      text: "The Terms & Conditions were updated while this page was open. Please agree to them again.",
+      text: "checkbox, not checked, The Terms & Conditions were updated while this page was open. Please agree to them again.",
     });
     await pass(500);
     expect(focused()).toEqual(["check-agreement"]);

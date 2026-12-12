@@ -6,6 +6,7 @@ import { haptics } from "@/feedback/haptics";
 import { READINGS_SESSION, useCompletions, useDone } from "@/inbox/completions";
 import { completeSession, undoSession } from "@/inbox/session";
 import { counted, useLocale, useT } from "@/i18n";
+import { contentLang } from "@/i18n/content";
 import { askToRemind } from "@/reminders/ask";
 import { useScheduleText } from "@/reminders/text";
 import { dayState } from "@/reminders/today";
@@ -155,6 +156,7 @@ export function PrayingCard({
       testID={`praying-${item.id}`}
       focusRef={removal.ref}
       title={title}
+      titleLang={item.reminder?.kind === "prayer" ? contentLang(locale, {}) : undefined}
       lines={lines}
       status={status}
       onOpen={item.href ? () => nav.push(item.href!) : undefined}

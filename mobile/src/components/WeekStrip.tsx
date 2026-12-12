@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { PanResponder, ScrollView, useWindowDimensions, View } from "react-native";
+import { PanResponder, Platform, ScrollView, useWindowDimensions, View } from "react-native";
 
 import { useReduceMotion } from "@/a11y";
 import { haptics } from "@/feedback/haptics";
@@ -71,8 +71,8 @@ export function stripOffsetFor(index: number, viewWidth: number, cell: number, g
  * number and a dot in the day's liturgical colour (a ring for white); today ringed in blue,
  * the chosen day a blue square. ‹ and › move a week, as a horizontal swipe on the strip does.
  *
- * For the screen reader the strip is a radio group, "Week of November 29", and each day a
- * radio, "Saturday, December 5, Violet, Today, selected"; the swipe is not offered to it (it
+ * For the screen reader the strip is a radio group, "Week of November 29", and each day one of
+ * its choices, "Saturday, December 5, Violet, Today, selected"; the swipe is not offered to it (it
  * has the buttons). With large text the cells grow to 56 pt and the strip scrolls; the
  * letters are then only in the names, and the strip keeps the chosen day in view (centred
  * where it can be), so a reader who sees the strip sees which day is chosen.
@@ -213,12 +213,14 @@ export function WeekStrip({
           testID="previous-week"
           onPress={() => onWeek(-1)}
         />
+        {/* The strip's own name says the week, but on Android only: VoiceOver reads it here. */}
         <Text
           variant="meta"
           weight="medium"
           style={{ flex: 1, textAlign: "center" }}
           testID="week-range"
-          aria-hidden
+          accessibilityLabel={weekLabel(t, start)}
+          aria-hidden={Platform.OS === "android"}
         >
           {weekRange(t.locale, start)}
         </Text>

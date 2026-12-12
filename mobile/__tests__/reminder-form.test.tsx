@@ -100,7 +100,7 @@ describe("what is missing", () => {
     }
     expect(items()).toEqual([]);
     // Chosen, it is right, and it is saved.
-    await fireEvent.press(screen.getByRole("radio", { name: "Memorare" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Memorare" }));
     expect(screen.queryByTestId("reminder-unchosen")).toBeNull();
     await press("reminder-save");
     await settle();
@@ -135,7 +135,7 @@ describe("the phone does not let the app remind", () => {
     expect(question()).toMatchObject({ title: en("reminders.denied") });
     expect(app.getPathname()).toBe("/reminders/edit");
     expect(items()).toEqual([]);
-    expect(screen.getByTestId("kind-rosary")).toBeChecked();
+    expect(screen.getByTestId("kind-rosary")).toBeSelected();
     await answer(en("parish.openSettings"));
     expect(settings).toHaveBeenCalledTimes(1);
     // Allowed there, the same press saves it.
@@ -245,7 +245,7 @@ it("an Hour already prayed is not offered, and never written over", async () => 
   await press("kind-hour");
   expect(screen.queryByTestId("hour-morning")).toBeNull();
   // One of those that are offered is chosen, at its own time.
-  expect(screen.getByTestId("hour-office-of-readings")).toBeChecked();
+  expect(screen.getByTestId("hour-office-of-readings")).toBeSelected();
   await press("reminder-save");
   await settle();
   expect(items()).toEqual([

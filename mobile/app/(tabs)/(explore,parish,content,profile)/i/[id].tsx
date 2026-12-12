@@ -46,7 +46,7 @@ export default function StableLink() {
           <AnswerProblem answer={{ ...item, error: failure }} onLoaded={() => undefined} />
         </View>
       ) : (
-        <Skeleton what={t("site:common.loading")} layout="detail" rows={6} />
+        <Skeleton layout="detail" rows={6} />
       )}
     </Screen>
   );

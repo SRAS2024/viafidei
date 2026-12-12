@@ -2,7 +2,7 @@ import { useWindowDimensions, View } from "react-native";
 
 import type { ReactNode, Ref } from "react";
 
-import { spoken, useA11yFlag, type ViewRef } from "@/a11y";
+import { mainLanguage, spoken, useA11yFlag, useVoiceFor, type ViewRef } from "@/a11y";
 import { useTheme } from "@/theme";
 import { fonts, site, siteRadius, space, type } from "@/theme/tokens";
 import { Focusable, pressedLook } from "./Focusable";
@@ -152,6 +152,12 @@ export function Card({
   const themeLine = theme && !lineRepeatsTitle(title, theme) ? theme : undefined;
   const where = address?.length ? address.join(", ") : undefined;
   const label = spoken([title, ...lines, themeLine, where, excerpt].filter(Boolean).join(". "));
+  const language = useVoiceFor()(
+    mainLanguage([
+      ...[title, themeLine, excerpt].map((text) => ({ text, lang })),
+      ...[...lines, where].map((text) => ({ text })),
+    ]),
+  );
   // As the website: the description is cut to a few lines so a list stays easy to scan (the
   // whole of it is spoken, and the page shows it); with large text nothing is cut.
   const clamp = fontScale > 1.3 ? undefined : summaryLinesFor(title);
@@ -246,6 +252,7 @@ export function Card({
             testID={testID ? `${testID}-link` : undefined}
             accessibilityRole="link"
             accessibilityLabel={label}
+            accessibilityLanguage={language}
             accessibilityHint={hint}
             onPress={onPress}
             style={({ pressed }) => [pressedLook(pressed, true)]}
@@ -253,7 +260,7 @@ export function Card({
             {body}
           </Focusable>
         ) : (
-          <View accessible accessibilityLabel={label}>
+          <View accessible accessibilityLabel={label} accessibilityLanguage={language}>
             {body}
           </View>
         )}
@@ -263,7 +270,13 @@ export function Card({
   }
   if (!onPress) {
     return (
-      <View accessible accessibilityLabel={label} style={frame} testID={testID}>
+      <View
+        accessible
+        accessibilityLabel={label}
+        accessibilityLanguage={language}
+        style={frame}
+        testID={testID}
+      >
         {body}
       </View>
     );
@@ -274,6 +287,7 @@ export function Card({
       testID={testID}
       accessibilityRole="link"
       accessibilityLabel={label}
+      accessibilityLanguage={language}
       accessibilityHint={hint}
       onPress={onPress}
       // The website's card under the pointer: the stronger edge; a touch also dims it.

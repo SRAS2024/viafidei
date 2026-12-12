@@ -418,7 +418,7 @@ describe("1.2: the bell and its notifications (E6)", () => {
     useInbox.setState({ entries: [entry(), entry({ id: "n2", readAt: "2026-12-01T00:00:00Z" })] });
     await home();
     const bell = screen.getByRole("button", { name: "Notifications" });
-    expect(bell.props.accessibilityValue.text).toBe("Unread: 1");
+    expect(bell.props.accessibilityValue.text).toBe("collapsed, Unread: 1");
     expect(screen.getByTestId("header-bell-dot", hidden)).toBeTruthy();
     expect(screen.queryByTestId("header-search")).toBeNull();
   });
@@ -447,7 +447,7 @@ describe("1.2: the bell and its notifications (E6)", () => {
     expect(useInbox.getState().entries.every((e) => e.readAt)).toBe(true);
     expect(
       screen.getByRole("button", { name: "Notifications" }).props.accessibilityValue?.text,
-    ).toBeUndefined();
+    ).toBe("collapsed");
 
     await fireEvent.press(screen.getByRole("button", { name: "Notifications" }));
     await fireEvent.press(screen.getByTestId("notifications-backdrop", hidden));
@@ -493,7 +493,7 @@ describe("1.2: the bell and its notifications (E6)", () => {
     await home();
     expect(
       screen.getByRole("button", { name: "Notifications" }).props.accessibilityValue?.text,
-    ).toBeUndefined();
+    ).toBe("collapsed");
     await fireEvent.press(screen.getByRole("button", { name: "Notifications" }));
     expect(screen.getByText("No notifications yet.")).toBeTruthy();
   });

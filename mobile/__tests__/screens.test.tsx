@@ -11,6 +11,7 @@ import {
   type AlertButton,
 } from "react-native";
 
+import { spokenTogether } from "@/a11y";
 import { ApiError } from "@/api/errors";
 
 import { splitMentions, spokenLine } from "@/components";
@@ -39,7 +40,6 @@ import {
   searchQuery,
   searchScope,
   sectionSearchHref,
-  spokenTogether,
 } from "@/screens/search";
 import { refreshLabel } from "@/screens/SectionParts";
 import {
@@ -52,6 +52,8 @@ import {
   sectionHero,
 } from "@/screens/sections";
 import { addDays, calendarDateParam, startOfWeek, weekDates } from "@/screens/time";
+
+import { choicesIn, stands } from "./support/reader";
 
 jest.mock("expo-location", () => ({
   Accuracy: { Low: 2 },
@@ -743,7 +745,7 @@ describe("Calendar day (Today's parts)", () => {
     expect(screen.getByText("And he showed me a river of water of life")).toBeTruthy();
     // A reading without verified text says so and links to the source.
     expect(screen.getByRole("link", { name: "Read it at USCCB" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Saturday Mass" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Saturday Mass" })).toBeSelected();
     expect(screen.getByRole("header", { name: "Saints of the day" })).toBeTruthy();
     expect(
       screen.getByRole("link", { name: "Saint Catherine Labouré. Religious, Feast November 28" }),
@@ -940,7 +942,7 @@ describe("Calendar day (Today's parts)", () => {
     try {
       await openInApp("/calendar?date=2026-11-28&part=readings");
       const box = await screen.findByRole("togglebutton", { name: "Save" });
-      expect(box.props.accessibilityState).toMatchObject({ checked: false });
+      expect(stands(box)).toMatchObject({ checked: false });
       expect(box.props.accessibilityHint).toBe("Keeps these readings in Saved Readings, in Saved.");
       await named();
       // Under the readings' title line, before the readings themselves.
@@ -966,7 +968,7 @@ describe("Calendar day (Today's parts)", () => {
         { queue: true },
       );
       const on = screen.getByRole("togglebutton", { name: "Saved" });
-      expect(on.props.accessibilityState).toMatchObject({ checked: true });
+      expect(stands(on)).toMatchObject({ checked: true });
       expect(on.props.accessibilityHint).toBe(
         "They are in Saved Readings. Removes them, after asking.",
       );
@@ -988,9 +990,9 @@ describe("Calendar day (Today's parts)", () => {
         "Saturday of the 34th Week in Ordinary Time removed from Saved Readings.",
         { queue: true },
       );
-      expect(
-        screen.getByRole("togglebutton", { name: "Save" }).props.accessibilityState,
-      ).toMatchObject({ checked: false });
+      expect(stands(screen.getByRole("togglebutton", { name: "Save" }))).toMatchObject({
+        checked: false,
+      });
     } finally {
       // Later tests spy on the same functions and read their first call.
       alert.mockRestore();
@@ -1013,7 +1015,7 @@ describe("Calendar day (Today's parts)", () => {
     expect(useSettings.getState().church).toBe("roman");
     // Choosing a Church here is the member's own choice again.
     await fireEvent.press(screen.getByRole("button", { name: "Church, Byzantine" }));
-    await fireEvent.press(await screen.findByRole("radio", { name: "Roman (Latin)" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Roman (Latin)" }));
     expect(useSettings.getState().church).toBe("roman");
     expect(await screen.findByRole("button", { name: "Church, Roman (Latin)" })).toBeTruthy();
     // An unknown Church in a link is ignored.
@@ -1025,7 +1027,7 @@ describe("Calendar day (Today's parts)", () => {
   it("choosing the vigil Mass loads its readings", async () => {
     await openInApp("/calendar");
     await fireEvent.press(
-      await screen.findByRole("radio", { name: "Sunday Vigil (Saturday evening)" }),
+      await screen.findByRole("button", { name: "Sunday Vigil (Saturday evening)" }),
     );
     await waitFor(() =>
       expect(calls.some((c) => c.path === "/readings" && c.query.mass === "vigil")).toBe(true),
@@ -1156,19 +1158,19 @@ describe("Section lists", () => {
     await renderRouter(APP, { initialUrl: "/explore/prayers" });
     expect(await screen.findByRole("header", { name: "Prayers" })).toBeTruthy();
     // The website's "All" comes first and is the choice when nothing is filtered.
-    expect(await screen.findByRole("radio", { name: "All" })).toBeChecked();
-    const marian = await screen.findByRole("radio", { name: "Marian, 103" });
-    expect(marian).not.toBeChecked();
+    expect(await screen.findByRole("button", { name: "All" })).toBeSelected();
+    const marian = await screen.findByRole("button", { name: "Marian, 103" });
+    expect(marian).not.toBeSelected();
     await fireEvent.press(marian);
-    expect(await screen.findByRole("radio", { name: "Marian, 103" })).toBeChecked();
+    expect(await screen.findByRole("button", { name: "Marian, 103" })).toBeSelected();
     expect(useLists.getState().lists.prayers?.filter).toBe("marian");
     // Choosing the chosen radio again keeps it; "All" is the way back.
-    await fireEvent.press(screen.getByRole("radio", { name: "Marian, 103" }));
-    expect(screen.getByRole("radio", { name: "Marian, 103" })).toBeChecked();
-    await fireEvent.press(screen.getByRole("radio", { name: "All" }));
-    expect(await screen.findByRole("radio", { name: "All" })).toBeChecked();
+    await fireEvent.press(screen.getByRole("button", { name: "Marian, 103" }));
+    expect(screen.getByRole("button", { name: "Marian, 103" })).toBeSelected();
+    await fireEvent.press(screen.getByRole("button", { name: "All" }));
+    expect(await screen.findByRole("button", { name: "All" })).toBeSelected();
     expect(useLists.getState().lists.prayers?.filter).toBeNull();
-    await fireEvent.press(screen.getByRole("radio", { name: "Marian, 103" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Marian, 103" }));
     await fireEvent.press(await screen.findByRole("button", { name: "Show more" }));
     expect(await screen.findByRole("link", { name: "Our Father" })).toBeTruthy();
     expect(screen.getByText("2 of 31")).toBeTruthy();
@@ -1177,20 +1179,22 @@ describe("Section lists", () => {
   it("the filter survives leaving the list and coming back", async () => {
     await act(async () => useLists.getState().set("prayers", { filter: "marian" }));
     await renderRouter(APP, { initialUrl: "/explore/prayers" });
-    expect(await screen.findByRole("radio", { name: "Marian, 103" })).toBeChecked();
+    expect(await screen.findByRole("button", { name: "Marian, 103" })).toBeSelected();
   });
 
   it("history is a timeline of accordions that say expanded or collapsed", async () => {
     await renderRouter(APP, { initialUrl: "/explore/history" });
     const row = await screen.findByRole("button", { name: "c. 33: Pentecost" });
-    expect(row).toBeCollapsed();
+    expect(stands(row)).toEqual({ expanded: false });
     // VoiceOver: "c. 33: Pentecost, collapsed, button. Opens here, on this page."
     expect(row.props.accessibilityValue).toMatchObject({ text: "collapsed" });
     expect(row.props.accessibilityHint).toBe("Opens here, on this page.");
     await fireEvent.press(row);
-    expect(screen.getByRole("button", { name: "c. 33: Pentecost" })).toBeExpanded();
+    expect(stands(screen.getByRole("button", { name: "c. 33: Pentecost" }))).toEqual({
+      expanded: true,
+    });
     expect(screen.getByRole("link", { name: "Saint Peter the Apostle" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Oldest first" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Oldest first" })).toBeSelected();
   });
 
   it("a link of an event opens the app's page, and one the app has no page for the browser", async () => {
@@ -1256,12 +1260,12 @@ describe("Section lists", () => {
     try {
       await renderRouter(APP, { initialUrl: "/explore/prayers" });
       const trigger = await screen.findByRole("button", { name: "Filter Prayers: All" });
-      expect(screen.queryByRole("radio", { name: "Marian, 103" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Marian, 103" })).toBeNull();
       await fireEvent.press(trigger);
       const sheet = await screen.findByTestId("filter-sheet");
-      expect(within(sheet).getAllByRole("radio")).toHaveLength(5);
-      expect(within(sheet).getByRole("radio", { name: "All" })).toBeChecked();
-      await fireEvent.press(within(sheet).getByRole("radio", { name: "Saints, 90" }));
+      expect(choicesIn(within(sheet))).toHaveLength(5);
+      expect(within(sheet).getByRole("button", { name: "All" })).toBeSelected();
+      await fireEvent.press(within(sheet).getByRole("button", { name: "Saints, 90" }));
       expect(useLists.getState().lists.prayers?.filter).toBe("saints");
       expect(
         await screen.findByRole("button", { name: "Filter Prayers: Saints, 90" }),
@@ -1277,7 +1281,7 @@ describe("Section lists", () => {
     await waitFor(() => expect(r.getPathname()).toBe("/explore/prayers"));
     expect(await screen.findByRole("link", { name: "Hail Mary. Marian" })).toBeTruthy();
     mockNet.offline = true;
-    await fireEvent.press(screen.getByRole("radio", { name: "Marian, 103" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Marian, 103" }));
     expect(
       await screen.findByText("You're offline, and this hasn't been saved on this device yet."),
     ).toBeTruthy();
@@ -1306,7 +1310,7 @@ describe("Section lists", () => {
         expect(await screen.findByRole("header", { name: heading(section.href) })).toBeTruthy();
         expect(screen.queryByRole("header", { name: "Page not found" })).toBeNull();
         // Q1: the magnifier at the top right, not a full bar, until it is pressed.
-        expect(screen.getByTestId("header-search").props.accessibilityState).toEqual({
+        expect(stands(screen.getByTestId("header-search"))).toEqual({
           expanded: false,
         });
         expect(screen.queryByTestId("header-search-input")).toBeNull();
@@ -1358,7 +1362,7 @@ describe("Item pages", () => {
       await waitFor(() => expect(r.getPathname()).toBe(url));
       const toggle = await screen.findByTestId("header-search");
       expect(toggle.props.accessibilityRole).toBe("button");
-      expect(toggle.props.accessibilityState).toEqual({ expanded: false });
+      expect(stands(toggle)).toEqual({ expanded: false });
       expect(toggle.props.accessibilityLabel).toMatch(/^Search /);
       expect(screen.queryByTestId("header-search-input")).toBeNull();
       // Back, the lockup, the magnifier, then the menu: the Explore bar.
@@ -1398,12 +1402,12 @@ describe("Item pages", () => {
     const group = screen.getByLabelText("Hail Mary language");
     expect(within(group).queryByRole("togglebutton", { name: "English" })).toBeNull();
     const latin = within(group).getByRole("togglebutton", { name: "Latin" });
-    expect(latin.props.accessibilityState).toMatchObject({ checked: false });
+    expect(stands(latin)).toMatchObject({ checked: false });
     await fireEvent.press(latin);
     expect(screen.getByLabelText("Ave Maria, gratia plena")).toBeTruthy();
-    expect(
-      within(group).getByRole("togglebutton", { name: "Latin" }).props.accessibilityState,
-    ).toMatchObject({ checked: true });
+    expect(stands(within(group).getByRole("togglebutton", { name: "Latin" }))).toMatchObject({
+      checked: true,
+    });
     expect(screen.queryByTestId("machine-flag")).toBeNull();
     await fireEvent.press(within(group).getByRole("togglebutton", { name: "Spanish" }));
     expect(screen.getByTestId("machine-flag")).toHaveTextContent("Machine translation");
@@ -1436,11 +1440,11 @@ describe("Item pages", () => {
   it("Favorite is a toggle that says on or off and is kept on the phone", async () => {
     await renderRouter(APP, { initialUrl: "/prayers/hail-mary" });
     const fav = await screen.findByRole("togglebutton", { name: "Favorite" });
-    expect(fav.props.accessibilityState).toMatchObject({ checked: false });
+    expect(stands(fav)).toMatchObject({ checked: false });
     await fireEvent.press(fav);
     // Once on it is named by the word it shows, as the website's button ("Favorited").
     const on = screen.getByRole("togglebutton", { name: "Favorited" });
-    expect(on.props.accessibilityState).toMatchObject({ checked: true });
+    expect(stands(on)).toMatchObject({ checked: true });
     expect(within(on).getByText("Favorited")).toBeTruthy();
     expect(screen.queryByRole("togglebutton", { name: "Favorite" })).toBeNull();
     expect(useFavorites.getState().items[0]).toMatchObject({ type: "prayer", slug: "hail-mary" });
@@ -1453,7 +1457,7 @@ describe("Item pages", () => {
     await act(async () => useReminders.setState({ items: hourReminders() }));
     await renderRouter(APP, { initialUrl: "/prayers/hail-mary" });
     const box = await screen.findByRole("togglebutton", { name: "Pray this daily" });
-    expect(box.props.accessibilityState).toMatchObject({ checked: false });
+    expect(stands(box)).toMatchObject({ checked: false });
     expect(box.props.accessibilityHint).toBe(
       "Adds it to Prayers & Devotions in Saved, with a reminder every day.",
     );
@@ -1472,7 +1476,7 @@ describe("Item pages", () => {
       ]),
     );
     const on = screen.getByRole("togglebutton", { name: "Pray this daily" });
-    expect(on.props.accessibilityState).toMatchObject({ checked: true });
+    expect(stands(on)).toMatchObject({ checked: true });
     expect(on.props.accessibilityHint).toBe(
       "It is in Prayers & Devotions, in Saved. Opens its reminder: the time, the days, or remove it.",
     );
@@ -1524,7 +1528,7 @@ describe("Item pages", () => {
     expect(fills.slice(1)).toEqual(["transparent", "transparent", "transparent"]);
     // The app's Set as my parish is in the same row, right after Favorite: a toggle, off.
     expect(
-      within(row).getByRole("togglebutton", { name: "Set as my parish" }).props.accessibilityState,
+      stands(within(row).getByRole("togglebutton", { name: "Set as my parish" })),
     ).toMatchObject({ checked: false });
     // Nothing is left for the foot (no Download for a parish).
     expect(screen.queryByTestId("foot-actions-row")).toBeNull();
@@ -1541,7 +1545,7 @@ describe("Item pages", () => {
     });
     // Named by the words it shows (Voice Control), the state on, the hint saying what a press does.
     const pin = await screen.findByRole("togglebutton", { name: "My Parish" });
-    expect(pin.props.accessibilityState).toMatchObject({ checked: true });
+    expect(stands(pin)).toMatchObject({ checked: true });
     expect(within(pin).getByText("My Parish")).toBeTruthy();
     expect(pin.props.accessibilityHint).toBe(
       "It is your parish, in the “My Parish” tab. Asks before removing it.",
@@ -1584,18 +1588,18 @@ describe("Item pages", () => {
     }
     await fireEvent.press(within(jump).getByRole("link", { name: "The Mysteries" }));
     expect(screen.getByRole("header", { name: "Step 1: Make the Sign of the Cross" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Joyful Mysteries (today)" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Joyful Mysteries (today)" })).toBeSelected();
     expect(
       screen.getByLabelText("Mystery 1: The Annunciation. Luke 1:26–38. Fruit: Humility"),
     ).toBeTruthy();
-    await fireEvent.press(screen.getByRole("radio", { name: "Sorrowful Mysteries" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Sorrowful Mysteries" }));
     expect(
       screen.getByLabelText("Mystery 1: The Agony in the Garden. Fruit: Sorrow for sin"),
     ).toBeTruthy();
     // A prayer the step names opens in place.
     await fireEvent.press(screen.getByRole("link", { name: "Hail Mary" }));
     expect(await screen.findByTestId("prayer-sheet")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Hail Mary" })).toBeCollapsed();
+    expect(stands(screen.getByRole("button", { name: "Hail Mary" }))).toEqual({ expanded: false });
     // As on the website, a Rosary's pray-along is at its mysteries and prays the set on show.
     expect(
       within(screen.getByTestId("item-actions-row")).queryByTestId("pray-along-main"),
@@ -1646,9 +1650,9 @@ describe("Item pages", () => {
     expect(sessionHrefFor(r)).toBe(
       `/(tabs)/(content)/novenas/divine-mercy-novena?title=Divine%20Mercy%20Novena&session=${r.id}`,
     );
-    expect(
-      screen.getByRole("togglebutton", { name: "Pray this novena" }).props.accessibilityState,
-    ).toMatchObject({ checked: true });
+    expect(stands(screen.getByRole("togglebutton", { name: "Pray this novena" }))).toMatchObject({
+      checked: true,
+    });
     await act(async () => useReminders.setState({ items: hourReminders() }));
   });
 
@@ -1676,7 +1680,7 @@ describe("Item pages", () => {
     );
     await renderRouter(APP, { initialUrl: "/novenas/divine-mercy-novena" });
     const box = await screen.findByRole("togglebutton", { name: "Pray this novena" });
-    expect(box.props.accessibilityState).toMatchObject({ checked: false });
+    expect(stands(box)).toMatchObject({ checked: false });
     await fireEvent.press(box);
     await waitFor(() =>
       expect(useReminders.getState().items.find((r) => r.id === "rem-novena")).toEqual(
@@ -1796,7 +1800,7 @@ describe("Parishes", () => {
     const pin = within(card).getByRole("togglebutton", {
       name: "Set as my parish: Blessed Trinity Catholic Church",
     });
-    expect(pin.props.accessibilityState).toMatchObject({ checked: false });
+    expect(stands(pin)).toMatchObject({ checked: false });
     expect(within(pin).getByText("Set as my parish")).toBeTruthy();
     await fireEvent.press(pin);
     expect(useSettings.getState().myParish).toEqual({
@@ -1816,7 +1820,7 @@ describe("Parishes", () => {
     await openInApp("/parishes");
     const card = await screen.findByTestId(`parish-card-${PARISH_ROW.slug}`);
     const pin = within(card).getByRole("togglebutton", { name: "My Parish" });
-    expect(pin.props.accessibilityState).toMatchObject({ checked: true });
+    expect(stands(pin)).toMatchObject({ checked: true });
     expect(within(pin).getByText("My Parish")).toBeTruthy();
   });
 
@@ -2119,8 +2123,8 @@ describe("Calendar", () => {
     );
     await fireEvent.press(screen.getByRole("button", { name: "Church, Roman (Latin)" }));
     const sheet = await screen.findByTestId("church-sheet");
-    expect(within(sheet).getAllByRole("radio")).toHaveLength(25);
-    await fireEvent.press(within(sheet).getByRole("radio", { name: "Maronite" }));
+    expect(choicesIn(within(sheet))).toHaveLength(25);
+    await fireEvent.press(within(sheet).getByRole("button", { name: "Maronite" }));
     expect(useSettings.getState().church).toBe("maronite");
     expect(
       await screen.findByText("The calendar of this Church is not yet available in Via Fidei."),
@@ -2135,7 +2139,7 @@ describe("Calendar", () => {
     const first = startOfWeek(today, 0);
     expect(strip.props.accessibilityRole).toBe("radiogroup");
     expect(strip.props.accessibilityLabel).toMatch(/^Week of \w+ \d+$/);
-    const days = within(strip).getAllByRole("radio");
+    const days = within(strip).getAllByRole("button");
     expect(days).toHaveLength(7);
     expect(days[0].props.testID).toBe(`week-day-${first}`);
     // The colours arrive with the week (§4.14).
@@ -2144,13 +2148,13 @@ describe("Calendar", () => {
         /, (Green|White), Today$/,
       ),
     );
-    expect(screen.getByTestId(`week-day-${today}`)).toBeChecked();
+    expect(screen.getByTestId(`week-day-${today}`)).toBeSelected();
     expect(screen.getByTestId(`week-day-${addDays(first, 3)}`).props.accessibilityLabel).toMatch(
       /, White(, Today)?$/,
     );
     const other = weekDates(first).find((d) => d !== today)!;
     await fireEvent.press(screen.getByTestId(`week-day-${other}`));
-    expect(screen.getByTestId(`week-day-${other}`)).toBeChecked();
+    expect(screen.getByTestId(`week-day-${other}`)).toBeSelected();
     await waitFor(() =>
       expect(calls.some((c) => c.path === "/today" && c.query.date === other)).toBe(true),
     );
@@ -2192,10 +2196,9 @@ describe("Calendar", () => {
       expect(screen.getByRole("button", { name: "Go to today" })).toBeDisabled();
       await spoken();
       expect(say).toHaveBeenCalledTimes(1);
-      // The range between the arrows is only drawn (the strip's name says the week).
+      // The range between the arrows says nothing by itself.
       const range = screen.getByTestId("week-range", { includeHiddenElements: true });
       expect(range.props.accessibilityLiveRegion).toBeUndefined();
-      expect(range.props["aria-hidden"]).toBe(true);
     } finally {
       say.mockRestore();
     }
@@ -2323,6 +2326,11 @@ describe("pure helpers", () => {
       "Nothing here matches “x”. Filter: Marian",
     );
     expect(spokenTogether("3 results", null)).toBe("3 results");
+    // Whatever closes the first one: no second full stop after it, in any writing.
+    expect(spokenTogether("« Rien ici. »", "Filtre : Marie")).toBe("« Rien ici. » Filtre : Marie");
+    expect(spokenTogether("He said “No.”", "Filter: Marian")).toBe("He said “No.” Filter: Marian");
+    expect(spokenTogether("没有结果。", "筛选：圣母")).toBe("没有结果。筛选：圣母");
+    expect(spokenTogether("3条结果", "筛选：圣母")).toBe("3条结果。筛选：圣母");
   });
 
   it("pull to refresh is named on iOS only (on Android the name would cover the whole page)", () => {
@@ -2499,7 +2507,7 @@ describe("Reminders and the Hours", () => {
     await openInApp("/saved/prayers-devotions");
     await waitFor(() => expect(calls.some((c) => c.path === "/hours/morning")).toBe(true));
     await fireEvent.press(await screen.findByRole("button", { name: "Add a prayer" }));
-    expect(await screen.findByRole("radio", { name: "The Rosary" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "The Rosary" })).toBeTruthy();
     // The probe answered 404: no Hour to choose, and nothing names the Hours.
     expect(screen.queryByTestId("kind-hour")).toBeNull();
     expect(screen.queryByText("Liturgy of the Hours")).toBeNull();
@@ -2540,7 +2548,7 @@ describe("Reminders and the Hours", () => {
     ).toEqual(["foot-actions-row", "hour-full-text"]);
     // Vespers' own reminder is off until Pray this daily turns it on, at its own time.
     const daily = screen.getByRole("togglebutton", { name: "Pray this daily" });
-    expect(daily.props.accessibilityState).toMatchObject({ checked: false });
+    expect(stands(daily)).toMatchObject({ checked: false });
     await fireEvent.press(daily);
     await waitFor(() =>
       expect(useReminders.getState().items.find((r) => r.id === "hour-evening")).toMatchObject({
@@ -2550,9 +2558,9 @@ describe("Reminders and the Hours", () => {
         repeat: { kind: "daily" },
       }),
     );
-    expect(
-      screen.getByRole("togglebutton", { name: "Pray this daily" }).props.accessibilityState,
-    ).toMatchObject({ checked: true });
+    expect(stands(screen.getByRole("togglebutton", { name: "Pray this daily" }))).toMatchObject({
+      checked: true,
+    });
     await act(async () => useReminders.setState({ items: hourReminders() }));
   });
 
@@ -2617,9 +2625,9 @@ describe("Reminders and the Hours", () => {
   it("the reminder editor offers what, how often, the day and an adjustable time", async () => {
     await openInApp("/saved/prayers-devotions");
     await fireEvent.press(await screen.findByRole("button", { name: "Add a prayer" }));
-    expect(await screen.findByRole("radio", { name: "The Rosary" })).toBeTruthy();
-    await fireEvent.press(screen.getByRole("radio", { name: "Weekly" }));
-    expect(screen.getByRole("radio", { name: "Sunday" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "The Rosary" })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Weekly" }));
+    expect(screen.getByRole("button", { name: "Sunday" })).toBeTruthy();
     expect(screen.getByTestId("time-hour").props.accessibilityRole).toBe("adjustable");
   });
 });

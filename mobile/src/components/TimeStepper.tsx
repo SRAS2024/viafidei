@@ -2,6 +2,7 @@ import { View } from "react-native";
 
 import { useLocale, useT } from "@/i18n";
 import { wordsInUtc } from "@/i18n/format";
+import { comma } from "@/i18n/typography";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 import { IconButton } from "./Button";
@@ -47,7 +48,7 @@ export function TimeStepper({
 }) {
   const t = useT();
   const locale = useLocale();
-  const { colors } = useTheme();
+  const { colors, minTarget } = useTheme();
   const time = formatTime(hour, minute, locale);
   const step = (part: "hour" | "minute", dir: 1 | -1) => {
     if (part === "hour") onChange((hour + dir + 24) % 24, minute);
@@ -56,6 +57,9 @@ export function TimeStepper({
       onChange(m >= 60 ? (hour + 1) % 24 : m < 0 ? (hour + 23) % 24 : hour, ((m % 60) + 60) % 60);
     }
   };
+  const names = { hour: t("time.hour"), minute: t("time.minutes") };
+  // "Time, Hour". Where a language has one word for both ("Hora"), that word is said once.
+  const spokenName = (name: string) => (name === label ? name : `${label}${comma(locale)}${name}`);
   // Each part: its name at the left (the adjustable stop for the screen reader), the
   // visible earlier / later buttons together at the right.
   const part = (which: "hour" | "minute") => (
@@ -72,15 +76,15 @@ export function TimeStepper({
       <Focusable
         testID={testID ? `${testID}-${which}` : undefined}
         accessibilityRole="adjustable"
-        accessibilityLabel={`${label}, ${which === "hour" ? t("time.hour") : t("time.minutes")}`}
+        accessibilityLabel={spokenName(names[which])}
         accessibilityValue={{ text: time }}
         accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
         onAccessibilityAction={(e) =>
           step(which, e.nativeEvent.actionName === "increment" ? 1 : -1)
         }
-        style={{ flex: 1, minHeight: 44, justifyContent: "center" }}
+        style={{ flex: 1, minHeight: minTarget, justifyContent: "center" }}
       >
-        <Text variant="rowTitle">{which === "hour" ? t("time.hour") : t("time.minutes")}</Text>
+        <Text variant="rowTitle">{names[which]}</Text>
       </Focusable>
       <View
         aria-hidden

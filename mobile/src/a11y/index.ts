@@ -1,15 +1,7 @@
-import {
-  use,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ComponentRef,
-  type RefObject,
-} from "react";
-import { AccessibilityInfo, type View } from "react-native";
+import { use, useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
+import { AccessibilityInfo, Platform, type View } from "react-native";
 
-import { pageInFront, ScreenFocusContext } from "./returnFocus";
+import { ScreenFocusContext } from "./returnFocus";
 import { moveCursor, say } from "./voice";
 
 export type ViewRef = ComponentRef<typeof View>;
@@ -22,24 +14,25 @@ export function announce(text: string): void {
   say(text);
 }
 
+/** Long enough for the page that comes to be named first (HEADING_FOCUS_MS, then its name). */
+const AFTER_CLOSING_MS = 750;
+
 /**
- * Says `text` after a screen closes, so the screen reader names the new screen first. Returns a
- * cancel.
+ * Says `text` after a screen, a question or a sheet has closed: the screen reader goes back to what
+ * is behind it first, and a page that is being named is named whole. Returns a cancel.
  */
-export function announceAfterClosing(text: string, delayMs = 750): () => void {
+export function announceAfterClosing(text: string, delayMs = AFTER_CLOSING_MS): () => void {
   let cancel: () => void;
-  const id = setTimeout(() => {
-    cancel = say(text);
-  }, delayMs);
+  const id = setTimeout(() => (cancel = say(text)), delayMs);
   cancel = () => clearTimeout(id);
   return () => cancel();
 }
 
 /**
- * Says `text` (null: nothing) once, when it comes to stand on the page: as soon as the page is
- * the one in front (the tabs are drawn before they are opened) and has been named, and not at all
- * when it is gone again by then. `anywhere`: the answer to what the member asked for on the page
- * is said wherever they are by then.
+ * Says `text` (null: nothing) once, as it comes to stand on the page: when the page is the one in
+ * front (the tabs are drawn before they are opened) and has been named, and not at all when it is
+ * gone again by then. `anywhere`: the answer to what the member asked for on the page is said
+ * wherever they are by then.
  */
 export function useAnnounced(text: string | null, anywhere = false): void {
   const whileShown = use(ScreenFocusContext)?.whileShown;
@@ -49,25 +42,36 @@ export function useAnnounced(text: string | null, anywhere = false): void {
       said.current = null;
       return undefined;
     }
-    const run = () =>
-      said.current === text
-        ? undefined
-        : say(text, () => {
-            said.current = text;
-          });
+    const run = () => (said.current === text ? undefined : say(text, () => (said.current = text)));
     return whileShown && !anywhere ? whileShown(run) : run();
   }, [text, anywhere, whileShown]);
 }
 
+const always = () => true;
+
 /** Whether the page this stands on is the one in front: asked when an answer comes to it. */
 export function useInFront(): () => boolean {
-  const page = use(ScreenFocusContext);
-  return useCallback(() => !page || pageInFront() === page, [page]);
+  return use(ScreenFocusContext)?.inFront ?? always;
 }
 
-/** Moves the screen-reader cursor to `ref` (after the screen has settled). */
+/** Moves the screen-reader cursor to `ref` (after the screen has settled). Returns a cancel. */
 export function focusScreenReaderOn(ref: RefObject<ViewRef | null>, delayMs = 400): () => void {
   return moveCursor(() => ref.current, delayMs);
+}
+
+/** A sheet has faded away by then, and the screen reader has looked about on the page behind it. */
+const SHEET_CLOSED_MS = 650;
+
+/**
+ * Puts the screen reader back on the field that opened a sheet, as the sheet closes: the field
+ * says what was chosen, so nothing is announced besides, and what else there is to say comes after
+ * it. On Android it only waits: TalkBack goes back by itself as the sheet's window closes, and
+ * asked to as well, it cuts its own sentence short and says it a second time. Returns a cancel.
+ */
+export function focusAfterSheet(field: RefObject<ViewRef | null>): () => void {
+  return Platform.OS === "ios"
+    ? focusScreenReaderOn(field, SHEET_CLOSED_MS)
+    : moveCursor(() => null, SHEET_CLOSED_MS + 300);
 }
 
 function useAccessibilityFlag(
@@ -101,16 +105,13 @@ export function useScreenReaderOn(): boolean {
   return useAccessibilityFlag(readScreenReader, "screenReaderChanged");
 }
 
-/** Drawn separators made speakable: a middle dot reads as a comma. */
-export function spoken(text: string): string {
-  return text
-    .replace(/\s*[·•|]\s*/g, ", ")
-    .replace(/\s{2,}/g, " ")
-    .trim();
-}
-
-export { moveCursor } from "./voice";
 export { useA11yFlag, useA11yFlags, startA11yFlags, resetA11yFlags, type A11yFlags } from "./flags";
+export { mainLanguage } from "./language";
+export { createNaming, HEADING_FOCUS_MS, type Naming } from "./naming";
+export { loadingA11y, stateInWords } from "./state";
+export { useSpokenLanguage, useVoiceFor } from "./useLanguage";
+export { moveCursor } from "./voice";
+export { spoken, spokenTogether } from "./words";
 export {
   comesToFront,
   createWhileShown,

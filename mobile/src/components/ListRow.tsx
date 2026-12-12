@@ -1,7 +1,7 @@
 import type { Ref } from "react";
 import { useWindowDimensions, View } from "react-native";
 
-import { spoken, useA11yFlag, type ViewRef } from "@/a11y";
+import { mainLanguage, spoken, useA11yFlag, useVoiceFor, type ViewRef } from "@/a11y";
 import { haptics } from "@/feedback/haptics";
 import { useTheme } from "@/theme";
 import { size, space } from "@/theme/tokens";
@@ -45,6 +45,9 @@ export function ListRow({
   // With large text a value moves under the title instead of squeezing it off the row.
   const stacked = useWindowDimensions().fontScale > 1.3;
   const label = spoken([title, detail, value].filter(Boolean).join(", "));
+  const language = useVoiceFor()(
+    mainLanguage([{ text: title, lang }, { text: detail }, { text: value }]),
+  );
   const content = (
     <>
       <View style={{ flex: 1, paddingVertical: space.close, gap: 2 }}>
@@ -99,7 +102,13 @@ export function ListRow({
   };
   if (!onPress) {
     return (
-      <View accessible accessibilityLabel={label} style={rowStyle} testID={testID}>
+      <View
+        accessible
+        accessibilityLabel={label}
+        accessibilityLanguage={language}
+        style={rowStyle}
+        testID={testID}
+      >
         {content}
       </View>
     );
@@ -110,6 +119,7 @@ export function ListRow({
       testID={testID}
       accessibilityRole={role}
       accessibilityLabel={label}
+      accessibilityLanguage={language}
       accessibilityHint={hint}
       aria-checked={role === "radio" ? Boolean(selected) : undefined}
       aria-selected={role === "radio" ? Boolean(selected) : undefined}

@@ -1,5 +1,6 @@
 import { useWindowDimensions, View } from "react-native";
 
+import { announceAfterClosing, loadingA11y } from "@/a11y";
 import { problemIn, type Problem } from "@/api/errors";
 import { useApiResource, type ResourceState } from "@/api/hooks";
 import type { ItemDetail, ItemSummary, Today } from "@/api/types";
@@ -18,7 +19,7 @@ import {
 } from "@/components";
 import { useHours } from "@/hours/availability";
 import { useT, type MessageKey } from "@/i18n";
-import { lineWords } from "@/i18n/content";
+import { contentLang, lineWords } from "@/i18n/content";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { useTheme } from "@/theme";
@@ -89,6 +90,8 @@ export function DayNotices({
             answer={day}
             problem={failed}
             onLoaded={onLoaded}
+            // The day is one part of its page, and the reader may be in another by then.
+            onCame={() => announceAfterClosing(t("a11y.upToDate"))}
             serverWords={t("error.generic")}
           />
         </View>
@@ -117,6 +120,7 @@ export function DaySaints({ data }: { data: Today }) {
         <Card
           key={s.id}
           title={s.title}
+          lang={contentLang(t.locale, s)}
           subtitle={lineWords(t, s.subtitle ?? "", s.slug) || undefined}
           onPress={() => {
             const p = pathForItem(s);
@@ -150,6 +154,7 @@ export function DayPrayer({ item }: { item: ItemSummary }) {
       <AnchorHeading id="day-prayer" look="eyebrow" title={t("today.prayerOfTheDay")} />
       <Card
         title={item.title}
+        lang={contentLang(t.locale, item)}
         subtitle={lineWords(t, item.subtitle ?? "") || undefined}
         onPress={path ? () => router.push(path) : undefined}
         // Pray along without leaving the day: the website's boxes (the round megaphone, the
@@ -255,10 +260,7 @@ export function DayBodySkeleton({ what, inset = space.gutter }: { what: string; 
   return (
     <View
       testID="day-skeleton"
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={t("loading.what", { what })}
-      aria-busy
+      {...loadingA11y(t("loading.what", { what }))}
       style={{ paddingHorizontal: inset, paddingTop: space.wide, gap: space.close }}
     >
       <View style={{ paddingBottom: space.tight }}>{line("24%", "label")}</View>

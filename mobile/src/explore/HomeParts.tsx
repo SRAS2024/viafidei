@@ -1,7 +1,7 @@
 import { Children, type ReactNode, type RefObject } from "react";
 import { View } from "react-native";
 
-import { spoken, useReduceMotion, type ViewRef } from "@/a11y";
+import { mainLanguage, spoken, useReduceMotion, useVoiceFor, type ViewRef } from "@/a11y";
 import { Focusable, pressedLook } from "@/components/Focusable";
 import { Text } from "@/components/Text";
 import { useCardFrame } from "@/components/Card";
@@ -219,6 +219,7 @@ export function LinkRows({
   testID?: string;
 }) {
   const { colors, minTarget } = useTheme();
+  const voice = useVoiceFor();
   return (
     <View accessibilityRole="list" testID={testID}>
       {rows.map((row, i) => (
@@ -227,6 +228,7 @@ export function LinkRows({
           testID={row.testID}
           accessibilityRole="link"
           accessibilityLabel={row.label}
+          accessibilityLanguage={voice(row.lang)}
           onPress={row.onPress}
           style={({ pressed }) => [
             {
@@ -311,11 +313,13 @@ export function EntryCard({
 }) {
   const frame = useCardFrame();
   const reduceMotion = useReduceMotion();
+  const voice = useVoiceFor();
   return (
     <Focusable
       testID={testID}
       accessibilityRole="link"
       accessibilityLabel={spoken([title, meta].filter(Boolean).join(". "))}
+      accessibilityLanguage={voice(mainLanguage([{ text: title, lang }, { text: meta }]))}
       onPress={onPress}
       style={({ pressed }) => [
         frame,
