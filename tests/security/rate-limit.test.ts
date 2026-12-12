@@ -6,6 +6,7 @@ vi.mock("@/lib/db/client", () => ({ prisma: prismaMock }));
 
 import {
   RATE_POLICIES,
+  countsInMemory,
   privateKeyPart,
   privateMailboxKeyPart,
   pruneExpiredRateLimits,
@@ -173,6 +174,21 @@ describe("rateLimit (memory fallback)", () => {
       await releaseRateLimit(key);
     }
     expect((await rateLimit(key, policy)).ok).toBe(false);
+  });
+
+  // The Privacy Policy, section 37: request counters are deleted within 7 days.
+  it("lets go of what an outage left there, once the database is back", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 24 * 60 * 60_000 });
+    const policy = { windowMs: 60_000, max: 5 };
+    prismaMock.$queryRaw.mockRejectedValue(new Error("DB down"));
+    for (const who of ["a", "b", "c"]) await rateLimit(`outage:${who}`, policy);
+    expect(countsInMemory()).toBe(3);
+    prismaMock.$queryRaw.mockResolvedValue([{ count: 1, resetAt: new Date(Date.now() + 60_000) }]);
+    await rateLimit("after", policy);
+    expect(countsInMemory()).toBe(3);
+    vi.setSystemTime(Date.now() + 61 * 60_000);
+    await rateLimit("after", policy);
+    expect(countsInMemory()).toBe(0);
   });
 
   it("falls back to memory when the DB returns no rows", async () => {

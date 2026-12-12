@@ -44,7 +44,9 @@ const LABELS: SupportFormLabels = {
     busy: t("support.error.busy"),
     server: t("support.error.server"),
     offline: t("support.error.offline"),
+    tooLong: t("profile.change.tooLong"),
   },
+  locale: "en",
   needsScript: t("support.needsScript"),
   emailInstead: t("support.emailInstead"),
   privacyBefore: t("support.privacy.before"),
@@ -222,5 +224,29 @@ describe("Footer", () => {
     expect(html).toContain('href="/support"');
     requestHeaders.delete("x-vf-app");
     await act(async () => {});
+  });
+});
+
+describe("a request longer than the desk files", () => {
+  it("stays as it was pasted, and its length is said", () => {
+    render(<SupportForm labels={LABELS} formToken="token" member={null} initial={null} />);
+    const message = screen.getByLabelText("Message");
+    for (const [name, value] of [
+      ["Your name", "Emma Dawson"],
+      ["Your email address", "emma@example.com"],
+      ["Subject", "Audio"],
+      ["Message", "m".repeat(5001)],
+    ] as const) {
+      const field = screen.getByLabelText(name);
+      expect(field).not.toHaveAttribute("maxlength");
+      fireEvent.change(field, { target: { value } });
+    }
+    fireEvent.submit(message.closest("form")!);
+    expect(message).toHaveValue("m".repeat(5001));
+    expect(message).toHaveFocus();
+    expect(message).toHaveAccessibleDescription(
+      "This is 5,001 characters long and the limit is 5,000. Shorten it, then try again.",
+    );
+    expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 });

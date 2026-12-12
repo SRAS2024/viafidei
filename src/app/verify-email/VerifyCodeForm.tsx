@@ -330,7 +330,6 @@ export function VerifyCodeForm({
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            maxLength={20}
             enterKeyHint="go"
             className="vf-input vf-input-code"
             aria-invalid={codeError ? true : undefined}

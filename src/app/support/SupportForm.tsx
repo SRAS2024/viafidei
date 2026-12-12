@@ -15,6 +15,8 @@ import {
 } from "@/lib/support/fields";
 import { signupFormProof } from "@/lib/auth/signup-guard-fields";
 import { visibleText } from "@/lib/content-shared/plain-text";
+import { fill } from "@/lib/i18n/fill";
+import { formatJournalCount } from "../profile/journal/limits";
 
 /** A little past the server's minimum, so its clock never sees a press as early. */
 const HOLD_UNTIL_MS = SUPPORT_FORM_MIN_FILL_MS + 500;
@@ -52,7 +54,11 @@ export type SupportFormLabels = {
     busy: string;
     server: string;
     offline: string;
+    /** Contains {count} and {max}. */
+    tooLong: string;
   };
+  /** The reader's language, for the numbers in it. */
+  locale: string;
   needsScript: string;
   emailInstead: string;
   privacyBefore: string;
@@ -90,6 +96,19 @@ function firstProblem(form: HTMLFormElement): SupportField | null {
     return "message";
   }
   return null;
+}
+
+/**
+ * What to say of it. Text that is too long stays as it was typed and its length is said: at a
+ * maxLength a browser cuts what is pasted without a word.
+ */
+function problemIn(form: HTMLFormElement, field: SupportField, labels: SupportFormLabels): string {
+  const { value } = form.elements.namedItem(field) as HTMLInputElement;
+  const { length } = visibleText(value);
+  const max = SUPPORT_LIMITS[field];
+  if (length <= max) return labels.errors[field];
+  const [count, most] = [length, max].map((n) => formatJournalCount(n, labels.locale));
+  return fill(labels.errors.tooLong, { count, max: most });
 }
 
 /**
@@ -193,7 +212,7 @@ export function SupportForm({
     const wrong = firstProblem(form);
     if (wrong) {
       focusAfterRender.current = wrong;
-      setProblem({ message: labels.errors[wrong], field: wrong });
+      setProblem({ message: problemIn(form, wrong, labels), field: wrong });
       return;
     }
     setProblem(null);
@@ -282,7 +301,6 @@ export function SupportForm({
             className="vf-input"
             autoComplete="name"
             autoCapitalize="words"
-            maxLength={SUPPORT_LIMITS.name}
             readOnly={member !== null}
             defaultValue={member?.name}
             {...invalid("name")}
@@ -320,7 +338,6 @@ export function SupportForm({
             autoComplete="email"
             autoCapitalize="none"
             spellCheck={false}
-            maxLength={SUPPORT_LIMITS.email}
             readOnly={member !== null}
             defaultValue={member?.email}
             {...invalid("email")}
@@ -339,7 +356,6 @@ export function SupportForm({
             required
             className="vf-input"
             autoComplete="off"
-            maxLength={SUPPORT_LIMITS.subject}
             {...invalid("subject")}
           />
         </div>
@@ -355,7 +371,6 @@ export function SupportForm({
             required
             rows={8}
             className="vf-input vf-support-message"
-            maxLength={SUPPORT_LIMITS.message}
             {...invalid("message")}
           />
         </div>

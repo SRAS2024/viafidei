@@ -8,6 +8,7 @@
  * status region present from the start. The owner uses VoiceOver: every state is checked
  * through the accessibility tree and axe.
  */
+import { normalizeEmailCode } from "@/lib/auth/email-code-format";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -287,5 +288,15 @@ describe("VerifyCodeForm", () => {
     setup({ arrival: { kind: "resent" } });
     expect(screen.getByRole("status")).toHaveFocus();
     expect(screen.getByRole("status")).toHaveTextContent(`email to ${EMAIL}`);
+  });
+});
+
+describe("a code copied with the space of the email around it", () => {
+  it("is neither cut nor refused", () => {
+    setup();
+    const field = screen.getByLabelText(LABELS.label);
+    expect(field).not.toHaveAttribute("maxlength");
+    const copied = `${" ".repeat(12)}123 456\u00a0${" ".repeat(12)}`;
+    expect(normalizeEmailCode(copied)).toBe("123456");
   });
 });

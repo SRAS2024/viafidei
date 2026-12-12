@@ -14,7 +14,7 @@ import { formatJournalCount } from "./journal/limits";
 export function useLimit<Field extends HTMLInputElement | HTMLTextAreaElement>(
   text: string,
   max: number,
-  labels: ChangeLabels,
+  labels: Pick<ChangeLabels, "tooLong" | "locale">,
 ) {
   const id = useId();
   const ref = useRef<Field>(null);

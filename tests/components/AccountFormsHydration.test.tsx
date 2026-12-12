@@ -39,6 +39,8 @@ const registerLabels = {
   mismatch: "Passwords do not match.",
   leaveEmpty: "Leave this field empty.",
   needsScript: "Creating an account needs JavaScript.",
+  tooLong: "This is {count} characters long and the limit is {max}. Shorten it, then try again.",
+  locale: "en",
   birthDate: {
     legend: "Month and year of birth",
     hint: "Used only to confirm your age. It is not saved.",

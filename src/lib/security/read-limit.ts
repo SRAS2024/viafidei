@@ -26,15 +26,22 @@ export const LONGEST_READ_WAIT_MS = 30_000;
 
 const counts = new Map<string, Count>();
 
-/** A count whose times have passed says the same as no count, so now and then those go. */
+/**
+ * A count whose times have passed says the same as no count, so those go: whenever there are
+ * many, and in any case with the first read of each hour. A key holds a network address, and the
+ * Privacy Policy (section 37) says that request counters are deleted within 7 days.
+ */
 const SWEEP_FROM = 1_000;
+const SWEEP_EVERY_MS = 60 * 60_000;
 let sweepAt = SWEEP_FROM;
+let sweepDue = 0;
 
 function sweep(now: number): void {
   for (const [key, count] of counts) {
     if (count.fullAt <= now && count.nextTurn <= now) counts.delete(key);
   }
   sweepAt = Math.max(SWEEP_FROM, counts.size * 2);
+  sweepDue = now + SWEEP_EVERY_MS;
 }
 
 /**
@@ -46,6 +53,7 @@ export function takeRead(key: string, policy: ReadPolicy): RateLimitResult {
   const now = Date.now();
   const oneRead = policy.windowMs / policy.max;
   const allowance = policy.burst * oneRead;
+  if (now >= sweepDue) sweep(now);
   let count = counts.get(key);
   if (!count) {
     if (counts.size >= sweepAt) sweep(now);

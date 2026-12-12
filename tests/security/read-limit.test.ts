@@ -128,4 +128,18 @@ describe("the limits on reads", () => {
     for (let i = 0; i < 12_000; i += 1) await rateLimit(`v1:apiRead:later-${i}`, policy);
     expect(readCounts()).toBeLessThan(13_000);
   });
+
+  // The Privacy Policy, section 37: request counters are deleted within 7 days.
+  it("forget them within the hour, however few they are", async () => {
+    vi.resetModules();
+    const fresh = await import("@/lib/security/read-limit");
+    const policy = RATE_POLICIES.apiRead;
+    for (let i = 0; i < 20; i += 1) fresh.takeRead(`v1:apiRead:guest-${i}`, policy);
+    vi.setSystemTime(START + 30 * 60_000);
+    fresh.takeRead("v1:apiRead:still-here", policy);
+    expect(fresh.readCounts()).toBe(21);
+    vi.setSystemTime(START + 61 * 60_000);
+    fresh.takeRead("v1:apiRead:next", policy);
+    expect(fresh.readCounts()).toBe(1);
+  });
 });

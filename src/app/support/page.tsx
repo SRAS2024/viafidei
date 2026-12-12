@@ -56,7 +56,7 @@ export default async function SupportPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { t } = await getTranslator();
+  const { t, locale } = await getTranslator();
   const member = await memberFromSession();
   const initial = initialFrom(await searchParams);
 
@@ -89,7 +89,9 @@ export default async function SupportPage({
             busy: t("support.error.busy"),
             server: t("support.error.server"),
             offline: t("support.error.offline"),
+            tooLong: t("profile.change.tooLong"),
           },
+          locale,
           needsScript: t("support.needsScript"),
           emailInstead: t("support.emailInstead"),
           privacyBefore: t("support.privacy.before"),

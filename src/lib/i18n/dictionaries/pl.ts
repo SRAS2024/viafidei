@@ -225,9 +225,9 @@ export const pl: Dict = {
   "profile.journal.emptyFavorites": "Nie oznaczono jeszcze żadnego wpisu jako ulubionego.",
   "profile.journal.saved": "Wpis zapisany.",
   "profile.journal.titleTooLong":
-    "Ten tytuł ma {count} znaków, a limit to {max}. Skróć go i zapisz ponownie. Nic nie zostało utracone.",
+    "Ten tytuł przekracza limit {max} znaków (ma ich {count}). Skróć go i zapisz ponownie. Nic nie zostało utracone.",
   "profile.journal.bodyTooLong":
-    "Ten wpis ma {count} znaków, a limit to {max}. Skróć go i zapisz ponownie. Nic nie zostało utracone.",
+    "Ten wpis przekracza limit {max} znaków (ma ich {count}). Skróć go i zapisz ponownie. Nic nie zostało utracone.",
   "profile.journal.signedOut":
     "Nastąpiło wylogowanie, więc to nie zostało zapisane. Twój tekst nadal tu jest. Zaloguj się w nowej karcie, wróć i zapisz ponownie.",
   "profile.journal.logInNewTab": "Zaloguj się (otwiera się w nowej karcie)",

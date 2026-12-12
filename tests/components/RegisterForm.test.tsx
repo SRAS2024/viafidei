@@ -31,6 +31,8 @@ const labels = {
   mismatch: "Passwords do not match.",
   leaveEmpty: "Leave this field empty.",
   needsScript: "Creating an account needs JavaScript.",
+  tooLong: "This is {count} characters long and the limit is {max}. Shorten it, then try again.",
+  locale: "en",
   birthDate: {
     legend: "Month and year of birth",
     hint: "Used only to confirm your age. It is not saved.",
@@ -853,5 +855,29 @@ describe("RegisterForm: the month and year of birth", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(labels.birthDate.parentMissing);
     const results = await axe(container);
     expect(results.violations).toEqual([]);
+  });
+});
+
+describe("a name or an email longer than the website keeps", () => {
+  it("stays as it was pasted, and its length is said under it", () => {
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} today={TODAY} />);
+    const cases = [
+      [screen.getByLabelText(labels.firstName), "n".repeat(81), "81", "80"],
+      [screen.getByLabelText(labels.lastName), "n".repeat(95), "95", "80"],
+      [screen.getByLabelText(labels.email), `${"e".repeat(200)}@example.com`, "212", "200"],
+    ] as const;
+    for (const [field, long, count, max] of cases) {
+      expect(field).not.toHaveAttribute("maxlength");
+      fireEvent.change(field, { target: { value: long } });
+      expect(fireEvent.submit(field.closest("form")!)).toBe(false);
+      expect(field).toHaveValue(long);
+      expect(field).toHaveFocus();
+      expect(field).toHaveAttribute("aria-invalid", "true");
+      expect(field).toHaveAccessibleDescription(
+        `This is ${count} characters long and the limit is ${max}. Shorten it, then try again.`,
+      );
+      fireEvent.change(field, { target: { value: "emma@example.com" } });
+      expect(field).not.toHaveAttribute("aria-invalid");
+    }
   });
 });

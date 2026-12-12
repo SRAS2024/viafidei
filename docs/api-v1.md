@@ -1819,8 +1819,10 @@ limits refuses takes nothing from the others, and `Retry-After` says when it wil
   `site:auth.verify.code.enterCode`).
 - Success: "Your email is verified. Thank you!" (`site:auth.verify.success`), announced and
   focused, then "Continue" (`site:auth.verify.code.continue`). Keep the answer's `user`.
-- A refusal is written under the field, tied to it (iOS accessibility hint, Android error) and
-  announced: `invalid_code` → `site:auth.verify.code.wrong`, or when `triesLeft` is 2 or fewer
+- A refusal of the code itself (`invalid_code`, or not six digits) is written under the field and
+  takes the screen reader back to it: the field says it with its own name, and nothing is
+  announced besides. Any other refusal stands directly above Verify and is announced once:
+  `invalid_code` → `site:auth.verify.code.wrong`, or when `triesLeft` is 2 or fewer
   `site:auth.verify.code.wrongLeft.<plural category>` with `{count}` = `triesLeft` ("That code is
   not right. You have 2 tries left."); `site:auth.verify.code.format` before sending when it is
   not six digits; `expired` → `site:auth.verify.code.expired`;
@@ -1839,8 +1841,8 @@ website's page, which verifies it in the browser. The app is opened with
 2. Send `POST /auth/verify-email-link { token }`. No sign-in is needed (the link is the proof);
    send the bearer when signed in, and the answer then includes the member's `user`.
 3. 200 `{ verified: true }`: "Your email is verified. Thank you!" (`site:auth.verify.success`).
-4. 400: `invalid_link` → `site:auth.verify.invalidToken`; `expired` → `site:auth.verify.expiredToken`
-   (offer Resend when signed in); `used` → `site:auth.verify.usedToken`. 429 →
+4. 400: `invalid_link` → `site:auth.verify.invalidToken`; `expired` → `site:auth.verify.expiredToken`;
+   signed in, where Resend stands under it, the apps name that button instead (their own word); `used` → `site:auth.verify.usedToken`. 429 →
    `site:auth.verify.code.rateLimited`.
 
 Never write the incoming URL (it holds the token) to crash reports, analytics or logs.

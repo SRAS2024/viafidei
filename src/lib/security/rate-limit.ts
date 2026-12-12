@@ -272,18 +272,36 @@ function policyNameOf(policy: RatePolicy): string {
 // the source of truth across restarts and instances.
 type MemoryBucket = { count: number; resetAt: number };
 const memoryBuckets = new Map<string, MemoryBucket>();
-let pruneMemoryAt = 1_000;
+
+/**
+ * What has ended leaves the memory whenever there is much of it, and in any case with the first
+ * count of each hour, also long after the database is back: a key holds a network address or the
+ * fingerprint of an email address, and the Privacy Policy (section 37) says that request
+ * counters are deleted within 7 days.
+ */
+const PRUNE_MEMORY_FROM = 1_000;
+const PRUNE_MEMORY_EVERY_MS = 60 * 60_000;
+let pruneMemoryAt = PRUNE_MEMORY_FROM;
+let pruneMemoryDue = 0;
+
+function pruneMemory(now: number): void {
+  for (const [key, { resetAt }] of memoryBuckets) {
+    if (resetAt < now) memoryBuckets.delete(key);
+  }
+  pruneMemoryAt = Math.max(PRUNE_MEMORY_FROM, memoryBuckets.size * 2);
+  pruneMemoryDue = now + PRUNE_MEMORY_EVERY_MS;
+}
+
+/** How many counts an outage of the database has left in memory (tests). */
+export function countsInMemory(): number {
+  return memoryBuckets.size;
+}
 
 function memoryRateLimit(key: string, policy: RatePolicy): RateLimitResult {
   const now = Date.now();
   let bucket = memoryBuckets.get(key);
   if (!bucket || bucket.resetAt < now) {
-    if (memoryBuckets.size >= pruneMemoryAt) {
-      for (const [other, { resetAt }] of memoryBuckets) {
-        if (resetAt < now) memoryBuckets.delete(other);
-      }
-      pruneMemoryAt = Math.max(1_000, memoryBuckets.size * 2);
-    }
+    if (memoryBuckets.size >= pruneMemoryAt) pruneMemory(now);
     bucket = { count: 0, resetAt: now + policy.windowMs };
     memoryBuckets.set(key, bucket);
   }
@@ -331,6 +349,7 @@ export async function rateLimit(
   if (isReadPolicy(policy)) return takeRead(key, policy);
 
   const now = new Date();
+  if (now.getTime() >= pruneMemoryDue) pruneMemory(now.getTime());
   const newResetAt = new Date(now.getTime() + policy.windowMs);
   const policyName = policyNameOf(policy);
   const ipAddress = context.ipAddress ?? null;

@@ -103,7 +103,11 @@ export function changePrayerDays(userId: string, change: PrayerDaysChange): Prom
  */
 export async function pruneEndedPrayerStreaks(now: Date = new Date()): Promise<number> {
   const oldestKept = isoDay(new Date(now.getTime() - ENDED_STREAK_RETENTION_DAYS * DAY_MS));
-  return prisma.$executeRaw`
+  // While the database's statistics still call the table empty (just restored or just filled),
+  // it would pair every day with every other and hold its locks for minutes. Not in loops.
+  const [, pruned] = await prisma.$transaction([
+    prisma.$executeRaw`SET LOCAL enable_nestloop = off`,
+    prisma.$executeRaw`
     WITH numbered AS (
       SELECT "userId", "date",
         "date" - (ROW_NUMBER() OVER (PARTITION BY "userId" ORDER BY "date"))::int AS streak
@@ -120,5 +124,7 @@ export async function pruneEndedPrayerStreaks(now: Date = new Date()): Promise<n
       FOR UPDATE OF d SKIP LOCKED
     )
     DELETE FROM "UserPrayerDay" d USING ended
-    WHERE d."userId" = ended."userId" AND d."date" = ended."date"`;
+    WHERE d."userId" = ended."userId" AND d."date" = ended."date"`,
+  ]);
+  return pruned;
 }

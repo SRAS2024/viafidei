@@ -29,8 +29,13 @@ import {
   signupFormProof,
 } from "@/lib/auth/signup-guard-fields";
 import { visibleText } from "@/lib/content-shared/plain-text";
+import { allFit, useLimit } from "../profile/useLimit";
 
 const PASSWORD_MIN = PASSWORD_MIN_LENGTH;
+
+// The server's own limits (personName and the email in lib/auth/schemas).
+const NAME_MAX = 80;
+const EMAIL_MAX = 200;
 
 /** A little past the server's minimum, so the server's clock never sees a press as early. */
 const HOLD_UNTIL_MS = SIGNUP_FORM_MIN_FILL_MS + 500;
@@ -65,6 +70,10 @@ export type RegisterFormLabels = {
   leaveEmpty: string;
   /** Said where the browser runs no JavaScript, without which no account can be made. */
   needsScript: string;
+  /** Said under a name or an email that is too long. Contains {count} and {max}. */
+  tooLong: string;
+  /** The reader's language, for the numbers in it. */
+  locale: string;
   /** The month and year of birth, and the parent's box for ages 13 to 17. */
   birthDate: BirthDateLabels;
   /** The one control that agrees to the Terms & Conditions. */
@@ -132,9 +141,18 @@ export function RegisterForm({
   const [touched, setTouched] = useState(false);
   // The server sends an empty box back as errorField "agreement": the box says so.
   const consent = useAgreementConsent(errorField === "agreement");
-  const firstNameRef = useRef<HTMLInputElement>(null);
-  const lastNameRef = useRef<HTMLInputElement>(null);
-  const emailRef = useRef<HTMLInputElement>(null);
+  // What is typed in the names and the email, kept only to say when it is too long.
+  const [typed, setTyped] = useState({
+    firstName: values?.firstName ?? "",
+    lastName: values?.lastName ?? "",
+    email: values?.email ?? "",
+  });
+  const firstNameLimit = useLimit<HTMLInputElement>(typed.firstName, NAME_MAX, labels);
+  const lastNameLimit = useLimit<HTMLInputElement>(typed.lastName, NAME_MAX, labels);
+  const emailLimit = useLimit<HTMLInputElement>(typed.email, EMAIL_MAX, labels);
+  const firstNameRef = firstNameLimit.ref;
+  const lastNameRef = lastNameLimit.ref;
+  const emailRef = emailLimit.ref;
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLInputElement>(null);
   // The month and year of birth: read only here and by the server's check, never kept.
@@ -174,10 +192,16 @@ export function RegisterForm({
   useEffect(() => {
     if (passwordRef.current?.value) setPassword(passwordRef.current.value);
     if (confirmRef.current?.value) setPasswordConfirm(confirmRef.current.value);
+    setTyped({
+      firstName: firstNameRef.current?.value ?? "",
+      lastName: lastNameRef.current?.value ?? "",
+      email: emailRef.current?.value ?? "",
+    });
     // The same for the month and year, whose answer decides whether the parent's box shows.
     const month = monthRef.current?.value ?? "";
     const year = yearRef.current?.value ?? "";
     if (month || year) setBirth({ month, year });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the refs never change
   }, []);
 
   // The parent's box appears only once the month and year say 13 to 17; a press that needs it
@@ -283,6 +307,10 @@ export function RegisterForm({
       blank.reportValidity();
       return;
     }
+    if (!allFit(firstNameLimit, lastNameLimit, emailLimit)) {
+      event.preventDefault();
+      return;
+    }
     setTouched(true);
     if (!isStrongPassword(password)) {
       event.preventDefault();
@@ -378,9 +406,11 @@ export function RegisterForm({
               className="vf-input"
               autoComplete="given-name"
               autoCapitalize="words"
-              maxLength={80}
               defaultValue={values?.firstName}
+              onChange={(e) => setTyped((was) => ({ ...was, firstName: e.target.value }))}
+              {...firstNameLimit.aria}
             />
+            {firstNameLimit.problem}
           </div>
           <div>
             <label htmlFor="lastName" className="vf-label">
@@ -395,9 +425,11 @@ export function RegisterForm({
               className="vf-input"
               autoComplete="family-name"
               autoCapitalize="words"
-              maxLength={80}
               defaultValue={values?.lastName}
+              onChange={(e) => setTyped((was) => ({ ...was, lastName: e.target.value }))}
+              {...lastNameLimit.aria}
             />
+            {lastNameLimit.problem}
           </div>
         </div>
 
@@ -439,10 +471,11 @@ export function RegisterForm({
             autoComplete="email"
             autoCapitalize="none"
             spellCheck={false}
-            maxLength={200}
             defaultValue={values?.email}
-            {...serverInvalid("email")}
+            onChange={(e) => setTyped((was) => ({ ...was, email: e.target.value }))}
+            {...(emailLimit.problem ? emailLimit.aria : serverInvalid("email"))}
           />
+          {emailLimit.problem}
         </div>
 
         {noticeAbove("password")}
@@ -455,6 +488,9 @@ export function RegisterForm({
             id="password"
             name="password"
             type={showPassword ? "text" : "password"}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             required
             minLength={PASSWORD_MIN}
             aria-describedby={validation === "weak" ? "password-error" : undefined}
@@ -489,6 +525,9 @@ export function RegisterForm({
             id="passwordConfirm"
             name="passwordConfirm"
             type={showPassword ? "text" : "password"}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             required
             minLength={PASSWORD_MIN}
             aria-describedby={validation === "mismatch" ? "passwordConfirm-error" : undefined}
