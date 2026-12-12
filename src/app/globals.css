@@ -7113,7 +7113,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    gap: 0.25rem 0.75rem;
+    gap: 0.75rem;
     font-family: var(--font-sans);
     font-size: 1rem;
     line-height: 1.5;
@@ -7146,7 +7146,9 @@
   /* "I Agree with Terms & Conditions": the whole row is the box's label and a 44px target;
      its link is another, in an unseen margin of touch above and below its words. The link's
      words stay together, on a line of their own where the row is too narrow for both, so
-     that margin is always round all of them. */
+     that margin is always round all of them. It is in px: in larger text the words are 44px
+     tall by themselves, and a margin that grew with them would cover the box and the words
+     above. */
   .vf-consent-terms {
     padding-block: 0.625rem;
     cursor: pointer;
@@ -7159,7 +7161,7 @@
   .vf-consent-terms .vf-link::after {
     content: "";
     position: absolute;
-    inset-block: min(0px, calc(50% - 1.375rem));
+    inset-block: min(0px, calc(50% - 22px));
     inset-inline: 0;
   }
   .vf-consent .vf-field-error {

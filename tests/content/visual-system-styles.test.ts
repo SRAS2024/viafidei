@@ -372,6 +372,15 @@ describe("the sign-up form, the acceptance page and the notice of an update, in 
     const words = firstRule(".vf-consent-box > :last-child");
     expect(words).toMatch(/flex: 1 1 5\.5rem;/);
     expect(words).toMatch(/min-width: 0;/);
+    expect(firstRule(".vf-consent-box")).toMatch(/\n {4}gap: 0\.75rem;/);
+  });
+
+  // Under the box the first words may be the link (Korean). Its margin of touch, in rem,
+  // reached up over the box at 300% text, and a finger there opened the page instead.
+  it("makes the link a 44px target that takes no more in larger text", () => {
+    expect(firstRule(".vf-consent-terms .vf-link::after")).toMatch(
+      /inset-block: min\(0px, calc\(50% - 22px\)\);/,
+    );
   });
 
   // "Geschäftsbedingungen" is 8.7em, and a phone's margins leave it 90vw, less a scroll bar.

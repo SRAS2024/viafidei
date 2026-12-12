@@ -504,6 +504,22 @@ const cutChoices = (page: Page) =>
     }),
   );
 
+/** The corners of "I Agree with Terms & Conditions"'s box where a finger meets another thing. */
+const coveredCorners = (page: Page) =>
+  page.locator(".vf-consent-terms input").evaluate((box) => {
+    box.scrollIntoView({ block: "center" });
+    const { left, right, top, bottom } = box.getBoundingClientRect();
+    return [
+      [left + 1, top + 1],
+      [right - 1, top + 1],
+      [left + 1, bottom - 1],
+      [right - 1, bottom - 1],
+    ].flatMap(([x, y]) => {
+      const met = document.elementFromPoint(x!, y!);
+      return met === box ? [] : [met?.className || met?.tagName || "nothing"];
+    });
+  });
+
 test("from 400% zoom to a computer, and in larger text, nothing is cut or scrolls sideways", async ({
   browser,
   baseURL,
@@ -549,6 +565,8 @@ test("from 400% zoom to a computer, and in larger text, nothing is cut or scroll
         expect(beyond, where).toEqual({ page: 0, tables: 0 });
         expect(await brokenTitleWords(page), where).toEqual([]);
         expect(await cutChoices(page), where).toEqual([]);
+        // The link, the first of the words in Korean, leaves the whole box free.
+        if (path === "/register") expect(await coveredCorners(page), where).toEqual([]);
       }
     }
   }
