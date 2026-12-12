@@ -87,6 +87,22 @@ describe("GET /api/prayers", () => {
     await prayersGet(req("/api/prayers?type=litany"));
     expect((listPublishedPage.mock.calls[0][1] as { subtype: string }).subtype).toBe("litany");
   });
+
+  it("asks the database for no NUL, which it refuses", async () => {
+    listPublishedPage.mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 50,
+      pageCount: 1,
+    });
+    await prayersGet(req("/api/prayers?type=%00litany"));
+    await prayersGet(req("/api/prayers?type=%00"));
+    const asked = listPublishedPage.mock.calls.map(
+      ([, opts]) => (opts as { subtype: unknown }).subtype,
+    );
+    expect(asked).toEqual(["litany", null]);
+  });
 });
 
 describe("GET /api/parishes/near", () => {

@@ -9,6 +9,8 @@ import {
 } from "@playwright/test";
 
 import { SIGNUP_FORM_MIN_FILL_MS } from "../src/lib/auth/signup-guard-fields";
+import { SUPPORTED_LOCALES } from "../src/lib/i18n/locales";
+import { choicesNotShownWhole } from "./menus";
 
 // Settings → Account in a real browser, as a screen reader meets it: change password
 // (this browser stays signed in, the password really changes), log out of every device (a
@@ -354,6 +356,55 @@ test("delete account: a dialog that opens on Cancel, then the account is gone", 
   await expect(page).toHaveURL(/\/login/);
   await logIn(page, email, password);
   await expect(page).toHaveURL(/\/login\?error=invalid/);
+  await context.close();
+});
+
+// "Römisch (lateinisch)" needed 305 px of a 152 px menu at 200% text on a small phone, and
+// nothing told the reader that the rest was cut off.
+test("the menus of Settings show each choice whole, in larger text and in every language", async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(120_000); // twelve languages, at five sizes
+  const context = await freshContext(browser, baseURL);
+  const { page } = await signUp(context);
+  for (const locale of SUPPORTED_LOCALES) {
+    await context.addCookies([{ name: "vf_locale", value: locale, url: baseURL! }]);
+    await page.goto("/profile/settings");
+    await expect(page.locator("html")).toHaveAttribute("lang", locale);
+    for (const [width, text] of [
+      [390, 100],
+      [320, 100],
+      [320, 150],
+      [390, 200],
+      [320, 200],
+    ] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      const beyond = await page.evaluate((size) => {
+        document.documentElement.style.fontSize = `${size}%`;
+        return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+      }, text);
+      const where = `${locale}, ${width} px, ${text}% text`;
+      expect(beyond, where).toBe(0);
+      for (const menu of ["#rite", "#locale"]) {
+        expect(await choicesNotShownWhole(page.locator(menu)), `${menu}, ${where}`).toEqual([]);
+      }
+    }
+  }
+  await context.close();
+});
+
+// In Safari's engine the page scrolled to the section and the keyboard stayed at the top:
+// the next Tab went to "← Back".
+test("a link to the Account section takes the keyboard there", async ({ browser, baseURL }) => {
+  const context = await freshContext(browser, baseURL);
+  const { page } = await signUp(context);
+  await page.goto("/account-deletion");
+  const link = page.getByRole("link", { name: "Go to Settings" });
+  await link.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL("**/profile/settings#account-heading");
+  await expect(page.locator("#account-heading")).toBeFocused();
   await context.close();
 });
 

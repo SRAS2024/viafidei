@@ -52,10 +52,10 @@ function TimelineRow({
   const links = event.links.map(({ asDoctor, ...link }) =>
     asDoctor ? { ...link, label: t(doctorKey(link.href), { name: link.label }) } : link,
   );
-  // "Augustine of Hippo, Doctor of the Church" is said in the page's language.
-  const shownLinks = pageLang
-    ? links.map((link, i) => (event.links[i]?.asDoctor ? { ...link, lang: pageLang } : link))
-    : links;
+  // The name in "Augustine of Hippo, Doctor of the Church" is English, as the events are.
+  const shownLinks = links.map((link, i) =>
+    event.links[i]?.asDoctor ? { ...link, name: event.links[i].label } : link,
+  );
   return (
     <li>
       {/* The year's anchor sits on its own element, so the same row can also
