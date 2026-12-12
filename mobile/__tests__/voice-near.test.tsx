@@ -45,11 +45,17 @@ const en = (key: Parameters<typeof translate>[1]) => translate("en", key);
 const asked = jest.mocked(Location.requestForegroundPermissionsAsync);
 const placed = jest.mocked(Location.getCurrentPositionAsync);
 const known = jest.mocked(Location.getLastKnownPositionAsync);
+/** The phone's answer about its location, a moment later, as a phone gives it. */
+const permission = (status: "granted" | "denied", canAskAgain = true) =>
+  asked.mockImplementation(async () => {
+    await new Promise((r) => setTimeout(r, 80));
+    return { status, canAskAgain } as never;
+  });
 
 beforeEach(async () => {
   listen();
   mockNear.answer = null;
-  asked.mockResolvedValue({ status: "granted", canAskAgain: true } as never);
+  permission("granted");
   placed.mockResolvedValue({ coords: { latitude: 30.291, longitude: -81.538 } } as never);
   known.mockResolvedValue(null);
   await act(async () => {
@@ -144,7 +150,7 @@ describe.each(CASES)("%s (%s)", (url, os, button) => {
 
   it("not allowed: the words for that, once", () =>
     onPhone(async () => {
-      asked.mockResolvedValue({ status: "denied", canAskAgain: false } as never);
+      permission("denied", false);
       await ask();
       expect(said()).toEqual([LOOKING, en("parish.locationDenied")]);
       expect(screen.getByRole("button", { name: en("parish.openSettings") })).toBeTruthy();

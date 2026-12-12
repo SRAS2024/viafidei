@@ -212,7 +212,9 @@ export default function AgreementScreen() {
                 setBoxError(null);
               }}
             />
-            {error ? <Notice live tone="error" text={error} testID="agreement-error" /> : null}
+            {error ? (
+              <Notice live="anywhere" tone="error" text={error} testID="agreement-error" />
+            ) : null}
             <Button
               label={t("account.continue")}
               busy={busy === "accept"}

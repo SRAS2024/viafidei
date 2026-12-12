@@ -1995,6 +1995,7 @@ describe("Profile", () => {
     expect(await screen.findByTestId("account-verify-resend-sent")).toHaveTextContent(
       "We have sent a new verification email to emma.dawson@example.com.",
     );
+    jest.advanceTimersByTime(1);
     expect(log).toContain("said:We have sent a new verification email to emma.dawson@example.com.");
     restore();
     // The code page is a tap away, from the notice and from the Email row: a page of the tab,
@@ -2118,6 +2119,9 @@ describe("Profile", () => {
     const field = await screen.findByTestId("delete-password");
     expect(field.props.accessibilityLabel).toBe("Type your password to confirm");
     expect(field.props.secureTextEntry).toBe(true);
+    await act(async () => {
+      jest.advanceTimersByTime(800);
+    });
 
     const { log, restore } = listen();
     mockAccountApi.deleteAccount.mockRejectedValueOnce(

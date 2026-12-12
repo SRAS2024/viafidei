@@ -49,7 +49,11 @@ const SPIRITUAL = MILESTONE_PRESETS.spiritual.map((p) => p.slug);
 
 /** Where the screen reader is put (by test id) and what is said, in order. */
 let heard: string[] = [];
-const said = () => heard.filter((h) => h.startsWith("said:")).map((h) => h.slice(5));
+/** What has been said, with what waits a tick for a move that may come with it (voice.ts). */
+const said = () => {
+  jest.advanceTimersByTime(1);
+  return heard.filter((h) => h.startsWith("said:")).map((h) => h.slice(5));
+};
 const landedOn = () =>
   heard
     .filter((h) => h.startsWith("focus:"))
@@ -443,9 +447,11 @@ describe("recording with one press", () => {
     const arrive = slow();
     await fireEvent.press(row("baptism"));
     await choose("spiritual");
+    await settle();
     heard = [];
     await arrive();
-    expect(heard).toEqual(["said:“Baptism” has been recorded."]);
+    expect(said()).toEqual(["“Baptism” has been recorded."]);
+    expect(heard).toHaveLength(1);
     expect(rows()).toEqual(SPIRITUAL);
     expect(cards()).toEqual([]);
     await choose("sacrament");
@@ -791,6 +797,7 @@ describe("Remove", () => {
     await fireEvent.press(screen.getByTestId("milestone-m1-remove"));
     await answerRemove();
     await choose("spiritual");
+    await settle();
     heard = [];
     await arrive();
     await settle(2000);

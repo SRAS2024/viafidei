@@ -21,6 +21,8 @@ import { useSettings } from "@/store/settings";
 
 import { heardAll, landedOn, listen, onDevice, openAt, passing, press, quiet } from "./support/app";
 
+/** Whether the website can be reached for the Calendar's day. */
+const mockSite = { reached: true };
 jest.mock("@/api/index", () => {
   const { ApiError: Err } = jest.requireActual("@/api/errors");
   const offline = async () => {
@@ -31,7 +33,7 @@ jest.mock("@/api/index", () => {
       cached: async () => null,
       // The Calendar's day; everything else is out of reach.
       get: async (path: string, o: { query?: Record<string, string> }) =>
-        path === "/today"
+        path === "/today" && mockSite.reached
           ? {
               data: {
                 date: o.query?.date,
@@ -70,6 +72,7 @@ const reader = jest.mocked(AccessibilityInfo.isScreenReaderEnabled);
 beforeEach(async () => {
   jest.useFakeTimers();
   listen();
+  mockSite.reached = true;
   await act(async () => {
     useSettings.setState({ appearance: "light", locale: "en", church: "roman" });
     signedInForTests();
@@ -213,6 +216,24 @@ describe.each(["ios", "android"] as const)("%s", (os) => {
         translate("en", "church.byzantine"),
       );
     }));
+
+  it.each([
+    ["a day", "choose-date", "day-2027-03-10"],
+    ["a Church", "church-row", "church-byzantine"],
+  ])("offline, %s chosen: its field first, then why there is nothing, each whole", (_, field, to) =>
+    onPhone(async () => {
+      await openAt("/calendar?date=2027-03-20");
+      mockSite.reached = false;
+      await press(field);
+      quiet();
+      await press(to);
+      await passing(2500, 50);
+      expect(heardAll()).toEqual([
+        ...back(field),
+        `said:${translate("en", "offline.nothingSaved")}`,
+      ]);
+    }),
+  );
 
   it("a list's filter says what was chosen as the cursor is back on it", () =>
     onPhone(async () => {

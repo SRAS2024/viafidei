@@ -1,17 +1,18 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
-import { useSaid } from "@/a11y";
+import { useAnnounced } from "@/a11y";
 import { useTheme } from "@/theme";
 import { border, siteRadius, space } from "@/theme/tokens";
 import { Text } from "./Text";
 
 /**
- * A notice with the website's 3 px left bar. `live` notices are spoken when they appear, whole and
- * once: after the page's name when they come with the page, at once later (useSaid). They are
- * announced on both systems; a live region besides would say them a second time on Android.
- * `spokenText` is for when the drawn words differ from what should be heard. One that stays with
- * the same words after a press is not said again: take it away as the press begins.
+ * A notice with the website's 3 px left bar. A `live` notice says itself once, whole, as it comes to
+ * stand on the page that is in front: after the page's name when it comes with the page. One that
+ * answers what was asked for on the page is said wherever the member is by then ("anywhere").
+ * `spokenText` is for when the drawn words differ from what should be heard. It is no live region:
+ * Android would say it a second time. One that stays with the same words after a press is not said
+ * again: take it away as the press begins.
  */
 export function Notice({
   text,
@@ -23,13 +24,13 @@ export function Notice({
 }: {
   text: string;
   tone?: "info" | "error" | "offline";
-  live?: boolean;
+  live?: boolean | "anywhere";
   spokenText?: string;
   action?: ReactNode;
   testID?: string;
 }) {
   const { colors } = useTheme();
-  useSaid(live ? (spokenText ?? text) : null);
+  useAnnounced(live ? (spokenText ?? text) : null, live === "anywhere");
   // The website's bar: the link colour (light blue in dark, where the blue fill is too dim),
   // red for an error, the control grey for offline.
   const bar =

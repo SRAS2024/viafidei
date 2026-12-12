@@ -1,7 +1,7 @@
 import { useRef, useState, type ComponentRef } from "react";
 import { TextInput, View } from "react-native";
 
-import { focusScreenReaderOn, useAnnounced, type ViewRef } from "@/a11y";
+import { focusScreenReaderOn, type ViewRef } from "@/a11y";
 import { promptAgreement } from "@/account/agreementPrompt";
 import { focusField } from "@/account/forms";
 import { useWhileSignedIn } from "@/account/useMember";
@@ -58,12 +58,6 @@ export function GoalChecklist({
   const onHold = useAccount((s) => s.agreementRequired);
   const waits = useWhileSignedIn(waiting && (held || onHold));
   const refused = useWhileSignedIn(useGoals((s) => s.refused[goal.id]));
-  const waitsText = t("goals.ticksWaiting");
-  const refusedText = refused
-    ? t(refused === "missing" ? "goals.step.gone" : actionFailure(refused))
-    : null;
-  useAnnounced(waits ? waitsText : null);
-  useAnnounced(refusedText);
   const [error, setError] = useState<string | null>(null);
   const [boxes] = useState(() => new Map<string, ViewRef>());
   const field = useRef<ComponentRef<typeof TextInput>>(null);
@@ -160,8 +154,17 @@ export function GoalChecklist({
             )}
           </View>
         ))}
-        {waits ? <Notice testID="ticks-waiting" tone="offline" text={waitsText} /> : null}
-        {refusedText ? <Notice testID="tick-refused" tone="error" text={refusedText} /> : null}
+        {waits ? (
+          <Notice live testID="ticks-waiting" tone="offline" text={t("goals.ticksWaiting")} />
+        ) : null}
+        {refused ? (
+          <Notice
+            live
+            testID="tick-refused"
+            tone="error"
+            text={t(refused === "missing" ? "goals.step.gone" : actionFailure(refused))}
+          />
+        ) : null}
         {actions.failed && ofChecklist(actions.failed.action.of) ? (
           <ActionFailure {...actions} again={again} />
         ) : null}

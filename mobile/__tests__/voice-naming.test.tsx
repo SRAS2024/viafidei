@@ -7,23 +7,24 @@ import { act, fireEvent, screen } from "expo-router/testing-library";
 import { createRef, type RefObject } from "react";
 import { Platform, type View } from "react-native";
 
-import { announceAfterClosing, createNaming, type Naming, type ViewRef } from "@/a11y";
+import {
+  announceAfterClosing,
+  createNaming,
+  focusAfterSheet,
+  focusScreenReaderOn,
+  moveCursor,
+  spokenTogether,
+  type Naming,
+  type ViewRef,
+} from "@/a11y";
+import { say } from "@/a11y/voice";
 import { signedInForTests } from "@/onboarding/gate";
 import { translate } from "@/i18n";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
 
-import {
-  cutOff,
-  heardAll,
-  landedOn,
-  listen,
-  onDevice,
-  openAt,
-  passing,
-  quiet,
-  said,
-} from "./support/app";
+import { heardAll, landedOn, listen, onDevice, openAt, passing, quiet, said } from "./support/app";
+import { read, sources } from "./support/source";
 
 /** What the website answers, by path; everything else cannot be reached. */
 const mockAnswers: Record<string, unknown> = {};
@@ -86,7 +87,7 @@ afterEach(async () => {
   jest.restoreAllMocks();
 });
 
-describe.each(SYSTEMS)("one page at a time (%s)", (os) => {
+describe.each(SYSTEMS)("one voice (%s)", (os) => {
   const was = Platform.OS;
   let pages: Naming[] = [];
   beforeEach(() => {
@@ -111,32 +112,39 @@ describe.each(SYSTEMS)("one page at a time (%s)", (os) => {
     pages.push(naming);
     return naming;
   };
+  /** Words that come to stand on the page (useAnnounced). */
+  const tell = (p: Naming, text: string) => p.whileShown(() => say(text));
   const pass = (ms: number) => jest.advanceTimersByTime(ms);
+  /** Sentences that were due together: TalkBack is given one, VoiceOver each behind the other. */
+  const together = (...words: string[]) =>
+    (os === "android" ? [words.reduce(spokenTogether)] : words).map((w) => `said:${w}`);
 
-  it("the heading first, then everything that came meanwhile, in one, in order", () => {
+  it("the heading first, then everything that came meanwhile, in order", () => {
     const p = page("Prayers");
-    p.say("You're offline.");
+    tell(p, "You're offline.");
     p.open(null, heading);
     pass(200);
-    p.say("Two were found");
+    tell(p, "Two were found");
     expect(heardAll()).toEqual([]);
     pass(250);
     expect(heardAll()).toEqual(["focus:heading"]);
     pass(299);
     expect(said()).toEqual([]);
     pass(1);
-    expect(heardAll()).toEqual(["focus:heading", "said:You're offline. Two were found"]);
+    expect(heardAll()).toEqual(["focus:heading", ...together("You're offline.", "Two were found")]);
     // From now on at once.
-    p.say("Saved");
+    tell(p, "Saved");
+    pass(1);
     expect(said().at(-1)).toBe("Saved");
+    const all = heardAll().length;
     pass(5000);
-    expect(heardAll()).toHaveLength(3);
+    expect(heardAll()).toHaveLength(all);
   });
 
   it("what has gone by then is not said", () => {
     const p = page("Prayers");
     p.open(null, heading);
-    const unsay = p.say("You're offline.");
+    const unsay = tell(p, "You're offline.");
     pass(300);
     unsay();
     pass(5000);
@@ -179,7 +187,7 @@ describe.each(SYSTEMS)("one page at a time (%s)", (os) => {
     const other = page("Loading");
     other.open(null, heading);
     pass(700);
-    other.say("It is not on this phone yet.");
+    tell(other, "It is not on this phone yet.");
     other.title("Saint Dominic");
     other.named(heading);
     pass(5000);
@@ -214,10 +222,30 @@ describe.each(SYSTEMS)("one page at a time (%s)", (os) => {
     expect(heardAll()).toEqual(["focus:pressed"]);
   });
 
+  it("nor does it from a place the page asked for meanwhile", () => {
+    const p = page("Loading");
+    p.open(null, heading);
+    focusScreenReaderOn(node("field"), 450);
+    pass(500);
+    p.title("Prayers");
+    p.named(heading);
+    pass(1000);
+    expect(heardAll()).toEqual(["focus:field"]);
+    // Nothing of the page was drawn by then: nothing holds its name back.
+    const late = page("Loading");
+    late.open(null, createRef<View>() as RefObject<ViewRef | null>);
+    pass(500);
+    quiet();
+    late.title("Saint Dominic");
+    late.named(heading);
+    pass(250);
+    expect(heardAll()).toEqual(["focus:heading"]);
+  });
+
   it("left before it was named: silent until it is in front again, then the name and the words", () => {
     const p = page("Prayers");
     p.open(null, heading);
-    p.say("You're offline.");
+    tell(p, "You're offline.");
     pass(300);
     p.leave();
     pass(5000);
@@ -231,6 +259,23 @@ describe.each(SYSTEMS)("one page at a time (%s)", (os) => {
     expect(heardAll()).toEqual(["focus:heading", "said:You're offline."]);
   });
 
+  it("what comes to stand on a page that was left waits until it is in front again", () => {
+    const list = page("Sources");
+    list.open(null, heading);
+    pass(1000);
+    const next = page("Explore");
+    next.open(null, node("explore"));
+    list.leave();
+    tell(list, "You're offline.");
+    pass(5000);
+    expect(said()).toEqual([]);
+    next.leave();
+    quiet();
+    list.open(node("pressed"), heading);
+    pass(5000);
+    expect(heardAll()).toEqual(["focus:pressed", "said:You're offline."]);
+  });
+
   it("what comes of a form after its page was left is said once the page in front is named", () => {
     const form = page("Name");
     form.open(null, heading);
@@ -241,15 +286,13 @@ describe.each(SYSTEMS)("one page at a time (%s)", (os) => {
     next.open(null, node("explore"));
     form.leave();
     pass(100);
-    form.say("Your name could not be saved");
-    next.say("You're offline");
+    say("Your name could not be saved");
+    tell(next, "You're offline");
     pass(1000);
     expect(heardAll()).toEqual([
       "focus:explore",
-      "said:Your name could not be saved. You're offline",
+      ...together("Your name could not be saved", "You're offline"),
     ]);
-    form.say("Saved");
-    expect(said().at(-1)).toBe("Saved");
   });
 
   it("the words after a page has closed wait for the name of the page that comes", () => {
@@ -257,9 +300,9 @@ describe.each(SYSTEMS)("one page at a time (%s)", (os) => {
     announceAfterClosing("Journal saved.");
     pass(100);
     p.open(null, heading);
-    pass(700);
+    pass(749);
     expect(heardAll()).toEqual(["focus:heading"]);
-    pass(50);
+    pass(1);
     expect(heardAll()).toEqual(["focus:heading", "said:Journal saved."]);
     // Where no page is being named they come when they are due.
     const unsay = announceAfterClosing("Deleted.");
@@ -267,8 +310,59 @@ describe.each(SYSTEMS)("one page at a time (%s)", (os) => {
     unsay();
     announceAfterClosing("Gone.", 400);
     pass(400);
+    expect(heardAll()).toHaveLength(2);
+    pass(1);
     expect(heardAll()).toHaveLength(3);
     expect(said().at(-1)).toBe("Gone.");
+  });
+
+  it("the field whose sheet closed first, then what there is to say about the choice", () => {
+    const field = node("date");
+    focusAfterSheet(field);
+    say("You're offline.");
+    pass(649);
+    expect(heardAll()).toEqual([]);
+    pass(300);
+    // TalkBack goes back to the field by itself, and is not asked to as well.
+    expect(heardAll()).toEqual(os === "ios" ? ["focus:date"] : []);
+    pass(1);
+    expect(said()).toEqual(["You're offline."]);
+  });
+
+  it("of several moves one is made, to the last place asked for that is drawn; each is told", () => {
+    const ends: string[] = [];
+    const go = (name: string, to: RefObject<ViewRef | null>, ms: number) =>
+      moveCursor(
+        () => to.current,
+        ms,
+        (end) => ends.push(`${name} ${end}`),
+      );
+    go("heading", heading, 450);
+    go("toggle", node("toggle"), 250);
+    go("gone", createRef<View>() as RefObject<ViewRef | null>, 60);
+    go("given up", node("other"), 900)();
+    pass(449);
+    expect([heardAll(), ends]).toEqual([[], []]);
+    pass(1);
+    expect(heardAll()).toEqual(["focus:toggle"]);
+    expect(ends).toEqual(["gone nowhere", "toggle made", "heading elsewhere"]);
+  });
+});
+
+describe("every page and part of the app uses the one voice", () => {
+  const files = sources(/\.tsx?$/, ["src", "app", "modules"]);
+
+  it("no other file moves the screen reader, or asks the system to speak", () => {
+    const asks = /\b(sendAccessibilityEvent|setAccessibilityFocus|announceForAccessibility\w*)\b/;
+    expect(files.filter((file) => asks.test(read(file)))).toEqual(["src/a11y/voice.ts"]);
+  });
+
+  it("what is said is no live region besides: Android would say it a second time", () => {
+    const regions = /accessibilityLiveRegion|aria-live/;
+    // A field's error that comes while its text is typed is said by its line alone.
+    expect(files.filter((file) => regions.test(read(file)))).toEqual([
+      "src/components/TextField.tsx",
+    ]);
   });
 });
 
@@ -301,7 +395,6 @@ describe.each(SYSTEMS)("a page that opens with a reason (%s)", (os) => {
       await openAt("/favorites");
       await go(url);
       expect(heardAll()).toEqual(["focus:screen-title", `said:${reason}`]);
-      expect(cutOff()).toEqual([]);
     }),
   );
 
@@ -321,7 +414,6 @@ describe.each(SYSTEMS)("a page that opens with a reason (%s)", (os) => {
       expect(landedOn()).toBe("my-parish-title");
       expect(said()).toEqual([en("account.offline")]);
       expect(heardAll().at(-1)).toBe(`said:${en("account.offline")}`);
-      expect(cutOff()).toEqual([]);
     }));
 
   it("Search opened with a word: its name, then how many were found", () =>
@@ -336,7 +428,6 @@ describe.each(SYSTEMS)("a page that opens with a reason (%s)", (os) => {
       expect(heardAll()).toHaveLength(2);
       expect(landedOn()).toBe("screen-title");
       expect(said()[0]).toMatch(/mary|No results/);
-      expect(cutOff()).toEqual([]);
     }));
 
   it("the same reason again after Try again is said again", () =>

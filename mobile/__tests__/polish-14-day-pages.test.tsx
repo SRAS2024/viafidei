@@ -4,7 +4,7 @@
  * Save's own words and the daily readings' notification say them in the reader's language, and a
  * saint's own day keeps the saint's name, marked as English.
  */
-import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import { cleanup, render } from "@testing-library/react-native";
 import { router } from "expo-router";
 import path from "node:path";
@@ -224,8 +224,10 @@ describe("Saved Readings", () => {
     expect(mockKeep.mock.calls).toEqual([
       ["/today", { query: { date: "2026-12-13", tz, church: "roman" } }],
     ]);
-    expect(said.mock.calls.map(([text]) => plain(text)).join()).toContain(
-      "III domenica di Avvento",
+    await waitFor(() =>
+      expect(said.mock.calls.map(([text]) => plain(text)).join()).toContain(
+        "III domenica di Avvento",
+      ),
     );
     expect(said.mock.calls.join()).not.toContain("Sunday");
     await cleanup();

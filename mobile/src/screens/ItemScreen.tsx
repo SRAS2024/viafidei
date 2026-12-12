@@ -154,9 +154,13 @@ function Mysteries({
           };
         })}
         value={set.key}
-        onChange={setKey}
+        onChange={(k) => {
+          setKey(k);
+          const chosen = sets.find((s) => s.key === k);
+          if (chosen) announce(rosaryDaysSentence(t, chosen));
+        }}
       />
-      <Text variant="meta" tone="faint" accessibilityLiveRegion="polite">
+      <Text variant="meta" tone="faint">
         {rosaryDaysSentence(t, set)}
       </Text>
       {set.mysteries.map((m) => {

@@ -75,13 +75,7 @@ function Section({
         {heading}
       </Text>
       {reference ? (
-        <Text
-          variant="meta"
-          tone="faint"
-          weight="medium"
-          lang={reference.lang}
-          accessibilityLiveRegion={alts.length > 1 ? "polite" : "none"}
-        >
+        <Text variant="meta" tone="faint" weight="medium" lang={reference.lang}>
           {reference.text}
         </Text>
       ) : null}

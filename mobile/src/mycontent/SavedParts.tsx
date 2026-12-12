@@ -8,7 +8,7 @@ import {
 } from "react";
 import { useWindowDimensions, View } from "react-native";
 
-import { useReduceMotion, type ViewRef } from "@/a11y";
+import { useAnnounced, useReduceMotion, type ViewRef } from "@/a11y";
 import { Focusable, Icon, pressedLook, Screen, Text, useCardFrame } from "@/components";
 import { probeHours, remindersInUse, useHours } from "@/hours/availability";
 import { useToday } from "@/reminders/useToday";
@@ -168,21 +168,24 @@ export function SavedNavCard({
  * A Saved page with nothing in it: its words in the middle of the page, faded, under the website's
  * short rule (EmptyState's look: the owner's "No Saints"), with what may be done under them
  * (Prayers & Devotions' Add a prayer). `focusRef` is the words' one stop: after the last card
- * of the page is removed, the screen reader lands there (removal.tsx).
+ * of the page is removed, the screen reader lands there (removal.tsx). `live`: as EmptyState's.
  */
 export function CenteredEmpty({
   text,
+  live = false,
   action,
   focusRef,
   testID,
 }: {
   text: string;
+  live?: boolean;
   action?: ReactNode;
   focusRef?: RefObject<ViewRef | null>;
   testID?: string;
 }) {
   const { height } = useWindowDimensions();
   const { colors } = useTheme();
+  useAnnounced(live ? text : null);
   return (
     <View
       testID={testID}

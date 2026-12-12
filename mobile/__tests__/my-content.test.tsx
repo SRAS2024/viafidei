@@ -170,7 +170,11 @@ afterEach(async () => {
   });
 });
 
-const said = () => say.mock.calls.map((c) => c[0] as string);
+/** What has been said, with what waits a tick for a move that may come with it (voice.ts). */
+const said = () => {
+  jest.advanceTimersByTime(1);
+  return say.mock.calls.map((c) => c[0] as string);
+};
 
 /** The cursor's moves and what is said, in order (a node by its test ID). */
 const track = () => {
@@ -184,6 +188,8 @@ const track = () => {
 };
 /** The page has settled (its title has had the cursor). */
 const settle = () => act(async () => jest.advanceTimersByTime(1000));
+/** A card has gone: the cursor has moved on, and what happened has been said. */
+const afterRemoval = () => act(async () => jest.advanceTimersByTime(AFTER_REMOVAL_MS + 300));
 /** The cards' one stops, in order, by their test IDs (`<prefix>-…-open`). */
 const cards = (prefix: string) =>
   screen.getAllByTestId(new RegExp(`^${prefix}-.+-open$`)).map((n) => n.props.testID as string);
@@ -199,6 +205,7 @@ async function openSaved() {
 async function openPrayers() {
   const r = await openSaved();
   await act(async () => router.push("/saved/prayers-devotions"));
+  await settle();
   return r;
 }
 
@@ -505,7 +512,7 @@ describe("Saved › Prayers & Devotions", () => {
       "lectio-divina",
       "saint-agnes",
     ]);
-    await act(async () => jest.advanceTimersByTime(AFTER_REMOVAL_MS));
+    await afterRemoval();
     expect(said()).toContain("Hail Mary was removed from Prayers & Devotions.");
   });
 
@@ -673,7 +680,7 @@ describe("Saved › Prayers & Devotions", () => {
     await act(async () => buttons.find((b) => b.style === "destructive")!.onPress!());
     expect(useReminders.getState().items.some((r) => r.id === "rem-1")).toBe(false);
     expect(useCompletions.getState().items).toEqual([]);
-    await act(async () => jest.advanceTimersByTime(AFTER_REMOVAL_MS));
+    await afterRemoval();
     expect(said()).toContain("Hail Mary was removed from Prayers & Devotions.");
     expect(screen.queryByRole("link", { name: "Hail Mary" })).toBeNull();
   });
@@ -702,7 +709,7 @@ describe("Saved › Prayers & Devotions", () => {
       await act(async () => buttons.find((b) => b.style === "destructive")!.onPress!());
       // The question closes first; then the cursor moves, then the removal is said.
       expect(log).toEqual([]);
-      await act(async () => jest.advanceTimersByTime(AFTER_REMOVAL_MS));
+      await afterRemoval();
       expect(log).toEqual([
         `focus:${expected}`,
         "said:Hail Mary was removed from Prayers & Devotions.",
@@ -745,7 +752,7 @@ describe("Saved › Prayers & Devotions", () => {
       );
       let [, , buttons] = alert.mock.calls[0]! as [string, string, AlertButton[]];
       await act(async () => buttons.find((b) => b.style === "destructive")!.onPress!());
-      await act(async () => jest.advanceTimersByTime(AFTER_REMOVAL_MS));
+      await afterRemoval();
       expect(log).toEqual([
         "focus:favorite-pope-saint-pius-x-open",
         "said:Saint Agnes was removed from your favorites.",
@@ -757,7 +764,7 @@ describe("Saved › Prayers & Devotions", () => {
       );
       [, , buttons] = alert.mock.calls[1]! as [string, string, AlertButton[]];
       await act(async () => buttons.find((b) => b.style === "destructive")!.onPress!());
-      await act(async () => jest.advanceTimersByTime(AFTER_REMOVAL_MS));
+      await afterRemoval();
       expect(log).toEqual([
         "focus:saints-empty-words",
         "said:Saint Pius X was removed from your favorites.",
@@ -934,7 +941,7 @@ describe("Saved › Sacraments (K1)", () => {
       "the-seven-sacraments",
       "baptism",
     ]);
-    await act(async () => jest.advanceTimersByTime(AFTER_REMOVAL_MS));
+    await afterRemoval();
     expect(log).toEqual([
       "focus:sacrament-art-matrimony-open",
       "said:Holy Communion was removed from your favorites.",
@@ -1035,7 +1042,7 @@ describe("Saved › Saved Readings", () => {
     expect(useSavedReadings.getState().pending).toEqual([
       expect.objectContaining({ op: "delete", key: "2026-12-06|roman||" }),
     ]);
-    await act(async () => jest.advanceTimersByTime(AFTER_REMOVAL_MS));
+    await afterRemoval();
     expect(log).toEqual([
       "focus:saved-reading-2026-12-13-byzantine-open",
       "said:Second Sunday of Advent removed from Saved Readings.",
@@ -1051,7 +1058,7 @@ describe("Saved › Saved Readings", () => {
     [title, body, buttons] = alert.mock.calls[1]! as [string, string, AlertButton[]];
     expect(body).toBe("Sunday of the Holy Forefathers");
     await act(async () => buttons.find((b) => b.style === "destructive")!.onPress!());
-    await act(async () => jest.advanceTimersByTime(AFTER_REMOVAL_MS));
+    await afterRemoval();
     expect(log).toEqual([
       "focus:readings-empty-words",
       "said:Sunday of the Holy Forefathers removed from Saved Readings.",

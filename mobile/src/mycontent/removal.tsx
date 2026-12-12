@@ -8,9 +8,8 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { AccessibilityInfo } from "react-native";
 
-import { announce, type ViewRef } from "@/a11y";
+import { announce, moveCursor, type ViewRef } from "@/a11y";
 
 /**
  * After a card is removed the cursor moves this much later: the question (an alert) has
@@ -77,13 +76,10 @@ export function useRemovableCard(id: string): {
       announce(said);
       return;
     }
+    const { cards, heading } = part;
     const next = neighbour(part.ids, id);
-    const target = (next ? part.cards.get(next) : undefined) ?? part.heading;
-    setTimeout(() => {
-      const node = target.current;
-      if (node) AccessibilityInfo.sendAccessibilityEvent(node, "focus");
-      announce(said);
-    }, AFTER_REMOVAL_MS);
+    moveCursor(() => (next ? cards.get(next)?.current : null) ?? heading.current, AFTER_REMOVAL_MS);
+    announce(said);
   };
   return { ref, removed };
 }

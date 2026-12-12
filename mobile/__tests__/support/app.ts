@@ -8,6 +8,8 @@ import path from "node:path";
 import { AccessibilityInfo, Alert, AppState, Dimensions, Linking, Platform } from "react-native";
 import type { AlertButton, AppStateStatus } from "react-native";
 
+import { forgetTheVoice } from "@/a11y/voice";
+
 export const APP = path.join(__dirname, "..", "..", "app");
 
 let heard: string[] = [];
@@ -27,6 +29,7 @@ export function listen(): void {
   saying = null;
   cut = [];
   front = [];
+  forgetTheVoice();
   jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
   jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation((node, type) => {
     const id = (node as unknown as { props?: { testID?: string } })?.props?.testID;
@@ -34,7 +37,7 @@ export function listen(): void {
     heard.push(`focus:${id ?? "?"}`);
     if (saying && Date.now() - saying.at < SAYING_MS) cut.push(`${saying.text} (${id})`);
   });
-  // One way on iOS, the other on Android (announce, src/a11y/voice.ts).
+  // One way on iOS, the other on Android (src/a11y/voice.ts).
   const say = (text: string) => {
     heard.push(`said:${text}`);
     saying = { text, at: Date.now() };
@@ -56,8 +59,11 @@ const of = (kind: string) =>
 export const said = (): string[] => of("said");
 /** The test id of what the screen reader was put on last. */
 export const landedOn = (): string | undefined => of("focus").at(-1);
-/** What was not heard whole: the screen reader was moved while it was being said. */
-export const cutOff = (): string[] => cut;
+/**
+ * Whatever a test is about, all that the app says is heard whole: the screen reader is never moved
+ * while it is being said.
+ */
+afterEach(() => expect(cut).toEqual([]));
 /** What was heard, in order: "focus:screen-title" (by test id), "said:…". */
 export const heardAll = (): string[] => heard;
 /** Forgets what was heard so far. */
@@ -68,15 +74,22 @@ export function quiet(): void {
 /** The app never opened the website. */
 export const stayedInTheApp = (): void => expect(browser).not.toHaveBeenCalled();
 
+/** What is said at once has been said (the voice waits a tick for a move that comes with it). */
+export const spoken = () => act(async () => jest.advanceTimersByTimeAsync(1));
 /** Lets time pass: a page's focus move (450 ms), what is said after a page closes (750 ms). */
-export const settle = (ms = 1000) => act(async () => jest.advanceTimersByTimeAsync(ms));
+export const settle = async (ms = 1000): Promise<void> => {
+  await act(async () => jest.advanceTimersByTimeAsync(ms));
+  await spoken();
+};
 
 /**
  * The same in small steps, each drawn before the next begins, as on a phone: for the order in which
  * things are heard. (In one `settle` whatever an answer changes is drawn only at its end.)
  */
 export async function passing(ms: number, step = 25): Promise<void> {
-  for (let left = ms; left > 0; left -= step) await settle(Math.min(step, left));
+  for (let left = ms; left > 0; left -= step) {
+    await act(async () => jest.advanceTimersByTimeAsync(Math.min(step, left)));
+  }
 }
 
 /** The app goes to the back. */
@@ -98,7 +111,6 @@ export async function openAt(url: string) {
   const app = await renderRouter(APP, { initialUrl: "/" });
   await settle();
   quiet();
-  cut = [];
   await act(async () => router.navigate(url));
   await settle();
   return app;
@@ -107,6 +119,7 @@ export async function openAt(url: string) {
 export const press = async (testID: string): Promise<void> => {
   saying = null;
   await fireEvent.press(screen.getByTestId(testID));
+  await spoken();
 };
 export const type = async (testID: string, text: string): Promise<void> => {
   saying = null;
@@ -146,6 +159,7 @@ export async function answer(label: string): Promise<void> {
   if (!button) throw new Error(`The question has no “${label}”.`);
   saying = null;
   await act(async () => button.onPress?.());
+  await spoken();
 }
 
 /**

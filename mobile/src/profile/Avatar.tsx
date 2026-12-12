@@ -284,7 +284,7 @@ export function Avatar({
       </Focusable>
       {actions.problem ? (
         <View key={actions.problem.of} style={{ alignSelf: "stretch" }}>
-          <Notice live tone="error" text={actions.problem.text} testID="photo-error" />
+          <Notice live="anywhere" tone="error" text={actions.problem.text} testID="photo-error" />
         </View>
       ) : null}
       <Sheet

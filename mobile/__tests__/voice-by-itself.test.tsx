@@ -14,7 +14,6 @@ import { useSettings } from "@/store/settings";
 
 import {
   comeBack,
-  cutOff,
   heardAll,
   landedOn,
   listen,
@@ -67,7 +66,6 @@ beforeEach(async () => {
     forgetJournals();
   });
 });
-afterEach(() => expect(cutOff()).toEqual([]));
 afterEach(async () => {
   await act(async () => {
     forgetGoals();

@@ -1,13 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 
-import {
-  announce,
-  announceAfterClosing,
-  focusScreenReaderOn,
-  useAnnounced,
-  type ViewRef,
-} from "@/a11y";
+import { announce, announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
 import { useWhileSignedIn } from "@/account/useMember";
 import {
   Accordion,
@@ -66,7 +60,6 @@ export function GoalsPage({ initial }: { initial: GoalList }) {
   const completed = useWhileSignedIn(useGoals((s) => s.completed));
   const fetched = useWhileSignedIn(useGoals((s) => s.fetched));
   const unavailable = useWhileSignedIn(useGoals((s) => s.unavailable));
-  useAnnounced(unavailable ? t("goals.unavailable") : null);
   const ticks = useWhileSignedIn(useGoals((s) => s.ticks));
   const [problems, setProblems] = useState<Record<GoalList, Problem | null>>({
     current: null,
@@ -156,7 +149,7 @@ export function GoalsPage({ initial }: { initial: GoalList }) {
       }}
     >
       {unavailable ? (
-        <EmptyState testID="goals-unavailable" text={t("goals.unavailable")} />
+        <EmptyState live testID="goals-unavailable" text={t("goals.unavailable")} />
       ) : (
         <View
           style={{
@@ -209,7 +202,7 @@ export function GoalsPage({ initial }: { initial: GoalList }) {
           {shown.length ? null : known ? (
             <EmptyState testID="goals-empty" text={summary(t, list)} />
           ) : problem ? null : (
-            <Text variant="meta" tone="faint" accessibilityLiveRegion="polite">
+            <Text variant="meta" tone="faint">
               {t("site:common.loading")}
             </Text>
           )}

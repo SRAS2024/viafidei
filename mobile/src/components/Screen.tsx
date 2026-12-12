@@ -12,7 +12,6 @@ import {
   type RefObject,
 } from "react";
 import {
-  AccessibilityInfo,
   FlatList,
   Platform,
   ScrollView,
@@ -27,6 +26,7 @@ import {
   createNaming,
   focusScreenReaderOn,
   HEADING_FOCUS_MS,
+  moveCursor,
   returnTargetOnLeave,
   ScreenFocusContext,
   useReduceMotion,
@@ -331,7 +331,7 @@ export function Screen<T = unknown>({
         if (ref) lastPress.current = { ref, at: Date.now() };
       },
       focusHeading: (delayMs = HEADING_FOCUS_MS) => naming.focus(focusTarget, delayMs),
-      say: naming.say,
+      whileShown: naming.whileShown,
       inFront: naming.inFront,
     }),
     [focusTarget, naming],
@@ -518,10 +518,7 @@ export function Screen<T = unknown>({
     setBellOpen(false);
     markAllRead();
     // Back to the bell, which says it is collapsed now.
-    setTimeout(() => {
-      const node = bellRef.current;
-      if (node) AccessibilityInfo.sendAccessibilityEvent(node, "focus");
-    }, 200);
+    moveCursor(() => bellRef.current, 200);
   }, [markAllRead]);
   const openEntry = useCallback(
     (entry: InboxEntry) => {

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, Keyboard, StyleSheet, Text as RNText } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -369,7 +369,8 @@ describe("feedback", () => {
       .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
       .mockImplementation(() => undefined);
     await render(<Notice live text="You're offline." spokenText="You are offline." />);
-    expect(spy).toHaveBeenCalledWith("You are offline.", { queue: true });
+    await waitFor(() => expect(spy).toHaveBeenCalledWith("You are offline.", { queue: true }));
+    expect(spy).toHaveBeenCalledTimes(1);
     spy.mockRestore();
   });
 

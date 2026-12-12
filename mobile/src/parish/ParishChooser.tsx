@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
 import { Linking, TextInput, View } from "react-native";
 
-import { announce, spoken, useSaid, type ViewRef } from "@/a11y";
+import { announce, spoken, useAnnounced, type ViewRef } from "@/a11y";
 import { usePagedList } from "@/api/paged";
 import type { NearPage, ParishSummary } from "@/api/types";
 import {
@@ -184,7 +184,7 @@ export function ParishChooser({
   const list = usePagedList<ParishSummary>(q ? "/parishes" : null, { q, pageSize: 30 });
   const total = list.page?.total ?? 0;
   // Each search is answered in words.
-  useSaid(
+  useAnnounced(
     q && list.status === "ready" && list.page
       ? total
         ? pluralMessage(t.locale, "site:listSearch.results", total, { query: q })

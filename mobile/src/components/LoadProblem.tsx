@@ -202,7 +202,7 @@ export function NotHere({
       {problem ? (
         <LoadProblem problem={problem} load={load} onLoaded={() => undefined} />
       ) : (
-        <Text variant="meta" tone="faint" accessibilityLiveRegion="polite">
+        <Text variant="meta" tone="faint">
           {t("site:common.loading")}
         </Text>
       )}

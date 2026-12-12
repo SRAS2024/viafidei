@@ -1,14 +1,110 @@
+/**
+ * Where the screen reader is put, and what it says, in turn. A page that opens is named by putting
+ * the screen reader on its heading a moment later, and such a move cuts off what is being said. So
+ * every move is made by `moveCursor`, one at a time, and what is said waits until the moves on
+ * their way have been made and the name of where they lead has begun: each is heard once, and
+ * whole. Nothing in the app moves the screen reader or speaks in another way.
+ */
 import { AccessibilityInfo, Platform } from "react-native";
 
+import { spokenTogether } from "./words";
+
+/** What the screen reader can be put on. */
+type Node = Parameters<typeof AccessibilityInfo.sendAccessibilityEvent>[0];
+
+/** The name of what it was put on has begun by then; what is said next waits behind it. */
+const NAMED_MS = 300;
+
+/** How a move ended: made; given up for one asked for later; or nothing it leads to is drawn. */
+export type MoveEnd = "made" | "elsewhere" | "nowhere";
+type Move = { to: () => Node | null | undefined; due: boolean; over?: (end: MoveEnd) => void };
+/** The moves asked for and not made yet, in the order they were asked for. */
+let moves: Move[] = [];
+/** The name of where it was put last has not begun yet. */
+let naming: ReturnType<typeof setTimeout> | null = null;
+
+type Words = { text: string; said?: () => void };
+let waiting: Words[] = [];
+
 /**
- * Says `text` with VoiceOver / TalkBack. On iOS the message waits for the current speech
- * (queue), so a screen's name is never cut off by a status message.
+ * Makes the moves whose time has come, as one: while a later one is on its way they wait for it
+ * (a name begun now would only be cut off), and then the last that is still drawn is the place.
  */
-export function announce(text: string): void {
-  if (!text) return;
-  if (Platform.OS === "ios" && "announceForAccessibilityWithOptions" in AccessibilityInfo) {
-    AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true });
-  } else {
-    AccessibilityInfo.announceForAccessibility(text);
+function arrive(): void {
+  if (moves.some((m) => !m.due)) return;
+  const due = moves.reverse();
+  moves = [];
+  let made = false;
+  for (const move of due) {
+    const node: Node | null | undefined = made ? null : move.to();
+    if (node) AccessibilityInfo.sendAccessibilityEvent(node, "focus");
+    move.over?.(made ? "elsewhere" : node ? "made" : "nowhere");
+    made ||= Boolean(node);
   }
+  if (!made) return speak();
+  if (naming) clearTimeout(naming);
+  naming = setTimeout(() => {
+    naming = null;
+    speak();
+  }, NAMED_MS);
+}
+
+function speak(): void {
+  if (moves.length || naming || !waiting.length) return;
+  const words = waiting;
+  waiting = [];
+  if (Platform.OS === "ios" && "announceForAccessibilityWithOptions" in AccessibilityInfo) {
+    // Each behind what is being said.
+    for (const { text } of words) {
+      AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true });
+    }
+  } else {
+    // In one: TalkBack may cut off the first for the second.
+    AccessibilityInfo.announceForAccessibility(words.map((w) => w.text).reduce(spokenTogether));
+  }
+  for (const { said } of words) said?.();
+}
+
+/**
+ * Puts the screen reader on what `to` gives (asked when the time has come: nothing, if it is not
+ * drawn then) after `delayMs`, when the page has settled. `over` is told how it ended, unless it
+ * was given up. Returns a cancel.
+ */
+export function moveCursor(to: Move["to"], delayMs: number, over?: Move["over"]): () => void {
+  const move: Move = { to, due: false, over };
+  moves.push(move);
+  const id = setTimeout(() => {
+    move.due = true;
+    arrive();
+  }, delayMs);
+  return () => {
+    clearTimeout(id);
+    if (!moves.includes(move)) return;
+    moves = moves.filter((m) => m !== move);
+    // Whoever gives this one up may be about to ask for another.
+    setTimeout(arrive, 0);
+  };
+}
+
+/**
+ * Says `text`, at once when the screen reader stands still, else once it does; `said` is told
+ * when it is. Returns a cancel, for words that are no longer true before they were said.
+ */
+export function say(text: string, said?: () => void): () => void {
+  if (!text) return () => undefined;
+  const words: Words = { text, said };
+  waiting.push(words);
+  // What is asked for together with the words may be a move.
+  setTimeout(speak, 0);
+  return () => {
+    waiting = waiting.filter((w) => w !== words);
+  };
+}
+
+/** Tests only: nothing is on its way, and nothing waits to be said. */
+export function forgetTheVoice(): void {
+  moves = [];
+  waiting = [];
+  if (naming) clearTimeout(naming);
+  naming = null;
 }

@@ -2,7 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { announce, spokenTogether, useSaid, type ViewRef } from "@/a11y";
+import { announce, spokenTogether, useAnnounced, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import { usePagedList } from "@/api/paged";
 import type {
@@ -68,6 +68,12 @@ function ResultRow({ item }: { item: Result }) {
       }}
     />
   );
+}
+
+/** Says how a search ended, once for each, when the page is in front (useAnnounced). */
+function Outcome({ words }: { words: string | null }) {
+  useAnnounced(words);
+  return null;
 }
 
 /**
@@ -137,22 +143,10 @@ export default function SearchScreen() {
       : null;
   const resultsLine = [found, filtered].filter(Boolean).join(" · ");
 
-  // Each search is answered in words; one that opens with the page, after the page's name.
-  useSaid(
-    q && results.status === "ready" && data
-      ? scope
-        ? spokenTogether(
-            count
-              ? pluralMessage(t.locale, "site:listSearch.results", count, { query: q })
-              : t("site:listSearch.none", { query: q }),
-            filtered,
-          )
-        : count
-          ? // Counted in the reader's plural: the website's own sentence has one form only.
-            pluralMessage(t.locale, "site:listSearch.results", count, { query: q })
-          : t("site:search.noResults")
-      : null,
-  );
+  // Counted in the reader's plural: the website's own sentence has one form only.
+  const outcome = count
+    ? pluralMessage(t.locale, "site:listSearch.results", count, { query: q })
+    : t(scope ? "site:listSearch.none" : "site:search.noResults", { query: q });
 
   // Everywhere: the exact matches under their heading, then the rest under theirs (as the
   // website's groups); in a section: its own order.
@@ -215,6 +209,15 @@ export default function SearchScreen() {
         ) : null,
       }}
     >
+      <Outcome
+        words={
+          q && results.status === "ready" && data
+            ? scope
+              ? spokenTogether(outcome, filtered)
+              : outcome
+            : null
+        }
+      />
       {/* "Search" says what the page is: no line under it (the website's rule). */}
       <PageHero title={title} headingRef={heroRef} testID="search-hero" />
       <View
@@ -295,11 +298,7 @@ export default function SearchScreen() {
           />
         </View>
       ) : null}
-      {q && data && !count ? (
-        <EmptyState
-          text={scope ? t("site:listSearch.none", { query: q }) : t("site:search.noResults")}
-        />
-      ) : null}
+      {q && data && !count ? <EmptyState text={outcome} /> : null}
     </Screen>
   );
 }

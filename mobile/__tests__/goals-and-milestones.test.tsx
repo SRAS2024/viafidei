@@ -15,7 +15,7 @@ import { forgetJournals } from "@/store/journals";
 import { forgetMilestones, useMilestones } from "@/store/milestones";
 import { startAccountSync } from "@/sync/account";
 
-import { answer, cutOff, listen, openAt, press, quiet, said, settle, type } from "./support/app";
+import { answer, listen, openAt, press, quiet, said, settle, type } from "./support/app";
 import { GoalsServer, OFFLINE } from "./support/goals-server";
 
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
@@ -114,7 +114,6 @@ it("a goal marked complete is a milestone on the page at once, though the page w
   await go(PERSONAL);
   expect(theMilestone()).toHaveTextContent(/Fast/);
   expect(screen.queryByTestId("milestones-none")).toBeNull();
-  expect(cutOff()).toEqual([]);
 });
 
 it("Already Completed does the same", async () => {

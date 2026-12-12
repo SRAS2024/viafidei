@@ -852,6 +852,7 @@ describe("Calendar day (Today's parts)", () => {
       expect(names).toEqual(["Readings", "Saints", "Prayer"]);
       const saints = within(chips).getByRole("button", { name: "Saints" });
       expect(saints.props.accessibilityHint).toBe("Moves to the section.");
+      await named();
       spy.mockClear();
       await fireEvent.press(saints);
       // renderRouter runs on fake timers: the jump focuses its heading 250 ms later.
@@ -942,6 +943,7 @@ describe("Calendar day (Today's parts)", () => {
       const box = await screen.findByRole("togglebutton", { name: "Save" });
       expect(stands(box)).toMatchObject({ checked: false });
       expect(box.props.accessibilityHint).toBe("Keeps these readings in Saved Readings, in Saved.");
+      await named();
       // Under the readings' title line, before the readings themselves.
       const readings = within(screen.getByTestId("readings"));
       expect(readings.getByTestId("readings-title")).toBeTruthy();
@@ -959,6 +961,7 @@ describe("Calendar day (Today's parts)", () => {
       expect(useSavedReadings.getState().pending).toEqual([
         expect.objectContaining({ op: "put", title: "Saturday of the 34th Week in Ordinary Time" }),
       ]);
+      await spoken();
       expect(said).toHaveBeenCalledWith(
         "Saturday of the 34th Week in Ordinary Time added to Saved Readings.",
         { queue: true },
@@ -977,6 +980,7 @@ describe("Calendar day (Today's parts)", () => {
       expect(useSavedReadings.getState().pending).toEqual([
         expect.objectContaining({ op: "delete" }),
       ]);
+      await spoken();
       expect(said).toHaveBeenCalledWith(
         "Saturday of the 34th Week in Ordinary Time removed from Saved Readings.",
         { queue: true },
@@ -1419,6 +1423,7 @@ describe("Item pages", () => {
     expect(box.props.accessibilityHint).toBe(
       "Adds it to Prayers & Devotions in Saved, with a reminder every day.",
     );
+    await named();
     await fireEvent.press(box);
     await waitFor(() =>
       expect(useReminders.getState().items.filter((r) => r.kind !== "hour")).toEqual([
@@ -1437,6 +1442,7 @@ describe("Item pages", () => {
     expect(on.props.accessibilityHint).toBe(
       "It is in Prayers & Devotions, in Saved. Opens its reminder: the time, the days, or remove it.",
     );
+    await spoken();
     expect(said).toHaveBeenCalledWith(
       expect.stringMatching(
         /^Added to Prayers & Devotions in Saved\. A reminder comes every day at 8:00/,
@@ -1696,7 +1702,13 @@ describe("Item pages", () => {
   });
 });
 
+/** The page has been named: what is said now is said at once. */
+const named = () => act(async () => jest.advanceTimersByTime(1500));
+/** What was just asked for has been said (the voice waits a tick for a move that comes with it). */
+const spoken = () => act(async () => jest.advanceTimersByTime(1));
+
 /** Opens a page from inside the app (an outside link passes the shell's own filter first). */
+
 async function openInApp(url: string) {
   await renderRouter(APP, { initialUrl: "/" });
   await act(async () => router.push(url as never));
@@ -2127,11 +2139,14 @@ describe("Calendar", () => {
       const toToday = await screen.findByRole("button", { name: "Go to today" });
       expect(toToday).toBeDisabled();
       expect(toToday.props.accessibilityHint).toBe("Today is already shown.");
+      await named();
       await fireEvent.press(screen.getByRole("button", { name: "Next week" }));
       expect(screen.getByRole("button", { name: "Go to today" })).toBeEnabled();
+      await spoken();
       say.mockClear();
       await fireEvent.press(screen.getByRole("button", { name: "Go to today" }));
       expect(screen.getByRole("button", { name: "Go to today" })).toBeDisabled();
+      await spoken();
       expect(say).toHaveBeenCalledTimes(1);
       // The range between the arrows says nothing by itself.
       const range = screen.getByTestId("week-range", { includeHiddenElements: true });

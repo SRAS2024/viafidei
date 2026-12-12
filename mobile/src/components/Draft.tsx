@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-import { announceAfterClosing, useAnnounced } from "@/a11y";
+import { announceAfterClosing } from "@/a11y";
 import { useT } from "@/i18n";
 import { useNotKept, type NamedStore } from "@/store/phone";
 import { Button } from "./Button";
@@ -59,12 +59,11 @@ export function DraftNotice({
   onDiscard: () => void;
 }) {
   const t = useT();
-  const text = t("site:profile.journal.draftBack");
-  useAnnounced(text);
   return (
     <Notice
+      live
       testID={`${testID}-draft`}
-      text={text}
+      text={t("site:profile.journal.draftBack")}
       action={
         <Button
           testID={`${testID}-discard`}

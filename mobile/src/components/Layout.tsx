@@ -1,6 +1,7 @@
 import { Children, type ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 
+import { useAnnounced } from "@/a11y";
 import { useTheme } from "@/theme";
 import { siteRadius, space } from "@/theme/tokens";
 import { FieldLabel } from "./Eyebrow";
@@ -64,20 +65,24 @@ export function FormPanel({
 /**
  * When a list or a page has nothing to show yet: the website's short rule over a centred
  * sentence, then an optional action, so an empty screen still looks composed. The sentence
- * is ordinary text for the screen reader.
+ * is ordinary text for the screen reader; `live` says it once as it comes (useAnnounced), where
+ * it is the answer to what the page was opened for.
  */
 export function EmptyState({
   text,
+  live = false,
   detail,
   action,
   testID,
 }: {
   text: string;
+  live?: boolean;
   detail?: string;
   action?: ReactNode;
   testID?: string;
 }) {
   const { colors } = useTheme();
+  useAnnounced(live ? text : null);
   return (
     <View
       testID={testID}
