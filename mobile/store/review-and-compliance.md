@@ -89,7 +89,7 @@ either store, so everything of 1.3.1 is new in 1.4.0.
   owner's recording on an iPhone 17 (TestFlight, 1.3.1 (8)) and the short part from 1.4.0 in the iOS Simulator.
   Nothing on it may call the recording 1.4. If only one part is attached, change that paragraph.
 - **1.4 notes.** Notes for the reviewer (paste; replace nothing, the credentials go in their own fields). At
-  most 4,000 bytes; this text is 3,925:
+  most 4,000 bytes; this text is 3,946:
 
 ```text
 Via Fidei is a free Catholic companion: the day's liturgical celebration and Mass readings, more than 1,000 prayers, saints, guides, novenas, a worldwide parish directory, reminders, offline downloads and pray-along audio. It has four tabs: Explore (the day, with every section in its menu), My Parish (the chosen parish's own website), Saved (prayers and devotions with their reminders, saved readings, saints, sacraments and journals) and Profile (photo, name and prayer streak, then Goals, Milestones, Profile settings, Account management and Log out). Every page is native except the parish's website.
@@ -100,13 +100,13 @@ First entry, after Log in: the app explains, then asks for approximate location 
 
 Create account is one page: name, email, password, one Month and year of birth field with a scroll wheel (no account under 13; from 13 to 17 the person also checks that a parent or guardian agrees; the month and year are not stored), then I Agree with Terms & Conditions. Tap the words Terms & Conditions to read them, and the Privacy Policy, before any account exists; both are also in Profile > Account management. You can make your own account with any email address: the 6-digit code sent to it can be entered at once, later or not at all (Not now). Any name works except Test User, which a spam guard refuses. The profile photo uses the system photo picker: no camera, no photo-library permission.
 
-Delete account (Guideline 5.1.1(v)): Profile > Account management > Delete account. The app asks "Delete your account?" first, then the password, then deletes the account at once and returns to Log in and Create account. If you test this, please delete an account you made, so that the demo account stays. Also on the web: https://etviafidei.com/account-deletion
+Delete account (Guideline 5.1.1(v)): Profile > Account management > Delete account. The app asks "Delete your account?" first, then the password, then deletes the account at once and returns to Log in and Create account. To test it, please use an account you made, so that the demo account stays. Also on the web: https://etviafidei.com/account-deletion
 
 Attached video: an account deleted and made again on an iPhone 17 with TestFlight, recorded on 1.3.1 (8), the version before this one. A short part after it shows the same steps in 1.4.0 in the iOS Simulator: Account management is now a page of its own, the month and year of birth are one scroll wheel, and one I Agree with Terms & Conditions box replaces two.
 
 Prayer streak: it shows under the name from the second day in a row the person prays, so a new account does not show it. Log out of every device: Profile > Profile settings.
 
-My Parish shows only the chosen parish's own website, locked to that site. Any other site, giving page or download opens in the browser, and email and phone links in their own apps. To see it: the My Parish tab > Parishes near me > choose a parish > Set as my parish.
+My Parish shows only the chosen parish's own website, locked to that site. Any other site, giving page or download opens in the browser, and email and phone links in their own apps. To see it: the My Parish tab > search Holy Name Cathedral Chicago, or Parishes near me > open a parish > Set as my parish.
 
 Location: approximate (about 1 km), used only when the person taps Parishes near me or, in the parish directory, Use my location. No background location.
 
@@ -114,7 +114,7 @@ Background audio (UIBackgroundModes audio): Pray along reads a prayer, novena or
 
 Notifications: reminders are scheduled on the device (Saved > Prayers & Devotions > Add a prayer, or Pray this daily on a prayer's page). There is no push service.
 
-The app has no ads, no tracking, no purchases and no payments of any kind. Links to official texts, licences and maps open in the browser or Maps.
+The app has no ads, no tracking, no purchases and no payments of any kind. Links to sources, licences and maps open in the browser or Maps.
 ```
 
 ### Expedited review (Apple)
