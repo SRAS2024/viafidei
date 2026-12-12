@@ -50,7 +50,7 @@ const refused = (status: number, reason: string) =>
     ok: false,
     status,
     headers: { get: () => null },
-    json: async () => ({ error: { reason } }),
+    text: async () => JSON.stringify({ error: { reason } }),
   }) as unknown as Response;
 
 const stillHere = () => {

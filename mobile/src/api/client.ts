@@ -1,19 +1,22 @@
+import { atMost } from "@/sync/atMost";
 import { ApiError, codeForStatus } from "./errors";
 import type { ResponseCache } from "./cache";
+import { exchange, type Answer, type FetchLike } from "./exchange";
+
+export type { FetchLike } from "./exchange";
 
 /**
  * The typed client for docs/api-v1.md.
  *
  * - ETag revalidation (§1.4): a cached copy is sent back as If-None-Match; 304 reuses it.
  * - Offline first: when the network fails, the cached copy is returned (marked stale).
+ * - An answer that stops coming, or breaks off, is none: the network failed (exchange.ts).
  * - Retries: network failures and 500/502/504 back off exponentially (with jitter);
  *   429 and 503 wait for Retry-After (§1.6) when it is short, else fall back to the cache.
  *   Other 4xx are never retried unchanged.
- * - Signed-in calls carry `Authorization: Bearer`, refresh once on a 401 about the token
- *   (never on `wrong_password`), and are never cached.
+ * - Signed-in calls carry `Authorization: Bearer`, refresh on a 401 about the token they were
+ *   sent with (never on `wrong_password`), and are never cached.
  */
-
-export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
 export type Query = Record<string, string | number | boolean | null | undefined>;
 
@@ -31,6 +34,11 @@ export type GetOptions = {
    * unchanged text costs a 304.
    */
   fresh?: boolean;
+  /**
+   * The longest Retry-After (ms) waited out before the caller hears of the refusal: a page says
+   * soon that there are too many requests (hooks.ts). Without it, ClientOptions.maxRetryWaitMs.
+   */
+  patienceMs?: number;
   signal?: AbortSignal;
 };
 
@@ -52,18 +60,25 @@ export type ClientOptions = {
   headers?: () => Record<string, string>;
   /** Null: signed out. Throws when a needed refresh could not be asked (offline, a busy server). */
   getAccessToken?: () => Promise<string | null>;
-  /** Refreshes the token pair; false = signed out. Throws when it could not be asked. */
-  refreshTokens?: () => Promise<boolean>;
+  /**
+   * Refreshes the token pair, if the access token that was `refused` is still the one in use;
+   * false = signed out. Throws when it could not be asked.
+   */
+  refreshTokens?: (refused: string) => Promise<boolean>;
   /** Which login the tokens are of (Session.login): another number is another login. */
   login?: () => number;
   maxAttempts?: number;
   /** Longest Retry-After the client will wait in place before giving up (ms). */
   maxRetryWaitMs?: number;
+  /** How long an answer may take to begin, and then go on without a word more (ms). */
   timeoutMs?: number;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
   random?: () => number;
 };
+
+/** A form that can go without the member's login waits for it this long. */
+const LOGIN_WAITS_MS = 5000;
 
 const RETRY_STATUSES = new Set([500, 502, 504]);
 const WAIT_STATUSES = new Set([429, 503]);
@@ -94,27 +109,27 @@ export function backoffMs(attempt: number, random: () => number): number {
  * The refusal's details: §1.5's `{ error: { code, reason, … } }`, or the shorter
  * `{ error: "reason" }` some endpoints answer (the sign-up age checks), read the same way.
  */
-async function readErrorBody(
-  res: Response,
-): Promise<{ reason?: string; retryAfter?: number; message?: string; triesLeft?: number }> {
-  try {
-    const body = (await res.json()) as {
+function refusalOf(json: unknown): {
+  reason?: string;
+  retryAfter?: number;
+  message?: string;
+  triesLeft?: number;
+} {
+  const error = (
+    json as {
       error?:
         string | { reason?: string; retryAfter?: number; message?: string; triesLeft?: unknown };
-    };
-    const error = body?.error;
-    if (typeof error === "string") return error ? { reason: error.slice(0, 80) } : {};
-    if (!error || typeof error !== "object") return {};
-    const { triesLeft, ...rest } = error;
-    return {
-      ...rest,
-      ...(typeof triesLeft === "number" && Number.isInteger(triesLeft) && triesLeft >= 0
-        ? { triesLeft }
-        : {}),
-    };
-  } catch {
-    return {};
-  }
+    } | null
+  )?.error;
+  if (typeof error === "string") return error ? { reason: error.slice(0, 80) } : {};
+  if (!error || typeof error !== "object") return {};
+  const { triesLeft, ...rest } = error;
+  return {
+    ...rest,
+    ...(typeof triesLeft === "number" && Number.isInteger(triesLeft) && triesLeft >= 0
+      ? { triesLeft }
+      : {}),
+  };
 }
 
 /**
@@ -147,16 +162,39 @@ export class ApiClient {
   }
 
   /**
-   * The Authorization header for a request that began in `login`. Renewing the token first may
-   * fail (offline, a busy server): the request then never went out, and the error says so. A
-   * login that ended meanwhile is a 401: the request is never sent with the next member's token.
+   * The access token for a request that began in `login`. Renewing it first may fail (offline, a
+   * busy server): the request then never went out, and the error says so. A login that ended
+   * meanwhile is a 401: the request is never sent with the next member's token.
    */
-  private async bearer(login: number | undefined): Promise<string> {
+  private async token(login: number | undefined): Promise<string> {
     const token = await this.renewed(async () => this.opts.getAccessToken?.());
     if (!token || this.opts.login?.() !== login) {
       throw new ApiError("unauthorized", 401, { reason: "missing_token" });
     }
-    return `Bearer ${token}`;
+    return token;
+  }
+
+  /**
+   * Whether a refused request can be sent again with another access token. The 401 is about the
+   * one it was `sent` with: when another request has had that renewed meanwhile, the newer one is
+   * tried; else it is renewed now. Each once for a request (`tried`): a refusal after that stands.
+   */
+  private async otherToken(
+    sent: string | undefined,
+    status: number,
+    reason: string | undefined,
+    tried: Set<"newer" | "renewed">,
+  ): Promise<boolean> {
+    const { getAccessToken, refreshTokens } = this.opts;
+    if (status !== 401 || !sent || !refreshTokens || !tokenRefusal(reason)) return false;
+    if (!tried.has("newer")) {
+      tried.add("newer");
+      const now = await this.renewed(async () => getAccessToken?.());
+      if (now && now !== sent) return true;
+    }
+    if (tried.has("renewed")) return false;
+    tried.add("renewed");
+    return this.renewed(() => refreshTokens(sent));
   }
 
   /** Renews the login; when that fails, the request it was for was certainly not carried out. */
@@ -227,7 +265,7 @@ export class ApiClient {
     };
 
     const login = this.opts.login?.();
-    let refreshed = false;
+    const tried = new Set<"newer" | "renewed">();
     let lastError: ApiError | null = null;
     for (let attempt = 0; attempt < this.opts.maxAttempts; attempt++) {
       // Given up by the caller (while this waited to try again): no further try.
@@ -239,11 +277,12 @@ export class ApiClient {
         ...this.opts.headers(),
       };
       if (hit?.etag) headers["If-None-Match"] = hit.etag;
-      if (opts.auth) headers.Authorization = await this.bearer(login);
+      const token = opts.auth ? await this.token(login) : undefined;
+      if (token) headers.Authorization = `Bearer ${token}`;
 
-      let res: Response;
+      let res: Answer;
       try {
-        res = await this.fetchWithTimeout(url, { method: "GET", headers, signal: opts.signal });
+        res = await this.ask(url, { method: "GET", headers, signal: opts.signal });
       } catch {
         lastError = new ApiError("offline", 0);
         if (opts.signal?.aborted) break;
@@ -262,42 +301,31 @@ export class ApiClient {
       }
 
       if (res.ok) {
-        const text = await res.text();
-        const data = JSON.parse(text) as T;
         if (cache) {
           await cache
             .put({
               key,
               etag: res.headers.get("ETag"),
-              body: text,
+              body: res.text,
               fetchedAt: this.opts.now(),
               kept: Boolean(opts.keep),
             })
             .catch(() => undefined);
         }
         return {
-          data,
+          data: res.json as T,
           source: "network",
           stale: false,
-          ...(res.redirected && res.url ? { redirectedTo: res.url } : {}),
+          ...(res.redirectedTo ? { redirectedTo: res.redirectedTo } : {}),
         };
       }
 
-      const info = await readErrorBody(res);
+      const info = refusalOf(res.json);
       const code = codeForStatus(res.status);
 
-      if (
-        res.status === 401 &&
-        opts.auth &&
-        !refreshed &&
-        this.opts.refreshTokens &&
-        tokenRefusal(info.reason)
-      ) {
-        refreshed = true;
-        if (await this.renewed(this.opts.refreshTokens)) {
-          attempt--; // the refresh is not a failed attempt
-          continue;
-        }
+      if (await this.otherToken(token, res.status, info.reason, tried)) {
+        attempt--; // the refresh is not a failed attempt
+        continue;
       }
       if (res.status === 410) await cache?.delete(key).catch(() => undefined);
 
@@ -312,7 +340,8 @@ export class ApiClient {
 
       if (WAIT_STATUSES.has(res.status)) {
         const wait = waitMs ?? backoffMs(attempt, this.opts.random);
-        if (wait <= this.opts.maxRetryWaitMs && attempt + 1 < this.opts.maxAttempts) {
+        const patience = opts.patienceMs ?? this.opts.maxRetryWaitMs;
+        if (wait <= patience && attempt + 1 < this.opts.maxAttempts) {
           await this.opts.sleep(wait);
           continue;
         }
@@ -343,43 +372,14 @@ export class ApiClient {
     opts: { auth?: boolean } = {},
   ): Promise<T | null> {
     const login = this.opts.login?.();
-    const base = (await this.opts.baseUrl()).replace(/\/+$/, "");
-    let refreshed = false;
+    const tried = new Set<"newer" | "renewed">();
     for (;;) {
-      const headers: Record<string, string> = {
-        Accept: "application/json",
-        "Accept-Language": this.opts.locale(),
-        ...this.opts.headers(),
-      };
-      if (body !== undefined) headers["Content-Type"] = "application/json";
-      if (opts.auth) headers.Authorization = await this.bearer(login);
-      let res: Response;
-      try {
-        res = await this.fetchWithTimeout(`${base}${path}`, {
-          method,
-          headers,
-          body: body === undefined ? undefined : JSON.stringify(body),
-        });
-      } catch {
-        throw new ApiError("offline", 0);
-      }
-      if (res.ok) {
-        if (res.status === 204) return null;
-        const text = await res.text();
-        return text ? (JSON.parse(text) as T) : null;
-      }
-      const info = await readErrorBody(res);
+      const token = opts.auth ? await this.token(login) : undefined;
+      const res = await this.sent(method, path, body, token);
+      if (res.ok) return res.status === 204 ? null : (res.json as T);
+      const info = refusalOf(res.json);
       // Only a token problem is refreshed and sent again (a wrong password is not: §7.4).
-      if (
-        res.status === 401 &&
-        opts.auth &&
-        !refreshed &&
-        this.opts.refreshTokens &&
-        tokenRefusal(info.reason)
-      ) {
-        refreshed = true;
-        if (await this.renewed(this.opts.refreshTokens)) continue;
-      }
+      if (await this.otherToken(token, res.status, info.reason, tried)) continue;
       throw new ApiError(codeForStatus(res.status), res.status, {
         reason: info.reason,
         triesLeft: info.triesLeft,
@@ -394,20 +394,39 @@ export class ApiClient {
     }
   }
 
-  private async fetchWithTimeout(
-    url: string,
-    init: RequestInit & { signal?: AbortSignal },
-  ): Promise<Response> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.opts.timeoutMs);
-    const outer = init.signal;
-    const onAbort = () => controller.abort();
-    outer?.addEventListener?.("abort", onAbort);
-    try {
-      return await this.opts.fetch(url, { ...init, signal: controller.signal });
-    } finally {
-      clearTimeout(timer);
-      outer?.removeEventListener?.("abort", onAbort);
-    }
+  /**
+   * A form that anybody may send (Support): the website's answer as it came, for the page to read.
+   * The member's login goes with it when there is one, and one that cannot be renewed now never
+   * holds the form back: it says itself who writes. Throws "offline" when no answer came.
+   */
+  async submit(path: string, body: unknown): Promise<Pick<Answer, "status" | "json">> {
+    let token: string | null | undefined;
+    const asked = async () => {
+      token = await this.opts.getAccessToken?.();
+    };
+    await atMost(LOGIN_WAITS_MS, asked());
+    const { status, json } = await this.sent("POST", path, body, token ?? undefined);
+    return { status, json };
+  }
+
+  /** One request with a body of ours, and its answer. */
+  private async sent(method: string, path: string, body: unknown, token?: string) {
+    const base = (await this.opts.baseUrl()).replace(/\/+$/, "");
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+      "Accept-Language": this.opts.locale(),
+      ...this.opts.headers(),
+    };
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return this.ask(`${base}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  }
+
+  private ask(url: string, init: RequestInit): Promise<Answer> {
+    return exchange(this.opts.fetch, url, init, this.opts.timeoutMs);
   }
 }

@@ -99,6 +99,43 @@ it("says offline when there is nothing saved and no network", async () => {
   expect(sleeps).toEqual([500, 1000]);
 });
 
+describe("an answer that breaks off (Android hands it over as if it were whole)", () => {
+  const cut = (status = 200) =>
+    new Response('{"items":["Our Fa', { status, headers: { "Content-Type": "application/json" } });
+
+  it("is asked for again, and when that fails too the saved copy is shown", async () => {
+    const { client, calls, cache } = setup([
+      cut(),
+      response(200, { items: ["Our Father"] }),
+      cut(),
+      cut(),
+      cut(),
+      cut(),
+      cut(),
+      cut(),
+    ]);
+    const first = await client.get("/sections/prayers/items");
+    expect(first).toMatchObject({ source: "network", data: { items: ["Our Father"] } });
+    const second = await client.get("/sections/prayers/items");
+    expect(second).toMatchObject({ source: "cache", data: { items: ["Our Father"] } });
+    expect(cache.size()).toBe(1);
+    await expect(client.get("/today")).rejects.toMatchObject({ code: "offline" });
+    expect(calls).toHaveLength(8);
+  });
+
+  it("to something sent: no answer came, also when it is an empty one where words are due", async () => {
+    for (const lost of [cut(), cut(401), new Response("", { status: 201 })]) {
+      const { client } = setup([lost]);
+      await expect(client.send("POST", "/me/journal", {})).rejects.toMatchObject({
+        code: "offline",
+        notSent: false,
+      });
+    }
+    const { client } = setup([response(204)]);
+    await expect(client.send("DELETE", "/me/journal/x")).resolves.toBeNull();
+  });
+});
+
 it("given up while it waits to try again, a request is not tried again", async () => {
   const controller = new AbortController();
   const { client, calls } = setup([new TypeError("x"), response(200, { ok: 1 })], {
@@ -127,6 +164,18 @@ it("does not wait out a long Retry-After: falls back to the saved copy, else rep
   const err = (await client.get("/search", { query: { q: "x" } }).catch((e) => e)) as ApiError;
   expect(err.code).toBe("rate_limited");
   expect(err.retryAfter).toBe(120);
+});
+
+it("hears of a refusal sooner when it says how long it will wait", async () => {
+  const busy = () => response(429, null, { "Retry-After": "10" });
+  const { client, sleeps } = setup([busy(), busy(), response(200, { ok: 1 })]);
+  await expect(client.get("/today", { patienceMs: 4000 })).rejects.toMatchObject({
+    code: "rate_limited",
+    retryAfter: 10,
+  });
+  expect(sleeps).toEqual([]);
+  await client.get("/today");
+  expect(sleeps).toEqual([10_000]);
 });
 
 it("backs off on 500 and recovers", async () => {
@@ -245,6 +294,65 @@ describe("signed-in calls", () => {
     expect(tokenRefusal(undefined)).toBe(true);
   });
 
+  it("refused together: one refresh, and each is sent again with the new token", async () => {
+    let token = "old";
+    const refresh = jest.fn(async (refused: string) => {
+      if (token === refused) token = "new";
+      return true;
+    });
+    const server = (init?: RequestInit) =>
+      (init?.headers as Record<string, string>).Authorization === `Bearer ${token}`
+        ? response(200, { ok: 1 })
+        : response(401, { error: { reason: "invalid_token" } });
+    // The second refusal comes after the first request has had the token refreshed.
+    const answers: (() => void)[] = [];
+    const client = new ApiClient({
+      baseUrl: () => "https://etviafidei.com/api/v1",
+      locale: () => "en",
+      cache: null,
+      fetch: (_url, init) => {
+        const refused = answers.length < 2;
+        const answer = refused ? response(401) : server(init);
+        return new Promise((resolve) => {
+          answers.push(() => resolve(answer));
+          if (!refused) resolve(answer);
+        });
+      },
+      getAccessToken: async () => token,
+      refreshTokens: refresh,
+    });
+    const first = client.send("POST", "/me/goals", {}, { auth: true });
+    const second = client.get("/me", { auth: true });
+    while (answers.length < 2) await Promise.resolve();
+    answers[0]();
+    await expect(first).resolves.toEqual({ ok: 1 });
+    answers[1]();
+    await expect(second).resolves.toMatchObject({ data: { ok: 1 } });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledWith("old");
+    expect(answers).toHaveLength(4);
+  });
+
+  it("the newer token is refused as well: it is refreshed once, and then the refusal stands", async () => {
+    const tokens = ["first", "second", "third", "fourth"];
+    const refresh = jest.fn(async () => Boolean(tokens.shift()));
+    const { client, calls } = setup([response(401), response(401), response(401)], {
+      // Another request had the first one refreshed while this one was on its way.
+      getAccessToken: async () => {
+        if (calls.length === 1 && tokens.length === 4) tokens.shift();
+        return tokens[0];
+      },
+      refreshTokens: refresh,
+    });
+    await expect(client.get("/me", { auth: true })).rejects.toMatchObject({ status: 401 });
+    expect(calls.map((c) => headerOf(c, "Authorization"))).toEqual([
+      "Bearer first",
+      "Bearer second",
+      "Bearer third",
+    ]);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
   it("give up after one refresh", async () => {
     const { client } = setup([response(401), response(401)], {
       getAccessToken: async () => "t",
@@ -324,6 +432,49 @@ it("send() posts JSON and maps errors to codes and reasons", async () => {
   });
   expect(calls[0].init?.method).toBe("POST");
   expect(headerOf(calls[0], "Content-Type")).toBe("application/json");
+});
+
+describe("submit(): a form anybody may send", () => {
+  const form = { name: "Emma Dawson", message: "Hello" };
+
+  it("answers as the website did, whatever that was, with the login when there is one", async () => {
+    const { client, calls } = setup([response(201, { ok: true }), response(429, { ok: false })], {
+      getAccessToken: async () => "t",
+    });
+    await expect(client.submit("/support", form)).resolves.toEqual({
+      status: 201,
+      json: { ok: true },
+    });
+    await expect(client.submit("/support", form)).resolves.toEqual({
+      status: 429,
+      json: { ok: false },
+    });
+    expect(calls[0].url).toBe("https://etviafidei.com/api/v1/support");
+    expect(headerOf(calls[0], "Authorization")).toBe("Bearer t");
+    expect(calls[0].init?.body).toBe(JSON.stringify(form));
+  });
+
+  it("goes without one when nobody is logged in, or when the login cannot be had in time", async () => {
+    jest.useFakeTimers();
+    for (const getAccessToken of [
+      async () => null,
+      async () => Promise.reject(new ApiError("offline", 0)),
+      () => new Promise<null>(() => undefined),
+    ]) {
+      const { client, calls } = setup([response(202, { ok: true })], { getAccessToken });
+      const sent = client.submit("/support", form);
+      await jest.advanceTimersByTimeAsync(5000);
+      await expect(sent).resolves.toMatchObject({ status: 202 });
+      expect(headerOf(calls[0], "Authorization")).toBeUndefined();
+    }
+    jest.useRealTimers();
+  });
+
+  it("no answer: offline, and nothing is sent a second time", async () => {
+    const { client, calls } = setup([new TypeError("Network request failed")]);
+    await expect(client.submit("/support", form)).rejects.toMatchObject({ code: "offline" });
+    expect(calls).toHaveLength(1);
+  });
 });
 
 it("helpers", () => {
