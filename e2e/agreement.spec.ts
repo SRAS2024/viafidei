@@ -489,7 +489,7 @@ const brokenTitleWords = (page: Page) =>
     });
   });
 
-/** The choices of the page's menus that their field cuts. */
+/** The choices of the page's menus that do not stand on one line of their field. */
 const cutChoices = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLSelectElement>("main select")].flatMap((menu) => {

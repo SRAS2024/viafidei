@@ -980,7 +980,10 @@ describe("change feed", () => {
     };
     expect(args.take).toBe(2);
     expect(args.where.contentType.in).not.toContain("PARISH");
-    expect((await changesGet(req("/api/v1/changes?since=yesterday"))).status).toBe(400);
+    // The database refuses a year of five digits, or one before our era: no 500 for either.
+    for (const since of ["yesterday", "99999-12-31", "-000001-01-01T00:00:00Z"]) {
+      expect((await changesGet(req(`/api/v1/changes?since=${since}`))).status, since).toBe(400);
+    }
   });
 
   it("marks a withdrawn row", async () => {
