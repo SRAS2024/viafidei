@@ -671,6 +671,8 @@ export const la: Dict = {
   "nav.logout": "Exire",
   "nav.menu.open": "Indicem aperi",
   "nav.menu.close": "Indicem claude",
+  "nav.landmark.tabs": "Praecipua",
+  "nav.landmark.menu": "Index",
   "nav.appearance": "Species",
   "nav.appearance.light": "Species clara",
   "nav.appearance.dark": "Species obscura",

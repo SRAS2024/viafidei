@@ -38,6 +38,8 @@ const nav: Dict = {
   "nav.settings": "Settings",
   "nav.menu.open": "Open menu",
   "nav.menu.close": "Close menu",
+  "nav.landmark.tabs": "Primary",
+  "nav.landmark.menu": "Mobile navigation",
   "nav.appearance": "Appearance",
   "nav.appearance.light": "Light mode",
   "nav.appearance.dark": "Dark mode",

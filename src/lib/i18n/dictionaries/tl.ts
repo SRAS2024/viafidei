@@ -680,6 +680,8 @@ export const tl: Dict = {
   "nav.logout": "Mag-sign out",
   "nav.menu.open": "Buksan ang menu",
   "nav.menu.close": "Isara ang menu",
+  "nav.landmark.tabs": "Pangunahin",
+  "nav.landmark.menu": "Menu",
   "nav.appearance": "Hitsura",
   "nav.appearance.light": "Maliwanag na mode",
   "nav.appearance.dark": "Madilim na mode",

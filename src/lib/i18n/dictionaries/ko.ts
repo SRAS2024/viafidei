@@ -651,6 +651,8 @@ export const ko: Dict = {
   "nav.logout": "로그아웃",
   "nav.menu.open": "메뉴 열기",
   "nav.menu.close": "메뉴 닫기",
+  "nav.landmark.tabs": "주요",
+  "nav.landmark.menu": "메뉴",
   "nav.appearance": "화면 모드",
   "nav.appearance.light": "밝은 모드",
   "nav.appearance.dark": "어두운 모드",

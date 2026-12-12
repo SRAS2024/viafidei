@@ -660,6 +660,8 @@ export const vi: Dict = {
   "nav.logout": "Đăng xuất",
   "nav.menu.open": "Mở menu",
   "nav.menu.close": "Đóng menu",
+  "nav.landmark.tabs": "Chính",
+  "nav.landmark.menu": "Menu",
   "nav.appearance": "Giao diện",
   "nav.appearance.light": "Chế độ sáng",
   "nav.appearance.dark": "Chế độ tối",

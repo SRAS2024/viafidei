@@ -95,6 +95,7 @@ export async function Header() {
             authedActions={authedActions}
             openLabel={t("nav.menu.open")}
             closeLabel={t("nav.menu.close")}
+            menuLabel={t("nav.landmark.menu")}
             showSettings={isAuthed}
             settingsLabel={t("nav.settings")}
           />

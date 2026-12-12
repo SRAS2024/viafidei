@@ -635,6 +635,8 @@ export const zh: Dict = {
   "nav.logout": "退出登录",
   "nav.menu.open": "打开菜单",
   "nav.menu.close": "关闭菜单",
+  "nav.landmark.tabs": "主要",
+  "nav.landmark.menu": "菜单",
   "nav.appearance": "外观",
   "nav.appearance.light": "浅色模式",
   "nav.appearance.dark": "深色模式",

@@ -88,5 +88,5 @@ export function HeaderNav({ t }: Props) {
           items: entry.items.map((item) => ({ href: item.href, label: t(item.key) })),
         },
   );
-  return <HeaderNavClient entries={entries} />;
+  return <HeaderNavClient entries={entries} label={t("nav.landmark.tabs")} />;
 }

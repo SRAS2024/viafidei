@@ -675,6 +675,8 @@ export const it: Dict = {
   "nav.group.church": "La Chiesa",
   "nav.menu.open": "Apri il menu",
   "nav.menu.close": "Chiudi il menu",
+  "nav.landmark.tabs": "Principale",
+  "nav.landmark.menu": "Menu",
   "nav.appearance": "Aspetto",
   "nav.appearance.light": "Modalità chiara",
   "nav.appearance.dark": "Modalità scura",

@@ -31,7 +31,7 @@ afterEach(() => {
 
 describe("HeaderNavClient (parent-link dropdowns)", () => {
   it("renders a parent link plus a submenu toggle, with the menu closed", () => {
-    render(<HeaderNavClient entries={entries} />);
+    render(<HeaderNavClient label="Primary" entries={entries} />);
     expect(screen.getByRole("link", { name: "Home" })).toBeInTheDocument();
     // The parent tab is itself a link to its own page…
     expect(screen.getByRole("link", { name: "Saints" })).toHaveAttribute("href", "/saints");
@@ -42,7 +42,7 @@ describe("HeaderNavClient (parent-link dropdowns)", () => {
   });
 
   it("opens and closes the dropdown on toggle click", () => {
-    render(<HeaderNavClient entries={entries} />);
+    render(<HeaderNavClient label="Primary" entries={entries} />);
     const toggle = screen.getByRole("button", { name: /Saints submenu/ });
 
     fireEvent.click(toggle);
@@ -54,7 +54,7 @@ describe("HeaderNavClient (parent-link dropdowns)", () => {
   });
 
   it("includes the section's own page as the first item in the dropdown", () => {
-    render(<HeaderNavClient entries={entries} />);
+    render(<HeaderNavClient label="Primary" entries={entries} />);
     fireEvent.click(screen.getByRole("button", { name: /Saints submenu/ }));
     // The menu opens to Saints (overview) · Our Lady · Popes.
     const [, overview] = screen.getAllByRole("link", { name: "Saints" });
@@ -64,7 +64,7 @@ describe("HeaderNavClient (parent-link dropdowns)", () => {
   });
 
   it("opens the dropdown on hover (desktop) and closes when the pointer leaves", () => {
-    const { container } = render(<HeaderNavClient entries={entries} />);
+    const { container } = render(<HeaderNavClient label="Primary" entries={entries} />);
     const group = container.querySelector(".relative.inline-flex") as HTMLElement;
     fireEvent.mouseEnter(group);
     expect(screen.getByRole("link", { name: "Popes" })).toBeInTheDocument();
@@ -73,14 +73,14 @@ describe("HeaderNavClient (parent-link dropdowns)", () => {
   });
 
   it("closes the dropdown when a menu item is chosen", () => {
-    render(<HeaderNavClient entries={entries} />);
+    render(<HeaderNavClient label="Primary" entries={entries} />);
     fireEvent.click(screen.getByRole("button", { name: /Saints submenu/ }));
     fireEvent.click(screen.getByRole("link", { name: "Our Lady" }));
     expect(screen.queryByRole("link", { name: "Our Lady" })).not.toBeInTheDocument();
   });
 
   it("closes the dropdown on Escape", () => {
-    render(<HeaderNavClient entries={entries} />);
+    render(<HeaderNavClient label="Primary" entries={entries} />);
     fireEvent.click(screen.getByRole("button", { name: /Saints submenu/ }));
     expect(screen.getByRole("link", { name: "Popes" })).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
@@ -88,14 +88,14 @@ describe("HeaderNavClient (parent-link dropdowns)", () => {
   });
 
   it("does not open on focus alone, so moving along the tabs stays short", () => {
-    render(<HeaderNavClient entries={entries} />);
+    render(<HeaderNavClient label="Primary" entries={entries} />);
     fireEvent.focus(screen.getByRole("link", { name: "Saints" }));
     fireEvent.focus(screen.getByRole("button", { name: /Saints submenu/ }));
     expect(screen.queryByRole("link", { name: "Popes" })).not.toBeInTheDocument();
   });
 
   it("hands focus back to the chevron when Escape closes the menu", () => {
-    render(<HeaderNavClient entries={entries} />);
+    render(<HeaderNavClient label="Primary" entries={entries} />);
     const toggle = screen.getByRole("button", { name: /Saints submenu/ });
     fireEvent.click(toggle);
     screen.getByRole("link", { name: "Popes" }).focus();
@@ -106,7 +106,7 @@ describe("HeaderNavClient (parent-link dropdowns)", () => {
   });
 
   it("names the list it controls", () => {
-    render(<HeaderNavClient entries={entries} />);
+    render(<HeaderNavClient label="Primary" entries={entries} />);
     const toggle = screen.getByRole("button", { name: /Saints submenu/ });
     fireEvent.click(toggle);
     const list = screen.getByRole("list", { name: "Saints" });
@@ -115,17 +115,17 @@ describe("HeaderNavClient (parent-link dropdowns)", () => {
 
   it("marks the parent link active when it or one of its children is the current route", () => {
     nav.path = "/popes";
-    render(<HeaderNavClient entries={entries} />);
+    render(<HeaderNavClient label="Primary" entries={entries} />);
     expect(screen.getByRole("link", { name: "Saints" })).toHaveClass("vf-nav-link-active");
   });
 
   it("calls only the page itself the current page; a page under it is in its section", () => {
     nav.path = "/saints";
-    const { unmount } = render(<HeaderNavClient entries={entries} />);
+    const { unmount } = render(<HeaderNavClient label="Primary" entries={entries} />);
     expect(screen.getByRole("link", { name: "Saints" })).toHaveAttribute("aria-current", "page");
     unmount();
     nav.path = "/saints/saint-joseph";
-    render(<HeaderNavClient entries={entries} />);
+    render(<HeaderNavClient label="Primary" entries={entries} />);
     const tab = screen.getByRole("link", { name: "Saints" });
     expect(tab).toHaveAttribute("aria-current", "true");
     expect(tab).toHaveClass("vf-nav-link-active");
@@ -133,13 +133,13 @@ describe("HeaderNavClient (parent-link dropdowns)", () => {
 
   it("tells a screen reader which tab is lit, on a page under one of its menu's entries", () => {
     nav.path = "/popes";
-    const { unmount } = render(<HeaderNavClient entries={entries} />);
+    const { unmount } = render(<HeaderNavClient label="Primary" entries={entries} />);
     const tab = screen.getByRole("link", { name: "Saints" });
     expect(tab).toHaveClass("vf-nav-link-active");
     expect(tab).toHaveAttribute("aria-current", "true");
     unmount();
     nav.path = "/popes/pope-leo-xiv";
-    render(<HeaderNavClient entries={entries} />);
+    render(<HeaderNavClient label="Primary" entries={entries} />);
     expect(screen.getByRole("link", { name: "Saints" })).toHaveAttribute("aria-current", "true");
   });
 
@@ -147,7 +147,7 @@ describe("HeaderNavClient (parent-link dropdowns)", () => {
     nav.path = "/liturgy-history/ad-gentes";
     render(
       <>
-        <HeaderNavClient entries={entries} />
+        <HeaderNavClient label="Primary" entries={entries} />
         <NavSection href="/popes" />
       </>,
     );
@@ -156,7 +156,7 @@ describe("HeaderNavClient (parent-link dropdowns)", () => {
 
   it("marks no tab on a page outside all of them", () => {
     nav.path = "/login";
-    render(<HeaderNavClient entries={entries} />);
+    render(<HeaderNavClient label="Primary" entries={entries} />);
     expect(screen.getByRole("link", { name: "Saints" })).not.toHaveAttribute("aria-current");
     expect(screen.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
   });
@@ -165,19 +165,19 @@ describe("HeaderNavClient (parent-link dropdowns)", () => {
     nav.path = "/liturgy-history/ad-gentes";
     const { rerender } = render(
       <>
-        <HeaderNavClient entries={entries} />
+        <HeaderNavClient label="Primary" entries={entries} />
         <NavSection href="/popes" />
       </>,
     );
     expect(screen.getByRole("link", { name: "Saints" })).toHaveClass("vf-nav-link-active");
     // The claim ends with the page.
-    rerender(<HeaderNavClient entries={entries} />);
+    rerender(<HeaderNavClient label="Primary" entries={entries} />);
     expect(screen.getByRole("link", { name: "Saints" })).not.toHaveClass("vf-nav-link-active");
   });
 
   describe("the pointer and the chevron", () => {
     function hoverable() {
-      const { container } = render(<HeaderNavClient entries={entries} />);
+      const { container } = render(<HeaderNavClient label="Primary" entries={entries} />);
       return {
         group: container.querySelector(".relative.inline-flex") as HTMLElement,
         toggle: screen.getByRole("button", { name: /Saints submenu/ }),
@@ -254,7 +254,7 @@ describe("HeaderNavClient (parent-link dropdowns)", () => {
       ];
 
       function tabs() {
-        const { container } = render(<HeaderNavClient entries={twoMenus} />);
+        const { container } = render(<HeaderNavClient label="Primary" entries={twoMenus} />);
         const [saints, prayers] = Array.from(
           container.querySelectorAll<HTMLElement>(".relative.inline-flex"),
         );
@@ -333,7 +333,7 @@ describe("HeaderNavClient (parent-link dropdowns)", () => {
     function opened() {
       render(
         <>
-          <HeaderNavClient entries={entries} />
+          <HeaderNavClient label="Primary" entries={entries} />
           <button type="button">Outside</button>
         </>,
       );

@@ -675,6 +675,8 @@ export const de: Dict = {
   "nav.logout": "Abmelden",
   "nav.menu.open": "Menü öffnen",
   "nav.menu.close": "Menü schließen",
+  "nav.landmark.tabs": "Hauptmenü",
+  "nav.landmark.menu": "Menü",
   "nav.appearance": "Erscheinungsbild",
   "nav.appearance.light": "Heller Modus",
   "nav.appearance.dark": "Dunkler Modus",

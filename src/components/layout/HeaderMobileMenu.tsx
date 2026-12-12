@@ -26,6 +26,8 @@ type Props = {
   authedActions?: MobileMenuAction[];
   openLabel: string;
   closeLabel: string;
+  /** What a screen reader calls the open menu among the page's landmarks. */
+  menuLabel: string;
   showSettings?: boolean;
   settingsLabel?: string;
 };
@@ -73,6 +75,7 @@ export function HeaderMobileMenu({
   authedActions,
   openLabel,
   closeLabel,
+  menuLabel,
   showSettings,
   settingsLabel,
 }: Props) {
@@ -179,7 +182,7 @@ export function HeaderMobileMenu({
       {open ? (
         <nav
           id="vf-mobile-menu"
-          aria-label="Mobile navigation"
+          aria-label={menuLabel}
           className="vf-menu absolute right-0 top-full z-50 mt-2 max-h-[calc(100dvh-var(--header-h)-1rem)] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto !p-0"
         >
           <ul className="flex flex-col py-2">

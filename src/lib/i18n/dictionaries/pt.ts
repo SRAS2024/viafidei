@@ -673,6 +673,8 @@ export const pt: Dict = {
   "nav.logout": "Sair",
   "nav.menu.open": "Abrir menu",
   "nav.menu.close": "Fechar menu",
+  "nav.landmark.tabs": "Principal",
+  "nav.landmark.menu": "Menu",
   "nav.appearance": "Aparência",
   "nav.appearance.light": "Modo claro",
   "nav.appearance.dark": "Modo escuro",
