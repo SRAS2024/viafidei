@@ -157,6 +157,9 @@ export function BirthDateField({
     setOpen(true);
   };
   const close = () => {
+    // On iOS the sheet stays on the page until it has faded away, its wheel perhaps still rolling:
+    // Done pressed again is no second choice.
+    if (!open) return;
     const choice = turned.current;
     turned.current = null;
     setOpen(false);

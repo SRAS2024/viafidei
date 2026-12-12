@@ -4,13 +4,15 @@
  * sign-up.test.tsx; the wheel and its native sides in month-year-wheel.test.tsx.
  */
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
-import { createRef, useState } from "react";
+import { createRef, useState, type Component } from "react";
 import {
   AccessibilityInfo,
   Keyboard,
+  Modal,
   PanResponder,
   Platform,
   Pressable,
+  type ModalProps,
   type PanResponderCallbacks,
 } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -282,6 +284,30 @@ describe("the other ways out give the choice too", () => {
       escape();
     });
     expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("Done pressed again as the sheet fades away, the wheel still rolling: the first is the choice", async () => {
+    // On iOS the Modal keeps the sheet's content on the page until it has faded away.
+    jest.spyOn(Modal.prototype, "render").mockImplementation(function (
+      this: Component<ModalProps>,
+    ) {
+      return <>{this.props.children}</>;
+    });
+    const onChange = jest.fn();
+    await render(inApp(<Form onChange={onChange} />));
+    await open();
+    await spin(5, 1990);
+    await done();
+    await spin(5, 1988);
+    await done();
+    expect(onChange.mock.calls).toEqual([[{ month: 5, year: 1990 }]]);
+    // Opened again, it counts afresh.
+    await open();
+    expect(stands()).toEqual({ month: 5, year: 1990 });
+    await spin(6, 1991);
+    await done();
+    expect(onChange).toHaveBeenLastCalledWith({ month: 6, year: 1991 });
+    expect(onChange).toHaveBeenCalledTimes(2);
   });
 
   it.each([
