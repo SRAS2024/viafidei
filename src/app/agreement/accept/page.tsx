@@ -25,7 +25,7 @@ export async function generateMetadata() {
  * The page a member meets once, at their next sign-in, when they have not agreed to the
  * current Terms & Conditions (the Via Fidei Agreement): what changed, the same one control
  * as the sign-up form, Continue, "Log out", and a way to delete the account instead. One
- * who has never agreed to any version is only asked.
+ * who has never agreed to any version is told what the last one that asked everyone changed.
  */
 export default async function AgreementAcceptPage({
   searchParams,

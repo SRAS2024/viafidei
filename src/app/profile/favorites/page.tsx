@@ -8,6 +8,7 @@ import { publicRouteFor } from "@/lib/admin-worker/public-routes";
 import { listSavedContent, savedKindOf, SAVED_ROUTE_SEGMENT } from "@/lib/data/saved";
 import { pluralForms } from "@/lib/i18n/plural";
 import { getTranslator } from "@/lib/i18n/server";
+import { englishWhereUntranslated } from "@/lib/translation/shown-language";
 
 import { loggedOutLabels } from "@/components/profile/logged-out-labels";
 import { FavoritesBrowser, type FavoriteFilter, type FavoriteItem } from "./FavoritesBrowser";
@@ -89,6 +90,11 @@ export default async function FavoritesPage(props: Props) {
       group: group.key,
       slug: row.slug,
       title: row.title,
+      // Shown as published: in English, but for a Latin title or a parish's own name.
+      lang:
+        row.contentType === "PARISH"
+          ? undefined
+          : englishWhereUntranslated(locale, row.title, row.title),
       href: publicRouteFor(row.contentType, row.slug).slugPath,
       typeLabel: t(group.one),
       savedAt: row.savedAt.toISOString(),

@@ -71,6 +71,8 @@ export interface SharedOptions<T> {
   seconds: number;
   /** About how much memory it takes. */
   bytesOf: (value: T) => number;
+  /** Whether what was made may be kept at all: those who asked meanwhile have it either way. */
+  mayKeep?: (value: T) => boolean;
   /**
    * Runs the making when the caller may have work done (src/lib/security/in-turn.ts). One that
    * still waits for its turn holds up nobody else who asks for the same.
@@ -81,7 +83,7 @@ export interface SharedOptions<T> {
 /** The value for `key`: kept, being made, or made now by `make`. What `make` throws is not kept. */
 export async function shared<T>(
   key: string,
-  { seconds, bytesOf, inTurn = (work) => work() }: SharedOptions<T>,
+  { seconds, bytesOf, mayKeep = () => true, inTurn = (work) => work() }: SharedOptions<T>,
   make: () => Promise<T>,
 ): Promise<T> {
   if (memoDisabled()) return inTurn(make);
@@ -94,7 +96,7 @@ export async function shared<T>(
     beingMade.set(key, entry);
     try {
       const value = await entry.value;
-      if (entry.generation === memoGeneration()) {
+      if (entry.generation === memoGeneration() && mayKeep(value)) {
         keep(key, {
           value,
           until: Date.now() + seconds * 1000,

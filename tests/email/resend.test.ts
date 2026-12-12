@@ -119,8 +119,10 @@ describe("sendTransactionalEmail (Resend)", () => {
     expect(body.to).toBe("to@example.com");
     expect(body.subject).toBe("Hello");
     expect(body.text).toBe("Body");
-    // Reply-To rides on every send (signals real conversational mail).
-    expect(body.reply_to).toBe("notifications@etviafidei.com");
+    // Reply-To rides on every send. etviafidei.com receives no mail: an answer, such as the
+    // one that stops announcements (Agreement, section 31(j)), goes to Support's mailbox.
+    expect(body.reply_to).toBe("support@averentium.com");
+    expect(body.reply_to).not.toContain("@etviafidei.com");
     // Account-flow mail is one-to-one transactional, not bulk marketing.
     // It MUST NOT carry List-Unsubscribe / List-Unsubscribe-Post — those
     // headers nudge low-volume new-sender domains into spam — and it

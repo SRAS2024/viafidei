@@ -26,6 +26,8 @@ import {
   type NavigatorLike,
 } from "@/lib/content-shared/geolocation";
 import type { ParishListItem } from "@/lib/data/published";
+import { fill } from "@/lib/i18n/fill";
+import { pluralCategory } from "@/lib/i18n/plural";
 
 import type { LocatorLabels } from "./locator-labels";
 
@@ -132,17 +134,22 @@ function stepsFor(platform: LocationPlatform, labels: LocatorLabels): string[] {
  * present as a blank list: either the requested radius answered, or we say
  * plainly that it did not and that these are the nearest parishes instead.
  */
-function locatedMessage(s: Located): string {
-  if (s.items.length === 0) {
-    return "We don't have any parishes in the directory yet. Check back soon.";
-  }
-  const units = s.display.system;
-  const asked = formatRadius(s.requestedRadiusMiles, units) ?? `${s.requestedRadiusMiles} miles`;
-  if (!s.widened) return `The parishes nearest you, within ${asked}.`;
-  const lead = `No parishes within ${asked} yet.`;
-  if (s.radiusMiles === null) return `${lead} Here are the nearest ones we have.`;
-  const widened = formatRadius(s.radiusMiles, units) ?? `${s.radiusMiles} miles`;
-  return `${lead} Here are the nearest ones, within ${widened}.`;
+function locatedMessage(s: Located, near: LocatorLabels["near"]): string {
+  if (s.items.length === 0) return near.none;
+  const radius = (miles: number) =>
+    formatRadius(miles, s.display.system, s.display.locale) ?? `${miles} mi`;
+  const distance = radius(s.requestedRadiusMiles);
+  if (!s.widened) return fill(near.within, { distance });
+  if (s.radiusMiles === null) return fill(near.anywhere, { distance });
+  return fill(near.widened, { distance, wider: radius(s.radiusMiles) });
+}
+
+/** "1,030 parishes in the directory.", in the plural form its number takes. */
+function directorySizeText(total: number, locale: string | undefined, labels: LocatorLabels) {
+  const forms = labels.directorySize;
+  const text = forms[pluralCategory(locale, total)] ?? forms.other ?? "{count}";
+  // The site language's digits, so the server and the browser write it alike.
+  return fill(text, { count: total.toLocaleString(resolveDistanceDisplay(locale, []).locale) });
 }
 
 /**
@@ -328,14 +335,10 @@ export function ParishLocator({
     problem && (problem.problem === "blocked" || problem.problem === "notShared")
       ? stepsFor(problem.platform, labels)
       : [];
-  const directorySize =
-    state.kind === "idle" && typeof total === "number" && total > parishes.length
-      ? // The site language's digits, so the server and the browser write it alike.
-        total.toLocaleString(resolveDistanceDisplay(locale, []).locale)
-      : null;
-  const directoryLine = directorySize ? (
-    <p className="vf-fineprint vf-locator-line">{directorySize} parishes in the directory.</p>
-  ) : null;
+  const directoryLine =
+    state.kind === "idle" && typeof total === "number" && total > parishes.length ? (
+      <p className="vf-fineprint vf-locator-line">{directorySizeText(total, locale, labels)}</p>
+    ) : null;
   // No title changes when the directory comes back, so this is the only word of it.
   const announceDirectory = state.kind === "idle" && state.restoredTotal === total;
 
@@ -365,9 +368,9 @@ export function ParishLocator({
             ) : null}
             {located ? (
               <p className="vf-fineprint vf-locator-line">
-                {locatedMessage(located)}{" "}
+                {locatedMessage(located, labels.near)}{" "}
                 <button type="button" onClick={showDirectory} className="vf-link -my-1 py-1">
-                  Show the full directory
+                  {labels.showDirectory}
                 </button>
               </p>
             ) : null}
@@ -417,6 +420,8 @@ export function ParishLocator({
               // Only ever shown once the visitor has located themselves — the plain
               // directory has no origin to measure from and no distance to claim.
               distanceSlot={located ? distanceAway(located, p, awayTemplate) : null}
+              locale={locale}
+              mapsLabels={labels.maps}
             />
           ))}
         />
@@ -427,7 +432,7 @@ export function ParishLocator({
         // asks for this credit wherever its data is shown.
         <p className="vf-entry-meta">
           <a href={OSM_ATTRIBUTION.url} rel="noopener noreferrer">
-            {OSM_ATTRIBUTION.text}
+            {labels.maps.mapCredit}
           </a>
         </p>
       ) : null}

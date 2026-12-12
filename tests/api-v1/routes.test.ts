@@ -152,7 +152,13 @@ import { GET as searchGet } from "@/app/api/v1/search/route";
 import { GET as sectionGet } from "@/app/api/v1/sections/[section]/items/route";
 import { GET as todayGet } from "@/app/api/v1/today/route";
 import { CHURCHES } from "@/lib/api-v1/today";
+import {
+  FILTERED_SECTIONS,
+  filterLabel,
+  type FilteredSection,
+} from "@/lib/content-shared/filter-labels";
 import { DICTIONARIES } from "@/lib/i18n/dictionaries";
+import { createTranslator } from "@/lib/i18n/translator";
 
 const req = (url: string, headers: Record<string, string> = {}) =>
   new NextRequest(new Request(`http://localhost${url}`, { headers }));
@@ -294,6 +300,28 @@ describe("catalog and sections", () => {
     expect(englishPrayers.filters.find((f: { key: string }) => f.key === "marian").label).toBe(
       "Marian",
     );
+  });
+
+  it("names every section's filters in the reader's language, under the keys they always had", async () => {
+    type Section = { key: string; filters?: Array<{ key: string; label: string }> };
+    const sectionsIn = async (locale: string): Promise<Section[]> =>
+      (await (await catalogGet(req(`/api/v1/catalog?lang=${locale}`))).json()).sections;
+    const english = await sectionsIn("en");
+    const t = createTranslator("de");
+    const german = await sectionsIn("de");
+    expect(german.map((s) => [s.key, s.filters?.map((f) => f.key)])).toEqual(
+      english.map((s) => [s.key, s.filters?.map((f) => f.key)]),
+    );
+    let checked = 0;
+    for (const { key, filters = [] } of german) {
+      if (!(FILTERED_SECTIONS as readonly string[]).includes(key)) continue;
+      for (const filter of filters) {
+        const word = filterLabel(t, key as FilteredSection, filter.key);
+        expect(filter.label, `${key} ${filter.key}`).toBe(word);
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThanOrEqual(6);
   });
 
   it("gives a prayer card's category in the reader's language", async () => {

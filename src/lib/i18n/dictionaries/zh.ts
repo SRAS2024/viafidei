@@ -625,7 +625,7 @@ export const zh: Dict = {
   "profile.settings.section.appearance": "外观",
   // Second pass: the rest of the website's words that still fell back to English (the
   // menus, the password pages, the profile, its journal, goals and settings, the Church
-  // picker, the privacy page and the admin portal), written out here rather than
+  // picker and the admin portal), written out here rather than
   // inherited from English.
   "nav.liturgyHistory": "礼仪与历史",
   "nav.group.prayer": "祈祷与敬礼",
@@ -707,9 +707,6 @@ export const zh: Dict = {
   "auth.login.passwordReset": "您的密码已重置。请登录。",
   "auth.login.registered": "您的账户已创建。请登录以继续。",
   "auth.verify.missingToken": "此验证链接不完整。",
-  "auth.privacyNotice.before": "选择“创建账户”即表示您同意我们的",
-  "auth.privacyNotice.linkText": "隐私政策",
-  "auth.privacyNotice.after": "。",
   "auth.success.passwordReset": "密码已更新。现在可以登录了。",
   "auth.success.verified": "您的邮箱已验证。谢谢！",
   "profile.title": "个人资料",
@@ -787,10 +784,9 @@ export const zh: Dict = {
   "profile.settings.themeLight": "浅色",
   "profile.settings.themeDark": "深色",
   "profile.settings.themeSystem": "跟随系统",
-  "profile.settings.privacy": "隐私",
   "profile.settings.section.profile": "个人资料",
   "profile.settings.section.profile.body":
-    "更新您的个人信息、照片，以及他人在 Via Fidei 上看到您的方式。",
+    "其他会员看不到您的照片和资料。您可以在 Via Fidei 应用中更改姓名。",
   "profile.settings.section.appearance.body": "选择 Via Fidei 在此设备上的外观。",
   "profile.settings.openProfile": "打开个人资料页面",
   "profile.settings.signedInOnly": "设置仅供已登录的会员使用。",
@@ -879,33 +875,7 @@ export const zh: Dict = {
   "admin.tabDiagnostics.title": "标签页诊断",
   "admin.factoryCommandCenter.title": "内容工厂指挥中心",
   "admin.sourceGroups.title": "按内容类型划分的来源组",
-  "footer.copy": "Via Fidei，一位虔敬而注重隐私的天主教同行者。",
   "footer.copyright": "© {year} Via Fidei。保留所有权利。",
-  "footer.privacy": "隐私政策",
-  "privacy.title": "隐私政策",
-  "privacy.subtitle": "Via Fidei 如何处理您托付给我们的信息。",
-  "privacy.intro":
-    "Via Fidei 是一位虔敬而注重隐私的天主教同行者。我们尊重您的信息，只收集运营服务真正需要的内容。本页以浅白的语言写成，并非法律文件。",
-  "privacy.notSold.title": "我们不出售您的信息",
-  "privacy.notSold.body":
-    "Via Fidei 不出售用户信息。我们不会把您的个人数据出租或交换给广告商或营销者。",
-  "privacy.notShared.title": "我们不会有意分享您的数据",
-  "privacy.notShared.body":
-    "除非为运营服务、遵守法律、保护 Via Fidei 及其用户，或提供您明确要求的功能所必需，我们不会有意分享用户数据。",
-  "privacy.collect.title": "我们收集的信息",
-  "privacy.collect.body":
-    "Via Fidei 可能会收集基本账户信息，包括您的姓名、电子邮件地址、语言偏好、账户创建日期，以及在适用时您在应用中创建的内容。",
-  "privacy.email.title": "账户相关邮件",
-  "privacy.email.body":
-    "Via Fidei 可能会因注册、欢迎信息、密码重置、邮箱验证、安全及其他服务用途发送账户相关邮件。",
-  "privacy.processors.title": "第三方服务商",
-  "privacy.processors.body":
-    "第三方基础设施服务商可能会在托管、数据库存储、邮件发送、安全和服务运营所需的范围内处理您的数据。我们与重视隐私和安全的供应商合作。",
-  "privacy.contact.title": "联系方式",
-  "privacy.contact.body": "关于本隐私政策的问题，请发送至 support@averentium.com。",
-  "privacy.security.title": "关于安全",
-  "privacy.security.body":
-    "我们遵循合理的安全做法并不断改进，但任何在线服务都无法承诺绝对安全。我们不会做出无法兑现的承诺。",
   "common.cancel": "取消",
   "common.save": "保存",
   "common.continue": "继续",

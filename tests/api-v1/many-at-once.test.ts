@@ -125,6 +125,20 @@ describe("a public answer", () => {
     published = true;
     expect((await item(request("/items/saint/new-saint"), segment)).status).toBe(200);
   });
+
+  // The Agreement answers without its earlier versions while those cannot be read.
+  it("is not kept when it says itself that no cache may", async () => {
+    let whole = false;
+    const agreement = v1Route({ policy: "apiRead", cache: "content" }, async () =>
+      ok({ whole }, whole ? {} : { headers: { "cache-control": "private, no-store" } }),
+    );
+    const answer = async () => (await agreement(request("/agreement"))).json();
+    expect(await answer()).toEqual({ whole: false });
+    whole = true;
+    expect(await answer()).toEqual({ whole: true });
+    whole = false;
+    expect(await answer()).toEqual({ whole: true });
+  });
 });
 
 describe("an answer to a signed-in request", () => {

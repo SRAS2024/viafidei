@@ -6,5 +6,5 @@ export default function RegisterError(props: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  return <RouteError {...props} title="Registration unavailable" />;
+  return <RouteError {...props} />;
 }

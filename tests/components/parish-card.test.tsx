@@ -74,6 +74,44 @@ describe("ParishCard", () => {
     }
   });
 
+  it("says everything but the church's own name in the reader's language", async () => {
+    const { createTranslator } = await import("@/lib/i18n/translator");
+    const { parishCardLabels } = await import("@/app/parishes/locator-labels");
+    for (const [locale, kind, country, credit] of [
+      ["de", "Basilica minor", "Italien", "Kartendaten © OpenStreetMap-Mitwirkende"],
+      ["ko", "준대성전", "이탈리아", "지도 데이터 © OpenStreetMap 기여자"],
+    ] as const) {
+      const { container, unmount } = render(
+        <ParishCard
+          variant="detail"
+          name="Santo Stefano Rotondo"
+          designation="minor-basilica"
+          address="7 Via Santo Stefano Rotondo"
+          postalCode="00184"
+          city="Roma"
+          countryCode="IT"
+          country={country}
+          openStreetMapCredit
+          locale={locale}
+          mapsLabels={parishCardLabels(createTranslator(locale))}
+        />,
+      );
+      expect(screen.getByText(kind), locale).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: credit })).toHaveAttribute(
+        "href",
+        "https://www.openstreetmap.org/copyright",
+      );
+      expect(container.textContent).not.toMatch(
+        /Basilica,|Minor|Get directions|Open in|contributors|Italy/,
+      );
+      const button = screen.getByRole("button");
+      expect(button.getAttribute("aria-label") ?? button.textContent, locale).toContain(
+        "Santo Stefano Rotondo",
+      );
+      unmount();
+    }
+  });
+
   it("writes a US address the American way", () => {
     render(
       <ParishCard
@@ -120,7 +158,7 @@ describe("ParishCard", () => {
     expect(screen.queryByRole("button", { name: /get directions/i })).not.toBeInTheDocument();
     const open = vi.fn();
     vi.stubGlobal("open", open);
-    screen.getByRole("button", { name: "Look up St Anne in Maps" }).click();
+    screen.getByRole("button", { name: "Look it up in Maps: St Anne" }).click();
     expect(String(open.mock.calls[0]![0])).toContain(
       `query=${encodeURIComponent("St Anne, Denver, Colorado")}`,
     );
@@ -267,7 +305,7 @@ describe("the directory card", () => {
   it("has no directions row for a town with no coordinates, and no address row without parts", () => {
     const { unmount } = render(<ParishCard name="St Anne" city="Denver" />);
     expect(screen.queryByRole("button", { name: /get directions/i })).toBeNull();
-    expect(screen.getByRole("button", { name: "Look up St Anne in Maps" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Look it up in Maps: St Anne" })).toBeInTheDocument();
     unmount();
     render(<ParishCard name="Kapelle" latitude={46.7} longitude={9.1} />);
     expect(document.querySelector("address")).toBeNull();

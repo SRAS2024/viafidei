@@ -19,10 +19,20 @@ const listSaintsForFeast = vi.fn();
 vi.mock("@/lib/data/published", () => ({
   listSaintsForFeast: (...args: unknown[]) => listSaintsForFeast(...args),
 }));
+const reader = vi.hoisted(() => ({ locale: "en" }));
 vi.mock("@/lib/i18n/server", () => ({
-  getTranslator: async () => ({ t: createTranslator("en") }),
+  getTranslator: async () => ({
+    t: createTranslator(reader.locale as "en"),
+    locale: reader.locale,
+  }),
 }));
-vi.mock("@/app/saints/today/TodayDateLabel", () => ({ TodayDateLabel: () => null }));
+const dateLabel = vi.fn();
+vi.mock("@/app/saints/today/TodayDateLabel", () => ({
+  TodayDateLabel: (props: unknown) => {
+    dateLabel(props);
+    return null;
+  },
+}));
 
 import SaintsTodayPage from "@/app/saints/today/page";
 
@@ -30,7 +40,11 @@ function saint(slug: string, title: string, payload: Record<string, unknown>): P
   return { id: slug, contentType: "SAINT", slug, title, subtitle: "", payload } as PublishedItem;
 }
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  dateLabel.mockClear();
+  reader.locale = "en";
+});
 
 describe("/saints/today", () => {
   it("shows each saint's name, then patronage, then feast day — no biography excerpt", async () => {
@@ -74,6 +88,67 @@ describe("/saints/today", () => {
   it("says so when no saint's feast falls today", async () => {
     listSaintsForFeast.mockResolvedValue([]);
     render(await SaintsTodayPage({ searchParams: Promise.resolve({}) }));
-    expect(screen.getByText("No published feast day saints for today.")).toBeInTheDocument();
+    expect(screen.getByText("No saint is listed for this day yet.")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["de", "Gedenktag: 31.\u00a0Oktober", "Für diesen Tag ist noch kein Heiliger verzeichnet."],
+    ["ko", "축일: 10월\u00a031일", "이 날에 등록된 성인이 아직 없습니다."],
+  ])("says the day and an empty list in the reader's language: %s", async (locale, feast, none) => {
+    reader.locale = locale;
+    listSaintsForFeast.mockResolvedValue([
+      saint("saint-wolfgang", "Saint Wolfgang of Regensburg", {
+        patronages: ["Regensburg", "carpenters"],
+        feastDay: "10-31",
+      }),
+    ]);
+    const { container } = render(
+      await SaintsTodayPage({ searchParams: Promise.resolve({ month: "10", day: "31" }) }),
+    );
+    const lines = [...container.querySelectorAll("article p")];
+    expect(lines.at(-1)?.textContent).toBe(feast);
+    // The patronages are stored in English: they alone are marked, not the words around them.
+    expect(lines[0]).not.toHaveAttribute("lang");
+    expect(lines[0]!.querySelector("[lang]")).toHaveAttribute("lang", "en");
+    expect(lines[0]!.querySelector("[lang]")).toHaveTextContent(/^Regensburg, carpenters$/);
+    cleanup();
+
+    listSaintsForFeast.mockResolvedValue([]);
+    render(await SaintsTodayPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByText(none)).toBeInTheDocument();
+  });
+
+  it("writes the date under its title in the reader's language", async () => {
+    reader.locale = "fr";
+    listSaintsForFeast.mockResolvedValue([]);
+    render(await SaintsTodayPage({ searchParams: Promise.resolve({ month: "2", day: "29" }) }));
+    expect(dateLabel).toHaveBeenLastCalledWith({
+      serverMonth: 2,
+      serverDay: 29,
+      dateFromUrl: true,
+      written: { day: "29 février", withYear: "29 février {year}" },
+    });
+  });
+
+  it("takes a date no year has for no date at all", async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 12, 12) });
+    try {
+      for (const params of [
+        { month: "2", day: "31" },
+        { month: "13", day: "1" },
+        { month: "5" },
+        { month: "x", day: "y" },
+      ]) {
+        listSaintsForFeast.mockClear().mockResolvedValue([]);
+        render(await SaintsTodayPage({ searchParams: Promise.resolve(params) }));
+        expect(listSaintsForFeast, JSON.stringify(params)).toHaveBeenCalledWith(12, 12);
+        expect(dateLabel).toHaveBeenLastCalledWith(
+          expect.objectContaining({ serverMonth: 12, serverDay: 12, dateFromUrl: false }),
+        );
+        cleanup();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

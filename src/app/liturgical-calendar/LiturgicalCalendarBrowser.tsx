@@ -35,10 +35,13 @@ import type { FrameDay } from "@/lib/content-shared/calendar/frame";
 import { calendarNoteKey } from "@/lib/content-shared/calendar/names";
 import { frameOf, paschaOf, resolveCalendarSpec } from "@/lib/content-shared/calendar/registry";
 import { prefersEveningMass } from "@/lib/content-shared/mass-default";
+import type { Locale } from "@/lib/i18n/locales";
+import { weekdayAndDay } from "@/lib/i18n/months";
+import { markEnglish } from "@/lib/translation/page-language";
 
 import { CalendarPanelSkeleton } from "./CalendarPanelSkeleton";
 import { saveCalendarChoice, type ChoiceOutcome } from "./save-choice";
-import { CalendarReadings } from "./CalendarReadings";
+import { CalendarReadings, type CalendarReadingsWords } from "./CalendarReadings";
 
 function longDate(date: Date): string {
   return new Intl.DateTimeFormat("en", {
@@ -146,6 +149,18 @@ function countryOptions(
 }
 
 export interface CalendarStrings {
+  /** The date field's name. */
+  chooseDate: string;
+  /** The names of the Latin day's facts. What they say is English for every reader. */
+  facts: {
+    rank: string;
+    colour: string;
+    sundayCycle: string;
+    weekdayCycle: string;
+    jubileeYear: string;
+  };
+  /** The words around the day's readings. */
+  readings: CalendarReadingsWords;
   /** The Church menu's name. */
   church: string;
   /** The country menu's name. */
@@ -200,6 +215,31 @@ export interface CalendarStrings {
 }
 
 const ENGLISH: CalendarStrings = {
+  chooseDate: "Choose a date",
+  facts: {
+    rank: "Rank",
+    colour: "Liturgical color",
+    sundayCycle: "Sunday cycle",
+    weekdayCycle: "Weekday cycle",
+    jubileeYear: "Jubilee Year",
+  },
+  readings: {
+    mass: "Mass",
+    massesOnDate: "Masses on this date",
+    readings: "Readings",
+    readingsOfMass: "Readings of this Mass",
+    lectionary: "Lectionary {number}",
+    noText:
+      "The verified text of these readings is not yet available in the public-domain translation used here. The citations are shown below; the full text is available from the source.",
+    credit: "Scripture text: the Douay-Rheims (Challoner) translation, in the public domain.",
+    ownPage: "Open these readings on their own page",
+    failed: "The readings could not be loaded just now.",
+    loading: "Loading the readings of the day…",
+    douayMisses:
+      "The Douay-Rheims numbers this passage differently from the Lectionary, so its text is not shown here.",
+    readItAt: "Read it at {source}",
+    newTab: "(opens in a new tab)",
+  },
   church: "Church",
   country: "Country",
   countryAutomatic: "Automatic ({country})",
@@ -394,7 +434,9 @@ export function LiturgicalCalendarBrowser({
   const calendarKey = `${engine}|${latin.country ?? ""}`;
   shownCalendar.current = calendarKey;
   const newCalendar = announced.current !== calendarKey;
-  const dateLine = longDate(date);
+  const dateLine = weekdayAndDay(date, locale);
+  // The Latin day's name, season, rank and colour are English for every reader, marked so.
+  const english = markEnglish(locale);
   const zoneName = zoneCountry
     ? (countries.find((c) => c.value === zoneCountry)?.label ?? regionName(zoneCountry, locale))
     : null;
@@ -418,7 +460,7 @@ export function LiturgicalCalendarBrowser({
   const moved = general ? movedSentence(date, locale, strings) : null;
   const isOther = church !== "roman" || !latin.engine;
   const other = isOther
-    ? otherChurchInfo(church, region.country, unknownRegion, date, strings)
+    ? otherChurchInfo(church, region.country, unknownRegion, date, strings, locale as Locale)
     : null;
   // One live region for every answer, so a change between the Latin Church and another
   // is announced like any other change (a region mounted with its words is not).
@@ -431,7 +473,13 @@ export function LiturgicalCalendarBrowser({
       {`${other.message}${other.paschaLine ? ` ${other.paschaLabel}: ${other.paschaLine}.` : ""}`}
     </>
   ) : (
-    `${dateLine}: ${day.celebration}. ${day.seasonLabel}. Liturgical colour ${colors}.${ascension ? ` ${ascension}` : ""}${moved ? ` ${moved}` : ""}${general && newCalendar ? ` ${strings.generalRomanNote}` : ""}${calendarLine && newCalendar ? ` ${calendarLine}` : ""}`
+    <>
+      {`${dateLine}: `}
+      <span lang={english}>{`${day.celebration}. ${day.seasonLabel}.`}</span>
+      {` ${strings.facts.colour} `}
+      <span lang={english}>{`${colors}.${ascension ? ` ${ascension}` : ""}`}</span>
+      {`${moved ? ` ${moved}` : ""}${general && newCalendar ? ` ${strings.generalRomanNote}` : ""}${calendarLine && newCalendar ? ` ${calendarLine}` : ""}`}
+    </>
   );
   // A whole year, not a year on its way, that the calendar does not cover. Safari's year
   // takes six digits and stays where it is, so 2027 and one digit more reads 20271.
@@ -442,7 +490,7 @@ export function LiturgicalCalendarBrowser({
       <div className="vf-calendar-controls">
         <div>
           <label htmlFor={dateId} className="vf-label">
-            Choose a date
+            {strings.chooseDate}
           </label>
           <input
             id={dateId}
@@ -567,15 +615,20 @@ export function LiturgicalCalendarBrowser({
                 className="vf-swatch"
                 style={{ backgroundColor: SWATCH[day.color] ?? "#cccccc" }}
               />
-              <p className="vf-eyebrow">{day.seasonLabel}</p>
+              <p className="vf-eyebrow" lang={english}>
+                {day.seasonLabel}
+              </p>
             </div>
-            <h2 className="vf-calendar-title text-ink">{day.celebration}</h2>
+            <h2 className="vf-calendar-title text-ink" lang={english}>
+              {day.celebration}
+            </h2>
             <p className="vf-calendar-date">{dateLine}</p>
 
             <FactList
               items={[
                 {
-                  label: "Rank",
+                  label: strings.facts.rank,
+                  valueLang: english,
                   value: obligation ? (
                     <>
                       {rank}
@@ -586,21 +639,23 @@ export function LiturgicalCalendarBrowser({
                     rank
                   ),
                 },
-                { label: "Liturgical colour", value: colors },
-                { label: "Sunday cycle", value: `Year ${day.sundayCycle}` },
+                { label: strings.facts.colour, value: colors, valueLang: english },
+                { label: strings.facts.sundayCycle, value: day.sundayCycle },
                 {
-                  label: "Weekday cycle",
-                  value: (
-                    <>
-                      Year <WeekdayCycle cycle={day.weekdayCycle} />
-                    </>
-                  ),
+                  label: strings.facts.weekdayCycle,
+                  value: <WeekdayCycle cycle={day.weekdayCycle} />,
                 },
-                day.isJubileeYear ? { label: "Holy Year", value: "Jubilee Year" } : null,
+                day.isJubileeYear
+                  ? { label: strings.facts.jubileeYear, value: String(date.getUTCFullYear()) }
+                  : null,
               ]}
             />
 
-            {ascension ? <p className="vf-fineprint vf-calendar-note">{ascension}</p> : null}
+            {ascension ? (
+              <p className="vf-fineprint vf-calendar-note" lang={english}>
+                {ascension}
+              </p>
+            ) : null}
             {moved ? <p className="vf-fineprint vf-calendar-note">{moved}</p> : null}
             {general ? (
               <p className="vf-fineprint vf-calendar-note">{strings.generalRomanNote}</p>
@@ -627,6 +682,8 @@ export function LiturgicalCalendarBrowser({
               calendarParam={CALENDAR_PARAMS[engine]}
               date={iso}
               dateLine={dateLine}
+              words={strings.readings}
+              locale={locale}
               preferEvening={prefersEveningMass(iso, visit)}
               calendarNote={ascension}
             />
@@ -690,6 +747,7 @@ function otherChurchInfo(
   unknownRegion: boolean,
   date: Date,
   strings: CalendarStrings,
+  locale: Locale,
 ) {
   const spec = resolveCalendarSpec(church, country, { unknownRegion });
   const year = date.getUTCFullYear();
@@ -708,7 +766,7 @@ function otherChurchInfo(
     frame,
     message,
     paschaLabel: strings.pascha.replace("{year}", String(year)),
-    paschaLine: pascha ? longDate(civilDate(pascha.date)) : null,
+    paschaLine: pascha ? weekdayAndDay(civilDate(pascha.date), locale) : null,
   };
 }
 

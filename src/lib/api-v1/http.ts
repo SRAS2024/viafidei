@@ -424,6 +424,9 @@ function v1Core<P>(options: V1RouteOptions<P>, handler: Handler<P>) {
           {
             seconds,
             bytesOf: ({ body }) => body?.byteLength ?? 0,
+            // One that is less than it should be says that no cache may keep it.
+            mayKeep: ({ headers }) =>
+              cacheControl === CACHE.none || headers["cache-control"] !== CACHE.none,
             inTurn: (work) => inTurn(who, work),
           },
           make,

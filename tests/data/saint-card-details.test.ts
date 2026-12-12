@@ -15,8 +15,10 @@ vi.mock("@/lib/db/client", () => ({
   },
 }));
 
-import { saintCardDetailLines } from "@/lib/content-shared/saints";
+import { feastDayIn, saintCardDetailLines } from "@/lib/content-shared/saints";
 import { listSaintCardDetails } from "@/lib/data/published";
+import { dayOfYear } from "@/lib/i18n/day-of-year";
+import { SUPPORTED_LOCALES, type Locale } from "@/lib/i18n/locales";
 import { createTranslator } from "@/lib/i18n/translator";
 
 type Sql = { strings?: string[]; values: unknown[] };
@@ -109,5 +111,53 @@ describe("saintCardDetailLines", () => {
     ]);
     expect(saintCardDetailLines({ patronages: [], feast: null }, t)).toEqual([]);
     expect(saintCardDetailLines(undefined, t)).toEqual([]);
+  });
+
+  it("writes the feast's date in the reader's language, kept on one line", () => {
+    const feast = (locale: Locale, date: string) =>
+      saintCardDetailLines({ patronages: [], feast: date }, createTranslator(locale));
+    for (const locale of SUPPORTED_LOCALES) {
+      const [line] = feast(locale, "October 31");
+      // A plain sentence of the page's language: nothing in it to mark, no space to break at.
+      expect(typeof line, locale).toBe("string");
+      expect(line, locale).toContain(dayOfYear(10, 31, locale).day.replace(/ /g, "\u00a0"));
+      if (locale !== "en") expect(line, locale).not.toContain("October");
+    }
+    expect(feast("es", "June 29")).toEqual(["Fiesta: 29\u00a0de\u00a0junio"]);
+    expect(feast("ko", "June 29")).toEqual(["축일: 6월\u00a029일"]);
+  });
+
+  it("marks what is stored in English: the patronages, and a feast told in prose", () => {
+    const de = createTranslator("de");
+    const details = { patronages: ["sailors"], feast: "The Tuesday after Pentecost" };
+    expect(saintCardDetailLines(details, de)).toEqual([
+      { text: "Patronat: sailors", part: "sailors", lang: "en" },
+      {
+        text: "Gedenktag: The Tuesday after Pentecost",
+        part: "The Tuesday after Pentecost",
+        lang: "en",
+      },
+    ]);
+    // "Against" is not a thing anyone is the patron of: the whole line is the stored English.
+    expect(saintCardDetailLines({ patronages: ["against storms"], feast: null }, de)).toEqual([
+      { text: "Patron against storms", part: "Patron against storms", lang: "en" },
+    ]);
+    expect(saintCardDetailLines(details, t)).toEqual([
+      "Patron of sailors",
+      "Feast day: The Tuesday after Pentecost",
+    ]);
+  });
+});
+
+describe("feastDayIn", () => {
+  it("reads a stored month and day, and nothing else", () => {
+    expect(feastDayIn("fr", "February 29")).toBe("29 février");
+    expect(feastDayIn("pl", "May\u00a03")).toBe("3 maja");
+    for (const prose of ["The Tuesday after Pentecost", "June", "29 June", "June 29 (Rome)", ""]) {
+      expect(feastDayIn("fr", prose), prose).toBeNull();
+    }
+    // No June has a 31st: it stays as it is stored, never as the 1st of July.
+    expect(feastDayIn("fr", "June 31")).toBeNull();
+    expect(feastDayIn("fr", "June 0")).toBeNull();
   });
 });

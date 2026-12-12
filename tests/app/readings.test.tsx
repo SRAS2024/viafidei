@@ -1134,19 +1134,19 @@ describe("the page, as a screen reader gets it", () => {
   it("speaks the weekday cycle as a number, and hides the separators from it", async () => {
     const { container } = await page({ date: "2026-11-07" });
     const meta = container.querySelectorAll(".vf-reading-meta");
-    expect(spoken(meta[0])).toBe("Ordinary Time,\u00a0Sunday Cycle A,\u00a0Weekday Cycle 2");
-    expect(spoken(meta[1])).toBe("Liturgical colour: Green,\u00a0Lectionary: 490");
+    expect(spoken(meta[0])).toBe("Ordinary Time,\u00a0Sunday cycle A,\u00a0Weekday cycle 2");
+    expect(spoken(meta[1])).toBe("Liturgical color: Green,\u00a0Lectionary 490");
     // The eye still gets the dots and the numeral, and nothing else that was spoken.
     const seen = [...meta[0].querySelectorAll('[aria-hidden="true"]')].map((e) => e.textContent);
     expect(seen).toEqual(["· ", "· ", "II"]);
     meta[0].querySelectorAll(".vf-sr-inline").forEach((voice) => voice.remove());
-    expect(meta[0].textContent).toBe("Ordinary Time\u00a0· Sunday Cycle A\u00a0· Weekday Cycle II");
+    expect(meta[0].textContent).toBe("Ordinary Time\u00a0· Sunday cycle A\u00a0· Weekday cycle II");
   });
 
   it("keeps the Jubilee Year in the same line", async () => {
     const { container } = await page({ date: "2025-06-15" });
     expect(spoken(container.querySelector(".vf-reading-meta")!)).toBe(
-      "Ordinary Time,\u00a0Sunday Cycle C,\u00a0Weekday Cycle 1,\u00a0Jubilee Year",
+      "Ordinary Time,\u00a0Sunday cycle C,\u00a0Weekday cycle 1,\u00a0Jubilee Year",
     );
   });
 
@@ -1189,7 +1189,7 @@ describe("the page, as a screen reader gets it", () => {
       );
     const dawn = await title("dawn");
     const night = await title("night");
-    expect(dawn).toMatch(/^The Nativity of the Lord, Mass at Dawn — Mass Readings$/);
+    expect(dawn).toMatch(/^The Nativity of the Lord, Mass at Dawn: Mass Readings$/);
     expect(night).not.toBe(dawn);
     expect(night).toContain("The Nativity of the Lord, ");
   });

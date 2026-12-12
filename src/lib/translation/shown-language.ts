@@ -12,7 +12,10 @@
  * Pure: no I/O, no React.
  */
 
+import { pageIsNotEnglish } from "./page-language";
 import { looksLatin } from "./rules";
+
+export { markEnglish, pageIsNotEnglish } from "./page-language";
 
 /** Two shown values are the same text: strings by value, structures by content. */
 export function sameText(a: unknown, b: unknown): boolean {
@@ -24,11 +27,6 @@ export function sameText(a: unknown, b: unknown): boolean {
   } catch {
     return false;
   }
-}
-
-/** The page is in another language than the English content is written in. */
-export function pageIsNotEnglish(locale: string | null | undefined): boolean {
-  return !!locale && locale !== "en";
 }
 
 /**

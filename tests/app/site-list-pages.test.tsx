@@ -130,6 +130,7 @@ describe("/saints", () => {
   });
 
   it("shows a category chip only when the indexed counts say it has content", async () => {
+    translate.mockImplementation(createTranslator("en"));
     listPublishedPage.mockResolvedValue(page([projected({ id: "agnes", title: "St. Agnes" })]));
     countPublishedBySubtype.mockResolvedValue({ martyr: 407 });
 
@@ -200,6 +201,7 @@ describe("/saints", () => {
 
 describe("/guides", () => {
   it("renders one page of guides with human eyebrows and a crawlable next page", async () => {
+    translate.mockImplementation(createTranslator("en"));
     const guides = Array.from({ length: 40 }, (_, i) => ({
       id: `g${i}`,
       checklistItemId: `g${i}`,
@@ -308,6 +310,7 @@ describe("/parishes", () => {
   });
 
   it("files oratories under Chapels, the chip and the query alike", async () => {
+    translate.mockImplementation(createTranslator("en"));
     listParishPage.mockResolvedValue(page([], { total: 0 }));
     // An oratory and no chapel published: Chapels is still offered, and it asks
     // SQL for both stored designations.
@@ -343,6 +346,7 @@ describe("/liturgy chips", () => {
   });
 
   it("shows a chip from the indexed counts and humanises the kind on the card", async () => {
+    translate.mockImplementation(createTranslator("en"));
     listPublished.mockResolvedValue([entry("optional_memorial")]);
     countPublishedBySubtype.mockResolvedValue({ optional_memorial: 6 });
 
@@ -354,6 +358,7 @@ describe("/liturgy chips", () => {
   });
 
   it("prints no filing term as if it were the entry's name", async () => {
+    translate.mockImplementation(createTranslator("en"));
     // Ash Wednesday is no "Liturgical season", nor the Rite of Baptism a "Mass
     // structure": the title and the section say what such an entry is.
     listPublished.mockResolvedValue([entry("liturgical_season"), entry("mass_structure")]);
@@ -367,6 +372,7 @@ describe("/liturgy chips", () => {
   });
 
   it("fails open: a chip with published content still appears when the counts miss it", async () => {
+    translate.mockImplementation(createTranslator("en"));
     // The counts come from the indexed subtype column; if a row was published
     // before that column existed, the chip must not disappear on the reader.
     listPublished.mockResolvedValue([entry("solemnity")]);

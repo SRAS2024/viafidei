@@ -214,7 +214,7 @@ describe("the day block's Masses", () => {
     ]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
-    for (const english of ["Season", "Sunday cycle", "Weekday cycle", "Liturgical colour"]) {
+    for (const english of ["Season", "Sunday cycle", "Weekday cycle", "Liturgical color"]) {
       expect(screen.queryByText(english)).toBeNull();
     }
     expect(

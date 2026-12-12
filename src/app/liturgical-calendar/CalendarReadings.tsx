@@ -3,9 +3,27 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { ReadingSections } from "@/app/liturgy/readings/ReadingSections";
+import { ReadingSections, type ReadingSectionWords } from "@/app/liturgy/readings/ReadingSections";
 import type { ReadingsMassOption, ReadingsView } from "@/app/liturgy/readings/readings-view";
 import { MetaSeparator } from "@/components/ui/MetaSeparator";
+import { fill } from "@/lib/i18n/fill";
+import { markEnglish } from "@/lib/translation/page-language";
+
+/** The words around the readings, in the page's language. */
+export interface CalendarReadingsWords extends ReadingSectionWords {
+  mass: string;
+  /** "Masses on this date", the name of the choice of Mass. */
+  massesOnDate: string;
+  readings: string;
+  readingsOfMass: string;
+  /** "Lectionary {number}" */
+  lectionary: string;
+  noText: string;
+  credit: string;
+  ownPage: string;
+  failed: string;
+  loading: string;
+}
 
 /** What /api/readings is asked for one of the Masses: its readings page address's own. */
 function queryOf(href: string): string {
@@ -29,12 +47,15 @@ function MassToggle({
   label,
   groupLabel,
   options,
+  optionLang,
   pressed,
   onPick,
 }: {
   label: string;
   groupLabel: string;
   options: ReadonlyArray<ReadingsMassOption>;
+  /** "en" on a page in another language: the Masses are named in English. */
+  optionLang?: "en";
   pressed: (option: ReadingsMassOption) => boolean;
   onPick: (option: ReadingsMassOption) => void;
 }) {
@@ -51,6 +72,7 @@ function MassToggle({
             <li key={option.href}>
               <button
                 type="button"
+                lang={optionLang}
                 aria-pressed={on}
                 onClick={() => onPick(option)}
                 className={`vf-chip ${on ? "vf-filter-active" : ""}`.trim()}
@@ -80,6 +102,8 @@ function MassToggle({
 export function CalendarReadings({
   date,
   dateLine,
+  words,
+  locale,
   preferEvening,
   calendarNote,
   calendarParam = null,
@@ -88,6 +112,9 @@ export function CalendarReadings({
   date: string;
   /** That day in words, which the choice's name repeats. */
   dateLine: string;
+  words: CalendarReadingsWords;
+  /** The page's language; the Masses' names and the readings are English in every one. */
+  locale: string;
   /** The visitor's afternoon on their current day: the evening's Mass is shown first. */
   preferEvening: boolean;
   /** A note the calendar already shows beside the readings, so it is not said twice. */
@@ -146,6 +173,7 @@ export function CalendarReadings({
   const pick = (option: ReadingsMassOption) =>
     setChoice({ date, query: queryOf(option.href), label: option.label });
   const note = view?.massNote && view.massNote !== calendarNote ? view.massNote : null;
+  const english = markEnglish(locale);
 
   return (
     <div className="vf-calendar-readings">
@@ -153,18 +181,20 @@ export function CalendarReadings({
         <div className="vf-mass-choices">
           {shown.masses.length > 1 ? (
             <MassToggle
-              label="Mass"
-              groupLabel={`Mass readings for ${dateLine}`}
+              label={words.mass}
+              groupLabel={`${words.massesOnDate}: ${dateLine}`}
               options={shown.masses}
+              optionLang={english}
               pressed={pressedIn(shown.masses)}
               onPick={pick}
             />
           ) : null}
           {shown.formularies.length > 1 ? (
             <MassToggle
-              label="Readings"
-              groupLabel="Readings of this Mass"
+              label={words.readings}
+              groupLabel={words.readingsOfMass}
               options={shown.formularies}
+              optionLang={english}
               pressed={pressedIn(shown.formularies)}
               onPick={pick}
             />
@@ -173,57 +203,56 @@ export function CalendarReadings({
       ) : null}
       {/* After a press, which Mass's readings now stand below. A change of date is told
           by the calendar's own announcement. */}
-      <p className="sr-only" role="status">
+      <p className="sr-only" role="status" lang={english}>
         {picked && view ? `${picked.label}: ${view.title}.` : ""}
       </p>
 
       {view ? (
         <>
           <p className="vf-calendar-readings-title">
-            {view.title}
+            <span lang={english}>{view.title}</span>
             {view.lectionaryNumber ? (
               <>
                 <MetaSeparator />
-                Lectionary {view.lectionaryNumber}
+                {fill(words.lectionary, { number: view.lectionaryNumber })}
               </>
             ) : null}
           </p>
-          {note ? <p className="vf-fineprint vf-calendar-readings-note">{note}</p> : null}
-          {!view.hasText && view.sections.length > 0 ? (
-            <p className="vf-reading-notice">
-              The verified text of these readings is not yet available in the public-domain
-              translation used here. The citations are shown below; the full text is available from
-              the source.
+          {note ? (
+            <p className="vf-fineprint vf-calendar-readings-note" lang={english}>
+              {note}
             </p>
+          ) : null}
+          {!view.hasText && view.sections.length > 0 ? (
+            <p className="vf-reading-notice">{words.noText}</p>
           ) : null}
           <ReadingSections
             sections={view.sections}
             sourceUrl={view.sourceUrl}
             sourceName={view.sourceName}
+            words={words}
+            wordsLang={english ? locale : undefined}
             headingLevel={3}
           />
           {view.hasText ? (
-            <p className="vf-fineprint vf-calendar-readings-credit">
-              Scripture text: the Douay-Rheims (Challoner) translation, in the public domain.
-            </p>
+            <p className="vf-fineprint vf-calendar-readings-credit">{words.credit}</p>
           ) : null}
           <p className="vf-calendar-readings-page">
             <Link href={view.href} className="vf-link-action">
-              Open these readings on their own page <span aria-hidden="true">→</span>
+              {words.ownPage} <span aria-hidden="true">→</span>
             </Link>
           </p>
         </>
       ) : error ? (
         <p className="vf-reading-notice">
-          The readings could not be loaded just now.{" "}
+          {words.failed}{" "}
           <Link href={`/liturgy/readings?${query.replace("&prefer=evening", "")}`}>
-            Open them on their own page
+            {words.ownPage}
           </Link>
-          .
         </p>
       ) : (
         <div aria-busy="true">
-          <span className="sr-only">Loading the readings…</span>
+          <span className="sr-only">{words.loading}</span>
           <div className="vf-calendar-readings-loading" aria-hidden="true">
             <span className="vf-skeleton h-6 w-3/5" />
             <span className="vf-skeleton h-7 w-40" />

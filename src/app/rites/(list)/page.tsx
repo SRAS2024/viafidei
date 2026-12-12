@@ -10,6 +10,7 @@ import {
   PageHero,
   PaginatedGrid,
 } from "@/components/ui";
+import { filterLabel } from "@/lib/content-shared/filter-labels";
 import { listPageTitleFor } from "@/lib/content-shared/list-page";
 import {
   listHref,
@@ -21,6 +22,7 @@ import { RITE_FILTERS } from "@/lib/content-shared/rite-categories";
 import { applyPayloadFilter, resolvePayloadFilter } from "@/lib/content-shared/payload-filter";
 import { listPublished } from "@/lib/data/published";
 import { getTranslator } from "@/lib/i18n/server";
+import { englishWhereUntranslated, markEnglish } from "@/lib/translation/shown-language";
 import { CHURCH_RITE_KEY } from "@/lib/content-shared/calendar/churches";
 import { getChurchCookieValue } from "@/lib/i18n/rite-cookie";
 
@@ -53,7 +55,7 @@ export async function generateMetadata({
     title: await listPageTitleFor(
       {
         name: t("nav.rites"),
-        filter: selected.key === "all" ? null : selected.label,
+        filter: selected.key === "all" ? null : filterLabel(t, "rites", selected.key),
         query,
         t,
         locale,
@@ -87,9 +89,9 @@ export default async function RitesPage({ searchParams }: { searchParams: Search
   return (
     <div>
       <PageHero
-        eyebrow="The Catholic Church"
-        title="Rites"
-        subtitle="The liturgical traditions of the one Catholic Church — the Latin (Roman) Rite and the Eastern Catholic rites — each with its own history."
+        eyebrow={t("rites.eyebrow")}
+        title={t("nav.rites")}
+        subtitle={t("rites.subtitle")}
       />
 
       <ListControls>
@@ -108,7 +110,7 @@ export default async function RitesPage({ searchParams }: { searchParams: Search
           activeKey={selected.key}
           items={RITE_FILTERS.filter((f) => f.key === "all" || present.has(f.key)).map((f) => ({
             key: f.key,
-            label: f.label,
+            label: filterLabel(t, "rites", f.key),
             href: listHref("/rites", { filter: f.key === "all" ? undefined : f.key, q: query }),
           }))}
         />
@@ -116,8 +118,7 @@ export default async function RitesPage({ searchParams }: { searchParams: Search
 
       {rites.length === 0 ? (
         <div className="vf-card rounded-sm px-6 py-8 text-center font-serif text-ink-soft">
-          The Catholic rites will appear here as records are approved and published through the
-          checklist-first worker.
+          {t("list.empty")}
         </div>
       ) : query && visible.length === 0 ? (
         <ListSearchNoResults action="/rites" query={query} keep={keep} t={t} />
@@ -134,8 +135,10 @@ export default async function RitesPage({ searchParams }: { searchParams: Search
                 key={r.id}
                 href={`/rites/${r.slug}`}
                 title={r.title}
-                meta={[payload.riteKey === selectedRite ? "Your rite" : null]}
+                lang={englishWhereUntranslated(locale, r.title, r.title)}
+                meta={[payload.riteKey === selectedRite ? t("rites.yours") : null]}
                 summary={history}
+                summaryLang={markEnglish(locale)}
                 action={t("common.open")}
               />
             );

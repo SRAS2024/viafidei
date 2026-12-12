@@ -151,7 +151,7 @@ describe("/parishes/[slug]", () => {
     expect(screen.queryByText(/1530 Logan/)).not.toBeInTheDocument();
     expect(screen.queryByText(/80203/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /get directions/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Look up .+ in Maps$/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Look it up in Maps: .+/ })).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Map data © OpenStreetMap contributors" }),
     ).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");

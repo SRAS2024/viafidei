@@ -1,6 +1,6 @@
 import { civilDate, eveningMass, type MassOption } from "@/lib/content-shared/liturgical-calendar";
 import type { Locale } from "@/lib/i18n/locales";
-import { LATIN_DATE_MONTHS } from "@/lib/i18n/months";
+import { datePartsInWords, LATIN_DATE_MONTHS, LATIN_WEEKDAYS } from "@/lib/i18n/months";
 import type { Translator } from "@/lib/i18n/translator";
 
 /**
@@ -73,19 +73,6 @@ function intlLocale(locale: Locale): string {
   return locale === "tl" ? "fil" : locale;
 }
 
-// Intl has no Latin, and would write an English weekday on a Latin page. These are the
-// Church's own names, as the Roman calendar numbers the days, in the ablative of the day
-// something falls on ("Sabbato vespere", on Saturday evening).
-const LATIN_WEEKDAYS = [
-  "Dominica",
-  "Feria secunda",
-  "Feria tertia",
-  "Feria quarta",
-  "Feria quinta",
-  "Feria sexta",
-  "Sabbato",
-] as const;
-
 /** A day of the week in the reader's language: "Saturday", "sábado", "토요일". */
 export function weekdayName(date: Date, locale: Locale): string {
   if (locale === "la") return LATIN_WEEKDAYS[date.getUTCDay()]!;
@@ -112,13 +99,13 @@ export function todayHeadingParts(
       gap: " ",
     };
   }
-  const parts = new Intl.DateTimeFormat(intlLocale(locale), {
+  const parts = datePartsInWords(date, locale, {
     weekday: "long",
     year: "numeric",
     month: "long",
     day: "numeric",
     timeZone: "UTC",
-  }).formatToParts(date);
+  });
   const text = (from: number, to?: number) =>
     parts
       .slice(from, to)

@@ -31,6 +31,8 @@ export type FavoriteItem = {
   group?: string;
   slug: string;
   title: string;
+  /** The language of the title when it differs from the page's. */
+  lang?: string;
   href: string;
   typeLabel: string;
   savedAt: string;
@@ -241,6 +243,7 @@ export function FavoritesBrowser({
               key={item.id}
               href={item.href}
               title={item.title}
+              lang={item.lang}
               titleAs="h2"
               meta={[item.typeLabel]}
             >

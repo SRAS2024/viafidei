@@ -58,10 +58,9 @@ export async function generateMetadata({
   const { page, q } = await searchParams;
   const query = parseSearchQuery(q);
   const pageNumber = parsePageParam(page);
-  const inDictionary = t("nav.novenas");
   return {
     title: await listPageTitleFor(
-      { name: inDictionary === "nav.novenas" ? "Novenas" : inDictionary, query, t, locale },
+      { name: t("nav.novenas"), query, t, locale },
       pageNumber > 1,
       async () => {
         const data = await loadNovenas(pageNumber, query);
@@ -79,9 +78,9 @@ export default async function NovenasPage({ searchParams }: { searchParams: Sear
   return (
     <div>
       <PageHero
-        eyebrow="Nine days of prayer"
-        title="Novenas"
-        subtitle="A novena is a prayer made over nine days, most often in a row, to ask a particular grace or to prepare for a feast. It follows the nine days the Apostles spent in prayer with Mary between the Ascension and Pentecost."
+        eyebrow={t("novenas.eyebrow")}
+        title={t("nav.novenas")}
+        subtitle={t("novenas.subtitle")}
       />
       <ListControls>
         <ListSearch

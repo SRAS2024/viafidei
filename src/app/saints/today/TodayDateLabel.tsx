@@ -4,21 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect } from "react";
 
 import { useLocalToday } from "@/components/ui/useLocalToday";
-
-const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
+import { dayOfYear } from "@/lib/i18n/day-of-year";
 
 /** How long the router gets to commit the correction before the page is loaded afresh. */
 const ROUTER_GRACE_MS = 2000;
@@ -137,6 +123,12 @@ type Props = {
   serverDay: number;
   /** The URL names the date, so the list is that date's whatever today is. */
   dateFromUrl?: boolean;
+  /**
+   * That month and day in the reader's language, and the same with "{year}" in it
+   * (dayOfYear). They come from the server, whose words the first render repeats to the
+   * letter: a browser may write a date of its own a little differently.
+   */
+  written?: { day: string; withYear: string };
 };
 
 /**
@@ -159,7 +151,12 @@ type Props = {
  * thrown away with the page. Leaving for another page, or the router getting there,
  * cancels it.
  */
-export function TodayDateLabel({ serverMonth, serverDay, dateFromUrl = false }: Props) {
+export function TodayDateLabel({
+  serverMonth,
+  serverDay,
+  dateFromUrl = false,
+  written = dayOfYear(serverMonth, serverDay, "en"),
+}: Props) {
   const router = useRouter();
   const today = useLocalToday();
   const todayMonth = today ? Number(today.slice(5, 7)) : null;
@@ -216,8 +213,10 @@ export function TodayDateLabel({ serverMonth, serverDay, dateFromUrl = false }: 
     [],
   );
 
-  const named = `${MONTH_NAMES[serverMonth - 1] ?? "—"} ${serverDay}`;
-  const label = today && listIsToday ? `${named}, ${Number(today.slice(0, 4))}` : named;
+  const label =
+    today && listIsToday
+      ? written.withYear.replace("{year}", String(Number(today.slice(0, 4))))
+      : written.day;
 
   return <p className="vf-page-hero-lede">{label}</p>;
 }

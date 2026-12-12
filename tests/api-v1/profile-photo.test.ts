@@ -157,6 +157,7 @@ vi.mock("@/lib/legal/acceptance", async (importOriginal) => {
       accepted: null,
       acceptedOnPlatform: !agreementRequired.value,
     }),
+    lastAcceptance: async () => null,
     markAgreementRecordsAccountDeleted: vi.fn(async () => 0),
   };
 });

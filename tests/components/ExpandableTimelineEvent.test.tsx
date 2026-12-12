@@ -119,4 +119,30 @@ describe("ExpandableTimelineEvent", () => {
     render(<ExpandableTimelineEvent title="Pentecost" date="c. 33" initiallyOpen />);
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
+
+  it("marks the page's own words back among the event's English", () => {
+    const { container } = render(
+      <ol lang="en">
+        <li>
+          <ExpandableTimelineEvent
+            title="First Council of Nicaea"
+            context="Convened by Constantine."
+            pageLang="ko"
+            newTabLabel="(새 탭에서 열림)"
+            links={[
+              { href: "/popes/pope-saint-sylvester-i", label: "Pope Saint Sylvester I" },
+              { href: "/saints/saint-athanasius", label: "교회 학자 Athanasius", lang: "ko" },
+              { href: "https://www.vatican.va/x", label: "Official text", external: true },
+            ]}
+          />
+        </li>
+      </ol>,
+    );
+    const link = (text: string) => screen.getByText(text, { selector: "a" });
+    expect(link("Pope Saint Sylvester I")).not.toHaveAttribute("lang");
+    expect(link("교회 학자 Athanasius")).toHaveAttribute("lang", "ko");
+    const note = container.querySelector('a[target="_blank"] .sr-only')!;
+    expect(note).toHaveTextContent("(새 탭에서 열림)");
+    expect(note).toHaveAttribute("lang", "ko");
+  });
 });
