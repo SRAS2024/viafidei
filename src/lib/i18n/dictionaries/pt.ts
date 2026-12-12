@@ -664,7 +664,7 @@ export const pt: Dict = {
   "profile.settings.section.appearance": "Aparência",
   // Second pass: the rest of the website's words that still fell back to English (the
   // menus, the password pages, the profile, its journal, goals and settings, the Church
-  // picker, the privacy page and the admin portal), written out here rather than
+  // picker and the admin portal), written out here rather than
   // inherited from English.
   "nav.group.prayer": "Oração e devoção",
   "nav.group.holyPeople": "Santos e testemunhas da fé",
@@ -749,8 +749,6 @@ export const pt: Dict = {
   "auth.login.passwordReset": "Sua senha foi redefinida. Entre na sua conta.",
   "auth.login.registered": "Sua conta foi criada. Entre para continuar.",
   "auth.verify.missingToken": "Este link de verificação está incompleto.",
-  "auth.privacyNotice.before": "Ao selecionar “Criar conta”, você aceita nossa ",
-  "auth.privacyNotice.linkText": "política de privacidade",
   "auth.success.passwordReset": "Senha atualizada. Agora você já pode entrar.",
   "auth.success.verified": "Seu e-mail está verificado. Obrigado!",
   "profile.title": "Perfil",
@@ -829,10 +827,9 @@ export const pt: Dict = {
   "profile.settings.themeLight": "Claro",
   "profile.settings.themeDark": "Escuro",
   "profile.settings.themeSystem": "Padrão do sistema",
-  "profile.settings.privacy": "Privacidade",
   "profile.settings.section.profile": "Perfil",
   "profile.settings.section.profile.body":
-    "Atualize seus dados pessoais, sua foto e como os outros veem você no Via Fidei.",
+    "Nenhum outro membro vê sua foto nem seus dados. Você pode mudar seu nome nos aplicativos Via Fidei.",
   "profile.settings.section.appearance.body":
     "Escolha como o Via Fidei aparece para você neste dispositivo.",
   "profile.settings.openProfile": "Abrir a página do perfil",
@@ -929,34 +926,7 @@ export const pt: Dict = {
   "admin.tabDiagnostics.title": "Diagnóstico das abas",
   "admin.factoryCommandCenter.title": "Central de comando da fábrica de conteúdo",
   "admin.sourceGroups.title": "Grupos de fontes por tipo de conteúdo",
-  "footer.copy": "Via Fidei, um companheiro católico reverente e reservado.",
   "footer.copyright": "© {year} Via Fidei. Todos os direitos reservados.",
-  "footer.privacy": "Política de privacidade",
-  "privacy.title": "Política de privacidade",
-  "privacy.subtitle": "Como o Via Fidei trata as informações que você nos confia.",
-  "privacy.intro":
-    "O Via Fidei é um companheiro católico reverente e reservado. Tratamos suas informações com respeito e só coletamos o que realmente precisamos para oferecer o serviço. Esta página foi escrita em linguagem simples e não é um documento jurídico.",
-  "privacy.notSold.title": "Não vendemos suas informações",
-  "privacy.notSold.body":
-    "O Via Fidei não vende informações de usuários. Não alugamos nem trocamos seus dados pessoais com anunciantes ou profissionais de marketing.",
-  "privacy.notShared.title": "Não compartilhamos seus dados intencionalmente",
-  "privacy.notShared.body":
-    "Não compartilhamos intencionalmente dados de usuários, exceto quando é necessário para oferecer o serviço, cumprir a lei, proteger o Via Fidei e seus usuários ou fornecer uma função que você pediu expressamente.",
-  "privacy.collect.title": "O que coletamos",
-  "privacy.collect.body":
-    "O Via Fidei pode coletar informações básicas da conta, como seu nome, seu endereço de e-mail, seu idioma preferido, a data de criação da conta e, quando for o caso, o conteúdo que você cria no aplicativo.",
-  "privacy.email.title": "E-mails sobre a conta",
-  "privacy.email.body":
-    "O Via Fidei pode enviar e-mails sobre a conta para cadastro, mensagens de boas-vindas, redefinição de senha, verificação de e-mail, segurança e outras finalidades do serviço.",
-  "privacy.processors.title": "Fornecedores terceiros",
-  "privacy.processors.body":
-    "Fornecedores terceiros de infraestrutura podem tratar seus dados conforme necessário para hospedagem, armazenamento em banco de dados, envio de e-mails, segurança e funcionamento do serviço. Trabalhamos com fornecedores que levam a sério a privacidade e a segurança.",
-  "privacy.contact.title": "Contato",
-  "privacy.contact.body":
-    "Dúvidas sobre esta política de privacidade podem ser enviadas para support@averentium.com.",
-  "privacy.security.title": "Uma palavra sobre segurança",
-  "privacy.security.body":
-    "Seguimos práticas de segurança sensatas e as melhoramos continuamente, mas nenhum serviço on-line pode prometer segurança absoluta. Não faremos promessas que não possamos cumprir.",
   "common.cancel": "Cancelar",
   "common.save": "Salvar",
   "common.continue": "Continuar",

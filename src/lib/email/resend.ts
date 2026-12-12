@@ -242,9 +242,11 @@ export async function sendTransactionalEmail(input: SendEmailInput): Promise<Sen
           })),
         }
       : {}),
-    // Reply-To set on every transactional message: signals to
-    // mailbox providers that this is a real conversational
-    // message (not bulk marketing), nudging it toward the inbox.
+    // Reply-To set on every transactional message: an answer goes
+    // to Support, which reads it (the sender's domain receives no
+    // mail), and it signals to mailbox providers that this is a
+    // real conversational message (not bulk marketing), nudging
+    // it toward the inbox.
     reply_to: appConfig.email.replyToAddress,
     // Headers chosen specifically to keep transactional account
     // mail (welcome, verify, reset) in the inbox rather than the
@@ -269,8 +271,8 @@ export async function sendTransactionalEmail(input: SendEmailInput): Promise<Sen
     //      from major providers.
     //
     //   3. ADD `X-Auto-Response-Suppress: All` (Microsoft) to stop
-    //      Exchange / Outlook from generating auto-replies that
-    //      bounce against the noreply address.
+    //      Exchange / Outlook from generating auto-replies, which
+    //      would land in Support's mailbox.
     headers: {
       "Auto-Submitted": "auto-generated",
       "X-Auto-Response-Suppress": "All",

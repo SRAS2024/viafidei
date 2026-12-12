@@ -6,6 +6,9 @@
  * account, in that order, and logging out everywhere names the member whose page it is. A
  * form of it pressed before the page had loaded brings the member back with a word about it.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -51,6 +54,21 @@ describe("Settings, the Account section", () => {
         .getAllByRole("heading", { level: 3 })
         .map((heading) => heading.textContent),
     ).toEqual(["Change password", "Log out of every device", "Delete account"]);
+  });
+
+  it("has a heading that takes the focus, for the links that open Settings at it", async () => {
+    await showSettings();
+    const heading = screen.getByRole("heading", { level: 2, name: "Account" });
+    expect(heading.id).toBe("account-heading");
+    // What Next's router does with the element an address names.
+    heading.focus();
+    expect(heading).toHaveFocus();
+    // Reached by those links alone: it is no stop for the Tab key.
+    expect(heading).toHaveAttribute("tabindex", "-1");
+    for (const page of ["agreement/accept/page.tsx", "account-deletion/page.tsx"]) {
+      const source = readFileSync(join(process.cwd(), "src/app", page), "utf8");
+      expect(source, page).toContain(`/profile/settings#${heading.id}`);
+    }
   });
 
   it("asks for this member's own account to be logged out everywhere", async () => {

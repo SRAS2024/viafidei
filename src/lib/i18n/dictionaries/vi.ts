@@ -650,7 +650,7 @@ export const vi: Dict = {
   "profile.settings.section.appearance": "Giao diện",
   // Second pass: the rest of the website's words that still fell back to English (the
   // menus, the password pages, the profile, its journal, goals and settings, the Church
-  // picker, the privacy page and the admin portal), written out here rather than
+  // picker and the admin portal), written out here rather than
   // inherited from English.
   "nav.liturgyHistory": "Phụng vụ & Lịch sử",
   "nav.group.prayer": "Cầu nguyện & Lòng sùng kính",
@@ -736,9 +736,6 @@ export const vi: Dict = {
   "auth.login.passwordReset": "Mật khẩu của bạn đã được đặt lại. Vui lòng đăng nhập.",
   "auth.login.registered": "Tài khoản của bạn đã được tạo. Vui lòng đăng nhập để tiếp tục.",
   "auth.verify.missingToken": "Liên kết xác minh này không đầy đủ.",
-  "auth.privacyNotice.before": "Khi chọn “Tạo tài khoản”, bạn đồng ý với ",
-  "auth.privacyNotice.linkText": "chính sách quyền riêng tư",
-  "auth.privacyNotice.after": " của chúng tôi.",
   "auth.success.passwordReset": "Đã cập nhật mật khẩu. Giờ bạn có thể đăng nhập.",
   "auth.success.verified": "Email của bạn đã được xác minh. Xin cảm ơn!",
   "profile.title": "Hồ sơ",
@@ -816,10 +813,9 @@ export const vi: Dict = {
   "profile.settings.themeLight": "Sáng",
   "profile.settings.themeDark": "Tối",
   "profile.settings.themeSystem": "Theo hệ thống",
-  "profile.settings.privacy": "Quyền riêng tư",
   "profile.settings.section.profile": "Hồ sơ",
   "profile.settings.section.profile.body":
-    "Cập nhật thông tin cá nhân, ảnh và cách người khác thấy bạn trên Via Fidei.",
+    "Không thành viên nào khác thấy ảnh hay thông tin của bạn. Bạn có thể đổi tên trong ứng dụng Via Fidei.",
   "profile.settings.section.appearance.body":
     "Chọn cách Via Fidei hiển thị với bạn trên thiết bị này.",
   "profile.settings.openProfile": "Mở trang hồ sơ",
@@ -915,34 +911,7 @@ export const vi: Dict = {
   "admin.tabDiagnostics.title": "Chẩn đoán các thẻ",
   "admin.factoryCommandCenter.title": "Trung tâm điều hành xưởng nội dung",
   "admin.sourceGroups.title": "Nhóm nguồn theo loại nội dung",
-  "footer.copy": "Via Fidei, người bạn đồng hành Công Giáo cung kính và kín đáo.",
   "footer.copyright": "© {year} Via Fidei. Bảo lưu mọi quyền.",
-  "footer.privacy": "Chính sách quyền riêng tư",
-  "privacy.title": "Chính sách quyền riêng tư",
-  "privacy.subtitle": "Cách Via Fidei xử lý thông tin bạn tin tưởng giao cho chúng tôi.",
-  "privacy.intro":
-    "Via Fidei là người bạn đồng hành Công Giáo cung kính và kín đáo. Chúng tôi tôn trọng thông tin của bạn và chỉ thu thập những gì thật sự cần để vận hành dịch vụ. Trang này được viết bằng ngôn ngữ đơn giản và không phải là văn bản pháp lý.",
-  "privacy.notSold.title": "Chúng tôi không bán thông tin của bạn",
-  "privacy.notSold.body":
-    "Via Fidei không bán thông tin người dùng. Chúng tôi không cho thuê hay trao đổi dữ liệu cá nhân của bạn với các nhà quảng cáo hoặc tiếp thị.",
-  "privacy.notShared.title": "Chúng tôi không cố ý chia sẻ dữ liệu của bạn",
-  "privacy.notShared.body":
-    "Chúng tôi không cố ý chia sẻ dữ liệu người dùng, trừ khi cần để vận hành dịch vụ, tuân thủ pháp luật, bảo vệ Via Fidei và người dùng, hoặc cung cấp tính năng mà bạn đã yêu cầu cụ thể.",
-  "privacy.collect.title": "Những gì chúng tôi thu thập",
-  "privacy.collect.body":
-    "Via Fidei có thể thu thập thông tin tài khoản cơ bản, gồm tên, địa chỉ email, ngôn ngữ ưa thích, ngày tạo tài khoản và, khi phù hợp, nội dung bạn tạo trong ứng dụng.",
-  "privacy.email.title": "Email liên quan đến tài khoản",
-  "privacy.email.body":
-    "Via Fidei có thể gửi email liên quan đến tài khoản cho việc đăng ký, lời chào mừng, đặt lại mật khẩu, xác minh email, bảo mật và các mục đích khác của dịch vụ.",
-  "privacy.processors.title": "Nhà cung cấp bên thứ ba",
-  "privacy.processors.body":
-    "Các nhà cung cấp hạ tầng bên thứ ba có thể xử lý dữ liệu của bạn khi cần cho việc lưu trữ máy chủ, lưu trữ cơ sở dữ liệu, gửi email, bảo mật và vận hành dịch vụ. Chúng tôi làm việc với những nhà cung cấp coi trọng quyền riêng tư và bảo mật.",
-  "privacy.contact.title": "Liên hệ",
-  "privacy.contact.body":
-    "Mọi câu hỏi về chính sách quyền riêng tư này có thể gửi đến support@averentium.com.",
-  "privacy.security.title": "Đôi lời về bảo mật",
-  "privacy.security.body":
-    "Chúng tôi áp dụng các biện pháp bảo mật hợp lý và không ngừng cải thiện, nhưng không dịch vụ trực tuyến nào có thể hứa hẹn an toàn tuyệt đối. Chúng tôi sẽ không hứa những điều mình không thể giữ.",
   "common.cancel": "Hủy",
   "common.save": "Lưu",
   "common.continue": "Tiếp tục",

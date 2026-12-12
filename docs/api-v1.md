@@ -37,7 +37,8 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
 
 - `lang` query parameter: one of `en es fr it de pt pl la tl vi ko zh` (the 12 site
   languages). Without it, `Accept-Language` is negotiated; without that, `en`.
-- Every response carries `Content-Language` and `Vary: Accept-Language`.
+- Every answer that holds words for a reader carries `Content-Language` and
+  `Vary: Accept-Language`. An error carries neither: it is the same in every language (§1.5).
 - Content is stored in English (prayers' Latin and Greek are stored as received texts).
   For es fr it de pt pl tl vi zh the server returns the machine translation where it has one
   and English where it does not yet; Korean has no machine-translation model and gets
@@ -132,8 +133,12 @@ applies to the API):
 
 Fixed windows, keyed per client IP for anonymous calls and per account once signed in (a
 valid bearer token; a signed-in call is never keyed by IP, so many members behind one
-carrier NAT do not share a budget). The limits are the same either way. Every response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining`,
-`X-RateLimit-Reset` (epoch seconds); a 429 also carries `Retry-After`.
+carrier NAT do not share a budget). The limits are the same either way.
+
+An answer counted by a read's limit, one of the first five rows (`api…` and `prayAlong`),
+carries that row's `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (epoch
+seconds). The other rows (signing in and up, and what a member writes) are counted without
+these headers. Every 429 carries `Retry-After`, whichever row refused.
 
 | Policy                 | Limit                           | Keyed by         | Endpoints                                                                                                                                                                |
 | ---------------------- | ------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1507,7 +1512,8 @@ it silently.
   member changed it.
 - `church`: the Church whose calendar the member chose (a value of `/api/v1/calendars`; the
   old `syroMalabar`/`syroMalankara` spellings are accepted on PATCH), or `null` if never chosen.
-  `country`: the country they chose for it, or `null` for automatic (time zone / location).
+  `country`: the country they chose for it, or `null` for automatic (from the time zone; the
+  location is never used for it).
   Kept in their own record (CalendarPreference); a PATCH stores only the fields it names.
   Reminders stay on the device for now.
 
@@ -1552,6 +1558,11 @@ enough: an empty checkbox, **"I Agree with Terms & Conditions"**, whose words ar
   "shownSha256": "…",              // of the text shown (the language's own, else the English)
   "title": "Via Fidei Agreement", "material": true, // true: everyone accepts it again
   "changeSummary": "…",            // what changed, in one line, in the language of the text shown; or null
+  "changes": [                     // since 1.4: every version so far, newest first, in the same language
+    { "version": "2026-12-12", "effectiveDate": "2026-12-12", "material": true, "changeSummary": "…" },
+    { "version": "2026-12-06", "effectiveDate": "2026-12-06", "material": false, "changeSummary": "…" },
+    { "version": "2026-12-04", "effectiveDate": "2026-12-04", "material": true, "changeSummary": null }
+  ],
   "url": "https://etviafidei.com/agreement", "privacyUrl": "https://etviafidei.com/privacy",
   "termsUrl": "https://etviafidei.com/terms",        // since 1.4
   "screen": { "title": "…", "lead": "…", "keyPointsHeading": "…", "keyPoints": ["…"], "read": "…",
@@ -1580,9 +1591,18 @@ three parts are exactly `checkbox`), because the link stands first in Korean and
 middle in German and last in English. The link opens the Terms & Conditions; it is its own stop for
 a screen reader and never checks the box. Pressing the button with the box empty says `missing` next
 to the box and moves to it. A member who must agree again sees `updatedTitle`, then
-`changesHeading` with `changeSummary`, then the same control and `submit`. The acceptance is sent
-exactly as before: **the one box is both consents, so send
+`changesHeading` with everything that changed (below), then the same control and `submit`. The
+acceptance is sent exactly as before: **the one box is both consents, so send
 `consents: { "agreement": true, "faith": true }`** once it is checked.
+
+**What changed** is told at every update (section 23 of the Agreement), and all of it: the
+entries of `changes` whose `version` is after the one the member agreed to last
+(`lastAccepted.version` in `/me`, below), newest first, each with its `effectiveDate` when there
+is more than one; an entry without a `changeSummary` is left out. `changeSummary` alone is the
+newest version's, and says nothing of a material version that a small one has followed. A member
+who never agreed to any version (`lastAccepted: null`) is told of the newest `material` one and
+what came after it. `changes[0]` is the version in force. While the server cannot read the
+earlier versions, `changes` holds that one alone and the answer is `private, no-store`.
 
 **The two boxes** of the apps 1.2 to 1.3.1 take every one of their words from the other fields of
 `screen`, and send the same body. So those fields stay, in every language, for as long as such an
@@ -1619,21 +1639,25 @@ with no `websiteOnly`. The answer names `X-Client` in `Vary`
 -> `200 { "agreement": <as in /me> }`. A version or hash that is not current: `409`
 `{ error: { code: "conflict", reason: "agreement_outdated", version, sha256 } }` (fetch the
 Agreement again, empty the box, and show it). A consent not `true`: `400`. Sent again because its
-answer was lost, it answers the same and records nothing more. The record keeps the version, both
+answer was lost, or twice at once, it answers the same and records nothing more: one record for
+each version on each platform. The record keeps the version, both
 hashes, the languages, the platform (from the device session), the app version, the consents and
 a keyed fingerprint of the address, never the address (Agreement section 31(k)).
 
 `GET /api/v1/me` and the `POST /auth/login` and `/auth/register` answers carry
-`agreement: { required, version, sha256, accepted: { version, at, platform } | null, acceptedOnThisPlatform, url }`.
+`agreement: { required, version, sha256, accepted: { version, at, platform } | null, lastAccepted: { version, at, platform } | null, acceptedOnThisPlatform, url }`.
 `version` and `sha256` are the current ones, what a new acceptance names. `accepted` is the newest
 acceptance that still holds, on any platform: of the current version, or of an earlier one while
-every version since is non-material (its `version` then names that earlier one).
+every version since is non-material (its `version` then names that earlier one). `lastAccepted`
+(since 1.4) is the last version the member ever agreed to, whether or not it still holds: after a
+material version `accepted` is `null` and `lastAccepted` still says from where to tell what
+changed. `null`: they never agreed to any.
 `required` is true until such an acceptance has been made in an app of this platform (the
 owner's rule: the screen shows the first time on the app, whether or not the website was used).
 Show the Agreement screen whenever `required` is true. When it is false and `accepted.version` is
 not `version`, a non-material version has been published since: tell the member once on that device
-(`screen.terms.updatedTitle`, the effective date and `changeSummary`, with a way to read the Terms &
-Conditions and OK), and ask for nothing. The website does so on Profile.
+(`screen.terms.updatedTitle`, the effective date and what changed since `accepted.version`, with a
+way to read the Terms & Conditions and OK), and ask for nothing. The website does so on Profile.
 
 `POST /api/v1/auth/register` requires `agreement: { version, sha256, shownLocale?, consents }`
 (same rules; a stale one is refused with `409 agreement_outdated` before the registration note is
@@ -1858,9 +1882,10 @@ routes are 🔒; none is ever cached.
   the marks the website's editor inserts (`**bold**`, `_italic_`, `## ` heading, `> ` quote,
   `- ` bullet, `1. ` numbered), so the text reads the same everywhere.
 - `date`: `"YYYY-MM-DD"`, a calendar date with no time zone. It is the date the member gave the
-  entry (the apps' "Date", today by default), or, for an entry that has none (every entry made on
-  the website, and any sent without `date`), the UTC date of `createdAt`. The website's journal
-  page shows and sorts by this same date.
+  entry (the apps' "Date", today by default; the website sends the writer's own day with every new
+  entry), or, for an entry that has none (made on the website before 1.4, or sent without `date`),
+  the UTC date of `createdAt`. The website shows and sorts by this same date everywhere: the
+  journal, the printed entry, a goal's entries and Completed Goals.
 - `isFavorite` is the website's Favorite mark. The API shows it and never changes it.
 - `goalId` is the goal the entry was written with (§7.11), or `null`. It is given when the entry
   is created and never changed; deleting the goal keeps the entry and makes it `null`.

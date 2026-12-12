@@ -399,6 +399,14 @@ describe("the sign-up form, the acceptance page and the notice of an update, in 
     expect(firstRule(".vf-birth-date > legend ~ * + *")).toMatch(/margin-top: 0\.5rem;/);
   });
 
+  // "Used only to confirm your age. It is not saved." was the one faint line of the sign-up
+  // page, which has no dimmed text beside what it asks (owner, 1.4).
+  it("draws what the question is for in the ink of the fields' names", () => {
+    const ink = (selector: string) => /(?<![-\w])color: ([^;]+);/.exec(firstRule(selector))?.[1];
+    expect(ink(".vf-birth-date > .vf-form-note")).toBe(ink(".vf-label"));
+    expect(ink(".vf-label")).toBe("var(--ink-soft)");
+  });
+
   // Two equal halves cut the month's menu on a phone, "Choose a mo", in ten languages.
   it("gives the month the width its words need", () => {
     expect(firstRule(".vf-birth-date > .vf-field-pair")).toMatch(/display: flex;/);

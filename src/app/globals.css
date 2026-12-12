@@ -3828,6 +3828,12 @@
     overflow-wrap: anywhere;
   }
 
+  /* What the question is for, said as plainly as the question: the sign-up page has no
+     fainter line than its fields' names. */
+  .vf-birth-date > .vf-form-note {
+    color: var(--ink-soft);
+  }
+
   /* Margins, not a grid's gap: WebKit keeps a grid's legend at the width it first had, so
      turning a phone with larger text pushed the page sideways. */
   .vf-birth-date > legend ~ * + * {

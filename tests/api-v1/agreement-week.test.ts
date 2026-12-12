@@ -25,7 +25,9 @@ vi.mock("@/lib/db/client", () => {
       findMany: (...a: unknown[]) => acceptanceFindMany(...a),
       findFirst: async ({ where }: { where: Record<string, unknown> }) =>
         ((await acceptanceFindMany({ where })) as Record<string, unknown>[]).find((row) =>
-          ["version", "sha256", "platform"].every((field) => row[field] === where[field]),
+          ["version", "sha256", "platform"].every(
+            (field) => where[field] === undefined || row[field] === where[field],
+          ),
         ) ?? null,
       create: (...a: unknown[]) => acceptanceCreate(...a),
     },
@@ -230,6 +232,7 @@ describe("what the apps 1.2 to 1.3.1 read is still all there", () => {
         [
           "body",
           "changeSummary",
+          "changes",
           "effectiveDate",
           "locale",
           "material",
@@ -587,6 +590,8 @@ describe("the member's standing", () => {
       sha256: englishAgreement().sha256,
       acceptedOnThisPlatform: false,
       accepted: null,
+      // Still named, so that the app can tell what changed since.
+      lastAccepted: { version: "2026-12-06", platform: "ios", at: "2026-12-07T08:00:00.000Z" },
     });
 
     acceptanceFindMany.mockResolvedValue([
