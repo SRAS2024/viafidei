@@ -19,6 +19,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import type { ViewRef } from "@/a11y";
 import { BirthDateField, birthText, monthNames, type BirthDate } from "@/components";
+import { forgetFormats } from "@/i18n/format";
 import { useSettings } from "@/store/settings";
 
 const idOf = (node: unknown) => (node as { props: { testID?: string } } | null)?.props.testID;
@@ -368,6 +369,7 @@ describe("the reader's own words", () => {
   );
 
   it('Tagalog is asked for as Filipino: for "tl" an iPhone answers in the phone\'s own language', () => {
+    forgetFormats();
     const asked = jest.spyOn(Intl, "DateTimeFormat");
     expect(monthNames("tl")[4]).toBe("Mayo");
     expect(birthText({ month: 5, year: 1990 }, "tl")).toBe("Mayo 1990");

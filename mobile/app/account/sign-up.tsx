@@ -25,7 +25,9 @@ import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { useAccountHeader } from "@/onboarding/gate";
 import { holdLink } from "@/onboarding/heldLink";
+import { todayHere } from "@/reminders/useToday";
 import { useNav } from "@/routes/nav";
+import { monthOf } from "@/screens/time";
 import { space } from "@/theme/tokens";
 
 /**
@@ -49,8 +51,9 @@ export function ageFrom(
   const y = Number(year);
   if (month === null || year === null || month === "" || year === "") return null;
   if (!Number.isInteger(m) || m < 1 || m > 12) return null;
-  if (!Number.isInteger(y) || y < 1900 || y > now.getFullYear()) return null;
-  const age = now.getFullYear() - y - (m >= now.getMonth() + 1 ? 1 : 0);
+  const today = monthOf(todayHere(now));
+  if (!Number.isInteger(y) || y < 1900 || y > today.y) return null;
+  const age = today.y - y - (m > today.m ? 1 : 0);
   return age < 0 ? null : age;
 }
 
@@ -92,7 +95,7 @@ export function verifyAfterEntry(sent: boolean | null): string {
  * contract counts it.
  */
 function ageOf(birth: BirthDate | null): number | null {
-  if (!birth || birth.year >= new Date().getFullYear()) return null;
+  if (!birth || birth.year >= monthOf(todayHere()).y) return null;
   return ageFrom(birth.month, birth.year);
 }
 /** 13 to 17: a parent or guardian must agree too. */

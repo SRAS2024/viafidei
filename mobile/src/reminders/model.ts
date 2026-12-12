@@ -1,4 +1,5 @@
 import type { ItemType } from "@/api/types";
+import { addDays, daysFrom, weekdayOf, type Weekday } from "@/i18n/civil";
 import { pathForItem, SEGMENT_TYPES } from "@/routes/links";
 
 /**
@@ -12,7 +13,7 @@ import { pathForItem, SEGMENT_TYPES } from "@/routes/links";
  *   day) are dated requests for the coming occurrences: a rolling schedule refreshed whenever
  *   the app opens or goes to the background, and when the time zone changes.
  */
-export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0 = Sunday, as Date.getDay()
+export { addDays, daysFrom, weekdayOf, type Weekday };
 
 export type Repeat =
   | { kind: "daily" }
@@ -194,8 +195,9 @@ const pad = (n: number) => String(n).padStart(2, "0");
  * Hermes keeps the time zone it started with: after the phone moves to another zone, `new Date(y, m, d, h)`
  * and `getHours()` still answer in the old zone until the app is closed. So every wall-clock time here is
  * worked out in the phone's zone by name (`tz`, read fresh from the system) through Intl, and the local Date
- * methods are only the fallback when no zone is given or Intl cannot answer.
+ * methods are only the fallback when no zone is given or Intl cannot answer (nowhere else: see civil.ts).
  */
+/* eslint-disable no-restricted-syntax */
 type Wall = { y: number; m: number; d: number; h: number; min: number; s: number };
 const formats = new Map<string, Intl.DateTimeFormat>();
 function wallIn(t: number, tz: string): Wall | null {
@@ -237,11 +239,10 @@ export function civil(d: Date, tz?: string): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** `date` + `days` as a civil date, by calendar arithmetic (no zone involved). */
-export function addDays(date: string, days: number): string {
-  const [y, m, d] = date.split("-").map(Number) as [number, number, number];
-  const u = new Date(Date.UTC(y, m - 1, d + days));
-  return `${u.getUTCFullYear()}-${pad(u.getUTCMonth() + 1)}-${pad(u.getUTCDate())}`;
+/** The time on the clock at `d` in the zone `tz` (the engine's own zone when none is given). */
+export function clockAt(d: Date, tz?: string): { hour: number; minute: number } {
+  const w = tz ? wallIn(d.getTime(), tz) : null;
+  return w ? { hour: w.h, minute: w.min } : { hour: d.getHours(), minute: d.getMinutes() };
 }
 
 /** The instant when the clock on the wall in `tz` reads `date` `hour`:`minute`. */
@@ -259,6 +260,7 @@ export function at(date: string, hour: number, minute: number, tz?: string): Dat
   }
   return new Date(y, m - 1, d, hour, minute, 0, 0);
 }
+/* eslint-enable no-restricted-syntax */
 
 export function pathFor(r: Reminder): string {
   switch (r.kind) {
@@ -277,21 +279,6 @@ export function pathFor(r: Reminder): string {
     default:
       return MY_CONTENT_PATH;
   }
-}
-
-/** Pure: the weekday (0 = Sunday) of a civil date, by calendar arithmetic. */
-export function weekdayOf(date: string): Weekday {
-  const [y, m, d] = date.split("-").map(Number) as [number, number, number];
-  return new Date(Date.UTC(y, m - 1, d)).getUTCDay() as Weekday;
-}
-
-/** Pure: whole days from civil date `a` to civil date `b` (negative when b is earlier). */
-export function daysFrom(a: string, b: string): number {
-  const u = (s: string) => {
-    const [y, m, d] = s.split("-").map(Number) as [number, number, number];
-    return Date.UTC(y, m - 1, d);
-  };
-  return Math.round((u(b) - u(a)) / 86_400_000);
 }
 
 /** Pure: does a reminder with this repeat come round on the civil date `date`? */

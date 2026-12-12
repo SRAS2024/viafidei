@@ -3,9 +3,11 @@ import { Keyboard, Platform, View } from "react-native";
 
 import { focusScreenReaderOn, spoken, type ViewRef } from "@/a11y";
 import { useT } from "@/i18n";
-import { capitalised, formatLocalDate } from "@/i18n/format";
+import { dateOf } from "@/i18n/civil";
+import { capitalised, formatCivil } from "@/i18n/format";
 import { comma } from "@/i18n/typography";
-import { formatDate } from "@/screens/time";
+import { todayHere } from "@/reminders/useToday";
+import { formatDate, monthOf } from "@/screens/time";
 import { useTheme } from "@/theme";
 import { border, siteRadius, space } from "@/theme/tokens";
 import { MonthYearWheel } from "../../modules/month-year-wheel";
@@ -34,9 +36,7 @@ export function monthNames(locale: string): string[] {
   const make = (l: string) =>
     Array.from({ length: 12 }, (_, month) =>
       capitalised(
-        formatLocalDate(new Date(2026, month, 15, 12), l, {
-          month: l === "zh" ? "short" : "long",
-        }),
+        formatCivil(dateOf(2026, month + 1, 15), l, { month: l === "zh" ? "short" : "long" }),
         l,
       ),
     );
@@ -54,8 +54,8 @@ export function birthText({ month, year }: BirthDate, locale: string): string {
 }
 
 const thisMonth = (): BirthDate => {
-  const now = new Date();
-  return { month: now.getMonth() + 1, year: now.getFullYear() };
+  const { y, m } = monthOf(todayHere());
+  return { month: m + 1, year: y };
 };
 
 /** The wheel with the reader's words: the twelve months, and the years from 1900 to this one. */

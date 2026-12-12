@@ -51,7 +51,7 @@ import {
   sectionForItem,
   sectionHero,
 } from "@/screens/sections";
-import { addDays, calendarDateParam, civilDate, startOfWeek, weekDates } from "@/screens/time";
+import { addDays, calendarDateParam, startOfWeek, weekDates } from "@/screens/time";
 
 jest.mock("expo-location", () => ({
   Accuracy: { Low: 2 },
@@ -749,7 +749,7 @@ describe("Calendar day (Today's parts)", () => {
       screen.getByRole("link", { name: "Saint Catherine Labouré. Religious, Feast November 28" }),
     ).toBeTruthy();
     expect(screen.getByRole("header", { name: "Prayer of the day" })).toBeTruthy();
-    const call = calls.find((c) => c.path === "/today" && c.query.date === civilDate(new Date()));
+    const call = calls.find((c) => c.path === "/today" && c.query.date === todayHere());
     expect(call?.query.church).toBe("roman");
     expect(call?.query.tz).toBeTruthy();
   });
@@ -2045,7 +2045,7 @@ describe("Search", () => {
 });
 
 describe("Calendar", () => {
-  const today = civilDate(new Date());
+  const today = todayHere();
 
   it("steps by week, and a Church without its calendar says so instead of showing Roman days", async () => {
     await renderRouter(APP, { initialUrl: "/calendar" });
