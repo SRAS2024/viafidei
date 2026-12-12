@@ -14,7 +14,8 @@
 > - Versions so far: `2026-12-04` (the first published, material), `2026-12-06` (non-material: the
 >   exact path to delete an account in sections 16 and 38), `2026-12-12` (material: agreeing to the
 >   Terms & Conditions is agreeing to the Privacy Policy, members are told of every update, and the
->   Privacy Policy names the age question, saved readings and the prayer streak).
+>   Privacy Policy names the age question, saved readings, the prayer streak, what the apps keep on the
+>   device and the mailbox that emails to support stay in).
 > - Pages: `/terms` (the opening, Part 1 and Part 3), `/privacy` (Part 2), `/agreement` (the complete
 >   text), `/agreement/{version}` (every published version). Footer: "Terms" and "Privacy".
 > - The one control, "I Agree with Terms & Conditions", on `/register` (the acceptance is recorded in
@@ -49,8 +50,8 @@ what it says is true, or the text changes first.
    deleted, unfinished gifts 30 days, gift records 7 years, and the days of a prayer streak 60 days
    after it ended.
 2. **Location rounding.** The website and both apps round latitude and longitude to 2 decimals before
-   a "Near me" request, and the apps send no Authorization header on those public calls (section
-   31(l)).
+   they ask for the nearest parishes ("Use my location", and "Parishes near me" in the apps), and the
+   apps send no Authorization header on those public calls (section 31(l)).
 3. **No raw address or typed email in error-log text** where a hash will do. The login brute-force
    summary in `src/app/api/auth/login/route.ts` writes the address and the typed email into
    `ErrorLog.message`; section 31(g) says so, and the 90-day sweep is the limit.
@@ -58,9 +59,10 @@ what it says is true, or the text changes first.
    erased and what is kept, in all 12 languages, matches sections 37 and 38.
 5. **Backups.** Railway Postgres backups are kept 90 days or less (section 37). Off-platform copies
    are deleted when no longer needed, or kept under the same 90-day rule.
-6. **Hosting facts, for the owner to confirm** (section 43): that the Railway service region and the
-   Resend sending region are in the United States, that Railway's and Resend's data processing
-   agreements are signed, and that each provider's Data Privacy Framework status is recorded.
+6. **Hosting facts, for the owner to confirm** (sections 35(a) and 43): that the Railway service region
+   and the Resend sending region are in the United States, that the data processing terms of Railway,
+   Resend and Google Workspace are signed or accepted, and that each provider's Data Privacy Framework
+   status is recorded.
 7. **Gift records** hold only the fields in section 31(i): the card's brand, never its last four
    digits.
 8. **Footer and pages.** The footer shows "© {year} Averentium LLC" and links Give, Support, Sources,
@@ -73,17 +75,26 @@ what it says is true, or the text changes first.
 9. **robots.txt** carries the machine-readable text-and-data-mining reservation of section 11(f).
 10. **Remote push, analytics and crash SDKs** stay out of the apps
     (`docs/legal/store-privacy-answers.md`, preconditions 2 to 4).
+11. **The mailbox of support@averentium.com** (Google Workspace; sections 31(h), 35(a) and 37) receives
+    every email written to that address. What is no longer needed to answer it, or as a record, is
+    deleted there too, by a retention rule of the mailbox or by hand.
 
 What version 2026-12-12 says that has to be live with it:
 
-| Agreement         | What makes it true                                                                                                                                                                                                                                              |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2                 | The one control with exactly the words section 2 quotes, on the website and in the apps from 1.4; `consents` with both values (§4).                                                                                                                             |
-| 3(e), 23, 31(j)   | Every version is told to members: the acceptance page for a material one, the one-time notice for any other (§6).                                                                                                                                               |
-| 5(c), 31(e)       | **Log out of every device** in the website's Settings and in the apps' Profile settings. There is no list of devices, and the text promises none.                                                                                                               |
-| 31(c), 37, 38, 39 | The days prayed: `UserPrayerDay` (migration 0197) keeps the date and nothing else; the daily sweep deletes the days of a streak 60 days after it ended; **Erase prayer streak** is in the apps under Profile, then Profile settings; deletion takes them along. |
-| 31(a), 33(a), 40  | The age question at sign-up is used once and neither stored nor logged (§4, "Age").                                                                                                                                                                             |
-| 32                | Every cookie and every item of browser storage the website uses is named there (§8, the storage test).                                                                                                                                                          |
+| Agreement         | What makes it true                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2                 | The one control with exactly the words section 2 quotes, on the website and in the apps from 1.4; `consents` with both values (§4).                                                                                                                                                                                                                                                                     |
+| 3(e), 23, 31(j)   | Every version is told to members: the acceptance page for a material one, the one-time notice for any other (§6).                                                                                                                                                                                                                                                                                       |
+| 5(c), 31(e)       | **Log out of every device** in the website's Settings and in the apps' Profile settings. There is no list of devices, and the text promises none.                                                                                                                                                                                                                                                       |
+| 6(b)              | The apps say of a text that it was translated by machine; the website's pages do not. The text says that such a text is not always marked, and promises no mark.                                                                                                                                                                                                                                        |
+| 31(a), 33(a), 40  | The age question at sign-up is used once and neither stored nor logged (§4, "Age").                                                                                                                                                                                                                                                                                                                     |
+| 31(c), 37, 38, 39 | The days prayed: `UserPrayerDay` (migration 0197) keeps the date and nothing else; the daily sweep deletes the days of a streak 60 days after it ended; **Erase prayer streak** is in the apps under Profile, then Profile settings; deletion takes them along.                                                                                                                                         |
+| 31(d)             | A photo is drawn anew before it is kept: on the website by the browser (`src/lib/media/image-optimizer.ts`), in the apps on the device and once more by the server (`src/lib/media/profile-photo.ts`).                                                                                                                                                                                                  |
+| 31(f), 37         | The request counters hold the network address, the account's identifier and a fingerprint of a typed email address, never the address itself (`privateKeyPart` in `src/lib/security/rate-limit.ts`).                                                                                                                                                                                                    |
+| 31(h), 35(a), 37  | An email written to support@averentium.com goes to Averentium's support desk and stays in the mailbox (above, 11).                                                                                                                                                                                                                                                                                      |
+| 31(j)             | An account's emails are the welcome, the confirmation and the password reset (`src/lib/email/send.ts`), and no other. Replying is one of the ways to stop announcements, so a reply to any email reaches support@averentium.com (`replyToAddress` in `src/lib/config.ts`).                                                                                                                              |
+| 31(n)             | The apps from 1.4: what a member wrote, changed or prayed and the account does not have yet stays on the device when the login ends, out of sight of whoever logs in there next, and is sent when the member logs in there again. Reminders and the list of past notifications are put away in the same way when another member logs in, and come back. Deleting the account in the app removes it all. |
+| 32                | Every cookie and every item of browser storage the website uses is named there (§8, the storage test).                                                                                                                                                                                                                                                                                                  |
 
 ## 2. Versions and storage
 
@@ -133,7 +144,7 @@ accountDeletedAt? }`. Append-only except `accountDeletedAt`; purged 5 years afte
 | A new **material** version                    | `/agreement/accept`: "The Terms & Conditions were updated", **What changed** (the summary of every version since the one the member accepted), the one control, **Continue**, Log out, Delete my account instead.                                                                                             | One page: what changed, the one control, **Continue**, Not now, Delete my account instead. Until then the app reads and prays as usual and keeps the member's changes waiting.                                                |
 | A new version that is **not material**        | Once, at the top of Profile: the same title, the day, what changed, **Read the Terms & Conditions**, **OK** (§6).                                                                                                                                                                                             | Once, as the phone's own alert at launch or after sign-in: the same title, what changed, Read, OK; never over a prayer (§6).                                                                                                  |
 | Reading the text                              | Footer: Terms, Privacy. The control's link opens `/terms` in a new tab.                                                                                                                                                                                                                                       | The control's link opens the app's own Terms & Conditions over the form; the Privacy Policy is linked at its top. Signed in: Profile, then Account management. Works signed out and offline once saved, never in the browser. |
-| A visitor's gift                              | A line above the pay button: "By giving, you agree to the Via Fidei Agreement …", with a link to `/agreement#giving`. The gift's record and date show which version applied (section 31(k)).                                                                                                                  | No gifts, no Give page and no link to one (owner, 2026-11-28).                                                                                                                                                                |
+| A visitor's gift                              | A line above the pay button says that giving accepts the Agreement, Part 3 and section 21 included, with a link to `/agreement#giving`. The gift's record and date show which version applied (section 31(k)).                                                                                                | No gifts, no Give page and no link to one (owner, 2026-11-28).                                                                                                                                                                |
 
 Until a member accepts, the writes that would keep something new are refused (above, "API"), so
 nothing that may show their faith is kept before they consent. Public reading, signing out, changing
@@ -180,7 +191,9 @@ true}`, as it always has. The one box may stand for both because the accepted te
 
 **The apps 1.2 to 1.3.1** are built with two boxes and the list of key points and take every word of
 them from the API (`screen.agreementCheckbox`, `screen.faithCheckbox`, `screen.keyPoints` and the rest
-of `screen`). They send the same body, so their acceptances are the same. Those fields stay, in every
+of `screen`). They send the same body, so their acceptances are the same. Their two sentences therefore
+say together what the one control stands for: that agreeing to the Agreement is agreeing to its Privacy
+Policy, and the consent to keep what a member saves and the days they pray. Those fields stay, in every
 language, for as long as such an app is in use; the one control is beside them in `screen.terms`.
 
 **Age** (account creation only; as the owner decided on 2026-12-04): a neutral question, "Month and
@@ -213,6 +226,11 @@ exactly this; a change here changes the text first.
   them, and `tests/legal/agreement-parity.test.ts` holds each text to the English: parts, section
   numbers, the shape of every section, links, email addresses, every digit-figure, cookie names, the
   version tokens once, the governing-English paragraph first, and nothing left in English.
+- The names, buttons and paths that the text quotes are the ones the website and the apps show in that
+  language: My Parish, "Parishes near me" and "Use my location", Profile, Profile settings and Settings,
+  Log out of every device, Delete account, Pray along, and the Give, Sources and Support pages. Where the
+  website and the apps have different paths, the text gives both. A button or a page can therefore get
+  another name only together with a new version; `agreement-words.test.ts` fails when the two part.
 - What changed (`AGREEMENT_CHANGE_SUMMARIES`) is written in every language with the text. It is one
   short paragraph, and since the apps show it too, it never mentions giving. (The summary of 2026-12-06
   was stored in English in every row; its translations are in the website's dictionary.)

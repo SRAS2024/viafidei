@@ -42,10 +42,11 @@ declared as collected (not ephemeral).
 
 ## Preconditions in the app build
 
-1. "Near me" rounds latitude and longitude to 2 decimal places before sending (Apple's "coarse" is
-   fewer than 3 decimals; about 1.1 km), and public requests ("Near me", search, pages, audio) do NOT
-   send the Authorization header. Without both, the location row becomes "Precise Location, Linked" and
-   the Agreement's section 31(l) is false. The apps use no location for the calendar.
+1. "Parishes near me" and "Use my location" round latitude and longitude to 2 decimal places before
+   sending (Apple's "coarse" is fewer than 3 decimals; about 1.1 km), and public requests (the nearest
+   parishes, search, pages, audio) do NOT send the Authorization header. Without both, the location
+   row becomes "Precise Location, Linked" and the Agreement's section 31(l) is false. The apps use no
+   location for the calendar.
 2. No third-party SDK that collects data: no analytics, crash-reporting, advertising or attribution
    SDKs (no expo-updates, Sentry, Firebase Analytics or Crashlytics). If one is added, the Agreement
    changes first.
@@ -114,10 +115,10 @@ purposes?" **No.**) Every row below: collected, not used for tracking, purpose A
 
 ### Data not linked to you
 
-| Apple data type           | What it is                                                                              |
-| ------------------------- | --------------------------------------------------------------------------------------- |
-| Location: Coarse Location | Rounded location sent only for "Near me" (precondition 1)                               |
-| Search History            | Search words, used to answer the search, in the hosting provider's request logs (31(m)) |
+| Apple data type           | What it is                                                                               |
+| ------------------------- | ---------------------------------------------------------------------------------------- |
+| Location: Coarse Location | Rounded location sent only for "Parishes near me" and "Use my location" (precondition 1) |
+| Search History            | Search words, used to answer the search, in the hosting provider's request logs (31(m))  |
 
 Not collected (answer "No" / leave unchecked): Phone Number, Physical Address, Other User Contact
 Info, Health, Fitness, Payment Info, Credit Info, Other Financial Info, Precise Location (given
@@ -126,7 +127,7 @@ Content, Browsing History, Purchases, Product Interaction, Advertising Data, Cra
 Data, Environment Scanning, Hands, Head, Other Data Types.
 
 - Payment Info, Other Financial Info and Purchases: the apps take no payments and show no way to give.
-- Browsing History: the Parish tab shows the parish's own website, locked to that site; Via Fidei
+- Browsing History: the My Parish tab shows the parish's own website, locked to that site; Via Fidei
   receives nothing from it. What that site collects is the parish's, under its own policy (section 32).
 - Product Interaction: Apple's type is for launches, taps, scrolling and what was viewed. Via Fidei
   keeps none of that with an account; a day prayed says only that the member prayed on that date. If App
@@ -165,8 +166,10 @@ Overview answers:
   (email and password), and account creation is also possible outside the app (website).
 - Do you provide a way for users to request that their data is deleted? **Yes.**
   Delete account URL: https://etviafidei.com/account-deletion
-- Data shared with third parties: **None** (Railway and Resend are service providers; directions open
-  the person's own maps app with the parish's address, which is not their data).
+- Data shared with third parties: **None** (Railway, Resend and Google Workspace are service providers;
+  Google Workspace holds only the emails that people write to support@averentium.com themselves, never
+  something the app sends; directions open the person's own maps app with the parish's address, which is
+  not their data).
 - Committed to the Play Families policy: **No** (not designed for children; target audience 13+).
 - Independent security review: **No.**
 
@@ -174,7 +177,7 @@ Overview answers:
 
 | Category: type                             | Collected                                      | Shared | Ephemeral | Required or optional                                     | Purposes                                                                                                                                                                     |
 | ------------------------------------------ | ---------------------------------------------- | ------ | --------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Location: Approximate location             | Yes                                            | No     | No        | Optional                                                 | App functionality ("Near me")                                                                                                                                                |
+| Location: Approximate location             | Yes                                            | No     | No        | Optional                                                 | App functionality ("Parishes near me", "Use my location")                                                                                                                    |
 | Personal info: Name                        | Yes                                            | No     | No        | Required (an account's; a support request's is optional) | App functionality, Account management                                                                                                                                        |
 | Personal info: Email address               | Yes                                            | No     | No        | Required (as above)                                      | App functionality, Account management, Developer communications                                                                                                              |
 | Personal info: User IDs                    | Yes                                            | No     | No        | Required (an account's)                                  | App functionality, Account management, Fraud prevention, security, and compliance                                                                                            |
