@@ -1,0 +1,134 @@
+import { useRef, useState, type ComponentRef, type RefObject } from "react";
+import { TextInput, View } from "react-native";
+
+import { announce, announceAfterClosing, type ViewRef } from "@/a11y";
+import { deleteAccount } from "@/account";
+import { FieldError, fieldA11y, focusField } from "@/account/forms";
+import { accountErrorText } from "@/account/messages";
+import { ApiError } from "@/api/errors";
+import { Button, FormPanel, Notice, Screen, Text, TextField } from "@/components";
+import { haptics } from "@/feedback/haptics";
+import { useT } from "@/i18n";
+import { tabsShowing } from "@/onboarding/gate";
+import { useNav } from "@/routes/nav";
+import { space } from "@/theme/tokens";
+
+/**
+ * Where the page stands: "tab" in Profile's own stack (1.4: slid in, with Back, the tab bar
+ * under it), "landing" a page of the landing (Back: from its Agreement, signed in but not yet
+ * through the doors), "modal" over the tabs (Close).
+ */
+export type DeleteAccountPlace = "tab" | "landing" | "modal";
+
+/**
+ * Profile → Account management → Delete account, after "Delete your account?" (DESIGN-1.1
+ * §5.4): what is erased, on the server and on this device, then the password. That is the
+ * identity check and confirmation Apple allows, and nothing more (no email code, no
+ * ticket). The screen opens with the screen reader and the keyboard in the password field.
+ *
+ * A wrong password announces nothing: the field is cleared and takes the focus, and speaks
+ * the error with its name. After the deletion this device keeps nothing of the member's
+ * (favorites, My parish, reminders and their notifications, the prayer and audio settings).
+ */
+export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
+  const t = useT();
+  const router = useNav();
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
+
+  const refuse = (text: string) => {
+    haptics.error();
+    setFieldError(text);
+    focusField(passwordRef);
+  };
+
+  const run = async () => {
+    if (busy) return;
+    setError(null);
+    setFieldError(null);
+    if (!password) return refuse(t("account.passwordMissing"));
+    setBusy(true);
+    announce(t("account.deleting"));
+    try {
+      await deleteAccount(password);
+      setPassword("");
+      haptics.success();
+      // 1.2: signed out, the landing takes over: from inside (a page of the tab, or the modal)
+      // the gate's exit takes the tabs and whatever stood over them away; from the landing's
+      // Agreement, back to the landing here. While the tabs still show, back to Profile as
+      // before. Either way the outcome is said once the page has settled.
+      if (tabsShowing()) router.dismissTo("/profile");
+      else if (place === "landing") router.dismissTo("/landing");
+      announceAfterClosing(t("account.deleted"));
+    } catch (e) {
+      if (e instanceof ApiError && e.reason === "wrong_password") {
+        setPassword("");
+        refuse(t("site:account.delete.wrongPassword"));
+      } else {
+        haptics.error();
+        setError(
+          e instanceof ApiError && e.status === 429
+            ? t("site:account.rateLimited")
+            : accountErrorText(t, e),
+        );
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen
+      header={place === "modal" ? "modal" : "stack"}
+      title={t("site:account.delete.heading")}
+      headingRef={passwordRef as unknown as RefObject<ViewRef | null>}
+      testID="screen-delete-account"
+    >
+      <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
+        <Text variant="body" testID="delete-body">
+          {t("site:account.delete.body")}
+        </Text>
+        <Text variant="body" testID="delete-on-this-phone">
+          {t("account.delete.onThisPhone")}
+        </Text>
+        {error ? <Notice live tone="error" text={error} testID="delete-error" /> : null}
+        <FormPanel inset={false}>
+          <TextField
+            ref={passwordRef}
+            testID="delete-password"
+            label={t("site:account.delete.password")}
+            {...fieldA11y(t("site:account.delete.password"), fieldError)}
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoFocus
+            autoCapitalize="none"
+            autoComplete="current-password"
+            textContentType="password"
+            returnKeyType="go"
+            onSubmitEditing={() => void run()}
+            maxLength={200}
+          />
+          <FieldError text={fieldError} testID="delete-password-error" />
+          {/* Red: the website's colour for what deletes. */}
+          <Button
+            variant="danger"
+            label={t("site:account.delete.submit")}
+            busy={busy}
+            testID="delete-submit"
+            onPress={() => void run()}
+          />
+          <Button
+            variant="secondary"
+            label={t("account.keepAccount")}
+            testID="delete-keep"
+            onPress={() => router.back()}
+          />
+        </FormPanel>
+      </View>
+    </Screen>
+  );
+}

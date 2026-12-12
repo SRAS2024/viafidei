@@ -5,22 +5,18 @@
  * announcements; the Parish tab's states A–E and D′, the locked web view's wiring, Near me
  * only on a tap, and Make this my parish. The setup is a copy of screens.test.tsx's.
  *
- * 1.2 (stream E): Profile is the website's profile page with Settings at its bottom (no
- * cathedral, no two panes); My Parish is the parish's website alone under a slim bar whose
- * back arrow asks "Do you want to change or remove this as your parish?", and Confirm opens
- * the parish as the website's card (Choose another parish, Remove as my parish).
+ * 1.2 (stream E): My Parish is the parish's website alone under a slim bar whose back arrow
+ * asks "Do you want to change or remove this as your parish?", and Confirm opens the parish as
+ * the website's card (Choose another parish, Remove as my parish).
+ *
+ * 1.4 (D1–D4): Profile is the photo, the name and five centred rows; its settings are on
+ * Profile settings, and Delete account is on Account management. How every page under Profile
+ * opens and goes back is in profile-pages.test.tsx.
  */
 import { Stack } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import path from "node:path";
-import {
-  AccessibilityInfo,
-  Alert,
-  Dimensions,
-  Linking,
-  Share,
-  type AlertButton,
-} from "react-native";
+import { AccessibilityInfo, Alert, Linking, Share, type AlertButton } from "react-native";
 
 import { ApiError } from "@/api/errors";
 
@@ -36,6 +32,7 @@ import { useSettings } from "@/store/settings";
 import { resetParishChecks } from "@/screens/myParish";
 import FavoritesScreen from "../app/(tabs)/(explore,parish,content,profile)/favorites";
 import ProfileScreen from "../app/(tabs)/(profile)/profile";
+import ProfileSettingsScreen from "../app/(tabs)/(profile)/profile/settings";
 
 jest.mock("expo-network", () => ({
   addNetworkStateListener: () => ({ remove: () => undefined }),
@@ -1684,11 +1681,16 @@ describe("Profile", () => {
     photoUrl: null,
   };
   const signIn = () => act(async () => useAccount.setState({ user: EMMA, syncedUserId: "u1" }));
-  /** The order the given test ids are drawn (and read) in. */
-  const order = (ids: string[]) => {
-    const text = treeText();
-    return [...ids].sort((a, b) => text.indexOf(`"${a}"`) - text.indexOf(`"${b}"`));
+  /** The test ids drawn in a page, in the order they are drawn (and read) in. */
+  const idsIn = (element: unknown): string[] => {
+    if (typeof element === "string") return [];
+    const e = element as { props?: { testID?: string }; children?: unknown[] };
+    const own = e.props?.testID;
+    return [...(own ? [own] : []), ...(e.children ?? []).flatMap(idsIn)];
   };
+  /** Which of `ids` a page draws, in its own order. */
+  const order = (page: string, ids: string[]) =>
+    idsIn(screen.getByTestId(page)).filter((id) => ids.includes(id));
   /** Focus and announcements as they happen, in one list. */
   const listen = () => {
     const log: string[] = [];
@@ -1710,59 +1712,90 @@ describe("Profile", () => {
     };
   };
 
+  /** Every word drawn in an element, top to bottom (a page's bar too). */
+  const wordsIn = (element: unknown): string[] =>
+    typeof element === "string"
+      ? [element]
+      : ((element as { children?: unknown[] }).children ?? []).flatMap(wordsIn);
+  /** Opens Profile, then the page its row opens (as a member does). */
+  const openFromProfile = async (row: string, pathname: string) => {
+    const r = await renderRouter(APP, { initialUrl: "/profile" });
+    await fireEvent.press(await screen.findByRole("link", { name: row }));
+    await waitFor(() => expect(r.getPathname()).toBe(pathname));
+    return r;
+  };
+  const openSettings = () => openFromProfile("Profile settings", "/profile/settings");
+  const openAccount = () => openFromProfile("Account management", "/profile/account");
+
   beforeEach(() => {
     mockAccountApi.logout.mockClear();
+    mockAccountApi.resendVerification.mockClear();
     mockAccountApi.deleteAccount.mockReset();
     mockAccountApi.deleteAccount.mockResolvedValue(undefined);
   });
 
-  it("1.3 (R1): Profile keeps only Goals of the dashboard, in Settings' column; what the member saved is in the Saved tab", async () => {
-    const window = (width: number, fontScale: number) => {
-      const w = { width, height: 1180, scale: 2, fontScale };
-      Dimensions.set({ window: w, screen: w });
-    };
-    const restore = Dimensions.get("window");
-    try {
-      await signIn();
-      window(1180, 1);
-      await renderRouter(APP, { initialUrl: "/profile" });
-      await screen.findByTestId("profile-dashboard");
-      // One panel, one under another at any width: Goals (the website's, opened there).
-      expect(screen.getByTestId("profile-dashboard-panels").props.style).not.toMatchObject({
-        flexDirection: "row",
-      });
-      expect(screen.getByTestId("group-goals")).toBeTruthy();
-      expect(screen.getByRole("header", { name: "Goals" })).toBeTruthy();
-      // Moved out: Saved content (Saved tab), Journal and Favorite journals (Saved › Journals),
-      // Reminders (Saved › Prayers & Devotions).
-      for (const id of [
-        "group-favorites",
-        "favorites-row",
-        "group-journals",
-        "journal-row",
-        "journal-favorites-row",
-        "group-reminders",
-        "reminders-row",
-      ]) {
-        expect(screen.queryByTestId(id)).toBeNull();
-      }
-      expect(screen.queryByRole("link", { name: /^Saved content/ })).toBeNull();
-      expect(screen.queryByRole("link", { name: "Journal" })).toBeNull();
-      expect(screen.queryByRole("header", { name: "Favorites" })).toBeNull();
-      expect(screen.queryByRole("header", { name: "Journals" })).toBeNull();
-      // On a tablet the one panel reads in Settings' centred column, not stretched across.
-      expect(screen.getByTestId("profile-dashboard").props.style).toEqual(
-        expect.arrayContaining([expect.objectContaining({ alignSelf: "center" })]),
-      );
-      // One page (1.1's two panes are gone): Settings follow the dashboard.
-      expect(screen.queryByTestId("columns")).toBeNull();
-    } finally {
-      Dimensions.set({ window: restore, screen: restore });
-    }
+  it("1.4 (D1): the photo, the name, then five centred rows, and nothing else", async () => {
+    await signIn();
+    await renderRouter(APP, { initialUrl: "/profile" });
+    // The name is the page's one heading.
+    const page = within(await screen.findByTestId("screen-profile"));
+    expect(page.getAllByRole("header").map((h) => h.props.accessibilityLabel)).toEqual([
+      "Emma Dawson",
+    ]);
+    const avatar = screen.getByRole("button", { name: "Profile photo" });
+    expect(avatar.props.accessibilityValue).toEqual({ text: "none" });
+    // The owner's order, Log out last: a button, where the four above open a page.
+    const ids = [
+      "avatar",
+      "profile-name",
+      "profile-goals",
+      "profile-milestones",
+      "profile-settings",
+      "profile-account",
+      "account-sign-out",
+    ];
+    expect(order("screen-profile", ids)).toEqual(ids);
+    expect(
+      ids.slice(2).map((id) => {
+        const row = screen.getByTestId(id).props;
+        return [row.accessibilityRole, row.accessibilityLabel, row.accessibilityHint];
+      }),
+    ).toEqual([
+      ["link", "Goals", undefined],
+      ["link", "Milestones", undefined],
+      ["link", "Profile settings", undefined],
+      ["link", "Account management", undefined],
+      ["button", "Log out", undefined],
+    ]);
+    // Every word on the page: no email, no counts, no notice, no version, no sentence, one Log
+    // out, nothing of what the member saved (the Saved tab has it), no cathedral. (The bar draws
+    // its mark alone at the tests' large text, and the photo's initials are the circle's.)
+    expect(wordsIn(screen.getByTestId("screen-profile"))).toEqual([
+      "ED",
+      "Emma Dawson",
+      "Goals",
+      "Milestones",
+      "Profile settings",
+      "Account management",
+      "Log out",
+    ]);
+    expect(screen.queryByTestId("cathedral", { includeHiddenElements: true })).toBeNull();
+    // No row is the website's: nothing here leaves the app.
+    expect(page.queryByTestId(/external/)).toBeNull();
   });
 
-  it("signed out (a moment, before the landing takes over): the 'Profile' heading, no cathedral, Log in and Create account, then Settings", async () => {
-    const spy = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);
+  it("a name left empty: the email stands for it (the page always has a heading)", async () => {
+    await act(async () =>
+      useAccount.setState({
+        user: { ...EMMA, firstName: "", lastName: "" },
+        syncedUserId: "u1",
+      }),
+    );
+    await renderRouter(APP, { initialUrl: "/profile" });
+    expect(await screen.findByRole("header", { name: "emma.dawson@example.com" })).toBeTruthy();
+  });
+
+  it("signed out (a moment, before the landing takes over): the 'Profile' heading, no cathedral, Log in and Create account, nothing of an account's", async () => {
     await act(async () => useAccount.setState({ user: null }));
     await outsideTheWall("/profile", "(tabs)/(profile)/profile", ProfileScreen);
     expect(await screen.findByRole("header", { name: "Profile" })).toBeTruthy();
@@ -1773,10 +1806,25 @@ describe("Profile", () => {
     expect(screen.getByTestId("sync-note")).toHaveTextContent(
       "With an account, your favorites, settings and My parish follow you on your other devices and on the website.",
     );
-    // Nothing of an account's: no dashboard, no Account management, no Log out.
-    expect(screen.queryByTestId("profile-dashboard")).toBeNull();
-    expect(screen.queryByTestId("group-account")).toBeNull();
+    // No photo, none of the five rows, no Log out.
+    expect(screen.queryByTestId("avatar")).toBeNull();
+    for (const name of ["Goals", "Milestones", "Profile settings", "Account management"]) {
+      expect(screen.queryByRole("link", { name })).toBeNull();
+    }
     expect(screen.queryByRole("button", { name: "Log out" })).toBeNull();
+  });
+
+  it("Profile settings signed out (that same moment): what works without an account, and nothing of an account's", async () => {
+    const spy = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" } as never);
+    await act(async () => useAccount.setState({ user: null }));
+    await outsideTheWall(
+      "/profile/settings",
+      "(tabs)/(profile)/profile/settings/index",
+      ProfileSettingsScreen,
+    );
+    expect(await screen.findByRole("header", { name: "Profile settings" })).toBeTruthy();
+    expect(screen.queryByTestId("profile-notices")).toBeNull();
+    expect(screen.queryByTestId("group-account")).toBeNull();
     expect(await screen.findByRole("radio", { name: "Light" })).toBeChecked();
     expect(screen.getByRole("button", { name: /^Prayer language/ })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Female" })).toBeChecked();
@@ -1785,8 +1833,6 @@ describe("Profile", () => {
     await fireEvent.press(screen.getByRole("radio", { name: "Male" }));
     expect(useSettings.getState().voice).toBe("male");
     const ids = [
-      "profile-signed-out",
-      "anchor-settings",
       "group-language",
       "group-settings",
       "group-audio",
@@ -1795,7 +1841,7 @@ describe("Profile", () => {
       "group-help",
       "version",
     ];
-    expect(order([...ids].reverse())).toEqual(ids);
+    expect(order("screen-profile-settings", ids)).toEqual(ids);
     // The Agreement could not be loaded here: the row opens the website's page.
     const agreement = screen.getByTestId("agreement-row");
     expect(agreement.props.accessibilityLabel).toBe("The Via Fidei Agreement");
@@ -1818,26 +1864,11 @@ describe("Profile", () => {
     spy.mockRestore();
   });
 
-  it("signed in, as the website's profile: photo, name, email, Settings and Log out; the dashboard; Settings in the website's order; Log out last", async () => {
+  it("Profile settings: every setting that stood on Profile, in the same order, over the app's name and version", async () => {
     await signIn();
-    await renderRouter(APP, { initialUrl: "/profile" });
-    expect(await screen.findByRole("header", { name: "Emma Dawson" })).toBeTruthy();
-    const avatar = screen.getByRole("button", { name: "Profile photo" });
-    expect(avatar.props.accessibilityValue).toEqual({ text: "none" });
-    expect(screen.getByTestId("profile-email")).toHaveTextContent("emma.dawson@example.com");
-    expect(screen.queryByTestId("cathedral", { includeHiddenElements: true })).toBeNull();
+    await openSettings();
     const ids = [
-      "avatar",
-      "profile-name",
-      "profile-email",
-      "profile-settings",
-      "profile-log-out",
-      "group-goals",
-      "goals-row",
-      "completed-goals-row",
-      "milestones-row",
-      "profile-website-note",
-      "anchor-settings",
+      "screen-title",
       "group-language",
       "language-row",
       "prayer-language-row",
@@ -1857,15 +1888,14 @@ describe("Profile", () => {
       "support-row",
       "share-app",
       "sources-row",
-      "account-sign-out",
       "app-name",
       "version",
     ];
-    expect(order([...ids].reverse())).toEqual(ids);
-    // Each panel is one of the page's headings, as on the website.
-    for (const name of [
-      "Goals",
-      "Settings",
+    expect(order("screen-profile-settings", ids)).toEqual(ids);
+    const page = within(screen.getByTestId("screen-profile-settings"));
+    // The page is named, and each panel is one of its headings, as on the website.
+    expect(page.getAllByRole("header").map((h) => wordsIn(h).join(" "))).toEqual([
+      "Profile settings",
       "Language",
       "Appearance",
       "Audio",
@@ -1873,63 +1903,52 @@ describe("Profile", () => {
       "Your Church",
       "Downloads",
       "Help & about",
-    ]) {
-      expect(screen.getByRole("header", { name })).toBeTruthy();
+    ]);
+    // Downloads for offline, with their count.
+    expect(page.getByRole("link", { name: "Downloads for offline, 0" })).toBeTruthy();
+    expect(page.getByTestId("email-row").props.accessibilityLabel).toBe("Email, Verified");
+    // 1.3 (R1): what the member saved, and the prayers' reminders, are in the Saved tab.
+    for (const name of [/^Saved content/, /^Journal/, /^Favorite/, /^Reminders/]) {
+      expect(page.queryByRole("link", { name })).toBeNull();
     }
-    // 1.3 (R1): only the member's profile and Settings; their saved things are in Saved.
-    for (const name of ["Favorites", "Journals", "Reminders and downloads"]) {
-      expect(screen.queryByRole("header", { name })).toBeNull();
-    }
-    // What lives only on the website opens it (↗), with the website's own names.
-    const goals = screen.getByRole("link", { name: "My Goals" });
-    expect(goals.props.accessibilityHint).toBe("Opens in your browser.");
-    expect(screen.getByRole("link", { name: "Milestones" })).toBeTruthy();
-    expect(screen.getByTestId("profile-website-note")).toHaveTextContent(
-      "These open etviafidei.com in your browser. Log in there with the same account.",
-    );
-    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
-    await fireEvent.press(goals);
-    expect(open).toHaveBeenCalledWith("https://etviafidei.com/profile/goals");
-    await fireEvent.press(screen.getByRole("link", { name: "Completed Goals" }));
-    expect(open).toHaveBeenCalledWith("https://etviafidei.com/profile/goals/completed");
-    open.mockRestore();
-    // Downloads for offline, with their count (Settings' only group of the app's own things).
-    expect(screen.getByRole("link", { name: "Downloads for offline, 0" })).toBeTruthy();
-    expect(screen.getByTestId("email-row").props.accessibilityLabel).toBe("Email, Verified");
-    expect(screen.getByRole("button", { name: "Delete account" })).toBeTruthy();
-    // The website's Log out under the name, and Log out as the last thing on the page.
-    expect(screen.getAllByRole("button", { name: "Log out" })).toHaveLength(2);
+    // Log out is Profile's last row, and only there.
+    expect(page.queryByRole("button", { name: "Log out" })).toBeNull();
     // The app's name as the stores show it in this language, then its version.
-    expect(screen.getByTestId("app-name")).toHaveTextContent("Via Fidei - The Way of Faith");
-    expect(screen.getByTestId("version")).toHaveTextContent(/^Version/);
+    expect(page.getByTestId("app-name")).toHaveTextContent("Via Fidei - The Way of Faith");
+    expect(page.getByTestId("version")).toHaveTextContent(/^Version/);
   });
 
-  it("an unverified email: the notice is the page's first words, where the screen reader starts; Enter the 6-digit code and Resend side by side", async () => {
+  it("an unverified email: Profile says nothing of it; Profile settings opens with the notice, Enter the 6-digit code and Resend side by side", async () => {
     await act(async () =>
       useAccount.setState({ user: { ...EMMA, emailVerified: false }, syncedUserId: "u1" }),
     );
-    const { log, restore } = listen();
     const r = await renderRouter(APP, { initialUrl: "/profile" });
+    // D1: no notices on the main page.
+    expect(await screen.findByRole("header", { name: "Emma Dawson" })).toBeTruthy();
+    expect(screen.queryByTestId("account-unverified")).toBeNull();
+    const { log, restore } = listen();
+    await fireEvent.press(screen.getByRole("link", { name: "Profile settings" }));
     expect(await screen.findByTestId("account-unverified")).toBeTruthy();
-    // At the very top, as the website's UnverifiedEmailNotice: above the photo and the name.
+    // Right under the page's heading, as the website's UnverifiedEmailNotice: before the panels.
     const ids = [
-      "account-unverified-text",
+      "screen-title",
+      "account-unverified",
       "account-verify-email",
       "account-verify-resend",
-      "avatar",
-      "profile-name",
-      "profile-email",
+      "group-language",
     ];
-    expect(order([...ids].reverse())).toEqual(ids);
+    expect(order("screen-profile-settings", ids)).toEqual(ids);
     expect(
-      screen.getByLabelText(
+      within(screen.getByTestId("account-unverified")).getByText(
         "Your email is not yet verified. Check your inbox for a verification link.",
       ),
     ).toBeTruthy();
+    expect(screen.getByTestId("email-row").props.accessibilityLabel).toBe("Email, Not verified");
+    // The page is named first; the notice is the next thing the screen reader meets.
     await act(async () => {
       jest.advanceTimersByTime(1000);
     });
-    expect(log.find((e) => e.startsWith("focus:"))).toBe("focus:account-unverified-text");
+    expect(log.filter((e) => e.startsWith("focus:")).at(-1)).toBe("focus:screen-title");
     // Resend is right here (no screen further in): sent, written under the row and said.
     await fireEvent.press(screen.getByRole("button", { name: "Resend verification email" }));
     expect(mockAccountApi.resendVerification).toHaveBeenCalledTimes(1);
@@ -1943,36 +1962,68 @@ describe("Profile", () => {
     await waitFor(() => expect(r.getPathname()).toBe("/account/verify-email"));
   });
 
-  it("a verified email: no notice; the screen reader starts at the name", async () => {
+  it("the screen reader starts at the name; a verified email has no notice in Profile settings either", async () => {
     await signIn();
     const { log, restore } = listen();
     await renderRouter(APP, { initialUrl: "/profile" });
     expect(await screen.findByRole("header", { name: "Emma Dawson" })).toBeTruthy();
-    expect(screen.queryByTestId("profile-notices")).toBeNull();
     await act(async () => {
       jest.advanceTimersByTime(1000);
     });
     expect(log.find((e) => e.startsWith("focus:"))).toBe("focus:profile-name");
     restore();
+    await fireEvent.press(screen.getByRole("link", { name: "Profile settings" }));
+    expect(await screen.findByTestId("email-row")).toBeTruthy();
+    expect(screen.queryByTestId("profile-notices")).toBeNull();
   });
 
-  it("Settings under the name takes the page, and the screen reader, down to Settings", async () => {
+  it("an Agreement waiting to be accepted is offered in Profile settings (Not now leaves it there), never on Profile", async () => {
+    const check = jest.spyOn(mockAccountApi, "agreementCheck").mockResolvedValue({
+      doc: { screen: { title: "Via Fidei Agreement" } },
+      state: "live",
+    } as never);
+    await act(async () =>
+      useAccount.setState({ user: EMMA, syncedUserId: "u1", agreementRequired: true }),
+    );
+    const r = await renderRouter(APP, { initialUrl: "/profile" });
+    expect(await screen.findByRole("header", { name: "Emma Dawson" })).toBeTruthy();
+    expect(screen.queryByTestId("account-agreement-held")).toBeNull();
+    await fireEvent.press(screen.getByRole("link", { name: "Profile settings" }));
+    const open = await screen.findByTestId("account-agreement-held");
+    expect(open.props.accessibilityLabel).toBe("Via Fidei Agreement");
+    expect(screen.queryByTestId("account-unverified")).toBeNull();
+    await fireEvent.press(open);
+    await waitFor(() => expect(r.getPathname()).toBe("/account/agreement"));
+    check.mockRestore();
+    await act(async () => useAccount.setState({ agreementRequired: false }));
+  });
+
+  it("Profile settings is a page of its own: the screen reader lands on its heading, and Back brings it to the row", async () => {
     await signIn();
-    await renderRouter(APP, { initialUrl: "/profile" });
-    const button = await screen.findByRole("button", { name: "Settings" });
-    expect(button.props.accessibilityHint).toBe("Goes to Settings, further down this page.");
-    const { log, restore } = listen();
-    await act(async () => fireEvent.press(button));
+    const r = await renderRouter(APP, { initialUrl: "/profile" });
+    const row = await screen.findByRole("link", { name: "Profile settings" });
     await act(async () => {
-      jest.advanceTimersByTime(300);
+      jest.advanceTimersByTime(1000);
     });
-    expect(log).toContain("focus:anchor-settings");
+    const { log, restore } = listen();
+    await fireEvent.press(row);
+    await waitFor(() => expect(r.getPathname()).toBe("/profile/settings"));
+    await act(async () => {
+      jest.advanceTimersByTime(520);
+    });
+    expect(log.filter((e) => e.startsWith("focus:"))).toEqual(["focus:screen-title"]);
+    await fireEvent.press(screen.getByRole("button", { name: "Back" }));
+    await waitFor(() => expect(r.getPathname()).toBe("/profile"));
+    await act(async () => {
+      jest.advanceTimersByTime(520);
+    });
+    expect(log.filter((e) => e.startsWith("focus:")).at(-1)).toBe("focus:profile-settings");
     restore();
   });
 
   it("Your Church is the calendar's own choice; Downloads for offline opens Downloads (1.3: no Reminders row)", async () => {
     await signIn();
-    await renderRouter(APP, { initialUrl: "/profile" });
+    await openSettings();
     const church = await screen.findByRole("button", { name: "Church, Roman (Latin)" });
     expect(church.props.accessibilityHint).toBe("Chooses the Church whose calendar is shown.");
     await fireEvent.press(church);
@@ -1994,7 +2045,7 @@ describe("Profile", () => {
   it("Delete account: Are you sure? first, then the password; a wrong one is not announced, the field says it", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     await signIn();
-    await renderRouter(APP, { initialUrl: "/profile" });
+    const r = await openAccount();
     await fireEvent.press(await screen.findByRole("button", { name: "Delete account" }));
     expect(alert.mock.calls[0]![0]).toBe("Delete your account?");
     expect(alert.mock.calls[0]![1]).toContain("This cannot be undone.");
@@ -2003,9 +2054,11 @@ describe("Profile", () => {
       ["Cancel", "cancel"],
       ["Delete", "destructive"],
     ]);
-    // Nothing is deleted by the alert itself.
+    // Nothing is deleted, and no page opens, by the alert itself.
     expect(mockAccountApi.deleteAccount).not.toHaveBeenCalled();
+    expect(r.getPathname()).toBe("/profile/account");
     await act(async () => buttons[1]!.onPress?.());
+    await waitFor(() => expect(r.getPathname()).toBe("/profile/account/delete"));
     const field = await screen.findByTestId("delete-password");
     expect(field.props.accessibilityLabel).toBe("Type your password to confirm");
     expect(field.props.secureTextEntry).toBe(true);
@@ -2037,7 +2090,7 @@ describe("Profile", () => {
   it("Delete account with the right password: the landing takes over, then 'deleted' is said", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     await signIn();
-    const r = await renderRouter(APP, { initialUrl: "/profile" });
+    const r = await openAccount();
     await fireEvent.press(await screen.findByRole("button", { name: "Delete account" }));
     await act(async () => (alert.mock.calls[0]![2] as AlertButton[])[1]!.onPress?.());
     const { log, restore } = listen();
@@ -2063,7 +2116,8 @@ describe("Profile", () => {
   it("Log out: the landing takes over, then 'You're signed out' is said", async () => {
     await signIn();
     const r = await renderRouter(APP, { initialUrl: "/profile" });
-    // The last thing on the page (the website's own, under the name, does the same).
+    // The last of Profile's rows, and the only Log out.
+    expect(await screen.findAllByRole("button", { name: "Log out" })).toHaveLength(1);
     const logOut = await screen.findByTestId("account-sign-out");
     expect(within(logOut).getByText("Log out", { exact: false })).toBeTruthy();
     const { log, restore } = listen();
@@ -2080,7 +2134,7 @@ describe("Profile", () => {
   });
 
   it("the prayer language opens prayers in that language where they have it", async () => {
-    await renderRouter(APP, { initialUrl: "/profile" });
+    await openSettings();
     await fireEvent.press(await screen.findByRole("button", { name: /^Prayer language/ }));
     await fireEvent.press(
       within(await screen.findByTestId("prayer-language-sheet")).getByRole("radio", {
@@ -2164,14 +2218,20 @@ describe("Profile", () => {
   });
 });
 
-it("Profile changes the look and the language at once", async () => {
+it("Profile settings changes the look and the language at once, and Profile's rows with it", async () => {
   await renderRouter(APP, { initialUrl: "/profile" });
+  await fireEvent.press(await screen.findByRole("link", { name: "Profile settings" }));
   await fireEvent.press(await screen.findByRole("radio", { name: "Dark" }));
   expect(useSettings.getState().appearance).toBe("dark");
   await act(async () => useSettings.getState().setLocale("es"));
-  // Signed in (1.2), the page's heading is the member's name; its Settings and its tab change.
-  expect(await screen.findByRole("header", { name: "Ajustes" })).toBeTruthy();
+  // The page's heading and its tab change where they stand; so do the rows under it.
+  expect(await screen.findByRole("header", { name: "Ajustes del perfil" })).toBeTruthy();
   expect(screen.getByRole("tab", { name: "Perfil" })).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Atrás" }));
+  expect(await screen.findByRole("link", { name: "Ajustes del perfil" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Cerrar sesión" })).toBeTruthy();
+  await fireEvent.press(screen.getByRole("link", { name: "Ajustes del perfil" }));
+  await screen.findByTestId("app-name");
   // The app's name with the website's tagline in Spanish, said in Spanish (no English mark).
   const name = screen.getByTestId("app-name");
   expect(name).toHaveTextContent("Via Fidei - El Camino de la Fe");

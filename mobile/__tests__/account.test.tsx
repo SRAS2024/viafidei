@@ -12,9 +12,9 @@ import {
 import { ApiClient } from "@/api/client";
 import { ApiError } from "@/api/errors";
 import { Session, type SecretStore } from "@/api/session";
-import { agreementBlocks, agreementParts } from "../app/account/agreement-text";
 import { ageFrom, strongPassword } from "../app/account/sign-up";
 import { AgreementBlock } from "@/screens/AgreementBlock";
+import { agreementBlocks, agreementParts } from "@/screens/LegalText";
 import { accountErrorText, minutesFrom, networkHeldText } from "@/account/messages";
 import { translate, type Locale, type MessageKey, type Translate } from "@/i18n";
 import { mergeFavorites, settingsFromServer, settingsPatchFor } from "@/sync/account";
