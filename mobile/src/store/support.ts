@@ -112,10 +112,14 @@ export function forgetSupport(but?: string): void {
   changeKept(useSupport, (s) => (but !== undefined && s.owner === but ? {} : EMPTY));
 }
 
-/** What `owner` wrote and has not sent, as plain JSON for their shelf; null when there is none. */
+/**
+ * What `owner` wrote and has not sent, as plain JSON for their shelf; null when there is none. It
+ * stands under `drafts`, by form, as what the other stores give: the shelf looks there for words
+ * that another form has the place of.
+ */
 export function takeUnsentSupport(owner: string): unknown {
   const { owner: whose, typed, sent } = useSupport.getState();
-  return whose === owner && hasWords(typed) ? { typed, sent } : null;
+  return whose === owner && hasWords(typed) ? { drafts: { request: { typed, sent } } } : null;
 }
 
 /**
@@ -123,8 +127,10 @@ export function takeUnsentSupport(owner: string): unknown {
  * begun here meanwhile stands.
  */
 export function giveBackSupport(owner: string, part: unknown): void {
-  const back = cleanRequest(part);
+  const { drafts } = (part ?? {}) as { drafts?: { request?: unknown } | null };
+  const { typed, sent } = cleanRequest(drafts?.request);
+  if (!hasWords(typed)) return;
   useSupport.setState((s) =>
-    s.owner === owner && hasWords(s.typed) ? {} : { owner, typed: back.typed, sent: back.sent },
+    s.owner === owner && hasWords(s.typed) ? {} : { owner, typed, sent },
   );
 }

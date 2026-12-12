@@ -176,6 +176,8 @@ describe("a request that was not sent, when the login ends", () => {
     const before = kept();
     // As the phone keeps it.
     const part: unknown = JSON.parse(JSON.stringify(takeUnsentSupport("u1")));
+    // Where the shelf looks for the words of a form.
+    expect(part).toMatchObject({ drafts: { request: { typed: { subject: "The bells" } } } });
     forgetSupport();
     expect(kept().typed.message).toBe("");
     giveBackSupport("u1", part);
@@ -205,4 +207,13 @@ describe("a request that was not sent, when the login ends", () => {
     giveBackSupport("u1", part);
     expect(kept()).toMatchObject({ owner: "u1", typed: { subject: "The bells" } });
   });
+
+  it.each([[null], [{}], [{ drafts: null }], [{ drafts: { request: { typed: {} } } }]])(
+    "nothing comes of a part without a request: %j",
+    (part) => {
+      write(null, { subject: "The organ" });
+      giveBackSupport("u1", part);
+      expect(kept()).toMatchObject({ owner: null, typed: { subject: "The organ" } });
+    },
+  );
 });
