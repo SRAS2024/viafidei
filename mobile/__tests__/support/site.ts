@@ -114,7 +114,7 @@ export const api = {
       const code = data ? site.failing : "not_found";
       if (!code) return { data, source: "network", stale: false };
       const failure = new ApiError(code, STATUS[code]);
-      if (site.copies && data) return { data, source: "cache", stale: true, failure };
+      if (site.copies && data) return { data, source: "cache", stale: true, why: failure };
       throw failure;
     },
     store: async () => undefined,

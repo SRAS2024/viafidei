@@ -1,26 +1,47 @@
 /**
  * Support inside the app (docs/api-v1.md §7.13), as a member writes to it: the request goes as the
  * member, also when the server has ended their login meanwhile, once however often Send request is
- * pressed, and they are told its number. What each answer means: support.test.ts.
+ * pressed, and they are told its number. What they write is theirs until the website has it: it
+ * stays on the phone through every page, launch and lost answer, and a request sent again after a
+ * lost answer says which one it is. What each answer means, and what may be sent: support.test.ts.
  */
-import { act, screen } from "expo-router/testing-library";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { router } from "expo-router";
+import { act, fireEvent, screen } from "expo-router/testing-library";
 
+import { handOver } from "@/account";
+import type { FetchLike } from "@/api/client";
 import { ApiError } from "@/api/errors";
 import { signedInForTests } from "@/onboarding/gate";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
+import { forgetSupport, useSupport } from "@/store/support";
 
 import { landedOn, listen, openAt, press, pressOf, quiet, said, settle, type } from "./support/app";
 
 const mockToken = jest.fn<Promise<string | null>, []>();
+const mockFetch = jest.fn<ReturnType<FetchLike>, Parameters<FetchLike>>();
 jest.mock("@/api/index", () => {
   const { ApiError: Err } = jest.requireActual("@/api/errors");
+  const { ApiClient } = jest.requireActual<typeof import("../src/api/client")>("../src/api/client");
+  // The form goes through the app's own client; nothing else here reaches the website.
+  const client = new ApiClient({
+    baseUrl: () => "https://etviafidei.com/api/v1",
+    locale: () => "en",
+    fetch: (url, init) => mockFetch(url, init),
+    getAccessToken: () => mockToken(),
+  });
   const offline = async () => {
     throw new Err("offline", 0);
   };
   return {
     apiBase: async () => "https://etviafidei.com/api/v1",
-    getApiClient: () => ({ cached: async () => null, get: offline, store: async () => undefined }),
+    getApiClient: () => ({
+      cached: async () => null,
+      get: offline,
+      store: async () => undefined,
+      submit: (path: string, body: unknown) => client.submit(path, body),
+    }),
     getAccountApi: () => ({ agreement: async () => null, me: async () => null }),
     getSession: () => ({ signedIn: async () => false, accessToken: () => mockToken() }),
     setOnSignedOut: () => undefined,
@@ -34,39 +55,72 @@ type Sent = { url: string; headers: Record<string, string>; body: Record<string,
 let sent: Sent[];
 let answer: (sent: Sent) => Promise<{ status: number; body: unknown }>;
 const FILED = { status: 201, body: { ok: true, outcome: "filed", number: 41 } };
-const realFetch = global.fetch;
+const noLine = async (): Promise<never> => {
+  throw new TypeError("Network request failed");
+};
+const OFFLINE =
+  "Your request could not be sent. Please check your internet connection and try again. Your message is still here.";
+const BACK = "What you wrote is back, as you left it.";
+const THANKS =
+  "Thank you. Your request has reached our support team. We will reply by email. Your request number is 41.";
+const ID = /^[A-Za-z0-9_-]{16,64}$/;
+const ids = () => sent.map((s) => s.body.clientId);
 
 beforeEach(async () => {
   sent = [];
   answer = async () => FILED;
   mockToken.mockReset().mockResolvedValue("access-1");
-  global.fetch = jest.fn(async (url: string, init: RequestInit) => {
+  mockFetch.mockReset().mockImplementation(async (url, init) => {
     const request = {
       url,
-      headers: init.headers as Record<string, string>,
-      body: JSON.parse(String(init.body)) as Record<string, unknown>,
+      headers: init!.headers as Record<string, string>,
+      body: JSON.parse(String(init!.body)) as Record<string, unknown>,
     };
     sent.push(request);
     const { status, body } = await answer(request);
-    return { status, json: async () => body };
-  }) as unknown as typeof fetch;
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
+  });
   listen();
   await act(async () => {
+    forgetSupport();
     useSettings.setState({ appearance: "light", locale: null, church: "roman" });
     signedInForTests();
   });
 });
 afterEach(async () => {
-  global.fetch = realFetch;
   await act(async () => useAccount.setState({ user: null, previous: null }));
   jest.restoreAllMocks();
 });
+
+const subject = () => screen.getByTestId("support-subject");
+const message = () => screen.getByTestId("support-message");
+/** What the field says with its name, and the line under it: the same words, or none. */
+function wrong(field: "subject" | "message"): string | null {
+  const name = field === "subject" ? "Subject" : "Message";
+  const said = screen.getByTestId(`support-${field}`).props.accessibilityLabel as string;
+  const line = screen.queryByTestId(`support-${field}-error`, { includeHiddenElements: true });
+  if (!line) {
+    expect(said).toBe(name);
+    return null;
+  }
+  const words = said.slice(`${name}, `.length);
+  expect(line).toHaveTextContent(words);
+  return words;
+}
+const thanked = () => screen.getByTestId("support-done").props.accessibilityLabel as string;
 
 async function writeARequest() {
   await openAt("/support");
   await type("support-subject", " The bells ");
   await type("support-message", " They ring at night. ");
   quiet();
+}
+async function send() {
+  await press("support-submit");
+  await settle();
 }
 
 it("a member is asked for no name or address: the page says where they come from", async () => {
@@ -84,8 +138,7 @@ it.each<[string, string | null | ApiError, string | undefined]>([
   if (token instanceof ApiError) mockToken.mockRejectedValue(token);
   else mockToken.mockResolvedValue(token);
   await writeARequest();
-  await press("support-submit");
-  await settle();
+  await send();
   expect(sent).toHaveLength(1);
   expect(sent[0]!.url).toBe("https://etviafidei.com/api/v1/support");
   expect(sent[0]!.headers.Authorization).toBe(bearer);
@@ -96,6 +149,7 @@ it.each<[string, string | null | ApiError, string | undefined]>([
     message: "They ring at night.",
     locale: "en",
     channel: "ios",
+    clientId: expect.stringMatching(ID),
   });
   expect(screen.getByTestId("support-done")).toBeTruthy();
 });
@@ -111,68 +165,333 @@ it("a name left empty: the email address stands for it, as on Profile", async ()
     }),
   );
   await writeARequest();
-  await press("support-submit");
-  await settle();
+  await send();
   expect(sent[0]!.body.name).toBe("emma.dawson@example.com");
 });
 
 it.each([
   ["a number", 41],
   ["text, as servers from before 1.4 send it", "41"],
-])(
-  "sent: the form goes, and the cursor is on what stands there, its number (%s) too",
-  async (_how, number) => {
-    answer = async () => ({ status: 201, body: { ok: true, outcome: "filed", number } });
-    await writeARequest();
-    await press("support-submit");
-    await settle();
-    expect(said()).toEqual(["Sending your request…"]);
-    expect(landedOn()).toBe("support-done");
-    expect(screen.getByTestId("support-done").props.accessibilityLabel).toBe(
-      "Thank you. Your request has reached our support team. We will reply by email. Your request number is 41.",
-    );
-    expect(screen.getByText("Your request number is 41.")).toBeTruthy();
-  },
-);
-
-it("another one: the form is there again, empty, and the page is named again", async () => {
+])("the request's number as %s is read out and written", async (_how, number) => {
+  answer = async () => ({ status: 201, body: { ok: true, outcome: "filed", number } });
   await writeARequest();
-  await press("support-submit");
-  await settle();
-  await press("support-another");
-  await settle();
-  expect(landedOn()).toBe("screen-title");
-  expect(screen.getByTestId("support-message")).toHaveDisplayValue("");
+  await send();
+  expect(said()).toEqual(["Sending your request…"]);
+  // The screen reader is put on the words that took the form's place, and reads them.
+  expect(landedOn()).toBe("support-done");
+  expect(thanked()).toBe(THANKS);
+  expect(screen.getByText("Your request number is 41.")).toBeTruthy();
 });
 
 it("pressed twice before the page draws again, one request is sent", async () => {
   await writeARequest();
-  const send = pressOf(screen.getByTestId("support-submit"));
+  const submit = pressOf(screen.getByTestId("support-submit"));
   await act(async () => {
-    send();
-    send();
+    submit();
+    submit();
   });
   await settle();
   expect(sent).toHaveLength(1);
 });
 
-it("not sent: said once, written, every word still here, and Send request sends it", async () => {
-  answer = async () => {
-    throw new TypeError("Network request failed");
-  };
+it("not sent: said once, written by the button, every word still here; again, it is the same request", async () => {
+  answer = noLine;
+  await writeARequest();
+  await send();
+  expect(said()).toEqual(["Sending your request…", OFFLINE]);
+  expect(screen.getByTestId("support-error")).toHaveTextContent(OFFLINE);
+  expect(message()).toHaveDisplayValue(" They ring at night. ");
+  expect(subject()).toHaveDisplayValue(" The bells ");
+  answer = async () => FILED;
+  await send();
+  expect(sent).toHaveLength(2);
+  // The website knows the two for one: a request whose answer was lost is filed once.
+  expect(ids()[0]).toMatch(ID);
+  expect(ids()[1]).toBe(ids()[0]);
+  expect(screen.getByTestId("support-done")).toBeTruthy();
+});
+
+it("an answer that never comes: the form is free again after its time, and says so", async () => {
+  mockFetch.mockImplementation(() => new Promise<never>(() => undefined));
   await writeARequest();
   await press("support-submit");
-  await settle();
-  const words =
-    "Your request could not be sent. Please check your internet connection and try again. Your message is still here.";
-  expect(said()).toEqual(["Sending your request…", words]);
-  expect(screen.getByTestId("support-error")).toHaveTextContent(words);
-  expect(screen.getByTestId("support-message")).toHaveDisplayValue(" They ring at night. ");
+  await settle(10_000);
+  expect(screen.getByTestId("support-submit")).toBeDisabled();
+  expect(message().props.editable).toBe(false);
+  await settle(10_000);
+  expect(screen.getByTestId("support-error")).toHaveTextContent(OFFLINE);
+  expect(screen.getByTestId("support-submit")).toBeEnabled();
+  expect(message().props.editable).toBe(true);
+  expect(message()).toHaveDisplayValue(" They ring at night. ");
+});
+
+it("words changed after a lost answer, or written after one that came, are another request", async () => {
+  answer = noLine;
+  await writeARequest();
+  await send();
+  await type("support-message", "They ring at noon.");
+  await send();
   answer = async () => FILED;
-  await press("support-submit");
+  await send();
+  await press("support-another");
   await settle();
-  expect(sent).toHaveLength(2);
-  expect(screen.getByTestId("support-done")).toBeTruthy();
+  await type("support-subject", "The bells");
+  await type("support-message", "They ring at noon.");
+  await send();
+  const [first, second, third, fourth] = ids();
+  expect(second).not.toBe(first);
+  expect(third).toBe(second);
+  expect(fourth).not.toBe(third);
+  expect(fourth).toMatch(ID);
+});
+
+it.each([
+  [429, { ok: false, outcome: "rate" }, /Several requests have been sent from here/],
+  [429, { ok: false, outcome: "busy" }, /No more requests can be sent through this page today/],
+  [503, { ok: false, outcome: "server" }, /Please try again in a few minutes/],
+])("refused with %i: said once and written, and the words stay", async (status, body, words) => {
+  answer = async () => ({ status, body });
+  await writeARequest();
+  await send();
+  expect(said()).toEqual(["Sending your request…", expect.stringMatching(words)]);
+  expect(screen.getByTestId("support-error")).toHaveTextContent(words);
+  expect(message()).toHaveDisplayValue(" They ring at night. ");
+  expect(useSupport.getState().typed.subject).toBe(" The bells ");
+});
+
+describe("a request that cannot be sent as it is", () => {
+  it("nothing written: the cursor goes to the first field, which says what is wrong", async () => {
+    await openAt("/support");
+    quiet();
+    await send();
+    expect(sent).toHaveLength(0);
+    expect(landedOn()).toBe("support-subject");
+    expect(wrong("subject")).toBe("Please type a subject.");
+    expect(wrong("message")).toBe("Please type your message, at least two characters long.");
+    // The field says it with its name: nothing is read twice.
+    expect(said()).toEqual([]);
+    await type("support-subject", "The bells");
+    expect(wrong("subject")).toBeNull();
+  });
+
+  it("too long: not one letter is cut, the field tells its length, and nothing is sent", async () => {
+    const long = "a".repeat(5012);
+    await openAt("/support");
+    expect(message().props.maxLength).toBeUndefined();
+    expect(subject().props.maxLength).toBeUndefined();
+    await type("support-subject", "The bells");
+    await type("support-message", long);
+    quiet();
+    await send();
+    expect(sent).toHaveLength(0);
+    expect(message()).toHaveDisplayValue(long);
+    expect(wrong("message")).toMatch(/^This is 5,?012 characters long and the limit is 5,?000\./);
+    expect(landedOn()).toBe("support-message");
+    await type("support-message", long.slice(12));
+    expect(wrong("message")).toBeNull();
+    await send();
+    expect((sent[0]!.body.message as string).length).toBe(5000);
+  });
+
+  it("the website finds a field wrong: the field says so and has the cursor", async () => {
+    answer = async () => ({
+      status: 400,
+      body: { ok: false, outcome: "invalid", field: "subject" },
+    });
+    await writeARequest();
+    await send();
+    expect(wrong("subject")).toBe("Please type a subject.");
+    expect(landedOn()).toBe("support-subject");
+    expect(screen.queryByTestId("support-error")).toBeNull();
+    await type("support-subject", "The bells of the church");
+    expect(wrong("subject")).toBeNull();
+  });
+
+  it("it finds the account's own address wrong: there is no field for that here", async () => {
+    answer = async () => ({ status: 400, body: { ok: false, outcome: "invalid", field: "email" } });
+    await writeARequest();
+    await send();
+    expect(screen.getByTestId("support-error")).toHaveTextContent(
+      "Your request could not be sent. Please try again in a few minutes.",
+    );
+  });
+});
+
+describe("what is written stays on the phone", () => {
+  /** Support closed, and opened again. */
+  async function reopen() {
+    await act(async () => router.back());
+    await settle();
+    expect(screen.queryByTestId("support-message")).toBeNull();
+    quiet();
+    await act(async () => router.navigate("/support"));
+    await settle();
+  }
+
+  it("the page left without sending: the words are back, and it says so", async () => {
+    await writeARequest();
+    await reopen();
+    expect(subject()).toHaveDisplayValue(" The bells ");
+    expect(message()).toHaveDisplayValue(" They ring at night. ");
+    expect(screen.getByTestId("support-draft")).toHaveTextContent(BACK, { exact: false });
+    await settle();
+    expect(said()).toContain(BACK);
+  });
+
+  it("the app stopped and started: the phone has them", async () => {
+    await writeARequest();
+    await settle();
+    const kept = await AsyncStorage.getItem("viafidei-support");
+    expect(JSON.parse(kept!).state).toMatchObject({
+      owner: "test-member",
+      typed: { subject: " The bells ", message: " They ring at night. " },
+    });
+    // What the next launch reads.
+    await act(async () => {
+      useSupport.setState({ owner: null, typed: { ...useSupport.getState().typed, subject: "" } });
+      await AsyncStorage.setItem("viafidei-support", kept!);
+      await useSupport.persist.rehydrate();
+    });
+    await reopen();
+    expect(subject()).toHaveDisplayValue(" The bells ");
+    expect(message()).toHaveDisplayValue(" They ring at night. ");
+  });
+
+  it("the id of a request without an answer is kept with them", async () => {
+    answer = noLine;
+    await writeARequest();
+    await send();
+    await reopen();
+    answer = async () => FILED;
+    await send();
+    expect(ids()[1]).toBe(ids()[0]);
+  });
+
+  it("Discard draft empties the form, and the words do not come back", async () => {
+    await writeARequest();
+    await reopen();
+    await press("support-discard");
+    await settle();
+    expect(subject()).toHaveDisplayValue("");
+    expect(message()).toHaveDisplayValue("");
+    expect(screen.queryByTestId("support-draft")).toBeNull();
+    expect(said()).toContain("Draft discarded.");
+    await reopen();
+    expect(message()).toHaveDisplayValue("");
+    expect(screen.queryByTestId("support-draft")).toBeNull();
+  });
+
+  it.each<[string, () => Promise<{ status: number; body: unknown }>, string]>([
+    ["sent", async () => FILED, THANKS],
+    ["not sent", noLine, OFFLINE],
+    [
+      "refused for one field",
+      async () => ({ status: 400, body: { ok: false, outcome: "invalid", field: "subject" } }),
+      "Please type a subject.",
+    ],
+  ])("%s just as the page is left: heard whole, over the page that comes", async (...row) => {
+    const [, outcome, words] = row;
+    let go!: () => void;
+    const gate = new Promise<void>((resolve) => (go = resolve));
+    answer = () => gate.then(outcome);
+    await writeARequest();
+    await press("support-submit");
+    await settle();
+    quiet();
+    await act(async () => {
+      router.back();
+      go();
+    });
+    await settle();
+    await settle();
+    expect(said()).toEqual([words]);
+    expect(landedOn()).toBeDefined();
+  });
+
+  it("sent, they are gone, also when the page was left while they were on their way", async () => {
+    let go!: () => void;
+    const gate = new Promise<void>((resolve) => (go = resolve));
+    answer = async () => {
+      await gate;
+      return FILED;
+    };
+    await writeARequest();
+    await press("support-submit");
+    quiet();
+    await act(async () => router.back());
+    await settle();
+    quiet();
+    await act(async () => go());
+    await settle();
+    // The page that has come meanwhile keeps the screen reader: the thanks are said over it.
+    expect(said()).toEqual([THANKS]);
+    expect(landedOn()).toBeUndefined();
+    await act(async () => router.navigate("/support"));
+    await settle();
+    expect(subject()).toHaveDisplayValue("");
+    expect(message()).toHaveDisplayValue("");
+    expect(screen.queryByTestId("support-draft")).toBeNull();
+  });
+
+  it("begun before they logged in: it is in the member's form, and goes in their name", async () => {
+    await act(async () => {
+      useAccount.setState({ user: null, previous: { id: "u2", favorites: [], parishId: null } });
+      useSupport.getState().write(null, {
+        ...{ name: "Emma", email: "emma@example.com" },
+        ...{ subject: "The bells", message: "They ring at night." },
+      });
+      await handOver("test-member");
+      signedInForTests();
+    });
+    await openAt("/support");
+    expect(subject()).toHaveDisplayValue("The bells");
+    expect(message()).toHaveDisplayValue("They ring at night.");
+    expect(said()).toContain(BACK);
+    await send();
+    expect(sent[0]!.body).toMatchObject({
+      ...{ name: "Emma Dawson", email: "emma.dawson@example.com" },
+      ...{ subject: "The bells", message: "They ring at night." },
+    });
+  });
+
+  it("another member finds none of them", async () => {
+    await writeARequest();
+    await act(async () =>
+      signedInForTests({
+        id: "u2",
+        email: "marcus.bryan@example.com",
+        firstName: "Marcus",
+        lastName: "Bryan",
+        emailVerified: true,
+      }),
+    );
+    await settle();
+    await reopen();
+    expect(subject()).toHaveDisplayValue("");
+    expect(message()).toHaveDisplayValue("");
+    expect(screen.queryByTestId("support-draft")).toBeNull();
+  });
+});
+
+it("Send another request: an empty form, with the cursor in its first field", async () => {
+  await writeARequest();
+  await send();
+  quiet();
+  await press("support-another");
+  await settle();
+  expect(landedOn()).toBe("support-subject");
+  expect(subject()).toHaveDisplayValue("");
+  expect(message()).toHaveDisplayValue("");
+  expect(wrong("subject")).toBeNull();
+  expect(wrong("message")).toBeNull();
+  expect(screen.queryByTestId("support-draft")).toBeNull();
+});
+
+it("the return key of the subject goes on to the message", async () => {
+  await openAt("/support");
+  expect(subject().props).toMatchObject({ returnKeyType: "next", submitBehavior: "submit" });
+  await fireEvent(subject(), "submitEditing");
+  expect(message().props.multiline).toBe(true);
 });
 
 it("the login ends while it is on its way: the page stays a member's until the landing is there", async () => {
@@ -187,8 +506,9 @@ it("the login ends while it is on its way: the page stays a member's until the l
   await act(async () => useAccount.setState({ user: null }));
   expect(screen.queryByTestId("support-name")).toBeNull();
   await act(async () => go());
-  // The landing is drawn, and then it is named: what became of the request comes after that.
+  await settle();
+  expect(said().at(-1)).toMatch(/Your request has reached our support team/);
+  // The landing is drawn, and then it is named.
   for (let i = 0; i < 5; i++) await settle();
   expect(landedOn()).toBe("landing-heading");
-  expect(said().at(-1)).toMatch(/Your request has reached our support team/);
 });

@@ -78,15 +78,18 @@ export function getSession(): Session {
     session = new Session(
       secureStore(),
       async (refreshToken) => {
+        let res: { tokens?: Tokens } | null;
         try {
-          const res = await getApiClient().send<{ tokens: Tokens }>("POST", "/auth/refresh", {
-            refreshToken,
-          });
-          return res?.tokens ?? null;
+          res = await getApiClient().send("POST", "/auth/refresh", { refreshToken });
         } catch (e) {
           if (e instanceof ApiError && e.status === 401) return null; // invalid, expired or reused
           throw e;
         }
+        // An answer without a pair is a failed call, never a refusal.
+        if (!res?.tokens?.accessToken || !res.tokens.refreshToken) {
+          throw new ApiError("server_error", 500);
+        }
+        return res.tokens;
       },
       Date.now,
       () => onSignedOut(),
@@ -103,7 +106,7 @@ export function getApiClient(): ApiClient {
       cache: responseCache(),
       headers: clientHeaders,
       getAccessToken: () => getSession().accessToken(),
-      refreshTokens: () => getSession().refresh(),
+      refreshTokens: (refused) => getSession().refresh(refused),
       login: () => getSession().login(),
     });
   }

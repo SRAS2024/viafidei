@@ -531,17 +531,13 @@ describe("Name and Change password in the tab (D3)", () => {
     expect(heard.at(-1)).toMatch(/^said:/);
   });
 
-  it.each([
-    ["/account/name", "screen-name"],
-    ["/account/password", "screen-password"],
-    ["/account/delete", "screen-delete-account"],
-  ])("the 1.1 address %s still opens over the tabs, with Close", async (url, testID) => {
+  it("Delete account as the Agreement's page opens it stands over the tabs, with Close", async () => {
     const r = await openProfile();
-    await act(async () => router.push(url as never));
-    await waitFor(() => expect(r.getPathname()).toBe(url));
-    const page = await screen.findByTestId(testID);
+    await act(async () => router.push("/account/delete"));
+    await waitFor(() => expect(r.getPathname()).toBe("/account/delete"));
+    const page = await screen.findByTestId("screen-delete-account");
     // The account group's own stack is one modal over the tabs.
-    expect(nativeScreens(testID).at(-1)!.stackPresentation).toBe("modal");
+    expect(nativeScreens("screen-delete-account").at(-1)!.stackPresentation).toBe("modal");
     await fireEvent.press(within(page).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(r.getPathname()).toBe("/profile"));
     expect(profileStack(r)).toEqual(["profile"]);

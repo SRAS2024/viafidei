@@ -11,12 +11,12 @@ import path from "node:path";
 import { AccessibilityInfo } from "react-native";
 
 import { ApiError } from "@/api/errors";
+import type { Today } from "@/api/types";
 import type { Locale } from "@/i18n";
 import { SavedReadingCard } from "@/mycontent/SavedReadingCard";
 import { SaveReadingsBox } from "@/mycontent/SaveReadingsBox";
 import { signedInForTests } from "@/onboarding/gate";
 import { notificationWords } from "@/reminders/words";
-import { deviceTimeZone } from "@/screens/time";
 import { useAccount } from "@/store/account";
 import { useReminders } from "@/store/reminders";
 import { useSavedReadings } from "@/store/savedReadings";
@@ -109,7 +109,7 @@ const mockDay = (date: string) => {
   };
 };
 
-const mockKeep = jest.fn(async () => undefined);
+const mockStore = jest.fn(async () => true);
 jest.mock("@/api/index", () => {
   const { ApiError: Failure } = jest.requireActual("@/api/errors") as { ApiError: typeof ApiError };
   return {
@@ -123,8 +123,7 @@ jest.mock("@/api/index", () => {
           stale: false,
         };
       },
-      store: async () => undefined,
-      keep: mockKeep,
+      store: mockStore,
     }),
     getAccountApi: () => ({
       agreement: async () => null,
@@ -265,15 +264,23 @@ describe("Saved Readings", () => {
       useAccount.setState({ user: { id: "member" } } as never);
       useSavedReadings.setState({ owner: "member", items: [], pending: [] });
     });
+    const day = mockDay("2026-12-13") as Today;
     await render(
-      <SaveReadingsBox date="2026-12-13" church="roman" mass={null} title="3rd Sunday of Advent" />,
+      <SaveReadingsBox
+        date="2026-12-13"
+        church="roman"
+        mass={null}
+        title="3rd Sunday of Advent"
+        day={day}
+        massReadings={null}
+      />,
     );
+    expect(mockStore).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId("save-readings"));
     expect(useSavedReadings.getState().items.map((r) => r.title)).toEqual(["3rd Sunday of Advent"]);
-    // Saved to open offline too: the day's answer is never dropped from this phone.
-    const tz = deviceTimeZone();
-    expect(mockKeep.mock.calls).toEqual([
-      ["/today", { query: { date: "2026-12-13", tz, church: "roman" } }],
+    // Saved to open offline too (saved-days.test.tsx): the day drawn is its copy on this phone.
+    expect(mockStore.mock.calls).toEqual([
+      ["/saved-readings/2026-12-13/roman", { keep: true }, day],
     ]);
     await waitFor(() =>
       expect(said.mock.calls.map(([text]) => plain(text)).join()).toContain(

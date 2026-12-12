@@ -9,9 +9,21 @@ import {
   type AgreementDoc,
   type AgreementPart,
 } from "@/api/account";
-import { Accordion, Button, Notice, Screen, Skeleton, Text, useScreenHandle } from "@/components";
+import { againInMs, asksAgain, PAGE_WAITS_MS } from "@/api/again";
+import { ApiError, problemIn } from "@/api/errors";
+import {
+  Accordion,
+  Button,
+  Notice,
+  problemWords,
+  Screen,
+  Skeleton,
+  Text,
+  useScreenHandle,
+} from "@/components";
 import { TextLink } from "@/components/TextLink";
-import { translatorFor, useT } from "@/i18n";
+import { usePageNavigation } from "@/explore/navigation";
+import { translatorFor, useT, type Translate } from "@/i18n";
 import { isLocale, LOCALE_LABELS, type Locale } from "@/i18n/locales";
 import { useNav } from "@/routes/nav";
 import { useTheme } from "@/theme";
@@ -216,14 +228,21 @@ export function legalParts(parts: AgreementTextPart[], page: LegalPart): Agreeme
 }
 
 /**
- * Why what is shown is not the server's own answer (null: it is, or is still awaited).
- * `saved`: this language's copy, kept on this device. `otherLanguage`: the only copy kept is in
- * another one. `needsInternet`: none was ever kept, and there is no connection. `failed`: none
- * is kept, and the server could not give it.
+ * Why what is shown is not the server's own answer (null: it is, or will be without anybody's
+ * doing). This language's copy, kept on this device: `saved` without a connection, `outdated`
+ * when the server could not give its own. `otherLanguage`: the only copy kept is in another one.
+ * `needsInternet`: none was ever kept, and there is no connection. `failed`: none is kept, and
+ * the server could not give it.
  */
-type Why = "saved" | "otherLanguage" | "needsInternet" | "failed";
+type Why = "saved" | "outdated" | "otherLanguage" | "needsInternet" | "failed";
 
-type Reading = { doc: AgreementDoc | null; why: Why | null; loading: boolean };
+type Reading = {
+  doc: AgreementDoc | null;
+  why: Why | null;
+  /** The server's refusal, or that there is no connection. */
+  error: ApiError | null;
+  loading: boolean;
+};
 
 /**
  * The Agreement's text to read (1.4, design D8): it works signed out and offline, and never
@@ -232,42 +251,42 @@ type Reading = { doc: AgreementDoc | null; why: Why | null; loading: boolean };
  * When it cannot be asked, the kept copy stays, under a notice; with none in this language, a
  * copy in another one (named); with none at all, a sentence that says what the page needs.
  *
- * `askAgain` resolves with why the server's text is still not here (null: it is), or with
- * undefined when the page was left meanwhile.
+ * `askAgain` resolves with what is shown then, or with undefined when the page was left
+ * meanwhile.
  */
-function useAgreementText(
-  locale: Locale,
-): Reading & { askAgain: () => Promise<Why | null | undefined> } {
-  const [reading, setReading] = useState<Reading>({ doc: null, why: null, loading: true });
+function useAgreementText(locale: Locale): {
+  reading: Reading;
+  askAgain: () => Promise<Reading | undefined>;
+} {
+  const [reading, setReading] = useState<Reading>({
+    doc: null,
+    why: null,
+    error: null,
+    loading: true,
+  });
   const here = useRef(true);
-  const ask = useCallback(async (): Promise<Why | null | undefined> => {
+  const ask = useCallback(async (): Promise<Reading | undefined> => {
     const api = getAccountApi();
-    const show = (doc: AgreementDoc | null, why: Why | null) => {
+    const show = (doc: AgreementDoc | null, why: Why | null, error: ApiError | null = null) => {
       if (!here.current) return undefined;
-      setReading((r) => ({
-        // The same words stay the same: a page being read is not drawn again.
-        doc: doc && r.doc && sameText(doc, r.doc) ? r.doc : doc,
-        why,
-        loading: false,
-      }));
-      return why;
+      const now = { doc, why, error, loading: false };
+      // The same words stay the same: a page being read is not drawn again.
+      setReading((r) => (doc && r.doc && sameText(doc, r.doc) ? { ...now, doc: r.doc } : now));
+      return now;
     };
     const kept = await api.savedAgreement(locale).catch(() => null);
     const own = kept?.locale === locale ? kept.doc : null;
     if (own && here.current) {
-      setReading((r) => (r.loading ? { doc: own, why: null, loading: false } : r));
+      setReading((r) => (r.loading ? { doc: own, why: null, error: null, loading: false } : r));
     }
-    const answer = await api.agreementCheck(locale, true);
+    const answer = await api.agreementCheck(locale, true, PAGE_WAITS_MS);
     if (answer.doc && !answer.saved) return show(answer.doc, null);
+    const error = answer.error ?? (answer.saved ? new ApiError("offline", 0) : null);
     const copy = answer.doc ?? kept?.doc ?? null;
-    const why = !copy
-      ? answer.error?.code === "offline"
-        ? "needsInternet"
-        : "failed"
-      : answer.doc || own
-        ? "saved"
-        : "otherLanguage";
-    return show(copy, why);
+    if (!copy) return show(null, error?.code === "offline" ? "needsInternet" : "failed", error);
+    if (!answer.doc && !own) return show(copy, "otherLanguage", error);
+    if (asksAgain(error)) return show(copy, null, error);
+    return show(copy, error?.code === "offline" ? "saved" : "outdated", error);
   }, [locale]);
   useEffect(() => {
     here.current = true;
@@ -276,7 +295,7 @@ function useAgreementText(
       here.current = false;
     };
   }, [ask]);
-  return { ...reading, askAgain: ask };
+  return { reading, askAgain: ask };
 }
 
 /** Whether two answers hold the same words, in the same language. */
@@ -287,6 +306,26 @@ function sameText(a: AgreementDoc, b: AgreementDoc): boolean {
 /** The language a text is in, in its own name ("Español"). */
 function languageOf(doc: AgreementDoc): string {
   return isLocale(doc.locale) ? LOCALE_LABELS[doc.locale] : doc.locale;
+}
+
+/** What the page says over, or in place of, the text. */
+function noticeWords(t: Translate, { doc, why, error }: Reading): string | null {
+  switch (why) {
+    case null:
+      return null;
+    case "saved":
+      return t("offline.showingSaved");
+    case "outdated":
+      return t("error.notUpdated");
+    case "otherLanguage":
+      return t("terms.savedIn", { language: doc ? languageOf(doc) : "" });
+    case "needsInternet":
+      return t("terms.needsInternet");
+    case "failed":
+      return problemWords(t, (error && problemIn(error)) ?? "server", {
+        server: t("error.generic"),
+      });
+  }
 }
 
 /** Where the Privacy Policy opens from the terms: over the same page, in the same place. */
@@ -326,7 +365,10 @@ function LegalPage({
   const t = useT();
   const router = useNav();
   const handle = useScreenHandle();
-  const { doc, why, loading, askAgain } = useAgreementText(t.locale);
+  const navigation = usePageNavigation();
+  const { reading, askAgain } = useAgreementText(t.locale);
+  const { doc, why, error, loading } = reading;
+  const words = noticeWords(t, reading);
   const title = t(part === "terms" ? "terms.title" : "privacy.title");
   const [asking, setAsking] = useState(false);
   const lang = doc?.locale;
@@ -338,27 +380,33 @@ function LegalPage({
   const parts = legalParts(text.parts, part);
   // The opening belongs to the terms.
   const preamble = part === "terms" ? text.preamble : [];
-  const wordsFor = (w: Why) =>
-    w === "saved"
-      ? t("offline.showingSaved")
-      : w === "otherLanguage"
-        ? t("terms.savedIn", { language: doc ? languageOf(doc) : "" })
-        : w === "needsInternet"
-          ? t("terms.needsInternet")
-          : t("error.generic");
   const tryAgain = async () => {
     if (asking) return;
     setAsking(true);
-    const before = why;
     const after = await askAgain().finally(() => setAsking(false));
+    if (!after) return;
     // Here at last: the button has gone, so the page is named again and read from its top. Not
     // yet: a notice that says the same words again is not heard by itself, so they are said.
-    if (after === null) handle.focusHeading();
-    else if (after && after === before) announce(wordsFor(after));
+    const now = noticeWords(t, after);
+    if (now === null) handle.focusHeading();
+    else if (now === words) announce(now);
   };
+  // Too many asked at once: the text is asked for again by itself, as soon as it may be. When it
+  // comes the notice goes, and the screen reader that stood on it is put on the page's heading.
+  useEffect(() => {
+    const ms = asking ? null : againInMs(error);
+    if (ms === null) return undefined;
+    const id = setTimeout(() => {
+      void askAgain().then((after) => {
+        if (!after || after.why || !why || navigation?.isFocused?.() === false) return;
+        handle.focusHeading(250);
+      });
+    }, ms);
+    return () => clearTimeout(id);
+  }, [asking, error, why, askAgain, handle, navigation]);
   // This language's own copy is the text, as every page shows its saved copy; the others ask
   // the reader for something, so they are said as they appear, with Try again.
-  const calm = why === "saved";
+  const calm = why === "saved" || why === "outdated";
   return (
     <Screen header={place} align="start" title={title} handle={handle} testID={`screen-${part}`}>
       <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
@@ -373,10 +421,10 @@ function LegalPage({
           />
         ) : null}
         {loading ? <Skeleton what={title} layout="detail" /> : null}
-        {why ? (
+        {words ? (
           <Notice
-            tone={why === "failed" ? "error" : "offline"}
-            text={wordsFor(why)}
+            tone={why === "failed" || why === "outdated" ? "error" : "offline"}
+            text={words}
             live={!calm}
             testID="agreement-notice"
             action={

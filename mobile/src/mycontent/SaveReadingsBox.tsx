@@ -2,27 +2,30 @@ import { useMemo } from "react";
 
 import { announce } from "@/a11y";
 import { promptAgreement } from "@/account/agreementPrompt";
-import { useKeptCopy } from "@/api/hooks";
+import type { ReadingsResponse, Today } from "@/api/types";
 import { askFirst, Box, BoxRow } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useLocale, useT } from "@/i18n";
 import { celebrationWords } from "@/screens/dayWords";
-import { deviceTimeZone, formatDate } from "@/screens/time";
+import { formatDate } from "@/screens/time";
 import { useAccount } from "@/store/account";
 import { readingRef, useIsReadingSaved, useSavedReadings } from "@/store/savedReadings";
+import { useSavedDay } from "./savedDays";
 
 /**
  * Save beside the day's readings (1.3): the website's box, filled when the readings are in Saved
  * › Saved Readings (its state is spoken: "Saved, selected"). Saving says so; a saved one asks
  * before it is removed, as the website's Favorite does. The readings belong to the account, so
  * the box shows while signed in; the account takes them once the Agreement is accepted (shown
- * now, as for a favorite).
+ * now, as for a favorite). Saved ones are on this phone too, to open without internet.
  */
 export function SaveReadingsBox({
   date,
   church,
   mass,
   title,
+  day,
+  massReadings,
 }: {
   date: string;
   church: string;
@@ -30,6 +33,9 @@ export function SaveReadingsBox({
   mass: string | null;
   /** What the day is called, as the website names it ("2nd Sunday of Advent"). */
   title: string;
+  /** The day these readings are drawn from, and the answer for `mass` when they are its own. */
+  day: Today;
+  massReadings: ReadingsResponse | null;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -38,9 +44,7 @@ export function SaveReadingsBox({
   const remove = useSavedReadings((s) => s.remove);
   const ref = useMemo(() => readingRef({ date, church, mass }), [date, church, mass]);
   const saved = useIsReadingSaved(ref);
-  // What the calendar asks for when it opens them again: they are saved to open offline too.
-  useKeptCopy("/today", { date, tz: deviceTimeZone(), church }, saved);
-  useKeptCopy("/readings", { date, mass: ref?.mass, church }, saved && Boolean(ref?.mass));
+  useSavedDay(saved ? ref : null, day, massReadings);
   if (!user || !ref) return null;
   const named = title.trim() || formatDate(date, locale, { month: "long", day: "numeric" });
   // Kept as the website names it (another device may read in another language), said in this one.

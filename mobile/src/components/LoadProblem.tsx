@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import { View } from "react-native";
 
 import { announce, useInFront } from "@/a11y";
+import { askedByItself, hasComeByItself } from "@/api/again";
 import { problemIn, type Problem } from "@/api/errors";
 import type { ResourceState } from "@/api/hooks";
 import { useT, type Translate } from "@/i18n";
@@ -148,6 +149,8 @@ export function problemWords(
       return t(saved ? "offline.showingSaved" : "offline.nothingSaved");
     case "busy":
       return t("site:auth.error.rateLimited");
+    case "soon":
+      return t(saved ? "site:auth.error.rateLimited" : "error.busyNow");
     case "server":
       return saved ? t("error.notUpdated") : (server ?? t("error.notLoaded"));
   }
@@ -193,42 +196,67 @@ const FRESH_MS = 3000;
 
 /**
  * What the website's answer is missing for is asked for again without a press: as soon as the
- * internet is back, and when the page is shown again (useLoading does the same).
+ * internet is back, and when the page is shown again (useLoading does the same). After a refusal
+ * that is soon over the answer itself does it, in its time (useApiResource).
  */
-function useAsksAgain({ reload }: Answer, problem: Problem | null): void {
+function useAsksAgain({ error, reload }: Answer, problem: Problem | null): void {
   const since = useRef(0);
   useEffect(() => {
     since.current = Date.now();
   }, [problem]);
   useWhenShown(
     useCallback(() => {
-      if (problem && Date.now() - since.current > FRESH_MS) void reload();
+      if (!problem || problem === "soon") return;
+      if (Date.now() - since.current > FRESH_MS) void reload();
     }, [problem, reload]),
   );
-  useBackOnline(reload, problem === "offline");
+  useBackOnline(
+    useCallback(() => {
+      if (error) askedByItself(error);
+      void reload();
+    }, [error, reload]),
+    problem === "offline",
+  );
 }
 
 /**
  * LoadProblem for what is drawn from one answer of the website: nothing while there is one. An
  * address the website does not have says so, without a button that could not help.
+ *
+ * When what was missing comes without a press the notice goes too: the screen reader that stood on
+ * it is put on the page's heading then. `part`: it is missing in a part of a page only, or the
+ * page says itself what has come (a search), and the screen reader is left where it is.
  */
 export function AnswerProblem({
   answer,
   problem = answer.error && problemIn(answer.error),
   onLoaded,
+  part = onLoaded !== undefined,
   serverWords,
 }: {
   answer: Answer;
   /** Where the page knows more than the answer tells (it is not what was asked for). */
   problem?: Problem | null;
   onLoaded?: () => void;
+  part?: boolean;
   serverWords?: string;
 }) {
   const t = useT();
+  const screen = useScreenFocus();
+  const inFront = useInFront();
   const { error, reload } = answer;
   useAsksAgain(answer, problem);
+  useEffect(
+    () => () => {
+      if (error && !part && hasComeByItself(error) && inFront()) screen?.focusHeading(250);
+    },
+    [error, part, inFront, screen],
+  );
   if (!error && !problem) return null;
-  if (!problem) return <Notice live tone="error" text={t("notFound.body")} testID="not-found" />;
+  if (!problem) {
+    const text = t(error?.code === "withdrawn" ? "error.withdrawn" : "notFound.body");
+    return <Notice live tone="error" text={text} testID="not-found" />;
+  }
   return (
     <LoadProblem
       problem={problem}

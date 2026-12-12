@@ -2,9 +2,10 @@ import { waitFor } from "@testing-library/react-native";
 
 import { ApiClient } from "@/api/client";
 import { MemoryCache } from "@/api/cache";
+import { translatorFor } from "@/i18n";
 import { sizeLabel } from "@/mycontent/cards";
 
-const net = { offline: false, atOnce: 0, mostAtOnce: 0 };
+const net = { offline: false, busy: false, atOnce: 0, mostAtOnce: 0 };
 const bundle = {
   item: { id: "p1", type: "prayer", slug: "memorare", title: "Memorare", url: "", body: {} },
   prayers: [],
@@ -36,6 +37,7 @@ const mockClient = new ApiClient({
   maxAttempts: 1,
   fetch: async (url) => {
     if (net.offline) throw new Error("offline");
+    if (net.busy) return new Response("{}", { status: 429, headers: { "Retry-After": "600" } });
     if (url.includes("/offline")) {
       net.mostAtOnce = Math.max(net.mostAtOnce, ++net.atOnce);
       await new Promise((r) => setTimeout(r, 1));
@@ -51,6 +53,7 @@ jest.mock("@/api", () => ({ getApiClient: () => mockClient }));
 
 // eslint-disable-next-line import/first
 import {
+  downloadFailure,
   downloadItem,
   downloadTitle,
   followVoice,
@@ -136,6 +139,29 @@ describe("downloads for offline", () => {
     // No title known in that language yet: the one it came with.
     expect(downloadTitle({ title: "Memorare", titles: { es: "Acordaos" } }, "de")).toBe("Memorare");
     expect(downloadTitle({ title: "Memorare" }, "es")).toBe("Memorare");
+    removeDownload("prayer", "memorare");
+  });
+
+  it.each<[string, "offline" | "busy", string]>([
+    [
+      "without internet",
+      "offline",
+      "Memorare could not be downloaded. Check your connection and try again.",
+    ],
+    ["when too many ask at once", "busy", "Too many requests. Please wait a moment and try again."],
+  ])("Update %s: it says so, and what was downloaded stays as it is", async (_how, why, words) => {
+    net.offline = net.busy = false;
+    const was = await downloadItem({ type: "prayer", slug: "memorare", title: "Memorare" });
+    net[why] = true;
+    const t = translatorFor("en");
+    const failed = await downloadItem(was).then(
+      () => "up to date",
+      (e: unknown) => downloadFailure(t, was.title, e),
+    );
+    expect(failed).toBe(words);
+    expect(useDownloads.getState()).toMatchObject({ items: [was], busy: [] });
+    expect(localClipFor(bundle.clips[0]!.url)).toMatch(/^file:/);
+    net.offline = net.busy = false;
     removeDownload("prayer", "memorare");
   });
 

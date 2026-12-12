@@ -6,7 +6,7 @@ import { usePagedList } from "@/api/paged";
 import type { Catalog, ParishSummary } from "@/api/types";
 import { Box, BoxRow, Focusable, Screen, Text, useAnchors } from "@/components";
 import { counted, deviceLocaleTags, useT } from "@/i18n";
-import { nearWords, useParishesNear } from "@/parish/near";
+import { nearLine, useParishesNear } from "@/parish/near";
 import { LOCATOR, NearNotice } from "@/parish/NearNotice";
 import { openExternal } from "@/routes/links";
 import { usesMiles } from "@/screens/distance";
@@ -50,7 +50,7 @@ function ShowDirectory({ size, show }: { size: string | null; show: () => void }
  * Parishes (1.2, the website's /parishes; listed under Sacraments in the menu): the page's
  * opening, then the locator (the kind of church and Use my location with its pin, side by side
  * as the website's, filling the line on a phone; Use my location asks only when tapped and
- * then lists the nearest with how far each is), the directory's size under them, then the
+ * then lists the nearest with how far each is: useNear), the directory's size under them, then the
  * directory as the website's cards with Show more, and the OpenStreetMap credit its licence
  * asks for. The search is the Explore header's, which looks among the parishes (keeping the
  * kind of church chosen here).
@@ -69,10 +69,11 @@ export default function ParishesScreen() {
   const more = useShowMore(list);
   const miles = usesMiles(t.locale, deviceLocaleTags());
   const near = useParishesNear();
+  const moreNear = useShowMore(near.rows);
   const refreshControl = usePullToRefresh(list.reload, { saved: list.items.length > 0 });
   const { windowClass, multiColumn } = useWindowClass();
   const numColumns = gridColumnsFor(windowClass, multiColumn);
-  const located = near.page;
+  const located = near.list;
   const shown = located ? located.items : list.items;
   const filters = meta?.filters ?? [];
   // The website's locator row: on a phone the filter and the button fill the line together.
@@ -125,7 +126,7 @@ export default function ParishesScreen() {
             <Box
               icon="pin"
               label={t("site:parishes.locate.button")}
-              onPress={() => void near.locate()}
+              onPress={() => void near.look()}
               testID={LOCATOR}
               anchorId={LOCATOR}
             />
@@ -141,11 +142,12 @@ export default function ParishesScreen() {
             {directoryLine}
           </Text>
         ) : null}
+        {/* That it looks, and what it found: `locate` says each as it comes. */}
         {near.asking || located ? (
           <Text variant="meta" tone="faint" style={{ textAlign: "center" }} testID="near-line">
             {near.asking || !located
               ? t("site:parishes.locate.locating")
-              : nearWords(t, located, miles)}
+              : nearLine(t, located, miles)}
           </Text>
         ) : null}
         {located ? (
@@ -176,12 +178,21 @@ export default function ParishesScreen() {
         numColumns,
         renderItem: (p) => (
           <View style={numColumns > 1 ? { flex: 1 } : { paddingHorizontal: space.gutter }}>
-            <ParishListCard ref={more.rowRef(p)} p={p} miles={miles} fill={numColumns > 1} />
+            <ParishListCard
+              ref={located ? moreNear.rowRef(p) : more.rowRef(p)}
+              p={p}
+              miles={miles}
+              fill={numColumns > 1}
+            />
           </View>
         ),
         footer: (
           <>
-            {located ? null : <MoreFooter list={list} showMore={more.showMore} />}
+            {located ? (
+              <MoreFooter list={near.rows} showMore={moreNear.showMore} />
+            ) : (
+              <MoreFooter list={list} showMore={more.showMore} />
+            )}
             {shown.length ? (
               // The directory's records come from OpenStreetMap, whose licence asks for this
               // credit wherever its data is shown.

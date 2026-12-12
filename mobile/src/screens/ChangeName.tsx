@@ -16,10 +16,9 @@ import { saidElsewhere } from "@/sync/account";
 
 /**
  * Profile settings → Name (PATCH /me): the first and last name the website's profile shows too.
- * Saved, the screen closes and "Saved" is said once the page under it is named. `place`: "stack"
- * slid in with Back (1.4, in Profile's own stack), "modal" over the tabs with Close.
+ * Saved, the screen closes and "Saved" is said once the page under it is named.
  */
-export function ChangeName({ place }: { place: "stack" | "modal" }) {
+export function ChangeName() {
   const t = useT();
   const router = useNav();
   const user = useAccount((a) => a.user);
@@ -71,7 +70,7 @@ export function ChangeName({ place }: { place: "stack" | "modal" }) {
   const firstError = field?.which === "first" ? field.text : null;
   const lastError = field?.which === "last" ? field.text : null;
   return (
-    <Screen header={place} title={t("account.name.title")} testID="screen-name">
+    <Screen header="stack" title={t("account.name.title")} testID="screen-name">
       <FormPanel>
         {error ? <Notice live="anywhere" tone="error" text={error} testID="name-error" /> : null}
         <TextField

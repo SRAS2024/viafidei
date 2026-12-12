@@ -13,9 +13,10 @@ import { Directory, File, Paths } from "expo-file-system";
 import { create } from "zustand";
 
 import { getApiClient } from "@/api";
+import { ApiError } from "@/api/errors";
 import type { ItemDetail } from "@/api/types";
 import { prayAlongQuery, type Playlist, type PrayAlongTarget } from "@/audio";
-import { deviceLocaleTags } from "@/i18n";
+import { deviceLocaleTags, type Translate } from "@/i18n";
 import { resolveLocale } from "@/i18n/locales";
 import { persist } from "@/store/phone";
 import { useSettings } from "@/store/settings";
@@ -145,16 +146,17 @@ function bundleFile(type: string, slug: string): File {
   return new File(dir, `${type}--${slug}.json`);
 }
 
-/** The cache keys the screens ask for (guides draw today's Rosary set: one copy per weekday). */
-async function fillCache(b: Bundle, voice: "female" | "male"): Promise<void> {
+/**
+ * The cache keys the screens ask for. `atLaunch`, the page is put back only where the phone has no
+ * copy of it: one that is there came with the download or after it, perhaps in another language.
+ * The playlists always are: theirs are the clips that are on the phone.
+ */
+async function fillCache(b: Bundle, voice: "female" | "male", atLaunch = false): Promise<void> {
   const client = getApiClient();
   const { type, slug } = b.item;
   const path = `/items/${type}/${encodeURIComponent(slug)}`;
-  if (type === "guide") {
-    for (let weekday = 0; weekday < 7; weekday++) {
-      await client.store(path, { query: { weekday }, keep: true }, b.item);
-    }
-  } else await client.store(path, { keep: true }, b.item);
+  if (atLaunch && (await client.cached(path))) await client.keep(path);
+  else await client.store(path, { keep: true }, b.item);
   for (const a of b.audio ?? []) {
     if (!a.playlist) continue;
     const target = a.target as PrayAlongTarget;
@@ -163,7 +165,10 @@ async function fillCache(b: Bundle, voice: "female" | "male"): Promise<void> {
   }
 }
 
-/** Downloads (or refreshes) one item for offline use. Resolves with the saved record. */
+/**
+ * Downloads (or refreshes) one item for offline use. Resolves with the saved record; rejects when
+ * the website could not be asked, also when the phone has the bundle of an earlier download.
+ */
 export async function downloadItem(it: {
   type: string;
   slug: string;
@@ -176,11 +181,11 @@ export async function downloadItem(it: {
     const voice = useSettings.getState().voice;
     // The bundle comes in the reader's language: its title is kept as that language's.
     const lang = readerLocale();
-    const r = await getApiClient().get<Bundle>(
+    const { data: b, why } = await getApiClient().get<Bundle>(
       `/items/${it.type}/${encodeURIComponent(it.slug)}/offline`,
       { query: { voice }, keep: true },
     );
-    const b = r.data;
+    if (why) throw why;
     await fillCache(b, voice);
     let bytes = 0;
     const urls: string[] = [];
@@ -229,6 +234,13 @@ export async function downloadItem(it: {
   }
 }
 
+/** Pure and tested: why an item could not be downloaded, as the reader is told it. */
+export function downloadFailure(t: Translate, title: string, e: unknown): string {
+  return e instanceof ApiError && e.code === "rate_limited"
+    ? t("site:auth.error.rateLimited")
+    : t("downloads.failed", { title });
+}
+
 const naming = new Set<string>();
 
 /**
@@ -251,7 +263,7 @@ export async function nameDownloadsInReadersLanguage(): Promise<void> {
         item?.title && item.language?.requested === lang ? item.title : null;
       let title = inLang(await client.cached<ItemDetail>(path));
       if (!title) {
-        const r = await client.get<ItemDetail>(path);
+        const r = await client.get<ItemDetail>(path, { keep: true });
         title = inLang(r.data) ?? (r.source !== "cache" && !r.data.language ? r.data.title : null);
       }
       if (title && readerLocale() === lang)
@@ -285,7 +297,7 @@ export async function restoreDownloads(): Promise<void> {
   for (const d of useDownloads.getState().items) {
     try {
       const f = bundleFile(d.type, d.slug);
-      if (f.exists) await fillCache(JSON.parse(await f.text()) as Bundle, d.voice);
+      if (f.exists) await fillCache(JSON.parse(await f.text()) as Bundle, d.voice, true);
     } catch {
       // A damaged file is replaced by the next refresh.
     }

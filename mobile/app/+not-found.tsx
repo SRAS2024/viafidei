@@ -15,7 +15,9 @@ export default function NotFound() {
         <Text variant="body" tone="soft">
           {t("notFound.body")}
         </Text>
-        <Button label={t("notFound.action")} onPress={() => router.replace("/")} />
+        {/* To the tabs that are under this page: put in its place, the main page came with a
+            second set of tabs over them. */}
+        <Button label={t("notFound.action")} onPress={() => router.dismissTo("/")} />
       </View>
     </Screen>
   );

@@ -17,6 +17,8 @@ export type CachedResponse = {
 
 export interface ResponseCache {
   get(key: string): Promise<CachedResponse | null>;
+  /** The keys that begin with `prefix`. */
+  keys(prefix: string): Promise<string[]>;
   put(entry: CachedResponse): Promise<void>;
   delete(key: string): Promise<void>;
   clear(): Promise<void>;
@@ -32,6 +34,10 @@ export class MemoryCache implements ResponseCache {
 
   async get(key: string) {
     return this.rows.get(key) ?? null;
+  }
+
+  async keys(prefix: string) {
+    return [...this.rows.keys()].filter((key) => key.startsWith(prefix));
   }
 
   async put(entry: CachedResponse) {
@@ -61,6 +67,21 @@ export class MemoryCache implements ResponseCache {
 
 type SQLiteDatabase = import("expo-sqlite").SQLiteDatabase;
 
+/**
+ * Up to 1.3.1 a guide was asked for and kept once for each day of the week, and one opened on a
+ * Monday was not there on the Tuesday. The newest of those copies is the guide's one copy now.
+ */
+const A_DAYS_COPY = "key GLOB '/items/guide/*&weekday=[0-6]'";
+const ONE_COPY_OF_A_GUIDE = `
+  DELETE FROM responses WHERE ${A_DAYS_COPY} AND EXISTS (
+    SELECT 1 FROM responses AS other
+     WHERE other.key BETWEEN substr(responses.key, 1, length(responses.key) - 1) || '0'
+                         AND substr(responses.key, 1, length(responses.key) - 1) || '6'
+       AND (other.fetched_at, other.key) > (responses.fetched_at, responses.key));
+  UPDATE OR REPLACE responses
+     SET key = substr(key, 1, length(key) - length('&weekday=0')), kept = 1
+   WHERE ${A_DAYS_COPY};`;
+
 /** SQLite on the phone (expo-sqlite): survives restarts, works with no network. */
 export class SqliteCache implements ResponseCache {
   private dbPromise: Promise<SQLiteDatabase> | null = null;
@@ -84,6 +105,7 @@ export class SqliteCache implements ResponseCache {
            );
            CREATE INDEX IF NOT EXISTS responses_kept_fetched ON responses (kept, fetched_at);`,
         );
+        await db.execAsync(ONE_COPY_OF_A_GUIDE).catch(() => undefined);
         return db;
       })();
     }
@@ -108,6 +130,16 @@ export class SqliteCache implements ResponseCache {
           kept: row.kept === 1,
         }
       : null;
+  }
+
+  async keys(prefix: string) {
+    const db = await this.db();
+    const rows = await db.getAllAsync<{ key: string }>(
+      "SELECT key FROM responses WHERE key >= ? AND key < ?",
+      prefix,
+      `${prefix}\u{10FFFF}`,
+    );
+    return rows.map((row) => row.key);
   }
 
   async put(entry: CachedResponse) {

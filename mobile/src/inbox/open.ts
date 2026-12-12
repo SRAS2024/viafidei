@@ -1,3 +1,4 @@
+import { hourOrFirstPage } from "@/hours/availability";
 import { MY_CONTENT_PATH, pathFor, READINGS_PATH, type Reminder } from "@/reminders/model";
 import { routeForIncoming } from "@/routes/links";
 import { inOwningTab, owningTab, type Nav } from "@/routes/nav";
@@ -125,6 +126,6 @@ export function inboxHref(entry: InboxEntry): string | null {
 export function openInboxEntry(nav: Pick<Nav, "push">, entry: InboxEntry): boolean {
   const href = inboxHref(entry);
   if (!href) return false;
-  nav.push(href, { withAnchor: true });
+  nav.push(hourOrFirstPage(href), { withAnchor: true });
   return true;
 }

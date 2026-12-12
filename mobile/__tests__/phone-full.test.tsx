@@ -12,11 +12,13 @@ import { ReminderNotices } from "@/mycontent/ReminderNotices";
 import { signedInForTests } from "@/onboarding/gate";
 import { hourReminders, useReminders } from "@/store/reminders";
 
+import Support from "../app/(tabs)/(explore,parish,content,profile)/support";
 import { comeBack, listen, said, settle, type } from "./support/app";
 
 const PLACE = { home: "/saved/journals", base: "/journals", goalId: null } as never;
-const WORDS =
-  "This device cannot keep what you write right now. Its storage may be full. Save before you leave this page.";
+const FULL = "This device cannot keep what you write right now. Its storage may be full.";
+const SAVE = `${FULL} Save before you leave this page.`;
+const SEND = `${FULL} Send your request before you leave this page.`;
 
 const setItem = jest.mocked(AsyncStorage.setItem);
 const take = setItem.getMockImplementation()!;
@@ -37,10 +39,11 @@ afterEach(async () => {
 });
 
 it.each([
-  ["a journal", () => <JournalForm entry={null} place={PLACE} />, "journal-title"],
-  ["a goal", () => <GoalForm goal={null} />, "goal-form-title"],
-  ["a milestone", () => <MilestoneForm />, "milestone-title"],
-])("%s that the phone cannot keep", async (_what, Page, title) => {
+  ["a journal", () => <JournalForm entry={null} place={PLACE} />, "journal-title", SAVE],
+  ["a goal", () => <GoalForm goal={null} />, "goal-form-title", SAVE],
+  ["a milestone", () => <MilestoneForm />, "milestone-title", SAVE],
+  ["a request to Support", Support, "support-subject", SEND],
+])("%s that the phone cannot keep", async (_what, Page, title, words) => {
   await renderRouter({ index: Page }, { initialUrl: "/" });
   await settle();
   full();
@@ -49,14 +52,14 @@ it.each([
   await settle(700);
   expect(screen.queryByTestId("draft-not-kept")).toBeNull();
   await settle(5000);
-  expect(screen.getByTestId("draft-not-kept")).toHaveTextContent(WORDS);
-  expect(said().filter((text) => text === WORDS)).toHaveLength(1);
+  expect(screen.getByTestId("draft-not-kept")).toHaveTextContent(words);
+  expect(said().filter((text) => text === words)).toHaveLength(1);
   expect(screen.getByDisplayValue("Typed on a full phone")).toBeTruthy();
   space();
   await comeBack();
   await settle();
   expect(screen.queryByTestId("draft-not-kept")).toBeNull();
-  expect(said().filter((text) => text === WORDS)).toHaveLength(1);
+  expect(said().filter((text) => text === words)).toHaveLength(1);
 });
 
 it("a reminder that the phone cannot keep, which is kept nowhere else", async () => {

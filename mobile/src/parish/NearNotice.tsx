@@ -37,7 +37,7 @@ export function NearNotice({
     <TryAgain
       testID="near-problem"
       buttonTestID="locate-again"
-      tone={problem === "failed" || problem === "unplaced" ? "error" : "offline"}
+      tone={problem === "denied" || settings || problem === "offline" ? "offline" : "error"}
       problem={problem}
       text={nearProblemWords(t, problem)}
       label={t(settings ? "parish.openSettings" : "site:parishes.locate.tryAgain")}

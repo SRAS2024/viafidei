@@ -8,7 +8,7 @@ import { magicTapProps } from "@/audio/magicTap";
 import type { ItemType } from "@/api/types";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
-import { downloadItem, useDownloads } from "@/offline/downloads";
+import { downloadFailure, downloadItem, useDownloads } from "@/offline/downloads";
 import {
   civil,
   hasEnded,
@@ -130,9 +130,9 @@ export function DownloadBox({ item }: { item: Item }) {
             haptics.success();
             announce(t("downloads.done", { title: item.title }));
           },
-          () => {
+          (e: unknown) => {
             haptics.error();
-            announce(t("downloads.failed", { title: item.title }));
+            announce(downloadFailure(t, item.title, e));
           },
         );
       }}

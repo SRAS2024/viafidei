@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 
+import { useLocale } from "@/i18n";
+import { PAGE_WAITS_MS } from "./again";
 import { ApiError, type Problem } from "./errors";
 import { useApiResource, type Reload } from "./hooks";
 import { getApiClient } from "./index";
@@ -27,7 +29,18 @@ function eachOnce<T>(rows: T[]): T[] {
   });
 }
 
+/** What Show more has brought to one list, and how it ended the last time. */
+type More<T> = {
+  key: string;
+  items: T[];
+  page: PageInfo | null;
+  loading: boolean;
+  error: ApiError | null;
+};
+
 export type PagedState<T, R> = {
+  /** Tells this list from every other one, and from itself before it was read anew. */
+  key: string;
   /** Page 1's whole answer (counts, eras, …). */
   first: R | null;
   items: T[];
@@ -52,56 +65,41 @@ export function usePagedList<T, R extends Paged<T> = Paged<T>>(
   query: Query,
 ): PagedState<T, R> {
   const first = useApiResource<R>(path, { query });
-  const key = `${path}|${JSON.stringify(query)}`;
-  const [more, setMore] = useState<{ key: string; items: T[]; page: PageInfo | null }>({
-    key,
-    items: [],
-    page: null,
-  });
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [moreError, setMoreError] = useState<ApiError | null>(null);
-  const live = useRef(true);
-  useEffect(() => {
-    live.current = true;
-    return () => {
-      live.current = false;
-    };
-  }, []);
+  const locale = useLocale();
+  const [round, setRound] = useState(0);
+  const key = `${path}|${JSON.stringify(query)}|${locale}|${round}`;
+  const none: More<T> = { key, items: [], page: null, loading: false, error: null };
+  const [last, setMore] = useState(none);
+  const more = last.key === key ? last : none;
 
-  const extra = more.key === key ? more : { key, items: [] as T[], page: null };
-  const page = extra.page ?? first.data?.page ?? null;
-  const items = eachOnce([...(first.data?.items ?? []), ...extra.items]);
+  const page = more.page ?? first.data?.page ?? null;
+  const items = eachOnce([...(first.data?.items ?? []), ...more.items]);
   const hasMore = Boolean(page && page.number < page.count && items.length < page.total);
 
   const loadMore = useCallback(() => {
-    if (!path || !page || loadingMore || page.number >= page.count) return;
-    setLoadingMore(true);
-    setMoreError(null);
+    if (!path || !page || more.loading || page.number >= page.count) return;
+    setMore({ ...more, loading: true, error: null });
+    // Once another list stands here, or this one is read anew, the answer is not for it.
+    const still = (change: (m: More<T>) => Partial<More<T>>) =>
+      setMore((m) => (m.key === key ? { ...m, ...change(m), loading: false } : m));
     getApiClient()
-      .get<R>(path, { query: { ...query, page: page.number + 1 } })
-      .then((res) => {
-        if (!live.current) return;
-        setMore((m) => {
-          const base = m.key === key ? m.items : [];
-          return { key, items: [...base, ...res.data.items], page: res.data.page };
-        });
-      })
-      .catch((e: unknown) => {
-        if (live.current) setMoreError(e instanceof ApiError ? e : new ApiError("offline", 0));
-      })
-      .finally(() => {
-        if (live.current) setLoadingMore(false);
-      });
+      .get<R>(path, { query: { ...query, page: page.number + 1 }, patienceMs: PAGE_WAITS_MS })
+      .then(
+        ({ data }) => still((m) => ({ items: [...m.items, ...data.items], page: data.page })),
+        (e: unknown) =>
+          still(() => ({ error: e instanceof ApiError ? e : new ApiError("offline", 0) })),
+      );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path, key, page, loadingMore]);
+  }, [path, key, page, last]);
 
   const { reload: reloadFirst } = first;
   const reload = useCallback(() => {
-    setMore({ key, items: [], page: null });
+    setRound((n) => n + 1);
     return reloadFirst();
-  }, [key, reloadFirst]);
+  }, [reloadFirst]);
 
   return {
+    key,
     first: first.data,
     items,
     page,
@@ -109,8 +107,8 @@ export function usePagedList<T, R extends Paged<T> = Paged<T>>(
     error: first.error,
     copy: first.copy,
     hasMore,
-    loadingMore,
-    moreError,
+    loadingMore: more.loading,
+    moreError: more.error,
     loadMore,
     reload,
   };

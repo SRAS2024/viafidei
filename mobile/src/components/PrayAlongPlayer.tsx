@@ -95,7 +95,7 @@ function usePrayAlong(target: PrayAlongTarget, title: string, path: string | und
   const mine = snap.key === key;
   const state = mine ? snap.state : "idle";
   const rate = useSettings((s) => s.rate);
-  const status = prayAlongWords(t, { state, error: snap.error });
+  const status = prayAlongWords(t, { state, error: snap.error, busy: snap.busy });
   // Offline with only the other voice downloaded: it plays in that voice, and says so.
   const voiceNote =
     mine && snap.otherVoice && state !== "error" ? t("prayAlong.otherVoiceOffline") : "";

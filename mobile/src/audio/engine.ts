@@ -11,6 +11,9 @@
  *   timer, which never fires there.
  * - Pauses are honoured exactly (the 3,000 ms intention pause included). During a pause a
  *   silent clip plays, so the phone keeps the app awake behind the lock screen.
+ * - Refused because too many ask at once (a parish hall that prays together), it asks again by
+ *   itself as soon as it may (src/api/again.ts), within the two minutes too, and says so. The
+ *   phone's copy of the playlist, when every clip of it is made, is prayed at once instead.
  * - A clip that stops loading (network lost) is tried again every 3 s for up to 2 minutes,
  *   from where it stopped (a second before, so the cut word is heard whole), with silence
  *   playing meanwhile, then the prayer says it could not continue. A clip paused while it
@@ -32,6 +35,8 @@
  *   rather than not at all.
  * - States are spoken: preparing, praying, paused, finished, stopped, error.
  */
+import { againInMs } from "@/api/again";
+import type { ApiError } from "@/api/errors";
 
 export type PlaylistItem =
   | { type: "clip"; url: string; ready: boolean; missing?: boolean }
@@ -60,7 +65,13 @@ export type PrayAlongTarget = {
 export type PlayerState =
   "idle" | "preparing" | "playing" | "paused" | "waiting" | "finished" | "stopped" | "error";
 
-export type PlayerError = "missing" | "unavailable" | "offline" | "failed";
+export type PlayerError = "missing" | "unavailable" | "offline" | "busy" | "failed";
+
+/** Why the website's answer could not be had (an ApiError). */
+type NoAnswer = Partial<Pick<ApiError, "code" | "status" | "retryAfter">>;
+
+/** A playlist; with `why`, the phone's copy of it in place of the website's answer. */
+type Loaded = { playlist: Playlist; why?: NoAnswer };
 
 export interface AudioBackend {
   /**
@@ -95,13 +106,10 @@ export interface AudioBackend {
 
 export interface PlaylistSource {
   /**
-   * The playlist for a target, or throws an ApiError-like `{ code, status }`. `signal` is
-   * aborted once the prayer no longer waits for this answer (paused, stopped, or too late).
+   * The playlist for a target, or throws why there is none. `signal` is aborted once the
+   * prayer no longer waits for this answer (paused, stopped, or too late).
    */
-  load(
-    target: PrayAlongTarget,
-    signal?: AbortSignal,
-  ): Promise<{ playlist: Playlist; fromCache: boolean }>;
+  load(target: PrayAlongTarget, signal?: AbortSignal): Promise<Loaded>;
   /** A local file for a clip when it was downloaded, else null. */
   localClip(url: string): string | null;
   isOffline(): boolean;
@@ -168,6 +176,8 @@ export type Snapshot = {
   rate: number;
   /** Playing, offline, in the voice it was downloaded in rather than the chosen one. */
   otherVoice: boolean;
+  /** Preparing, and refused because too many ask at once: it asks again by itself. */
+  busy: boolean;
 };
 
 /** A clip tried again starts this much before where it stopped (the cut word is heard whole). */
@@ -196,7 +206,6 @@ type Prep = {
   done: () => void;
 };
 
-type Loaded = { playlist: Playlist; fromCache: boolean };
 type Answer = { loaded: Loaded } | { error: unknown } | { late: true };
 
 export class PrayAlongEngine {
@@ -209,6 +218,7 @@ export class PrayAlongEngine {
     count: 0,
     rate: 1,
     otherVoice: false,
+    busy: false,
   };
   private items: PlaylistItem[] = [];
   private album: string | null = null;
@@ -336,14 +346,15 @@ export class PrayAlongEngine {
         count: 0,
         rate,
         otherVoice: false,
+        busy: false,
       });
       void this.ask();
     });
   }
 
   /**
-   * Asks for the playlist once and acts on the answer: begins, waits and asks again (clips
-   * are being made), or says why it cannot. An answer that has not come after ANSWER_MAX_MS
+   * Asks for the playlist once and acts on the answer: begins, waits and asks again (clips are
+   * being made, or too many ask), or says why it cannot. An answer not here after ANSWER_MAX_MS
    * is given up and asked for again, within the two minutes (the wait for it ends behind the
    * lock screen too, see after()), then the prayer is offline.
    */
@@ -383,29 +394,48 @@ export class PrayAlongEngine {
       if (this.clock.now() - prep.since < POLL_MAX_MS) return this.ask();
       return this.cannot(prep, live, { code: "offline" });
     }
-    if ("error" in answer) return this.cannot(prep, live, answer.error);
-    const p = answer.loaded.playlist;
-    const offline = this.source.isOffline() || answer.loaded.fromCache;
+    if ("error" in answer) return this.cannot(prep, live, (answer.error ?? {}) as NoAnswer);
+    const { playlist: p, why } = answer.loaded;
+    const offline = this.source.isOffline() || why?.code === "offline";
     const problem = playlistProblem(p, (u) => this.source.localClip(u), offline);
     if (problem === null) return this.begin(p, prep.title, false);
     if (problem === "offline" && (await this.playOtherVoice(prep, live))) return;
     if (!live()) return;
     if (problem !== "notReady") return this.fail(problem);
-    if (this.clock.now() - prep.since + POLL_MS > POLL_MAX_MS) return this.fail("unavailable");
-    // Clips are being made: the lock screen shows the prayer and silence plays meanwhile,
-    // so a locked phone keeps the app awake, and asking again (see after()).
+    // Clips are being made.
     prep.lock = { title: p.title || prep.title, album: p.album };
+    if (why?.code === "rate_limited") return this.refused(prep, why);
+    if (!this.askIn(prep, POLL_MS, false)) this.fail("unavailable");
+  }
+
+  /**
+   * Asks again in `ms`, unless the two minutes are over by then (false). The lock screen shows
+   * the prayer and silence plays meanwhile, so a locked phone keeps the app awake, and asking
+   * again (see after()). `busy`: what it waits for is its turn.
+   */
+  private askIn(prep: Prep, ms: number, busy: boolean): boolean {
+    if (this.clock.now() - prep.since + ms > POLL_MAX_MS) return false;
+    prep.lock ??= { title: prep.title, album: null };
     this.showLock(prep.lock);
     if (!prep.silence) {
       prep.silence = true;
       this.backend.playSilence();
     }
-    this.after(POLL_MS, () => void this.ask());
+    if (this.snap.busy !== busy) this.set({ busy });
+    this.after(ms, () => void this.ask());
+    return true;
+  }
+
+  /** Too many ask at once: its turn comes by itself when that is soon, else the reader waits. */
+  private refused(prep: Prep, why: NoAnswer) {
+    const ms = againInMs(why);
+    if (ms === null || !this.askIn(prep, ms, true)) this.fail("busy");
   }
 
   /** No playlist came: offline, the copy downloaded in the other voice plays; else why not. */
-  private async cannot(prep: Prep, live: () => boolean, e: unknown) {
-    const { status, code } = (e ?? {}) as { status?: number; code?: string };
+  private async cannot(prep: Prep, live: () => boolean, why: NoAnswer) {
+    const { status, code } = why;
+    if (code === "rate_limited") return this.refused(prep, why);
     if (code === "offline" && (await this.playOtherVoice(prep, live))) return;
     if (!live()) return;
     this.fail(status === 404 ? "unavailable" : code === "offline" ? "offline" : "failed");
@@ -431,6 +461,7 @@ export class PrayAlongEngine {
       index: 0,
       state: "playing",
       otherVoice,
+      busy: false,
     });
     this.showLock({ title: p.title || title, album: p.album });
     this.play();
@@ -456,7 +487,7 @@ export class PrayAlongEngine {
     this.cancelDue();
     this.backend.stop();
     this.showLock(null);
-    this.set({ state: "error", error });
+    this.set({ state: "error", error, busy: false });
   }
 
   private play() {

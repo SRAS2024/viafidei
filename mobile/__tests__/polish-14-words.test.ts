@@ -202,6 +202,7 @@ describe("figures and counted words", () => {
     "about.hours",
     "guide.steps",
     "parish.nearFound",
+    "parish.nearest",
     "parishes.directoryCount",
     "reminders.readings.saved",
     "downloads.total",

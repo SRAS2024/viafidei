@@ -21,7 +21,9 @@ import { v14des } from "./parts/v14d/es";
 import { v14ees } from "./parts/v14e/es";
 import { v14fes } from "./parts/v14f/es";
 import { v14ges } from "./parts/v14g/es";
+import { v14pathses } from "./parts/v14paths/es";
 import { v14hes } from "./parts/v14h/es";
+import { v14netes } from "./parts/v14net/es";
 
 const base: BaseDict = {
   "tabs.today": "Hoy",
@@ -324,5 +326,7 @@ export const es: AppDict = {
   ...v14ees,
   ...v14fes,
   ...v14ges,
+  ...v14pathses,
   ...v14hes,
+  ...v14netes,
 };

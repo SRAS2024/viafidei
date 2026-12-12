@@ -46,15 +46,19 @@ export default function ExploreHome() {
   const { shown, failed } = dayResult(answer, date, church);
   const loading = answer.status === "loading";
   // Section III: the website's six of the day, from the whole prayer library.
-  const library = usePrayerLibrary();
-  // What asks for the day again asks for the prayers too.
-  const { reload: reloadLibrary } = library;
+  const library = usePrayerLibrary(dayKey);
+  const { reload: reloadLibrary, failed: prayersMissing } = library;
   const { reload: reloadDay } = answer;
-  const reload = useCallback(() => {
+  // What asks for the day again asks for the prayers too, if they are missing; Refresh always does.
+  const again = useCallback(() => {
+    if (prayersMissing) reloadLibrary();
+    return reloadDay();
+  }, [prayersMissing, reloadLibrary, reloadDay]);
+  const refresh = () => {
     reloadLibrary();
     return reloadDay();
-  }, [reloadLibrary, reloadDay]);
-  const refreshControl = usePullToRefresh(reload, {
+  };
+  const refreshControl = usePullToRefresh(refresh, {
     saved: shown !== null,
     server: t("error.generic"),
   });
@@ -102,7 +106,7 @@ export default function ExploreHome() {
           headingRef={dayRef}
           notices={
             <DayNotices
-              day={{ ...answer, reload }}
+              day={{ ...answer, reload: again }}
               failed={failed}
               shown={shown}
               onLoaded={() => focusScreenReaderOn(dayRef, 250)}

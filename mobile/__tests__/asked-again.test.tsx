@@ -118,6 +118,7 @@ describe.each(PAGES)("%s", (_name, url, path, place, server = en("error.notLoade
     await internet(false);
     expect(asked(path)).toBe(before);
     site.failing = null;
+    quiet();
     await internet(true);
     await settle();
     expect(asked(path)).toBe(before + 1);
@@ -282,6 +283,23 @@ describe("pull to refresh", () => {
     await settle();
     expect(screen.getByText("Prayer 3")).toBeTruthy();
     expect([landedOn(), said()]).toEqual([undefined, []]);
+  });
+
+  it("while Show more is on its way: the list begins anew, and nobody is moved or told of it", async () => {
+    site.pages = 3;
+    await openAt("/explore/prayers");
+    const answered = hold();
+    await press("show-more");
+    quiet();
+    await pull();
+    await answered();
+    expect(screen.getByTestId("list-count")).toHaveProp("accessibilityLabel", "2 of 6");
+    expect(screen.queryByText("Prayer 3")).toBeNull();
+    expect([landedOn(), said()]).toEqual([undefined, []]);
+    await press("show-more");
+    await settle();
+    expect(screen.getByText("Prayer 3")).toBeTruthy();
+    expect(landedOn()).toBe("card-prayer-prayer-3");
   });
 
   it("never spins for longer than ten seconds", async () => {

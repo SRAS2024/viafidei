@@ -6,6 +6,7 @@ import * as Network from "expo-network";
 import { create } from "zustand";
 
 import { getApiClient } from "@/api";
+import { PAGE_WAITS_MS } from "@/api/again";
 import { localClipFor } from "@/offline/clips";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
@@ -57,6 +58,7 @@ export const usePlayer = create<Snapshot>(() => ({
   count: 0,
   rate: 1,
   otherVoice: false,
+  busy: false,
 }));
 
 let engine: PrayAlongEngine | null = null;
@@ -74,12 +76,13 @@ export function getPlayer(): PrayAlongEngine {
     const { createExpoBackend } = require("./expoBackend") as typeof import("./expoBackend");
     engine = new PrayAlongEngine(createExpoBackend(), {
       async load(target, signal) {
-        const r = await getApiClient().get<Playlist>("/pray-along", {
+        const { data, why } = await getApiClient().get<Playlist>("/pray-along", {
           query: prayAlongQuery(target, useSettings.getState().voice),
           keep: true,
+          patienceMs: PAGE_WAITS_MS,
           signal,
         });
-        return { playlist: r.data, fromCache: r.source === "cache" };
+        return { playlist: data, why };
       },
       localClip: localClipFor,
       isOffline: () => offline,

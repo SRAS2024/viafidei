@@ -5,14 +5,18 @@ const ERROR_KEY: Record<PlayerError, MessageKey> = {
   missing: "site:prayAlong.status.missing",
   unavailable: "site:prayAlong.status.unavailable",
   offline: "prayAlong.offlineNotDownloaded",
+  busy: "site:auth.error.rateLimited",
   failed: "site:prayAlong.status.error",
 };
 
 /** Pure and tested: how a pray-along stands, in words ("" while nothing has been prayed). */
-export function prayAlongWords(t: Translate, snap: Pick<Snapshot, "state" | "error">): string {
+export function prayAlongWords(
+  t: Translate,
+  snap: Pick<Snapshot, "state" | "error"> & Partial<Pick<Snapshot, "busy">>,
+): string {
   switch (snap.state) {
     case "preparing":
-      return t("site:prayAlong.status.loading");
+      return t(snap.busy ? "prayAlong.busy" : "site:prayAlong.status.loading");
     case "playing":
       return t("site:prayAlong.status.playing");
     case "paused":

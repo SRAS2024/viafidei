@@ -293,13 +293,23 @@ describe("signed out, offline, and when the server cannot answer", () => {
     expect(screen.queryByTestId("agreement-try-again")).toBeNull();
   });
 
-  it("a server that has lost the text still leaves this device's copy to read", async () => {
-    mockServer.answers = [{ doc: null, state: "absent", error: new ApiError("not_found", 404) }];
-    mockKept.copy = { doc: DOC, locale: "en" };
-    await open(terms());
-    expect(screen.getByText("The terms.")).toBeTruthy();
-    expect(screen.getByTestId("agreement-notice")).toHaveTextContent(en("offline.showingSaved"));
-  });
+  it.each<[string, AgreementCheck]>([
+    ["has lost the text", { doc: null, state: "absent", error: new ApiError("not_found", 404) }],
+    [
+      "is broken",
+      { doc: DOC, state: "live", saved: true, error: new ApiError("unavailable", 503) },
+    ],
+  ])(
+    "a server that %s still leaves this device's copy to read, and nobody is called offline",
+    async (_what, answer) => {
+      mockServer.answers = [answer];
+      mockKept.copy = { doc: DOC, locale: "en" };
+      await open(terms());
+      expect(screen.getByText("The terms.")).toBeTruthy();
+      expect(screen.getByTestId("agreement-notice")).toHaveTextContent(en("error.notUpdated"));
+      expect(saidWords()).toEqual([]);
+    },
+  );
 
   it("offline, with a copy in another language only: that copy, its language named and spoken in, and Try again", async () => {
     mockServer.answers = [offline, live(DOC)];
@@ -370,6 +380,96 @@ describe("signed out, offline, and when the server cannot answer", () => {
     );
     expect(saidWords()).toEqual([en("error.generic")]);
     expect(screen.getByTestId("agreement-try-again")).toBeTruthy();
+  });
+
+  describe("too many at once", () => {
+    const tooMany = (retryAfter: number, doc: AgreementDoc | null = null): AgreementCheck => ({
+      doc,
+      state: doc ? "live" : "unknown",
+      ...(doc ? { saved: true } : null),
+      error: new ApiError("rate_limited", 429, { retryAfter }),
+    });
+    const pass = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
+    let focus: jest.SpyInstance;
+    beforeEach(() => {
+      jest.useFakeTimers();
+      focus = jest
+        .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+        .mockImplementation(() => undefined);
+      focus.mockClear();
+    });
+    afterEach(() => {
+      focus.mockRestore();
+      jest.useRealTimers();
+    });
+    /** Opened, and named as every page is: where the screen reader is put from then on. */
+    const showNamed = async () => {
+      await open(terms());
+      focus.mockClear();
+    };
+
+    it("says that it comes by itself, once, and then it does, and the page is named again", async () => {
+      mockServer.answers = [tooMany(20), tooMany(20), live(DOC)];
+      await showNamed();
+      const words = en("error.busyNow");
+      expect(words).toMatch(/^Too many requests\. This page will try again by itself/);
+      expect(screen.getByTestId("agreement-notice")).toHaveTextContent(new RegExp(words));
+      expect(screen.getByTestId("agreement-try-again")).toBeTruthy();
+      await pass(26_000);
+      expect(mockCheck).toHaveBeenCalledTimes(2);
+      expect(saidWords()).toEqual([words]);
+      expect(focus).not.toHaveBeenCalled();
+      await pass(26_000);
+      expect(mockCheck).toHaveBeenCalledTimes(3);
+      expect(screen.getByText("The terms.")).toBeTruthy();
+      expect(screen.queryByTestId("agreement-notice")).toBeNull();
+      expect(focus).toHaveBeenCalledWith(expect.anything(), "focus");
+      expect(saidWords()).toEqual([words]);
+      await pass(120_000);
+      expect(mockCheck).toHaveBeenCalledTimes(3);
+    });
+
+    it("with this device's copy nothing is said, and the new text takes its place", async () => {
+      mockServer.answers = [
+        tooMany(20, DOC),
+        live({
+          ...DOC,
+          version: "2027-01-01",
+          body: DOC.body!.replace("The terms.", "New terms."),
+        }),
+      ];
+      mockKept.copy = { doc: DOC, locale: "en" };
+      await showNamed();
+      expect(screen.getByText("The terms.")).toBeTruthy();
+      expect(screen.queryByTestId("agreement-notice")).toBeNull();
+      await pass(26_000);
+      expect(screen.getByText("New terms.")).toBeTruthy();
+      expect(saidWords()).toEqual([]);
+      expect(focus).not.toHaveBeenCalled();
+    });
+
+    it("Try again meanwhile asks once, not twice", async () => {
+      let answer: (c: AgreementCheck) => void = () => undefined;
+      mockServer.answers = [tooMany(5), new Promise<AgreementCheck>((r) => (answer = r))];
+      await show(terms());
+      await fireEvent.press(screen.getByTestId("agreement-try-again"));
+      await pass(20_000);
+      expect(mockCheck).toHaveBeenCalledTimes(2);
+      await act(async () => answer(live(DOC)));
+      expect(screen.getByText("The terms.")).toBeTruthy();
+      await pass(20_000);
+      expect(mockCheck).toHaveBeenCalledTimes(2);
+    });
+
+    it("for long: the reader is asked to wait, and nothing happens by itself", async () => {
+      mockServer.answers = [tooMany(900)];
+      await open(terms());
+      expect(saidWords()).toEqual([en("site:auth.error.rateLimited")]);
+      expect(en("site:auth.error.rateLimited")).toMatch(/^Too many requests\. Please wait/);
+      await pass(1_000_000);
+      expect(mockCheck).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId("agreement-try-again")).toBeTruthy();
+    });
   });
 
   it("a page left while it asked again says nothing over the next one", async () => {

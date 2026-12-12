@@ -14,12 +14,13 @@ import { prayAlongWords } from "./words";
  */
 export function PrayAlongVoice(): null {
   const t = useT();
-  const { key, title, state, error, otherVoice } = usePlayer(
+  const { key, title, state, error, busy, otherVoice } = usePlayer(
     useShallow((s) => ({
       key: s.key,
       title: s.title,
       state: s.state,
       error: s.error,
+      busy: s.busy,
       otherVoice: s.otherVoice,
     })),
   );
@@ -28,15 +29,18 @@ export function PrayAlongVoice(): null {
     if (!key || !useAccount.getState().user) return;
     const inOtherVoice = state === "playing" && otherVoice;
     const words =
-      state === "preparing"
+      state === "preparing" && !busy
         ? t("site:prayAlong.preparing", { title })
-        : [prayAlongWords(t, { state, error }), inOtherVoice && t("prayAlong.otherVoiceOffline")]
+        : [
+            prayAlongWords(t, { state, error, busy }),
+            inOtherVoice && t("prayAlong.otherVoiceOffline"),
+          ]
             .filter(Boolean)
             .join(" ");
-    const now = [key, state, error, inOtherVoice].join("|");
+    const now = [key, state, error, busy, inOtherVoice].join("|");
     if (!words || said.current === now) return;
     said.current = now;
     announce(words);
-  }, [key, title, state, error, otherVoice, t]);
+  }, [key, title, state, error, busy, otherVoice, t]);
   return null;
 }

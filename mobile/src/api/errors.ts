@@ -1,3 +1,4 @@
+import { asksAgain } from "./again";
 import type { ApiErrorCode } from "./types";
 
 /** Every failure the app shows, with the server's code (§1.5) or "offline". */
@@ -62,13 +63,16 @@ export function isAgreementHold(e: unknown): boolean {
   return e instanceof ApiError && e.status === 403 && e.reason === "agreement_required";
 }
 
-/** Why the website's answer could not be had ("busy": too many requests). */
-export type Problem = "offline" | "busy" | "server";
+/**
+ * Why the website's answer could not be had. "busy": too many requests; "soon": the same, and a
+ * page asks again by itself in a moment (again.ts).
+ */
+export type Problem = "offline" | "busy" | "soon" | "server";
 
 /** Pure and tested: the problem behind a failure; null when the website answered: it has none. */
 export function problemIn(e: ApiError): Problem | null {
   if (e.code === "offline") return "offline";
-  if (e.status === 429) return "busy";
+  if (e.status === 429) return asksAgain(e) ? "soon" : "busy";
   return e.status === 404 || e.status === 410 ? null : "server";
 }
 

@@ -282,7 +282,7 @@ export default function SearchScreen() {
       {q && results.status === "loading" ? <Skeleton what={title} rows={6} /> : null}
       {q && results.status === "error" && results.error ? (
         <View style={{ padding: space.gutter }}>
-          <AnswerProblem answer={results} serverWords={t("site:search.unavailable")} />
+          <AnswerProblem answer={results} part serverWords={t("site:search.unavailable")} />
         </View>
       ) : null}
       {q && results.copy ? (

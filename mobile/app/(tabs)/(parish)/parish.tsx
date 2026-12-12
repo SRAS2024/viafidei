@@ -27,7 +27,7 @@ import { parishWebState, type ParishWebState } from "@/parish/state";
 import { PARISH_WEB_IN_APP } from "@/parish/web/config";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
-import { checkMyParish } from "@/screens/myParish";
+import { checkMyParish, noteWithdrawn } from "@/screens/myParish";
 import { useSettings, type MyParish } from "@/store/settings";
 import { space } from "@/theme/tokens";
 
@@ -170,6 +170,14 @@ function MineState({ parish }: { parish: MyParish }) {
   const detail = useApiResource<ItemDetail<ParishBody>>(
     `/items/parish/${encodeURIComponent(parish.slug)}`,
     { keep: true },
+  );
+  // Its page says it is out of the directory: the parish leaves this tab, with its own words (A′),
+  // once the tab is shown (as checkMyParish).
+  const gone = detail.error?.code === "withdrawn" ? detail.error : null;
+  useFocusEffect(
+    useCallback(() => {
+      if (gone) noteWithdrawn("parish", parish.slug, gone.reason ?? null);
+    }, [gone, parish.slug]),
   );
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const body = detail.data?.body ?? null;

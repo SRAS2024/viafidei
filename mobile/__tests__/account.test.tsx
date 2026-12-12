@@ -235,7 +235,12 @@ describe("the Agreement's text is kept on this device (1.4, D8)", () => {
     expect(await launch().agreementCheck("en")).toEqual({ doc: DOC, state: "live" });
     net.up = false;
     const api = launch();
-    expect(await api.agreementCheck("en")).toEqual({ doc: DOC, state: "live", saved: true });
+    expect(await api.agreementCheck("en")).toEqual({
+      doc: DOC,
+      state: "live",
+      saved: true,
+      error: new ApiError("offline", 0),
+    });
     net.up = true;
     expect((await api.agreementCheck("en")).saved).toBeUndefined();
     expect(asked).toHaveLength(2);

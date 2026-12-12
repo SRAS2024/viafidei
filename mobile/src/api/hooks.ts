@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useLocale } from "@/i18n";
+import { againInMs, askedByItself, cameAfter, PAGE_WAITS_MS } from "./again";
+import type { GetOptions } from "./client";
 import { ApiError, problemIn, type Problem } from "./errors";
 import { getApiClient } from "./index";
-import type { GetOptions, Query } from "./client";
 
 export type ResourceState<T> = {
   /**
@@ -14,7 +15,7 @@ export type ResourceState<T> = {
   /** loading: nothing to show yet; ready: data shown (maybe stale); error: nothing to show. */
   status: "loading" | "ready" | "error";
   error: ApiError | null;
-  /** Why `data` is this phone's copy; null when it is the website's answer. */
+  /** Why `data` is this phone's copy; null when it is the website's answer, or soon will be. */
   copy: Problem | null;
   /**
    * Asks again. What the page shows stays until the answer is here, and so does the failure:
@@ -35,13 +36,13 @@ type Snapshot<T> = {
   /** What was asked for: an earlier answer is never moved onto another resource. */
   resource: string | null;
   data: T | null;
-  error: ApiError | null;
-  copy: Problem | null;
+  /** Why the website's answer is not here: `data` then is this phone's copy, or nothing. */
+  failure: ApiError | null;
   /** The network answered (or failed) for `key`. */
   settled: boolean;
 };
 
-const EMPTY = { key: null, resource: null, data: null, error: null, copy: null, settled: false };
+const EMPTY = { key: null, resource: null, data: null, failure: null, settled: false };
 
 /**
  * Cache first, then the network: the saved copy draws at once, the fresh one replaces it
@@ -49,10 +50,15 @@ const EMPTY = { key: null, resource: null, data: null, error: null, copy: null, 
  * shown answer until the new one arrives; a different request (another day, Church,
  * filter or search) never shows the previous one's answer: it is loading until its own
  * saved copy or answer arrives, and an error (offline, nothing saved) if neither does.
+ *
+ * Refused because too many ask at once, it asks again by itself as soon as it may (again.ts).
+ *
+ * `spare` names a copy kept apart from the answers (ApiClient.store), which is shown while this
+ * phone has none of the answer itself (src/mycontent/savedDays.ts).
  */
 export function useApiResource<T>(
   path: string | null,
-  opts: Omit<GetOptions, "signal"> = {},
+  opts: Omit<GetOptions, "signal"> & { spare?: string } = {},
 ): ResourceState<T> {
   const locale = useLocale();
   const [nonce, setNonce] = useState(0);
@@ -62,57 +68,59 @@ export function useApiResource<T>(
   const [snap, setSnap] = useState<Snapshot<T>>(EMPTY);
   /** Those who asked again (for what), and wait for how it ends. */
   const waiting = useRef<{ resource: string; tell: (how?: ApiError | null) => void }[]>([]);
+  /** Why the answer to this request was not here until now. */
+  const missing = useRef<{ resource: string; failure: ApiError } | null>(null);
 
   useEffect(() => {
-    const answered = (how: ApiError | null) => {
+    const answered = (failure: ApiError | null) => {
+      const before = missing.current;
+      if (!failure && before?.resource === resource) cameAfter(before.failure);
+      missing.current = failure && resource ? { resource, failure } : null;
       for (const asked of waiting.current.splice(0)) {
-        asked.tell(asked.resource === resource ? how : undefined);
+        asked.tell(asked.resource === resource ? failure : undefined);
       }
     };
     if (!path || !key || !resource) {
       answered(null);
       return undefined;
     }
-    const options = JSON.parse(optsKey) as Omit<GetOptions, "signal">;
+    const { spare, ...options } = JSON.parse(optsKey) as typeof opts;
     const controller = new AbortController();
     let live = true;
     const api = getApiClient();
     api
       .cached<T>(path, options)
+      .then((hit) => hit ?? (spare ? api.cached<T>(spare) : null))
       .then((hit) => {
         if (!live || !hit) return;
         setSnap((s) => {
           if (s.key === key && s.settled) {
-            // The network already answered: only a failure with nothing shown takes the saved copy.
-            const copy = s.data || !s.error ? null : problemIn(s.error);
-            return copy ? { key, resource, data: hit, error: null, copy, settled: true } : s;
+            // The network already answered: only a failure with nothing shown takes the copy.
+            return s.data || !s.failure || !problemIn(s.failure) ? s : { ...s, data: hit };
           }
           // Asked again: what is shown stays until the answer, its failure too.
-          if (s.resource === resource && (s.data || s.error)) return s;
-          return { key, resource, data: hit, error: null, copy: null, settled: false };
+          if (s.resource === resource && (s.data || s.failure)) return s;
+          return { key, resource, data: hit, failure: null, settled: false };
         });
       })
       .catch(() => undefined);
     api
-      .get<T>(path, { ...options, signal: controller.signal })
-      .then((res) => {
+      .get<T>(path, { patienceMs: PAGE_WAITS_MS, ...options, signal: controller.signal })
+      .then(({ data, source, why }) => {
         if (!live) return;
-        const { data, source, failure = new ApiError("offline", 0) } = res;
-        const saved = source === "cache";
-        const copy = saved ? (problemIn(failure) ?? "server") : null;
-        setSnap({ key, resource, data, error: null, copy, settled: true });
-        answered(saved ? failure : null);
+        const failure = source === "cache" ? (why ?? new ApiError("offline", 0)) : null;
+        answered(failure);
+        setSnap({ key, resource, data, failure, settled: true });
       })
       .catch((e: unknown) => {
         if (!live) return;
-        const error = e instanceof ApiError ? e : new ApiError("offline", 0);
-        const problem = problemIn(error);
+        const failure = e instanceof ApiError ? e : new ApiError("offline", 0);
+        answered(failure);
         setSnap((s) =>
-          s.data && s.resource === resource && problem
-            ? { ...s, key, copy: problem, settled: true }
-            : { key, resource, data: null, error, copy: null, settled: true },
+          s.data && s.resource === resource && problemIn(failure)
+            ? { ...s, key, failure, settled: true }
+            : { key, resource, data: null, failure, settled: true },
         );
-        answered(error);
       });
     return () => {
       live = false;
@@ -127,23 +135,28 @@ export function useApiResource<T>(
       setNonce((n) => n + 1);
     });
   }, [resource]);
+
   const mine = resource !== null && snap.resource === resource;
+  const { data, failure } = mine ? snap : EMPTY;
+  // While it is asked again by somebody's press, that is enough.
+  const refused = snap.key === key && snap.settled ? failure : null;
+  useEffect(() => {
+    const ms = againInMs(refused);
+    if (!refused || ms === null) return undefined;
+    const id = setTimeout(() => {
+      askedByItself(refused);
+      setNonce((n) => n + 1);
+    }, ms);
+    return () => clearTimeout(id);
+  }, [refused]);
+
+  const why = data !== null && failure ? (problemIn(failure) ?? "server") : null;
   return {
-    data: mine ? snap.data : null,
-    status: mine && snap.data !== null ? "ready" : mine && snap.error ? "error" : "loading",
-    error: mine ? snap.error : null,
-    copy: mine ? snap.copy : null,
+    data,
+    status: data !== null ? "ready" : failure ? "error" : "loading",
+    error: data === null ? failure : null,
+    // A refusal that is soon over is nothing to tell somebody who has the page before them.
+    copy: why === "soon" ? null : why,
     reload,
   };
-}
-
-/**
- * While `when`, what this phone has of that answer stays on it for good (the readings of a day the
- * member saved open offline however long ago that was). `when` waits for the answer itself.
- */
-export function useKeptCopy(path: string, query: Query, when: boolean): void {
-  const asked = JSON.stringify(query);
-  useEffect(() => {
-    if (when) void getApiClient().keep(path, { query: JSON.parse(asked) as Query });
-  }, [path, asked, when]);
 }

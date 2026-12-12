@@ -23,6 +23,7 @@ import { changeKept } from "@/store/phone";
 import { forgetSavedReadings, leaveSavedReadings } from "@/store/savedReadings";
 import { hourReminders, useReminders } from "@/store/reminders";
 import { DEFAULT_SETTINGS, useSettings } from "@/store/settings";
+import { claimSupport, forgetSupport } from "@/store/support";
 import { useTerms } from "@/store/terms";
 import {
   adoptPhoneSettings,
@@ -71,6 +72,7 @@ function forgetAccountHere(): void {
   useAccount.getState().clear();
   forgetJournals();
   forgetMilestones();
+  forgetSupport();
   leaveGoals();
   leaveSavedReadings();
   leavePrayerDays();
@@ -83,10 +85,14 @@ function forgetAccountHere(): void {
   }
 }
 
-/** Everything of an account that only it may have leaves the phone, what still waits included. */
-function forgetTheirOwn(): void {
+/**
+ * Everything of an account that only it may have leaves the phone, what still waits included.
+ * `but`: the member who comes in, whose request to Support may have been begun here already.
+ */
+function forgetTheirOwn(but?: string): void {
   forgetJournals();
   forgetMilestones();
+  forgetSupport(but);
   forgetGoals();
   forgetSavedReadings();
   forgetPrayerDays();
@@ -107,14 +113,15 @@ function forgetTheirOwn(): void {
 export function handOver(userId: string): void {
   const previous = useAccount.getState().previous;
   useAccount.getState().setPrevious(null);
+  claimSupport(userId);
   if (previous?.id === userId) return;
   if (!previous) {
     // Nobody is remembered, and nothing that waits may be anyone else's.
-    if (keepPrayerDaysOf(userId)) forgetTheirOwn();
+    if (keepPrayerDaysOf(userId)) forgetTheirOwn(userId);
     resetSync();
     return;
   }
-  forgetTheirOwn();
+  forgetTheirOwn(userId);
   const theirs = new Set(previous.favorites);
   changeKept(useFavorites, ({ items = [] }) => ({
     items: items.filter((f) => !theirs.has(favoriteKey(f.type, f.slug))),
@@ -143,13 +150,50 @@ export function skipBootForTests(): void {
 export async function bootAccount(): Promise<void> {
   if (booted) return;
   booted = true;
-  const api = getAccountApi();
-  setAccountApi(api);
+  setAccountApi(getAccountApi());
   setOnSignedOut(loginEnded);
-  if (!(await getSession().signedIn())) {
-    if (useAccount.getState().user) forgetAccountHere();
+  const here = await loginHere();
+  if (here) {
+    await learnWhoIsHere();
+    startAccountSync();
     return;
   }
+  if (!useAccount.getState().user) return;
+  if (here === false) return forgetAccountHere();
+  // Not known yet, as offline: the saved name is drawn, and what is changed here waits.
+  startAccountSync();
+  void lookAgain();
+}
+
+/** Whether the Keychain has a login; null while it cannot be read. */
+const loginHere = () =>
+  getSession()
+    .signedIn()
+    .catch(() => null);
+
+const LOOK_AGAIN_MS = [3000, 10_000, 30_000, 60_000];
+
+/**
+ * A launch that could not read the Keychain goes on from there once it can. Nothing is forgotten
+ * until then, however long it takes: each call of the member's reads it again, and Log out and
+ * Log in work all the same.
+ */
+async function lookAgain(): Promise<void> {
+  for (const ms of LOOK_AGAIN_MS) {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    if (!useAccount.getState().user) return;
+    const here = await loginHere();
+    if (here === null) continue;
+    // Nobody: the session has said so, and the phone has forgotten the account (loginEnded).
+    if (!here) return;
+    await learnWhoIsHere();
+    syncNow();
+    return;
+  }
+}
+
+async function learnWhoIsHere(): Promise<void> {
+  const api = getAccountApi();
   try {
     const me = await api.me();
     if (me?.user) {
@@ -161,7 +205,6 @@ export async function bootAccount(): Promise<void> {
     // Offline: the saved name is drawn; a refused token already signed the phone out.
     if (e instanceof ApiError && e.status === 401) forgetAccountHere();
   }
-  startAccountSync();
 }
 
 /** Somebody signs in here: what was the last member's, or about the last login, goes first. */
@@ -264,7 +307,7 @@ function markVerifiedHere(): void {
  */
 export async function verifyEmailLink(token: string): Promise<void> {
   const api = getAccountApi();
-  const signedIn = Boolean(useAccount.getState().user) && (await getSession().signedIn());
+  const signedIn = Boolean(useAccount.getState().user && (await loginHere()));
   let res: { user: VerifiedUser | null };
   try {
     res = await api.verifyEmailLink(token, signedIn);
@@ -341,7 +384,7 @@ export function signOut(line: MessageKey | null = null): Promise<void> {
 async function loginIsOver(e: unknown, id: string | null): Promise<boolean> {
   if (!(e instanceof ApiError) || e.status !== 401 || e.reason === "wrong_password") return false;
   if ((useAccount.getState().user?.id ?? null) !== id) return true;
-  return !(await getSession().signedIn());
+  return (await loginHere()) === false;
 }
 
 /**
