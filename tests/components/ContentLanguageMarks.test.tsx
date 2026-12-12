@@ -15,6 +15,7 @@ vi.mock("@/lib/i18n/request-locale", () => ({
   rememberRequestLocale: () => undefined,
 }));
 
+import { FactList } from "@/components/ui/FactList";
 import { GuidePrayers } from "@/components/ui/GuidePrayers";
 import { instructionField } from "@/components/ui/GuideSteps";
 import { PrayerLanguageProvider } from "@/components/ui/PrayerLanguageChips";
@@ -24,7 +25,11 @@ import type { PublishedItem } from "@/lib/data/published";
 import { createTranslator } from "@/lib/i18n/translator";
 import { attachDisplay } from "@/lib/translation/display";
 import type { PrayerVariant } from "@/lib/content-shared/prayer-language";
-import { englishWhereUntranslated, sameText } from "@/lib/translation/shown-language";
+import {
+  englishWhereUntranslated,
+  sameText,
+  shownValueLang,
+} from "@/lib/translation/shown-language";
 
 const EN_VARIANT: PrayerVariant = {
   code: "en",
@@ -86,6 +91,33 @@ describe("shown-language helpers", () => {
     // Structures are compared by content: the overlay copies what it walks through.
     expect(sameText([{ title: "Day 1" }], [{ title: "Day 1" }])).toBe(true);
     expect(sameText([{ title: "Día 1" }], [{ title: "Day 1" }])).toBe(false);
+  });
+
+  it("says of a fact's value whether it stands in the reader's language", () => {
+    expect(shownValueLang("es", "Cada día", "Every day")).toBeNull();
+    expect(shownValueLang("es", "Every day", "Every day")).toBe("en");
+    expect(shownValueLang("es", ["Lucía", "Jacinta"], ["Lucia", "Jacinta"])).toBeNull();
+    expect(shownValueLang("es", ["Lucia"], ["Lucia"])).toBe("en");
+    expect(shownValueLang("en", "Every day", "Every day")).toBeNull();
+    expect(shownValueLang(undefined, "Every day", "Every day")).toBeNull();
+  });
+});
+
+describe("a fact's value under a label in the reader's language", () => {
+  it("is marked as English unless it has been translated", () => {
+    render(
+      <FactList
+        valueLang="en"
+        items={[
+          { label: "Duración", value: "15 min" },
+          { label: "Cuándo", value: "Cada día", valueLang: null },
+          { label: "Tradición", value: "Via crucis", valueLang: "la" },
+        ]}
+      />,
+    );
+    expect(screen.getByText("15 min")).toHaveAttribute("lang", "en");
+    expect(screen.getByText("Cada día")).not.toHaveAttribute("lang");
+    expect(screen.getByText("Via crucis")).toHaveAttribute("lang", "la");
   });
 });
 

@@ -1157,6 +1157,11 @@ Every page-like type shares one shape, the website's detail page in order:
 }
 ```
 
+A fact's `label` is in the reader's language. `valueLang` says which language its `value` is in:
+`en` for what is told from the stored record (a date, a place, a patronage), and the reader's own
+for the values that are translated (a practice's tradition and when it is kept, when a novena is
+kept, the visionaries), `en` again while such a translation is pending.
+
 `content.kind` is one of:
 
 | kind          | shape                                                                                                                                                                                         |

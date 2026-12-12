@@ -86,6 +86,7 @@ import type { Locale } from "@/lib/i18n/locales";
 import { createTranslator, type Translator } from "@/lib/i18n/translator";
 import { displayItem, displayOverlay, displayPrayerVariants } from "@/lib/translation/display";
 import { localizeItem, localizePrayers } from "@/lib/translation/localize";
+import { shownValueLang } from "@/lib/translation/shown-language";
 
 import { apiTypeOf, itemUrl, type ApiType } from "../types";
 import { presentParish, presentParishSubtitle } from "./parish";
@@ -104,7 +105,10 @@ import {
 export interface ApiFact {
   label: string;
   value: string;
-  /** Fact values come from the stored record, in English. */
+  /**
+   * The language `value` is in: the stored record's English, or the reader's own for the few
+   * values that are translated (a practice's tradition, when a novena is kept, visionaries).
+   */
   valueLang: string;
   /** A fact that leads to other items ("Under the title", "Related saints"). */
   links?: ApiLink[];
@@ -233,16 +237,24 @@ function foldProse(value: string): string {
     .trim();
 }
 
-function factsFrom(
-  items: ReadonlyArray<{ label: string; value: unknown } | null | undefined>,
-  t: Translator,
-): ApiFact[] {
+type FactSource = {
+  label: string;
+  value: unknown;
+  /**
+   * Given for a value the reader may see translated (shownValueLang): null when it is in the
+   * reader's own language. Without it the value is the stored record's English.
+   */
+  valueLang?: string | null;
+};
+
+function factsFrom(items: ReadonlyArray<FactSource | null | undefined>, t: Translator): ApiFact[] {
   const out: ApiFact[] = [];
-  for (const item of translateFacts(items as Array<{ label: string; value: unknown } | null>, t)) {
+  for (const item of translateFacts(items, t)) {
     if (!item) continue;
     const value = typeof item.value === "string" ? item.value.trim() : "";
     if (!value) continue;
-    out.push({ label: item.label, value, valueLang: "en" });
+    const valueLang = item.valueLang === null ? t.locale : item.valueLang;
+    out.push({ label: item.label, value, valueLang: valueLang ?? "en" });
   }
   return out;
 }
@@ -689,7 +701,7 @@ const marianTitleBody: BodyBuilder = async (args) => {
 };
 
 const apparitionBody: BodyBuilder = async (args) => {
-  const { item, shown, t } = args;
+  const { item, shown, t, ctx } = args;
   const titles = await linksFor("MARIAN_TITLE", [item.payload.associatedMarianTitleSlug]);
   const visionaries = strList(shown.payload.visionaries);
   return {
@@ -700,15 +712,20 @@ const apparitionBody: BodyBuilder = async (args) => {
           : eyebrowOf("Apparition", item.title, t),
         facts: [
           ...factsFrom(apparitionFactItems(item.payload), t),
-          ...(visionaries.length
-            ? [
-                {
-                  label: factLabel("Visionaries", t),
-                  value: visionaries.join(", "),
-                  valueLang: "en",
-                },
-              ]
-            : []),
+          ...factsFrom(
+            [
+              {
+                label: "Visionaries",
+                value: visionaries.join(", "),
+                valueLang: shownValueLang(
+                  ctx.locale,
+                  shown.payload.visionaries,
+                  item.payload.visionaries,
+                ),
+              },
+            ],
+            t,
+          ),
           ...[linkFact("Under the title", titles, t)].filter((f): f is ApiFact => f !== null),
         ],
         keys: ["background", "messageHighlights"],
@@ -756,7 +773,17 @@ const novenaBody: BodyBuilder = async (args) => {
   return {
     body: {
       ...generic(args, {
-        facts: factsFrom(novenaTimingFacts(shown.payload.typicalStartDate), t),
+        facts: factsFrom(
+          novenaTimingFacts(shown.payload.typicalStartDate).map((fact) => ({
+            ...fact,
+            valueLang: shownValueLang(
+              ctx.locale,
+              shown.payload.typicalStartDate,
+              item.payload.typicalStartDate,
+            ),
+          })),
+          t,
+        ),
         keys: ["purpose", "intentions", "days", "background"],
         prayers: localized,
         custom: {
@@ -882,11 +909,23 @@ const practiceBody: BodyBuilder = async (args) => {
         eyebrow: eyebrowOf(practiceKind(item.subtitle), item.title, t),
         facts: factsFrom(
           [
-            typeof tradition === "string" ? { label: "Tradition", value: tradition } : null,
+            typeof tradition === "string"
+              ? {
+                  label: "Tradition",
+                  value: tradition,
+                  valueLang: shownValueLang(ctx.locale, tradition, item.payload.tradition),
+                }
+              : null,
             typeof minutes === "number"
               ? { label: "Duration", value: formatDurationMinutes(minutes) }
               : null,
-            typeof frequency === "string" ? { label: "When", value: frequency } : null,
+            typeof frequency === "string"
+              ? {
+                  label: "When",
+                  value: frequency,
+                  valueLang: shownValueLang(ctx.locale, frequency, item.payload.frequency),
+                }
+              : null,
           ],
           t,
         ),

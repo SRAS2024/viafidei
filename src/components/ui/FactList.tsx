@@ -3,6 +3,11 @@ import type { ReactNode } from "react";
 export interface FactItem {
   label: string;
   value: ReactNode;
+  /**
+   * The language of this value when it is not the list's `valueLang`: null when it is in the
+   * page's own (a value that has been translated, shownValueLang).
+   */
+  valueLang?: string | null;
 }
 
 /**
@@ -33,7 +38,9 @@ export function FactList({
       {shown.map((item) => (
         <div key={item.label} className="contents">
           <dt>{item.label}</dt>
-          <dd lang={valueLang}>{item.value}</dd>
+          <dd lang={item.valueLang === undefined ? valueLang : (item.valueLang ?? undefined)}>
+            {item.value}
+          </dd>
         </div>
       ))}
     </dl>

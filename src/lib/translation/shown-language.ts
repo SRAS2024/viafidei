@@ -46,3 +46,17 @@ export function englishWhereUntranslated(
   if (typeof shown === "string" && looksLatin(shown)) return locale === "la" ? undefined : "la";
   return "en";
 }
+
+/**
+ * The language of a fact's value that is taken from what the reader sees (when a novena is
+ * kept, a practice's tradition, who saw Our Lady): null once it stands in the reader's own
+ * language, else the mark it needs, as above. Every other fact is built from the stored
+ * record and is always in its English.
+ */
+export function shownValueLang(
+  locale: string | null | undefined,
+  shown: unknown,
+  stored: unknown,
+): "en" | "la" | null {
+  return englishWhereUntranslated(locale, shown, stored) ?? null;
+}
