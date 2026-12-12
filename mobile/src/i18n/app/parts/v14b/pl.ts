@@ -39,7 +39,7 @@ export const v14bpl: V14BDict = {
   "goals.tooLong":
     "Ten tekst przekracza limit {max} znaków (ma ich {count}). Skróć go i spróbuj ponownie.",
   "goals.restore": "Przywróć",
-  "goals.completeTitle": "Oznaczyć „{title}” jako osiągnięty?",
+  "goals.completeTitle": "Oznaczyć cel „{title}” jako osiągnięty?",
   "goals.completeBody":
     "Cel trafi do sekcji Osiągnięte i stanie się kamieniem milowym. Tego nie można cofnąć.",
   "goals.deleteKeepsJournals": "Jego wpisy pozostaną w Twoich dziennikach.",

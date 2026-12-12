@@ -38,19 +38,21 @@ export const v14bit: V14BDict = {
   "goals.titleRequired": "Aggiungi un titolo per salvare questo obiettivo.",
   "goals.tooLong": "Questo testo ha {count} caratteri e il limite è {max}. Accorcialo e riprova.",
   "goals.restore": "Ripristina",
-  "goals.completeTitle": "Segnare «{title}» come raggiunto?",
+  "goals.completeTitle": "Segnare l’obiettivo «{title}» come raggiunto?",
   "goals.completeBody":
     "Passerà in Raggiunti e diventerà una tappa. L’operazione non si può annullare.",
   "goals.deleteKeepsJournals": "Le sue voci restano nei tuoi diari.",
   "goals.deleteKeepsMilestone": "La sua tappa resta tra le tue tappe.",
   "goals.started": "Obiettivo iniziato.",
   "goals.saved": "Obiettivo salvato.",
-  "goals.finished": "«{title}» è raggiunto. Lo trovi in Raggiunti e tra le tue tappe.",
+  "goals.finished":
+    "L’obiettivo «{title}» è stato raggiunto. Lo trovi in Raggiunti e tra le tue tappe.",
   "goals.archivedSaid": "Obiettivo archiviato. Si trova in Archiviati, nella pagina Obiettivi.",
   "goals.restored": "Obiettivo ripristinato. È di nuovo in corso.",
   "goals.deleted": "Obiettivo eliminato.",
   "goals.failed.rateLimited": "Troppe modifiche in poco tempo. Attendi un minuto e riprova.",
-  "goals.failed.completed": "Questo obiettivo è già raggiunto, quindi non si può più modificare.",
+  "goals.failed.completed":
+    "Questo obiettivo è già stato raggiunto, quindi non si può più modificare.",
   "goals.failed.agreement":
     "Per modificare i tuoi obiettivi, accetta prima i Termini e condizioni attuali.",
   "agreement.notSaved":

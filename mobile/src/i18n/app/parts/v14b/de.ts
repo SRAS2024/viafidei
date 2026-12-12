@@ -39,7 +39,7 @@ export const v14bde: V14BDict = {
   "goals.tooLong":
     "Dieser Text hat {count} Zeichen, erlaubt sind {max}. Kürzen Sie ihn und versuchen Sie es erneut.",
   "goals.restore": "Wiederherstellen",
-  "goals.completeTitle": "„{title}“ als erreicht markieren?",
+  "goals.completeTitle": "Das Ziel „{title}“ als erreicht markieren?",
   "goals.completeBody":
     "Das Ziel steht dann unter „Erreicht“ und wird zu einem Meilenstein. Das kann nicht rückgängig gemacht werden.",
   "goals.deleteKeepsJournals": "Seine Einträge bleiben in Ihren Tagebüchern.",
@@ -47,7 +47,7 @@ export const v14bde: V14BDict = {
   "goals.started": "Ziel begonnen.",
   "goals.saved": "Ziel gespeichert.",
   "goals.finished":
-    "„{title}“ ist erreicht. Sie finden es unter „Erreicht“ und bei Ihren Meilensteinen.",
+    "Das Ziel „{title}“ ist erreicht. Sie finden es unter „Erreicht“ und bei Ihren Meilensteinen.",
   "goals.archivedSaid": "Ziel archiviert. Sie finden es unter „Archiviert“ auf der Seite „Ziele“.",
   "goals.restored": "Ziel wiederhergestellt. Es läuft wieder.",
   "goals.deleted": "Ziel gelöscht.",

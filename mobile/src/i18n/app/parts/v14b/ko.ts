@@ -37,7 +37,7 @@ export const v14bko: V14BDict = {
   "goals.titleRequired": "이 목표를 저장하려면 제목을 입력하세요.",
   "goals.tooLong": "이 글은 {count}자이며 제한은 {max}자입니다. 줄인 후 다시 시도하세요.",
   "goals.restore": "복원",
-  "goals.completeTitle": "“{title}”을(를) 완료로 표시할까요?",
+  "goals.completeTitle": "“{title}” 목표를 완료로 표시할까요?",
   "goals.completeBody": "완료 목록으로 옮겨지고 이정표가 됩니다. 되돌릴 수 없습니다.",
   "goals.deleteKeepsJournals": "이 목표에 쓴 글은 일기에 그대로 남습니다.",
   "goals.deleteKeepsMilestone": "이 목표의 이정표는 그대로 남습니다.",

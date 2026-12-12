@@ -38,7 +38,7 @@ export const v14bvi: V14BDict = {
   "goals.titleRequired": "Hãy thêm tiêu đề để lưu mục tiêu này.",
   "goals.tooLong": "Nội dung này có {count} ký tự và giới hạn là {max}. Hãy rút ngắn rồi thử lại.",
   "goals.restore": "Khôi phục",
-  "goals.completeTitle": "Đánh dấu “{title}” là đã hoàn thành?",
+  "goals.completeTitle": "Đánh dấu mục tiêu “{title}” là đã hoàn thành?",
   "goals.completeBody":
     "Mục tiêu sẽ chuyển sang Đã hoàn thành và trở thành một cột mốc. Không thể hoàn tác.",
   "goals.deleteKeepsJournals": "Các bài viết của mục tiêu này vẫn còn trong nhật ký của bạn.",
@@ -46,7 +46,7 @@ export const v14bvi: V14BDict = {
   "goals.started": "Đã bắt đầu mục tiêu.",
   "goals.saved": "Đã lưu mục tiêu.",
   "goals.finished":
-    "“{title}” đã hoàn thành. Bạn có thể xem trong mục Đã hoàn thành và trong các cột mốc của mình.",
+    "Mục tiêu “{title}” đã hoàn thành. Bạn có thể xem trong mục Đã hoàn thành và trong các cột mốc của mình.",
   "goals.archivedSaid": "Đã lưu trữ mục tiêu. Mục tiêu nằm trong phần Đã lưu trữ ở trang Mục tiêu.",
   "goals.restored": "Đã khôi phục mục tiêu. Mục tiêu lại đang được thực hiện.",
   "goals.deleted": "Đã xóa mục tiêu.",

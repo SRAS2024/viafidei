@@ -39,13 +39,14 @@ export const v14bes: V14BDict = {
   "goals.tooLong":
     "Este texto tiene {count} caracteres y el límite es {max}. Acórtalo e inténtalo de nuevo.",
   "goals.restore": "Restaurar",
-  "goals.completeTitle": "¿Marcar «{title}» como cumplida?",
+  "goals.completeTitle": "¿Marcar la meta «{title}» como cumplida?",
   "goals.completeBody": "Pasará a Cumplidas y se convertirá en un hito. No se puede deshacer.",
   "goals.deleteKeepsJournals": "Sus entradas se quedan en tus diarios.",
   "goals.deleteKeepsMilestone": "Su hito se queda en tus hitos.",
   "goals.started": "Meta empezada.",
   "goals.saved": "Meta guardada.",
-  "goals.finished": "«{title}» está cumplida. La encontrarás en Cumplidas y entre tus hitos.",
+  "goals.finished":
+    "La meta «{title}» está cumplida. La encontrarás en Cumplidas y entre tus hitos.",
   "goals.archivedSaid": "Meta archivada. Está en Archivadas, en la página Metas.",
   "goals.restored": "Meta restaurada. Vuelve a estar en curso.",
   "goals.deleted": "Meta eliminada.",

@@ -38,14 +38,15 @@ export const v14bla: V14BDict = {
   "goals.tooLong":
     "Hic textus {count} litteras habet; modus est {max}. Eum breviorem fac et iterum conare.",
   "goals.restore": "Restitue",
-  "goals.completeTitle": "Visne «{title}» ut perfectum notare?",
+  "goals.completeTitle": "Visne propositum «{title}» ut perfectum notare?",
   "goals.completeBody":
     "Inter Perfecta ponetur et inter Gradus tuos numerabitur. Hoc revocari non potest.",
   "goals.deleteKeepsJournals": "Scripta eius in commentariis tuis manent.",
   "goals.deleteKeepsMilestone": "Gradus eius inter Gradus tuos manet.",
   "goals.started": "Propositum inceptum.",
   "goals.saved": "Propositum servatum.",
-  "goals.finished": "«{title}» perfectum est. Id inter Perfecta et inter Gradus tuos invenies.",
+  "goals.finished":
+    "Propositum «{title}» perfectum est. Id inter Perfecta et inter Gradus tuos invenies.",
   "goals.archivedSaid":
     "Propositum in tabularium repositum. Id sub titulo «In tabulario» in pagina «Proposita» invenies.",
   "goals.restored": "Propositum restitutum. Iterum in cursu est.",
