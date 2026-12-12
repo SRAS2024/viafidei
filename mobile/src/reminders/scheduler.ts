@@ -25,6 +25,7 @@ import { deviceTimeZone } from "@/screens/time";
 import { answered, fromPhone } from "@/store/phone";
 import { useReminders } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
+import { changesTo } from "./changes";
 import { PENDING_MAX, planSchedule, type Request } from "./model";
 import { refreshReadingsWeek } from "./readings";
 import { notificationWords } from "./words";
@@ -121,14 +122,12 @@ export async function askExactAlarms(): Promise<boolean> {
   }
 }
 
-export async function permissionGranted(): Promise<boolean> {
-  try {
-    const p = await Notifications.getPermissionsAsync();
-    return p.granted || (p.ios?.status as number | undefined) === 3; // PROVISIONAL;
-  } catch {
-    return false;
-  }
+async function readPermission(): Promise<boolean> {
+  const p = await Notifications.getPermissionsAsync();
+  return p.granted || (p.ios?.status as number | undefined) === 3; // PROVISIONAL;
 }
+
+export const permissionGranted = (): Promise<boolean> => readPermission().catch(() => false);
 
 /** Asks only when the person turns a reminder on (the screen explains first). */
 export async function askPermission(): Promise<boolean> {
@@ -168,41 +167,53 @@ function inputOf(req: Request) {
 /** Whether reminders were exact when all of them were last given anew (null: not in this run). */
 let exactBefore: boolean | null = null;
 
+/** A notice by its id and what it is for, as the data it carries says (notificationData). */
+function noticeOf(id: string, data?: Record<string, unknown>) {
+  const several = data?.several;
+  return { id, parts: typeof several === "string" ? several.split(" ") : [id] };
+}
+
 /**
  * Makes the system's schedule the plan, and answers whether all of it was taken. Only what
- * differs is touched, so no reminder is ever missing meanwhile: iOS may stop the app in the
- * middle of it. `all` gives everything again (the same request takes the place of the one
- * before), where the system may have lost what it was given.
+ * differs is touched, and in an order that leaves no reminder missing meanwhile (changes.ts):
+ * iOS may stop the app in the middle of it. `all` gives everything again (the same request takes
+ * the place of the one before), where the system may have lost what it was given.
  */
-async function give(plan: Request[], all: boolean): Promise<boolean> {
-  const wanted = plan.map(inputOf);
-  const ids = new Set(wanted.map((w) => w.identifier));
-  const there = new Map<string, unknown>();
-  let done = true;
-  const go = async (work: () => Promise<unknown>) => {
+async function give(plan: Request[], all: boolean, max: number): Promise<boolean> {
+  const wanted = new Map(plan.map((req) => [req.id, inputOf(req)]));
+  const there = new Map<string, Record<string, unknown> | undefined>();
+  const refused = new Set<string>();
+  const go = async (id: string, work: () => Promise<unknown>) => {
     try {
       await work();
     } catch {
-      done = false; // The others are given all the same.
+      refused.add(id); // The others are given all the same.
     }
   };
   try {
     for (const n of await Notifications.getAllScheduledNotificationsAsync()) {
-      there.set(n.identifier, n.content?.data?.made);
+      there.set(n.identifier, n.content?.data);
     }
   } catch {
     // What is there cannot be read (Android, written by another version): it all goes.
-    await go(() => Notifications.cancelAllScheduledNotificationsAsync());
+    await go("", () => Notifications.cancelAllScheduledNotificationsAsync());
   }
-  for (const id of there.keys()) {
-    if (!ids.has(id)) await go(() => Notifications.cancelScheduledNotificationAsync(id));
-  }
-  for (const w of wanted) {
-    if (all || there.get(w.identifier) !== w.content.data.made) {
-      await go(() => Notifications.scheduleNotificationAsync(w));
+  const changes = changesTo(
+    [...wanted].map(([id, w]) => noticeOf(id, w.content.data)),
+    [...there].map(([id, data]) => noticeOf(id, data)),
+    (id) => all || there.get(id)?.made !== wanted.get(id)!.content.data.made,
+    max,
+  );
+  for (const change of changes) {
+    if ("give" in change) {
+      const { give: id } = change;
+      await go(id, () => Notifications.scheduleNotificationAsync(wanted.get(id)!));
+    } else if (!change.after.some((id) => refused.has(id))) {
+      const { takeOut: id } = change;
+      await go(id, () => Notifications.cancelScheduledNotificationAsync(id));
     }
   }
-  return done;
+  return refused.size === 0;
 }
 
 let running: Promise<void> | null = null;
@@ -219,9 +230,10 @@ async function once(): Promise<void> {
   // The Hours' reminders only once the website serves their texts (a tap opens them).
   const items = remindersInUse(st.items, useHours.getState().available);
   const max = android ? PENDING_MAX.android : PENDING_MAX.ios;
-  const plan = planSchedule(items, st.readings, new Date(), tz, max);
+  // One place stays free: what takes the place of another is there before the other goes.
+  const plan = planSchedule(items, st.readings, new Date(), tz, max - 1);
   try {
-    if (!plan.length || !(await permissionGranted())) {
+    if (!plan.length || !(await readPermission())) {
       await Notifications.cancelAllScheduledNotificationsAsync();
     } else {
       await ensureChannel();
@@ -229,10 +241,10 @@ async function once(): Promise<void> {
       // Android keeps alarms, not reminders: they are gone after the app was stopped by force,
       // stay at the old zone's moment, and become exact only when they are given again.
       const all = android && (exact !== exactBefore || zoneMoved(st.scheduledTz, tz));
-      if (!(await give(plan, all))) return;
+      if (!(await give(plan, all, max))) return;
       exactBefore = exact;
     }
-    useReminders.getState().setScheduledTz(tz);
+    if (st.scheduledTz !== tz) useReminders.getState().setScheduledTz(tz);
   } catch {
     // Tried again on the next launch or return to the app.
   }

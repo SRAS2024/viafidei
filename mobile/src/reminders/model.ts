@@ -149,6 +149,8 @@ export const PENDING_MAX = { ios: 64, android: 480 } as const;
 export const SURE_DAYS = 15;
 /** How far ahead dated reminders are given to the system when there is room. */
 export const AHEAD_DAYS = 60;
+/** How far ahead those of every two weeks are, in the room that is left after that. */
+export const FAR_DAYS = 182;
 export const ROSARY_PATH = `/guides/${ROSARY_GUIDE}`;
 export const CHAPLET_PATH = `/guides/${CHAPLET_GUIDE}`;
 export const READINGS_HOUR = 8;
@@ -299,17 +301,19 @@ const DAY_MS = 86_400_000;
 
 /**
  * The days from `now` on (today the first, at most `days` more) on which a reminder comes round,
- * with the moment of each; a time already past today is not one of them.
+ * with the moment of each; a time already past today is not one of them. `first`: from that many
+ * days on.
  */
 export function comingTimes(
   r: Pick<Reminder, "hour" | "minute" | "repeat" | "until">,
   now: Date,
   days: number,
   tz?: string,
+  first = 0,
 ): { date: string; at: number }[] {
   const out: { date: string; at: number }[] = [];
   const today = civil(now, tz);
-  for (let i = 0; i <= days; i++) {
+  for (let i = first; i <= days; i++) {
     const date = addDays(today, i);
     if (!comesRound(r, date)) continue;
     const moment = at(date, r.hour, r.minute, tz).getTime();
@@ -342,7 +346,7 @@ function together(requests: readonly Request[], minutes: number): Request[] {
     const all = [...group].sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute));
     const { trigger, hour, minute, date } = all[0]!;
     return {
-      id: `several:${key}`,
+      id: `several:${minutes}:${key}`,
       url: MY_CONTENT_PATH,
       kind: "several",
       trigger,
@@ -377,9 +381,11 @@ const TOGETHER_MINUTES = [0, 1, 15, 60, 240, 1440];
  * What the system is given (at most `max`, its own limit), so that every reminder comes however
  * many there are and however long the app stays closed:
  * - a daily or weekly reminder repeats by itself, for ever;
- * - the others are dated, as far ahead as there is room, AHEAD_DAYS at most. They are given anew
- *   whenever the app opens or goes to the back; the last one of each that has no end says that
- *   the app has to be opened for more (`last`);
+ * - the others are dated, as far ahead as there is room: all of the next SURE_DAYS, then up to
+ *   AHEAD_DAYS those of every two weeks (and a novena's) before the readings', then later ones of
+ *   every two weeks up to FAR_DAYS. They are given anew whenever the app opens or goes to the
+ *   back; the last one of each that has no end says that the app has to be opened for more
+ *   (`last`);
  * - where the repeating ones leave no room for the dated ones of the next SURE_DAYS, those that
  *   come at the same minute come as one notice that names them all, and if that is not enough,
  *   those of the same quarter of an hour, and so on: none is ever left out.
@@ -393,6 +399,8 @@ export function planSchedule(
 ): Request[] {
   const repeating: Request[] = [];
   const dated: Request[] = [];
+  /** Those of every two weeks after AHEAD_DAYS. */
+  const later: (() => Request[])[] = [];
   for (const r of reminders) {
     // Not prayed, or prayed without its reminder (1.2): nothing to schedule.
     if (!r.enabled || r.notify === false) continue;
@@ -409,15 +417,17 @@ export function planSchedule(
       });
     } else {
       // Every two weeks, or a novena's remaining days: nothing once its nine days are over.
-      for (const t of comingTimes(r, now, AHEAD_DAYS, tz)) {
-        dated.push({
+      const endless = r.until === undefined;
+      const onDays = (days: number, first?: number): Request[] =>
+        comingTimes(r, now, days, tz, first).map((t) => ({
           ...own,
           id: requestId(r, t.date),
           date: t.date,
           trigger: { type: "date", at: t.at },
-          endless: r.until === undefined,
-        });
-      }
+          endless,
+        }));
+      dated.push(...onDays(AHEAD_DAYS));
+      if (endless) later.push(() => onDays(FAR_DAYS, AHEAD_DAYS + 1));
     }
   }
   if (readings.enabled && readings.notify !== false && !readings.unavailable) {
@@ -436,14 +446,26 @@ export function planSchedule(
     }
   }
   const sure = now.getTime() + SURE_DAYS * DAY_MS;
+  const byMoment = (a: Request, b: Request) => momentOf(a) - momentOf(b);
+  const isSure = (r: Request) => momentOf(r) <= sure;
   for (const minutes of TOGETHER_MINUTES) {
     const kept = together(repeating, minutes);
     const today = kept.flatMap((r) => restOfToday(r, now, tz));
-    const ahead = together([...dated, ...today], minutes);
-    ahead.sort((a, b) => momentOf(a) - momentOf(b));
-    const needed = ahead.filter((r) => momentOf(r) <= sure).length;
+    const ahead = together([...dated, ...today], minutes).sort(byMoment);
+    const needed = ahead.filter(isSure).length;
     if (kept.length + needed <= max || minutes === TOGETHER_MINUTES.at(-1)) {
-      return lastOnes([...kept, ...ahead.slice(0, Math.max(0, max - kept.length))]);
+      const room = Math.max(0, max - kept.length);
+      const isReadings = (r: Request) => (r.several ?? [r]).every((x) => x.kind === "readings");
+      const turn = (r: Request) => (isSure(r) ? 0 : isReadings(r) ? 2 : 1);
+      const given = [...ahead].sort((a, b) => turn(a) - turn(b)).slice(0, room);
+      if (given.length < room) {
+        const far = together(
+          later.flatMap((of) => of()),
+          minutes,
+        );
+        given.push(...far.sort(byMoment).slice(0, room - given.length));
+      }
+      return lastOnes([...kept, ...given.sort(byMoment)]);
     }
   }
   return [];
@@ -463,7 +485,12 @@ export function weekFrom(today: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addDays(today, i));
 }
 
-/** True when fewer than three reading days are saved from today on (time to fetch a week). */
-export function readingsNeedRefresh(days: ReadingDay[], today: string): boolean {
-  return days.filter((d) => d.date >= today).length < 3;
+/**
+ * Pure and tested: whether to fetch the week of readings from `today` on: a day of it is not saved
+ * (each day the app is opened the week is whole again, for whoever goes away then) or, where the
+ * week was had today already, fewer than three days are.
+ */
+export function readingsNeedRefresh(days: ReadingDay[], today: string, hadToday = false): boolean {
+  const saved = new Set(days.map((d) => d.date));
+  return weekFrom(today).filter((date) => saved.has(date)).length < (hadToday ? 3 : 7);
 }

@@ -4,7 +4,7 @@
  * others without a word, Android refuses an app's 501st alarm. However many reminders a member
  * has, and however long the app stays closed, none is missed and nothing untrue is said.
  */
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 
 import { translatorFor } from "@/i18n";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
@@ -177,6 +177,37 @@ describe("every reminder comes, whatever the system takes at once", () => {
     expect(owed(items, true, start, SURE_DAYS).filter((x) => !got.has(x))).toEqual([]);
   });
 
+  it("past the next fortnight the other reminders come before the readings", () => {
+    const items = [...hours, reminder("rosary", { hour: 20 }), fortnightly("f", 3)];
+    const plan = planSchedule(items, READINGS, start, TZ, 64);
+    expect(plan).toHaveLength(64);
+    const dates = (kind: string) => plan.filter((r) => r.kind === kind).map((r) => r.date!);
+    // Every second week as far as dated ones go, though the readings stop before.
+    const last = addDays("2026-12-12", 60);
+    const fridays = comingTimes(fortnightly("f", 3), start, 60, TZ).map((t) => t.date);
+    expect(plan.filter((r) => r.reminderId === "f").map((r) => r.date)).toEqual(fridays);
+    expect(fridays).toHaveLength(5);
+    expect(dates("readings").at(-1)! < last).toBe(true);
+    // The readings go on a month and more after the week that is saved, named or not.
+    expect(dates("readings").length).toBeGreaterThanOrEqual(7 + 30);
+  });
+
+  it("with room to spare, one every two weeks comes for half a year without the app", () => {
+    const [f, g] = [fortnightly("f", 3), fortnightly("g", 5)];
+    const alone = planSchedule([f, g], OFF, start, TZ, 64);
+    expect(alone.map((r) => r.date)).toEqual(
+      [f, g]
+        .flatMap((r) => comingTimes(r, start, 182, TZ))
+        .map((t) => t.date)
+        .sort(),
+    );
+    expect(alone.length).toBeGreaterThanOrEqual(25);
+    // The readings' two months come first.
+    const both = planSchedule([f], READINGS, start, TZ, PENDING_MAX.ios);
+    expect(both.filter((r) => r.kind === "readings").length).toBeGreaterThanOrEqual(58);
+    expect(both).toHaveLength(64);
+  });
+
   it("only the last notice of a reminder that goes on asks to open the app", () => {
     const items = [
       reminder("daily"),
@@ -210,10 +241,14 @@ class System {
   pending = new Map<string, Input>();
   asked: string[] = [];
   granted = true;
+  /** Whether notifications are allowed cannot be read. */
+  silent = false;
   exact = true;
   refuses = (_id: string) => false;
   /** The app is stopped after this many changes. */
   stopAfter = Infinity;
+  /** Runs after each change: the app could be stopped just there. */
+  then = () => undefined as void;
 
   private change(what: string): Promise<void> {
     if (this.asked.length >= this.stopAfter) return new Promise(() => undefined);
@@ -222,24 +257,36 @@ class System {
   }
 
   api = () => ({
-    getPermissionsAsync: async () => ({ granted: this.granted }),
+    getPermissionsAsync: async () => {
+      if (this.silent) throw new Error("No answer");
+      return { granted: this.granted };
+    },
     getExactAlarmPermissionsAsync: async () => ({ granted: this.exact }),
     getAllScheduledNotificationsAsync: async () => [...this.pending.values()],
     scheduleNotificationAsync: async (r: Input) => {
       await this.change(`set ${r.identifier}`);
       if (this.refuses(r.identifier)) throw new Error("Maximum limit of concurrent alarms");
       this.pending.set(r.identifier, r);
+      this.then();
       return r.identifier;
     },
     cancelScheduledNotificationAsync: async (id: string) => {
       await this.change(`cancel ${id}`);
       this.pending.delete(id);
+      this.then();
     },
     cancelAllScheduledNotificationsAsync: async () => {
       await this.change("cancel all");
       this.pending.clear();
+      this.then();
     },
   });
+
+  /** What each notice is for: a reminder ("r:<id>", and the day where it is for one), or more. */
+  named = () =>
+    new Set(
+      [...this.pending.values()].flatMap((r) => r.content.data.several?.split(" ") ?? r.identifier),
+    );
 
   /** What was asked since the last time. */
   since = () => this.asked.splice(0);
@@ -316,7 +363,7 @@ describe("the system's schedule is made the plan", () => {
     // A new time is one change, a reminder removed another.
     app.useReminders.setState({ items: [{ ...three[0]!, hour: 18 }, three[1]!] });
     await app.reschedule();
-    expect(system.since()).toEqual(["cancel r:w", "set r:angelus"]);
+    expect(system.since()).toEqual(["set r:angelus", "cancel r:w"]);
     expect(system.pending.get("r:angelus")!.trigger).toMatchObject({ type: "daily", hour: 18 });
     // Another language is in every notice, not only in the next one made.
     app.useSettings.setState({ locale: "fr" });
@@ -345,6 +392,104 @@ describe("the system's schedule is made the plan", () => {
       ["r:w", 5],
       ["r:new", 0],
     ]);
+  });
+
+  it("put away and taken up again with nothing changed, the app touches nothing", async () => {
+    const system = new System();
+    const app = await ready(system, three, { enabled: true, church: "roman" });
+    const front: ((state: string) => void)[] = [];
+    const listen = jest.spyOn(AppState, "addEventListener").mockImplementation(((
+      _event: string,
+      told: (state: string) => void,
+    ) => {
+      front.push(told);
+      return { remove: () => undefined };
+    }) as never);
+    const { setInterval: every } = globalThis;
+    globalThis.setInterval = (() => 0) as never; // the look at the zone, once a minute
+    try {
+      app.startReminders();
+      for (let i = 0; i < 2000; i++) await Promise.resolve();
+      expect(system.since().length).toBeGreaterThan(50);
+      const written = jest.fn();
+      app.useReminders.subscribe(written);
+      for (const state of ["background", "active", "background"]) {
+        for (const told of front) told(state);
+        for (let i = 0; i < 2000; i++) await Promise.resolve();
+      }
+      expect(system.since()).toEqual([]);
+      expect(written).not.toHaveBeenCalled();
+    } finally {
+      globalThis.setInterval = every;
+      listen.mockRestore();
+    }
+  });
+
+  it("while it is made, every reminder that stays has its notice, and iPhone is never over full", async () => {
+    // At their own minutes, every seventh of them every two weeks; some share a minute.
+    const list = Array.from({ length: 160 }, (_, i) =>
+      i % 7 === 6
+        ? fortnightly(`m${i}`, i % 14, times(i * 37))
+        : reminder(`m${i}`, times(300 + (i % 110) * 8)),
+    );
+    const system = new System();
+    const missing: string[] = [];
+    let before = 0;
+    for (const n of [5, 44, 47, 50, 46, 70, 160, 62, 90, 48, 12, 160, 3]) {
+      const app = await ready(system, list.slice(0, n), { enabled: true, church: "roman" });
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const stay = list.slice(0, Math.min(before, n));
+      const days = (r: Reminder) => comingTimes(r, new Date(), 13, tz).map((t) => t.date);
+      const owedNow = [
+        ...stay.map((r) => [`r:${r.id}`, days(r)] as const),
+        ...(before ? [["readings", days(reminder("x"))] as const] : []),
+      ];
+      system.then = () => {
+        expect(system.pending.size).toBeLessThanOrEqual(PENDING_MAX.ios);
+        const named = system.named();
+        for (const [who, dates] of owedNow) {
+          if (named.has(who)) continue;
+          missing.push(...dates.filter((d) => !named.has(`${who}:${d}`)).map((d) => `${who} ${d}`));
+        }
+      };
+      await app.reschedule();
+      system.then = () => undefined;
+      expect([n, missing.splice(0).slice(0, 3)]).toEqual([n, []]);
+      const again = system.since();
+      await app.reschedule();
+      expect([again.length > 0, system.since()]).toEqual([true, []]);
+      before = n;
+    }
+  });
+
+  it("a reminder in another form keeps its old notice until the new ones are there", async () => {
+    const system = new System();
+    const confession = fortnightly("c", 3);
+    let app = await ready(system, [{ ...confession, repeat: { kind: "daily" } }]);
+    await app.reschedule();
+    system.since();
+    app = await ready(system, [confession]);
+    await app.reschedule();
+    const asked = system.since();
+    expect(asked.length).toBeGreaterThan(4);
+    expect(asked.slice(0, -1).every((a) => a.startsWith("set r:c:"))).toBe(true);
+    expect(asked.at(-1)).toBe("cancel r:c");
+    // One of the new ones is refused: the old one stays until it is taken.
+    system.refuses = (id) => id === "r:c";
+    app = await ready(system, [{ ...confession, repeat: { kind: "daily" } }]);
+    await app.reschedule();
+    expect(system.since()).toEqual(["set r:c"]);
+    expect(system.pending.size).toBe(asked.length - 1);
+  });
+
+  it("without an answer about the permission the schedule stays as it is", async () => {
+    const system = new System();
+    const app = await ready(system, three);
+    await app.reschedule();
+    system.since();
+    system.silent = true;
+    await app.reschedule();
+    expect(system.since()).toEqual([]);
   });
 
   it("one that the system refuses does not stop the others, and is asked for again", async () => {
@@ -471,7 +616,8 @@ describe("the system's schedule is made the plan", () => {
     ];
     const app = await ready(system, many, { enabled: true, church: "roman" });
     await app.reschedule();
-    expect(system.pending.size).toBe(64);
+    // One place stays free, for what takes the place of another.
+    expect(system.pending.size).toBe(63);
     const noon = [...system.pending.values()].find(
       (r) => r.trigger.type === "daily" && r.trigger.hour === 12 && r.trigger.minute === 0,
     )!;

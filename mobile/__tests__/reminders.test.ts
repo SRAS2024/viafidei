@@ -275,10 +275,15 @@ describe("stored reminders", () => {
     expect(prayedItemType(42)).toBe("prayer");
   });
 
-  it("a week is fetched again when fewer than three days remain", () => {
+  it("the week is fetched again each day, and once more that day only when days are few", () => {
     const days = weekFrom("2026-11-28").map((date) => ({ date, celebration: null }));
     expect(readingsNeedRefresh(days, "2026-11-28")).toBe(false);
-    expect(readingsNeedRefresh(days, "2026-12-03")).toBe(true);
+    // Whoever goes away for a week has all its days with them.
+    expect(readingsNeedRefresh(days, "2026-11-29")).toBe(true);
+    expect(readingsNeedRefresh(days, "2026-11-29", true)).toBe(false);
+    expect(readingsNeedRefresh(days, "2026-12-02", true)).toBe(false);
+    expect(readingsNeedRefresh(days, "2026-12-03", true)).toBe(true);
+    expect(readingsNeedRefresh([], "2026-11-28", true)).toBe(true);
   });
   it("times read in the person's language", () => {
     expect(formatTime(8, 0, "en")).toMatch(/^8:00\sAM$/);
