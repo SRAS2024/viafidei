@@ -14,6 +14,7 @@ const createJournalEntryOnceMock = vi.fn();
 const listJournalEntriesMock = vi.fn();
 const listJournalEntriesByDateMock = vi.fn();
 const updateJournalEntryMock = vi.fn();
+const deleteJournalEntryMock = vi.fn();
 
 vi.mock("@/lib/auth", () => ({
   requireUser: () => requireUserMock(),
@@ -33,10 +34,12 @@ vi.mock("@/lib/data/journal", () => ({
   createJournalEntryOnce: (...args: unknown[]) => createJournalEntryOnceMock(...args),
   getJournalEntry: vi.fn(),
   updateJournalEntry: (...args: unknown[]) => updateJournalEntryMock(...args),
+  deleteJournalEntry: (...args: unknown[]) => deleteJournalEntryMock(...args),
 }));
 
 import { GET, POST } from "@/app/api/journal/route";
 import { PATCH } from "@/app/api/journal/[id]/route";
+import { POST as DELETE_ENTRY } from "@/app/api/journal/[id]/delete/route";
 import { JOURNAL_BODY_MAX, JOURNAL_TITLE_MAX } from "@/app/profile/journal/limits";
 
 function jsonRequest(body: unknown): NextRequest {
@@ -257,5 +260,42 @@ describe("PATCH /api/journal/[id]", () => {
     const res = await PATCH(patchRequest({ body: "B" }), params);
     expect(res.status).toBe(500);
     expect(await res.json()).toMatchObject({ ok: false, error: "server_error" });
+  });
+});
+
+describe("POST /api/journal/[id]/delete", () => {
+  const goesTo = async (body?: URLSearchParams) => {
+    const res = await DELETE_ENTRY(
+      new Request("http://localhost/api/journal/e1/delete", {
+        method: "POST",
+        body,
+      }) as unknown as NextRequest,
+      params,
+    );
+    expect(res.status).toBe(303);
+    const { pathname, search, origin } = new URL(res.headers.get("location")!);
+    return { to: pathname + search, stays: origin === "http://localhost" };
+  };
+
+  beforeEach(() => void deleteJournalEntryMock.mockReset().mockResolvedValue({ ok: true }));
+
+  it("comes back to the page of entries that the entry was on", async () => {
+    const next = "/profile/journal?filter=favorites&page=2";
+    expect(await goesTo(new URLSearchParams({ next }))).toEqual({ to: next, stays: true });
+    expect(deleteJournalEntryMock).toHaveBeenCalledExactlyOnceWith("e1", "u1");
+  });
+
+  it.each([
+    ["no page is named", undefined],
+    ["another site is named", new URLSearchParams({ next: "//evil.example/profile/journal" })],
+  ])("comes back to the first page when %s", async (_label, body) => {
+    expect(await goesTo(body)).toEqual({ to: "/profile/journal", stays: true });
+    expect(deleteJournalEntryMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("deletes nothing for a signed-out reader", async () => {
+    requireUserMock.mockResolvedValue(null);
+    expect(await goesTo()).toEqual({ to: "/login", stays: true });
+    expect(deleteJournalEntryMock).not.toHaveBeenCalled();
   });
 });
