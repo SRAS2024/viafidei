@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import { announceAfterClosing, useAnnounced } from "@/a11y";
-import { useT } from "@/i18n";
+import { useT, type MessageKey } from "@/i18n";
 import { useNotKept, type NamedStore } from "@/store/phone";
 import { Button } from "./Button";
 import { Notice } from "./Notice";
@@ -31,12 +31,19 @@ export function useKeptWords(keep: () => void, words: readonly unknown[]): void 
 
 /**
  * While the phone does not take the words of such a form (its storage is full, for one), it says
- * so, aloud too: only a save keeps them then. `store` is where the form's drafts are kept.
+ * so, aloud too: only a save keeps them then. `store` is where the form's drafts are kept;
+ * `text`, the form's own words for it where nothing is saved (Support sends).
  */
-export function NotKeptNotice({ store }: { store: NamedStore }) {
+export function NotKeptNotice({
+  store,
+  text = "drafts.notKept",
+}: {
+  store: NamedStore;
+  text?: MessageKey;
+}) {
   const t = useT();
   if (!useNotKept(store)) return null;
-  return <Notice live tone="error" testID="draft-not-kept" text={t("drafts.notKept")} />;
+  return <Notice live tone="error" testID="draft-not-kept" text={t(text)} />;
 }
 
 /**
@@ -46,12 +53,15 @@ export function NotKeptNotice({ store }: { store: NamedStore }) {
  */
 export function DraftNotice({
   testID,
+  text: key = "site:profile.journal.draftBack",
   page,
   disabled,
   onDiscard,
 }: {
   /** `<testID>-draft` is the notice, `<testID>-discard` its button. */
   testID: string;
+  /** The form's own words for it. */
+  text?: MessageKey;
   /** The page it stands on (useScreenHandle). */
   page: ScreenHandle;
   disabled: boolean;
@@ -59,7 +69,7 @@ export function DraftNotice({
   onDiscard: () => void;
 }) {
   const t = useT();
-  const text = t("site:profile.journal.draftBack");
+  const text = t(key);
   useAnnounced(text);
   return (
     <Notice

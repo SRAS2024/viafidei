@@ -23,6 +23,7 @@ import { todayHere } from "@/reminders/useToday";
 import { useReminders } from "@/store/reminders";
 import { forgetSavedReadings, readingKey, useSavedReadings } from "@/store/savedReadings";
 import { useSettings } from "@/store/settings";
+import { forgetSupport, useSupport } from "@/store/support";
 import { useTerms } from "@/store/terms";
 import { setAccountApi, startAccountSync } from "@/sync/account";
 
@@ -158,6 +159,10 @@ const FILL: Record<string, () => void> = {
       ],
       draft: { slug: "personal-2", title: "unsaved-words", description: "" },
     }),
+  "viafidei-support": () => {
+    const typed = { name: "", email: "", subject: "bells-words", message: "ring-words" };
+    useSupport.setState({ owner: EMMA.id, typed, sent: { id: "c".repeat(33), words: typed } });
+  },
   "viafidei-saved-readings": () =>
     useSavedReadings.setState({
       owner: EMMA.id,
@@ -233,6 +238,7 @@ const inMemory = () =>
     useJournals.getState(),
     useGoals.getState(),
     useMilestones.getState(),
+    useSupport.getState(),
     useSavedReadings.getState(),
     usePrayerDays.getState(),
     useCompletions.getState(),
@@ -251,6 +257,7 @@ beforeEach(async () => {
   forgetGoals();
   forgetJournals();
   forgetMilestones();
+  forgetSupport();
   forgetSavedReadings();
   forgetPrayerDays();
   forgetFavorites();
@@ -328,7 +335,10 @@ describe.each([
     });
     // The account has every day of the streak: none is kept here.
     expect(usePrayerDays.getState()).toMatchObject({ days: [], pending: {} });
-    for (const gone of ["title-words", "goal-words", "milestone-words", "reading-words", "unsaved"])
+    for (const gone of [
+      ...["title-words", "goal-words", "milestone-words", "reading-words", "unsaved"],
+      ...["bells-words", "ring-words"],
+    ])
       expect(inMemory()).not.toContain(gone);
     // Of the account itself: which one it was, never its name or address.
     for (const gone of ["emma-words@", "Emma-words", "Dawson-words"]) {

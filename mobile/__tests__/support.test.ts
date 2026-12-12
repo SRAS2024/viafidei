@@ -1,9 +1,13 @@
-import { supportOutcome } from "../app/(tabs)/(explore,parish,content,profile)/support";
-
-jest.mock("@/api", () => ({
-  apiBase: async () => "https://etviafidei.com/api/v1",
-  getSession: () => ({}),
-}));
+/** The support desk's request (docs/api-v1.md §7.13): what may be sent, under which id, and what an answer means. */
+import { useSupport, forgetSupport } from "@/store/support";
+import {
+  MEMBERS_FIELDS,
+  SUPPORT_FIELDS,
+  storableSupportText,
+  supportOutcome,
+  supportProblems,
+  type SupportWords,
+} from "@/support/model";
 
 describe("support answers", () => {
   it.each([
@@ -17,5 +21,93 @@ describe("support answers", () => {
     [429, { ok: false, outcome: "busy" }, { kind: "error", key: "site:support.error.busy" }],
     [429, { ok: false, outcome: "rate" }, { kind: "error", key: "site:support.error.rate" }],
     [503, null, { kind: "error", key: "site:support.error.server" }],
+    // A request that is too large is refused before its fields are read.
+    [413, { error: { code: "too_large" } }, { kind: "error", key: "site:support.error.server" }],
+    [400, { ok: false, field: "channel" }, { kind: "error", key: "site:support.error.server" }],
   ])("%i", (status, body, out) => expect(supportOutcome(status, body as never)).toEqual(out));
+});
+
+const words = (change: Partial<SupportWords> = {}): SupportWords => ({
+  name: "Emma Dawson",
+  email: "emma.dawson@example.com",
+  subject: "The bells",
+  message: "They ring at night.",
+  ...change,
+});
+
+describe("what may be sent", () => {
+  it.each<[string, Partial<SupportWords>, object]>([
+    ["all of it", {}, {}],
+    ["nothing but spaces", { name: " ", subject: "\n" }, { name: "wrong", subject: "wrong" }],
+    ["a message of one letter", { message: " a " }, { message: "wrong" }],
+    ["a message of two", { message: "Hi" }, {}],
+    ["no address", { email: "emma.dawson" }, { email: "wrong" }],
+    ["exactly as long as it may be", { subject: "s".repeat(200), message: "m".repeat(5000) }, {}],
+    [
+      "one letter longer",
+      { name: "n".repeat(121), subject: "s".repeat(201), message: "m".repeat(5001) },
+      { name: "tooLong", subject: "tooLong", message: "tooLong" },
+    ],
+    ["spaces around it are not counted", { subject: `  ${"s".repeat(200)}  ` }, {}],
+  ])("%s", (_what, change, problems) =>
+    expect(supportProblems(words(change), SUPPORT_FIELDS)).toEqual(problems),
+  );
+
+  it("of a member only the subject and the message are looked at: the account has the rest", () => {
+    expect(supportProblems(words({ name: "", email: "" }), MEMBERS_FIELDS)).toEqual({});
+  });
+
+  it("a half of an emoji, which the desk refuses, is not sent", () => {
+    expect(storableSupportText(" a\ud83d ")).toBe("a�");
+  });
+});
+
+describe("the id a request goes under", () => {
+  beforeEach(() => forgetSupport());
+  const { write, send, arrived } = useSupport.getState();
+
+  it("stays while the words are the same, and is a new one when any of them changes", () => {
+    const id = send("u1", words());
+    expect(id).toMatch(/^[A-Za-z0-9_-]{16,64}$/);
+    expect(send("u1", words())).toBe(id);
+    for (const field of SUPPORT_FIELDS) {
+      const before = send("u1", words());
+      expect(send("u1", words({ [field]: "x@y.zz" }))).not.toBe(before);
+    }
+  });
+
+  it("is never another member's", () => {
+    const id = send("u1", words());
+    expect(send("u2", words())).not.toBe(id);
+  });
+
+  it("once it has arrived the words are gone, and the next request has its own", () => {
+    write("u1", words({ name: "", email: "" }));
+    const id = send("u1", words());
+    arrived(id);
+    expect(useSupport.getState()).toMatchObject({
+      typed: { name: "", email: "", subject: "", message: "" },
+      sent: null,
+    });
+    expect(send("u1", words())).not.toBe(id);
+  });
+
+  it("what was written while it was on its way stays", () => {
+    write("u1", { subject: "The bells", message: "They ring at night." });
+    const id = send("u1", words());
+    write("u1", { message: "They ring at noon too." });
+    arrived(id);
+    expect(useSupport.getState().typed.message).toBe("They ring at noon too.");
+    expect(send("u1", words({ message: "They ring at noon too." }))).not.toBe(id);
+  });
+
+  it("an answer to an earlier request takes nothing away", () => {
+    write("u1", { subject: "The bells", message: "They ring at night." });
+    const first = send("u1", words());
+    write("u1", { message: "They ring at noon." });
+    const second = send("u1", words({ message: "They ring at noon." }));
+    arrived(first);
+    expect(useSupport.getState().typed.message).toBe("They ring at noon.");
+    expect(send("u1", words({ message: "They ring at noon." }))).toBe(second);
+  });
 });

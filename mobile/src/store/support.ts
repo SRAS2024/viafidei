@@ -1,0 +1,97 @@
+import { create } from "zustand";
+
+import { newId } from "@/api/ids";
+import {
+  NO_WORDS,
+  storableSupportText,
+  SUPPORT_FIELDS,
+  type SupportField,
+  type SupportWords,
+} from "@/support/model";
+import { changeKept, persist } from "./phone";
+import { isText } from "./stored";
+
+/**
+ * The request being written to the support desk (1.4). It stays on this phone, letter by letter,
+ * until the website has answered that it has it: leaving the page, closing the app or a lost
+ * answer loses nothing. It is its writer's alone: `owner` says whose it is, and it leaves the
+ * phone with the account (src/account/index.ts).
+ */
+type SupportState = {
+  /** The member; null for somebody who is not logged in. */
+  owner: string | null;
+  typed: SupportWords;
+  /**
+   * What was sent last and had no good answer, under the id it was sent with (§7.13: `clientId`).
+   * The same words go under the same id again, so a request whose answer was lost is filed once.
+   */
+  sent: { id: string; words: SupportWords } | null;
+  write: (owner: string | null, change: Partial<SupportWords>) => void;
+  /** These words are being sent: the id they go under. */
+  send: (owner: string | null, words: SupportWords) => string;
+  /** The website has the request with this id. What has been written since stays. */
+  arrived: (id: string) => void;
+};
+
+const EMPTY = { owner: null, typed: NO_WORDS, sent: null };
+
+const sameWords = (a: SupportWords, b: SupportWords, fields: readonly SupportField[]): boolean =>
+  fields.every((field) => storableSupportText(a[field]) === storableSupportText(b[field]));
+
+function cleanWords(v: unknown): SupportWords {
+  const given = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const text = (field: SupportField) => (isText(given[field]) ? given[field] : "");
+  return {
+    name: text("name"),
+    email: text("email"),
+    subject: text("subject"),
+    message: text("message"),
+  };
+}
+
+export const useSupport = create<SupportState>()(
+  persist(
+    (set, get) => ({
+      ...EMPTY,
+      write: (owner, change) =>
+        set((s) => {
+          const mine = s.owner === owner ? s : EMPTY;
+          return { owner, typed: { ...mine.typed, ...change }, sent: mine.sent };
+        }),
+      send: (owner, words) => {
+        const mine = get().owner === owner ? get() : EMPTY;
+        if (mine.sent && sameWords(mine.sent.words, words, SUPPORT_FIELDS)) return mine.sent.id;
+        const id = newId();
+        set({ owner, typed: mine.typed, sent: { id, words } });
+        return id;
+      },
+      arrived: (id) =>
+        set((s) => {
+          if (s.sent?.id !== id) return {};
+          // A member's name and address are the account's, not typed here.
+          const asSent = sameWords(s.typed, s.sent.words, ["subject", "message"]);
+          return asSent ? EMPTY : { sent: null };
+        }),
+    }),
+    {
+      name: "viafidei-support",
+      version: 1,
+      partialize: (s) => ({ owner: s.owner, typed: s.typed, sent: s.sent }),
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Record<string, unknown>;
+        const sent = p.sent as { id?: unknown; words?: unknown } | null | undefined;
+        return {
+          ...current,
+          owner: isText(p.owner) ? p.owner : null,
+          typed: cleanWords(p.typed),
+          sent: sent && isText(sent.id) ? { id: sent.id, words: cleanWords(sent.words) } : null,
+        };
+      },
+    },
+  ),
+);
+
+/** Logged out, deleted, another account: what was written leaves this phone. */
+export function forgetSupport(): void {
+  changeKept(useSupport, () => EMPTY);
+}

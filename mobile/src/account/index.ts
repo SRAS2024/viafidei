@@ -23,6 +23,7 @@ import { changeKept } from "@/store/phone";
 import { forgetSavedReadings, leaveSavedReadings } from "@/store/savedReadings";
 import { hourReminders, useReminders } from "@/store/reminders";
 import { DEFAULT_SETTINGS, useSettings } from "@/store/settings";
+import { forgetSupport } from "@/store/support";
 import { useTerms } from "@/store/terms";
 import {
   adoptPhoneSettings,
@@ -71,6 +72,7 @@ function forgetAccountHere(): void {
   useAccount.getState().clear();
   forgetJournals();
   forgetMilestones();
+  forgetSupport();
   leaveGoals();
   leaveSavedReadings();
   leavePrayerDays();
@@ -87,6 +89,7 @@ function forgetAccountHere(): void {
 function forgetTheirOwn(): void {
   forgetJournals();
   forgetMilestones();
+  forgetSupport();
   forgetGoals();
   forgetSavedReadings();
   forgetPrayerDays();
