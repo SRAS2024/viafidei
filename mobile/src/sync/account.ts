@@ -7,7 +7,7 @@
  *   reach the account when online. A merge keeps the union, except a favorite the account
  *   had at the last merge (`synced`) and no longer has: that one was removed elsewhere.
  * - Settings: the first merge on this phone takes the account's values; afterwards a change
- *   here is sent at once (and again on launch if it could not be sent). My parish and the
+ *   here is sent at once, and later if it could not be (kept across launches). My parish and the
  *   calendar's Church are sent only when the member changed them here, never echoed
  *   (docs/api-v1.md §7.3). An account created on this phone starts from the phone instead:
  *   its settings are saved to the new account (adoptPhoneSettings).
@@ -40,7 +40,7 @@ import type { GoalTick } from "@/goals/model";
 import { deviceLocaleTags } from "@/i18n";
 import { isLocale, resolveLocale } from "@/i18n/locales";
 import { isOnline } from "@/parish/online";
-import { stillSignedIn, useAccount } from "@/store/account";
+import { stillSignedIn, useAccount, type UnsentSettings } from "@/store/account";
 import { useFavorites, favoriteKey, type Favorite, type FavoriteOp } from "@/store/favorites";
 import { goalGone, useGoals } from "@/store/goals";
 import { prayerDaysWaiting, usePrayerDays } from "@/store/prayerDays";
@@ -78,6 +78,56 @@ function holdForAgreement(): void {
   if (!was) promptAgreement("held-write");
 }
 
+/** The member whose account takes what is made here now; null: nobody is, or the Agreement waits. */
+function syncedFor(): string | null {
+  const { user, agreementRequired } = useAccount.getState();
+  return user && !agreementRequired ? user.id : null;
+}
+
+/**
+ * One run at a time of what follows the member (`run`), and none while there is nobody to sync
+ * for. Asked again meanwhile, the run on its way is the answer (a sign-in asks at the moment the
+ * sync starts its own first run), and it goes on while something waits that was made since it
+ * began. Asked for the next member while the last one's is ending, theirs follows it.
+ */
+function oneAtATime(
+  waits: () => boolean,
+  run: (a: AccountApi, userId: string) => Promise<void>,
+): () => Promise<void> {
+  let going: { userId: string; done: Promise<void>; again: boolean } | null = null;
+  const ask = (): Promise<void> => {
+    const userId = syncedFor();
+    const a = api;
+    if (!a || !userId) return Promise.resolve();
+    if (going) {
+      going.again = true;
+      return going.userId === userId ? going.done : going.done.then(ask);
+    }
+    const now = { userId, done: Promise.resolve(), again: false };
+    now.done = (async () => {
+      do {
+        now.again = false;
+        await run(a, userId);
+      } while (now.again && waits() && syncedFor() === userId);
+    })().finally(() => {
+      going = null;
+    });
+    going = now;
+    return now.done;
+  };
+  return ask;
+}
+
+/**
+ * Whether the server held a write of `userId` for the Agreement; then it is as above, unless
+ * their login has ended meanwhile: it says nothing about who is here now.
+ */
+function heldOf(userId: string | null, e: unknown): boolean {
+  if (!isAgreementHold(e)) return false;
+  if (stillSignedIn(userId)) holdForAgreement();
+  return true;
+}
+
 /**
  * The server held what the member has just asked for (a photo, a name, a goal): the Agreement
  * is shown each time, so a press is never answered by nothing, also once it is known that the
@@ -108,15 +158,19 @@ export function saidElsewhere(e: unknown): boolean {
   return e instanceof ApiError && e.status === 401 && useAccount.getState().user === null;
 }
 
-/** Pure and tested: the favorites after merging the account's list with this phone's. */
+/**
+ * Pure and tested: the favorites after merging the account's list with this phone's. `waiting`:
+ * the changes made here since the account was asked. They are sent next, and stand.
+ */
 export function mergeFavorites(
   local: Favorite[],
   server: ServerFavorite[],
   synced: string[],
   firstMerge: boolean,
+  waiting: readonly FavoriteOp[] = [],
 ): { items: Favorite[]; toPut: FavoriteOp[]; synced: string[] } {
-  const serverKeys = new Set(server.map((s) => favoriteKey(s.item.type, s.item.slug)));
   const wasSynced = new Set(firstMerge ? [] : synced);
+  const here = new Map(waiting.map((w) => [favoriteKey(w.type, w.slug), w.op]));
   const items: Favorite[] = [];
   const toPut: FavoriteOp[] = [];
   const seen = new Set<string>();
@@ -124,6 +178,7 @@ export function mergeFavorites(
     const k = favoriteKey(s.item.type, s.item.slug);
     if (seen.has(k)) continue;
     seen.add(k);
+    if (here.get(k) === "delete") continue;
     const mine = local.find((l) => favoriteKey(l.type, l.slug) === k);
     items.push({
       id: s.item.id,
@@ -138,88 +193,70 @@ export function mergeFavorites(
         : {}),
     });
   }
+  const onServer = [...seen];
   for (const l of local) {
     const k = favoriteKey(l.type, l.slug);
-    if (seen.has(k) || serverKeys.has(k)) continue;
-    if (wasSynced.has(k)) continue; // removed on another device or the website
+    if (seen.has(k)) continue;
+    const put = here.get(k) === "put";
+    if (wasSynced.has(k) && !put) continue; // removed on another device or the website
     seen.add(k);
     items.push(l);
-    toPut.push({ op: "put", type: l.type, slug: l.slug });
+    if (!put) toPut.push({ op: "put", type: l.type, slug: l.slug });
   }
   items.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
-  return { items, toPut, synced: [...serverKeys] };
+  return { items, toPut, synced: onServer };
 }
 
-/** Sends the waiting changes; stops (keeping the rest) when offline or held. */
-async function flush(a: AccountApi, ops: FavoriteOp[]): Promise<FavoriteOp[]> {
-  const left = [...ops];
-  while (left.length) {
-    const op = left[0]!;
+/**
+ * Sends the waiting changes of `userId` in order, until none is left (true) or the rest has to
+ * wait: offline, held, or their login ended (the next member's account never gets them). What
+ * went leaves the queue; a change made meanwhile stays in it.
+ */
+async function sendFavorites(a: AccountApi, userId: string): Promise<boolean> {
+  const before = useFavorites.getState().pending;
+  const gone: FavoriteOp[] = [];
+  for (const op of before) {
+    if (!stillSignedIn(userId)) return false;
     try {
       if (op.op === "put") await a.putFavorite(op.type, op.slug);
       else await a.deleteFavorite(op.type, op.slug);
     } catch (e) {
       // Held for the Agreement: everything waits, and the Agreement is shown.
-      if (isAgreementHold(e)) {
-        holdForAgreement();
-        break;
-      }
+      if (heldOf(userId, e)) break;
       // A favorite of an item that no longer exists is dropped; anything else waits.
       if (!(e instanceof ApiError && (e.status === 404 || e.status === 400))) break;
     }
-    left.shift();
+    gone.push(op);
   }
-  return left;
+  if (!stillSignedIn(userId)) return false;
+  // The account knows these now: one that it no longer has later was removed elsewhere.
+  const put = gone.filter((op) => op.op === "put").map((op) => favoriteKey(op.type, op.slug));
+  useFavorites.setState((s) => ({
+    pending: s.pending.filter((op) => !gone.includes(op)),
+    synced: [...new Set([...s.synced, ...put])],
+  }));
+  return gone.length === before.length;
 }
 
-let favoritesRun: Promise<void> | null = null;
-
-export function syncFavorites(): Promise<void> {
-  if (!api || !useAccount.getState().user || useAccount.getState().agreementRequired) {
-    return Promise.resolve();
-  }
-  const a = api;
-  favoritesRun ??= (async () => {
-    const userId = useAccount.getState().user?.id ?? null;
+export const syncFavorites = oneAtATime(
+  () => useFavorites.getState().pending.length > 0,
+  async (a, userId) => {
     const firstMerge = useAccount.getState().syncedUserId !== userId;
     try {
-      const fav = useFavorites.getState();
-      const left = await flush(a, fav.pending);
-      if (!stillSignedIn(userId)) return;
-      if (left.length) {
-        useFavorites.setState({ pending: left });
-        return;
-      }
+      if (!(await sendFavorites(a, userId))) return;
       const server = await a.favorites();
       // Signed out meanwhile: the answer was that account's, and is not drawn here.
       if (!stillSignedIn(userId)) return;
-      const now = useFavorites.getState();
-      // Changes made while this ran stay waiting for the next run.
-      const madeMeanwhile = now.pending.filter((p) => !fav.pending.includes(p));
-      const merged = mergeFavorites(now.items, server, now.synced, firstMerge);
-      const stillLeft = await flush(a, merged.toPut);
-      if (!stillSignedIn(userId)) return;
-      useFavorites
-        .getState()
-        .replaceAll(
-          merged.items,
-          [
-            ...merged.synced,
-            ...merged.toPut
-              .filter((p) => !stillLeft.includes(p))
-              .map((p) => favoriteKey(p.type, p.slug)),
-          ],
-          [...stillLeft, ...madeMeanwhile],
-        );
-      if (firstMerge && userId) useAccount.getState().setSyncedUserId(userId);
+      const { items, synced, pending, replaceAll } = useFavorites.getState();
+      const merged = mergeFavorites(items, server, synced, firstMerge, pending);
+      replaceAll(merged.items, merged.synced, [...pending, ...merged.toPut]);
+      if (firstMerge) useAccount.getState().setSyncedUserId(userId);
+      if (merged.toPut.length) await sendFavorites(a, userId);
     } catch (e) {
-      if (isAgreementHold(e) && stillSignedIn(userId)) holdForAgreement();
+      heldOf(userId, e);
     }
-  })().finally(() => {
-    favoritesRun = null;
-  });
-  return favoritesRun;
-}
+  },
+);
 
 // ---------------------------------------------------------------------------------------
 // Saved readings (1.3, docs/api-v1.md §7.9)
@@ -262,22 +299,23 @@ export function mergeSavedReadings(
 }
 
 /**
- * Sends the waiting changes in order; stops (keeping the rest) when offline, held for the
- * Agreement, or when the server has no saved readings yet (404 on the route itself: they stay
- * here and go later). Only a reading the website refuses (400) is dropped.
+ * Sends the waiting changes of `userId` in order; stops (keeping the rest) when offline, held for
+ * the Agreement, when their login ends, or when the server has no saved readings yet (404 on the
+ * route itself: they stay here and go later). Only a reading the website refuses (400) is dropped.
  */
-async function flushReadings(a: AccountApi, ops: SavedReadingOp[]): Promise<SavedReadingOp[]> {
+async function flushReadings(
+  a: AccountApi,
+  ops: SavedReadingOp[],
+  userId: string,
+): Promise<SavedReadingOp[]> {
   const left = [...ops];
-  while (left.length) {
+  while (left.length && stillSignedIn(userId)) {
     const op = left[0]!;
     try {
       if (op.op === "put") await a.putSavedReading(op.ref, op.title);
       else await a.deleteSavedReading(op.ref);
     } catch (e) {
-      if (isAgreementHold(e)) {
-        holdForAgreement();
-        break;
-      }
+      if (heldOf(userId, e)) break;
       if (!(e instanceof ApiError && e.status === 400)) break;
     }
     left.shift();
@@ -285,28 +323,15 @@ async function flushReadings(a: AccountApi, ops: SavedReadingOp[]): Promise<Save
   return left;
 }
 
-let readingsRun: Promise<void> | null = null;
-/** Asked again while a run was on its way: one more run follows it. */
-let readingsAgain = false;
-
-export function syncSavedReadings(): Promise<void> {
-  if (!api || !useAccount.getState().user || useAccount.getState().agreementRequired) {
-    return Promise.resolve();
-  }
-  if (readingsRun) {
-    readingsAgain = true;
-    return readingsRun;
-  }
-  const a = api;
-  readingsRun = (async () => {
-    const userId = useAccount.getState().user?.id ?? null;
-    if (!userId) return;
+export const syncSavedReadings = oneAtATime(
+  () => useSavedReadings.getState().pending.length > 0,
+  async (a, userId) => {
     // Another account's readings never reach this one.
     const owner = useSavedReadings.getState().owner;
     if (owner !== null && owner !== userId) forgetSavedReadings();
     const before = useSavedReadings.getState().pending;
     try {
-      const left = await flushReadings(a, before);
+      const left = await flushReadings(a, before, userId);
       if (!stillSignedIn(userId)) return;
       // What was sent leaves the queue; a change made meanwhile replaces an older one.
       const meanwhile = useSavedReadings.getState().pending.filter((p) => !before.includes(p));
@@ -320,17 +345,10 @@ export function syncSavedReadings(): Promise<void> {
       now.replaceAll(userId, mergeSavedReadings(server, now.items, now.pending), now.pending);
     } catch (e) {
       // Offline, or no saved readings on this server yet (404): the list here stays as it is.
-      if (isAgreementHold(e) && stillSignedIn(userId)) holdForAgreement();
+      heldOf(userId, e);
     }
-  })().finally(() => {
-    readingsRun = null;
-    if (readingsAgain) {
-      readingsAgain = false;
-      void syncSavedReadings();
-    }
-  });
-  return readingsRun;
-}
+  },
+);
 
 /** The days the member prayed (1.4): see ./prayerDays.ts. */
 export function syncPrayerDays(): Promise<void> {
@@ -423,17 +441,26 @@ export async function syncGoalTicks(): Promise<void> {
 // ---------------------------------------------------------------------------------------
 // Settings
 
-let settingsDirty = false;
-/** The member changed My parish here since the account last heard: only then is it sent. */
-let myParishDirty = false;
 /**
- * The member chose the calendar's Church here since the account last heard: only then is it
- * sent, so the phone's default never replaces a Church chosen on the website.
+ * What the member changed here and the account has not heard of. My parish and the calendar's
+ * Church are sent only when they are in it, so this phone's never replace those chosen on the
+ * website.
  */
-let churchDirty = false;
-/** The account's "no longer listed" notice the member dismissed here, not yet sent. */
-let dismissPending: string | null = null;
+const unsent = () => useAccount.getState().unsent;
+const settingsWait = () => {
+  const { settings, parish, church, notice } = unsent();
+  return settings || parish || church || notice !== null;
+};
+/** Counts the member's changes here: one made while a PATCH is on its way is not in it. */
+let changesHere = 0;
+/** The member whose account's settings this phone has taken in this run. */
+let settingsOf: string | null = null;
 let applyingServer = false;
+
+function changedHere(changes: Partial<UnsentSettings>): void {
+  changesHere += 1;
+  useAccount.getState().setUnsent(changes);
+}
 
 /** Pure and tested: the account's "no longer listed" notice as this phone keeps it. */
 export function noticeFromServer(
@@ -515,22 +542,24 @@ export function settingsPatchFor(
 
 function settingsPatch(): SettingsPatch {
   return settingsPatchFor(useSettings.getState(), deviceLocaleTags(), {
-    parishChanged: myParishDirty,
-    churchChanged: churchDirty,
-    dismissNotice: dismissPending !== null,
+    parishChanged: unsent().parish,
+    churchChanged: unsent().church,
+    dismissNotice: unsent().notice !== null,
   });
 }
 
-async function pushSettings(a: AccountApi): Promise<void> {
+async function pushSettings(a: AccountApi, userId: string): Promise<void> {
   const patch = settingsPatch();
+  const before = changesHere;
+  // Changed again while it was on its way: all of it is sent once more.
+  const heard = () => {
+    if (stillSignedIn(userId) && changesHere === before) useAccount.getState().setUnsent(null);
+  };
   try {
     await a.patchSettings(patch);
-    settingsDirty = false;
-    if ("myParish" in patch) myParishDirty = false;
-    if ("church" in patch) churchDirty = false;
-    if ("myParishWithdrawn" in patch) dismissPending = null;
+    heard();
   } catch (e) {
-    if (isAgreementHold(e)) return holdForAgreement();
+    if (heldOf(userId, e) || !stillSignedIn(userId)) return;
     if (!(e instanceof ApiError)) return;
     // 422: the parish is no longer published. 400 with the dismissal or the Church: a server
     // from before them. Either way the account keeps the rest.
@@ -561,40 +590,27 @@ async function pushSettings(a: AccountApi): Promise<void> {
         ...(!dropParish && "myParish" in patch ? { myParish } : {}),
         ...(!dropOlder && church ? { church } : {}),
       });
-      settingsDirty = false;
-      myParishDirty = false;
-      churchDirty = false;
-      dismissPending = null;
+      heard();
     } catch {
-      // Waits for the next launch.
+      // It waits: until the internet is back, the next return to the app, or the next launch.
     }
   }
 }
 
-let settingsRun: Promise<void> | null = null;
-
-/**
- * One settings sync at a time: a sign-up or sign-in asks (syncNow) at the moment the sync
- * starts its own first run, and both share one request.
- */
-export function syncSettings(): Promise<void> {
-  settingsRun ??= runSettingsSync().finally(() => {
-    settingsRun = null;
-  });
-  return settingsRun;
-}
-
-async function runSettingsSync(): Promise<void> {
-  if (!api || !useAccount.getState().user || useAccount.getState().agreementRequired) return;
-  const userId = useAccount.getState().user?.id ?? null;
-  const firstMerge = useAccount.getState().syncedUserId !== userId;
-  if (settingsDirty && !firstMerge) return pushSettings(api);
+export const syncSettings = oneAtATime(settingsWait, async (a, userId) => {
+  const firstMerge = useAccount.getState().syncedUserId !== userId && settingsOf !== userId;
+  if (settingsWait() && !firstMerge) return pushSettings(a, userId);
+  const was = useSettings.getState();
   try {
-    const server = await api.settings();
+    const server = await a.settings();
     // Signed out meanwhile: that account's settings are not applied here.
     if (!server || !stillSignedIn(userId)) return;
     const local = useSettings.getState();
     const next = settingsFromServer(server, deviceLocaleTags());
+    // What the member changed here while the answer was on its way stays, and goes out below.
+    for (const key of Object.keys(next) as (keyof typeof next)[]) {
+      if (local[key] !== was[key]) delete next[key];
+    }
     // A parish chosen here before signing in is kept when the account has none (choosing it
     // also ends the account's "no longer listed" notice).
     const keepLocalParish = firstMerge && !server.myParish && local.myParish;
@@ -603,24 +619,21 @@ async function runSettingsSync(): Promise<void> {
       next.parishNotice = null;
     }
     // A notice dismissed here and not yet sent does not come back meanwhile.
-    if (dismissPending && next.parishNotice?.id === dismissPending) next.parishNotice = null;
+    const dismissed = unsent().notice;
+    if (dismissed && next.parishNotice?.id === dismissed) next.parishNotice = null;
     // What this phone found itself (its parish refused or withdrawn) stays until the member
     // dismisses it or a parish is chosen, here or on another device.
     if (next.parishNotice === null && local.parishNotice?.source === "phone" && !server.myParish) {
       delete next.parishNotice;
     }
-    applyingServer = true;
-    useSettings.setState(next);
-    applyingServer = false;
-    if (keepLocalParish) {
-      myParishDirty = true;
-      await pushSettings(api);
-    } else if (dismissPending) await pushSettings(api);
+    applyWithoutSending(() => useSettings.setState(next));
+    settingsOf = userId;
+    if (keepLocalParish) changedHere({ parish: true });
+    if (settingsWait()) await pushSettings(a, userId);
   } catch (e) {
-    applyingServer = false;
-    if (isAgreementHold(e) && stillSignedIn(userId)) holdForAgreement();
+    heldOf(userId, e);
   }
-}
+});
 
 /**
  * An account just created on this phone starts from the phone: the look, the language, the
@@ -631,9 +644,11 @@ async function runSettingsSync(): Promise<void> {
 export function adoptPhoneSettings(userId: string): void {
   const s = useSettings.getState();
   useAccount.getState().setSyncedUserId(userId);
-  settingsDirty = true;
-  myParishDirty = Boolean(s.myParish);
-  churchDirty = s.church !== DEFAULT_SETTINGS.church;
+  changedHere({
+    settings: true,
+    parish: Boolean(s.myParish),
+    church: s.church !== DEFAULT_SETTINGS.church,
+  });
 }
 
 let pushLater: ReturnType<typeof setTimeout> | undefined;
@@ -642,8 +657,7 @@ let started = false;
 function schedulePush(): void {
   clearTimeout(pushLater);
   pushLater = setTimeout(() => {
-    const { user, agreementRequired } = useAccount.getState();
-    if (api && user && !agreementRequired) void pushSettings(api);
+    if (settingsWait()) void syncSettings();
   }, 800);
 }
 
@@ -672,8 +686,7 @@ export function dismissParishNotice(): void {
   if (!notice) return;
   useSettings.getState().setParishNotice(null);
   if (notice.source !== "account" || !useAccount.getState().user) return;
-  dismissPending = notice.id;
-  settingsDirty = true;
+  changedHere({ notice: notice.id });
   schedulePush();
 }
 
@@ -683,10 +696,8 @@ export function dismissParishNotice(): void {
  */
 export function resetSettingsSync(): void {
   clearTimeout(pushLater);
-  settingsDirty = false;
-  myParishDirty = false;
-  churchDirty = false;
-  dismissPending = null;
+  useAccount.getState().setUnsent(null);
+  settingsOf = null;
   applyingServer = false;
 }
 
@@ -710,7 +721,7 @@ export function sendWhatWaits(): Promise<unknown> | null {
   const { user, agreementRequired: held } = useAccount.getState();
   if (!user) return null;
   const going = [
-    !held && settingsDirty ? syncSettings() : null,
+    !held && settingsWait() ? syncSettings() : null,
     !held && useFavorites.getState().pending.length ? syncFavorites() : null,
     !held && useSavedReadings.getState().pending.length ? syncSavedReadings() : null,
     prayerDaysWaiting(held) ? syncPrayerDays() : null,
@@ -740,14 +751,18 @@ export function startAccountSync(): () => void {
       s.voice !== prev.voice ||
       s.rate !== prev.rate;
     if (!changed) return;
-    if (parishChanged) myParishDirty = true;
-    if (churchChanged) churchDirty = true;
-    settingsDirty = true;
+    changedHere({
+      settings: true,
+      ...(parishChanged ? { parish: true } : null),
+      ...(churchChanged ? { church: true } : null),
+    });
     schedulePush();
   });
   const unsubFav = useFavorites.subscribe((s, prev) => {
     if (s.pending.length > prev.pending.length && useAccount.getState().user) {
-      setTimeout(() => void syncFavorites(), 300);
+      setTimeout(() => {
+        if (useFavorites.getState().pending.length) void syncFavorites();
+      }, 300);
     }
   });
   const unsubReadings = useSavedReadings.subscribe((s, prev) => {

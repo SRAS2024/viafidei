@@ -11,6 +11,7 @@ import * as Crypto from "expo-crypto";
 import { Platform } from "react-native";
 
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
+import { atMost } from "@/sync/atMost";
 import { allPages } from "./allPages";
 import type { ParishSummary } from "./types";
 import { ApiError } from "./errors";
@@ -445,15 +446,8 @@ export class AccountApi {
   async logout(): Promise<void> {
     if (await this.session.signedIn()) {
       // Offline or already ended: the phone forgets the tokens either way.
-      const asked = this.client
-        .send("POST", "/auth/logout", undefined, { auth: true })
-        .catch(() => undefined);
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const longEnough = new Promise<void>((done) => {
-        timer = setTimeout(done, LOGOUT_WAITS_MS);
-      });
-      await Promise.race([asked, longEnough]);
-      clearTimeout(timer);
+      const asked = this.client.send("POST", "/auth/logout", undefined, { auth: true });
+      await atMost(LOGOUT_WAITS_MS, asked);
     }
     await this.session.signOut();
   }

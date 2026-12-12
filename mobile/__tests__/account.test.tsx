@@ -9,9 +9,10 @@ import { MemoryCache } from "@/api/cache";
 import { ApiClient } from "@/api/client";
 import { ApiError } from "@/api/errors";
 import { Session, type SecretStore } from "@/api/session";
-import { ageFrom, strongPassword } from "../app/account/sign-up";
-import { agreementBlocks, agreementParts } from "@/screens/LegalText";
+import { strongPassword } from "@/account/forms";
 import { accountErrorText, minutesFrom, networkHeldText } from "@/account/messages";
+import { agreementBlocks, agreementParts } from "@/screens/LegalText";
+import { ageFrom } from "../app/account/sign-up";
 import { translate, type Locale, type MessageKey, type Translate } from "@/i18n";
 import { mergeFavorites, settingsFromServer, settingsPatchFor } from "@/sync/account";
 

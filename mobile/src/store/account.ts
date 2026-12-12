@@ -13,6 +13,26 @@ import type { AgreementStanding, User } from "@/api/account";
 export type PreviousAccount = { id: string; favorites: string[]; parishId: string | null };
 
 /**
+ * What the member changed here and their account has not heard of (src/sync/account.ts): one of
+ * the settings, My parish, the calendar's Church, and the "no longer listed" notice (its parish's
+ * id) that they dismissed. Kept across launches, so a change made without internet is sent at the
+ * next one instead of being replaced by what the account still has.
+ */
+export type UnsentSettings = {
+  settings: boolean;
+  parish: boolean;
+  church: boolean;
+  notice: string | null;
+};
+
+const NOTHING_UNSENT: UnsentSettings = {
+  settings: false,
+  parish: false,
+  church: false,
+  notice: null,
+};
+
+/**
  * Who is signed in on this phone, for drawing the Account screens (the tokens themselves
  * are only in the Keychain / Keystore, never here). `agreementRequired` holds the account's
  * features until the current Via Fidei Agreement is accepted in the app.
@@ -26,6 +46,7 @@ export type AccountState = {
   agreementRequired: boolean;
   /** The account whose favorites and settings this phone last merged (first sync = full merge). */
   syncedUserId: string | null;
+  unsent: UnsentSettings;
   previous: PreviousAccount | null;
   /**
    * The account whose sign-up email the server did not send (docs/api-v1.md §7.6), until a
@@ -39,6 +60,8 @@ export type AccountState = {
   ) => void;
   setAgreementRequired: (required: boolean) => void;
   setSyncedUserId: (id: string | null) => void;
+  /** Changes what is named; null: nothing is unsent. */
+  setUnsent: (changes: Partial<UnsentSettings> | null) => void;
   setPrevious: (previous: PreviousAccount | null) => void;
   setEmailUnsentFor: (id: string | null) => void;
   /** Signed out: who was signed in goes; `previous` is kept (it is set after this). */
@@ -86,12 +109,23 @@ export function cleanPrevious(v: unknown): PreviousAccount | null {
   };
 }
 
+function cleanUnsent(v: unknown): UnsentSettings {
+  const u = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  return {
+    settings: u.settings === true,
+    parish: u.parish === true,
+    church: u.church === true,
+    notice: typeof u.notice === "string" ? u.notice : null,
+  };
+}
+
 export const useAccount = create<AccountState>()(
   persist(
     (set) => ({
       user: null,
       agreementRequired: false,
       syncedUserId: null,
+      unsent: NOTHING_UNSENT,
       previous: null,
       emailUnsentFor: null,
       setUser: (user, agreement) =>
@@ -101,9 +135,12 @@ export const useAccount = create<AccountState>()(
         }),
       setAgreementRequired: (agreementRequired) => set({ agreementRequired }),
       setSyncedUserId: (syncedUserId) => set({ syncedUserId }),
+      setUnsent: (changes) =>
+        set((s) => ({ unsent: changes ? { ...s.unsent, ...changes } : NOTHING_UNSENT })),
       setPrevious: (previous) => set({ previous: cleanPrevious(previous) }),
       setEmailUnsentFor: (emailUnsentFor) => set({ emailUnsentFor }),
-      clear: () => set({ user: null, agreementRequired: false, syncedUserId: null }),
+      clear: () =>
+        set({ user: null, agreementRequired: false, syncedUserId: null, unsent: NOTHING_UNSENT }),
     }),
     {
       name: ACCOUNT_STORAGE_KEY,
@@ -113,6 +150,7 @@ export const useAccount = create<AccountState>()(
         user: s.user,
         agreementRequired: s.agreementRequired,
         syncedUserId: s.syncedUserId,
+        unsent: s.unsent,
         previous: s.previous,
         emailUnsentFor: s.emailUnsentFor,
       }),
@@ -123,6 +161,7 @@ export const useAccount = create<AccountState>()(
           user: cleanUser(p.user),
           agreementRequired: p.agreementRequired === true,
           syncedUserId: typeof p.syncedUserId === "string" ? p.syncedUserId : null,
+          unsent: cleanUnsent(p.unsent),
           previous: cleanPrevious(p.previous),
           emailUnsentFor: typeof p.emailUnsentFor === "string" ? p.emailUnsentFor : null,
         };

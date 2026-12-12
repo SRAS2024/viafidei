@@ -54,9 +54,6 @@ export function ageFrom(
   return age < 0 ? null : age;
 }
 
-/** The website's password rule (src/account/forms.ts), kept here for the sign-up's tests. */
-export { strongPassword };
-
 type Token = { token: string; notBefore: string };
 
 /** The server refuses a registration token sooner than 3 seconds after it was issued. */
