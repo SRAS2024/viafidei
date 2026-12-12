@@ -26,6 +26,7 @@ import {
   FACT_LABELS,
   detailLabelKey,
   factLabel,
+  itemTypeLabel,
   translateDetailLabel,
 } from "@/lib/content-shared/detail-labels";
 import {
@@ -96,6 +97,15 @@ describe("every word over a detail page's title", () => {
       }
     }
   });
+
+  // "Santo" stood under "Santa Teresa de Ávila": the record does not say who is a woman.
+  it.each(["es", "fr", "it", "de", "pt", "pl", "la", "tl"] as const)(
+    "calls a saint in a list by a word true of a woman and a man in %s",
+    (locale) => {
+      const t = createTranslator(locale);
+      expect(itemTypeLabel("Saint", t, "saint-teresa-of-avila")).toBe(t("nav.saintsTab"));
+    },
+  );
 
   it("keeps the English that pages have always shown", () => {
     const t = createTranslator("en");

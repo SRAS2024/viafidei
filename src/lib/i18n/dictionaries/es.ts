@@ -178,7 +178,7 @@ export const es: Dict = {
     "La búsqueda no está disponible en este momento. Inténtalo de nuevo en unos instantes.",
   "search.type.prayer": "Oración",
   "search.type.litany": "Letanía",
-  "search.type.saint": "Santo",
+  "search.type.saint": "Santos",
   "search.type.apparition": "Aparición",
   "search.type.ourLady": "Nuestra Señora",
   "search.type.pope": "Papa",

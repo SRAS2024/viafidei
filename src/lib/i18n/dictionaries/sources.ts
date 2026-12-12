@@ -105,7 +105,7 @@ const fr: Dict = {
   "sources.licence.copyright-quoted": "Droits de son éditeur ; courts passages cités avec mention",
   "sources.licence.copyright-linked": "Droits de son éditeur ; lien seulement, pas de reproduction",
   "sources.licence.facts": "Faits et références seulement",
-  "sources.for.title": "Sources de {title}",
+  "sources.for.title": "Sources : {title}",
   "sources.for.lede":
     "Les sources sur lesquelles s'appuie cette page. Chaque nom ouvre sa fiche dans la liste complète.",
   "sources.for.back": "Retour à {title}",
@@ -119,7 +119,7 @@ const fr: Dict = {
   "sources.pagesUsed": "Pages consultées",
   "sources.allSources": "Toutes les sources",
   "sources.link": "Sources",
-  "sources.linkLabel": "Sources de {title}",
+  "sources.linkLabel": "Sources : {title}",
   "sources.osmData": "Données des églises",
   "sources.notice.adapted": "Adapté de {source}",
 };

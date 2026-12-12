@@ -152,7 +152,7 @@ export const tl: Dict = {
   "search.unavailable": "Hindi available ang paghahanap sa ngayon. Subukan ulit maya-maya.",
   "search.type.prayer": "Panalangin",
   "search.type.litany": "Litanya",
-  "search.type.saint": "Santo",
+  "search.type.saint": "Mga Santo",
   "search.type.apparition": "Aparisyon",
   "search.type.ourLady": "Ina ng Diyos",
   "search.type.pope": "Papa",

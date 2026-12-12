@@ -749,7 +749,7 @@ describe("HeaderSearchClient — in the reader's language", () => {
     await searchIn("es", "ani");
     const listbox = screen.getByRole("listbox", { name: "Sugerencias de búsqueda" });
     expect(within(listbox).getByRole("group", { name: "Oración" })).toBeInTheDocument();
-    expect(within(listbox).getByRole("group", { name: "Santo" })).toBeInTheDocument();
+    expect(within(listbox).getByRole("group", { name: "Santos" })).toBeInTheDocument();
     expect(within(listbox).queryByText("Prayer")).not.toBeInTheDocument();
     expect(optionByText("Anima Christi")).toHaveAttribute(
       "aria-label",

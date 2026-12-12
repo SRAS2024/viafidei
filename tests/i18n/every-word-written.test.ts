@@ -137,7 +137,6 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
     "search.type.apparition": "Apparition: the French word",
     "search.type.guide": "Guide: the French word",
     "search.type.rite": "Rite: the French word",
-    "search.type.saint": "Saint: the French word",
     "admin.card.favicon": "Favicon: the word the language uses for a site's icon",
     "admin.actions": "Actions: the French word",
     "litanies.title": "Litanies, as fr.ts's nav.litanies",

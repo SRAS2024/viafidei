@@ -152,7 +152,7 @@ export const la: Dict = {
   "search.unavailable": "Inquisitio nunc praesto non est. Mox iterum tempta.",
   "search.type.prayer": "Oratio",
   "search.type.litany": "Litaniae",
-  "search.type.saint": "Sanctus",
+  "search.type.saint": "Sancti",
   "search.type.apparition": "Apparitio",
   "search.type.ourLady": "Beata Virgo",
   "search.type.pope": "Summus Pontifex",

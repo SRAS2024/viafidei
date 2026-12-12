@@ -154,7 +154,7 @@ export const pt: Dict = {
   "search.unavailable": "A busca não está disponível no momento. Tente novamente em instantes.",
   "search.type.prayer": "Oração",
   "search.type.litany": "Ladainha",
-  "search.type.saint": "Santo",
+  "search.type.saint": "Santos",
   "search.type.apparition": "Aparição",
   "search.type.ourLady": "Nossa Senhora",
   "search.type.pope": "Papa",

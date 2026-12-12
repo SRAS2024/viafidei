@@ -181,6 +181,13 @@ describe("each language's own marks", () => {
     expect(matching(textsOf("zh"), /\p{Script=Han}[,;:!?](?:\s|\p{Script=Han}|$)/u)).toEqual([]);
   });
 
+  it("leave no French word before a name that would lose its vowel there", () => {
+    // "Sources de Acte de contrition": the words cannot know how the name begins.
+    expect(
+      matching(textsOf("fr"), /(?<!\p{L})(?:de|que|le|la|je|ne|se) \{(?:title|name|feast)\}/iu),
+    ).toEqual([]);
+  });
+
   it("are put in by typeset, and nothing else is changed", () => {
     expect(typeset("fr", "L'heure : « Page {n} » ; l'audio ! Vraiment ? 8:00, Mc 1:15.")).toBe(
       "L’heure : « Page {n} » ; l’audio ! Vraiment ? 8:00, Mc 1:15.",
