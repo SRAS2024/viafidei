@@ -259,6 +259,8 @@ type Rehydrates = { persist: { rehydrate: () => Promise<void> | void } };
 /** The stores whose first reading has not ended yet, and what waits until none is left. */
 const unread = new Set<string>();
 const waitingForAll = new Set<() => void>();
+/** The stores the phone has not answered for yet; one of them may have gone on without. */
+const unanswered = new Set<string>();
 
 /** What is to be changed in a store's content, should the phone's answer still be on its way. */
 const changes = new Map<string, (change: Change) => void>();
@@ -387,6 +389,7 @@ function keep<S, P>(config: StateCreator<S>, options: Kept<S, P>): StateCreator<
     };
 
     unread.add(name);
+    unanswered.add(name);
     changes.set(name, (change) => {
       if (reading) changed.push(change);
     });
@@ -399,6 +402,8 @@ function keep<S, P>(config: StateCreator<S>, options: Kept<S, P>): StateCreator<
       merge: (persisted, current) => {
         giving = true;
         queueMicrotask(() => (giving = false));
+        // What listens to the store hears of this answer as the store takes it.
+        if (given) unanswered.delete(name);
         if (!merge) return { ...current, ...(persisted as object) };
         try {
           return merge(persisted, current);
@@ -415,6 +420,7 @@ function keep<S, P>(config: StateCreator<S>, options: Kept<S, P>): StateCreator<
         return (after, error) => {
           if (given) {
             [answer, asked, given, reading] = [null, null, false, false];
+            unanswered.delete(name);
             changed = [];
             // The store holds what the phone kept, with what was changed here meanwhile.
             if (newest) newest = { state: partialize(get()), version };
@@ -478,6 +484,13 @@ export function changeKept<S>(
  * than the store was first used, and not the member's doing.
  */
 export const fromPhone = (): boolean => giving;
+
+/**
+ * Whether `store` holds what the phone kept. False while it goes on without: for what must not
+ * take "not read yet" for "nothing there".
+ */
+export const answered = (store: NamedStore): boolean =>
+  !unanswered.has(store.persist.getOptions().name ?? "");
 
 /** Whether every store has been read (or goes on without: PATIENCE_MS after its start at most). */
 export const storesRead = (): boolean => unread.size === 0;

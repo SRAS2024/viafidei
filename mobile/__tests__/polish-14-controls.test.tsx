@@ -9,6 +9,7 @@ import { NotificationsPanel } from "@/explore/NotificationsPanel";
 import { LinkAction } from "@/explore/HomeParts";
 import { SUPPORTED_LOCALES, translate, type Locale } from "@/i18n";
 import { SessionCompleteButton } from "@/inbox/SessionComplete";
+import { useInbox } from "@/inbox/store";
 import { FilterControl } from "@/screens/SectionParts";
 import { M3NavigationBar } from "@/shell/NavigationBar";
 import { NAV_LABEL_MAX_SCALE } from "@/shell/NavItem";
@@ -193,6 +194,31 @@ describe("the bell's panel", () => {
     // A smaller text size puts them side by side again.
     await act(async () => textSize(1));
     expect(flat(heading())).toMatchObject({ flex: 1 });
+  });
+});
+
+describe("the bell's panel with a week of many prayers", () => {
+  it("lists them all, and draws those near the window", async () => {
+    textSize(1);
+    read("en");
+    const entries = Array.from({ length: 350 }, (_, i) => ({
+      id: `e${i}`,
+      kind: "general" as const,
+      title: `Notice ${i}`,
+      url: "/my-content",
+      firedAt: new Date(Date.now() - i * 60_000).toISOString(),
+    }));
+    useInbox.setState({ entries });
+    await render(
+      <NotificationsPanel open top={100} onClose={() => undefined} onOpenEntry={() => undefined} />,
+    );
+    const list = screen.getByTestId("notifications-list");
+    expect(within(list).getByTestId("inbox-e0")).toBeTruthy();
+    const drawn = within(list).getAllByTestId(/^inbox-e/).length;
+    expect(drawn).toBeGreaterThanOrEqual(30);
+    expect(drawn).toBeLessThan(150);
+    expect(list.props.data).toHaveLength(350);
+    useInbox.setState({ entries: [] });
   });
 });
 

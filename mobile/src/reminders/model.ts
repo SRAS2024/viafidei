@@ -3,14 +3,14 @@ import { pathForItem, SEGMENT_TYPES } from "@/routes/links";
 
 /**
  * Reminders (owner items 18-20 and 33), kept on the phone only. Pure and tested: the
- * schedule turns the reminders into at most MAX_PENDING notification requests, because
- * iOS keeps only 64 pending local notifications per app.
+ * schedule turns the reminders into the notification requests the system keeps for the app
+ * (planSchedule says how all of them fit in what it takes).
  *
  * - Daily and weekly reminders are one repeating request each (the system keeps them
  *   through reboots and follows the phone's clock in a new time zone).
- * - Every two weeks, and the daily reading reminder (whose text changes each day), are
- *   dated requests for the coming occurrences: a rolling schedule refreshed whenever the
- *   app opens or goes to the background, and when the time zone changes.
+ * - Every two weeks, a novena's days, and the daily reading reminder (whose text changes each
+ *   day) are dated requests for the coming occurrences: a rolling schedule refreshed whenever
+ *   the app opens or goes to the background, and when the time zone changes.
  */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6; // 0 = Sunday, as Date.getDay()
 
@@ -127,10 +127,27 @@ export function prayedItemType(type: unknown): ItemType {
 
 export type ReadingDay = { date: string; celebration: string | null };
 
-/** The daily readings as a prayer of My Content: on, its reminder (absent = on) and its days. */
-export type ReadingsPlan = { enabled: boolean; notify?: boolean; days: ReadingDay[] };
+/**
+ * The daily readings as a prayer of My Content: on, its reminder (absent = on), the days kept on
+ * the phone, and whether the member's Church has none (then there is nothing to be reminded of).
+ */
+export type ReadingsPlan = {
+  enabled: boolean;
+  notify?: boolean;
+  days: ReadingDay[];
+  unavailable?: boolean;
+};
 
-export const MAX_PENDING = 60;
+/**
+ * How many notifications the system keeps waiting for one app: iOS the 64 that come first (it
+ * drops the others without a word); Android refuses an app's 501st alarm, and its own libraries
+ * need a few.
+ */
+export const PENDING_MAX = { ios: 64, android: 480 } as const;
+/** The dated reminders of these days are in the system whatever else is (a fortnight and a day). */
+export const SURE_DAYS = 15;
+/** How far ahead dated reminders are given to the system when there is room. */
+export const AHEAD_DAYS = 60;
 export const ROSARY_PATH = `/guides/${ROSARY_GUIDE}`;
 export const CHAPLET_PATH = `/guides/${CHAPLET_GUIDE}`;
 export const READINGS_HOUR = 8;
@@ -143,14 +160,34 @@ export type Request = {
   id: string;
   /** The screen the tap opens. */
   url: string;
-  kind: ReminderKind | "readings";
+  kind: ReminderKind | "readings" | "several";
   reminderId?: string;
   trigger:
     | { type: "daily"; hour: number; minute: number }
     | { type: "weekly"; weekday: number; hour: number; minute: number } // 1 = Sunday
     | { type: "date"; at: number };
+  /** A dated one's civil day. */
   date?: string;
+  /** Its time of day. */
+  hour: number;
+  minute: number;
+  /** What it is for, earliest first, where one notice is for more than one (`together`). */
+  several?: Request[];
+  /** Dated, and its reminder goes on after it. */
+  endless?: boolean;
+  /** Nothing more of its reminder is in the system after it: it says to open the app. */
+  last?: boolean;
 };
+
+/** A reminder's request in the system: the dated ones (every two weeks, a novena) by their day. */
+export function requestId(r: Pick<Reminder, "id">, date?: string): string {
+  return date ? `r:${r.id}:${date}` : `r:${r.id}`;
+}
+
+/** Whether a reminder is in the system by its days, not as one request that repeats. */
+export function isDated(r: Pick<Reminder, "repeat" | "until">): boolean {
+  return r.repeat.kind === "biweekly" || r.until !== undefined;
+}
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /*
@@ -271,112 +308,167 @@ export function comesRound(r: Pick<Reminder, "repeat" | "until">, date: string):
   return occursOn(r.repeat, date) && (r.until === undefined || date <= r.until);
 }
 
-/** The coming occurrences of a reminder with an end (a novena's remaining days), after `now`. */
-export function datesUntil(r: Reminder & { until: string }, now: Date, tz?: string): Date[] {
-  const out: Date[] = [];
-  let date = civil(now, tz);
-  for (let i = 0; i < 40 && date <= r.until; i++, date = addDays(date, 1)) {
-    if (!occursOn(r.repeat, date)) continue;
-    const d = at(date, r.hour, r.minute, tz);
-    if (d.getTime() > now.getTime()) out.push(d);
+const DAY_MS = 86_400_000;
+
+/**
+ * The days from `now` on (today the first, at most `days` more) on which a reminder comes round,
+ * with the moment of each; a time already past today is not one of them.
+ */
+export function comingTimes(
+  r: Pick<Reminder, "hour" | "minute" | "repeat" | "until">,
+  now: Date,
+  days: number,
+  tz?: string,
+): { date: string; at: number }[] {
+  const out: { date: string; at: number }[] = [];
+  const today = civil(now, tz);
+  for (let i = 0; i <= days; i++) {
+    const date = addDays(today, i);
+    if (!comesRound(r, date)) continue;
+    const moment = at(date, r.hour, r.minute, tz).getTime();
+    if (moment > now.getTime()) out.push({ date, at: moment });
   }
   return out;
 }
 
-/** The next `count` occurrences of an every-two-weeks reminder after `now`. */
-export function biweeklyDates(
-  r: Reminder & { repeat: { kind: "biweekly" } },
-  now: Date,
-  count: number,
-  tz?: string,
-): Date[] {
-  const out: Date[] = [];
-  const first = at(r.repeat.anchor, r.hour, r.minute, tz);
-  const DAY = 86_400_000;
-  // Whole weeks between the anchor and today, rounded down to an even number.
-  let weeks = Math.floor((now.getTime() - first.getTime()) / (7 * DAY));
-  weeks = weeks < 0 ? 0 : weeks - (weeks % 2);
-  for (let w = weeks; out.length < count && w < weeks + 2 * (count + 2); w += 2) {
-    const d = at(addDays(r.repeat.anchor, w * 7), r.hour, r.minute, tz);
-    if (d.getTime() > now.getTime()) out.push(d);
+/** The moment a dated request comes (0 for one that repeats). */
+const momentOf = (r: Request): number => (r.trigger.type === "date" ? r.trigger.at : 0);
+
+/**
+ * Those requests that come within the same `minutes` of a day (0: each on its own), as one at the
+ * time of the first of them, which names them all and opens My Content.
+ */
+function together(requests: readonly Request[], minutes: number): Request[] {
+  if (!minutes) return [...requests];
+  const groups = new Map<string, Request[]>();
+  for (const r of requests) {
+    const { trigger: tr } = r;
+    const day =
+      tr.type === "date" ? r.date : tr.type === "weekly" ? `weekly-${tr.weekday}` : "daily";
+    const key = `${day}:${Math.floor((r.hour * 60 + r.minute) / minutes)}`;
+    const group = groups.get(key);
+    if (group) group.push(r);
+    else groups.set(key, [r]);
   }
-  return out;
+  return [...groups].map(([key, group]) => {
+    if (group.length === 1) return group[0]!;
+    const all = [...group].sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute));
+    const { trigger, hour, minute, date } = all[0]!;
+    return {
+      id: `several:${key}`,
+      url: MY_CONTENT_PATH,
+      kind: "several",
+      trigger,
+      hour,
+      minute,
+      date,
+      several: all,
+    };
+  });
 }
 
 /**
- * The requests to schedule, nearest first within each group, capped at MAX_PENDING:
- * repeating reminders, then the reading days ahead, then every-two-weeks occurrences.
+ * What a notice for several, which rings at the time of the first of them, has still to come today
+ * when that time is past: one just added to it was not named this morning.
+ */
+function restOfToday(notice: Request, now: Date, tz?: string): Request[] {
+  const { trigger: tr, several = [] } = notice;
+  const today = civil(now, tz);
+  if (tr.type === "weekly" && tr.weekday !== weekdayOf(today) + 1) return [];
+  if (at(today, notice.hour, notice.minute, tz) > now) return [];
+  return several.flatMap((r) => {
+    const moment = at(today, r.hour, r.minute, tz);
+    const trigger = { type: "date" as const, at: moment.getTime() };
+    return moment > now ? [{ ...r, date: today, trigger }] : [];
+  });
+}
+
+/** How near in time reminders may come for one notice to be for all of them, as it gets tight. */
+const TOGETHER_MINUTES = [0, 1, 15, 60, 240, 1440];
+
+/**
+ * What the system is given (at most `max`, its own limit), so that every reminder comes however
+ * many there are and however long the app stays closed:
+ * - a daily or weekly reminder repeats by itself, for ever;
+ * - the others are dated, as far ahead as there is room, AHEAD_DAYS at most. They are given anew
+ *   whenever the app opens or goes to the back; the last one of each that has no end says that
+ *   the app has to be opened for more (`last`);
+ * - where the repeating ones leave no room for the dated ones of the next SURE_DAYS, those that
+ *   come at the same minute come as one notice that names them all, and if that is not enough,
+ *   those of the same quarter of an hour, and so on: none is ever left out.
  */
 export function planSchedule(
-  reminders: Reminder[],
+  reminders: readonly Reminder[],
   readings: ReadingsPlan,
   now: Date,
   tz?: string,
+  max: number = PENDING_MAX.ios,
 ): Request[] {
   const repeating: Request[] = [];
   const dated: Request[] = [];
   for (const r of reminders) {
     // Not prayed, or prayed without its reminder (1.2): nothing to schedule.
     if (!r.enabled || r.notify === false) continue;
-    const url = pathFor(r);
-    if (r.until !== undefined) {
-      // A novena's remaining days, each dated: nothing once its nine days are over.
-      for (const d of datesUntil(r as Reminder & { until: string }, now, tz)) {
-        dated.push({
-          id: `r:${r.id}:${civil(d, tz)}`,
-          url,
-          kind: r.kind,
-          reminderId: r.id,
-          trigger: { type: "date", at: d.getTime() },
-        });
-      }
-    } else if (r.repeat.kind === "daily") {
+    const { hour, minute } = r;
+    const own = { url: pathFor(r), kind: r.kind, reminderId: r.id, hour, minute };
+    if (r.until === undefined && r.repeat.kind === "daily") {
+      repeating.push({ ...own, id: requestId(r), trigger: { type: "daily", hour, minute } });
+    } else if (r.until === undefined && r.repeat.kind === "weekly") {
+      const weekday = r.repeat.weekday + 1;
       repeating.push({
-        id: `r:${r.id}`,
-        url,
-        kind: r.kind,
-        reminderId: r.id,
-        trigger: { type: "daily", hour: r.hour, minute: r.minute },
-      });
-    } else if (r.repeat.kind === "weekly") {
-      repeating.push({
-        id: `r:${r.id}`,
-        url,
-        kind: r.kind,
-        reminderId: r.id,
-        trigger: { type: "weekly", weekday: r.repeat.weekday + 1, hour: r.hour, minute: r.minute },
+        ...own,
+        id: requestId(r),
+        trigger: { type: "weekly", weekday, hour, minute },
       });
     } else {
-      for (const d of biweeklyDates(r as Reminder & { repeat: { kind: "biweekly" } }, now, 4, tz)) {
+      // Every two weeks, or a novena's remaining days: nothing once its nine days are over.
+      for (const t of comingTimes(r, now, AHEAD_DAYS, tz)) {
         dated.push({
-          id: `r:${r.id}:${civil(d, tz)}`,
-          url,
-          kind: r.kind,
-          reminderId: r.id,
-          trigger: { type: "date", at: d.getTime() },
+          ...own,
+          id: requestId(r, t.date),
+          date: t.date,
+          trigger: { type: "date", at: t.at },
+          endless: r.until === undefined,
         });
       }
     }
   }
-  const readingReqs: Request[] = [];
-  if (readings.enabled && readings.notify !== false) {
-    for (const day of readings.days) {
-      const when = at(day.date, READINGS_HOUR, 0, tz);
-      if (when.getTime() <= now.getTime()) continue;
-      readingReqs.push({
-        id: `readings:${day.date}`,
+  if (readings.enabled && readings.notify !== false && !readings.unavailable) {
+    const daily = { hour: READINGS_HOUR, minute: 0, repeat: { kind: "daily" } } as const;
+    for (const t of comingTimes(daily, now, AHEAD_DAYS, tz)) {
+      dated.push({
+        id: `readings:${t.date}`,
         url: READINGS_PATH,
         kind: "readings",
-        date: day.date,
-        trigger: { type: "date", at: when.getTime() },
+        date: t.date,
+        hour: READINGS_HOUR,
+        minute: 0,
+        trigger: { type: "date", at: t.at },
+        endless: true,
       });
     }
   }
-  const byTime = (a: Request, b: Request) =>
-    (a.trigger.type === "date" ? a.trigger.at : 0) - (b.trigger.type === "date" ? b.trigger.at : 0);
-  readingReqs.sort(byTime);
-  dated.sort(byTime);
-  return [...repeating, ...readingReqs.slice(0, 7), ...dated].slice(0, MAX_PENDING);
+  const sure = now.getTime() + SURE_DAYS * DAY_MS;
+  for (const minutes of TOGETHER_MINUTES) {
+    const kept = together(repeating, minutes);
+    const today = kept.flatMap((r) => restOfToday(r, now, tz));
+    const ahead = together([...dated, ...today], minutes);
+    ahead.sort((a, b) => momentOf(a) - momentOf(b));
+    const needed = ahead.filter((r) => momentOf(r) <= sure).length;
+    if (kept.length + needed <= max || minutes === TOGETHER_MINUTES.at(-1)) {
+      return lastOnes([...kept, ...ahead.slice(0, Math.max(0, max - kept.length))]);
+    }
+  }
+  return [];
+}
+
+/** The same plan, where the last notice of each reminder that goes on after it says so. */
+function lastOnes(plan: Request[]): Request[] {
+  const partsOf = (r: Request) => (r.several ?? [r]).filter((x) => x.endless);
+  const lastOf = new Map<string, string>();
+  for (const r of plan) for (const x of partsOf(r)) lastOf.set(x.reminderId ?? x.kind, r.id);
+  const last = new Set(lastOf.values());
+  return plan.map((r) => (last.has(r.id) ? { ...r, last: true } : r));
 }
 
 /** Pure and tested: the civil dates of the week to download from `today`. */

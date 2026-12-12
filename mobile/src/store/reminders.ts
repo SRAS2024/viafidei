@@ -103,7 +103,7 @@ export function cleanReminders(persisted: unknown): Reminder[] {
     return notify === false ? { ...kept, notify: false } : kept;
   };
   const hours = hourReminders().map((h) => ok.find((r) => r.id === h.id) ?? h);
-  return [...hours, ...ok.filter((r) => r.kind !== "hour").slice(0, 40)].map(tidy);
+  return [...hours, ...ok.filter((r) => r.kind !== "hour")].map(tidy);
 }
 
 function cleanReadings(persisted: unknown): RemindersState["readings"] {

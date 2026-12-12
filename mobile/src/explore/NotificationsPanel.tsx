@@ -4,9 +4,9 @@ import {
   Animated,
   BackHandler,
   Easing,
+  FlatList,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -225,7 +225,7 @@ export function NotificationsPanel({
               </Text>
             </Focusable>
           </View>
-          <ScrollView
+          <FlatList
             // The panel never covers the whole page: some of it stays dimmed below, to tap.
             style={{
               flexGrow: 0,
@@ -233,8 +233,14 @@ export function NotificationsPanel({
             }}
             contentContainerStyle={{ paddingBottom: space.tight }}
             testID="notifications-list"
-          >
-            {entries.length === 0 ? (
+            data={entries}
+            keyExtractor={(entry) => entry.id}
+            // As a Screen's list: a week of many prayers is long, and only the rows near the
+            // screen are kept drawn (none of them hidden from the screen reader).
+            initialNumToRender={30}
+            maxToRenderPerBatch={20}
+            windowSize={21}
+            ListEmptyComponent={
               <View
                 testID="notifications-empty"
                 style={{ padding: space.gutter, gap: space.hair }}
@@ -245,59 +251,57 @@ export function NotificationsPanel({
                   {t("inbox.emptyBody")}
                 </Text>
               </View>
-            ) : (
-              entries.map((entry, i) => {
-                const when = whenLabel(entry.firedAt, now, t);
-                const unread = !entry.readAt;
-                // An entry with no page of its own is no link (no chevron); a tap closes.
-                const opens = inboxHref(entry) !== null;
-                return (
-                  <Focusable
-                    key={entry.id}
-                    testID={`inbox-${entry.id}`}
-                    accessibilityRole={opens ? "link" : undefined}
-                    accessibilityLabel={entryLabel(entry, when, t)}
-                    onPress={() => onOpenEntry(entry)}
-                    style={({ pressed }) => ({
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: space.close,
-                      minHeight: 56,
-                      paddingVertical: space.close,
-                      paddingLeft: space.gutter,
-                      paddingRight: space.close,
-                      borderTopWidth: i === 0 ? 0 : 1,
-                      borderTopColor: colors.rule,
-                      backgroundColor: pressed ? colors.surfacePressed : "transparent",
-                    })}
-                  >
-                    <View
-                      style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: 4,
-                        backgroundColor: unread ? colors.accent : "transparent",
-                      }}
-                    />
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text variant="rowTitle">{entry.title}</Text>
-                      {entry.body ? (
-                        <Text variant="meta" tone="soft">
-                          {entry.body}
-                        </Text>
-                      ) : null}
-                      {when ? (
-                        <Text variant="label" tone="faint">
-                          {when}
-                        </Text>
-                      ) : null}
-                    </View>
-                    {opens ? <Icon name="chevronRight" size={18} color={colors.inkFaint} /> : null}
-                  </Focusable>
-                );
-              })
-            )}
-          </ScrollView>
+            }
+            renderItem={({ item: entry, index: i }) => {
+              const when = whenLabel(entry.firedAt, now, t);
+              const unread = !entry.readAt;
+              // An entry with no page of its own is no link (no chevron); a tap closes.
+              const opens = inboxHref(entry) !== null;
+              return (
+                <Focusable
+                  testID={`inbox-${entry.id}`}
+                  accessibilityRole={opens ? "link" : undefined}
+                  accessibilityLabel={entryLabel(entry, when, t)}
+                  onPress={() => onOpenEntry(entry)}
+                  style={({ pressed }) => ({
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: space.close,
+                    minHeight: 56,
+                    paddingVertical: space.close,
+                    paddingLeft: space.gutter,
+                    paddingRight: space.close,
+                    borderTopWidth: i === 0 ? 0 : 1,
+                    borderTopColor: colors.rule,
+                    backgroundColor: pressed ? colors.surfacePressed : "transparent",
+                  })}
+                >
+                  <View
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: 4,
+                      backgroundColor: unread ? colors.accent : "transparent",
+                    }}
+                  />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text variant="rowTitle">{entry.title}</Text>
+                    {entry.body ? (
+                      <Text variant="meta" tone="soft">
+                        {entry.body}
+                      </Text>
+                    ) : null}
+                    {when ? (
+                      <Text variant="label" tone="faint">
+                        {when}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {opens ? <Icon name="chevronRight" size={18} color={colors.inkFaint} /> : null}
+                </Focusable>
+              );
+            }}
+          />
         </Animated.View>
       </View>
     </View>

@@ -2,11 +2,12 @@ import { useMemo } from "react";
 
 import { announce } from "@/a11y";
 import { promptAgreement } from "@/account/agreementPrompt";
+import { useKeptCopy } from "@/api/hooks";
 import { askFirst, Box, BoxRow } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useLocale, useT } from "@/i18n";
 import { celebrationWords } from "@/screens/dayWords";
-import { formatDate } from "@/screens/time";
+import { deviceTimeZone, formatDate } from "@/screens/time";
 import { useAccount } from "@/store/account";
 import { readingRef, useIsReadingSaved, useSavedReadings } from "@/store/savedReadings";
 
@@ -37,6 +38,9 @@ export function SaveReadingsBox({
   const remove = useSavedReadings((s) => s.remove);
   const ref = useMemo(() => readingRef({ date, church, mass }), [date, church, mass]);
   const saved = useIsReadingSaved(ref);
+  // What the calendar asks for when it opens them again: they are saved to open offline too.
+  useKeptCopy("/today", { date, tz: deviceTimeZone(), church }, saved);
+  useKeptCopy("/readings", { date, mass: ref?.mass, church }, saved && Boolean(ref?.mass));
   if (!user || !ref) return null;
   const named = title.trim() || formatDate(date, locale, { month: "long", day: "numeric" });
   // Kept as the website names it (another device may read in another language), said in this one.

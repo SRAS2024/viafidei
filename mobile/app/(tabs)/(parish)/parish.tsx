@@ -160,6 +160,7 @@ function MineState({ parish }: { parish: MyParish }) {
   const headingRef = useRef<ViewRef>(null);
   const detail = useApiResource<ItemDetail<ParishBody>>(
     `/items/parish/${encodeURIComponent(parish.slug)}`,
+    { keep: true },
   );
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const body = detail.data?.body ?? null;
