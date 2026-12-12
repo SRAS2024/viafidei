@@ -7,7 +7,7 @@
  * - at launch and on each return to the app: the notifications still in Notification Center;
  * - the reminder times passed since the app last looked (`checkedAt`), worked out from the
  *   schedule, for the ones the system showed while the app was closed and that were cleared.
- * The list stays short (INBOX_MAX, a week back at most) and nothing is scheduled or sent here.
+ * Nothing is scheduled or sent here, and nothing that fired longer than a week ago is looked for.
  */
 import * as Notifications from "expo-notifications";
 import { AppState } from "react-native";
@@ -18,10 +18,12 @@ import {
   at,
   civil,
   comesRound,
+  isDated,
   MY_CONTENT_PATH,
   pathFor,
   READINGS_HOUR,
   READINGS_PATH,
+  requestId,
   type ReadingsPlan,
   type Reminder,
   type ReminderKind,
@@ -47,8 +49,6 @@ export type Fired = {
 
 /** How far back the app looks for reminders that fired while it was closed. */
 export const LOOK_BACK_MS = 7 * 86_400_000;
-/** At most this many are added at one look (the newest). */
-export const FIRED_MAX = 50;
 
 const KINDS: readonly string[] = ["general", "rosary", "chaplet", "prayer", "hour", "readings"];
 
@@ -60,7 +60,7 @@ export function inboxId(requestId: string, date: string): string {
 /**
  * Pure and tested: the reminder times in (`from`, `to`] for these reminders and readings, as
  * the scheduler schedules them (model.ts planSchedule: the request ids are its ids), newest
- * first, at most `max`.
+ * first.
  */
 export function firedBetween(
   reminders: readonly Reminder[],
@@ -68,13 +68,12 @@ export function firedBetween(
   from: number,
   to: number,
   tz?: string,
-  max = FIRED_MAX,
 ): Fired[] {
   if (!(to > from)) return [];
   const out: Fired[] = [];
   // A day before the first too: a zone moved east may put a time of that day after `from`.
   const first = addDays(civil(new Date(from), tz), -1);
-  // Newest day first, so the bound of 40 days keeps the latest ones.
+  // Newest day first: 40 of them at most, whatever the clock says.
   let date = civil(new Date(to), tz);
   for (let i = 0; date >= first && i < 40; i++, date = addDays(date, -1)) {
     for (const r of reminders) {
@@ -82,9 +81,7 @@ export function firedBetween(
       const t = at(date, r.hour, r.minute, tz).getTime();
       if (t <= from || t > to) continue;
       out.push({
-        // Dated requests (every two weeks, a novena's days) carry their date, as scheduled.
-        requestId:
-          r.repeat.kind === "biweekly" || r.until !== undefined ? `r:${r.id}:${date}` : `r:${r.id}`,
+        requestId: requestId(r, isDated(r) ? date : undefined),
         reminderId: r.id,
         kind: r.kind,
         at: t,
@@ -92,8 +89,7 @@ export function firedBetween(
         url: pathFor(r),
       });
     }
-    // The 8:00 reading reminder is scheduled only for days whose readings were saved.
-    if (readings.enabled && readings.notify !== false && readings.days.length > 0) {
+    if (readings.enabled && readings.notify !== false && !readings.unavailable) {
       const t = at(date, READINGS_HOUR, 0, tz).getTime();
       if (t > from && t <= to) {
         out.push({
@@ -106,7 +102,7 @@ export function firedBetween(
       }
     }
   }
-  return out.sort((a, b) => b.at - a.at).slice(0, max);
+  return out.sort((a, b) => b.at - a.at);
 }
 
 /** Pure and tested: the entry for a reminder time that passed, in the notification's words. */
@@ -150,10 +146,7 @@ export function entryFromNotification(
     string,
     unknown
   >;
-  // Delivered at (ms; a system that reports seconds is read as seconds).
-  let when = typeof n.date === "number" && Number.isFinite(n.date) && n.date > 0 ? n.date : 0;
-  if (when > 0 && when < 1e11) when *= 1000;
-  if (!when) when = Date.now();
+  const when = deliveredAt(n);
   const reminderId = "reminderId" in parsed ? parsed.reminderId : undefined;
   const kind: InboxEntry["kind"] =
     "readings" in parsed
@@ -168,7 +161,9 @@ export function entryFromNotification(
         ? READINGS_PATH
         : MY_CONTENT_PATH;
   const title = typeof content.title === "string" && content.title.trim() ? content.title : null;
-  const body = typeof content.body === "string" && content.body.trim() ? content.body : undefined;
+  // The last notice that the system had of a reminder also asks to open the app: not here.
+  const own = typeof data.body === "string" ? data.body : content.body;
+  const body = typeof own === "string" && own.trim() ? own : undefined;
   return {
     id: inboxId(requestId, civil(new Date(when), tz)),
     ...(reminderId ? { reminderId } : null),
@@ -180,24 +175,51 @@ export function entryFromNotification(
   };
 }
 
-function put(entry: InboxEntry | null, read: boolean): void {
-  if (!entry) return;
-  const inbox = useInbox.getState();
-  inbox.add(entry);
-  if (read) inbox.markRead(entry.id);
+/** When it was delivered (ms; a system that reports seconds is read as seconds). */
+function deliveredAt(n: NotificationLike): number {
+  const { date } = n;
+  if (!(typeof date === "number" && Number.isFinite(date) && date > 0)) return Date.now();
+  return date < 1e11 ? date * 1000 : date;
 }
 
-/** A notification the system showed (received while open, or tapped: `read`). Never throws. */
-export function recordNotification(n: NotificationLike, opts: { read?: boolean } = {}): void {
-  try {
-    const items = useReminders.getState().items;
-    put(
-      entryFromNotification(n, deviceTimeZone(), (id) => items.find((r) => r.id === id)?.kind),
-      opts.read === true,
-    );
-  } catch {
-    // Nothing listed; the notification itself still opens its prayer.
-  }
+/** One notice for several reminders (model.ts planSchedule): each of them, as it is now. */
+function severalFired(n: NotificationLike, tz: string): Fired[] {
+  const { several } = (n.request?.content?.data ?? {}) as { several?: unknown };
+  if (typeof several !== "string") return [];
+  const at = deliveredAt(n);
+  const date = civil(new Date(at), tz);
+  return several.split(" ").flatMap((id): Fired[] => {
+    const parsed = parseRequestId(id);
+    if (!parsed) return [];
+    if ("readings" in parsed) {
+      return [{ requestId: id, kind: "readings", at, date, url: READINGS_PATH }];
+    }
+    const { reminderId } = parsed;
+    const r = useReminders.getState().items.find((x) => x.id === reminderId);
+    return r ? [{ requestId: id, reminderId, kind: r.kind, at, date, url: pathFor(r) }] : [];
+  });
+}
+
+const entriesFor = (fired: readonly Fired[]): InboxEntry[] =>
+  fired.map((f) => entryForFired(f, notificationWords(f)));
+
+/** Notifications the system showed (received while open, or tapped: `read`). Never throws. */
+export function recordNotifications(
+  list: readonly NotificationLike[],
+  opts: { read?: boolean } = {},
+): void {
+  const { items } = useReminders.getState();
+  const tz = deviceTimeZone();
+  const entries = list.flatMap((n) => {
+    try {
+      const one = entryFromNotification(n, tz, (id) => items.find((r) => r.id === id)?.kind);
+      return one ? [one] : entriesFor(severalFired(n, tz));
+    } catch {
+      return []; // Not listed; the notification itself still opens its prayer.
+    }
+  });
+  useInbox.getState().add(...entries);
+  if (opts.read) for (const e of entries) useInbox.getState().markRead(e.id);
 }
 
 /** The last answer about notifications: none fired while they were not allowed. */
@@ -206,18 +228,10 @@ let permitted = false;
 function addFired(items: Reminder[], readings: ReadingsPlan, from: number, to: number): void {
   if (!permitted || !Number.isFinite(from) || !(to > from)) return;
   const inUse = remindersInUse(items, useHours.getState().available);
-  for (const f of firedBetween(
-    inUse,
-    readings,
-    Math.max(from, to - LOOK_BACK_MS),
-    to,
-    deviceTimeZone(),
-  )) {
-    put(
-      entryForFired(f, notificationWords({ kind: f.kind, reminderId: f.reminderId, date: f.date })),
-      false,
-    );
-  }
+  const since = Math.max(from, to - LOOK_BACK_MS);
+  useInbox
+    .getState()
+    .add(...entriesFor(firedBetween(inUse, readings, since, to, deviceTimeZone())));
 }
 
 type Persisted = {
@@ -246,7 +260,7 @@ async function addPresented(): Promise<void> {
   ).getPresentedNotificationsAsync;
   if (typeof list !== "function") return;
   try {
-    for (const n of await list()) recordNotification(n);
+    recordNotifications(await list());
   } catch {
     // Notification Center could not be read: the times passed still are.
   }
@@ -293,7 +307,7 @@ export function startInbox(): void {
   ).addNotificationReceivedListener;
   if (typeof listen === "function") {
     try {
-      listen((n) => recordNotification(n));
+      listen((n) => recordNotifications([n]));
     } catch {
       // The return to the app still finds it in Notification Center.
     }

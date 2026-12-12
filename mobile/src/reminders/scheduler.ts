@@ -1,6 +1,6 @@
 /**
- * Puts the plan (model.ts) into the system's notification schedule: all of the app's own
- * local notifications are replaced each time, so the schedule is always exactly the plan.
+ * Puts the plan (model.ts) into the system's notification schedule: what differs from it is
+ * taken out or given anew, so the schedule is always exactly the plan.
  * Runs at launch, when the app comes back or goes to the background, after any change,
  * and when the phone's time zone changes: the zone the schedule was made in is kept and
  * compared at launch, on each return to the app, on the system's time-change event
@@ -22,9 +22,10 @@ import { remindersInUse, useHours } from "@/hours/availability";
 import { deviceLocaleTags, translate } from "@/i18n";
 import { DEFAULT_LOCALE, resolveLocale } from "@/i18n/locales";
 import { deviceTimeZone } from "@/screens/time";
+import { answered, fromPhone } from "@/store/phone";
 import { useReminders } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
-import { planSchedule, type Request } from "./model";
+import { PENDING_MAX, planSchedule, type Request } from "./model";
 import { refreshReadingsWeek } from "./readings";
 import { notificationWords } from "./words";
 
@@ -36,13 +37,15 @@ export const CHANNEL = "reminders";
  * (src/inbox/open.ts); the readings' day too.
  */
 export function notificationData(
-  req: Pick<Request, "url" | "kind" | "reminderId" | "date">,
+  req: Pick<Request, "url" | "kind" | "reminderId" | "date" | "several">,
 ): Record<string, string> {
   return {
     url: req.url,
     kind: req.kind,
     ...(req.reminderId ? { reminderId: req.reminderId } : null),
     ...(req.date ? { date: req.date } : null),
+    // What one notice for several is for: their ids (a reminder's holds no space).
+    ...(req.several ? { several: req.several.map((x) => x.id).join(" ") } : null),
   };
 }
 
@@ -110,6 +113,7 @@ export async function askExactAlarms(): Promise<boolean> {
   if (Platform.OS !== "android") return true;
   try {
     const p = await Notifications.requestExactAlarmPermissionsAsync();
+    // They become exact (once sees that the answer has changed).
     await reschedule();
     return p.granted;
   } catch {
@@ -140,8 +144,99 @@ export async function askPermission(): Promise<boolean> {
   }
 }
 
+/** A request as the system is given it; `made` says what it was made from. */
+function inputOf(req: Request) {
+  const { last, title, body } = notificationWords(req);
+  const data = notificationData(req);
+  return {
+    identifier: req.id,
+    content: {
+      title,
+      body: last ? `${body}\n${last}` : body,
+      // The bell lists it without the sentence that asks to open the app: it is open then.
+      data: {
+        ...data,
+        ...(last ? { body } : null),
+        made: JSON.stringify([title, body, last, data, req.trigger]),
+      },
+      sound: "default" as const,
+    },
+    trigger: trigger(req),
+  };
+}
+
+/** Whether reminders were exact when all of them were last given anew (null: not in this run). */
+let exactBefore: boolean | null = null;
+
+/**
+ * Makes the system's schedule the plan, and answers whether all of it was taken. Only what
+ * differs is touched, so no reminder is ever missing meanwhile: iOS may stop the app in the
+ * middle of it. `all` gives everything again (the same request takes the place of the one
+ * before), where the system may have lost what it was given.
+ */
+async function give(plan: Request[], all: boolean): Promise<boolean> {
+  const wanted = plan.map(inputOf);
+  const ids = new Set(wanted.map((w) => w.identifier));
+  const there = new Map<string, unknown>();
+  let done = true;
+  const go = async (work: () => Promise<unknown>) => {
+    try {
+      await work();
+    } catch {
+      done = false; // The others are given all the same.
+    }
+  };
+  try {
+    for (const n of await Notifications.getAllScheduledNotificationsAsync()) {
+      there.set(n.identifier, n.content?.data?.made);
+    }
+  } catch {
+    // What is there cannot be read (Android, written by another version): it all goes.
+    await go(() => Notifications.cancelAllScheduledNotificationsAsync());
+  }
+  for (const id of there.keys()) {
+    if (!ids.has(id)) await go(() => Notifications.cancelScheduledNotificationAsync(id));
+  }
+  for (const w of wanted) {
+    if (all || there.get(w.identifier) !== w.content.data.made) {
+      await go(() => Notifications.scheduleNotificationAsync(w));
+    }
+  }
+  return done;
+}
+
 let running: Promise<void> | null = null;
 let again = false;
+
+async function once(): Promise<void> {
+  // Reminders the phone could not give back yet are not "none": what is scheduled stays, and
+  // this runs again when they come (startReminders listens for them).
+  if (!answered(useReminders) || !answered(useHours)) return;
+  const st = useReminders.getState();
+  // The zone by name, read now: the engine's own Date zone is the one the app started in.
+  const tz = deviceTimeZone();
+  const android = Platform.OS === "android";
+  // The Hours' reminders only once the website serves their texts (a tap opens them).
+  const items = remindersInUse(st.items, useHours.getState().available);
+  const max = android ? PENDING_MAX.android : PENDING_MAX.ios;
+  const plan = planSchedule(items, st.readings, new Date(), tz, max);
+  try {
+    if (!plan.length || !(await permissionGranted())) {
+      await Notifications.cancelAllScheduledNotificationsAsync();
+    } else {
+      await ensureChannel();
+      const exact = await exactAlarmsAllowed();
+      // Android keeps alarms, not reminders: they are gone after the app was stopped by force,
+      // stay at the old zone's moment, and become exact only when they are given again.
+      const all = android && (exact !== exactBefore || zoneMoved(st.scheduledTz, tz));
+      if (!(await give(plan, all))) return;
+      exactBefore = exact;
+    }
+    useReminders.getState().setScheduledTz(tz);
+  } catch {
+    // Tried again on the next launch or return to the app.
+  }
+}
 
 export function reschedule(): Promise<void> {
   if (running) {
@@ -151,31 +246,7 @@ export function reschedule(): Promise<void> {
   running = (async () => {
     do {
       again = false;
-      const st = useReminders.getState();
-      // The Hours' reminders only once the website serves their texts (a tap opens them).
-      const items = remindersInUse(st.items, useHours.getState().available);
-      // The zone by name, read now: the engine's own Date zone is the one the app started in.
-      const plan = planSchedule(items, st.readings, new Date(), deviceTimeZone());
-      try {
-        await Notifications.cancelAllScheduledNotificationsAsync();
-        if (plan.length && (await permissionGranted())) {
-          await ensureChannel();
-          for (const req of plan) {
-            await Notifications.scheduleNotificationAsync({
-              identifier: req.id,
-              content: {
-                ...notificationWords(req),
-                data: notificationData(req),
-                sound: "default",
-              },
-              trigger: trigger(req),
-            });
-          }
-        }
-        useReminders.getState().setScheduledTz(deviceTimeZone());
-      } catch {
-        // Tried again on the next launch or return to the app.
-      }
+      await once();
     } while (again);
   })().finally(() => {
     running = null;
@@ -197,13 +268,24 @@ export function startReminders(): void {
       shouldSetBadge: false,
     }),
   });
-  // A new zone fetches the readings again (their days are the new zone's), then reschedules.
+  // A new zone fetches the readings again (their days are the new zone's); a fetch that failed
+  // is asked for again at the next return. The schedule waits for none of it: it is made again
+  // when the week comes (the subscription below).
+  let zone = useReminders.getState().scheduledTz;
+  let weekZone = zone;
   const refresh = () => {
-    const moved = zoneMoved(useReminders.getState().scheduledTz, deviceTimeZone());
-    void refreshReadingsWeek(moved).finally(() => void reschedule());
+    const now = deviceTimeZone();
+    zone = now;
+    void reschedule();
+    void refreshReadingsWeek(zoneMoved(weekZone, now)).then(
+      (week) => {
+        if (week !== "failed") weekZone = now;
+      },
+      () => undefined,
+    );
   };
   const ifMoved = () => {
-    if (zoneMoved(useReminders.getState().scheduledTz, deviceTimeZone())) refresh();
+    if (zoneMoved(zone, deviceTimeZone())) refresh();
   };
   refresh();
   let tick: ReturnType<typeof setInterval> | null = null;
@@ -231,16 +313,26 @@ export function startReminders(): void {
     if (s.items !== prev.items || s.readings.enabled !== prev.readings.enabled) {
       if (s.readings.enabled && !prev.readings.enabled) refresh();
       else void reschedule();
-    } else if (s.readings.days !== prev.readings.days || s.readings.notify !== prev.readings.notify)
+    } else if (
+      s.readings.days !== prev.readings.days ||
+      s.readings.notify !== prev.readings.notify ||
+      s.readings.unavailable !== prev.readings.unavailable
+    ) {
       void reschedule();
+    }
   });
   // The Hours appearing (or withdrawn again) changes what may be scheduled.
   useHours.subscribe((s, prev) => {
-    if (s.available !== prev.available) void reschedule();
+    if (s.available !== prev.available || fromPhone()) void reschedule();
   });
   useSettings.subscribe((s, prev) => {
     if (s.church !== prev.church && useReminders.getState().readings.enabled) {
-      void refreshReadingsWeek(true).finally(() => void reschedule());
+      const { church } = useReminders.getState().readings;
+      // The days kept are another Church's: none of them is named or counted for this one.
+      if (church !== null && church !== s.church) {
+        useReminders.getState().setReadings({ days: [], church: null, unavailable: false });
+      }
+      void refreshReadingsWeek(true).catch(() => undefined);
     } else if (s.locale !== prev.locale) void reschedule();
   });
 }

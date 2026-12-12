@@ -1,7 +1,7 @@
 /**
  * Stream D (1.2): the pure parts of My Content's Praying, the reminder sessions (Complete) and the
  * notifications inbox: where a tapped reminder opens, which reminder times passed, what is
- * listed (once each, bounded), and what Complete records.
+ * listed (once each), and what Complete records.
  */
 import {
   cleanCompletions,
@@ -14,10 +14,9 @@ import {
   checkInbox,
   entryForFired,
   entryFromNotification,
-  FIRED_MAX,
   firedBetween,
   inboxId,
-  recordNotification,
+  recordNotifications,
   type NotificationLike,
 } from "@/inbox/feed";
 import {
@@ -29,7 +28,7 @@ import {
   sessionHrefFor,
 } from "@/inbox/open";
 import { belongsTo, completeSession, undoSession } from "@/inbox/session";
-import { INBOX_MAX, useInbox, type InboxEntry } from "@/inbox/store";
+import { INBOX_LONG, useInbox, type InboxEntry } from "@/inbox/store";
 import { favoriteGroup, lineRepeatsTitle } from "@/mycontent/kinds";
 import { prayedKindOf, prayingList } from "@/mycontent/praying";
 import {
@@ -58,6 +57,8 @@ jest.mock("expo-notifications", () => ({
   cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
   dismissAllNotificationsAsync: jest.fn(async () => undefined),
   scheduleNotificationAsync: jest.fn(async () => "id"),
+  getAllScheduledNotificationsAsync: jest.fn(async () => []),
+  cancelScheduledNotificationAsync: jest.fn(async () => undefined),
   setNotificationChannelAsync: jest.fn(async () => undefined),
   getPresentedNotificationsAsync: jest.fn(async () => []),
   dismissNotificationAsync: jest.fn(async () => undefined),
@@ -292,28 +293,23 @@ describe("which reminder times passed while the app was closed", () => {
     ]);
   });
 
-  it("the readings at 8:00 on days whose readings were saved, unless kept without a notification", () => {
-    const days = [{ date: "2026-12-06", celebration: null }];
-    const fired = firedBetween([], { enabled: true, days }, from, to, TZ);
+  it("the readings at 8:00, unless kept without a notification or the Church has none", () => {
+    const on = { enabled: true, days: [] };
+    const fired = firedBetween([], on, from, to, TZ);
     expect(fired.map((f) => [f.requestId, f.kind, f.url])).toEqual([
       ["readings:2026-12-06", "readings", READINGS_PATH],
       ["readings:2026-12-05", "readings", READINGS_PATH],
     ]);
-    expect(firedBetween([], { enabled: true, days: [] }, from, to, TZ)).toEqual([]);
-    expect(firedBetween([], { enabled: true, notify: false, days }, from, to, TZ)).toEqual([]);
+    expect(firedBetween([], { ...on, unavailable: true }, from, to, TZ)).toEqual([]);
+    expect(firedBetween([], { ...on, notify: false }, from, to, TZ)).toEqual([]);
   });
 
-  it("is bounded: at most the newest `max`, and never more than 40 days are walked", () => {
-    const long = firedBetween(
-      [base({}), base({ id: "c", hour: 20 })],
-      OFF,
-      at("2026-09-01", 0, 0, TZ).getTime(),
-      to,
-      TZ,
-    );
-    expect(long).toHaveLength(FIRED_MAX);
+  it("however many there are, and never more than 40 days are walked", () => {
+    const many = Array.from({ length: 80 }, (_, i) => base({ id: `c${i}`, hour: i % 24 }));
+    expect(firedBetween(many, OFF, from, to, TZ)).toHaveLength(160);
+    const long = firedBetween([base({})], OFF, at("2026-09-01", 0, 0, TZ).getTime(), to, TZ);
+    expect(long).toHaveLength(40);
     expect(long[0]!.date).toBe("2026-12-06");
-    expect(firedBetween([base({})], OFF, from, to, TZ, 1)).toHaveLength(1);
   });
 
   it("an entry per request and day, in the notification's words", () => {
@@ -377,32 +373,37 @@ describe("notifications the system showed", () => {
   });
 
   it("are listed once however often they are seen; a tapped one is read", () => {
-    recordNotification(shown());
-    recordNotification(shown());
+    recordNotifications([shown(), shown()]);
+    recordNotifications([shown()]);
     expect(useInbox.getState().entries).toHaveLength(1);
     expect(useInbox.getState().entries[0]!.readAt).toBeUndefined();
-    recordNotification(shown({ identifier: "r:rem-2" }), { read: true });
+    recordNotifications([shown({ identifier: "r:rem-2" })], { read: true });
     expect(useInbox.getState().entries).toHaveLength(2);
     expect(useInbox.getState().entries.find((e) => e.reminderId === "rem-2")?.readAt).toBeTruthy();
     // Not one of ours, or malformed: nothing, and no throw.
-    recordNotification(shown({ identifier: "push-1" }));
-    recordNotification({} as NotificationLike);
+    recordNotifications([shown({ identifier: "push-1" }), {} as NotificationLike]);
     expect(useInbox.getState().entries).toHaveLength(2);
   });
 
-  it("the inbox keeps at most INBOX_MAX, newest first", () => {
-    for (let i = 0; i < INBOX_MAX + 20; i++) {
-      useInbox.getState().add({
-        id: `e${i}`,
-        kind: "general",
-        title: "t",
-        url: MY_CONTENT_PATH,
-        firedAt: new Date(Date.UTC(2026, 10, 1) + i * 60_000).toISOString(),
-      });
-    }
-    const entries = useInbox.getState().entries;
-    expect(entries).toHaveLength(INBOX_MAX);
-    expect(entries[0]!.id).toBe(`e${INBOX_MAX + 19}`);
+  it("the bell lists every one of the last seven days, and older ones while it is not long", () => {
+    const day = 86_400_000;
+    const entryAt = (id: string, ago: number): InboxEntry => ({
+      id,
+      kind: "general",
+      title: "t",
+      url: MY_CONTENT_PATH,
+      firedAt: new Date(Date.now() - ago).toISOString(),
+    });
+    const old = Array.from({ length: INBOX_LONG + 20 }, (_, i) =>
+      entryAt(`old${i}`, (8 + i) * day),
+    );
+    useInbox.getState().add(...old);
+    const ids = () => useInbox.getState().entries.map((e) => e.id);
+    expect(ids()).toEqual(old.slice(0, INBOX_LONG).map((e) => e.id));
+    // Fifty prayers a day for a week: all of them, newest first, and nothing older.
+    const week = Array.from({ length: 350 }, (_, i) => entryAt(`new${i}`, i * 1_700_000));
+    useInbox.getState().add(...[...week].reverse());
+    expect(ids()).toEqual(week.map((e) => e.id));
   });
 });
 
@@ -540,6 +541,17 @@ describe("Complete (the session's button, and My Content's)", () => {
 });
 
 describe("Praying (My Content)", () => {
+  it("the readings' line counts the days still to come, never those behind", () => {
+    const days = ["2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"].map((date) => ({
+      date,
+      celebration: null,
+    }));
+    const note = (today: string) =>
+      prayingList([], { enabled: true, days }, today)[0]!.readingsNote ?? null;
+    expect(note("2026-12-05")).toEqual({ kind: "saved", days: 3 });
+    expect(note("2026-12-08")).toBeNull();
+  });
+
   it("today's state: prayed, due today, or the next day it comes round", () => {
     const sunday = "2026-12-06";
     expect(dayState(base({}), true, sunday)).toEqual({ kind: "done" });
@@ -569,6 +581,7 @@ describe("Praying (My Content)", () => {
         base({ id: "early", hour: 7 }),
       ],
       { enabled: true, notify: false, days: [] },
+      "2026-12-06",
     );
     expect(list.map((p) => [p.id, p.notify])).toEqual([
       ["kept", false],
