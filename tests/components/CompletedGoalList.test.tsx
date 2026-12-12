@@ -7,7 +7,7 @@
  * once however often its answer is lost, and is said where the focus lands.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 
@@ -64,13 +64,13 @@ const list = (read: CompletedGoalView[] | null, locale: Locale = "en") => (
 );
 
 /** Answers each request in turn; `null` is an answer that never came. */
-function server(...answers: (number | null)[]) {
+function server(...answers: (number | null | Promise<number>)[]) {
   const calls: string[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init: RequestInit) => {
       calls.push(`${init.method} ${url}`);
-      const status = answers[calls.length - 1];
+      const status = await answers[calls.length - 1];
       if (!status) throw new TypeError("Load failed");
       return Response.json({}, { status });
     }),
@@ -139,6 +139,18 @@ describe("a finished goal", () => {
       "href",
       "/profile/goals",
     );
+  });
+
+  it("leaves a reader who has gone on to another one there, and tells them", async () => {
+    let give: (status: number) => void = () => {};
+    server(new Promise((resolve) => (give = resolve)));
+    render(list([GOAL, OTHER]));
+    await deleteGoal();
+    button(`Delete: ${OTHER.title}`).focus();
+    await act(async () => give(200));
+    expect(button(`Delete: ${OTHER.title}`)).toHaveFocus();
+    expect(screen.getByRole("status")).toHaveTextContent("“Walked to Santiago” has been deleted.");
+    expect(screen.queryByRole("heading", { name: GOAL.title })).not.toBeInTheDocument();
   });
 
   it("stays when the reader thinks better of it, or it could not be deleted", async () => {

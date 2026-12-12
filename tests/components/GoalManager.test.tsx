@@ -82,6 +82,9 @@ function show(goals: GoalView[] = [GOAL], completedCount = 0, locale: Locale = "
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const heading = (name: string) => screen.queryByRole("heading", { name });
+/** What has been said where no focus goes. */
+const said = () =>
+  screen.getAllByRole("status").flatMap(({ textContent }) => (textContent ? [textContent] : []));
 
 beforeEach(() => refresh.mockReset());
 
@@ -309,7 +312,7 @@ describe("a goal's steps", () => {
       id: expect.stringMatching(CLIENT_ID),
       label: "Light a candle",
     });
-    expect(screen.getByRole("status")).toHaveTextContent("Step added: Light a candle");
+    expect(said()).toEqual(["Step added: Light a candle"]);
     expect(field).toHaveValue("");
     expect(field).toHaveFocus();
   });
@@ -333,6 +336,21 @@ describe("a goal's steps", () => {
     fireEvent.click(button("Add step"));
     await waitFor(() => expect(calls).toHaveLength(3));
     expect(calls[2]!.body!.id).not.toBe(calls[0]!.body!.id);
+  });
+
+  it("says a step again that has the words of the one before it", async () => {
+    let save: (answer: Answer) => void = () => {};
+    server(() => new Promise((resolve) => (save = resolve)));
+    show();
+    const field = screen.getByRole("textbox", { name: "Add step" });
+    for (const id of ["c2", "c3"]) {
+      await userEvent.type(field, "Rosary{Enter}");
+      // Emptied first: the same words put in its place are no news to a live region.
+      expect(said()).toEqual([]);
+      await act(async () => save({ body: { item: step(id, "Rosary", 1) } }));
+      expect(said()).toEqual(["Step added: Rosary"]);
+    }
+    expect(screen.getAllByRole("checkbox", { name: "Rosary" })).toHaveLength(2);
   });
 
   it("leaves the next step, half typed, alone when the one before it is saved", async () => {
@@ -372,7 +390,7 @@ describe("a goal's steps", () => {
       expect(screen.queryByRole("checkbox", { name: "Find the rosary" })).not.toBeInTheDocument(),
     );
     expect(screen.getByRole("textbox", { name: "Add step" })).toHaveFocus();
-    expect(screen.getByRole("status")).toHaveTextContent("Step removed: Find the rosary");
+    expect(said()).toEqual(["Step removed: Find the rosary"]);
   });
 
   it("keeps a step it could not remove, and says so", async () => {
@@ -444,7 +462,7 @@ describe("finishing, putting away, bringing back and deleting", () => {
     ["it had gone already", { status: 404 }],
   ] as const)("deletes after asking, when %s, and says so", async (_, answer) => {
     const calls = server(() => answer);
-    show([GOAL, OTHER]);
+    show([GOAL, OTHER], 2);
     fireEvent.click(button("Delete: Pray daily"));
     const dialog = screen.getByRole("dialog", { name: "Delete goal" });
     expect(dialog).toHaveAccessibleDescription(/Delete “Pray daily”\?/);
@@ -454,6 +472,7 @@ describe("finishing, putting away, bringing back and deleting", () => {
     expect(notice).toHaveFocus();
     expect(heading("Pray daily")).not.toBeInTheDocument();
     expect(calls).toEqual([{ method: "DELETE", url: "/api/goals/g1" }]);
+    expect(screen.getByRole("link", { name: "View completed goals (2)" })).toBeInTheDocument();
     // The profile page counts it no more.
     expect(refresh).toHaveBeenCalledTimes(1);
   });
@@ -494,7 +513,7 @@ describe("finishing, putting away, bringing back and deleting", () => {
     [
       "the Agreement waiting",
       { status: 403, body: { error: "agreement_required" } },
-      /Accept the Via Fidei Agreement/,
+      labels.change.acceptNewTab,
       "/agreement/accept?next=%2Fprofile%2Fgoals",
     ],
   ] as const)("offers the way on in a new tab: %s", async (_, answer, name, href) => {
@@ -638,6 +657,241 @@ describe("a new goal", () => {
     fireEvent.click(button("New goal"));
     expect(titleField()).toHaveValue(" Read the Gospels ");
     expect(titleField()).toHaveFocus();
+  });
+});
+
+describe("an answer that comes when the reader has gone on", () => {
+  /** Holds every answer back until it is given: to the request that has waited longest, or `which`. */
+  function heldBack() {
+    const waiting: ((answer: Answer) => void)[] = [];
+    const calls = server(() => new Promise((resolve) => waiting.push(resolve)));
+    const give = (answer: Answer, which = 0) =>
+      act(async () => waiting.splice(which, 1)[0]!(answer));
+    return { calls, give };
+  }
+  const elsewhere = () =>
+    within(screen.getByRole("article", { name: OTHER.title })).getByRole("textbox", {
+      name: "Add step",
+    });
+  const titleField = () => screen.getByRole("textbox", { name: "Title" });
+
+  async function typeElsewhere() {
+    await userEvent.type(elsewhere(), "Examine my con");
+  }
+  /** The reader, and the words they are in the middle of, are left where they were. */
+  function expectLeftAlone(...words: string[]) {
+    expect(elsewhere()).toHaveFocus();
+    expect(elsewhere()).toHaveValue("Examine my con");
+    expect(said()).toEqual(words);
+  }
+
+  it.each([
+    ["Mark complete", "COMPLETED", "“Pray daily” has been completed."],
+    ["Archive", "ARCHIVED", "“Pray daily” has been archived."],
+  ])("says what came of %s, and leaves them where they are", async (name, status, words) => {
+    const { give } = heldBack();
+    show([GOAL, OTHER]);
+    await userEvent.click(button(`${name}: Pray daily`));
+    await typeElsewhere();
+    await give(changed({ status }));
+    expectLeftAlone(words);
+    // To the eye as well: the card has gone.
+    expect(screen.getByText(words)).toHaveClass("vf-notice");
+    expect(screen.queryByRole("article", { name: "Pray daily" })).not.toBeInTheDocument();
+  });
+
+  it("does the same for a goal brought back, or deleted", async () => {
+    const { give } = heldBack();
+    show([{ ...GOAL, status: "ARCHIVED" }, OTHER]);
+    await userEvent.click(button("Archived (1)"));
+    await userEvent.click(button("Restore: Pray daily"));
+    await typeElsewhere();
+    await give(changed({ status: "ACTIVE" }));
+    expectLeftAlone("“Pray daily” has been restored.");
+
+    await userEvent.click(button("Delete: Pray daily"));
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }),
+    );
+    await userEvent.click(elsewhere());
+    await give({ body: {} });
+    expectLeftAlone("“Pray daily” has been deleted.");
+  });
+
+  it("does the same for a goal just created, or saved", async () => {
+    const { give } = heldBack();
+    show([OTHER]);
+    await userEvent.click(button("New goal"));
+    await userEvent.type(titleField(), "Pray daily");
+    await userEvent.click(button("Start Goal"));
+    await typeElsewhere();
+    await give({ body: { goal: GOAL } });
+    expectLeftAlone("“Pray daily” has been created.");
+    expect(heading("Pray daily")).toBeInTheDocument();
+
+    await userEvent.click(button("Edit: Pray daily"));
+    await userEvent.type(titleField(), " at noon");
+    await userEvent.click(button("Save"));
+    await userEvent.click(elsewhere());
+    await give(changed({ title: "Pray daily at noon" }));
+    expectLeftAlone("“Pray daily” has been created.", "“Pray daily at noon” has been saved.");
+    expect(heading("Pray daily at noon")).toBeInTheDocument();
+  });
+
+  it("goes by what was pressed, where the press itself moves no focus", async () => {
+    // As a screen reader's can: focus is on the other goal the whole time.
+    server(() => changed({ status: "ARCHIVED" }));
+    show([GOAL, OTHER]);
+    act(() => button("Edit: Go to confession").focus());
+    fireEvent.click(button("Archive: Pray daily"));
+    await waitFor(() => expect(button("Archived (1)")).toHaveFocus());
+    expect(said()).toEqual([]);
+  });
+
+  it("goes by what was pressed since, where that moved no focus either", async () => {
+    const { give } = heldBack();
+    show([GOAL, OTHER]);
+    act(() => button("Archive: Pray daily").focus());
+    fireEvent.click(button("Archive: Pray daily"));
+    fireEvent.click(button("Open journal: Go to confession"));
+    await give(changed({ status: "ARCHIVED" }));
+    expect(button("Archived (1)")).not.toHaveFocus();
+    expect(said()).toEqual(["“Pray daily” has been archived."]);
+  });
+
+  it("says it again for another goal of the same name", async () => {
+    const { give } = heldBack();
+    show([GOAL, { ...GOAL, id: "g3" }, OTHER]);
+    for (const goal of screen.getAllByRole("button", { name: "Archive: Pray daily" })) {
+      fireEvent.click(goal);
+    }
+    await typeElsewhere();
+    await give(changed({ status: "ARCHIVED" }));
+    const first = screen.getByText("“Pray daily” has been archived.");
+    await give(changed({ status: "ARCHIVED" }));
+    expect(first).not.toBeInTheDocument();
+    expectLeftAlone("“Pray daily” has been archived.");
+  });
+
+  it("does not leave them nowhere when the last notice, which had focus, makes room", async () => {
+    const { give } = heldBack();
+    show([GOAL, { ...GOAL, id: "g3", title: "Fast" }]);
+    fireEvent.click(button("Archive: Fast"));
+    fireEvent.click(button("Delete: Pray daily"));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    await give({ body: {} }, 1);
+    expect(screen.getByText("“Pray daily” has been deleted.")).toHaveFocus();
+    await give(changed({ status: "ARCHIVED" }));
+    expect(screen.getByText("“Fast” has been archived.")).toHaveFocus();
+  });
+
+  it("keeps the form open for what has been typed in it since it was sent", async () => {
+    const { calls, give } = heldBack();
+    show([OTHER]);
+    await userEvent.click(button("New goal"));
+    await userEvent.type(titleField(), "Pray daily");
+    await userEvent.click(button("Start Goal"));
+    await userEvent.type(titleField(), " for Anna");
+    await give({ body: { goal: GOAL } });
+    expect(titleField()).toHaveValue("Pray daily for Anna");
+    expect(titleField()).toHaveFocus();
+    expect(said()).toEqual(["“Pray daily” has been created."]);
+    expect(heading("Pray daily")).toBeInTheDocument();
+    // What it says now is another goal.
+    await userEvent.click(button("Start Goal"));
+    expect(calls[1]!.body).toMatchObject({ title: "Pray daily for Anna" });
+    expect(calls[1]!.body!.id).not.toBe(calls[0]!.body!.id);
+  });
+
+  it("keeps the editor open likewise, and then sends only what is new", async () => {
+    const { calls, give } = heldBack();
+    show([GOAL]);
+    const description = () => screen.getByRole("textbox", { name: "Description (optional)" });
+    await userEvent.click(button("Edit: Pray daily"));
+    await userEvent.type(titleField(), " at noon");
+    await userEvent.click(button("Save"));
+    await userEvent.type(description(), ", kneeling");
+    await give(changed({ title: "Pray daily at noon" }));
+    expect(description()).toHaveValue("After dinner, kneeling");
+    expect(description()).toHaveFocus();
+    expect(said()).toEqual(["“Pray daily at noon” has been saved."]);
+    await userEvent.click(button("Save"));
+    expect(calls[1]!.body).toEqual({ description: "After dinner, kneeling" });
+    await give(changed({ title: "Pray daily at noon", description: "After dinner, kneeling" }));
+    expect(button("Edit: Pray daily at noon")).toHaveFocus();
+    expect(screen.getByText("After dinner, kneeling")).toBeInTheDocument();
+  });
+
+  it("says a change was saved that was cancelled too late, and shows it", async () => {
+    const { give } = heldBack();
+    show([GOAL]);
+    await userEvent.click(button("Edit: Pray daily"));
+    await userEvent.type(titleField(), " at noon");
+    await userEvent.click(button("Save"));
+    await userEvent.click(button("Cancel"));
+    await give(changed({ title: "Pray daily at noon" }));
+    expect(heading("Pray daily at noon")).toBeInTheDocument();
+    expect(said()).toEqual(["“Pray daily at noon” has been saved."]);
+    expect(button("Edit: Pray daily at noon")).toHaveFocus();
+  });
+
+  it("leaves an editor alone that was opened after the one it answers was closed", async () => {
+    const { calls, give } = heldBack();
+    show([GOAL]);
+    await userEvent.click(button("Edit: Pray daily"));
+    await userEvent.type(titleField(), " at noon");
+    await userEvent.click(button("Save"));
+    await userEvent.click(button("Cancel"));
+    await userEvent.click(button("Edit: Pray daily"));
+    await give(changed({ title: "Pray daily at noon" }));
+    expect(titleField()).toHaveFocus();
+    // Nor does saving it undo what was saved: only what is changed in it is sent.
+    const description = screen.getByRole("textbox", { name: "Description (optional)" });
+    await userEvent.type(description, ", kneeling");
+    await userEvent.click(button("Save"));
+    expect(calls[1]!.body).toEqual({ description: "After dinner, kneeling" });
+  });
+
+  it("opens no editor in a card that is about to go", async () => {
+    const { give } = heldBack();
+    show([GOAL]);
+    await userEvent.click(button("Archive: Pray daily"));
+    expect(button("Edit: Pray daily")).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(button("Edit: Pray daily"));
+    expect(screen.queryByRole("textbox", { name: "Title" })).not.toBeInTheDocument();
+    await give({ status: 500 });
+    await userEvent.click(button("Edit: Pray daily"));
+    expect(titleField()).toHaveFocus();
+  });
+
+  it("keeps the card of a goal that has gone while a journal entry begun in it is unsaved", async () => {
+    let complete: (answer: Answer) => void = () => {};
+    const calls = server(({ method, url }) =>
+      url.endsWith("complete") && !calls.some((c) => c.url === "/api/journal")
+        ? new Promise((resolve) => (complete = resolve))
+        : method === "GET"
+          ? { body: { entries: [] } }
+          : {
+              body: {
+                entry: { id: "e1", title: "Today", body: "Grace.", createdAt: "2026-12-12" },
+              },
+            },
+    );
+    show([GOAL]);
+    await userEvent.click(button("Mark complete: Pray daily"));
+    await userEvent.click(button("Open journal: Pray daily"));
+    await userEvent.type(screen.getByLabelText("Entry title"), "Today");
+    await userEvent.type(screen.getByLabelText(/What did God do/), "Grace.");
+    await act(async () => complete(changed({ status: "COMPLETED" })));
+    expect(screen.getByRole("alert")).toHaveTextContent("“Pray daily” has been completed.");
+    expect(screen.getByLabelText("Entry title")).toHaveValue("Today");
+    // It is saved from here, and then the goal goes where finished ones are.
+    await userEvent.click(button("Save entry"));
+    expect(await screen.findByRole("heading", { name: "Today" })).toBeInTheDocument();
+    await userEvent.click(button("Mark complete: Pray daily"));
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "View completed goals (1)" })).toHaveFocus(),
+    );
   });
 });
 

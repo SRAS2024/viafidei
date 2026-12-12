@@ -1,11 +1,13 @@
 import { randomBytes } from "node:crypto";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 
 import { SIGNUP_FORM_MIN_FILL_MS } from "../src/lib/auth/signup-guard-fields";
 
 // Profile → Goals and Milestones in a real browser, as someone who cannot see the page uses
-// them: by keyboard alone, with focus always on the thing that has just changed. Each test
-// signs up its own reader from its own client address; passwords are made here and written
+// them: by keyboard alone, with focus always on the thing that has just changed, or where
+// they have gone on to. One member for them all, signed up once: the site takes only so many
+// new accounts a day (registerSiteDaily), and the browser tests already make most of them.
+// Each test starts with nothing on the two pages. The password is made here and written
 // nowhere.
 
 // A local run may go through a self-signed https proxy: WebKit keeps the production server's
@@ -15,13 +17,18 @@ test.use({ ignoreHTTPSErrors: true });
 const clientAddress = () =>
   `198.51.100.${(randomBytes(1)[0]! % 250) + 1}, 203.0.113.${(randomBytes(1)[0]! % 250) + 1}`;
 
-async function signUp(browser: Browser, baseURL: string | undefined): Promise<Page> {
-  const context = await browser.newContext({
+test.describe.configure({ mode: "serial" });
+
+let context: BrowserContext;
+let page: Page;
+
+test.beforeAll(async ({ browser, baseURL }) => {
+  context = await browser.newContext({
     baseURL,
     extraHTTPHeaders: { "x-forwarded-for": clientAddress() },
     ignoreHTTPSErrors: true,
   });
-  const page = await context.newPage();
+  page = await context.newPage();
   const password = `Vf${randomBytes(12).toString("base64url")}a1!`;
   await page.goto("/register");
   const openedAt = Date.now();
@@ -32,25 +39,40 @@ async function signUp(browser: Browser, baseURL: string | undefined): Promise<Pa
   await page.fill("#passwordConfirm", password);
   await page.selectOption("#birthMonth", "3");
   await page.fill("#birthYear", "1987");
-  await page.check("#register-agreement-accept");
-  await page.check("#register-agreement-faith");
+  for (const box of await page.locator("[type=checkbox][id^=register-agreement-]").all()) {
+    await box.check();
+  }
   await page.waitForTimeout(Math.max(0, SIGNUP_FORM_MIN_FILL_MS + 250 - (Date.now() - openedAt)));
   await Promise.all([
     page.waitForURL(/\/verify-email\?next=%2Fprofile$/),
     page.locator("form[action='/api/auth/register'] button[type=submit]").click(),
   ]);
-  return page;
-}
+});
 
-async function startGoal(page: Page, title: string) {
+test.beforeEach(async () => {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await page.goto("/profile");
+  await page.evaluate(async () => {
+    for (const kind of ["goals", "milestones"]) {
+      const rows = (await (await fetch(`/api/${kind}`)).json())[kind] as { id: string }[];
+      for (const { id } of rows) await fetch(`/api/${kind}/${id}`, { method: "DELETE" });
+    }
+  });
+});
+
+test.afterAll(() => context.close());
+
+/** What has been said there where no focus goes. */
+const said = (place: Page | Locator) => place.getByRole("status").filter({ hasText: /\S/ });
+
+async function startGoal(title: string) {
   await page.getByRole("button", { name: "New goal" }).click();
   await page.getByLabel("Title").fill(title);
   await page.getByRole("button", { name: "Start Goal" }).click();
   await expect(page.getByRole("heading", { name: title })).toBeFocused();
 }
 
-test("a goal, from its first word to its last, by keyboard alone", async ({ browser, baseURL }) => {
-  const page = await signUp(browser, baseURL);
+test("a goal, from its first word to its last, by keyboard alone", async () => {
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   /** A press where focus should already be, or should be able to go. */
   const press = async (name: string) => {
@@ -88,7 +110,7 @@ test("a goal, from its first word to its last, by keyboard alone", async ({ brow
   for (const label of ["Find the beads", "Learn the mysteries"]) {
     await page.keyboard.type(label);
     await page.keyboard.press("Enter");
-    await expect(goal.getByRole("status")).toHaveText(`Step added: ${label}`);
+    await expect(said(goal)).toHaveText(`Step added: ${label}`);
     await expect(step).toBeFocused();
     await expect(step).toHaveValue("");
   }
@@ -96,7 +118,7 @@ test("a goal, from its first word to its last, by keyboard alone", async ({ brow
   await page.keyboard.press("Space");
   await expect(goal).toContainText("Checklist · 1/2");
   await press("Remove: Learn the mysteries");
-  await expect(goal.getByRole("status")).toHaveText("Step removed: Learn the mysteries");
+  await expect(said(goal)).toHaveText("Step removed: Learn the mysteries");
   await expect(step).toBeFocused();
 
   // Put away, and brought back.
@@ -135,14 +157,9 @@ test("a goal, from its first word to its last, by keyboard alone", async ({ brow
   await expect(completed).toHaveCount(0);
   await page.goto("/profile/milestones");
   await expect(button("Remove: Pray the Rosary")).toBeVisible();
-  await page.context().close();
 });
 
-test("a goal or a step sent again after its answer was lost is there once", async ({
-  browser,
-  baseURL,
-}) => {
-  const page = await signUp(browser, baseURL);
+test("a goal or a step sent again after its answer was lost is there once", async () => {
   await page.goto("/profile/goals");
   /** The server does what it is asked, and the browser never hears of it. */
   const loseOneAnswer = (url: string) =>
@@ -172,18 +189,57 @@ test("a goal or a step sent again after its answer was lost is there once", asyn
   await expect(noAnswer).toBeVisible();
   await expect(step).toHaveValue("Call the hospital");
   await step.press("Enter");
-  await expect(page.getByRole("article").getByRole("status")).toHaveText(
-    "Step added: Call the hospital",
-  );
+  await expect(said(page.getByRole("article"))).toHaveText("Step added: Call the hospital");
 
   await page.reload();
   await expect(page.getByRole("article")).toHaveCount(1);
   await expect(page.getByRole("checkbox")).toHaveCount(1);
-  await page.context().close();
 });
 
-test("milestones say what was recorded and what was removed", async ({ browser, baseURL }) => {
-  const page = await signUp(browser, baseURL);
+test("an answer that comes late leaves a reader who has gone on where they are", async () => {
+  await page.goto("/profile/goals");
+  await startGoal("Fast on Fridays");
+  await startGoal("Read Luke");
+  /** The server does what it is asked, and its answer waits until it is let go. */
+  async function holdBack(url: string) {
+    let letGo = () => {};
+    const gate = new Promise<void>((resolve) => (letGo = resolve));
+    await page.route(
+      url,
+      async (route) => {
+        const response = await route.fetch();
+        await gate;
+        await route.fulfill({ response });
+      },
+      { times: 1 },
+    );
+    return letGo;
+  }
+  const step = page
+    .getByRole("article", { name: "Read Luke" })
+    .getByRole("textbox", { name: "Add step" });
+
+  const letGo = await holdBack("**/archive");
+  await page.getByRole("button", { name: "Archive: Fast on Fridays" }).click();
+  await step.click();
+  await page.keyboard.type("Chapter ");
+  letGo();
+  await expect(said(page)).toHaveText("“Fast on Fridays” has been archived.");
+  await page.keyboard.type("one");
+  await expect(step).toHaveValue("Chapter one");
+
+  // With a mouse too, where Safari gives the button that was pressed no focus, it goes with a
+  // reader who has stayed.
+  const letGoToo = await holdBack("**/restore");
+  await page.getByRole("button", { name: "Archived (1)" }).click();
+  await page.getByRole("button", { name: "Restore: Fast on Fridays" }).click();
+  letGoToo();
+  await expect(page.getByRole("heading", { name: "Fast on Fridays" })).toBeFocused();
+  await expect(said(page)).toHaveCount(0);
+  await expect(step).toHaveValue("Chapter one");
+});
+
+test("milestones say what was recorded and what was removed", async () => {
   await page.goto("/profile/milestones");
   const sacraments = page
     .locator("section")
@@ -191,7 +247,7 @@ test("milestones say what was recorded and what was removed", async ({ browser, 
 
   await sacraments.getByRole("button", { name: "Baptism" }).focus();
   await page.keyboard.press("Enter");
-  await expect(sacraments.getByRole("status")).toHaveText("“Baptism” has been recorded.");
+  await expect(said(sacraments)).toHaveText("“Baptism” has been recorded.");
   await expect(sacraments.getByRole("button", { name: "Baptism: Already recorded" })).toBeFocused();
 
   await sacraments.getByRole("button", { name: "Remove: Baptism" }).focus();
@@ -204,21 +260,18 @@ test("milestones say what was recorded and what was removed", async ({ browser, 
 
   await page.reload();
   await expect(sacraments.getByText("None recorded yet.")).toBeVisible();
-  await page.context().close();
 });
 
 // German is the longest of the site's languages, and "Wiederherstellen" (Restore), in a card
 // within a card, the longest word on these pages.
 test("at 200% text on a narrow phone every word stays in its button, in German", async ({
-  browser,
   baseURL,
 }) => {
-  const page = await signUp(browser, baseURL);
   await page.goto("/profile/goals");
-  await startGoal(page, "Pray Vespers");
+  await startGoal("Pray Vespers");
   await page.getByRole("button", { name: "Archive: Pray Vespers" }).click();
-  await startGoal(page, "Read Luke");
-  await page.context().addCookies([{ name: "vf_locale", value: "de", url: baseURL! }]);
+  await startGoal("Read Luke");
+  await context.addCookies([{ name: "vf_locale", value: "de", url: baseURL! }]);
   await page.setViewportSize({ width: 320, height: 800 });
 
   const outside = async () => {
@@ -250,5 +303,4 @@ test("at 200% text on a narrow phone every word stays in its button, in German",
   await page.goto("/profile/milestones");
   await expect(page.getByRole("button", { name: "Taufe" })).toBeVisible();
   expect(await outside()).toEqual({ found: [], sideways: 0 });
-  await page.context().close();
 });

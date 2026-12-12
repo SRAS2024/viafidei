@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAttemptId } from "../member-change";
+import { stillAt } from "../still-at";
 import {
   JournalDraftNotice,
   JournalSaveAlert,
@@ -74,6 +75,7 @@ export function JournalEditor({
   const [restored, setRestored] = useState<JournalDraft | null>(null);
   const router = useRouter();
   const attempt = useAttemptId();
+  const formRef = useRef<HTMLFormElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
@@ -90,7 +92,7 @@ export function JournalEditor({
   }, [draftKey]);
 
   // Opening puts the reader in the first field, unless the draft's notice has taken focus
-  // to say why the form is open; cancelling puts them back on the button that opened it.
+  // to say why the form is open; closing puts them back on the button that opened it.
   useEffect(() => {
     if (open) {
       if (!restored) titleRef.current?.focus();
@@ -123,10 +125,10 @@ export function JournalEditor({
     if (problems.title || problems.body) checkFields();
   }
 
-  function closeForm() {
+  function closeForm(here: boolean) {
     forgetJournalDraft(draftKey);
     setRestored(null);
-    refocusOpen.current = true;
+    refocusOpen.current = here;
     setOpen(false);
   }
 
@@ -135,6 +137,7 @@ export function JournalEditor({
     event.preventDefault();
     if (saving) return;
     setFailure(null);
+    setSaved(false);
     const found = checkFields();
     if (found.title || found.body) {
       (found.title ? titleRef : bodyRef).current?.focus();
@@ -154,15 +157,18 @@ export function JournalEditor({
       return;
     }
     attempt.done();
-    closeForm();
     setSaved(true);
     router.refresh();
+    // Words written since Save was pressed are not in it. They stay, unsaved.
+    if (titleRef.current?.value !== title || bodyRef.current?.value !== body) return;
+    closeForm(stillAt(formRef.current));
   }
 
   return (
     <>
       {open ? (
         <form
+          ref={formRef}
           method="post"
           action="/api/journal"
           className="vf-panel vf-form w-full"
@@ -248,7 +254,7 @@ export function JournalEditor({
               type="button"
               className="vf-btn vf-btn-ghost"
               onClick={() => {
-                closeForm();
+                closeForm(true);
                 setFailure(null);
                 setProblems({ title: null, body: null });
               }}

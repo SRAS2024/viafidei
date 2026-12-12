@@ -7,14 +7,22 @@ import { Disclosure } from "@/components/ui/Disclosure";
 import { SentenceWithLink } from "@/components/ui/SentenceWithLink";
 import { useLocalToday } from "@/components/ui/useLocalToday";
 import { fill } from "@/lib/i18n/fill";
-import { LandingNotice } from "../LandingNotice";
+import { LandingNotice, type Notice } from "../LandingNotice";
+import type { FormAnswered } from "../still-at";
 import { useLastRead } from "../useLastRead";
 import { CreateGoalForm } from "./GoalForms";
-import { GoalCard, type GoalLeaves } from "./GoalCard";
+import { GoalCard, whatLeft, type GoalLeaves } from "./GoalCard";
 import type { GoalView, ReadGoals } from "./goal-view";
 import type { GoalLabels } from "./labels";
 
 type FocusTarget = "new" | "completed" | "archived" | "first-goal";
+
+/** Where focus finds a goal that has left its list. The others are nowhere on this page. */
+const WENT_TO: Partial<Record<GoalLeaves, FocusTarget>> = {
+  completed: "completed",
+  archived: "archived",
+  restored: "first-goal",
+};
 
 /**
  * The goals as the reader left them, by the list the server sent. Back brings that list
@@ -49,11 +57,8 @@ function Goals({ read, labels }: { read: ReadGoals; labels: GoalLabels }) {
   const completedLinkRef = useRef<HTMLAnchorElement>(null);
   const archivedRef = useRef<HTMLDivElement>(null);
   const activeListRef = useRef<HTMLDivElement>(null);
-  // A goal that leaves the list its card was in takes its focused button with it, and a new
-  // one has just arrived. Focus moves to where things went, which also tells a screen reader
-  // what happened; where there is nothing to go to, a notice says it and takes focus.
   const [focusRequest, setFocusRequest] = useState<{ to: FocusTarget } | null>(null);
-  const [notice, setNotice] = useState<{ text: string } | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   // The goals have been read again. Back may have brought a list from before the last change,
   // so as long as nothing was touched here all of it is taken. After that what is shown is
@@ -96,48 +101,49 @@ function Goals({ read, labels }: { read: ReadGoals; labels: GoalLabels }) {
     setFocusRequest({ to });
   }
 
-  function handleCreated(goal: GoalView) {
-    setShowCreate(false);
+  /**
+   * What has just happened. A goal that leaves the list its card was in takes the button
+   * that was pressed with it, and a new one has just arrived: focus moves to where things
+   * went, which also tells a screen reader what happened, or where there is nothing to go
+   * to, to a notice that says it. A reader who is somewhere else by now is told, and left
+   * where they are.
+   */
+  function tell(text: string, here: boolean, to?: FocusTarget) {
+    if (here && to) goTo(to);
+    else setNotice({ text, focus: here });
+  }
+
+  function handleCreated(goal: GoalView, { done, here }: FormAnswered) {
+    if (done) setShowCreate(false);
+    const name = { name: goal.title };
     // "Already Completed" creates a finished goal, which belongs on the completed
     // page, not in this list.
     if (goal.status === "COMPLETED") {
       countCompleted();
-      goTo("completed");
+      tell(fill(labels.finished, name), here, "completed");
     } else {
       setGoals((prev) => [goal, ...prev.filter((g) => g.id !== goal.id)]);
-      goTo("first-goal");
+      tell(fill(labels.created, name), here, "first-goal");
     }
     // The profile page counts the goals.
     router.refresh();
   }
 
-  function handleLeave(goal: GoalView, how: GoalLeaves) {
-    // What was changed last comes first, as the server lists them.
-    const putFirst = (status: "ACTIVE" | "ARCHIVED") =>
+  function handleLeave(goal: GoalView, how: GoalLeaves, here: boolean) {
+    if (how === "archived" || how === "restored") {
+      const status = how === "archived" ? "ARCHIVED" : "ACTIVE";
+      // What was changed last comes first, as the server lists them.
       setGoals((prev) => [
         ...prev.filter((g) => g.id === goal.id).map((g) => ({ ...g, status })),
         ...prev.filter((g) => g.id !== goal.id),
       ]);
-    if (how === "restored") {
-      putFirst("ACTIVE");
-      goTo("first-goal");
-      return;
+    } else {
+      // Completed goals live on their own page from now on, and deleted ones nowhere.
+      setGoals((prev) => prev.filter((g) => g.id !== goal.id));
+      if (how !== "deleted") countCompleted();
+      router.refresh();
     }
-    if (how === "archived") {
-      putFirst("ARCHIVED");
-      goTo("archived");
-      return;
-    }
-    // Completed goals live on their own page from now on, and deleted ones nowhere.
-    setGoals((prev) => prev.filter((g) => g.id !== goal.id));
-    router.refresh();
-    if (how === "deleted") {
-      setNotice({ text: fill(labels.deleted, { name: goal.title }) });
-      return;
-    }
-    countCompleted();
-    if (how === "already_done") setNotice({ text: fill(labels.alreadyDone, { name: goal.title }) });
-    else goTo("completed");
+    tell(whatLeft(how, goal, labels), here, WENT_TO[how]);
   }
 
   const active = goals.filter((g) => g.status !== "ARCHIVED");
@@ -154,7 +160,7 @@ function Goals({ read, labels }: { read: ReadGoals; labels: GoalLabels }) {
         onChange={(change) =>
           setGoals((prev) => prev.map((g) => (g.id === goal.id ? change(g) : g)))
         }
-        onLeave={(how) => handleLeave(goal, how)}
+        onLeave={(how, here) => handleLeave(goal, how, here)}
       />
     ));
 

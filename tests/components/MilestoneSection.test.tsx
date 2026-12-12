@@ -9,7 +9,7 @@
  * when the pressed control has left the page.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 
@@ -59,6 +59,15 @@ function server(...answers: (number | null | Promise<number>)[]) {
 
 const button = (name: string) => screen.getByRole("button", { name });
 const rows = () => screen.queryAllByRole("listitem").map((row) => row.textContent);
+/** What has been said where no focus goes. */
+const said = () => screen.getByRole("status").textContent;
+
+/** An answer held back until the test gives it. */
+function heldBack() {
+  let give: (status: number) => void = () => {};
+  const answer = new Promise<number>((resolve) => (give = resolve));
+  return { answer, give: (status: number) => act(async () => give(status)) };
+}
 
 beforeEach(() => refresh.mockReset());
 afterEach(() => {
@@ -89,11 +98,7 @@ describe("the sacraments", () => {
         body: { tier: "SACRAMENT", slug: "first-communion", title: "First Holy Communion" },
       },
     ]);
-    await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveTextContent(
-        "“First Holy Communion” has been recorded.",
-      ),
-    );
+    await waitFor(() => expect(said()).toBe("“First Holy Communion” has been recorded."));
     expect(button("First Holy Communion")).toHaveFocus();
     expect(refresh).toHaveBeenCalledTimes(1);
   });
@@ -143,7 +148,7 @@ describe("the sacraments", () => {
     render(section("SACRAMENT", []));
     await userEvent.click(button("Baptism"));
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
-    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    expect(said()).toBe("");
     expect(refresh).not.toHaveBeenCalled();
     await userEvent.click(button("Baptism"));
     expect(await screen.findByText("“Baptism” has been recorded.")).toBeInTheDocument();
@@ -194,6 +199,40 @@ describe("a personal milestone", () => {
     expect(calls[1]).toEqual(calls[0]);
   });
 
+  it("leaves a reader who has gone on to something else there, and tells them", async () => {
+    const { answer, give } = heldBack();
+    server(answer);
+    render(
+      <>
+        {section("PERSONAL", [])}
+        <input aria-label="Search" />
+      </>,
+    );
+    await fillIn("First retreat", "");
+    await userEvent.click(button("Save"));
+    await userEvent.type(screen.getByLabelText("Search"), "Ign");
+    await give(200);
+    expect(screen.getByLabelText("Search")).toHaveFocus();
+    expect(said()).toBe("“First retreat” has been recorded.");
+    expect(screen.queryByLabelText("Title")).not.toBeInTheDocument();
+  });
+
+  it("stays open for what has been typed since it was sent, which is another one", async () => {
+    const { answer, give } = heldBack();
+    const calls = server(answer, 200);
+    render(section("PERSONAL", []));
+    await fillIn("First retreat", "");
+    await userEvent.click(button("Save"));
+    await userEvent.type(screen.getByLabelText("Title"), " in silence");
+    await give(200);
+    expect(screen.getByLabelText("Title")).toHaveValue("First retreat in silence");
+    expect(screen.getByLabelText("Title")).toHaveFocus();
+    expect(said()).toBe("“First retreat” has been recorded.");
+    await userEvent.click(button("Save"));
+    expect(calls[1]!.body!.title).toBe("First retreat in silence");
+    expect(calls[1]!.body!.slug).not.toBe(calls[0]!.body!.slug);
+  });
+
   it("goes back to the button when the form is cancelled, and sends nothing", async () => {
     const calls = server();
     render(section("PERSONAL", []));
@@ -229,7 +268,8 @@ describe("removing a milestone", () => {
     // Once it is, the notice that it was removed has gone.
     server(200);
     await userEvent.click(button("Baptism"));
-    expect(await screen.findByText("“Baptism” has been recorded.")).toBeInTheDocument();
+    const recorded = await screen.findByText("“Baptism” has been recorded.");
+    expect(recorded).not.toHaveFocus();
     expect(notice).not.toBeInTheDocument();
     rerender(section("SACRAMENT", [{ ...BAPTISM, id: "m9" }]));
     expect(button("Baptism: Already recorded")).toBeInTheDocument();
@@ -243,6 +283,18 @@ describe("removing a milestone", () => {
     expect(await screen.findByText(/“First retreat” has been removed/)).toHaveFocus();
     expect(rows()).toHaveLength(1);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("leaves a reader who has gone on to another one there, and tells them", async () => {
+    const { answer, give } = heldBack();
+    server(answer);
+    render(section("PERSONAL", [RETREAT, { ...RETREAT, id: "m3", name: "Second retreat" }]));
+    await remove("First retreat");
+    button("Remove: Second retreat").focus();
+    await give(200);
+    expect(button("Remove: Second retreat")).toHaveFocus();
+    expect(said()).toBe("“First retreat” has been removed from your milestones.");
+    expect(rows()).toHaveLength(1);
   });
 
   it("stays done when Back or Forward brings the list from before", async () => {

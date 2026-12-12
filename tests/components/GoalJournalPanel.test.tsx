@@ -7,7 +7,7 @@
  * with nothing said, and maxLength cut pasted text at the limit, also with nothing said.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 
@@ -182,6 +182,45 @@ describe("GoalJournalPanel", () => {
     await screen.findByRole("heading", { name: "A title" });
   });
 
+  describe("while a save is on its way", () => {
+    async function saveHeldBack() {
+      let finish: (res: Response) => void = () => {};
+      fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (finish = resolve)));
+      const user = await fillIn();
+      await save(user);
+      return { user, finish: () => act(async () => finish(savedAnswer())) };
+    }
+
+    it("keeps what is written since, as words not yet saved", async () => {
+      const { user, finish } = await saveHeldBack();
+      await user.type(bodyField(), " And more.");
+      await finish();
+      expect(screen.getByRole("heading", { name: "A title" })).toBeInTheDocument();
+      expect(titleField()).toHaveValue("A title");
+      expect(bodyField()).toHaveValue("Some words. And more.");
+      expect(bodyField()).toHaveFocus();
+      expect(browserWouldAsk()).toBe(true);
+      // Saved in their turn, they are an entry of their own.
+      fetchMock.mockResolvedValueOnce(savedAnswer());
+      await save(user);
+      await vi.waitFor(() => expect(titleField()).toHaveValue(""));
+      expect(sent()[1]).toMatchObject({ body: "Some words. And more." });
+      expect(sent()[1]!.id).not.toBe(sent()[0]!.id);
+      expect(browserWouldAsk()).toBe(false);
+    });
+
+    it("leaves a reader who has gone on to something else there", async () => {
+      const { user, finish } = await saveHeldBack();
+      const elsewhere = document.body.appendChild(document.createElement("input"));
+      await user.type(elsewhere, "Ign");
+      await finish();
+      expect(titleField()).toHaveValue("");
+      expect(elsewhere).toHaveFocus();
+      // The count is live, and says it was saved.
+      expect(screen.getByText(/^Journal · 1$/)).toHaveAttribute("aria-live", "polite");
+    });
+  });
+
   it("clears the form even if the answer cannot be read: the entry is saved", async () => {
     fetchMock.mockResolvedValueOnce(new Response("not json", { status: 200 }));
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ entries: [] }), { status: 200 }));
@@ -217,19 +256,70 @@ describe("GoalJournalPanel, opening", () => {
     );
     render(panel(true));
     expect(await screen.findByRole("heading", { name: "Dated" })).toBeInTheDocument();
-    expect(fetchMock.mock.calls[0]![0]).toContain("/api/journal?goalId=g1&sort=newest");
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "/api/journal?goalId=g1&sort=newest&take=200&skip=0",
+    ]);
+    expect(screen.getByText("Journal · 2")).toBeInTheDocument();
     expect(screen.getByText("Nov 7, 2026")).toBeInTheDocument();
     expect(screen.getByText("Nov 5, 2026")).toBeInTheDocument();
     expect(screen.queryByText("Nov 20, 2026")).not.toBeInTheDocument();
   });
 
-  it("says there are none only once it knows", async () => {
+  const entry = (n: number) => ({
+    id: `e${n}`,
+    title: `Day ${n}`,
+    body: "Words",
+    createdAt: "2026-11-07T12:00:00.000Z",
+  });
+  const days = (from: number, to: number) =>
+    Array.from({ length: from - to + 1 }, (_, i) => entry(from - i));
+
+  it("reads every one, however many requests that takes", async () => {
+    // One was written in an app between the first request and the second.
+    fetchMock.mockResolvedValueOnce(listed(...days(450, 251)));
+    fetchMock.mockResolvedValueOnce(listed(...days(251, 52)));
+    fetchMock.mockResolvedValueOnce(listed(...days(51, 1)));
+    render(panel(true));
+    expect(await screen.findByText("Journal · 450")).toBeInTheDocument();
+    expect(fetchMock.mock.calls.map(([url]) => url.split("&skip=")[1])).toEqual([
+      "0",
+      "200",
+      "400",
+    ]);
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(
+      days(450, 1).map((day) => day.title),
+    );
+  });
+
+  it("says there are none, or how many, only once it knows", async () => {
     let answer: (res: Response) => void = () => {};
     fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (answer = resolve)));
     render(panel(true));
+    expect(screen.getByText("Journal")).toBeInTheDocument();
     expect(screen.queryByText(labels.noEntries)).not.toBeInTheDocument();
     answer(listed());
     expect(await screen.findByText(labels.noEntries)).toBeInTheDocument();
+    expect(screen.getByText("Journal · 0")).toBeInTheDocument();
+  });
+
+  it("keeps an entry saved while the others were still on their way", async () => {
+    let first: (res: Response) => void = () => {};
+    fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (first = resolve)));
+    render(panel(true));
+    fireEvent.change(titleField(), { target: { value: "A title" } });
+    fireEvent.change(bodyField(), { target: { value: "Some words." } });
+    fetchMock.mockResolvedValueOnce(savedAnswer());
+    fetchMock.mockResolvedValueOnce(
+      listed({ ...entry(2), id: "e1", title: "A title" }, { ...entry(1), id: "e0" }),
+    );
+    await save(userEvent.setup());
+    expect(await screen.findByText("Journal · 2")).toBeInTheDocument();
+    // The first list, read before it was saved, comes last.
+    await act(async () => first(listed({ ...entry(1), id: "e0" })));
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      "A title",
+      "Day 1",
+    ]);
   });
 
   it.each([

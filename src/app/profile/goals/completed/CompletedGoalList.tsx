@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -8,8 +8,9 @@ import { SentenceWithLink } from "@/components/ui/SentenceWithLink";
 import { useLocalTimeZone } from "@/components/ui/useLocalToday";
 import { fill } from "@/lib/i18n/fill";
 import { dayInWords } from "@/lib/i18n/months";
-import { LandingNotice } from "../../LandingNotice";
+import { LandingNotice, type Notice } from "../../LandingNotice";
 import { ChangeAlert, sendChange, type ChangeProblem } from "../../member-change";
+import { stillAt } from "../../still-at";
 import { useDeleted, useLastRead } from "../../useLastRead";
 import { entryDay, type GoalJournalEntry } from "../GoalJournalPanel";
 import type { GoalStep, GoalView } from "../goal-view";
@@ -30,11 +31,13 @@ function CompletedGoal({
 }: {
   goal: CompletedGoalView;
   labels: CompletedGoalLabels;
-  onDeleted: () => void;
+  /** `here` is whether the reader is still in the card that goes. */
+  onDeleted: (here: boolean) => void;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ChangeProblem | null>(null);
+  const cardRef = useRef<HTMLElement>(null);
   const timeZone = useLocalTimeZone();
   const stepsDone = goal.checklist.filter((c) => c.isCompleted).length;
 
@@ -47,11 +50,11 @@ function CompletedGoal({
     setBusy(false);
     // Deleted already, in the app or another window, is what was asked for.
     if (failure && failure !== "gone") setProblem({ failure, message: labels.deleteFailed });
-    else onDeleted();
+    else onDeleted(stillAt(cardRef.current));
   }
 
   return (
-    <article className="vf-panel">
+    <article ref={cardRef} className="vf-panel">
       <h2 className="vf-entry-title">{goal.title}</h2>
       {goal.completedAt ? (
         <p className="vf-entry-meta" suppressHydrationWarning>
@@ -144,7 +147,7 @@ export function CompletedGoalList({
 }) {
   const last = useLastRead(read);
   const { isDeleted, markDeleted } = useDeleted(last);
-  const [notice, setNotice] = useState<{ text: string } | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const router = useRouter();
 
   if (!last) {
@@ -177,9 +180,9 @@ export function CompletedGoalList({
               key={goal.id}
               goal={goal}
               labels={labels}
-              onDeleted={() => {
+              onDeleted={(here) => {
                 markDeleted(goal.id);
-                setNotice({ text: fill(labels.deleted, { name: goal.title }) });
+                setNotice({ text: fill(labels.deleted, { name: goal.title }), focus: here });
                 // The goals page counts these.
                 router.refresh();
               }}

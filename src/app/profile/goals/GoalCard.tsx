@@ -12,6 +12,7 @@ import {
   type ChangeFailure,
   type ChangeProblem,
 } from "../member-change";
+import { stillAt } from "../still-at";
 import { changedElsewhere, EditGoalForm } from "./GoalForms";
 import { GoalJournalPanel, goalDraftKey } from "./GoalJournalPanel";
 import { isOverdue, type GoalStep, type GoalView } from "./goal-view";
@@ -24,13 +25,20 @@ import { GOAL_STEP_MAX } from "./limits";
  */
 export type GoalLeaves = "completed" | "already_done" | "archived" | "restored" | "deleted";
 
-/**
- * Whether the reader is still at `place`, or at no place at all. An answer can take its
- * time, and by then they may be typing somewhere else, where focus must leave them.
- */
-function stillAt(place: Element | null): boolean {
-  const at = document.activeElement;
-  return !at || at === document.body || Boolean(place?.contains(at));
+/** The same, in words. */
+export function whatLeft(
+  how: GoalLeaves,
+  goal: Pick<GoalView, "title">,
+  labels: GoalLabels,
+): string {
+  const words: Record<GoalLeaves, string> = {
+    completed: labels.finished,
+    already_done: labels.alreadyDone,
+    archived: labels.putAway,
+    restored: labels.restored,
+    deleted: labels.deleted,
+  };
+  return fill(words[how], { name: goal.title });
 }
 
 export function GoalCard({
@@ -50,17 +58,21 @@ export function GoalCard({
    * take the card from under the reader to another list: that is for `onLeave`.
    */
   onChange: (change: (current: GoalView) => GoalView) => void;
-  onLeave: (how: GoalLeaves) => void;
+  /** `here` is whether the reader is still in the card that goes. */
+  onLeave: (how: GoalLeaves, here: boolean) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [newStep, setNewStep] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
+  // What is on its way to the server: a new step, or a change that can take the goal away.
+  const [sending, setSending] = useState<"step" | "goal" | null>(null);
+  const busy = sending !== null;
   const [busySteps, setBusySteps] = useState<ReadonlySet<string>>(new Set());
   const [problem, setProblem] = useState<ChangeProblem | null>(null);
-  // A step added or removed is seen in the list; this says it.
-  const [stepNote, setStepNote] = useState("");
+  // What is seen to change in the card, where focus does not tell it; this says it.
+  const [note, setNote] = useState("");
+  const cardRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const editButtonRef = useRef<HTMLButtonElement>(null);
   const addStepRef = useRef<HTMLFormElement>(null);
@@ -85,18 +97,24 @@ export function GoalCard({
     editButtonRef.current?.focus();
   }, [editing]);
 
-  function closeEditor() {
-    refocusEdit.current = true;
+  function closeEditor(here: boolean) {
+    refocusEdit.current = here;
     setEditing(false);
   }
 
-  /** One change to the goal at a time: a second press while the first is on its way is one press. */
-  async function oneAtATime(change: () => Promise<void>) {
-    if (busy) return;
+  /** What was said of the change before this one has been said. */
+  function startAfresh() {
     setProblem(null);
-    setBusy(true);
+    setNote("");
+  }
+
+  /** One change to the goal at a time: a second press while the first is on its way is one press. */
+  async function oneAtATime(what: "step" | "goal", change: () => Promise<void>) {
+    if (busy) return;
+    startAfresh();
+    setSending(what);
     await change();
-    setBusy(false);
+    setSending(null);
   }
 
   /**
@@ -104,6 +122,19 @@ export function GoalCard({
    * place it can be saved from, so the goal must not leave with it.
    */
   const entryUnsaved = () => Boolean(readJournalDraft(goalDraftKey(goal.id)));
+
+  /**
+   * The goal leaves this list, and the card with it. Only put away or brought back does it
+   * keep a card, which opens with the entry that was begun in this one.
+   */
+  function leave(how: GoalLeaves) {
+    const keepsCard = how === "archived" || how === "restored";
+    if (!keepsCard && entryUnsaved()) {
+      setProblem({ failure: null, message: whatLeft(how, goal, labels) });
+    } else {
+      onLeave(how, stillAt(cardRef.current));
+    }
+  }
 
   /** Stops, and says why, before something that would take an unsaved entry away. */
   function keepsEntry(): boolean {
@@ -115,26 +146,26 @@ export function GoalCard({
 
   /** What a refused change says. A goal that is not here to be changed leaves the list. */
   function refused(failure: ChangeFailure, message: string) {
-    const elsewhere = changedElsewhere(failure, goal, labels);
-    if (elsewhere && !entryUnsaved()) onLeave(failure === "gone" ? "deleted" : "already_done");
-    else setProblem({ failure, message: elsewhere ?? message });
+    if (failure === "gone") leave("deleted");
+    else if (failure === "conflict") leave("already_done");
+    else setProblem({ failure, message });
   }
 
   function move(action: "complete" | "archive" | "restore", how: GoalLeaves) {
-    void oneAtATime(async () => {
+    void oneAtATime("goal", async () => {
       const { failure } = await sendChange(`${url}/${action}`, "POST");
       if (failure) refused(failure, labels.updateFailed);
-      else onLeave(how);
+      else leave(how);
     });
   }
 
   function deleteGoal() {
     setConfirmDelete(false);
-    void oneAtATime(async () => {
+    void oneAtATime("goal", async () => {
       const { failure } = await sendChange(url, "DELETE");
       // Deleted already, in the app or another window, is what was asked for.
       if (failure && failure !== "gone") refused(failure, labels.deleteFailed);
-      else onLeave("deleted");
+      else leave("deleted");
     });
   }
 
@@ -151,7 +182,7 @@ export function GoalCard({
   async function readAgain() {
     const now = await sendChange<{ goal: GoalView }>(url, "GET");
     if (now.failure) return refused(now.failure, labels.stepSaveFailed);
-    if (now.data.goal.status === "COMPLETED") return onLeave("already_done");
+    if (now.data.goal.status === "COMPLETED") return leave("already_done");
     onChange((current) => ({ ...now.data.goal, status: current.status }));
     setProblem({ failure: "gone", message: labels.stepGone });
   }
@@ -165,7 +196,7 @@ export function GoalCard({
         ...current,
         checklist: current.checklist.map((s) => (s.id === step.id ? { ...s, isCompleted } : s)),
       }));
-    setProblem(null);
+    startAfresh();
     setStepBusy(step.id, true);
     tick(!step.isCompleted);
     const { failure } = await sendChange(`${url}/checklist/${step.id}`, "PATCH", {
@@ -181,7 +212,7 @@ export function GoalCard({
   function addStep() {
     const label = newStep.trim();
     if (!label) return;
-    void oneAtATime(async () => {
+    void oneAtATime("step", async () => {
       const sent = await sendChange<{ item: GoalStep }>(`${url}/checklist`, "POST", {
         id: stepAttempt.idFor(label),
         label,
@@ -202,14 +233,14 @@ export function GoalCard({
       }));
       // The next step may already be half typed.
       setNewStep((typed) => (typed.trim() === label ? "" : typed));
-      setStepNote(fill(labels.stepAdded, { label: item.label }));
+      setNote(fill(labels.stepAdded, { label: item.label }));
       if (stillAt(addStepRef.current)) newStepRef.current?.focus();
     });
   }
 
   async function removeStep(step: GoalStep, button: HTMLButtonElement) {
     if (busySteps.has(step.id)) return;
-    setProblem(null);
+    startAfresh();
     setStepBusy(step.id, true);
     const { failure } = await sendChange(`${url}/checklist/${step.id}`, "DELETE");
     setStepBusy(step.id, false);
@@ -224,7 +255,7 @@ export function GoalCard({
       ...current,
       checklist: current.checklist.filter((s) => s.id !== step.id),
     }));
-    setStepNote(fill(labels.stepRemoved, { label: step.label }));
+    setNote(fill(labels.stepRemoved, { label: step.label }));
   }
 
   const putAway = goal.status === "ARCHIVED";
@@ -233,6 +264,7 @@ export function GoalCard({
 
   return (
     <article
+      ref={cardRef}
       className="vf-panel"
       aria-labelledby={editing ? undefined : headingId}
       aria-label={editing ? goal.title : undefined}
@@ -241,15 +273,16 @@ export function GoalCard({
         <EditGoalForm
           goal={goal}
           labels={labels}
-          onSaved={(saved) => {
+          onSaved={(saved, { done, here }) => {
             onChange((current) => ({
               ...saved,
               status: current.status,
               checklist: current.checklist,
             }));
-            closeEditor();
+            if (done) closeEditor(here);
+            if (!here) setNote(fill(labels.saved, { name: saved.title }));
           }}
-          onClose={closeEditor}
+          onClose={() => closeEditor(true)}
         />
       ) : (
         <>
@@ -340,7 +373,7 @@ export function GoalCard({
       ) : null}
       {/* On the page before there is anything to say, so its text is announced. */}
       <p role="status" className="sr-only">
-        {stepNote}
+        {note}
       </p>
 
       <ChangeAlert
@@ -368,8 +401,12 @@ export function GoalCard({
                 ref={editButtonRef}
                 type="button"
                 className="vf-btn vf-btn-sm vf-btn-ghost"
+                // What is typed in a card that goes would go with it.
+                aria-disabled={sending === "goal"}
                 aria-label={`${labels.edit}: ${goal.title}`}
-                onClick={() => setEditing(true)}
+                onClick={() => {
+                  if (sending !== "goal") setEditing(true);
+                }}
               >
                 {labels.edit}
               </button>

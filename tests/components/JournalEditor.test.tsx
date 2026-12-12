@@ -12,7 +12,7 @@
  * returns, however they left.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 
@@ -267,6 +267,43 @@ describe("JournalEditor", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     finish(new Response("{}", { status: 200 }));
     await screen.findByRole("button", { name: "New entry" });
+  });
+
+  it("keeps what is written while a save is on its way, as words not yet saved", async () => {
+    let finish: (res: Response) => void = () => {};
+    fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (finish = resolve)));
+    const user = await openWith("A title", "Some words.");
+    await save(user);
+    await user.type(screen.getByLabelText("Body"), " And more.");
+    await act(async () => finish(new Response("{}", { status: 200 })));
+    expect(screen.getByRole("status")).toHaveTextContent("Entry saved.");
+    expect(screen.getByLabelText("Body")).toHaveValue("Some words. And more.");
+    expect(screen.getByLabelText("Body")).toHaveFocus();
+    expect(browserWouldAsk()).toBe(true);
+    // Their own save is said again.
+    let finishThem: (res: Response) => void = () => {};
+    fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (finishThem = resolve)));
+    await save(user);
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    await act(async () => finishThem(new Response("{}", { status: 200 })));
+    expect(screen.getByRole("status")).toHaveTextContent("Entry saved.");
+    expect(screen.queryByLabelText("Body")).not.toBeInTheDocument();
+    expect(sent().map(([, , entry]) => entry.body)).toEqual([
+      "Some words.",
+      "Some words. And more.",
+    ]);
+  });
+
+  it("leaves a reader who has gone on to something else there", async () => {
+    let finish: (res: Response) => void = () => {};
+    fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (finish = resolve)));
+    const user = await openWith("A title", "Some words.");
+    await save(user);
+    const elsewhere = document.body.appendChild(document.createElement("input"));
+    await user.type(elsewhere, "Ign");
+    await act(async () => finish(new Response("{}", { status: 200 })));
+    expect(screen.getByRole("button", { name: "New entry" })).toBeInTheDocument();
+    expect(elsewhere).toHaveFocus();
   });
 
   it("asks before a reload throws away unsaved writing, and only then", async () => {
@@ -663,6 +700,7 @@ describe("JournalEditButton", () => {
     body: "Body",
     save: "Save",
     cancel: "Cancel",
+    saved: "Entry saved.",
     ...saveLabels,
   };
 
@@ -693,7 +731,74 @@ describe("JournalEditButton", () => {
       }),
     );
     expect(await screen.findByRole("button", { name: "Edit: A title" })).toHaveFocus();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
     expect(refreshMock).toHaveBeenCalledTimes(1);
+  });
+
+  describe("while a save is on its way", () => {
+    async function saveHeldBack() {
+      let finish: (res: Response) => void = () => {};
+      fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (finish = resolve)));
+      const user = await openEdit();
+      await user.type(screen.getByLabelText("Body"), " More.");
+      await save(user);
+      const region = screen.getByRole("status");
+      expect(region).toBeEmptyDOMElement();
+      return {
+        user,
+        region,
+        finish: () => act(async () => finish(new Response("{}", { status: 200 }))),
+      };
+    }
+
+    it("keeps what is written since, as words not yet saved, and says what was", async () => {
+      const { user, region, finish } = await saveHeldBack();
+      await user.type(screen.getByLabelText("Body"), " And more.");
+      await finish();
+      expect(screen.getByLabelText("Body")).toHaveValue("Some words. More. And more.");
+      expect(screen.getByLabelText("Body")).toHaveFocus();
+      expect(region).toHaveTextContent("Entry saved.");
+      expect(browserWouldAsk()).toBe(true);
+      answer(200);
+      await save(user);
+      expect(await screen.findByRole("button", { name: "Edit: A title" })).toHaveFocus();
+      // Said by the button itself this time, so no longer here.
+      expect(region).toBeEmptyDOMElement();
+      expect(sent()[1]).toEqual([
+        "/api/journal/e1",
+        "PATCH",
+        { title: "A title", body: "Some words. More. And more." },
+      ]);
+    });
+
+    it("leaves a reader who has gone on to something else there, and tells them", async () => {
+      const { user, region, finish } = await saveHeldBack();
+      const elsewhere = document.body.appendChild(document.createElement("input"));
+      await user.type(elsewhere, "Ign");
+      await finish();
+      expect(screen.getByRole("button", { name: "Edit: A title" })).toBeInTheDocument();
+      expect(elsewhere).toHaveFocus();
+      expect(region).toHaveTextContent("Entry saved.");
+      await user.click(screen.getByRole("button", { name: "Edit: A title" }));
+      expect(region).toBeEmptyDOMElement();
+    });
+  });
+
+  it("closes once an entry is saved whose line breaks a text field writes differently", async () => {
+    answer(200);
+    const user = userEvent.setup();
+    render(
+      <JournalEditButton
+        entryId="e1"
+        initialTitle="A title"
+        initialBody={"One.\r\nTwo."}
+        labels={editLabels}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Edit: A title" }));
+    await user.type(screen.getByLabelText("Title"), "!");
+    await save(user);
+    expect(await screen.findByRole("button", { name: "Edit: A title" })).toHaveFocus();
   });
 
   it("keeps an over-long body, says why, and takes focus there, sending nothing", async () => {

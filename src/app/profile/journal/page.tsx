@@ -136,6 +136,7 @@ export default async function JournalPage({
                     body: t("profile.journal.body"),
                     save: t("profile.journal.save"),
                     cancel: t("profile.journal.cancel"),
+                    saved: t("profile.journal.saved"),
                     ...saveLabels,
                   }}
                 />

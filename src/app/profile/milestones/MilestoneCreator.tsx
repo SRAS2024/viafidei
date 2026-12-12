@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { fill } from "@/lib/i18n/fill";
 import { GOAL_DESCRIPTION_MAX, GOAL_TITLE_MAX } from "../goals/limits";
+import type { Notice } from "../LandingNotice";
 import { ChangeAlert, sendChange, useAttemptId, type ChangeProblem } from "../member-change";
+import { stillAt } from "../still-at";
 import type { MilestoneLabels, NamedPreset } from "./labels";
 
 export type Tier = "SACRAMENT" | "SPIRITUAL" | "PERSONAL";
@@ -18,8 +20,8 @@ type Props = {
   presets: NamedPreset[];
   existingSlugs: string[];
   labels: MilestoneLabels;
-  /** Shows a notice and moves focus to it, or with null takes away the one there is. */
-  onNotice: (text: string | null) => void;
+  /** Shows a notice, or with null takes away the one there is. */
+  onNotice: (notice: Notice | null) => void;
 };
 
 export function MilestoneCreator({
@@ -33,15 +35,17 @@ export function MilestoneCreator({
   const [customOpen, setCustomOpen] = useState(false);
   const [customTitle, setCustomTitle] = useState("");
   const [customDesc, setCustomDesc] = useState("");
+  /** What the form would send, and what it would send by the time an answer comes. */
+  const words = JSON.stringify([customTitle.trim(), customDesc.trim() || null]);
+  const latestWords = useRef(words);
+  latestWords.current = words;
   /** The slugs on their way: each chip waits only for its own. */
   const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
   const [problem, setProblem] = useState<ChangeProblem | null>(null);
-  // Said aloud once a chip has recorded its milestone: focus stays on the chip, and the new
-  // row appears out of the reader's way.
-  const [recordedNote, setRecordedNote] = useState("");
   const router = useRouter();
   const addRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const refocusAdd = useRef(false);
   const attempt = useAttemptId();
 
@@ -61,7 +65,6 @@ export function MilestoneCreator({
     description?: string | null;
   }): Promise<boolean> {
     setProblem(null);
-    setRecordedNote("");
     onNotice(null);
     setSaving((slugs) => new Set(slugs).add(milestone.slug));
     const { failure } = await sendChange("/api/milestones", "POST", { tier, ...milestone });
@@ -77,21 +80,29 @@ export function MilestoneCreator({
   }
 
   async function recordPreset({ slug, title, name }: NamedPreset) {
-    if (await record({ slug, title })) setRecordedNote(fill(labels.recorded, { name }));
+    if (!(await record({ slug, title }))) return;
+    // The chip stays, and focus on it: the new row appears out of the reader's way.
+    onNotice({ text: fill(labels.recorded, { name }), focus: false });
   }
 
   async function saveCustom() {
     const title = customTitle.trim();
     if (!title || saving.size > 0) return;
     const description = customDesc.trim() || null;
-    const id = attempt.idFor(JSON.stringify([title, description]));
+    const id = attempt.idFor(words);
     if (!(await record({ slug: `personal-${id}`, title, description }))) return;
     attempt.done();
+    // What has been typed since is for another milestone, and stays. Otherwise the form
+    // goes, and its Save button with it.
+    const done = latestWords.current === words;
+    onNotice({
+      text: fill(labels.recorded, { name: title }),
+      focus: done && stillAt(formRef.current),
+    });
+    if (!done) return;
     setCustomTitle("");
     setCustomDesc("");
     setCustomOpen(false);
-    // The form has gone, and its Save button with it.
-    onNotice(fill(labels.recorded, { name: title }));
   }
 
   const alert = (className: string) => (
@@ -130,16 +141,13 @@ export function MilestoneCreator({
           })}
         </div>
         {alert("mt-3")}
-        {/* On the page before there is anything to say, so its text is announced. */}
-        <p role="status" className="sr-only">
-          {recordedNote}
-        </p>
       </>
     );
   }
 
   return customOpen ? (
     <form
+      ref={formRef}
       className="vf-panel vf-form"
       onSubmit={(e) => {
         e.preventDefault();

@@ -9,6 +9,7 @@ import {
   type ChangeFailure,
   type ChangeProblem,
 } from "../member-change";
+import { stillAt, type FormAnswered } from "../still-at";
 import type { GoalView } from "./goal-view";
 import type { GoalLabels } from "./labels";
 import { GOAL_DESCRIPTION_MAX, GOAL_TITLE_MAX } from "./limits";
@@ -38,6 +39,8 @@ const asSent = ({ title, description, due }: Fields) => ({
   description: description.trim() || null,
   dueDate: due ? `${due}T00:00:00.000Z` : null,
 });
+
+const sameGoal = (a: Fields, b: Fields) => JSON.stringify(asSent(a)) === JSON.stringify(asSent(b));
 
 function DueDateField({
   value,
@@ -160,10 +163,12 @@ export function CreateGoalForm({
 }: {
   open: boolean;
   labels: GoalLabels;
-  onCreated: (goal: GoalView) => void;
+  onCreated: (goal: GoalView, form: FormAnswered) => void;
   onCancel: () => void;
 }) {
   const [fields, setFields] = useState(EMPTY);
+  const latest = useRef(fields);
+  latest.current = fields;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ChangeProblem | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -189,9 +194,10 @@ export function CreateGoalForm({
       setProblem({ failure: sent.failure, message: labels.createFailed });
       return;
     }
-    // Unless the form was opened again meanwhile, for another goal.
-    setFields((now) => (now === fields ? EMPTY : now));
-    onCreated(sent.data.goal);
+    // What has been typed since is for another goal, and stays.
+    const done = sameGoal(latest.current, fields);
+    if (done) setFields(EMPTY);
+    onCreated(sent.data.goal, { done, here: done && stillAt(formRef.current) });
   }
 
   if (!open) return null;
@@ -263,17 +269,21 @@ export function EditGoalForm({
 }: {
   goal: GoalView;
   labels: GoalLabels;
-  onSaved: (goal: GoalView) => void;
+  onSaved: (goal: GoalView, form: FormAnswered) => void;
   onClose: () => void;
 }) {
-  const [before] = useState<Fields>(() => ({
+  /** The goal as the server has it. */
+  const [before, setBefore] = useState<Fields>(() => ({
     title: goal.title,
     description: goal.description ?? "",
     due: goal.dueDate?.slice(0, 10) ?? "",
   }));
   const [fields, setFields] = useState(before);
+  const latest = useRef(fields);
+  latest.current = fields;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ChangeProblem | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const titleRef = useFocusOnOpen(true);
 
   async function save(e: FormEvent) {
@@ -289,7 +299,12 @@ export function EditGoalForm({
     const sent = await sendChange<{ goal: GoalView }>(`/api/goals/${goal.id}`, "PATCH", changes);
     setBusy(false);
     if (!sent.failure) {
-      onSaved(sent.data.goal);
+      setBefore(fields);
+      // The form stays with what has been typed in it since. One closed meanwhile has gone
+      // already, and another may be open in its place.
+      const form = formRef.current;
+      const done = form !== null && sameGoal(latest.current, fields);
+      onSaved(sent.data.goal, { done, here: done && stillAt(form) });
       return;
     }
     // Whatever the reason, the form stays, with what was typed.
@@ -300,7 +315,7 @@ export function EditGoalForm({
   }
 
   return (
-    <form className="vf-form" onSubmit={(e) => void save(e)}>
+    <form ref={formRef} className="vf-form" onSubmit={(e) => void save(e)}>
       <GoalFields fields={fields} onChange={setFields} labels={labels} titleRef={titleRef} />
       <ChangeAlert problem={problem} labels={labels.change} next="/profile/goals" />
       <div className="flex flex-wrap gap-2">

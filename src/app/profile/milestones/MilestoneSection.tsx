@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { fill } from "@/lib/i18n/fill";
-import { LandingNotice } from "../LandingNotice";
+import { LandingNotice, type Notice } from "../LandingNotice";
 import { useDeleted, useLastRead } from "../useLastRead";
 import type { MilestoneLabels, NamedPreset } from "./labels";
 import { MilestoneCreator, type Tier } from "./MilestoneCreator";
@@ -34,7 +34,7 @@ export function MilestoneSection({
 }) {
   const last = useLastRead(read);
   const { isDeleted, markDeleted } = useDeleted(last);
-  const [notice, setNotice] = useState<{ text: string } | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const router = useRouter();
   const milestones = last?.filter((m) => !isDeleted(m.id)) ?? [];
 
@@ -47,7 +47,7 @@ export function MilestoneSection({
         presets={presets}
         existingSlugs={milestones.map((m) => m.slug)}
         labels={labels}
-        onNotice={(text) => setNotice(text === null ? null : { text })}
+        onNotice={setNotice}
       />
       <LandingNotice notice={notice} className="mt-3" />
       {milestones.length > 0 ? (
@@ -62,9 +62,9 @@ export function MilestoneSection({
                 milestoneId={m.id}
                 milestoneTitle={m.name}
                 labels={labels}
-                onRemoved={() => {
+                onRemoved={(here) => {
                   markDeleted(m.id);
-                  setNotice({ text: fill(labels.removed, { name: m.name }) });
+                  setNotice({ text: fill(labels.removed, { name: m.name }), focus: here });
                   router.refresh();
                 }}
               />
