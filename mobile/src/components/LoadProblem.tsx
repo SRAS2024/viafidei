@@ -1,10 +1,10 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { View } from "react-native";
 
 import { announce, announceAfterClosing, useAnnounced } from "@/a11y";
 import { useT } from "@/i18n";
-import { useBackOnline, useWhenShown } from "@/routes/whenShown";
+import { askedOnce, useBackInFront, useBackOnline, useWhenShown } from "@/routes/whenShown";
 import { space } from "@/theme/tokens";
 import { Button } from "./Button";
 import { EmptyState } from "./Layout";
@@ -58,11 +58,15 @@ export function useLoading(
     loaded: false,
     problem: null,
   });
-  const load = useCallback(async () => {
-    const now = problemOf(await ask());
-    setState({ loaded: true, problem: now });
-    return now;
-  }, [ask]);
+  const load = useMemo(
+    () =>
+      askedOnce(async () => {
+        const now = problemOf(await ask());
+        setState({ loaded: true, problem: now });
+        return now;
+      }),
+    [ask],
+  );
   const shown = useWhenShown(load);
   useBackOnline(load, problem === "offline");
   const [had, setHad] = useState(false);
@@ -72,9 +76,14 @@ export function useLoading(
 
 /**
  * On a page that could not be brought from the server: why, whether what is shown is the phone's
- * copy, and Try again. It is said when it appears, and said again when trying again ends the
- * same way. When trying again works the notice goes, and its button with it: the screen reader
- * is moved to the page's heading, or where `onLoaded` puts it.
+ * copy, and Try again. It is said when it appears, and said again when a press on Try again ends
+ * the same way. When the page comes the notice goes, and its button with it: the screen reader is
+ * moved to the page's heading, or where `onLoaded` puts it.
+ *
+ * It also asks by itself, as the internet is back and as the app comes to the front. Then nobody
+ * pressed anything: a page that was empty until now is answered as Try again is; where the phone's
+ * copy was shown, the reader may be anywhere in it and stays there, and is told that it is up to
+ * date. That it still does not come is not said again.
  */
 export function LoadProblem({
   problem,
@@ -105,15 +114,37 @@ export function LoadProblem({
           : "error.notLoaded",
   );
   useAnnounced(text);
-  const again = async () => {
-    if (!newPress()) return;
-    setBusy(true);
+  const asking = useRef(false);
+  const pressed = useRef(false);
+  const ask = async () => {
+    // A press while it already asks is answered by that answer.
+    if (asking.current) return;
+    asking.current = true;
     const now = await load();
+    const byHand = pressed.current;
+    asking.current = pressed.current = false;
     setBusy(false);
-    // The page was left, or another notice stands here by now: that one speaks for itself.
-    if (!shown.current) return;
-    if (now === problem) announce(text);
-    else if (!now) (onLoaded ?? (() => screen?.focusHeading(250)))();
+    if (now) {
+      // Another notice stands here by now, or the page was left: that one speaks for itself.
+      if (byHand && now === problem && shown.current) announce(text);
+      return;
+    }
+    if (!(screen?.inFront?.() ?? shown.current)) return;
+    if (byHand || !saved) (onLoaded ?? (() => screen?.focusHeading(250)))();
+    else announceAfterClosing(t("a11y.upToDate"));
+  };
+  const latest = useRef(ask);
+  useEffect(() => {
+    latest.current = ask;
+  });
+  const byItself = useCallback(() => void latest.current(), []);
+  useBackInFront(byItself);
+  useBackOnline(byItself, problem === "offline");
+  const again = () => {
+    if (!newPress()) return;
+    pressed.current = true;
+    setBusy(true);
+    void ask();
   };
   return (
     <Notice
@@ -126,7 +157,7 @@ export function LoadProblem({
           variant="secondary"
           label={t("error.retry")}
           busy={busy}
-          onPress={() => void again()}
+          onPress={again}
         />
       }
     />

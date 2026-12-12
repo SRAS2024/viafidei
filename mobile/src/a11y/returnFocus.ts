@@ -31,6 +31,8 @@ export type ScreenFocus = {
    * times its own words.)
    */
   say?: (text: string) => () => void;
+  /** Whether the page is the one in front now (no other page, and no question, over it). */
+  inFront?: () => boolean;
 };
 
 export const ScreenFocusContext = createContext<ScreenFocus | null>(null);

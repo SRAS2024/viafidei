@@ -332,6 +332,7 @@ export function Screen<T = unknown>({
       },
       focusHeading: (delayMs = HEADING_FOCUS_MS) => naming.focus(focusTarget, delayMs),
       say: naming.say,
+      inFront: naming.inFront,
     }),
     [focusTarget, naming],
   );

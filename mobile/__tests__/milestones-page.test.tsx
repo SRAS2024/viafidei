@@ -811,9 +811,24 @@ describe("offline, and when the server is in trouble", () => {
     // After the heading, which would cut it off.
     expect(heard).toEqual(["focus:screen-title", `said:${words}`]);
     mockServer.add("sacrament", "confirmation", "Confirmation");
+    heard = [];
     await comeOnline();
     expect(cards()).toEqual(["Confirmation", "Baptism"]);
     expect(screen.queryByTestId("load-problem")).toBeNull();
+    // Nobody pressed, and the reader may be anywhere among the cards: told, and left there.
+    await settle(2000);
+    expect(heard).toEqual(["said:This page is up to date now."]);
+  });
+
+  it("with nothing saved, it comes by itself as the internet is back: the toggle, then how many", async () => {
+    mockServer.add("sacrament", "baptism", "Baptism");
+    goOffline();
+    await open();
+    heard = [];
+    await comeOnline();
+    await settle(2000);
+    expect(cards()).toEqual(["Baptism"]);
+    expect(heard).toEqual(["focus:milestones-kind-sacrament", "said:1 milestone recorded."]);
   });
 
   it("with nothing saved says why, each time Try again does not work, then what came", async () => {

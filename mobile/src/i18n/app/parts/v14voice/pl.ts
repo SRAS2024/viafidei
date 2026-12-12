@@ -10,4 +10,6 @@ export const v14voicepl: V14VoiceDict = {
   "a11y.link.index": "Link {n} z {count}.",
   "a11y.link.one": "Jest tu link. Przesuń palcem, aby do niego przejść.",
   "a11y.link.many": "Liczba linków: {count}. Przesuń palcem, aby przejść do pierwszego.",
+  "a11y.upToDate": "Ta strona jest już aktualna.",
+  "profile.photo.removeFailed": "Nie udało się usunąć zdjęcia",
 };

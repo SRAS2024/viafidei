@@ -10,4 +10,6 @@ export const v14voicezh: V14VoiceDict = {
   "a11y.link.index": "第 {n} 个链接，共 {count} 个。",
   "a11y.link.one": "有一个链接。轻扫以移到该链接。",
   "a11y.link.many": "有 {count} 个链接。轻扫以移到第一个链接。",
+  "a11y.upToDate": "此页面现已更新。",
+  "profile.photo.removeFailed": "无法移除头像",
 };

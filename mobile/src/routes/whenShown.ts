@@ -53,6 +53,33 @@ export function useClosing(): { shown: RefObject<boolean>; close: (run: () => vo
   return { shown, close };
 }
 
+/** `run` runs each time the app is brought to the front on this page. */
+export function useBackInFront(run: () => unknown): void {
+  useFocusEffect(
+    useCallback(() => {
+      const app = AppState.addEventListener("change", (state) => {
+        if (state === "active") run();
+      });
+      return () => app.remove();
+    }, [run]),
+  );
+}
+
+/**
+ * Asked for twice in the same moment, `ask` runs once, and both have its answer: the page and the
+ * notice on it (LoadProblem) both ask as the internet is back or the app comes to the front.
+ */
+export function askedOnce<T>(ask: () => Promise<T>): () => Promise<T> {
+  let now: Promise<T> | null = null;
+  return () => {
+    if (!now) {
+      now = ask();
+      void Promise.resolve().then(() => (now = null));
+    }
+    return now;
+  };
+}
+
 /**
  * While the page is shown and `waiting` for the internet (something could not be had, or sent),
  * `run` runs as soon as it is back: nobody has to press Try again for it.

@@ -28,6 +28,7 @@ export type Naming = {
   open: (back: RefObject<ViewRef | null> | null, heading: RefObject<ViewRef | null>) => void;
   /** Another page is in front now. */
   leave: () => void;
+  inFront: () => boolean;
   /** Puts the screen reader on the heading after `delayMs`, if the page is in front. Returns a cancel. */
   focus: (heading: RefObject<ViewRef | null>, delayMs: number) => () => void;
   /** The page's name has come (its title was a stand-in, "Loading"). */
@@ -130,6 +131,7 @@ export function createNaming(): Naming {
       due = null;
       clearTimeout(freeing);
     },
+    inFront: () => front === me,
     focus: (ref, delayMs) => (front === me ? move([{ ref, heading: true }], delayMs) : nothing),
     named: (ref) => {
       if (front !== me) return;

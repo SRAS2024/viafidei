@@ -374,6 +374,8 @@ describe("the list", () => {
     server.down = OFFLINE;
     await openAt(LIST);
     expect(screen.getByTestId("load-problem")).toBeTruthy();
+    // Why has been heard by then.
+    await settle();
     server.add({ id: "g1", title: "Fast" });
     server.log = [];
     await internet(false);

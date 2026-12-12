@@ -24,6 +24,10 @@ export const v14voiceen = {
   "a11y.link.index": "Link {n} of {count}.",
   "a11y.link.one": "One link found, swipe to move to the link.",
   "a11y.link.many": "{count} links found, swipe to move to the first link.",
+  /** The page came by itself after all, as the internet was back: in place of its notice. */
+  "a11y.upToDate": "This page is up to date now.",
+  /** As the website says it of a photo that could not be saved. */
+  "profile.photo.removeFailed": "Could not remove photo",
 } as const;
 export type V14VoiceKey = keyof typeof v14voiceen;
 export type V14VoiceDict = Record<V14VoiceKey, string>;

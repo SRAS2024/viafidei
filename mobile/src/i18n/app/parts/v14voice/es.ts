@@ -10,4 +10,6 @@ export const v14voicees: V14VoiceDict = {
   "a11y.link.index": "Enlace {n} de {count}.",
   "a11y.link.one": "Hay un enlace. Desliza para ir a él.",
   "a11y.link.many": "Hay {count} enlaces. Desliza para ir al primero.",
+  "a11y.upToDate": "Esta página ya está actualizada.",
+  "profile.photo.removeFailed": "No se pudo quitar la foto",
 };

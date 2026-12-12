@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 
 import {
@@ -23,7 +23,7 @@ import {
 import { counted, useT, type Translate } from "@/i18n";
 import { useToday } from "@/reminders/useToday";
 import { useNav } from "@/routes/nav";
-import { useBackOnline, useWhenShown } from "@/routes/whenShown";
+import { askedOnce, useBackOnline, useWhenShown } from "@/routes/whenShown";
 import { useGoals } from "@/store/goals";
 import { syncGoalTicks } from "@/sync/account";
 import { space } from "@/theme/tokens";
@@ -76,16 +76,20 @@ export function GoalsPage({ initial }: { initial: GoalList }) {
   /** The half that was just chosen, until what is in it has been said. */
   const toSay = useRef<GoalList | null>(null);
 
-  const load = useCallback(async () => {
-    void syncGoalTicks();
-    const ask = async (which: GoalList) => {
-      const problem = problemOf(await refreshGoals(which));
-      setProblems((p) => ({ ...p, [which]: problem }));
-      return problem;
-    };
-    const [inProgress, done] = await Promise.all([ask("current"), ask("completed")]);
-    return { current: inProgress, completed: done };
-  }, []);
+  const load = useMemo(
+    () =>
+      askedOnce(async () => {
+        void syncGoalTicks();
+        const ask = async (which: GoalList) => {
+          const problem = problemOf(await refreshGoals(which));
+          setProblems((p) => ({ ...p, [which]: problem }));
+          return problem;
+        };
+        const [inProgress, done] = await Promise.all([ask("current"), ask("completed")]);
+        return { current: inProgress, completed: done };
+      }),
+    [],
+  );
   useWhenShown(load);
   useBackOnline(load, problems.current === "offline" || problems.completed === "offline");
 
