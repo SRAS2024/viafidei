@@ -1,3 +1,61 @@
 import type { V14BDict } from "./en";
 
-export const v14bfr: V14BDict = {};
+export const v14bfr: V14BDict = {
+  "goals.toggle": "Objectifs à afficher",
+  "goals.new.hint": "Ouvre un formulaire pour un nouvel objectif.",
+  "goals.open.hint": "Ouvre cet objectif.",
+  "goals.stepsDone.one": "Tâche terminée : {done} sur {count}",
+  "goals.stepsDone.few": "Tâches terminées : {done} sur {count}",
+  "goals.stepsDone.many": "Tâches terminées : {done} sur {count}",
+  "goals.stepsDone.other": "Tâches terminées : {done} sur {count}",
+  "goals.overdue": "En retard, échéance : {date}",
+  "goals.completedOn": "Atteint le {date}",
+  "goals.archived": "Archivés ({count})",
+  "goals.archivedStatus": "Archivé",
+  "goals.emptyCurrent": "Aucun objectif en cours pour le moment.",
+  "goals.emptyCompleted": "Aucun objectif atteint pour le moment.",
+  "goals.countCurrent.one": "{count} objectif en cours",
+  "goals.countCurrent.few": "{count} objectifs en cours",
+  "goals.countCurrent.many": "{count} objectifs en cours",
+  "goals.countCurrent.other": "{count} objectifs en cours",
+  "goals.countCompleted.one": "{count} objectif atteint",
+  "goals.countCompleted.few": "{count} objectifs atteints",
+  "goals.countCompleted.many": "{count} objectifs atteints",
+  "goals.countCompleted.other": "{count} objectifs atteints",
+  "goals.unavailable": "Les objectifs ne sont pas encore disponibles.",
+  "goals.gone": "Cet objectif n’est plus là.",
+  "goals.newStep": "Nouvelle tâche",
+  "goals.step.added": "Tâche ajoutée : {label}",
+  "goals.step.removed": "Tâche retirée : {label}",
+  "goals.step.required": "Écrivez d’abord la tâche.",
+  "goals.step.gone": "Cette tâche ne fait plus partie de cet objectif.",
+  "goals.ticksWaiting":
+    "Ce que vous avez coché est gardé sur cet appareil jusqu’à ce que l’envoi soit possible.",
+  "goals.editTitle": "Modifier l’objectif",
+  "goals.noDueDate": "Aucune échéance",
+  "goals.removeDue": "Retirer l’échéance",
+  "goals.dueRemoved": "Échéance retirée.",
+  "goals.titleRequired": "Ajoutez un titre pour enregistrer cet objectif.",
+  "goals.tooLong":
+    "Ce texte compte {count} caractères et la limite est de {max}. Raccourcissez-le, puis réessayez.",
+  "goals.restore": "Restaurer",
+  "goals.completeTitle": "Marquer « {title} » comme atteint ?",
+  "goals.completeBody":
+    "Il passera dans Atteints et deviendra une étape. Cette action est irréversible.",
+  "goals.deleteKeepsJournals": "Ses entrées restent dans vos journaux.",
+  "goals.deleteKeepsMilestone": "Son étape reste parmi vos étapes.",
+  "goals.started": "Objectif commencé.",
+  "goals.saved": "Objectif enregistré.",
+  "goals.finished": "« {title} » est atteint. Vous le trouverez dans Atteints et parmi vos étapes.",
+  "goals.archivedSaid": "Objectif archivé. Il se trouve dans Archivés, sur la page Objectifs.",
+  "goals.restored": "Objectif restauré. Il est de nouveau en cours.",
+  "goals.deleted": "Objectif supprimé.",
+  "goals.failed.rateLimited":
+    "Trop de modifications en peu de temps. Attendez une minute, puis réessayez.",
+  "goals.failed.completed": "Cet objectif est déjà atteint, il ne peut donc plus être modifié.",
+  "goals.failed.agreement":
+    "Pour modifier vos objectifs, acceptez d’abord les Conditions générales en vigueur.",
+  "agreement.notSaved":
+    "Ce n’est pas encore enregistré. Acceptez les Conditions générales en vigueur pour l’enregistrer. Votre texte est toujours ici.",
+  "journals.savedWithoutGoal": "Journal enregistré. Son objectif n’est plus là.",
+};

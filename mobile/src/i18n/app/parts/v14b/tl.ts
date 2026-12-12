@@ -1,3 +1,61 @@
 import type { V14BDict } from "./en";
 
-export const v14btl: V14BDict = {};
+export const v14btl: V14BDict = {
+  "goals.toggle": "Mga layuning ipapakita",
+  "goals.new.hint": "Nagbubukas ng form para sa bagong layunin.",
+  "goals.open.hint": "Binubuksan ang layuning ito.",
+  "goals.stepsDone.one": "{done} sa {count} hakbang ang tapos na",
+  "goals.stepsDone.few": "{done} sa {count} hakbang ang tapos na",
+  "goals.stepsDone.many": "{done} sa {count} hakbang ang tapos na",
+  "goals.stepsDone.other": "{done} sa {count} hakbang ang tapos na",
+  "goals.overdue": "Lampas na sa takdang petsa: {date}",
+  "goals.completedOn": "Natapos noong {date}",
+  "goals.archived": "Naka-archive ({count})",
+  "goals.archivedStatus": "Naka-archive",
+  "goals.emptyCurrent": "Wala pang kasalukuyang layunin.",
+  "goals.emptyCompleted": "Wala pang natapos na layunin.",
+  "goals.countCurrent.one": "{count} kasalukuyang layunin",
+  "goals.countCurrent.few": "{count} na kasalukuyang layunin",
+  "goals.countCurrent.many": "{count} na kasalukuyang layunin",
+  "goals.countCurrent.other": "{count} na kasalukuyang layunin",
+  "goals.countCompleted.one": "{count} natapos na layunin",
+  "goals.countCompleted.few": "{count} na natapos na layunin",
+  "goals.countCompleted.many": "{count} na natapos na layunin",
+  "goals.countCompleted.other": "{count} na natapos na layunin",
+  "goals.unavailable": "Hindi pa available ang mga layunin.",
+  "goals.gone": "Wala na rito ang layuning ito.",
+  "goals.newStep": "Bagong hakbang",
+  "goals.step.added": "Naidagdag ang hakbang: {label}",
+  "goals.step.removed": "Naalis ang hakbang: {label}",
+  "goals.step.required": "Isulat muna ang hakbang.",
+  "goals.step.gone": "Wala na sa layuning ito ang hakbang na iyon.",
+  "goals.ticksWaiting":
+    "Nananatili sa device na ito ang mga minarkahan mo hanggang sa maipadala ang mga ito.",
+  "goals.editTitle": "I-edit ang layunin",
+  "goals.noDueDate": "Walang takdang petsa",
+  "goals.removeDue": "Alisin ang takdang petsa",
+  "goals.dueRemoved": "Naalis ang takdang petsa.",
+  "goals.titleRequired": "Maglagay ng pamagat para ma-save ang layuning ito.",
+  "goals.tooLong":
+    "May {count} character ito at {max} ang limitasyon. Paikliin ito, saka subukang muli.",
+  "goals.restore": "Ibalik",
+  "goals.completeTitle": "Markahang tapos ang “{title}”?",
+  "goals.completeBody":
+    "Mapupunta ito sa Natapos at magiging isang milestone. Hindi na ito maibabalik.",
+  "goals.deleteKeepsJournals": "Mananatili ang mga tala nito sa iyong mga talaarawan.",
+  "goals.deleteKeepsMilestone": "Mananatili ang milestone nito sa iyong mga milestone.",
+  "goals.started": "Nasimulan ang layunin.",
+  "goals.saved": "Na-save ang layunin.",
+  "goals.finished": "Natapos na ang “{title}”. Makikita ito sa Natapos at sa iyong mga milestone.",
+  "goals.archivedSaid": "Na-archive ang layunin. Nasa Naka-archive ito sa pahinang Mga Layunin.",
+  "goals.restored": "Naibalik ang layunin. Kasama na ulit ito sa Kasalukuyan.",
+  "goals.deleted": "Nabura ang layunin.",
+  "goals.failed.rateLimited":
+    "Masyadong maraming pagbabago sa maikling panahon. Maghintay ng isang minuto, saka subukang muli.",
+  "goals.failed.completed": "Natapos na ang layuning ito, kaya hindi na ito mababago.",
+  "goals.failed.agreement":
+    "Para mabago ang iyong mga layunin, tanggapin muna ang kasalukuyang Mga Tuntunin at Kundisyon.",
+  "agreement.notSaved":
+    "Hindi pa ito naka-save. Tanggapin ang kasalukuyang Mga Tuntunin at Kundisyon para ma-save ito. Narito pa rin ang isinulat mo.",
+  "journals.savedWithoutGoal": "Na-save ang talaarawan. Wala na rito ang layunin nito.",
+};

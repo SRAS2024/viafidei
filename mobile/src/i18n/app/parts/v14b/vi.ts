@@ -1,3 +1,61 @@
 import type { V14BDict } from "./en";
 
-export const v14bvi: V14BDict = {};
+export const v14bvi: V14BDict = {
+  "goals.toggle": "Mục tiêu hiển thị",
+  "goals.new.hint": "Mở biểu mẫu để viết mục tiêu mới.",
+  "goals.open.hint": "Mở mục tiêu này.",
+  "goals.stepsDone.one": "Đã xong {done} trên {count} bước",
+  "goals.stepsDone.few": "Đã xong {done} trên {count} bước",
+  "goals.stepsDone.many": "Đã xong {done} trên {count} bước",
+  "goals.stepsDone.other": "Đã xong {done} trên {count} bước",
+  "goals.overdue": "Quá hạn, hạn chót: {date}",
+  "goals.completedOn": "Hoàn thành: {date}",
+  "goals.archived": "Đã lưu trữ ({count})",
+  "goals.archivedStatus": "Đã lưu trữ",
+  "goals.emptyCurrent": "Chưa có mục tiêu nào đang thực hiện.",
+  "goals.emptyCompleted": "Chưa có mục tiêu nào hoàn thành.",
+  "goals.countCurrent.one": "{count} mục tiêu đang thực hiện",
+  "goals.countCurrent.few": "{count} mục tiêu đang thực hiện",
+  "goals.countCurrent.many": "{count} mục tiêu đang thực hiện",
+  "goals.countCurrent.other": "{count} mục tiêu đang thực hiện",
+  "goals.countCompleted.one": "{count} mục tiêu đã hoàn thành",
+  "goals.countCompleted.few": "{count} mục tiêu đã hoàn thành",
+  "goals.countCompleted.many": "{count} mục tiêu đã hoàn thành",
+  "goals.countCompleted.other": "{count} mục tiêu đã hoàn thành",
+  "goals.unavailable": "Mục tiêu chưa có sẵn.",
+  "goals.gone": "Mục tiêu này không còn ở đây.",
+  "goals.newStep": "Bước mới",
+  "goals.step.added": "Đã thêm bước: {label}",
+  "goals.step.removed": "Đã bỏ bước: {label}",
+  "goals.step.required": "Hãy nhập nội dung của bước.",
+  "goals.step.gone": "Bước đó không còn trong mục tiêu này.",
+  "goals.ticksWaiting":
+    "Những bước bạn đã đánh dấu được giữ trên thiết bị này cho đến khi gửi được.",
+  "goals.editTitle": "Sửa mục tiêu",
+  "goals.noDueDate": "Không có hạn chót",
+  "goals.removeDue": "Bỏ hạn chót",
+  "goals.dueRemoved": "Đã bỏ hạn chót.",
+  "goals.titleRequired": "Hãy thêm tiêu đề để lưu mục tiêu này.",
+  "goals.tooLong": "Nội dung này có {count} ký tự và giới hạn là {max}. Hãy rút ngắn rồi thử lại.",
+  "goals.restore": "Khôi phục",
+  "goals.completeTitle": "Đánh dấu “{title}” là hoàn thành?",
+  "goals.completeBody":
+    "Mục tiêu sẽ chuyển sang Đã hoàn thành và trở thành một cột mốc. Không thể hoàn tác.",
+  "goals.deleteKeepsJournals": "Các bài viết của mục tiêu này vẫn còn trong nhật ký của bạn.",
+  "goals.deleteKeepsMilestone": "Cột mốc của mục tiêu này vẫn còn trong các cột mốc của bạn.",
+  "goals.started": "Đã bắt đầu mục tiêu.",
+  "goals.saved": "Đã lưu mục tiêu.",
+  "goals.finished":
+    "“{title}” đã hoàn thành. Bạn có thể xem trong mục Đã hoàn thành và trong các cột mốc của mình.",
+  "goals.archivedSaid": "Đã lưu trữ mục tiêu. Mục tiêu nằm trong phần Đã lưu trữ ở trang Mục tiêu.",
+  "goals.restored": "Đã khôi phục mục tiêu. Mục tiêu lại đang được thực hiện.",
+  "goals.deleted": "Đã xóa mục tiêu.",
+  "goals.failed.rateLimited":
+    "Quá nhiều thay đổi trong thời gian ngắn. Hãy đợi một phút rồi thử lại.",
+  "goals.failed.completed": "Mục tiêu này đã hoàn thành nên không thể thay đổi nữa.",
+  "goals.failed.agreement":
+    "Để thay đổi mục tiêu, trước hết hãy chấp nhận Điều khoản và Điều kiện hiện hành.",
+  "agreement.notSaved":
+    "Nội dung này chưa được lưu. Hãy chấp nhận Điều khoản và Điều kiện hiện hành để lưu. Những gì bạn viết vẫn còn ở đây.",
+  "journals.savedWithoutGoal": "Đã lưu nhật ký. Mục tiêu của nhật ký này không còn nữa.",
+};

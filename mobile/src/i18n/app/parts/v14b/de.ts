@@ -1,3 +1,62 @@
 import type { V14BDict } from "./en";
 
-export const v14bde: V14BDict = {};
+export const v14bde: V14BDict = {
+  "goals.toggle": "Angezeigte Ziele",
+  "goals.new.hint": "Öffnet ein Formular für ein neues Ziel.",
+  "goals.open.hint": "Öffnet dieses Ziel.",
+  "goals.stepsDone.one": "{done} von {count} Schritt erledigt",
+  "goals.stepsDone.few": "{done} von {count} Schritten erledigt",
+  "goals.stepsDone.many": "{done} von {count} Schritten erledigt",
+  "goals.stepsDone.other": "{done} von {count} Schritten erledigt",
+  "goals.overdue": "Überfällig, war am {date} fällig",
+  "goals.completedOn": "Erreicht am {date}",
+  "goals.archived": "Archiviert ({count})",
+  "goals.archivedStatus": "Archiviert",
+  "goals.emptyCurrent": "Noch keine laufenden Ziele.",
+  "goals.emptyCompleted": "Noch keine erreichten Ziele.",
+  "goals.countCurrent.one": "{count} laufendes Ziel",
+  "goals.countCurrent.few": "{count} laufende Ziele",
+  "goals.countCurrent.many": "{count} laufende Ziele",
+  "goals.countCurrent.other": "{count} laufende Ziele",
+  "goals.countCompleted.one": "{count} erreichtes Ziel",
+  "goals.countCompleted.few": "{count} erreichte Ziele",
+  "goals.countCompleted.many": "{count} erreichte Ziele",
+  "goals.countCompleted.other": "{count} erreichte Ziele",
+  "goals.unavailable": "Ziele sind noch nicht verfügbar.",
+  "goals.gone": "Dieses Ziel ist nicht mehr da.",
+  "goals.newStep": "Neuer Schritt",
+  "goals.step.added": "Schritt hinzugefügt: {label}",
+  "goals.step.removed": "Schritt entfernt: {label}",
+  "goals.step.required": "Schreiben Sie zuerst den Schritt.",
+  "goals.step.gone": "Dieser Schritt gehört nicht mehr zu diesem Ziel.",
+  "goals.ticksWaiting":
+    "Was Sie abgehakt haben, bleibt auf diesem Gerät, bis es gesendet werden kann.",
+  "goals.editTitle": "Ziel bearbeiten",
+  "goals.noDueDate": "Kein Fälligkeitsdatum",
+  "goals.removeDue": "Fälligkeitsdatum entfernen",
+  "goals.dueRemoved": "Fälligkeitsdatum entfernt.",
+  "goals.titleRequired": "Fügen Sie einen Titel hinzu, um dieses Ziel zu speichern.",
+  "goals.tooLong":
+    "Dieser Text hat {count} Zeichen, erlaubt sind {max}. Kürzen Sie ihn und versuchen Sie es erneut.",
+  "goals.restore": "Wiederherstellen",
+  "goals.completeTitle": "„{title}“ als erreicht markieren?",
+  "goals.completeBody":
+    "Das Ziel steht dann unter „Erreicht“ und wird zu einem Meilenstein. Das kann nicht rückgängig gemacht werden.",
+  "goals.deleteKeepsJournals": "Seine Einträge bleiben in Ihren Tagebüchern.",
+  "goals.deleteKeepsMilestone": "Sein Meilenstein bleibt bei Ihren Meilensteinen.",
+  "goals.started": "Ziel begonnen.",
+  "goals.saved": "Ziel gespeichert.",
+  "goals.finished":
+    "„{title}“ ist erreicht. Sie finden es unter „Erreicht“ und bei Ihren Meilensteinen.",
+  "goals.archivedSaid": "Ziel archiviert. Sie finden es unter „Archiviert“ auf der Seite „Ziele“.",
+  "goals.restored": "Ziel wiederhergestellt. Es läuft wieder.",
+  "goals.deleted": "Ziel gelöscht.",
+  "goals.failed.rateLimited":
+    "Zu viele Änderungen in kurzer Zeit. Warten Sie eine Minute und versuchen Sie es erneut.",
+  "goals.failed.completed": "Dieses Ziel ist bereits erreicht und kann nicht mehr geändert werden.",
+  "goals.failed.agreement":
+    "Um Ihre Ziele zu ändern, stimmen Sie zuerst den aktuellen Allgemeinen Geschäftsbedingungen zu.",
+  "agreement.notSaved":
+    "Das ist noch nicht gespeichert. Stimmen Sie den aktuellen Allgemeinen Geschäftsbedingungen zu, um es zu speichern. Ihr Text ist noch hier.",
+  "journals.savedWithoutGoal": "Tagebuch gespeichert. Sein Ziel ist nicht mehr da.",
+};
