@@ -394,7 +394,8 @@ async function takeBack(tick: GoalTick, failure: GoalFailure, mine: () => boolea
     .dropTicks((k) => k === tick || (failure === "completed" && k.goalId === tick.goalId));
   useGoals.getState().setRefused(tick.goalId, failure);
   try {
-    const goal = await getGoalsApi().get(tick.goalId);
+    // In its turn too: an answer from before a change of the member's would undo it.
+    const goal = await inTurn(mine, () => getGoalsApi().get(tick.goalId));
     if (mine()) useGoals.getState().keep(goal, "changed");
   } catch (e) {
     if (mine() && goalFailure(e, false) === "missing") goalGone(tick.goalId);

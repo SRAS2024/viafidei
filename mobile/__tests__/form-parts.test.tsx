@@ -2,10 +2,10 @@
  * The shared pieces the Goals pages are made of (1.4, design D5): the date field of a form (also
  * for a date that may be left out), the calendar with no day chosen yet, a section's heading with
  * its count, a checkbox that can only be read, the notice of a page that could not be read, the
- * words for one that has gone, the controls the screen reader can be put on, and the Agreement
- * shown each time a press is held back by it.
+ * words for one that has gone, the controls the screen reader can be put on, a double press, and
+ * the Agreement shown each time a press is held back by it.
  */
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react-native";
 import { createRef, useState } from "react";
 import { AccessibilityInfo, Keyboard, StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -29,12 +29,15 @@ import {
   SectionHeader,
   SegmentedControl,
   useLoading,
+  useOnePress,
   type Problem,
 } from "@/components";
 import { translate } from "@/i18n";
 import { civilDate } from "@/screens/time";
 import { useAccount } from "@/store/account";
 import { heldForAgreement } from "@/sync/account";
+
+import { pressOf } from "./support/app";
 
 jest.mock("expo-router", () => {
   const React = jest.requireActual("react");
@@ -141,6 +144,17 @@ describe("a date in a form", () => {
     expect(heard).toEqual(["focus:due", "said:Due date removed."]);
   });
 
+  it("a double press on Remove is said once", async () => {
+    await show(<Due first="2027-03-19" />);
+    const remove = pressOf(screen.getByTestId("due-remove"));
+    await act(async () => {
+      remove();
+      remove();
+    });
+    await settle();
+    expect(heard).toEqual(["focus:due", "said:Due date removed."]);
+  });
+
   it("while the form is being saved neither can be pressed", async () => {
     await show(<Due first="2027-03-19" disabled />);
     expect(field().accessibilityState).toMatchObject({ disabled: true });
@@ -241,6 +255,19 @@ describe("a page that could not be read", () => {
     await fireEvent.press(screen.getByTestId("load-retry"));
     await settle();
     expect(heard).toEqual([expect.stringMatching(/^said:You're offline\. Showing/)]);
+  });
+
+  it("a double press on Try again tries once, though the answer is there at once", async () => {
+    answers = [offline, offline, offline];
+    await show(<Page saved here />);
+    await settle();
+    heard = [];
+    await fireEvent.press(screen.getByTestId("load-retry"));
+    await settle(200);
+    await fireEvent.press(screen.getByTestId("load-retry"));
+    await settle();
+    expect(heard).toHaveLength(1);
+    expect(answers).toHaveLength(1);
   });
 
   it("after too many requests it says to wait a moment", async () => {
@@ -348,6 +375,22 @@ describe("the controls the screen reader can be put on", () => {
     await rerender(toggle("b"));
     expect(id(half)).toBe("toggle-b");
   });
+});
+
+it("a press soon after another is the same press twice; a later one, or after the clock was set back, is new", async () => {
+  const { result } = await renderHook(() => useOnePress());
+  const at = (ms: number) => {
+    jest.setSystemTime(ms);
+    return result.current();
+  };
+  expect([at(10_000), at(10_200), at(10_599), at(10_600), at(10_900)]).toEqual([
+    true,
+    false,
+    false,
+    true,
+    false,
+  ]);
+  expect(at(5_000)).toBe(true);
 });
 
 describe("the Agreement, shown when a press is held back by it", () => {

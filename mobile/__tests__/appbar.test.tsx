@@ -594,6 +594,29 @@ describe("the other headers as drawn", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ["its words", { label: "Save" }],
+    ["its icon", { label: "More", icon: "more" as const }],
+  ])("the page's action under way (%s): said as busy, dim, not pressed again", async (_, look) => {
+    const onPress = jest.fn();
+    const action = { ...look, onPress };
+    await show(<AppBar mode="stack" title="Advent" headerAction={action} />);
+    const button = () => screen.getByRole("button", { name: look.label });
+    expect(button()).toBeEnabled();
+    expect(button()).not.toBeBusy();
+    expect(flat(button().props.style).opacity).toBe(1);
+    await screen.rerender(
+      <SafeAreaProvider initialMetrics={PHONE}>
+        <AppBar mode="stack" title="Advent" headerAction={{ ...action, busy: true }} />
+      </SafeAreaProvider>,
+    );
+    expect(button()).toBeDisabled();
+    expect(button()).toBeBusy();
+    expect(flat(button().props.style).opacity).toBe(0.55);
+    await fireEvent.press(button());
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
   it("a pushed page: Back (its own onBack when given) and the page's action", async () => {
     const onBack = jest.fn();
     await show(

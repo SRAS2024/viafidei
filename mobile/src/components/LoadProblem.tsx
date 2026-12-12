@@ -9,6 +9,7 @@ import { space } from "@/theme/tokens";
 import { Button } from "./Button";
 import { EmptyState } from "./Layout";
 import { Notice } from "./Notice";
+import { useOnePress } from "./onePress";
 import { useScreenFocus } from "./Screen";
 import { Text } from "./Text";
 
@@ -90,6 +91,7 @@ export function LoadProblem({
   const t = useT();
   const screen = useScreenFocus();
   const shown = useWhenShown();
+  const newPress = useOnePress();
   const [busy, setBusy] = useState(false);
   const text = t(
     problem === "offline"
@@ -102,6 +104,7 @@ export function LoadProblem({
   );
   useAnnounced(text);
   const again = async () => {
+    if (!newPress()) return;
     setBusy(true);
     const now = await load();
     setBusy(false);

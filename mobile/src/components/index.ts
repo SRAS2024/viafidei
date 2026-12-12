@@ -11,6 +11,7 @@ export { Eyebrow, FieldLabel, eyebrowKind } from "./Eyebrow";
 export { EmptyState, FormPanel, Labelled, TextActions } from "./Layout";
 export { ChipGroup, type ChipOption } from "./Chip";
 export { Focusable, pressedLook } from "./Focusable";
+export { useOnePress } from "./onePress";
 export { Header } from "./Header";
 export { Icon, type IconName } from "./Icon";
 export { LiturgicalColorBar, normalizeLiturgicalColor } from "./LiturgicalColorBar";

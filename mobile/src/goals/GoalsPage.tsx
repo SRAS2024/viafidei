@@ -110,7 +110,8 @@ export function GoalsPage({ initial }: { initial: GoalList }) {
       subtitle={whenLine(t, goal, today) ?? undefined}
       meta={goal.status === "completed" ? undefined : [stepsLine(t, withTicks(goal, ticks))]}
       hint={t("goals.open.hint")}
-      onPress={() => nav.push(goalPath(goal.id))}
+      // Not push: a double press would open it twice.
+      onPress={() => nav.navigate(goalPath(goal.id))}
     />
   );
 
@@ -192,7 +193,7 @@ export function GoalsPage({ initial }: { initial: GoalList }) {
               icon="plus"
               label={t("site:profile.goals.new")}
               hint={t("goals.new.hint")}
-              onPress={() => nav.push(NEW_GOAL_PATH)}
+              onPress={() => nav.navigate(NEW_GOAL_PATH)}
             />
           ) : null}
           {shown.length ? null : known ? (

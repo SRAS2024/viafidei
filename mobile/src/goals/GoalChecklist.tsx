@@ -79,21 +79,33 @@ export function GoalChecklist({
     return problem;
   };
 
+  /** Whether what is typed can be added; if not, its field is focused, and says why. */
+  const ready = () => {
+    if (!check(typed)) return true;
+    focusField(field);
+    return false;
+  };
+
   const add = () => {
-    if (check(typed)) {
-      focusField(field);
-      return;
-    }
-    const label = storableGoalText(typed);
+    if (!actions.newPress() || !ready()) return;
+    let label = "";
     void actions.go({
       of: ADD,
-      run: () => addStep(goal.id),
+      // What is typed when it is sent: it may have been changed before it is tried again.
+      run: () => {
+        label = storableGoalText(useGoals.getState().steps[goal.id]?.label ?? "");
+        return addStep(goal.id);
+      },
       done: () => t("goals.step.added", { label }),
       control: field,
     });
   };
+  const again = () => {
+    if (actions.failed?.action.of !== ADD || ready()) actions.again();
+  };
 
-  const remove = (step: GoalStep) =>
+  const remove = (step: GoalStep) => {
+    if (!actions.newPress()) return;
     void actions.go({
       of: `${REMOVE}${step.id}`,
       run: () => removeStep(goal.id, step.id),
@@ -106,6 +118,7 @@ export function GoalChecklist({
         return t("goals.step.removed", { label: step.label });
       },
     });
+  };
 
   const tick = (step: GoalStep, isCompleted: boolean) => {
     tickStep(goal.id, step.id, isCompleted);
@@ -150,7 +163,7 @@ export function GoalChecklist({
         {waits ? <Notice testID="ticks-waiting" tone="offline" text={waitsText} /> : null}
         {refusedText ? <Notice testID="tick-refused" tone="error" text={refusedText} /> : null}
         {actions.failed && ofChecklist(actions.failed.action.of) ? (
-          <ActionFailure {...actions} />
+          <ActionFailure {...actions} again={again} />
         ) : null}
         {open ? (
           <>

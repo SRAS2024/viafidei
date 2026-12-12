@@ -8,7 +8,7 @@
  */
 import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
-import { StyleSheet } from "react-native";
+import { Alert, StyleSheet } from "react-native";
 
 import { resetAgreementPrompt } from "@/account/agreementPrompt";
 import { clearAccountDataHere, signOut } from "@/account";
@@ -425,6 +425,130 @@ describe("the list", () => {
   });
 });
 
+describe("a double press", () => {
+  /** Two presses before the page draws again. */
+  const twice = async (testID: string) => {
+    const run = pressOf(screen.getByTestId(testID));
+    await act(async () => {
+      run();
+      run();
+    });
+  };
+  beforeEach(() => {
+    server.add({ id: "g2", title: "Pray" });
+    server.add({
+      id: "g1",
+      title: "Fast",
+      checklist: [step("s1", "Fish"), step("s2", "Water"), step("s3", "Bread")],
+    });
+    server.write({ id: "j1", title: "Day one", goalId: "g1" });
+  });
+
+  it("opens one page: Back is where it was pressed", async () => {
+    const app = await openAt(LIST);
+    const opensOne = async (testID: string, page: string) => {
+      const from = app.getPathname();
+      await twice(testID);
+      await settle();
+      expect(app.getPathname()).toBe(page);
+      await press("header-back");
+      await settle();
+      expect(app.getPathname()).toBe(from);
+      expect(landedOn()).toBe(testID);
+    };
+    await opensOne("goal-new", `${LIST}/new`);
+    await opensOne("goal-g1", `${LIST}/g1`);
+    await press("goal-g1");
+    await settle();
+    await opensOne("goal-edit", `${LIST}/g1/edit`);
+    await opensOne("goal-journal-new", `${LIST}/g1/journal/new`);
+    await opensOne("journal-j1", `${LIST}/g1/journal/j1`);
+  });
+
+  it.each([["goal-complete"], ["goal-delete"]])("on %s asks one question", async (testID) => {
+    await openGoal("g1");
+    await twice(testID);
+    expect(Alert.alert).toHaveBeenCalledTimes(1);
+    await answer("Cancel");
+    await settle();
+    await press(testID);
+    expect(Alert.alert).toHaveBeenCalledTimes(2);
+  });
+
+  it("on Archive archives: its second half does not restore", async () => {
+    await openGoal("g1");
+    await press("goal-archive");
+    await settle(200);
+    expect(screen.getByTestId("goal-archive").props.accessibilityLabel).toBe("Restore");
+    await press("goal-archive");
+    await settle();
+    expect(server.goal("g1")!.status).toBe("archived");
+    expect(said()).toEqual(["Goal archived. It is under Archived on the Goals page."]);
+  });
+
+  it("on Remove removes one step, not the one that comes up in its place", async () => {
+    await openGoal("g1");
+    await press("step-remove-s1");
+    await settle(200);
+    expect(screen.queryByTestId("step-s1")).toBeNull();
+    await press("step-remove-s2");
+    await settle();
+    expect(server.goal("g1")!.checklist.map((s) => s.id)).toEqual(["s2", "s3"]);
+    await press("step-remove-s2");
+    await settle();
+    expect(server.goal("g1")!.checklist.map((s) => s.id)).toEqual(["s3"]);
+  });
+
+  it("on Add step adds one, and does not find the field empty", async () => {
+    await openGoal("g1");
+    await type("step-new", "Salt");
+    await press("step-add");
+    await settle(200);
+    expect(screen.getByTestId("step-new")).toHaveDisplayValue("");
+    await press("step-add");
+    await settle();
+    expect(server.goal("g1")!.checklist).toHaveLength(4);
+    expect(screen.getByTestId("step-new").props.accessibilityLabel).toBe("New step");
+    expect(said()).toEqual(["Step added: Salt"]);
+  });
+
+  it("on Try again tries once, though the answer is there at once", async () => {
+    await openGoal("g1");
+    server.down = OFFLINE;
+    await press("goal-archive");
+    await settle();
+    quiet();
+    await press("goal-retry");
+    await settle(200);
+    await press("goal-retry");
+    await settle();
+    expect(said()).toEqual(["You're offline. Connect to the internet and try again."]);
+  });
+
+  it("on Remove due date does not start the goal, whose button comes up in its place", async () => {
+    await openAt(`${LIST}/new`);
+    await type("goal-form-title", "Read");
+    await press("goal-form-due");
+    await press(`day-${dayFromNow(0)}`);
+    await settle();
+    await press("goal-form-due-remove");
+    await settle(200);
+    await press("goal-start");
+    await settle();
+    expect(server.asked("POST")).toEqual([]);
+    await press("goal-start");
+    await settle();
+    expect(server.rows.map((g) => g.title)).toContain("Read");
+  });
+
+  it("on Already Completed asks one question", async () => {
+    await openAt(`${LIST}/new`);
+    await type("goal-form-title", "Read");
+    await twice("goal-already");
+    expect(Alert.alert).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("one goal", () => {
   it("reads in order: title, when it is due, its words, the checklist, what can be done, its journal", async () => {
     server.add({
@@ -700,6 +824,42 @@ describe("the checklist", () => {
     expect(landedOn()).toBe("step-new");
   });
 
+  it("words changed after a refusal: Try again adds and names what is typed now", async () => {
+    await openGoal("g1");
+    await type("step-new", "Salt");
+    server.down = OFFLINE;
+    await press("step-add");
+    await settle();
+    server.down = null;
+    await type("step-new", "Oil");
+    quiet();
+    await press("goal-retry");
+    await settle();
+    expect(server.goal("g1")!.checklist.at(-1)!.label).toBe("Oil");
+    expect(server.goal("g1")!.checklist).toHaveLength(4);
+    expect(said()).toEqual(["Step added: Oil"]);
+  });
+
+  it("nothing typed any more: Try again is refused at the field, as Add step is", async () => {
+    await openGoal("g1");
+    await type("step-new", "Salt");
+    server.down = OFFLINE;
+    await press("step-add");
+    await settle();
+    server.down = null;
+    await type("step-new", "");
+    const asked = server.asked("POST").length;
+    quiet();
+    await press("goal-retry");
+    await settle();
+    expect(server.asked("POST")).toHaveLength(asked);
+    expect(landedOn()).toBe("step-new");
+    expect(screen.getByTestId("step-new").props.accessibilityLabel).toBe(
+      "New step, Write the step first.",
+    );
+    expect(said()).toEqual([]);
+  });
+
   it("pressed twice before the page draws again, one step is added", async () => {
     await openGoal("g1");
     await type("step-new", "Salt");
@@ -713,6 +873,24 @@ describe("the checklist", () => {
     // The second press is the same press: nothing is sent or said for it.
     expect(server.asked("POST")).toHaveLength(1);
     expect(said()).toEqual(["Step added: Salt"]);
+  });
+
+  it("Done on the keyboard while a step is on its way asks nothing more", async () => {
+    await openGoal("g1");
+    let go!: () => void;
+    server.gate = new Promise<void>((resolve) => (go = resolve));
+    await type("step-new", "Salt");
+    await press("step-add");
+    await settle(5000);
+    await type("step-new", "Salt, bread");
+    await fireEvent(screen.getByTestId("step-new"), "submitEditing");
+    await act(async () => go());
+    await settle();
+    expect(server.asked("POST")).toHaveLength(1);
+    expect(server.goal("g1")!.checklist.map((s) => s.label)).toContain("Salt");
+    expect(said()).toEqual(["Step added: Salt"]);
+    // What was typed after it is the next step, still to be added.
+    expect(screen.getByTestId("step-new")).toHaveDisplayValue(", bread");
   });
 
   it("another page opened while a step is being removed keeps the screen reader", async () => {
@@ -816,6 +994,32 @@ describe("Mark complete", () => {
     await settle();
     expect(app.getPathname()).toBe(LIST);
     expect(server.milestones).toHaveLength(1);
+  });
+
+  it("changed between the refusal and Try again, the goal is shown and named as it is now", async () => {
+    const app = await openGoal("g1");
+    server.down = OFFLINE;
+    await press("goal-complete");
+    await answer("Mark complete");
+    await settle();
+    // Ticked here, and given other words on the website, before it is tried again.
+    await press("step-s1");
+    server.down = null;
+    server.goal("g1")!.title = "Fast on Fridays";
+    await comeBack();
+    await settle();
+    let go!: () => void;
+    server.gate = new Promise<void>((resolve) => (go = resolve));
+    quiet();
+    await press("goal-retry");
+    expect(screen.getByTestId("screen-title")).toHaveTextContent("Fast on Fridays");
+    expect(screen.getByTestId("step-s1").props.accessibilityState).toMatchObject({ checked: true });
+    await act(async () => go());
+    await settle();
+    expect(app.getPathname()).toBe(LIST);
+    expect(said()).toEqual([
+      "“Fast on Fridays” is finished. It is under Completed and in your milestones.",
+    ]);
   });
 
   it("when it could not be done, the page is as usable as before", async () => {
@@ -1259,6 +1463,20 @@ describe("New goal", () => {
     expect(server.asked("POST", "/goals")).toHaveLength(1);
   });
 
+  it("pressed again while the form is closing, no second goal is made", async () => {
+    await openForm();
+    await type("goal-form-title", "Fast");
+    const closing = holdThePage();
+    await press("goal-already");
+    await answer("Mark complete");
+    await settle();
+    await press("goal-start");
+    await settle();
+    expect(closing()).toBe(1);
+    expect(server.rows).toHaveLength(1);
+    expect(server.asked("POST")).toHaveLength(1);
+  });
+
   it("left while it is on its way: the page in front stays, and the member is told", async () => {
     const app = await openForm();
     await type("goal-form-title", "Fast");
@@ -1336,6 +1554,7 @@ describe("Edit", () => {
     quiet();
     await type("goal-form-title", "Fast well");
     await press("goal-form-due-remove");
+    await settle();
     await press("goal-save");
     await settle();
     expect(server.bodies).toEqual([
@@ -1482,6 +1701,10 @@ describe("the Agreement waits", () => {
       server.gate = new Promise<void>((resolve) => (go = resolve));
       await press(control);
       await settle(5000);
+      // Pressed again meanwhile, nothing more is asked.
+      expect(screen.getByTestId(control)).toBeBusy();
+      await press(control);
+      expect(server.asked("POST")).toHaveLength(1);
       await act(async () => go());
       await settle();
       expect(app.getPathname()).toBe("/account/agreement");

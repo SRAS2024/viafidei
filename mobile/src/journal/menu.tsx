@@ -3,6 +3,7 @@ import { ActionSheetIOS, Alert, findNodeHandle, Platform, View } from "react-nat
 
 import type { ViewRef } from "@/a11y";
 import { Button } from "@/components/Button";
+import { useOnePress } from "@/components/onePress";
 import { Sheet } from "@/components/Sheet";
 import { useT, type Translate } from "@/i18n";
 import { space } from "@/theme/tokens";
@@ -30,7 +31,10 @@ export function useJournalMenu(actions: { onEdit: () => void; onDelete: () => vo
   const t = useT();
   const [visible, setVisible] = useState(false);
   const anchor = useRef<ViewRef>(null);
+  const newOpening = useOnePress();
+  const newChoice = useOnePress();
   const open = () => {
+    if (!newOpening()) return;
     if (Platform.OS === "ios") {
       const options = [t("site:common.edit"), t("site:common.delete"), t("site:common.cancel")];
       const tag = anchor.current ? findNodeHandle(anchor.current) : null;
@@ -51,6 +55,7 @@ export function useJournalMenu(actions: { onEdit: () => void; onDelete: () => vo
     setVisible(true);
   };
   const choose = (run: () => void) => () => {
+    if (!newChoice()) return;
     setVisible(false);
     // After the sheet has closed, so what it opens is not hidden behind it.
     setTimeout(run, 250);

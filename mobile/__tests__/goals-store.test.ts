@@ -700,6 +700,24 @@ describe("steps ticked here", () => {
     expect(done("g2")).toEqual(["A"]);
   });
 
+  it("the goal read again after a refusal never undoes a step added meanwhile", async () => {
+    server.goal("g1")!.checklist.shift();
+    const { gate, go } = heldBack();
+    mockSend.mockImplementation(async (method: string, url: string, body?: unknown) => {
+      const answer = await server.send(method, url, body);
+      // The goal as it was when it was asked for comes late.
+      if (method === "GET") await gate;
+      return answer;
+    });
+    tickStep("g1", "g1-a", true);
+    const sending = sendGoalTicks();
+    writeStep("g1", "C");
+    await addStep("g1");
+    go();
+    await sending;
+    expect(here("g1")!.checklist.map((s) => s.label)).toEqual(["B", "C"]);
+  });
+
   it("a goal finished elsewhere takes none of them, and is shown as it is", async () => {
     await server.send("POST", "/me/goals/g1/complete");
     server.log = [];

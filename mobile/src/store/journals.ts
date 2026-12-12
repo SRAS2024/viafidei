@@ -173,19 +173,20 @@ export const useJournals = create<JournalsState>()(
 
 /**
  * Pure and tested: the unsaved writing a page opens with, and the key it is kept under. A blank
- * journal also takes up an entry left unsaved for a goal that is gone (`goalHere` says no): its
- * page cannot be opened any more, and its words are not lost with it.
+ * journal also takes up an entry left unsaved for a goal that takes no more entries (`goalTakes`
+ * says no: it has gone, or was finished): its page cannot be opened any more, and its words are
+ * not lost with it.
  */
 export function draftToOpen(
   drafts: Record<string, JournalDraft>,
   key: string,
-  goalHere: (goalId: string) => boolean,
+  goalTakes: (goalId: string) => boolean,
 ): { key: string; draft: JournalDraft } | null {
   const own = drafts[key];
   if (own) return { key, draft: own };
   if (key !== NEW_DRAFT) return null;
   const left = Object.keys(drafts).find(
-    (k) => k.startsWith(GOAL_DRAFT) && !goalHere(k.slice(GOAL_DRAFT.length)),
+    (k) => k.startsWith(GOAL_DRAFT) && !goalTakes(k.slice(GOAL_DRAFT.length)),
   );
   return left ? { key: left, draft: drafts[left]! } : null;
 }

@@ -3,7 +3,6 @@ import { View } from "react-native";
 import { useWhileSignedIn } from "@/account/useMember";
 import { Card } from "@/components/Card";
 import { LoadProblem, useLoading } from "@/components/LoadProblem";
-import { Notice } from "@/components/Notice";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { useLocale, useT } from "@/i18n";
@@ -20,7 +19,8 @@ import { space } from "@/theme/tokens";
  * Saved › Journals (1.3, J1): the member's journals, newest date first, each a card with its
  * title and, faded under it, its date (no icons). "+" at the top right opens a new one. With
  * none, "No Journals" stands faded in the page. The list is kept on the phone, so it reads
- * offline; a server without journals yet says so calmly.
+ * offline; when the server's cannot be had, the page says why under it. A server without
+ * journals yet says so calmly.
  */
 export default function JournalsPage() {
   const t = useT();
@@ -38,7 +38,7 @@ export default function JournalsPage() {
         title={e.title}
         subtitle={formatDate(e.date, locale, { month: "long", day: "numeric", year: "numeric" })}
         hint={t("journals.open.hint")}
-        onPress={() => nav.push(`${SAVED_JOURNALS.base}/${e.id}`)}
+        onPress={() => nav.navigate(`${SAVED_JOURNALS.base}/${e.id}`)}
       />
     </View>
   );
@@ -74,7 +74,7 @@ export default function JournalsPage() {
               label: t("site:profile.journal.newEntry"),
               hint: t("journals.new.hint"),
               testID: "journal-new",
-              onPress: () => nav.push(`${SAVED_JOURNALS.base}/new`),
+              onPress: () => nav.navigate(`${SAVED_JOURNALS.base}/new`),
             }
       }
       list={{
@@ -82,15 +82,12 @@ export default function JournalsPage() {
         keyExtractor: (e) => e.id,
         gap: space.close,
         renderItem: card,
-        footer: (
-          <>
-            {problem === "offline" && entries.length > 0 ? (
-              <View style={{ paddingHorizontal: space.gutter, paddingTop: space.close }}>
-                <Notice tone="offline" text={t("offline.showingSaved")} />
-              </View>
-            ) : null}
-          </>
-        ),
+        footer:
+          problem && (entries.length || fetched) ? (
+            <View style={{ paddingHorizontal: space.gutter, paddingTop: space.close }}>
+              <LoadProblem problem={problem} saved load={load} />
+            </View>
+          ) : null,
       }}
     >
       {empty}

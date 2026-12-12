@@ -3,7 +3,7 @@ import { useRef, useState, type RefObject } from "react";
 import { announce, announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
 import { useAfterAgreement } from "@/account/afterAgreement";
 import type { GoalFailure } from "@/api/goals";
-import type { ScreenHandle } from "@/components";
+import { useOnePress, type ScreenHandle } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { findGoal, useGoals } from "@/store/goals";
@@ -32,6 +32,8 @@ export type GoalActions = {
   go: (action: GoalAction) => Promise<void>;
   /** `failed` once more, from its notice. */
   again: () => void;
+  /** Asked at each press of a button of the page: not for the second half of a double press. */
+  newPress: () => boolean;
 };
 
 /**
@@ -51,6 +53,7 @@ export function useGoalActions(
   const [doing, setDoing] = useState<string | null>(null);
   const [failed, setFailed] = useState<GoalActions["failed"]>(null);
   const busy = useRef(false);
+  const newPress = useOnePress();
   const afterAgreement = useAfterAgreement();
 
   /** `again`: from its notice, or once the Agreement is accepted. */
@@ -93,6 +96,9 @@ export function useGoalActions(
     doing,
     failed,
     go: (action) => run(action, false),
-    again: () => void (failed && run(failed.action, true)),
+    again: () => {
+      if (failed && newPress()) void run(failed.action, true);
+    },
+    newPress,
   };
 }

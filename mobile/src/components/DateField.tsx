@@ -10,6 +10,7 @@ import { DatePicker } from "./DatePicker";
 import { FieldLabel } from "./Eyebrow";
 import { Focusable } from "./Focusable";
 import { Icon } from "./Icon";
+import { useOnePress } from "./onePress";
 import { Text } from "./Text";
 
 /**
@@ -40,6 +41,7 @@ export function DateField({
   const { colors, minTarget } = useTheme();
   const [picking, setPicking] = useState(false);
   const field = useRef<ViewRef>(null);
+  const newPress = useOnePress();
   return (
     <View style={{ gap: space.hair + 2 }}>
       <FieldLabel>{label}</FieldLabel>
@@ -82,6 +84,7 @@ export function DateField({
           disabled={disabled}
           testID={testID ? `${testID}-remove` : undefined}
           onPress={() => {
+            if (!newPress()) return;
             remove.onPress();
             // The button goes with the date.
             focusScreenReaderOn(field, 250);

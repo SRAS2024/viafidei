@@ -28,7 +28,7 @@ import { ActionFailure } from "./ActionFailure";
 import { completeGoal, deleteGoal, loadGoal, setArchived } from "./actions";
 import { confirmComplete, confirmDelete } from "./confirm";
 import { GoalChecklist, ofChecklist } from "./GoalChecklist";
-import { isOverdue, withTicks, type Goal } from "./model";
+import { isOverdue, withTicks, type Goal, type GoalTick } from "./model";
 import { GOALS_PATH, goalPath } from "./paths";
 import { ReturnCard, useReturnCards } from "./ReturnCard";
 import { useGoalActions } from "./useGoalActions";
@@ -37,13 +37,23 @@ import { dayWords, whenLine } from "./words";
 /** What the page shows: the goal, with the steps ticked here, and the entries written for it. */
 type Shown = { goal: Goal; entries: JournalEntry[] };
 
+function shownOf(goal: Goal | null, ticks: GoalTick[], entries: JournalEntry[]): Shown | null {
+  return (
+    goal && { goal: withTicks(goal, ticks), entries: entries.filter((e) => e.goalId === goal.id) }
+  );
+}
+
 function useShown(id: string): Shown | null {
   const goal = useWhileSignedIn(useGoals((s) => findGoal(s, id)));
   const ticks = useWhileSignedIn(useGoals((s) => s.ticks));
   const entries = useWhileSignedIn(useJournals((s) => s.entries));
-  return (
-    goal && { goal: withTicks(goal, ticks), entries: entries.filter((e) => e.goalId === goal.id) }
-  );
+  return shownOf(goal, ticks, entries);
+}
+
+/** The same at this moment: what is tried again may have been asked for long before. */
+function shownNow(id: string): Shown | null {
+  const goals = useGoals.getState();
+  return shownOf(findGoal(goals, id), goals.ticks, useJournals.getState().entries);
 }
 
 /**
@@ -100,17 +110,17 @@ export function GoalPage({ id }: { id: string }) {
   }
 
   const { entries } = here;
-  const { doing, failed } = actions;
+  const { doing, failed, newPress } = actions;
   const finished = goal.status === "completed";
   const archived = goal.status === "archived";
   const busy = doing !== null;
 
   /** Finishes or deletes the goal, which closes the page. */
-  const leave = (of: string, ask: typeof completeGoal, said: string) =>
+  const leave = (of: string, ask: typeof completeGoal, said: () => string) =>
     void actions.go({
       of,
       run: async () => {
-        setLeaving(here);
+        setLeaving(shownNow(id));
         const result = await ask(id);
         // Not done, or another page has been opened over this one meanwhile: it stays.
         if (!result.ok || !shown.current) setLeaving(null);
@@ -122,18 +132,26 @@ export function GoalPage({ id }: { id: string }) {
           if (nav.canGoBack()) nav.back();
           else nav.replace(GOALS_PATH);
         }
-        return said;
+        return said();
       },
     });
-  const complete = () =>
+  const complete = () => {
+    if (!newPress()) return;
     confirmComplete(t, goal.title, () =>
-      leave("complete", completeGoal, t("goals.finished", { title: goal.title })),
+      leave("complete", completeGoal, () => {
+        const { title } = findGoal(useGoals.getState(), id) ?? goal;
+        return t("goals.finished", { title });
+      }),
     );
-  const remove = () =>
+  };
+  const remove = () => {
+    if (!newPress()) return;
     confirmDelete(t, goal, entries.length > 0, () =>
-      leave("delete", deleteGoal, t("goals.deleted")),
+      leave("delete", deleteGoal, () => t("goals.deleted")),
     );
-  const putAway = () =>
+  };
+  const putAway = () => {
+    if (!newPress()) return;
     void actions.go({
       of: "archive",
       run: () => setArchived(id, !archived),
@@ -143,6 +161,7 @@ export function GoalPage({ id }: { id: string }) {
       },
       control: archive,
     });
+  };
 
   const when = whenLine(t, goal, today);
   const journal = goalJournal(id);
@@ -168,7 +187,7 @@ export function GoalPage({ id }: { id: string }) {
               title={e.title}
               subtitle={dayWords(t, e.date)}
               hint={t("journals.open.hint")}
-              onPress={() => nav.push(`${journal.base}/${e.id}`)}
+              onPress={() => nav.navigate(`${journal.base}/${e.id}`)}
             />
           </View>
         ),
@@ -213,7 +232,7 @@ export function GoalPage({ id }: { id: string }) {
               variant="secondary"
               label={t("site:profile.goals.edit")}
               disabled={busy}
-              onPress={() => nav.push(`${goalPath(id)}/edit`)}
+              onPress={() => nav.navigate(`${goalPath(id)}/edit`)}
             />
           </>
         ) : null}
@@ -254,7 +273,7 @@ export function GoalPage({ id }: { id: string }) {
                 icon="plus"
                 label={t("site:profile.journal.newEntry")}
                 hint={t("journals.new.hint")}
-                onPress={() => nav.push(`${journal.base}/new`)}
+                onPress={() => nav.navigate(`${journal.base}/new`)}
               />
             )}
             {entries.length ? null : (

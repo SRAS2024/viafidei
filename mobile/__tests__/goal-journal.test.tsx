@@ -12,6 +12,7 @@ import { ActionSheetIOS, Alert } from "react-native";
 import { resetAgreementPrompt } from "@/account/agreementPrompt";
 import { signOut } from "@/account";
 import { ApiError } from "@/api/errors";
+import { refreshGoals } from "@/goals/actions";
 import { signedInForTests } from "@/onboarding/gate";
 import {
   deleteJournal,
@@ -39,6 +40,7 @@ import {
   cutOff,
   landedOn,
   listen,
+  onDevice,
   openAt,
   press,
   pressOf,
@@ -242,18 +244,20 @@ describe("on the goal's page", () => {
     expect(landedOn()).toBe("screen-title");
   });
 
-  it("an entry being deleted stays drawn as it was until its page has closed; asked once", async () => {
+  it("an entry being deleted stays drawn as it was until its page has closed; busy meanwhile", async () => {
     server.write({ id: "j1", title: "Day one", body: "Bread.", goalId: "g1" });
     await openGoal();
     await press("journal-j1");
     await settle();
     let go!: () => void;
     server.gate = new Promise<void>((resolve) => (go = resolve));
+    expect(screen.getByTestId("journal-more")).toBeEnabled();
     await choose("Delete");
     await answer("Delete");
-    // The answer is slow, and it is asked for again: the question comes, the server hears one.
-    await choose("Delete");
-    await answer("Delete");
+    await settle();
+    // The answer is slow: the menu says it is busy, and cannot ask for it again.
+    expect(screen.getByTestId("journal-more")).toBeBusy();
+    expect(screen.getByTestId("journal-more")).toBeDisabled();
     expect(server.asked("DELETE")).toHaveLength(1);
     const closing = holdThePage();
     quiet();
@@ -285,6 +289,33 @@ describe("on the goal's page", () => {
     expect(app.getPathname()).toBe(GOAL);
     expect(said()).toEqual(["Journal deleted."]);
     expect(screen.queryByTestId("journal-j1")).toBeNull();
+  });
+
+  it("a double press on ⋯ opens one menu, and one on its Delete asks one question", async () => {
+    server.write({ id: "j1", title: "Day one", goalId: "g1" });
+    await openGoal();
+    await press("journal-j1");
+    await settle();
+    const twice = async (testID: string) => {
+      const run = pressOf(screen.getByTestId(testID));
+      await act(async () => {
+        run();
+        run();
+      });
+    };
+    const sheet = jest
+      .spyOn(ActionSheetIOS, "showActionSheetWithOptions")
+      .mockImplementation(() => undefined);
+    await twice("journal-more");
+    expect(sheet).toHaveBeenCalledTimes(1);
+    // Android has the app's own sheet.
+    await onDevice({ os: "android", width: 412 }, async () => {
+      await settle();
+      await press("journal-more");
+      await twice("journal-menu-delete");
+      await settle();
+      expect(Alert.alert).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("a completed goal keeps its entries to read, and takes no new one", async () => {
@@ -366,6 +397,18 @@ describe("a save that does not work", () => {
     expect(server.entries).toHaveLength(1);
   });
 
+  it("pressed again while the page is closing, nothing more is written", async () => {
+    await write();
+    const closing = holdThePage();
+    await press("journal-save");
+    await settle();
+    await press("journal-save");
+    await settle();
+    expect(closing()).toBe(1);
+    expect(server.entries).toHaveLength(1);
+    expect(server.asked("POST")).toHaveLength(1);
+  });
+
   it("the Agreement waits: said as it is, opened, and the entry is saved once it is accepted", async () => {
     const app = await write();
     server.held = true;
@@ -398,18 +441,22 @@ describe("a save that does not work", () => {
     expect(server.entries).toEqual([]);
   });
 
-  it("however slow the answer was, closing the Agreement puts the reader back on Save", async () => {
+  it("however slow the answer, Save is busy until it is there; the reader is back on it then", async () => {
     await write();
     server.held = true;
     let go!: () => void;
     server.gate = new Promise<void>((resolve) => (go = resolve));
     await press("journal-save");
     await settle(5000);
+    expect(screen.getByTestId("journal-save")).toBeBusy();
+    await press("journal-save");
+    expect(server.asked("POST")).toHaveLength(1);
     await act(async () => go());
     await settle();
     await press("header-close");
     await settle();
     expect(landedOn()).toBe("journal-save");
+    expect(screen.getByTestId("journal-save")).toBeEnabled();
   });
 
   it("its goal was deleted meanwhile: the entry is kept, and the member is told where it is", async () => {
@@ -512,10 +559,15 @@ describe("the journal in Saved", () => {
     expect(journals().entries).toHaveLength(1);
   });
 
-  it("an entry left unsaved for a goal that has gone comes up in a new journal", async () => {
+  it.each([
+    ["has gone", "gone"],
+    ["was finished", "done"],
+  ])("an entry left unsaved for a goal that %s comes up in a new journal", async (_why, goalId) => {
+    server.add({ id: "done", title: "Sing", status: "completed" });
     await act(async () => {
+      await refreshGoals("completed");
       journals().claim(ME);
-      journals().setDraft(newDraftKey("gone"), {
+      journals().setDraft(newDraftKey(goalId), {
         title: "Day three",
         body: "Almost.",
         date: "2026-12-03",

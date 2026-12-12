@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { Alert, View } from "react-native";
 
 import { announceAfterClosing } from "@/a11y";
@@ -34,13 +34,9 @@ export function JournalPage({ id, place }: { id: string; place: JournalPlace }) 
   const { problem, gone, load, shown } = useLoading(ask, entry !== null);
 
   /** Deleting asks the server; a failure says why, and the journal stays where it was. */
-  const deleting = useRef(false);
   const remove = async () => {
-    if (deleting.current) return;
-    deleting.current = true;
     setLeaving(entry);
     const result = await deleteJournal(id);
-    deleting.current = false;
     // Not done, or another page is in front by now: this one stays.
     if (!result.ok || !shown.current) setLeaving(null);
     if (!result.ok) {
@@ -96,6 +92,7 @@ export function JournalPage({ id, place }: { id: string; place: JournalPlace }) 
           testID: "journal-more",
           ref: menu.anchor,
           onPress: menu.open,
+          busy: leaving !== null,
         }}
       >
         <View style={{ paddingHorizontal: space.gutter, paddingTop: space.close }}>

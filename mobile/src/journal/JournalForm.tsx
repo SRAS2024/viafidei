@@ -8,6 +8,7 @@ import type { JournalFailure } from "@/api/journal";
 import { Button } from "@/components/Button";
 import { DateField } from "@/components/DateField";
 import { Notice } from "@/components/Notice";
+import { useOnePress } from "@/components/onePress";
 import { Screen, useScreenHandle } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
 import { useLocale, useT } from "@/i18n";
@@ -65,8 +66,11 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
   // The draft left from last time (a failed save, or leaving without saving), read once.
   const [{ key, draft }] = useState(() => {
     const own = entry?.id ?? newDraftKey(place.goalId);
-    const goalHere = (id: string) => findGoal(useGoals.getState(), id) !== null;
-    return draftToOpen(useJournals.getState().drafts, own, goalHere) ?? { key: own, draft: null };
+    const goalTakes = (id: string) => {
+      const goal = findGoal(useGoals.getState(), id);
+      return goal !== null && goal.status !== "completed";
+    };
+    return draftToOpen(useJournals.getState().drafts, own, goalTakes) ?? { key: own, draft: null };
   });
   const [restored, setRestored] = useState(Boolean(draft));
   useAnnounced(restored ? t("site:profile.journal.draftBack") : null);
@@ -91,8 +95,8 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
   useEffect(() => {
     latest.current = { title, body, date };
   });
+  const newPress = useOnePress();
   const finished = useRef(false);
-  const sending = useRef(false);
   const keep = () => {
     if (finished.current) return;
     const f = latest.current;
@@ -132,10 +136,8 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
       : null;
 
   const save = async () => {
-    // One save at a time, and none once saved: `saving` is the page as last drawn, so a second
-    // press before it draws again (a quick double tap, a key pressed twice) still read false
-    // and sent the journal twice. The ref is current the moment the first press takes it.
-    if (sending.current || finished.current) return;
+    // Once it is saved the page is closing: a press then saves nothing more.
+    if (finished.current) return;
     setChecked(true);
     const found = check({ title, body });
     if (found.title || found.body) {
@@ -144,16 +146,8 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
       focusField(found.title ? titleRef : bodyRef);
       return;
     }
-    sending.current = true;
     setSaving(true);
-    const result = await saveJournal(
-      entry?.id ?? null,
-      { title, body, date },
-      place.goalId,
-      key,
-    ).finally(() => {
-      sending.current = false;
-    });
+    const result = await saveJournal(entry?.id ?? null, { title, body, date }, place.goalId, key);
     setSaving(false);
     if (!result.ok) {
       if (result.failure === "signed_out") return;
@@ -176,6 +170,15 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
     if (!shown.current) return;
     if (nav.canGoBack()) nav.back();
     else nav.replace(entry ? `${place.base}/${entry.id}` : place.home);
+  };
+
+  /**
+   * Save, or Try again. The page shows that it is saving (and takes no press) only once it has
+   * drawn again: a second press before that (a quick double tap, a key pressed twice) sent the
+   * journal twice.
+   */
+  const pressed = () => {
+    if (newPress()) void save();
   };
 
   const format = (f: Format) => {
@@ -218,8 +221,9 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
         handle={page}
         headerAction={{
           label: t("site:profile.journal.save"),
-          onPress: () => void save(),
+          onPress: pressed,
           testID: "journal-save",
+          busy: saving,
         }}
       >
         <View style={{ paddingHorizontal: space.gutter, gap: space.gutter }}>
@@ -249,7 +253,7 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
                   <Button
                     variant="secondary"
                     label={t("error.retry")}
-                    onPress={() => void save()}
+                    onPress={pressed}
                     busy={saving}
                     testID="journal-retry"
                   />

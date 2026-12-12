@@ -12,6 +12,7 @@ import {
   Notice,
   Screen,
   TextField,
+  useOnePress,
   useScreenHandle,
 } from "@/components";
 import { haptics } from "@/feedback/haptics";
@@ -73,7 +74,7 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
   const title = useRef<ComponentRef<typeof TextInput>>(null);
   const description = useRef<ComponentRef<typeof TextInput>>(null);
 
-  const sending = useRef(false);
+  const newPress = useOnePress();
   const finished = useRef(false);
   const latest = useRef(fields);
   useEffect(() => {
@@ -110,14 +111,12 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
   };
 
   const save = async (asCompleted: boolean) => {
-    if (sending.current || finished.current || !ready()) return;
-    sending.current = true;
+    if (finished.current || !ready()) return;
     setBusy(true);
     setCompleted(asCompleted);
     const result: Outcome<Goal | null> = goal
       ? await saveGoal(goal.id, opened, fields)
       : await createGoal(fields, asCompleted);
-    sending.current = false;
     setBusy(false);
     if (!result.ok) {
       if (result.failure === "signed_out") return;
@@ -146,8 +145,12 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
     else nav.replace(goal ? goalPath(goal.id) : GOALS_PATH);
   };
 
+  /** One of the buttons that send the form. */
+  const pressed = (asCompleted: boolean) => {
+    if (newPress()) void save(asCompleted);
+  };
   const alreadyCompleted = () => {
-    if (!ready()) return;
+    if (!newPress() || !ready()) return;
     confirmComplete(t, storableGoalText(fields.title), () => void save(true));
   };
 
@@ -231,7 +234,10 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
           remove={{
             label: t("goals.removeDue"),
             said: t("goals.dueRemoved"),
-            onPress: () => write({ dueDate: null }),
+            onPress: () => {
+              // Start Goal comes up where this button was.
+              if (newPress()) write({ dueDate: null });
+            },
           }}
           disabled={busy}
         />
@@ -247,7 +253,7 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
                   variant="secondary"
                   label={t("error.retry")}
                   busy={busy}
-                  onPress={() => void save(completed)}
+                  onPress={() => pressed(completed)}
                 />
               )
             }
@@ -259,7 +265,7 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
             block
             label={t("site:common.save")}
             busy={busy}
-            onPress={() => void save(false)}
+            onPress={() => pressed(false)}
           />
         ) : (
           <>
@@ -269,7 +275,7 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
               label={t("site:profile.goals.startGoal")}
               busy={busy && !completed}
               disabled={busy}
-              onPress={() => void save(false)}
+              onPress={() => pressed(false)}
             />
             <Button
               testID="goal-already"
