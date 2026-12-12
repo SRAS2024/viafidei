@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { PanResponder, ScrollView, useWindowDimensions, View } from "react-native";
+import { PanResponder, Platform, ScrollView, useWindowDimensions, View } from "react-native";
 
 import { useReduceMotion } from "@/a11y";
 import { haptics } from "@/feedback/haptics";
@@ -213,12 +213,14 @@ export function WeekStrip({
           testID="previous-week"
           onPress={() => onWeek(-1)}
         />
+        {/* The strip's own name says the week, but on Android only: VoiceOver reads it here. */}
         <Text
           variant="meta"
           weight="medium"
           style={{ flex: 1, textAlign: "center" }}
           testID="week-range"
-          aria-hidden
+          accessibilityLabel={weekLabel(t, start)}
+          aria-hidden={Platform.OS === "android"}
         >
           {weekRange(t.locale, start)}
         </Text>

@@ -243,13 +243,14 @@ describe("rows, labels and choices", () => {
     expect(order).toEqual(["field", "action"]);
   });
 
-  it("a labelled control keeps its name close and hidden from the screen reader", async () => {
+  it("a group of choices has its name close above it, and it is heard (voice-groups.test)", async () => {
     await render(
-      <Labelled label="Speed">
+      <Labelled label="Speed" testID="speed">
         <View testID="ctl" />
       </Labelled>,
     );
-    expect(screen.getByText("Speed", hidden).props.accessibilityElementsHidden).toBe(true);
+    expect(screen.getByText("Speed").props.accessibilityElementsHidden).toBeUndefined();
+    expect(styleOf(screen.getByTestId("speed")).gap).toBe(6);
   });
 
   it("a switch's off track holds 3:1 against the page in both themes", () => {

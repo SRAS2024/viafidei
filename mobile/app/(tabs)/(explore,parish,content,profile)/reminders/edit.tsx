@@ -62,7 +62,7 @@ export function nextOn(weekday: Weekday, from = todayHere()): string {
   return addDays(from, (weekday - weekdayOf(from) + 7) % 7);
 }
 
-/** A list's drawn name over its rows (the group itself carries the name for the screen reader). */
+/** A list's drawn name over its rows (the group carries it too: see FieldLabel). */
 function GroupLabel({ children }: { children: string }) {
   const { colors } = useTheme();
   return (
@@ -75,7 +75,7 @@ function GroupLabel({ children }: { children: string }) {
         borderBottomColor: colors.ruleStrong,
       }}
     >
-      <FieldLabel>{children}</FieldLabel>
+      <FieldLabel hidden="group">{children}</FieldLabel>
     </View>
   );
 }

@@ -2133,10 +2133,9 @@ describe("Calendar", () => {
       await fireEvent.press(screen.getByRole("button", { name: "Go to today" }));
       expect(screen.getByRole("button", { name: "Go to today" })).toBeDisabled();
       expect(say).toHaveBeenCalledTimes(1);
-      // The range between the arrows is only drawn (the strip's name says the week).
+      // The range between the arrows says nothing by itself.
       const range = screen.getByTestId("week-range", { includeHiddenElements: true });
       expect(range.props.accessibilityLiveRegion).toBeUndefined();
-      expect(range.props["aria-hidden"]).toBe(true);
     } finally {
       say.mockRestore();
     }

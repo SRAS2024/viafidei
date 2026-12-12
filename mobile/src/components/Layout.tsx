@@ -7,8 +7,8 @@ import { FieldLabel } from "./Eyebrow";
 import { Text } from "./Text";
 
 /**
- * A control under its drawn name (Speed over its choices), kept close together so the name
- * plainly belongs to it. The control says the name itself, so the drawn one is not read.
+ * A group of choices under its drawn name (Speed over 1×, 1.25×, 1.5×), kept close together so
+ * the name plainly belongs to it, for the ear too (FieldLabel).
  */
 export function Labelled({
   label,
@@ -21,7 +21,7 @@ export function Labelled({
 }) {
   return (
     <View style={{ gap: space.hair + 2 }} testID={testID}>
-      <FieldLabel>{label}</FieldLabel>
+      <FieldLabel hidden="group">{label}</FieldLabel>
       {children}
     </View>
   );
