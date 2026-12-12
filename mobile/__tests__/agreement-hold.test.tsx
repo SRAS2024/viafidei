@@ -58,8 +58,8 @@ beforeEach(async () => {
 });
 afterEach(() => onAgreementPrompt(null));
 
-describe("403 agreement_required: the Agreement is shown, then the writes resume", () => {
-  it("a held favorite pauses the sync, opens the Agreement, and is sent once accepted", async () => {
+describe("403 agreement_required: what waited is sent once the Agreement is accepted", () => {
+  it("a held favorite pauses the sync and opens nothing, and is sent once accepted", async () => {
     let held = true;
     const { api, put } = fakeApi({ held: () => held });
     setAccountApi(api);
@@ -71,8 +71,10 @@ describe("403 agreement_required: the Agreement is shown, then the writes resume
         .toggle({ id: "p1", type: "prayer", slug: "hail-mary", title: "Hail Mary" });
     });
     await act(async () => syncFavorites());
+    // It is known now, and the app asks at a calm moment (agreement-comes.test.tsx): this was
+    // sent by itself, whatever the member is doing.
     expect(useAccount.getState().agreementRequired).toBe(true);
-    expect(shown).toEqual(["held-write"]);
+    expect(shown).toEqual([]);
     // Still waiting on the phone, not lost.
     expect(useFavorites.getState().pending).toEqual([
       { op: "put", type: "prayer", slug: "hail-mary" },

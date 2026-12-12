@@ -1,23 +1,28 @@
 /**
- * "Show the Agreement now": asked when the server holds an account write with 403
- * `agreement_required` (docs/api-v1.md §7.5), when a member saves a favorite while the
- * account is held, and once at launch. The app's root (app/_layout.tsx) opens the Agreement
- * screen; accepting it there resumes the waiting writes (src/account acceptAgreement).
+ * "Show the Agreement now": asked when the server holds what a member has just pressed with 403
+ * `agreement_required` (docs/api-v1.md §7.5), when they save a favorite while the account is
+ * held, and by the app's root itself at a calm moment (AccountGate in app/_layout.tsx). The root
+ * opens the Agreement screen; accepting it there resumes the waiting writes (src/account
+ * acceptAgreement). Something that was sent by itself and held never asks from here: it only
+ * notes that the Agreement waits (useAccount `agreementRequired`), and the calm moment follows.
  *
  * Kept free of React and the router, so the sync and the stores can ask from anywhere.
  */
 type Listener = (why: AgreementPromptReason) => void;
 
-/** "asked": the server held what the member has just pressed (Save, Mark complete). */
-export type AgreementPromptReason = "launch" | "held-write" | "favorite" | "asked";
+/**
+ * "launch": the app asks by itself; "asked": the server held what the member has just pressed
+ * (Save, Mark complete).
+ */
+export type AgreementPromptReason = "launch" | "favorite" | "asked";
 
 let listener: Listener | null = null;
 let lastAt = Number.NEGATIVE_INFINITY;
-/** Two holds within this time (the settings and favorites of one sync) open one screen. */
+/** Two reasons within this time (a launch and a favorite saved at once) open one screen. */
 const QUIET_MS = 4000;
 /**
- * A press is always answered, also by someone who has just closed the Agreement: only a hold of
- * the same moment (the sync's and the press's own) is counted with it.
+ * A press is always answered, also by someone who has just closed the Agreement: only an ask of
+ * the same moment is counted with it.
  */
 const ASKED_QUIET_MS = 1000;
 

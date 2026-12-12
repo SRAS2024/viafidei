@@ -166,10 +166,10 @@ describe("showing the Agreement when the account is held", () => {
   it("asks once for several holds at the same moment, and again later", () => {
     const shown: string[] = [];
     onAgreementPrompt((why) => shown.push(why));
-    expect(promptAgreement("held-write", 1_000)).toBe(true);
-    expect(promptAgreement("held-write", 1_500)).toBe(false);
+    expect(promptAgreement("launch", 1_000)).toBe(true);
+    expect(promptAgreement("favorite", 1_500)).toBe(false);
     expect(promptAgreement("favorite", 9_000)).toBe(true);
-    expect(shown).toEqual(["held-write", "favorite"]);
+    expect(shown).toEqual(["launch", "favorite"]);
   });
 
   it("nothing happens before the app's root listens", () => {

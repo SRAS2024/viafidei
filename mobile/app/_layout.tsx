@@ -12,6 +12,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { bootAccount } from "@/account";
 import { onAgreementPrompt, promptAgreement } from "@/account/agreementPrompt";
 import { TermsNotice } from "@/account/TermsNotice";
+import { useCalmMoment } from "@/account/useCalmMoment";
 import { useReduceMotion } from "@/a11y";
 import { useMagicTapPrayAlong } from "@/audio/magicTap";
 import { probeHours } from "@/hours/availability";
@@ -41,9 +42,11 @@ import { translate } from "@/i18n";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { useNotificationTaps } from "@/inbox/useNotificationTaps";
 import { useOnboarding } from "@/onboarding/plan";
+import { whenWelcomeHeard } from "@/onboarding/welcome";
 import { useAccount } from "@/store/account";
 import { storesRead, whenStoresRead } from "@/store/phone";
 import { useSettings } from "@/store/settings";
+import { useTerms } from "@/store/terms";
 import { ThemeProvider, useTheme } from "@/theme";
 import { light, space } from "@/theme/tokens";
 
@@ -69,21 +72,32 @@ function useStoresRead(): boolean {
   return ready;
 }
 
+/** The tabs are seen before the page that asks comes over them. */
+const ASKED_AFTER_MS = 600;
+
 /**
- * Signed in, but the current Agreement is not yet accepted in this app: the Agreement
- * screen opens once per launch, and again whenever the server holds an account write
- * (403 agreement_required) or a favorite is saved while held. Reading never waits for it;
- * accepting it resumes the writes that waited. Nothing opens over the landing or the first
- * entry's pre-alerts: a reminder's link waits for the tabs, and the Agreement asks once the
- * tabs are showing and the first entry is over (`done`).
+ * Signed in, but the current Agreement is not yet accepted in this app: the Agreement screen
+ * opens by itself, once for each version in each login. The server may say so at launch, at a
+ * sign-in, or any time while the app is open (an account write it holds, or /me), and the page
+ * comes at a calm moment after that (useCalmMoment), never over a prayer. It opens at once when
+ * the member presses what the hold stops, or saves a favorite meanwhile. Reading never waits for
+ * it; accepting it resumes the writes that waited. Nothing opens over the landing or the first
+ * entry's pre-alerts: a reminder's link waits for the tabs, and the Agreement asks once the tabs
+ * are showing and the first entry is over (`done`).
  */
 function AccountGate({ done }: { done: boolean }) {
   const router = useNav();
   const held = useAccount((a) => Boolean(a.user) && a.agreementRequired);
-  const shown = useRef(false);
+  const version = useTerms((s) => (s.standing?.required ? s.standing.version : null));
+  // What the page was last opened for in this login: a version, or "" while none was named.
+  const asked = useRef<string | null>(null);
+  const calm = useCalmMoment(done);
   useEffect(() => {
     onAgreementPrompt(() => {
-      if (useAccount.getState().user) router.push("/account/agreement");
+      if (!useAccount.getState().user) return;
+      const { standing } = useTerms.getState();
+      asked.current = standing?.required ? standing.version : "";
+      router.push("/account/agreement");
     });
     return () => onAgreementPrompt(null);
   }, [router]);
@@ -96,11 +110,19 @@ function AccountGate({ done }: { done: boolean }) {
   // A reminder's tap opens its screen (src/inbox/useNotificationTaps, stream D in 1.2).
   useNotificationTaps(router);
   useEffect(() => {
-    if (!done || !held || shown.current) return;
-    shown.current = true;
-    const id = setTimeout(() => promptAgreement("launch"), 600);
-    return () => clearTimeout(id);
-  }, [held, done]);
+    if (!held) asked.current = null;
+    // The server has named the version since the page was opened for it.
+    else if (asked.current === "" && version) asked.current = version;
+    if (!held || !calm || asked.current === (version ?? "")) return undefined;
+    let still = true;
+    const id = setTimeout(() => {
+      void whenWelcomeHeard().then(() => still && promptAgreement("launch"));
+    }, ASKED_AFTER_MS);
+    return () => {
+      still = false;
+      clearTimeout(id);
+    };
+  }, [held, version, calm]);
   return null;
 }
 
