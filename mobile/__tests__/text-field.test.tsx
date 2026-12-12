@@ -9,7 +9,12 @@ import { join } from "node:path";
 
 import { TextField, typingDefaults, type TextFieldProps } from "@/components/TextField";
 
-const LETTER_FOR_LETTER = { autoCapitalize: "none", autoCorrect: false, spellCheck: false };
+const LETTER_FOR_LETTER = {
+  autoCapitalize: "none",
+  autoCorrect: false,
+  spellCheck: false,
+  smartInsertDelete: false,
+};
 
 describe("what the keyboard does with a field", () => {
   it.each([

@@ -46,16 +46,22 @@ const EXACT = new Set([
 /**
  * Pure and tested: what the keyboard does with a field, unless the field says otherwise.
  * - In an address, a password or a code it corrects, capitalizes and marks nothing, also while
- *   the password is shown: "jose" stays "jose".
+ *   the password is shown: "jose" stays "jose". Nor does the iPhone put a space beside what is
+ *   pasted.
  * - Next moves on to the following field with the keyboard up (the field's `onSubmitEditing`
  *   says which), where React Native would close it first.
  */
 export function typingDefaults(
   props: Pick<TextInputProps, "autoComplete" | "textContentType" | "returnKeyType">,
-): Pick<TextInputProps, "autoCapitalize" | "autoCorrect" | "spellCheck" | "submitBehavior"> {
+): Pick<
+  TextInputProps,
+  "autoCapitalize" | "autoCorrect" | "spellCheck" | "smartInsertDelete" | "submitBehavior"
+> {
   const exact = EXACT.has(props.autoComplete ?? "") || EXACT.has(props.textContentType ?? "");
   return {
-    ...(exact ? { autoCapitalize: "none", autoCorrect: false, spellCheck: false } : null),
+    ...(exact
+      ? { autoCapitalize: "none", autoCorrect: false, spellCheck: false, smartInsertDelete: false }
+      : null),
     ...(props.returnKeyType === "next" ? { submitBehavior: "submit" } : null),
   };
 }

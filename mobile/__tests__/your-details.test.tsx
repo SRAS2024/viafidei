@@ -1128,6 +1128,7 @@ describe("Name and Change password", () => {
         autoCapitalize: "none",
         autoCorrect: false,
         spellCheck: false,
+        smartInsertDelete: false,
       });
     }
   });

@@ -374,6 +374,7 @@ describe("the keyboard", () => {
         autoCapitalize: "none",
         autoCorrect: false,
         spellCheck: false,
+        smartInsertDelete: false,
       });
     }
     expect(screen.getByTestId("sign-in-password").props.secureTextEntry).toBe(false);
