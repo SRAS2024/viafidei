@@ -11,22 +11,29 @@ import { newId } from "@/api/ids";
 import { problemOf } from "@/components";
 import { inTurn } from "@/goals/inTurn";
 import {
-  changedFields,
+  canChange,
   completedDay,
-  draftFields,
   fieldsOf,
   goalFrom,
   goalProblems,
   isOverdue,
-  NO_FIELDS,
   stepsDone,
   storableFields,
   storableGoalText,
+  waitsOf,
   withTicks,
   type Goal,
 } from "@/goals/model";
 import { returnTarget, type ReturnCards } from "@/goals/ReturnCard";
-import { actionFailure, dayWords, saveFailure, stepsLine, whenLine } from "@/goals/words";
+import {
+  actionFailure,
+  asJournal,
+  dayWords,
+  saveFailure,
+  stepFailure,
+  stepsLine,
+  whenLine,
+} from "@/goals/words";
 import {
   counted,
   pluralCategory,
@@ -35,7 +42,8 @@ import {
   type Locale,
   type MessageKey,
 } from "@/i18n";
-import { deleteFailure } from "@/journal/failure";
+import { deleteFailure } from "@/journal/words";
+import { WHYS, type Why } from "@/waiting/model";
 
 import { APP_ID, GoalsServer, OFFLINE } from "./support/goals-server";
 
@@ -165,25 +173,6 @@ describe("what a form holds", () => {
     });
   });
 
-  it("sends only what changed, and nothing when nothing did", () => {
-    const g = goal({ description: "After dinner", dueDate: "2026-12-25" });
-    expect(changedFields(g, fieldsOf(g))).toBeNull();
-    expect(changedFields(g, { ...fieldsOf(g), title: " Pray the Rosary " })).toBeNull();
-    expect(changedFields(g, { ...fieldsOf(g), title: "Pray" })).toEqual({ title: "Pray" });
-    expect(changedFields(g, { ...fieldsOf(g), description: " " })).toEqual({ description: null });
-    expect(changedFields(g, { ...fieldsOf(g), dueDate: null })).toEqual({ dueDate: null });
-  });
-
-  it("keeps, unsaved, only what differs from the words it opened with, as typed", () => {
-    expect(draftFields(NO_FIELDS, NO_FIELDS)).toEqual({});
-    expect(draftFields(NO_FIELDS, { ...NO_FIELDS, title: "Fast " })).toEqual({ title: "Fast " });
-    const opened = { title: "Fast", description: "Fridays", dueDate: "2026-12-25" };
-    expect(draftFields(opened, { ...opened, description: "", dueDate: null })).toEqual({
-      description: "",
-      dueDate: null,
-    });
-  });
-
   it("needs a title, and has the website's limits", () => {
     const none = { title: null, description: null };
     expect(goalProblems({ title: " \n ", description: "" })).toEqual({
@@ -196,6 +185,50 @@ describe("what a form holds", () => {
       title: "tooLong",
       description: "tooLong",
     });
+  });
+});
+
+describe("how a goal stands with what was written of it here", () => {
+  const waiting = (why: Why | null) => ({ ...step("w"), waits: { is: "new" as const, why } });
+
+  it("its own words first, then a step that the member has to look at, then any other reason", () => {
+    expect(waitsOf(goal())).toBeUndefined();
+    expect(waitsOf(goal({ checklist: [step("a")] }))).toBeUndefined();
+    const own = { is: "new" as const, why: null };
+    expect(waitsOf({ ...goal({ checklist: [waiting("server")] }), waits: own })).toBe(own);
+    const change = (why: Why | null) => ({ is: "change", why });
+    expect(waitsOf(goal({ checklist: [step("a"), waiting(null)] }))).toEqual(change(null));
+    expect(waitsOf(goal({ checklist: [waiting(null), waiting("server")] }))).toEqual(
+      change("server"),
+    );
+    expect(waitsOf(goal({ checklist: [waiting("server"), waiting("invalid")] }))).toEqual(
+      change("invalid"),
+    );
+  });
+
+  it("a finished goal is a record once the account has it, and can be changed until then", () => {
+    expect(canChange(goal())).toBe(true);
+    expect(canChange(goal({ status: "completed" }))).toBe(false);
+    const finished = goal({ status: "completed" });
+    expect(canChange({ ...finished, waits: { is: "new", why: null } })).toBe(true);
+    expect(canChange({ ...finished, waits: { is: "change", why: "completed" } })).toBe(false);
+  });
+
+  it("what was written for a goal that was finished becomes an entry of its journal", () => {
+    const there = { title: "Fast", description: "Fridays", dueDate: "2026-12-25" };
+    const made = (words: Partial<typeof there>, steps: string[] = []) =>
+      asJournal(en, there, { ...there, ...words }, steps, "2026-12-12");
+    expect(made({ description: "Fridays, and Wednesdays" }, ["Fish", "Bread"])).toEqual({
+      title: "Fast",
+      body: "Fridays, and Wednesdays\n\n- Fish\n- Bread",
+      date: "2026-12-12",
+    });
+    expect(made({ title: "Fast well", dueDate: "2026-12-31" })).toEqual({
+      title: "Fast well",
+      body: "Due December 31, 2026",
+      date: "2026-12-12",
+    });
+    expect(made({}, ["Fish"]).body).toBe("- Fish");
   });
 });
 
@@ -291,7 +324,9 @@ describe("why something was not done", () => {
   const CASES: [unknown, GoalFailure][] = [
     [OFFLINE, "offline"],
     [new ApiError("conflict", 409, { reason: "completed" }), "completed"],
-    [new ApiError("conflict", 409, { reason: "id_taken" }), "id_taken"],
+    // Both are settled by what sends it (src/waiting/send.ts), and never told.
+    [new ApiError("conflict", 409, { reason: "id_taken" }), "server"],
+    [new ApiError("conflict", 409, { reason: "changed_elsewhere" }), "server"],
     [new ApiError("conflict", 409), "server"],
     [new ApiError("rate_limited", 429), "rate_limited"],
     [new ApiError("invalid_request", 400), "invalid"],
@@ -324,19 +359,26 @@ describe("why something was not done", () => {
   });
 
   it("each is said in words that fit what was asked", () => {
-    // Offline, or the answer was lost on the way: it may have been done all the same.
     expect(en(actionFailure("offline"))).toBe(
-      "No answer came back, so this change may not have been made. Check your connection, then try again.",
+      "This needs the internet, and no answer came back. Check your connection, then try again.",
     );
     expect(en(actionFailure("agreement"))).toBe(
       "To change your goals, accept the current Terms & Conditions first.",
     );
     expect(en(actionFailure("completed"))).toMatch(/already completed/);
     expect(en(actionFailure("rate_limited"))).toMatch(/too many changes/);
-    expect(en(saveFailure("offline"))).toMatch(/could not be saved.*still here/);
     expect(en(saveFailure("agreement"))).toBe(
       "This is not saved yet. Accept the current Terms & Conditions to save it. Your writing is still here.",
     );
+    // What the member has written is kept, whatever stands in the way.
+    for (const why of ["changed", "missing", "completed", "invalid"] as const) {
+      expect(en(saveFailure(why))).toMatch(/What you wrote is still here/);
+    }
+    for (const why of ["server", "rate_limited"] as const) {
+      expect(en(saveFailure(why))).toMatch(/kept on this device and sent again by itself/);
+    }
+    expect(en(saveFailure("notKept"))).toMatch(/storage may be full/);
+    expect(saveFailure("invalid")).not.toBe(stepFailure("invalid"));
     // Deleting a journal saved nothing, so it never speaks of saving.
     for (const failure of ["offline", "rate_limited", "server"] as const) {
       expect(en(deleteFailure(failure))).not.toMatch(/saved?\b/);
@@ -412,22 +454,13 @@ describe("the words on a goal", () => {
       if (locale !== "en") expect(steps).not.toMatch(/\bsteps? done\b/);
     }
     expect(dayWords(t, "2026-12-24")).toMatch(/24/);
-    const failures = [
-      "offline",
-      "unavailable",
-      "missing",
-      "completed",
-      "id_taken",
-      "rate_limited",
-      "invalid",
-      "agreement",
-      "server",
-    ] as const;
-    for (const failure of failures) {
-      for (const key of [actionFailure(failure), saveFailure(failure)]) {
-        expect(t(key)).not.toMatch(/[{}]/);
-        if (locale !== "en") expect(t(key)).not.toBe(en(key));
-      }
+    const said = [
+      ...([...WHYS, "offline"] as const).map(actionFailure),
+      ...([...WHYS, "notKept"] as const).flatMap((why) => [saveFailure(why), stepFailure(why)]),
+    ];
+    for (const key of said) {
+      expect(t(key)).not.toMatch(/[{}]/);
+      if (locale !== "en") expect(t(key)).not.toBe(en(key));
     }
   });
 

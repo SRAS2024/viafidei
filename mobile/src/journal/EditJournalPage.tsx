@@ -4,10 +4,10 @@ import { useWhileSignedIn } from "@/account/useMember";
 import { NotHere, useLoading } from "@/components/LoadProblem";
 import { Screen } from "@/components/Screen";
 import { useT } from "@/i18n";
-import { useJournals } from "@/store/journals";
+import { findJournal, useJournals } from "@/store/journals";
 import { loadJournal } from "./actions";
 import { JournalForm } from "./JournalForm";
-import type { JournalEntry } from "./model";
+import type { JournalHere } from "./model";
 import type { JournalPlace } from "./paths";
 
 /**
@@ -17,14 +17,12 @@ import type { JournalPlace } from "./paths";
  */
 export function EditJournalPage({ id, place }: { id: string; place: JournalPlace }) {
   const t = useT();
-  const here = useWhileSignedIn(useJournals((s) => s.entries.find((e) => e.id === id) ?? null));
-  const [entry, setEntry] = useState<JournalEntry | null>(null);
+  const here = useWhileSignedIn(useJournals((s) => findJournal(s, id)));
+  const [entry, setEntry] = useState<JournalHere | null>(null);
   if (!entry && here) setEntry(here);
   const ask = useCallback(
     async () =>
-      useJournals.getState().entries.some((e) => e.id === id)
-        ? ({ ok: true } as const)
-        : loadJournal(id),
+      findJournal(useJournals.getState(), id) ? ({ ok: true } as const) : loadJournal(id),
     [id],
   );
   const { problem, gone, load } = useLoading(ask, here !== null);

@@ -3,38 +3,42 @@ import { View } from "react-native";
 
 import { announceAfterClosing } from "@/a11y";
 import { useWhileSignedIn } from "@/account/useMember";
-import type { JournalFailure } from "@/api/journal";
 import { FailureNotice } from "@/components/FailureNotice";
 import { NotHere, useLoading } from "@/components/LoadProblem";
 import { useOnePress } from "@/components/onePress";
-import { Screen } from "@/components/Screen";
+import { Screen, useScreenHandle } from "@/components/Screen";
 import { haptics } from "@/feedback/haptics";
 import { useLocale, useT } from "@/i18n";
 import { useNav } from "@/routes/nav";
 import { formatDate } from "@/screens/time";
-import { useJournals } from "@/store/journals";
+import { findJournal, idNow, useJournals } from "@/store/journals";
 import { space } from "@/theme/tokens";
-import { deleteJournal, loadJournal } from "./actions";
-import { deleteFailure } from "./failure";
+import { deleteJournal, loadJournal, type JournalFailure } from "./actions";
 import { JournalBody } from "./JournalBody";
+import { JournalWaits } from "./JournalWaits";
 import { confirmDelete, useJournalMenu } from "./menu";
-import type { JournalEntry } from "./model";
+import type { JournalHere } from "./model";
 import type { JournalPlace } from "./paths";
+import { deleteFailure } from "./words";
 
 /**
  * One journal to read (1.3, J1): its title, its date faded under it, and its words with their
  * marks drawn (headings, quotations, lists, bold, italic). "⋯" at the top right offers Edit
  * and, in red, Delete (which asks first). Read from the phone's copy, refreshed from the server.
+ * While what was written here is not in the account, the page says so over the words
+ * (JournalWaits).
  */
-export function JournalPage({ id, place }: { id: string; place: JournalPlace }) {
+export function JournalPage({ id: opened, place }: { id: string; place: JournalPlace }) {
   const t = useT();
   const locale = useLocale();
   const nav = useNav();
-  const here = useWhileSignedIn(useJournals((s) => s.entries.find((e) => e.id === id) ?? null));
+  const page = useScreenHandle();
+  const id = useJournals((s) => idNow(s, opened));
+  const here = useWhileSignedIn(useJournals((s) => findJournal(s, id)));
   // A journal that is being deleted stays drawn as it was until the page has closed.
-  const [leaving, setLeaving] = useState<JournalEntry | null>(null);
+  const [leaving, setLeaving] = useState<JournalHere | null>(null);
   const entry = leaving ?? here;
-  const ask = useCallback(() => loadJournal(id), [id]);
+  const ask = useCallback(() => loadJournal(opened), [opened]);
   const { problem, gone, load, shown } = useLoading(ask, entry !== null);
   /** Why it was not deleted, when it was asked for last. */
   const [failure, setFailure] = useState<JournalFailure | null>(null);
@@ -96,6 +100,7 @@ export function JournalPage({ id, place }: { id: string; place: JournalPlace }) 
         align="start"
         reading
         testID="screen-journal"
+        handle={page}
         headerAction={{
           icon: "more",
           label: t("journals.more"),
@@ -120,6 +125,7 @@ export function JournalPage({ id, place }: { id: string; place: JournalPlace }) 
               }}
             />
           ) : null}
+          <JournalWaits entry={entry} place={place} page={page} shown={shown} />
           <JournalBody body={entry.body} testID="journal-body-read" />
         </View>
       </Screen>

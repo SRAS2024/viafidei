@@ -1,41 +1,40 @@
 import { useRef, useState, type ComponentRef } from "react";
-import { Keyboard, Platform, TextInput, View } from "react-native";
+import { Platform, TextInput, View } from "react-native";
 
-import { announce, announceAfterClosing } from "@/a11y";
-import { useAfterAgreement } from "@/account/afterAgreement";
+import { announce } from "@/a11y";
 import { focusField } from "@/account/forms";
-import type { JournalFailure } from "@/api/journal";
 import { DateField } from "@/components/DateField";
 import { DraftNotice, NotKeptNotice, useKeptWords } from "@/components/Draft";
-import { FailureNotice } from "@/components/FailureNotice";
 import { useOnePress } from "@/components/onePress";
 import { Screen, useScreenHandle } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
-import { haptics } from "@/feedback/haptics";
 import { useLocale, useT } from "@/i18n";
 import { todayHere } from "@/reminders/useToday";
 import { useNav } from "@/routes/nav";
 import { useClosing } from "@/routes/whenShown";
 import { formatDate } from "@/screens/time";
-import { useAccount } from "@/store/account";
 import { findGoal, useGoals } from "@/store/goals";
-import { draftToOpen, newDraftKey, useJournals } from "@/store/journals";
+import { draftToOpen, findJournal, newDraftKey, useJournals } from "@/store/journals";
 import { space } from "@/theme/tokens";
-import { keepDraft, saveJournal } from "./actions";
-import { failureMessage } from "./failure";
+import { onto, sameWords } from "@/waiting/compare";
+import { useSaving } from "@/waiting/useSaving";
+import { WaitsNotice, type Way } from "@/waiting/WaitsNotice";
+import { keepDraft, saveAsNew, saveJournal, sendAgain } from "./actions";
 import { FORMAT_BAR_ID, FormatBarHost } from "./FormatBar";
 import {
   JOURNAL_BODY_MAX,
   JOURNAL_TITLE_MAX,
+  JOURNAL_WORDS,
   applyFormat,
   journalProblems,
   type Format,
-  type JournalEntry,
   type JournalFields,
+  type JournalHere,
   type JournalProblems,
   type Selection,
 } from "./model";
 import type { JournalPlace } from "./paths";
+import { saveFailure, savedWords } from "./words";
 
 const NO_PROBLEMS: JournalProblems = { title: null, body: null };
 
@@ -43,25 +42,25 @@ const NO_PROBLEMS: JournalProblems = { title: null, body: null };
  * The journal's page to write on (1.3, J1), for a new entry (`entry` null) and for a change:
  * Title, Date (today until changed; the calendar sheet) and the text, with the website's six
  * formatting buttons above the keyboard. Save is at the top right. A title is required (the
- * page says so and moves to the field). What is written is kept on the phone as a draft until
- * the server has it: a save that fails says why, keeps every word, and offers Try again. `place`
- * is where it was opened (1.4): a new entry opened from a goal is written for that goal.
+ * page says so and moves to the field). Saved, it is on this phone and goes to the account, at
+ * once or when the internet is back: the page closes either way. One that the account refuses
+ * stays in the form, which says why and how to go on: the next Save changes the same entry, and
+ * does not make another. What is written and not saved stays on the phone as a draft. `place` is
+ * where it was opened (1.4): a new entry opened from a goal is written for that goal.
  */
-export function JournalForm({ entry, place }: { entry: JournalEntry | null; place: JournalPlace }) {
+export function JournalForm({ entry, place }: { entry: JournalHere | null; place: JournalPlace }) {
   const t = useT();
   const locale = useLocale();
   const nav = useNav();
   const page = useScreenHandle();
   const { close } = useClosing();
-  const afterAgreement = useAfterAgreement();
 
-  // The entry as it was when the page opened: what Discard returns to and what "changed" means.
-  const [base] = useState<JournalFields>(() =>
-    entry
-      ? { title: entry.title, body: entry.body, date: entry.date }
-      : { title: "", body: "", date: todayHere() },
-  );
-  // The draft left from last time (a failed save, or leaving without saving), read once.
+  // The words there are: what waits here of the entry, else the entry's own.
+  const [now] = useState<JournalFields>(() => {
+    const own = useJournals.getState().waiting.find((w) => w.id === entry?.id);
+    return JOURNAL_WORDS.of(own?.fields ?? entry ?? { title: "", body: "", date: todayHere() });
+  });
+  // The draft left from last time (the page was left without saving), read once.
   const [{ key, draft }] = useState(() => {
     const own = entry?.id ?? newDraftKey(place.goalId);
     const goalTakes = (id: string) => {
@@ -70,32 +69,51 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
     };
     return draftToOpen(useJournals.getState().drafts, own, goalTakes) ?? { key: own, draft: null };
   });
-  const [restored, setRestored] = useState(Boolean(draft));
-  const [title, setTitle] = useState(draft?.title ?? base.title);
-  const [body, setBody] = useState(draft?.body ?? base.body);
-  const [date, setDate] = useState(draft?.date ?? base.date);
-  const [failure, setFailure] = useState<JournalFailure | null>(draft?.failed ? "offline" : null);
+  // Put onto those words: a field that was not changed in the draft follows them.
+  const [start] = useState(() =>
+    draft
+      ? onto({ mine: JOURNAL_WORDS.of(draft), base: draft.opened ?? now }, now)
+      : { mine: now, base: now },
+  );
+  const [restored, setRestored] = useState(!sameWords(start.mine, now));
+  const [title, setTitle] = useState(start.mine.title);
+  const [body, setBody] = useState(start.mine.body);
+  const [date, setDate] = useState(start.mine.date);
   const [problems, setProblems] = useState<JournalProblems>(NO_PROBLEMS);
   const [checked, setChecked] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [writing, setWriting] = useState(false);
+
+  const words: JournalFields = { title, body, date };
+  const saves = useSaving({
+    store: useJournals,
+    find: (of) => findJournal(useJournals.getState(), of),
+    first: entry?.id ?? null,
+    fields: words,
+    begun: start.base,
+    page,
+    reason: (failure) => t(saveFailure(failure)),
+    quiet: restored,
+    again: sendAgain,
+    said: (saved) => savedWords(t, saved, entry ? null : place.goalId),
+    done: () =>
+      close(() => {
+        if (nav.canGoBack()) nav.back();
+        else nav.replace(entry ? `${place.base}/${entry.id}` : place.home);
+      }),
+  });
+  const { me, id, opened, startFrom, why, text, unkeptText, refused, doing, save, isSaved } = saves;
+  const saving = doing !== null;
 
   const titleRef = useRef<ComponentRef<typeof TextInput>>(null);
   const bodyRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [selection, setSelection] = useState<Selection>({ start: body.length, end: body.length });
   const [forced, setForced] = useState<Selection | undefined>(undefined);
 
-  const [me] = useState(() => useAccount.getState().user?.id ?? null);
   const newPress = useOnePress();
-  const finished = useRef(false);
   useKeptWords(() => {
-    if (finished.current) return;
-    const dirty = entry
-      ? title !== base.title || body !== base.body || date !== base.date
-      : Boolean(title.trim() || body.trim());
-    // What a save left with the draft stays: that it failed, and a new entry's id.
-    const { id, failed = false } = useJournals.getState().drafts[key] ?? {};
-    keepDraft(me, key, dirty ? { title, body, date, failed, ...(id ? { id } : {}) } : null);
+    if (isSaved()) return;
+    const dirty = id ? !sameWords(words, opened) : Boolean(title.trim() || body.trim());
+    keepDraft(me, id ?? key, dirty ? { ...words, opened: id ? opened : null } : null);
   }, [title, body, date]);
 
   const check = (f: Pick<JournalFields, "title" | "body">) => {
@@ -118,53 +136,40 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
       ? t("site:profile.journal.bodyTooLong", { count: body.length, max: JOURNAL_BODY_MAX })
       : null;
 
-  const save = async () => {
-    // Once it is saved the page is closing: a press then saves nothing more.
-    if (finished.current) return;
+  /** Whether it can be saved; if not, the field that stops it is focused, and says why. */
+  const ready = () => {
     setChecked(true);
-    const found = check({ title, body });
-    if (found.title || found.body) {
-      // Say what is wrong and put the cursor in that field (the field speaks its error): the
-      // keyboard and the screen reader both, as the account forms do.
-      focusField(found.title ? titleRef : bodyRef);
-      return;
-    }
-    Keyboard.dismiss();
-    setSaving(true);
-    const result = await saveJournal(entry?.id ?? null, { title, body, date }, place.goalId, key);
-    setSaving(false);
-    if (!result.ok) {
-      if (result.failure === "signed_out") return;
-      const why = failureMessage(result.failure);
-      setFailure(result.failure);
-      haptics.error();
-      announceAfterClosing(t(why.key, why.vars));
-      // The Agreement waits: it is shown, and once it is accepted the journal is saved.
-      if (result.failure === "agreement") {
-        page.keepPress();
-        afterAgreement(() => void save());
-      }
-      return;
-    }
-    finished.current = true;
-    haptics.success();
-    // Its goal was deleted while it was written: the entry is in the member's journals.
-    const alone = !entry && place.goalId !== null && !result.value.goalId;
-    const said = t(alone ? "journals.savedWithoutGoal" : "journals.saved");
-    announceAfterClosing(said);
-    close(() => {
-      if (nav.canGoBack()) nav.back();
-      else nav.replace(entry ? `${place.base}/${entry.id}` : place.home);
-    });
+    const found = check(words);
+    if (found.title || found.body) focusField(found.title ? titleRef : bodyRef);
+    return !found.title && !found.body;
   };
 
   /**
-   * Save, or Try again. The page shows that it is saving (and takes no press) only once it has
-   * drawn again: a second press before that (a quick double tap, a key pressed twice) sent the
-   * journal twice.
+   * One of the buttons that save. The page shows that it is saving (and takes no press) only once
+   * it has drawn again: the second half of a double press is asked for here.
    */
-  const pressed = () => {
-    if (newPress()) void save();
+  const pressed = (of: string, as = saveJournal) => {
+    if (!newPress() || !ready()) return;
+    const { goalId } = place;
+    void save(of, (form) => as({ ...form, entry, goalId, key: form.id ?? key }));
+  };
+
+  /** The newer words are on the journal's page, with what becomes of these. */
+  const openNewer = () => {
+    if (!newPress()) return;
+    if (entry && nav.canGoBack()) nav.back();
+    else nav.replace(`${place.base}/${id}`);
+  };
+  const ways: Partial<Record<NonNullable<typeof why>, Way[]>> = {
+    missing: [{ of: "as-new", label: t("waits.asNewJournal"), onPress: () => pressed("as-new") }],
+    changed: [
+      {
+        of: "keep-as-new",
+        label: t("waits.keepAsNew"),
+        onPress: () => pressed("keep-as-new", saveAsNew),
+      },
+      { of: "open-newer", label: t("waits.openNewer"), onPress: openNewer },
+    ],
   };
 
   const format = (f: Format) => {
@@ -178,18 +183,17 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
   };
 
   const discard = () => {
-    useJournals.getState().setDraft(key, null);
-    setTitle(base.title);
-    setBody(base.body);
-    setDate(base.date);
-    setSelection({ start: base.body.length, end: base.body.length });
+    keepDraft(me, key, null);
+    setTitle(now.title);
+    setBody(now.body);
+    setDate(now.date);
+    startFrom(now);
+    setSelection({ start: now.body.length, end: now.body.length });
     setProblems(NO_PROBLEMS);
     setChecked(false);
-    setFailure(null);
     setRestored(false);
   };
 
-  const message = failure ? failureMessage(failure) : null;
   const pageTitle = entry
     ? t("site:profile.journal.editEntry")
     : t("site:profile.journal.newEntry");
@@ -204,23 +208,26 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
         handle={page}
         headerAction={{
           label: t("site:profile.journal.save"),
-          onPress: pressed,
+          onPress: () => pressed("save"),
           testID: "journal-save",
           busy: saving,
         }}
       >
         <View style={{ paddingHorizontal: space.gutter, gap: space.gutter }}>
-          {restored ? (
+          {restored && !refused ? (
             <DraftNotice testID="journal" page={page} disabled={saving} onDiscard={discard} />
           ) : null}
-          <NotKeptNotice store={useJournals} />
-          {failure && message ? (
-            <FailureNotice
+          {unkeptText ? (
+            <NotKeptNotice store={useJournals} text={unkeptText} saving={saving} />
+          ) : null}
+          {why ? (
+            <WaitsNotice
               testID="journal"
-              failure={failure}
-              text={t(message.key, message.vars)}
-              busy={saving}
-              again={pressed}
+              why={why}
+              text={text}
+              ways={ways[why]}
+              doing={doing}
+              again={() => pressed("retry")}
             />
           ) : null}
           <TextField

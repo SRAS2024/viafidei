@@ -1,9 +1,10 @@
 /**
  * The member's goals on the phone (src/store/goals.ts), what is asked of the server
  * (src/goals/actions.ts) and the steps ticked offline (src/sync/account.ts), against a server
- * that answers as the API's document says: nothing is made twice after a lost answer, nothing
- * typed is lost, an old answer never undoes a change, what was ticked waits and is sent in
- * order, and everything leaves the phone with the account.
+ * that answers as the API's document says: what is saved stands in its list at once and goes to
+ * the account once, also after a lost answer; nothing typed is lost and nothing newer is written
+ * over; an old answer never undoes a change; what was ticked waits and is sent in order; and
+ * everything leaves the phone with the account. What waits for long is in unsent-goals.test.ts.
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, waitFor } from "@testing-library/react-native";
@@ -14,27 +15,31 @@ import { ApiError } from "@/api/errors";
 import {
   addStep,
   completeGoal,
-  createGoal,
   deleteGoal,
+  discardMine,
   keepGoalDraft,
+  keepMine,
   loadGoal,
   refreshGoals,
   removeStep,
   saveGoal,
+  saveMine,
+  sendGoalAgain,
   setArchived,
   tickStep,
   writeStep,
 } from "@/goals/actions";
-import { fieldsOf, NO_FIELDS, type Goal, type GoalFields } from "@/goals/model";
+import { fieldsOf, NO_FIELDS, type GoalFields, type GoalHere } from "@/goals/model";
 import { milestonesChanged } from "@/milestones/changed";
 import { useAccount } from "@/store/account";
 import {
   findGoal,
   forgetGoals,
+  goalDeleted,
   GOALS_STORAGE_KEY,
-  goalGone,
+  goalsHere,
   NEW_GOAL,
-  settleWaiting,
+  sendWaitingGoals,
   useGoals,
 } from "@/store/goals";
 import { forgetJournals, useJournals } from "@/store/journals";
@@ -68,6 +73,20 @@ const title = (text: string, more: Partial<GoalFields> = {}): GoalFields => ({
   title: text,
   ...more,
 });
+/** Saves the form of a new goal; `id`: the one that an earlier save of it got. */
+const making = (fields: GoalFields, completed = false, id: string | null = null) =>
+  saveGoal({ fields, opened: NO_FIELDS, goal: id ? here(id) : null, id, completed });
+/** The form of a goal that was opened as `goal` is, with other words in it. */
+const changed = (goal: GoalHere, words: Partial<GoalFields>) => ({
+  fields: { ...fieldsOf(goal), ...words },
+  opened: fieldsOf(goal),
+  goal,
+  id: goal.id,
+  completed: false,
+});
+const changing = (goal: GoalHere, words: Partial<GoalFields>) => saveGoal(changed(goal, words));
+/** What a goal that is on this phone only says of itself. */
+const NEW = { is: "new", why: null };
 /** A server's answer that is let go when the test says. */
 function heldBack() {
   let go!: () => void;
@@ -180,61 +199,68 @@ describe("the two lists", () => {
 });
 
 describe("a new goal", () => {
-  it("is sent with an id the app made, and its words stay until the server has it", async () => {
+  it("stands in its list as it is saved, and goes to the account under an id the app made", async () => {
     const { gate, go } = heldBack();
     server.gate = gate;
-    const making = createGoal(title(" Fast ", { dueDate: "2026-12-25" }), false);
+    const saving = making(title(" Fast ", { dueDate: "2026-12-25" }));
     await act(async () => undefined);
-    expect(state().drafts[NEW_GOAL]).toMatchObject({
-      fields: { title: " Fast ", dueDate: "2026-12-25" },
-      failed: false,
-    });
-    const { id } = state().drafts[NEW_GOAL]!;
+    const [waits] = goalsHere(state()).current;
+    expect(waits).toMatchObject({ title: "Fast", dueDate: "2026-12-25", waits: NEW });
+    const { id } = waits!;
     expect(id).toMatch(APP_ID);
     go();
-    const result = await making;
-    expect(result).toMatchObject({ ok: true, value: { id, title: "Fast", status: "active" } });
+    const result = await saving;
+    expect(result).toMatchObject({
+      ok: true,
+      value: { id, title: "Fast", status: "active", waits: undefined },
+    });
     expect(server.bodies).toEqual([
       { at: "POST /me/goals", body: { id, title: "Fast", dueDate: "2026-12-25" } },
     ]);
-    expect(state().drafts).toEqual({});
+    expect(state()).toMatchObject({ drafts: {}, waiting: [] });
     expect(state().current.map((g) => g.id)).toEqual([id]);
     expect(milestonesChanged).not.toHaveBeenCalled();
   });
 
   it("Already Completed finishes it at once, and the milestones are told", async () => {
-    const result = await createGoal(title("Retreat"), true);
+    const result = await making(title("Retreat"), true);
     expect(result).toMatchObject({ ok: true, value: { status: "completed" } });
     expect(state().completed).toHaveLength(1);
     expect(server.milestones).toHaveLength(1);
     expect(milestonesChanged).toHaveBeenCalledTimes(1);
   });
 
-  it("after a lost answer, trying again finds the goal the first try made", async () => {
+  it("after a lost answer it is saved here, and the next try finds the goal the first one made", async () => {
     server.lose = 1;
-    expect(await createGoal(title("Fast"), false)).toEqual({ ok: false, failure: "offline" });
+    const lost = await making(title("Fast"));
+    expect(lost).toMatchObject({ ok: true, value: { title: "Fast", waits: NEW } });
     expect(server.rows).toHaveLength(1);
-    expect(state().drafts[NEW_GOAL]).toMatchObject({ id: server.rows[0]!.id, failed: true });
-    expect(await createGoal(title("Fast"), false)).toMatchObject({ ok: true });
+    const { id } = goalsHere(state()).current[0]!;
+    expect(id).toBe(server.rows[0]!.id);
+    expect(await sendGoalAgain(id)).toMatchObject({ ok: true, value: { id } });
+    expect(here(id)).not.toHaveProperty("waits");
     expect(server.rows).toHaveLength(1);
     expect(server.asked("PATCH")).toEqual([]);
   });
 
   it("with other words the second time, the one goal says what is written now", async () => {
     server.lose = 1;
-    await createGoal(title("Fast", { description: "Fridays", dueDate: "2026-12-25" }), false);
-    const now = title("Fast well", { description: "", dueDate: null });
-    expect(await createGoal(now, false)).toMatchObject({
+    await making(title("Fast", { description: "Fridays", dueDate: "2026-12-25" }));
+    const [there] = goalsHere(state()).current;
+    const now = { title: "Fast well", description: "", dueDate: null };
+    expect(await changing(there!, now)).toMatchObject({
       ok: true,
       value: { title: "Fast well", description: null, dueDate: null },
     });
     expect(server.rows).toMatchObject([{ title: "Fast well", description: null, dueDate: null }]);
+    expect(state().waiting).toEqual([]);
   });
 
   it("Start Goal lost, then Already Completed: one goal, finished", async () => {
     server.lose = 1;
-    await createGoal(title("Fast"), false);
-    expect(await createGoal(title("Fast"), true)).toMatchObject({
+    await making(title("Fast"));
+    const { id } = server.rows[0]!;
+    expect(await making(title("Fast"), true, id)).toMatchObject({
       ok: true,
       value: { status: "completed" },
     });
@@ -243,15 +269,25 @@ describe("a new goal", () => {
     expect(milestonesChanged).toHaveBeenCalledTimes(1);
   });
 
+  it("the same with other words: they are in it as it is finished", async () => {
+    server.lose = 1;
+    await making(title("Fast"));
+    const { id } = server.rows[0]!;
+    expect(await making(title("Fast well"), true, id)).toMatchObject({ ok: true });
+    expect(server.rows).toMatchObject([{ title: "Fast well", status: "completed" }]);
+    expect(server.milestones.map((m) => m.title)).toEqual(["Fast well"]);
+  });
+
   // A finished goal cannot be changed or started again, so the lost one makes way for this one.
   it.each([
     ["Already Completed lost, then Start Goal", "Retreat", false],
     ["Already Completed lost, then with other words", "Advent retreat", true],
   ])("%s: one goal, as it is asked for now", async (_name, words, completed) => {
     server.lose = 1;
-    await createGoal(title("Retreat"), true);
+    await making(title("Retreat"), true);
     expect(server.milestones).toHaveLength(1);
-    expect(await createGoal(title(words), completed)).toMatchObject({ ok: true });
+    const { id } = server.rows[0]!;
+    expect(await making(title(words), completed, id)).toMatchObject({ ok: true });
     expect(server.rows).toMatchObject([
       { title: words, status: completed ? "completed" : "active" },
     ]);
@@ -260,78 +296,118 @@ describe("a new goal", () => {
 
   it("the same finished goal asked for twice keeps its one milestone", async () => {
     server.lose = 1;
-    await createGoal(title("Retreat"), true);
-    expect(await createGoal(title("Retreat"), true)).toMatchObject({ ok: true });
+    await making(title("Retreat"), true);
+    expect(await sendGoalAgain(server.rows[0]!.id)).toMatchObject({ ok: true });
     expect(server.rows).toHaveLength(1);
     expect(server.milestones).toHaveLength(1);
     expect(server.asked("DELETE")).toEqual([]);
   });
 
-  it("the list finds a goal whose answer was lost, and the form is empty again", async () => {
+  it("the list finds a goal whose answer was lost: it waits no more", async () => {
     server.lose = 1;
-    await createGoal(title("Fast"), false);
+    await making(title("Fast"));
     await refreshGoals("current");
-    expect(state().drafts).toEqual({});
+    expect(state().waiting).toEqual([]);
     expect(state().current).toHaveLength(1);
+    expect(goalsHere(state()).current).toEqual(state().current);
   });
 
-  it("an id that is another's is made anew for the next try", async () => {
-    const taken = jest.spyOn(server.taken, "has").mockReturnValueOnce(true);
-    expect(await createGoal(title("Fast"), false)).toEqual({ ok: false, failure: "id_taken" });
-    expect(state().drafts[NEW_GOAL]).toMatchObject({ id: null, failed: true });
-    taken.mockRestore();
-    expect(await createGoal(title("Fast"), false)).toMatchObject({ ok: true });
-    const [first, second] = server.bodies.map((b) => b.body.id);
-    expect(second).not.toBe(first);
+  it("an id that is another's: it goes at once under a new one, with all that was written for it", async () => {
+    server.down = OFFLINE;
+    await making(title("Fast"));
+    const { id } = goalsHere(state()).current[0]!;
+    writeStep(id, "Fish");
+    await addStep(id);
+    writeStep(id, "Bread");
+    keepGoalDraft("u1", id, { fields: title("Fast well"), opened: title("Fast") });
+    useJournals.setState({ owner: "u1" });
+    useJournals.getState().wait({
+      ...{ id: "caaaaaaaaaaaaaaaaaaaaaaaa", base: null, goalId: id },
+      fields: { title: "Day one", body: "", date: "2026-12-12" },
+    });
+    server.down = null;
+    server.taken.add(id);
+    const again = await sendGoalAgain(id);
+    expect(again).toMatchObject({ ok: true, value: { title: "Fast" } });
+    const [goal] = goalsHere(state()).current;
+    expect(goal!.id).not.toBe(id);
+    expect(goal!.checklist.map((s) => s.label)).toEqual(["Fish"]);
+    expect(state().steps).toEqual({ [goal!.id]: "Bread" });
+    expect(state().drafts).toMatchObject({ [goal!.id]: { fields: { title: "Fast well" } } });
+    await waitFor(() => expect(server.entries).toMatchObject([{ goalId: goal!.id }]));
   });
 
   it.each([
-    ["offline", OFFLINE, "offline"],
     ["too many requests", new ApiError("rate_limited", 429), "rate_limited"],
     ["a server error", new ApiError("server_error", 500), "server"],
-  ] as const)("%s: every word stays on the phone", async (_name, down, failure) => {
-    server.down = down;
-    const fields = title("Fast", { description: "Fridays", dueDate: "2026-12-25" });
-    expect(await createGoal(fields, true)).toEqual({ ok: false, failure });
-    expect(state().drafts[NEW_GOAL]).toMatchObject({ fields, completed: true, failed: true });
+    ["words that are refused", new ApiError("invalid_request", 400), "invalid"],
+  ] as const)(
+    "%s: every word stays on the phone, with the reason",
+    async (_name, down, failure) => {
+      server.down = down;
+      const fields = title("Fast", { description: "Fridays", dueDate: "2026-12-25" });
+      const result = await making(fields, true);
+      const [there] = goalsHere(state()).completed;
+      expect(result).toEqual({ ok: false, failure, id: there!.id });
+      expect(there).toMatchObject({ ...fields, waits: { is: "new", why: failure } });
+    },
+  );
+
+  it("held for the Terms & Conditions: it waits for them, and the account is known to wait", async () => {
+    server.held = true;
+    const result = await making(title("Fast"));
+    const [there] = goalsHere(state()).current;
+    expect(result).toEqual({ ok: false, failure: "agreement", id: there!.id });
+    expect(there!.waits).toEqual({ is: "new", why: "agreement" });
+    expect(useAccount.getState().agreementRequired).toBe(true);
   });
 });
 
 describe("a form's unsaved words", () => {
-  it("are kept for the member who wrote them, with the id of a try that was made", async () => {
-    server.lose = 1;
-    await createGoal(title("Fast"), true);
-    const { id } = state().drafts[NEW_GOAL]!;
-    keepGoalDraft("u1", NEW_GOAL, { title: "Fast well" });
-    expect(state().drafts[NEW_GOAL]).toEqual({
-      fields: { title: "Fast well" },
-      id,
-      completed: true,
-      failed: true,
-    });
-    keepGoalDraft("u1", NEW_GOAL, {});
+  const typed = (words: string) => ({ fields: title(words), opened: title("Fast") });
+
+  it("are kept for the member who wrote them", () => {
+    keepGoalDraft("u1", NEW_GOAL, typed("Fast well"));
+    expect(state().drafts).toEqual({ [NEW_GOAL]: typed("Fast well") });
+    keepGoalDraft("u1", NEW_GOAL, null);
     expect(state().drafts).toEqual({});
     // A form that closes because its account signed out, or after another signed in.
-    keepGoalDraft("u2", NEW_GOAL, { title: "Not mine" });
-    keepGoalDraft(null, NEW_GOAL, { title: "Nobody's" });
+    keepGoalDraft("u2", NEW_GOAL, typed("Not mine"));
+    keepGoalDraft(null, NEW_GOAL, typed("Nobody's"));
     expect(state().drafts).toEqual({});
   });
 
-  it("are not kept for a goal that has gone or was finished", async () => {
+  it("wait for the member to say what is to become of them once the goal was finished", async () => {
     server.add({ id: "g1", title: "Fast" });
     await refreshGoals("current");
-    keepGoalDraft("u1", "g1", { title: "Fast well" });
-    expect(state().drafts.g1).toMatchObject({ fields: { title: "Fast well" } });
+    keepGoalDraft("u1", "g1", typed("Fast well"));
+    expect(state().drafts.g1).toEqual(typed("Fast well"));
     await completeGoal("g1");
     expect(state().drafts).toEqual({});
-    keepGoalDraft("u1", "g1", { title: "Fast well" });
-    keepGoalDraft("u1", "gone", { title: "Fast well" });
+    expect(here("g1")).toMatchObject({
+      ...{ title: "Fast", status: "completed" },
+      waits: { is: "change", why: "completed" },
+    });
+    expect(state().waiting).toMatchObject([{ id: "g1", fields: { title: "Fast well" } }]);
+  });
+
+  it("the same when the form closes after it was finished, or has gone", async () => {
+    server.add({ id: "g1", title: "Fast" });
+    server.add({ id: "g2", title: "Fast" });
+    await refreshGoals("current");
+    await completeGoal("g1");
+    keepGoalDraft("u1", "g1", typed("Fast well"));
+    expect(here("g1")!.waits).toEqual({ is: "change", why: "completed" });
+    server.rows = server.rows.filter((g) => g.id !== "g2");
+    await loadGoal("g2");
+    keepGoalDraft("u1", "g2", typed("Fast daily"));
+    expect(here("g2")).toMatchObject({ title: "Fast daily", waits: { is: "new", why: "missing" } });
     expect(state().drafts).toEqual({});
   });
 });
 
 describe("a change to a goal", () => {
-  let g: Goal;
+  let g: GoalHere;
   beforeEach(async () => {
     server.add({ id: "g1", title: "Fast", description: "Fridays", dueDate: "2026-12-25" });
     server.add({ id: "g2", title: "Pray" });
@@ -340,57 +416,157 @@ describe("a change to a goal", () => {
     server.log = [];
     server.bodies = [];
   });
+  const sent = () => server.sent("PATCH", "/me/goals/g1");
 
-  it("sends only what was changed here, so the website's own change stays", async () => {
-    server.goal("g1")!.description = "Wednesdays and Fridays";
-    const opened = fieldsOf(g);
-    expect(
-      await saveGoal(
-        "g1",
-        { ...opened, description: "Fridays" },
-        title("Fast well", { description: "Fridays", dueDate: null }),
-      ),
-    ).toMatchObject({ ok: true });
-    expect(server.bodies).toEqual([
-      { at: "PATCH /me/goals/g1", body: { title: "Fast well", dueDate: null } },
-    ]);
-    expect(here("g1")).toMatchObject({
-      title: "Fast well",
-      description: "Wednesdays and Fridays",
-      dueDate: null,
-    });
+  it("sends only what was changed here, and the time of the version it was changed on", async () => {
+    expect(await changing(g, { title: "Fast well", dueDate: null })).toMatchObject({ ok: true });
+    expect(sent()).toEqual([{ title: "Fast well", dueDate: null, baseUpdatedAt: g.updatedAt }]);
+    expect(here("g1")).toMatchObject({ title: "Fast well", description: "Fridays", dueDate: null });
     // Changed last: first in the list, as on the server.
     expect(state().current.map((x) => x.id)).toEqual(["g1", "g2"]);
   });
 
   it("with nothing changed, nothing is asked", async () => {
-    expect(await saveGoal("g1", fieldsOf(g), fieldsOf(g))).toMatchObject({ ok: true });
+    expect(await changing(g, {})).toMatchObject({ ok: true, value: { id: "g1" } });
+    expect(await changing(g, { title: " Fast " })).toMatchObject({ ok: true });
     expect(server.log).toEqual([]);
   });
 
-  it("that fails keeps its words; sent again after a lost answer, it is saved once", async () => {
+  it("after a lost answer it waits, in its list as it was written, and is saved once", async () => {
     server.lose = 1;
-    const words = { ...fieldsOf(g), title: "Fast well" };
-    expect(await saveGoal("g1", fieldsOf(g), words)).toEqual({ ok: false, failure: "offline" });
-    expect(state().drafts.g1).toMatchObject({ fields: { title: "Fast well" }, failed: true });
-    expect(await saveGoal("g1", fieldsOf(g), words)).toMatchObject({ ok: true });
-    expect(state().drafts).toEqual({});
-    expect(here("g1")?.title).toBe("Fast well");
+    expect(await changing(g, { title: "Fast well" })).toMatchObject({
+      ok: true,
+      value: { title: "Fast well", waits: { is: "change", why: null } },
+    });
+    expect(goalsHere(state()).current.map((x) => x.title)).toEqual(["Fast well", "Pray"]);
+    const { updatedAt } = server.goal("g1")!;
+    expect(await sendGoalAgain("g1")).toMatchObject({ ok: true });
+    expect(here("g1")).toEqual(here("g1")!);
+    expect(here("g1")).not.toHaveProperty("waits");
+    // It was there already: the second try changed nothing.
+    expect(server.goal("g1")!.updatedAt).toBe(updatedAt);
   });
 
-  it("to a goal that was deleted, or finished, elsewhere is refused, and the phone knows", async () => {
-    await server.send("POST", "/me/goals/g1/complete");
-    const words = { ...fieldsOf(g), title: "Fast well" };
-    expect(await saveGoal("g1", fieldsOf(g), words)).toEqual({ ok: false, failure: "completed" });
+  describe("while the website changed it too", () => {
+    it("the rest of it: both stand, without a question", async () => {
+      server.reword("g1", { description: "Wednesdays and Fridays" });
+      expect(await changing(g, { title: "Fast well" })).toMatchObject({ ok: true });
+      expect(server.goal("g1")).toMatchObject({
+        title: "Fast well",
+        description: "Wednesdays and Fridays",
+      });
+      expect(here("g1")).toMatchObject({
+        title: "Fast well",
+        description: "Wednesdays and Fridays",
+      });
+      expect(state().waiting).toEqual([]);
+    });
+
+    it("only a step was checked: it is saved without a question", async () => {
+      server.goal("g1")!.checklist.push({ id: "s1", label: "Fish", isCompleted: true });
+      server.goal("g1")!.updatedAt = "2026-12-11T00:00:00.000Z";
+      expect(await changing(g, { title: "Fast well" })).toMatchObject({ ok: true });
+      expect(here("g1")).toMatchObject({ title: "Fast well", checklist: [{ id: "s1" }] });
+    });
+
+    it.each([
+      ["a server that looks at the version", true],
+      ["a server that does not know it yet, once the phone has heard of the newer words", false],
+    ])("the same words, %s: neither is lost, and the member is asked", async (_name, versions) => {
+      server.versions = versions;
+      server.reword("g1", { title: "Fast on Fridays" });
+      if (!versions) await refreshGoals("current");
+      expect(await changing(g, { title: "Fast well" })).toEqual({
+        ok: false,
+        failure: "changed",
+        id: "g1",
+      });
+      expect(server.goal("g1")!.title).toBe("Fast on Fridays");
+      // The newer words are read; the member's own wait.
+      expect(here("g1")).toMatchObject({
+        title: "Fast on Fridays",
+        waits: { is: "change", why: "changed" },
+      });
+      expect(state().waiting).toMatchObject([{ id: "g1", fields: { title: "Fast well" } }]);
+      // It is asked once: nothing is sent again by itself.
+      server.log = [];
+      syncNow();
+      await act(async () => undefined);
+      expect(server.asked("PATCH")).toEqual([]);
+    });
+
+    it("mine: it goes over the newer words, and what was not changed here stays as it is there", async () => {
+      server.reword("g1", { title: "Fast on Fridays", description: "Wednesdays" });
+      await changing(g, { title: "Fast well" });
+      expect(await keepMine("g1")).toMatchObject({ ok: true, value: { title: "Fast well" } });
+      expect(server.goal("g1")).toMatchObject({ title: "Fast well", description: "Wednesdays" });
+      expect(state().waiting).toEqual([]);
+    });
+
+    it("mine, with what is in the form by now", async () => {
+      server.reword("g1", { title: "Fast on Fridays" });
+      await changing(g, { title: "Fast well" });
+      const more = changed(g, { title: "Fast well, and pray", dueDate: null });
+      expect(await saveMine(more)).toMatchObject({ ok: true });
+      expect(server.goal("g1")).toMatchObject({ title: "Fast well, and pray", dueDate: null });
+    });
+
+    it("the newer one: mine is let go, and nothing is sent", async () => {
+      server.reword("g1", { title: "Fast on Fridays" });
+      await changing(g, { title: "Fast well" });
+      server.log = [];
+      discardMine("g1");
+      expect(here("g1")).toMatchObject({ title: "Fast on Fridays" });
+      expect(here("g1")).not.toHaveProperty("waits");
+      expect(server.log).toEqual([]);
+    });
+
+    it("mine, and it was changed there again meanwhile: the member is asked again", async () => {
+      server.reword("g1", { title: "Fast on Fridays" });
+      await changing(g, { title: "Fast well" });
+      server.reword("g1", { title: "Fast in Lent" });
+      expect(await keepMine("g1")).toMatchObject({ ok: false, failure: "changed" });
+      expect(here("g1")!.title).toBe("Fast in Lent");
+      expect(await keepMine("g1")).toMatchObject({ ok: true, value: { title: "Fast well" } });
+    });
+  });
+
+  it("to a goal that was finished elsewhere: it is shown as it is, and the words wait", async () => {
+    server.finish("g1");
+    expect(await changing(g, { title: "Fast well" })).toEqual({
+      ok: false,
+      failure: "completed",
+      id: "g1",
+    });
     expect(state().completed.map((x) => x.id)).toEqual(["g1"]);
-    expect(state().drafts).toEqual({});
+    expect(here("g1")).toMatchObject({
+      ...{ title: "Fast", status: "completed" },
+      waits: { is: "change", why: "completed" },
+    });
+    expect(state().waiting).toMatchObject([{ id: "g1", fields: { title: "Fast well" } }]);
+  });
+
+  it("to a goal that was deleted elsewhere: the words wait, and can make it anew", async () => {
+    const id = "caaaaaaaaaaaaaaaaaaaaaaaa";
+    server.add({
+      id,
+      title: "Give",
+      checklist: [{ id: `${id}s`, label: "Coats", isCompleted: true }],
+    });
+    await refreshGoals("current");
+    const goal = here(id)!;
     server.rows = [];
-    expect(await saveGoal("g2", title("Pray"), title("Pray daily"))).toEqual({
+    expect(await changing(goal, { title: "Give daily" })).toEqual({
       ok: false,
       failure: "missing",
+      id,
     });
-    expect(here("g2")).toBeNull();
-    expect(state().drafts).toEqual({});
+    expect(here(id)).toMatchObject({ title: "Give daily", waits: { is: "new", why: "missing" } });
+    expect(await sendGoalAgain(id)).toMatchObject({ ok: true, value: { title: "Give daily" } });
+    await act(async () => void (await sendGoalTicks()));
+    expect(server.rows).toMatchObject([
+      { title: "Give daily", checklist: [{ label: "Coats", isCompleted: true }] },
+    ]);
   });
 
   it("Archive and Restore keep the goal, and can be asked for twice", async () => {
@@ -404,18 +580,38 @@ describe("a change to a goal", () => {
     expect(here("g1")?.status).toBe("active");
   });
 
+  it("Archive takes along what waits of it; what the member has to settle first stays", async () => {
+    server.down = OFFLINE;
+    await changing(g, { title: "Fast well" });
+    server.down = null;
+    expect(await setArchived("g1", true)).toMatchObject({ ok: true });
+    expect(server.goal("g1")).toMatchObject({ title: "Fast well", status: "archived" });
+    server.reword("g1", { title: "Fast on Fridays" });
+    await changing(here("g1")!, { title: "Fast daily" });
+    expect(await setArchived("g1", false)).toMatchObject({ ok: true });
+    expect(here("g1")).toMatchObject({
+      ...{ title: "Fast on Fridays", status: "active" },
+      waits: { is: "change", why: "changed" },
+    });
+  });
+
   it("Delete takes it off the phone with what waited for it; a lost answer can be asked again", async () => {
     useJournals.setState({
       owner: "u1",
       entries: [server.write({ id: "j1", title: "Day one", goalId: "g1" })],
     });
+    server.down = OFFLINE;
+    await changing(g, { title: "Fast well" });
     writeStep("g1", "Fish");
+    await addStep("g1");
+    writeStep("g1", "Bread");
+    server.down = null;
     server.lose = 1;
     expect(await deleteGoal("g1")).toEqual({ ok: false, failure: "offline" });
     expect(here("g1")).not.toBeNull();
     expect(await deleteGoal("g1")).toMatchObject({ ok: true });
     expect(here("g1")).toBeNull();
-    expect(state().steps).toEqual({});
+    expect(state()).toMatchObject({ steps: {}, waiting: [], waitingSteps: [] });
     expect(useJournals.getState().entries).toMatchObject([{ id: "j1", goalId: null }]);
   });
 });
@@ -463,6 +659,49 @@ describe("Mark complete", () => {
     expect(state().ticks).toHaveLength(1);
     expect(milestonesChanged).not.toHaveBeenCalled();
   });
+
+  it("first sends what was written of it offline: its words, a new step, and the step's tick", async () => {
+    server.down = OFFLINE;
+    await changing(here("g1")!, { title: "Fast well" });
+    writeStep("g1", "Bread");
+    await addStep("g1");
+    const added = here("g1")!.checklist[1]!;
+    tickStep("g1", added.id, true);
+    server.down = null;
+    server.log = [];
+    expect(await completeGoal("g1")).toMatchObject({ ok: true });
+    expect(server.log).toEqual([
+      "PATCH /me/goals/g1",
+      "POST /me/goals/g1/checklist",
+      `PATCH /me/goals/g1/checklist/${added.id}`,
+      "POST /me/goals/g1/complete",
+    ]);
+    expect(server.milestones.map((m) => m.title)).toEqual(["Fast well"]);
+    expect(here("g1")).toMatchObject({
+      ...{ title: "Fast well", status: "completed" },
+      checklist: [{ label: "Fish" }, { label: "Bread", isCompleted: true }],
+    });
+  });
+
+  it("a new goal that waits goes first, and is finished under its id there", async () => {
+    server.down = OFFLINE;
+    await making(title("Pray"));
+    const { id } = goalsHere(state()).current.find((g) => g.title === "Pray")!;
+    expect(await completeGoal(id)).toEqual({ ok: false, failure: "offline" });
+    expect(here(id)).toMatchObject({ status: "active", waits: NEW });
+    server.down = null;
+    expect(await completeGoal(id)).toMatchObject({ ok: true });
+    expect(server.goal(id)).toMatchObject({ title: "Pray", status: "completed" });
+    expect(server.milestones).toHaveLength(1);
+  });
+
+  it("what the member has to settle first stops it, with its reason", async () => {
+    const opened = here("g1")!;
+    server.reword("g1", { title: "Fast on Fridays" });
+    await changing(opened, { title: "Fast well" });
+    expect(await completeGoal("g1")).toEqual({ ok: false, failure: "changed" });
+    expect(server.goal("g1")!.status).toBe("active");
+  });
 });
 
 describe("the checklist", () => {
@@ -485,32 +724,57 @@ describe("the checklist", () => {
     writeStep("g1", " Bread ");
     expect(await addStep("g1")).toMatchObject({ ok: true });
     expect(labels()).toEqual(["Fish", "Water", "Bread"]);
-    expect(server.bodies[0]!.body.id).toMatch(APP_ID);
-    expect(state().steps).toEqual({});
+    expect(server.bodies[0]!.body).toEqual({ id: expect.stringMatching(APP_ID), label: "Bread" });
+    expect(here("g1")!.checklist[2]).not.toHaveProperty("waits");
+    expect(state()).toMatchObject({ steps: {}, waitingSteps: [] });
   });
 
-  it("after a lost answer it is not added twice, and says what is typed now", async () => {
+  it("offline it stands in the goal at once, and any number of them go, each once, in order", async () => {
+    server.down = OFFLINE;
+    for (const label of ["Bread", "Salt", "Oil"]) {
+      writeStep("g1", label);
+      expect(await addStep("g1")).toMatchObject({
+        ok: true,
+        value: { id: "g1", waits: { is: "change", why: null } },
+      });
+    }
+    expect(labels()).toEqual(["Fish", "Water", "Bread", "Salt", "Oil"]);
+    expect(here("g1")!.checklist.map((s) => s.waits)).toEqual([
+      undefined,
+      undefined,
+      NEW,
+      NEW,
+      NEW,
+    ]);
+    server.down = null;
+    server.log = [];
+    expect(await sendGoalAgain("g1")).toMatchObject({ ok: true });
+    expect(server.asked("POST", "/checklist")).toHaveLength(3);
+    expect(server.goal("g1")!.checklist.map((s) => s.label)).toEqual(labels());
+    expect(state().waitingSteps).toEqual([]);
+  });
+
+  it("after a lost answer it is not added twice", async () => {
     writeStep("g1", "Bread");
     server.lose = 1;
-    expect(await addStep("g1")).toEqual({ ok: false, failure: "offline" });
-    expect(state().steps.g1).toMatchObject({ label: "Bread", id: expect.any(String) });
-    writeStep("g1", "Bread and water");
     expect(await addStep("g1")).toMatchObject({ ok: true });
-    expect(server.goal("g1")!.checklist.map((s) => s.label)).toEqual([
-      "Fish",
-      "Water",
-      "Bread and water",
-    ]);
-    expect(labels()).toEqual(["Fish", "Water", "Bread and water"]);
+    expect(here("g1")!.checklist[2]).toMatchObject({ label: "Bread", waits: NEW });
+    expect(await sendGoalAgain("g1")).toMatchObject({ ok: true });
+    expect(server.goal("g1")!.checklist.map((s) => s.label)).toEqual(["Fish", "Water", "Bread"]);
+    expect(labels()).toEqual(["Fish", "Water", "Bread"]);
   });
 
-  it("the page read again finds a step whose answer was lost, and the field is empty", async () => {
+  it("the page read again finds a step whose answer was lost, with the tick it got here", async () => {
     writeStep("g1", "Bread ");
     server.lose = 1;
     await addStep("g1");
+    tickStep("g1", here("g1")!.checklist[2]!.id, true);
+    expect(here("g1")!.checklist[2]).toMatchObject({ isCompleted: true, waits: NEW });
     await loadGoal("g1");
     expect(labels()).toEqual(["Fish", "Water", "Bread"]);
-    expect(state().steps).toEqual({});
+    expect(state().waitingSteps).toEqual([]);
+    await sendGoalTicks();
+    expect(server.goal("g1")!.checklist[2]).toMatchObject({ label: "Bread", isCompleted: true });
   });
 
   it("what is typed while it is on its way is the next step", async () => {
@@ -519,11 +783,36 @@ describe("the checklist", () => {
     server.gate = gate;
     const adding = addStep("g1");
     await act(async () => undefined);
-    writeStep("g1", "Bread Salt");
+    expect(labels()).toEqual(["Fish", "Water", "Bread"]);
+    writeStep("g1", "Salt");
     go();
     await adding;
     expect(labels()).toEqual(["Fish", "Water", "Bread"]);
-    expect(state().steps.g1).toEqual({ id: null, label: "Salt" });
+    expect(state().steps).toEqual({ g1: "Salt" });
+  });
+
+  it("a step that the account refuses stays in the goal, with the reason", async () => {
+    writeStep("g1", "Bread");
+    server.down = new ApiError("invalid_request", 400);
+    expect(await addStep("g1")).toEqual({ ok: false, failure: "invalid", id: "g1" });
+    expect(here("g1")!.checklist[2]).toMatchObject({
+      label: "Bread",
+      waits: { is: "new", why: "invalid" },
+    });
+  });
+
+  it("of a goal that was finished elsewhere: the goal is shown as it is, and the step waits", async () => {
+    server.finish("g1");
+    writeStep("g1", "Bread");
+    expect(await addStep("g1")).toEqual({ ok: false, failure: "completed", id: "g1" });
+    expect(here("g1")).toMatchObject({
+      status: "completed",
+      waits: { is: "change", why: "completed" },
+    });
+    expect(labels()).toEqual(["Fish", "Water"]);
+    expect(state().waitingSteps).toMatchObject([{ label: "Bread", why: "completed" }]);
+    discardMine("g1");
+    expect(here("g1")).not.toHaveProperty("waits");
   });
 
   it("a step removed takes its waiting tick with it, and can be asked for twice", async () => {
@@ -533,6 +822,31 @@ describe("the checklist", () => {
     expect(await removeStep("g1", "s1")).toMatchObject({ ok: true });
     expect(labels()).toEqual(["Water"]);
     expect(state().ticks).toEqual([]);
+  });
+
+  it("a step that only this phone has is removed at once; the account is told if it may have it", async () => {
+    server.down = OFFLINE;
+    writeStep("g1", "Salt");
+    await addStep("g1");
+    server.down = null;
+    server.lose = 1;
+    writeStep("g1", "Bread");
+    await addStep("g1");
+    const [, , salt, bread] = here("g1")!.checklist;
+    server.down = OFFLINE;
+    expect(await removeStep("g1", salt!.id)).toMatchObject({ ok: true });
+    expect(await removeStep("g1", bread!.id)).toMatchObject({ ok: true });
+    expect(labels()).toEqual(["Fish", "Water"]);
+    server.down = null;
+    server.log = [];
+    await act(async () => void (await sendWaitingGoals()));
+    // Both requests went out without an answer, so it cannot be known which of them arrived.
+    expect(server.log).toEqual([
+      `DELETE /me/goals/g1/checklist/${salt!.id}`,
+      `DELETE /me/goals/g1/checklist/${bread!.id}`,
+    ]);
+    expect(server.goal("g1")!.checklist.map((s) => s.label)).toEqual(["Fish", "Water"]);
+    expect(state().gone).toEqual([]);
   });
 
   it("an added step keeps the goal's place in the list, as on the server", async () => {
@@ -803,63 +1117,6 @@ describe("steps ticked here", () => {
   });
 });
 
-describe("what waits, once the server's goals are known", () => {
-  const g = (more: Partial<Goal>): Goal => ({
-    id: "g1",
-    title: "Fast",
-    description: null,
-    status: "active",
-    dueDate: null,
-    completedAt: null,
-    checklist: [],
-    createdAt: "",
-    updatedAt: "",
-    ...more,
-  });
-  const draft = (fields: Partial<GoalFields>, more = {}) => ({
-    fields,
-    id: "g1",
-    completed: false,
-    failed: true,
-    ...more,
-  });
-  const nothing = { drafts: {}, steps: {}, ticks: [] };
-
-  it("a new goal that is there as it was written leaves the form; one written on stays", () => {
-    const same = { ...nothing, drafts: { [NEW_GOAL]: draft({ title: "Fast " }) } };
-    expect(settleWaiting(same, [g({})]).drafts).toEqual({});
-    const more = { ...nothing, drafts: { [NEW_GOAL]: draft({ title: "Fast well" }) } };
-    expect(settleWaiting(more, [g({})])).toEqual(more);
-    const other = { ...nothing, drafts: { [NEW_GOAL]: draft({ title: "Fast" }, { id: "g9" }) } };
-    expect(settleWaiting(other, [g({})])).toEqual(other);
-  });
-
-  it("one asked for as completed waits until it is", () => {
-    const asked = {
-      ...nothing,
-      drafts: { [NEW_GOAL]: draft({ title: "Fast" }, { completed: true }) },
-    };
-    expect(settleWaiting(asked, [g({})])).toEqual(asked);
-    expect(settleWaiting(asked, [g({ status: "completed" })]).drafts).toEqual({});
-  });
-
-  it("a finished goal takes no more changes", () => {
-    const waiting = {
-      drafts: { g1: draft({ title: "x" }), g2: draft({ title: "y" }) },
-      steps: { g1: { id: null, label: "Bread" }, g2: { id: null, label: "Salt" } },
-      ticks: [
-        { goalId: "g1", stepId: "a", isCompleted: true },
-        { goalId: "g2", stepId: "b", isCompleted: true },
-      ],
-    };
-    const left = settleWaiting(waiting, [g({ status: "completed" })]);
-    expect(Object.keys(left.drafts)).toEqual(["g2"]);
-    expect(Object.keys(left.steps)).toEqual(["g2"]);
-    expect(left.ticks.map((k) => k.goalId)).toEqual(["g2"]);
-    expect(settleWaiting(waiting, [g({})])).toEqual(waiting);
-  });
-});
-
 describe("kept on the phone", () => {
   const read = async () => {
     // Quick changes are written one after another.
@@ -876,7 +1133,9 @@ describe("kept on the phone", () => {
     await refreshGoals("current");
     tickStep("g1", "s1", true);
     writeStep("g1", "Bread");
-    keepGoalDraft("u1", NEW_GOAL, { title: "Pray" });
+    server.down = OFFLINE;
+    await making(title("Give"));
+    keepGoalDraft("u1", NEW_GOAL, { fields: title("Pray"), opened: NO_FIELDS });
     useGoals.setState({ ticksHeld: true, refused: { g1: "missing" }, unavailable: true });
     const { state: kept, version } = await read();
     expect(version).toBe(1);
@@ -885,15 +1144,19 @@ describe("kept on the phone", () => {
       "current",
       "drafts",
       "fetched",
+      "gone",
       "owner",
       "steps",
       "ticks",
+      "waiting",
+      "waitingSteps",
     ]);
     expect(kept).toMatchObject({
       owner: "u1",
       current: [{ id: "g1" }],
       drafts: { [NEW_GOAL]: { fields: { title: "Pray" } } },
-      steps: { g1: { label: "Bread" } },
+      steps: { g1: "Bread" },
+      waiting: [{ fields: { title: "Give" }, base: null }],
       ticks: [{ stepId: "s1", isCompleted: true }],
     });
   });
@@ -916,8 +1179,13 @@ describe("kept on the phone", () => {
             { id: "g5", title: "Not done" },
           ],
           fetched: { current: true, completed: "yes" },
-          drafts: { new: { fields: { title: "Pray", dueDate: 5 }, id: 7, failed: true }, g1: null },
-          steps: { g1: { label: "Bread" }, g2: { label: "" }, g3: 4 },
+          drafts: {
+            new: { fields: title("Pray"), opened: NO_FIELDS, more: 1 },
+            g1: null,
+            g2: { fields: { title: "x", description: "", dueDate: 5 }, opened: NO_FIELDS },
+            g3: { fields: title("x") },
+          },
+          steps: { g1: "Bread", g2: "", g3: 4 },
           ticks: [{ goalId: "g1", stepId: "s1", isCompleted: true }, { goalId: "g1" }, null],
         },
       }),
@@ -926,10 +1194,8 @@ describe("kept on the phone", () => {
     expect(state().current.map((g) => g.id)).toEqual(["g1"]);
     expect(state().completed.map((g) => g.id)).toEqual(["g4"]);
     expect(state().fetched).toEqual({ current: true, completed: false });
-    expect(state().drafts).toEqual({
-      new: { fields: { title: "Pray" }, id: null, completed: false, failed: true },
-    });
-    expect(state().steps).toEqual({ g1: { id: null, label: "Bread" } });
+    expect(state().drafts).toEqual({ new: { fields: title("Pray"), opened: NO_FIELDS } });
+    expect(state().steps).toEqual({ g1: "Bread" });
     expect(state().ticks).toEqual([{ goalId: "g1", stepId: "s1", isCompleted: true }]);
     for (const broken of ["{}", JSON.stringify({ version: 1, state: null })]) {
       await AsyncStorage.setItem(GOALS_STORAGE_KEY, broken);
@@ -951,7 +1217,7 @@ describe("the phone forgets the goals with the account", () => {
     await refreshGoals("completed");
     tickStep("g1", "s1", true);
     writeStep("g1", "Bread");
-    keepGoalDraft("u1", NEW_GOAL, { title: "Pray" });
+    keepGoalDraft("u1", NEW_GOAL, { fields: title("Pray"), opened: NO_FIELDS });
   };
   const empty = {
     owner: null,
@@ -960,6 +1226,9 @@ describe("the phone forgets the goals with the account", () => {
     fetched: { current: false, completed: false },
     drafts: {},
     steps: {},
+    waiting: [],
+    waitingSteps: [],
+    gone: [],
     ticks: [],
   };
 
@@ -978,11 +1247,11 @@ describe("the phone forgets the goals with the account", () => {
   };
   /** What only this phone has: the step ticked, the step typed and the goal being written. */
   const waits = {
+    owner: "u1",
     ticks: [{ goalId: "g1", stepId: "s1", isCompleted: true }],
-    steps: { g1: { id: null, label: "Bread" } },
-    drafts: {
-      [NEW_GOAL]: { fields: { title: "Pray" }, id: null, completed: false, failed: false },
-    },
+    steps: { g1: "Bread" },
+    drafts: { [NEW_GOAL]: { fields: title("Pray"), opened: NO_FIELDS } },
+    ...{ waiting: [], waitingSteps: [], gone: [] },
   };
   beforeEach(() => forgetShelf("u1"));
 
@@ -1089,13 +1358,13 @@ describe("the phone forgets the goals with the account", () => {
   it("an answer that comes after the sign-out is kept for nobody, and nothing more is sent", async () => {
     const { gate, go } = heldBack();
     server.gate = gate;
-    const making = createGoal(title("Fast"), false);
+    const saving = making(title("Fast"));
     const listing = refreshGoals("current");
     const finishing = completeGoal("g1");
     await act(async () => undefined);
     await act(async () => signOut());
     go();
-    for (const result of await Promise.all([making, listing, finishing])) {
+    for (const result of await Promise.all([saving, listing, finishing])) {
       expect(result).toEqual({ ok: false, failure: "signed_out" });
     }
     expect(state()).toMatchObject(empty);
@@ -1105,22 +1374,38 @@ describe("the phone forgets the goals with the account", () => {
 
   it("with nobody signed in, nothing is asked and nothing is kept", async () => {
     useAccount.setState({ user: null });
-    expect(await createGoal(title("Fast"), false)).toEqual({ ok: false, failure: "signed_out" });
+    expect(await making(title("Fast"))).toEqual({ ok: false, failure: "signed_out" });
     tickStep("g1", "s1", true);
     writeStep("g1", "Bread");
+    expect(await addStep("g1")).toEqual({ ok: false, failure: "signed_out" });
     expect(server.log).toEqual([]);
     expect(state()).toMatchObject(empty);
   });
 });
 
-it("a goal that has gone takes its draft, its step and its ticks along", () => {
+it("a goal that the member deleted takes all that was written for it along", () => {
   useGoals.setState({
     owner: "u1",
-    drafts: { g1: { fields: { title: "x" }, id: null, completed: false, failed: false } },
-    steps: { g1: { id: null, label: "Bread" } },
+    drafts: { g1: { fields: title("x"), opened: NO_FIELDS } },
+    steps: { g1: "Bread" },
+    waitingSteps: [
+      {
+        ...{ id: "s2", goalId: "g1", goalTitle: "Fast", label: "Salt" },
+        isCompleted: false,
+        at: "",
+        sent: false,
+        why: null,
+      },
+    ],
     ticks: [{ goalId: "g1", stepId: "s1", isCompleted: true }],
     refused: { g1: "missing" },
   });
-  goalGone("g1");
-  expect(state()).toMatchObject({ drafts: {}, steps: {}, ticks: [], refused: {} });
+  goalDeleted("g1");
+  expect(state()).toMatchObject({
+    drafts: {},
+    steps: {},
+    waitingSteps: [],
+    ticks: [],
+    refused: {},
+  });
 });

@@ -5,7 +5,6 @@
  */
 import { ApiError } from "@/api/errors";
 import { JournalApi, journalFailure } from "@/api/journal";
-import { failureMessage } from "@/journal/failure";
 import { barLift } from "@/journal/FormatBar";
 import {
   FORMATS,
@@ -20,6 +19,7 @@ import {
   validJournalDate,
   type JournalEntry,
 } from "@/journal/model";
+import { deleteFailure, saveFailure } from "@/journal/words";
 
 const at = (n: number) => ({ start: n, end: n });
 
@@ -201,14 +201,21 @@ describe("failures", () => {
     expect(journalFailure(new Error("x"), false)).toBe("server");
   });
 
-  it("each failure has words (the website's where it has them)", () => {
-    expect(failureMessage("offline").key).toBe("site:profile.journal.saveFailed");
-    expect(failureMessage("rate_limited").key).toBe("site:profile.journal.rateLimited");
-    expect(failureMessage("unavailable").key).toBe("journals.unavailable");
-    expect(failureMessage("invalid").vars).toEqual({
-      titleMax: JOURNAL_TITLE_MAX,
-      bodyMax: JOURNAL_BODY_MAX,
-    });
+  it("each failure has words, which say that the writing is still here", () => {
+    expect(saveFailure("agreement")).toBe("agreement.notSaved");
+    expect(saveFailure("rate_limited")).toBe("waits.tooMany");
+    expect(saveFailure("server")).toBe("waits.server");
+    expect(saveFailure("notKept")).toBe("waits.notKept");
+    expect(saveFailure("unavailable")).toBe("journals.unavailable");
+    expect(saveFailure("changed")).toBe("waits.changed.journal");
+    expect(saveFailure("missing")).toBe("waits.missing.journal");
+    expect(saveFailure("invalid")).toBe("waits.invalid");
+  });
+
+  it("a journal that was not deleted: nothing was being saved, so nothing is said of saving", () => {
+    expect(deleteFailure("offline")).toBe("waits.needsInternet");
+    expect(deleteFailure("rate_limited")).toBe("error.tooManyChanges");
+    expect(deleteFailure("server")).toBe("error.generic");
   });
 
   it("the Android bar rides the keyboard unless the page already shrank for it", () => {

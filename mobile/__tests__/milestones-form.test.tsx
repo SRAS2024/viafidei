@@ -1,8 +1,9 @@
 /**
  * Milestones › Add personal milestone (1.4, design D5): the title and the description on a page
- * of their own. Saved, the page closes and the milestone is in the list; whatever goes wrong on
- * the way is said and shown, every word stays, and one milestone is recorded however often it is
- * sent. Words not saved yet are there the next time, and leave the phone with the account.
+ * of their own. Saved, the page closes and the milestone is in the list, also without internet
+ * (milestone-waits.test.tsx has more of that); whatever goes wrong on the way is said and shown,
+ * every word stays, and one milestone is recorded however often it is sent. Words not saved yet
+ * are there the next time, and leave the phone with the account.
  */
 import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
@@ -16,10 +17,12 @@ import { SUPPORTED_LOCALES, translate, type MessageKey } from "@/i18n";
 import { resetMilestonesForTests } from "@/milestones/actions";
 import { signedInForTests } from "@/onboarding/gate";
 import { useAccount } from "@/store/account";
-import { forgetMilestones, useMilestones } from "@/store/milestones";
+import { forgetMilestones, NEW_MILESTONE, useMilestones } from "@/store/milestones";
 import { useSettings } from "@/store/settings";
+import { syncNow } from "@/sync/account";
 import { BROKEN, MilestonesServer, OFFLINE, OLDER, TOO_MANY } from "./milestonesServer";
 import { stands } from "./support/reader";
+import { SAVED } from "./support/waits";
 
 let mockServer: MilestonesServer;
 jest.mock("@/api/index", () => jest.requireActual("./milestonesServer").apiOf(() => mockServer));
@@ -108,11 +111,13 @@ const type = async (title: string, description?: string) => {
 };
 const pressSave = () => fireEvent.press(screen.getByTestId("milestone-save"));
 const posts = () => mockServer.asked.filter((a) => a.startsWith("POST")).length;
-const draft = () => useMilestones.getState().draft;
+/** What a new one's form has that was not saved. */
+const draft = () => useMilestones.getState().drafts[NEW_MILESTONE] ?? null;
+const waiting = () => useMilestones.getState().waiting;
 /** The personal ones in the list, as they are spoken. */
 const cards = () =>
   screen
-    .queryAllByTestId(/^milestone-m\d+-open$/)
+    .queryAllByTestId(/^milestone-(m\d+|personal-[\w-]+)-open$/)
     .map((n) =>
       [n.props.accessibilityLabel, n.props.accessibilityValue?.text].filter(Boolean).join(", "),
     );
@@ -180,10 +185,13 @@ describe("the page", () => {
     expect(field("title").props.accessibilityLabel).toBe(
       `${t("site:profile.milestones.customTitle")}, ${t("milestones.titleRequired")}`,
     );
+    // A press a moment later is another one.
+    await settle();
     await type("Emma");
     await pressSave();
-    await settle();
-    expect(said().at(-1)).toBe(t("milestones.said.recorded", { name: "Emma" }));
+    await settle(2000);
+    await settle(2000);
+    expect(said()[0]).toBe(t("milestones.said.recorded", { name: "Emma" }));
   });
 });
 
@@ -254,9 +262,8 @@ describe("Save", () => {
   });
 
   it.each([
-    ["no answer", OFFLINE, translate("en", "site:profile.journal.saveFailed")],
-    ["too many requests", TOO_MANY, translate("en", "site:profile.journal.rateLimited")],
-    ["a server error", BROKEN, translate("en", "site:profile.journal.serverFailed")],
+    ["too many requests", TOO_MANY, translate("en", "waits.tooMany")],
+    ["a server error", BROKEN, translate("en", "waits.server")],
   ] as [string, ApiError, string][])(
     "%s: said once and shown with Try again, the words stay, and it is recorded once",
     async (_what, down, words) => {
@@ -303,19 +310,46 @@ describe("Save", () => {
     expect(mockServer.items).toHaveLength(1);
   });
 
-  it("an answer lost on the way: saved again, also with other words, it is recorded once", async () => {
+  it("no answer: it is saved here, and the page closes and says so, as after any save", async () => {
+    const r = await open();
+    await type("My wedding", "In May");
+    mockServer.down = OFFLINE;
+    heard = [];
+    await pressSave();
+    await at(r, LIST);
+    await settle(2000);
+    expect(heard.slice(0, 2)).toEqual(["focus:milestone-add", `said:My wedding. ${SAVED}`]);
+    expect(cards()).toEqual(["My wedding, Not in your account yet. In May"]);
+    expect(draft()).toBeNull();
+    // The next one starts empty.
+    await openForm(r);
+    expect(field("title").props.value).toBe("");
+    expect(screen.queryByTestId("milestone-draft")).toBeNull();
+  });
+
+  it("an answer lost on the way: saved again with other words, it is recorded once, in those", async () => {
     const r = await open();
     await type("My wedding");
     mockServer.loseAnswers = 1;
+    const arrive = slow();
     await pressSave();
+    mockServer.down = OFFLINE;
+    await arrive();
+    await at(r, LIST);
     await settle();
-    expect(said().at(-1)).toBe(translate("en", "site:profile.journal.saveFailed"));
-    expect(mockServer.items).toHaveLength(1);
+    expect(mockServer.items).toMatchObject([{ title: "My wedding" }]);
+    const [mine] = waiting();
+    await fireEvent.press(screen.getByTestId(`milestone-${mine!.id}-edit`));
+    await at(r, FORM);
+    expect(field("title").props.value).toBe("My wedding");
     await type("Our wedding", "In May");
+    mockServer.down = null;
     await pressSave();
     await at(r, LIST);
+    await settle(2000);
     expect(mockServer.items).toMatchObject([{ title: "Our wedding", description: "In May" }]);
     expect(cards()).toEqual(["Our wedding, In May"]);
+    expect(waiting()).toEqual([]);
   });
 
   it("an older server: said calmly, and the words wait on the phone for a newer one", async () => {
@@ -329,7 +363,8 @@ describe("Save", () => {
     await goBack();
     await at(r, LIST);
     expect(screen.getByTestId("milestones-unavailable")).toBeTruthy();
-    expect(draft()).toMatchObject({ title: "My wedding" });
+    expect(waiting()).toMatchObject([{ title: "My wedding", why: "unavailable" }]);
+    expect(cards()).toEqual(["My wedding, Not in your account yet"]);
   });
 
   it("opened from anywhere else, it closes on the personal milestones too", async () => {
@@ -412,7 +447,7 @@ describe("left while it is being saved", () => {
     expect(posts()).toBe(1);
   });
 
-  it("a failure is said, and the words are back the next time", async () => {
+  it("a failure is said, and the words are in the list, with why and both ways on", async () => {
     const r = await open();
     await type("My wedding", "In May");
     const arrive = slow();
@@ -424,11 +459,18 @@ describe("left while it is being saved", () => {
     heard = [];
     await arrive();
     await settle(2000);
-    expect(heard).toEqual([`said:${translate("en", "site:profile.journal.serverFailed")}`]);
+    const why = translate("en", "waits.server");
+    expect(heard).toEqual([`said:${why}`]);
     expect(mockServer.items).toEqual([]);
-    await openForm(r);
+    expect(cards()).toEqual(["My wedding, Not in your account yet. In May"]);
+    const { id } = waiting()[0]!;
+    expect(screen.getByTestId(`milestone-${id}-failure`)).toHaveTextContent(`${why}Try again`);
+    await fireEvent.press(screen.getByTestId(`milestone-${id}-edit`));
+    await at(r, FORM);
+    await settle();
     expect(field("title").props.value).toBe("My wedding");
     expect(field("description").props.value).toBe("In May");
+    expect(screen.getByTestId("milestone-failure")).toHaveTextContent(`${why}Try again`);
   });
 
   it("recorded after all, though its answer was lost: the list has it, and nothing is left to save", async () => {
@@ -436,9 +478,9 @@ describe("left while it is being saved", () => {
     await type("My wedding", "In May");
     mockServer.loseAnswers = 1;
     await pressSave();
-    expect(draft()).toMatchObject({ title: "My wedding" });
-    await goBack();
     await at(r, LIST);
+    await settle();
+    expect(waiting()).toEqual([]);
     expect(cards()).toEqual(["My wedding, In May"]);
     await openForm(r);
     expect(screen.queryByTestId("milestone-draft")).toBeNull();
@@ -475,21 +517,18 @@ describe("the Terms & Conditions waiting to be accepted (403 agreement_required)
     expect([...new Set(heard)]).toEqual(["focus:screen-title", `said:${HELD}`]);
     heard = [];
     await accept();
-    await at(r, FORM);
-    await settle(2000);
     await at(r, LIST);
     await settle(2000);
     expect(heard).toEqual([
-      "focus:milestone-save",
-      ACCEPTED,
       "focus:milestone-add",
+      ACCEPTED,
       "said:“My wedding” has been recorded.",
     ]);
     expect(mockServer.items).toMatchObject([{ title: "My wedding", description: "In May" }]);
     expect(cards()).toEqual(["My wedding, In May"]);
   });
 
-  it("accepted, and Save pressed before the page has sent it: one save, and one answer", async () => {
+  it("accepted, and Save pressed while the page saves it: one save, and one answer", async () => {
     const r = await open();
     mockServer.agreed = false;
     await type("My wedding");
@@ -497,20 +536,20 @@ describe("the Terms & Conditions waiting to be accepted (403 agreement_required)
     await at(r, TERMS);
     await settle();
     heard = [];
+    const arrive = slow();
     await accept();
     await at(r, FORM);
-    await settle(600);
+    await settle(2000);
+    expect(heard).toEqual(["focus:milestone-save", ACCEPTED]);
+    expect(screen.getByTestId("milestone-save")).toBeBusy();
     const before = posts();
-    mockServer.down = OFFLINE;
     await pressSave();
-    await settle(3000);
-    expect(posts()).toBe(before + 1);
-    expect(heard).toEqual([
-      "focus:milestone-save",
-      ACCEPTED,
-      `said:${translate("en", "site:profile.journal.saveFailed")}`,
-    ]);
-    expect(field("title").props.value).toBe("My wedding");
+    await arrive();
+    await at(r, LIST);
+    await settle(2000);
+    expect(posts()).toBe(before);
+    expect(mockServer.items).toHaveLength(1);
+    expect(said().slice(1)).toEqual(["“My wedding” has been recorded."]);
   });
 
   it("closed without accepting, every word is there with the way back to them", async () => {
@@ -584,43 +623,69 @@ describe("the Terms & Conditions waiting to be accepted (403 agreement_required)
     const before = posts();
     heard = [];
     mockServer.agreed = true;
-    await act(async () => useAccount.getState().setAgreementRequired(false));
+    await act(async () => {
+      useAccount.getState().setAgreementRequired(false);
+      syncNow();
+    });
     await settle(2000);
     await settle(2000);
     return posts() - before;
   };
 
-  it("left as it was pressed: saved once they are accepted, as the app said", async () => {
+  it("left as it was pressed: it is in the list, with why, and goes once they are accepted", async () => {
     const r = await heldThere();
     await goBack();
     await at(r, LIST);
+    expect(cards()).toEqual(["My wedding, Not in your account yet. In May"]);
+    const { id } = waiting()[0]!;
+    expect(screen.getByTestId(`milestone-${id}-failure`)).toHaveTextContent(
+      `${HELD}Terms & Conditions`,
+    );
     expect(await acceptedElsewhere()).toBe(1);
-    expect(said()).toEqual(["“My wedding” has been recorded."]);
     expect(cards()).toEqual(["My wedding, In May"]);
+    expect(waiting()).toEqual([]);
     expect(draft()).toBeNull();
   });
 
-  it("left with other words: they are a draft, and nothing sends them by itself", async () => {
+  it("left with other words: what was saved goes, and they are there to be saved too", async () => {
     const r = await heldThere();
-    await type("My wed");
+    await type("Our wedding");
     await goBack();
     await at(r, LIST);
-    expect(await acceptedElsewhere()).toBe(0);
-    expect(mockServer.items).toEqual([]);
-    expect(draft()).toMatchObject({ title: "My wed", description: "In May" });
+    expect(await acceptedElsewhere()).toBe(1);
+    expect(cards()).toEqual(["My wedding, In May"]);
+    await settle();
+    await fireEvent.press(screen.getByTestId("milestone-m1-edit"));
+    await at(r, FORM);
+    expect(field("title").props.value).toBe("Our wedding");
+    expect(screen.getByTestId("milestone-draft")).toBeTruthy();
+    await settle();
+    await pressSave();
+    await at(r, LIST);
+    await settle();
+    expect(mockServer.items).toMatchObject([{ title: "Our wedding", description: "In May" }]);
+    expect(cards()).toEqual(["Our wedding, In May"]);
+    // Recorded, and nothing unsaved of it: it can be removed, as the others.
+    expect(screen.queryByTestId("milestone-m2-edit")).toBeNull();
   });
 
-  it("opened again, the words are the member's to save", async () => {
+  it("opened again with Edit, it goes meanwhile, and Save closes the form", async () => {
     const r = await heldThere();
     await goBack();
     await at(r, LIST);
-    await openForm(r);
+    await settle();
+    await fireEvent.press(screen.getByTestId(`milestone-${waiting()[0]!.id}-edit`));
+    await at(r, FORM);
+    await settle();
     expect(field("title").props.value).toBe("My wedding");
-    expect(await acceptedElsewhere()).toBe(0);
+    expect(screen.getByTestId("milestone-failure")).toHaveTextContent(`${HELD}Terms & Conditions`);
+    expect(await acceptedElsewhere()).toBe(1);
     expect(field("title").props.value).toBe("My wedding");
+    expect(screen.queryByTestId("milestone-failure")).toBeNull();
     await pressSave();
     await at(r, LIST);
     expect(mockServer.items).toMatchObject([{ title: "My wedding", description: "In May" }]);
+    expect(posts()).toBe(2);
   });
 });
 
@@ -631,7 +696,6 @@ describe("words that are not saved yet", () => {
     await goBack();
     await at(r, LIST);
     expect(draft()).toMatchObject({ title: "My wedding", description: "In May" });
-    const { slug } = draft()!;
     await openForm(r);
     const words = translate("en", "site:profile.journal.draftBack");
     expect(heard).toEqual(["focus:screen-title", `said:${words}`]);
@@ -648,11 +712,9 @@ describe("words that are not saved yet", () => {
     // Discard is gone: the heading, then what happened.
     expect(heard).toEqual(["focus:screen-title", `said:${translate("en", "journals.discarded")}`]);
     expect(draft()).toBeNull();
-    // What is written now is another milestone.
     await type("My jubilee");
     await settle();
-    expect(draft()).toMatchObject({ title: "My jubilee" });
-    expect(draft()!.slug).not.toBe(slug);
+    expect(draft()).toEqual({ title: "My jubilee", description: "" });
   });
 
   it("cannot be discarded while they are being saved", async () => {
@@ -687,25 +749,6 @@ describe("words that are not saved yet", () => {
     expect(draft()).toBeNull();
   });
 
-  it("are saved under what they were first sent as, so a lost answer never makes two", async () => {
-    const r = await open();
-    await type("My wedding");
-    mockServer.loseAnswers = 1;
-    await pressSave();
-    await settle();
-    // Back before the list is asked for again; then the same words are saved from the new page.
-    mockServer.down = OFFLINE;
-    await goBack();
-    await at(r, LIST);
-    await openForm(r);
-    expect(field("title").props.value).toBe("My wedding");
-    mockServer.down = null;
-    await pressSave();
-    await at(r, LIST);
-    expect(mockServer.items).toHaveLength(1);
-    expect(draft()).toBeNull();
-  });
-
   it("leave the phone when the account signs out with the page open", async () => {
     const r = await open();
     await type("My wedding", "In May");
@@ -713,7 +756,7 @@ describe("words that are not saved yet", () => {
     await at(r, "/landing");
     await settle();
     expect(screen.queryByTestId("screen-milestone-new")).toBeNull();
-    expect(useMilestones.getState()).toMatchObject({ owner: null, items: [], draft: null });
+    expect(useMilestones.getState()).toMatchObject({ owner: null, items: [], drafts: {} });
   });
 
   it("are never shown to another member", async () => {
@@ -721,7 +764,7 @@ describe("words that are not saved yet", () => {
       useMilestones.getState().claim("marcus");
       useMilestones
         .getState()
-        .setDraft({ slug: "personal-1", title: "Marcus's jubilee", description: "" });
+        .setDraft(NEW_MILESTONE, { title: "Marcus's jubilee", description: "" });
     });
     await renderRouter(APP, { initialUrl: "/" });
     await act(async () => router.navigate(FORM as never));
@@ -729,7 +772,10 @@ describe("words that are not saved yet", () => {
     expect(screen.queryByTestId("milestone-draft")).toBeNull();
     await type("Mine");
     await settle();
-    expect(useMilestones.getState()).toMatchObject({ owner: ME, draft: { title: "Mine" } });
+    expect(useMilestones.getState()).toMatchObject({
+      owner: ME,
+      drafts: { [NEW_MILESTONE]: { title: "Mine" } },
+    });
   });
 });
 
@@ -752,6 +798,7 @@ describe("large text and tablets", () => {
       mockServer.down = BROKEN;
       await type("", "x".repeat(4001));
       await pressSave();
+      await settle();
       await type("My wedding", "At Saint Rita");
       await pressSave();
       type Node = { type?: unknown; props: Record<string, unknown>; children?: unknown[] };
@@ -770,7 +817,7 @@ describe("large text and tablets", () => {
         "Add personal milestone",
         "Title",
         "Description (optional)",
-        translate("en", "site:profile.journal.serverFailed"),
+        translate("en", "waits.server"),
         "Try again",
         "Save",
       ]);

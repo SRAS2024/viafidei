@@ -1,44 +1,60 @@
 import { claimBy, claimFor, SIGNED_OUT, stillTheirs, type Ended } from "@/account/theirOwn";
-import { ApiError } from "@/api/errors";
 import { newId } from "@/api/ids";
+import { getJournalApi, journalFailure } from "@/api/journal";
+import { sendGoal } from "@/goals/send";
+import { findJournal, idNow, useJournals } from "@/store/journals";
+import { isSettled, type Why } from "@/waiting/model";
+import { changeOf, savedIn, written, type Saved } from "@/waiting/send";
 import {
-  getJournalApi,
-  journalFailure,
-  type JournalApi,
-  type JournalFailure,
-  type NewJournal,
-} from "@/api/journal";
-import { newDraftKey, useJournals, type JournalDraft } from "@/store/journals";
-import { storableJournalText, type JournalEntry, type JournalFields } from "./model";
+  JOURNAL_WORDS,
+  storableFields,
+  type JournalEntry,
+  type JournalFields,
+  type JournalHere,
+} from "./model";
+import { goalBefore, sendJournal, sendWaitingJournals, tellGone } from "./send";
+import type { JournalDraft } from "./unsent";
 
+/** Why something asked for a journal was not done. */
+export type JournalFailure = Why | "offline";
 export type Outcome<T = undefined> = Ended<T, JournalFailure>;
 
+const store = () => useJournals.getState();
 const claim = () => claimFor(useJournals);
 const stillMine = (me: string) => stillTheirs(useJournals, me);
+const waitingOf = (id: string) => store().waiting.find((w) => w.id === id);
 
-/** Keeps unsaved writing on the phone (null: none), for the member who opened the page only. */
+/**
+ * Keeps unsaved writing on the phone (null: none), for the member who opened the page only. What
+ * was written in an entry that has gone from the account meanwhile becomes a journal that waits
+ * (src/journal/unsent.ts, withoutEntry): no page would open the entry for it any more.
+ */
 export function keepDraft(userId: string | null, key: string, draft: JournalDraft | null): void {
-  if (claimBy(useJournals, userId)) useJournals.getState().setDraft(key, draft);
+  if (!claimBy(useJournals, userId)) return;
+  const now = idNow(store(), key);
+  store().setDraft(now, draft);
+  if (draft?.opened && !findJournal(store(), now)) store().lost(now);
 }
 
 /**
  * Asks the server for the list. A failure keeps what is on the phone: offline says so (the
- * page shows the copy it has), and a server with no journal routes yet says so calmly.
+ * page shows the copy it has), and a server with no journal routes yet says so calmly. What was
+ * changed here after it was asked stays as it was changed.
  */
-export async function refreshJournals(): Promise<Outcome<JournalEntry[]>> {
+export async function refreshJournals(): Promise<Outcome> {
   const me = claim();
   if (!me) return SIGNED_OUT;
+  const asked = store().changes;
   try {
     const entries = await getJournalApi().list();
     if (!stillMine(me)) return SIGNED_OUT;
-    const store = useJournals.getState();
-    store.setList(entries);
-    store.setUnavailable(false);
-    return { ok: true, value: useJournals.getState().entries };
+    store().setList(entries, asked);
+    store().setUnavailable(false);
+    return { ok: true, value: undefined };
   } catch (e) {
     if (!stillMine(me)) return SIGNED_OUT;
     const failure = journalFailure(e, true);
-    if (failure === "unavailable") useJournals.getState().setUnavailable(true);
+    if (failure === "unavailable") store().setUnavailable(true);
     return { ok: false, failure };
   }
 }
@@ -47,115 +63,176 @@ export async function refreshJournals(): Promise<Outcome<JournalEntry[]>> {
 export async function refreshGoalJournals(goalId: string): Promise<Outcome> {
   const me = claim();
   if (!me) return SIGNED_OUT;
+  const asked = store().changes;
   try {
     const entries = await getJournalApi().list(goalId);
     if (!stillMine(me)) return SIGNED_OUT;
-    useJournals.getState().setGoalList(goalId, entries);
+    store().setGoalList(goalId, entries, asked);
     return { ok: true, value: undefined };
   } catch (e) {
     return stillMine(me) ? { ok: false, failure: journalFailure(e, true) } : SIGNED_OUT;
   }
 }
 
-/** One entry, fresh from the server (the copy on the phone stays when it cannot be reached). */
-export async function loadJournal(id: string): Promise<Outcome<JournalEntry>> {
+/**
+ * One entry, fresh from the server (the copy on the phone stays when it cannot be reached). One
+ * that is only on this phone so far is not asked for. `opened`: the id its page was opened with.
+ */
+export async function loadJournal(opened: string): Promise<Outcome> {
   const me = claim();
   if (!me) return SIGNED_OUT;
+  const id = idNow(store(), opened);
+  const waiting = waitingOf(id);
+  if (waiting && !waiting.base) return { ok: true, value: undefined };
+  const asked = store().changes;
   try {
     const entry = await getJournalApi().get(id);
     if (!stillMine(me)) return SIGNED_OUT;
-    useJournals.getState().upsert(entry);
-    return { ok: true, value: entry };
+    store().upsert(entry, asked);
+    return { ok: true, value: undefined };
   } catch (e) {
     if (!stillMine(me)) return SIGNED_OUT;
     const failure = journalFailure(e, false);
-    // Gone from the server (deleted on the website): gone here too.
-    if (failure === "missing") useJournals.getState().remove(id);
+    // Gone from the account (deleted on the website): gone here too, but for what was written
+    // here and did not arrive there.
+    if (failure === "missing") store().lost(id);
     return { ok: false, failure };
   }
 }
 
-/**
- * Writes a new entry. `again`: a save with this id was sent before and its answer was lost, so
- * what comes back may be the entry as it was first written: it is made to say what is written
- * now. An entry whose goal was deleted meanwhile is kept without it (the answer's `goalId` says
- * so, and the page tells the member).
- */
-async function write(api: JournalApi, journal: NewJournal, again: boolean): Promise<JournalEntry> {
-  const { id: _id, goalId, ...fields } = journal;
-  const entry = await api.create(journal).catch((e: unknown) => {
-    if (!(goalId && e instanceof ApiError && e.status === 404)) throw e;
-    return api.create({ id: journal.id, ...fields });
-  });
-  const same =
-    entry.title === fields.title && entry.body === fields.body && entry.date === fields.date;
-  return again && !same ? api.update(entry.id, fields) : entry;
+// --- Saving --------------------------------------------------------------------------------------
+
+/** What a form saves. */
+export type JournalSave = {
+  fields: JournalFields;
+  /** The words the form had when the writing began; what differs from them was changed here. */
+  opened: JournalFields;
+  /** The entry the page opened with; null for a new one. */
+  entry: JournalEntry | null;
+  /** What it is saved as: the entry's id, or the one that an earlier save of this form got. */
+  id: string | null;
+  /** The goal that a new one is written for. */
+  goalId: string | null;
+  /** The key its draft is kept under (src/store/journals.ts). */
+  key: string;
+};
+
+/** What waits once this is saved; null when it says nothing that the account does not have. */
+function toWait(save: JournalSave): Parameters<ReturnType<typeof store>["wait"]>[0] | null {
+  const { entry, goalId } = save;
+  const id = save.id && idNow(store(), save.id);
+  const fields = storableFields(save.fields);
+  const opened = storableFields(save.opened);
+  const own = id ? waitingOf(id) : undefined;
+  if (own) return { ...own, fields: written(own.fields, fields, opened) };
+  const opening = entry?.id === id ? entry : null;
+  const there = id ? (store().entries.find((e) => e.id === id) ?? opening) : null;
+  if (!there) return { id: newId(), fields, base: null, goalId };
+  const change = changeOf(JOURNAL_WORDS, there, fields, opened);
+  return change && { id: there.id, ...change, goalId: there.goalId ?? null };
 }
 
 /**
- * Saves a new entry (no `id`; `goalId` for one written for a goal) or a change. The draft is
- * kept, under `key`, until the server has it; a save that fails leaves the draft marked as
- * failed, so the page offers Try again. A new entry's draft keeps the id made for it, so trying
- * again never writes the entry twice.
+ * Saves what a form has: first on this phone, where it stands in the list from then on, then in
+ * the account, unless it has to wait (for the internet, or for its goal, which goes before it).
+ * One that the account refuses keeps its words and why (src/waiting/model.ts), so the form, or
+ * its page later, says so and goes on from there.
  */
-export async function saveJournal(
-  id: string | null,
+export async function saveJournal(save: JournalSave): Promise<Saved<JournalHere>> {
+  const me = claim();
+  if (!me) return SIGNED_OUT;
+  const waiting = toWait(save);
+  if (waiting) store().wait(waiting);
+  store().setDraft(idNow(store(), save.key), null);
+  if (waiting) return sendSaved(waiting.id);
+  return { ok: true, value: findJournal(store(), save.id!) ?? save.entry! };
+}
+
+/**
+ * Both stay: the entry as it was changed elsewhere, and the form's words as a new journal. Where
+ * the two have come together meanwhile, it is saved like any other.
+ */
+export async function saveAsNew(save: JournalSave): Promise<Saved<JournalHere>> {
+  if (!claim()) return SIGNED_OUT;
+  const waiting = toWait(save);
+  if (!waiting || waitingOf(waiting.id)?.why !== "changed") return saveJournal(save);
+  store().wait(waiting);
+  store().setDraft(idNow(store(), save.key), null);
+  return keepAsNew(waiting.id);
+}
+
+/** Writes a new entry for a goal without a form: what was written for the goal itself. */
+export async function writeJournal(
   fields: JournalFields,
-  goalId: string | null = null,
-  key: string = id ?? newDraftKey(goalId),
-): Promise<Outcome<JournalEntry>> {
-  const me = claim();
-  if (!me) return SIGNED_OUT;
-  const clean: JournalFields = {
-    title: storableJournalText(fields.title).trim(),
-    body: storableJournalText(fields.body),
-    date: fields.date,
-  };
-  const store = useJournals.getState();
-  const before = id ? undefined : store.drafts[key]?.id;
-  const made = id ? {} : { id: before ?? newId() };
-  store.setDraft(key, { ...fields, failed: false, ...made });
-  try {
-    const api = getJournalApi();
-    const entry = id
-      ? await api.update(id, clean)
-      : await write(
-          api,
-          { ...clean, id: made.id!, ...(goalId ? { goalId } : {}) },
-          before !== undefined,
-        );
-    if (!stillMine(me)) return SIGNED_OUT;
-    const after = useJournals.getState();
-    after.upsert(entry);
-    after.setDraft(key, null);
-    after.setUnavailable(false);
-    return { ok: true, value: entry };
-  } catch (e) {
-    if (!stillMine(me)) return SIGNED_OUT;
-    const failure = journalFailure(e, id === null);
-    const after = useJournals.getState();
-    if (failure === "unavailable") after.setUnavailable(true);
-    if (failure === "missing" && id) after.remove(id);
-    // The writing stays, so nothing is lost (a deleted entry's draft goes with it, above). An id
-    // that is another entry's (409) is made anew for the next try.
-    const taken = e instanceof ApiError && e.status === 409;
-    if (failure !== "missing") {
-      after.setDraft(key, { ...fields, failed: true, ...(taken ? {} : made) });
-    }
-    return { ok: false, failure };
-  }
+  goalId: string,
+): Promise<Saved<JournalHere>> {
+  if (!claim()) return SIGNED_OUT;
+  const id = newId();
+  store().wait({ id, fields: storableFields(fields), base: null, goalId });
+  return sendSaved(id);
 }
 
-/** Deletes an entry (the server answers the same when it is already gone). */
-export async function deleteJournal(id: string): Promise<Outcome> {
-  const me = claim();
-  if (!me) return SIGNED_OUT;
-  try {
-    await getJournalApi().remove(id);
-    if (!stillMine(me)) return SIGNED_OUT;
-    useJournals.getState().remove(id);
-    return { ok: true, value: undefined };
-  } catch (e) {
-    return stillMine(me) ? { ok: false, failure: journalFailure(e, false) } : SIGNED_OUT;
+/** Sends one that has just been saved, after its goal, and tells how it stands then. */
+async function sendSaved(id: string): Promise<Saved<JournalHere>> {
+  const stands = (last: string) => savedIn(useJournals, () => findJournal(store(), last));
+  const before = waitingOf(id);
+  const goal = before && goalBefore(before);
+  if (goal) {
+    if (isSettled(goal.why)) return stands(id);
+    const { refused } = await sendGoal(goal.id);
+    if (refused?.why === "agreement") {
+      store().setWhy(id, "agreement");
+      return { ok: false, failure: "agreement", id };
+    }
+    if (refused) return refused.why === "signed_out" ? SIGNED_OUT : stands(id);
   }
+  const { id: last, refused } = await sendJournal(id);
+  if (!refused || refused.why === "offline") return stands(last);
+  return refused.why === "signed_out" ? SIGNED_OUT : { ok: false, failure: refused.why, id: last };
+}
+
+/** Sends one that waits now: Try again; one that has gone from the account goes as a new one. */
+export async function sendAgain(id: string): Promise<Saved<JournalHere>> {
+  if (!claim()) return SIGNED_OUT;
+  const own = waitingOf(id);
+  if (own?.why === "missing") store().wait(own);
+  return sendSaved(id);
+}
+
+/**
+ * Both stay: the entry as it was changed elsewhere, and what was written here as a new journal
+ * (with what was typed and not saved, as that: its form has it when it is opened).
+ */
+export async function keepAsNew(id: string): Promise<Saved<JournalHere>> {
+  const own = waitingOf(id);
+  if (!claim() || !own) return SIGNED_OUT;
+  const next = newId();
+  const draft = store().drafts[id];
+  store().wait({ id: next, fields: own.fields, base: null, goalId: own.goalId });
+  if (draft) store().setDraft(next, draft);
+  store().drop(id);
+  return sendSaved(next);
+}
+
+/** The member lets go of what waits here: the entry is what the account has. */
+export function discardMine(id: string): void {
+  if (claim()) store().drop(id);
+}
+
+/**
+ * Deletes a journal. One that only this phone has goes at once; one that the account has needs
+ * the internet for it (the server answers the same when it is already gone).
+ */
+export async function deleteJournal(id: string): Promise<Outcome> {
+  if (!claim()) return SIGNED_OUT;
+  const own = waitingOf(id);
+  if (own && !own.base) {
+    store().drop(id);
+    // A try whose answer was lost may have made it: the account is told.
+    void sendWaitingJournals();
+    return { ok: true, value: undefined };
+  }
+  const refused = await tellGone(id);
+  if (!refused) return { ok: true, value: undefined };
+  return refused.why === "signed_out" ? SIGNED_OUT : { ok: false, failure: refused.why };
 }

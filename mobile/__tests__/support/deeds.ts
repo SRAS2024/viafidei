@@ -38,15 +38,15 @@ export function types(app: App, m: Member, what = ""): void {
     string,
   ];
   useJournals.getState().claim(m.id);
-  useJournals.getState().setDraft("new", { title: journal, body: "", date: TODAY, failed: true });
+  useJournals.getState().setDraft("new", { title: journal, body: "", date: TODAY, opened: null });
   useGoals.getState().claim(m.id);
   useGoals.getState().setDraft("new", {
-    ...{ fields: { title: goal }, id: null, completed: false, failed: true },
+    fields: { title: goal, description: "", dueDate: null },
+    opened: { title: "", description: "", dueDate: null },
   });
-  useGoals.getState().setStep(goalOf(m), { id: null, label: step });
-  const slug = `personal-${what}${m.firstName}`.toLowerCase().replace(" ", "-");
+  useGoals.getState().setStep(goalOf(m), step);
   useMilestones.getState().claim(m.id);
-  useMilestones.getState().setDraft({ slug, title: milestone, description: "" });
+  useMilestones.getState().setDraft("new", { title: milestone, description: "" });
   useSupport.getState().write(m.id, { subject: question, message: "Well?" });
 }
 
@@ -60,8 +60,8 @@ export const typedBy = (m: Member, what = ""): string[] =>
 export function clears(app: App, m: Member): void {
   app.useJournals.getState().setDraft("new", null);
   app.useGoals.getState().setDraft("new", null);
-  app.useGoals.getState().setStep(goalOf(m), null);
-  app.useMilestones.getState().setDraft(null);
+  app.useGoals.getState().setStep(goalOf(m), "");
+  app.useMilestones.getState().setDraft("new", null);
   app.useSupport.getState().write(m.id, { subject: "", message: "" });
 }
 
@@ -122,8 +122,8 @@ export function shows(app: App) {
     typed: texts([
       ...Object.values(app.useJournals.getState().drafts).map((d) => d.title),
       ...Object.values(goals.drafts).map((d) => d.fields.title),
-      ...Object.values(goals.steps).map((s) => s.label),
-      app.useMilestones.getState().draft?.title,
+      ...Object.values(goals.steps),
+      ...Object.values(app.useMilestones.getState().drafts).map((d) => d.title),
       app.useSupport.getState().typed.subject,
     ]),
     readings: texts(app.useSavedReadings.getState().items.map((r) => r.title)),

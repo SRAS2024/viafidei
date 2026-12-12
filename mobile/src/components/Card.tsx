@@ -7,6 +7,7 @@ import { useTheme } from "@/theme";
 import { fonts, site, siteRadius, space, type } from "@/theme/tokens";
 import { Focusable, pressedLook } from "./Focusable";
 import { Text } from "./Text";
+import { WaitsLine } from "./WaitsLine";
 
 /**
  * The website's card ground (.vf-entry, .vf-card, .vf-panel): the card fill, a hairline edge
@@ -109,6 +110,7 @@ export function Card({
   excerpt,
   address,
   meta,
+  waits,
   theme,
   action,
   onPress,
@@ -133,6 +135,8 @@ export function Card({
   address?: readonly string[];
   /** More short lines, one under another. */
   meta?: readonly (string | null | undefined)[];
+  /** It is not, or not all, in the member's account yet: the words that say so. */
+  waits?: string | null;
   /** A thematic sentence under the title (a novena's intention), in italic. */
   theme?: string;
   /** The quiet action on the card's bottom line ("Open"), drawn with its arrow. */
@@ -151,11 +155,11 @@ export function Card({
   const lines = cardLines(title, subtitle, meta, keepSubtitle);
   const themeLine = theme && !lineRepeatsTitle(title, theme) ? theme : undefined;
   const where = address?.length ? address.join(", ") : undefined;
-  const label = spoken([title, ...lines, themeLine, where, excerpt].filter(Boolean).join(". "));
+  const label = spoken([title, ...lines, waits, themeLine, where, excerpt].filter(Boolean).join(". "));
   const language = useVoiceFor()(
     mainLanguage([
       ...[title, themeLine, excerpt].map((text) => ({ text, lang })),
-      ...[...lines, where].map((text) => ({ text })),
+      ...[...lines, waits, where].map((text) => ({ text })),
     ]),
   );
   // As the website: the description is cut to a few lines so a list stays easy to scan (the
@@ -177,6 +181,7 @@ export function Card({
           {line}
         </Text>
       ))}
+      {waits ? <WaitsLine text={waits} /> : null}
       {themeLine ? (
         <Text
           variant="note"

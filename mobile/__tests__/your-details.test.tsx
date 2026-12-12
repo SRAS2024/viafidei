@@ -263,7 +263,7 @@ async function openApp(rows: string[], member: Partial<typeof EMMA> = {}) {
     useJournals.getState().claim(EMMA.id);
     useJournals
       .getState()
-      .setDraft("new", { title: "Advent", body: "Private", date: "2026-12-12", failed: true });
+      .setDraft("new", { title: "Advent", body: "Private", date: "2026-12-12", opened: null });
     useGate.setState({ resolved: false, entered: false, tabsMounted: false });
     resetBootForTests();
     resetRefreshMe();

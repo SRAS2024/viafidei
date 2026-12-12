@@ -138,7 +138,14 @@ const FILL: Record<string, () => void> = {
           ...{ createdAt: AT, updatedAt: AT, isFavorite: true },
         },
       ],
-      drafts: { new: { title: "draft-words", body: "unsaved-words", date: TODAY, failed: true } },
+      drafts: { new: { title: "draft-words", body: "unsaved-words", date: TODAY, opened: null } },
+      waiting: [
+        {
+          ...{ id: "j2", base: null, at: AT, sent: [], why: "server", goalId: null },
+          fields: { title: "offline-words", body: "retreat-words", date: TODAY },
+        },
+      ],
+      gone: ["j3-words"],
     }),
   "viafidei-goals": () =>
     useGoals.setState({
@@ -153,9 +160,26 @@ const FILL: Record<string, () => void> = {
       completed: [],
       fetched: { current: true, completed: true },
       drafts: {
-        g1: { fields: { title: "changed-words" }, id: null, completed: false, failed: false },
+        g1: {
+          fields: { title: "changed-words", description: "", dueDate: null },
+          opened: { title: "goal-words", description: "", dueDate: null },
+        },
       },
-      steps: { g1: { id: null, label: "new-step-words" } },
+      steps: { g1: "new-step-words" },
+      waiting: [
+        {
+          ...{ id: "g2", base: null, at: AT, sent: [], why: null },
+          ...{ completed: false, finishing: false },
+          fields: { title: "new-goal-words", description: null, dueDate: null },
+        },
+      ],
+      waitingSteps: [
+        {
+          ...{ id: "s2", goalId: "g1", goalTitle: "goal-words", label: "offline-step-words" },
+          ...{ isCompleted: false, at: AT, sent: false, why: null },
+        },
+      ],
+      gone: [{ id: "g3-words", goalId: null, completed: false }],
       ticks: [{ goalId: "g1-words", stepId: "s1", isCompleted: true }],
     }),
   "viafidei-milestones": () =>
@@ -168,7 +192,14 @@ const FILL: Record<string, () => void> = {
           ...{ description: "told-words", createdAt: AT },
         } as never,
       ],
-      draft: { slug: "personal-2", title: "unsaved-words", description: "" },
+      drafts: { new: { title: "unsaved-words", description: "" } },
+      waiting: [
+        {
+          ...{ id: "personal-2", tier: "personal", title: "recorded-words", description: null },
+          ...{ at: AT, sent: false, why: null },
+        },
+      ],
+      gone: ["personal-3-words"],
     }),
   "viafidei-support": () => {
     const typed = { name: "", email: "", subject: "bells-words", message: "ring-words" };
@@ -332,7 +363,8 @@ describe.each([
     // The stores of her own pages are as on a phone nobody has used.
     const state = (name: string) => JSON.parse(kept[name]!).state as Record<string, unknown>;
     expect(state("viafidei-goals")).toEqual({
-      ...{ owner: null, ticks: [], current: [], completed: [], drafts: {}, steps: {} },
+      ...{ owner: null, ticks: [], current: [], completed: [], drafts: {} },
+      ...{ steps: {}, waiting: [], waitingSteps: [], gone: [] },
       fetched: { current: false, completed: false },
     });
     expect(state("viafidei-saved-readings")).toEqual({ owner: null, items: [], pending: [] });
@@ -353,7 +385,8 @@ describe.each([
       expect(shelf).toContain(typed);
     expect(shelf.includes('"stepId":"s1"')).toBe(waits);
     expect(shelf.includes("day-words")).toBe(waits);
-    for (const inAccount of ["title-words", "goal-words", "milestone-words", "yesterday-words"])
+    // (What an edit began with goes along: newer words are told by that.)
+    for (const inAccount of ["title-words", "milestone-words", "yesterday-words"])
       expect(shelf).not.toContain(inAccount);
     // Of the account itself: which one it was, never its name or address.
     for (const gone of ["emma-words@", "Emma-words", "Dawson-words"]) {

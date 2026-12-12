@@ -1,7 +1,18 @@
-import type { GoalFailure } from "@/api/goals";
 import { counted, type MessageKey, type Translate } from "@/i18n";
+import type { JournalFields } from "@/journal/model";
 import { formatDate } from "@/screens/time";
-import { completedDay, isOverdue, stepsDone, type Goal } from "./model";
+import type { NotThere } from "@/waiting/useWaits";
+import { commonReason } from "@/waiting/words";
+import type { GoalProblem } from "./actions";
+import {
+  completedDay,
+  isOverdue,
+  stepsDone,
+  waitsOf,
+  type Goal,
+  type GoalHere,
+  type GoalWords,
+} from "./model";
 
 /** A goal's day as it is written everywhere ("December 24, 2026"). */
 export function dayWords(t: Translate, date: string): string {
@@ -27,16 +38,18 @@ export function stepsLine(t: Translate, goal: Pick<Goal, "checklist">): string |
 }
 
 /** Pure and tested: why something asked on a goal's page was not done. */
-export function actionFailure(failure: GoalFailure): MessageKey {
+export function actionFailure(failure: GoalProblem): MessageKey {
   switch (failure) {
     case "offline":
-      return "error.noAnswer";
+      return "waits.needsInternet";
     case "unavailable":
       return "goals.unavailable";
     case "missing":
       return "goals.gone";
     case "completed":
       return "goals.failed.completed";
+    case "changed":
+      return "waits.changed.goal";
     case "rate_limited":
       return "error.tooManyChanges";
     case "agreement":
@@ -46,20 +59,49 @@ export function actionFailure(failure: GoalFailure): MessageKey {
   }
 }
 
-/** Pure and tested: why a form is not saved yet; the website's own words where it has them. */
-export function saveFailure(failure: GoalFailure): MessageKey {
-  switch (failure) {
-    case "offline":
-      return "site:profile.journal.saveFailed";
-    case "rate_limited":
-      return "site:profile.journal.rateLimited";
-    case "agreement":
-      return "agreement.notSaved";
+/** Pure and tested: why what was written of a goal is not in the account. */
+export function saveFailure(why: NotThere): MessageKey {
+  switch (why) {
     case "unavailable":
+      return "goals.unavailable";
     case "missing":
+      return "waits.missing.goal";
     case "completed":
-      return actionFailure(failure);
+      return "waits.completed";
+    case "changed":
+      return "waits.changed.goal";
+    case "invalid":
+      return "waits.invalid";
     default:
-      return "site:profile.journal.serverFailed";
+      return commonReason(why);
   }
+}
+
+/** Pure and tested: why a step that was added is not in the account. */
+export function stepFailure(why: NotThere): MessageKey {
+  return why === "invalid" ? "site:profile.goals.stepAddFailed" : saveFailure(why);
+}
+
+/** What is said once what was written of a goal is saved: in the account, or here so far. */
+export const savedWords = (t: Translate, goal: GoalHere): string =>
+  t(waitsOf(goal) ? "waits.saved" : "goals.saved");
+
+/**
+ * Pure and tested: what was written for a goal that was finished meanwhile, as an entry of its
+ * journal for the day `date`: the words that are not the goal's own, and its steps, one to a line.
+ */
+export function asJournal(
+  t: Translate,
+  goal: GoalWords,
+  { title, description, dueDate }: GoalWords,
+  steps: readonly string[],
+  date: string,
+): JournalFields {
+  const due = dueDate !== goal.dueDate && dueDate;
+  const parts = [
+    description !== goal.description && description,
+    due && t("site:profile.goals.due", { date: dayWords(t, due) }),
+    steps.map((label) => `- ${label}`).join("\n"),
+  ];
+  return { title, body: parts.filter(Boolean).join("\n\n"), date };
 }

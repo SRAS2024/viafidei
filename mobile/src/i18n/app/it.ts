@@ -27,6 +27,7 @@ import { v14netit } from "./parts/v14net/it";
 import { v14keepit } from "./parts/v14keep/it";
 import { v14formsit } from "./parts/v14forms/it";
 import { v14voiceit } from "./parts/v14voice/it";
+import { v14wit } from "./parts/v14w/it";
 
 const base: BaseDict = {
   "tabs.today": "Oggi",
@@ -334,4 +335,5 @@ export const it: AppDict = {
   ...v14keepit,
   ...v14formsit,
   ...v14voiceit,
+  ...v14wit,
 };

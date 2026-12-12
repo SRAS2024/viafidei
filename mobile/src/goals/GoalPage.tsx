@@ -16,28 +16,30 @@ import {
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { refreshGoalJournals } from "@/journal/actions";
-import type { JournalEntry } from "@/journal/model";
+import type { JournalHere } from "@/journal/model";
 import { goalJournal } from "@/journal/paths";
 import { useToday } from "@/reminders/useToday";
 import { useNav } from "@/routes/nav";
-import { findGoal, useGoals } from "@/store/goals";
-import { useJournals } from "@/store/journals";
+import { findGoal, newGoalOf, useGoals } from "@/store/goals";
+import { journalsHere, useJournals } from "@/store/journals";
 import { syncGoalTicks } from "@/sync/account";
 import { space } from "@/theme/tokens";
+import { waitsLine } from "@/waiting/words";
 import { ActionFailure } from "./ActionFailure";
 import { completeGoal, deleteGoal, loadGoal, setArchived } from "./actions";
 import { confirmComplete, confirmDelete } from "./confirm";
 import { GoalChecklist, ofChecklist } from "./GoalChecklist";
-import { isOverdue, withTicks, type Goal, type GoalTick } from "./model";
+import { GoalWaits, useGoalWaits } from "./GoalWaits";
+import { canChange, isOverdue, withTicks, type GoalHere, type GoalTick } from "./model";
 import { GOALS_PATH, goalPath } from "./paths";
 import { ReturnCard, useReturnCards } from "./ReturnCard";
 import { useGoalActions } from "./useGoalActions";
 import { dayWords, whenLine } from "./words";
 
 /** What the page shows: the goal, with the steps ticked here, and the entries written for it. */
-type Shown = { goal: Goal; entries: JournalEntry[] };
+type Shown = { goal: GoalHere; entries: JournalHere[] };
 
-function shownOf(goal: Goal | null, ticks: GoalTick[], entries: JournalEntry[]): Shown | null {
+function shownOf(goal: GoalHere | null, ticks: GoalTick[], entries: JournalHere[]): Shown | null {
   return (
     goal && { goal: withTicks(goal, ticks), entries: entries.filter((e) => e.goalId === goal.id) }
   );
@@ -46,14 +48,14 @@ function shownOf(goal: Goal | null, ticks: GoalTick[], entries: JournalEntry[]):
 function useShown(id: string): Shown | null {
   const goal = useWhileSignedIn(useGoals((s) => findGoal(s, id)));
   const ticks = useWhileSignedIn(useGoals((s) => s.ticks));
-  const entries = useWhileSignedIn(useJournals((s) => s.entries));
+  const entries = useWhileSignedIn(useJournals(journalsHere));
   return shownOf(goal, ticks, entries);
 }
 
 /** The same at this moment: what is tried again may have been asked for long before. */
 function shownNow(id: string): Shown | null {
   const goals = useGoals.getState();
-  return shownOf(findGoal(goals, id), goals.ticks, useJournals.getState().entries);
+  return shownOf(findGoal(goals, id), goals.ticks, journalsHere(useJournals.getState()));
 }
 
 /**
@@ -61,6 +63,7 @@ function shownNow(id: string): Shown | null {
  * can be done with it (Mark complete, Edit, Archive or Restore, Delete) and the journal entries
  * written for it, with New entry. A finished goal is a record: it can be read and deleted.
  * It is read from the phone's copy, so it opens offline, and asked for each time it is shown.
+ * While what was written of it here is not in the account, the page says so over it (GoalWaits).
  */
 export function GoalPage({ id }: { id: string }) {
   const t = useT();
@@ -75,6 +78,8 @@ export function GoalPage({ id }: { id: string }) {
 
   const load = useCallback(async () => {
     void syncGoalTicks();
+    // Only this phone has it: there is nothing of it in the account to ask for.
+    if (newGoalOf(id)) return { ok: true } as const;
     const [asked, journals] = await Promise.all([loadGoal(id), refreshGoalJournals(id)]);
     return asked.ok ? journals : asked;
   }, [id]);
@@ -84,6 +89,7 @@ export function GoalPage({ id }: { id: string }) {
   useEffect(() => () => useGoals.getState().setRefused(id, null), [id]);
 
   const actions = useGoalActions(id, page, shown);
+  const words = useGoalWaits(id, goal, page, shown, actions.doing !== null);
   const archive = useRef<ViewRef>(null);
   const newEntry = useRef<ViewRef>(null);
   const cards = useReturnCards(newEntry);
@@ -113,7 +119,9 @@ export function GoalPage({ id }: { id: string }) {
   const { doing, failed, newPress } = actions;
   const finished = goal.status === "completed";
   const archived = goal.status === "archived";
-  const busy = doing !== null;
+  // It has gone from the account: it can only be saved as a new one, changed, or deleted.
+  const there = words.why !== "missing";
+  const busy = doing !== null || words.doing !== null;
 
   /** Finishes or deletes the goal, which closes the page. */
   const leave = (of: string, ask: typeof completeGoal, said: () => string) =>
@@ -186,6 +194,7 @@ export function GoalPage({ id }: { id: string }) {
               cards={cards}
               title={e.title}
               subtitle={dayWords(t, e.date)}
+              waits={waitsLine(t, e.waits)}
               hint={t("journals.open.hint")}
               onPress={() => nav.navigate(`${journal.base}/${e.id}`)}
             />
@@ -205,38 +214,39 @@ export function GoalPage({ id }: { id: string }) {
           </Text>
         ) : null}
         {problem ? <LoadProblem problem={problem} saved load={again} /> : null}
+        <GoalWaits goal={goal} words={words} disabled={doing !== null} />
         {goal.description ? (
           <Text variant="body" testID="goal-description">
             {goal.description}
           </Text>
         ) : null}
       </View>
-      <GoalChecklist goal={goal} closing={leaving !== null} actions={actions} />
+      <GoalChecklist goal={goal} closing={leaving !== null} actions={actions} words={words} />
       <View
         style={{ paddingHorizontal: space.gutter, paddingTop: space.related, gap: space.close }}
       >
         {failed && !ofChecklist(failed.action.of) ? <ActionFailure {...actions} /> : null}
-        {goal.status === "active" ? (
-          <>
-            <Button
-              testID="goal-complete"
-              block
-              label={t("site:profile.goals.complete")}
-              busy={doing === "complete"}
-              disabled={busy}
-              onPress={complete}
-            />
-            <Button
-              testID="goal-edit"
-              block
-              variant="secondary"
-              label={t("site:profile.goals.edit")}
-              disabled={busy}
-              onPress={() => nav.navigate(`${goalPath(id)}/edit`)}
-            />
-          </>
+        {goal.status === "active" && there ? (
+          <Button
+            testID="goal-complete"
+            block
+            label={t("site:profile.goals.complete")}
+            busy={doing === "complete"}
+            disabled={busy}
+            onPress={complete}
+          />
         ) : null}
-        {finished ? null : (
+        {canChange(goal) && !archived ? (
+          <Button
+            testID="goal-edit"
+            block
+            variant="secondary"
+            label={t("site:profile.goals.edit")}
+            disabled={busy}
+            onPress={() => nav.navigate(`${goalPath(id)}/edit`)}
+          />
+        ) : null}
+        {finished || !there ? null : (
           <Button
             ref={archive}
             testID="goal-archive"
@@ -288,4 +298,4 @@ export function GoalPage({ id }: { id: string }) {
   );
 }
 
-const NONE: readonly JournalEntry[] = [];
+const NONE: readonly JournalHere[] = [];

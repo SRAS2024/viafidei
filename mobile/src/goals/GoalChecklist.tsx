@@ -19,8 +19,9 @@ import { neighbour } from "@/mycontent/removal";
 import { useAccount } from "@/store/account";
 import { useGoals } from "@/store/goals";
 import { space } from "@/theme/tokens";
+import type { PageWaits } from "@/waiting/useWaits";
 import { ActionFailure } from "./ActionFailure";
-import { addStep, removeStep, tickStep, writeStep } from "./actions";
+import { addStep, removeStep, sendGoalAgain, tickStep, writeStep } from "./actions";
 import { GOAL_STEP_MAX, storableGoalText, type Goal, type GoalStep } from "./model";
 import type { GoalActions } from "./useGoalActions";
 import { actionFailure, stepsLine } from "./words";
@@ -31,34 +32,37 @@ const REMOVE = "step-remove-";
 const THERE_STILL_MS = 5000;
 
 /** Whether an action is one of the checklist's, so that what went wrong is said by the steps. */
-export const ofChecklist = (of: string): boolean => of === ADD || of.startsWith(REMOVE);
+export const ofChecklist = (of: string): boolean => of.startsWith(REMOVE);
 
 /**
  * A goal's steps: each a checkbox with Remove beside it, under a heading that says how many are
- * done, and New step for a goal in progress. A step is ticked at once, also offline: what was
- * ticked is kept and sent when it can be, and the page says when it has to wait. An archived
- * goal takes no new steps; a finished one can only be read (`closing`: it is about to be).
- * What it asks of the stores it goes on showing while an account signs out, as the page does.
+ * done, and New step for a goal in progress. A step is ticked and added at once, also offline:
+ * what was ticked is kept and sent when it can be, and the page says when it has to wait; a new
+ * step says so itself (`words` tells why, over the goal's own). An archived goal takes no new
+ * steps; a finished one can only be read (`closing`: it is about to be). What it asks of the
+ * stores it goes on showing while an account signs out, as the page does.
  */
 export function GoalChecklist({
   goal,
   closing,
   actions,
+  words,
 }: {
   goal: Goal;
   closing: boolean;
   actions: GoalActions;
+  words: PageWaits;
 }) {
   const t = useT();
   const screen = useScreenFocus();
   const steps = goal.checklist;
   const finished = goal.status === "completed";
   const open = goal.status === "active";
-  const typed = useWhileSignedIn(useGoals((s) => s.steps[goal.id]?.label ?? ""));
+  const typed = useWhileSignedIn(useGoals((s) => s.steps[goal.id] ?? ""));
   const waiting = useGoals((s) => s.ticks.some((k) => k.goalId === goal.id));
   const held = useGoals((s) => s.ticksHeld);
   const onHold = useAccount((s) => s.agreementRequired);
-  const waits = useWhileSignedIn(waiting && (held || onHold));
+  const ticksWait = useWhileSignedIn(waiting && (held || onHold));
   const refused = useWhileSignedIn(useGoals((s) => s.refused[goal.id]));
   const [error, setError] = useState<string | null>(null);
   const [boxes] = useState(() => new Map<string, ViewRef>());
@@ -101,22 +105,22 @@ export function GoalChecklist({
     return false;
   };
 
+  const busy = actions.doing !== null || words.doing !== null;
+  // The one that is being added: whether it has to wait is known once there is an answer.
+  const onItsWay = words.doing === ADD ? steps.at(-1)?.id : undefined;
   const add = () => {
-    if (!actions.newPress() || !ready()) return;
-    let label = "";
-    void actions.go({
-      of: ADD,
-      // What is typed when it is sent: it may have been changed before it is tried again.
-      run: () => {
-        label = storableGoalText(useGoals.getState().steps[goal.id]?.label ?? "");
-        return addStep(goal.id);
-      },
-      done: () => t("goals.step.added", { label }),
+    if (!actions.newPress() || busy || !ready()) return;
+    const label = storableGoalText(typed);
+    const added = t("goals.step.added", { label });
+    void words.go(ADD, {
+      run: () => addStep(goal.id),
+      saved: ({ checklist }) =>
+        checklist.some((s) => s.waits && s.label === label)
+          ? `${added}. ${t("waits.saved")}`
+          : added,
+      again: sendGoalAgain,
       control: field,
     });
-  };
-  const again = () => {
-    if (actions.failed?.action.of !== ADD || ready()) actions.again();
   };
 
   const ids = () => steps.map((s) => s.id);
@@ -162,6 +166,7 @@ export function GoalChecklist({
                 }}
                 testID={`step-${step.id}`}
                 label={step.label}
+                note={step.waits && step.id !== onItsWay ? t("waits.new") : null}
                 checked={step.isCompleted}
                 disabled={finished || closing}
                 onChange={(checked) => tick(step, checked)}
@@ -172,13 +177,13 @@ export function GoalChecklist({
                 testID={`${REMOVE}${step.id}`}
                 icon="trash"
                 label={`${t("site:common.remove")}: ${step.label}`}
-                disabled={actions.doing !== null}
+                disabled={busy}
                 onPress={() => remove(step)}
               />
             )}
           </View>
         ))}
-        {waits ? (
+        {ticksWait ? (
           <Notice live testID="ticks-waiting" tone="offline" text={t("goals.ticksWaiting")} />
         ) : null}
         {refused ? (
@@ -190,7 +195,7 @@ export function GoalChecklist({
           />
         ) : null}
         {actions.failed && ofChecklist(actions.failed.action.of) ? (
-          <ActionFailure {...actions} again={again} />
+          <ActionFailure {...actions} />
         ) : null}
         {open ? (
           <>
@@ -216,8 +221,8 @@ export function GoalChecklist({
               variant="secondary"
               icon="plus"
               label={t("site:profile.goals.addChecklist")}
-              busy={actions.doing === ADD}
-              disabled={actions.doing !== null}
+              busy={words.doing === ADD}
+              disabled={busy}
               onPress={add}
             />
           </>

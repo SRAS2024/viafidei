@@ -1,39 +1,33 @@
 import { claimBy, claimFor, SIGNED_OUT, stillTheirs, type Ended } from "@/account/theirOwn";
+import { getMilestonesApi, milestoneFailure, type MilestoneFailure } from "@/api/milestones";
+import { findMilestone, milestonesHere, NEW_MILESTONE, useMilestones } from "@/store/milestones";
+import type { Refusal } from "@/waiting/rounds";
+import { savedIn, type Saved } from "@/waiting/send";
+import type { Form } from "@/waiting/useSaving";
 import {
-  getMilestonesApi,
-  milestoneFailure,
-  type MilestoneFailure,
-  type MilestonesApi,
-} from "@/api/milestones";
-import { useMilestones, type MilestoneDraft } from "@/store/milestones";
-import {
-  saysTheSame,
+  newPersonalSlug,
   storableWords,
   type Milestone,
   type MilestonePreset,
   type MilestoneWords,
 } from "./model";
+import { inTurn, sendMilestone, sendWaitingMilestones } from "./send";
+import { saysTheSame, type MilestoneHere } from "./unsent";
 
 export type Outcome<T = undefined> = Ended<T, MilestoneFailure>;
 
+const store = () => useMilestones.getState();
 const claim = () => claimFor(useMilestones);
 const stillMine = (me: string) => stillTheirs(useMilestones, me);
 
-/**
- * Counts the changes the server has answered (and those made on the Goals pages). A list that
- * was asked for before one of them may not have it, so it is asked for again: an old answer
- * never undoes what the member has just done.
- */
-let changes = 0;
-
 /** The list being asked for, and for whom: the pages and the Goals pages share one request. */
-let asking: { me: string; run: Promise<Outcome<Milestone[]>> } | null = null;
+let asking: { me: string; run: Promise<Outcome<MilestoneHere[]>> } | null = null;
 
 /**
  * Asks the server for the list. A failure keeps what is on the phone: the page shows the copy
  * it has and says why it is not newer, and a server with no milestones yet says so calmly.
  */
-export function refreshMilestones(): Promise<Outcome<Milestone[]>> {
+export function refreshMilestones(): Promise<Outcome<MilestoneHere[]>> {
   const me = claim();
   if (!me) return Promise.resolve(SIGNED_OUT);
   if (asking?.me === me) return asking.run;
@@ -44,17 +38,20 @@ export function refreshMilestones(): Promise<Outcome<Milestone[]>> {
   return run;
 }
 
-async function ask(me: string): Promise<Outcome<Milestone[]>> {
+/**
+ * A list that was asked for before something was recorded or removed may not know of it, so it is
+ * asked for again: an old answer never undoes what the member has just done.
+ */
+async function ask(me: string): Promise<Outcome<MilestoneHere[]>> {
   for (;;) {
-    const before = changes;
+    const before = store().changes;
     try {
       const items = await getMilestonesApi().list();
       if (!stillMine(me)) return SIGNED_OUT;
-      if (changes !== before) continue;
-      const store = useMilestones.getState();
-      store.setList(items);
-      store.setUnavailable(false);
-      return { ok: true, value: useMilestones.getState().items };
+      if (store().changes !== before) continue;
+      store().setList(items);
+      store().setUnavailable(false);
+      return { ok: true, value: milestonesHere(store()) };
     } catch (e) {
       return failed(me, e);
     }
@@ -65,20 +62,8 @@ async function ask(me: string): Promise<Outcome<Milestone[]>> {
 function failed(me: string, e: unknown): Extract<Outcome, { ok: false }> {
   if (!stillMine(me)) return SIGNED_OUT;
   const failure = milestoneFailure(e);
-  if (failure === "unavailable") useMilestones.getState().setUnavailable(true);
+  if (failure === "unavailable") store().setUnavailable(true);
   return { ok: false, failure };
-}
-
-function keep(milestone: Milestone): void {
-  changes += 1;
-  const store = useMilestones.getState();
-  store.upsert(milestone);
-  store.setUnavailable(false);
-}
-
-function drop(id: string): void {
-  changes += 1;
-  useMilestones.getState().remove(id);
 }
 
 /**
@@ -89,91 +74,93 @@ function drop(id: string): void {
  */
 export function noteChanged(milestone?: Milestone): void {
   if (!claim()) return;
-  changes += 1;
-  if (milestone) useMilestones.getState().upsert(milestone);
+  if (milestone) store().upsert(milestone);
+  else store().outdate();
   void refreshMilestones();
 }
 
-/**
- * Records one of the website's presets. Pressed twice, or sent again because its answer was
- * lost, it is recorded once: the server answers with the one that is there.
- */
-export async function recordPreset(preset: MilestonePreset): Promise<Outcome<Milestone>> {
-  const me = claim();
-  if (!me) return SIGNED_OUT;
-  try {
-    const milestone = await getMilestonesApi().recordPreset(preset.tier, preset.slug);
-    if (!stillMine(me)) return SIGNED_OUT;
-    keep(milestone);
-    return { ok: true, value: milestone };
-  } catch (e) {
-    return failed(me, e);
+// --- Recording one -------------------------------------------------------------------------------
+
+/** How it stands with the one under `slug` once it was sent, and `refused` came of that. */
+async function stands(slug: string, refused: Refusal | null): Promise<Saved<MilestoneHere>> {
+  const here = () => findMilestone(store(), slug);
+  const milestone = here();
+  if (!milestone || refused?.why === "signed_out") return SIGNED_OUT;
+  if (!refused || refused.why === "offline" || !milestone.waits) {
+    return savedIn(useMilestones, here);
   }
+  return { ok: false, failure: refused.why, id: slug };
+}
+
+/**
+ * Records one of the website's presets: on this phone first, where it stands in the list from
+ * then on, then in the account, unless it has to wait for the internet. Pressed twice, or sent
+ * again because its answer was lost, it is recorded once: the server answers with the one that is
+ * there. One that the account refuses stays, with why.
+ */
+export async function recordPreset(preset: MilestonePreset): Promise<Saved<MilestoneHere>> {
+  if (!claim()) return SIGNED_OUT;
+  const { slug, tier, title } = preset;
+  store().wait({ id: slug, tier, title, description: null });
+  return stands(slug, await sendMilestone(slug));
 }
 
 /** Keeps unsaved words on the phone (null: none), for the member who opened the page only. */
-export function keepDraft(userId: string | null, draft: MilestoneDraft | null): void {
-  if (claimBy(useMilestones, userId)) useMilestones.getState().setDraft(draft);
+export function keepDraft(userId: string | null, key: string, words: MilestoneWords | null): void {
+  if (claimBy(useMilestones, userId)) store().setDraft(key, words);
 }
 
 /**
- * Records a personal milestone in the words of the member who opened the page, under the slug
- * made for them then. The words stay on the phone as a draft until the server has them.
+ * Records a personal milestone, in the same way. `id`: the slug of the one whose words these are
+ * from now on, which waits here; null for a new one.
  */
-export async function savePersonal(
-  userId: string | null,
-  slug: string,
-  words: MilestoneWords,
-): Promise<Outcome<Milestone>> {
-  const me = claim();
-  if (!me || me !== userId) return SIGNED_OUT;
-  useMilestones.getState().setDraft({ slug, ...words });
-  try {
-    const milestone = await recordWords(me, getMilestonesApi(), slug, words);
-    if (!milestone) return SIGNED_OUT;
-    keep(milestone);
-    useMilestones.getState().setDraft(null);
-    return { ok: true, value: milestone };
-  } catch (e) {
-    return failed(me, e);
-  }
+export async function savePersonal({
+  fields,
+  id,
+}: Pick<Form<MilestoneWords>, "fields" | "id">): Promise<Saved<MilestoneHere>> {
+  if (!claim()) return SIGNED_OUT;
+  const words = { tier: "personal" as const, ...storableWords(fields) };
+  store().setDraft(id ?? NEW_MILESTONE, null);
+  const there = id ? findMilestone(store(), id) : null;
+  if (there && !there.waits && saysTheSame(there, words)) return { ok: true, value: there };
+  const slug = id ?? newPersonalSlug();
+  store().wait({ id: slug, ...words });
+  return stands(slug, await sendMilestone(slug));
 }
 
-/**
- * The server keeps what a slug was first recorded with. When an earlier try arrived after all
- * (only its answer was lost) and the member has changed the words since, the server answers with
- * the earlier ones: that milestone is removed, which frees its slug, and the words as they are
- * now are recorded under it. Whatever stops half way, the next try ends the same: one milestone,
- * in the latest words. Null: the member has gone meanwhile.
- */
-async function recordWords(
-  me: string,
-  api: MilestonesApi,
-  slug: string,
-  words: MilestoneWords,
-): Promise<Milestone | null> {
-  const kept = storableWords(words);
-  const recorded = await api.recordPersonal(slug, kept);
-  if (!stillMine(me)) return null;
-  if (saysTheSame(recorded, words)) return recorded;
-  await api.remove(recorded.id);
-  if (!stillMine(me)) return null;
-  drop(recorded.id);
-  const again = await api.recordPersonal(slug, kept);
-  return stillMine(me) ? again : null;
+/** Sends one that waits now: Try again. */
+export async function sendMilestoneAgain(slug: string): Promise<Saved<MilestoneHere>> {
+  if (!claim()) return SIGNED_OUT;
+  return stands(slug, await sendMilestone(slug));
 }
 
+// --- Removing one --------------------------------------------------------------------------------
+
 /**
- * Removes a milestone (the server answers the same when it is already gone). The goal it came
+ * Removes a milestone. One that only this phone has goes at once; one that the account has needs
+ * the internet for it (the server answers the same when it is already gone). The goal it came
  * from stays finished, and its preset can be recorded again.
  */
-export async function removeMilestone(id: string): Promise<Outcome> {
+export async function removeMilestone(milestone: Pick<Milestone, "id" | "slug">): Promise<Outcome> {
   const me = claim();
   if (!me) return SIGNED_OUT;
+  const { slug } = milestone;
+  // It may have gone to the account while the question stood there.
+  const now = findMilestone(store(), slug);
+  if (now?.waits) {
+    store().drop(slug);
+    // A try whose answer was lost may have recorded it: the account is told.
+    void sendWaitingMilestones();
+    return { ok: true, value: undefined };
+  }
+  const { id } = now ?? milestone;
   try {
-    await getMilestonesApi().remove(id);
+    await inTurn(
+      () => stillMine(me),
+      () => getMilestonesApi().remove(id),
+    );
     if (!stillMine(me)) return SIGNED_OUT;
-    drop(id);
+    store().remove(id);
     return { ok: true, value: undefined };
   } catch (e) {
     return failed(me, e);

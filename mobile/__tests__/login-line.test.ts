@@ -124,7 +124,7 @@ function start() {
   app.useJournals.getState().claim(EMMA.id);
   app.useJournals
     .getState()
-    .setDraft("new", { title: "Lent", body: "Not saved yet", date: "2026-12-12", failed: true });
+    .setDraft("new", { title: "Lent", body: "Not saved yet", date: "2026-12-12", opened: null });
   return app;
 }
 

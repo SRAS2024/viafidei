@@ -3,7 +3,8 @@
  * toggle with the website's three kinds, the presets in the reader's language, recorded with one
  * press that leaves the cursor where it is, the recorded ones and Remove (which asks first),
  * what is said and where the cursor goes after each action, and the same page offline, on an
- * older server, with the Terms & Conditions waiting, with large text and on tablets.
+ * older server, with the Terms & Conditions waiting, with large text and on tablets. What is
+ * recorded without internet is in milestone-waits.test.tsx.
  */
 import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
@@ -44,6 +45,7 @@ jest.mock("expo-network", () => ({
 }));
 
 const APP = path.join(__dirname, "..", "app");
+const NOT_THERE = translate("en", "waits.new");
 const SACRAMENTS = MILESTONE_PRESETS.sacrament.map((p) => p.slug);
 const SPIRITUAL = MILESTONE_PRESETS.spiritual.map((p) => p.slug);
 
@@ -131,7 +133,7 @@ const row = (slug: string) => screen.getByTestId(`preset-${slug}`);
 /** The recorded ones' cards, the first one first, as they are spoken. */
 const cards = () =>
   screen
-    .queryAllByTestId(/^milestone-m\d+-open$/)
+    .queryAllByTestId(/^milestone-.+-open$/)
     .map((n) =>
       [n.props.accessibilityLabel, n.props.accessibilityValue?.text].filter(Boolean).join(", "),
     );
@@ -365,11 +367,10 @@ describe("recording with one press", () => {
   });
 
   it.each([
-    ["no answer", OFFLINE, translate("en", "error.noAnswer")],
-    ["too many requests", TOO_MANY, translate("en", "error.tooManyChanges")],
-    ["a server error", BROKEN, "Could not record that milestone. Please try again."],
+    ["too many requests", TOO_MANY, translate("en", "waits.tooMany")],
+    ["a server error", BROKEN, translate("en", "waits.server")],
   ] as [string, ApiError, string][])(
-    "%s: said once, shown under its row with Try again, and the next press records it",
+    "%s: it stands here, with why under its row, said once, and Try again records it",
     async (_what, down, words) => {
       await open();
       heard = [];
@@ -381,25 +382,26 @@ describe("recording with one press", () => {
       expect(notice.props.accessibilityLiveRegion).toBeUndefined();
       await settle(2000);
       expect(heard).toEqual([`said:${words}`]);
-      // The row can be pressed again, and the words go once it is recorded.
-      expect(row("baptism")).toBeEnabled();
+      // The row and the card say where it is.
+      expect(row("baptism").props.accessibilityValue).toEqual({ text: NOT_THERE });
+      expect(row("baptism")).toBeDisabled();
+      expect(cards()).toEqual([`Baptism, ${NOT_THERE}`]);
       mockServer.down = null;
-      await fireEvent.press(row("baptism"));
+      await fireEvent.press(screen.getByTestId("preset-baptism-retry"));
+      await settle(2000);
       expect(screen.queryByTestId("preset-baptism-failure")).toBeNull();
       expect(row("baptism").props.accessibilityValue).toEqual({ text: "Already recorded" });
+      expect(cards()).toEqual(["Baptism"]);
       expect(said().at(-1)).toBe("“Baptism” has been recorded.");
     },
   );
 
   it("Try again keeps its place while it does not work; once it does, the cursor is on the row", async () => {
     await open();
-    mockServer.down = OFFLINE;
+    mockServer.refusals = [BROKEN, TOO_MANY];
     await fireEvent.press(row("baptism"));
     await settle(2000);
     heard = [];
-    const words = translate("en", "error.noAnswer");
-    mockServer.down = null;
-    mockServer.refusals = [OFFLINE];
     let arrive = slow();
     await fireEvent.press(screen.getByTestId("preset-baptism-retry"));
     // Under way: the button is busy where it stands, and so is the row.
@@ -407,7 +409,7 @@ describe("recording with one press", () => {
     expect(stands(row("baptism"))).toMatchObject({ busy: true });
     await arrive();
     await settle(2000);
-    expect(heard).toEqual([`said:${words}`]);
+    expect(heard).toEqual([`said:${translate("en", "waits.tooMany")}`]);
     expect(screen.getByTestId("preset-baptism-retry")).toBeEnabled();
     heard = [];
     arrive = slow();
@@ -418,17 +420,6 @@ describe("recording with one press", () => {
     expect(screen.queryByTestId("preset-baptism-failure")).toBeNull();
     expect(heard).toEqual(["focus:preset-baptism", "said:“Baptism” has been recorded."]);
     expect(mockServer.items).toMatchObject([{ slug: "baptism" }]);
-  });
-
-  it("an answer lost on the way: pressed again it is recorded once", async () => {
-    await open();
-    mockServer.loseAnswers = 1;
-    await fireEvent.press(row("baptism"));
-    await settle();
-    expect(said().at(-1)).toMatch(/^No answer came back/);
-    await fireEvent.press(row("baptism"));
-    expect(mockServer.items).toHaveLength(1);
-    expect(cards()).toEqual(["Baptism"]);
   });
 
   it("a server that has no milestones yet: the page says so calmly, from its heading", async () => {
@@ -501,6 +492,8 @@ describe("the Terms & Conditions waiting to be accepted (403 agreement_required)
     await accept();
     await waitFor(() => expect(r.getPathname()).toBe("/profile/milestones"));
     await waitFor(() => expect(mockServer.items).toHaveLength(1));
+    // Accepted, then sent, then said.
+    await settle(2000);
     await settle(2000);
     // Back on the row that was pressed, which says it is recorded now.
     expect(heard).toEqual([
@@ -772,8 +765,9 @@ describe("Remove", () => {
     await fireEvent.press(screen.getByTestId("milestone-m1-remove"));
     await answerRemove();
     await settle(2000);
-    const words = translate("en", "error.noAnswer");
-    expect(said().at(-1)).toBe(words);
+    // What the account has is removed with the internet only, and the page says so.
+    expect(said().at(-1)).toBe(translate("en", "waits.needsInternet"));
+    expect(cards()).toEqual(["Confirmation", "Baptism"]);
     mockServer.down = null;
     heard = [];
     const arrive = slow();
@@ -844,7 +838,8 @@ describe("offline, and when the server is in trouble", () => {
     const words = translate("en", "offline.nothingSaved");
     expect(screen.getByTestId("load-problem")).toHaveTextContent(`${words}Try again`);
     expect(heard).toEqual(["focus:screen-title", `said:${words}`]);
-    expect(rows()).toEqual([]);
+    // They can be recorded all the same; what is recorded already is not known.
+    expect(rows()).toEqual(SACRAMENTS);
     expect(screen.queryByTestId("milestones-none")).toBeNull();
     await fireEvent.press(screen.getByTestId("load-retry"));
     expect(said()).toEqual([words, words]);

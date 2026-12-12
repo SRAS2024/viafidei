@@ -53,8 +53,12 @@ export class GoalsServer {
   takes = Infinity;
   /** The seconds a refusal for the limit says to wait. */
   wait: number | undefined = 20;
-  /** A server from before the goals. */
+  /** A server from before the goals: it gives a new entry of the journal an id of its own. */
   older = false;
+  /** It looks at `baseUpdatedAt`; one that does not know it yet takes every change. */
+  versions = true;
+  /** The longest an entry of the journal may be (20,000 characters with an older server). */
+  longest = 100_000;
   /** So many of the next writes are done, and their answers never arrive. */
   lose = 0;
   /** Each request waits for this before it is answered. */
@@ -107,6 +111,21 @@ export class GoalsServer {
   /** Finishes a goal at once, as the website would. */
   finish(id: string): void {
     this.complete(this.goal(id)!);
+  }
+  /** Other words for a goal, saved on the website. */
+  reword(id: string, words: Partial<Pick<Goal, "title" | "description" | "dueDate">>): void {
+    const row = this.goal(id)!;
+    Object.assign(row, words);
+    this.touch(row);
+  }
+  /** Something of an entry changes on the website; its time may stay, as it does for a heart. */
+  revise(id: string, changes: Partial<JournalEntry>): void {
+    const entry = this.entries.find((e) => e.id === id)!;
+    Object.assign(entry, { updatedAt: this.now() }, changes);
+  }
+  /** The words of the writes of one kind, in order ("PATCH", "/me/goals/g1"). */
+  sent(method: string, path: string): Body[] {
+    return this.bodies.filter((b) => b.at === `${method} ${path}`).map((b) => b.body);
   }
   /** The requests of one kind ("POST", "/complete"). */
   asked(method: string, end = ""): string[] {
@@ -209,7 +228,12 @@ export class GoalsServer {
       this.complete(row);
       return this.withMilestone(row);
     }
+    const { baseUpdatedAt: base, ...words } = sent;
+    const onBase = !what && this.versions && base !== undefined;
+    if (onBase && this.isAlready(row, words)) return { goal: this.shown(row) };
     if (row.status === "completed") throw refused(409, "completed");
+    // A step that was ticked is no newer version of the goal's own words.
+    if (onBase && row.moved > Date.parse(String(base))) throw refused(409, "changed_elsewhere");
     if (what === "archive" || what === "restore") {
       const next = what === "archive" ? "archived" : "active";
       if (row.status !== next) {
@@ -219,9 +243,16 @@ export class GoalsServer {
       return { goal: this.shown(row) };
     }
     if (what === "checklist") return this.step(method, row, stepId, sent);
-    this.change(row, sent);
+    this.change(row, words);
     this.touch(row);
     return { goal: this.shown(row) };
+  }
+
+  /** A change that says what is there already is none. */
+  private isAlready(row: object, words: Body): boolean {
+    const there = row as Body;
+    const said = (v: unknown) => (typeof v === "string" ? clean(v).trim() : v) || null;
+    return Object.entries(words).every(([k, v]) => said(v) === said(there[k]));
   }
 
   private create(sent: Body) {
@@ -290,12 +321,13 @@ export class GoalsServer {
       );
     }
     if (method === "POST") {
-      const made = sent.id === undefined ? this.id("j") : String(sent.id);
+      const made = this.older || sent.id === undefined ? this.id("j") : String(sent.id);
       if (!APP_ID.test(made)) throw refused(400);
       if (this.taken.has(made)) throw refused(409, "id_taken");
       const there = this.entries.find((e) => e.id === made);
       if (there) return { entry: there };
       if (sent.goalId && !this.goal(String(sent.goalId))) throw refused(404);
+      this.measure(sent);
       if (!clean(sent.title).trim()) throw refused(400);
       return { entry: this.write({ ...(sent as Partial<JournalEntry>), id: made } as never) };
     }
@@ -305,7 +337,19 @@ export class GoalsServer {
       return null;
     }
     if (!entry) throw refused(404);
-    if (method === "PATCH") Object.assign(entry, sent, { updatedAt: this.now() });
+    if (method === "GET") return { entry };
+    this.measure(sent);
+    const { baseUpdatedAt: base, ...words } = sent;
+    if (this.versions && base !== undefined) {
+      if (this.isAlready(entry, words)) return { entry };
+      if (entry.updatedAt > String(base)) throw refused(409, "changed_elsewhere");
+    }
+    Object.assign(entry, words, { updatedAt: this.now() });
     return { entry };
+  }
+
+  /** The longest an entry may be. */
+  private measure({ title, body }: Body): void {
+    if (clean(title).trim().length > 200 || clean(body).length > this.longest) throw refused(400);
   }
 }

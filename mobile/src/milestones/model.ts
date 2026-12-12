@@ -1,8 +1,8 @@
 /**
  * Milestones (1.4, design D5): what the app shares with the website's milestones. A member
  * records a sacrament or a spiritual milestone from the website's list, each once, or a personal
- * one in their own words; a goal they finish becomes a personal one too. A milestone can be
- * removed, never changed.
+ * one in their own words; a goal they finish becomes a personal one too. A milestone that the
+ * account has can be removed, never changed.
  */
 import { newId } from "@/api/ids";
 import type { MessageKey, Translate } from "@/i18n";
@@ -110,7 +110,7 @@ export function milestoneFrom(x: unknown): Milestone | null {
 const descending = (a: string, b: string): number => (a < b ? 1 : a > b ? -1 : 0);
 
 /** Pure and tested: the server's order (by kind, the newest first), each milestone once. */
-export function sortMilestones(items: readonly Milestone[]): Milestone[] {
+export function sortMilestones<M extends Milestone>(items: readonly M[]): M[] {
   return [...new Map(items.map((m) => [m.id, m])).values()].sort(
     (a, b) =>
       MILESTONE_TIERS.indexOf(a.tier) - MILESTONE_TIERS.indexOf(b.tier) ||
@@ -133,15 +133,6 @@ export function storableWords(words: MilestoneWords): {
   };
 }
 
-/** Pure and tested: whether a recorded milestone says what is written here. */
-export function saysTheSame(
-  milestone: Pick<Milestone, "title" | "description">,
-  words: MilestoneWords,
-): boolean {
-  const kept = storableWords(words);
-  return milestone.title === kept.title && milestone.description === kept.description;
-}
-
 /** What stops a save: a title is required, and both texts have their limits. */
 export type MilestoneProblems = {
   title: "required" | "tooLong" | null;
@@ -158,9 +149,9 @@ export function milestoneProblems(words: MilestoneWords): MilestoneProblems {
 }
 
 /**
- * The slug of a personal milestone. It is made once for the words being written and kept with
- * them until the server has them, so a save sent again because its answer was lost finds the
- * milestone the first one made instead of making a second.
+ * The slug of a personal milestone. It is made once, as the milestone is saved here, and kept
+ * until the server has it, so one that is sent again because its answer was lost finds what the
+ * first try made instead of making a second.
  */
 export function newPersonalSlug(): string {
   return `personal-${newId()}`;

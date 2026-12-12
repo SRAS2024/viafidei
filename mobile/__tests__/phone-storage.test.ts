@@ -130,7 +130,10 @@ const entry = (id: string, body: string): JournalEntry => ({
   isFavorite: false,
   goalId: null,
 });
-const draft = (body: string) => ({ title: "Typed", body, date: "2026-12-12", failed: false });
+const draft = (body: string) => ({ title: "Typed", body, date: "2026-12-12", opened: null });
+/** Where the journals are kept: in one value, or in pieces beside it. */
+const journalKeys = (phone: AndroidPhone) =>
+  [...phone.rows.keys()].filter((key) => key.startsWith(JOURNALS));
 
 /** About 1.3 million characters, half of them Korean, with emoji: over 2 MB on the phone. */
 const MANY = Array.from({ length: 70 }, (_, i) =>
@@ -157,7 +160,9 @@ it("what 1.3.1 kept is read as it is, and a small store is kept as it always was
       owner: "u1",
       entries: [entry("1", "God be with you")],
       fetched: true,
-      drafts: { new: draft("half a thought") },
+      drafts: {
+        new: { title: "Typed", body: "half a thought", date: "2026-12-12", failed: true },
+      },
     },
     version: 1,
   };
@@ -200,7 +205,8 @@ it("what 1.3.1 kept is read as it is, and a small store is kept as it always was
     };
   });
   await pass();
-  expect(app.useJournals.getState()).toMatchObject(kept131.state);
+  const now = { ...kept131.state, drafts: { new: draft("half a thought") }, waiting: [], gone: [] };
+  expect(app.useJournals.getState()).toMatchObject(now);
   expect(others!.useFavorites!.getState()).toMatchObject({
     items: [{ slug: "our-father" }],
     pending: [{ op: "put", slug: "our-father" }],
@@ -225,13 +231,13 @@ it("what 1.3.1 kept is read as it is, and a small store is kept as it always was
     church: "maronite",
     onboardingDone: true,
   });
-  // Reading writes nothing, and what is written then has the shape it always had.
+  // Reading writes nothing, and what is written then is kept as it always was.
   expect(phone.asked).toEqual([]);
   app.useJournals.getState().setDraft("new", draft("a whole thought"));
   await pass();
   expect(phone.value(JOURNALS)).toEqual({
     version: 1,
-    state: { ...kept131.state, drafts: { new: draft("a whole thought") } },
+    state: { ...now, drafts: { new: draft("a whole thought") } },
   });
 });
 
@@ -265,7 +271,7 @@ it("several megabytes survive a restart on a phone that reads no more than 2 MB 
   // Once there is little to keep, it is one value again and no piece is left behind.
   again.useJournals.getState().setList([entry("1", "short")]);
   await pass();
-  expect([...phone.rows.keys()]).toEqual([JOURNALS]);
+  expect(journalKeys(phone)).toEqual([JOURNALS]);
   expect(phone.value(JOURNALS).state.entries).toEqual([entry("1", "short")]);
 });
 
@@ -336,7 +342,7 @@ it("stopped at any step of a change, the phone has what was there before or what
     expect(entries).toEqual(expect.arrayContaining([MANY[0], MANY[69]]));
     // Pieces that no list names are gone after a launch.
     const named = next.rows.get(JOURNALS)!;
-    for (const key of next.rows.keys()) {
+    for (const key of journalKeys(next)) {
       if (key !== JOURNALS) expect(named).toContain(key.slice(JOURNALS.length + 1));
     }
     if (done) break;
@@ -510,7 +516,7 @@ it("whose a store's content is stands in the same value, and is known again at t
   // Also when nothing else of it changes.
   app.phone.setOwner([app.useGoals], "u1");
   await pass();
-  expect(phone.asked).toHaveLength(1);
+  expect(phone.asked.filter((a) => a.keys.includes("viafidei-goals"))).toHaveLength(1);
   app = launch(phone);
   await pass();
   expect(app.phone.ownerOf(app.useGoals)).toBe("u1");
@@ -557,7 +563,8 @@ it("a value of its own beside the stores: whole or in pieces, read, written and 
   const other = launch(phone).phone.ownValue("viafidei-shelf.u1-2");
   await other.write("his");
   await value.erase();
-  expect([...phone.rows]).toEqual([["viafidei-shelf.u1-2", "his"]]);
+  const shelves = [...phone.rows].filter(([name]) => name.startsWith("viafidei-shelf"));
+  expect(shelves).toEqual([["viafidei-shelf.u1-2", "his"]]);
   expect(await value.read()).toBeNull();
   // A phone that refuses says so, once it has been asked a few times.
   phone.writes = "refuses";
@@ -621,7 +628,7 @@ it("a writing that fails is tried again with the newest words, and says so while
   app.useJournals.getState().setDraft("new", draft("one two three"));
   expect(app.phone.notKept(JOURNALS)).toBe(true);
   await pass(60_000);
-  expect(phone.rows.size).toBe(0);
+  expect(journalKeys(phone)).toEqual([]);
   phone.writes = "answers";
   comesBack();
   await pass();

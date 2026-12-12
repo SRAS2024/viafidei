@@ -16,7 +16,8 @@
  * - "Your parish is no longer listed" (`myParishWithdrawn`) comes from the account and stays
  *   until the member chooses a parish or dismisses it (`PATCH myParishWithdrawn: null`).
  * - A favorite withdrawn with nothing in its place stays, marked, until the member removes it.
- * - The steps of a goal ticked here (1.4) wait in the goals' store and go after the rest.
+ * - The goals, journals and milestones written here (1.4) wait in their own stores, which send
+ *   them (sendWaitingGoals and the like). The steps of a goal ticked here go after the rest.
  * - What waits here also goes as soon as the internet is back, and before the login on this
  *   phone ends (1.4, sendWhatWaits). What cannot go then waits on the member's shelf for their
  *   next login here (src/account/shelf.ts).

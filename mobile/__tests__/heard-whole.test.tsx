@@ -254,6 +254,15 @@ describe("the voice", () => {
     expect(heard()).toEqual(["heading", "One."]);
   });
 
+  it("what came of a press is heard before what the page that comes back says of itself", async () => {
+    announceAfterClosing("Saved on this device.", 400);
+    moveCursor(place("heading"), 450);
+    announce("You're offline.");
+    announce("Two wait.");
+    await settle(760);
+    expect(heard()).toEqual(["heading", "Saved on this device.", "You're offline.", "Two wait."]);
+  });
+
   it("words that are no longer true are not said", async () => {
     moveCursor(place("heading"), 450);
     const told = jest.fn();

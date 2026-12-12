@@ -1,11 +1,11 @@
-import { goalFrom, type Goal, type GoalList } from "@/goals/model";
+import { goalFrom, type Goal, type GoalList, type GoalWords } from "@/goals/model";
 import { allPages } from "./allPages";
 import { getApiClient } from "./index";
 import { ApiError, failureOf, type CallFailure } from "./errors";
 import type { ApiClient } from "./client";
 
 /** A new goal as it is sent: `id` is the app's own (src/api/ids.ts), so a repeat finds the first. */
-export type NewGoal = { id: string } & Pick<Goal, "title" | "description" | "dueDate">;
+export type NewGoal = { id: string } & GoalWords;
 
 /** A goal that was made or finished, and the milestone a finished one has (null without one). */
 export type GoalAnswer = { goal: Goal; milestoneId: string | null };
@@ -45,10 +45,14 @@ export class GoalsApi {
     );
   }
 
-  /** Changes only what is given; a null description or due date removes it. */
+  /**
+   * Changes only what is given; a null description or due date removes it. With `baseUpdatedAt`,
+   * the time of the version the change was made on, a server that has a newer one refuses it
+   * (409 changed_elsewhere, docs/api-v1.md).
+   */
   async update(
     id: string,
-    changes: Partial<Pick<Goal, "title" | "description" | "dueDate">>,
+    changes: Partial<GoalWords> & { baseUpdatedAt?: string },
   ): Promise<Goal> {
     return goalOf(await this.send("PATCH", path(id), changes));
   }
@@ -129,9 +133,7 @@ export function getGoalsApi(): GoalsApi {
 export type GoalFailure =
   | CallFailure
   /** The goal was finished elsewhere: it cannot be changed. */
-  | "completed"
-  /** The id the app made is another row's: a new one is made. */
-  | "id_taken";
+  | "completed";
 
 /**
  * Pure and tested: the failure as the pages say it. `route` is true for the calls to the goals
@@ -139,8 +141,6 @@ export type GoalFailure =
  * one goal's address means that goal, or its step, is gone.
  */
 export function goalFailure(e: unknown, route: boolean): GoalFailure {
-  if (e instanceof ApiError && e.status === 409) {
-    if (e.reason === "completed" || e.reason === "id_taken") return e.reason;
-  }
+  if (e instanceof ApiError && e.status === 409 && e.reason === "completed") return "completed";
   return failureOf(e, route ? "unavailable" : "missing");
 }

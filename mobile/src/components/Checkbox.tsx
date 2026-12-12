@@ -7,6 +7,7 @@ import { border, siteRadius, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
 import { Icon } from "./Icon";
 import { Text } from "./Text";
+import { WaitsLine } from "./WaitsLine";
 
 /**
  * Pure and tested: how a checkbox with an error is spoken. VoiceOver hears the error after
@@ -74,12 +75,14 @@ export function CheckMark({
  * and iPad too (Focusable). The mark is drawn with a
  * tick as well as a fill, so the state never depends on colour alone. `error` is drawn
  * right under the sentence (and the box's edge turns red) and is spoken with the box.
+ * `note` is a short line under it ("Not in your account yet"), spoken with it.
  * `disabled` is a box that can only be read (the steps of a finished goal): its words and its
  * mark keep their full ink, and the screen reader says that it cannot be changed.
  */
 export function Checkbox({
   ref,
   label,
+  note,
   checked,
   onChange,
   error,
@@ -88,6 +91,7 @@ export function Checkbox({
 }: {
   ref?: Ref<ComponentRef<typeof View>>;
   label: string;
+  note?: string | null;
   checked: boolean;
   onChange: (v: boolean) => void;
   error?: string | null;
@@ -100,7 +104,7 @@ export function Checkbox({
       ref={ref}
       testID={testID}
       accessibilityRole="checkbox"
-      {...checkboxA11y(label, error)}
+      {...checkboxA11y(note ? `${label}. ${note}` : label, error)}
       accessibilityState={disabled ? { checked, disabled } : { checked }}
       disabled={disabled || undefined}
       onPress={() => onChange(!checked)}
@@ -118,6 +122,7 @@ export function Checkbox({
         <Text variant="note" maxFontSizeMultiplier={2.4}>
           {label}
         </Text>
+        {note ? <WaitsLine text={note} /> : null}
         {error ? (
           <Text variant="meta" tone="error" testID={testID ? `${testID}-error` : undefined}>
             {error}

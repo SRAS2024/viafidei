@@ -18,12 +18,13 @@ export function announce(text: string): void {
 const AFTER_CLOSING_MS = 750;
 
 /**
- * Says `text` after a screen, a question or a sheet has closed: the screen reader goes back to what
- * is behind it first, and a page that is being named is named whole. Returns a cancel.
+ * Says `text`, what came of what the member did, after a screen, a question or a sheet has
+ * closed: the screen reader goes back to what is behind it first, and a page that is being named
+ * is named whole. What that page says of itself (useAnnounced) comes after it. Returns a cancel.
  */
 export function announceAfterClosing(text: string, delayMs = AFTER_CLOSING_MS): () => void {
   let cancel: () => void;
-  const id = setTimeout(() => (cancel = say(text)), delayMs);
+  const id = setTimeout(() => (cancel = say(text, undefined, true)), delayMs);
   cancel = () => clearTimeout(id);
   return () => cancel();
 }
