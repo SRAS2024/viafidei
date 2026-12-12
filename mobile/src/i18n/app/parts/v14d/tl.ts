@@ -7,7 +7,7 @@ export const v14dtl: V14DDict = {
   "terms.whatChanged": "Ano ang nagbago",
   "terms.ask":
     "Upang patuloy na magamit ang iyong account, sumang-ayon sa Mga Tuntunin at Kundisyon.",
-  "terms.accepted": "Tinanggap mo ang Mga Tuntunin at Kundisyon.",
+  "terms.accepted": "Sumang-ayon ka sa Mga Tuntunin at Kundisyon.",
   "terms.read": "Basahin",
   "terms.ok": "OK",
   "terms.notLoaded":

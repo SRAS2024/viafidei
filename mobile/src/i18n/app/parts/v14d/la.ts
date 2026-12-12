@@ -5,7 +5,7 @@ export const v14dla: V14DDict = {
   "terms.updated": "Leges et condiciones renovatae sunt",
   "terms.whatChanged": "Quid mutatum sit",
   "terms.ask": "Ut ratione tua uti pergas, Legibus et condicionibus assentire.",
-  "terms.accepted": "Legibus et condicionibus assensus es.",
+  "terms.accepted": "Assensus tuus servatus est.",
   "terms.read": "Lege",
   "terms.ok": "Intellexi",
   "terms.notLoaded":
