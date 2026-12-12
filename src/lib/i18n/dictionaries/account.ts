@@ -772,7 +772,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "包含您姓名和电子邮件地址的账户、您的日记、目标和里程碑、连续祈祷记录、收藏、已保存的读经、设置和头像、您登录的所有设备，以及您与 Via Fidei 客服的对话。",
     "account.deletion.kept":
       "只保留隐私政策（第 37 条）规定在一定期限内保存的内容：一条不含您姓名和电子邮件地址、记录某个账户已被删除的记录；您接受条款和条件的记录，保存 5 年；奉献记录，保存 7 年；安全记录和日志，保存至到期；以及备份副本，保存至被替换（90 天内）。",
-    "account.deletion.when": "您一确认，所有内容即被立即删除。",
+    "account.deletion.when": "您一确认，所有内容就会立即删除。",
     "account.deletion.done": "您的账户已删除。感谢您与 Via Fidei 一同祈祷。",
   },
 };
