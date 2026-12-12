@@ -388,10 +388,15 @@ describe("signed out, offline, and when the server cannot answer", () => {
       focus.mockRestore();
       jest.useRealTimers();
     });
+    /** Opened, and named as every page is: where the screen reader is put from then on. */
+    const showNamed = async () => {
+      await show(terms());
+      focus.mockClear();
+    };
 
     it("says that it comes by itself, once, and then it does, and the page is named again", async () => {
       mockServer.answers = [tooMany(20), tooMany(20), live(DOC)];
-      await show(terms());
+      await showNamed();
       const words = en("error.busyNow");
       expect(words).toMatch(/^Too many requests\. This page will try again by itself/);
       expect(screen.getByTestId("agreement-notice")).toHaveTextContent(new RegExp(words));
@@ -420,7 +425,7 @@ describe("signed out, offline, and when the server cannot answer", () => {
         }),
       ];
       mockKept.copy = { doc: DOC, locale: "en" };
-      await show(terms());
+      await showNamed();
       expect(screen.getByText("The terms.")).toBeTruthy();
       expect(screen.queryByTestId("agreement-notice")).toBeNull();
       await pass(26_000);
