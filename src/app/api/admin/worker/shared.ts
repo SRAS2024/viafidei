@@ -10,7 +10,7 @@
 import type { NextRequest, NextResponse } from "next/server";
 
 import { DEFAULT_SWITCH_CLIENT } from "@/lib/admin-worker/remote-console";
-import { jsonError } from "@/lib/http";
+import { tooManyRequests } from "@/lib/http";
 import { REQUEST_ID_HEADER } from "@/lib/observability";
 import { rateLimitHeaders, type RatePolicy, type RateLimitResult } from "@/lib/security/rate-limit";
 
@@ -47,10 +47,9 @@ export function requestIdOf(req: NextRequest): string | undefined {
 }
 
 /**
- * The 429 every one of these routes returns. `jsonError` does not carry
- * arbitrary headers, so the standard rate-limit headers (including
- * `Retry-After`) are set on the response it builds — a native client needs
- * `Retry-After` to back off correctly rather than guessing.
+ * The 429 every one of these routes returns, with the standard rate-limit headers
+ * (`Retry-After` among them) — a native client needs `Retry-After` to back off
+ * correctly rather than guessing.
  */
 export function rateLimited(
   req: NextRequest,
@@ -58,10 +57,7 @@ export function rateLimited(
   policy: RatePolicy,
   scope: string,
 ): NextResponse {
-  const res = jsonError("rate_limited", {
-    message: scope,
-    requestId: requestIdOf(req),
-  });
+  const res = tooManyRequests(result, { message: scope, requestId: requestIdOf(req) });
   for (const [key, value] of Object.entries(rateLimitHeaders(result, policy))) {
     res.headers.set(key, value);
   }

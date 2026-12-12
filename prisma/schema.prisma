@@ -199,19 +199,22 @@ model AppSession {
   accessExpiresAt       DateTime
   refreshTokenHash      String    @unique
   refreshExpiresAt      DateTime
-  /// The refresh token this row's current one replaced (reuse detection).
+  /// The refresh token this row's current one replaced: granted again while the current pair
+  /// has never been used, a copy once it has (src/lib/auth/app-session.ts).
   previousRefreshHash   String?   @unique
   rotatedAt             DateTime?
-  /// The pair a retry inside the grace window replaced (migration 0092): presenting it
-  /// later means the session has two holders, so it ends (src/lib/auth/app-session.ts).
+  /// The unused pair that such a grant replaced (migration 0092): it too is a copy once a
+  /// newer pair has been used, and the session then ends.
   supersededRefreshHash String?   @unique
-  /// When that retry happened; one retry per refresh (migration 0092).
+  /// When the last such grant was made, if any since "rotatedAt" (migration 0092).
   regrantedAt           DateTime?
   /// What the app calls the device ("Emma's iPhone"), at most 80 characters.
   deviceName            String
   /// ios | android
   platform              String
   createdAt             DateTime  @default(now())
+  /// The last use, to a few minutes; but the first call with a pair that a refresh granted is
+  /// always written down, so later than "rotatedAt" and "regrantedAt" means the pair was used.
   lastSeenAt            DateTime  @default(now())
   user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 

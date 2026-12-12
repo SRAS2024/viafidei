@@ -28,7 +28,9 @@ const entry = (id: string, title: string): JournalEntryView => ({
   id,
   title,
   body: "Words",
+  updatedAt: "2026-12-07T10:00:00.000Z",
   isFavorite: false,
+  goalId: null,
   date: "2026-12-07",
   dateInWords: "December 7, 2026",
 });

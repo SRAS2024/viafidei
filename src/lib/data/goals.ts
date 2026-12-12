@@ -5,6 +5,7 @@ import { isUniqueViolation } from "../db/errors";
 import { accountGone, withMember } from "../db/member";
 import { couldBeId } from "../db/row-id";
 import { getGoalTemplate } from "./goal-templates";
+import { changedAt, isNewer } from "./versions";
 
 const GOAL_INCLUDE = { checklist: { orderBy: { sortOrder: "asc" as const } } };
 
@@ -176,16 +177,42 @@ export async function createGoal(input: {
   }
 }
 
-export function updateGoal(
-  userId: string,
-  goalId: string,
-  patch: { title?: string; description?: string | null; dueDate?: Date | null },
-) {
+/**
+ * The time of a change to the goal itself. Both APIs show a goal with the latest time of its
+ * own and its steps', and a change made after that is always a newer version (versions.ts).
+ */
+const goalChangedAt = (goal: GoalWithSteps) => changedAt(goal, ...goal.checklist);
+
+type GoalPatch = { title?: string; description?: string | null; dueDate?: Date | null };
+
+const dayOf = (date: Date | null) => date?.toISOString().slice(0, 10) ?? null;
+
+/** Whether the goal is already as a change would have it. A due date is a day, with no time. */
+function isAlready(goal: GoalWithSteps, { title, description, dueDate }: GoalPatch): boolean {
+  return (
+    (title === undefined || title === goal.title) &&
+    (description === undefined || (description || null) === (goal.description || null)) &&
+    (dueDate === undefined || dayOf(dueDate) === dayOf(goal.dueDate))
+  );
+}
+
+/**
+ * Change a goal's title, description or due date. With `base`, the time of the version the
+ * change was made on (versions.ts), newer words are never lost: they are the answer, and
+ * nothing is written (`changed_elsewhere`). A step that was ticked since is no newer version
+ * of the goal's own words. What is there already is no change, so the same words sent again
+ * after an answer that was lost are answered with the goal as it stands.
+ */
+export function updateGoal(userId: string, goalId: string, patch: GoalPatch, base?: Date) {
   return changeGoal(userId, goalId, async (tx, goal) => {
+    if (base && isAlready(goal, patch)) return { ok: true as const, goal };
     if (goal.status === "COMPLETED") return FINISHED;
+    if (base && isNewer(goal, base)) {
+      return { ok: false as const, reason: "changed_elsewhere" as const, goal };
+    }
     const updated = await tx.goal.update({
       where: { id: goal.id },
-      data: patch,
+      data: { ...patch, updatedAt: goalChangedAt(goal) },
       include: GOAL_INCLUDE,
     });
     return { ok: true as const, goal: updated };
@@ -208,7 +235,7 @@ function setArchived(userId: string, goalId: string, archived: boolean) {
     if ((goal.status === "ARCHIVED") === archived) return { ok: true as const, goal };
     const updated = await tx.goal.update({
       where: { id: goal.id },
-      data: { status: archived ? "ARCHIVED" : "ACTIVE" },
+      data: { status: archived ? "ARCHIVED" : "ACTIVE", updatedAt: goalChangedAt(goal) },
       include: GOAL_INCLUDE,
     });
     return { ok: true as const, goal: updated };
@@ -239,7 +266,7 @@ export function completeGoal(userId: string, goalId: string, promote = true) {
     }
     const updated = await tx.goal.update({
       where: { id: goal.id },
-      data: { status: "COMPLETED", completedAt: new Date() },
+      data: { status: "COMPLETED", completedAt: new Date(), updatedAt: goalChangedAt(goal) },
       include: GOAL_INCLUDE,
     });
     if (!promote || existing) return { ok: true as const, goal: updated, milestone: existing };

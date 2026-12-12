@@ -2,7 +2,7 @@
  * /api/pray-along: the playlist a press of the megaphone plays, built from the
  * published record in the listener's voice — never from words the request supplies.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const script = {
@@ -33,12 +33,14 @@ vi.mock("@/lib/auth", () => auth);
 vi.mock("@/lib/data/profile", () => profile);
 vi.mock("@/lib/pray-along/store", () => store);
 vi.mock("@/lib/i18n/server", () => ({ getLocale: vi.fn(async () => "es") }));
-vi.mock("@/lib/security/rate-limit", () => ({
-  RATE_POLICIES: { prayAlong: { windowMs: 60_000, max: 90 } },
+vi.mock("@/lib/security/rate-limit", async (original) => ({
+  ...(await original<typeof import("@/lib/security/rate-limit")>()),
   rateLimit: vi.fn(async () => ({ ok: true, remaining: 10, resetAt: Date.now() + 60_000 })),
 }));
+vi.mock("@/lib/db", () => ({ prisma: {} }));
 
 import { GET } from "@/app/api/pray-along/route";
+import { rateLimit } from "@/lib/security/rate-limit";
 
 const ask = (query: string) =>
   GET(new NextRequest(new Request(`http://localhost/api/pray-along?${query}`)));
@@ -63,6 +65,11 @@ beforeEach(() => {
     ],
   }));
 });
+
+afterEach(() => vi.useRealTimers());
+
+/** The time after which a player that waits for a clip asks again (player.ts POLL_MS). */
+const POLL_MS = 2_500;
 
 /** The clip URLs of a playlist, in order. */
 const clipUrls = async (query: string) =>
@@ -131,7 +138,11 @@ describe("/api/pray-along", () => {
     });
     const C = `/api/pray-along/clip/${"c".repeat(40)}`;
     const D = `/api/pray-along/clip/${"d".repeat(40)}`;
-    const urls = () => clipUrls("kind=prayer&slug=hail-mary");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const urls = () => {
+      vi.setSystemTime(Date.now() + POLL_MS);
+      return clipUrls("kind=prayer&slug=hail-mary");
+    };
     // Only a made clip has a version: one not made yet keeps the bare URL until it is.
     store.buildManifest.mockResolvedValueOnce(playlist("mwq7iszf", null));
     expect(await urls()).toEqual([`${C}?v=mwq7iszf`, D]);
@@ -220,6 +231,45 @@ describe("/api/pray-along", () => {
     );
     await ask("kind=rosary&set=nonsense");
     expect(builders.scriptForRosary).toHaveBeenCalledWith("joyful", null, "es");
+  });
+
+  it("is made once for all who press play on the same prayer together", async () => {
+    const answers = await Promise.all(
+      Array.from({ length: 200 }, () => ask("kind=prayer&slug=hail-mary")),
+    );
+    expect(answers.every((res) => res.status === 200)).toBe(true);
+    expect(store.buildManifest).toHaveBeenCalledTimes(1);
+    // In another voice it is another playlist, and the speed and the member's note stay theirs.
+    auth.requireUser.mockResolvedValue({ id: "u1" });
+    profile.getProfileForUser.mockResolvedValue({ audioVoice: "male", audioRate: 1.5 });
+    expect(await (await ask("kind=prayer&slug=hail-mary")).json()).toMatchObject({
+      voice: "male",
+      member: true,
+      rate: 1.5,
+    });
+    expect(store.buildManifest).toHaveBeenCalledTimes(2);
+  });
+
+  it("is made again for a player that waits for a clip, each time it asks", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    for (let i = 1; i <= 3; i += 1) {
+      await ask("kind=prayer&slug=hail-mary");
+      expect(store.buildManifest).toHaveBeenCalledTimes(i);
+      vi.setSystemTime(Date.now() + POLL_MS);
+    }
+  });
+
+  it("tells one that asks too often when to come back", async () => {
+    vi.mocked(rateLimit).mockResolvedValueOnce({
+      ok: false,
+      remaining: 0,
+      resetAt: Date.now() + 12_000,
+    });
+    const refused = await ask("kind=prayer&slug=hail-mary");
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get("retry-after")).toBe("12");
+    expect(refused.headers.get("cache-control")).toBe("private, no-store");
+    expect(await refused.json()).toEqual({ error: "rate_limited" });
   });
 
   it("says not found when there is nothing to pray", async () => {

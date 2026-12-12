@@ -1,8 +1,9 @@
 /**
  * The HTTP rules every /api/v1 endpoint shares (docs/api-v1.md §1): the reader's
- * language, strong ETags with If-None-Match, Cache-Control by endpoint group,
- * rate limits keyed per client IP (per token once part 2 adds tokens), and one
- * error body with a real status.
+ * language, strong ETags with If-None-Match, Cache-Control by endpoint group, the
+ * public answers kept a moment for the next who asks (src/lib/cache/shared.ts), rate
+ * limits keyed per connection (per account once signed in), and one error body with
+ * a real status.
  *
  * Routes are written as `v1Route({ policy, cache }, async (ctx) => …)`; a handler
  * returns `ok(body)` or throws / returns a `V1Error`.
@@ -12,16 +13,20 @@ import crypto from "node:crypto";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 
+import { shared } from "@/lib/cache/shared";
 import { parseSearchQuery } from "@/lib/content-shared/list-search";
 import { DEFAULT_LOCALE, isSupportedLocale, type Locale } from "@/lib/i18n/locales";
 import { negotiateLocale } from "@/lib/i18n/negotiate";
+import { inTurn } from "@/lib/security/in-turn";
+import { networkOf } from "@/lib/security/network";
 import {
   rateLimit,
   rateLimitHeaders,
   RATE_POLICIES,
   type RatePolicy,
+  type RatePolicyName,
 } from "@/lib/security/rate-limit";
-import { getClientIpOrNull } from "@/lib/security/request";
+import { getClientIpOrNull, getEdgeClientIp } from "@/lib/security/request";
 import { authenticateAccessToken } from "@/lib/auth/app-session";
 import { AccountGoneError } from "@/lib/db/member";
 import type { AppSession, User } from "@prisma/client";
@@ -96,6 +101,20 @@ export const CACHE = {
 } as const;
 
 export type CacheGroup = keyof typeof CACHE;
+
+/**
+ * Seconds an answer to a request without a token is kept here for the next who asks the same
+ * (src/lib/cache/shared.ts). Only for answers any shared cache may keep, and never longer than
+ * their own max-age.
+ */
+const SHARED_SECONDS: Record<CacheGroup, number> = {
+  content: 60,
+  search: 30,
+  daily: 60,
+  personal: 0,
+  revalidate: 0,
+  none: 0,
+};
 
 /** A signed-in app's member and device session (docs/api-v1.md §7). */
 export interface V1Auth {
@@ -283,19 +302,70 @@ function errorResponse(error: V1Error, headers: Record<string, string>): Respons
   });
 }
 
-export interface V1RouteOptions {
-  /** The rate-limit policy (RATE_POLICIES key); null for none. */
-  policy: keyof typeof RATE_POLICIES | null;
+export interface V1RouteOptions<P = unknown> {
+  /** The rate-limit policy, by what is asked for where that decides it; null for none. */
+  policy: RatePolicyName | null | ((params: P) => RatePolicyName);
   cache: CacheGroup;
+  /** Other than SHARED_SECONDS gives for `cache`: see there. */
+  sharedSeconds?: number;
 }
 
 type Handler<P> = (ctx: V1Context, params: P) => Promise<V1Ok | V1Raw>;
+
+/** An answer as it is sent, but for the headers of the single request (its limits). */
+interface Answer {
+  status: number;
+  /** The body's bytes; null where there is none (204). */
+  body: Uint8Array<ArrayBuffer> | null;
+  etag: string | null;
+  headers: Record<string, string>;
+}
+
+const utf8 = new TextEncoder();
+
+function answerOf(result: V1Ok, cacheControl: string, locale: Locale): Answer {
+  if (result.status === 204) {
+    const headers = { "cache-control": CACHE.none, ...result.headers };
+    return { status: 204, body: null, etag: null, headers };
+  }
+  const text = JSON.stringify(result.body);
+  const etag = etagOf(text);
+  return {
+    status: result.status,
+    body: utf8.encode(text),
+    etag,
+    headers: {
+      "cache-control": cacheControl,
+      "content-language": locale,
+      vary: "Accept-Language, Authorization",
+      etag,
+      ...result.headers,
+    },
+  };
+}
+
+/** The answer to one request: 304 when the app has it already, and the request's own limits. */
+function send(req: NextRequest, answer: Answer, limitHeaders: Record<string, string>): Response {
+  const headers = { ...answer.headers, ...limitHeaders };
+  if (
+    answer.status === 200 &&
+    answer.etag &&
+    matchesIfNoneMatch(req.headers.get("if-none-match"), answer.etag)
+  ) {
+    return new Response(null, { status: 304, headers });
+  }
+  if (!answer.body) return new Response(null, { status: answer.status, headers });
+  return new Response(req.method === "HEAD" ? null : answer.body, {
+    status: answer.status,
+    headers: { "content-type": "application/json; charset=utf-8", ...headers },
+  });
+}
 
 /**
  * Wrap a v1 handler: rate limit, language, ETag / 304, Cache-Control, Vary and
  * Content-Language, and the shared error body. Never leaks an exception's text.
  */
-function v1Core<P>(options: V1RouteOptions, handler: Handler<P>) {
+function v1Core<P>(options: V1RouteOptions<P>, handler: Handler<P>) {
   return async (req: NextRequest, segment?: { params: Promise<P> }): Promise<Response> => {
     const url = new URL(req.url);
     const ip = getClientIpOrNull(req);
@@ -310,12 +380,14 @@ function v1Core<P>(options: V1RouteOptions, handler: Handler<P>) {
       }
     }
     let limitHeaders: Record<string, string> = {};
-    if (options.policy) {
-      const policy: RatePolicy = RATE_POLICIES[options.policy];
-      // A signed-in app is limited by its account (many members can share one phone
-      // network's address); everyone else, by connection.
-      const who = auth ? `u:${auth.user.id}` : (ip ?? "unknown");
-      const limit = await rateLimit(`v1:${options.policy}:${who}`, policy, {
+    // A signed-in app is counted by its account (many members can share one phone network's
+    // address); everyone else by connection, an IPv6 /64 being one.
+    const who = auth ? `u:${auth.user.id}` : networkOf(getEdgeClientIp(req));
+    const params = (segment ? await segment.params : {}) as P;
+    const name = typeof options.policy === "function" ? options.policy(params) : options.policy;
+    if (name) {
+      const policy: RatePolicy = RATE_POLICIES[name];
+      const limit = await rateLimit(`v1:${name}:${who}`, policy, {
         ipAddress: ip,
         ...(auth ? { userId: auth.user.id } : {}),
       });
@@ -330,45 +402,47 @@ function v1Core<P>(options: V1RouteOptions, handler: Handler<P>) {
     }
     try {
       const locale = requestLocale(req, url);
-      const params = (segment ? await segment.params : {}) as P;
-      const result = await handler(
-        { req, url, locale, ip, auth, bearerSent: bearer !== null },
-        params,
-      );
+      const ctx: V1Context = { req, url, locale, ip, auth, bearerSent: bearer !== null };
+      // An answer to a signed-in request may be the member's own: never a shared cache's.
+      const cacheControl =
+        bearer !== null && CACHE[options.cache].startsWith("public")
+          ? CACHE.personal
+          : CACHE[options.cache];
+      const reading = req.method === "GET" || req.method === "HEAD";
+      const seconds = options.sharedSeconds ?? SHARED_SECONDS[options.cache];
+      if (reading && bearer === null && seconds > 0) {
+        // All an answer to a request without a token may differ by: what Vary names, the app
+        // that asked (VARY_APP_CLIENT) and the address asked for.
+        const key = `${appClientPlatform(req) ?? "web"} ${locale} ${url.pathname}${url.search}`;
+        const make = async () => {
+          const result = await handler(ctx, params);
+          if (result.kind === "raw") throw new Error("a raw answer is never shared");
+          return answerOf(result, cacheControl, locale);
+        };
+        const answer = await shared(
+          `v1 ${key}`,
+          {
+            seconds,
+            bytesOf: ({ body }) => body?.byteLength ?? 0,
+            // One that is less than it should be says that no cache may keep it.
+            mayKeep: ({ headers }) =>
+              cacheControl === CACHE.none || headers["cache-control"] !== CACHE.none,
+            inTurn: (work) => inTurn(who, work),
+          },
+          make,
+        );
+        return send(req, answer, limitHeaders);
+      }
+      const result = await (reading
+        ? inTurn(who, () => handler(ctx, params))
+        : handler(ctx, params));
       if (result.kind === "raw") {
         for (const [key, value] of Object.entries(limitHeaders)) {
           result.response.headers.set(key, value);
         }
         return result.response;
       }
-      // An answer to a signed-in request may be the member's own: never a shared cache's.
-      const cacheControl =
-        bearer !== null && CACHE[options.cache].startsWith("public")
-          ? CACHE.personal
-          : CACHE[options.cache];
-      if (result.status === 204) {
-        return new Response(null, {
-          status: 204,
-          headers: { "cache-control": CACHE.none, ...limitHeaders, ...result.headers },
-        });
-      }
-      const text = JSON.stringify(result.body);
-      const etag = etagOf(text);
-      const headers: Record<string, string> = {
-        "cache-control": cacheControl,
-        "content-language": locale,
-        vary: "Accept-Language, Authorization",
-        etag,
-        ...limitHeaders,
-        ...result.headers,
-      };
-      if (result.status === 200 && matchesIfNoneMatch(req.headers.get("if-none-match"), etag)) {
-        return new Response(null, { status: 304, headers });
-      }
-      return new Response(req.method === "HEAD" ? null : text, {
-        status: result.status,
-        headers: { "content-type": "application/json; charset=utf-8", ...headers },
-      });
+      return send(req, answerOf(result, cacheControl, locale), limitHeaders);
     } catch (err) {
       if (err instanceof V1Error) return errorResponse(err, limitHeaders);
       // Deleted by the member's other request while this one was on its way.
@@ -401,7 +475,7 @@ export function v1Route(options: V1RouteOptions, handler: Handler<Record<string,
 }
 
 /** A v1 route with path parameters (`[slug]`, `[type]`, …). */
-export function v1RouteWith<P>(options: V1RouteOptions, handler: Handler<P>) {
+export function v1RouteWith<P>(options: V1RouteOptions<P>, handler: Handler<P>) {
   const run = v1Core(options, handler);
   return (req: NextRequest, segment: { params: Promise<P> }): Promise<Response> =>
     run(req, segment);

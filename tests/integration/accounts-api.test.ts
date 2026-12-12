@@ -14,7 +14,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { prisma } from "@/lib/db/client";
 import { issueAppRegistrationToken } from "@/lib/auth/app-registration";
-import { REFRESH_RETRY_GRACE_MS } from "@/lib/auth/app-session";
 import { recordMergedInto } from "@/lib/data/slug-aliases";
 
 import { POST as registerPost } from "@/app/api/v1/auth/register/route";
@@ -351,7 +350,7 @@ describe("the apps' account API (real DB)", () => {
     expect((await bogus.json()).error.reason).toBe("invalid_token");
   });
 
-  it("rotates on refresh, forgives a quick retry, and ends the session on later reuse", async () => {
+  it("rotates on refresh, and ends the session when the old token comes back after that", async () => {
     const first = await refreshPost(
       call("/api/v1/auth/refresh", { method: "POST", body: { refreshToken: refresh } }),
     );
@@ -362,23 +361,14 @@ describe("the apps' account API (real DB)", () => {
     expect((await meGet(call("/api/v1/me", { token: access }))).status).toBe(401);
     expect((await meGet(call("/api/v1/me", { token: rotated.accessToken }))).status).toBe(200);
 
-    // A lost answer: the app asks again with the same old token, within the grace.
-    const retry = await refreshPost(
-      call("/api/v1/auth/refresh", { method: "POST", body: { refreshToken: refresh } }),
-    );
-    expect(retry.status).toBe(200);
-    const retried = (await retry.json()).tokens;
-
-    // Later, the old token again: two holders of one token, so the session ends.
-    await prisma.appSession.updateMany({
-      where: { userId },
-      data: { rotatedAt: new Date(Date.now() - REFRESH_RETRY_GRACE_MS - 1_000) },
-    });
+    // The new pair has been used, so the old token is a copy: two holders, and the session ends
+    // (the rule in full: app-login-renewal.test.ts).
     const reuse = await refreshPost(
       call("/api/v1/auth/refresh", { method: "POST", body: { refreshToken: refresh } }),
     );
     expect(reuse.status).toBe(401);
-    expect((await meGet(call("/api/v1/me", { token: retried.accessToken }))).status).toBe(401);
+    expect((await reuse.json()).error.reason).toBe("invalid_token");
+    expect((await meGet(call("/api/v1/me", { token: rotated.accessToken }))).status).toBe(401);
 
     const login = await loginPost(
       call("/api/v1/auth/login", {
@@ -389,48 +379,6 @@ describe("the apps' account API (real DB)", () => {
     const tokens = (await login.json()).tokens;
     access = tokens.accessToken;
     refresh = tokens.refreshToken;
-  });
-
-  it("forgives one quick retry only, and knows the pair a retry replaced", async () => {
-    const signIn = async () =>
-      (
-        await (
-          await loginPost(
-            call("/api/v1/auth/login", {
-              method: "POST",
-              body: { email: EMAIL, password: PASSWORD, device },
-            }),
-          )
-        ).json()
-      ).tokens;
-    const refreshWith = (refreshToken: string) =>
-      refreshPost(call("/api/v1/auth/refresh", { method: "POST", body: { refreshToken } }));
-
-    // A second retry with the replaced token: a copy, so the session ends.
-    const a = await signIn();
-    expect((await refreshWith(a.refreshToken)).status).toBe(200);
-    const aRetry = await refreshWith(a.refreshToken);
-    expect(aRetry.status).toBe(200);
-    const aRetried = (await aRetry.json()).tokens;
-    const aAgain = await refreshWith(a.refreshToken);
-    expect(aAgain.status).toBe(401);
-    expect((await aAgain.json()).error.reason).toBe("invalid_token");
-    expect((await meGet(call("/api/v1/me", { token: aRetried.accessToken }))).status).toBe(401);
-
-    // The pair a retry replaced coming back (the real device, after a copy retried): ends it.
-    const b = await signIn();
-    const bFirst = (await (await refreshWith(b.refreshToken)).json()).tokens;
-    const bRetried = (await (await refreshWith(b.refreshToken)).json()).tokens;
-    const bStale = await refreshWith(bFirst.refreshToken);
-    expect(bStale.status).toBe(401);
-    expect((await meGet(call("/api/v1/me", { token: bRetried.accessToken }))).status).toBe(401);
-
-    // The retry does not renew the window: after it, the replaced token is reuse.
-    const c = await signIn();
-    const cFirst = (await (await refreshWith(c.refreshToken)).json()).tokens;
-    const cNext = (await (await refreshWith(cFirst.refreshToken)).json()).tokens;
-    expect((await meGet(call("/api/v1/me", { token: cNext.accessToken }))).status).toBe(200);
-    await logoutPost(call("/api/v1/auth/logout", { method: "POST", token: cNext.accessToken }));
   });
 
   it("holds an account after many wrong passwords, except for installs that signed in before", async () => {

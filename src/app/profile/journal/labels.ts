@@ -1,5 +1,5 @@
 import type { Translator } from "@/lib/i18n/translator";
-import { changeLabels } from "../change-labels";
+import { changeLabels, newerVersionLabels } from "../change-labels";
 
 /** The journal's words, which its parts in the browser cannot look up. */
 export const journalLabels = (t: Translator, locale: string, favoritesOnly: boolean) => ({
@@ -29,6 +29,11 @@ export const journalLabels = (t: Translator, locale: string, favoritesOnly: bool
   rateLimited: t("profile.journal.rateLimited"),
   saveFailed: t("profile.journal.saveFailed"),
   serverFailed: t("profile.journal.serverFailed"),
+  changedElsewhere: t("profile.journal.changedElsewhere"),
+  goneElsewhere: t("profile.journal.goneElsewhere"),
+  saveAsNew: t("profile.journal.saveAsNew"),
+  savedAsNew: t("profile.journal.savedAsNew"),
+  newer: newerVersionLabels(t),
   draftBack: t("profile.journal.draftBack"),
   leaveWarning: t("profile.journal.leaveWarning"),
   favorite: t("profile.journal.favorite"),

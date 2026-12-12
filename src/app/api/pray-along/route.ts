@@ -1,6 +1,7 @@
 import { type NextRequest } from "next/server";
 
 import { requireUser } from "@/lib/auth";
+import { shared } from "@/lib/cache/shared";
 import type { MysterySetKey } from "@/lib/content-shared/rosary";
 import { getProfileForUser } from "@/lib/data/profile";
 import { getLocale } from "@/lib/i18n/server";
@@ -12,11 +13,12 @@ import {
   scriptForRosary,
   type BuiltScript,
 } from "@/lib/pray-along/server";
-import { buildManifest } from "@/lib/pray-along/store";
+import { buildManifest, type Manifest } from "@/lib/pray-along/store";
 import { isRate, type Rate } from "@/lib/pray-along/rate";
 import { DEFAULT_VOICE, voiceOrDefault, type Voice } from "@/lib/pray-along/voice-choice";
-import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
-import { getClientIpOrNull } from "@/lib/security/request";
+import { networkOf } from "@/lib/security/network";
+import { rateLimit, rateLimitHeaders, RATE_POLICIES } from "@/lib/security/rate-limit";
+import { getEdgeClientIp } from "@/lib/security/request";
 
 export const dynamic = "force-dynamic";
 
@@ -26,9 +28,12 @@ const CHOSEN = /^[a-z]{2,3}$/;
 
 const NO_STORE = { "cache-control": "private, no-store" };
 
-function bad(status: number, error: string) {
-  return Response.json({ error }, { status, headers: NO_STORE });
+function bad(status: number, error: string, headers: Record<string, string> = {}) {
+  return Response.json({ error }, { status, headers: { ...NO_STORE, ...headers } });
 }
+
+/** Less than the 2.5 seconds after which a player that waits for a clip asks again. */
+const SHARED_SECONDS = 2;
 
 interface Listener {
   voice: Voice;
@@ -84,11 +89,9 @@ async function listener(): Promise<Listener> {
  * so the player says so at once. Why a clip failed never leaves the server.
  */
 export async function GET(req: NextRequest) {
-  const ip = getClientIpOrNull(req);
-  const limit = await rateLimit(`pray-along:${ip ?? "unknown"}`, RATE_POLICIES.prayAlong, {
-    ipAddress: ip,
-  });
-  if (!limit.ok) return bad(429, "rate_limited");
+  const policy = RATE_POLICIES.prayAlong;
+  const limit = await rateLimit(`pray-along:${networkOf(getEdgeClientIp(req))}`, policy);
+  if (!limit.ok) return bad(429, "rate_limited", rateLimitHeaders(limit, policy));
 
   const params = req.nextUrl.searchParams;
   const kind = params.get("kind");
@@ -97,37 +100,47 @@ export async function GET(req: NextRequest) {
   const set = SETS.includes(setParam as MysterySetKey) ? (setParam as MysterySetKey) : null;
   const chosenRaw = (params.get("chosen") ?? "").toLowerCase();
   const chosen = CHOSEN.test(chosenRaw) ? chosenRaw : null;
-  const pageLang = toAudioLang(await getLocale()) ?? "en";
-
-  let built: BuiltScript | null = null;
-  try {
-    if (kind === "prayer") {
-      if (!SLUG.test(slug)) return bad(400, "invalid");
-      built = await scriptForPrayer(slug, chosen, pageLang);
-    } else if (kind === "novena") {
-      const day = Number(params.get("day"));
-      if (!SLUG.test(slug) || !Number.isInteger(day) || day < 1 || day > 60) {
-        return bad(400, "invalid");
-      }
-      built = await scriptForNovenaDay(slug, day - 1, chosen, pageLang);
-    } else if (kind === "rosary") {
-      built = await scriptForRosary(set ?? "joyful", chosen, pageLang);
-    } else if (kind === "guide") {
-      if (!SLUG.test(slug)) return bad(400, "invalid");
-      built = await scriptForGuide(slug, chosen, pageLang, set);
-    } else {
+  const day = Number(params.get("day"));
+  if (kind === "prayer" || kind === "guide" || kind === "novena") {
+    if (!SLUG.test(slug)) return bad(400, "invalid");
+    if (kind === "novena" && (!Number.isInteger(day) || day < 1 || day > 60)) {
       return bad(400, "invalid");
     }
+  } else if (kind !== "rosary") {
+    return bad(400, "invalid");
+  }
+  const locale = await getLocale();
+  const pageLang = toAudioLang(locale) ?? "en";
+
+  const build = (): Promise<BuiltScript | null> => {
+    if (kind === "prayer") return scriptForPrayer(slug, chosen, pageLang);
+    if (kind === "novena") return scriptForNovenaDay(slug, day - 1, chosen, pageLang);
+    if (kind === "guide") return scriptForGuide(slug, chosen, pageLang, set);
+    return scriptForRosary(set ?? "joyful", chosen, pageLang);
+  };
+
+  const { voice, rate, member } = await listener();
+  // The same for everybody who presses play on the same prayer together, in the same voice.
+  const key = `web playlist ${JSON.stringify([kind, slug, day, set, chosen, locale, voice])}`;
+  let playlist: { title: string; manifest: Manifest } | null;
+  try {
+    playlist = await shared(
+      key,
+      { seconds: SHARED_SECONDS, bytesOf: (made) => JSON.stringify(made).length },
+      async () => {
+        const built = await build();
+        if (!built || built.script.items.length === 0) return null;
+        return { title: built.title, manifest: await buildManifest(built.script, voice) };
+      },
+    );
   } catch {
     return bad(500, "error");
   }
-  if (!built || built.script.items.length === 0) return bad(404, "not_found");
-
-  const { voice, rate, member } = await listener();
-  const manifest = await buildManifest(built.script, voice);
+  if (!playlist) return bad(404, "not_found");
+  const { title, manifest } = playlist;
   return Response.json(
     {
-      title: built.title,
+      title,
       lang: manifest.lang,
       voice: manifest.voice,
       rate,

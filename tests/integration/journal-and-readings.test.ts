@@ -7,10 +7,13 @@ import { randomBytes } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { JOURNAL_BODY_MAX, JOURNAL_TITLE_MAX } from "@/app/profile/journal/limits";
 import { prisma } from "@/lib/db/client";
 import {
   createJournalEntry,
+  listJournalEntries,
   listJournalEntriesByDate,
+  setJournalFavorite,
   updateJournalEntry,
 } from "@/lib/data/journal";
 import { journalDateOf } from "@/lib/data/journal-date";
@@ -56,8 +59,9 @@ describe("journal dates", () => {
     expect(entries[0]!.entryDate).toBeNull();
     expect(journalDateOf(entries[0]!)).toBe(entries[0]!.createdAt.toISOString().slice(0, 10));
 
-    const page = await listJournalEntriesByDate(userId, { take: 2, skip: 1 });
-    expect(page.entries.map((e) => e.title)).toEqual(["c", "b"]);
+    const page = await listJournalEntriesByDate(userId, { page: 2, pageSize: 2 });
+    expect(page).toMatchObject({ total: 4, page: 2, pageCount: 2 });
+    expect(page.entries.map((e) => e.title)).toEqual(["b", "old"]);
   });
 
   it("changes the date with an update", async () => {
@@ -66,6 +70,78 @@ describe("journal dates", () => {
       entryDate: new Date("1999-12-31T00:00:00Z"),
     });
     expect(result.ok && journalDateOf(result.entry)).toBe("1999-12-31");
+  });
+});
+
+describe("a journal of entries as long as they may be", () => {
+  const SORTS = ["newest", "oldest", "updated", "favorite"] as const;
+  let writer = "";
+  let goalId = "";
+
+  // 100,000 Korean letters: 300 KB as the database counts them, so three to a megabyte.
+  beforeAll(async () => {
+    const member = await prisma.user.create({
+      data: {
+        email: `${PREFIX}-long@integration.test`,
+        passwordHash: "x",
+        firstName: "Marcus",
+        lastName: "Bryan",
+        goals: { create: { title: "Write every day" } },
+      },
+      include: { goals: true },
+    });
+    writer = member.id;
+    goalId = member.goals[0]!.id;
+    for (const n of [1, 2, 3, 4, 5, 6, 7]) {
+      const { id } = await createJournalEntry({
+        userId: writer,
+        title: `${n}${"기".repeat(JOURNAL_TITLE_MAX - 1)}`,
+        body: "기도".repeat(JOURNAL_BODY_MAX / 2),
+        entryDate: new Date(`2026-01-0${n}T00:00:00Z`),
+        goalId: n % 2 ? goalId : null,
+      });
+      if (n > 3) await setJournalFavorite(id, writer, true);
+    }
+  });
+  afterAll(async () => {
+    await prisma.user.deleteMany({ where: { id: writer } });
+  });
+
+  const numbers = (entries: { title: string; body: string }[]) =>
+    entries.map(({ title, body }) => {
+      expect([title.length, body.length]).toEqual([JOURNAL_TITLE_MAX, JOURNAL_BODY_MAX]);
+      return Number(title[0]);
+    });
+
+  it("has pages of about a megabyte, with every entry on one of them", async () => {
+    for (const [filter, pages] of [
+      [{}, [[7, 6, 5], [4, 3, 2], [1]]],
+      [{ favoritesOnly: true }, [[7, 6, 5], [4]]],
+      [{ goalId }, [[7, 5, 3], [1]]],
+      [{ goalId, favoritesOnly: true }, [[7, 5]]],
+    ] as [object, number[][]][]) {
+      const total = pages.flat().length;
+      for (const [index, page] of pages.entries()) {
+        const answer = await listJournalEntriesByDate(writer, { ...filter, page: index + 1 });
+        expect(answer).toMatchObject({ total, page: index + 1, pageCount: pages.length });
+        expect(numbers(answer.entries)).toEqual(page);
+      }
+    }
+  });
+
+  it.each(SORTS)("is read to its end in parts: %s", async (sort) => {
+    const seen: number[] = [];
+    for (let skip: number | null = 0; skip !== null; ) {
+      const part: Awaited<ReturnType<typeof listJournalEntries>> = await listJournalEntries(
+        writer,
+        { sort, take: 200, skip },
+      );
+      expect(part.entries.length).toBeLessThanOrEqual(3);
+      seen.push(...numbers(part.entries));
+      skip = part.nextSkip;
+    }
+    const down = [7, 6, 5, 4, 3, 2, 1];
+    expect(seen).toEqual(sort === "oldest" ? down.reverse() : down);
   });
 });
 

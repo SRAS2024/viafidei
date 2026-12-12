@@ -17,11 +17,11 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
   (`2026-11-28` for civil dates, `2026-11-28T14:03:11.000Z` for instants).
 - All part-1 endpoints are `GET` (and `HEAD`) and need no account. Part-2 bodies are JSON
   (`Content-Type: application/json`, at most 16 KB); anything else is a 400. The exceptions
-  are the journal, goals and milestones routes (§7.8, §7.11, §7.12: JSON up to 128 KB, over it
-  413), a saved reading and the prayer days (§7.9, §7.10: over 16 KB is a 413), a support
-  request (§7.13: up to 32 KB, over it 413) and the profile photo (`PUT /me/photo`, §7.7): an
-  image of up to 350 KB, sent as the body itself or as JSON `{ dataUrl }` (that body up to
-  720,896 bytes).
+  are the journal (§7.8: JSON up to 640 KB, over it 413), goals and milestones (§7.11, §7.12: up
+  to 128 KB, over it 413), a saved reading and the prayer days (§7.9, §7.10: over 16 KB is a
+  413), a support request (§7.13: up to 32 KB, over it 413) and the profile photo
+  (`PUT /me/photo`, §7.7): an image of up to 350 KB, sent as the body itself or as JSON
+  `{ dataUrl }` (that body up to 720,896 bytes).
 - The API never sets or reads cookies (the website's device cookie is not sent on `/api/v1`).
   A signed-in request carries `Authorization: Bearer <accessToken>` (§7); with that header a
   public endpoint's answer is `private` (never stored by a shared cache) and `Vary` names
@@ -70,18 +70,22 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
   `/novenas/*`, `/guides/*`, `/sacraments/*`, `/spiritual-life/*`, `/liturgy-history/*`,
   `/popes/*`, `/doctors/*`, `/rites/*`, `/parishes/*`, `/i/*`) for
   `9PS2WKDYU3.com.averentium.viafidei`, and excludes `/download*`, `/api/*`, `/admin*` and
-  `/saints/today*`; it also lists the app under `webcredentials` (password AutoFill). Only when
-  the server's `APP_LINKS_VERIFY_EMAIL=1` (off by default; turned on once every app build that
-  can be installed routes the link, §7.6) does it also claim the verification email's "Verify
-  email" link: `/verify-email` with a `token` query item, the component
-  `{ "/": "/verify-email", "?": { "token": "?*" } }` (the page without a token, the website's own
-  code form, stays in the browser), and `/verify-email` in the legacy `paths`.
-  `/.well-known/assetlinks.json` names `com.averentium.viafidei` with the signing-certificate
-  SHA-256 fingerprints in the server's `ANDROID_APP_SHA256_FINGERPRINTS` variable, and is an
-  empty list until that is set. It has no per-path entries: the paths an Android app opens are
-  the ones its own `autoVerify` intent filter lists, so that filter lists
+  `/saints/today*`; it also lists the app under `webcredentials` (password AutoFill). It claims
+  the verification email's "Verify email" link too (§7.6): `/verify-email` with a `token` query
+  item, the component `{ "/": "/verify-email", "?": { "token": "?*" } }` (the page without a
+  token, the website's own code form, stays in the browser), and `/verify-email` in the legacy
+  `paths`. The server's `APP_LINKS_VERIFY_EMAIL=0` takes that one claim away again.
+  `/.well-known/assetlinks.json` names `com.averentium.viafidei` with the SHA-256 fingerprints of
+  the four certificates it is signed with: Google Play's app signing key, the same post-quantum,
+  the one before it, and the upload key. They are public and stand in the code
+  (`src/lib/app-links.ts`); the server's `ANDROID_APP_PACKAGE` and
+  `ANDROID_APP_SHA256_FINGERPRINTS` take their place when they are set. A build signed with any
+  other certificate opens no links. The file has no per-path entries: the paths an Android app
+  opens are the ones its own `autoVerify` intent filter lists, so that filter lists
   `{ scheme: "https", host: "etviafidei.com", path: "/verify-email" }` beside the detail
-  routes' `pathPrefix` entries. Both are JSON, served directly (no redirect, no cookie).
+  routes' `pathPrefix` entries. That filter cannot leave a path out, so on Android
+  `/saints/today` comes to the app as well, which opens its first page for it. Both files are
+  JSON, served directly (no redirect, no cookie).
 - The website's detail pages answer a real `404` for a missing item and `308` for an old
   slug, so link checkers and the apps' share sheets can rely on the status.
 
@@ -103,6 +107,11 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
 | a member's profile photo (`/photos/{key}`)      | `private, max-age=31536000, immutable` (§7.7)                    |
 | everything signed in (part 2)                   | `private, no-store`                                              |
 
+The server itself keeps a public answer (one asked for without an `Authorization` header) for a
+moment and gives the same to the next who asks for the same address in the same language: 60
+seconds, search 30, the pray-along playlist 2; parishes near and changes not at all. What is
+published, changed or withdrawn empties it at once.
+
 ### 1.5 Errors
 
 Every error has the same body and a real HTTP status (the website's "soft 404" never
@@ -119,9 +128,9 @@ applies to the API):
 | 401    | `unauthorized`    | no, expired or revoked token (`error.reason`: `missing_token`, `invalid_token`); `WWW-Authenticate: Bearer`                                                                     |
 | 403    | `forbidden`       | refused on purpose, `error.reason` says why (registration, §7)                                                                                                                  |
 | 404    | `not_found`       | unknown type, slug, id, section, or no audio exists for this text                                                                                                               |
-| 409    | `conflict`        | e.g. email already registered (`error.reason: "email_taken"`), a finished goal (`completed`, §7.11), an app-made id already in use (`id_taken`, §1.8)                           |
+| 409    | `conflict`        | email already registered (`error.reason: "email_taken"`), a finished goal (`completed`, §7.11), an id in use (`id_taken`, §1.8), newer words (`changed_elsewhere`, §7.8)        |
 | 410    | `withdrawn`       | the item existed and was withdrawn; `error.id` is its id. Delete offline copies. A parish may add `error.reason` (§4.4)                                                         |
-| 413    | `too_large`       | the profile photo is over 350 KB (JSON body over 720,896 bytes), a journal, goal or milestone request over 128 KB, saved readings or prayer days over 16 KB; `error.limitBytes` |
+| 413    | `too_large`       | a photo over 350 KB (JSON body over 720,896 bytes), a journal entry over 640 KB, a goal or milestone over 128 KB, saved readings and prayer days over 16 KB; `error.limitBytes` |
 | 422    | `unprocessable`   | well-formed but refused; `error.reason` (`weak_password`, `placeholder_name`, `unsupported_type`, …)                                                                            |
 | 429    | `rate_limited`    | `error.retryAfter` (seconds) and the `Retry-After` header                                                                                                                       |
 | 500    | `server_error`    | unexpected; retry with backoff                                                                                                                                                  |
@@ -131,40 +140,79 @@ applies to the API):
 
 ### 1.6 Rate limits
 
-Fixed windows, keyed per client IP for anonymous calls and per account once signed in (a
+Counted per client IP for anonymous calls (an IPv6 /64 is one) and per account once signed in (a
 valid bearer token; a signed-in call is never keyed by IP, so many members behind one
 carrier NAT do not share a budget). The limits are the same either way.
 
 An answer counted by a read's limit, one of the first five rows (`api…` and `prayAlong`),
 carries that row's `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (epoch
 seconds). The other rows (signing in and up, and what a member writes) are counted without
-these headers. Every 429 carries `Retry-After`, whichever row refused.
+these headers. Every 429 carries `Retry-After` in whole seconds, whichever row refused, and the
+same number as `error.retryAfter`.
 
-| Policy                 | Limit                           | Keyed by         | Endpoints                                                                                                                                                                |
-| ---------------------- | ------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `apiRead`              | 600 / min                       | IP, or account   | catalog, lists, items, history, today, readings, changes, parishes text search and detail; `/me`, `/me/settings`, `/me/sessions`, all `GET /me/…` reads, refresh, logout |
-| `apiSearch`            | 60 / min                        | IP, or account   | search                                                                                                                                                                   |
-| `apiNear`              | 30 / min                        | IP, or account   | parishes near                                                                                                                                                            |
-| `apiBundle`            | 60 / min                        | IP, or account   | offline bundles                                                                                                                                                          |
-| `prayAlong`            | 90 / min                        | IP, or account   | pray-along playlist                                                                                                                                                      |
-| `login`                | 5 / 15 min                      | IP + address     | `POST /auth/login`                                                                                                                                                       |
-| `loginAccount`         | 30 wrong passwords / 15 min     | address (any IP) | `POST /auth/login`                                                                                                                                                       |
-| `appRegistrationToken` | 900 / hour                      | IP               | `POST /auth/registration-token`                                                                                                                                          |
-| `appRegister`          | 60 / hour                       | IP               | `POST /auth/register`: tries that made no account (one that makes an account gives its own back; a request refused for its answers takes none, §7.2)                     |
-| `appRegisterDaily`     | 300 accounts / day              | IP               | `POST /auth/register`: past it 429 `daily_limit`                                                                                                                         |
-| `appRegisterSiteDaily` | 20,000 accounts / day           | the apps         | `POST /auth/register`: past it 429 `daily_limit`                                                                                                                         |
-| `appWelcomeDaily`      | 60 emails / day                 | IP               | `POST /auth/register`: past it the account is made without its email (`verificationEmailSent: false`, §7.6)                                                              |
-| `appWelcomeSiteDaily`  | 300 emails / day                | the apps         | `POST /auth/register`: the same, for every app together                                                                                                                  |
-| `passwordReset`        | 20 / hour                       | IP               | `POST /auth/forgot-password`                                                                                                                                             |
-| `accountSecurity`      | 10 / 15 min                     | account          | `POST /me/password`, `DELETE /me`                                                                                                                                        |
-| `savedItem`            | 60 / min                        | account          | `PUT` / `DELETE` of `/me/favorites/{type}/{slug}` and `/me/readings/{date}`; `PATCH /me/prayer-days` (one count for all three)                                           |
-| `mediaUpload`          | 10 / min                        | account          | `PUT` / `DELETE /me/photo`, with the website's own photo changes (one count per account); each also counts against `apiRead`                                             |
-| `userWrite`            | 30 / min                        | account          | `POST`, `PATCH` and `DELETE` under `/me/journal`, with the website's own journal changes (one count per account)                                                         |
-| `goalWrite`            | 60 / min                        | account          | `POST`, `PATCH` and `DELETE` under `/me/goals`, and apart from them under `/me/milestones`, each with the website's own changes (one count per account)                  |
-| clip audio             | not limited (immutable, cached) |                  | `/api/pray-along/clip/*`                                                                                                                                                 |
+- **Reads** (`api…` and `prayAlong`) read "N at once, then M / min": a caller may ask for N in
+  one go and gets M of them back each minute, evenly, until it has N again.
+  `X-RateLimit-Limit` is N. One that is refused is told a moment of its own, at most 30 seconds
+  away, so a crowd that has to wait comes back one after the other and not all together.
+- **Everything else** is a fixed window that begins with the first one counted: N in the window,
+  and `Retry-After` is its end.
+
+| Policy                 | Limit                           | Keyed by         | Endpoints                                                                                                                                               |
+| ---------------------- | ------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apiRead`              | 12,000 at once, then 600 / min  | IP, or account   | catalog, lists, items, history, today, readings, changes, a parish; `/me`, `/me/settings`, `/me/sessions`, all `GET /me/…` reads, refresh, logout       |
+| `apiSearch`            | 3,000 at once, then 60 / min    | IP, or account   | search; the parish directory (`/parishes`, `/sections/parishes/items`), every page of which is looked up among all the parishes                         |
+| `apiNear`              | 1,500 at once, then 30 / min    | IP, or account   | parishes near                                                                                                                                           |
+| `apiBundle`            | 1,500 at once, then 60 / min    | IP, or account   | offline bundles                                                                                                                                         |
+| `prayAlong`            | 6,000 at once, then 120 / min   | IP, or account   | pray-along playlist                                                                                                                                     |
+| `login`                | 5 / 15 min                      | IP + address     | `POST /auth/login`                                                                                                                                      |
+| `loginAccount`         | 30 wrong passwords / 15 min     | address (any IP) | `POST /auth/login`                                                                                                                                      |
+| `appRegistrationToken` | 900 / hour                      | IP               | `POST /auth/registration-token`                                                                                                                         |
+| `appRegister`          | 60 / hour                       | IP               | `POST /auth/register`: tries that made no account (one that makes an account gives its own back; a request refused for its answers takes none, §7.2)    |
+| `appRegisterDaily`     | 300 accounts / day              | IP               | `POST /auth/register`: past it 429 `daily_limit`                                                                                                        |
+| `appRegisterSiteDaily` | 20,000 accounts / day           | the apps         | `POST /auth/register`: past it 429 `daily_limit`                                                                                                        |
+| `appWelcomeDaily`      | 60 emails / day                 | IP               | `POST /auth/register`: past it the account is made without its email (`verificationEmailSent: false`, §7.6)                                             |
+| `appWelcomeSiteDaily`  | 300 emails / day                | the apps         | `POST /auth/register`: the same, for every app together                                                                                                 |
+| `passwordReset`        | 20 / hour                       | IP               | `POST /auth/forgot-password`                                                                                                                            |
+| `accountSecurity`      | 10 / 15 min                     | account          | `POST /me/password`, `DELETE /me`                                                                                                                       |
+| `savedItem`            | 60 / min                        | account          | `PUT` / `DELETE` of `/me/favorites/{type}/{slug}` and `/me/readings/{date}`; `PATCH /me/prayer-days` (one count for all three)                          |
+| `mediaUpload`          | 10 / min                        | account          | `PUT` / `DELETE /me/photo`, with the website's own photo changes (one count per account); each also counts against `apiRead`                            |
+| `userWrite`            | 30 / min                        | account          | `POST`, `PATCH` and `DELETE` under `/me/journal`, with the website's own journal changes (one count per account)                                        |
+| `goalWrite`            | 60 / min                        | account          | `POST`, `PATCH` and `DELETE` under `/me/goals`, and apart from them under `/me/milestones`, each with the website's own changes (one count per account) |
+| clip audio             | not limited (immutable, cached) |                  | `/api/pray-along/clip/*`                                                                                                                                |
 
 The email-verification endpoints' own limits (the code, Resend, the link) are in §7.6, and
 those of the reset emails at the end of this section.
+
+**Why the reads are this wide.** One address can be a parish hall whose people open the app
+together, or a phone carrier's. There is no cache in front of the server, so every read of theirs
+arrives here. "At once" is room for them, "a minute" is what a program is held to that goes on and
+on:
+
+| Policy      | At once, it holds                                                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apiRead`   | 700 people who open the app in the same minute (up to 16 reads each: today, 11 pages of prayers, the catalog, a prayer, the login, a photo) |
+| `apiSearch` | 500 people who each type one name (a request for each pause in the typing)                                                                  |
+| `apiNear`   | 500 people who press "near me" together and look at three pages                                                                             |
+| `apiBundle` | 500 people who each keep three things for offline, or one new phone that fetches hundreds of favorites                                      |
+| `prayAlong` | 500 people who wait half a minute for the same prayer's clips (the player asks every 2.5 seconds)                                           |
+
+These limits guard the server's time and nothing else, so they are counted in its memory and start
+anew when it is deployed. Two things keep them affordable: what is the same for everybody is made
+once and kept a moment (§1.4), and one caller's answers are made a few at a time (at most six),
+with everybody else served in between. Measured on 12 December 2026: a production build and its
+database on one Mac (M5 Pro); production's processor is taken to be about three times slower.
+
+| What                                                                                 | Before 1.4                                                    | From 1.4                                              |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------- | ----------------------------------------------------- |
+| Counting one read                                                                    | a write to the disk, 3 ms; one address's reads waited in line | in memory, no wait                                    |
+| One prayer, 50 people of one address asking at once                                  | 310 answers a second                                          | 2,400 answers a second                                |
+| A page of 100 prayers in Spanish, asked for by many at once                          | 75 answers a second                                           | 2,600 answers a second                                |
+| 700 people of one address open the app within a minute, then search, pray and listen | refused from the 43rd person on                               | 15,500 requests, all answered, 95 in 100 within 13 ms |
+| Four other people's wait (median) while one address sends 100 requests at a time     | 294 ms                                                        | 75 ms                                                 |
+| A program that asks for something new as fast as it can                              | 600 answers a minute                                          | 12,000 in the first half minute, then 600 a minute    |
+
+While that program used up its 12,000, and while it asked for 50 heavy pages at once, four other
+people waited 25 ms at most (median).
 
 The sign-up rows (`app…`) are wide on purpose: the apps open only with an account, and one
 address can hold many people (a parish that announces the app is one Wi-Fi, and a phone carrier
@@ -203,9 +251,10 @@ answer:
 "page": { "number": 2, "size": 30, "total": 1028, "count": 35 }
 ```
 
-`count` is the number of pages. Order and filters are exactly the website's. Unlike the
-website, a page past the end answers an empty `items` array (so infinite scroll stops)
-rather than repeating the last page.
+`count` is the number of pages. Read on until it, and never work the pages out from `total`: a
+page of the journal can hold fewer than `pageSize` entries, where they are long (§7.8). Order and
+filters are exactly the website's. Unlike the website, a page past the end answers an empty
+`items` array (so infinite scroll stops) rather than repeating the last page.
 
 ### 1.8 Sending a request again
 
@@ -223,7 +272,8 @@ exactly as it was, and nothing is done twice.
   with `error.reason: "id_taken"`: make another. Without an `id` the server makes one, and a
   second try makes a second row. A milestone is told apart by its `slug` instead (§7.12).
 - **Changing** a goal, a step or an entry to the same thing, and finishing, archiving or restoring
-  a goal, answer the same the second time. A goal keeps the day it was first finished.
+  a goal, answer the same the second time. A goal keeps the day it was first finished. That holds
+  with `baseUpdatedAt` too (§7.8): words that are there already are a 200, whatever their version.
 - **Deleting** answers 204 whether or not the row was there, or was the member's.
 
 Two requests that cross (a double press, a phone and a browser) are taken one after the other;
@@ -865,12 +915,20 @@ Byzantine Churches, the region's most likely first). Apps read their Church list
 
 - `GET /api/v1/parishes?q=&filter=&page=&pageSize=`: the directory searched by name, town,
   region or postal code, in the website's order. Rows are §6.1.
-- `GET /api/v1/parishes/near?lat=&lon=&radiusKm=&limit=`: `lat` −90…90, `lon` −180…180,
-  `radiusKm` 1–800 (default 80), `limit` 1–50 (default 25). Widens like the website (asked →
-  240 km → 800 km → nearest anywhere) and says so:
-  `{ "items": [/* §6.1 + distanceKm, distanceMiles */], "total": 3, "requestedRadiusKm": 10, "radiusKm": 240, "widened": true }`
+- `GET /api/v1/parishes/near?lat=&lon=&radiusKm=&limit=&offset=`: `lat` −90…90, `lon`
+  −180…180, `radiusKm` 1–800 (default 80), `limit` 1–50 (default 25), `offset` 0 or more
+  (default 0). Widens like the website (asked → 240 km → 800 km → nearest anywhere) and says
+  so:
+  `{ "items": [/* §6.1 + distanceKm, distanceMiles */], "total": 63, "offset": 0, "hasMore": true, "requestedRadiusKm": 10, "radiusKm": 240, "widened": true }`
   (`radiusKm: null` = anywhere). Rate-limited `apiNear`, `private` cache, never logged with
   an identity.
+  - `total` is how many parishes there are within `radiusKm`, not how many rows were sent: around
+    a city that is hundreds. Say it as that, or say "the 25 nearest" of the rows shown.
+  - `hasMore` says that there are more after these rows. Ask for them with the same `lat`, `lon`
+    and `radiusKm` (the one that was asked for, not the one that answered) and `offset` = the
+    number of rows already shown. The order is by distance, and between two parishes at the same
+    distance always the same, so no parish comes twice and none is left out. An `offset` past the
+    last one answers no rows and the true `total`; it never looks in a wider circle.
 - `GET /api/v1/parishes/{slug}`: the parish detail; identical to `/api/v1/items/parish/{slug}`.
 
 ### 4.9 `GET /api/v1/changes`
@@ -1360,12 +1418,23 @@ endpoints need no CSRF protection; the website's own cookie routes check `Origin
   The server stores only their SHA-256, in one revocable session row per signed-in device.
 - `tokens` = `{ accessToken, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt }`.
   Access tokens last **1 hour**; refresh tokens **60 days**, renewed by every refresh.
-- Every refresh replaces **both** tokens. The refresh token just replaced still works
-  **once** within **60 seconds** of that refresh (an app whose answer was lost on a bad
-  network asks again and gets a fresh pair); the window is not renewed by the retry.
-  Presenting it a second time or after the window ends the device's session (it means two
-  holders of one token) and both must sign in again; so does presenting the pair that a
-  retry replaced. Treat `invalid`, `expired` and `reused` alike: sign out.
+- Every refresh replaces **both** tokens. If its answer does not arrive, **ask again with the
+  same refresh token**, after a second or after weeks, and as often as it takes: the replaced
+  token is granted a pair again for as long as the pair that replaced it has **never been
+  used** (no call with its access token, no refresh with its refresh token). There is no
+  time limit but the sixty days. Each such answer takes the place of the unused pair before
+  it, whose access token then answers 401; an app whose two requests reached the server in
+  the wrong order simply refreshes once more with the refresh token it has.
+- Once the new pair has been used, the replaced token is a copy: two hold one token. Presenting
+  it ends the device's session, and both must sign in again. So does presenting the refresh
+  token of a pair that was replaced unused, once a newer pair has been used. The first call
+  with a new access token, on 🔒 and public endpoints alike, is what counts as its use, and
+  the server writes it down before it answers. So **write a new pair to the Keychain /
+  Keystore before the first call with it**: an app that used a pair and then lost it has only
+  a copy left.
+- **401 from `POST /auth/refresh` is final**: sign out (invalid, expired and reused tokens are
+  answered alike, reason `invalid_token`). Anything else (no network, 429, 503) ends nothing:
+  keep the tokens and ask again.
 - Store tokens in the Keychain / Android Keystore only. Send the access token on 🔒 calls
   and, optionally, on public ones (pray-along then uses the member's voice and speed).
 - `device` = `{ name?: string (≤ 80 shown), platform: "ios" | "android", installId?: string }`;
@@ -1380,7 +1449,7 @@ endpoints need no CSRF protection; the website's own cookie routes check `Origin
 | `POST /auth/registration-token`         | —                                                                                                                                                                              | 201 `{ token, challenge, notBefore, expiresAt }`                                                                       | 429                                                                                                                                                                                                                                                                                             |
 | `POST /auth/register`                   | `{ email, password, firstName, lastName, language?, registrationToken, attestation?: { platform, token?, keyId? }, device, agreement, birthMonth, birthYear, parentConsent? }` | 201 `{ user, tokens, agreement, verificationEmailSent }`; the welcome email with link and code (§7.6)                  | 400 (`birth_date_required` / `age_too_young` / `parent_consent_required`, see Age below); 403 `too_fast` / `registration_token_invalid` / `registration_token_used`; 409 `email_taken`; 422 `weak_password` / `placeholder_name`; 429 (`daily_limit` once the day's accounts are used up, §1.6) |
 | `POST /auth/login`                      | `{ email, password, device }`                                                                                                                                                  | 200 `{ user, tokens }`                                                                                                 | 401 `invalid_credentials` (the same, in the same time, for an unknown address); 429 (`account_locked`: see below)                                                                                                                                                                               |
-| `POST /auth/refresh`                    | `{ refreshToken }`                                                                                                                                                             | 200 `{ tokens }`                                                                                                       | 401 `invalid_token`                                                                                                                                                                                                                                                                             |
+| `POST /auth/refresh`                    | `{ refreshToken }`                                                                                                                                                             | 200 `{ tokens }`                                                                                                       | 401 `invalid_token` (sign out); 503 (ask again)                                                                                                                                                                                                                                                 |
 | `POST /auth/logout` 🔒                  | —                                                                                                                                                                              | 204; this device's session ends on the server                                                                          |                                                                                                                                                                                                                                                                                                 |
 | `POST /auth/logout-all` 🔒              | —                                                                                                                                                                              | 204; every app session and every website sign-in end (this device too)                                                 |                                                                                                                                                                                                                                                                                                 |
 | `POST /auth/forgot-password`            | `{ email, device? }` (the same device object as at sign-in: an install that has signed in to the account before is held less, §1.6)                                            | 202 `{ sent: true }` always (no enumeration); the email links to the website's reset page                              | 400, 429                                                                                                                                                                                                                                                                                        |
@@ -1396,10 +1465,10 @@ endpoints need no CSRF protection; the website's own cookie routes check `Origin
 | `GET /me/favorites` 🔒                  | `?type=&page=&pageSize=` (default 50, max 100)                                                                                                                                 | `{ items: [{ favoriteId, savedAt, item: Summary }], page }`, newest first                                              | 400                                                                                                                                                                                                                                                                                             |
 | `PUT /me/favorites/{type}/{slug}` 🔒    | —                                                                                                                                                                              | 200 `{ favoriteId, savedAt }` (idempotent; an old slug saves the item it now means)                                    | 404; 429                                                                                                                                                                                                                                                                                        |
 | `DELETE /me/favorites/{type}/{slug}` 🔒 | —                                                                                                                                                                              | 204 (idempotent)                                                                                                       | 429                                                                                                                                                                                                                                                                                             |
-| `GET /me/journal` 🔒                    | `?page=&pageSize=&goalId=` (default 50, max 100)                                                                                                                               | 200 `{ items: [JournalEntry], page }`, by `date` newest first, then newest created first (§7.8)                        | 400                                                                                                                                                                                                                                                                                             |
+| `GET /me/journal` 🔒                    | `?page=&pageSize=&goalId=` (default 50, max 100)                                                                                                                               | 200 `{ items: [JournalEntry], page }`, by `date` newest first, then newest created first (§7.8: pages can be short)    | 400                                                                                                                                                                                                                                                                                             |
 | `GET /me/journal/{id}` 🔒               | —                                                                                                                                                                              | 200 `{ entry }`                                                                                                        | 404 `not_found` (unknown, or another member's)                                                                                                                                                                                                                                                  |
 | `POST /me/journal` 🔒                   | `{ id?, title, body?, date?, goalId? }` (§7.8)                                                                                                                                 | 201 `{ entry }`; 200 when `id` was used before (§1.8)                                                                  | 400 `invalid_request` + `issues`; 403 `agreement_required`; 404 (`goalId`); 409 `id_taken`; 413 `too_large`; 429                                                                                                                                                                                |
-| `PATCH /me/journal/{id}` 🔒             | any of `{ title, body, date }` (§7.8)                                                                                                                                          | 200 `{ entry }`                                                                                                        | 400; 403 `agreement_required`; 404; 413; 429                                                                                                                                                                                                                                                    |
+| `PATCH /me/journal/{id}` 🔒             | any of `{ title, body, date }`, with `baseUpdatedAt?` (§7.8)                                                                                                                   | 200 `{ entry }`                                                                                                        | 400; 403 `agreement_required`; 404; 409 `changed_elsewhere` + `entry`; 413; 429                                                                                                                                                                                                                 |
 | `DELETE /me/journal/{id}` 🔒            | —                                                                                                                                                                              | 204 (idempotent: an unknown or another member's id deletes nothing and also answers 204)                               | 429                                                                                                                                                                                                                                                                                             |
 | `GET /me/readings` 🔒                   | `?page=&pageSize=` (default 50, max 100)                                                                                                                                       | 200 `{ items: [{ savedId, savedAt, date, church, mass, variant, title }], page }`, newest saved first (§7.9)           | 400                                                                                                                                                                                                                                                                                             |
 | `PUT /me/readings/{date}` 🔒            | `?church=&mass=&variant=`, body `{ title }` (§7.9)                                                                                                                             | 200 `{ savedId, savedAt }` (idempotent; saving again updates the title)                                                | 400; 403 `agreement_required`; 413; 429                                                                                                                                                                                                                                                         |
@@ -1759,10 +1828,9 @@ limits refuses takes nothing from the others, and `Retry-After` says when it wil
 The words are the website's, in all twelve languages, through the apps' site-dictionary sync
 (keys `site:auth.verify.*`).
 
-**The "Verify email" link.** Today it opens the website's page on every device, which verifies
-it in the browser. Once the server's `APP_LINKS_VERIFY_EMAIL=1` is set (§1.3; Android: its
-intent filter), it opens the app when it is installed, and the website otherwise. The app is
-then opened with `https://etviafidei.com/verify-email?token=<token>`:
+**The "Verify email" link** opens the app when it is installed (§1.3), and otherwise the
+website's page, which verifies it in the browser. The app is opened with
+`https://etviafidei.com/verify-email?token=<token>`:
 
 1. Route `/verify-email` to the verification screen and keep its `token` query item (only that
    one); a `/verify-email` link without a token opens the code screen if signed in, else Today.
@@ -1775,12 +1843,12 @@ then opened with `https://etviafidei.com/verify-email?token=<token>`:
 
 Never write the incoming URL (it holds the token) to crash reports, analytics or logs.
 
-Turning it on: iOS reads the claim from the AASA, which Apple's CDN refreshes within about a
-day, and on install and update. Android needs the `/verify-email` path in the app's intent
-filter (§1.3). An installed build without this handling would open on Today and verify nothing,
-and on that phone the link would never reach Safari. So `APP_LINKS_VERIFY_EMAIL=1` is set only
-after every app build that can be installed (TestFlight, internal testing and the stores
-included) routes `/verify-email`. Until then the link opens the website on every device.
+A phone learns of a claim from the two files of §1.3: iOS when the app is installed or updated,
+and from Apple's own copy, renewed within about a day; Android when the app is installed or
+updated. Every build that can be installed (TestFlight, internal testing and the stores, from
+1.0.0 (1) on) has the page. A build without it would open on its first page and verify nothing,
+and on that phone the link would never reach the browser: so an app keeps `/verify-email` for
+as long as the link is claimed.
 
 Still to check on a real iPhone: whether Mail's one-time-code AutoFill offers the code in the
 spaced form the email shows ("123 456").
@@ -1887,10 +1955,17 @@ routes are 🔒; none is ever cached.
 - `isFavorite` is the website's Favorite mark. The API shows it and never changes it.
 - `goalId` is the goal the entry was written with (§7.11), or `null`. It is given when the entry
   is created and never changed; deleting the goal keeps the entry and makes it `null`.
+- `updatedAt` is the time of this version of its words: it moves, always to a later time than
+  before, when the title, text or date is changed, and not when the entry is marked a Favorite.
 
 **List.** `GET /me/journal?page=&pageSize=` answers `{ items, page }` (`page` as §1.7) ordered by
 `date` newest first, then by `createdAt` newest first. With `&goalId={id}` it lists one goal's
 entries only (none when that goal is not the member's own).
+
+An entry can be very long, so a page also ends where its entries come to about 1 MB of text: it
+then holds fewer than `pageSize`, and the next page begins with the entry after them. An everyday
+journal never comes near that. `page.count` counts the pages as they are, for the `pageSize` that
+was asked for, so read on until `page.count` and keep to one `pageSize` while doing so.
 
 **Create.** `POST /me/journal` with `{ id?, title, body?, date?, goalId? }`, answered
 `201 { entry }`, or `200 { entry }` when the member's own entry has that `id` already (§1.8). A
@@ -1900,8 +1975,31 @@ Agreement (`403 agreement_required`) and share the website's journal limit: 30 w
 account (`userWrite`, key `journal:<id>`), then `429` with `Retry-After`.
 
 **Change.** `PATCH /me/journal/{id}` with any of `{ title, body, date }` (at least one), answered
-`200 { entry }`. Fields not sent are left as they are; the last write wins. Another member's id
-is `404 not_found`, as is an id that does not exist.
+`200 { entry }`. Fields not sent are left as they are. Another member's id is `404 not_found`, as
+is an id that does not exist.
+
+**Newer words.** An entry can be open on the website and on a phone at once, or a change can wait
+on a phone that has no internet. So send `baseUpdatedAt` with it, the `updatedAt` of the version
+the change was made on, exactly as the API gave it. When the entry has a newer version by then,
+nothing is saved, and the answer is that version:
+
+```json
+{
+  "error": {
+    "code": "conflict",
+    "reason": "changed_elsewhere",
+    "message": "There is a newer version than the one this change was made on.",
+    "entry": { "id": "c0f1e2d3…", "title": "…", "updatedAt": "2026-12-12T09:05:00.000Z" }
+  }
+}
+```
+
+`entry` is the whole `JournalEntry`, as `GET` gives it. Where the two changes do not touch the
+same field, send yours again with the `updatedAt` of that one, and both stay. Where they do, ask
+the member. Words that are there already are no change, so the same request sent again after an
+answer that was lost is a `200` with the entry as it stands. Looking and saving are one step: no
+other change comes between them. Without `baseUpdatedAt` the last write wins, as it does for the
+versions of the apps that do not send it.
 
 **Delete.** `DELETE /me/journal/{id}` answers `204` whether or not the entry existed, and never
 deletes another member's entry. Like removing a favorite it works before the Agreement is
@@ -1910,11 +2008,11 @@ accepted.
 | Field   | Rule (a `400 invalid_request` with `error.issues: [{ path, message }]` when broken)                            |
 | ------- | -------------------------------------------------------------------------------------------------------------- |
 | `title` | required; trimmed; 1 to 200 characters                                                                         |
-| `body`  | at most 20,000 characters; may be empty on create                                                              |
+| `body`  | at most 100,000 characters; may be empty                                                                       |
 | `date`  | a real calendar date, `1970-01-01` to `2099-12-31`; optional                                                   |
 | both    | cleaned as the website cleans them: CRLF becomes LF, NUL characters and half-emoji are removed before counting |
 
-**Size.** A journal request body may be up to **128 KB** (the website's limit: an entry within
+**Size.** A journal request body may be up to **640 KB** (the website's limit: an entry within
 its field limits always fits, even full of characters JSON writes as six bytes). Above that:
 `413 too_large` with `error.limitBytes`, whether the length is declared or only found by
 reading. The body must be `application/json`.
@@ -2005,7 +2103,7 @@ the whole of its due day has passed on the phone's own calendar, and not before.
 | `GET /me/goals`                            | `?list=current\|completed&page=&pageSize=` (default `current`, 50 to a page, at most 100) | 200 `{ items: [Goal], page, counts: { active, archived, completed } }`                  |
 | `GET /me/goals/{id}`                       | —                                                                                         | 200 `{ goal }`                                                                          |
 | `POST /me/goals`                           | `{ id?, title, description?, dueDate?, checklist?: [{ label }], completed? }`             | 201 `{ goal, milestone }`; 200 when `id` was used before (§1.8)                         |
-| `PATCH /me/goals/{id}`                     | any of `{ title, description, dueDate }`; `null` clears the last two                      | 200 `{ goal }`                                                                          |
+| `PATCH /me/goals/{id}`                     | any of `{ title, description, dueDate }`, `null` clears the last two; `baseUpdatedAt?`    | 200 `{ goal }`                                                                          |
 | `POST /me/goals/{id}/complete`             | —                                                                                         | 200 `{ goal, milestone }`; `milestone` (§7.12) is `null` when the member has removed it |
 | `POST /me/goals/{id}/archive`              | —                                                                                         | 200 `{ goal }`                                                                          |
 | `POST /me/goals/{id}/restore`              | —                                                                                         | 200 `{ goal }`                                                                          |
@@ -2029,6 +2127,13 @@ finishes a goal whose first try stopped half way.
 **Changing.** Only the fields sent are changed. Send only what the member changed, so that a change
 made meanwhile on the website is not undone. There is no status here: a goal is finished, archived
 and restored by the endpoints for it, and one that sends nothing else is a 400.
+
+With `baseUpdatedAt`, the `updatedAt` of the version the change was made on, newer words are never
+overwritten, as with a journal entry (§7.8): the answer is then `409 conflict` with
+`error.reason: "changed_elsewhere"` and the whole goal as it stands in `error.goal`. A newer
+version is one whose title, description, due date or status was changed since; a step that was
+added, ticked or removed is none. Words that are there already are a `200`, also where the goal
+has been finished meanwhile; any other change to a finished goal is `completed`, as below.
 
 **Finishing** gives the goal its `completedAt` and records its milestone (`tier: "personal"`,
 `slug: "goal-<goal id>"`, the goal's title and description). Done again it changes nothing: the
@@ -2145,6 +2250,8 @@ The answer has a shape of its own, not §1.5's:
 | 429    | `{ ok: false, outcome: "rate" }`           | 5 an hour from one account (a visitor: one connection), and 5 an hour for one address                           |
 | 429    | `{ ok: false, outcome: "busy" }`           | the whole site's 200 for today are used                                                                         |
 | 503    | `{ ok: false, outcome: "server" }`         | nothing was kept: send it again later                                                                           |
+
+Both 429s say in `Retry-After` when the limit that refused starts again.
 
 ## 8. Versioning
 

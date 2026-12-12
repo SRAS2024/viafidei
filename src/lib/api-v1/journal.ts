@@ -1,15 +1,15 @@
 /**
  * Journals in the app API (docs/api-v1.md §7.8): the entry as an app reads it, what an app
- * sends, and the body reader for the routes (an entry within its limits is far larger than
- * the 16 KB the other routes read).
+ * sends, and the body reader for what a member writes (far more than the 16 KB the other
+ * routes read).
  */
 import { z } from "zod";
 
-import { JOURNAL_JSON_LIMIT_BYTES } from "@/app/profile/journal/limits";
 import { calendarDate } from "@/lib/data/calendar-date";
 import { clientId } from "@/lib/data/goal-fields";
 import { journalDateOf } from "@/lib/data/journal-date";
 import { journalText, journalTitle } from "@/lib/data/journal-fields";
+import { versionTime } from "@/lib/data/versions";
 
 import { parseWith, V1Error, type V1Context } from "./http";
 
@@ -53,20 +53,24 @@ export const JOURNAL_PATCH = z
     title: journalTitle.optional(),
     body: journalText.optional(),
     date: calendarDate.optional(),
+    /** The `updatedAt` of the version it was made on: a newer one is then never overwritten. */
+    baseUpdatedAt: versionTime.optional(),
   })
   .refine((v) => v.title !== undefined || v.body !== undefined || v.date !== undefined, {
     message: "Send at least one of title, body and date.",
   });
 
+/** Room for a goal with its steps, or any other writing but a journal entry's. */
+const WRITING_LIMIT_BYTES = 128 * 1024;
+
 /**
- * The request's JSON body, read up to `limitBytes` (128 KB by default: any entry within its
- * limits fits, as on the website) and parsed by `schema`. Over the limit is a 413 whether
- * the length is declared or only found by reading; an empty body reads as `{}`.
+ * The request's JSON body, read up to `limitBytes` and parsed by `schema`. Over the limit is
+ * a 413 whether the length is declared or only found by reading; an empty body reads as `{}`.
  */
 export async function readJsonCapped<T extends z.ZodType>(
   ctx: V1Context,
   schema: T,
-  limitBytes: number = JOURNAL_JSON_LIMIT_BYTES,
+  limitBytes: number = WRITING_LIMIT_BYTES,
 ): Promise<z.infer<T>> {
   const tooLarge = () =>
     new V1Error("too_large", `The body is larger than ${Math.round(limitBytes / 1024)} KB.`, {

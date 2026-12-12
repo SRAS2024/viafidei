@@ -2,12 +2,13 @@ import { type NextRequest } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
-import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { changedElsewhere, jsonError, jsonOk, readJsonBody, tooManyRequests } from "@/lib/http";
 import { goalRefused } from "@/lib/http/goal-routes";
 import { memberRoute } from "@/lib/http/member-route";
 import { calendarDateTime } from "@/lib/data/calendar-date";
 import { goalDescription, goalTitle } from "@/lib/data/goal-fields";
 import { deleteGoal, getGoal, updateGoal } from "@/lib/data/goals";
+import { versionTime } from "@/lib/data/versions";
 import { agreementWriteRefusal } from "@/lib/legal/web-gate";
 
 type Params = { params: Promise<{ id: string }> };
@@ -19,6 +20,8 @@ const patchSchema = z
     title: goalTitle.optional(),
     description: goalDescription.optional(),
     dueDate: calendarDateTime.nullish(),
+    /** The version that was open in the form: a newer one is never overwritten. */
+    baseUpdatedAt: versionTime.optional(),
   })
   .refine((v) => v.title !== undefined || v.description !== undefined || v.dueDate !== undefined, {
     message: "no-fields",
@@ -41,7 +44,7 @@ export const PATCH = memberRoute(async (req: NextRequest, { params }: Params) =>
   const limit = await rateLimit(`goals:${user.id}`, RATE_POLICIES.goalWrite, {
     userId: user.id,
   });
-  if (!limit.ok) return jsonError("rate_limited");
+  if (!limit.ok) return tooManyRequests(limit);
   const needsAgreement = await agreementWriteRefusal(req, user.id);
   if (needsAgreement) return needsAgreement;
 
@@ -50,8 +53,13 @@ export const PATCH = memberRoute(async (req: NextRequest, { params }: Params) =>
   const parsed = patchSchema.safeParse(body.data);
   if (!parsed.success) return jsonError("invalid", { details: parsed.error.flatten() });
 
-  const result = await updateGoal(user.id, id, parsed.data);
-  if (!result.ok) return goalRefused(result.reason);
+  const { baseUpdatedAt, ...patch } = parsed.data;
+  const result = await updateGoal(user.id, id, patch, baseUpdatedAt);
+  if (!result.ok) {
+    return result.reason === "changed_elsewhere"
+      ? changedElsewhere({ goal: result.goal })
+      : goalRefused(result.reason);
+  }
   return jsonOk({ goal: result.goal });
 });
 
@@ -63,7 +71,7 @@ export const DELETE = memberRoute(async (_req: NextRequest, { params }: Params) 
   const limit = await rateLimit(`goals:${user.id}`, RATE_POLICIES.goalWrite, {
     userId: user.id,
   });
-  if (!limit.ok) return jsonError("rate_limited");
+  if (!limit.ok) return tooManyRequests(limit);
 
   const result = await deleteGoal(user.id, id);
   if (!result.ok) return goalRefused(result.reason);

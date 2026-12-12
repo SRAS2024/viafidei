@@ -90,16 +90,16 @@ describe("a church with two names", () => {
       .mockResolvedValueOnce([{ total: 1n }])
       .mockResolvedValueOnce([row({ title: twoNames })]);
     expect((await listParishPage({})).items[0]!.title).toBe(shown);
-    queryRaw.mockResolvedValueOnce([row({ title: twoNames, distance_miles: 1 })]);
-    const [near] = await listParishesNear({ latitude: 1, longitude: 1, take: 1 });
-    expect(near!.title).toBe(shown);
+    queryRaw.mockResolvedValueOnce([row({ total: 1, title: twoNames, distance_miles: 1 })]);
+    const near = await listParishesNear({ latitude: 1, longitude: 1, take: 1 });
+    expect(near.items[0]!.title).toBe(shown);
   });
 });
 
 describe("listParishesNear", () => {
   it("prefilters with a bounding box before ordering by distance", async () => {
-    queryRaw.mockResolvedValue([row({ distance_miles: 0.31 })]);
-    const items = await listParishesNear({
+    queryRaw.mockResolvedValue([row({ total: 1, distance_miles: 0.31 })]);
+    const { items } = await listParishesNear({
       latitude: 41.8781,
       longitude: -87.6298,
       radiusMiles: 25,
@@ -123,20 +123,28 @@ describe("listParishesNear", () => {
     expect(textOf(queryRaw.mock.calls[0][0] as Sql)).not.toContain('"longitude" BETWEEN');
   });
 
-  it("never returns a record outside the requested radius", async () => {
+  it("never returns or counts a record outside the requested radius", async () => {
     // The bounding box is a square, so its corners exceed the radius; the
-    // haversine result is the authority.
-    queryRaw.mockResolvedValue([
-      row({ distance_miles: 9 }),
-      row({ id: "p2", slug: "far", distance_miles: 61 }),
-    ]);
-    const items = await listParishesNear({ latitude: 40, longitude: -80, radiusMiles: 50 });
-    expect(items.map((i) => i.slug)).toEqual(["st-peters-chicago"]);
+    // haversine result is the authority (tests/integration/parishes-near.test.ts).
+    queryRaw.mockResolvedValue([]);
+    await listParishesNear({ latitude: 40, longitude: -80, radiusMiles: 50 });
+    const sql = queryRaw.mock.calls[0][0] as Sql;
+    expect(textOf(sql)).toMatch(/WHERE "distance_miles" <=\s+\?/);
+    expect(sql.values).toContain(50);
+  });
+
+  it("says how many there are, also when the part asked for is empty", async () => {
+    queryRaw.mockResolvedValue([{ total: 673, id: null, slug: null, distance_miles: null }]);
+    expect(
+      await listParishesNear({ latitude: 41.9, longitude: 12.5, take: 25, offset: 700 }),
+    ).toEqual({ items: [], total: 673 });
+    expect((queryRaw.mock.calls[0][0] as Sql).values).toContain(700);
   });
 
   it("refuses an impossible coordinate without touching the database", async () => {
-    expect(await listParishesNear({ latitude: 999, longitude: 0 })).toEqual([]);
-    expect(await listParishesNear({ latitude: 0, longitude: Number.NaN })).toEqual([]);
+    const nowhere = { items: [], total: 0 };
+    expect(await listParishesNear({ latitude: 999, longitude: 0 })).toEqual(nowhere);
+    expect(await listParishesNear({ latitude: 0, longitude: Number.NaN })).toEqual(nowhere);
     expect(queryRaw).not.toHaveBeenCalled();
   });
 

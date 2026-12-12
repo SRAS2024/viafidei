@@ -107,7 +107,10 @@ describe("GET /api/prayers", () => {
 
 describe("GET /api/parishes/near", () => {
   it("passes the coordinate through and caps the result set", async () => {
-    listParishesNear.mockResolvedValue([{ slug: "st-peters", distanceMiles: 0.3 }]);
+    listParishesNear.mockResolvedValue({
+      items: [{ slug: "st-peters", distanceMiles: 0.3 }],
+      total: 1,
+    });
     const res = await nearGet(req("/api/parishes/near?lat=41.88&lng=-87.63&radiusMiles=25"));
     const body = (await res.json()) as { total: number };
     expect(listParishesNear).toHaveBeenCalledWith({
@@ -115,6 +118,7 @@ describe("GET /api/parishes/near", () => {
       longitude: -87.63,
       radiusMiles: 25,
       take: 50,
+      offset: 0,
     });
     expect(body.total).toBe(1);
     // A location-specific answer must never be cached by a shared proxy.
@@ -127,11 +131,10 @@ describe("GET /api/parishes/near", () => {
     expect(listParishesNear).not.toHaveBeenCalled();
   });
 
-  it("degrades to an empty list rather than an error page", async () => {
+  it("says that the look-up failed rather than that there are none", async () => {
     listParishesNear.mockRejectedValue(new Error("db down"));
     const res = await nearGet(req("/api/parishes/near?lat=0&lng=0"));
-    expect(res.status).toBe(200);
-    expect((await res.json()).items).toEqual([]);
+    expect(res.status).toBe(503);
   });
 });
 

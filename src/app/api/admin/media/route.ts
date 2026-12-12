@@ -4,7 +4,7 @@ import { writeAudit } from "@/lib/audit";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getClientIpOrNull, getUserAgent } from "@/lib/security/request";
 import { gateAdminApiCall } from "@/lib/security/admin-gate";
-import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { jsonError, jsonOk, readJsonBody, tooManyRequests } from "@/lib/http";
 import { wholeNumberParam } from "@/lib/http/query";
 import { createMediaAsset, listRecentMedia } from "@/lib/data/media";
 import type { MediaKind } from "@prisma/client";
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
   const { admin } = gate;
 
   const limit = await rateLimit(`admin-media:${admin.username}`, RATE_POLICIES.mediaUpload);
-  if (!limit.ok) return jsonError("rate_limited");
+  if (!limit.ok) return tooManyRequests(limit);
 
   const body = await readJsonBody(req);
   if (!body.ok) return jsonError(body.reason === "too_large" ? "too_large" : "invalid");

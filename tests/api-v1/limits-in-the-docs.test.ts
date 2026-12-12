@@ -27,9 +27,14 @@ const WINDOW_MS: Record<string, number> = {
   day: 24 * 60 * 60_000,
 };
 
-type Told = { policy: string; max: number; windowMs: number; row: string };
+type Told = { policy: string; max: number; windowMs: number; burst?: number; row: string };
 
-/** Every "`policy` … 5 / 15 min" of a table row: the policy in the first cell, or beside it. */
+const number = (written: string) => Number(written.replaceAll(",", ""));
+
+/**
+ * Every "`policy` … 5 / 15 min" of a table row, and a limit on reads, "`policy` … 3,000 at once,
+ * then 60 / min": the policy in the first cell, or beside it.
+ */
 function limitsTold(): Told[] {
   const told: Told[] = [];
   for (const row of DOC.split("\n").filter((line) => line.startsWith("| `"))) {
@@ -41,12 +46,16 @@ function limitsTold(): Told[] {
       ? [`\`${own[1]}\` ${cells[2] ?? ""}`]
       : (cells[1] ?? "").split(" and ").filter((part) => part.includes(" / "));
     for (const pair of pairs) {
-      const match = /^`([a-zA-Z]+)` ([\d,]+)(?: [a-z ]+)? \/ (15 min|min|hour|day)$/.exec(pair);
+      const match =
+        /^`([a-zA-Z]+)` (?:([\d,]+) at once, then )?([\d,]+)(?: [a-z ]+)? \/ (15 min|min|hour|day)$/.exec(
+          pair,
+        );
       if (!match) continue;
       told.push({
         policy: match[1]!,
-        max: Number(match[2]!.replaceAll(",", "")),
-        windowMs: WINDOW_MS[match[3]!]!,
+        ...(match[2] ? { burst: number(match[2]) } : {}),
+        max: number(match[3]!),
+        windowMs: WINDOW_MS[match[4]!]!,
         row,
       });
     }
@@ -59,10 +68,16 @@ describe("the limits in docs/api-v1.md", () => {
 
   it("are the ones the code holds, each of them", () => {
     expect(told.length).toBeGreaterThan(20);
-    for (const { policy, max, windowMs, row } of told) {
+    for (const { policy, row, ...limit } of told) {
       expect(RATE_POLICIES, row).toHaveProperty(policy);
-      expect({ max, windowMs }, row).toEqual(RATE_POLICIES[policy as keyof typeof RATE_POLICIES]);
+      expect(limit, row).toEqual(RATE_POLICIES[policy as keyof typeof RATE_POLICIES]);
     }
+  });
+
+  it("include every limit on reads", () => {
+    const named = new Set(told.filter((limit) => limit.burst).map((limit) => limit.policy));
+    const reads = Object.entries(RATE_POLICIES).filter(([, policy]) => "burst" in policy);
+    expect([...named].sort()).toEqual(reads.map(([name]) => name).sort());
   });
 
   it("include every one an app's sign-up, its email and a new password can meet", () => {
@@ -104,18 +119,18 @@ describe("the limits in docs/api-v1.md", () => {
       return headers.get("x-ratelimit-limit");
     };
     for (const policy of READS) {
-      expect(await limitOf(policy), policy).toBe(String(RATE_POLICIES[policy].max));
+      expect(await limitOf(policy), policy).toBe(String(RATE_POLICIES[policy].burst));
     }
     expect(await limitOf(null)).toBeNull();
 
     const routes = path.resolve(__dirname, "../../src/app/api/v1");
+    // A route names its policy, or one of several by what is asked for.
     const policies = readdirSync(routes, { recursive: true, encoding: "utf8" })
       .filter((file) => path.basename(file) === "route.ts")
-      .flatMap((file) =>
-        [...readFileSync(path.join(routes, file), "utf8").matchAll(/policy: "(\w+)"/g)].map(
-          (match) => match[1]!,
-        ),
-      );
+      .flatMap((file) => readFileSync(path.join(routes, file), "utf8").split("\n"))
+      .map((line) => /policy: (.*?)(?:, cache: |,?$)/.exec(line)?.[1] ?? "")
+      .flatMap((which) => [...which.matchAll(/"(\w+)"/g)].map((match) => match[1]!))
+      .filter((name) => name in RATE_POLICIES);
     expect([...new Set(policies)].sort()).toEqual([...READS].sort());
 
     expect(told.slice(0, READS.length).map((limit) => limit.policy)).toEqual([...READS]);

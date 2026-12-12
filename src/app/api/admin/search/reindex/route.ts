@@ -6,7 +6,7 @@ import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { pruneExpiredRateLimits } from "@/lib/security/rate-limit";
 import { getClientIpOrNull, getUserAgent } from "@/lib/security/request";
 import { gateAdminApiCall } from "@/lib/security/admin-gate";
-import { jsonError, jsonOk } from "@/lib/http";
+import { jsonOk, tooManyRequests } from "@/lib/http";
 
 export async function POST(req: NextRequest) {
   const gate = await gateAdminApiCall(req);
@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
   const { admin } = gate;
 
   const limit = await rateLimit(`admin-reindex:${admin.username}`, RATE_POLICIES.adminWrite);
-  if (!limit.ok) return jsonError("rate_limited");
+  if (!limit.ok) return tooManyRequests(limit);
 
   // The current app queries Postgres directly, so there is no external index
   // to push to. The reindex endpoint runs the standard housekeeping pass

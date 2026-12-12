@@ -48,6 +48,7 @@ const GOAL: CompletedGoalView = {
       entryDate: null,
     },
   ],
+  journalGoesOnAt: null,
 };
 const OTHER: CompletedGoalView = {
   ...GOAL,
@@ -176,6 +177,132 @@ describe("a finished goal", () => {
     const link = await screen.findByRole("link", { name: /Log in/ });
     expect(link).toHaveAttribute("href", "/login?next=/profile/goals/completed");
     expect(link).toHaveAttribute("target", "_blank");
+  });
+});
+
+describe("a finished goal with more written of it than the page holds", () => {
+  const entry = (n: number) => ({
+    id: `e${n}`,
+    title: `Day ${n}`,
+    body: `Words of day ${n}.`,
+    createdAt: "2026-10-05T10:00:00.000Z",
+    entryDate: null,
+  });
+  /** Nine entries, of which the page came with the first two. */
+  const LONG: CompletedGoalView = {
+    ...GOAL,
+    journalHeading: "Journal · 9 entries",
+    journal: [entry(1), entry(2)],
+    journalGoesOnAt: 2,
+  };
+  const headings = () =>
+    screen.getAllByRole("heading", { level: 3 }).map(({ textContent }) => textContent);
+  const days = (...numbers: number[]) => numbers.map((n) => `Day ${n}`);
+  const more = () => button("Show more: Walked to Santiago");
+
+  /** /api/journal's answers for these parts, each of which begins where `skip` says. */
+  function journal(parts: Record<number, object | number | null>) {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      asked.push(`${init?.method} ${url}`);
+      const part = parts[Number(new URL(url, "https://x.test").searchParams.get("skip"))];
+      if (part === null) throw new TypeError("Load failed");
+      return typeof part === "number"
+        ? Response.json({}, { status: part })
+        : Response.json({ ok: true, ...part });
+    });
+    return asked;
+  }
+
+  it("says how many there are, and brings the others part by part, on to the first of each", async () => {
+    const asked = journal({
+      2: { entries: [entry(3), entry(4)], nextSkip: 4 },
+      4: { entries: [entry(5)], nextSkip: null },
+    });
+    const { container } = render(list([LONG, OTHER]));
+    expect(screen.getByText("Journal · 9 entries")).toBeInTheDocument();
+    expect(headings()).toEqual(days(1, 2));
+    expect((await axe(container)).violations).toEqual([]);
+
+    await userEvent.click(more());
+    expect(await screen.findByRole("heading", { name: "Day 3" })).toHaveFocus();
+    expect(headings()).toEqual(days(1, 2, 3, 4));
+    await userEvent.click(more());
+    expect(await screen.findByRole("heading", { name: "Day 5" })).toHaveFocus();
+    expect(screen.queryByRole("button", { name: /^Show more/ })).not.toBeInTheDocument();
+    expect(asked).toEqual([
+      "GET /api/journal?goalId=g1&sort=newest&take=200&skip=2",
+      "GET /api/journal?goalId=g1&sort=newest&take=200&skip=4",
+    ]);
+    expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it("shows an entry once that two parts brought, and keeps the parts through a refresh", async () => {
+    journal({ 2: { entries: [entry(2), entry(3)], nextSkip: 4 } });
+    const { rerender } = render(list([LONG]));
+    await userEvent.click(more());
+    await screen.findByRole("heading", { name: "Day 3" });
+    expect(headings()).toEqual(days(1, 2, 3));
+    rerender(list([{ ...LONG }]));
+    expect(headings()).toEqual(days(1, 2, 3));
+  });
+
+  // The version of the site before this one still answers while a new one is put up.
+  it("has no more to show when the answer does not say where the rest begin", async () => {
+    journal({ 2: { entries: [entry(3)] } });
+    render(list([LONG]));
+    await userEvent.click(more());
+    expect(await screen.findByRole("heading", { name: "Day 3" })).toHaveFocus();
+    expect(screen.queryByRole("button", { name: /^Show more/ })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["no answer comes", null, /Could not load journal entries/],
+    ["the server fails", 500, /Could not load journal entries/],
+    ["the reader is logged in no more", 401, /then come back and try again/],
+  ])("says so when %s, and can be asked again", async (_, answer, message) => {
+    const parts: Parameters<typeof journal>[0] = { 2: answer };
+    journal(parts);
+    render(list([LONG]));
+    await userEvent.click(more());
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(headings()).toEqual(days(1, 2));
+    parts[2] = { entries: [entry(3)], nextSkip: null };
+    await userEvent.click(more());
+    expect(await screen.findByRole("heading", { name: "Day 3" })).toHaveFocus();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("leaves a reader somewhere who has gone on, or who was at the last of them after all", async () => {
+    journal({ 2: { entries: [entry(3)], nextSkip: 3 }, 3: { entries: [], nextSkip: null } });
+    render(list([LONG, OTHER]));
+    await userEvent.click(more());
+    await screen.findByRole("heading", { name: "Day 3" });
+    // The rest was deleted in an app meanwhile: the button goes, and focus has a place to be.
+    await userEvent.click(more());
+    await vi.waitFor(() => expect(screen.getByRole("heading", { name: "Day 3" })).toHaveFocus());
+
+    cleanup();
+    let give: () => void = () => {};
+    vi.stubGlobal("fetch", async () => {
+      await new Promise<void>((resolve) => (give = resolve));
+      return Response.json({ entries: [entry(3)], nextSkip: null });
+    });
+    render(list([LONG, OTHER]));
+    await userEvent.click(more());
+    button(`Delete: ${OTHER.title}`).focus();
+    await act(async () => give());
+    expect(await screen.findByRole("heading", { name: "Day 3" })).not.toHaveFocus();
+    expect(button(`Delete: ${OTHER.title}`)).toHaveFocus();
+  });
+
+  it("can have none of its entries on the page, and brings them all the same", async () => {
+    journal({ 0: { entries: [entry(1)], nextSkip: null } });
+    const { container } = render(list([{ ...LONG, journal: [], journalGoesOnAt: 0 }]));
+    expect(screen.getByText("Journal · 9 entries")).toBeInTheDocument();
+    expect((await axe(container)).violations).toEqual([]);
+    await userEvent.click(more());
+    expect(await screen.findByRole("heading", { name: "Day 1" })).toHaveFocus();
   });
 });
 

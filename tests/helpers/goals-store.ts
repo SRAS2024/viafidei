@@ -5,6 +5,7 @@
  * very same moment is for the real database (tests/integration/goals-and-milestones.test.ts).
  */
 import { Prisma } from "@prisma/client";
+import { vi } from "vitest";
 
 type Row = Record<string, unknown> & { id: string };
 type Where = Record<string, unknown>;
@@ -31,6 +32,8 @@ export function resetStore() {
     clock: 0,
     next: 1,
   });
+  // The code under test has the same clock: a time that it writes itself is in order too.
+  vi.spyOn(Date, "now").mockImplementation(() => START + store.clock * 1000);
 }
 
 const now = () => new Date(START + store.clock++ * 1000);
@@ -90,7 +93,7 @@ type Args = { where?: Where; data: Where; orderBy?: object[]; take?: number; ski
 function changeRow(rows: Row[], { where, data }: Args) {
   const row = rows.find((r) => matches(r, where)) ?? refuse("P2025")!;
   const sent = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined));
-  return Object.assign(row, sent, { updatedAt: now() });
+  return Object.assign(row, { updatedAt: now() }, sent);
 }
 
 function addRow(rows: Row[], data: Where, unique: string[][]) {

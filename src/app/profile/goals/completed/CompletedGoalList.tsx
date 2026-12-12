@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -12,7 +12,14 @@ import { LandingNotice, type Notice } from "../../LandingNotice";
 import { ChangeAlert, sendChange, type ChangeProblem } from "../../member-change";
 import { stillAt } from "../../still-at";
 import { useDeleted, useLastRead } from "../../useLastRead";
-import { entryDay, type GoalJournalEntry } from "../GoalJournalPanel";
+import {
+  eachOnce,
+  entriesRead,
+  entriesUrl,
+  entryDay,
+  type EntriesRead,
+  type GoalJournalEntry,
+} from "../GoalJournalPanel";
 import type { GoalStep, GoalView } from "../goal-view";
 import type { CompletedGoalLabels } from "../labels";
 
@@ -21,7 +28,10 @@ export type CompletedGoalView = Pick<GoalView, "id" | "title" | "description"> &
   checklist: Pick<GoalStep, "id" | "label" | "isCompleted">[];
   /** "Journal · 3 entries", which the page counts in the reader's language. */
   journalHeading: string;
+  /** The newest of them. */
   journal: GoalJournalEntry[];
+  /** Where the others begin, when they are more than one page holds; null when they are not. */
+  journalGoesOnAt: number | null;
 };
 
 function CompletedGoal({
@@ -38,8 +48,41 @@ function CompletedGoal({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ChangeProblem | null>(null);
   const cardRef = useRef<HTMLElement>(null);
+  /** The entries read here after those that came with the page. */
+  const [later, setLater] = useState<EntriesRead | null>(null);
+  const [reading, setReading] = useState(false);
+  /** The entry that focus goes to. A new object is a new landing, even on the same one. */
+  const [landOn, setLandOn] = useState<{ id: string } | null>(null);
+  const landRef = useRef<HTMLHeadingElement>(null);
   const timeZone = useLocalTimeZone();
   const stepsDone = goal.checklist.filter((c) => c.isCompleted).length;
+  const journal = eachOnce([...goal.journal, ...(later?.entries ?? [])]);
+  const goesOnAt = later ? later.nextSkip : goal.journalGoesOnAt;
+
+  useEffect(() => {
+    if (landOn && stillAt(cardRef.current)) landRef.current?.focus();
+  }, [landOn]);
+
+  async function showMore(skip: number) {
+    if (reading) return;
+    setProblem(null);
+    setReading(true);
+    const { failure, data } = await sendChange<EntriesRead>(entriesUrl(goal.id, skip), "GET");
+    setReading(false);
+    if (failure) {
+      // Nothing was to be saved, so no answer is no more than entries that did not come.
+      setProblem({
+        failure: failure === "no_answer" ? null : failure,
+        message: labels.journalLoadFailed,
+      });
+      return;
+    }
+    const { entries, nextSkip } = entriesRead(data, skip);
+    setLater({ nextSkip, entries: [...(later?.entries ?? []), ...entries] });
+    // The reader goes on with the first that came, or is left at the last where none did.
+    const land = entries[0] ?? journal.at(-1);
+    setLandOn(land ? { id: land.id } : null);
+  }
 
   async function deleteGoal() {
     setConfirming(false);
@@ -85,20 +128,39 @@ function CompletedGoal({
         </>
       ) : null}
 
-      {goal.journal.length > 0 ? (
+      {journal.length > 0 || goesOnAt !== null ? (
         <div className="vf-panel-inset">
           <p className="vf-eyebrow">{goal.journalHeading}</p>
-          <ul className="vf-rows mt-1">
-            {goal.journal.map((entry) => (
-              <li key={entry.id} className="py-3 last:pb-0">
-                <h3 className="vf-row-title">{entry.title}</h3>
-                <p className="vf-entry-meta" suppressHydrationWarning>
-                  {entryDay(entry, labels.locale, "long")}
-                </p>
-                <p className="vf-panel-text whitespace-pre-wrap">{entry.body}</p>
-              </li>
-            ))}
-          </ul>
+          {journal.length > 0 ? (
+            <ul className="vf-rows mt-1">
+              {journal.map((entry) => (
+                <li key={entry.id} className="py-3 last:pb-0">
+                  <h3
+                    className="vf-row-title"
+                    {...(entry.id === landOn?.id ? { ref: landRef, tabIndex: -1 } : {})}
+                  >
+                    {entry.title}
+                  </h3>
+                  <p className="vf-entry-meta" suppressHydrationWarning>
+                    {entryDay(entry, labels.locale, "long")}
+                  </p>
+                  <p className="vf-panel-text whitespace-pre-wrap">{entry.body}</p>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {goesOnAt !== null ? (
+            <button
+              type="button"
+              className="vf-btn vf-btn-sm vf-btn-ghost mt-3"
+              aria-disabled={reading}
+              aria-busy={reading}
+              aria-label={`${labels.showMore}: ${goal.title}`}
+              onClick={() => void showMore(goesOnAt)}
+            >
+              {labels.showMore}
+            </button>
+          ) : null}
         </div>
       ) : null}
 

@@ -34,10 +34,12 @@ const { store, prismaStub } = vi.hoisted(() => {
     goals: [] as { id: string; userId: string }[],
     /** Members whose account has been deleted. */
     deletedAccounts: [] as string[],
+    /** Every write is a second after the one before it. */
+    start: Date.UTC(2026, 11, 6, 12, 0, 0),
     clock: 0,
     next: 1,
   };
-  const now = () => new Date(Date.UTC(2026, 11, 6, 12, 0, 0) + store.clock++ * 1000);
+  const now = () => new Date(store.start + store.clock++ * 1000);
   /** Postgres does not even look for a text with a NUL in it. */
   const asked = (id: string) => {
     if (id.includes("\0")) throw new Error("invalid byte sequence: 0x00");
@@ -60,32 +62,44 @@ const { store, prismaStub } = vi.hoisted(() => {
     r.variant === w.variant;
   const stub = {
     $transaction: vi.fn(async (run: (tx: unknown) => unknown) => run(stub)),
-    /** A row taken by its id: the member's own, or a goal if it is theirs. */
-    $queryRaw: vi.fn(async (sql: TemplateStringsArray, id: string, userId?: string) =>
-      sql.join("").includes('"Goal"')
-        ? store.goals.filter((g) => g.id === asked(id) && g.userId === userId)
-        : store.deletedAccounts.includes(id)
-          ? []
-          : [{ id }],
-    ),
+    /**
+     * A row taken by its id (the member's own, or a goal if it is theirs), or the keys of a
+     * member's entries, each with the bytes of its text.
+     */
+    $queryRaw: vi.fn(async (sql: TemplateStringsArray, id: string, ...more: any[]) => {
+      const statement = sql.join("");
+      if (statement.includes("octet_length")) {
+        const [favorites, goal] = more as { sql: string; values: string[] }[];
+        return store.journal
+          .filter(
+            (r) =>
+              r.userId === id &&
+              (!favorites!.sql || r.isFavorite) &&
+              (!goal!.sql || r.goalId === asked(goal!.values[0]!)),
+          )
+          .map(({ title, body, ...r }) => ({ ...r, bytes: Buffer.byteLength(title + body) }))
+          .reverse(); // In an order that is not the answer's, as a database's may be.
+      }
+      if (statement.includes('"Goal"')) {
+        return store.goals.filter((g) => g.id === asked(id) && g.userId === more[0]);
+      }
+      return store.deletedAccounts.includes(id) ? [] : [{ id }];
+    }),
     journalEntry: {
-      findMany: vi.fn(async ({ where, select }: { where: any; select?: object }) => {
-        const rows = store.journal.filter(
-          (r) =>
-            r.userId === where.userId &&
-            (where.isFavorite === undefined || r.isFavorite === where.isFavorite) &&
-            (where.goalId === undefined || r.goalId === asked(where.goalId)) &&
-            (!where.id?.in || where.id.in.includes(r.id)),
-        );
-        // Rows come back in an order that is not the answer's, as a database's may.
-        return [...rows]
-          .reverse()
-          .map((r) => (select ? { id: r.id, entryDate: r.entryDate, createdAt: r.createdAt } : r));
-      }),
-      findUnique: vi.fn(
-        async ({ where }: { where: { id: string } }) =>
-          store.journal.find((r) => r.id === asked(where.id)) ?? null,
+      findMany: vi.fn(async ({ where }: { where: any }) =>
+        store.journal
+          .filter((r) => r.userId === where.userId && where.id.in.includes(r.id))
+          .map((r) => ({ ...r }))
+          .reverse(),
       ),
+      findUnique: vi.fn(async ({ where }: { where: { id: string } }) => {
+        const row = store.journal.find((r) => r.id === asked(where.id));
+        return row ? { ...row } : null;
+      }),
+      findFirst: vi.fn(async ({ where }: { where: { id: string; userId: string } }) => {
+        const row = store.journal.find((r) => r.id === where.id && r.userId === where.userId);
+        return row ? { ...row } : null;
+      }),
       create: vi.fn(async ({ data }: { data: any }) => {
         await pointsTo(data.userId);
         const at = now();
@@ -102,8 +116,8 @@ const { store, prismaStub } = vi.hoisted(() => {
       }),
       update: vi.fn(async ({ where, data }: { where: { id: string }; data: any }) => {
         const row = store.journal.find((r) => r.id === where.id)!;
-        Object.assign(row, data, { updatedAt: now() });
-        return row;
+        const sent = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined));
+        return { ...Object.assign(row, { updatedAt: now() }, sent) };
       }),
       deleteMany: vi.fn(async ({ where }: { where: { id: string; userId: string } }) => {
         const before = store.journal.length;
@@ -224,6 +238,8 @@ beforeEach(() => {
   store.deletedAccounts = [];
   store.clock = 0;
   store.next = 1;
+  // The code under test has the same clock as the tables.
+  vi.spyOn(Date, "now").mockImplementation(() => store.start + store.clock * 1000);
   agreementRequired.value = false;
   rateLimit.mockResolvedValue({ ok: true, remaining: 9, resetAt: Date.now() + 60_000 });
   authenticateAccessToken.mockImplementation(async (token: string) => {
@@ -387,7 +403,8 @@ describe("POST /api/v1/me/journal", () => {
     expect(store.journal).toHaveLength(0);
   });
 
-  it("takes a title of exactly 200 characters, a body of exactly 20,000, and the edges of the date range", async () => {
+  it("takes a title of exactly 200 characters, a body of exactly 100,000, and the edges of the date range", async () => {
+    expect([JOURNAL_TITLE_MAX, JOURNAL_BODY_MAX]).toEqual([200, 100_000]);
     await makeEntry({ title: "t".repeat(JOURNAL_TITLE_MAX), body: "b".repeat(JOURNAL_BODY_MAX) });
     expect((await makeEntry({ date: "1970-01-01" })).date).toBe("1970-01-01");
     expect((await makeEntry({ date: "2099-12-31" })).date).toBe("2099-12-31");
@@ -402,17 +419,32 @@ describe("POST /api/v1/me/journal", () => {
     });
   });
 
-  it("takes an entry with no body, and one the website's limit allows that is large once encoded", async () => {
+  it("takes an entry with no body, and the longest one however its letters are written down", async () => {
     await makeEntry({ body: "" });
-    // 20,000 control characters are six bytes each in JSON: 120 KB, still within 128 KB.
-    const heavy = "\u0001".repeat(JOURNAL_BODY_MAX);
-    const res = await journalPost(
-      req("POST", "/api/v1/me/journal", { body: { title: "T", body: heavy } }),
+    const title = "기".repeat(JOURNAL_TITLE_MAX);
+    const korean = "기도".repeat(JOURNAL_BODY_MAX / 2);
+    // As most clients write it (three bytes a letter), and escaped (six).
+    const plain = JSON.stringify({ title, body: korean });
+    const escaped = plain.replace(
+      /[\u0080-\uffff]/g,
+      (letter) => `\\u${letter.charCodeAt(0).toString(16).padStart(4, "0")}`,
     );
-    expect(res.status).toBe(201);
+    expect([Buffer.byteLength(plain), Buffer.byteLength(escaped)]).toEqual([300_622, 601_222]);
+    for (const raw of [plain, escaped, JSON.stringify({ title, body: "\u0001".repeat(100_000) })]) {
+      const made = await journalPost(req("POST", "/api/v1/me/journal", { raw }));
+      expect(made.status).toBe(201);
+      const { entry } = await json(made);
+      const changed = await journalPatch(
+        req("PATCH", `/api/v1/me/journal/${entry.id}`, { raw: escaped }),
+        id(entry.id),
+      );
+      expect(changed.status).toBe(200);
+      expect((await json(changed)).entry).toMatchObject({ title, body: korean });
+    }
   });
 
-  it("answers 413 too_large over 128 KB, by the declared length or by reading", async () => {
+  it("answers 413 too_large over 640 KB, by the declared length or by reading", async () => {
+    expect(JOURNAL_JSON_LIMIT_BYTES).toBe(640 * 1024);
     const big = JSON.stringify({ title: "T", body: "x".repeat(JOURNAL_JSON_LIMIT_BYTES) });
     const read = await journalPost(req("POST", "/api/v1/me/journal", { raw: big }));
     expect(read.status).toBe(413);
@@ -542,6 +574,23 @@ describe("GET /api/v1/me/journal", () => {
       await journalList(req("GET", "/api/v1/me/journal?page=abc&pageSize=x")),
     );
     expect(junk.page).toMatchObject({ number: 1, size: 50 });
+  });
+
+  it("ends a page where its entries are long, with every entry on one page", async () => {
+    // 100,000 Korean letters are 300 KB, and a page holds about a megabyte.
+    const long = "기".repeat(JOURNAL_BODY_MAX);
+    for (let i = 1; i <= 7; i++) {
+      await makeEntry({ title: `e${i}`, body: i === 4 ? "short" : long, date: `2026-01-0${i}` });
+    }
+    const pages: string[][] = [];
+    // One more than there are: a page past the end is empty, as it always was.
+    for (const page of [1, 2, 3]) {
+      const answer = await journalList(req("GET", `/api/v1/me/journal?page=${page}&pageSize=100`));
+      const body = await json(answer);
+      expect(body.page).toEqual({ number: page, size: 100, total: 7, count: 2 });
+      pages.push(body.items.map((e: { title: string }) => e.title));
+    }
+    expect(pages).toEqual([["e7", "e6", "e5", "e4"], ["e3", "e2", "e1"], []]);
   });
 
   it("shows a member only their own entries", async () => {
@@ -693,7 +742,7 @@ describe("PATCH /api/v1/me/journal/{id}", () => {
     expect(store.journal[0]!.title).toBe("T");
   });
 
-  it("answers 413 over 128 KB", async () => {
+  it("answers 413 over 640 KB", async () => {
     const entry = await makeEntry({});
     const res = await journalPatch(
       req("PATCH", `/api/v1/me/journal/${entry.id}`, {
@@ -715,6 +764,91 @@ describe("PATCH /api/v1/me/journal/{id}", () => {
       expect((await json(res)).error.code).toBe("not_found");
     }
     expect(store.journal[0]!.title).toBe("Theirs");
+  });
+});
+
+describe("PATCH /api/v1/me/journal/{id} with the version it was made on", () => {
+  const change = async (entryId: string, body: object) => {
+    const res = await journalPatch(
+      req("PATCH", `/api/v1/me/journal/${entryId}`, { body }),
+      id(entryId),
+    );
+    return { status: res.status, ...(await json(res)) };
+  };
+  const stored = async (entryId: string) =>
+    (await json(await journalGetOne(req("GET", `/api/v1/me/journal/${entryId}`), id(entryId))))
+      .entry;
+
+  it("never overwrites newer words, and answers with the entry as it is", async () => {
+    const opened = await makeEntry({ title: "T", body: "First" });
+    const { entry: newer } = await change(opened.id, { body: "From the other phone" });
+
+    const mine = { body: "Written offline" };
+    const late = await change(opened.id, { ...mine, baseUpdatedAt: opened.updatedAt });
+    expect(late.status).toBe(409);
+    expect(late.error).toEqual({
+      code: "conflict",
+      reason: "changed_elsewhere",
+      message: expect.any(String),
+      entry: newer,
+    });
+    expect(await stored(opened.id)).toEqual(newer);
+
+    // Whoever has seen it may still put their own words in its place.
+    const chosen = await change(opened.id, { ...mine, baseUpdatedAt: newer.updatedAt });
+    expect([chosen.status, chosen.entry.body]).toEqual([200, "Written offline"]);
+    expect(chosen.entry.updatedAt > newer.updatedAt).toBe(true);
+  });
+
+  it("is a success when the same words are sent again after an answer that was lost", async () => {
+    const opened = await makeEntry({ title: "T", body: "First", date: "2026-12-01" });
+    const body = {
+      title: " New ",
+      body: "Line one\r\nLine two",
+      date: "2026-12-02",
+      baseUpdatedAt: opened.updatedAt,
+    };
+    const saved = await change(opened.id, body);
+    expect(saved.status).toBe(200);
+    expect(await change(opened.id, body)).toEqual(saved);
+    // One of them being there already is not enough.
+    const half = await change(opened.id, { ...body, body: "Line one" });
+    expect([half.status, half.error.entry]).toEqual([409, saved.entry]);
+    expect(await stored(opened.id)).toEqual(saved.entry);
+  });
+
+  it("knows the date an entry is shown with, which may be the day it was made", async () => {
+    const opened = await makeEntry({});
+    await change(opened.id, { body: "Newer" });
+    const same = await change(opened.id, { date: opened.date, baseUpdatedAt: opened.updatedAt });
+    expect(same.status).toBe(200);
+    const other = await change(opened.id, {
+      date: "2026-01-01",
+      baseUpdatedAt: opened.updatedAt,
+    });
+    expect([other.status, other.error.reason]).toEqual([409, "changed_elsewhere"]);
+  });
+
+  it("is newer whenever it is saved, also where the server's clock was put back", async () => {
+    const opened = await makeEntry({ body: "First" });
+    store.clock -= 60;
+    const { entry: newer } = await change(opened.id, { body: "Second" });
+    expect(newer.updatedAt > opened.updatedAt).toBe(true);
+    const late = await change(opened.id, { body: "Late", baseUpdatedAt: opened.updatedAt });
+    expect([late.status, late.error.entry]).toEqual([409, newer]);
+  });
+
+  it("refuses a time that is none, and one with nothing to change", async () => {
+    const entry = await makeEntry({});
+    for (const [body, path] of [
+      [{ title: "New", baseUpdatedAt: "yesterday" }, "baseUpdatedAt"],
+      [{ title: "New", baseUpdatedAt: 5 }, "baseUpdatedAt"],
+      [{ baseUpdatedAt: entry.updatedAt }, ""],
+    ] as const) {
+      const res = await change(entry.id, body);
+      expect([res.status, res.error.issues[0].path]).toEqual([400, path]);
+    }
+    expect(await stored(entry.id)).toEqual(entry);
   });
 });
 

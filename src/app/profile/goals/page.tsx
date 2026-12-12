@@ -41,6 +41,7 @@ export default async function GoalsPage() {
         description: g.description,
         status: g.status,
         dueDate: g.dueDate?.toISOString() ?? null,
+        updatedAt: g.updatedAt.toISOString(),
         checklist: g.checklist.map((c) => ({
           id: c.id,
           label: c.label,

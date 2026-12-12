@@ -133,7 +133,7 @@ test("an over-long journal entry stays in the form, with the reason", async ({
   const { page } = await signUp(context);
   await page.goto("/profile/journal");
   await page.getByRole("button", { name: "New entry" }).click();
-  const words = "word ".repeat(4001);
+  const words = "word ".repeat(20_001);
   await page.fill("#journalTitle", "Too long");
   await page.fill("#journalBody", words);
   const save = page.locator("form[action='/api/journal'] button[type=submit]");
@@ -143,7 +143,7 @@ test("an over-long journal entry stays in the form, with the reason", async ({
   const body = page.locator("#journalBody");
   const reason = page.locator("form[action='/api/journal'] [role=alert]");
   await expect(reason).toHaveCount(1);
-  await expect(reason).toContainText("20,000");
+  await expect(reason).toContainText("100,000");
   await expect(body).toHaveValue(words);
   await expect(body).toBeFocused();
   await expect(body).toHaveAttribute("aria-invalid", "true");
@@ -250,15 +250,15 @@ test("a goal's journal keeps text over the limit, with the reason", async ({
   await form.locator("input").first().fill("A note");
   const body = form.locator("textarea");
   await body.focus();
-  await page.keyboard.insertText("q".repeat(20010));
-  await expect(body).toHaveValue("q".repeat(20010));
+  await page.keyboard.insertText("q".repeat(100_010));
+  await expect(body).toHaveValue("q".repeat(100_010));
 
   await form.locator("button[type=submit]").click();
-  await expect(form.locator("[role=alert]")).toContainText("20,010");
-  await expect(form.locator("[role=alert]")).toContainText("20,000");
+  await expect(form.locator("[role=alert]")).toContainText("100,010");
+  await expect(form.locator("[role=alert]")).toContainText("100,000");
   await expect(body).toBeFocused();
   await expect(body).toHaveAttribute("aria-invalid", "true");
-  await expect(body).toHaveValue("q".repeat(20010));
+  await expect(body).toHaveValue("q".repeat(100_010));
   await context.close();
 });
 

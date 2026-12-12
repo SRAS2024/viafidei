@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { agreementAcceptPath } from "@/lib/legal/accept-path";
 import { isAgreementRequired } from "@/lib/legal/agreement-client";
 import { noteChange } from "../ReadAgain";
+import { newerVersion, type Sent } from "../writing";
 import { JOURNAL_BODY_MAX, JOURNAL_TITLE_MAX, formatJournalCount } from "./limits";
 
 export type JournalSaveLabels = {
@@ -35,18 +36,19 @@ export type JournalSaveFailure =
   | "server_error"
   | "no_answer";
 
+/** `refusal` is the body of the answer that said no, where there was one. */
 export type JournalSendResult =
-  | { failure: JournalSaveFailure; response?: undefined }
+  | { failure: JournalSaveFailure; refusal?: unknown; response?: undefined }
   | { failure: null; response: Response };
 
 /**
  * Save by fetch, so that whatever goes wrong the reader's words are still in the form in
  * front of them. Answers with what went wrong, or the response; it never throws.
  */
-export async function sendJournalEntry(
+async function send(
   url: string,
   method: "POST" | "PATCH",
-  entry: { id?: string; title: string; body: string; date?: string; goalId?: string },
+  entry: object,
 ): Promise<JournalSendResult> {
   try {
     const response = await fetch(url, {
@@ -60,11 +62,45 @@ export async function sendJournalEntry(
     }
     if (response.status === 401) return { failure: "signed_out" };
     if (await isAgreementRequired(response)) return { failure: "agreement_required" };
+    // Another member's entry: someone else has signed in here since the page was opened.
+    if (response.status === 403) return { failure: "signed_out" };
     if (response.status === 429) return { failure: "rate_limited" };
-    return { failure: "server_error" };
+    return { failure: "server_error", refusal: await response.json().catch(() => null) };
   } catch {
     return { failure: "no_answer" };
   }
+}
+
+export type JournalFields = { title: string; body: string };
+
+/** A new entry. `id` is made by its form, so that sent twice it is saved once. */
+export const sendJournalEntry = (
+  entry: JournalFields & { id: string; date: string; goalId?: string },
+) => send("/api/journal", "POST", entry);
+
+/** An entry as its form is given it, and as the server answers a change to it. */
+export type JournalVersion = JournalFields & { updatedAt: string };
+
+/** What was changed of an entry. "gone": it has been deleted, in an app or another window. */
+export async function sendJournalChange(
+  entryId: string,
+  changes: Partial<JournalFields>,
+  baseUpdatedAt: string,
+): Promise<Sent<JournalVersion, JournalSaveFailure | "gone">> {
+  const sent = await send(`/api/journal/${entryId}`, "PATCH", { ...changes, baseUpdatedAt });
+  if (!sent.failure) {
+    const answer = (await sent.response.json().catch(() => null)) as {
+      entry?: JournalVersion;
+    } | null;
+    return answer?.entry ? { stored: answer.entry } : { failure: "no_answer" };
+  }
+  const newer = newerVersion<JournalVersion>(sent.refusal, "entry");
+  if (newer) {
+    noteChange();
+    return { newer };
+  }
+  const gone = (sent.refusal as { error?: unknown } | null | undefined)?.error === "not_found";
+  return { failure: gone ? "gone" : sent.failure };
 }
 
 export type JournalFieldProblems = { title: string | null; body: string | null };
@@ -239,7 +275,8 @@ export function JournalDraftNotice({ text }: { text: string }) {
   );
 }
 
-export type JournalDraft = { title: string; body: string };
+/** `opened` is what the fields of an entry held before they were changed. */
+export type JournalDraft = JournalFields & { opened?: JournalFields };
 
 const DRAFT_STORAGE_PREFIX = "vf-journal-draft:";
 
@@ -274,18 +311,26 @@ function syncUnloadWarning() {
   }
 }
 
+const fieldsOf = (stored: Partial<JournalFields> | null | undefined): JournalFields | null =>
+  typeof stored?.title === "string" && typeof stored.body === "string"
+    ? { title: stored.title, body: stored.body }
+    : null;
+
 function storedDraft(key: string): JournalDraft | null {
   // Storage can be blocked, and what it holds is only as good as whoever wrote it.
   try {
     const raw = window.sessionStorage.getItem(DRAFT_STORAGE_PREFIX + key);
     const parsed = raw ? (JSON.parse(raw) as Partial<JournalDraft> | null) : null;
-    return typeof parsed?.title === "string" && typeof parsed.body === "string"
-      ? { title: parsed.title, body: parsed.body }
-      : null;
+    const fields = fieldsOf(parsed);
+    const opened = fieldsOf(parsed?.opened);
+    return fields && { ...fields, ...(opened ? { opened } : {}) };
   } catch {
     return null;
   }
 }
+
+/** Whether a form on the page holds words that are not saved. */
+export const isJournalUnsaved = (key: string): boolean => drafts.has(key);
 
 /** What a form left unsaved, if anything. Read after mount: the server has no such thing. */
 export function readJournalDraft(key: string): JournalDraft | null {

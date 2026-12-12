@@ -154,7 +154,7 @@ export function JournalEditor({
       return;
     }
     setSaving(true);
-    const { failure: failed } = await sendJournalEntry("/api/journal", "POST", {
+    const { failure: failed } = await sendJournalEntry({
       id: attempt.idFor(JSON.stringify([title, body])),
       title,
       body,

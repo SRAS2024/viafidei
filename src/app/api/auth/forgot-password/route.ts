@@ -5,7 +5,14 @@ import { startPasswordReset } from "@/lib/auth/password-reset-request";
 import { keepFormFields } from "@/lib/auth/form-flash";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getEdgeClientIp, redirectTo } from "@/lib/security/request";
-import { isFormPost, jsonError, jsonOk, readFormBody, readJsonBody } from "@/lib/http";
+import {
+  isFormPost,
+  jsonError,
+  jsonOk,
+  readFormBody,
+  readJsonBody,
+  tooManyRequests,
+} from "@/lib/http";
 import { REQUEST_ID_HEADER } from "@/lib/observability";
 import { DEVICE_CREDENTIAL_COOKIE } from "@/middleware";
 
@@ -71,10 +78,7 @@ export async function POST(req: NextRequest) {
     // Tell the caller how long they have to wait so the form can render
     // a precise message ("try again in N minutes") instead of an opaque
     // "too many requests". Independent of account existence.
-    const retryAfterSeconds = Math.max(1, Math.ceil((limit.resetAt - Date.now()) / 1000));
-    return jsonError("rate_limited", {
-      details: { retryAfterSeconds },
-    });
+    return tooManyRequests(limit);
   }
 
   let input: unknown = { email: typedEmail };

@@ -5,6 +5,7 @@ import { getEdgeClientIp } from "@/lib/security/request";
 import { issueGiveFormToken } from "@/lib/give/form-guard";
 import { refreshGift } from "@/lib/give/intent";
 import { giveStatusFor } from "@/lib/give/request";
+import { secondsUntil } from "@/lib/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,7 +28,13 @@ export async function POST(req: NextRequest) {
   if (!allowed.ok) {
     return NextResponse.json(
       { ok: false, outcome: "rate", formToken: issueGiveFormToken() },
-      { status: 429, headers: { "Cache-Control": "no-store" } },
+      {
+        status: 429,
+        headers: {
+          "Cache-Control": "no-store",
+          "Retry-After": String(secondsUntil(allowed.resetAt)),
+        },
+      },
     );
   }
   let donationId: unknown;

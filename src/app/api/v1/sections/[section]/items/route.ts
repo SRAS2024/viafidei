@@ -24,9 +24,15 @@ const QUERY = z.object({
   pageSize: zPageSize(30, 100),
 });
 
-/** One section's items, with the website's filter, search and order (docs/api-v1.md §4.2). */
+/**
+ * One section's items, with the website's filter, search and order (docs/api-v1.md §4.2). Every
+ * page of the parishes is looked up among all of them, as a search is, and counted as one.
+ */
 export const GET = v1RouteWith<{ section: string }>(
-  { policy: "apiRead", cache: "content" },
+  {
+    policy: ({ section }) => (section === "parishes" ? "apiSearch" : "apiRead"),
+    cache: "content",
+  },
   async ({ url, locale }, { section }) => {
     if (!isSectionKey(section)) throw notFound("No section has this key.");
     const query = parseWith(QUERY, queryObject(url));

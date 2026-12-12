@@ -13,6 +13,7 @@ import type { ChecklistContentType } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/db/client";
+import { withoutCutBracket } from "@/lib/content-shared/brackets";
 import { generateContentSubtitle } from "@/lib/content-shared/content-subtitle";
 import {
   OLD_TESTAMENT_BEFORE_YEAR,
@@ -80,11 +81,22 @@ function readerTitle(row: { contentType: ChecklistContentType; title: string }):
   return row.contentType === "PARISH" ? parishDisplayName(row.title) : row.title;
 }
 
+/**
+ * The line kept with an entry, as it is read. One derived while a saint's patronages were still
+ * cut inside their brackets ("patron of Chastity (warfare against the flesh · Feast April 1")
+ * loses the half bracket here; the worker derives the line again in its own time.
+ */
+function storedLine(subtitle: string): string {
+  if (withoutCutBracket(subtitle) === subtitle) return subtitle;
+  return subtitle.split(" · ").map(withoutCutBracket).filter(Boolean).join(" · ");
+}
+
 function deserialize(
   row: Awaited<ReturnType<typeof prisma.publishedContent.findFirst>>,
 ): PublishedItem | null {
   if (!row) return null;
   const payload = (row.payload ?? {}) as Record<string, unknown>;
+  const { subtitle } = row as { subtitle?: string | null };
   return {
     id: row.id,
     checklistItemId: row.checklistItemId,
@@ -92,13 +104,14 @@ function deserialize(
     slug: row.slug,
     title: readerTitle(row),
     subtitle:
-      (row as { subtitle?: string | null }).subtitle ??
-      generateContentSubtitle({
-        contentType: row.contentType,
-        contentSubtype: (payload.contentSubtype as string | null) ?? null,
-        title: row.title,
-        fields: payload,
-      }),
+      subtitle != null
+        ? storedLine(subtitle)
+        : generateContentSubtitle({
+            contentType: row.contentType,
+            contentSubtype: (payload.contentSubtype as string | null) ?? null,
+            title: row.title,
+            fields: payload,
+          }),
     payload,
     authorityLevel: row.authorityLevel,
     version: row.version,
@@ -417,7 +430,7 @@ function projectedSubtitle(row: {
   subtitle: string | null;
   subtype: string | null;
 }): string {
-  if (row.subtitle && row.subtitle.trim()) return row.subtitle.trim();
+  if (row.subtitle && row.subtitle.trim()) return storedLine(row.subtitle.trim());
   return generateContentSubtitle({
     contentType: row.contentType,
     contentSubtype: row.subtype,
@@ -1642,6 +1655,10 @@ const EARTH_RADIUS_MILES = 3958.7613;
  * near you" — false, and the opposite of useful. Without a radius there is no
  * box to prefilter with, so this variant is only worth running once the
  * bounded attempts have come back empty.
+ *
+ * `total` is how many there are within the radius, however few are asked for, so a
+ * reader is never told that the first fifty are all. `offset` asks for the next part;
+ * two parishes at the same distance keep their order (by id) from one part to the next.
  */
 export async function listParishesNear(opts: {
   latitude: number;
@@ -1649,15 +1666,18 @@ export async function listParishesNear(opts: {
   /** null = no limit; the nearest records wherever they are. */
   radiusMiles?: number | null;
   take?: number;
-}): Promise<ParishListItem[]> {
+  offset?: number;
+}): Promise<{ items: ParishListItem[]; total: number }> {
   const { latitude, longitude } = opts;
-  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) return [];
-  if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) return [];
+  const nowhere = { items: [], total: 0 };
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) return nowhere;
+  if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) return nowhere;
   const radiusMiles =
     opts.radiusMiles === null
       ? null
       : Math.min(Math.max(Number(opts.radiusMiles ?? 50) || 50, 1), 500);
   const take = Math.min(Math.max(Math.trunc(Number(opts.take ?? 50)) || 50, 1), 50);
+  const offset = Math.min(Math.max(Math.trunc(Number(opts.offset ?? 0)) || 0, 0), 1_000_000);
 
   const filters: Prisma.Sql[] = [
     Prisma.sql`"contentType" = 'PARISH'::"ChecklistContentType"`,
@@ -1690,18 +1710,40 @@ export async function listParishesNear(opts: {
       cos(radians("longitude") - radians(${longitude}))
     )))`;
 
-  const rows = await prisma.$queryRaw<ParishRow[]>(
-    Prisma.sql`SELECT ${PARISH_COLUMNS}, ${distance} AS "distance_miles"
-               FROM "PublishedContent"
-               WHERE ${where}
-               ORDER BY "distance_miles" ASC, "id" ASC
-               LIMIT ${take}`,
-  );
   // The bounding box is a square, so its corners exceed the radius; the
   // haversine result is the authority. An unlimited search keeps everything.
-  return rows
-    .filter((r) => radiusMiles === null || (r.distance_miles ?? 0) <= radiusMiles)
-    .map(toParishItem);
+  const inside =
+    radiusMiles === null ? Prisma.empty : Prisma.sql`WHERE "distance_miles" <= ${radiusMiles}`;
+
+  // One question for the count and the part, so they agree; the count comes even when the part is
+  // empty. Only the rows of the part have their details read. Written out for each of the two, the
+  // count of every parish on earth needs no distances.
+  const rows = await prisma.$queryRaw<
+    Array<{ total: number } & (ParishRow | { [K in keyof ParishRow]: null })>
+  >(
+    Prisma.sql`WITH measured AS NOT MATERIALIZED (
+                 SELECT "id" AS "near_id", ${distance} AS "distance_miles"
+                 FROM "PublishedContent"
+                 WHERE ${where}
+               ), near AS NOT MATERIALIZED (
+                 SELECT * FROM measured ${inside}
+               ), part AS (
+                 SELECT * FROM near
+                 ORDER BY "distance_miles" ASC, "near_id" ASC
+                 LIMIT ${take} OFFSET ${offset}
+               )
+               SELECT counted."total", ${PARISH_COLUMNS}, part."distance_miles"
+               FROM (SELECT count(*)::int AS "total" FROM near) counted
+               LEFT JOIN part ON TRUE
+               LEFT JOIN "PublishedContent" ON "id" = part."near_id"
+               ORDER BY part."distance_miles" ASC, part."near_id" ASC`,
+  );
+  return {
+    items: rows
+      .filter((row): row is { total: number } & ParishRow => row.id !== null)
+      .map(toParishItem),
+    total: rows[0]?.total ?? 0,
+  };
 }
 
 /* -------------------------------------------------------------------------

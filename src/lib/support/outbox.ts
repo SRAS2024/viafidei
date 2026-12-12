@@ -181,7 +181,7 @@ export type SubmitResult =
   | { outcome: "filed"; number: string | null }
   | { outcome: "queued" }
   | { outcome: "invalid"; field: string | null }
-  | { outcome: "rate" }
+  | { outcome: "rate"; retryAfterSeconds?: number }
   | { outcome: "server" };
 
 /**
@@ -229,7 +229,7 @@ export async function submitSupportRequest(
       await forget(id);
       logger.warn("support.request.refused", { id, reason: answer.kind });
       return answer.kind === "rate"
-        ? { outcome: "rate" }
+        ? { outcome: "rate", retryAfterSeconds: answer.retryAfterSeconds }
         : { outcome: "invalid", field: answer.field };
     }
     await postpone(id, 1, answer.reason);

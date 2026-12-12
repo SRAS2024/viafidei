@@ -2,7 +2,7 @@ import { type NextRequest } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
-import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { jsonError, jsonOk, readJsonBody, tooManyRequests } from "@/lib/http";
 import { storableText } from "@/lib/content-shared/plain-text";
 import { memberRoute } from "@/lib/http/member-route";
 import { saveItem, unsaveItem, type SavedKind } from "@/lib/data/saved";
@@ -41,7 +41,7 @@ export function makeSavedHandlers(kind: SavedKind, list: (userId: string) => Pro
     const limit = await rateLimit(`saved:${kind}:${user.id}`, RATE_POLICIES.savedItem, {
       userId: user.id,
     });
-    if (!limit.ok) return jsonError("rate_limited");
+    if (!limit.ok) return tooManyRequests(limit);
 
     // Saving keeps faith data, so it waits for the Agreement; removing never does.
     const needsAgreement = await agreementWriteRefusal(req, user.id);
@@ -64,7 +64,7 @@ export function makeSavedHandlers(kind: SavedKind, list: (userId: string) => Pro
     const limit = await rateLimit(`saved:${kind}:${user.id}`, RATE_POLICIES.savedItem, {
       userId: user.id,
     });
-    if (!limit.ok) return jsonError("rate_limited");
+    if (!limit.ok) return tooManyRequests(limit);
 
     const url = new URL(req.url);
     const id = url.searchParams.get("id");

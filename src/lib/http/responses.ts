@@ -26,10 +26,45 @@ export function jsonOk<T extends Record<string, unknown>>(data?: T): NextRespons
   return NextResponse.json({ ok: true, ...(data ?? {}) }, { status: 200 });
 }
 
+/** Whole seconds until a moment, never less than one: what a Retry-After header holds. */
+export function secondsUntil(moment: number, now: number = Date.now()): number {
+  return Math.max(1, Math.ceil((moment - now) / 1000));
+}
+
+type ErrorOptions = { message?: string; details?: unknown; status?: number; requestId?: string };
+
+/**
+ * A change that was made on an older version than the one there is (src/lib/data/versions.ts).
+ * `details` holds that one, as its GET gives it, so that the form can show it.
+ */
+export const changedElsewhere = (present: { entry: object } | { goal: object }): NextResponse =>
+  errorAnswer("conflict", { message: "changed_elsewhere", details: present });
+
+/** A 429 is answered by tooManyRequests(), which says when to come back. */
 export function jsonError(
-  code: ApiErrorCode,
-  options: { message?: string; details?: unknown; status?: number; requestId?: string } = {},
+  code: Exclude<ApiErrorCode, "rate_limited">,
+  options: ErrorOptions = {},
 ): NextResponse {
+  return errorAnswer(code, options);
+}
+
+/**
+ * 429 for a limit that is full, always with when to come back: the Retry-After header, and
+ * `details.retryAfterSeconds` for a page's own script. `until` is the limit as rateLimit()
+ * answered it, or the seconds themselves.
+ */
+export function tooManyRequests(
+  until: { resetAt: number } | { retryAfterSeconds: number },
+  options: Omit<ErrorOptions, "details" | "status"> = {},
+): NextResponse {
+  const retryAfterSeconds =
+    "resetAt" in until ? secondsUntil(until.resetAt) : until.retryAfterSeconds;
+  const res = errorAnswer("rate_limited", { ...options, details: { retryAfterSeconds } });
+  res.headers.set("Retry-After", String(retryAfterSeconds));
+  return res;
+}
+
+function errorAnswer(code: ApiErrorCode, options: ErrorOptions): NextResponse {
   const status = options.status ?? STATUS_BY_CODE[code];
   const body: Record<string, unknown> = { ok: false, error: code };
   if (options.message) body.message = options.message;

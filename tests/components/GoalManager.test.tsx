@@ -20,7 +20,8 @@ import { goalLabels } from "@/app/profile/goals/labels";
 import { GOAL_DESCRIPTION_MAX, GOAL_STEP_MAX, GOAL_TITLE_MAX } from "@/app/profile/goals/limits";
 import { forgetJournalDraft, keepJournalDraft } from "@/app/profile/journal/journal-save";
 import { CLIENT_ID } from "@/lib/content-shared/client-id";
-import type { Locale } from "@/lib/i18n/locales";
+import { changedElsewhere } from "@/lib/http/responses";
+import { SUPPORTED_LOCALES, type Locale } from "@/lib/i18n/locales";
 import { createTranslator } from "@/lib/i18n/translator";
 
 const labels = goalLabels(createTranslator("en"), "en");
@@ -38,6 +39,7 @@ const GOAL: GoalView = {
   description: "After dinner",
   status: "ACTIVE",
   dueDate: null,
+  updatedAt: "2026-12-12T10:00:00.000Z",
   checklist: [step("c1", "Find the rosary")],
 };
 
@@ -180,7 +182,11 @@ describe("editing a goal", () => {
     fireEvent.click(button("Save"));
     expect(await screen.findByText(/Due Apr 1, 2099/)).toBeInTheDocument();
     expect(calls).toEqual([
-      { method: "PATCH", url: "/api/goals/g1", body: { dueDate: "2099-04-01T00:00:00.000Z" } },
+      {
+        method: "PATCH",
+        url: "/api/goals/g1",
+        body: { dueDate: "2099-04-01T00:00:00.000Z", baseUpdatedAt: GOAL.updatedAt },
+      },
     ]);
     expect(button("Edit: Pray daily")).toHaveFocus();
   });
@@ -199,7 +205,11 @@ describe("editing a goal", () => {
     });
     fireEvent.click(button("Save"));
     await waitFor(() => expect(heading("Pray daily")).toBeInTheDocument());
-    expect(calls[0]!.body).toEqual({ description: null, dueDate: null });
+    expect(calls[0]!.body).toEqual({
+      description: null,
+      dueDate: null,
+      baseUpdatedAt: GOAL.updatedAt,
+    });
     expect(screen.queryByText(/Due/)).not.toBeInTheDocument();
     expect(screen.queryByText("After dinner")).not.toBeInTheDocument();
   });
@@ -245,6 +255,160 @@ describe("editing a goal", () => {
     });
     fireEvent.click(button("Save"));
     expect(await screen.findByRole("alert")).toHaveTextContent(/You have been signed out/);
+  });
+});
+
+describe("a goal that was changed elsewhere while its form was open", () => {
+  const titleField = () => screen.getByRole("textbox", { name: "Title" });
+  const descriptionField = () => screen.getByRole("textbox", { name: "Description (optional)" });
+  const type = (field: HTMLElement, value: string) =>
+    fireEvent.change(field, { target: { value } });
+  const notice = () => screen.findByText(labels.changedElsewhere);
+
+  /** One goal kept by the rules of src/lib/data/goals.ts, and the real one's refusal. */
+  function account(goal: GoalView = GOAL) {
+    let stored = goal;
+    let clock = Date.parse(goal.updatedAt);
+    const now = () => new Date((clock += 1000)).toISOString();
+    const calls: Call[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      const { baseUpdatedAt, ...words } = JSON.parse(String(init.body));
+      calls.push({ method: init.method!, url, body: { ...words, baseUpdatedAt } });
+      if (stored.updatedAt > baseUpdatedAt) return changedElsewhere({ goal: stored });
+      stored = { ...stored, ...words, updatedAt: now() };
+      return Response.json({ ok: true, goal: stored });
+    });
+    return {
+      calls,
+      stored: () => stored,
+      /** A change made in an app, or in another window. */
+      elsewhere: (change: Partial<GoalView>) =>
+        (stored = { ...stored, ...change, updatedAt: now() }),
+    };
+  }
+
+  /** Both changed the title, and Save was pressed here last. */
+  async function bothChanged() {
+    const there = account();
+    const { container } = show([GOAL, OTHER]);
+    fireEvent.click(button("Edit: Pray daily"));
+    type(titleField(), "Pray morning and night");
+    const newer = there.elsewhere({ title: "Pray at noon", dueDate: "2099-03-05T00:00:00.000Z" });
+    fireEvent.click(button("Save"));
+    expect(await notice()).toHaveFocus();
+    return { ...there, container, newer };
+  }
+
+  it("leaves the newer words alone, keeps these in the form, and says both", async () => {
+    const { container, newer, stored } = await bothChanged();
+    expect(stored()).toEqual(newer);
+    expect(titleField()).toHaveValue("Pray morning and night");
+    // What was not changed here is as it is there.
+    expect(screen.getByLabelText("Due date (optional)")).toHaveValue("2099-03-05");
+    expect(button("Look at the newer version")).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect((await axe(container)).violations).toEqual([]);
+    // Nor does Save, pressed again without a look, take their place. It is said again, anew.
+    const first = await notice();
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(first).not.toBeInTheDocument());
+    expect(await notice()).toHaveFocus();
+    expect(stored()).toEqual(newer);
+  });
+
+  it("keeps these instead when asked to, and what else was changed there with them", async () => {
+    const { calls, newer, stored } = await bothChanged();
+    fireEvent.click(button("Keep my version"));
+    await waitFor(() => expect(button("Edit: Pray morning and night")).toHaveFocus());
+    expect(calls.at(-1)!.body).toEqual({
+      title: "Pray morning and night",
+      baseUpdatedAt: newer.updatedAt,
+    });
+    expect(stored()).toMatchObject({
+      title: "Pray morning and night",
+      dueDate: "2099-03-05T00:00:00.000Z",
+    });
+    expect(screen.getByText(/Due Mar 5, 2099/)).toBeInTheDocument();
+  });
+
+  it("shows the newer version, and then saves over it, for now it has been seen", async () => {
+    const { container, stored } = await bothChanged();
+    const look = button("Look at the newer version");
+    fireEvent.click(look);
+    expect(look).toHaveAttribute("aria-expanded", "true");
+    const shown = screen.getByRole("region", { name: "The newer version" });
+    expect(document.getElementById(look.getAttribute("aria-controls")!)).toContainElement(shown);
+    for (const words of ["Pray at noon", "Due Mar 5, 2099", "After dinner"]) {
+      expect(shown).toHaveTextContent(words);
+    }
+    expect(shown).toHaveTextContent("If you save now, what you wrote takes its place.");
+    expect((await axe(container)).violations).toEqual([]);
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(button("Edit: Pray morning and night")).toHaveFocus());
+    expect(stored().title).toBe("Pray morning and night");
+  });
+
+  it("leaves the newer version in the card with Cancel", async () => {
+    const { calls } = await bothChanged();
+    fireEvent.click(button("Cancel"));
+    await waitFor(() => expect(button("Edit: Pray at noon")).toHaveFocus());
+    expect(heading("Pray at noon")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Find the rosary" })).toBeInTheDocument();
+    expect(calls).toHaveLength(1);
+    // And opened again, the form holds that one.
+    fireEvent.click(button("Edit: Pray at noon"));
+    expect(titleField()).toHaveValue("Pray at noon");
+    expect(screen.queryByText(labels.changedElsewhere)).not.toBeInTheDocument();
+  });
+
+  it("asks nothing where the two changed different words: both stay", async () => {
+    const { calls, elsewhere, stored } = account();
+    show();
+    fireEvent.click(button("Edit: Pray daily"));
+    type(descriptionField(), "Before dinner");
+    const newer = elsewhere({ title: "Pray at noon" });
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(button("Edit: Pray at noon")).toHaveFocus());
+    expect(stored()).toMatchObject({ title: "Pray at noon", description: "Before dinner" });
+    expect(calls.map(({ body }) => body)).toEqual([
+      { description: "Before dinner", baseUpdatedAt: GOAL.updatedAt },
+      { description: "Before dinner", baseUpdatedAt: newer.updatedAt },
+    ]);
+  });
+
+  // Put away and brought back, its time is a later one, and no word of it has changed.
+  it("asks nothing after the goal was put away and brought back", async () => {
+    const { elsewhere, stored } = account();
+    show();
+    fireEvent.click(button("Edit: Pray daily"));
+    type(titleField(), "Pray morning and night");
+    elsewhere({});
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(button("Edit: Pray morning and night")).toHaveFocus());
+    expect(stored().title).toBe("Pray morning and night");
+  });
+
+  it.each(SUPPORTED_LOCALES)("speaks %s throughout", async (locale) => {
+    const words = goalLabels(createTranslator(locale), locale);
+    const { elsewhere } = account();
+    const { container } = show([GOAL], 0, locale);
+    // The colon between the two is the language's own.
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: (name) => name.startsWith(words.edit) && name.endsWith("Pray daily"),
+      }),
+    );
+    type(screen.getByRole("textbox", { name: words.title }), "Rosarium");
+    elsewhere({ title: "Angelus" });
+    fireEvent.click(button(words.save));
+    expect(await screen.findByText(words.changedElsewhere)).toHaveFocus();
+    expect(button(words.keepMine)).toBeInTheDocument();
+    fireEvent.click(button(words.newer.look));
+    expect(screen.getByRole("region", { name: words.newer.heading })).toBeInTheDocument();
+    if (locale === "en") return;
+    for (const english of ["changed", "newer", "version has", "Keep my"]) {
+      expect(container.textContent).not.toContain(english);
+    }
   });
 });
 
@@ -981,7 +1145,10 @@ describe("an answer that comes when the reader has gone on", () => {
     expect(description()).toHaveFocus();
     expect(said()).toEqual(["“Pray daily at noon” has been saved."]);
     await userEvent.click(button("Save"));
-    expect(calls[1]!.body).toEqual({ description: "After dinner, kneeling" });
+    expect(calls[1]!.body).toEqual({
+      description: "After dinner, kneeling",
+      baseUpdatedAt: GOAL.updatedAt,
+    });
     await give(changed({ title: "Pray daily at noon", description: "After dinner, kneeling" }));
     expect(button("Edit: Pray daily at noon")).toHaveFocus();
     expect(screen.getByText("After dinner, kneeling")).toBeInTheDocument();
@@ -1014,7 +1181,10 @@ describe("an answer that comes when the reader has gone on", () => {
     const description = screen.getByRole("textbox", { name: "Description (optional)" });
     await userEvent.type(description, ", kneeling");
     await userEvent.click(button("Save"));
-    expect(calls[1]!.body).toEqual({ description: "After dinner, kneeling" });
+    expect(calls[1]!.body).toEqual({
+      description: "After dinner, kneeling",
+      baseUpdatedAt: GOAL.updatedAt,
+    });
   });
 
   it("opens no editor in a card that is about to go", async () => {

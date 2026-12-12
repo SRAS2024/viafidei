@@ -20,3 +20,13 @@ export const changeLabels = (t: Translator, locale: string) => ({
 });
 
 export type ChangeLabels = ReturnType<typeof changeLabels>;
+
+/** The newer version of an entry or a goal, beside the one that is in its form (NewerVersion.tsx). */
+export const newerVersionLabels = (t: Translator) => ({
+  look: t("profile.change.newer.look"),
+  heading: t("profile.change.newer.heading"),
+  /** Said with the newer version: what Save does from then on. */
+  saveReplaces: t("profile.change.newer.saveReplaces"),
+});
+
+export type NewerVersionLabels = ReturnType<typeof newerVersionLabels>;

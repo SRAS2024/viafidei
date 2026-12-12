@@ -39,6 +39,10 @@ export interface LocatorLabels {
     anywhere: string;
     /** There is no parish at all. */
     none: string;
+    /** How many of how many are on the page, while there are more: {shown}, {total}. */
+    shown: string;
+    showMore: string;
+    moreFailed: string;
   };
   steps: {
     iosSafariSettings: string;
@@ -85,6 +89,9 @@ export function parishLocatorLabels(t: Translator): LocatorLabels {
       widened: t("parishes.near.widened"),
       anywhere: t("parishes.near.anywhere"),
       none: t("parishes.near.none"),
+      shown: t("parishes.near.shown"),
+      showMore: t("common.showMore"),
+      moreFailed: t("parishes.near.moreFailed"),
     },
     steps: {
       iosSafariSettings: t("parishes.locate.steps.iosSafariSettings"),
