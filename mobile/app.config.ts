@@ -23,11 +23,13 @@ export const ANDROID_VERSION_CODE = 9;
 
 /**
  * The location purpose string: word for word what the privacy label says (Coarse Location, sent
- * only when Parishes near me is tapped, not linked; store/app-store-privacy.md). The first-open
- * location step says the same sentence; locales/*.json carry it in the 12 languages.
+ * only when one of the two buttons that ask is tapped: Parishes near me on My Parish, Use my
+ * location in the parish directory; not linked; store/app-store-privacy.md). The first-open
+ * location step says the same sentence; locales/*.json carry it in the 12 languages, each with
+ * its own two buttons' names.
  */
 export const LOCATION_PURPOSE =
-  "When you tap Parishes near me, Via Fidei sends your approximate location (about 1\u00a0km) to find parishes near you. It is not linked to your account.";
+  "When you tap “Parishes near me” or “Use my location”, Via Fidei sends your approximate location (about 1\u00a0km) to find parishes near you. It is not linked to your account.";
 /**
  * The photo library purpose string. The profile photo is chosen with the system picker (PHPicker),
  * which needs no permission and never shows it; it is there for review completeness.
@@ -103,7 +105,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     associatedDomains: ["applinks:etviafidei.com", "webcredentials:etviafidei.com"],
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
-      // Approximate location only (Near me on the Parish tab); never in the background.
+      // Approximate location only (the parishes nearest the phone); never in the background.
       NSLocationDefaultAccuracyReduced: true,
       // App Transport Security: HTTPS only. Store builds allow no exception at all (stated
       // explicitly: the template's default would otherwise allow local networking). Only a
@@ -161,10 +163,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           NSPrivacyCollectedDataTypeTracking: false,
           NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
         })),
-        // Not linked: public requests carry no sign-in. Near me sends the location rounded to
-        // about 1 km, and search words reach the hosting provider's request logs (Agreement
-        // 31(g), 31(l), 31(m)). The address of each page and recording asked for is in those logs
-        // too; it is Other Usage Data, which Apple lists once, so it is declared above as linked.
+        // Not linked: public requests carry no sign-in. Parishes near me and Use my location
+        // send the location rounded to about 1 km, and search words reach the hosting provider's
+        // request logs (Agreement 31(g), 31(l), 31(m)). The address of each page and recording
+        // asked for is in those logs too; it is Other Usage Data, which Apple lists once, so it
+        // is declared above as linked.
         ...(
           [
             "NSPrivacyCollectedDataTypeCoarseLocation",

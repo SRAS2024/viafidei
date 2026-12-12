@@ -151,7 +151,7 @@ describe("release plumbing", () => {
     });
   });
 
-  it("the location purpose string names only what the app uses it for (Near me)", () => {
+  it("the location purpose string names only what the app uses it for (finding parishes)", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const config = require("../app.config").default({ config: {} } as never);
     const location = config.plugins.find(
@@ -258,7 +258,7 @@ describe("1.1: version, purpose strings and the profile photo's permissions", ()
       string
     >;
   const LOCATION_SENTENCE =
-    "When you tap Parishes near me, Via Fidei sends your approximate location (about 1\u00a0km) to find parishes near you. It is not linked to your account.";
+    "When you tap “Parishes near me” or “Use my location”, Via Fidei sends your approximate location (about 1\u00a0km) to find parishes near you. It is not linked to your account.";
 
   it("is 1.4.0, iOS build 9, Android versionCode 9", () => {
     const config = load(undefined);

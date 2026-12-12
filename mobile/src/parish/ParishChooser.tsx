@@ -166,7 +166,8 @@ type Near =
 
 /**
  * Coarse location only (about a kilometre), rounded again before it leaves the device, and
- * only when Parishes near me is tapped: exactly what the location purpose string says.
+ * only when Parishes near me is tapped, as the location purpose string says (it names the
+ * parish directory's Use my location beside it: findParishesNear, @/screens/parishes).
  */
 async function findNear(): Promise<NearPage | "denied" | "denied-final"> {
   const perm = await Location.requestForegroundPermissionsAsync();

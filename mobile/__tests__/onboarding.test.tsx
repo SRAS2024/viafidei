@@ -929,7 +929,7 @@ describe("the sign-in wall, on the app", () => {
     ]);
     expect(
       screen.getByText(
-        "When you tap Parishes near me, Via Fidei sends your approximate location (about 1 km) to find parishes near you. It is not linked to your account.",
+        "When you tap “Parishes near me” or “Use my location”, Via Fidei sends your approximate location (about 1 km) to find parishes near you. It is not linked to your account.",
       ),
     ).toBeTruthy();
     expect(screen.getByText("You can change this later in Settings.")).toBeTruthy();
@@ -1792,6 +1792,26 @@ describe("the words", () => {
       expect(translate(locale, "onboarding.location.body")).toBe(
         strings.ios.NSLocationWhenInUseUsageDescription,
       );
+    }
+  });
+
+  it("and names both buttons that ask for the location, as each language writes them", () => {
+    // My Parish (src/parish/ParishChooser.tsx) and the parish directory (src/screens/parishes.ts):
+    // 1.3.1 named only the first, so the directory's button asked under words about another one.
+    for (const locale of SUPPORTED_LOCALES) {
+      const sentence = translate(locale, "onboarding.location.body");
+      const buttons = [
+        translate(locale, "parish.nearMe"),
+        translate(locale, "site:parishes.locate.button"),
+      ];
+      expect(new Set(buttons).size).toBe(2);
+      for (const button of buttons) {
+        // In the language's own quotation marks, so a listener hears where each name ends.
+        const at = sentence.indexOf(button);
+        expect([locale, at > 0]).toEqual([locale, true]);
+        expect(sentence.slice(0, at)).toMatch(/[“„«‘]\u202f?$/);
+        expect(sentence.slice(at + button.length)).toMatch(/^\u202f?[”“»’]/);
+      }
     }
   });
 
