@@ -33,6 +33,7 @@ import type { FrameDay } from "@/lib/content-shared/calendar/frame";
 import { calendarNoteKey } from "@/lib/content-shared/calendar/names";
 import { frameOf, paschaOf, resolveCalendarSpec } from "@/lib/content-shared/calendar/registry";
 import { prefersEveningMass } from "@/lib/content-shared/mass-default";
+import { weekdayAndDay } from "@/lib/i18n/months";
 
 import { CalendarPanelSkeleton } from "./CalendarPanelSkeleton";
 import { saveCalendarChoice } from "./save-choice";
@@ -58,19 +59,9 @@ function movedSentence(date: Date, locale: string, strings: CalendarStrings): st
     "corpus-christi": strings.feastCorpusChristi,
   }[moved.feast];
   if (moved.today) return strings.movedToday.replace("{feast}", feast);
-  let when: string;
-  try {
-    when = new Intl.DateTimeFormat(locale, {
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-      timeZone: "UTC",
-    }).format(moved.other);
-  } catch {
-    when = longDate(moved.other);
-  }
-  return strings.movedOn.replace("{feast}", feast).replace("{date}", when);
+  return strings.movedOn
+    .replace("{feast}", feast)
+    .replace("{date}", weekdayAndDay(moved.other, locale));
 }
 
 /** The vestment colours themselves, whatever the page's theme. The name is always beside it. */
@@ -418,7 +409,7 @@ export function LiturgicalCalendarBrowser({
       {`${other.message}${other.paschaLine ? ` ${other.paschaLabel}: ${other.paschaLine}.` : ""}`}
     </>
   ) : (
-    `${dateLine}: ${day.celebration}. ${day.seasonLabel}. Liturgical colour ${colors}.${ascension ? ` ${ascension}` : ""}${moved ? ` ${moved}` : ""}${general && newCalendar ? ` ${strings.generalRomanNote}` : ""}${calendarLine && newCalendar ? ` ${calendarLine}` : ""}`
+    `${dateLine}: ${day.celebration}. ${day.seasonLabel}. Liturgical color ${colors}.${ascension ? ` ${ascension}` : ""}${moved ? ` ${moved}` : ""}${general && newCalendar ? ` ${strings.generalRomanNote}` : ""}${calendarLine && newCalendar ? ` ${calendarLine}` : ""}`
   );
   // A whole year, not a year on its way, that the calendar does not cover. Safari's year
   // takes six digits and stays where it is, so 2027 and one digit more reads 20271.
@@ -566,7 +557,7 @@ export function LiturgicalCalendarBrowser({
                     rank
                   ),
                 },
-                { label: "Liturgical colour", value: colors },
+                { label: "Liturgical color", value: colors },
                 { label: "Sunday cycle", value: `Year ${day.sundayCycle}` },
                 {
                   label: "Weekday cycle",

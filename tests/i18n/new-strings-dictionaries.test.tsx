@@ -149,6 +149,16 @@ describe("the homepage's date heading", () => {
     expect(todayHeadingParts("2027-05-08", locale)).toEqual({ first, second, gap });
   });
 
+  it.each([
+    ["en", "June 1, 2027"],
+    ["es", "1 de junio de 2027"],
+    ["fr", "1er juin 2027"],
+    ["it", "1º giugno 2027"],
+    ["pt", "1º de junho de 2027"],
+  ] as const)("writes the first of a month the %s way", (locale, second) => {
+    expect(todayHeadingParts("2027-06-01", locale).second).toBe(second);
+  });
+
   it("is the page's language, read as one date", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2027, 4, 8, 19, 0));
@@ -214,7 +224,7 @@ describe("the day block's Masses", () => {
     ]) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
-    for (const english of ["Season", "Sunday cycle", "Weekday cycle", "Liturgical colour"]) {
+    for (const english of ["Season", "Sunday cycle", "Weekday cycle", "Liturgical color"]) {
       expect(screen.queryByText(english)).toBeNull();
     }
     expect(

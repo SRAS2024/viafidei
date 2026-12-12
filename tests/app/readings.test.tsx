@@ -1135,7 +1135,7 @@ describe("the page, as a screen reader gets it", () => {
     const { container } = await page({ date: "2026-11-07" });
     const meta = container.querySelectorAll(".vf-reading-meta");
     expect(spoken(meta[0])).toBe("Ordinary Time,\u00a0Sunday Cycle A,\u00a0Weekday Cycle 2");
-    expect(spoken(meta[1])).toBe("Liturgical colour: Green,\u00a0Lectionary: 490");
+    expect(spoken(meta[1])).toBe("Liturgical color: Green,\u00a0Lectionary: 490");
     // The eye still gets the dots and the numeral, and nothing else that was spoken.
     const seen = [...meta[0].querySelectorAll('[aria-hidden="true"]')].map((e) => e.textContent);
     expect(seen).toEqual(["· ", "· ", "II"]);
@@ -1189,7 +1189,7 @@ describe("the page, as a screen reader gets it", () => {
       );
     const dawn = await title("dawn");
     const night = await title("night");
-    expect(dawn).toMatch(/^The Nativity of the Lord, Mass at Dawn — Mass Readings$/);
+    expect(dawn).toMatch(/^The Nativity of the Lord, Mass at Dawn: Mass Readings$/);
     expect(night).not.toBe(dawn);
     expect(night).toContain("The Nativity of the Lord, ");
   });

@@ -376,8 +376,8 @@ describe("formatRadius", () => {
     expect(formatRadius(50, "imperial")).toBe("50 miles");
     expect(formatRadius(500, "imperial")).toBe("500 miles");
     expect(formatRadius(1, "imperial")).toBe("1 mile");
-    expect(formatRadius(50, "metric")).toBe("80 kilometres");
-    expect(formatRadius(150, "metric")).toBe("241 kilometres");
+    expect(formatRadius(50, "metric")).toBe("80 kilometers");
+    expect(formatRadius(150, "metric")).toBe("241 kilometers");
     expect(formatRadius(undefined, "metric")).toBeNull();
   });
 });

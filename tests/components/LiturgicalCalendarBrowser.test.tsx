@@ -247,7 +247,7 @@ describe("LiturgicalCalendarBrowser", () => {
     pick("2026-12-13");
     expect(screen.getByText("Rose or violet")).toBeInTheDocument();
     expect(dayStatus()).toHaveTextContent(
-      "Sunday, December 13, 2026: 3rd Sunday of Advent. Advent. Liturgical colour Rose or violet.",
+      "Sunday, December 13, 2026: 3rd Sunday of Advent. Advent. Liturgical color Rose or violet.",
     );
   });
 
@@ -562,7 +562,7 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
     expect(document.querySelector(".vf-calendar-church-note")).toHaveTextContent(
       /not yet available in Via Fidei/,
     );
-    for (const roman of [/Advent/, /Liturgical colour/, /Sunday cycle/, /Rank/, /Lectionary/]) {
+    for (const roman of [/Advent/, /Liturgical color/, /Sunday cycle/, /Rank/, /Lectionary/]) {
       expect(screen.queryByText(roman)).not.toBeInTheDocument();
     }
     expect(document.querySelector(".vf-calendar-readings-title")).toBeNull();
@@ -635,7 +635,7 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
       "lang",
       "en",
     );
-    for (const roman of [/Liturgical colour/, /Sunday cycle/, /Rank/]) {
+    for (const roman of [/Liturgical color/, /Sunday cycle/, /Rank/]) {
       expect(screen.queryByText(roman)).not.toBeInTheDocument();
     }
 
@@ -699,12 +699,13 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
 });
 
 describe("LiturgicalCalendarBrowser — the country", () => {
-  const show = (props: { initialChurch?: string; initialCountry?: string }) =>
+  const show = (props: { initialChurch?: string; initialCountry?: string; locale?: string }) =>
     render(
       <LiturgicalCalendarBrowser
         churches={RITES}
         initialChurch={props.initialChurch ?? "roman"}
         initialCountry={props.initialCountry ?? null}
+        locale={props.locale}
         loadingLabel="Loading the calendar…"
       />,
     );
@@ -756,6 +757,12 @@ describe("LiturgicalCalendarBrowser — the country", () => {
     );
     pick("2027-05-10");
     expect(dayStatus()).not.toHaveTextContent(/Many countries keep/);
+  });
+
+  it("writes that other day in the page's language, Latin too", () => {
+    show({ initialCountry: "NG", locale: "la" });
+    pick("2027-05-06");
+    expect(dayStatus()).toHaveTextContent(/Dominica, 9 Maii 2027/);
   });
 
   it("shows a country's own calendar, named with its source", () => {
@@ -838,7 +845,7 @@ describe("LiturgicalCalendarBrowser — the country", () => {
     expect(document.querySelector(".vf-calendar-church-note")).toHaveTextContent(
       /on the Orthodox date/,
     );
-    expect(screen.queryByText(/Liturgical colour/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Liturgical color/)).not.toBeInTheDocument();
   });
 
   it("gives the Ukrainian Greek Catholic Pascha in Ukraine", () => {

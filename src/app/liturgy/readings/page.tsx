@@ -41,7 +41,7 @@ export async function generateMetadata({
   // would leave the route announcer silent for a reader who cannot see the change.
   const active = view.masses.length > 1 ? view.masses.find((m) => m.isActive) : undefined;
   return {
-    title: `${view.title}${active ? `, ${active.label}` : ""} — Mass Readings`,
+    title: `${view.title}${active ? `, ${active.label}` : ""}: Mass Readings`,
     description: `The Scripture readings of Holy Mass for ${longDate(date)}: ${view.title}.`,
   };
 }
@@ -106,7 +106,7 @@ export default async function DailyReadingsPage({
           ) : null}
         </p>
         <p className="vf-reading-meta vf-reading-meta-next">
-          Liturgical colour: {framing.colorLabel}
+          Liturgical color: {framing.colorLabel}
           {view.lectionaryNumber ? (
             <>
               <MetaSeparator />
@@ -126,7 +126,7 @@ export default async function DailyReadingsPage({
           </p>
         ) : null}
         <div className="vf-detail-actions">
-          <ShareButton title={`${view.title} — ${view.dateLine}`} />
+          <ShareButton title={`${view.title}, ${view.dateLine}`} />
         </div>
       </header>
 

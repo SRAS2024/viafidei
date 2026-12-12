@@ -88,7 +88,7 @@ export function LiturgicalToday({
                 ),
               },
               {
-                label: word("home.today.colour", "Liturgical colour"),
+                label: word("home.today.colour", "Liturgical color"),
                 value: day ? liturgicalColorLabel(day) : <SkeletonLine className="w-1/2" />,
               },
             ]}
