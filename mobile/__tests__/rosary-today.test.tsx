@@ -139,11 +139,14 @@ async function open(): Promise<void> {
   await act(async () => router.push(ROSARY_PATH as never));
   await settle();
 }
+/** The sets' chips: what is one choice among a few, whether it is told as checked or as selected. */
 const chips = () =>
-  screen.getAllByRole("radio").map((chip) => ({
-    name: chip.props.accessibilityLabel as string,
-    on: Boolean(chip.props.accessibilityState?.checked ?? chip.props["aria-checked"]),
-  }));
+  screen.getAllByRole(/^(radio|button)$/).flatMap(({ props }) => {
+    const state = { ...props.accessibilityState };
+    const on =
+      props["aria-checked"] ?? state.checked ?? props["aria-selected"] ?? state.selected ?? null;
+    return on === null ? [] : [{ name: props.accessibilityLabel as string, on: Boolean(on) }];
+  });
 /** The sets marked as today's, the one on show (its first mystery too), and Pray along's. */
 function rosary() {
   const keyOf = (name: string) => SETS.find(([, set]) => name.includes(set))?.[0];
@@ -164,7 +167,7 @@ const all = (key: Key) => ({ marked: [key], chosen: [key], shown: key, prays: ke
 /** `key` is on show, and prayed, on a day whose own are `today`. */
 const shown = (key: Key, today: Key) => ({ ...all(key), marked: [today] });
 const choose = (name: string) =>
-  fireEvent.press(screen.getByRole("radio", { name: new RegExp(`^${name}`) }));
+  fireEvent.press(screen.getByRole(/^(radio|button)$/, { name: new RegExp(`^${name}`) }));
 /** What the player is at, as the engine says it. */
 const playerIs = (state: Partial<Snapshot>) =>
   act(async () => (getPlayer() as unknown as { set: (s: Partial<Snapshot>) => void }).set(state));
