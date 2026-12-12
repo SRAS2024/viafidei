@@ -1,40 +1,17 @@
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { ActionSheetIOS, Alert, findNodeHandle, Platform, View } from "react-native";
 
-import { announceAfterClosing, type ViewRef } from "@/a11y";
+import type { ViewRef } from "@/a11y";
 import { Button } from "@/components/Button";
 import { Sheet } from "@/components/Sheet";
-import { useT, type MessageKey, type Translate } from "@/i18n";
+import { useT, type Translate } from "@/i18n";
 import { space } from "@/theme/tokens";
-import { deleteJournal } from "./actions";
-import { failureMessage } from "./failure";
 
-/**
- * Delete's question: "Delete “Title”?" with Cancel and Delete (red). Deleting asks the server;
- * a failure says why and leaves the journal where it was. `done` runs once it is gone.
- */
-export function confirmDelete(
-  t: Translate,
-  entry: { id: string; title: string },
-  done: () => void,
-): void {
-  Alert.alert(t("journals.deleteTitle", { title: entry.title }), t("journals.deleteBody"), [
+/** Delete's question: "Delete “Title”?" with Cancel and Delete (red), which runs `yes`. */
+export function confirmDelete(t: Translate, title: string, yes: () => void): void {
+  Alert.alert(t("journals.deleteTitle", { title }), t("journals.deleteBody"), [
     { text: t("site:common.cancel"), style: "cancel" },
-    {
-      text: t("site:common.delete"),
-      style: "destructive",
-      onPress: () => {
-        void deleteJournal(entry.id).then((result) => {
-          if (result.ok) {
-            done();
-            announceAfterClosing(t("journals.deleted"));
-            return;
-          }
-          const m = failureMessage(result.failure);
-          Alert.alert(t(m.key as MessageKey, m.vars));
-        });
-      },
-    },
+    { text: t("site:common.delete"), style: "destructive", onPress: yes },
   ]);
 }
 

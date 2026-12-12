@@ -1,16 +1,15 @@
-import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
 import { View } from "react-native";
 
-import { Button } from "@/components/Button";
+import { useWhileSignedIn } from "@/account/useMember";
 import { Card } from "@/components/Card";
+import { LoadProblem, useLoading } from "@/components/LoadProblem";
 import { Notice } from "@/components/Notice";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { useLocale, useT } from "@/i18n";
 import { refreshJournals } from "@/journal/actions";
-import { failureMessage } from "@/journal/failure";
 import type { JournalEntry } from "@/journal/model";
+import { SAVED_JOURNALS } from "@/journal/paths";
 import { CenteredEmpty } from "@/mycontent/SavedParts";
 import { useNav } from "@/routes/nav";
 import { formatDate } from "@/screens/time";
@@ -27,23 +26,10 @@ export default function JournalsPage() {
   const t = useT();
   const locale = useLocale();
   const nav = useNav();
-  const entries = useJournals((s) => s.entries);
-  const fetched = useJournals((s) => s.fetched);
-  const unavailable = useJournals((s) => s.unavailable);
-  const [problem, setProblem] = useState<"offline" | "server" | null>(null);
-
-  const load = useCallback(async () => {
-    const result = await refreshJournals();
-    if (result.ok) setProblem(null);
-    else if (result.failure === "offline") setProblem("offline");
-    else if (result.failure !== "unavailable") setProblem("server");
-    else setProblem(null);
-  }, []);
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load]),
-  );
+  const entries = useWhileSignedIn(useJournals((s) => s.entries));
+  const fetched = useWhileSignedIn(useJournals((s) => s.fetched));
+  const unavailable = useWhileSignedIn(useJournals((s) => s.unavailable));
+  const { problem, load } = useLoading(refreshJournals);
 
   const card = (e: JournalEntry) => (
     <View style={{ paddingHorizontal: space.gutter }}>
@@ -52,7 +38,7 @@ export default function JournalsPage() {
         title={e.title}
         subtitle={formatDate(e.date, locale, { month: "long", day: "numeric", year: "numeric" })}
         hint={t("journals.open.hint")}
-        onPress={() => nav.push(`/saved/journals/${e.id}`)}
+        onPress={() => nav.push(`${SAVED_JOURNALS.base}/${e.id}`)}
       />
     </View>
   );
@@ -63,13 +49,8 @@ export default function JournalsPage() {
   ) : entries.length === 0 && fetched ? (
     <CenteredEmpty testID="journals-empty" text={t("journals.empty")} />
   ) : entries.length === 0 && problem ? (
-    <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
-      <Notice
-        tone={problem === "offline" ? "offline" : "error"}
-        live
-        text={t(problem === "offline" ? "offline.nothingSaved" : failureMessage("server").key)}
-      />
-      <Button variant="secondary" label={t("error.retry")} onPress={() => void load()} />
+    <View style={{ paddingHorizontal: space.gutter }}>
+      <LoadProblem problem={problem} load={load} />
     </View>
   ) : entries.length === 0 ? (
     <View style={{ paddingHorizontal: space.gutter }}>
@@ -93,7 +74,7 @@ export default function JournalsPage() {
               label: t("site:profile.journal.newEntry"),
               hint: t("journals.new.hint"),
               testID: "journal-new",
-              onPress: () => nav.push("/saved/journals/new"),
+              onPress: () => nav.push(`${SAVED_JOURNALS.base}/new`),
             }
       }
       list={{

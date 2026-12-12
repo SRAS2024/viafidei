@@ -1,25 +1,23 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Platform, TextInput, View } from "react-native";
 
-import { announce, announceAfterClosing } from "@/a11y";
+import { announce, announceAfterClosing, useAnnounced } from "@/a11y";
+import { useAfterAgreement } from "@/account/afterAgreement";
 import { focusField } from "@/account/forms";
 import type { JournalFailure } from "@/api/journal";
 import { Button } from "@/components/Button";
-import { Focusable } from "@/components/Focusable";
-import { FieldLabel } from "@/components/Eyebrow";
-import { Icon } from "@/components/Icon";
+import { DateField } from "@/components/DateField";
 import { Notice } from "@/components/Notice";
-import { Screen } from "@/components/Screen";
+import { Screen, useScreenHandle } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
-import { Text } from "@/components/Text";
-import { DatePicker } from "@/components/DatePicker";
 import { useLocale, useT } from "@/i18n";
 import { useNav } from "@/routes/nav";
+import { useWhenShown } from "@/routes/whenShown";
 import { formatDate } from "@/screens/time";
 import { useAccount } from "@/store/account";
-import { NEW_DRAFT, useJournals } from "@/store/journals";
-import { useTheme } from "@/theme";
-import { border, siteRadius, space } from "@/theme/tokens";
+import { findGoal, useGoals } from "@/store/goals";
+import { draftToOpen, newDraftKey, useJournals } from "@/store/journals";
+import { space } from "@/theme/tokens";
 import { keepDraft, saveJournal } from "./actions";
 import { failureMessage } from "./failure";
 import { FORMAT_BAR_ID, FormatBarHost } from "./FormatBar";
@@ -35,28 +33,28 @@ import {
   type JournalProblems,
   type Selection,
 } from "./model";
+import type { JournalPlace } from "./paths";
 
 const NO_PROBLEMS: JournalProblems = { title: null, body: null };
 
 /** How long typing rests before the draft is written to the phone. */
 const DRAFT_DELAY_MS = 600;
 
-/** Where a finished or abandoned editor goes back to. */
-export const JOURNALS_PATH = "/saved/journals";
-
 /**
  * The journal's page to write on (1.3, J1), for a new entry (`entry` null) and for a change:
  * Title, Date (today until changed; the calendar sheet) and the text, with the website's six
  * formatting buttons above the keyboard. Save is at the top right. A title is required (the
  * page says so and moves to the field). What is written is kept on the phone as a draft until
- * the server has it: a save that fails says why, keeps every word, and offers Try again.
+ * the server has it: a save that fails says why, keeps every word, and offers Try again. `place`
+ * is where it was opened (1.4): a new entry opened from a goal is written for that goal.
  */
-export function JournalForm({ entry }: { entry: JournalEntry | null }) {
+export function JournalForm({ entry, place }: { entry: JournalEntry | null; place: JournalPlace }) {
   const t = useT();
   const locale = useLocale();
   const nav = useNav();
-  const { colors, minTarget } = useTheme();
-  const key = entry?.id ?? NEW_DRAFT;
+  const page = useScreenHandle();
+  const shown = useWhenShown();
+  const afterAgreement = useAfterAgreement();
 
   // The entry as it was when the page opened: what Discard returns to and what "changed" means.
   const [base] = useState<JournalFields>(() =>
@@ -65,8 +63,13 @@ export function JournalForm({ entry }: { entry: JournalEntry | null }) {
       : { title: "", body: "", date: todayDate() },
   );
   // The draft left from last time (a failed save, or leaving without saving), read once.
-  const [draft] = useState(() => useJournals.getState().drafts[key] ?? null);
+  const [{ key, draft }] = useState(() => {
+    const own = entry?.id ?? newDraftKey(place.goalId);
+    const goalHere = (id: string) => findGoal(useGoals.getState(), id) !== null;
+    return draftToOpen(useJournals.getState().drafts, own, goalHere) ?? { key: own, draft: null };
+  });
   const [restored, setRestored] = useState(Boolean(draft));
+  useAnnounced(restored ? t("site:profile.journal.draftBack") : null);
   const [title, setTitle] = useState(draft?.title ?? base.title);
   const [body, setBody] = useState(draft?.body ?? base.body);
   const [date, setDate] = useState(draft?.date ?? base.date);
@@ -74,7 +77,6 @@ export function JournalForm({ entry }: { entry: JournalEntry | null }) {
   const [problems, setProblems] = useState<JournalProblems>(NO_PROBLEMS);
   const [checked, setChecked] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [picking, setPicking] = useState(false);
   const [writing, setWriting] = useState(false);
 
   const titleRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -91,30 +93,23 @@ export function JournalForm({ entry }: { entry: JournalEntry | null }) {
   });
   const finished = useRef(false);
   const sending = useRef(false);
-  const dirtyOf = (f: JournalFields) =>
-    entry
+  const keep = () => {
+    if (finished.current) return;
+    const f = latest.current;
+    const dirty = entry
       ? f.title !== base.title || f.body !== base.body || f.date !== base.date
       : Boolean(f.title.trim() || f.body.trim());
+    // What a save left with the draft stays: that it failed, and a new entry's id.
+    const { id, failed = false } = useJournals.getState().drafts[key] ?? {};
+    keepDraft(me, key, dirty ? { ...f, failed, ...(id ? { id } : {}) } : null);
+  };
   useEffect(() => {
-    const id = setTimeout(() => {
-      if (finished.current) return;
-      const f = latest.current;
-      const current = useJournals.getState().drafts[key];
-      keepDraft(me, key, dirtyOf(f) ? { ...f, failed: current?.failed ?? false } : null);
-    }, DRAFT_DELAY_MS);
+    const id = setTimeout(keep, DRAFT_DELAY_MS);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [title, body, date]);
-  useEffect(
-    () => () => {
-      if (finished.current) return;
-      const f = latest.current;
-      const current = useJournals.getState().drafts[key];
-      keepDraft(me, key, dirtyOf(f) ? { ...f, failed: current?.failed ?? false } : null);
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => keep, []);
 
   const check = (f: Pick<JournalFields, "title" | "body">) => {
     const found = journalProblems(f);
@@ -141,7 +136,6 @@ export function JournalForm({ entry }: { entry: JournalEntry | null }) {
     // press before it draws again (a quick double tap, a key pressed twice) still read false
     // and sent the journal twice. The ref is current the moment the first press takes it.
     if (sending.current || finished.current) return;
-    setFailure(null);
     setChecked(true);
     const found = check({ title, body });
     if (found.title || found.body) {
@@ -152,18 +146,36 @@ export function JournalForm({ entry }: { entry: JournalEntry | null }) {
     }
     sending.current = true;
     setSaving(true);
-    const result = await saveJournal(entry?.id ?? null, { title, body, date }).finally(() => {
+    const result = await saveJournal(
+      entry?.id ?? null,
+      { title, body, date },
+      place.goalId,
+      key,
+    ).finally(() => {
       sending.current = false;
     });
     setSaving(false);
     if (!result.ok) {
+      if (result.failure === "signed_out") return;
+      const why = failureMessage(result.failure);
       setFailure(result.failure);
+      announceAfterClosing(t(why.key, why.vars));
+      // The Agreement waits: it is shown, and once it is accepted the journal is saved.
+      if (result.failure === "agreement") {
+        page.keepPress();
+        afterAgreement(() => void save());
+      }
       return;
     }
     finished.current = true;
-    announceAfterClosing(t("journals.saved"));
+    // Its goal was deleted while it was written: the entry is in the member's journals.
+    const alone = !entry && place.goalId !== null && !result.value.goalId;
+    const said = t(alone ? "journals.savedWithoutGoal" : "journals.saved");
+    announceAfterClosing(said);
+    // The page was left while this was on its way: what is in front stays.
+    if (!shown.current) return;
     if (nav.canGoBack()) nav.back();
-    else nav.replace(JOURNALS_PATH);
+    else nav.replace(entry ? `${place.base}/${entry.id}` : place.home);
   };
 
   const format = (f: Format) => {
@@ -186,10 +198,11 @@ export function JournalForm({ entry }: { entry: JournalEntry | null }) {
     setChecked(false);
     setFailure(null);
     setRestored(false);
-    announce(t("journals.discarded"));
+    // Discard goes with its notice.
+    page.focusHeading(250);
+    announceAfterClosing(t("journals.discarded"));
   };
 
-  const spokenDate = formatDate(date, locale);
   const message = failure ? failureMessage(failure) : null;
   const pageTitle = entry
     ? t("site:profile.journal.editEntry")
@@ -202,6 +215,7 @@ export function JournalForm({ entry }: { entry: JournalEntry | null }) {
         title={pageTitle}
         align="start"
         testID={entry ? "screen-journal-edit" : "screen-journal-new"}
+        handle={page}
         headerAction={{
           label: t("site:profile.journal.save"),
           onPress: () => void save(),
@@ -213,12 +227,12 @@ export function JournalForm({ entry }: { entry: JournalEntry | null }) {
             <Notice
               testID="journal-draft-notice"
               text={t("site:profile.journal.draftBack")}
-              live
               action={
                 <Button
                   variant="quiet"
                   label={t("journals.discard")}
                   hint={t("journals.discard.hint")}
+                  disabled={saving}
                   onPress={discard}
                   testID="journal-discard"
                 />
@@ -229,7 +243,6 @@ export function JournalForm({ entry }: { entry: JournalEntry | null }) {
             <Notice
               testID="journal-failure"
               tone="error"
-              live
               text={t(message.key, message.vars)}
               action={
                 failure === "unavailable" || failure === "missing" ? undefined : (
@@ -253,41 +266,21 @@ export function JournalForm({ entry }: { entry: JournalEntry | null }) {
               setTitle(v);
               if (checked || problems.title) check({ title: v, body });
             }}
+            editable={!saving}
             error={titleError}
             liveError={false}
             autoCapitalize="sentences"
             returnKeyType="next"
             onSubmitEditing={() => bodyRef.current?.focus()}
           />
-          <View style={{ gap: space.hair + 2 }}>
-            <FieldLabel>{t("site:facts.date")}</FieldLabel>
-            <Focusable
-              testID="journal-date"
-              accessibilityRole="button"
-              accessibilityLabel={t("site:facts.date")}
-              accessibilityValue={{ text: spokenDate }}
-              accessibilityHint={t("journals.date.hint")}
-              onPress={() => setPicking(true)}
-              style={({ pressed }) => ({
-                minHeight: minTarget,
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: space.close,
-                paddingHorizontal: space.close + 2,
-                paddingVertical: space.tight,
-                borderRadius: siteRadius.control,
-                borderWidth: border.hairline,
-                borderColor: colors.ruleControl,
-                backgroundColor: pressed ? colors.surfacePressed : colors.surfaceInput,
-              })}
-            >
-              <Text variant="input" style={{ flexShrink: 1 }}>
-                {spokenDate}
-              </Text>
-              <Icon name="calendar" size={22} color={colors.ink} />
-            </Focusable>
-          </View>
+          <DateField
+            testID="journal-date"
+            label={t("site:facts.date")}
+            value={date}
+            text={formatDate(date, locale)}
+            onChange={setDate}
+            disabled={saving}
+          />
           <TextField
             ref={bodyRef}
             testID="journal-body"
@@ -298,6 +291,7 @@ export function JournalForm({ entry }: { entry: JournalEntry | null }) {
               setBody(v);
               if (problems.body) check({ title, body: v });
             }}
+            editable={!saving}
             error={bodyError}
             multiline
             minHeight={260}
@@ -313,13 +307,6 @@ export function JournalForm({ entry }: { entry: JournalEntry | null }) {
             inputAccessoryViewID={Platform.OS === "ios" ? FORMAT_BAR_ID : undefined}
           />
         </View>
-        <DatePicker
-          key={date}
-          visible={picking}
-          value={date}
-          onChange={(d) => setDate(d)}
-          onClose={() => setPicking(false)}
-        />
       </Screen>
     </FormatBarHost>
   );

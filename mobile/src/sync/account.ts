@@ -15,8 +15,11 @@
  * - "Your parish is no longer listed" (`myParishWithdrawn`) comes from the account and stays
  *   until the member chooses a parish or dismisses it (`PATCH myParishWithdrawn: null`).
  * - A favorite withdrawn with nothing in its place stays, marked, until the member removes it.
+ * - The steps of a goal ticked here (1.4) wait in the goals' store and go after the rest, and
+ *   as soon as the internet is back.
  * - A 403 `agreement_required` pauses all of this until the Agreement is accepted.
  */
+import * as Network from "expo-network";
 import { AppState } from "react-native";
 
 import { promptAgreement } from "@/account/agreementPrompt";
@@ -28,11 +31,16 @@ import {
   type SettingsPatch,
 } from "@/api/account";
 import { ApiError } from "@/api/errors";
+import { getGoalsApi, goalFailure, type GoalFailure } from "@/api/goals";
 import type { ItemType } from "@/api/types";
+import { inTurn } from "@/goals/inTurn";
+import type { GoalTick } from "@/goals/model";
 import { deviceLocaleTags } from "@/i18n";
 import { isLocale, resolveLocale } from "@/i18n/locales";
+import { isOnline } from "@/parish/online";
 import { useAccount } from "@/store/account";
 import { useFavorites, favoriteKey, type Favorite, type FavoriteOp } from "@/store/favorites";
+import { goalGone, useGoals } from "@/store/goals";
 import {
   forgetSavedReadings,
   readingKey,
@@ -320,6 +328,88 @@ export function syncSavedReadings(): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------------------
+// Goals: the steps ticked here (1.4, docs/api-v1.md §7.11)
+
+/** A tick the server can never take: it goes back, and the goal's page says why. */
+const REFUSED: readonly GoalFailure[] = ["missing", "completed", "invalid"];
+
+let ticksRun: Promise<GoalFailure | null> | null = null;
+/** Set when the server takes no more changes for now (429): what waits goes when it does again. */
+let ticksLater: ReturnType<typeof setTimeout> | undefined;
+/** When that is, should the server not say. */
+const MINUTE_MS = 60_000;
+
+/**
+ * Sends the waiting ticks, oldest first, until none is left; null then, else why the rest still
+ * wait (no internet, too many requests, the Agreement). Mark complete waits for this, so it
+ * asks the server also while the Agreement is known to wait.
+ */
+export function sendGoalTicks(): Promise<GoalFailure | null> {
+  ticksRun ??= runGoalTicks().finally(() => {
+    ticksRun = null;
+  });
+  return ticksRun;
+}
+
+async function runGoalTicks(): Promise<GoalFailure | null> {
+  clearTimeout(ticksLater);
+  const userId = useAccount.getState().user?.id ?? null;
+  const mine = () => stillSignedIn(userId) && useGoals.getState().owner === userId;
+  while (mine()) {
+    const tick = useGoals.getState().ticks[0];
+    if (!tick) break;
+    try {
+      const goal = await inTurn(mine, () =>
+        getGoalsApi().updateStep(tick.goalId, tick.stepId, { isCompleted: tick.isCompleted }),
+      );
+      if (!mine()) return null;
+      // What was sent leaves; a newer tick of the same step, made meanwhile, stays and follows.
+      useGoals.getState().dropTicks((k) => k === tick);
+      useGoals.getState().keep(goal, "changed");
+    } catch (e) {
+      if (!mine()) return null;
+      const failure = goalFailure(e, false);
+      if (REFUSED.includes(failure)) {
+        await takeBack(tick, failure, mine);
+        continue;
+      }
+      if (failure === "agreement") holdForAgreement();
+      // More than a minute's worth (a long checklist ticked offline): the rest follows by itself.
+      if (failure === "rate_limited") {
+        const seconds = e instanceof ApiError ? e.retryAfter : undefined;
+        ticksLater = setTimeout(() => void syncGoalTicks(), seconds ? seconds * 1000 : MINUTE_MS);
+      }
+      useGoals.getState().setTicksHeld(true);
+      return failure;
+    }
+  }
+  if (mine()) useGoals.getState().setTicksHeld(false);
+  return null;
+}
+
+/** A refused tick: the goal is asked for as it now is (its step, or the goal itself, has gone). */
+async function takeBack(tick: GoalTick, failure: GoalFailure, mine: () => boolean): Promise<void> {
+  useGoals
+    .getState()
+    .dropTicks((k) => k === tick || (failure === "completed" && k.goalId === tick.goalId));
+  useGoals.getState().setRefused(tick.goalId, failure);
+  try {
+    const goal = await getGoalsApi().get(tick.goalId);
+    if (mine()) useGoals.getState().keep(goal, "changed");
+  } catch (e) {
+    if (mine() && goalFailure(e, false) === "missing") goalGone(tick.goalId);
+  }
+}
+
+/** The ticks with the rest of the syncing: nothing is asked while none waits, or while held. */
+export async function syncGoalTicks(): Promise<void> {
+  const { user, agreementRequired } = useAccount.getState();
+  const { owner, ticks } = useGoals.getState();
+  if (!user || agreementRequired || owner !== user.id || !ticks.length) return;
+  await sendGoalTicks();
+}
+
+// ---------------------------------------------------------------------------------------
 // Settings
 
 let settingsDirty = false;
@@ -592,7 +682,7 @@ export function startAccountSync(): () => void {
   if (started) return () => undefined;
   started = true;
   const run = () => {
-    void syncSettings().then(syncFavorites).then(syncSavedReadings);
+    void syncSettings().then(syncFavorites).then(syncSavedReadings).then(syncGoalTicks);
   };
   run();
   const app = AppState.addEventListener("change", (st) => {
@@ -626,16 +716,27 @@ export function startAccountSync(): () => void {
       setTimeout(() => void syncSavedReadings(), 300);
     }
   });
+  const unsubGoals = useGoals.subscribe((s, prev) => {
+    if (s.edits !== prev.edits && useAccount.getState().user) {
+      setTimeout(() => void syncGoalTicks(), 300);
+    }
+  });
+  const network = Network.addNetworkStateListener((now) => {
+    if (isOnline(now)) void syncGoalTicks();
+  });
   return () => {
     started = false;
     app.remove();
     unsubSettings();
     unsubFav();
     unsubReadings();
+    unsubGoals();
+    network.remove();
+    clearTimeout(ticksLater);
   };
 }
 
 /** After signing in, creating an account or accepting the Agreement. */
 export function syncNow(): void {
-  void syncSettings().then(syncFavorites).then(syncSavedReadings);
+  void syncSettings().then(syncFavorites).then(syncSavedReadings).then(syncGoalTicks);
 }

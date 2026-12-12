@@ -11,6 +11,7 @@ import { deviceLocaleTags } from "@/i18n";
 import { resolveLocale } from "@/i18n/locales";
 import { useAccount } from "@/store/account";
 import { favoriteKey, useFavorites } from "@/store/favorites";
+import { forgetGoals } from "@/store/goals";
 import { forgetJournals } from "@/store/journals";
 import { useLists } from "@/store/lists";
 import { forgetSavedReadings } from "@/store/savedReadings";
@@ -21,8 +22,10 @@ import {
   resetSettingsSync,
   setAccountApi,
   startAccountSync,
+  syncGoalTicks,
   syncNow,
 } from "@/sync/account";
+import { atMost } from "@/sync/atMost";
 
 export const locale = () => resolveLocale(useSettings.getState().locale, deviceLocaleTags());
 
@@ -44,8 +47,10 @@ function forgetAccountHere(): void {
     });
   }
   useFavorites.getState().forgetAccount();
-  // The journals are private words: they leave the phone with the session (1.3, J1).
+  // The journals are private words: they leave the phone with the session (1.3, J1), and so do
+  // the goals, with what was typed in them and the steps ticked here and not sent (1.4).
   forgetJournals();
+  forgetGoals();
   resetSettingsSync();
 }
 
@@ -62,6 +67,7 @@ export function handOver(userId: string): void {
   useAccount.getState().setPrevious(null);
   if (previous.id === userId) return;
   forgetJournals();
+  forgetGoals();
   const theirs = new Set(previous.favorites);
   const fav = useFavorites.getState();
   useFavorites.setState({
@@ -232,12 +238,24 @@ export function consentFor(doc: AgreementDoc): AgreementConsent {
   };
 }
 
+/** Signing out waits at most this long for the steps ticked here that the account has not. */
+const LAST_TICKS_MS = 2000;
+
+/**
+ * Before this phone's session ends: the steps of goals ticked here that still wait go to the
+ * account now, if that is a matter of a moment. The goals leave the phone with it (1.4).
+ */
+export async function sendWaitingTicks(): Promise<void> {
+  await atMost(LAST_TICKS_MS, syncGoalTicks());
+}
+
 /**
  * Signs out. The phone forgets the account whatever the server answers, so the sign-in wall
  * (src/onboarding/gate.ts) brings the landing back at once.
  */
 export async function signOut(): Promise<void> {
   try {
+    await sendWaitingTicks();
     await getAccountApi().logout();
   } finally {
     forgetAccountHere();
@@ -258,6 +276,7 @@ export async function clearAccountDataHere(): Promise<void> {
   useAccount.getState().setPrevious(null);
   useFavorites.getState().clearAll();
   forgetJournals();
+  forgetGoals();
   useSettings.setState({
     myParish: null,
     parishNotice: null,

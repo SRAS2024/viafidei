@@ -451,7 +451,13 @@ describe("writing a journal", () => {
       expect(mockSend).toHaveBeenCalledWith(
         "POST",
         "/me/journal",
-        { title: "Gratitude", body: "Thank you, Lord.", date: todayDate() },
+        {
+          // Made by the app, so sending it again never writes it twice (1.4).
+          id: expect.stringMatching(/^[a-z][a-z0-9]{19,39}$/),
+          title: "Gratitude",
+          body: "Thank you, Lord.",
+          date: todayDate(),
+        },
         { auth: true },
       ),
     );
@@ -516,7 +522,7 @@ describe("writing a journal", () => {
     await fireEvent.press(screen.getByTestId("journal-discard"));
     await waitFor(() => expect(screen.getByTestId("journal-title")).toHaveDisplayValue(""));
     expect(useJournals.getState().drafts).toEqual({});
-    expect(said()).toContain("Draft discarded.");
+    await waitFor(() => expect(said()).toContain("Draft discarded."));
   });
 
   it("a title over the website's limit is named, with its count", async () => {

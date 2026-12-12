@@ -3,6 +3,15 @@ import { getApiClient } from "./index";
 import { ApiError } from "./errors";
 import type { ApiClient } from "./client";
 
+/** Reading ends here (10,000 entries), should the server never say which page is the last. */
+const MOST_PAGES = 100;
+
+/**
+ * A new entry as it is sent. `id` is the app's own (src/api/ids.ts): sent again because its
+ * answer was lost, it finds the entry the first one wrote. `goalId`: written for that goal.
+ */
+export type NewJournal = JournalFields & { id: string; goalId?: string };
+
 /**
  * The member's journals (docs/api-v1.md §7, "Journals"): the same entries the website's
  * journal page keeps. Bearer calls, never cached by the client (the app keeps its own copy,
@@ -12,16 +21,18 @@ export class JournalApi {
   constructor(private readonly client: Pick<ApiClient, "send">) {}
 
   /**
-   * Every entry, newest date first: pages of 100 (the most the server gives), read until the
-   * page count the server's envelope gives (`page.count`, as the favorites and saved readings).
+   * Every entry, newest date first (with `goalId`, the ones written for that goal): pages of 100
+   * (the most the server gives), read until the page count the server's envelope gives
+   * (`page.count`, as the favorites and saved readings).
    */
-  async list(): Promise<JournalEntry[]> {
+  async list(goalId?: string): Promise<JournalEntry[]> {
+    const of = goalId ? `&goalId=${encodeURIComponent(goalId)}` : "";
     const all: JournalEntry[] = [];
-    for (let page = 1; page <= 20; page++) {
+    for (let page = 1; page <= MOST_PAGES; page++) {
       const res = await this.client.send<{
         items: JournalEntry[];
         page?: { number?: number; count?: number; totalPages?: number; hasMore?: boolean };
-      }>("GET", `/me/journal?page=${page}&pageSize=100`, undefined, { auth: true });
+      }>("GET", `/me/journal?page=${page}&pageSize=100${of}`, undefined, { auth: true });
       const items = (res?.items ?? []).filter(isEntry);
       all.push(...items);
       const p = res?.page;
@@ -40,8 +51,8 @@ export class JournalApi {
     );
   }
 
-  async create(fields: JournalFields): Promise<JournalEntry> {
-    return this.entry(await this.client.send("POST", "/me/journal", fields, { auth: true }));
+  async create(journal: NewJournal): Promise<JournalEntry> {
+    return this.entry(await this.client.send("POST", "/me/journal", journal, { auth: true }));
   }
 
   async update(id: string, fields: Partial<JournalFields>): Promise<JournalEntry> {

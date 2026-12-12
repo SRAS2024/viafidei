@@ -13,10 +13,23 @@ import { sortJournals, type JournalEntry, type JournalFields } from "@/journal/m
  */
 export const NEW_DRAFT = "new";
 
-/** Unsaved writing: for a new journal under `NEW_DRAFT`, else for the entry with that id. */
+/** The draft of a new entry for one goal (1.4): each goal has its own. */
+const GOAL_DRAFT = "new:";
+export const newDraftKey = (goalId: string | null): string =>
+  goalId ? `${GOAL_DRAFT}${goalId}` : NEW_DRAFT;
+
+/**
+ * Unsaved writing: for a new journal under `NEW_DRAFT` (for a goal's new entry, under
+ * `newDraftKey`), else for the entry with that id.
+ */
 export type JournalDraft = JournalFields & {
   /** A save was tried and failed (the page says so and offers Try again). */
   failed: boolean;
+  /**
+   * The id the app made for a new journal, from its first request until the server has it: a
+   * save sent again because its answer was lost finds the entry the first one wrote.
+   */
+  id?: string;
 };
 
 type JournalsState = {
@@ -30,6 +43,10 @@ type JournalsState = {
   /** Whose journals these are: another account's are dropped first. */
   claim: (userId: string) => void;
   setList: (entries: JournalEntry[]) => void;
+  /** One goal's entries as the server gave them: the others stay as they are (1.4). */
+  setGoalList: (goalId: string, entries: JournalEntry[]) => void;
+  /** A goal was deleted: what was written for it stays, as the member's other journals. */
+  letGoalGo: (goalId: string) => void;
   upsert: (entry: JournalEntry) => void;
   remove: (id: string) => void;
   setUnavailable: (unavailable: boolean) => void;
@@ -65,6 +82,7 @@ function cleanEntries(v: unknown): JournalEntry[] {
         createdAt: str(e.createdAt) ? e.createdAt : "",
         updatedAt: str(e.updatedAt) ? e.updatedAt : "",
         isFavorite: e.isFavorite === true,
+        goalId: str(e.goalId) ? e.goalId : null,
       },
     ];
   });
@@ -77,7 +95,13 @@ function cleanDrafts(v: unknown): Record<string, JournalDraft> {
     if (!x || typeof x !== "object") continue;
     const d = x as Record<string, unknown>;
     if (!str(d.title) || !str(d.body) || !str(d.date)) continue;
-    out[key] = { title: d.title, body: d.body, date: d.date, failed: d.failed === true };
+    out[key] = {
+      title: d.title,
+      body: d.body,
+      date: d.date,
+      failed: d.failed === true,
+      ...(str(d.id) ? { id: d.id } : {}),
+    };
   }
   return out;
 }
@@ -92,6 +116,20 @@ export const useJournals = create<JournalsState>()(
         if (get().owner !== userId) set({ ...EMPTY, owner: userId });
       },
       setList: (entries) => set({ entries: sortJournals(entries), fetched: true }),
+      setGoalList: (goalId, entries) =>
+        set((s) => {
+          const here = new Set(entries.map((e) => e.id));
+          return {
+            entries: sortJournals([
+              ...s.entries.filter((e) => e.goalId !== goalId && !here.has(e.id)),
+              ...entries,
+            ]),
+          };
+        }),
+      letGoalGo: (goalId) =>
+        set((s) => ({
+          entries: s.entries.map((e) => (e.goalId === goalId ? { ...e, goalId: null } : e)),
+        })),
       upsert: (entry) =>
         set((s) => ({
           entries: sortJournals([...s.entries.filter((e) => e.id !== entry.id), entry]),
@@ -132,6 +170,25 @@ export const useJournals = create<JournalsState>()(
     },
   ),
 );
+
+/**
+ * Pure and tested: the unsaved writing a page opens with, and the key it is kept under. A blank
+ * journal also takes up an entry left unsaved for a goal that is gone (`goalHere` says no): its
+ * page cannot be opened any more, and its words are not lost with it.
+ */
+export function draftToOpen(
+  drafts: Record<string, JournalDraft>,
+  key: string,
+  goalHere: (goalId: string) => boolean,
+): { key: string; draft: JournalDraft } | null {
+  const own = drafts[key];
+  if (own) return { key, draft: own };
+  if (key !== NEW_DRAFT) return null;
+  const left = Object.keys(drafts).find(
+    (k) => k.startsWith(GOAL_DRAFT) && !goalHere(k.slice(GOAL_DRAFT.length)),
+  );
+  return left ? { key: left, draft: drafts[left]! } : null;
+}
 
 /** Tests and the account layer: forget every journal and draft on this phone. */
 export function forgetJournals(): void {
