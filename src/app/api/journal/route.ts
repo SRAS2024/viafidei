@@ -6,9 +6,12 @@ import { redirectTo } from "@/lib/security/request";
 import {
   countJournalEntries,
   createJournalEntry,
+  createJournalEntryOnce,
   listJournalEntries,
+  listJournalEntriesByDate,
   type JournalSort,
 } from "@/lib/data/journal";
+import { clientId } from "@/lib/data/goal-fields";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
 import { logger } from "@/lib/observability";
 import { agreementWriteRefusal } from "@/lib/legal/web-gate";
@@ -22,6 +25,9 @@ import {
 const SORTS: JournalSort[] = ["newest", "oldest", "updated", "favorite"];
 
 const createSchema = z.object({
+  // Made by the form once for the words it sends, so that sending them again after an
+  // answer that was lost saves nothing twice.
+  id: clientId.optional(),
   title: z.preprocess(storableJournalText, z.string().min(1).max(JOURNAL_TITLE_MAX)),
   body: z.preprocess(storableJournalText, z.string().min(1).max(JOURNAL_BODY_MAX)),
   goalId: z.string().min(1).max(64).optional(),
@@ -53,8 +59,12 @@ export async function GET(req: NextRequest) {
   const favoritesOnly = url.searchParams.get("favoritesOnly") === "1";
   const goalId = url.searchParams.get("goalId") ?? undefined;
 
+  const page = { take, skip, favoritesOnly, goalId };
   const [entries, total] = await Promise.all([
-    listJournalEntries(user.id, { sort, take, skip, favoritesOnly, goalId }),
+    // "Newest" is by the date an entry is shown with, which an app lets its writer choose.
+    sort === "newest"
+      ? listJournalEntriesByDate(user.id, page).then((found) => found.entries)
+      : listJournalEntries(user.id, { sort, ...page }),
     countJournalEntries(user.id),
   ]);
   return jsonOk({ entries, total, sort, take, skip });
@@ -86,8 +96,9 @@ export async function POST(req: NextRequest) {
     const parsed = createSchema.safeParse(body.data);
     if (!parsed.success) return jsonError("invalid", { details: parsed.error.flatten() });
     try {
-      const entry = await createJournalEntry({ userId: user.id, ...parsed.data });
-      return jsonOk({ entry });
+      const made = await createJournalEntryOnce({ userId: user.id, ...parsed.data });
+      if (!made.ok) return jsonError("conflict", { message: made.reason });
+      return jsonOk({ entry: made.entry });
     } catch (error) {
       logger.error("journal.create.failed", {
         userId: user.id,

@@ -1,3 +1,5 @@
+import { COMPLETED_GOALS, CURRENT_GOALS } from "./goals";
+import { listMilestones } from "./milestones";
 import { setWithdrawnParishId } from "./withdrawn-parish";
 import { prisma } from "../db/client";
 import { isSupportedLocale } from "../i18n/locales";
@@ -219,8 +221,8 @@ export async function getProfileCounts(userId: string): Promise<ProfileCounts> {
  */
 export function listGoalsForUser(userId: string) {
   return prisma.goal.findMany({
-    where: { userId, status: { in: ["ACTIVE", "OVERDUE", "ARCHIVED"] } },
-    orderBy: { updatedAt: "desc" },
+    where: { userId, ...CURRENT_GOALS.where },
+    orderBy: CURRENT_GOALS.orderBy,
     include: {
       checklist: { orderBy: { sortOrder: "asc" } },
     },
@@ -238,8 +240,8 @@ export function listGoalsForUser(userId: string) {
  */
 export function listCompletedGoalsForUser(userId: string) {
   return prisma.goal.findMany({
-    where: { userId, status: "COMPLETED" },
-    orderBy: { completedAt: "desc" },
+    where: { userId, ...COMPLETED_GOALS.where },
+    orderBy: COMPLETED_GOALS.orderBy,
     include: {
       checklist: { orderBy: { sortOrder: "asc" } },
       // Only the member's own entries, whatever another account once attached (S8).
@@ -249,14 +251,11 @@ export function listCompletedGoalsForUser(userId: string) {
 }
 
 export function countCompletedGoalsForUser(userId: string) {
-  return prisma.goal.count({ where: { userId, status: "COMPLETED" } });
+  return prisma.goal.count({ where: { userId, ...COMPLETED_GOALS.where } });
 }
 
 export function listMilestonesForUser(userId: string) {
-  return prisma.milestone.findMany({
-    where: { userId },
-    orderBy: [{ tier: "asc" }, { createdAt: "desc" }],
-  });
+  return listMilestones(userId);
 }
 
 /**

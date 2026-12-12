@@ -3,6 +3,8 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { goalRefused } from "@/lib/http/goal-routes";
+import { clientId, goalDescription, goalSteps, goalTitle } from "@/lib/data/goal-fields";
 import { createGoal, completeGoal, listGoals } from "@/lib/data/goals";
 import type { GoalStatus } from "@prisma/client";
 import { agreementWriteRefusal } from "@/lib/legal/web-gate";
@@ -10,14 +12,12 @@ import { agreementWriteRefusal } from "@/lib/legal/web-gate";
 const STATUS_VALUES: GoalStatus[] = ["ACTIVE", "COMPLETED", "OVERDUE", "ARCHIVED"];
 
 const createSchema = z.object({
-  title: z.string().min(1).max(200),
-  description: z.string().max(4000).nullish(),
+  id: clientId.optional(),
+  title: goalTitle,
+  description: goalDescription.optional(),
   dueDate: z.string().datetime().nullish(),
   templateSlug: z.string().min(1).max(120).nullish(),
-  checklist: z
-    .array(z.object({ label: z.string().min(1).max(200) }))
-    .max(50)
-    .optional(),
+  checklist: goalSteps.optional(),
   // "Already Completed" path: create the goal then immediately mark it done
   // (and award its milestone) for users who finished it before using the app.
   completed: z.boolean().optional(),
@@ -51,21 +51,24 @@ export async function POST(req: NextRequest) {
   const parsed = createSchema.safeParse(body.data);
   if (!parsed.success) return jsonError("invalid", { details: parsed.error.flatten() });
 
-  const goal = await createGoal({
+  const made = await createGoal({
     userId: user.id,
+    id: parsed.data.id,
     title: parsed.data.title,
     description: parsed.data.description ?? null,
     dueDate: parsed.data.dueDate ? new Date(parsed.data.dueDate) : null,
     templateSlug: parsed.data.templateSlug ?? null,
     checklist: parsed.data.checklist,
   });
+  if (!made.ok) return goalRefused(made.reason);
 
   // "Already Completed": mark it done now and award the milestone, so a goal
   // the user finished before joining still earns its badge.
   if (parsed.data.completed) {
-    const done = await completeGoal(user.id, goal.id);
-    if (done.ok) return jsonOk({ goal: done.goal, milestone: done.milestone });
+    const done = await completeGoal(user.id, made.goal.id);
+    if (!done.ok) return goalRefused(done.reason);
+    return jsonOk({ goal: done.goal, milestone: done.milestone });
   }
 
-  return jsonOk({ goal });
+  return jsonOk({ goal: made.goal });
 }

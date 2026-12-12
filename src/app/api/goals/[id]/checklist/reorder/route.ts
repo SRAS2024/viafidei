@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { goalRefused } from "@/lib/http/goal-routes";
 import { reorderChecklist } from "@/lib/data/goals";
 import { agreementWriteRefusal } from "@/lib/legal/web-gate";
 
@@ -26,8 +27,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!parsed.success) return jsonError("invalid", { details: parsed.error.flatten() });
 
   const result = await reorderChecklist(user.id, id, parsed.data.itemIds);
-  if (!result.ok) {
-    return result.reason === "not_found" ? jsonError("not_found") : jsonError("forbidden");
-  }
+  if (!result.ok) return goalRefused(result.reason);
   return jsonOk({ reordered: true });
 }
