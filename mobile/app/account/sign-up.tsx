@@ -1,9 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { Keyboard, TextInput, View } from "react-native";
 
-import { announce, focusScreenReaderOn, type ViewRef } from "@/a11y";
-import { consentFor, signUp } from "@/account";
+import { announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
+import { consentFor, locale, signIn, signUp } from "@/account";
+import { focusField, strongPassword } from "@/account/forms";
 import { AGE_ADULT, AGE_MIN, accountErrorText } from "@/account/messages";
 import { getAccountApi } from "@/api";
 import type { AgreementDoc } from "@/api/account";
@@ -14,18 +15,17 @@ import {
   Checkbox,
   FormPanel,
   Notice,
-  PrivacyNote,
   Screen,
   TextActions,
   TextField,
   type BirthDate,
 } from "@/components";
-import { strongPassword } from "@/account/forms";
+import { TermsCheck } from "@/components/TermsCheck";
+import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { useAccountHeader } from "@/onboarding/gate";
 import { holdLink } from "@/onboarding/heldLink";
 import { useNav } from "@/routes/nav";
-import { AgreementBlock, useAgreementDoc, type AgreementChecks } from "@/screens/AgreementBlock";
 import { space } from "@/theme/tokens";
 
 /**
@@ -60,349 +60,492 @@ export { strongPassword };
 type Token = { token: string; notBefore: string };
 
 /** The server refuses a registration token sooner than 3 seconds after it was issued. */
-function waitUntil(notBefore: string): Promise<void> {
-  const wait = Date.parse(notBefore) - Date.now();
-  return wait > 0
-    ? new Promise((r) => setTimeout(r, Math.min(wait + 250, 5000)))
-    : Promise.resolve();
-}
-
-const NO_CHECKS: AgreementChecks = { agreement: false, faith: false, guardian: false };
+const TOKEN_SETTLES_MS = 3250;
 
 /**
- * Create an account: details, the month and year of birth (sent with the request, never
- * stored or logged), then, once the live API serves it, the Via Fidei Agreement (clickwrap)
- * before the account is made. Under 13: no account. 13 to 17: a parent or guardian agrees
- * (one more box, ticked by the member). The server's own age answers are shown and spoken.
+ * The refusals that the server gives before it spends the registration token (its register
+ * route): the same token goes with the corrected answer, so nothing is waited for again.
  */
+const TOKEN_STILL_GOOD = new Set([
+  "birth_date_required",
+  "age_too_young",
+  "parent_consent_required",
+  "agreement_required",
+  "agreement_outdated",
+  "placeholder_name",
+  "weak_password",
+]);
+/** The refusals of the token itself: the form is right, so another token is sent with it once. */
+const TOKEN_REFUSED = new Set([
+  "too_fast",
+  "registration_token_invalid",
+  "registration_token_used",
+]);
+
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
 /** The code page that follows a new account, once the tabs show (sent=0: the email failed). */
 export function verifyAfterEntry(sent: boolean | null): string {
   return `/account/verify-email?created=1${sent === false ? "&sent=0" : ""}`;
 }
 
+/**
+ * The age the form counts with. A wheel moved to a month alone stands on this year: that is no
+ * answer yet (nobody born this year signs up). Every other answer is counted as the shared
+ * contract counts it.
+ */
+function ageOf(birth: BirthDate | null): number | null {
+  if (!birth || birth.year >= new Date().getFullYear()) return null;
+  return ageFrom(birth.month, birth.year);
+}
+/** 13 to 17: a parent or guardian must agree too. */
+const isYoung = (age: number | null) => age !== null && age >= AGE_MIN && age < AGE_ADULT;
+
+/** The website's password rule, for the password manager that makes one up. */
+const PASSWORD_RULES =
+  "minlength: 8; required: lower; required: upper; required: digit; required: special;";
+
+/** What can be refused, in the order of the page. */
+type Field =
+  "first" | "last" | "email" | "password" | "password2" | "birth" | "guardian" | "agreement";
+
+/**
+ * Create an account (1.4, design D7): one page. The details, the month and year of birth (sent
+ * with the request, never stored or logged), the one agreement control, Create account. Under
+ * 13: no account. 13 to 17: a parent or guardian agrees (one more box, ticked by the member).
+ *
+ * What is refused, here or by the server, takes the screen reader and says why with its own
+ * name; nothing that was typed is ever lost, and the way on is always the same button.
+ */
 export default function SignUpScreen() {
   const t = useT();
   // Signed out: a page of the landing (Back); inside the app: the 1.1 modal (Close).
   const header = useAccountHeader();
   const router = useNav();
-  const { doc, state: agreementState, reload } = useAgreementDoc();
-  const [step, setStep] = useState<"details" | "agreement">("details");
   const [f, setF] = useState({ first: "", last: "", email: "", pw: "", pw2: "" });
   const [birth, setBirth] = useState<BirthDate | null>(null);
   const [show, setShow] = useState(false);
-  const [checks, setChecks] = useState<AgreementChecks>(NO_CHECKS);
+  const [guardian, setGuardian] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The one answer to correct, and what could not be done for another reason (offline, …).
+  const [bad, setBad] = useState<{ which: Field; text: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Only for this visit of the screen: nothing about the age is kept.
   const [refused, setRefused] = useState(false);
   // The server counted 13 to 17 where this phone's date did not (a month's edge).
   const [guardianAsked, setGuardianAsked] = useState(false);
-  const [nudge, setNudge] = useState(0);
-  const token = useRef<Promise<Token | null> | null>(null);
+
+  const firstRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const lastRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const emailRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const password2Ref = useRef<ComponentRef<typeof TextInput>>(null);
   const birthRef = useRef<ViewRef>(null);
   const guardianRef = useRef<ViewRef>(null);
+  const agreementRef = useRef<ViewRef>(null);
+  const refusedRef = useRef<ViewRef>(null);
 
-  const askToken = () => {
-    token.current = getAccountApi()
+  const token = useRef<Promise<Token> | null>(null);
+  // A second press while the first is on its way does nothing (a press can come before the
+  // button is drawn busy), and none does once the account is made and the page is going.
+  const working = useRef(false);
+  const leaving = useRef(false);
+  // The text the server has just said is no longer the current one (its sha256).
+  const outdated = useRef<string | null>(null);
+  // A request went out and no answer came back: the account may have been made.
+  const maybeMade = useRef(false);
+
+  const askToken = (): Promise<Token> => {
+    const asked = getAccountApi()
       .registrationToken()
-      .catch(() => null);
+      .then((tok) => {
+        if (!tok?.token) throw new ApiError("server_error", 500);
+        return tok;
+      });
+    token.current = asked;
+    // Looked at when the form is sent.
+    asked.catch(() => undefined);
+    return asked;
   };
   useEffect(() => {
-    askToken();
+    void askToken();
+    // The text the box names, as it is now, is on this device by the time it is read or agreed
+    // to (the app may have been open since before its last change).
+    void getAccountApi().agreementCheck(locale(), true);
     void AsyncStorage.removeItem(LEGACY_AGE_REFUSED_KEY).catch(() => undefined);
   }, []);
 
-  const age = ageFrom(birth?.month ?? null, birth?.year ?? null);
-  const minor = (age !== null && age >= AGE_MIN && age < AGE_ADULT) || guardianAsked;
-  // The guardian's box on the form was missing when the member pressed Create account (or
-  // the server asked for it): it shows why, right under the box, until it is ticked.
-  const [guardianMissing, setGuardianMissing] = useState(false);
-
-  const fail = (msg: string) => {
-    setError(msg);
-    announce(msg);
+  /** A token the server takes: the one asked for when the page opened, or another. */
+  const readyToken = async (): Promise<Token> => {
+    const tok = await (token.current ?? askToken()).catch(() => askToken());
+    const early = Date.parse(tok.notBefore) - Date.now();
+    if (early > 0) await wait(Math.min(early + 250, 5000));
+    return tok;
   };
 
-  // The notice that replaces the form says it once (a live notice); nothing is remembered.
-  const refuse = () => setRefused(true);
+  const age = ageOf(birth);
+  const young = isYoung(age);
+  const minor = young || guardianAsked;
 
-  const checkDetails = (): boolean => {
-    if (!f.first.trim() || !f.last.trim()) return (fail(t("account.error.placeholderName")), false);
-    if (!EMAIL.test(f.email.trim())) return (fail(t("site:auth.forgot.invalidAddress")), false);
-    if (!strongPassword(f.pw)) return (fail(t("site:auth.weakPassword")), false);
-    if (f.pw !== f.pw2) return (fail(t("site:auth.mismatch")), false);
-    if (age === null) {
-      fail(t("account.age.invalid"));
-      focusScreenReaderOn(birthRef, 600);
-      return false;
+  // The parent's note and box appear under the field just answered: said once the cursor is
+  // back on it, so a screen reader knows there is one more thing to do.
+  useEffect(() => {
+    if (!young) return undefined;
+    return announceAfterClosing(t("site:auth.age.parentNeeded", { adult: AGE_ADULT }), 1200);
+  }, [young, t]);
+
+  // Under 13: the form leaves; the screen reader is put on what replaced it.
+  useEffect(() => {
+    if (!refused) return undefined;
+    Keyboard.dismiss();
+    return focusScreenReaderOn(refusedRef, 350);
+  }, [refused]);
+
+  /**
+   * What is refused takes the cursor and says why with its own name (each field, the birth
+   * field and the boxes speak their `error`), so nothing is announced besides.
+   */
+  const refuse = (which: Field, text: string) => {
+    haptics.error();
+    setBad({ which, text });
+    switch (which) {
+      case "first":
+        return focusField(firstRef);
+      case "last":
+        return focusField(lastRef);
+      case "email":
+        return focusField(emailRef);
+      case "password":
+        return focusField(passwordRef);
+      case "password2":
+        return focusField(password2Ref);
+      default:
+        Keyboard.dismiss();
+        focusScreenReaderOn(
+          which === "birth" ? birthRef : which === "guardian" ? guardianRef : agreementRef,
+        );
     }
-    if (age < AGE_MIN) return (refuse(), false);
-    if (minor && !doc && !checks.guardian) {
-      setGuardianMissing(true);
-      fail(t("site:auth.age.parentMissing"));
-      focusScreenReaderOn(guardianRef, 600);
-      return false;
+  };
+  /** What stops the form as a whole is said where it is drawn, above the button. */
+  const fail = (text: string) => {
+    haptics.error();
+    setError(text);
+  };
+  const badOf = (which: Field) => (bad?.which === which ? bad.text : null);
+  const corrected = (which: Field) => setBad((b) => (b?.which === which ? null : b));
+  const type = (k: keyof typeof f, which: Field) => (v: string) => {
+    setF((x) => ({ ...x, [k]: v }));
+    corrected(which);
+  };
+
+  /** The first thing on the page that is missing or wrong, if any. */
+  const missing = (): [Field, string] | null => {
+    if (!f.first.trim()) return ["first", t("account.error.placeholderName")];
+    if (!f.last.trim()) return ["last", t("account.error.placeholderName")];
+    if (!EMAIL.test(f.email.trim())) return ["email", t("site:auth.forgot.invalidAddress")];
+    if (!strongPassword(f.pw)) return ["password", t("site:auth.weakPassword")];
+    if (f.pw !== f.pw2) return ["password2", t("site:auth.mismatch")];
+    if (age === null) return ["birth", t("account.age.invalid")];
+    // Nothing more is asked of someone who cannot have an account.
+    if (age < AGE_MIN) return null;
+    if (minor && !guardian) return ["guardian", t("site:auth.age.parentMissing")];
+    if (!agreed) return ["agreement", t("account.checkThisBox")];
+    return null;
+  };
+
+  const submit = async () => {
+    if (working.current) return;
+    setError(null);
+    setBad(null);
+    const first = missing();
+    if (first) return refuse(...first);
+    if (age !== null && age < AGE_MIN) return setRefused(true);
+    working.current = true;
+    setBusy(true);
+    Keyboard.dismiss();
+    try {
+      await create();
+    } finally {
+      if (!leaving.current) {
+        working.current = false;
+        setBusy(false);
+      }
     }
-    return true;
   };
 
   /**
-   * The Agreement to show before the account is made, null when the server has none yet,
-   * or "unknown" when it could not be asked (then nothing is sent: the live server would
-   * refuse an account made without it). Asks again when the last answer was unknown.
+   * Makes the account with the text this phone has now. Never without one: the server would
+   * refuse it, and rightly. After the server has refused a text, the new one is loaded first
+   * and the box emptied: the member agrees to it, never we for them.
    */
-  const agreementFor = async (): Promise<AgreementDoc | null | "unknown"> => {
-    if (doc) return doc;
-    if (agreementState === "absent") return null;
-    const c = await reload();
-    return c.doc ?? (c.state === "absent" ? null : "unknown");
-  };
-
-  const next = async () => {
-    if (!checkDetails()) return;
-    setBusy(true);
-    setError(null);
-    const a = await agreementFor().finally(() => setBusy(false));
-    if (a === "unknown") return fail(t("account.agreementUnreachable"));
-    if (a) setStep("agreement");
-    else void create(null);
-  };
-
-  const create = async (agreementDoc: AgreementDoc | null, attempt = 0): Promise<void> => {
-    if (!birth) return;
-    setBusy(true);
-    setError(null);
+  const create = async (): Promise<void> => {
+    const { doc } = await getAccountApi().agreementCheck(locale(), outdated.current !== null);
+    if (!doc || doc.sha256 === outdated.current) return fail(t("account.agreementUnreachable"));
+    if (outdated.current !== null) {
+      outdated.current = null;
+      setAgreed(false);
+      return refuse("agreement", t("account.agreementChanged"));
+    }
     try {
-      let tok = await token.current;
-      if (!tok) {
-        askToken();
-        tok = await token.current;
-      }
-      if (!tok) throw new ApiError("offline", 0);
-      await waitUntil(tok.notBefore);
-      const made = await signUp({
+      await send(doc);
+    } catch (e) {
+      await answer(e, doc);
+    }
+  };
+
+  const send = async (doc: AgreementDoc, again = false): Promise<void> => {
+    if (!birth) return;
+    const tok = await readyToken();
+    let made: Awaited<ReturnType<typeof signUp>>;
+    try {
+      made = await signUp({
         email: f.email,
         password: f.pw,
         firstName: f.first.trim(),
         lastName: f.last.trim(),
         registrationToken: tok.token,
-        agreement: agreementDoc ? consentFor(agreementDoc) : null,
-        birth: {
-          month: birth.month,
-          year: birth.year,
-          parentConsent: minor && checks.guardian,
-        },
+        agreement: consentFor(doc),
+        birth: { month: birth.month, year: birth.year, parentConsent: minor && guardian },
       });
-      // Back to the landing, which opens its doors and says the welcome, as after a sign-in
-      // (1.2). Then the verification email's code opens over the tabs, as Profile's modal:
-      // never required ("Not now" goes on; Profile keeps Verify email), and it says the
-      // account was made once it has been named.
-      holdLink(verifyAfterEntry(made.verificationEmailSent));
-      router.back();
     } catch (e) {
       const reason = e instanceof ApiError ? e.reason : undefined;
-      if (
-        attempt === 0 &&
-        (reason === "too_fast" ||
-          reason === "registration_token_invalid" ||
-          reason === "registration_token_used")
-      ) {
-        askToken();
-        return create(agreementDoc, 1);
+      if (!(e instanceof ApiError) || e.code === "offline" || e.status >= 500) {
+        maybeMade.current = true;
       }
-      if (reason === "agreement_outdated") {
-        await reload();
-        setChecks(NO_CHECKS);
-        fail(t("account.agreementChanged"));
-        return;
-      }
+      if (!TOKEN_STILL_GOOD.has(reason ?? "")) void askToken();
+      if (again || !TOKEN_REFUSED.has(reason ?? "")) throw e;
+      // The new token is settled by this phone's own count, whatever its clock says.
+      await token.current;
+      await wait(TOKEN_SETTLES_MS);
+      return send(doc, true);
+    }
+    entered(made.verificationEmailSent);
+  };
+
+  /**
+   * Back to the landing, which opens its doors and says the welcome, as after a sign-in (1.2).
+   * Then the verification email's code opens over the tabs, as Profile's modal: never required
+   * ("Not now" goes on; Profile keeps Verify email), and it says the account was made once it
+   * has been named.
+   */
+  const entered = (emailSent: boolean | null) => {
+    leaving.current = true;
+    holdLink(verifyAfterEntry(emailSent));
+    router.back();
+  };
+
+  /** What the server (or the connection) answered instead of an account. */
+  const answer = async (e: unknown, doc: AgreementDoc): Promise<void> => {
+    const reason = e instanceof ApiError ? e.reason : undefined;
+    switch (reason) {
+      case "agreement_required":
+      case "agreement_outdated":
+        outdated.current = doc.sha256;
+        return create();
       // The server's age answers (the shared contract), in the member's words.
-      if (reason === "age_too_young") {
-        askToken();
-        refuse();
-        return;
-      }
-      if (reason === "birth_date_required") {
-        askToken();
-        setStep("details");
-        fail(t("account.age.invalid"));
-        focusScreenReaderOn(birthRef, 600);
-        return;
-      }
-      if (reason === "parent_consent_required") {
-        askToken();
+      case "age_too_young":
+        return setRefused(true);
+      case "birth_date_required":
+        return refuse("birth", t("account.age.invalid"));
+      case "parent_consent_required":
         setGuardianAsked(true);
-        setGuardianMissing(true);
-        setChecks((c) => ({ ...c, guardian: false }));
-        fail(t("site:auth.age.parentMissing"));
-        if (agreementDoc) setNudge((n) => n + 1);
-        else focusScreenReaderOn(guardianRef, 600);
-        return;
+        setGuardian(false);
+        return refuse("guardian", t("site:auth.age.parentMissing"));
+      case "placeholder_name":
+        return refuse("first", accountErrorText(t, e));
+      case "weak_password":
+        return refuse("password", accountErrorText(t, e));
+      case "email_taken":
+        if (maybeMade.current && (await openMade())) return;
+        return refuse("email", accountErrorText(t, e));
+      default:
+        return fail(accountErrorText(t, e));
+    }
+  };
+
+  /**
+   * An earlier try had no answer, and now the address has an account: if this password opens
+   * it, it is the account that try made, and the member goes in.
+   */
+  const openMade = async (): Promise<boolean> => {
+    try {
+      const { agreement } = await signIn(f.email, f.pw);
+      if (!agreement) entered(null);
+      else {
+        leaving.current = true;
+        router.replace("/account/agreement");
       }
-      // Made without the Agreement and refused: the server has it now. Show it, never resend.
-      if (!agreementDoc && e instanceof ApiError && e.status === 400) {
-        const c = await reload();
-        if (c.doc) {
-          askToken();
-          setChecks(NO_CHECKS);
-          setStep("agreement");
-          fail(t("account.agreementNow"));
-          return;
-        }
-      }
-      if (reason === "email_taken" || reason === "weak_password" || reason === "placeholder_name") {
-        setStep("details");
-      }
-      askToken();
-      fail(accountErrorText(t, e));
-    } finally {
-      setBusy(false);
+      return true;
+    } catch {
+      // Someone else's account, or an older one with another password: the address is taken.
+      return false;
     }
   };
 
   if (refused) {
+    const text = t("account.age.tooYoung", { min: AGE_MIN });
     return (
       <Screen header={header} title={t("site:auth.register")} testID="screen-sign-up">
         <View style={{ paddingHorizontal: space.gutter }}>
-          <Notice
-            text={t("site:auth.age.tooYoung", { min: AGE_MIN })}
-            live
-            testID="sign-up-under13"
-          />
+          <View ref={refusedRef} accessible accessibilityLabel={text} testID="sign-up-under13">
+            <Notice text={text} />
+          </View>
         </View>
       </Screen>
     );
   }
 
-  const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   return (
-    <Screen
-      header={header}
-      title={step === "agreement" && doc ? doc.screen.title : t("site:auth.register")}
-      lede={step === "details" ? t("site:auth.registerSubtitle") : undefined}
-      testID="screen-sign-up"
-    >
-      {error ? (
-        <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
-          <Notice tone="error" text={error} testID="sign-up-error" />
-        </View>
-      ) : null}
-      {step === "details" ? (
-        // The website's register form on its card; Show password on the password's line.
-        <FormPanel>
-          <TextField
-            testID="sign-up-first"
-            label={t("site:auth.firstName")}
-            value={f.first}
-            onChangeText={set("first")}
-            autoComplete="given-name"
-            textContentType="givenName"
-            maxLength={80}
-          />
-          <TextField
-            testID="sign-up-last"
-            label={t("site:auth.lastName")}
-            value={f.last}
-            onChangeText={set("last")}
-            autoComplete="family-name"
-            textContentType="familyName"
-            maxLength={80}
-          />
-          <TextField
-            testID="sign-up-email"
-            label={t("site:auth.email")}
-            value={f.email}
-            onChangeText={set("email")}
-            autoCapitalize="none"
-            autoComplete="email"
-            keyboardType="email-address"
-            textContentType="username"
-            maxLength={200}
-          />
-          <TextField
-            testID="sign-up-password"
-            label={t("site:auth.password")}
-            hint={t("site:auth.passwordRequirements")}
-            value={f.pw}
-            onChangeText={set("pw")}
-            secureTextEntry={!show}
-            autoCapitalize="none"
-            autoComplete="new-password"
-            textContentType="newPassword"
-            maxLength={200}
-            labelAction={
-              <Button
-                variant="quiet"
-                label={show ? t("site:auth.hidePassword") : t("site:auth.showPassword")}
-                onPress={() => setShow((v) => !v)}
-              />
-            }
-          />
-          <TextField
-            testID="sign-up-password2"
-            label={t("site:auth.passwordConfirm")}
-            value={f.pw2}
-            onChangeText={set("pw2")}
-            secureTextEntry={!show}
-            autoCapitalize="none"
-            autoComplete="new-password"
-            textContentType="newPassword"
-            maxLength={200}
-          />
-          <BirthDateField ref={birthRef} testID="sign-up-birth" value={birth} onChange={setBirth} />
-          {minor && !doc ? (
-            <>
-              {/* Said as it appears, as the website's status line does. */}
-              <Notice
-                text={t("site:auth.age.parentNeeded", { adult: AGE_ADULT })}
-                live
-                testID="guardian-note"
-              />
-              <Checkbox
-                ref={guardianRef}
-                testID="check-guardian"
-                label={t("site:auth.age.parentConsent")}
-                checked={checks.guardian}
-                error={
-                  guardianMissing && !checks.guardian ? t("site:auth.age.parentMissing") : null
-                }
-                onChange={(v) => setChecks({ ...checks, guardian: v })}
-              />
-            </>
-          ) : null}
-          {/* The website's privacy line before its submit (RegisterForm): reachable before
-              any account exists, as the privacy policy must be. */}
-          <PrivacyNote
-            testID="sign-up-privacy"
-            before={t("site:auth.privacyNotice.before")}
-            link={t("site:auth.privacyNotice.linkText")}
-            after={t("site:auth.privacyNotice.after")}
-          />
-          <Button
-            label={doc ? t("account.continue") : t("site:auth.submitRegister")}
-            busy={busy}
-            testID="sign-up-submit"
-            onPress={() => void next()}
-          />
-          <TextActions>
+    <Screen header={header} title={t("site:auth.register")} testID="screen-sign-up">
+      {/* The website's register form on its card; Show password on the password's line. */}
+      <FormPanel>
+        <TextField
+          ref={firstRef}
+          testID="sign-up-first"
+          label={t("site:auth.firstName")}
+          value={f.first}
+          onChangeText={type("first", "first")}
+          error={badOf("first")}
+          liveError={false}
+          autoComplete="given-name"
+          textContentType="givenName"
+          returnKeyType="next"
+          onSubmitEditing={() => lastRef.current?.focus()}
+          maxLength={80}
+        />
+        <TextField
+          ref={lastRef}
+          testID="sign-up-last"
+          label={t("site:auth.lastName")}
+          value={f.last}
+          onChangeText={type("last", "last")}
+          error={badOf("last")}
+          liveError={false}
+          autoComplete="family-name"
+          textContentType="familyName"
+          returnKeyType="next"
+          onSubmitEditing={() => emailRef.current?.focus()}
+          maxLength={80}
+        />
+        <TextField
+          ref={emailRef}
+          testID="sign-up-email"
+          label={t("site:auth.email")}
+          value={f.email}
+          onChangeText={type("email", "email")}
+          error={badOf("email")}
+          liveError={false}
+          autoCapitalize="none"
+          autoComplete="email"
+          keyboardType="email-address"
+          textContentType="username"
+          returnKeyType="next"
+          onSubmitEditing={() => passwordRef.current?.focus()}
+          maxLength={200}
+        />
+        <TextField
+          ref={passwordRef}
+          testID="sign-up-password"
+          label={t("site:auth.password")}
+          hint={t("site:auth.passwordRequirements")}
+          value={f.pw}
+          onChangeText={type("pw", "password")}
+          error={badOf("password")}
+          liveError={false}
+          secureTextEntry={!show}
+          autoCapitalize="none"
+          autoComplete="new-password"
+          textContentType="newPassword"
+          passwordRules={PASSWORD_RULES}
+          returnKeyType="next"
+          onSubmitEditing={() => password2Ref.current?.focus()}
+          maxLength={200}
+          labelAction={
             <Button
               variant="quiet"
-              label={t("site:auth.toLogin")}
-              onPress={() => router.replace("/account/sign-in")}
+              label={show ? t("site:auth.hidePassword") : t("site:auth.showPassword")}
+              onPress={() => setShow((v) => !v)}
+              testID="sign-up-show"
             />
-          </TextActions>
-        </FormPanel>
-      ) : doc ? (
-        <AgreementBlock
-          doc={doc}
-          checks={checks}
-          onChecks={setChecks}
-          askGuardian={minor}
-          busy={busy}
-          nudge={nudge}
-          onSubmit={() => void create(doc)}
+          }
         />
-      ) : null}
+        <TextField
+          ref={password2Ref}
+          testID="sign-up-password2"
+          label={t("site:auth.passwordConfirm")}
+          value={f.pw2}
+          onChangeText={type("pw2", "password2")}
+          error={badOf("password2")}
+          liveError={false}
+          secureTextEntry={!show}
+          autoCapitalize="none"
+          autoComplete="new-password"
+          textContentType="newPassword"
+          passwordRules={PASSWORD_RULES}
+          returnKeyType="done"
+          maxLength={200}
+        />
+        <BirthDateField
+          ref={birthRef}
+          testID="sign-up-birth"
+          value={birth}
+          error={badOf("birth")}
+          onChange={(v) => {
+            setBirth(v);
+            // Another answer is counted afresh, here and by the server: the parent's box goes,
+            // unticked, when it is not asked for any more.
+            setGuardianAsked(false);
+            if (!isYoung(ageOf(v))) setGuardian(false);
+            corrected("birth");
+            corrected("guardian");
+          }}
+        />
+        {minor ? (
+          <>
+            <Notice
+              text={t("site:auth.age.parentNeeded", { adult: AGE_ADULT })}
+              testID="guardian-note"
+            />
+            <Checkbox
+              ref={guardianRef}
+              testID="check-guardian"
+              label={t("site:auth.age.parentConsent")}
+              checked={guardian}
+              error={badOf("guardian")}
+              onChange={(v) => {
+                setGuardian(v);
+                corrected("guardian");
+              }}
+            />
+          </>
+        ) : null}
+        <TermsCheck
+          ref={agreementRef}
+          checked={agreed}
+          busy={busy}
+          error={badOf("agreement")}
+          onChange={(v) => {
+            setAgreed(v);
+            corrected("agreement");
+          }}
+        />
+        {error ? <Notice live tone="error" text={error} testID="sign-up-error" /> : null}
+        <Button
+          label={t("site:auth.submitRegister")}
+          busy={busy}
+          testID="sign-up-submit"
+          onPress={() => void submit()}
+        />
+        <TextActions>
+          <Button
+            variant="quiet"
+            label={t("site:auth.toLogin")}
+            testID="sign-up-to-login"
+            onPress={() => router.replace("/account/sign-in")}
+          />
+        </TextActions>
+      </FormPanel>
     </Screen>
   );
 }
