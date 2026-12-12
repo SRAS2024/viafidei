@@ -321,6 +321,21 @@ export async function agreementStatusFor(
   };
 }
 
+/**
+ * True when the newest acceptance on record is of the current version, made on `platform`.
+ * One that is sent again (its answer was lost on the way, or the button was pressed twice)
+ * finds itself here, and nothing more is recorded. An acceptance of an earlier version that
+ * still holds, or one made on another platform, is not this one: agreeing to the current
+ * text here is recorded.
+ */
+export function isAcceptanceOnRecord(
+  status: AgreementStatus | null,
+  platform: AgreementPlatform,
+): boolean {
+  if (!status?.accepted) return false;
+  return status.accepted.version === status.version && status.accepted.platform === platform;
+}
+
 /** Mark a deleted account's records so the 5-year clock starts (inside deleteAccount's transaction). */
 export async function markAgreementRecordsAccountDeleted(
   userId: string,

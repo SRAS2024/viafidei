@@ -16,6 +16,8 @@ import {
   type AgreementAudience,
 } from "@/lib/legal/key-points";
 import { agreementOutline } from "@/lib/legal/markdown";
+import { PRIVACY_PATH, TERMS_PATH } from "@/lib/legal/pages";
+import { linkParts } from "@/lib/i18n/link-text";
 import { isSupportedLocale, type Locale } from "@/lib/i18n/locales";
 import { createTranslator } from "@/lib/i18n/translator";
 
@@ -59,6 +61,12 @@ function appOutline(outline: ReturnType<typeof agreementOutline>, note: string) 
  * (`audience: "app"`) the key points leave out the one about gifts and each part of the
  * outline carries `websiteOnly`; the words of the Agreement, its hashes and everything
  * else are the same for both.
+ *
+ * `screen` holds both screens there are: the two boxes of the apps 1.2 to 1.3.1, which take
+ * every one of those words from here, so none may go; and, in `screen.terms`, the one
+ * control "I Agree with Terms & Conditions" of the website and the apps from 1.4. An
+ * acceptance is sent the same way from either, with both consents true: section 2 of the
+ * Agreement says the one box gives them both.
  */
 export function presentAgreement(
   locale: Locale,
@@ -68,6 +76,7 @@ export function presentAgreement(
   const t = createTranslator(locale);
   const audience = opts.audience ?? "web";
   const outline = agreementOutline(agreementDocument(current.locale));
+  const control = linkParts(t("terms.check"));
   return {
     version: current.version,
     effectiveDate: current.effectiveDate,
@@ -80,7 +89,9 @@ export function presentAgreement(
     material: current.material,
     changeSummary: current.changeSummary,
     url: absoluteUrl(AGREEMENT_PATH),
-    privacyUrl: absoluteUrl("/privacy"),
+    privacyUrl: absoluteUrl(PRIVACY_PATH),
+    // The Terms & Conditions page: the opening, Part 1 and Part 3. /privacy is Part 2.
+    termsUrl: absoluteUrl(TERMS_PATH),
     // The screen's own words, in the reader's language (implementation.md §4).
     screen: {
       title: t("agreement.title"),
@@ -96,6 +107,18 @@ export function presentAgreement(
       missing: t("agreement.missing"),
       submit: t("agreement.submit"),
       accepted: t("agreement.accepted"),
+      terms: {
+        title: t("terms.title"),
+        privacyTitle: t("terms.privacyTitle"),
+        // The box's whole name, and the same sentence around its link.
+        checkbox: control.whole,
+        checkboxParts: { before: control.before, link: control.link, after: control.after },
+        missing: t("terms.missing"),
+        updatedTitle: t("terms.updatedTitle"),
+        changesHeading: t("terms.changesHeading"),
+        submit: t("common.continue"),
+        accepted: t("terms.accepted"),
+      },
     },
     sections: audience === "app" ? appOutline(outline, t("agreement.websiteOnlyNote")) : outline,
     ...(opts.includeBody === false ? {} : { body: current.body }),
@@ -149,7 +172,7 @@ export function agreementRefusal(error: AgreementAcceptanceError): V1Error {
     });
   }
   if (error.reason === "consent_missing") {
-    return new V1Error("unprocessable", "Both boxes must be checked.", {
+    return new V1Error("unprocessable", "Both consents must be true.", {
       reason: "consent_missing",
     });
   }

@@ -39,7 +39,6 @@ async function signUp(browser: Browser, baseURL: string | undefined): Promise<Pa
   await page.selectOption("#birthMonth", "3");
   await page.fill("#birthYear", "1987");
   await page.check("#register-agreement-accept");
-  await page.check("#register-agreement-faith");
   // The server turns away a form sent back quicker than a person could fill it in.
   await page.waitForTimeout(Math.max(0, SIGNUP_FORM_MIN_FILL_MS + 250 - (Date.now() - openedAt)));
   // A new account lands on the verification step ("We have sent a verification email …");

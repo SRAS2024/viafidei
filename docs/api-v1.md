@@ -1460,20 +1460,35 @@ first sign-in there, and again when a new material version is published. A non-m
 (a correction or clarification, `material: false`) asks no one again: an acceptance of an earlier
 version keeps counting while every version since it is non-material (implementation.md §6).
 
+It is one stored, hashed text, which members meet as two pages: the **Terms & Conditions** (the
+opening, Part 1 and Part 3, `termsUrl`) and the **Privacy Policy** (Part 2, `privacyUrl`). `url` is
+the complete text. Section 2 of it says that agreeing to the Terms & Conditions is also agreeing to
+the Privacy Policy, and is the explicit consent to keep what a member saves. So one control is
+enough: an empty checkbox, **"I Agree with Terms & Conditions"**, whose words are in
+`screen.terms` (below).
+
 `GET /api/v1/agreement?locale=xx` (or `lang`; public, `content` cache, ETag):
 
 ```jsonc
 {
-  "version": "2026-12-06", "effectiveDate": "2026-12-06",
+  "version": "2026-12-12", "effectiveDate": "2026-12-12",
   "sha256": "…64 hex…",            // of the governing English text: what an acceptance names
-  "locale": "en", "requestedLocale": "es", "translated": false,
-  "shownSha256": "…",              // of the text shown (English until a reviewed translation)
-  "title": "Via Fidei Agreement", "material": false, // true: everyone accepts it again
-  "changeSummary": "Sections 16 and 38 use the exact labels …", // one line; null for the first
+  "locale": "en", "requestedLocale": "en", "translated": false,
+  "shownSha256": "…",              // of the text shown (the language's own, else the English)
+  "title": "Via Fidei Agreement", "material": true, // true: everyone accepts it again
+  "changeSummary": "…",            // what changed, in one line, in the language of the text shown; or null
   "url": "https://etviafidei.com/agreement", "privacyUrl": "https://etviafidei.com/privacy",
+  "termsUrl": "https://etviafidei.com/terms",        // since 1.4
   "screen": { "title": "…", "lead": "…", "keyPointsHeading": "…", "keyPoints": ["…"], "read": "…",
               "agreementCheckbox": "…", "faithCheckbox": "…", "englishGoverns": "…",
-              "englishShown": "…" | null, "missing": "…", "submit": "Agree and continue", "accepted": "…" },
+              "englishShown": "…" | null, "missing": "…", "submit": "Agree and continue", "accepted": "…",
+              "terms": {           // since 1.4: the one control
+                "title": "Terms & Conditions", "privacyTitle": "Privacy Policy",
+                "checkbox": "I Agree with Terms & Conditions",
+                "checkboxParts": { "before": "I Agree with ", "link": "Terms & Conditions", "after": "" },
+                "missing": "Check this box to continue.",
+                "updatedTitle": "The Terms & Conditions were updated", "changesHeading": "What changed",
+                "submit": "Continue", "accepted": "You agreed to the Terms & Conditions." } },
   "sections": [{ "id": "terms-of-use", "number": 1, "heading": "Part 1. Terms of Use", "name": "Terms of Use",
                  "sections": [{ "id": "section-1", "number": 1, "heading": "1. About this Agreement" }] }],
   "body": "# Via Fidei Agreement\n…"   // the exact Markdown hashed; left out with ?body=none
@@ -1483,6 +1498,20 @@ version keeps counting while every version since it is non-material (implementat
 The full-text screen renders `body` with one heading per part and per section (VoiceOver rotor /
 TalkBack headings), not in an external browser. The screen's words come in the reader's language
 in `screen`.
+
+**The one control** (the website and the apps from 1.4) is `screen.terms`. `checkbox` is the
+checkbox's whole accessible name; `checkboxParts` is the same sentence around its link (joined, the
+three parts are exactly `checkbox`), because the link stands first in Korean and Latin, in the
+middle in German and last in English. The link opens the Terms & Conditions; it is its own stop for
+a screen reader and never checks the box. Pressing the button with the box empty says `missing` next
+to the box and moves to it. A member who must agree again sees `updatedTitle`, then
+`changesHeading` with `changeSummary`, then the same control and `submit`. The acceptance is sent
+exactly as before: **the one box is both consents, so send
+`consents: { "agreement": true, "faith": true }`** once it is checked.
+
+**The two boxes** of the apps 1.2 to 1.3.1 take every one of their words from the other fields of
+`screen`, and send the same body. So those fields stay, in every language, for as long as such an
+app is in use: add beside them, remove none.
 
 **Asked by an app** (its `X-Client: viafidei-ios/<build>` or `viafidei-android/<build>` header,
 §1.1), the answer follows the owner's rule that the apps never mention giving (2026-12-04):
@@ -1514,7 +1543,8 @@ with no `websiteOnly`. The answer names `X-Client` in `Vary`
 `{ "version", "sha256", "shownLocale"?: "en", "consents": { "agreement": true, "faith": true }, "appVersion"?: "1.0.0 (12)" }`
 -> `200 { "agreement": <as in /me> }`. A version or hash that is not current: `409`
 `{ error: { code: "conflict", reason: "agreement_outdated", version, sha256 } }` (fetch the
-Agreement again and show it). A consent not `true`: `400`. The record keeps the version, both
+Agreement again, empty the box, and show it). A consent not `true`: `400`. Sent again because its
+answer was lost, it answers the same and records nothing more. The record keeps the version, both
 hashes, the languages, the platform (from the device session), the app version, the consents and
 a keyed fingerprint of the address, never the address (Agreement section 31(k)).
 
@@ -1525,7 +1555,10 @@ acceptance that still holds, on any platform: of the current version, or of an e
 every version since is non-material (its `version` then names that earlier one).
 `required` is true until such an acceptance has been made in an app of this platform (the
 owner's rule: the screen shows the first time on the app, whether or not the website was used).
-Show the Agreement screen whenever `required` is true.
+Show the Agreement screen whenever `required` is true. When it is false and `accepted.version` is
+not `version`, a non-material version has been published since: tell the member once on that device
+(`screen.terms.updatedTitle`, the effective date and `changeSummary`, with a way to read the Terms &
+Conditions and OK), and ask for nothing. The website does so on Profile.
 
 `POST /api/v1/auth/register` requires `agreement: { version, sha256, shownLocale?, consents }`
 (same rules; a stale one is refused with `409 agreement_outdated` before the registration note is

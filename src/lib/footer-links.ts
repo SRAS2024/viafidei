@@ -1,11 +1,13 @@
+import { PRIVACY_PATH, TERMS_PATH } from "@/lib/legal/pages";
+
 /**
- * The footer's small links. Give, Support and Privacy have pages now. Sources has a
+ * The footer's small links. Give, Support, Terms and Privacy have pages now. Sources has a
  * slot that stays hidden until its page exists: set `href` here when the page ships
  * (the lanes that build /give and /sources do), and the footer shows the link in every
  * language at once. A link is never shown to a page that is not there.
  */
 export type FooterLink = {
-  key: "support" | "privacy" | "give" | "sources" | "agreement";
+  key: "support" | "privacy" | "give" | "sources" | "terms";
   /** Dictionary key of the link's words. */
   labelKey: string;
   href: string | null;
@@ -21,8 +23,9 @@ export const FOOTER_LINKS: readonly FooterLink[] = [
   { key: "give", labelKey: "footer.link.give", href: "/give", fullLoad: true },
   { key: "support", labelKey: "footer.link.support", href: "/support" },
   { key: "sources", labelKey: "footer.link.sources", href: "/sources" },
-  { key: "agreement", labelKey: "footer.link.agreement", href: "/agreement" },
-  { key: "privacy", labelKey: "footer.link.privacy", href: "/privacy" },
+  // The Terms & Conditions: the whole Agreement, /agreement, keeps its address without one.
+  { key: "terms", labelKey: "footer.link.terms", href: TERMS_PATH },
+  { key: "privacy", labelKey: "footer.link.privacy", href: PRIVACY_PATH },
 ];
 
 /**

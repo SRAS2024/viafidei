@@ -18,6 +18,8 @@ import { ForgotPasswordForm } from "@/app/forgot-password/ForgotPasswordForm";
 import { RegisterForm } from "@/app/register/RegisterForm";
 import { ResetPasswordForm } from "@/app/reset-password/ResetPasswordForm";
 import { currentYearMonth } from "@/lib/auth/age-gate";
+import { createTranslator } from "@/lib/i18n/translator";
+import { agreementConsentLabels } from "@/lib/legal/labels";
 
 const STRONG = "Strong1Pass!Word";
 
@@ -35,9 +37,6 @@ const registerLabels = {
   hide: "Hide",
   weakPassword: "Too weak",
   mismatch: "Passwords do not match.",
-  privacyBefore: "By selecting create account, you agree to our ",
-  privacyLink: "privacy policy",
-  privacyAfter: ".",
   leaveEmpty: "Leave this field empty.",
   needsScript: "Creating an account needs JavaScript.",
   birthDate: {
@@ -63,19 +62,10 @@ const registerLabels = {
     invalid: "Choose the month, and type the year you were born in four digits.",
     tooYoung: "Via Fidei accounts are for people 13 and older.",
     parentNeeded: "Because you are under 18, a parent or guardian must agree too.",
-    parentConsent: "My parent or guardian has reviewed the Via Fidei Agreement.",
+    parentConsent: "My parent or guardian has reviewed the Terms & Conditions.",
     parentMissing: "Check the box to confirm that your parent or guardian agrees.",
   },
-  agreement: {
-    legend: "Via Fidei Agreement",
-    keyPoints: "The points that matter most",
-    points: ["Disputes are settled by individual arbitration."],
-    read: "Read the Via Fidei Agreement (opens in a new tab)",
-    agreement: "I agree to the Via Fidei Agreement.",
-    faith: "I consent to Via Fidei keeping what I save.",
-    englishGoverns: "The English text of the Agreement governs.",
-    missing: "Check the boxes to continue.",
-  },
+  agreement: agreementConsentLabels(createTranslator("en")),
 };
 const resetLabels = {
   newPassword: "New password",
@@ -117,13 +107,18 @@ afterEach(() => {
 });
 
 /** The page as a slow connection gives it: the server's HTML, filled in before script runs. */
-async function fillThenHydrate(form: ReactElement, filled: Record<string, string>) {
+async function fillThenHydrate(
+  form: ReactElement,
+  filled: Record<string, string>,
+  checked: readonly string[] = [],
+) {
   const container = document.createElement("div");
   document.body.appendChild(container);
   container.innerHTML = renderToString(form);
   for (const [id, value] of Object.entries(filled)) {
     document.querySelector<HTMLInputElement>(`#${id}`)!.value = value;
   }
+  for (const id of checked) document.querySelector<HTMLInputElement>(`#${id}`)!.checked = true;
   await act(async () => {
     root = hydrateRoot(container, form);
   });
@@ -155,12 +150,12 @@ describe("text put in a field before the page's script has run", () => {
   });
 
   it("survives on the register form, and passes its checks", async () => {
-    await fillThenHydrate(<RegisterForm agreement={TEST_AGREEMENT} labels={registerLabels} />, {
-      password: STRONG,
-      passwordConfirm: STRONG,
-      birthMonth: "3",
-      birthYear: "1987",
-    });
+    await fillThenHydrate(
+      <RegisterForm agreement={TEST_AGREEMENT} labels={registerLabels} />,
+      { password: STRONG, passwordConfirm: STRONG, birthMonth: "3", birthYear: "1987" },
+      // "I Agree with Terms & Conditions", checked before the script ran too.
+      ["register-agreement-accept"],
+    );
     expect(document.querySelector<HTMLInputElement>("#password")!.value).toBe(STRONG);
     expect(document.querySelector<HTMLInputElement>("#passwordConfirm")!.value).toBe(STRONG);
     expect(document.querySelector<HTMLSelectElement>("#birthMonth")!.value).toBe("3");
@@ -169,10 +164,7 @@ describe("text put in a field before the page's script has run", () => {
     // RegisterForm.test); this one comes after that.
     const later = Date.now() + 10_000;
     vi.spyOn(Date, "now").mockReturnValue(later);
-    // The Via Fidei Agreement's two boxes.
-    for (const box of document.querySelectorAll<HTMLInputElement>("input[type=checkbox]")) {
-      box.checked = true;
-    }
+    expect(screen.getByRole("checkbox", { name: "I Agree with Terms & Conditions" })).toBeChecked();
     // fireEvent answers false when a handler called preventDefault.
     let allowed = false;
     await act(async () => {

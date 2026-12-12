@@ -10,7 +10,10 @@ import { currentAgreement } from "@/lib/legal/agreement";
 import { agreementConsentLabels } from "@/lib/legal/labels";
 import { RegisterForm, type RegisterErrorField } from "./RegisterForm";
 
-export const metadata = { title: "Create account" };
+export async function generateMetadata() {
+  const { t } = await getTranslator();
+  return { title: t("auth.register") };
+}
 
 /**
  * Which field a failure from the server belongs to, so it can be tied to it. A Map
@@ -24,7 +27,7 @@ const ERROR_FIELD: ReadonlyMap<unknown, RegisterErrorField> = new Map([
   // The form's bot guards turned the post away: names and address come back, the
   // password does not, so the message goes where the reader must type next.
   ["retry", "password"],
-  // The Via Fidei Agreement's boxes were not both ticked.
+  // The box "I Agree with Terms & Conditions" was empty.
   ["agreement", "agreement"],
   // The month and year of birth (Agreement section 4). The route sends every refusal back as
   // birth_date_required, so the address never shows an age (the page's own script has said
@@ -62,7 +65,7 @@ export default async function RegisterPage({
           : error === "rate_limited"
             ? t("auth.error.rateLimited")
             : error === "agreement"
-              ? t("agreement.missing")
+              ? t("terms.missing")
               : error === "agreement_outdated"
                 ? t("agreement.outdated")
                 : error === "retry"
@@ -103,9 +106,6 @@ export default async function RegisterPage({
           hide: t("auth.hidePassword"),
           weakPassword: t("auth.weakPassword"),
           mismatch: t("auth.mismatch"),
-          privacyBefore: t("auth.privacyNotice.before"),
-          privacyLink: t("auth.privacyNotice.linkText"),
-          privacyAfter: t("auth.privacyNotice.after"),
           leaveEmpty: t("auth.leaveEmpty"),
           needsScript: t("auth.register.needsScript"),
           birthDate: birthDateLabels(t, locale),

@@ -1,11 +1,12 @@
 /**
  * The Agreement's key points carry stable ids where they are defined, and the apps' list
  * leaves out the one about gifts by that id (owner, 2026-12-04): never by its words, which
- * differ in every language, or its place, which a new point would move.
+ * differ in every language, or its place, which a new point would move. The website's own
+ * forms stopped listing them on 2026-12-11 (one box, "I Agree with Terms & Conditions"); the
+ * apps 1.2 to 1.3.1 still take them from the API.
  */
 import { describe, expect, it } from "vitest";
 
-import { agreementConsentLabels } from "@/lib/legal/labels";
 import {
   AGREEMENT_KEY_POINTS,
   agreementKeyPoints,
@@ -30,7 +31,7 @@ describe("the Agreement's key points", () => {
     }
   });
 
-  it("are all on the website, in the order they always had", () => {
+  it("are all in the website's answer, in the order they always had", () => {
     const t = createTranslator("en");
     expect(agreementKeyPoints(t)).toEqual([
       t("agreement.point.arbitration"),
@@ -39,7 +40,7 @@ describe("the Agreement's key points", () => {
       t("agreement.point.notSold"),
       t("agreement.point.illegalUse"),
     ]);
-    expect(agreementConsentLabels(t).points).toEqual(agreementKeyPoints(t, "web"));
+    expect(agreementKeyPoints(t)).toEqual(agreementKeyPoints(t, "web"));
   });
 
   it("leave out only the point about gifts in the apps, in every language", () => {

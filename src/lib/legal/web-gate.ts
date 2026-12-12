@@ -5,7 +5,7 @@ import { safeNextPath } from "@/lib/auth/safe-next";
 import { logger } from "@/lib/observability";
 import { redirectTo } from "@/lib/security/request";
 
-import { agreementStatusFor } from "./acceptance";
+import { agreementStatusFor, type AgreementStatus } from "./acceptance";
 import { AGREEMENT_REQUIRED_ERROR, agreementAcceptPath } from "./accept-path";
 
 export { agreementAcceptPath } from "./accept-path";
@@ -15,14 +15,18 @@ export { agreementAcceptPath } from "./accept-path";
  * who has not accepted the current Agreement is sent to the acceptance screen first,
  * then back. Settings is never gated, so deleting the account always works. A database
  * hiccup lets the page through rather than lock the member out.
+ *
+ * Answers the member's standing (null when it cannot be read), which Profile's notice of a
+ * later update is made from.
  */
 export async function requireAgreementForPage(
   userId: string | null | undefined,
   here: string,
-): Promise<void> {
-  if (!userId) return;
+): Promise<AgreementStatus | null> {
+  if (!userId) return null;
   const status = await agreementStatusFor(userId, "web").catch(() => null);
   if (status?.required) redirect(agreementAcceptPath(here));
+  return status;
 }
 
 function isJsonRequest(req: NextRequest): boolean {

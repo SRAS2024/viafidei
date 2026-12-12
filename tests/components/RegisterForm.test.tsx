@@ -10,6 +10,8 @@ import { axe } from "jest-axe";
 import { renderToString } from "react-dom/server";
 import { RegisterForm } from "@/app/register/RegisterForm";
 import { signupFormProof } from "@/lib/auth/signup-guard-fields";
+import { createTranslator } from "@/lib/i18n/translator";
+import { agreementConsentLabels } from "@/lib/legal/labels";
 
 const TEST_AGREEMENT = { version: "2026-12-01", sha256: "a".repeat(64) };
 
@@ -27,9 +29,6 @@ const labels = {
   weakPassword:
     "Password must be at least 8 characters and include one uppercase letter, one lowercase letter, one number, and one special character.",
   mismatch: "Passwords do not match.",
-  privacyBefore: "By selecting create account, you agree to our ",
-  privacyLink: "privacy policy",
-  privacyAfter: ".",
   leaveEmpty: "Leave this field empty.",
   needsScript: "Creating an account needs JavaScript.",
   birthDate: {
@@ -58,19 +57,11 @@ const labels = {
     parentNeeded:
       "Because you are under 18, a parent or guardian must agree too. Check the box below.",
     parentConsent:
-      "My parent or guardian has reviewed the Via Fidei Agreement and agrees to it with me.",
+      "My parent or guardian has reviewed the Terms & Conditions and agrees to them with me.",
     parentMissing: "Check the box to confirm that your parent or guardian agrees.",
   },
-  agreement: {
-    legend: "Via Fidei Agreement",
-    keyPoints: "The points that matter most",
-    points: ["Disputes are settled by individual arbitration."],
-    read: "Read the Via Fidei Agreement (opens in a new tab)",
-    agreement: "I agree to the Via Fidei Agreement.",
-    faith: "I consent to Via Fidei keeping what I save.",
-    englishGoverns: "The English text of the Agreement governs.",
-    missing: "Check the boxes to continue.",
-  },
+  // The page's own words, as the server hands them over.
+  agreement: agreementConsentLabels(createTranslator("en")),
 };
 
 const STRONG_PASSWORD = "Strong1Pass!Word";
@@ -85,16 +76,11 @@ function answerBirth(month: string, year: string) {
   fireEvent.change(screen.getByLabelText("Year"), { target: { value: year } });
 }
 
-describe("RegisterForm privacy notice", () => {
-  it("shows the privacy notice with a link to /privacy", () => {
-    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
-    const notice = screen.getByTestId("register-privacy-notice");
-    expect(notice).toBeInTheDocument();
-    expect(notice.textContent).toContain("By selecting create account, you agree to our");
-    const link = screen.getByRole("link", { name: /privacy policy/i });
-    expect(link).toHaveAttribute("href", "/privacy");
-  });
+/** The one box that agrees to the Terms & Conditions. */
+const termsBox = () =>
+  screen.getByRole("checkbox", { name: "I Agree with Terms & Conditions" }) as HTMLInputElement;
 
+describe("RegisterForm", () => {
   it("renders the required fields", () => {
     render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
     expect(screen.getByLabelText("First name")).toBeInTheDocument();
@@ -380,8 +366,7 @@ describe("RegisterForm bot guards", () => {
       "password",
       "passwordConfirm",
       "birthYear",
-      "agreement",
-      "faithConsent",
+      "terms",
     ]);
   });
 
@@ -405,8 +390,7 @@ describe("RegisterForm bot guards", () => {
         target: { value: STRONG_PASSWORD },
       });
       answerBirth("3", "1987");
-      fireEvent.click(screen.getByLabelText(labels.agreement.agreement));
-      fireEvent.click(screen.getByLabelText(labels.agreement.faith));
+      fireEvent.click(termsBox());
     }
 
     // Only a person with every field filled for them could be this quick. The server would
@@ -466,21 +450,79 @@ describe("RegisterForm bot guards", () => {
   });
 });
 
-describe("RegisterForm: the Via Fidei Agreement", () => {
-  it("shows both boxes unchecked, with the link to the whole Agreement", () => {
+// One control (owner, 2026-12-11): "that agreement button, all it needs to say is I Agree with
+// Terms & Conditions ... this is just to reduce page noise".
+describe("RegisterForm: I Agree with Terms & Conditions", () => {
+  function fillTheRest() {
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: STRONG_PASSWORD } });
+    fireEvent.change(screen.getByLabelText("Re-enter password"), {
+      target: { value: STRONG_PASSWORD },
+    });
+    answerBirth("3", "1987");
+  }
+
+  it("asks with one empty box, named with the whole sentence", () => {
     render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
-    const box = screen.getByRole("checkbox", { name: labels.agreement.agreement });
-    const faith = screen.getByRole("checkbox", { name: labels.agreement.faith });
-    expect(box).not.toBeChecked();
-    expect(faith).not.toBeChecked();
-    expect(screen.getByRole("link", { name: labels.agreement.read })).toHaveAttribute(
-      "href",
-      "/agreement",
-    );
-    expect(screen.getByRole("group", { name: "Via Fidei Agreement" })).toBeInTheDocument();
+    const boxes = screen.getAllByRole("checkbox");
+    expect(boxes).toEqual([termsBox()]);
+    expect(termsBox()).not.toBeChecked();
+    expect(termsBox()).not.toHaveAttribute("aria-invalid");
+    expect(termsBox()).toHaveAttribute("name", "terms");
+    expect(termsBox()).toHaveAttribute("value", "on");
   });
 
-  it("posts the version and the hash with the boxes", () => {
+  it("underlines Terms & Conditions as a link to /terms that says it opens in a new tab", () => {
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
+    const link = screen.getByRole("link", { name: "Terms & Conditions (opens in a new tab)" });
+    expect(link).toHaveAttribute("href", "/terms");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link).toHaveClass("vf-link");
+    // The words round it are the box's name already: not said a second time.
+    const around = link.parentElement!.querySelectorAll("[aria-hidden=true]");
+    expect([...around].map((el) => el.textContent)).toEqual(["I Agree with "]);
+  });
+
+  it("says nothing else about agreements: no privacy line, key points, second box or note", () => {
+    const { container } = render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
+    expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/terms"]);
+    expect(screen.queryByTestId("register-privacy-notice")).toBeNull();
+    expect(container.textContent).not.toMatch(
+      /privacy|arbitration|consent to|English text|points that matter|Via Fidei Agreement/i,
+    );
+    const consent = screen.getByTestId("agreement-consent");
+    expect(consent.textContent).toBe("I Agree with Terms & Conditions (opens in a new tab)");
+  });
+
+  it("checks the box from its words, and leaves it alone when the link is pressed", async () => {
+    const user = userEvent.setup();
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
+    const link = screen.getByRole("link", { name: /^Terms & Conditions/ });
+    // jsdom opens no page; what matters is that the press is not the box's.
+    link.addEventListener("click", (event) => event.preventDefault());
+    await user.click(link);
+    expect(termsBox()).not.toBeChecked();
+    await user.click(screen.getByText("I Agree with"));
+    expect(termsBox()).toBeChecked();
+    await user.click(link);
+    expect(termsBox()).toBeChecked();
+  });
+
+  it("comes to the box, then the link, then Create account, by keyboard", async () => {
+    const user = userEvent.setup();
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
+    screen.getByLabelText("Year").focus();
+    await user.tab();
+    expect(termsBox()).toHaveFocus();
+    await user.keyboard(" ");
+    expect(termsBox()).toBeChecked();
+    await user.tab();
+    expect(screen.getByRole("link", { name: /^Terms & Conditions/ })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Create account" })).toHaveFocus();
+  });
+
+  it("posts the version and the hash with the box", () => {
     const { container } = render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
     expect(container.querySelector<HTMLInputElement>("input[name=agreementVersion]")!.value).toBe(
       TEST_AGREEMENT.version,
@@ -490,21 +532,60 @@ describe("RegisterForm: the Via Fidei Agreement", () => {
     );
   });
 
-  it("keeps a press with a box unchecked here, focuses that box and says why", () => {
+  it("keeps a press with the box empty here, says why under the box and goes to it", () => {
     render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: STRONG_PASSWORD } });
-    fireEvent.change(screen.getByLabelText("Re-enter password"), {
-      target: { value: STRONG_PASSWORD },
-    });
-    answerBirth("3", "1987");
-    fireEvent.click(screen.getByLabelText(labels.agreement.agreement));
+    fillTheRest();
     const form = document.querySelector("form")!;
     expect(fireEvent.submit(form)).toBe(false);
-    expect(screen.getByRole("alert")).toHaveTextContent(labels.agreement.missing);
-    expect(document.activeElement).toBe(screen.getByLabelText(labels.agreement.faith));
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Check this box to continue.");
+    expect(termsBox()).toHaveFocus();
+    expect(termsBox()).toHaveAttribute("aria-invalid", "true");
+    expect(termsBox()).toHaveAccessibleDescription("Check this box to continue.");
+    // Its name stays the sentence alone.
+    expect(termsBox()).toHaveAccessibleName("I Agree with Terms & Conditions");
+    expect(termsBox().compareDocumentPosition(alert)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(
+      alert.compareDocumentPosition(screen.getByRole("button", { name: "Create account" })),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    // The button is never disabled: a disabled one would say nothing.
+    expect(screen.getByRole("button", { name: "Create account" })).toBeEnabled();
   });
 
-  it("focuses the agreement box when the server sent the reader back for it", () => {
+  it("says it again at a second press, as a new message", () => {
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
+    fillTheRest();
+    const form = document.querySelector("form")!;
+    fireEvent.submit(form);
+    const first = screen.getByRole("alert");
+    screen.getByRole("button", { name: "Create account" }).focus();
+    fireEvent.submit(form);
+    const second = screen.getByRole("alert");
+    // A live region that keeps the same words says nothing; a new one is said.
+    expect(second).not.toBe(first);
+    expect(second).toHaveTextContent("Check this box to continue.");
+    expect(termsBox()).toHaveFocus();
+  });
+
+  it("takes the message away once the box is checked, and lets the press go on", () => {
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
+    fillTheRest();
+    const form = document.querySelector("form")!;
+    fireEvent.submit(form);
+    fireEvent.click(termsBox());
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(termsBox()).not.toHaveAttribute("aria-invalid");
+    expect(termsBox()).not.toHaveAttribute("aria-describedby");
+    const later = Date.now() + 10_000;
+    vi.spyOn(Date, "now").mockReturnValue(later);
+    try {
+      expect(fireEvent.submit(form)).toBe(true);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("focuses the box when the server sent the reader back for it", () => {
     render(
       <RegisterForm
         agreement={TEST_AGREEMENT}
@@ -513,8 +594,18 @@ describe("RegisterForm: the Via Fidei Agreement", () => {
         errorField="agreement"
       />,
     );
-    expect(document.activeElement).toBe(screen.getByLabelText(labels.agreement.agreement));
-    expect(screen.getByRole("alert")).toHaveTextContent(labels.agreement.missing);
+    expect(termsBox()).toHaveFocus();
+    expect(termsBox()).toHaveAccessibleDescription("Check this box to continue.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Check this box to continue.");
+  });
+
+  it("has no obvious accessibility violations with the message shown", async () => {
+    const { container } = render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
+    fillTheRest();
+    fireEvent.submit(document.querySelector("form")!);
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    const results = await axe(container);
+    expect(results.violations).toEqual([]);
   });
 });
 
@@ -628,8 +719,7 @@ describe("RegisterForm: the month and year of birth", () => {
     render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} today={TODAY} />);
     fillPasswords();
     answerBirth("6", "2015");
-    fireEvent.click(screen.getByLabelText(labels.agreement.agreement));
-    fireEvent.click(screen.getByLabelText(labels.agreement.faith));
+    fireEvent.click(termsBox());
     expect(fireEvent.submit(form())).toBe(false);
     expect(screen.getByRole("alert")).toHaveTextContent(labels.birthDate.tooYoung);
     const month = screen.getByLabelText("Month");
@@ -642,8 +732,7 @@ describe("RegisterForm: the month and year of birth", () => {
     render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} today={TODAY} />);
     fillPasswords();
     answerBirth("1", "2010"); // 16
-    fireEvent.click(screen.getByLabelText(labels.agreement.agreement));
-    fireEvent.click(screen.getByLabelText(labels.agreement.faith));
+    fireEvent.click(termsBox());
     expect(fireEvent.submit(form())).toBe(false);
     expect(screen.getByRole("alert")).toHaveTextContent(labels.birthDate.parentMissing);
     const box = parentBox()!;
@@ -666,8 +755,7 @@ describe("RegisterForm: the month and year of birth", () => {
     render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} today={TODAY} />);
     fillPasswords();
     answerBirth("11", "2008");
-    fireEvent.click(screen.getByLabelText(labels.agreement.agreement));
-    fireEvent.click(screen.getByLabelText(labels.agreement.faith));
+    fireEvent.click(termsBox());
     const later = Date.now() + 10_000;
     vi.spyOn(Date, "now").mockReturnValue(later);
     try {

@@ -107,16 +107,32 @@ function accept(fields: Record<string, string>, headers: Record<string, string> 
   );
 }
 
-const CURRENT = {
+const SHOWN = {
   agreementVersion: AGREEMENT_VERSION,
   agreementSha256: englishAgreement().sha256,
-  agreement: "on",
-  faithConsent: "on",
   next: "/prayers/hail-mary",
 };
+/** What the acceptance page posts: its one box, "I Agree with Terms & Conditions". */
+const CURRENT = { ...SHOWN, terms: "on" };
+/** A member's standing whose newest record names `version`, made on `platform`. */
+const agreedTo = (version: string, platform: string) => ({
+  version: AGREEMENT_VERSION,
+  required: false,
+  accepted: { version, platform, at: "2026-12-12T08:00:00.000Z" },
+});
+/** What a page opened before the one box posts: its two. */
+const TWO_BOXES = { ...SHOWN, agreement: "on", faithConsent: "on" };
+
+/** Records for real, as far as the checks that need no database. */
+async function checkForReal() {
+  const { recordAgreementAcceptance: real } =
+    await vi.importActual<typeof import("@/lib/legal/acceptance")>("@/lib/legal/acceptance");
+  recordAgreementAcceptance.mockImplementation((input) => real(input, {} as never));
+}
 
 beforeEach(() => {
-  agreementStatusFor.mockReset();
+  // A member the acceptance page is shown to.
+  agreementStatusFor.mockReset().mockResolvedValue({ required: true });
   recordAgreementAcceptance.mockReset().mockResolvedValue({ id: "a1", acceptedAt: new Date() });
   requireUserMock.mockReset().mockResolvedValue({ id: "u1" });
 });
@@ -141,7 +157,9 @@ describe("sign-in meets the Agreement once", () => {
 });
 
 describe("POST /api/account/agreement", () => {
-  it("records a website acceptance in the screen's language and goes on", async () => {
+  // Section 2 of the Agreement: the one box gives the Agreement and the consent to keep
+  // what a member saves, so the record holds both, as it always has.
+  it("records the one box as both consents, in the page's language, and goes on", async () => {
     const res = await accept(CURRENT);
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toMatch(/\/prayers\/hail-mary$/);
@@ -162,12 +180,69 @@ describe("POST /api/account/agreement", () => {
     expect(await res.json()).toEqual({ ok: true, next: "/prayers/hail-mary" });
   });
 
-  it("sends a missing box or a stale version back to the screen", async () => {
-    const { recordAgreementAcceptance: real } =
-      await vi.importActual<typeof import("@/lib/legal/acceptance")>("@/lib/legal/acceptance");
-    recordAgreementAcceptance.mockImplementation((input) => real(input, {} as never));
-    const missing = await accept({ ...CURRENT, faithConsent: "" });
-    expect(missing.headers.get("location")).toContain("/agreement/accept?error=missing");
+  it.each([
+    ["not sent", SHOWN],
+    ["empty", { ...SHOWN, terms: "" }],
+    ["anything but the box's own value", { ...SHOWN, terms: "true" }],
+    ["an older page's first box alone", { ...TWO_BOXES, faithConsent: "" }],
+    ["an older page's second box alone", { ...TWO_BOXES, agreement: "" }],
+  ])("sends the member back to the box when it is %s", async (_what, fields) => {
+    await checkForReal();
+    const res = await accept(fields);
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toContain("/agreement/accept?error=missing");
+    const json = await accept(fields, { accept: "application/json" });
+    expect(json.status).toBe(422);
+  });
+
+  it("takes an older page's two boxes as both consents too", async () => {
+    const res = await accept(TWO_BOXES);
+    expect(res.headers.get("location")).toMatch(/\/prayers\/hail-mary$/);
+    expect(recordAgreementAcceptance.mock.calls[0]![0]).toMatchObject({
+      consents: { agreement: true, faith: true },
+    });
+  });
+
+  it("says the text changed, not that a box was empty, to a page of an earlier version", async () => {
+    await checkForReal();
+    for (const fields of [CURRENT, TWO_BOXES]) {
+      const old = { ...fields, agreementVersion: "2026-12-04", agreementSha256: "0".repeat(64) };
+      const res = await accept(old);
+      expect(res.headers.get("location")).toContain("/agreement/accept?error=outdated");
+      // Where the member was going is kept for after they agree.
+      expect(res.headers.get("location")).toContain("next=%2Fprayers%2Fhail-mary");
+    }
+  });
+
+  it("records nothing more when its answer was lost and Continue is pressed again", async () => {
+    const first = await accept(CURRENT, { accept: "application/json" });
+    expect(first.status).toBe(200);
+    agreementStatusFor.mockResolvedValue(agreedTo(AGREEMENT_VERSION, "web"));
+    const again = await accept(CURRENT, { accept: "application/json" });
+    expect(again.status).toBe(200);
+    expect(await again.json()).toEqual({ ok: true, next: "/prayers/hail-mary" });
+    expect(recordAgreementAcceptance).toHaveBeenCalledTimes(1);
+    // An empty box or an old text is still refused, whatever is on record.
+    expect((await accept(SHOWN, { accept: "application/json" })).status).toBe(422);
+  });
+
+  it("records it where what is on record is another version's, or was made in an app", async () => {
+    agreementStatusFor.mockResolvedValueOnce(agreedTo("2026-12-04", "web"));
+    expect((await accept(CURRENT, { accept: "application/json" })).status).toBe(200);
+    expect(recordAgreementAcceptance).toHaveBeenCalledTimes(1);
+    agreementStatusFor.mockResolvedValueOnce(agreedTo(AGREEMENT_VERSION, "ios"));
+    expect((await accept(CURRENT, { accept: "application/json" })).status).toBe(200);
+    expect(recordAgreementAcceptance).toHaveBeenCalledTimes(2);
+  });
+
+  it("records it when the member's standing cannot be read", async () => {
+    agreementStatusFor.mockRejectedValue(new Error("db hiccup"));
+    expect((await accept(CURRENT, { accept: "application/json" })).status).toBe(200);
+    expect(recordAgreementAcceptance).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a stale version to the page's script", async () => {
+    await checkForReal();
     const stale = await accept(
       { ...CURRENT, agreementSha256: "0".repeat(64) },
       {

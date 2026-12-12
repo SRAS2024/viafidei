@@ -26,7 +26,7 @@ vi.mock("@/lib/i18n/server", async () => {
 
 import ForgotPasswordPage from "@/app/forgot-password/page";
 import LoginPage from "@/app/login/page";
-import RegisterPage from "@/app/register/page";
+import RegisterPage, { generateMetadata as registerMetadata } from "@/app/register/page";
 import ResetPasswordPage from "@/app/reset-password/page";
 import { keepFormFields } from "@/lib/auth/form-flash";
 import { checkSignupForm } from "@/lib/auth/signup-guard";
@@ -166,6 +166,44 @@ describe("/register", () => {
     await showRegister({ error: "daily_limit" });
     expect(screen.getByRole("alert")).toHaveTextContent(EN["auth.error.dailyLimit"]!);
     expect(EN["auth.error.dailyLimit"]).toMatch(/tomorrow/);
+  });
+
+  // One control (owner, 2026-12-11): nothing about agreements but the box and its link.
+  it("asks with the one box, and says nothing else about agreements", async () => {
+    await showRegister({});
+    expect((await registerMetadata()).title).toBe(EN["auth.register"]);
+    const box = screen.getByRole("checkbox", { name: "I Agree with Terms & Conditions" });
+    expect(screen.getAllByRole("checkbox")).toEqual([box]);
+    expect(box).not.toBeChecked();
+    expect(
+      screen.getByRole("link", { name: "Terms & Conditions (opens in a new tab)" }),
+    ).toHaveAttribute("href", "/terms");
+    expect(document.querySelector("a[href='/privacy'], a[href='/agreement']")).toBeNull();
+    expect(document.body.textContent).not.toMatch(
+      /privacy policy|Via Fidei Agreement|arbitration|matter most|English text|I consent/i,
+    );
+  });
+
+  it("goes back to the box a plain post left empty, with the reason under it alone", async () => {
+    await keepFormFields("/register", { firstName: "María", email: "maria@example.test" });
+    await showRegister({ error: "agreement" });
+    const box = screen.getByRole("checkbox", { name: "I Agree with Terms & Conditions" });
+    expect(box).toHaveFocus();
+    expect(box).toHaveAccessibleDescription("Check this box to continue.");
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.getByLabelText(EN["auth.email"]!)).toHaveValue("maria@example.test");
+  });
+
+  it("says when the Terms & Conditions changed while the page was open, with the box empty", async () => {
+    await keepFormFields("/register", { firstName: "María", email: "maria@example.test" });
+    await showRegister({ error: "agreement_outdated" });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The Terms & Conditions were updated while this page was open. Please agree to them again.",
+    );
+    const box = screen.getByRole("checkbox", { name: "I Agree with Terms & Conditions" });
+    expect(box).not.toBeChecked();
+    expect(box).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByLabelText(EN["auth.firstName"]!)).toHaveValue("María");
   });
 
   // The month and year of birth (Agreement section 4).

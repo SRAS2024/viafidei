@@ -330,14 +330,118 @@ describe("a placeholder's label and row of buttons", () => {
   });
 });
 
+describe("the sign-up form, the acceptance page and the notice of an update, in larger text", () => {
+  // "Geschäftsbedingungen" at 200% text pushed the acceptance page sideways and ran out of
+  // the notice's button. e2e/agreement.spec.ts measures them in a browser.
+  it("breaks a word too long for its line, at a hyphen where the line is narrow", () => {
+    expect(firstRule(".vf-account")).toMatch(/overflow-wrap: break-word;/);
+    expect(firstRule(".vf-terms-notice-actions .vf-btn")).toMatch(/overflow-wrap: anywhere;/);
+    const at = css.indexOf("@container vf-terms-words (min-width: 5rem) and (max-width: 14rem) {");
+    expect(at).toBeGreaterThan(-1);
+    const block = css.slice(at, css.indexOf("\n  }\n", at));
+    expect(block).toMatch(/\n {6}hyphens: auto;/);
+    for (const part of [
+      ".vf-account-lede",
+      ".vf-consent-box > :last-child",
+      ".vf-terms-updated > *",
+      ".vf-terms-notice > .vf-notice > *",
+    ]) {
+      expect(block).toContain(part);
+    }
+  });
+
+  // WebKit does not fall back on overflow-wrap when the first part it may leave before a
+  // hyphen is wider than the line: the word runs past the edge. With four letters asked for
+  // before the hyphen, "Geschäfts-" was that part, and the sign-up page went sideways.
+  it("asks WebKit for no letters before a hyphen, and for no hyphens in a very short line", () => {
+    for (const query of [
+      "@container vf-terms-words (min-width: 5rem) and (max-width: 14rem) {",
+      "@container vf-agreement (min-width: 5.9rem) and (max-width: 16rem) {",
+    ]) {
+      const at = css.indexOf(query);
+      expect(at, query).toBeGreaterThan(-1);
+      const block = css.slice(at, css.indexOf("\n  }\n", at));
+      expect(block).toMatch(/\n {6}-webkit-hyphens: auto;/);
+      expect(block).not.toContain("-webkit-hyphenate-limit-before");
+    }
+  });
+
+  // Beside its box the control had 3em of line on a 320px phone at 300% text.
+  it("puts the words of a box under it where the line is too short for both", () => {
+    expect(firstRule(".vf-consent-box")).toMatch(/flex-wrap: wrap;/);
+    const words = firstRule(".vf-consent-box > :last-child");
+    expect(words).toMatch(/flex: 1 1 5\.5rem;/);
+    expect(words).toMatch(/min-width: 0;/);
+    expect(firstRule(".vf-consent-box")).toMatch(/\n {4}gap: 0\.75rem;/);
+  });
+
+  // Under the box the first words may be the link (Korean). Its margin of touch, in rem,
+  // reached up over the box at 300% text, and a finger there opened the page instead.
+  it("makes the link a 44px target that takes no more in larger text", () => {
+    expect(firstRule(".vf-consent-terms .vf-link::after")).toMatch(
+      /inset-block: min\(0px, calc\(50% - 22px\)\);/,
+    );
+  });
+
+  // "Geschäftsbedingungen" is 8.7em, and a phone's margins leave it 90vw, less a scroll bar.
+  it("keeps the longest word of the titles whole", () => {
+    expect(cap(".vf-agreement-title")).toBeLessThanOrEqual(10);
+    expect(css.indexOf("\n  .vf-agreement-title {")).toBeGreaterThan(
+      css.indexOf("\n  .vf-detail-title {"),
+    );
+    expect(cap(".vf-account-title")).toBeLessThanOrEqual(10);
+  });
+
+  // In a grid WebKit keeps the legend at the width it first had, so turning the phone to
+  // portrait left it wider than the page.
+  it("keeps the birth date's fields out of a grid, so its name follows the page's width", () => {
+    expect(firstRule(".vf-birth-date")).not.toMatch(/display: (grid|flex)/);
+    expect(firstRule(".vf-birth-date > legend ~ * + *")).toMatch(/margin-top: 0\.5rem;/);
+  });
+
+  // Two equal halves cut the month's menu on a phone, "Choose a mo", in ten languages.
+  it("gives the month the width its words need", () => {
+    expect(firstRule(".vf-birth-date > .vf-field-pair")).toMatch(/display: flex;/);
+    expect(firstRule(".vf-birth-date > .vf-field-pair > *")).toMatch(/flex: 1 1 auto;/);
+    const menu = firstRule(".vf-birth-date > .vf-field-pair select.vf-input");
+    // 16px at the normal size (iOS zooms the page into anything smaller), then up to the
+    // largest that holds "Choisissez un mois".
+    expect(menu).toMatch(/font-size: min\(1rem, 6\.8vw\);/);
+  });
+});
+
+describe("the Agreement's pages on a phone, at 400% zoom and in larger text", () => {
+  // At 200% text on a phone the long words of the contents list pushed the page sideways
+  // ("Nutzungsbedingungen"), and the tables' last column was off the screen.
+  // e2e/agreement.spec.ts measures both pages in every language.
+  it("breaks a long word rather than push the page sideways", () => {
+    const text = firstRule(".vf-agreement");
+    expect(text).toMatch(/container: vf-agreement \/ inline-size;/);
+    expect(text).toMatch(/overflow-wrap: break-word;/);
+  });
+
+  it("stands each row of a table by itself, its column names still in the page", () => {
+    const at = css.indexOf("@container vf-agreement-table (max-width: 26rem) {");
+    expect(at).toBeGreaterThan(-1);
+    const block = css.slice(at, css.indexOf("\n  }\n", at));
+    expect(block).toMatch(
+      /\.vf-agreement-table :is\(table, tbody, tr, th, td\) \{\s*display: block;/,
+    );
+    const names = /\.vf-agreement-table thead \{([^}]*)\}/.exec(block)?.[1] ?? "";
+    expect(names).toMatch(/clip-path: inset\(50%\);/);
+    expect(names).not.toMatch(/display: none|visibility/);
+  });
+});
+
 describe("the footer's links on a phone (the owner, 2026-12-05)", () => {
-  // On an iPhone "Agreement" dropped to a second line: 20px apart in 14px type, Give,
-  // Support, Sources, Agreement and Privacy needed 385px, and a 320px screen has 288px.
+  // On an iPhone the fourth link had dropped to a second line: 20px apart in 14px type the
+  // five needed 385px, and a 320px screen has 288px. The gap is the widest that still holds
+  // the Polish row ("Wesprzyj … Regulamin, Prywatność") on one line at 375px.
   // e2e/footer.spec.ts measures the row in a browser at each phone width.
   it("narrows the space between the links, their padding and their type with the screen", () => {
     const row = firstRule(".vf-footer-links");
     expect(row).toMatch(/flex-wrap: wrap;/);
-    expect(row).toMatch(/gap: 0 clamp\(0\.25rem, 10vw - 1\.75rem, 1\.25rem\);/);
+    expect(row).toMatch(/gap: 0 clamp\(0\.125rem, 8\.4vw - 1\.56rem, 1\.25rem\);/);
     const link = firstRule(".vf-footer-link");
     expect(link).toMatch(/padding-inline: clamp\(0\.125rem, 3\.2vw - 0\.5rem, 0\.25rem\);/);
     // 12px at 320px, 14px from 430px; the bounds are in rem, so enlarged text still grows.

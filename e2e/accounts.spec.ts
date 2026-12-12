@@ -64,7 +64,6 @@ async function signUp(context: BrowserContext) {
   await page.selectOption("#birthMonth", "3");
   await page.fill("#birthYear", "1987");
   await page.check("#register-agreement-accept");
-  await page.check("#register-agreement-faith");
   await waitAsAPersonWould(page, openedAt);
   // A new account lands on the verification step ("We have sent a verification email …");
   // "Not now" goes on to the profile.
@@ -326,7 +325,6 @@ test.describe("with no script", () => {
     await page.selectOption("#birthMonth", "3");
     await page.fill("#birthYear", "1987");
     await page.check("#register-agreement-accept");
-    await page.check("#register-agreement-faith");
     await waitAsAPersonWould(page, openedAt);
     await Promise.all([
       page.waitForURL(/\/register\?error=retry/),
@@ -436,7 +434,6 @@ test("a taken address keeps the typed fields, and never the passwords", async ({
   await page.selectOption("#birthMonth", "3");
   await page.fill("#birthYear", "1987");
   await page.check("#register-agreement-accept");
-  await page.check("#register-agreement-faith");
   await waitAsAPersonWould(page, openedAt);
   await Promise.all([
     page.waitForURL(/error=exists/),
