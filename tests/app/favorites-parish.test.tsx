@@ -17,8 +17,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 
 const server = vi.hoisted(() => ({
   user: { id: "user-1" } as { id: string } | null,
+  locale: "en" as "en" | "es",
   parishes: [] as Array<{ id: string; slug: string; title: string; savedAt: Date }>,
   prayers: [] as Array<{ id: string; slug: string; title: string; savedAt: Date }>,
+  doctors: [] as Array<{ id: string; slug: string; title: string; savedAt: Date }>,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -34,20 +36,24 @@ vi.mock("@/lib/auth", () => ({ requireUser: async () => server.user }));
 
 vi.mock("@/lib/i18n/server", async () => {
   const { createTranslator } = await import("@/lib/i18n/translator");
-  return { getTranslator: async () => ({ t: createTranslator("en"), locale: "en" }) };
+  return {
+    getTranslator: async () => ({ t: createTranslator(server.locale), locale: server.locale }),
+  };
 });
 
 vi.mock("@/lib/data/saved", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/data/saved")>();
-  const rows = (list: typeof server.parishes, contentType: "PARISH" | "PRAYER") =>
+  const rows = (list: typeof server.parishes, contentType: "PARISH" | "PRAYER" | "DOCTOR") =>
     list.map((r) => ({ ...r, contentType, contentId: `id-${r.slug}`, payload: {} }));
   return {
     ...actual,
     // Every favorite of the member, newest first, as the page reads them.
     listSavedContent: async () =>
-      [...rows(server.parishes, "PARISH"), ...rows(server.prayers, "PRAYER")].sort(
-        (a, b) => +b.savedAt - +a.savedAt,
-      ),
+      [
+        ...rows(server.parishes, "PARISH"),
+        ...rows(server.prayers, "PRAYER"),
+        ...rows(server.doctors, "DOCTOR"),
+      ].sort((a, b) => +b.savedAt - +a.savedAt),
   };
 });
 
@@ -80,6 +86,8 @@ const PRAYER_ITEM: FavoriteItem = {
 
 beforeEach(() => {
   server.user = { id: "user-1" };
+  server.locale = "en";
+  server.doctors = [];
   server.parishes = [
     {
       id: "fav-parish",
@@ -156,6 +164,31 @@ describe("the favorites page includes saved parishes", () => {
     server.prayers = [];
     render(await FavoritesPage({}));
     expect(screen.getByText(/or parish to keep it here/i)).toBeInTheDocument();
+  });
+});
+
+describe("a favorite Doctor of the Church", () => {
+  it("is called by the word for a woman or a man", async () => {
+    server.locale = "es";
+    server.parishes = [];
+    server.prayers = [];
+    server.doctors = [
+      {
+        id: "fav-woman",
+        slug: "doctor-therese-of-lisieux",
+        title: "Saint Thérèse of Lisieux",
+        savedAt: new Date("2026-02-02T00:00:00.000Z"),
+      },
+      {
+        id: "fav-man",
+        slug: "doctor-augustine-of-hippo",
+        title: "Saint Augustine of Hippo",
+        savedAt: new Date("2026-02-01T00:00:00.000Z"),
+      },
+    ];
+    render(await FavoritesPage({}));
+    expect(screen.getByText("Doctora de la Iglesia")).toBeInTheDocument();
+    expect(screen.getByText("Doctor de la Iglesia")).toBeInTheDocument();
   });
 });
 

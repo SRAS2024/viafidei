@@ -629,6 +629,9 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
     expect(
       screen.getByRole("link", { name: /Church calendar of the UGCC for 2026/ }),
     ).toHaveAttribute("href", expect.stringContaining("ugcc.ua"));
+    expect(
+      screen.getByRole("link", { name: /Church calendar of the UGCC for 2026/ }).parentElement,
+    ).toHaveTextContent(/^Checked against: /);
     expect(dayStatus()).toHaveTextContent(/Fasting season: The Nativity Fast/);
     // In the live region too, the English names are marked so.
     expect(within(dayStatus() as HTMLElement).getByText("The Nativity Fast")).toHaveAttribute(
@@ -644,6 +647,32 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
     expect(items[0]).toMatch(/^Pascha: The Resurrection/);
     expect(items[0]).toMatch(/Great feast/);
     expect(screen.queryByText("Tone of the week")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["fr", "\u00a0: "],
+    ["zh", "："],
+    ["es", ": "],
+  ])("sets the colon before a source as the page's language does: %s", (locale, colon) => {
+    render(
+      <LiturgicalCalendarBrowser
+        churches={RITES}
+        initialChurch="ukrainian"
+        initialCountry="UA"
+        locale={locale}
+        loadingLabel="Loading the calendar…"
+      />,
+    );
+    pick("2026-11-28");
+    const source = screen.getByRole("link", { name: /Church calendar of the UGCC for 2026/ });
+    expect(source.previousSibling?.textContent).toBe(`Checked against${colon}`);
+    // And in the sentence that says the day after a change.
+    const said = screen
+      .getAllByRole("status")
+      .map((status) => status.textContent)
+      .find((text) => text?.includes("2026"))!;
+    expect(said).toMatch(new RegExp(`2026\\S*${colon}`));
+    expect(said).toContain(`Season${colon}`);
   });
 
   it("gives the Sunday's tone and Matins Gospel in the Metropolia of Pittsburgh", () => {
@@ -699,12 +728,13 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
 });
 
 describe("LiturgicalCalendarBrowser — the country", () => {
-  const show = (props: { initialChurch?: string; initialCountry?: string }) =>
+  const show = (props: { initialChurch?: string; initialCountry?: string; locale?: string }) =>
     render(
       <LiturgicalCalendarBrowser
         churches={RITES}
         initialChurch={props.initialChurch ?? "roman"}
         initialCountry={props.initialCountry ?? null}
+        locale={props.locale}
         loadingLabel="Loading the calendar…"
       />,
     );
@@ -756,6 +786,12 @@ describe("LiturgicalCalendarBrowser — the country", () => {
     );
     pick("2027-05-10");
     expect(dayStatus()).not.toHaveTextContent(/Many countries keep/);
+  });
+
+  it("writes that other day in the page's language, Latin too", () => {
+    show({ initialCountry: "NG", locale: "la" });
+    pick("2027-05-06");
+    expect(dayStatus()).toHaveTextContent(/Dominica, 9 Maii 2027/);
   });
 
   it("shows a country's own calendar, named with its source", () => {

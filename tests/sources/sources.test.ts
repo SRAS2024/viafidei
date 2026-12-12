@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { DICTIONARIES } from "@/lib/i18n/dictionaries";
 import { SOURCES_DICTIONARIES } from "@/lib/i18n/dictionaries/sources";
+import type { Locale } from "@/lib/i18n/locales";
+import { typeset } from "@/lib/i18n/typography";
 import {
   CATALOGUE,
   letterOf,
@@ -150,7 +152,7 @@ describe("Sources words", () => {
       expect(Object.keys(dict).sort(), locale).toEqual([...KEYS].sort());
       for (const key of KEYS) {
         expect((DICTIONARIES as Record<string, Record<string, string>>)[locale]![key]).toBe(
-          dict[key],
+          typeset(locale as Locale, dict[key]!),
         );
         for (const ph of SOURCES_DICTIONARIES.en[key]!.match(/\{\w+\}/g) ?? []) {
           expect(dict[key], `${locale} ${key}`).toContain(ph);

@@ -13,6 +13,7 @@
 
 import { dayOfYear, isDayOfYear } from "@/lib/i18n/day-of-year";
 import type { Translator } from "@/lib/i18n/translator";
+import { colon } from "@/lib/i18n/typography";
 import { markEnglish } from "@/lib/translation/page-language";
 
 import type { CardLine } from "./card-line";
@@ -1072,8 +1073,8 @@ function feastLine(feast: string, t: Translator): CardLine {
   const label = t("saints.feastDay");
   // A date keeps its month and day on one line, however narrow the card.
   const date = feastDayIn(t.locale ?? "en", feast)?.replace(/ /g, "\u00a0");
-  if (date) return `${label}: ${date}`;
-  return aroundEnglish(`${label}: ${feast}`, feast, t);
+  if (date) return `${label}${colon(t.locale)}${date}`;
+  return aroundEnglish(`${label}${colon(t.locale)}${feast}`, feast, t);
 }
 
 /**

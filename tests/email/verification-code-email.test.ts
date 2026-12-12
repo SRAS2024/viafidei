@@ -37,8 +37,8 @@ describe("the verification emails in English", () => {
       expect(out.textBody.indexOf("Verify email:")).toBeLessThan(
         out.textBody.indexOf("Or enter this code"),
       );
-      expect(out.textBody).toContain("To verify your email address, select Verify email below.");
-      expect(out.textBody).toMatch(/This link and code expire at January 1, 2099 .*UTC\./);
+      expect(out.textBody).toContain("To verify your email address, select “Verify email” below.");
+      expect(out.textBody).toMatch(/This link and code expire on January 1, 2099 .*UTC\./);
       expect(out.htmlBody).toContain(">Verify email<");
       expect(out.htmlBody).toContain(">Or enter this code in Via Fidei:</p>");
       expect(out.htmlBody).toContain(">042 917</td>");

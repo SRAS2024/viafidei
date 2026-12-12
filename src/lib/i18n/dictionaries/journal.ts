@@ -34,7 +34,7 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
     "profile.favorites.count.one": "{count} favorite",
     "profile.favorites.count.other": "{count} favorites",
     "profile.favorites.empty":
-      "You have not favorited anything yet. Press Favorite on any prayer, saint, devotion, apparition, novena or parish to keep it here.",
+      "You have not favorited anything yet. Press “Favorite” on any prayer, saint, devotion, apparition, novena or parish to keep it here.",
     "profile.favorites.emptyFilter": "No favorites of this type.",
   },
   es: {
@@ -268,7 +268,7 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
     "profile.favorites.intro": "Tất cả những gì bạn đã yêu thích, có thể lọc theo loại.",
     "profile.favorites.count.other": "{count} mục yêu thích",
     "profile.favorites.empty":
-      "Bạn chưa có mục yêu thích nào. Hãy nhấn “Yêu thích” ở bất kỳ kinh nguyện, vị thánh, lòng sùng kính, lần hiện ra, tuần cửu nhật hoặc giáo xứ nào để lưu vào đây.",
+      "Bạn chưa có mục yêu thích nào. Hãy nhấn “Yêu thích” ở bất kỳ kinh nguyện, vị thánh, lòng sùng kính, cuộc hiện ra, tuần cửu nhật hoặc giáo xứ nào để lưu vào đây.",
     "profile.favorites.emptyFilter": "Bạn chưa có mục yêu thích nào thuộc loại này.",
   },
   ko: {
@@ -292,7 +292,7 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
     "profile.favorites.intro": "즐겨찾기에 추가한 모든 항목입니다. 종류별로 거를 수 있습니다.",
     "profile.favorites.count.other": "즐겨찾기 {count}개",
     "profile.favorites.empty":
-      "아직 즐겨찾기가 없습니다. 기도문, 성인, 신심, 발현, 9일 기도, 본당에서 “즐겨찾기”를 누르면 여기에 모입니다.",
+      "아직 즐겨찾기가 없습니다. 기도문, 성인, 신심, 발현, 9일 기도, 본당에서 ‘즐겨찾기’를 누르면 여기에 모입니다.",
     "profile.favorites.emptyFilter": "이 종류의 즐겨찾기가 없습니다.",
   },
   zh: {

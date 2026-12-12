@@ -26,7 +26,7 @@ export const de: Dict = {
   "home.featured.title": "Ausgewählte Gebete",
   "home.mission.title": "Unser Auftrag",
   "home.mission.body":
-    "Wir machen die Schönheit und Genauigkeit der katholischen Tradition lesbar, für Neuankömmlinge wie für lebenslang Gläubige. Nichts Lautes, nichts Ablenkendes – nur, was auf die Seite gehört.",
+    "Wir machen die Schönheit und Genauigkeit der katholischen Tradition lesbar, für Neuankömmlinge wie für lebenslang Gläubige. Nichts Lautes, nichts Ablenkendes: nur, was auf die Seite gehört.",
   "home.catholic.title": "Was ist der Katholizismus?",
   "home.catholic.body":
     "Die katholische Kirche ist die Gemeinschaft der Jünger, die um Jesus Christus versammelt sind, geleitet von der Heiligen Schrift, der Heiligen Überlieferung und dem Lehramt, das Petrus und den Aposteln anvertraut ist.",
@@ -147,7 +147,7 @@ export const de: Dict = {
   "search.exact.one": "Genauer Treffer",
   "search.exact.other": "Genaue Treffer",
   "search.title": "Suche",
-  "search.placeholder": "Gebete, Heilige, Pfarreien…",
+  "search.placeholder": "Gebete, Heilige, Pfarreien …",
   "search.prompt":
     "Suchen Sie nach Gebeten, Heiligen, Anleitungen, Andachten, Pfarreien und Kirchendokumenten.",
   "search.unavailable":
@@ -168,7 +168,7 @@ export const de: Dict = {
   "search.type.churchDocument": "Kirchendokument",
   "search.type.rite": "Ritus",
   "search.type.spiritualLife": "Geistliches Leben",
-  "search.suggest.searching": "Suche läuft…",
+  "search.suggest.searching": "Suche läuft …",
   "search.suggest.unavailable": "Die Suche ist derzeit nicht verfügbar.",
   "search.suggest.none": "Keine Treffer für „{query}“.",
   "search.suggest.count.one": "{count} Vorschlag.",
@@ -197,6 +197,7 @@ export const de: Dict = {
   "listSearch.novenas": "Novenen durchsuchen",
   "history.goToEvent": "Zu diesem Ereignis",
   "history.doctorOfTheChurch": "{name}, Kirchenlehrer",
+  "history.doctorWomanOfTheChurch": "{name}, Kirchenlehrerin",
   "history.yearBox": "Zu einem Jahr springen",
   "history.sliderHint":
     "Die Pfeiltasten springen um {years} Jahre; halten Sie die Umschalttaste gedrückt, um jeweils ein Jahr weiterzugehen. Die Liste springt zum gewählten Jahr; drücken Sie die Eingabetaste, um zu seinem Ereignis zu gelangen.",
@@ -226,14 +227,15 @@ export const de: Dict = {
     "Dieser Eintrag hat {count} Zeichen, erlaubt sind {max}. Kürzen Sie ihn und speichern Sie erneut. Es ist nichts verloren gegangen.",
   "profile.journal.signedOut":
     "Sie wurden abgemeldet, deshalb wurde dies nicht gespeichert. Ihr Text ist noch hier. Melden Sie sich in einem neuen Tab an, kommen Sie zurück und speichern Sie erneut.",
-  "profile.journal.logInNewTab": "Anmelden (öffnet einen neuen Tab)",
+  "profile.journal.logInNewTab": "Anmelden (öffnet sich in einem neuen Tab)",
   "profile.journal.rateLimited":
     "Zu viele Speichervorgänge in kurzer Zeit, deshalb wurde dies nicht gespeichert. Ihr Text ist noch hier. Warten Sie eine Minute und speichern Sie erneut.",
   "profile.journal.saveFailed":
     "Das Speichern ist fehlgeschlagen. Ihr Text ist noch hier. Prüfen Sie Ihre Verbindung und speichern Sie erneut.",
   "profile.journal.notSaved":
     "Dieser Eintrag wurde nicht gespeichert. Ein Titel darf bis zu {titleMax} Zeichen haben, ein Eintrag bis zu {bodyMax}. Falls Ihrer innerhalb dieser Grenzen lag, warten Sie eine Minute und versuchen Sie es erneut.",
-  "profile.journal.pdfLabel": "{title} drucken oder als PDF speichern (öffnet einen neuen Tab)",
+  "profile.journal.pdfLabel":
+    "{title} drucken oder als PDF speichern (öffnet sich in einem neuen Tab)",
   "profile.journal.printButton": "Drucken oder als PDF speichern",
   "profile.journal.serverFailed":
     "Das Speichern ist wegen eines Problems auf unserer Seite fehlgeschlagen. Ihr Text ist noch hier. Warten Sie einen Moment und speichern Sie erneut.",
@@ -247,7 +249,7 @@ export const de: Dict = {
   "common.loadingReadings": "Die Lesungen des Tages werden geladen …",
   "common.loadingCalendar": "Der Kalender wird geladen …",
   "common.loadingLiturgy": "Die heutige Liturgie wird geladen …",
-  "common.opensInNewTab": "(öffnet in einem neuen Tab)",
+  "common.opensInNewTab": "(öffnet sich in einem neuen Tab)",
   "saints.feastDay": "Gedenktag",
   "saints.facts.patronOf": "Patronat",
   "home.today.label": "Heute",
@@ -376,7 +378,7 @@ export const de: Dict = {
   "loginRequired.createAccount": "Konto erstellen",
   "loginRequired.close": "Schließen",
   "save.favorite": "Favorit",
-  "save.favorited": "Favorisiert",
+  "save.favorited": "In den Favoriten",
   "save.remove": "Entfernen",
   "save.cancel": "Abbrechen",
   "save.confirmRemove": "Aus Ihren Favoriten entfernen?",
@@ -684,15 +686,14 @@ export const de: Dict = {
   "home.ql.sacraments": "Die sieben Sakramente",
   "home.ql.ocia": "Erwachsenenkatechumenat",
   "home.ql.rosary": "Den Rosenkranz beten",
-  "home.ql.confession": "Ein Leitfaden zur Beichte",
+  "home.ql.confession": "Eine Anleitung zur Beichte",
   "home.ql.parish": "Eine Pfarrei finden",
   "prayers.title": "Gebete",
   "litanies.eyebrow": "Gebete",
   "litanies.title": "Litaneien",
   "litanies.subtitle":
     "Die Litaneien der Kirche, beharrliche Anrufungen und Antworten: von der Allerheiligenlitanei bis zur Lauretanischen Litanei und zur Herz-Jesu-Litanei.",
-  "litanies.empty":
-    "Litaneien erscheinen hier, sobald sie über den Admin Worker freigegeben und veröffentlicht werden.",
+  "litanies.empty": "Litaneien erscheinen hier, sobald sie veröffentlicht sind.",
   "prayers.save": "Zu meinen Gebeten hinzufügen",
   "prayers.saved": "Gespeichert",
   "prayers.print": "Drucken",
@@ -730,11 +731,11 @@ export const de: Dict = {
   "search.group.spiritualLife": "Geistliches Leben",
   "auth.adminNotice":
     "Diese Anmeldung ist nur für Mitglieder von Via Fidei. Administratoren nutzen bitte das eigene Administrationsportal.",
-  "auth.forgot.notFound": "Keine Konten gefunden.",
+  "auth.forgot.notFound": "Kein Konto gefunden.",
   "auth.forgot.rateLimited":
-    "Zu viele Versuche, das Passwort zurückzusetzen. Bitte versuchen Sie es in {minutes} Minute(n) erneut.",
+    "Zu viele Versuche, das Passwort zurückzusetzen. Bitte versuchen Sie es in {minutes} Min. erneut.",
   "auth.forgot.deliveryFailed":
-    "Wir konnten die E-Mail zum Zurücksetzen nicht senden. Der E-Mail-Dienst ist möglicherweise nicht richtig eingerichtet. Bitte wenden Sie sich an die Hilfe oder prüfen Sie die Diagnoseseite der Administration.",
+    "Wir konnten die E-Mail zum Zurücksetzen nicht senden. Bitte versuchen Sie es später erneut oder wenden Sie sich an den Support.",
   "auth.forgot.backToLogin": "Zurück zur Anmeldung",
   "auth.reset.title": "Passwort zurücksetzen",
   "auth.reset.subtitle": "Wählen Sie ein neues Passwort für Ihr Konto.",
@@ -772,12 +773,12 @@ export const de: Dict = {
   "profile.tab.journalFavorites": "Lieblingseinträge",
   "profile.tab.savedPrayers": "Gespeicherte Gebete",
   "profile.tab.savedLiturgy": "Gespeicherte liturgische Inhalte",
-  "profile.tab.savedLearning": "Gespeicherte katholische Leitfäden",
+  "profile.tab.savedLearning": "Gespeicherte katholische Anleitungen",
   "profile.section.goals": "Ziele",
   "profile.section.journals": "Tagebücher",
   "profile.section.savedPrayers": "Gespeicherte Gebete",
   "profile.section.savedLiturgy": "Gespeicherte liturgische Inhalte",
-  "profile.section.savedLearning": "Gespeicherte katholische Leitfäden",
+  "profile.section.savedLearning": "Gespeicherte katholische Anleitungen",
   "profile.journal.newEntry": "Neuer Eintrag",
   "profile.journal.editEntry": "Eintrag bearbeiten",
   "profile.journal.title": "Titel",
@@ -794,7 +795,7 @@ export const de: Dict = {
   "profile.journal.deleteBody": "„{name}“ löschen? Das kann nicht rückgängig gemacht werden.",
   "profile.avatar.name": "Profilbild",
   "profile.avatar.editTooltip": "Foto ändern",
-  "profile.avatar.saving": "Foto wird gespeichert…",
+  "profile.avatar.saving": "Foto wird gespeichert …",
   "profile.avatar.saved": "Foto gespeichert",
   "profile.avatar.error": "Foto konnte nicht gespeichert werden",
   "profile.avatar.unsupported": "Wählen Sie ein JPG-, PNG- oder WEBP-Bild",
@@ -956,7 +957,11 @@ export const de: Dict = {
   // The prayer library's fourteen categories and the history timeline's themes, by
   // value, as the website's filters and cards and the apps' chips show them.
   "prayers.category.marian": "Marianisch",
+  "prayers.category.christ": "Christus",
   "prayers.category.angelic": "Engel",
+  "prayers.category.sacramental": "Sakramental",
+  "prayers.category.seasonal": "Kirchenjahr",
+  "prayers.category.daily": "Täglich",
   "prayers.category.eucharistic": "Eucharistisch",
   "prayers.category.trinitarian": "Dreifaltigkeit",
   "prayers.category.act": "Tugendakte",

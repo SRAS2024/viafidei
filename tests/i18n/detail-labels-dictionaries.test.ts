@@ -22,9 +22,11 @@ import { translateTypeLabel } from "@/lib/content-shared/content-type-labels";
 import {
   DETAIL_LABELS,
   DOCTOR_ORDAINED_KEY,
+  DOCTOR_WOMAN_KEY,
   FACT_LABELS,
   detailLabelKey,
   factLabel,
+  itemTypeLabel,
   translateDetailLabel,
 } from "@/lib/content-shared/detail-labels";
 import {
@@ -44,6 +46,7 @@ const KEYS = [
   ...DETAIL_LABELS.map((label) => detailLabelKey(label)!),
   "label.saint.popeFromTo",
   DOCTOR_ORDAINED_KEY,
+  DOCTOR_WOMAN_KEY,
 ];
 
 /** A person's standing, which most of the gendered languages cannot say of anyone. */
@@ -80,6 +83,29 @@ describe("every word over a detail page's title", () => {
     const empty = KEYS.filter((key) => !dict[key]).map((key) => key.replace(/^label\./, ""));
     expect(empty.sort()).toEqual([...(NO_WORD[locale] ?? [])].sort());
   });
+
+  it("says the timeline's second link to a woman Doctor as her page says it", () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const t = createTranslator(locale);
+      for (const [line, office] of [
+        ["history.doctorOfTheChurch", DOCTOR_ORDAINED_KEY],
+        ["history.doctorWomanOfTheChurch", DOCTOR_WOMAN_KEY],
+      ] as const) {
+        expect(t(line, { name: "X" }), `${locale} ${line}`).toMatch(
+          new RegExp(`^X(?:, |，)${t(office)}$`),
+        );
+      }
+    }
+  });
+
+  // "Santo" stood under "Santa Teresa de Ávila": the record does not say who is a woman.
+  it.each(["es", "fr", "it", "de", "pt", "pl", "la", "tl"] as const)(
+    "calls a saint in a list by a word true of a woman and a man in %s",
+    (locale) => {
+      const t = createTranslator(locale);
+      expect(itemTypeLabel("Saint", t, "saint-teresa-of-avila")).toBe(t("nav.saintsTab"));
+    },
+  );
 
   it("keeps the English that pages have always shown", () => {
     const t = createTranslator("en");

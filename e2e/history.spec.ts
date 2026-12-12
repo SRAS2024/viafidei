@@ -26,7 +26,7 @@ test.describe("with JavaScript", () => {
       /paragraph: from 30 to 100, \d+ events?/,
     );
     expect(await page.locator(row("pentecost")).ariaSnapshot()).toContain(
-      'button "c. 33, Pentecost — the Church is born, Event"',
+      'button "c. 33, Pentecost: the Church is born, Event"',
     );
   });
 

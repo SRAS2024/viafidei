@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 // English unless a test sets another reader's language.
-const reader = vi.hoisted(() => ({ locale: "en" as "en" | "es" }));
+const reader = vi.hoisted(() => ({ locale: "en" as "en" | "es" | "de" }));
 vi.mock("@/lib/i18n/server", () => ({
   getTranslator: async () => ({ t: createTranslator(reader.locale), locale: reader.locale }),
 }));
@@ -36,8 +36,13 @@ vi.mock("@/lib/data/history-timeline", async () => {
           documents: [],
           publishedSlugs: {
             popes: [],
-            saints: ["saint-peter", "saint-augustine-of-hippo", "saint-monica"],
-            doctors: ["doctor-augustine-of-hippo"],
+            saints: [
+              "saint-peter",
+              "saint-augustine-of-hippo",
+              "saint-monica",
+              "saint-teresa-of-avila",
+            ],
+            doctors: ["doctor-augustine-of-hippo", "doctor-teresa-of-avila"],
             apparitions: [],
           },
           relatedTitles: {
@@ -45,8 +50,12 @@ vi.mock("@/lib/data/history-timeline", async () => {
               "saint-peter": "Saint Peter the Apostle",
               "saint-augustine-of-hippo": "Saint Augustine of Hippo",
               "saint-monica": "Saint Monica",
+              "saint-teresa-of-avila": "Saint Teresa of Ávila",
             },
-            doctors: { "doctor-augustine-of-hippo": "Saint Augustine of Hippo" },
+            doctors: {
+              "doctor-augustine-of-hippo": "Saint Augustine of Hippo",
+              "doctor-teresa-of-avila": "Saint Teresa of Ávila",
+            },
           },
         },
         2026,
@@ -470,6 +479,29 @@ describe("/history", () => {
     ]);
   });
 
+  it("calls a woman Doctor and a man Doctor each by their word", async () => {
+    const linksOf = async (slug: string) => {
+      const { container } = await show({ event: slug });
+      const row = container.querySelector<HTMLElement>(`#history-event-${slug}`)!;
+      return within(row)
+        .getAllByRole("link")
+        .map((a) => a.textContent);
+    };
+    const womanEvent = CHURCH_HISTORY_EVENTS.find(
+      (event) =>
+        event.links?.saints?.includes("saint-teresa-of-avila") &&
+        event.links.doctors?.includes("doctor-teresa-of-avila"),
+    )!;
+    reader.locale = "es";
+    expect(await linksOf(womanEvent.slug)).toContain(
+      "Saint Teresa of Ávila, Doctora de la Iglesia",
+    );
+    cleanup();
+    expect(await linksOf("baptism-of-saint-augustine")).toContain(
+      "Saint Augustine of Hippo, Doctor de la Iglesia",
+    );
+  });
+
   it("has no loading boundary: its fallback would stay on screen with JavaScript off", () => {
     expect(() => readFileSync(join(process.cwd(), "src/app/history/loading.tsx"))).toThrow();
   });
@@ -601,6 +633,24 @@ describe("/history in the reader's language", () => {
     }
     const fold = container.querySelector<HTMLDetailsElement>("details.vf-history-eras-fold")!;
     expect(fold.querySelector("summary")).not.toHaveAccessibleName(/events?\b/);
+  });
+
+  it("writes each count the reader's way for the eye too", async () => {
+    reader.locale = "de";
+    const all = new Intl.NumberFormat("de").format(CHURCH_HISTORY_EVENTS.length);
+    expect(all).toMatch(/^\d\.\d{3}$/);
+    const { container } = await show();
+    const texts = (selector: string) =>
+      Array.from(container.querySelectorAll(selector)).map((count) => count.textContent);
+    // The grid and the fold's own list, the folded button, and the first of the themes.
+    const eras = texts(".vf-history-era-count");
+    expect(eras).toHaveLength(24);
+    expect(eras[0]).toBe(all);
+    expect(texts(".vf-history-eras-fold > summary [aria-hidden]")).toEqual([all]);
+    const themes = texts(".vf-history-menu .vf-chip-count [aria-hidden]");
+    expect(themes).toHaveLength(8);
+    expect(themes[0]).toBe(all);
+    for (const count of [...eras, ...themes]) expect(count).toMatch(/^\d{1,3}(\.\d{3})*$/);
   });
 
   it("names the eras in the reader's language, as the eye and the ear meet them", async () => {

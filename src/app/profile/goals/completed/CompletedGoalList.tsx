@@ -8,6 +8,7 @@ import { SentenceWithLink } from "@/components/ui/SentenceWithLink";
 import { useLocalTimeZone } from "@/components/ui/useLocalToday";
 import { fill } from "@/lib/i18n/fill";
 import { dayInWords } from "@/lib/i18n/months";
+import { colon } from "@/lib/i18n/typography";
 import { LandingNotice, type Notice } from "../../LandingNotice";
 import { ChangeAlert, sendChange, type ChangeProblem } from "../../member-change";
 import { stillAt } from "../../still-at";
@@ -101,9 +102,11 @@ function CompletedGoal({
       <h2 className="vf-entry-title">{goal.title}</h2>
       {goal.completedAt ? (
         <p className="vf-entry-meta" suppressHydrationWarning>
-          {fill(labels.completedOn, {
-            date: dayInWords(new Date(goal.completedAt), labels.locale, { timeZone }),
-          })}
+          {fill(
+            labels.completedOn,
+            { date: dayInWords(new Date(goal.completedAt), labels.locale, { timeZone }) },
+            labels.locale,
+          )}
         </p>
       ) : null}
       {goal.description ? <p className="vf-panel-text">{goal.description}</p> : null}
@@ -155,7 +158,7 @@ function CompletedGoal({
               className="vf-btn vf-btn-sm vf-btn-ghost mt-3"
               aria-disabled={reading}
               aria-busy={reading}
-              aria-label={`${labels.showMore}: ${goal.title}`}
+              aria-label={`${labels.showMore}${colon(labels.locale)}${goal.title}`}
               onClick={() => void showMore(goesOnAt)}
             >
               {labels.showMore}
@@ -176,7 +179,7 @@ function CompletedGoal({
           className="vf-link-danger"
           aria-disabled={busy}
           aria-busy={busy}
-          aria-label={`${labels.delete}: ${goal.title}`}
+          aria-label={`${labels.delete}${colon(labels.locale)}${goal.title}`}
           onClick={() => {
             if (!busy) setConfirming(true);
           }}

@@ -143,7 +143,7 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
       "Un docteur de l’Église est un saint dont l’Église reconnaît la contribution éminente à la théologie ou à la doctrine par ses écrits, son enseignement et sa sainteté.",
     "rites.eyebrow": "L’Église catholique",
     "rites.subtitle":
-      "Les traditions liturgiques de l’unique Église catholique : le rite latin (romain) et les rites catholiques orientaux, chacune avec sa propre histoire.",
+      "Les traditions liturgiques de l’unique Église catholique : le rite latin (romain) et les rites catholiques orientaux, chacune avec sa propre histoire.",
     "rites.yours": "Votre rite",
     "churchDocuments.eyebrow": "Le Magistère",
     "churchDocuments.subtitle":
@@ -510,7 +510,7 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
       "Wala pang parokya sa loob ng {distance}. Narito ang mga pinakamalapit, sa loob ng {wider}.",
     "parishes.near.anywhere":
       "Wala pang parokya sa loob ng {distance}. Narito ang mga pinakamalapit na mayroon kami.",
-    "parishes.near.none": "Wala pang parokya sa direktoryo. Bumalik ka sa lalong madaling panahon.",
+    "parishes.near.none": "Wala pang parokya sa direktoryo. Balikan ito sa mga susunod na araw.",
     "parishes.near.shown": "Ipinapakita ang {shown} sa {total} parokya.",
     "parishes.near.moreFailed": "Hindi ma-load ang mga susunod na parokya. Pakisubukang muli.",
     "common.showMore": "Magpakita pa",
@@ -549,9 +549,9 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "doctors.eyebrow": "Những bậc thầy lớn của Giáo hội",
     "doctors.subtitle":
       "Tiến sĩ Hội Thánh là vị thánh được Giáo hội công nhận vì đóng góp xuất sắc cho thần học hoặc giáo lý qua các tác phẩm, lời giảng dạy và đời sống thánh thiện.",
-    "rites.eyebrow": "Giáo hội Công Giáo",
+    "rites.eyebrow": "Giáo hội Công giáo",
     "rites.subtitle":
-      "Các truyền thống phụng vụ của một Giáo hội Công Giáo duy nhất: nghi lễ Latinh (Rôma) và các nghi lễ Công Giáo Đông phương, mỗi truyền thống có lịch sử riêng.",
+      "Các truyền thống phụng vụ của một Giáo hội Công giáo duy nhất: nghi lễ Latinh (Rôma) và các nghi lễ Công giáo Đông phương, mỗi truyền thống có lịch sử riêng.",
     "rites.yours": "Nghi lễ của bạn",
     "churchDocuments.eyebrow": "Huấn quyền",
     "churchDocuments.subtitle":
@@ -559,7 +559,7 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "ourLady.eyebrow": "Đức Trinh Nữ Maria",
     "ourLady.subtitle": "Các tước hiệu khác nhau của Đức Maria, Mẹ Thiên Chúa.",
     "parishes.subtitle":
-      "Các giáo xứ, nhà nguyện, đền thánh, nhà thờ chính tòa và vương cung thánh đường Công Giáo. Dùng vị trí của bạn để tìm nơi gần nhất.",
+      "Các giáo xứ, nhà nguyện, đền thánh, nhà thờ chính tòa và vương cung thánh đường Công giáo. Dùng vị trí của bạn để tìm nơi gần nhất.",
     "parishes.directorySize.other": "Danh bạ có {count} giáo xứ.",
     "parishes.showDirectory": "Hiện toàn bộ danh bạ",
     "parishes.near.within": "Các giáo xứ gần bạn nhất, trong phạm vi {distance}.",
@@ -581,7 +581,7 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
       "Chu kỳ hằng năm của các mùa và các ngày được giữ trong truyền thống Kitô giáo.",
     "history.title": "Lịch sử Giáo hội",
     "history.description":
-      "Dòng thời gian của Giáo hội Công Giáo từ lễ Chúa Thánh Thần Hiện Xuống đến nay: các công đồng, các thánh và các vị tử đạo, những cuộc ly giáo và canh tân, Huấn quyền và Đức Mẹ.",
+      "Dòng thời gian của Giáo hội Công giáo từ lễ Chúa Thánh Thần Hiện Xuống đến nay: các công đồng, các thánh và các vị tử đạo, những cuộc ly giáo và canh tân, Huấn quyền và Đức Mẹ.",
     "list.empty": "Chưa có nội dung nào được đăng ở đây.",
     "errorPage.title": "Đã xảy ra lỗi",
     "errorPage.body":
@@ -602,7 +602,7 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "popes.eyebrow": "로마의 주교",
     "popes.subtitle": "성 베드로의 후계자들입니다.",
     "popes.since": "{year}년부터",
-    "saints.today.none": "이 날에 등록된 성인이 아직 없습니다.",
+    "saints.today.none": "이날의 성인이 아직 등록되어 있지 않습니다.",
     "doctors.eyebrow": "교회의 위대한 스승들",
     "doctors.subtitle":
       "교회 학자는 저술과 가르침과 거룩한 삶으로 신학이나 교리에 뛰어나게 이바지하였다고 교회가 인정한 성인입니다.",
@@ -616,7 +616,7 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "ourLady.eyebrow": "복되신 동정 마리아",
     "ourLady.subtitle": "하느님의 어머니이신 마리아의 여러 칭호입니다.",
     "parishes.subtitle":
-      "가톨릭 본당, 경당, 순례지, 주교좌성당, 대성전입니다. 내 위치를 사용해 가장 가까운 곳을 찾아보세요.",
+      "가톨릭 본당, 경당, 성지, 주교좌성당, 대성전입니다. 내 위치를 사용해 가장 가까운 곳을 찾아보세요.",
     "parishes.directorySize.other": "목록에 본당 {count}곳이 있습니다.",
     "parishes.showDirectory": "전체 목록 보기",
     "parishes.near.within": "{distance} 안에서 가장 가까운 본당입니다.",
@@ -671,12 +671,12 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "ourLady.subtitle": "天主之母玛利亚的各种称号。",
     "parishes.subtitle":
       "天主教堂区、小堂、朝圣地、主教座堂和圣殿。使用您的位置，查找离您最近的地点。",
-    "parishes.directorySize.other": "目录中有 {count} 个堂区。",
-    "parishes.showDirectory": "显示完整目录",
+    "parishes.directorySize.other": "名录中有 {count} 个堂区。",
+    "parishes.showDirectory": "显示完整名录",
     "parishes.near.within": "{distance}以内离您最近的堂区。",
     "parishes.near.widened": "{distance}以内还没有堂区。以下是{wider}以内离您最近的堂区。",
-    "parishes.near.anywhere": "{distance}以内还没有堂区。以下是目录中离您最近的堂区。",
-    "parishes.near.none": "目录中还没有堂区。请稍后再来查看。",
+    "parishes.near.anywhere": "{distance}以内还没有堂区。以下是名录中离您最近的堂区。",
+    "parishes.near.none": "名录中还没有堂区。请稍后再来查看。",
     "parishes.near.shown": "已显示 {total} 个堂区中的 {shown} 个。",
     "parishes.near.moreFailed": "无法加载后面的堂区，请重试。",
     "common.showMore": "显示更多",

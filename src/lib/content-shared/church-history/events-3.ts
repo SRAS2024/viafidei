@@ -369,7 +369,7 @@ export const EVENTS_3: ChurchHistoryEvent[] = [
   },
   {
     slug: "douay-rheims-bible",
-    title: "Douay–Rheims Bible",
+    title: "Douay-Rheims Bible",
     year: 1582,
     precision: "year",
     era: "reformation-trent",
@@ -668,7 +668,7 @@ export const EVENTS_3: ChurchHistoryEvent[] = [
     kind: "event",
     location: "Paris",
     context: "Napoleon and Pius VII agree to restore the Catholic Church in France.",
-    significance: "A model for later Church–state concordats.",
+    significance: "A model for later Church-state concordats.",
     citation: `${W}Concordat_of_1801`,
     links: { popes: ["pope-pius-vii"] },
   },

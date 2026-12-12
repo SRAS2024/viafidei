@@ -28,7 +28,7 @@ export const READINGS_STRINGS: Record<Locale, Dict> = {
   es: {
     "calendar.dateField": "Elegir una fecha",
     "readings.daily": "Lecturas del día",
-    "readings.massReadings": "Lecturas de la misa",
+    "readings.massReadings": "Lecturas de la Misa",
     "readings.colour": "Color litúrgico:",
     "readings.lectionary": "Leccionario {number}",
     "readings.noText":
@@ -38,7 +38,7 @@ export const READINGS_STRINGS: Record<Locale, Dict> = {
       "La numeración de versículos del Leccionario se adapta a la de la Douay-Rheims (Vulgata); donde el Leccionario lee solo parte de un versículo, se muestra el versículo entero.",
     "readings.forTheDay": "Lecturas del día:",
     "readings.ownPage": "Abrir estas lecturas en su propia página",
-    "readings.failed": "Las lecturas no se han podido cargar en este momento.",
+    "readings.failed": "No se pudieron cargar las lecturas en este momento.",
   },
   fr: {
     "calendar.dateField": "Choisir une date",

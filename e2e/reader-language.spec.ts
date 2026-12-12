@@ -90,7 +90,7 @@ for (const [locale, favorite, message, logIn, create, close] of [
     "tl",
     "Paborito",
     "Kailangan mo ng account para rito.",
-    "Mag-sign in",
+    "Mag-log in",
     "Gumawa ng account",
     "Isara",
   ],
@@ -108,6 +108,7 @@ for (const [locale, favorite, message, logIn, create, close] of [
     await expect(dialog.getByRole("button", { name: logIn, exact: true })).toBeVisible();
     await expect(dialog.getByRole("button", { name: create, exact: true })).toBeVisible();
     await expect(dialog.getByRole("button", { name: close, exact: true })).toBeVisible();
-    await expect(dialog).not.toContainText(/Log in|Create account/i);
+    // Filipino says "Mag-log in"; a bare "Log in" would be the English button.
+    await expect(dialog).not.toContainText(/(?<!Mag-)Log in|Create account/i);
   });
 }

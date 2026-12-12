@@ -15,6 +15,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
 import { withoutCutBracket } from "@/lib/content-shared/brackets";
 import { generateContentSubtitle } from "@/lib/content-shared/content-subtitle";
+import { shownLine } from "@/lib/content-shared/stored-line";
 import {
   OLD_TESTAMENT_BEFORE_YEAR,
   OLD_TESTAMENT_SAINTS,
@@ -270,7 +271,7 @@ export function buildPublishedMetadata(item: PublishedItem | null): Metadata {
   const rawSummary =
     typeof item.payload.summary === "string" && item.payload.summary.trim()
       ? item.payload.summary.trim()
-      : item.subtitle || item.title;
+      : shownLine(item.subtitle) || item.title;
   const description = rawSummary.length > 200 ? `${rawSummary.slice(0, 197)}…` : rawSummary;
   const image = shareImageUrl(item.title, shareTypeLabel(item));
   return {

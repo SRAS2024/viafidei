@@ -153,7 +153,7 @@ test("a goal, from its first word to its last, by keyboard alone", async () => {
 
   // Back does not bring it into the count again. Its milestone stays.
   await page.goBack();
-  await expect(page.getByText("No active goals. Create one above.")).toBeVisible();
+  await expect(page.getByText("No goals in progress. Create one above.")).toBeVisible();
   await expect(completed).toHaveCount(0);
   await page.goto("/profile/milestones");
   await expect(button("Remove: Pray the Rosary")).toBeVisible();

@@ -35,7 +35,7 @@ export const SACRAMENT_STRINGS: Record<Locale, Dict> = {
   pt: {
     "sacraments.group.initiation": "Sacramentos da iniciação cristã",
     "sacraments.group.healing": "Sacramentos de cura",
-    "sacraments.group.service": "Sacramentos ao serviço da comunhão",
+    "sacraments.group.service": "Sacramentos a serviço da comunhão",
   },
   pl: {
     "sacraments.group.initiation": "Sakramenty wtajemniczenia chrześcijańskiego",

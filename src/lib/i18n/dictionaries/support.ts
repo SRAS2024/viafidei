@@ -33,7 +33,7 @@ const en: Dict = {
   "support.error.email": "Please type a valid email address.",
   "support.error.subject": "Please type a subject.",
   "support.error.message": "Please type your message, at least two characters long.",
-  "support.error.retry": "Your request was not sent. Please select {button} again.",
+  "support.error.retry": "Your request was not sent. Please select “{button}” again.",
   "support.error.rate":
     "Several requests have been sent from here in the last hour. Please try again later, or write to us by email.",
   "support.error.busy":
@@ -45,7 +45,7 @@ const en: Dict = {
     "Sending this form needs JavaScript, which is turned off in this browser. You can write to us by email instead.",
   "support.emailInstead": "Prefer to write from your own email?",
   "support.privacy.before":
-    "Requests are answered by Averentium's support desk, which keeps them for three years after answering them. Read our ",
+    "Requests are answered by Averentium's support desk, which keeps a conversation for three years after its last activity. Read our ",
   "support.privacy.link": "privacy policy",
   "support.privacy.after": ".",
   "footer.links": "Site information",
@@ -103,7 +103,7 @@ const es: Dict = {
     "Para enviar este formulario hace falta JavaScript, que está desactivado en este navegador. Puedes escribirnos por correo electrónico.",
   "support.emailInstead": "¿Prefieres escribir desde tu propio correo?",
   "support.privacy.before":
-    "Las solicitudes las atiende el servicio de soporte de Averentium, que las conserva durante tres años después de responderlas. Lee nuestra ",
+    "Las solicitudes las atiende el servicio de soporte de Averentium, que conserva cada conversación durante tres años después de su última actividad. Lee nuestra ",
   "support.privacy.link": "política de privacidad",
   "support.privacy.after": ".",
   "footer.links": "Información del sitio",
@@ -129,40 +129,40 @@ const fr: Dict = {
   "support.title": "Assistance",
   "support.metaDescription": "Posez une question ou signalez-nous un problème avec Via Fidei.",
   "support.lede":
-    "Posez une question ou signalez-nous un problème. Notre équipe d'assistance répond par courriel.",
+    "Posez une question ou signalez-nous un problème. Notre équipe d’assistance répond par e-mail.",
   "support.name": "Votre nom",
-  "support.email": "Votre adresse courriel",
+  "support.email": "Votre adresse e-mail",
   "support.subject": "Objet",
   "support.message": "Message",
-  "support.fromAccount": "Votre nom et votre adresse courriel proviennent de votre compte.",
+  "support.fromAccount": "Votre nom et votre adresse e-mail proviennent de votre compte.",
   "support.submit": "Envoyer la demande",
   "support.sending": "Envoi de votre demande…",
   "support.sent.title": "Merci",
   "support.sent.number": "Le numéro de votre demande est {number}.",
   "support.sent.body":
-    "Votre demande est parvenue à notre équipe d'assistance. Nous vous répondrons par courriel.",
+    "Votre demande est parvenue à notre équipe d’assistance. Nous vous répondrons par e-mail.",
   "support.queued.body":
-    "Votre demande a bien été reçue et parviendra sous peu à notre équipe d'assistance. Nous vous répondrons par courriel.",
+    "Votre demande a bien été reçue et parviendra sous peu à notre équipe d’assistance. Nous vous répondrons par e-mail.",
   "support.another": "Envoyer une autre demande",
   "support.error.name": "Veuillez saisir votre nom.",
-  "support.error.email": "Veuillez saisir une adresse courriel valide.",
+  "support.error.email": "Veuillez saisir une adresse e-mail valide.",
   "support.error.subject": "Veuillez saisir un objet.",
   "support.error.message": "Veuillez saisir votre message, d'au moins deux caractères.",
   "support.error.retry":
     "Votre demande n'a pas été envoyée. Veuillez sélectionner « {button} » de nouveau.",
   "support.error.rate":
-    "Plusieurs demandes ont été envoyées d'ici au cours de la dernière heure. Veuillez réessayer plus tard ou nous écrire par courriel.",
+    "Plusieurs demandes ont été envoyées d’ici au cours de la dernière heure. Veuillez réessayer plus tard ou nous écrire par e-mail.",
   "support.error.busy":
-    "Aucune autre demande ne peut être envoyée par cette page aujourd'hui. Veuillez nous écrire par courriel ou réessayer demain.",
+    "Aucune autre demande ne peut être envoyée par cette page aujourd’hui. Veuillez nous écrire par e-mail ou réessayer demain.",
   "support.error.server":
     "Votre demande n'a pas pu être envoyée. Veuillez réessayer dans quelques minutes.",
   "support.error.offline":
     "Votre demande n'a pas pu être envoyée. Vérifiez votre connexion internet, puis réessayez. Votre message est toujours là.",
   "support.needsScript":
-    "L'envoi de ce formulaire nécessite JavaScript, qui est désactivé dans ce navigateur. Vous pouvez plutôt nous écrire par courriel.",
+    "L’envoi de ce formulaire nécessite JavaScript, qui est désactivé dans ce navigateur. Vous pouvez plutôt nous écrire par e-mail.",
   "support.emailInstead": "Vous préférez écrire depuis votre propre messagerie ?",
   "support.privacy.before":
-    "Les demandes sont traitées par le service d'assistance d'Averentium, qui les conserve pendant trois ans après y avoir répondu. Consultez notre ",
+    "Les demandes sont traitées par le service d’assistance d’Averentium, qui conserve chaque conversation pendant trois ans après sa dernière activité. Consultez notre ",
   "support.privacy.link": "politique de confidentialité",
   "support.privacy.after": ".",
   "footer.links": "Informations sur le site",
@@ -220,7 +220,7 @@ const it: Dict = {
     "Per inviare questo modulo serve JavaScript, che in questo browser è disattivato. Puoi invece scriverci via email.",
   "support.emailInstead": "Preferisci scrivere dal tuo programma di posta?",
   "support.privacy.before":
-    "Le richieste vengono gestite dal servizio di assistenza di Averentium, che le conserva per tre anni dopo aver risposto. Leggi la nostra ",
+    "Le richieste vengono gestite dal servizio di assistenza di Averentium, che conserva ogni conversazione per tre anni dalla sua ultima attività. Leggi la nostra ",
   "support.privacy.link": "informativa sulla privacy",
   "support.privacy.after": ".",
   "footer.links": "Informazioni sul sito",
@@ -280,7 +280,7 @@ const de: Dict = {
     "Zum Senden dieses Formulars wird JavaScript benötigt, das in diesem Browser ausgeschaltet ist. Sie können uns stattdessen eine E-Mail schreiben.",
   "support.emailInstead": "Möchten Sie lieber aus Ihrem eigenen E-Mail-Programm schreiben?",
   "support.privacy.before":
-    "Anfragen beantwortet der Support von Averentium, der sie nach der Antwort drei Jahre lang aufbewahrt. Lesen Sie unsere ",
+    "Anfragen beantwortet der Support von Averentium, der jede Unterhaltung nach ihrer letzten Aktivität drei Jahre lang aufbewahrt. Lesen Sie unsere ",
   "support.privacy.link": "Datenschutzerklärung",
   "support.privacy.after": ".",
   "footer.links": "Informationen zur Website",
@@ -289,16 +289,16 @@ const de: Dict = {
   "footer.link.give": "Spenden",
   "footer.link.sources": "Quellen",
   "download.title": "Via Fidei herunterladen",
-  "download.description": "Die Via Fidei App für iPhone, iPad und Android.",
+  "download.description": "Die Via-Fidei-App für iPhone, iPad und Android.",
   "download.comingSoon":
-    "Die Via Fidei Apps für iPhone, iPad und Android erscheinen bald. Bis dahin finden Sie ganz Via Fidei hier auf der Website.",
+    "Die Via-Fidei-Apps für iPhone, iPad und Android erscheinen bald. Bis dahin finden Sie ganz Via Fidei hier auf der Website.",
   "download.googlePlayOnly":
     "Via Fidei gibt es jetzt bei Google Play, für Smartphones und Tablets mit Android. Die App für iPhone und iPad erscheint bald. Bis dahin finden Sie ganz Via Fidei hier auf der Website.",
   "download.appStoreOnly":
     "Via Fidei gibt es jetzt im App Store, für iPhone und iPad. Die App für Android erscheint bald. Bis dahin finden Sie ganz Via Fidei hier auf der Website.",
   "download.appStore": "Via Fidei im App Store laden",
   "download.googlePlay": "Via Fidei bei Google Play holen",
-  "download.imageAlt": "Das Symbol der Via Fidei App, ein Kruzifix auf Elfenbein",
+  "download.imageAlt": "Das Symbol der Via-Fidei-App, ein Kruzifix auf Elfenbein",
   "download.continue": "Zu Via Fidei",
 };
 
@@ -337,7 +337,7 @@ const pt: Dict = {
     "Para enviar este formulário é preciso JavaScript, que está desativado neste navegador. Você pode nos escrever por e-mail.",
   "support.emailInstead": "Prefere escrever do seu próprio e-mail?",
   "support.privacy.before":
-    "Os pedidos são atendidos pelo serviço de suporte da Averentium, que os guarda por três anos depois de respondê-los. Leia nossa ",
+    "Os pedidos são atendidos pelo serviço de suporte da Averentium, que guarda cada conversa por três anos após a sua última atividade. Leia nossa ",
   "support.privacy.link": "política de privacidade",
   "support.privacy.after": ".",
   "footer.links": "Informações do site",
@@ -392,7 +392,7 @@ const pl: Dict = {
     "Do wysłania tego formularza potrzebny jest JavaScript, który jest wyłączony w tej przeglądarce. Zamiast tego możesz napisać do nas e-mail.",
   "support.emailInstead": "Wolisz napisać z własnej poczty?",
   "support.privacy.before":
-    "Zgłoszenia obsługuje dział pomocy Averentium, który przechowuje je przez trzy lata od udzielenia odpowiedzi. Przeczytaj naszą ",
+    "Zgłoszenia obsługuje dział pomocy Averentium, który przechowuje każdą rozmowę przez trzy lata od ostatniej aktywności. Przeczytaj naszą ",
   "support.privacy.link": "politykę prywatności",
   "support.privacy.after": ".",
   "footer.links": "Informacje o witrynie",
@@ -444,12 +444,12 @@ const la: Dict = {
     "Hodie per hanc paginam nullae aliae petitiones mitti possunt. Nobis per epistulam electronicam scribe, aut cras iterum tenta.",
   "support.error.server": "Petitio tua mitti non potuit. Paucis minutis post iterum tenta.",
   "support.error.offline":
-    "Petitio tua mitti non potuit. Conexionem tuam interretialem inspice et iterum tenta. Nuntius tuus hic adhuc manet.",
+    "Petitio tua mitti non potuit. Conexum tuum interretialem inspice et iterum conare. Nuntius tuus hic adhuc manet.",
   "support.needsScript":
     "Ad hanc formulam mittendam JavaScript necessarium est, quod in hoc navigatro exstinctum est. Nobis per epistulam electronicam scribere potes.",
   "support.emailInstead": "Mavisne ex tuo programmate epistularum scribere?",
   "support.privacy.before":
-    "Petitionibus respondet officium auxilii Averentium, quod eas per tres annos post responsum servat. Lege nostram ",
+    "Petitionibus respondet officium auxilii Averentium, quod quodque colloquium per tres annos post postremam eius actionem servat. Lege nostram ",
   "support.privacy.link": "rationem secreti tuendi",
   "support.privacy.after": ".",
   "footer.links": "De hoc situ",
@@ -498,7 +498,7 @@ const tl: Dict = {
   "support.error.rate":
     "Ilang kahilingan na ang naipadala mula rito sa nakaraang oras. Pakisubukang muli mamaya, o sumulat sa amin sa email.",
   "support.error.busy":
-    "Wala nang maipapadalang kahilingan sa page na ito ngayong araw. Pakisulat sa amin sa email, o subukang muli bukas.",
+    "Wala nang maipapadalang kahilingan sa pahinang ito ngayong araw. Pakisulat sa amin sa email, o subukang muli bukas.",
   "support.error.server":
     "Hindi maipadala ang iyong kahilingan. Pakisubukang muli pagkalipas ng ilang minuto.",
   "support.error.offline":
@@ -507,7 +507,7 @@ const tl: Dict = {
     "Kailangan ang JavaScript para maipadala ang form na ito, at naka-off ito sa browser na ito. Maaari kang sumulat sa amin sa email sa halip.",
   "support.emailInstead": "Mas gusto mo bang sumulat mula sa sarili mong email?",
   "support.privacy.before":
-    "Ang support desk ng Averentium ang sumasagot sa mga kahilingan at itinatago nito ang mga ito nang tatlong taon matapos sagutin. Basahin ang aming ",
+    "Ang support desk ng Averentium ang sumasagot sa mga kahilingan at itinatago nito ang bawat usapan nang tatlong taon pagkatapos ng huling aktibidad nito. Basahin ang aming ",
   "support.privacy.link": "patakaran sa privacy",
   "support.privacy.after": ".",
   "footer.links": "Impormasyon tungkol sa site",
@@ -564,14 +564,14 @@ const vi: Dict = {
     "Cần có JavaScript để gửi biểu mẫu này, nhưng JavaScript đang bị tắt trong trình duyệt này. Bạn có thể viết email cho chúng tôi.",
   "support.emailInstead": "Bạn muốn viết từ email của riêng mình?",
   "support.privacy.before":
-    "Các yêu cầu do bộ phận hỗ trợ của Averentium trả lời; bộ phận này lưu giữ chúng trong ba năm sau khi trả lời. Hãy đọc ",
+    "Các yêu cầu do bộ phận hỗ trợ của Averentium trả lời; bộ phận này lưu giữ mỗi cuộc trao đổi trong ba năm sau hoạt động gần nhất. Hãy đọc ",
   "support.privacy.link": "chính sách quyền riêng tư",
   "support.privacy.after": " của chúng tôi.",
   "footer.links": "Thông tin về trang",
   "footer.link.support": "Hỗ trợ",
   "footer.link.privacy": "Quyền riêng tư",
-  "footer.link.give": "Ủng hộ",
-  "footer.link.sources": "Nguồn",
+  "footer.link.give": "Dâng cúng",
+  "footer.link.sources": "Nguồn tài liệu",
   "download.title": "Tải Via Fidei",
   "download.description": "Ứng dụng Via Fidei cho iPhone, iPad và Android.",
   "download.comingSoon":
@@ -618,7 +618,7 @@ const ko: Dict = {
     "이 양식을 보내려면 JavaScript가 필요하지만 이 브라우저에서 꺼져 있습니다. 대신 이메일로 문의하실 수 있습니다.",
   "support.emailInstead": "사용하시는 이메일로 직접 보내시겠어요?",
   "support.privacy.before":
-    "요청에는 Averentium 지원 데스크가 답변하며, 답변 후 3년 동안 보관합니다. 자세한 내용은 ",
+    "요청에는 Averentium 지원 데스크가 답변하며, 대화는 마지막 활동 후 3년 동안 보관합니다. 자세한 내용은 ",
   "support.privacy.link": "개인정보 처리방침",
   "support.privacy.after": "을 참고하세요.",
   "footer.links": "사이트 정보",
@@ -668,7 +668,8 @@ const zh: Dict = {
   "support.needsScript":
     "发送此表单需要 JavaScript，但此浏览器已将其关闭。您也可以通过电子邮件联系我们。",
   "support.emailInstead": "想用您自己的电子邮件发送吗？",
-  "support.privacy.before": "请求由 Averentium 支持服务台答复，并在答复后保存三年。请阅读我们的",
+  "support.privacy.before":
+    "请求由 Averentium 支持服务台答复，每次对话在最后一次活动后保存三年。请阅读我们的",
   "support.privacy.link": "隐私政策",
   "support.privacy.after": "。",
   "footer.links": "网站信息",

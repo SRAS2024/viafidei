@@ -37,21 +37,12 @@ import { frameOf, paschaOf, resolveCalendarSpec } from "@/lib/content-shared/cal
 import { prefersEveningMass } from "@/lib/content-shared/mass-default";
 import type { Locale } from "@/lib/i18n/locales";
 import { weekdayAndDay } from "@/lib/i18n/months";
+import { colon } from "@/lib/i18n/typography";
 import { markEnglish } from "@/lib/translation/page-language";
 
 import { CalendarPanelSkeleton } from "./CalendarPanelSkeleton";
 import { saveCalendarChoice, type ChoiceOutcome } from "./save-choice";
 import { CalendarReadings, type CalendarReadingsWords } from "./CalendarReadings";
-
-function longDate(date: Date): string {
-  return new Intl.DateTimeFormat("en", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  }).format(date);
-}
 
 /** "Many countries keep the Ascension of the Lord on Sunday, May 9, 2027 instead." */
 function movedSentence(date: Date, locale: string, strings: CalendarStrings): string | null {
@@ -63,19 +54,9 @@ function movedSentence(date: Date, locale: string, strings: CalendarStrings): st
     "corpus-christi": strings.feastCorpusChristi,
   }[moved.feast];
   if (moved.today) return strings.movedToday.replace("{feast}", feast);
-  let when: string;
-  try {
-    when = new Intl.DateTimeFormat(locale, {
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-      timeZone: "UTC",
-    }).format(moved.other);
-  } catch {
-    when = longDate(moved.other);
-  }
-  return strings.movedOn.replace("{feast}", feast).replace("{date}", when);
+  return strings.movedOn
+    .replace("{feast}", feast)
+    .replace("{date}", weekdayAndDay(moved.other, locale));
 }
 
 /** The vestment colours themselves, whatever the page's theme. The name is always beside it. */
@@ -466,15 +447,16 @@ export function LiturgicalCalendarBrowser({
   // is announced like any other change (a region mounted with its words is not).
   // English names inside it are marked lang="en", so a screen reader says them in an
   // English voice on a page in another language.
+  const sep = colon(locale);
   const summary: ReactNode = other ? (
     <>
-      {`${dateLine}: ${churchLabel}. `}
-      {frameSummary(other.frame, strings)}
-      {`${other.message}${other.paschaLine ? ` ${other.paschaLabel}: ${other.paschaLine}.` : ""}`}
+      {`${dateLine}${sep}${churchLabel}. `}
+      {frameSummary(other.frame, strings, sep)}
+      {`${other.message}${other.paschaLine ? ` ${other.paschaLabel}${sep}${other.paschaLine}.` : ""}`}
     </>
   ) : (
     <>
-      {`${dateLine}: `}
+      {`${dateLine}${sep}`}
       <span lang={english}>{`${day.celebration}. ${day.seasonLabel}.`}</span>
       {` ${strings.facts.colour} `}
       <span lang={english}>{`${colors}.${ascension ? ` ${ascension}` : ""}`}</span>
@@ -606,7 +588,13 @@ export function LiturgicalCalendarBrowser({
           </p>
         ) : null}
         {other ? (
-          <OtherChurchDay label={churchLabel} dateLine={dateLine} info={other} strings={strings} />
+          <OtherChurchDay
+            label={churchLabel}
+            dateLine={dateLine}
+            info={other}
+            strings={strings}
+            locale={locale}
+          />
         ) : (
           <>
             <div className="vf-calendar-season">
@@ -710,7 +698,12 @@ function frameLabels(day: FrameDay, strings: CalendarStrings) {
 }
 
 /** The frame said in the live region: the day's commemorations, season and fast. */
-function frameSummary(frame: ReturnType<typeof frameOf>, strings: CalendarStrings): ReactNode {
+function frameSummary(
+  frame: ReturnType<typeof frameOf>,
+  strings: CalendarStrings,
+  /** The colon of the page's language. */
+  sep: string,
+): ReactNode {
   if (!frame) return null;
   const { day } = frame;
   const labels = frameLabels(day, strings);
@@ -724,18 +717,20 @@ function frameSummary(frame: ReturnType<typeof frameOf>, strings: CalendarString
         </span>
       ))}
       {day.commemorations.length > 0 ? ". " : null}
-      {`${strings.frame.season}: `}
+      {`${strings.frame.season}${sep}`}
       {labels.season}
       {". "}
       {labels.fast ? (
         <>
-          {`${strings.frame.fast}: `}
+          {`${strings.frame.fast}${sep}`}
           {labels.fast}
           {". "}
         </>
       ) : null}
-      {day.tone !== null ? `${strings.frame.tone}: ${day.tone}. ` : null}
-      {day.matinsGospel !== null ? `${strings.frame.matinsGospel}: ${day.matinsGospel}. ` : null}
+      {day.tone !== null ? `${strings.frame.tone}${sep}${day.tone}. ` : null}
+      {day.matinsGospel !== null
+        ? `${strings.frame.matinsGospel}${sep}${day.matinsGospel}. `
+        : null}
     </>
   );
 }
@@ -780,11 +775,13 @@ function OtherChurchDay({
   dateLine,
   info,
   strings,
+  locale,
 }: {
   label: string;
   dateLine: string;
   info: ReturnType<typeof otherChurchInfo>;
   strings: CalendarStrings;
+  locale: string;
 }) {
   const { spec, pascha, frame, message, paschaLabel, paschaLine } = info;
   const day = frame?.day ?? null;
@@ -834,7 +831,7 @@ function OtherChurchDay({
       <p className="vf-panel-text vf-calendar-church-note">{message}</p>
       {frame ? (
         <p className="vf-fineprint vf-calendar-note">
-          {strings.frame.checked}:{" "}
+          {`${strings.frame.checked}${colon(locale)}`}
           <a href={frame.source.url} rel="noopener" lang="en">
             {frame.source.publisher}, {frame.source.title}
           </a>
@@ -845,7 +842,7 @@ function OtherChurchDay({
           <FactList items={[{ label: paschaLabel, value: paschaLine }]} />
           {pascha.source && pascha.source.publisher !== frame?.source.publisher ? (
             <p className="vf-fineprint vf-calendar-note">
-              {strings.paschaSource}:{" "}
+              {`${strings.paschaSource}${colon(locale)}`}
               <a href={pascha.source.url} rel="noopener">
                 {pascha.source.publisher}, {pascha.source.title}
               </a>

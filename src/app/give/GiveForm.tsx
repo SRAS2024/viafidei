@@ -52,7 +52,7 @@ type ErrorKey =
   | "form";
 
 export type GiveLabels = {
-  /** "By giving, you agree to the {Via Fidei Agreement}, including …" (Agreement section 2). */
+  /** "By giving, you agree to the {Terms & Conditions}, including …" (the document's section 2). */
   agreementBefore?: string;
   agreementLink?: string;
   agreementAfter?: string;
@@ -722,7 +722,7 @@ export function GiveForm({
       {labels.agreementLink ? (
         <p className="vf-form-note" data-testid="give-agreement">
           {labels.agreementBefore}
-          <a href="/agreement#giving" target="_blank" rel="noopener" className="vf-link">
+          <a href="/terms#giving" target="_blank" rel="noopener" className="vf-link">
             {labels.agreementLink}
           </a>
           {labels.agreementAfter}

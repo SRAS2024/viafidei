@@ -10,7 +10,7 @@ export const EVENTS_1: ChurchHistoryEvent[] = [
   // ---------------------------------------------------------------- Apostolic
   {
     slug: "pentecost",
-    title: "Pentecost — the Church is born",
+    title: "Pentecost: the Church is born",
     year: 33,
     precision: "circa",
     era: "apostolic",
@@ -609,10 +609,10 @@ export const EVENTS_1: ChurchHistoryEvent[] = [
     era: "fathers",
     kind: "schism",
     tags: ["schism"],
-    location: "Rome–Constantinople",
+    location: "Rome and Constantinople",
     context:
       "Pope Felix III excommunicates Patriarch Acacius over the Henotikon; the breach is healed in 519 by the Formula of Hormisdas.",
-    significance: "First formal East–West schism, lasting thirty-five years.",
+    significance: "First formal East-West schism, lasting thirty-five years.",
     citation: "https://en.wikipedia.org/wiki/Acacian_schism",
     links: { popes: ["pope-saint-gelasius-i", "pope-saint-hormisdas"] },
   },
@@ -626,7 +626,7 @@ export const EVENTS_1: ChurchHistoryEvent[] = [
     location: "Reims",
     context: "The Frankish king is baptised by St Remigius.",
     significance:
-      'The Franks become Catholic, not Arian — France the "eldest daughter of the Church".',
+      'The Franks become Catholic, not Arian, and France the "eldest daughter of the Church".',
     citation: "https://en.wikipedia.org/wiki/Clovis_I",
   },
   {

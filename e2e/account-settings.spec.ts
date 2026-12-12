@@ -417,7 +417,7 @@ test("the public account-deletion page explains how, what and when", async ({ pa
         - heading "Delete your Via Fidei account" [level=1]
         - paragraph: /You can delete your Via Fidei account/
         - heading "How to delete it" [level=2]
-        - paragraph: /open Profile, go to Account management, choose Delete account, confirm, and type your password/
+        - paragraph: /open “Profile”, go to “Account management”, choose “Delete account”, confirm, and type your password/
         - paragraph: /On this website/
         - paragraph: /If you cannot log in/
         - link "Log in to delete your account":
@@ -426,7 +426,7 @@ test("the public account-deletion page explains how, what and when", async ({ pa
           - /url: /forgot-password
         - heading "What is deleted" [level=2]
         - paragraph: /journal entries, goals and milestones, prayer streak, favorites, saved readings/
-        - paragraph: /What remains is only what the Via Fidei Agreement/
+        - paragraph: /What remains is only what the Privacy Policy/
         - paragraph: /at once/
   `);
 });

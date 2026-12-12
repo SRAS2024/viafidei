@@ -96,6 +96,7 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
     "filter.guides.general": "General: the Spanish word",
     "filter.church-documents.dogma": "Dogmas: the Spanish word",
     "prayers.category.novena": "Novena: the Spanish word",
+    "prayers.category.sacramental": "Sacramental: the Spanish word",
   },
   pt: {
     ...LICENCES,
@@ -107,6 +108,7 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
     "admin.card.favicon": "Favicon: the word the language uses for a site's icon",
     "prayers.category.novena": "Novena: the Portuguese word",
     "filter.church-documents.dogma": "Dogmas: the Portuguese word",
+    "prayers.category.sacramental": "Sacramental: the Portuguese word",
   },
   fr: {
     ...LICENCES,
@@ -148,7 +150,6 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
     "search.type.apparition": "Apparition: the French word",
     "search.type.guide": "Guide: the French word",
     "search.type.rite": "Rite: the French word",
-    "search.type.saint": "Saint: the French word",
     "admin.card.favicon": "Favicon: the word the language uses for a site's icon",
     "admin.actions": "Actions: the French word",
     "litanies.title": "Litanies, as fr.ts's nav.litanies",
@@ -195,6 +196,7 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
     ...OK,
     "facts.region": "Region: the Polish word",
     "facts.status": "Status: the Polish word",
+    "profile.settings.section.audio": "Audio: the Polish word the player's other lines use",
   },
   la: {
     ...LICENCES,
@@ -255,18 +257,6 @@ const SAME_EVERYWHERE: Record<string, string> = {
   "brand.name": "Via Fidei: the site's name",
 };
 
-/**
- * Four older prayer-category keys that no category value names (christ, daily,
- * sacramental, seasonal). Nothing looks them up: the library, its cards and the apps'
- * chips ask for the fourteen categories' keys. They are kept as they were.
- */
-const LEGACY_UNTOUCHED = new Set([
-  "prayers.category.christ",
-  "prayers.category.daily",
-  "prayers.category.sacramental",
-  "prayers.category.seasonal",
-]);
-
 /** The words over a detail page, empty on purpose in some languages (see the header). */
 const isDetailLabel = (key: string) => /^label\.(stage|role|saint)\./.test(key);
 
@@ -322,7 +312,7 @@ function gaps(locale: Other): string[] {
   for (const key of Object.keys(EN).sort()) {
     const english = EN[key]!;
     if (!/\p{L}/u.test(english.replace(/\{\w+\}/g, ""))) continue; // no words in it
-    if (AGREEMENT_KEYS.has(key) || LEGACY_UNTOUCHED.has(key) || key in SAME_EVERYWHERE) continue;
+    if (AGREEMENT_KEYS.has(key) || key in SAME_EVERYWHERE) continue;
     const form = formOf(key);
     if (form && !forms.includes(form)) continue; // a form the language never uses
     const value = dict[key];

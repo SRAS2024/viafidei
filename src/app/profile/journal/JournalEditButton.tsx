@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { storableText, visibleText } from "@/lib/content-shared/plain-text";
 import { fill } from "@/lib/i18n/fill";
+import { colon } from "@/lib/i18n/typography";
 import { useAttemptId } from "../member-change";
 import { NewerVersion, type Met } from "../NewerVersion";
 import { stillAt } from "../still-at";
@@ -205,7 +206,7 @@ export function JournalEditButton({
           ref={editRef}
           type="button"
           className="vf-btn vf-btn-sm vf-btn-ghost"
-          aria-label={`${labels.edit}: ${known.title}`}
+          aria-label={`${labels.edit}${colon(labels.locale)}${known.title}`}
           onClick={() => {
             setWriting(begin(ENTRY, known));
             setMet(null);

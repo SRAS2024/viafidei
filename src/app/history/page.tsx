@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { PageHero } from "@/components/ui/PageHero";
 import { HISTORY_ERAS } from "@/lib/content-shared/church-history/types";
 import { getTranslator } from "@/lib/i18n/server";
+import { colon } from "@/lib/i18n/typography";
 import { loadHistoryTimeline } from "@/lib/data/history-timeline";
 
 import { HistoryControls } from "./HistoryControls";
@@ -40,7 +41,7 @@ type Props = {
  * another era. The era's name goes in the description instead.
  */
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const { t } = await getTranslator();
+  const { t, locale } = await getTranslator();
   const params = parseHistoryParams((await searchParams) ?? {});
   const era = HISTORY_ERAS.find((e) => e.key === params.era);
   const description = t("history.description");
@@ -52,7 +53,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     params.event === null;
   return {
     title: t("history.title"),
-    description: era ? `${historyEraLabel(era, t)}: ${description}` : description,
+    description: era ? `${historyEraLabel(era, t)}${colon(locale)}${description}` : description,
     alternates: {
       canonical: historyHref({ era: params.era, page: isPlainPage ? params.page : null }),
     },
@@ -105,7 +106,7 @@ export default async function HistoryPage({ searchParams }: Props) {
           {view.target && view.year !== null ? (
             <a
               href={`#${HISTORY_EVENT_ID_PREFIX}${view.target.slug}`}
-              aria-label={`${t("history.goToEvent")}: ${view.target.title}`}
+              aria-label={`${t("history.goToEvent")}${colon(locale)}${view.target.title}`}
               className="vf-link-action"
             >
               {t("history.goToEvent")}

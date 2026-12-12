@@ -275,7 +275,7 @@ describe("PrayAlongButton: language, speed and failures", () => {
       }),
     );
     expect(screen.getByRole("status")).toHaveTextContent(
-      "The audio could not be played. Press Resume to go on from where it stopped.",
+      "The audio could not be played. Press “Resume praying along” to go on from where it stopped.",
     );
     // The eye sees only the megaphone, not the name VoiceOver reads, so the note names it.
     expect(container.querySelector(".vf-pray-along-note")).toHaveTextContent(
@@ -296,7 +296,7 @@ describe("PrayAlongButton: language, speed and failures", () => {
       }),
     );
     expect(screen.getByRole("status")).toHaveTextContent(
-      "The audio for this prayer is not ready yet. Please try again in a little while. Press Resume to go on from where it stopped.",
+      "The audio for this prayer is not ready yet. Please try again in a little while. Press “Resume praying along” to go on from where it stopped.",
     );
     // Without a kept place, a failure starts again from the beginning: "Pray along".
     act(() => player.set({ status: "error", targetId: ID }));

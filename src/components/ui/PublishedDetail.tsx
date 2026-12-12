@@ -23,6 +23,7 @@ import { documentDatePrecision } from "@/lib/content-shared/church-history/timel
 import { formatHistoryDate } from "@/lib/content-shared/church-history/types";
 import { feastDayIn } from "@/lib/content-shared/saints";
 import { itemNotices } from "@/lib/content-shared/sources/item-notices";
+import { shownLine } from "@/lib/content-shared/stored-line";
 import { splitParagraphs, toDisclosureItems } from "@/lib/content-shared/structured-content";
 import {
   fieldLabel,
@@ -490,7 +491,7 @@ export function PublishedDetail({
         </h1>
         {showSubtitle && shown.subtitle ? (
           <p className="vf-detail-subtitle" lang={englishIf(shown.subtitle, item.subtitle)}>
-            {shown.subtitle}
+            {shownLine(shown.subtitle, englishIf(shown.subtitle, item.subtitle) ? "en" : locale)}
           </p>
         ) : null}
         {/* The labels are the reader's; the values are the record's English, unless one

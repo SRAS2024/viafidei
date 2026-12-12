@@ -115,7 +115,7 @@ describe("/profile/journal", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("names each entry's PDF link, and says it opens a new tab", async () => {
+  it("names each entry's PDF link, and says it opens in a new tab", async () => {
     holds([
       {
         id: "e1",
@@ -129,7 +129,7 @@ describe("/profile/journal", () => {
     ]);
     await show({});
     const link = screen.getByRole("link", {
-      name: "Print or save A title as a PDF (opens a new tab)",
+      name: "Print or save A title as a PDF (opens in a new tab)",
     });
     expect(link).toHaveAttribute("href", "/api/journal/e1/download");
     expect(link).toHaveAttribute("target", "_blank");

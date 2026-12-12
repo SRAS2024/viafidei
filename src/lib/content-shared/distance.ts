@@ -7,7 +7,7 @@
  *
  *  1. UNITS FOLLOW THE READER — never the coordinate, never the IP address.
  *     Every site language except English reads metric, wherever the visitor
- *     happens to be standing: a Portuguese page says kilometres even on a
+ *     happens to be standing: a Portuguese page says kilometers even on a
  *     phone in Denver. English reads miles only where English readers do, the
  *     United States (with Liberia and Myanmar, CLDR's other US-system
  *     territories); British, Irish, Canadian, Australian and Indian English
@@ -320,7 +320,7 @@ function roundDistance(value: number, unit: DistanceUnit, locale: string): strin
 
 /**
  * A SEARCH RADIUS in words for the locator's explanation: "50 miles",
- * "80 kilometres". Deliberately not `formatDistance`: a radius is a round
+ * "80 kilometers". Deliberately not `formatDistance`: a radius is a round
  * number we chose, so "50.0 miles" would read like a measurement of something
  * rather than the size of the search.
  *
@@ -341,7 +341,7 @@ export function formatRadius(
   }
   return system === "imperial"
     ? counted(Math.round(safe), "mile", "miles")
-    : counted(Math.round(safe * KM_PER_MILE), "kilometre", "kilometres");
+    : counted(Math.round(safe * KM_PER_MILE), "kilometer", "kilometers");
 }
 
 export type Coordinate = { latitude: number; longitude: number };

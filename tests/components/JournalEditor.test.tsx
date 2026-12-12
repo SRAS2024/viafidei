@@ -30,7 +30,7 @@ const saveLabels = {
   titleTooLong: "Title is {count} of {max}.",
   bodyTooLong: "Entry is {count} of {max}.",
   signedOut: "Signed out. Your writing is still here.",
-  logInNewTab: "Log in (opens a new tab)",
+  logInNewTab: "Log in (opens in a new tab)",
   agreementNeeded: "Please accept the Agreement to keep using your account.",
   acceptNewTab: "Accept the Via Fidei Agreement (opens in a new tab)",
   rateLimited: "Too many saves. Your writing is still here.",
@@ -334,7 +334,7 @@ describe("JournalEditor", () => {
     answer(401);
     const user = await openWith("A title", "Some words.");
     await save(user);
-    const link = await screen.findByRole("link", { name: "Log in (opens a new tab)" });
+    const link = await screen.findByRole("link", { name: "Log in (opens in a new tab)" });
     expect(link).toHaveAttribute("href", "/login?next=/profile/journal");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", expect.stringContaining("noopener"));
@@ -426,7 +426,7 @@ describe("JournalEditor", () => {
     expect((await axe(container)).violations).toEqual([]);
     typeInto(screen.getByLabelText("Body"), "Some words.");
     await save(user);
-    await screen.findByRole("link", { name: "Log in (opens a new tab)" });
+    await screen.findByRole("link", { name: "Log in (opens in a new tab)" });
     expect((await axe(container)).violations).toEqual([]);
   });
 });

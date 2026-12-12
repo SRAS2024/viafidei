@@ -12,6 +12,7 @@ import {
 } from "@/lib/content-shared/liturgical-calendar";
 import { weekdayAndDay } from "@/lib/i18n/months";
 import { getTranslator } from "@/lib/i18n/server";
+import { colon } from "@/lib/i18n/typography";
 import { markEnglish } from "@/lib/translation/shown-language";
 
 import { loadReadingsView } from "./load-readings";
@@ -46,9 +47,10 @@ export async function generateMetadata({
   // one shown: choosing another changes the readings, and a title that stayed the same
   // would leave the route announcer silent for a reader who cannot see the change.
   const active = view.masses.length > 1 ? view.masses.find((m) => m.isActive) : undefined;
-  const { t } = await getTranslator();
+  const { t, locale } = await getTranslator();
+  const day = `${view.title}${active ? `, ${active.label}` : ""}`;
   return {
-    title: `${view.title}${active ? `, ${active.label}` : ""}: ${t("readings.massReadings")}`,
+    title: `${day}${colon(locale)}${t("readings.massReadings")}`,
     description: `The Scripture readings of Holy Mass for ${longDate(date)}: ${view.title}.`,
   };
 }

@@ -58,12 +58,12 @@ export const fr: Dict = {
   "nav.novenas": "Neuvaines",
   "auth.signIn": "Connexion",
   "auth.register": "Créer un compte",
-  "auth.email": "Courriel",
+  "auth.email": "Adresse e-mail",
   "auth.password": "Mot de passe",
   "auth.passwordConfirm": "Confirmer le mot de passe",
   "auth.firstName": "Prénom",
   "auth.lastName": "Nom",
-  "auth.invalid": "Courriel ou mot de passe incorrect.",
+  "auth.invalid": "Adresse e-mail ou mot de passe incorrect.",
   "auth.adminNotice":
     "Cette connexion est réservée aux membres. Les administrateurs doivent utiliser le portail dédié.",
   "parishes.distanceAway": "À {distance}",
@@ -168,7 +168,7 @@ export const fr: Dict = {
   "search.unavailable": "La recherche est indisponible pour le moment. Réessayez dans un instant.",
   "search.type.prayer": "Prière",
   "search.type.litany": "Litanie",
-  "search.type.saint": "Saint",
+  "search.type.saint": "Saints",
   "search.type.apparition": "Apparition",
   "search.type.ourLady": "Notre-Dame",
   "search.type.pope": "Pape",
@@ -198,7 +198,7 @@ export const fr: Dict = {
   "listSearch.prayers": "Rechercher une prière",
   "listSearch.litanies": "Rechercher une litanie",
   "listSearch.saints": "Rechercher un saint",
-  "listSearch.ourLady": "Rechercher vocables et apparitions",
+  "listSearch.ourLady": "Rechercher titres et apparitions",
   "listSearch.doctors": "Rechercher un docteur de l'Église",
   "listSearch.popes": "Rechercher un pape",
   "listSearch.parishes": "Rechercher par nom, ville ou code postal",
@@ -212,6 +212,7 @@ export const fr: Dict = {
   "listSearch.novenas": "Rechercher une neuvaine",
   "history.goToEvent": "Aller à cet événement",
   "history.doctorOfTheChurch": "{name}, Docteur de l'Église",
+  "history.doctorWomanOfTheChurch": "{name}, Docteur de l'Église",
   "history.yearBox": "Aller à une année",
   "history.sliderHint":
     "Les touches fléchées déplacent de {years} ans ; maintenez Maj pour vous déplacer d'un an à la fois. La liste saute à l'année choisie ; appuyez sur Entrée pour passer à son événement.",
@@ -247,7 +248,7 @@ export const fr: Dict = {
   "profile.journal.bodyTooLong":
     "Cette entrée compte {count} caractères et la limite est de {max}. Raccourcissez-la, puis enregistrez de nouveau. Rien n’a été perdu.",
   "profile.journal.signedOut":
-    "Vous avez été déconnecté, donc ceci n’a pas été enregistré. Votre texte est toujours ici. Connectez-vous dans un nouvel onglet, puis revenez enregistrer.",
+    "Votre session a pris fin : ceci n’a pas été enregistré. Votre texte est toujours ici. Connectez-vous dans un nouvel onglet, puis revenez enregistrer.",
   "profile.journal.logInNewTab": "Se connecter (s’ouvre dans un nouvel onglet)",
   "profile.journal.rateLimited":
     "Trop d’enregistrements en peu de temps, donc ceci n’a pas été enregistré. Votre texte est toujours ici. Attendez une minute, puis enregistrez de nouveau.",
@@ -488,7 +489,7 @@ export const fr: Dict = {
   "prayAlong.resume": "Reprendre la prière : {title}",
   "prayAlong.stop": "Arrêter la prière : {title}",
   "prayAlong.speed": "Vitesse {rate}",
-  "prayAlong.preparing": "Préparation de l’audio de {title}",
+  "prayAlong.preparing": "Préparation de l’audio : {title}",
   "prayAlong.status.loading": "Préparation de l’audio…",
   "prayAlong.status.playing": "Prière en cours.",
   "prayAlong.status.paused": "En pause.",
@@ -704,8 +705,7 @@ export const fr: Dict = {
   "litanies.title": "Litanies",
   "litanies.subtitle":
     "Les litanies de l'Église, invocations et réponses soutenues : des litanies des saints aux litanies de Lorette et du Sacré-Cœur.",
-  "litanies.empty":
-    "Les litanies apparaîtront ici au fur et à mesure de leur approbation et de leur publication par l'Admin Worker.",
+  "litanies.empty": "Les litanies apparaîtront ici dès leur publication.",
   "prayers.save": "Enregistrer dans mes prières",
   "prayers.saved": "Enregistrée",
   "prayers.print": "Imprimer",
@@ -743,9 +743,9 @@ export const fr: Dict = {
   "search.group.spiritualLife": "Vie spirituelle",
   "auth.forgot.notFound": "Aucun compte trouvé.",
   "auth.forgot.rateLimited":
-    "Trop de tentatives de réinitialisation du mot de passe. Veuillez réessayer dans {minutes} minute(s).",
+    "Trop de tentatives de réinitialisation du mot de passe. Veuillez réessayer dans {minutes} min.",
   "auth.forgot.deliveryFailed":
-    "Nous n'avons pas pu envoyer l'e-mail de réinitialisation. Le service d'e-mail n'est peut-être pas correctement configuré. Veuillez contacter l'assistance ou consulter la page de diagnostic de l'administration.",
+    "Nous n’avons pas pu envoyer l’e-mail de réinitialisation. Réessayez plus tard ou contactez l’assistance.",
   "auth.forgot.backToLogin": "Retour à la connexion",
   "auth.reset.title": "Réinitialiser le mot de passe",
   "auth.reset.subtitle": "Choisissez un nouveau mot de passe pour votre compte.",
@@ -955,7 +955,11 @@ export const fr: Dict = {
   // The prayer library's fourteen categories and the history timeline's themes, by
   // value, as the website's filters and cards and the apps' chips show them.
   "prayers.category.marian": "Mariale",
+  "prayers.category.christ": "Centrée sur le Christ",
   "prayers.category.angelic": "Angélique",
+  "prayers.category.sacramental": "Sacramentelle",
+  "prayers.category.seasonal": "Temps liturgiques",
+  "prayers.category.daily": "Quotidienne",
   "prayers.category.eucharistic": "Eucharistique",
   "prayers.category.trinitarian": "Trinitaire",
   "prayers.category.act": "Actes",
@@ -1004,7 +1008,7 @@ export const fr: Dict = {
   "history.noThemeInEra": "Aucun événement « {theme} » dans « {era} ».",
   "history.allOfEra": "Tous les événements de « {era} »",
   "listFilter.liturgy": "Filtrer la liturgie par type",
-  "listFilter.ourLady": "Filtrer vocables et apparitions",
+  "listFilter.ourLady": "Filtrer les titres et les apparitions",
   "listFilter.rites": "Filtrer les rites par famille",
   "listFilter.churchDocuments": "Filtrer les documents par catégorie",
   "listFilter.guides": "Filtrer les guides par type",

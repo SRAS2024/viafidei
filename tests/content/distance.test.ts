@@ -376,8 +376,8 @@ describe("formatRadius", () => {
     expect(formatRadius(50, "imperial")).toBe("50 miles");
     expect(formatRadius(500, "imperial")).toBe("500 miles");
     expect(formatRadius(1, "imperial")).toBe("1 mile");
-    expect(formatRadius(50, "metric")).toBe("80 kilometres");
-    expect(formatRadius(150, "metric")).toBe("241 kilometres");
+    expect(formatRadius(50, "metric")).toBe("80 kilometers");
+    expect(formatRadius(150, "metric")).toBe("241 kilometers");
     expect(formatRadius(undefined, "metric")).toBeNull();
   });
 
@@ -390,7 +390,7 @@ describe("formatRadius", () => {
     expect(formatRadius(3100, "metric", "es-ES")).toMatch(/^4\.?989\s?km$/);
     // English keeps the words, whatever its region.
     expect(formatRadius(50, "imperial", "en-US")).toBe("50 miles");
-    expect(formatRadius(50, "metric", "en-GB")).toBe("80 kilometres");
+    expect(formatRadius(50, "metric", "en-GB")).toBe("80 kilometers");
     for (const locale of SUPPORTED_LOCALES) {
       if (locale === "en") continue;
       expect(formatRadius(50, "metric", locale), locale).not.toMatch(/mile|kilomet(er|re)s?$/);

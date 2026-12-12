@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { isLoggedOut, LoggedOut } from "@/components/profile/logged-out";
 import type { LoggedOutLabels } from "@/components/profile/logged-out-labels";
+import { colon } from "@/lib/i18n/typography";
 import { sendToAgreementIfRequired } from "@/lib/legal/agreement-client";
 import { noteChange } from "../ReadAgain";
 
@@ -12,6 +13,8 @@ type Props = {
   entryTitle?: string;
   isFavorite: boolean;
   favoriteLabel: string;
+  /** The page's language. */
+  locale: string;
   /** What the alert says when the change could not be saved. */
   failedLabel: string;
   /** What it says when the member is logged in here no more. */
@@ -23,6 +26,7 @@ export function JournalFavoriteButton({
   entryTitle,
   isFavorite,
   favoriteLabel,
+  locale,
   failedLabel,
   loggedOut,
 }: Props) {
@@ -66,7 +70,7 @@ export function JournalFavoriteButton({
         aria-pressed={fav}
         aria-disabled={pending}
         aria-busy={pending}
-        aria-label={entryTitle ? `${favoriteLabel}: ${entryTitle}` : favoriteLabel}
+        aria-label={entryTitle ? `${favoriteLabel}${colon(locale)}${entryTitle}` : favoriteLabel}
         className="vf-btn vf-btn-sm vf-btn-ghost"
       >
         <span aria-hidden="true">{fav ? "★" : "☆"}</span>

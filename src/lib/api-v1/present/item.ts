@@ -417,10 +417,15 @@ function ledeFor(
   return repeated ? null : (str(shown.summary) ?? summary);
 }
 
-function eyebrowOf(label: string | null | undefined, title: string, t: Translator): string | null {
+function eyebrowOf(
+  label: string | null | undefined,
+  title: string,
+  t: Translator,
+  slug?: string,
+): string | null {
   if (!label) return null;
   if (foldProse(title).startsWith(foldProse(label))) return null;
-  return translateDetailLabel(label, t);
+  return translateDetailLabel(label, t, { slug });
 }
 
 /**
@@ -567,6 +572,7 @@ const prayerBody: BodyBuilder = async ({ stored, item, t, ctx }) => {
 const saintBody: BodyBuilder = async (args) => {
   const { stored, item, t } = args;
   const payload = stored.payload;
+  const label = saintDetailEyebrow(item.payload, item.title, item.slug);
   const facts = factsFrom(
     saintFactItems(
       { ...payload, feastMonth: stored.feastMonth, feastDayOfMonth: stored.feastDayOfMonth },
@@ -594,7 +600,7 @@ const saintBody: BodyBuilder = async (args) => {
       // single `patronage` string when there is no list).
       patronages: saintPatronageList(saintCardDetails(payload).patronages),
       ...generic(args, {
-        eyebrow: saintDetailEyebrow(item.payload, item.title, item.slug) ?? null,
+        eyebrow: label ? translateDetailLabel(label, t, { slug: item.slug }) : null,
         lede: false,
         facts,
         keys: ["biography", "background"],
@@ -621,7 +627,7 @@ const doctorBody: BodyBuilder = async (args) => {
   const { stored, item, t } = args;
   return {
     body: generic(args, {
-      eyebrow: eyebrowOf(doctorEyebrow(item.payload), item.title, t),
+      eyebrow: eyebrowOf(doctorEyebrow(item.payload), item.title, t, item.slug),
       lede: false,
       facts: factsFrom(
         doctorFactItems({

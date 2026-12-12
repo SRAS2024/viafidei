@@ -28,7 +28,7 @@ const WITH_EMAIL = new Set([
 describe("the verify-email words", () => {
   it("says the owner's words in English", () => {
     expect(EN["auth.verify.code.sent"]).toBe(
-      "We have sent a verification email to {email}. Open it and select Verify email, or enter the 6-digit code below.",
+      "We have sent a verification email to {email}. Open it and select “Verify email”, or enter the 6-digit code below.",
     );
     expect(EN["auth.verify.success"]).toBe("Your email is verified. Thank you!");
     expect(EN["auth.verify.title"]).toBe("Verify email");

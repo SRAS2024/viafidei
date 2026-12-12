@@ -54,6 +54,13 @@ describe("spokenLine", () => {
     );
   });
 
+  it("has a colon where the stored line has a dash, which a voice may read aloud", () => {
+    expect(spokenLine("Priest · Doctor of the Church — Angelic Doctor · Feast January 28")).toBe(
+      "Priest, Doctor of the Church: Angelic Doctor, Feast January 28",
+    );
+    expect(spokenLine("264th Pope · 1978–2005")).toBe("264th Pope, 1978–2005");
+  });
+
   it("leaves a line with no separator, and a dot inside a word, alone", () => {
     expect(spokenLine("A prayer of thanksgiving")).toBe("A prayer of thanksgiving");
     expect(spokenLine("l·l")).toBe("l·l");
@@ -85,6 +92,20 @@ describe("SearchMetaLine", () => {
     expect(container.querySelector('[aria-hidden="true"]')?.textContent).toBe(
       "Solemnity · March 25",
     );
+  });
+
+  it("draws a colon for the stored line's dash, in a whole line and in one that is cut", () => {
+    const { container, rerender } = render(
+      <SearchMetaLine text="Doctor of the Church — Angelic Doctor" query="thomas" />,
+    );
+    expect(container.textContent).toBe("Doctor of the Church: Angelic Doctor");
+    rerender(
+      <SearchMetaLine text="Priest · Doctor of the Church — Angelic Doctor" query="angelic" />,
+    );
+    expect(container.querySelector('[aria-hidden="true"]')?.textContent).toBe(
+      "Priest · Doctor of the Church: Angelic Doctor",
+    );
+    expect(marks(container)).toEqual(["Angelic"]);
   });
 
   it("is plain text when there is nothing to cut", () => {

@@ -19,6 +19,7 @@ import { isLoggedOut, LoggedOut } from "@/components/profile/logged-out";
 import { noteSaved } from "@/components/profile/saved-here";
 import { fill } from "@/lib/i18n/fill";
 import { pluralCategory } from "@/lib/i18n/plural";
+import { colon } from "@/lib/i18n/typography";
 import { useDeleted } from "../useLastRead";
 
 export type FavoriteItem = {
@@ -59,7 +60,7 @@ const DEFAULT_LABELS = {
   remove: "Remove",
   cancel: "Cancel",
   removeTitle: "Remove saved item",
-  removeBody: 'Remove "{name}" from your saved items?',
+  removeBody: "Remove “{name}” from your saved items?",
   removeFailed: "Could not remove that favorite. Please try again.",
   signedOut:
     "You have been logged out, so nothing was changed. Log in again in a new tab, then come back and try again.",
@@ -70,7 +71,7 @@ const DEFAULT_LABELS = {
   /** Every type with a Favorite control is named, parishes and novenas included: left out,
       they would read as things that cannot be favorited. */
   empty:
-    "You have not favorited anything yet. Press Favorite on any prayer, saint, devotion, apparition, novena or parish to keep it here.",
+    "You have not favorited anything yet. Press “Favorite” on any prayer, saint, devotion, apparition, novena or parish to keep it here.",
   emptyFilter: "No favorites of this type.",
 };
 
@@ -255,7 +256,7 @@ export function FavoritesBrowser({
                   }}
                   aria-disabled={pendingId === item.id}
                   aria-busy={pendingId === item.id}
-                  aria-label={`${labels.remove}: ${item.title}`}
+                  aria-label={`${labels.remove}${colon(labels.locale)}${item.title}`}
                   className="vf-link-danger"
                 >
                   {labels.remove}

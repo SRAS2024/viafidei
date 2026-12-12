@@ -38,6 +38,7 @@ describe("the journal's favorite, when the save fails", () => {
         entryId="e1"
         isFavorite={false}
         favoriteLabel="Favorito"
+        locale="es"
         failedLabel={es("save.failed")}
         loggedOut={loggedOutLabels(es)}
       />,

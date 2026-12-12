@@ -95,17 +95,17 @@ export const es: Dict = {
   "parishes.locate.lookupFailed":
     "No pudimos cargar las parroquias cercanas. El directorio de abajo sigue funcionando.",
   "parishes.locate.steps.iosSafariSettings":
-    "Abre Ajustes › Privacidad y seguridad › Localización, comprueba que esté activada, toca Sitios web de Safari y elige Cuando se use la app.",
+    "Abre Ajustes › Privacidad y seguridad › Localización, comprueba que esté activada, toca «Sitios web de Safari» y elige «Cuando se use la app».",
   "parishes.locate.steps.iosSafariSite":
-    "En Safari, toca aA en la barra de direcciones › Ajustes del sitio web › Ubicación, y elige Preguntar o Permitir.",
+    "En Safari, toca «aA» en la barra de direcciones › Ajustes del sitio web › Ubicación, y elige «Preguntar» o «Permitir».",
   "parishes.locate.steps.iosOtherSettings":
-    "Abre Ajustes › Privacidad y seguridad › Localización, comprueba que esté activada, toca el navegador o la app que estás usando y elige Cuando se use la app.",
+    "Abre Ajustes › Privacidad y seguridad › Localización, comprueba que esté activada, toca el navegador o la app que estás usando y elige «Cuando se use la app».",
   "parishes.locate.steps.androidSite":
-    "Toca el icono a la izquierda de la dirección web › Permisos › Ubicación, y elige Permitir.",
+    "Toca el icono a la izquierda de la dirección web › Permisos › Ubicación, y elige «Permitir».",
   "parishes.locate.steps.androidDevice":
     "Comprueba que la Ubicación esté activada en los ajustes rápidos del teléfono.",
   "parishes.locate.steps.macSafariSite":
-    "En Safari, ve a Safari › Ajustes › Sitios web › Ubicación y elige Preguntar o Permitir para este sitio.",
+    "En Safari, ve a Safari › Ajustes › Sitios web › Ubicación y elige «Preguntar» o «Permitir» para este sitio.",
   "parishes.locate.steps.desktopSite":
     "Haz clic en el icono de ubicación o del candado en la barra de direcciones y permite la ubicación para este sitio.",
   "parishes.locate.steps.desktopDevice":
@@ -178,7 +178,7 @@ export const es: Dict = {
     "La búsqueda no está disponible en este momento. Inténtalo de nuevo en unos instantes.",
   "search.type.prayer": "Oración",
   "search.type.litany": "Letanía",
-  "search.type.saint": "Santo",
+  "search.type.saint": "Santos",
   "search.type.apparition": "Aparición",
   "search.type.ourLady": "Nuestra Señora",
   "search.type.pope": "Papa",
@@ -222,6 +222,7 @@ export const es: Dict = {
   "listSearch.novenas": "Buscar novenas",
   "history.goToEvent": "Ir a este acontecimiento",
   "history.doctorOfTheChurch": "{name}, Doctor de la Iglesia",
+  "history.doctorWomanOfTheChurch": "{name}, Doctora de la Iglesia",
   "history.yearBox": "Ir a un año",
   "history.sliderHint":
     "Las teclas de flecha mueven {years} años; mantén pulsada Mayús para moverte de un año en un año. La lista salta al año que elijas; pulsa Intro para pasar a su acontecimiento.",
@@ -258,17 +259,17 @@ export const es: Dict = {
     "Esta entrada tiene {count} caracteres y el límite es {max}. Acórtala y vuelve a guardar. No se ha perdido nada.",
   "profile.journal.signedOut":
     "Se ha cerrado tu sesión, así que esto no se ha guardado. Lo que escribiste sigue aquí. Inicia sesión en otra pestaña, vuelve aquí y guarda de nuevo.",
-  "profile.journal.logInNewTab": "Iniciar sesión (se abre en otra pestaña)",
+  "profile.journal.logInNewTab": "Iniciar sesión (se abre en una pestaña nueva)",
   "profile.journal.rateLimited":
     "Has guardado demasiadas veces en poco tiempo, así que esto no se ha guardado. Lo que escribiste sigue aquí. Espera un minuto y guarda de nuevo.",
   "profile.journal.saveFailed":
-    "No se ha podido guardar. Lo que escribiste sigue aquí. Comprueba tu conexión y guarda de nuevo.",
+    "No se pudo guardar. Lo que escribiste sigue aquí. Comprueba tu conexión y guarda de nuevo.",
   "profile.journal.notSaved":
     "Esa entrada no se ha guardado. Un título puede tener hasta {titleMax} caracteres y una entrada hasta {bodyMax}. Si la tuya estaba dentro de esos límites, espera un minuto e inténtalo de nuevo.",
-  "profile.journal.pdfLabel": "Imprimir o guardar {title} como PDF (se abre en otra pestaña)",
+  "profile.journal.pdfLabel": "Imprimir o guardar {title} como PDF (se abre en una pestaña nueva)",
   "profile.journal.printButton": "Imprimir o guardar como PDF",
   "profile.journal.serverFailed":
-    "No se ha podido guardar por un problema de nuestra parte. Lo que escribiste sigue aquí. Espera un momento y guarda de nuevo.",
+    "No se pudo guardar por un problema de nuestra parte. Lo que escribiste sigue aquí. Espera un momento y guarda de nuevo.",
   "profile.journal.draftBack":
     "Lo que no habías guardado ha vuelto, tal como lo dejaste. Todavía no está guardado.",
   "profile.journal.leaveWarning":
@@ -355,7 +356,7 @@ export const es: Dict = {
   "readings.mass": "Misa",
   "readings.massesOnDate": "Misas de esta fecha",
   "readings.readings": "Lecturas",
-  "readings.readingsOfMass": "Lecturas de esta misa",
+  "readings.readingsOfMass": "Lecturas de esta Misa",
   "readings.douayMisses":
     "La Douay-Rheims numera este pasaje de otro modo que el Leccionario, por eso su texto no se muestra aquí.",
   "readings.readItAt": "Leerlo en {source}",
@@ -511,7 +512,7 @@ export const es: Dict = {
   "prayAlong.status.missing":
     "Esta oración no se puede rezar en voz alta, porque una parte de su audio no se pudo preparar.",
   "prayAlong.status.error": "No se pudo reproducir el audio.",
-  "prayAlong.status.retry": "Pulsa Reanudar la oración para seguir desde donde se detuvo.",
+  "prayAlong.status.retry": "Pulsa «Reanudar la oración» para seguir desde donde se detuvo.",
   "prayAlong.status.retryShown": "Pulsa el megáfono para seguir desde donde se detuvo.",
   "profile.settings.section.audio": "Audio",
   "profile.settings.section.audio.body": "La voz que reza contigo.",
@@ -523,7 +524,7 @@ export const es: Dict = {
   "api.calendar.notYetAvailable":
     "El calendario de esta Iglesia aún no está disponible en Via Fidei.",
   "api.calendar.generalRomanNote":
-    "Este es el Calendario Romano General. Su país puede celebrar la Epifanía, la Ascensión, el Corpus Christi y otras solemnidades en otro día, a menudo el domingo más cercano, y aún no se incluyen sus celebraciones propias: siga el calendario de su diócesis.",
+    "Este es el Calendario Romano General. Tu país puede celebrar la Epifanía, la Ascensión, el Corpus Christi y otras solemnidades en otro día, a menudo el domingo más cercano, y aún no se incluyen sus celebraciones propias: sigue el calendario de tu diócesis.",
   "api.calendar.name.romanUs": "Calendario romano para los Estados Unidos",
   "api.calendar.name.romanGeneral": "Calendario Romano General",
   "api.calendar.name.romanCa": "Calendario romano para Canadá",
@@ -542,13 +543,13 @@ export const es: Dict = {
     "Algunas celebraciones propias de Australia, como el Día de Australia y el Día de Anzac, aún no se incluyen.",
   // The calendars of the Churches (src/lib/content-shared/calendar).
   "api.calendar.chooseChurch":
-    "Bizantina es una familia de Iglesias. Elija su Iglesia católica bizantina para ver su calendario.",
+    "La tradición bizantina es una familia de Iglesias. Elige tu Iglesia católica bizantina para ver su calendario.",
   "api.calendar.orthodoxEasterRegion":
     "En este país la Iglesia católica celebra la Pascua, en algunos lugares o en todos, en la fecha ortodoxa. Su calendario aún no está en Via Fidei.",
   "calendar.church": "Iglesia",
   "calendar.country": "País",
   "calendar.countryAutomatic": "Automático ({country})",
-  "calendar.countryAutomaticUnknown": "Automático (elija su país)",
+  "calendar.countryAutomaticUnknown": "Automático (elige tu país)",
   "calendar.pascha": "Pascua {year}",
   "calendar.paschaSource": "Fecha confirmada por",
   "api.calendar.frameOnly":
@@ -702,8 +703,7 @@ export const es: Dict = {
   "litanies.title": "Letanías",
   "litanies.subtitle":
     "Las letanías de la Iglesia, invocaciones y respuestas sostenidas: desde la Letanía de los Santos hasta la Letanía lauretana y la del Sagrado Corazón.",
-  "litanies.empty":
-    "Las letanías aparecerán aquí a medida que se aprueben y se publiquen a través del Admin Worker.",
+  "litanies.empty": "Las letanías aparecerán aquí cuando se publiquen.",
   "prayers.save": "Guardar en mis oraciones",
   "prayers.saved": "Guardada",
   "prayers.print": "Imprimir",
@@ -741,9 +741,9 @@ export const es: Dict = {
   "search.group.spiritualLife": "Vida Espiritual",
   "auth.forgot.notFound": "No se encontró ninguna cuenta.",
   "auth.forgot.rateLimited":
-    "Demasiados intentos de restablecer la contraseña. Inténtalo de nuevo dentro de {minutes} minuto(s).",
+    "Demasiados intentos de restablecer la contraseña. Inténtalo de nuevo dentro de {minutes} min.",
   "auth.forgot.deliveryFailed":
-    "No pudimos enviar el correo para restablecer la contraseña. Puede que el servicio de correo no esté bien configurado. Ponte en contacto con el soporte o revisa la página de diagnóstico de la administración.",
+    "No pudimos enviar el correo para restablecer la contraseña. Inténtalo de nuevo más tarde o ponte en contacto con soporte.",
   "auth.forgot.backToLogin": "Volver a iniciar sesión",
   "auth.reset.title": "Restablecer la contraseña",
   "auth.reset.subtitle": "Elige una nueva contraseña para tu cuenta.",
@@ -950,7 +950,11 @@ export const es: Dict = {
   // The prayer library's fourteen categories and the history timeline's themes, by
   // value, as the website's filters and cards and the apps' chips show them.
   "prayers.category.marian": "Mariana",
+  "prayers.category.christ": "Centrada en Cristo",
   "prayers.category.angelic": "Angélica",
+  "prayers.category.sacramental": "Sacramental",
+  "prayers.category.seasonal": "De los tiempos litúrgicos",
+  "prayers.category.daily": "Diaria",
   "prayers.category.eucharistic": "Eucarística",
   "prayers.category.trinitarian": "Trinitaria",
   "prayers.category.act": "Actos",
@@ -975,7 +979,7 @@ export const es: Dict = {
   // The homepage's day section (its parts' headings and links), the timeline's eras
   // and its empty list under a theme, and each list's filter group.
   "home.readings.title": "Lecturas del día",
-  "home.readings.read": "Leer las lecturas de la misa de hoy",
+  "home.readings.read": "Leer las lecturas de la Misa de hoy",
   "home.readings.calendar": "Abrir el calendario litúrgico",
   "home.prayerOfDay.title": "Oración del día",
   "home.prayerOfDay.browse": "Explorar la biblioteca de oraciones",

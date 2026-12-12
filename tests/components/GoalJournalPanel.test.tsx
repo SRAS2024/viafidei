@@ -28,7 +28,7 @@ const labels = {
   titleTooLong: "Title is {count} of {max}.",
   bodyTooLong: "Entry is {count} of {max}.",
   signedOut: "Signed out.",
-  logInNewTab: "Log in (opens a new tab)",
+  logInNewTab: "Log in (opens in a new tab)",
   agreementNeeded: "Please accept the Agreement to keep using your account.",
   acceptNewTab: "Accept the Via Fidei Agreement (opens in a new tab)",
   rateLimited: "Too many saves.",

@@ -21,6 +21,7 @@ import {
 import { completedGoalLabels } from "@/app/profile/goals/labels";
 import { SUPPORTED_LOCALES, type Locale } from "@/lib/i18n/locales";
 import { createTranslator } from "@/lib/i18n/translator";
+import { colon } from "@/lib/i18n/typography";
 
 const GOAL: CompletedGoalView = {
   id: "g1",
@@ -112,6 +113,19 @@ describe("a finished goal", () => {
     const other = screen.getByRole("heading", { name: "Read the Gospels" }).closest("article")!;
     expect(within(other).queryByText(/Completed/)).not.toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it("says its day as Italian does, with the article joined to a number that begins with a vowel", () => {
+    const on = (day: number): CompletedGoalView => ({
+      ...OTHER,
+      id: `g${day}`,
+      title: `Meta ${day}`,
+      completedAt: new Date(2026, 11, day, 12).toISOString(),
+    });
+    render(list([on(8), on(11), on(5), on(1)], "it"));
+    for (const day of ["l’8", "l’11", "il 5", "il 1º"]) {
+      expect(screen.getByText(`Raggiunto ${day} dicembre 2026`)).toBeInTheDocument();
+    }
   });
 
   it("is deleted once it is confirmed, and the notice of it takes the focus", async () => {
@@ -337,7 +351,7 @@ describe("the list", () => {
       const t = createTranslator(locale);
       const { container } = render(list([GOAL], locale));
       expect(container.textContent).toContain("2026");
-      await userEvent.click(button(`${t("profile.goals.delete")}: ${GOAL.title}`));
+      await userEvent.click(button(`${t("profile.goals.delete")}${colon(locale)}${GOAL.title}`));
       const dialog = screen.getByRole("dialog");
       expect(dialog).toHaveTextContent(GOAL.title);
       await userEvent.click(

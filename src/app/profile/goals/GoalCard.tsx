@@ -5,6 +5,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useFieldAsLeft } from "@/components/ui/useFieldAsLeft";
 import { visibleText } from "@/lib/content-shared/plain-text";
 import { fill } from "@/lib/i18n/fill";
+import { colon } from "@/lib/i18n/typography";
 import { readJournalDraft } from "../journal/journal-save";
 import {
   ChangeAlert,
@@ -113,6 +114,8 @@ export function GoalCard({
   const stepId = `${uid}-step`;
   const journalId = `${uid}-journal`;
   const url = `/api/goals/${goal.id}`;
+  /** A button's name to a screen reader: what it does, and to what. */
+  const named = (action: string, what: string) => `${action}${colon(labels.locale)}${what}`;
 
   // A journal left unsaved in this goal's panel opens again with its words.
   useEffect(() => {
@@ -354,7 +357,7 @@ export function GoalCard({
                   onClick={(e) => void removeStep(step, e.currentTarget)}
                   className="vf-icon-btn"
                   aria-disabled={busySteps.has(step.id)}
-                  aria-label={`${labels.remove}: ${step.label}`}
+                  aria-label={named(labels.remove, step.label)}
                 >
                   <span aria-hidden="true">×</span>
                 </button>
@@ -416,7 +419,7 @@ export function GoalCard({
               type="button"
               className="vf-btn vf-btn-sm vf-btn-ghost"
               aria-disabled={busy}
-              aria-label={`${labels.restore}: ${goal.title}`}
+              aria-label={named(labels.restore, goal.title)}
               onClick={() => move("restore", "restored")}
             >
               {labels.restore}
@@ -429,7 +432,7 @@ export function GoalCard({
                 className="vf-btn vf-btn-sm vf-btn-ghost"
                 // What is typed in a card that goes would go with it.
                 aria-disabled={sending === "goal"}
-                aria-label={`${labels.edit}: ${goal.title}`}
+                aria-label={named(labels.edit, goal.title)}
                 onClick={() => {
                   if (sending === "goal") return;
                   startAfresh();
@@ -442,7 +445,7 @@ export function GoalCard({
                 type="button"
                 className="vf-btn vf-btn-sm vf-btn-ghost"
                 aria-disabled={busy}
-                aria-label={`${labels.complete}: ${goal.title}`}
+                aria-label={named(labels.complete, goal.title)}
                 onClick={() => {
                   if (!keepsEntry()) move("complete", "completed");
                 }}
@@ -453,7 +456,7 @@ export function GoalCard({
                 type="button"
                 className="vf-btn vf-btn-sm vf-btn-ghost"
                 aria-disabled={busy}
-                aria-label={`${labels.archive}: ${goal.title}`}
+                aria-label={named(labels.archive, goal.title)}
                 onClick={() => move("archive", "archived")}
               >
                 {labels.archive}
@@ -466,7 +469,7 @@ export function GoalCard({
             onClick={() => setJournalOpen((v) => !v)}
             aria-expanded={journalOpen}
             aria-controls={journalId}
-            aria-label={`${journalOpen ? labels.hideJournal : labels.openJournal}: ${goal.title}`}
+            aria-label={named(journalOpen ? labels.hideJournal : labels.openJournal, goal.title)}
           >
             {journalOpen ? labels.hideJournal : labels.openJournal}
           </button>
@@ -474,7 +477,7 @@ export function GoalCard({
             type="button"
             className="vf-link-danger"
             aria-disabled={busy}
-            aria-label={`${labels.delete}: ${goal.title}`}
+            aria-label={named(labels.delete, goal.title)}
             onClick={() => {
               if (!keepsEntry()) setConfirmDelete(true);
             }}

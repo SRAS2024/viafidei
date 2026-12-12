@@ -490,7 +490,7 @@ export async function POST(req: NextRequest) {
 
     await clearKeptFields("/register");
     // The member's next step: "We have sent a verification email to <address>. Open it and
-    // select Verify email, or enter the 6-digit code below." Verifying is never required:
+    // select “Verify email”, or enter the 6-digit code below." Verifying is never required:
     // the page's "Not now" goes on to where the member was going.
     return redirectTo(
       req,

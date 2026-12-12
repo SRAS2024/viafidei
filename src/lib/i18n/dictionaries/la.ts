@@ -48,7 +48,7 @@ export const la: Dict = {
   "prayerLanguage.de": "Germanica",
   "prayerLanguage.pl": "Polonica",
   "nav.devotions": "Devotiones",
-  "nav.novenas": "Novenae",
+  "nav.novenas": "Novendialia",
   "parishes.distanceAway": "{distance} abest",
   // iOS, Android and macOS have no Latin interface, so the names of their
   // menus are given as the English the device most likely shows.
@@ -59,7 +59,7 @@ export const la: Dict = {
   "parishes.locate.blocked":
     "Navigatrum tuum locum huic paginae negat, itaque te rogare non potest. Id permitte, deinde iterum conare.",
   "parishes.locate.notShared":
-    "Instrumentum tuum locum suum non communicavit. Si rogatus non es, officia loci navigatro tuo fortasse exstincta sunt.",
+    "Instrumentum tuum locum suum non communicavit. Si nihil interrogatum est, officia loci navigatro tuo fortasse exstincta sunt.",
   "parishes.locate.timeout":
     "Instrumentum tuum diutius locum tuum quaesivit. Officia loci accensa esse confirma, deinde iterum conare.",
   "parishes.locate.unavailable":
@@ -67,21 +67,21 @@ export const la: Dict = {
   "parishes.locate.unsupported":
     "Hoc navigatrum locum tuum communicare non potest. Indicem infra tamen perlustrare potes.",
   "parishes.locate.insecure":
-    "Locus nonnisi per conexionem tutam praebetur. Hanc paginam per https aperi et iterum conare.",
+    "Locus nonnisi per conexum tutum praebetur. Hanc paginam per https aperi et iterum conare.",
   "parishes.locate.lookupFailed":
     "Paroecias prope te onerare non potuimus. Index infra adhuc operatur.",
   "parishes.locate.steps.iosSafariSettings":
-    "Aperi Settings › Privacy & Security › Location Services, ea accensa esse confirma, deinde tange Safari Websites et elige While Using the App.",
+    "Aperi Settings › Privacy & Security › Location Services, ea accensa esse confirma, deinde tange «Safari Websites» et elige «While Using the App».",
   "parishes.locate.steps.iosSafariSite":
-    "In Safari tange aA in linea inscriptionis › Website Settings › Location, et elige Ask vel Allow.",
+    "In Safari tange «aA» in linea inscriptionis › Website Settings › Location, et elige «Ask» vel «Allow».",
   "parishes.locate.steps.iosOtherSettings":
-    "Aperi Settings › Privacy & Security › Location Services, ea accensa esse confirma, deinde tange navigatrum vel applicationem qua uteris et elige While Using the App.",
+    "Aperi Settings › Privacy & Security › Location Services, ea accensa esse confirma, deinde tange navigatrum vel applicationem qua uteris et elige «While Using the App».",
   "parishes.locate.steps.androidSite":
-    "Tange iconem ad sinistram inscriptionis › Permissions › Location, et elige Allow.",
+    "Tange iconem ad sinistram inscriptionis › Permissions › Location, et elige «Allow».",
   "parishes.locate.steps.androidDevice":
     "Confirma Location in celeribus telephoni optionibus accensum esse.",
   "parishes.locate.steps.macSafariSite":
-    "In Safari aperi Safari › Settings › Websites › Location, et huic paginae elige Ask vel Allow.",
+    "In Safari aperi Safari › Settings › Websites › Location, et huic paginae elige «Ask» vel «Allow».",
   "parishes.locate.steps.desktopSite":
     "Preme iconem loci vel serae in linea inscriptionis et huic paginae locum permitte.",
   "parishes.locate.steps.desktopDevice":
@@ -117,8 +117,8 @@ export const la: Dict = {
   "notFound.novena.back": "Ad novendialia redi",
   "notFound.devotion.title": "Devotio non inventa",
   "notFound.devotion.back": "Ad devotiones redi",
-  "notFound.guide.title": "Dux non inventus",
-  "notFound.guide.back": "Ad duces redi",
+  "notFound.guide.title": "Enchiridion non inventum",
+  "notFound.guide.back": "Ad enchiridia redi",
   "notFound.sacrament.title": "Sacramentum non inventum",
   "notFound.sacrament.back": "Ad sacramenta redi",
   "notFound.practice.title": "Exercitium spirituale non inventum",
@@ -148,11 +148,11 @@ export const la: Dict = {
   "search.title": "Quaere",
   "search.placeholder": "Orationes, sancti, paroeciae…",
   "search.prompt":
-    "Orationes, sanctos, duces, devotiones, paroecias et documenta Ecclesiae quaere.",
-  "search.unavailable": "Inquisitio nunc praesto non est. Mox iterum tempta.",
+    "Orationes, sanctos, enchiridia, devotiones, paroecias et documenta Ecclesiae quaere.",
+  "search.unavailable": "Inquisitio nunc praesto non est. Mox iterum conare.",
   "search.type.prayer": "Oratio",
   "search.type.litany": "Litaniae",
-  "search.type.saint": "Sanctus",
+  "search.type.saint": "Sancti",
   "search.type.apparition": "Apparitio",
   "search.type.ourLady": "Beata Virgo",
   "search.type.pope": "Summus Pontifex",
@@ -160,7 +160,7 @@ export const la: Dict = {
   "search.type.parish": "Paroecia",
   "search.type.devotion": "Devotio",
   "search.type.novena": "Novendiale",
-  "search.type.guide": "Dux",
+  "search.type.guide": "Enchiridion",
   "search.type.sacrament": "Sacramentum",
   "search.type.liturgy": "Liturgia",
   "search.type.churchDocument": "Documentum Ecclesiae",
@@ -186,7 +186,7 @@ export const la: Dict = {
   "listSearch.parishes": "Nomine, urbe vel codice postali quaere",
   "listSearch.parishesPlaceholder": "Nomen, urbs vel codex postalis",
   "listSearch.spiritualLife": "Exercitia spiritualia quaere",
-  "listSearch.guides": "Duces quaere",
+  "listSearch.guides": "Enchiridia quaere",
   "listSearch.liturgy": "In liturgia quaere",
   "listSearch.rites": "Ritus quaere",
   "listSearch.churchDocuments": "Documenta Ecclesiae quaere",
@@ -194,15 +194,16 @@ export const la: Dict = {
   "listSearch.novenas": "Novendialia quaere",
   "history.goToEvent": "Ad hunc eventum i",
   "history.doctorOfTheChurch": "{name}, Doctor Ecclesiae",
+  "history.doctorWomanOfTheChurch": "{name}, Doctor Ecclesiae",
   "history.yearBox": "Ad annum i",
   "history.sliderHint":
     "Sagittarum claves {years} annos movent; Shift tene ut singulos annos moveas. Index ad annum electum transit; Enter preme ut ad eventum eius pergas.",
   "admin.loading.greeting": "Salve!",
   "admin.login.title": "Introitus administratoris",
-  "admin.login.submit": "Intra",
+  "admin.login.submit": "Ingredi",
   "admin.dashboard.title": "Tabula administrationis",
-  "admin.signOut": "Exire",
-  "admin.welcomeLine": "Administrator intrasti.",
+  "admin.signOut": "Exi",
+  "admin.welcomeLine": "Ut administrator intus es.",
   "auth.error.retry":
     "Ratio tua creata non est. Tesseram tuam in utrumque campum tesserae et mensem annumque nativitatis iterum inscribe, legibus et condicionibus assentire, deinde «{button}» elige.",
   "auth.error.dailyLimit": "Hodie nullae aliae rationes creari possunt. Cras iterum conare.",
@@ -221,22 +222,22 @@ export const la: Dict = {
   "profile.journal.bodyTooLong":
     "Hoc scriptum {count} litteras habet; modus est {max}. Id brevius fac et iterum serva. Nihil amissum est.",
   "profile.journal.signedOut":
-    "Exiisti, quare hoc servatum non est. Quod scripsisti adhuc hic manet. In nova tabella ingredere, deinde redi et iterum serva.",
-  "profile.journal.logInNewTab": "Ingredi (in nova tabella aperitur)",
+    "Exiisti, quare hoc servatum non est. Quod scripsisti adhuc hic manet. In nova tabula ingredere, deinde redi et iterum serva.",
+  "profile.journal.logInNewTab": "Ingredi (in nova tabula aperitur)",
   "profile.journal.rateLimited":
     "Nimis saepe brevi tempore servavisti, quare hoc servatum non est. Quod scripsisti adhuc hic manet. Unum minutum exspecta, deinde iterum serva.",
   "profile.journal.saveFailed":
     "Servari non potuit. Quod scripsisti adhuc hic manet. Conexum tuum inspice, deinde iterum serva.",
   "profile.journal.notSaved":
     "Hoc scriptum servatum non est. Titulus usque ad {titleMax} litteras habere potest, scriptum usque ad {bodyMax}. Si tuum intra hos fines erat, unum minutum exspecta et iterum conare.",
-  "profile.journal.pdfLabel": "{title} imprime vel ut PDF serva (in nova tabella aperitur)",
+  "profile.journal.pdfLabel": "{title} imprime vel ut PDF serva (in nova tabula aperitur)",
   "profile.journal.printButton": "Imprime vel ut PDF serva",
   "profile.journal.serverFailed":
     "Servari non potuit propter difficultatem ex parte nostra. Quod scripsisti adhuc hic manet. Paulisper exspecta, deinde iterum serva.",
   "profile.journal.draftBack":
     "Quod non servaveras rediit, sicut id reliquisti. Nondum servatum est.",
   "profile.journal.leaveWarning":
-    "Quod scribis nondum servatum est. Si abieris, in hac tabella custodietur et redibit cum ad hanc paginam redieris. Nunc abire vis?",
+    "Quod scribis nondum servatum est. Si abieris, in hac tabula custodietur et redibit cum ad hanc paginam redieris. Nunc abire vis?",
   "profile.tab.journal": "Commentarii",
   "common.loading": "Oneratio",
   "common.loadingContent": "Recentissima edita onerantur…",
@@ -312,8 +313,8 @@ export const la: Dict = {
   "ourLady.filter.titles": "Tituli Mariani",
   "ourLady.filter.apparitions": "Apparitiones",
   "ourLady.filter.all": "Omnia",
-  "profile.favorites.removeFailed": "Hoc praedilectum removeri non potuit. Iterum conare.",
-  "profile.milestones.removeFailed": "Hic gradus removeri non potuit. Iterum conare.",
+  "profile.favorites.removeFailed": "Hoc dilectum removeri non potuit. Iterum conare.",
+  "profile.milestones.removeFailed": "Hoc miliarium removeri non potuit. Iterum conare.",
   "profile.goals.due": "Terminus: {date}",
   "calendar.outOfRange": "Hoc calendarium annos {first} ad {last} complectitur.",
   "readings.mass": "Missa",
@@ -643,7 +644,7 @@ export const la: Dict = {
     "Tessera saltem 8 signa habere debet, inter quae unam litteram maiusculam, unam litteram minusculam, unum numerum et unum signum speciale.",
   "auth.passwordRequirements":
     "Adhibe saltem 8 signa, inter quae unam litteram maiusculam, unam litteram minusculam, unum numerum et unum signum speciale.",
-  "auth.signOut": "Exire",
+  "auth.signOut": "Exi",
   "auth.forgot.title": "Tessera oblita",
   "auth.forgot.subtitle":
     "Inscriptionem electronicam tuam scribe, et nexum ad tesseram renovandam tibi mittemus.",
@@ -668,7 +669,7 @@ export const la: Dict = {
   "nav.group.liturgy": "Liturgia et Cultus",
   "nav.group.church": "Ecclesia",
   "nav.register": "Rationem crea",
-  "nav.logout": "Exire",
+  "nav.logout": "Exi",
   "nav.menu.open": "Indicem aperi",
   "nav.menu.close": "Indicem claude",
   "nav.landmark.tabs": "Praecipua",
@@ -680,14 +681,14 @@ export const la: Dict = {
   "home.ql.sacraments": "Septem Sacramenta",
   "home.ql.ocia": "Catechumenatus adultorum",
   "home.ql.rosary": "Rosarium recitare",
-  "home.ql.confession": "Dux ad Confessionem",
+  "home.ql.confession": "Enchiridion Confessionis",
   "home.ql.parish": "Paroeciam quaere",
   "prayers.title": "Orationes",
   "litanies.eyebrow": "Orationes",
   "litanies.title": "Litaniae",
   "litanies.subtitle":
     "Litaniae Ecclesiae, invocationes et responsiones continuae: a Litaniis Sanctorum ad Litanias Lauretanas et Sacratissimi Cordis Iesu.",
-  "litanies.empty": "Litaniae hic apparebunt, cum per Admin Worker probatae et editae erunt.",
+  "litanies.empty": "Litaniae hic apparebunt, cum editae erunt.",
   "prayers.save": "Inter orationes meas serva",
   "prayers.saved": "Servata",
   "prayers.print": "Imprime",
@@ -729,7 +730,7 @@ export const la: Dict = {
   "auth.forgot.rateLimited":
     "Nimis multa conamina tesserae renovandae. Post {minutes} min. iterum conare.",
   "auth.forgot.deliveryFailed":
-    "Epistulam ad tesseram renovandam mittere non potuimus. Fortasse ministerium epistularum non recte constitutum est. Auxilium pete aut paginam diagnosis administrationis inspice.",
+    "Epistulam ad tesseram renovandam mittere non potuimus. Postea iterum conare vel auxilium roga.",
   "auth.forgot.backToLogin": "Ad introitum redi",
   "auth.reset.title": "Tesseram renova",
   "auth.reset.subtitle": "Novam tesseram rationi tuae elige.",
@@ -754,7 +755,7 @@ export const la: Dict = {
   "profile.tab.apparitions": "Apparitiones",
   "profile.tab.devotions": "Devotiones",
   "profile.tab.parishes": "Paroeciae",
-  "profile.tab.milestones": "Gradus",
+  "profile.tab.milestones": "Miliaria",
   "profile.tab.goals": "Proposita mea",
   "profile.tab.completedGoals": "Proposita perfecta",
   "profile.tab.settings": "Optiones",
@@ -763,12 +764,12 @@ export const la: Dict = {
   "profile.tab.journalFavorites": "Scripta dilecta",
   "profile.tab.savedPrayers": "Orationes servatae",
   "profile.tab.savedLiturgy": "Res liturgicae servatae",
-  "profile.tab.savedLearning": "Duces formationis catholicae servati",
+  "profile.tab.savedLearning": "Enchiridia formationis catholicae servata",
   "profile.section.goals": "Proposita",
   "profile.section.journals": "Commentarii",
   "profile.section.savedPrayers": "Orationes servatae",
   "profile.section.savedLiturgy": "Res liturgicae servatae",
-  "profile.section.savedLearning": "Duces formationis catholicae servati",
+  "profile.section.savedLearning": "Enchiridia formationis catholicae servata",
   "profile.journal.newEntry": "Novum scriptum",
   "profile.journal.editEntry": "Scriptum muta",
   "profile.journal.title": "Titulus",
@@ -790,14 +791,14 @@ export const la: Dict = {
   "profile.avatar.unsupported": "Imaginem JPG, PNG aut WEBP elige",
   "profile.avatar.tooLarge": "Imago maior est quam ut servetur",
   "profile.milestones.sacraments": "Sacramenta",
-  "profile.milestones.spiritual": "Gradus spirituales",
-  "profile.milestones.personal": "Gradus proprii",
-  "profile.milestones.record": "Gradum nota",
+  "profile.milestones.spiritual": "Miliaria spiritualia",
+  "profile.milestones.personal": "Miliaria propria",
+  "profile.milestones.record": "Miliarium nota",
   "profile.milestones.delete": "Tolle",
-  "profile.milestones.deleteTitle": "Gradum tolle",
-  "profile.milestones.deleteBody": "Visne «{name}» ex gradibus tuis tollere?",
-  "profile.milestones.alreadyRecorded": "Iam notatus",
-  "profile.milestones.addCustom": "Gradum proprium adde",
+  "profile.milestones.deleteTitle": "Miliarium tolle",
+  "profile.milestones.deleteBody": "Visne «{name}» ex miliariis tuis tollere?",
+  "profile.milestones.alreadyRecorded": "Iam notatum",
+  "profile.milestones.addCustom": "Miliarium proprium adde",
   "profile.milestones.customTitle": "Titulus",
   "profile.milestones.customDesc": "Descriptio (si vis)",
   "profile.goals.new": "Novum propositum",
@@ -942,7 +943,11 @@ export const la: Dict = {
   // The prayer library's fourteen categories and the history timeline's themes, by
   // value, as the website's filters and cards and the apps' chips show them.
   "prayers.category.marian": "Mariana",
+  "prayers.category.christ": "De Christo",
   "prayers.category.angelic": "De Angelis",
+  "prayers.category.sacramental": "Sacramentalis",
+  "prayers.category.seasonal": "De temporibus liturgicis",
+  "prayers.category.daily": "Cotidiana",
   "prayers.category.eucharistic": "Eucharistica",
   "prayers.category.trinitarian": "De Sanctissima Trinitate",
   "prayers.category.act": "Actus",
@@ -994,7 +999,7 @@ export const la: Dict = {
   "listFilter.ourLady": "Titulos et apparitiones elige",
   "listFilter.rites": "Ritus per familias elige",
   "listFilter.churchDocuments": "Documenta per genus elige",
-  "listFilter.guides": "Duces per genus elige",
+  "listFilter.guides": "Enchiridia per genus elige",
   "listFilter.saints": "Sanctos per genus elige",
   "listFilter.parishes": "Per genus elige",
   "listFilter.spiritualLife": "Exercitia per genus elige",

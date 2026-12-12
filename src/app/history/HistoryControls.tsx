@@ -6,9 +6,9 @@ import { HistoryYearSlider } from "./HistoryYearSlider";
 import { HISTORY_PATH, SLIDER_KEY_STEP, historyHref, type HistoryLinkState } from "./historyUrl";
 import {
   FILTER_KEYS,
+  countIn,
   eraRange,
   eraRangeSpoken,
-  formatCount,
   historyEraLabel,
   historyThemeLabel,
   type HistoryFilterKey,
@@ -21,6 +21,8 @@ type EraChoice = {
   years: string;
   yearsSpoken: string;
   count: number;
+  /** The count for the eye, written the reader's way ("1,528", "1.528"). */
+  countShown: string;
   /** "35 events", in the reader's language and its plural. */
   countSpoken: string;
   href: string;
@@ -40,7 +42,7 @@ function EraCell({ choice }: { choice: EraChoice }) {
         {choice.years}
       </span>
       <span className="vf-history-era-count" aria-hidden="true">
-        {formatCount(choice.count)}
+        {choice.countShown}
       </span>
       <span className="sr-only">
         {`, ${choice.yearsSpoken}, `}
@@ -101,6 +103,7 @@ function EraChoices({
       years: t("history.era.toToday", { from: firstLabel }),
       yearsSpoken: t("history.era.spokenToToday", { from: firstLabel }),
       count: view.allErasCount,
+      countShown: countIn(locale, view.allErasCount),
       countSpoken: spokenCount(view.allErasCount),
       href: historyHref({ ...base, era: null }),
       current: view.era === null,
@@ -111,6 +114,7 @@ function EraChoices({
       years: eraRange(era, maxYear, t),
       yearsSpoken: eraRangeSpoken(era, maxYear, t),
       count: view.eraCounts[era.key] ?? 0,
+      countShown: countIn(locale, view.eraCounts[era.key] ?? 0),
       countSpoken: spokenCount(view.eraCounts[era.key] ?? 0),
       href: historyHref({ ...base, era: era.key }),
       current: view.era?.key === era.key,
@@ -129,7 +133,7 @@ function EraChoices({
             {current.name}
           </span>
           <span className="vf-chip-count">
-            <span aria-hidden="true">{formatCount(current.count)}</span>
+            <span aria-hidden="true">{current.countShown}</span>
             <span className="sr-only"> {current.countSpoken}</span>
           </span>
         </summary>
@@ -162,7 +166,7 @@ function ThemeMenu({
   // Each count, as the ear hears it: "42 events" in the reader's language and its plural.
   const count = (key: HistoryFilterKey) => (
     <span className="vf-chip-count">
-      <span aria-hidden="true">{formatCount(view.themeCounts[key])}</span>
+      <span aria-hidden="true">{countIn(locale, view.themeCounts[key])}</span>
       <span className="sr-only">
         {" "}
         {tPlural(t, locale, "history.eventCount", view.themeCounts[key])}

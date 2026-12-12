@@ -384,7 +384,7 @@ describe("the sentence for the ear", () => {
       /^At 1054: The Great Schism\. High Middle Ages: showing \d+ of \d+ events\.$/,
     );
     expect(historyStatusSpeech(view({ event: "pentecost" }))).toMatch(
-      /^Opened: Pentecost — the Church is born\. Apostolic Age: showing all \d+ events\.$/,
+      /^Opened: Pentecost: the Church is born\. Apostolic Age: showing all \d+ events\.$/,
     );
   });
 
@@ -396,7 +396,7 @@ describe("the sentence for the ear", () => {
       /^\d+ von \d+ Ereignissen angezeigt\. Im Jahr 1054: The Great Schism\.$/,
     );
     expect(said("fr", { event: "pentecost" })).toMatch(
-      /^Les \d+ événements sont affichés\. Ouvert\s: Pentecost .+\.$/,
+      /^Les \d+ événements sont affichés\. Ouvert\s: Pentecost: .+\.$/,
     );
     // Chinese closes a sentence with its own full stop and puts no space after it.
     expect(said("zh", { year: 1054 })).toMatch(

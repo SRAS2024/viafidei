@@ -1,4 +1,6 @@
+import { fill } from "@/lib/i18n/fill";
 import { isSupportedLocale, type Locale } from "@/lib/i18n/locales";
+import { typesetAll } from "@/lib/i18n/typography";
 
 export type EmailLocale = Locale;
 
@@ -51,7 +53,7 @@ const EN: EmailDictionary = {
     "Use the secure link below to choose a new password. This single-use link is valid for 15 minutes.",
   reset_cta: "Reset password for {name}",
   reset_fineprint:
-    "If you did not request a reset, you can ignore this email — your account is unchanged.",
+    "If you did not request a reset, you can ignore this email. Your account is unchanged.",
   verify_subject: "Email Verification",
   verify_heading: "Verify your Via Fidei email",
   verify_intro:
@@ -59,16 +61,16 @@ const EN: EmailDictionary = {
   verify_body: "Use the secure link below to verify your email.",
   verify_cta: "Verify email",
   verify_fineprint:
-    "This link and code expire at {expiresAt}. If you did not create an account, you can ignore this email.",
-  verify_select: "To verify your email address, select Verify email below.",
+    "This link and code expire on {expiresAt}. If you did not create an account, you can ignore this email.",
+  verify_select: "To verify your email address, select “Verify email” below.",
   code_lead: "Or enter this code in Via Fidei:",
-  code_expires: "This link and code expire at {expiresAt}.",
+  code_expires: "This link and code expire on {expiresAt}.",
 };
 
 const ES: EmailDictionary = {
   shared_copyright: "© {year} Via Fidei. Todos los derechos reservados.",
   welcome_subject: "¡Te damos la bienvenida!",
-  welcome_heading: "Bienvenido a Via Fidei",
+  welcome_heading: "Te damos la bienvenida a Via Fidei",
   welcome_intro: "Nos alegra acompañarte en este camino de la fe.",
   welcome_required: "Te damos la bienvenida, {name}. Cuenta creada correctamente.",
   welcome_cta: "Abrir Via Fidei",
@@ -81,7 +83,7 @@ const ES: EmailDictionary = {
     "Usa el enlace seguro a continuación para elegir una nueva contraseña. Este enlace de un solo uso es válido durante 15 minutos.",
   reset_cta: "Restablecer la contraseña de {name}",
   reset_fineprint:
-    "Si no solicitaste un restablecimiento, puedes ignorar este correo — tu cuenta permanece sin cambios.",
+    "Si no solicitaste un restablecimiento, puedes ignorar este correo: tu cuenta permanece sin cambios.",
   verify_subject: "Verificación de correo electrónico",
   verify_heading: "Verifica tu correo",
   verify_intro: "Hola {name}, confirma tu dirección de correo para terminar de crear tu cuenta.",
@@ -89,7 +91,7 @@ const ES: EmailDictionary = {
   verify_cta: "Verificar correo",
   verify_fineprint:
     "Este enlace y este código expiran el {expiresAt}. Si no creaste una cuenta, puedes ignorar este correo.",
-  verify_select: "Para verificar tu dirección de correo, selecciona Verificar correo abajo.",
+  verify_select: "Para verificar tu dirección de correo, selecciona «Verificar correo» abajo.",
   code_lead: "O escribe este código en Via Fidei:",
   code_expires: "Este enlace y este código expiran el {expiresAt}.",
 };
@@ -119,7 +121,8 @@ const FR: EmailDictionary = {
   verify_cta: "Vérifier l’e-mail",
   verify_fineprint:
     "Ce lien et ce code expirent le {expiresAt}. Si vous n'avez pas créé de compte, vous pouvez ignorer cet e-mail.",
-  verify_select: "Pour vérifier votre adresse e-mail, sélectionnez Vérifier l’e-mail ci-dessous.",
+  verify_select:
+    "Pour vérifier votre adresse e-mail, sélectionnez « Vérifier l’e-mail » ci-dessous.",
   code_lead: "Ou saisissez ce code dans Via Fidei :",
   code_expires: "Ce lien et ce code expirent le {expiresAt}.",
 };
@@ -127,7 +130,7 @@ const FR: EmailDictionary = {
 const IT: EmailDictionary = {
   shared_copyright: "© {year} Via Fidei. Tutti i diritti riservati.",
   welcome_subject: "Ti diamo il benvenuto!",
-  welcome_heading: "Benvenuto in Via Fidei",
+  welcome_heading: "Ti diamo il benvenuto in Via Fidei",
   welcome_intro: "Siamo lieti di camminare con te in questa via della fede.",
   welcome_required: "Ti diamo il benvenuto, {name}. Account creato correttamente.",
   welcome_cta: "Apri Via Fidei",
@@ -140,7 +143,7 @@ const IT: EmailDictionary = {
     "Usa il link sicuro qui sotto per scegliere una nuova password. Questo link monouso è valido per 15 minuti.",
   reset_cta: "Reimposta la password di {name}",
   reset_fineprint:
-    "Se non hai richiesto la reimpostazione, puoi ignorare questa email — il tuo account resta invariato.",
+    "Se non hai richiesto la reimpostazione, puoi ignorare questa email: il tuo account resta invariato.",
   verify_subject: "Verifica dell'email",
   verify_heading: "Verifica la tua email",
   verify_intro: "Ciao {name}, conferma il tuo indirizzo email per completare l'account.",
@@ -148,7 +151,7 @@ const IT: EmailDictionary = {
   verify_cta: "Verifica email",
   verify_fineprint:
     "Questo link e questo codice scadono il {expiresAt}. Se non hai creato un account, puoi ignorare questa email.",
-  verify_select: "Per verificare il tuo indirizzo email, seleziona Verifica email qui sotto.",
+  verify_select: "Per verificare il tuo indirizzo email, seleziona «Verifica email» qui sotto.",
   code_lead: "Oppure inserisci questo codice in Via Fidei:",
   code_expires: "Questo link e questo codice scadono il {expiresAt}.",
 };
@@ -157,41 +160,41 @@ const DE: EmailDictionary = {
   shared_copyright: "© {year} Via Fidei. Alle Rechte vorbehalten.",
   welcome_subject: "Willkommen!",
   welcome_heading: "Willkommen bei Via Fidei",
-  welcome_intro: "Wir freuen uns, diesen Weg des Glaubens mit dir zu gehen.",
+  welcome_intro: "Wir freuen uns, diesen Weg des Glaubens mit Ihnen zu gehen.",
   welcome_required: "Willkommen, {name}. Konto erfolgreich erstellt.",
   welcome_cta: "Via Fidei öffnen",
   welcome_fineprint:
-    "Falls du dieses Konto nicht erstellt hast, kannst du diese E-Mail ignorieren — die Adresse bleibt ungenutzt.",
+    "Falls Sie dieses Konto nicht erstellt haben, können Sie diese E-Mail ignorieren. Die Adresse bleibt ungenutzt.",
   reset_subject: "Passwort zurücksetzen",
-  reset_heading: "Setze dein Via-Fidei-Passwort zurück",
-  reset_intro: "Wir haben eine Anfrage zum Zurücksetzen deines Passworts erhalten.",
+  reset_heading: "Setzen Sie Ihr Via-Fidei-Passwort zurück",
+  reset_intro: "Wir haben eine Anfrage zum Zurücksetzen Ihres Passworts erhalten.",
   reset_body:
-    "Verwende den sicheren Link unten, um ein neues Passwort zu wählen. Dieser einmal verwendbare Link ist 15 Minuten gültig.",
+    "Verwenden Sie den sicheren Link unten, um ein neues Passwort zu wählen. Dieser einmal verwendbare Link ist 15 Minuten gültig.",
   reset_cta: "Passwort für {name} zurücksetzen",
   reset_fineprint:
-    "Wenn du kein Zurücksetzen angefordert hast, kannst du diese E-Mail ignorieren – dein Konto bleibt unverändert.",
+    "Wenn Sie kein Zurücksetzen angefordert haben, können Sie diese E-Mail ignorieren: Ihr Konto bleibt unverändert.",
   verify_subject: "E-Mail-Bestätigung",
   verify_heading: "E-Mail bestätigen",
   verify_intro:
-    "Hallo {name}, bitte bestätige deine E-Mail-Adresse, um dein Konto fertigzustellen.",
-  verify_body: "Verwende den sicheren Link unten, um deine E-Mail zu bestätigen.",
+    "Hallo {name}, bitte bestätigen Sie Ihre E-Mail-Adresse, um Ihr Konto fertigzustellen.",
+  verify_body: "Verwenden Sie den sicheren Link unten, um Ihre E-Mail-Adresse zu bestätigen.",
   verify_cta: "E-Mail bestätigen",
   verify_fineprint:
-    "Dieser Link und dieser Code laufen am {expiresAt} ab. Falls du kein Konto erstellt hast, kannst du diese E-Mail ignorieren.",
-  verify_select: "Um deine E-Mail-Adresse zu bestätigen, wähle unten E-Mail bestätigen.",
-  code_lead: "Oder gib diesen Code in Via Fidei ein:",
+    "Dieser Link und dieser Code laufen am {expiresAt} ab. Falls Sie kein Konto erstellt haben, können Sie diese E-Mail ignorieren.",
+  verify_select: "Um Ihre E-Mail-Adresse zu bestätigen, wählen Sie unten „E-Mail bestätigen“.",
+  code_lead: "Oder geben Sie diesen Code in Via Fidei ein:",
   code_expires: "Dieser Link und dieser Code laufen am {expiresAt} ab.",
 };
 
 const PT: EmailDictionary = {
   shared_copyright: "© {year} Via Fidei. Todos os direitos reservados.",
   welcome_subject: "Boas-vindas!",
-  welcome_heading: "Bem-vindo ao Via Fidei",
+  welcome_heading: "Boas-vindas ao Via Fidei",
   welcome_intro: "Estamos felizes por caminhar com você nesta via da fé.",
   welcome_required: "Boas-vindas, {name}. Conta criada com sucesso.",
   welcome_cta: "Abrir Via Fidei",
   welcome_fineprint:
-    "Se não criou esta conta, pode ignorar este e-mail e o endereço permanecerá sem uso.",
+    "Se você não criou esta conta, pode ignorar este e-mail, e o endereço permanecerá sem uso.",
   reset_subject: "Redefinição de senha",
   reset_heading: "Redefina sua senha do Via Fidei",
   reset_intro: "Recebemos um pedido para redefinir sua senha.",
@@ -199,15 +202,15 @@ const PT: EmailDictionary = {
     "Use o link seguro abaixo para escolher uma nova senha. Este link de uso único é válido por 15 minutos.",
   reset_cta: "Redefinir a senha de {name}",
   reset_fineprint:
-    "Se não solicitou a redefinição, pode ignorar este e-mail — sua conta permanece inalterada.",
+    "Se você não solicitou a redefinição, pode ignorar este e-mail: sua conta permanece inalterada.",
   verify_subject: "Verificação de e-mail",
   verify_heading: "Verifique seu e-mail",
   verify_intro: "Olá {name}, confirme seu endereço de e-mail para concluir sua conta.",
   verify_body: "Use o link seguro abaixo para verificar seu e-mail.",
   verify_cta: "Verificar e-mail",
   verify_fineprint:
-    "Este link e este código expiram em {expiresAt}. Se não criou uma conta, pode ignorar este e-mail.",
-  verify_select: "Para verificar seu endereço de e-mail, selecione Verificar e-mail abaixo.",
+    "Este link e este código expiram em {expiresAt}. Se você não criou uma conta, pode ignorar este e-mail.",
+  verify_select: "Para verificar seu endereço de e-mail, selecione “Verificar e-mail” abaixo.",
   code_lead: "Ou digite este código no Via Fidei:",
   code_expires: "Este link e este código expiram em {expiresAt}.",
 };
@@ -216,27 +219,27 @@ const PL: EmailDictionary = {
   shared_copyright: "© {year} Via Fidei. Wszelkie prawa zastrzeżone.",
   welcome_subject: "Witaj!",
   welcome_heading: "Witaj w Via Fidei",
-  welcome_intro: "Cieszymy się, że możemy iść z tobą tą drogą wiary.",
+  welcome_intro: "Cieszymy się, że możemy iść z Tobą tą drogą wiary.",
   welcome_required: "Witaj, {name}. Konto zostało pomyślnie utworzone.",
   welcome_cta: "Otwórz Via Fidei",
   welcome_fineprint:
-    "Jeśli nie zakładałeś tego konta, możesz zignorować tę wiadomość — adres pozostanie nieużywany.",
+    "Jeśli to konto nie zostało założone przez Ciebie, możesz zignorować tę wiadomość. Adres pozostanie nieużywany.",
   reset_subject: "Resetowanie hasła",
   reset_heading: "Zresetuj hasło Via Fidei",
-  reset_intro: "Otrzymaliśmy prośbę o zresetowanie twojego hasła.",
+  reset_intro: "Otrzymaliśmy prośbę o zresetowanie Twojego hasła.",
   reset_body:
     "Skorzystaj z bezpiecznego linku poniżej, aby wybrać nowe hasło. Ten jednorazowy link jest ważny przez 15 minut.",
   reset_cta: "Zresetuj hasło: {name}",
   reset_fineprint:
-    "Jeśli prośba o zresetowanie hasła nie pochodziła od ciebie, możesz zignorować tę wiadomość — twoje konto pozostaje bez zmian.",
+    "Jeśli prośba o zresetowanie hasła nie pochodziła od Ciebie, możesz zignorować tę wiadomość. Twoje konto pozostaje bez zmian.",
   verify_subject: "Weryfikacja adresu e-mail",
   verify_heading: "Zweryfikuj e-mail",
   verify_intro: "Cześć {name}, potwierdź swój adres e-mail, aby zakończyć konfigurację konta.",
   verify_body: "Skorzystaj z bezpiecznego linku poniżej, aby zweryfikować e-mail.",
   verify_cta: "Zweryfikuj e-mail",
   verify_fineprint:
-    "Ten link i ten kod wygasają {expiresAt}. Jeśli nie zakładałeś konta, możesz zignorować tę wiadomość.",
-  verify_select: "Aby zweryfikować swój adres e-mail, wybierz poniżej Zweryfikuj e-mail.",
+    "Ten link i ten kod wygasają {expiresAt}. Jeśli konto nie zostało założone przez Ciebie, możesz zignorować tę wiadomość.",
+  verify_select: "Aby zweryfikować swój adres e-mail, wybierz poniżej „Zweryfikuj e-mail”.",
   code_lead: "Albo wpisz ten kod w Via Fidei:",
   code_expires: "Ten link i ten kod wygasają {expiresAt}.",
 };
@@ -250,24 +253,24 @@ const LA: EmailDictionary = {
   welcome_cta: "Aperi Via Fidei",
   welcome_fineprint:
     "Si tu hanc rationem non condidisti, hanc epistulam neglegere potes; inscriptio inusitata manebit.",
-  reset_subject: "Tesserae restitutio",
-  reset_heading: "Tesseram tuam Via Fidei restitue",
-  reset_intro: "Petitionem accepimus ut tessera tua restituatur.",
+  reset_subject: "Tesserae renovatio",
+  reset_heading: "Tesseram tuam Via Fidei renova",
+  reset_intro: "Petitionem accepimus ut tessera tua renovetur.",
   reset_body:
     "Utere tuto nexu infra ut novam tesseram eligas. Hic nexus, semel tantum adhibendus, per 15 minuta valet.",
-  reset_cta: "Tesseram pro {name} restitue",
+  reset_cta: "Tesseram pro {name} renova",
   reset_fineprint:
-    "Si restitutionem non petisti, hanc epistulam neglegere potes — ratio tua non mutata est.",
+    "Si tesserae renovationem non petisti, hanc epistulam neglegere potes: ratio tua non mutata est.",
   verify_subject: "Inscriptionis electronicae confirmatio",
   verify_heading: "Inscriptionem confirma",
   verify_intro: "Salve {name}, inscriptionem tuam confirma ut rationem perficias.",
   verify_body: "Utere tuto nexu infra ad inscriptionem confirmandam.",
   verify_cta: "Inscriptionem confirma",
   verify_fineprint:
-    "Hic nexus et hic codex ad {expiresAt} expirant. Si rationem non condidisti, neglegere potes.",
-  verify_select: "Ut inscriptionem tuam confirmes, infra elige Inscriptionem confirma.",
+    "Hic nexus et hic codex die {expiresAt} exspirant. Si rationem non condidisti, hanc epistulam neglegere potes.",
+  verify_select: "Ut inscriptionem tuam confirmes, infra elige «Inscriptionem confirma».",
   code_lead: "Aut hunc codicem in Via Fidei inscribe:",
-  code_expires: "Hic nexus et hic codex ad {expiresAt} expirant.",
+  code_expires: "Hic nexus et hic codex die {expiresAt} exspirant.",
 };
 
 const TL: EmailDictionary = {
@@ -286,17 +289,17 @@ const TL: EmailDictionary = {
     "Gamitin ang ligtas na link sa ibaba upang pumili ng bagong password. Isang beses lang magagamit ang link na ito, at may bisa ito sa loob ng 15 minuto.",
   reset_cta: "I-reset ang password para kay {name}",
   reset_fineprint:
-    "Kung hindi ka humiling ng reset, maaari mong balewalain ang email na ito — hindi nagbago ang iyong account.",
+    "Kung hindi ka humiling ng reset, maaari mong balewalain ang email na ito. Hindi nagbago ang iyong account.",
   verify_subject: "Pag-verify ng Email",
   verify_heading: "I-verify ang iyong email",
-  verify_intro: "Kumusta {name}, kumpirmahin ang iyong email upang matapos ang account mo.",
+  verify_intro: "Kumusta {name}, kumpirmahin ang iyong email para makumpleto ang iyong account.",
   verify_body: "Gamitin ang ligtas na link sa ibaba upang i-verify ang iyong email.",
   verify_cta: "I-verify ang email",
   verify_fineprint:
-    "Ang link at code na ito ay magtatapos sa {expiresAt}. Kung hindi ka gumawa ng account, balewalain ang email.",
-  verify_select: "Para i-verify ang iyong email address, piliin ang I-verify ang email sa ibaba.",
+    "Mag-e-expire ang link at code na ito sa {expiresAt}. Kung hindi ka gumawa ng account, maaari mong balewalain ang email na ito.",
+  verify_select: "Para i-verify ang iyong email address, piliin ang “I-verify ang email” sa ibaba.",
   code_lead: "O ilagay ang code na ito sa Via Fidei:",
-  code_expires: "Ang link at code na ito ay magtatapos sa {expiresAt}.",
+  code_expires: "Mag-e-expire ang link at code na ito sa {expiresAt}.",
 };
 
 const VI: EmailDictionary = {
@@ -315,15 +318,15 @@ const VI: EmailDictionary = {
     "Dùng liên kết an toàn bên dưới để chọn mật khẩu mới. Liên kết dùng một lần này có hiệu lực trong 15 phút.",
   reset_cta: "Đặt lại mật khẩu cho {name}",
   reset_fineprint:
-    "Nếu bạn không yêu cầu đặt lại mật khẩu, bạn có thể bỏ qua email này — tài khoản của bạn vẫn giữ nguyên.",
+    "Nếu bạn không yêu cầu đặt lại mật khẩu, bạn có thể bỏ qua email này. Tài khoản của bạn vẫn giữ nguyên.",
   verify_subject: "Xác minh email",
   verify_heading: "Xác minh email",
   verify_intro: "Chào {name}, vui lòng xác nhận địa chỉ email để hoàn tất tài khoản.",
   verify_body: "Dùng liên kết an toàn bên dưới để xác minh email.",
   verify_cta: "Xác minh email",
   verify_fineprint:
-    "Liên kết và mã này hết hạn lúc {expiresAt}. Nếu bạn không tạo tài khoản, có thể bỏ qua email.",
-  verify_select: "Để xác minh địa chỉ email của bạn, hãy chọn Xác minh email bên dưới.",
+    "Liên kết và mã này hết hạn lúc {expiresAt}. Nếu bạn không tạo tài khoản, bạn có thể bỏ qua email này.",
+  verify_select: "Để xác minh địa chỉ email của bạn, hãy chọn “Xác minh email” bên dưới.",
   code_lead: "Hoặc nhập mã này trong Via Fidei:",
   code_expires: "Liên kết và mã này hết hạn lúc {expiresAt}.",
 };
@@ -351,7 +354,7 @@ const KO: EmailDictionary = {
   verify_cta: "이메일 인증",
   verify_fineprint:
     "이 링크와 코드는 {expiresAt}에 만료됩니다. 계정을 만들지 않으셨다면 이 이메일을 무시하세요.",
-  verify_select: "이메일 주소를 인증하려면 아래의 이메일 인증을 선택하세요.",
+  verify_select: "이메일 주소를 인증하려면 아래의 ‘이메일 인증’을 선택하세요.",
   code_lead: "또는 Via Fidei에서 이 코드를 입력하세요:",
   code_expires: "이 링크와 코드는 {expiresAt}에 만료됩니다.",
 };
@@ -369,7 +372,7 @@ const ZH: EmailDictionary = {
   reset_intro: "我们收到了重置您密码的请求。",
   reset_body: "请使用下面的安全链接设置新密码。此一次性链接在 15 分钟内有效。",
   reset_cta: "为{name}重置密码",
-  reset_fineprint: "如果您没有申请重置密码，可以忽略此邮件——您的账户保持不变。",
+  reset_fineprint: "如果您没有申请重置密码，可以忽略此邮件。您的账户保持不变。",
   verify_subject: "邮箱验证",
   verify_heading: "验证邮箱",
   verify_intro: "{name}，您好，请确认您的电子邮箱地址以完成账户设置。",
@@ -381,19 +384,20 @@ const ZH: EmailDictionary = {
   code_expires: "此链接和验证码于 {expiresAt} 过期。",
 };
 
+/** The words of every language, each set in its language's own punctuation. */
 const DICT: Record<EmailLocale, EmailDictionary> = {
-  en: EN,
-  es: ES,
-  fr: FR,
-  it: IT,
-  de: DE,
-  pt: PT,
-  pl: PL,
-  la: LA,
-  tl: TL,
-  vi: VI,
-  ko: KO,
-  zh: ZH,
+  en: typesetAll("en", EN),
+  es: typesetAll("es", ES),
+  fr: typesetAll("fr", FR),
+  it: typesetAll("it", IT),
+  de: typesetAll("de", DE),
+  pt: typesetAll("pt", PT),
+  pl: typesetAll("pl", PL),
+  la: typesetAll("la", LA),
+  tl: typesetAll("tl", TL),
+  vi: typesetAll("vi", VI),
+  ko: typesetAll("ko", KO),
+  zh: typesetAll("zh", ZH),
 };
 
 export function resolveEmailLocale(input: string | null | undefined): EmailLocale {
@@ -406,5 +410,5 @@ export function translateEmail(locale: EmailLocale): EmailDictionary {
 
 /** The copyright line for a message sent now, in the reader's language. */
 export function copyrightNotice(locale: EmailLocale, now: Date = new Date()): string {
-  return translateEmail(locale).shared_copyright.replace("{year}", String(now.getUTCFullYear()));
+  return fill(translateEmail(locale).shared_copyright, { year: now.getUTCFullYear() }, locale);
 }

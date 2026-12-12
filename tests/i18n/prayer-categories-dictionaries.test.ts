@@ -6,9 +6,9 @@
  * the apps ask the dictionaries for `prayers.category.<value>` and `history.theme.<key>`
  * for their filter chips. These pin that every category and theme is a dictionary word in
  * all twelve languages, written out in each language's own file rather than inherited
- * from English, with the English word for word as the code has it; that the six older
- * `prayers.category.*` keys are kept as they were; and that the labels come out in the
- * reader's language, with the English as the fallback.
+ * from English, with the English word for word as the code has it; that the four
+ * `prayers.category.*` words no category asks for today are written in every language too;
+ * and that the labels come out in the reader's language, with the English as the fallback.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -44,12 +44,17 @@ const ownFile = (locale: string) =>
 
 /** Words that are the same as English in that language, on purpose. */
 const SAME_ON_PURPOSE: Record<string, string[]> = {
-  es: ["prayers.category.novena", "prayers.category.general"],
+  es: ["prayers.category.novena", "prayers.category.general", "prayers.category.sacramental"],
   it: ["prayers.category.novena"],
-  pt: ["prayers.category.novena"],
+  pt: ["prayers.category.novena", "prayers.category.sacramental"],
 };
 
 const CATEGORY_KEYS = PRAYER_CATEGORIES.map((c) => `prayers.category.${c.value}`);
+
+/** Categories no prayer is in today: their words must not turn up in English if one is. */
+const SPARE_KEYS = ["christ", "sacramental", "seasonal", "daily"].map(
+  (value) => `prayers.category.${value}`,
+);
 const THEME_KEYS = FILTER_KEYS.map((k) => `history.theme.${k}`);
 
 describe("prayer category dictionary words", () => {
@@ -73,7 +78,12 @@ describe("prayer category dictionary words", () => {
   it("writes every category, and the chips' group and first chip, in each language's own file", () => {
     for (const locale of OTHERS) {
       const source = ownFile(locale);
-      for (const key of [...CATEGORY_KEYS, "prayers.filter.label", "prayers.filter.all"]) {
+      for (const key of [
+        ...CATEGORY_KEYS,
+        ...SPARE_KEYS,
+        "prayers.filter.label",
+        "prayers.filter.all",
+      ]) {
         expect(source, `${locale} ${key}`).toContain(`"${key}":`);
         const value = DICTIONARIES[locale][key];
         expect(value, `${locale} ${key}`).toBeTruthy();
