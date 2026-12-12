@@ -1,4 +1,7 @@
-import { formatLocalDate, type DateParts } from "@/i18n/format";
+import { addDays, dateOf, isDate, weekdayOf } from "@/i18n/civil";
+import { formatCivil, type DateParts } from "@/i18n/format";
+
+export { addDays };
 
 /**
  * The phone's time zone (the API's default is New York; the reader's own day is what counts).
@@ -16,28 +19,11 @@ export function deviceTimeZone(): string {
     // Not available: Intl below.
   }
   try {
+    // eslint-disable-next-line no-restricted-syntax -- the zone's own name, nothing is put into words.
     return Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
   } catch {
     return "America/New_York";
   }
-}
-
-/** A civil date (YYYY-MM-DD) for a local Date. */
-export function civilDate(d: Date): string {
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
-
-/** A local Date at noon for a civil date (noon: never shifted a day by a DST change). */
-export function fromCivil(date: string): Date {
-  const [y, m, d] = date.split("-").map(Number);
-  return new Date(y, (m ?? 1) - 1, d ?? 1, 12);
-}
-
-export function addDays(date: string, n: number): string {
-  const d = fromCivil(date);
-  d.setDate(d.getDate() + n);
-  return civilDate(d);
 }
 
 /** The calendar covers 1970-2099 (§4.6). */
@@ -50,8 +36,7 @@ export function inRange(date: string): boolean {
  * null when it is not a real civil date the calendar covers (then the Calendar opens on today).
  */
 export function calendarDateParam(v: unknown): string | null {
-  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
-  return civilDate(fromCivil(v)) === v && inRange(v) ? v : null;
+  return isDate(v) && inRange(v) ? v : null;
 }
 
 /** A civil date in the reader's language, Latin and Tagalog too (1.4: src/i18n/format.ts). */
@@ -66,7 +51,7 @@ export function formatDate(
   },
 ): string {
   try {
-    return formatLocalDate(fromCivil(date), locale, opts);
+    return formatCivil(date, locale, opts);
   } catch {
     return date;
   }
@@ -74,9 +59,7 @@ export function formatDate(
 
 /** The first day (Sunday 0 or Monday 1) of the week holding `date`. */
 export function startOfWeek(date: string, weekStart: 0 | 1): string {
-  const d = fromCivil(date);
-  const back = (d.getDay() - weekStart + 7) % 7;
-  return addDays(date, -back);
+  return addDays(date, -((weekdayOf(date) - weekStart + 7) % 7));
 }
 
 /** The seven dates of the week that starts on `start`. */
@@ -86,8 +69,12 @@ export function weekDates(start: string): string[] {
 
 /** A month as { y, m } (m 0–11) for a civil date. */
 export function monthOf(date: string): { y: number; m: number } {
-  const d = fromCivil(date);
-  return { y: d.getFullYear(), m: d.getMonth() };
+  return { y: Number(date.slice(0, 4)), m: Number(date.slice(5, 7)) - 1 };
+}
+
+/** The day's number in its month, as a grid's cell and a strip's day show it. */
+export function dayOfMonth(date: string): string {
+  return String(Number(date.slice(8)));
 }
 
 /**
@@ -95,11 +82,11 @@ export function monthOf(date: string): { y: number; m: number } {
  * leading and trailing cells of other months.
  */
 export function monthCells(y: number, m: number, weekStart: 0 | 1 = 0): (string | null)[] {
-  const first = new Date(y, m, 1, 12);
-  const lead = (first.getDay() - weekStart + 7) % 7;
-  const count = new Date(y, m + 1, 0, 12).getDate();
+  const lead = (weekdayOf(dateOf(y, m + 1, 1)) - weekStart + 7) % 7;
+  // The day before the next month's first is this month's last.
+  const count = Number(dateOf(y, m + 2, 0).slice(8));
   const cells: (string | null)[] = Array.from({ length: lead }, () => null);
-  for (let d = 1; d <= count; d++) cells.push(civilDate(new Date(y, m, d, 12)));
+  for (let d = 1; d <= count; d++) cells.push(dateOf(y, m + 1, d));
   while (cells.length % 7) cells.push(null);
   return cells;
 }

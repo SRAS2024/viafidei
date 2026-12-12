@@ -16,9 +16,10 @@
  * Pure and tested (__tests__/polish-14-content.test.ts).
  */
 import type { SectionKey } from "@/api/types";
+import { dateOf } from "./civil";
 import {
+  formatCivil,
   formatDayOfYear,
-  formatLocalDate,
   parseEnglishDate,
   romanNumeral,
   weekdayLabel,
@@ -301,7 +302,7 @@ function dayWords(t: Translate, text: string): string | null {
   const month = /^(\p{L}+) (\d{4})$/u.exec(text);
   const first = month ? parseEnglishDate(`${month[1]} 1`) : null;
   return month && first
-    ? formatLocalDate(new Date(Number(month[2]), first.month - 1, 1, 12), t.locale, {
+    ? formatCivil(dateOf(Number(month[2]), first.month, 1), t.locale, {
         month: "long",
         year: "numeric",
       })
@@ -342,9 +343,10 @@ function lastDayWords(t: Translate, text: string): string | null {
     const feast = parseEnglishDate(eve[1]!);
     if (!feast) return null;
     // 1 March: the eve is 28 February (a plain year's, as a novena's days are counted).
-    const before = new Date(2026, feast.month - 1, feast.day - 1, 12);
-    const day = { month: before.getMonth() + 1, day: before.getDate() };
-    return formatDayOfYear(day, t.locale).replace(/ /g, NO_BREAK);
+    const [, m, d] = dateOf(2026, feast.month, feast.day - 1)
+      .split("-")
+      .map(Number);
+    return formatDayOfYear({ month: m!, day: d! }, t.locale).replace(/ /g, NO_BREAK);
   }
   const named = DAY_THEN_ITS_FEAST.exec(text) ?? THE_DAY_ITSELF.exec(text);
   return named ? dayWords(t, named[1]!) : null;

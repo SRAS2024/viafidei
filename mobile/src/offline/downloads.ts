@@ -3,7 +3,7 @@
  * shows, its pray-along playlists and their ready clips, kept until removed. The item's
  * page and playlists are written into the response cache under the same keys the screens
  * ask for, so airplane mode opens and prays them; the bundle is also kept as a file and put
- * back into the cache at each launch (the cache's own limits never drop a download).
+ * back into the cache at each launch (in the language the app is in by then).
  *
  * A download follows the chosen voice: changing it downloads each item again in the new
  * voice (when online). Until that is done, offline pray-along plays the voice it was
@@ -152,13 +152,14 @@ async function fillCache(b: Bundle, voice: "female" | "male"): Promise<void> {
   const path = `/items/${type}/${encodeURIComponent(slug)}`;
   if (type === "guide") {
     for (let weekday = 0; weekday < 7; weekday++) {
-      await client.store(path, { query: { weekday } }, b.item);
+      await client.store(path, { query: { weekday }, keep: true }, b.item);
     }
-  } else await client.store(path, {}, b.item);
+  } else await client.store(path, { keep: true }, b.item);
   for (const a of b.audio ?? []) {
     if (!a.playlist) continue;
     const target = a.target as PrayAlongTarget;
-    await client.store("/pray-along", { query: prayAlongQuery(target, voice) }, a.playlist);
+    const query = prayAlongQuery(target, voice);
+    await client.store("/pray-along", { query, keep: true }, a.playlist);
   }
 }
 
@@ -200,7 +201,7 @@ export async function downloadItem(it: {
     try {
       bundleFile(it.type, it.slug).write(text);
     } catch {
-      // The cache copy still works until it is evicted; the next refresh writes the file.
+      // The cache has it all the same; the next refresh writes the file.
     }
     const prev = useDownloads.getState().items.find((x) => downloadKey(x.type, x.slug) === key);
     const sentIn = b.item.language?.requested ?? lang;
@@ -289,16 +290,26 @@ export async function restoreDownloads(): Promise<void> {
       // A damaged file is replaced by the next refresh.
     }
   }
-  const week = 7 * 86_400_000;
-  const voice = useSettings.getState().voice;
-  for (const d of useDownloads.getState().items) {
-    // Clips that were not ready yet, another voice chosen since, and a weekly look for
-    // changes (an unchanged bundle is a 304).
-    if (!d.complete || d.voice !== voice || Date.now() - Date.parse(d.savedAt) > week) {
-      void downloadItem(d).catch(() => undefined);
-    }
-  }
   followVoice();
+  const week = 7 * 86_400_000;
+  // Clips that were not ready yet, another voice chosen since, and a weekly look for changes
+  // (an unchanged bundle is a 304).
+  await downloadAgain(
+    (d) => !d.complete || inOtherVoice(d) || Date.now() - Date.parse(d.savedAt) > week,
+  );
+}
+
+const inOtherVoice = (d: Download) => d.voice !== useSettings.getState().voice;
+
+/**
+ * Those downloads once more, one after another: all at once, many of them would crowd the phone
+ * and the server would refuse the rest. Each as it is when its turn comes (it may be gone).
+ */
+async function downloadAgain(which: (d: Download) => boolean): Promise<void> {
+  for (const { type, slug } of useDownloads.getState().items) {
+    const d = useDownloads.getState().items.find((x) => x.type === type && x.slug === slug);
+    if (d && which(d)) await downloadItem(d).catch(() => undefined);
+  }
 }
 
 let following = false;
@@ -308,9 +319,6 @@ export function followVoice(): void {
   if (following) return;
   following = true;
   useSettings.subscribe((s, prev) => {
-    if (s.voice === prev.voice) return;
-    for (const d of useDownloads.getState().items) {
-      if (d.voice !== s.voice) void downloadItem(d).catch(() => undefined);
-    }
+    if (s.voice !== prev.voice) void downloadAgain(inOtherVoice);
   });
 }

@@ -2,7 +2,9 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { useT, useWeekStart } from "@/i18n";
-import { addDays, civilDate, formatDate, inRange, monthOf } from "@/screens/time";
+import { dateOf } from "@/i18n/civil";
+import { useToday } from "@/reminders/useToday";
+import { addDays, formatDate, inRange, monthOf } from "@/screens/time";
 import { space } from "@/theme/tokens";
 import { Button, IconButton } from "./Button";
 import { MonthGrid } from "./MonthGrid";
@@ -14,9 +16,9 @@ export function stepMonth(
   shown: { y: number; m: number },
   n: number,
 ): { y: number; m: number } | null {
-  const d = new Date(shown.y, shown.m + n, 1, 12);
-  if (!inRange(civilDate(d)) && !inRange(addDays(civilDate(d), 27))) return null;
-  return { y: d.getFullYear(), m: d.getMonth() };
+  const first = dateOf(shown.y, shown.m + 1 + n, 1);
+  if (!inRange(first) && !inRange(addDays(first, 27))) return null;
+  return monthOf(first);
 }
 
 /**
@@ -33,7 +35,7 @@ export function MonthHeader({
   testIDPrefix?: string;
 }) {
   const t = useT();
-  const label = formatDate(civilDate(new Date(shown.y, shown.m, 1, 12)), t.locale, {
+  const label = formatDate(dateOf(shown.y, shown.m + 1, 1), t.locale, {
     month: "long",
     year: "numeric",
   });
@@ -81,7 +83,7 @@ export function DatePicker({
 }) {
   const t = useT();
   const weekStart = useWeekStart();
-  const today = civilDate(new Date());
+  const today = useToday();
   const [shown, setShown] = useState(() => monthOf(value ?? today));
   return (
     <Sheet

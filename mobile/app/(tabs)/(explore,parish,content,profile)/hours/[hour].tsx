@@ -21,9 +21,10 @@ import type { Block } from "@/api/types";
 import { usePageNavigation } from "@/explore/navigation";
 import { useHours } from "@/hours/availability";
 import { useT, type MessageKey } from "@/i18n";
+import { usePrayingDay } from "@/reminders/useToday";
 import { openExternal } from "@/routes/links";
 import { currentTab, firstPageOf, useNav } from "@/routes/nav";
-import { civilDate, deviceTimeZone, formatDate } from "@/screens/time";
+import { deviceTimeZone, formatDate } from "@/screens/time";
 import { isHourKey } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
 import { usePrayedHere, WHOLE_PRAYER_SECONDS } from "@/streak/usePrayedHere";
@@ -73,9 +74,11 @@ function Hour() {
   const key = isHourKey(hour) ? hour : "morning";
   const church = useSettings((s) => s.church);
   const name = t(`hours.${key}` as MessageKey);
+  // Its day stays while it is prayed, also over midnight (Night Prayer begun at 11:50 PM).
+  const date = usePrayingDay();
   const res = useApiResource<HourAnswer>(`/hours/${key}`, {
     keep: true,
-    query: { date: civilDate(new Date()), tz: deviceTimeZone(), church },
+    query: { date, tz: deviceTimeZone(), church },
   });
   const d = res.data;
   // 1.4: an Hour kept open long enough to pray it counts for the prayer streak.

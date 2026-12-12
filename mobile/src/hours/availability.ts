@@ -16,8 +16,9 @@ import { create } from "zustand";
 import { getApiClient } from "@/api";
 import { ApiError } from "@/api/errors";
 import type { Reminder } from "@/reminders/model";
+import { todayHere } from "@/reminders/useToday";
 import { currentTab, firstPageOf } from "@/routes/nav";
-import { civilDate, deviceTimeZone } from "@/screens/time";
+import { deviceTimeZone } from "@/screens/time";
 import { persist } from "@/store/phone";
 import { useSettings } from "@/store/settings";
 
@@ -97,7 +98,7 @@ export function probeHours(): Promise<boolean> {
     try {
       const r = await getApiClient().get<unknown>("/hours/morning", {
         query: {
-          date: civilDate(new Date()),
+          date: todayHere(),
           tz: deviceTimeZone(),
           church: useSettings.getState().church,
         },

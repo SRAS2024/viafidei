@@ -36,7 +36,6 @@ import {
   type MessageKey,
 } from "@/i18n";
 import { deleteFailure } from "@/journal/failure";
-import { civilDate } from "@/screens/time";
 
 import { APP_ID, GoalsServer, OFFLINE } from "./support/goals-server";
 
@@ -113,7 +112,7 @@ describe("a goal as it is read", () => {
 
   it("was completed on the day it was where the member is", () => {
     const at = new Date(2026, 11, 8, 0, 5);
-    expect(completedDay({ completedAt: at.toISOString() })).toBe(civilDate(at));
+    expect(completedDay({ completedAt: at.toISOString() })).toBe("2026-12-08");
     expect(completedDay({ completedAt: null })).toBeNull();
     expect(completedDay({ completedAt: "yesterday" })).toBeNull();
   });

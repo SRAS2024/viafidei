@@ -33,6 +33,26 @@ module.exports = defineConfig([
     },
   },
   {
+    // A day or an hour is never asked of the engine: it keeps the zone the app started in, and after
+    // a flight its today is another day (src/i18n/civil.ts says it whole).
+    files: ["app/**/*.{ts,tsx}", "src/**/*.{ts,tsx}", "modules/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...[
+          "CallExpression[callee.property.name=/^(get|set)(Day|Date|Month|FullYear|Hours|Minutes|Seconds|Milliseconds)$/]",
+          "CallExpression[callee.property.name=/^toLocale(Date|Time)String$/]",
+          "NewExpression[callee.name='Date'][arguments.length>1]",
+          "MemberExpression[object.name='Intl'][property.name='DateTimeFormat']",
+        ].map((selector) => ({
+          selector,
+          message:
+            "The engine keeps the time zone the app started in. Today is todayHere() or useToday() (src/reminders/useToday.ts), a time is clockAt() or at() with the phone's zone (src/reminders/model.ts), and a date is counted in src/i18n/civil.ts and put into words by formatDate() or formatTime().",
+        })),
+      ],
+    },
+  },
+  {
     files: ["scripts/**", "tools/**", "**/*.config.js", "babel.config.js"],
     rules: { "no-console": "off" },
   },

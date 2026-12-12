@@ -1,8 +1,10 @@
+import { waitFor } from "@testing-library/react-native";
+
 import { ApiClient } from "@/api/client";
 import { MemoryCache } from "@/api/cache";
 import { sizeLabel } from "@/mycontent/cards";
 
-const net = { offline: false };
+const net = { offline: false, atOnce: 0, mostAtOnce: 0 };
 const bundle = {
   item: { id: "p1", type: "prayer", slug: "memorare", title: "Memorare", url: "", body: {} },
   prayers: [],
@@ -34,7 +36,14 @@ const mockClient = new ApiClient({
   maxAttempts: 1,
   fetch: async (url) => {
     if (net.offline) throw new Error("offline");
-    if (url.includes("/offline")) return new Response(JSON.stringify(bundle), { status: 200 });
+    if (url.includes("/offline")) {
+      net.mostAtOnce = Math.max(net.mostAtOnce, ++net.atOnce);
+      await new Promise((r) => setTimeout(r, 1));
+      net.atOnce--;
+      const slug = url.split("/").at(-2)!;
+      const item = { ...bundle.item, slug, title: slug === "memorare" ? "Memorare" : slug };
+      return new Response(JSON.stringify({ ...bundle, item }), { status: 200 });
+    }
     return new Response("{}", { status: 404 });
   },
 });
@@ -46,6 +55,7 @@ import {
   downloadTitle,
   followVoice,
   removeDownload,
+  restoreDownloads,
   useDownloads,
 } from "@/offline/downloads";
 // eslint-disable-next-line import/first
@@ -89,8 +99,7 @@ describe("downloads for offline", () => {
     bundle.clips = [{ url: male, ready: true }];
     followVoice();
     useSettings.getState().setVoice("male");
-    await new Promise((r) => setTimeout(r, 0));
-    await new Promise((r) => setTimeout(r, 0));
+    await waitFor(() => expect(useDownloads.getState().items[0]!.voice).toBe("male"));
     const d = useDownloads.getState().items[0]!;
     expect(d).toMatchObject({ voice: "male", clips: [male], complete: true });
     expect(localClipFor(male)).toMatch(/^file:/);
@@ -98,6 +107,23 @@ describe("downloads for offline", () => {
     removeDownload("prayer", "memorare");
     useSettings.getState().setVoice("female");
     bundle.clips = [{ url: female, ready: true }];
+  });
+
+  it("many are looked at again one after another, and one removed meanwhile stays removed", async () => {
+    net.offline = false;
+    const slugs = Array.from({ length: 12 }, (_, i) => `prayer-${i}`);
+    for (const slug of slugs) await downloadItem({ type: "prayer", slug, title: slug });
+    const long = "2026-01-01T00:00:00.000Z";
+    useDownloads.setState((s) => ({ items: s.items.map((d) => ({ ...d, savedAt: long })) }));
+    net.mostAtOnce = 0;
+    const done = restoreDownloads();
+    removeDownload("prayer", "prayer-0");
+    await done;
+    expect(net.mostAtOnce).toBe(1);
+    const items = useDownloads.getState().items;
+    expect(items.map((d) => d.slug).sort()).toEqual(slugs.slice(1).sort());
+    expect(items.every((d) => d.savedAt > long)).toBe(true);
+    for (const slug of slugs) removeDownload("prayer", slug);
   });
 
   it("keeps each download's title in the language it came in; the list says the reader's", async () => {

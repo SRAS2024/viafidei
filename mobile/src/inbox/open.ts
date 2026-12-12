@@ -81,6 +81,8 @@ export function notificationRoute(
 ): string | null {
   const d = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
   const parsed = parseRequestId(identifier);
+  // One notice for several prayers: all of them are in My Content.
+  if (d.kind === "several") return MY_CONTENT_PATH;
   if (d.kind === "readings" || (parsed && "readings" in parsed)) return readingsSessionHref();
   const reminderId =
     typeof d.reminderId === "string" && SESSION_ID.test(d.reminderId)

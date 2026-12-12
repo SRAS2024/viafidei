@@ -26,7 +26,10 @@ export type InboxEntry = {
 };
 
 export const INBOX_STORAGE_KEY = "viafidei-inbox";
-export const INBOX_MAX = 100;
+/** Every notification of this time stays in the list, however many there are. */
+const INBOX_KEEP_MS = 7 * 86_400_000;
+/** Older ones stay while the list is no longer than this. */
+export const INBOX_LONG = 100;
 
 type InboxState = {
   entries: InboxEntry[];
@@ -35,8 +38,8 @@ type InboxState = {
    * those due since then. Null until the first look.
    */
   checkedAt: string | null;
-  /** Adds an entry (a known id is left as it is), newest first, keeping at most INBOX_MAX. */
-  add: (entry: InboxEntry) => void;
+  /** Adds entries (a known id is left as it is); the list is kept newest first. */
+  add: (...entries: InboxEntry[]) => void;
   /** Every entry read now (the panel opened). */
   markAllRead: () => void;
   /** One entry read now (its notification was tapped). */
@@ -65,12 +68,17 @@ export const useInbox = create<InboxState>()(
     (set, get) => ({
       entries: [],
       checkedAt: null,
-      add: (entry) => {
-        if (get().entries.some((e) => e.id === entry.id)) return;
-        const entries = [entry, ...get().entries]
-          .sort((a, b) => (a.firedAt < b.firedAt ? 1 : a.firedAt > b.firedAt ? -1 : 0))
-          .slice(0, INBOX_MAX);
-        set({ entries });
+      add: (...added) => {
+        const all = new Map(get().entries.map((e) => [e.id, e]));
+        const known = all.size;
+        for (const e of added) if (!all.has(e.id)) all.set(e.id, e);
+        if (all.size === known) return;
+        const oldest = new Date(Date.now() - INBOX_KEEP_MS).toISOString();
+        set({
+          entries: [...all.values()]
+            .sort((a, b) => (a.firedAt < b.firedAt ? 1 : a.firedAt > b.firedAt ? -1 : 0))
+            .filter((e, i) => i < INBOX_LONG || e.firedAt > oldest),
+        });
       },
       markAllRead: () => {
         const now = new Date().toISOString();

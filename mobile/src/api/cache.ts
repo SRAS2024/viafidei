@@ -2,8 +2,10 @@
  * Offline-first response cache. Public content only: a response fetched with a member's
  * token is never written here (the API marks those private, no-store).
  *
- * - `kept` entries are what the person opened (item pages): kept until the cap, newest first.
- * - other entries (lists, search, today) are a small rolling window.
+ * - `kept` entries are what the person opened (item pages), downloaded or saved: none is ever
+ *   dropped, however many there are.
+ * - other entries (lists, search, the days) go once they are older than ROLLING_MS, except the
+ *   newest ROLLING_MAX of them.
  */
 export type CachedResponse = {
   key: string;
@@ -20,7 +22,9 @@ export interface ResponseCache {
   clear(): Promise<void>;
 }
 
-export const CACHE_LIMITS = { kept: 2000, rolling: 300 } as const;
+export const ROLLING_MAX = 300;
+/** Longer than the week of readings kept for offline days (src/reminders/readings.ts) is needed. */
+export const ROLLING_MS = 8 * 86_400_000;
 
 /** In memory (tests, web, and a fallback when the database cannot open). */
 export class MemoryCache implements ResponseCache {
@@ -34,7 +38,12 @@ export class MemoryCache implements ResponseCache {
     const prev = this.rows.get(entry.key);
     // Once opened, an entry stays kept even if a list later fetches the same URL.
     this.rows.set(entry.key, { ...entry, kept: entry.kept || Boolean(prev?.kept) });
-    this.evict();
+    [...this.rows.values()]
+      .filter((r) => !r.kept)
+      .sort((a, b) => b.fetchedAt - a.fetchedAt)
+      .slice(ROLLING_MAX)
+      .filter((r) => r.fetchedAt < entry.fetchedAt - ROLLING_MS)
+      .forEach((r) => this.rows.delete(r.key));
   }
 
   async delete(key: string) {
@@ -47,18 +56,6 @@ export class MemoryCache implements ResponseCache {
 
   size() {
     return this.rows.size;
-  }
-
-  private evict() {
-    for (const kept of [true, false]) {
-      const limit = kept ? CACHE_LIMITS.kept : CACHE_LIMITS.rolling;
-      const group = [...this.rows.values()].filter((r) => r.kept === kept);
-      if (group.length <= limit) continue;
-      group
-        .sort((a, b) => a.fetchedAt - b.fetchedAt)
-        .slice(0, group.length - limit)
-        .forEach((r) => this.rows.delete(r.key));
-    }
   }
 }
 
@@ -125,18 +122,12 @@ export class SqliteCache implements ResponseCache {
       entry.fetchedAt,
       entry.kept ? 1 : 0,
     );
-    for (const [kept, limit] of [
-      [1, CACHE_LIMITS.kept],
-      [0, CACHE_LIMITS.rolling],
-    ] as const) {
-      await db.runAsync(
-        `DELETE FROM responses WHERE kept = ? AND key NOT IN
-           (SELECT key FROM responses WHERE kept = ? ORDER BY fetched_at DESC LIMIT ?)`,
-        kept,
-        kept,
-        limit,
-      );
-    }
+    await db.runAsync(
+      `DELETE FROM responses WHERE kept = 0 AND fetched_at < ? AND key NOT IN
+         (SELECT key FROM responses WHERE kept = 0 ORDER BY fetched_at DESC LIMIT ?)`,
+      entry.fetchedAt - ROLLING_MS,
+      ROLLING_MAX,
+    );
   }
 
   async delete(key: string) {

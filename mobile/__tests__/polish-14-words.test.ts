@@ -11,8 +11,8 @@ import path from "node:path";
 import { counted, pluralCategory, SUPPORTED_LOCALES, translate, translatorFor } from "@/i18n";
 import { APP_DICTIONARIES, type AppKey } from "@/i18n/app";
 import {
+  formatCivil,
   formatDayOfYear,
-  formatLocalDate,
   formatNumber,
   intlTag,
   parseEnglishDate,
@@ -102,15 +102,13 @@ describe("punctuation, over every word of every dictionary", () => {
 });
 
 describe("dates in the reader's language", () => {
-  const friday = new Date(2026, 11, 11, 12);
-
   it("Latin has its own names everywhere (Intl has none and wrote English)", () => {
     expect(formatDate("2026-12-11", "la")).toBe("Feria sexta, 11 Decembris 2026");
     expect(formatDate("2026-12-01", "la", { month: "long", year: "numeric" })).toBe(
       "December 2026",
     );
     expect(
-      formatLocalDate(friday, "la", { weekday: "short", month: "short", day: "numeric" }),
+      formatCivil("2026-12-11", "la", { weekday: "short", month: "short", day: "numeric" }),
     ).toBe("Fer. VI, 11 Dec.");
     expect(weekdayLabel(0, "la", "narrow")).toBe("D");
     expect(weekdayLabel(6, "la")).toBe("Sabbato");
@@ -362,11 +360,7 @@ describe("what the bell lists, and what Saved says", () => {
   it("a day and its time, with the language's own comma between them", () => {
     const when = (locale: Locale) =>
       plain(
-        whenLabel(
-          new Date(2026, 11, 1, 19, 5).toISOString(),
-          new Date(2026, 11, 12, 10),
-          translatorFor(locale),
-        ),
+        whenLabel(new Date(2026, 11, 1, 19, 5).toISOString(), "2026-12-12", translatorFor(locale)),
       );
     expect(when("en")).toBe("Tue, Dec 1, 7:05 PM");
     expect(when("fr")).toBe("mar. 1er déc., 19:05");

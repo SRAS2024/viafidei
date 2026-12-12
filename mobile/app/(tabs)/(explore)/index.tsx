@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { RefreshControl, useWindowDimensions, View } from "react-native";
 
 import type { ViewRef } from "@/a11y";
@@ -17,12 +17,15 @@ import { featuredCards, featuredDayKey } from "@/explore/homeWords";
 import { usePrayerLibrary } from "@/explore/usePrayerLibrary";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
+import { useToday, watchTheDay } from "@/reminders/useToday";
 import { dayResult, DayNotices } from "@/screens/DayView";
 import { refreshLabel } from "@/screens/SectionParts";
-import { civilDate, deviceTimeZone } from "@/screens/time";
+import { deviceTimeZone } from "@/screens/time";
 import { useSettings } from "@/store/settings";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
+
+const followUtc = (changed: () => void) => watchTheDay(changed, () => ["UTC"]);
 
 /**
  * The Explore tab's main page (1.2, E1): the website's home page, section by section, with the
@@ -36,19 +39,9 @@ export default function ExploreHome() {
   const { fontScale } = useWindowDimensions();
   const church = useSettings((s) => s.church);
   const headingRef = useRef<ViewRef>(null);
-  const [date, setDate] = useState(() => civilDate(new Date()));
+  const date = useToday();
   // The website's featured prayers change with the day in UTC (its server's day).
-  const [dayKey, setDayKey] = useState(() => featuredDayKey());
-  // A device left open past midnight moves on to the new day when it comes back.
-  useEffect(() => {
-    const id = setInterval(() => {
-      const now = civilDate(new Date());
-      setDate((d) => (d === now ? d : now));
-      const key = featuredDayKey();
-      setDayKey((k) => (k === key ? k : key));
-    }, 60_000);
-    return () => clearInterval(id);
-  }, []);
+  const dayKey = useSyncExternalStore(followUtc, () => featuredDayKey());
   const today = useApiResource<Today>("/today", {
     query: { date, tz: deviceTimeZone(), church },
   });
@@ -94,8 +87,6 @@ export default function ExploreHome() {
             haptics.light();
             before.current = today.data;
             setRefreshing(true);
-            setDate(civilDate(new Date()));
-            setDayKey(featuredDayKey());
             today.reload();
             library.reload();
           }}

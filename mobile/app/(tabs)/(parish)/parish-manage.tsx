@@ -25,6 +25,7 @@ export default function ParishManageScreen() {
   const headingRef = useRef<ViewRef>(null);
   const detail = useApiResource<ItemDetail<ParishBody>>(
     parish ? `/items/parish/${encodeURIComponent(parish.slug)}` : null,
+    { keep: true },
   );
   // No parish to manage (removed elsewhere, or an old link): the tab's first page.
   useEffect(() => {

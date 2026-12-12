@@ -4,9 +4,9 @@ import {
   Animated,
   BackHandler,
   Easing,
+  FlatList,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -22,32 +22,29 @@ import { useT, type Translate } from "@/i18n";
 import { comma } from "@/i18n/typography";
 import { inboxHref } from "@/inbox/open";
 import { useInbox, type InboxEntry } from "@/inbox/store";
-import { formatDate } from "@/screens/time";
+import { civil, clockAt } from "@/reminders/model";
+import { useToday } from "@/reminders/useToday";
+import { addDays, deviceTimeZone, formatDate } from "@/screens/time";
 import { useTheme } from "@/theme";
 import { motion, space } from "@/theme/tokens";
 
 /** The panel's opening: the page "turns down" from under the header (E6). */
 export const PANEL_MS = motion.normal + 60;
 
-function localDay(d: Date): string {
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${m}-${day}`;
-}
-
 /**
- * Pure and tested: when an entry fired, as the panel says it: "Today, 7:00 AM", "Yesterday,
- * 9:30 PM", else the date and time ("Tue, Dec 1, 7:00 AM").
+ * Pure and tested: when an entry fired, as the panel says it on the day `today`, by the phone's
+ * clock where it is now: "Today, 7:00 AM", "Yesterday, 9:30 PM", else the date and time ("Tue,
+ * Dec 1, 7:00 AM").
  */
-export function whenLabel(firedAt: string, now: Date, t: Translate): string {
+export function whenLabel(firedAt: string, today: string, t: Translate): string {
   const at = new Date(firedAt);
   if (Number.isNaN(at.getTime())) return "";
-  const time = formatTime(at.getHours(), at.getMinutes(), t.locale);
-  const day = localDay(at);
-  if (day === localDay(now)) return t("inbox.today", { time });
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (day === localDay(yesterday)) return t("inbox.yesterday", { time });
+  const tz = deviceTimeZone();
+  const { hour, minute } = clockAt(at, tz);
+  const time = formatTime(hour, minute, t.locale);
+  const day = civil(at, tz);
+  if (day === today) return t("inbox.today", { time });
+  if (day === addDays(today, -1)) return t("inbox.yesterday", { time });
   const date = formatDate(day, t.locale, { weekday: "short", month: "short", day: "numeric" });
   return `${date}${comma(t.locale)}${time}`;
 }
@@ -90,7 +87,6 @@ export function NotificationsPanel({
   const { colors, minTarget } = useTheme();
   const reduceMotion = useReduceMotion();
   const { height: windowHeight } = useWindowDimensions();
-  const entries = useInbox((s) => s.entries);
   const heading = t("bell.label");
   const words = useWholeWords(heading);
   const headingRef = useRef<ViewRef>(null);
@@ -142,7 +138,6 @@ export function NotificationsPanel({
   }, [open, onClose]);
 
   if (!shown) return null;
-  const now = new Date();
   return (
     <View
       testID="notifications-panel"
@@ -225,81 +220,102 @@ export function NotificationsPanel({
               </Text>
             </Focusable>
           </View>
-          <ScrollView
-            // The panel never covers the whole page: some of it stays dimmed below, to tap.
-            style={{
-              flexGrow: 0,
-              maxHeight: Math.max(160, (windowHeight - top) * 0.8 - minTarget),
-            }}
-            contentContainerStyle={{ paddingBottom: space.tight }}
-            testID="notifications-list"
-          >
-            {entries.length === 0 ? (
-              <View
-                testID="notifications-empty"
-                style={{ padding: space.gutter, gap: space.hair }}
-                accessible
-              >
-                <Text variant="rowTitle">{t("inbox.empty")}</Text>
-                <Text variant="note" tone="soft">
-                  {t("inbox.emptyBody")}
-                </Text>
-              </View>
-            ) : (
-              entries.map((entry, i) => {
-                const when = whenLabel(entry.firedAt, now, t);
-                const unread = !entry.readAt;
-                // An entry with no page of its own is no link (no chevron); a tap closes.
-                const opens = inboxHref(entry) !== null;
-                return (
-                  <Focusable
-                    key={entry.id}
-                    testID={`inbox-${entry.id}`}
-                    accessibilityRole={opens ? "link" : undefined}
-                    accessibilityLabel={entryLabel(entry, when, t)}
-                    onPress={() => onOpenEntry(entry)}
-                    style={({ pressed }) => ({
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: space.close,
-                      minHeight: 56,
-                      paddingVertical: space.close,
-                      paddingLeft: space.gutter,
-                      paddingRight: space.close,
-                      borderTopWidth: i === 0 ? 0 : 1,
-                      borderTopColor: colors.rule,
-                      backgroundColor: pressed ? colors.surfacePressed : "transparent",
-                    })}
-                  >
-                    <View
-                      style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: 4,
-                        backgroundColor: unread ? colors.accent : "transparent",
-                      }}
-                    />
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text variant="rowTitle">{entry.title}</Text>
-                      {entry.body ? (
-                        <Text variant="meta" tone="soft">
-                          {entry.body}
-                        </Text>
-                      ) : null}
-                      {when ? (
-                        <Text variant="label" tone="faint">
-                          {when}
-                        </Text>
-                      ) : null}
-                    </View>
-                    {opens ? <Icon name="chevronRight" size={18} color={colors.inkFaint} /> : null}
-                  </Focusable>
-                );
-              })
-            )}
-          </ScrollView>
+          {/* The panel never covers the whole page: some of it stays dimmed below, to tap. */}
+          <Entries
+            maxHeight={Math.max(160, (windowHeight - top) * 0.8 - minTarget)}
+            onOpenEntry={onOpenEntry}
+          />
         </Animated.View>
       </View>
     </View>
+  );
+}
+
+/** The notifications themselves, each with when it came as it is said on this day. */
+function Entries({
+  maxHeight,
+  onOpenEntry,
+}: {
+  maxHeight: number;
+  onOpenEntry: (entry: InboxEntry) => void;
+}) {
+  const t = useT();
+  const { colors } = useTheme();
+  const entries = useInbox((s) => s.entries);
+  const today = useToday();
+  return (
+    <FlatList
+      style={{ flexGrow: 0, maxHeight }}
+      contentContainerStyle={{ paddingBottom: space.tight }}
+      testID="notifications-list"
+      data={entries}
+      keyExtractor={(entry) => entry.id}
+      // As a Screen's list: a week of many prayers is long, and only the rows near the
+      // screen are kept drawn (none of them hidden from the screen reader).
+      initialNumToRender={30}
+      maxToRenderPerBatch={20}
+      windowSize={21}
+      ListEmptyComponent={
+        <View
+          testID="notifications-empty"
+          style={{ padding: space.gutter, gap: space.hair }}
+          accessible
+        >
+          <Text variant="rowTitle">{t("inbox.empty")}</Text>
+          <Text variant="note" tone="soft">
+            {t("inbox.emptyBody")}
+          </Text>
+        </View>
+      }
+      renderItem={({ item: entry, index: i }) => {
+        const when = whenLabel(entry.firedAt, today, t);
+        const unread = !entry.readAt;
+        // An entry with no page of its own is no link (no chevron); a tap closes.
+        const opens = inboxHref(entry) !== null;
+        return (
+          <Focusable
+            testID={`inbox-${entry.id}`}
+            accessibilityRole={opens ? "link" : undefined}
+            accessibilityLabel={entryLabel(entry, when, t)}
+            onPress={() => onOpenEntry(entry)}
+            style={({ pressed }) => ({
+              flexDirection: "row",
+              alignItems: "center",
+              gap: space.close,
+              minHeight: 56,
+              paddingVertical: space.close,
+              paddingLeft: space.gutter,
+              paddingRight: space.close,
+              borderTopWidth: i === 0 ? 0 : 1,
+              borderTopColor: colors.rule,
+              backgroundColor: pressed ? colors.surfacePressed : "transparent",
+            })}
+          >
+            <View
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: 4,
+                backgroundColor: unread ? colors.accent : "transparent",
+              }}
+            />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text variant="rowTitle">{entry.title}</Text>
+              {entry.body ? (
+                <Text variant="meta" tone="soft">
+                  {entry.body}
+                </Text>
+              ) : null}
+              {when ? (
+                <Text variant="label" tone="faint">
+                  {when}
+                </Text>
+              ) : null}
+            </View>
+            {opens ? <Icon name="chevronRight" size={18} color={colors.inkFaint} /> : null}
+          </Focusable>
+        );
+      }}
+    />
   );
 }
