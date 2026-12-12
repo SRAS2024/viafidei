@@ -1,5 +1,5 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type RefObject } from "react";
 import { View } from "react-native";
 
 import { focusScreenReaderOn, type ViewRef } from "@/a11y";
@@ -32,11 +32,13 @@ export function speedLabel(t: Translate, rate: number): string {
 export function VoiceAndSpeedSheet({
   visible,
   onClose,
+  opener,
   active,
   testID = "pray-along",
 }: {
   visible: boolean;
   onClose: () => void;
+  opener?: RefObject<ViewRef | null>;
   /** A prayer of this page is under way: a new speed applies at once. */
   active: boolean;
   testID?: string;
@@ -51,6 +53,7 @@ export function VoiceAndSpeedSheet({
       visible={visible}
       title={t("player.voiceAndSpeed")}
       onClose={onClose}
+      opener={opener}
       testID={`${testID}-sheet`}
     >
       <View style={{ paddingHorizontal: space.gutter, gap: space.gutter }}>
@@ -223,6 +226,7 @@ export function PrayAlongBox({
   useFocusEffect(useCallback(() => registerOnScreen(p.key), [p.key]));
 
   const main = useRef<ViewRef>(null);
+  const voiceAndSpeed = useRef<ViewRef>(null);
   const speed = speedLabel(t, p.rate);
   return (
     <>
@@ -250,6 +254,7 @@ export function PrayAlongBox({
         />
       ) : null}
       <Box
+        ref={voiceAndSpeed}
         drawn={speed}
         label={t("player.voiceAndSpeed")}
         spokenLabel={`${t("player.voiceAndSpeed")}${comma(t.locale)}${speed}`}
@@ -259,6 +264,7 @@ export function PrayAlongBox({
       <VoiceAndSpeedSheet
         visible={settings}
         onClose={() => setSettings(false)}
+        opener={voiceAndSpeed}
         active={p.mine}
         testID={testID}
       />

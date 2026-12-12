@@ -349,7 +349,7 @@ describe("the landing's two animations, as numbers", () => {
     const window = { width: 1032, height: 1376 };
     expect(measuredHeaderLockup(window)).toBeNull();
     // The iPad with its sidebar: the header's crucifix is 320 pt in, at the top of the page.
-    noteHeaderLockup({ x: 336, y: 31, width: 22, height: 30 }, window);
+    noteHeaderLockup({ x: 336, y: 31, width: 22, height: 30 }, window, 24);
     const measured = measuredHeaderLockup(window);
     const end = barTarget({
       os: "ios",
@@ -364,9 +364,22 @@ describe("the landing's two animations, as numbers", () => {
     // Only for a window of the size it was measured in (turned, it is computed again).
     expect(measuredHeaderLockup({ width: 1376, height: 1032 })).toBeNull();
     // A frame that cannot be the header's (off the screen, mid-page) is not kept.
-    noteHeaderLockup({ x: 600, y: 31, width: 22, height: 30 }, window);
-    noteHeaderLockup({ x: 16, y: 700, width: 22, height: 30 }, window);
+    noteHeaderLockup({ x: 600, y: 31, width: 22, height: 30 }, window, 24);
+    noteHeaderLockup({ x: 16, y: 700, width: 22, height: 30 }, window, 24);
     expect(measuredHeaderLockup(window)).toEqual({ x: 336, y: 31, width: 22, height: 30 });
+    forgetHeaderLockup();
+  });
+
+  it("a page laid out before it knows the safe area does not move the header behind the clock", () => {
+    forgetHeaderLockup();
+    const window = { width: 402, height: 874 };
+    // As an iPhone 17 reported it after a second login: 62 pt too high, and last of all.
+    noteHeaderLockup({ x: 16, y: 7, width: 22, height: 30 }, window, 0);
+    expect(measuredHeaderLockup(window)).toBeNull();
+    noteHeaderLockup({ x: 16, y: 69, width: 22, height: 30 }, window, 62);
+    noteHeaderLockup({ x: 16, y: 7, width: 22, height: 30 }, window, 0);
+    noteHeaderLockup({ x: 16, y: 7, width: 22, height: 30 }, window, 62);
+    expect(measuredHeaderLockup(window)).toEqual({ x: 16, y: 69, width: 22, height: 30 });
     forgetHeaderLockup();
   });
 

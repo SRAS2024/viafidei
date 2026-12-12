@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { View } from "react-native";
 
+import type { ViewRef } from "@/a11y";
 import { Labelled, ListRow, SegmentedControl, Sheet, speedLabel, Text } from "@/components";
 import { LOCALE_LABELS, SPEECH_LANGUAGE, SUPPORTED_LOCALES, useT, type MessageKey } from "@/i18n";
 import {
@@ -30,6 +31,8 @@ export function LanguagePanel() {
   const t = useT();
   const s = useSettings();
   const [sheet, setSheet] = useState<"language" | "prayer" | null>(null);
+  const languageRow = useRef<ViewRef>(null);
+  const prayerRow = useRef<ViewRef>(null);
   const prayerName = (l: PrayerLanguage | null) =>
     l ? t(`site:prayerLanguage.${l}`) : t("profile.prayerLanguageAuto");
   return (
@@ -40,6 +43,7 @@ export function LanguagePanel() {
         testID="group-language"
       >
         <GroupRow
+          focusRef={languageRow}
           testID="language-row"
           title={t("site:profile.settings.section.language")}
           value={s.locale ? LOCALE_LABELS[s.locale] : t("language.followPhone")}
@@ -47,6 +51,7 @@ export function LanguagePanel() {
           onPress={() => setSheet("language")}
         />
         <GroupRow
+          focusRef={prayerRow}
           testID="prayer-language-row"
           title={t("site:prayerLanguage.group")}
           value={prayerName(s.prayerLanguage)}
@@ -58,6 +63,7 @@ export function LanguagePanel() {
         visible={sheet === "language"}
         title={t("site:profile.settings.section.language")}
         onClose={() => setSheet(null)}
+        opener={languageRow}
         testID="language-sheet"
       >
         <View
@@ -92,6 +98,7 @@ export function LanguagePanel() {
         visible={sheet === "prayer"}
         title={t("site:prayerLanguage.group")}
         onClose={() => setSheet(null)}
+        opener={prayerRow}
         testID="prayer-language-sheet"
       >
         <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
@@ -197,10 +204,12 @@ export function ChurchPanel() {
   const church = useSettings((s) => s.church);
   const setChurch = useSettings((s) => s.setChurch);
   const [open, setOpen] = useState(false);
+  const churchRow = useRef<ViewRef>(null);
   return (
     <>
       <Group title={t("site:rite.label")} body={t("site:rite.help")} testID="group-church">
         <GroupRow
+          focusRef={churchRow}
           testID="church-row"
           title={t("calendar.church")}
           value={t(churchName(church))}
@@ -213,6 +222,7 @@ export function ChurchPanel() {
         visible={open}
         title={t("calendar.church")}
         onClose={() => setOpen(false)}
+        opener={churchRow}
         testID="church-sheet"
       >
         <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>

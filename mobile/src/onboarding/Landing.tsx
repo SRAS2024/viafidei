@@ -207,6 +207,7 @@ export function Landing() {
   const focused = useIsFocused();
   const heading = useRef<ViewRef>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [scrolled, setScrolled] = useState(false);
   const [v] = useState<Values>(() => ({
     fade: new Animated.Value(1),
     cover: new Animated.Value(0),
@@ -791,6 +792,8 @@ export function Landing() {
         alwaysBounceVertical={false}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ flexGrow: 1 }}
+        scrollEventThrottle={16}
+        onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > 4)}
       >
         <View
           style={{
@@ -1076,6 +1079,21 @@ export function Landing() {
           </Animated.View>
         </View>
       </ScrollView>
+      {scrolled && stage === "ready" ? (
+        // Text so large that the page scrolls: its words go under the clock, not through it.
+        <View
+          testID="landing-clock-ground"
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: insets.top,
+            backgroundColor: colors.paper,
+          }}
+        />
+      ) : null}
       {fromSplash ? (
         // Nothing moves (Reduce Motion): the splash, drawn again, cross-fades to the landing,
         // whole.

@@ -739,7 +739,7 @@ export function AppBar({
         } | null;
         if (typeof view?.measureInWindow !== "function") return;
         view.measureInWindow((x, y, width, height) =>
-          noteHeaderLockup({ x, y, width, height }, window),
+          noteHeaderLockup({ x, y, width, height }, window, insets.top),
         );
       }
     : undefined;

@@ -2,7 +2,7 @@
  * The design pass (2026-12-05): the website's rules the app now follows in its shared parts,
  * so every screen gets them at once. Each test fails on the code before the pass.
  */
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { Dimensions, StyleSheet, View } from "react-native";
@@ -376,6 +376,29 @@ describe("empty pages and forms", () => {
       </SafeAreaProvider>,
     );
     expect(styleOf(screen.getByTestId("ta")).justifyContent).toBe("space-between");
+  });
+
+  it("two that do not fit side by side stand centred, one under the other; room again, on one line", async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <TextActions testID="ta">
+          <Button variant="quiet" label="Not now (logs out of the account)" onPress={jest.fn()} />
+          <Button variant="quiet" label="Delete my account instead" onPress={jest.fn()} />
+        </TextActions>
+      </SafeAreaProvider>,
+    );
+    // As measured on an iPhone 17: 256 and 207 pt in a line of 386.
+    const line = screen.getByTestId("ta");
+    const laidOut = (el: Parameters<typeof fireEvent>[0], width: number) =>
+      fireEvent(el, "layout", { nativeEvent: { layout: { x: 0, y: 0, width, height: 44 } } });
+    await laidOut(line.parent!, 386);
+    const [one, other] = line.children as (typeof line)[];
+    await laidOut(one, 256);
+    await laidOut(other, 207);
+    expect(styleOf(screen.getByTestId("ta"))).toMatchObject({ alignItems: "center" });
+    expect(styleOf(screen.getByTestId("ta")).flexDirection).toBeUndefined();
+    await laidOut(line.parent!, 704);
+    expect(styleOf(screen.getByTestId("ta")).flexDirection).toBe("row");
   });
 
   it("a notice's bar is the link colour (the light blue in dark), its words Inter", async () => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   Animated,
   Easing,
@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useReduceMotion } from "@/a11y";
+import { focusAfterSheet, useReduceMotion, type ViewRef } from "@/a11y";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
 import { layout, motion, radius, space } from "@/theme/tokens";
@@ -52,6 +52,7 @@ export function Sheet({
   onClose,
   closeLabel,
   still = false,
+  opener,
   children,
   testID,
 }: {
@@ -65,6 +66,11 @@ export function Sheet({
    * scrolls only when the window is too small to show it all.
    */
   still?: boolean;
+  /**
+   * What opened it, where closing is all that happens: the screen reader goes back to it, however
+   * the sheet closes. A field that says its choice itself (a date) moves the cursor on its own.
+   */
+  opener?: RefObject<ViewRef | null>;
   children: ReactNode;
   testID?: string;
 }) {
@@ -92,6 +98,11 @@ export function Sheet({
       useNativeDriver: true,
     }).start();
   }, [visible, reduceMotion, rise, pull]);
+  const wasOpen = useRef(visible);
+  useEffect(() => {
+    if (wasOpen.current && !visible && opener) focusAfterSheet(opener);
+    wasOpen.current = visible;
+  }, [visible, opener]);
   const grab = useMemo(
     () =>
       PanResponder.create({

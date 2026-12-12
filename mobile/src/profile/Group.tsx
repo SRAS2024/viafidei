@@ -1,7 +1,7 @@
-import { Children, Fragment, type ReactNode } from "react";
+import { Children, Fragment, type ReactNode, type Ref } from "react";
 import { ActivityIndicator, useWindowDimensions, View } from "react-native";
 
-import { spoken } from "@/a11y";
+import { spoken, type ViewRef } from "@/a11y";
 import { Focusable, Text } from "@/components";
 import { useTheme, valueUnderTitle } from "@/theme";
 import { space } from "@/theme/tokens";
@@ -97,6 +97,7 @@ export function GroupRow({
   hint,
   destructive = false,
   busy = false,
+  focusRef,
   testID,
 }: {
   title: string;
@@ -112,6 +113,8 @@ export function GroupRow({
    * busy, and pressed again it does nothing.
    */
   busy?: boolean;
+  /** Where the cursor returns to when the sheet this row opens is closed. */
+  focusRef?: Ref<ViewRef>;
   testID?: string;
 }) {
   const { colors, minTarget } = useTheme();
@@ -177,6 +180,7 @@ export function GroupRow({
   }
   return (
     <Focusable
+      ref={focusRef}
       testID={testID}
       accessibilityRole={role}
       accessibilityLabel={label}
