@@ -1,8 +1,33 @@
 # Store screenshots
 
+## 1.4 (2026-12-11): the set to take, from the 1.4.0 (9) build
+
+The last set (`viafidei-apps/store/screenshots-1.3.1/` in the session notes: 300 App Store pictures in ten
+languages, 88 Google Play pictures in eleven) was made from 1.3.1 and never uploaded. For 1.4:
+
+- **Captions 1 to 8 and 10 stay** word for word in every language: they were compared with the captions on
+  all 388 pictures of the 1.3.1 set on 2026-12-11, and only scene 9 differs.
+- **Scene 9 is the new Profile**: the photo and the name Emma Dawson, the prayer streak under it, then
+  Goals, Milestones, Profile settings, Account management and Log out. Its caption is new in every
+  language (`listings/<lang>.md`, caption 9). It is an App Store scene, in all ten languages; Google Play
+  keeps its eight scenes (1, 2, 3, 4, 6, 7, 8, 10).
+- The test account (local server only) needs a real streak: at least two days prayed in a row, because the
+  line shows from the second day. A goal in progress and a milestone too, if those pages are pictured.
+- Language is now at **Profile › Profile settings › Language**. The capture tools of 1.3.1 look for it on
+  the Profile page itself (ids `screen-profile`, `group-language`, `language-row`, `language-sheet`).
+- Take the whole set again, so that every picture shows one build. The 1.3.1 pictures that were already
+  known to need it are listed in `lanes/v1.3.1-polish.md`, "Pictures to retake".
+- In the consoles now, per the notes: App Store Connect has ten English iPhone pictures of 1.1; Google
+  Play shows 1.1's phone pictures and 1.1's 7-inch and 10-inch tablet pictures in all 15 languages, whose
+  side bar no longer exists. Replace the phone pictures, and replace or remove the tablet ones.
+
+The rest of this file is how the earlier sets were made.
+
+## 1.0 and 1.1 (made 2026-12-05)
+
 Planned 2026-12-04; **made 2026-12-05** from the release build's code (branch
 `claude/vf-apps-2026-11-28` at ea86fe4b, which adds the iPad column and one distance unit to the design
-pass 6c3f61f4). Nothing has been uploaded to either store.
+pass 6c3f61f4).
 
 **Taken again later on 2026-12-05** (the independent review's fixes, c94a42f4): scenes 3, 6, 7 and 8 in
 every language on every device. Scene 3's halves now draw the verb alone (Pause | Stop); scene 6's Near me
@@ -39,34 +64,31 @@ The pictures are not in the repository (about 1.6 GB with the originals). They a
 ## Scenes
 
 The app's own pages, signed out, with production content read live on 2026-12-05 (Today is Saturday of
-the 1st Week of Advent). Each language's set uses the app's own Language setting (Profile › Language).
+the 1st Week of Advent). Each language's set uses the app's own Language setting (then Profile › Language;
+since 1.4 Profile › Profile settings › Language).
 
-| #   | Scene                                                                                                                    | Caption (English)                 | Google Play    |
-| --- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------- | -------------- |
-| 1   | Today: the day's celebration, the date, season and rank, "Liturgical colour: Violet" in words, the readings starting     | Each day with the Church          | yes            |
-| 2   | A prayer: Hail Mary, the title then the prayer, its English, Latin and Greek choices                                     | More than 1,000 prayers           | yes            |
-| 3   | Pray along on "How to Pray the Holy Rosary", playing: Pause \| Stop halves, "Praying along.", speed 1×, female voice     | A voice that prays with you       | yes            |
-| 4   | The Saints list: search, filter and the first saints with patronage and feast (3,752 saints live)                        | More than 3,700 saints            | yes            |
-| 5   | The Divine Mercy Novena with Day 1 open (its intention, prayers and its own Pray along)                                  | Novenas, day by day               | no             |
-| 6   | Parish: My parish (Holy Name Cathedral, Chicago), then Near me results with distances in miles                           | Find a parish near you            | yes            |
-| 7   | Reminders: Daily reading reminder on (8:00 a.m.), the Rosary daily at 8:00 PM, the Divine Mercy Chaplet daily at 3:00 PM | Reminders when you choose         | yes            |
-| 8   | Downloads for offline: four items with their audio and the total; on Android taken in real airplane mode                 | Ready in airplane mode            | yes            |
-| 9   | Account: "Signed in as Emma Dawson" and the note that favorites, settings and My parish follow the account               | Your favorites on every device    | no             |
-| 10  | The Hail Mary in dark appearance at the largest accessibility text size (iOS AX5, Android font scale 2.0)                | Made for VoiceOver and large text | yes (TalkBack) |
+| #   | Scene                                                                                                                                                                                            | Caption (English)                     | Google Play    |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- | -------------- |
+| 1   | Today: the day's celebration, the date, season and rank, "Liturgical colour: Violet" in words, the readings starting                                                                             | Each day with the Church              | yes            |
+| 2   | A prayer: Hail Mary, the title then the prayer, its English, Latin and Greek choices                                                                                                             | More than 1,000 prayers               | yes            |
+| 3   | Pray along on "How to Pray the Holy Rosary", playing: Pause \| Stop halves, "Praying along.", speed 1×, female voice                                                                             | A voice that prays with you           | yes            |
+| 4   | The Saints list: search, filter and the first saints with patronage and feast (3,752 saints live)                                                                                                | More than 3,700 saints                | yes            |
+| 5   | The Divine Mercy Novena with Day 1 open (its intention, prayers and its own Pray along)                                                                                                          | Novenas, day by day                   | no             |
+| 6   | Parish: My parish (Holy Name Cathedral, Chicago), then Near me results with distances in miles                                                                                                   | Find a parish near you                | yes            |
+| 7   | Reminders: Daily reading reminder on (8:00 a.m.), the Rosary daily at 8:00 PM, the Divine Mercy Chaplet daily at 3:00 PM                                                                         | Reminders when you choose             | yes            |
+| 8   | Downloads for offline: four items with their audio and the total; on Android taken in real airplane mode                                                                                         | Ready in airplane mode                | yes            |
+| 9   | 1.4: Profile: Emma Dawson's photo, name and prayer streak, then Goals, Milestones, Profile settings, Account management and Log out (until 1.3.1: the account, "Your favorites on every device") | Goals, milestones and a prayer streak | no             |
+| 10  | The Hail Mary in dark appearance at the largest accessibility text size (iOS AX5, Android font scale 2.0)                                                                                        | Made for VoiceOver and large text     | yes (TalkBack) |
 
 Changed from the plan: scene 4 is the Saints list (each saint's own page holds only a short life, so it
 said less about 3,700 saints than the list does); scene 6 is in Chicago (see "Location"); the Near me
 and novena scenes show the top of their page, so the page's title is in the picture.
 
-- Scene 9 is used only for the English iPhone. In the other languages its Log out button is still
-  English (the website's dictionaries lack the word; the app shows the website's own words), and a
-  picture should not mix languages; on the iPad the short page leaves most of the screen empty. The
-  captures of all ten languages are in `raw/` for when the dictionaries have the word.
+- In the 1.0 set, scene 9 was used only for the English iPhone, because the words for Log out were
+  missing in the other languages. The dictionaries have them now, so scene 9 is made in all ten.
 - Chinese scenes 2 and 10 show the Latin Ave Maria (the reader's tap on 拉丁语): the Chinese machine
   translation of the Hail Mary is not the Church's text (圣母经) and repeats a line. Content lane to
   replace it; then those two can be taken again with 中文.
-- Known in every language but English: the Saints list's title reads "Saints" (the website's
-  dictionaries have `nav.saintsTab` only in English).
 
 ## Rules kept
 
@@ -119,6 +141,6 @@ text change, edit `listings/<lang>.md`, then run `mkjobs.py` and `compose.swift`
 
 ## Not done
 
-- App previews (videos): none for 1.0.
-- Google Play tablet screenshots (optional): not made.
+- App previews (videos): none.
+- Google Play tablet screenshots (optional): made for 1.1 only.
 - iPhone Duo screenshots: not needed until April 2027 (apps built with the iOS 27.1 SDK or later).

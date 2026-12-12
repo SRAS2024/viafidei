@@ -1,20 +1,22 @@
 # Store setup answers: URLs, export compliance, categories, review notes, declarations
 
-Draft of 2026-12-04, updated 2026-12-05. Apart from the records and the review sign-in noted below,
-nothing has been entered in App Store Connect or Play Console.
+Draft of 2026-12-04, updated for **1.4.0** (iOS build 9, Android versionCode 9) on 2026-12-11. 1.4.0 is
+the app's first version on the App Store; on Google Play it follows 1.3.0 (6). 1.3.1 was never released on
+either store, so everything of 1.3.1 is new in 1.4.0.
 
-## URLs (all answered 200 on 2026-12-04)
+## URLs (all but /terms answered 200 on 2026-12-11)
 
-| Field                                 | URL                                     | Notes                                                                                                 |
-| ------------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Support URL (App Store)               | https://etviafidei.com/support          | The Support form plus support@averentium.com, which Apple's "actual contact information" rule needs.  |
-| Marketing URL (App Store, optional)   | https://etviafidei.com                  | /download still says the apps are "coming soon": update it with the store links at launch (web lane). |
-| Privacy Policy URL (both stores)      | https://etviafidei.com/privacy          | Part 2 of the Via Fidei Agreement.                                                                    |
-| User Privacy Choices URL (App Store)  | https://etviafidei.com/account-deletion |                                                                                                       |
-| Delete account URL (Google Play)      | https://etviafidei.com/account-deletion |                                                                                                       |
-| Website (Google Play contact details) | https://etviafidei.com                  |                                                                                                       |
-| Email (Google Play contact details)   | support@averentium.com                  | Shown publicly on Google Play. It is the Agreement's contact address (section 28).                    |
-| Phone (Google Play, optional)         | leave empty                             |                                                                                                       |
+| Field                                           | URL                                     | Notes                                                                                                                                 |
+| ----------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Support URL (App Store)                         | https://etviafidei.com/support          | The Support form plus support@averentium.com, which Apple's "actual contact information" rule needs.                                  |
+| Marketing URL (App Store, optional)             | https://etviafidei.com                  | 1.4's website puts the Google Play link on /download; the App Store link is added there after Apple approves (`src/lib/download.ts`). |
+| Privacy Policy URL (both stores)                | https://etviafidei.com/privacy          | The Privacy Policy: Part 2 of the Terms & Conditions (the Via Fidei Agreement).                                                       |
+| Terms & Conditions (named in every description) | https://etviafidei.com/terms            | New with 1.4's website: it answered 404 on 2026-12-11. Enter the 1.4 descriptions only once it answers 200.                           |
+| User Privacy Choices URL (App Store)            | https://etviafidei.com/account-deletion |                                                                                                                                       |
+| Delete account URL (Google Play)                | https://etviafidei.com/account-deletion |                                                                                                                                       |
+| Website (Google Play contact details)           | https://etviafidei.com                  |                                                                                                                                       |
+| Email (Google Play contact details)             | support@averentium.com                  | Shown publicly on Google Play. It is the Agreement's contact address (section 28).                                                    |
+| Phone (Google Play, optional)                   | leave empty                             |                                                                                                                                       |
 
 ## Export compliance
 
@@ -41,9 +43,9 @@ nothing has been entered in App Store Connect or Play Console.
   of 1916), texts under Creative Commons licences, and OpenStreetMap data under the ODbL, each credited
   on the Sources page (Agreement 11).
 - Age rating: `age-ratings.md`. Made for Kids: No.
-- License agreement: Apple's standard EULA. The Via Fidei Agreement, accepted in the app at sign-up, adds
-  Averentium's terms; its section 24 already holds the terms Apple requires of a custom EULA, so counsel
-  can paste it as a custom EULA instead if preferred.
+- License agreement: Apple's standard EULA. The Terms & Conditions (the Via Fidei Agreement), accepted in
+  the app at sign-up, add Averentium's terms; their section 24 already holds the terms Apple requires of a
+  custom EULA, so counsel can paste them as a custom EULA instead if preferred.
 - Price: Free. No in-app purchases, no subscriptions.
 - Availability: every country and region except China mainland (owner's decision: global except where
   the law makes it impossible; Apple requires an ICP filing number there). Apple removes embargoed
@@ -52,12 +54,12 @@ nothing has been entered in App Store Connect or Play Console.
 - EU trader status (Digital Services Act) is set once for the developer account that also publishes Help;
   confirm it is current before release.
 - Version release: release manually after approval, so the day is the owner's choice.
-- What's New: the listing files hold 1.3's (the Saved tab with journals and saved readings, Profile for the
-  profile and Settings only, search from an icon, entering a cathedral), in every language, for App Store
-  Connect's What's New and Google Play's release notes, entered with the 1.3 submission.
-- 1.3.1 (the cathedral entering after every sign-in, the menu in two levels): Google Play gets an update note
-  for people who have 1.3.0. App Store Connect has no What's New, because 1.3.1 is the app's first App Store
-  version. In the notes below, Parishes is under Sacraments and Prayers' list under Prayers.
+- What's New: the listing files hold 1.4's, in every language, for people who come from 1.3.0: Goals and
+  Milestones in the app, the prayer streak, separate pages for settings and account, log out of every
+  device, the menu by type of content, the cathedral after every sign-in, passwords from 8 characters. They
+  are Google Play's release notes. **App Store Connect has no What's New for 1.4.0**, because it is the app's
+  first version there; the App Store text in the listing files is the same one with VoiceOver, kept for the
+  day Apple asks for it.
 
 ## App Review information (App Store Connect)
 
@@ -68,37 +70,63 @@ nothing has been entered in App Store Connect or Play Console.
   (App access). Delete account in review deletes it, and since 1.2 nothing in the app works without an account,
   so a deleted demo account locks the next review out entirely: **keep a spare demo account** (made the same way,
   never used), and put it in both consoles before each submission if the first one is gone.
-- Privacy policy inside the app (5.1.1(i)): with the sign-in wall, Support (where 1.1 named it) is reachable only
-  after an account exists, so 1.2 adds the website's own privacy line to Create account ("By selecting create
-  account, you agree to our privacy policy.", a link that opens https://etviafidei.com/privacy) and makes
-  Support's line a link too.
+- Before the 1.4 submission, with that account: the owner deleted it and made it again, with the same address,
+  in the review video of 2026-12-11, so **sign in with the details saved in both consoles** and correct them if
+  they no longer work. Do it after the website's 1.4 is live, and accept the new Terms & Conditions with it, so
+  that the reviewer starts inside the app. Give it something to show: a goal in progress, a completed goal, a
+  milestone. A prayer streak needs a prayer on two days in a row and ends at 11:59 PM of the day after the last
+  one, so the reviewer may not see one; the notes say when it shows.
+- Privacy policy inside the app (5.1.1(i)): since 1.4 the words Terms & Conditions on Create account open the full
+  text in the app, with a link to the Privacy Policy at its top, before any account exists and without the
+  browser; after sign-in both are in Profile › Account management. Support's line still links
+  https://etviafidei.com/privacy.
 - Risk to tell the owner before submitting: 1.1 kept "Continue without an account" for Guideline 5.1.1(v)
-  (DESIGN-1.1.md), and a sign-in wall over content that needs no account is a known rejection reason. The notes
-  below say what the account is for; if Apple still refuses, the answer is a reply in Resolution Center (or a way
-  in without an account), the owner's choice.
-- **1.3 notes (staged: paste them only with the 1.3 submission; while 1.1.0 (4) is in review its notes stay).**
-  Notes for the reviewer (paste; replace nothing, the credentials go in their own fields):
+  (DESIGN-1.1.md), and a sign-in wall over content that needs no account is a known rejection reason. 1.4 makes
+  the case stronger: goals, milestones and the prayer streak are in the app now and belong to the account. The
+  notes below say what the account is for; if Apple still refuses, the answer is a reply in Resolution Center
+  (or a way in without an account), the owner's choice.
+- The video goes to App Review Information › Attachment. It must really hold both parts the notes name: the
+  owner's recording on an iPhone 17 (TestFlight, 1.3.1 (8)) and the short part from 1.4.0 in the iOS Simulator.
+  Nothing on it may call the recording 1.4. If only one part is attached, change that paragraph.
+- **1.4 notes.** Notes for the reviewer (paste; replace nothing, the credentials go in their own fields). At
+  most 4,000 bytes; this text is 3,952:
 
 ```text
-Via Fidei is a free Catholic companion: the day's liturgical celebration and Mass readings, more than 1,000 prayers, saints, guides, novenas, a worldwide parish directory with each parish's own website, reminders, offline downloads and pray-along audio. It has four tabs: Explore (the etviafidei.com home page, with every section in its menu), My Parish (the chosen parish's own website), Saved (prayers and devotions with their reminders, saved readings, saints, sacraments and journals) and Profile (the profile and Settings).
+Via Fidei is a free Catholic companion: the day's liturgical celebration and Mass readings, more than 1,000 prayers, saints, guides, novenas, a worldwide parish directory, reminders, offline downloads and pray-along audio. It has four tabs: Explore (the etviafidei.com home page, with every section in its menu), My Parish (the chosen parish's own website), Saved (prayers and devotions with their reminders, saved readings, saints, sacraments and journals) and Profile (photo, name and prayer streak, then Goals, Milestones, Profile settings, Account management and Log out).
 
-Sign-in is required: the app opens on Log in and Create account. Please use the demo account in the sign-in fields. The account is free, with no purchases, and is what the app is built around: it keeps the person's favorites, My Parish and settings (language, appearance, the calendar's Church) the same on this device, their other devices and the website, etviafidei.com, where the same account has its goals and milestones. Journals and saved readings are the member's own content, synced with the account. The Profile tab shows the account's photo, name and email, with Settings below.
+Sign-in is required: the app opens on Log in and Create account. Please use the demo account in the sign-in fields. The account is free and is what the app is built around: it keeps the person's goals, milestones, prayer streak, favorites, journals, saved readings, My Parish and settings on all their devices; goals, milestones, favorites, journals and settings are also on the website, etviafidei.com. If a Terms & Conditions page appears after Log in, check I Agree with Terms & Conditions, then Continue; it is asked once.
 
-First entry: after Log in, the app explains, then asks for approximate location (only used when the person taps Parishes near me) and for notifications (reminders on the device). Refusing either changes nothing else and is never asked again.
+First entry, after Log in: the app explains, then asks for approximate location and for notifications (reminders on the device). Refusing either changes nothing else and is never asked again.
 
-Create account: month and year of birth (no account under 13; ages 13 to 17 tick that a parent or guardian agrees; the date is not stored) and acceptance of the Via Fidei Agreement. The privacy policy is linked on the Create account page itself (and on Support), so it can be read before any account exists. A verification email follows; its 6-digit code can be entered at once or later (Not now goes on). The profile photo (Profile tab, tap the photo) uses the system photo picker only: no camera, no photo-library permission.
+Create account is one page: name, email, password, one Month and year of birth field with a scroll wheel (no account under 13; from 13 to 17 the person also checks that a parent or guardian agrees; the month and year are not stored), then I Agree with Terms & Conditions. Tap the words Terms & Conditions to read them, and the Privacy Policy, before any account exists; both are also in Profile > Account management. You can make your own account with any email address: the 6-digit code sent to it can be entered at once, later or not at all (Not now). Any name works except Test User, which a spam guard refuses. The profile photo uses the system photo picker: no camera, no photo-library permission.
 
-Delete account (Guideline 5.1.1(v)): Profile tab > Account management > Delete account. The app asks "Delete your account?" and confirms first, then asks for the password, then deletes the account at once and returns to Log in and Create account. Also on the web: https://etviafidei.com/account-deletion
+Delete account (Guideline 5.1.1(v)): Profile > Account management > Delete account. The app asks "Delete your account?" first, then the password, then deletes the account at once and returns to Log in and Create account. If you test this, please delete an account you made, so that the demo account stays. Also on the web: https://etviafidei.com/account-deletion
 
-My Parish: the My Parish tab shows only the chosen parish's own website, locked to that site, under the parish's name. Every other site, every giving page, downloads, email and phone links open outside the app, in the browser. To see it: the My Parish tab > Parishes near me (or Explore > the menu (three lines) > Sacraments > Parishes > search) > choose a parish > Set as my parish.
+Attached video: an account deleted and made again on an iPhone 17 with TestFlight, recorded on 1.3.1 (8), the version before this one. A short part after it shows the same steps in 1.4.0 in the iOS Simulator: Account management is now a page of its own, the month and year of birth are one scroll wheel, and one I Agree with Terms & Conditions box replaces two.
 
-Location: approximate (about 1 km), used only when the person taps Parishes near me, to find nearby parishes. No background location.
+Prayer streak: it shows under the name from the second day in a row the person prays, so a new account does not show it. Log out of every device: Profile > Profile settings.
 
-Background audio (UIBackgroundModes audio): Pray along reads a prayer, novena or Rosary aloud and keeps playing when the screen locks. Try it: Explore > the menu > Prayers > Prayers > search for Hail Mary (or use the search icon at the top right), open it, choose Pray along, then lock the device.
+My Parish shows only the chosen parish's own website, locked to that site. Every other site, every giving page and every download opens in the browser, and email and phone links in their own apps, always outside Via Fidei. To see it: the My Parish tab > Parishes near me > choose a parish > Set as my parish.
+
+Location: approximate (about 1 km), used only when the person taps Parishes near me or, in the parish directory, Use my location. No background location.
+
+Background audio (UIBackgroundModes audio): Pray along reads a prayer, novena or Rosary aloud and keeps playing when the screen locks. Try it: Explore > the menu (three lines) > Prayers > Prayers > search for Hail Mary, open it, choose Pray along, then lock the device.
 
 Notifications: reminders are scheduled on the device (Saved > Prayers & Devotions > Add a prayer, or Pray this daily on a prayer's page). There is no push service.
 
-The app has no ads, no tracking, no purchases and no payments of any kind; a parish's own giving page always opens in the browser, never in the app. Links to official texts, licences and maps open in the device's browser or Maps app.
+The app has no ads, no tracking, no purchases and no payments of any kind. Links to official texts, licences and maps open in the browser or Maps.
+```
+
+### Expedited review (Apple)
+
+Only a submission that is already with App Review can be expedited: Submit first, then use the form at
+https://developer.apple.com/contact/app-store/?topic=expedite (signed in with the developer account). At most
+500 characters, and only what is true. Apple's examples are a critical fix and an event the developer is
+directly associated with; a first release before Christmas is neither plainly, so Apple may decline it
+(https://developer.apple.com/help/app-review/after-submitting-for-review/request-expedited-review):
+
+```text
+Via Fidei is a free Catholic prayer app, and this is its first release on the App Store. The Android version has been public since December 2026. Advent and Christmas are the time when people look for a Catholic prayer companion: the app has each day's Mass readings and the prayers and novenas of the season. The owner asks for it to be available on iPhone and iPad before Christmas, December 25. Thank you for considering it.
 ```
 
 ### The parish website (1.1): what the app allows, and the fallback
@@ -122,8 +150,9 @@ The app has no ads, no tracking, no purchases and no payments of any kind; a par
 ## Accessibility Nutrition Labels (App Store Connect, per device)
 
 Declare a feature only when every common task works with it: first launch, Today, a prayer with Pray
-along, Search, Parish › Parishes near me and the parish's website, Reminders, sign-in and sign-up (with the age question and the
-Agreement), Profile settings, Delete account
+along, Search, My Parish › Parishes near me and the parish's website, Reminders, sign-in and sign-up (with the
+month-and-year wheel, the age question and Terms & Conditions), Goals, Milestones, Profile settings, Account
+management, Delete account
 (https://developer.apple.com/help/app-store-connect/manage-app-accessibility/overview-of-accessibility-nutrition-labels).
 
 | Feature                           | iPhone                                                                                          | iPad                                                                       |
@@ -142,8 +171,8 @@ Accessibility URL (optional): none exists yet (https://etviafidei.com/accessibil
 
 ## Google Play Console: store settings and App content
 
-- App name: **Via Fidei - The Way of Faith** (was "Via Fidei: Catholic Prayers" until 1.2; changed in Play Console on 2026-12-06) (the Play app was created under it on 2026-12-05). Default
-  language: English (United States), en-US. App, not game. Free.
+- App name: **Via Fidei - The Way of Faith** (was "Via Fidei: Catholic Prayers" until 1.2; changed in Play
+  Console on 2026-12-06). Default language: English (United States), en-US. App, not game. Free.
 - Category: **Books & Reference**. Tags: add the offered tags that fit (for example religion or prayer).
 - Contact details: see URLs above.
 - Graphics (made 2026-12-05, `screenshots-plan.md`): icon 512 × 512, 32-bit PNG, the app icon resampled
@@ -151,10 +180,14 @@ Accessibility URL (optional): none exists yet (https://etviafidei.com/accessibil
   paper; 8 phone screenshots per language at 1080 × 2400.
 - App content:
   - Privacy policy: https://etviafidei.com/privacy
-  - App access (1.3, staged with the 1.3 submission): "All or some functionality is restricted", with the
-    demo account and the words "Sign-in is required: the app opens on Log in. Tap Log in, enter the demo
-    account's email and password, then Log in." (1.1: "Sign-in is optional: Profile > Log in."; the owner
-    types the credentials).
+  - App access (since 1.3): "All or some functionality is restricted", with the demo account (the owner types
+    the credentials) and the words below. Check what the console says now: 1.1's answer was "Sign-in is
+    optional: Profile > Log in.", untrue since 1.2, and the notes do not say that it was replaced.
+
+    ```text
+    Sign-in is required: the app opens on Log in. Tap Log in, enter the demo account's email and password, then Log in. If a Terms & Conditions page appears, check I Agree with Terms & Conditions, then Continue.
+    ```
+
   - Ads: **No, my app does not contain ads.**
   - Content rating: `age-ratings.md`.
   - Target audience: **13-15, 16-17, 18 and over**; not appealing to children.
@@ -167,4 +200,7 @@ Accessibility URL (optional): none exists yet (https://etviafidei.com/accessibil
 - App signing: Play App Signing. Add both the upload key's SHA-256 (in `lanes/apps.md`) and Play's
   app-signing SHA-256 to https://etviafidei.com/.well-known/assetlinks.json (apps lane note).
 - Countries: all available (Google Play does not serve China mainland).
-- Release notes for 1.0.0 (versionCode 1): `listings/<lang>.md` › Google Play › Release notes.
+- Full description: the public page was read on 2026-12-11 in all 15 languages. Names and short descriptions
+  are the current ones; the **full descriptions are still 1.1's** ("an optional account", untrue since 1.2).
+  Replace all 15 with 1.4.0's.
+- Release notes for 1.4.0 (versionCode 9): `listings/<lang>.md` › Google Play › Release notes.

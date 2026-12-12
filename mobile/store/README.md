@@ -1,11 +1,11 @@
 # Via Fidei store listings (App Store and Google Play)
 
-Written 2026-12-04 by the apps lane's store-drafts step, finalized 2026-12-05 (listing names, live
-counts, privacy answers reconciled with the legal lane, screenshots made). **Nothing here has been
-entered in App Store Connect or Play Console, and nothing has been submitted.**
+Written 2026-12-04 by the apps lane's store-drafts step; the texts here are **1.4.0's** (2026-12-11, iOS
+build 9, Android versionCode 9). What each store's console holds today is under "What the consoles hold".
+Nothing of 1.4.0 has been entered or submitted.
 
-The screenshots themselves are not in the repository (about 1.6 GB): they are in the session notes,
-`viafidei-apps/store/screenshots/` (see `screenshots-plan.md` for what each one is and how it was made).
+The pictures are not in the repository (1.6 GB): the last set is in the session notes,
+`viafidei-apps/store/screenshots-1.3.1/`, and 1.4 takes a new one (`screenshots-plan.md`).
 
 ## Files
 
@@ -73,16 +73,39 @@ is refused use the English name, **Via Fidei - The Way of Faith**, for that lang
 every localization). Never "Via Fidei: Catholic Prayers": the owner replaced that name in 1.2. Keywords that the
 subtitles already say were swapped for words the listing lacked (for example "gospel" in English).
 
-## 1.3 texts (staged: enter them only when 1.3 is submitted)
+## 1.4 texts
 
-The listings on this branch are 1.3's: the names above (already changed in both consoles on 2026-12-06), the
-account required (a free account, created or signed in to on first open, keeps favorites, settings, journals,
-saved readings and My Parish on every device), the four tabs (Explore, My Parish, Saved, Profile: Saved holds
-Prayers & Devotions, Saved Readings, Saints, Sacraments and Journals; Profile holds only the profile and
-Settings) and a What's New / release notes for 1.3 in every language (`### What's New`, and Google Play's
-`### Release notes`, same text). The review notes and Play's App access answers for 1.3 are in
-`review-and-compliance.md` (demo account, "All or some functionality is restricted"). The screenshot captions
-are unchanged; the pictures themselves still show 1.2's tab names until they are retaken.
+The listings on this branch are 1.4.0's. Against 1.3's, in every language:
+
+- The Profile line: goals, milestones and a prayer streak, on their own pages. The account line says what the
+  free account keeps (goals, milestones, the prayer streak, favorites, journals, saved readings, My Parish and
+  settings); the account is required, so nothing says "optional".
+- The parish's website opens in the My Parish tab.
+- The last two lines are the Terms & Conditions (https://etviafidei.com/terms) and the Privacy Policy
+  (https://etviafidei.com/privacy), with the names the app uses (`LEGAL` in the checker). They replace "Terms and
+  privacy: the Via Fidei Agreement".
+- What's New and Google Play's release notes: what a person who has 1.3.0 notices. Google Play's says TalkBack,
+  the App Store's VoiceOver. The App Store asks for no What's New on an app's first version.
+- Picture caption 9, for the new Profile. The other nine stay.
+- Names, subtitles, keywords, promotional texts and Google Play's short descriptions were checked and stay.
+
+**Enter them only once the website's 1.4 is live**, so that https://etviafidei.com/terms answers (it was a 404 on
+2026-12-11). The review notes, the App access words and the expedite request are in `review-and-compliance.md`.
+
+## What the consoles hold
+
+Google Play's public page was read on 2026-12-11, in all 15 languages. App Store Connect's column is what the
+session notes say; it was not opened for this file.
+
+| Field                      | Google Play                                                 | App Store Connect (not public yet)                                                   |
+| -------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Names                      | the current ones, in 15 languages                           | the current ones, in 13 localizations (2026-12-06)                                   |
+| Subtitle, short texts      | short descriptions: the current ones                        | entered 2026-12-05 with the texts of 1.0; no later change is noted: enter them again |
+| Descriptions               | **1.1's** ("an optional account"): replace all 15           | 1.0's: replace all 13                                                                |
+| What's new / release notes | 1.3's                                                       | not asked for on a first version                                                     |
+| Pictures                   | 1.1's: 8 for phones, 6 for 7-inch and 6 for 10-inch tablets | ten English iPhone pictures of 1.1                                                   |
+| Version                    | 1.3.0 (6), live                                             | version page "1.3.1", builds 7 and 8 uploaded, nothing submitted                     |
+| Privacy answers            | Data safety of 1.1: still right for 1.4                     | published 2026-12-12 with 11 types; 1.4 changes one answer (`app-store-privacy.md`)  |
 
 ## Limits checked (all pass: 11 languages, 104 fields, 0 problems, 0 warnings)
 
@@ -90,24 +113,27 @@ App Store: name and subtitle 30 characters, promotional text 170, description 4,
 100 **bytes** (each keyword longer than two characters), What's New 4,000. Google Play: title 30, short
 description 80, full description 4,000, release notes 500. Captions 40. The checker also refuses any
 mention of giving (in all 12 languages), price or ranking words in names, subtitles, keywords and
-captions, other apps' names, email addresses, text that is not NFC-normalized, a name that is not
-"Via Fidei: …", and an App Store name that differs from the language's Google Play title.
+captions, other apps' names, email addresses, text that is not NFC-normalized, a name that is not the
+language's own in the table above, an App Store name that differs from the language's Google Play title, and
+(since 1.4) a description that does not end with the language's two lines for the Terms & Conditions and the
+Privacy Policy.
 
 ## Counts quoted (live numbers)
 
-Read from https://etviafidei.com/api/v1/catalog on **2026-12-05**: prayers **1,028**, saints **3,752**,
-novenas 104, guides 103, parishes 271,754. The texts say "more than 1,000 prayers" and (since
-2026-12-05) "more than 3,700 saints", in every language and caption. Novena, guide and parish numbers
-are deliberately not used. **Re-check before submitting**: if prayers fall to 1,000 or below, or saints
-to 3,700 or below (a content review can withdraw entries), change every language and the captions on
-the pictures (`screenshots-plan.md`, "Making them again").
+Read from https://etviafidei.com/api/v1/catalog on **2026-12-11**: prayers **1,028**, saints **3,752**,
+novenas 104, guides 103, parishes 271,749. The texts say "more than 1,000 prayers" and "more than 3,700
+saints", in every language and caption. Novena, guide and parish numbers are deliberately not used.
+**Re-check before submitting**: if prayers fall to 1,000 or below, or saints to 3,700 or below (a content
+review can withdraw entries), change every language and the captions on the pictures (`screenshots-plan.md`,
+"Making them again").
 
 ## What the texts say, and why
 
 - Only what the build does: prayers, saints, the liturgical calendar and the day's readings, guides,
-  novenas, the parish directory, reminders, offline downloads, pray-along audio, search, favorites, a
-  free account (needed to use the app since 1.2; 1.1 kept it optional) that can be deleted in the app.
-  Free, no ads, no purchases, no tracking.
+  novenas, the parish directory and the parish's own website, reminders, offline downloads, pray-along audio,
+  search, favorites, journals, saved readings, goals, milestones and the prayer streak (1.4), and a free account
+  (needed to use the app since 1.2; 1.1 kept it optional) that can be deleted in the app. Free, no ads, no
+  purchases, no tracking.
 - **No giving**, anywhere (owner, 2026-11-28 and 2026-12-04). "No purchases" is said; giving is not
   mentioned at all.
 - Not claimed, because the build does not have them yet: Liturgy of the Hours texts, Eastern Catholic
@@ -124,18 +150,20 @@ the pictures (`screenshots-plan.md`, "Making them again").
 ## Privacy answers
 
 `app-store-privacy.md` and `play-data-safety.md` were reconciled on 2026-12-05 with the legal lane's
-`docs/legal/store-privacy-answers.md` (main 1728070d), from the code: Device ID, Search History (Apple)
-and App interactions (Google) are collected; Photos are not (the app cannot add one); Other User
-Content is favorites and the synced settings; the age question is not collected for Apple and is
-"Personal info: Other info", ephemeral, for Google. Each file ends with the table of differences and
-the reason for each answer. The app's privacy manifest mirrors the Apple answers since ea86fe4b.
+`docs/legal/store-privacy-answers.md` (main 1728070d), from the code, and updated for each version since. Today:
+the profile photo is collected (since 1.1); Other User Content is favorites, journals, saved readings, goals,
+milestones and the synced settings; the days prayed (the prayer streak, 1.4) are Other Usage Data for Apple, linked
+to the account, and App interactions for Google; Device ID and Search History (Apple) are collected; the age
+question is not collected for Apple and is "Personal info: Other info", ephemeral, for Google. Each file ends with
+the table of differences and the reason for each answer. The app's privacy manifest (`app.config.ts`) mirrors the
+Apple answers, and `config.test.ts` holds the two together.
 
 ## Open items (for the orchestrator or the owner)
 
 1. **Legal lane:** take the four answers in the reconciliation tables into
    `docs/legal/store-privacy-answers.md` (Device ID and Search History for Apple; App interactions and
-   the installation fingerprint for Google; Photos and the website-only content out for the apps). Part
-   2 of the Agreement names the age question only from its next version (already on the web lane's list).
+   the installation fingerprint for Google), and since 1.4 Other Usage Data as linked to the account (the days
+   prayed) and goals and milestones as content of the apps.
 2. **Names:** confirm in App Store Connect that each localized name is free (fallback above).
 3. **Website links opened from the app.** `openExternal` in `mobile/src/routes/links.ts` opens
    etviafidei.com addresses as they are, without `?app=1`, so such a page would show the website's
@@ -150,12 +178,9 @@ the reason for each answer. The app's privacy manifest mirrors the Apple answers
    Louis" is listed twice near 38.64, -90.26.
 6. **iOS VoiceOver pass** of the common tasks before declaring VoiceOver in Accessibility Nutrition
    Labels; Voice Control untested.
-7. **/download page** still says the apps are coming soon; give it the store links at launch (web
-   lane). The app's Share points to it.
+7. **/download page** still said "coming soon" on 2026-12-11. 1.4's website gives it the Google Play link; the App
+   Store link is added after Apple's approval (`src/lib/download.ts`). The app's Share points to it.
 8. **Seen while making the pictures** (the pictures show the app as it is):
-   - Web lane: the website's dictionaries lack `nav.saintsTab` (the Saints list's title) and the Log
-     out word outside English, so those read in English in every other language; after the fix, run
-     `npm run i18n:sync` in `mobile/` and take scene 9 (and 4) again for those languages.
    - Content lane: the Chinese machine translation of the Hail Mary is not the Church's 圣母经 (one
      line repeats); the Chinese pictures show the Latin text chosen instead.
    - Apps lane: on Android the Downloads sizes are too small ("Hail Mary, 7 KB, With audio" where
@@ -163,7 +188,11 @@ the reason for each answer. The app's privacy manifest mirrors the Apple answers
      Downloads, "Readings saved on this phone"); in English and some other languages the half-width
      Pause / Stop praying-along buttons wrap to three lines on Android.
 9. **App Review demo account:** the owner created it and saved its sign-in in App Store Connect (App
-   Review Information) and Play Console (App access) on 2026-12-05. Delete account in review deletes it,
-   and since 1.2 the app cannot be used without an account: keep a **spare** demo account ready (same
-   rules: the owner makes it, never an agent on etviafidei.com) and check before each submission that
-   the one in both consoles still signs in.
+   Review Information) and Play Console (App access) on 2026-12-05, then deleted it and made it again in the
+   review video of 2026-12-11. Delete account in review deletes it, and since 1.2 the app cannot be used without
+   an account: keep a **spare** demo account ready (same rules: the owner makes it, never an agent on
+   etviafidei.com), and check before each submission that the one in both consoles still signs in. What to fill it
+   with for 1.4 is in `review-and-compliance.md`.
+10. **The painted stoles:** crosses with hooked arms on the priests' stoles in two of the sacrament pictures (since
+    1.3) can be taken for swastikas. They are church ornament of about 1440 (`age-ratings.md`); cropping or
+    retouching them is the owner's choice.
