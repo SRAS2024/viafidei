@@ -17,11 +17,11 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
   (`2026-11-28` for civil dates, `2026-11-28T14:03:11.000Z` for instants).
 - All part-1 endpoints are `GET` (and `HEAD`) and need no account. Part-2 bodies are JSON
   (`Content-Type: application/json`, at most 16 KB); anything else is a 400. The exceptions
-  are the journal, goals and milestones routes (§7.8, §7.11, §7.12: JSON up to 128 KB, over it
-  413), a saved reading and the prayer days (§7.9, §7.10: over 16 KB is a 413), a support
-  request (§7.13: up to 32 KB, over it 413) and the profile photo (`PUT /me/photo`, §7.7): an
-  image of up to 350 KB, sent as the body itself or as JSON `{ dataUrl }` (that body up to
-  720,896 bytes).
+  are the journal (§7.8: JSON up to 640 KB, over it 413), goals and milestones (§7.11, §7.12: up
+  to 128 KB, over it 413), a saved reading and the prayer days (§7.9, §7.10: over 16 KB is a
+  413), a support request (§7.13: up to 32 KB, over it 413) and the profile photo
+  (`PUT /me/photo`, §7.7): an image of up to 350 KB, sent as the body itself or as JSON
+  `{ dataUrl }` (that body up to 720,896 bytes).
 - The API never sets or reads cookies (the website's device cookie is not sent on `/api/v1`).
   A signed-in request carries `Authorization: Bearer <accessToken>` (§7); with that header a
   public endpoint's answer is `private` (never stored by a shared cache) and `Vary` names
@@ -128,9 +128,9 @@ applies to the API):
 | 401    | `unauthorized`    | no, expired or revoked token (`error.reason`: `missing_token`, `invalid_token`); `WWW-Authenticate: Bearer`                                                                     |
 | 403    | `forbidden`       | refused on purpose, `error.reason` says why (registration, §7)                                                                                                                  |
 | 404    | `not_found`       | unknown type, slug, id, section, or no audio exists for this text                                                                                                               |
-| 409    | `conflict`        | e.g. email already registered (`error.reason: "email_taken"`), a finished goal (`completed`, §7.11), an app-made id already in use (`id_taken`, §1.8)                           |
+| 409    | `conflict`        | email already registered (`error.reason: "email_taken"`), a finished goal (`completed`, §7.11), an id in use (`id_taken`, §1.8), newer words (`changed_elsewhere`, §7.8)        |
 | 410    | `withdrawn`       | the item existed and was withdrawn; `error.id` is its id. Delete offline copies. A parish may add `error.reason` (§4.4)                                                         |
-| 413    | `too_large`       | the profile photo is over 350 KB (JSON body over 720,896 bytes), a journal, goal or milestone request over 128 KB, saved readings or prayer days over 16 KB; `error.limitBytes` |
+| 413    | `too_large`       | a photo over 350 KB (JSON body over 720,896 bytes), a journal entry over 640 KB, a goal or milestone over 128 KB, saved readings and prayer days over 16 KB; `error.limitBytes` |
 | 422    | `unprocessable`   | well-formed but refused; `error.reason` (`weak_password`, `placeholder_name`, `unsupported_type`, …)                                                                            |
 | 429    | `rate_limited`    | `error.retryAfter` (seconds) and the `Retry-After` header                                                                                                                       |
 | 500    | `server_error`    | unexpected; retry with backoff                                                                                                                                                  |
@@ -251,9 +251,10 @@ answer:
 "page": { "number": 2, "size": 30, "total": 1028, "count": 35 }
 ```
 
-`count` is the number of pages. Order and filters are exactly the website's. Unlike the
-website, a page past the end answers an empty `items` array (so infinite scroll stops)
-rather than repeating the last page.
+`count` is the number of pages. Read on until it, and never work the pages out from `total`: a
+page of the journal can hold fewer than `pageSize` entries, where they are long (§7.8). Order and
+filters are exactly the website's. Unlike the website, a page past the end answers an empty
+`items` array (so infinite scroll stops) rather than repeating the last page.
 
 ### 1.8 Sending a request again
 
@@ -271,7 +272,8 @@ exactly as it was, and nothing is done twice.
   with `error.reason: "id_taken"`: make another. Without an `id` the server makes one, and a
   second try makes a second row. A milestone is told apart by its `slug` instead (§7.12).
 - **Changing** a goal, a step or an entry to the same thing, and finishing, archiving or restoring
-  a goal, answer the same the second time. A goal keeps the day it was first finished.
+  a goal, answer the same the second time. A goal keeps the day it was first finished. That holds
+  with `baseUpdatedAt` too (§7.8): words that are there already are a 200, whatever their version.
 - **Deleting** answers 204 whether or not the row was there, or was the member's.
 
 Two requests that cross (a double press, a phone and a browser) are taken one after the other;
@@ -1463,10 +1465,10 @@ endpoints need no CSRF protection; the website's own cookie routes check `Origin
 | `GET /me/favorites` 🔒                  | `?type=&page=&pageSize=` (default 50, max 100)                                                                                                                                 | `{ items: [{ favoriteId, savedAt, item: Summary }], page }`, newest first                                              | 400                                                                                                                                                                                                                                                                                             |
 | `PUT /me/favorites/{type}/{slug}` 🔒    | —                                                                                                                                                                              | 200 `{ favoriteId, savedAt }` (idempotent; an old slug saves the item it now means)                                    | 404; 429                                                                                                                                                                                                                                                                                        |
 | `DELETE /me/favorites/{type}/{slug}` 🔒 | —                                                                                                                                                                              | 204 (idempotent)                                                                                                       | 429                                                                                                                                                                                                                                                                                             |
-| `GET /me/journal` 🔒                    | `?page=&pageSize=&goalId=` (default 50, max 100)                                                                                                                               | 200 `{ items: [JournalEntry], page }`, by `date` newest first, then newest created first (§7.8)                        | 400                                                                                                                                                                                                                                                                                             |
+| `GET /me/journal` 🔒                    | `?page=&pageSize=&goalId=` (default 50, max 100)                                                                                                                               | 200 `{ items: [JournalEntry], page }`, by `date` newest first, then newest created first (§7.8: pages can be short)    | 400                                                                                                                                                                                                                                                                                             |
 | `GET /me/journal/{id}` 🔒               | —                                                                                                                                                                              | 200 `{ entry }`                                                                                                        | 404 `not_found` (unknown, or another member's)                                                                                                                                                                                                                                                  |
 | `POST /me/journal` 🔒                   | `{ id?, title, body?, date?, goalId? }` (§7.8)                                                                                                                                 | 201 `{ entry }`; 200 when `id` was used before (§1.8)                                                                  | 400 `invalid_request` + `issues`; 403 `agreement_required`; 404 (`goalId`); 409 `id_taken`; 413 `too_large`; 429                                                                                                                                                                                |
-| `PATCH /me/journal/{id}` 🔒             | any of `{ title, body, date }` (§7.8)                                                                                                                                          | 200 `{ entry }`                                                                                                        | 400; 403 `agreement_required`; 404; 413; 429                                                                                                                                                                                                                                                    |
+| `PATCH /me/journal/{id}` 🔒             | any of `{ title, body, date }`, with `baseUpdatedAt?` (§7.8)                                                                                                                   | 200 `{ entry }`                                                                                                        | 400; 403 `agreement_required`; 404; 409 `changed_elsewhere` + `entry`; 413; 429                                                                                                                                                                                                                 |
 | `DELETE /me/journal/{id}` 🔒            | —                                                                                                                                                                              | 204 (idempotent: an unknown or another member's id deletes nothing and also answers 204)                               | 429                                                                                                                                                                                                                                                                                             |
 | `GET /me/readings` 🔒                   | `?page=&pageSize=` (default 50, max 100)                                                                                                                                       | 200 `{ items: [{ savedId, savedAt, date, church, mass, variant, title }], page }`, newest saved first (§7.9)           | 400                                                                                                                                                                                                                                                                                             |
 | `PUT /me/readings/{date}` 🔒            | `?church=&mass=&variant=`, body `{ title }` (§7.9)                                                                                                                             | 200 `{ savedId, savedAt }` (idempotent; saving again updates the title)                                                | 400; 403 `agreement_required`; 413; 429                                                                                                                                                                                                                                                         |
@@ -1953,10 +1955,17 @@ routes are 🔒; none is ever cached.
 - `isFavorite` is the website's Favorite mark. The API shows it and never changes it.
 - `goalId` is the goal the entry was written with (§7.11), or `null`. It is given when the entry
   is created and never changed; deleting the goal keeps the entry and makes it `null`.
+- `updatedAt` is the time of this version of its words: it moves, always to a later time than
+  before, when the title, text or date is changed, and not when the entry is marked a Favorite.
 
 **List.** `GET /me/journal?page=&pageSize=` answers `{ items, page }` (`page` as §1.7) ordered by
 `date` newest first, then by `createdAt` newest first. With `&goalId={id}` it lists one goal's
 entries only (none when that goal is not the member's own).
+
+An entry can be very long, so a page also ends where its entries come to about 1 MB of text: it
+then holds fewer than `pageSize`, and the next page begins with the entry after them. An everyday
+journal never comes near that. `page.count` counts the pages as they are, for the `pageSize` that
+was asked for, so read on until `page.count` and keep to one `pageSize` while doing so.
 
 **Create.** `POST /me/journal` with `{ id?, title, body?, date?, goalId? }`, answered
 `201 { entry }`, or `200 { entry }` when the member's own entry has that `id` already (§1.8). A
@@ -1966,8 +1975,31 @@ Agreement (`403 agreement_required`) and share the website's journal limit: 30 w
 account (`userWrite`, key `journal:<id>`), then `429` with `Retry-After`.
 
 **Change.** `PATCH /me/journal/{id}` with any of `{ title, body, date }` (at least one), answered
-`200 { entry }`. Fields not sent are left as they are; the last write wins. Another member's id
-is `404 not_found`, as is an id that does not exist.
+`200 { entry }`. Fields not sent are left as they are. Another member's id is `404 not_found`, as
+is an id that does not exist.
+
+**Newer words.** An entry can be open on the website and on a phone at once, or a change can wait
+on a phone that has no internet. So send `baseUpdatedAt` with it, the `updatedAt` of the version
+the change was made on, exactly as the API gave it. When the entry has a newer version by then,
+nothing is saved, and the answer is that version:
+
+```json
+{
+  "error": {
+    "code": "conflict",
+    "reason": "changed_elsewhere",
+    "message": "There is a newer version than the one this change was made on.",
+    "entry": { "id": "c0f1e2d3…", "title": "…", "updatedAt": "2026-12-12T09:05:00.000Z" }
+  }
+}
+```
+
+`entry` is the whole `JournalEntry`, as `GET` gives it. Where the two changes do not touch the
+same field, send yours again with the `updatedAt` of that one, and both stay. Where they do, ask
+the member. Words that are there already are no change, so the same request sent again after an
+answer that was lost is a `200` with the entry as it stands. Looking and saving are one step: no
+other change comes between them. Without `baseUpdatedAt` the last write wins, as it does for the
+versions of the apps that do not send it.
 
 **Delete.** `DELETE /me/journal/{id}` answers `204` whether or not the entry existed, and never
 deletes another member's entry. Like removing a favorite it works before the Agreement is
@@ -1976,11 +2008,11 @@ accepted.
 | Field   | Rule (a `400 invalid_request` with `error.issues: [{ path, message }]` when broken)                            |
 | ------- | -------------------------------------------------------------------------------------------------------------- |
 | `title` | required; trimmed; 1 to 200 characters                                                                         |
-| `body`  | at most 20,000 characters; may be empty on create                                                              |
+| `body`  | at most 100,000 characters; may be empty                                                                       |
 | `date`  | a real calendar date, `1970-01-01` to `2099-12-31`; optional                                                   |
 | both    | cleaned as the website cleans them: CRLF becomes LF, NUL characters and half-emoji are removed before counting |
 
-**Size.** A journal request body may be up to **128 KB** (the website's limit: an entry within
+**Size.** A journal request body may be up to **640 KB** (the website's limit: an entry within
 its field limits always fits, even full of characters JSON writes as six bytes). Above that:
 `413 too_large` with `error.limitBytes`, whether the length is declared or only found by
 reading. The body must be `application/json`.
@@ -2071,7 +2103,7 @@ the whole of its due day has passed on the phone's own calendar, and not before.
 | `GET /me/goals`                            | `?list=current\|completed&page=&pageSize=` (default `current`, 50 to a page, at most 100) | 200 `{ items: [Goal], page, counts: { active, archived, completed } }`                  |
 | `GET /me/goals/{id}`                       | —                                                                                         | 200 `{ goal }`                                                                          |
 | `POST /me/goals`                           | `{ id?, title, description?, dueDate?, checklist?: [{ label }], completed? }`             | 201 `{ goal, milestone }`; 200 when `id` was used before (§1.8)                         |
-| `PATCH /me/goals/{id}`                     | any of `{ title, description, dueDate }`; `null` clears the last two                      | 200 `{ goal }`                                                                          |
+| `PATCH /me/goals/{id}`                     | any of `{ title, description, dueDate }`, `null` clears the last two; `baseUpdatedAt?`    | 200 `{ goal }`                                                                          |
 | `POST /me/goals/{id}/complete`             | —                                                                                         | 200 `{ goal, milestone }`; `milestone` (§7.12) is `null` when the member has removed it |
 | `POST /me/goals/{id}/archive`              | —                                                                                         | 200 `{ goal }`                                                                          |
 | `POST /me/goals/{id}/restore`              | —                                                                                         | 200 `{ goal }`                                                                          |
@@ -2095,6 +2127,13 @@ finishes a goal whose first try stopped half way.
 **Changing.** Only the fields sent are changed. Send only what the member changed, so that a change
 made meanwhile on the website is not undone. There is no status here: a goal is finished, archived
 and restored by the endpoints for it, and one that sends nothing else is a 400.
+
+With `baseUpdatedAt`, the `updatedAt` of the version the change was made on, newer words are never
+overwritten, as with a journal entry (§7.8): the answer is then `409 conflict` with
+`error.reason: "changed_elsewhere"` and the whole goal as it stands in `error.goal`. A newer
+version is one whose title, description, due date or status was changed since; a step that was
+added, ticked or removed is none. Words that are there already are a `200`, also where the goal
+has been finished meanwhile; any other change to a finished goal is `completed`, as below.
 
 **Finishing** gives the goal its `completedAt` and records its milestone (`tier: "personal"`,
 `slug: "goal-<goal id>"`, the goal's title and description). Done again it changes nothing: the
