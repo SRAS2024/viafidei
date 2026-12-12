@@ -17,6 +17,7 @@ import { favoriteKey, useFavorites } from "@/store/favorites";
 import { forgetGoals, useGoals } from "@/store/goals";
 import { forgetJournals } from "@/store/journals";
 import { useLists } from "@/store/lists";
+import { forgetMilestones } from "@/store/milestones";
 import {
   forgetPrayerDays,
   keepPrayerDaysOf,
@@ -59,6 +60,18 @@ async function partingWith<T>(line: MessageKey | null, work: () => Promise<T>): 
 }
 
 /**
+ * What is the member's alone, with every word typed and not saved: saved readings and journals
+ * (1.3), goals with the steps ticked here, and milestones (1.4). It leaves the phone in this one
+ * place whenever the account does: signing out, a deletion, or another member signing in.
+ */
+function forgetTheirOwn(): void {
+  forgetSavedReadings();
+  forgetJournals();
+  forgetGoals();
+  forgetMilestones();
+}
+
+/**
  * Signed out (by the member, or by the server ending the session). The account's favorites
  * and parish stay on the phone, as signing out says, and the phone remembers whose they
  * are, so that a different account signing in here never receives them (handOver).
@@ -68,8 +81,7 @@ function forgetAccountHere(): void {
   // Before the account goes, so the landing has it from its first frame.
   if (user) setFarewell(parting === undefined ? "account.loginEnded" : parting);
   useAccount.getState().clear();
-  // Saved readings are the account's only: they leave the phone with it (1.3).
-  forgetSavedReadings();
+  forgetTheirOwn();
   // So do the days of prayer it has; those it has not yet wait here for the same member (1.4).
   leavePrayerDays();
   if (user) {
@@ -80,10 +92,6 @@ function forgetAccountHere(): void {
     });
   }
   useFavorites.getState().forgetAccount();
-  // The journals are private words: they leave the phone with the session (1.3, J1), and so do
-  // the goals, with what was typed in them and the steps ticked here and not sent (1.4).
-  forgetJournals();
-  forgetGoals();
   resetSettingsSync();
 }
 
@@ -105,8 +113,7 @@ export function handOver(userId: string): void {
   if (!previous) return;
   useAccount.getState().setPrevious(null);
   if (previous.id === userId) return;
-  forgetJournals();
-  forgetGoals();
+  forgetTheirOwn();
   const theirs = new Set(previous.favorites);
   const fav = useFavorites.getState();
   useFavorites.setState({
@@ -447,8 +454,6 @@ export async function clearAccountDataHere(): Promise<void> {
   // Nothing of the deleted account is left to keep apart from the next one.
   useAccount.getState().setPrevious(null);
   useFavorites.getState().clearAll();
-  forgetJournals();
-  forgetGoals();
   forgetPrayerDays();
   useCompletions.getState().clear();
   useSettings.setState({

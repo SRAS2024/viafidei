@@ -69,10 +69,18 @@ function squash(text: string): string {
 }
 
 /**
+ * Pure and tested: whether `text` as laid out has a word broken. Lines of another text (a late
+ * report from before a change) are not taken.
+ */
+export function laidOutBroken(text: string, lines: readonly LaidOutLine[]): boolean {
+  return squash(lines.map((l) => l.text).join("")) === squash(text) && breaksInsideWord(lines);
+}
+
+/**
  * Whether a control draws its words one by one: from the moment its own lines are seen to
  * break a word. It starts over (drawn as one text again) when the words, the text size or the
  * window's width change, so a wider window or a smaller size gets the control's usual look
- * back. Lines of another text (a late report from before a change) are not taken.
+ * back.
  */
 export function useWholeWords(text: string): {
   whole: boolean;
@@ -87,9 +95,7 @@ export function useWholeWords(text: string): {
     onTextLayout: whole
       ? undefined
       : (e) => {
-          const lines = e.nativeEvent.lines;
-          if (squash(lines.map((l) => l.text).join("")) !== squash(text)) return;
-          if (breaksInsideWord(lines)) setBrokenAt(key);
+          if (laidOutBroken(text, e.nativeEvent.lines)) setBrokenAt(key);
         },
   };
 }

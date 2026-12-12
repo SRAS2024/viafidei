@@ -696,6 +696,63 @@ describe("1.2: the website's boxes", () => {
       expect(screen.getByText("kapanganakan").props.numberOfLines).toBe(1);
     });
 
+    it("a toggle whose word broke stacks its choices, and is side by side again in a wider window", async () => {
+      textSize(1.1);
+      const onChange = jest.fn();
+      await render(
+        <SegmentedControl
+          testID="kind"
+          label="Étapes à afficher"
+          value="one"
+          onChange={onChange}
+          options={[
+            { key: "one", label: "Sacrements" },
+            { key: "two", label: "Spirituelles" },
+            { key: "three", label: "Personnelles" },
+          ]}
+        />,
+      );
+      const direction = () => flexOf(screen.getByTestId("kind"));
+      expect(direction()).toBe("row");
+      // Whole words, and a late report of other words: nothing changes.
+      await fireEvent(screen.getByText("Personnelles"), "textLayout", laidOut("Personnelles"));
+      await fireEvent(screen.getByText("Personnelles"), "textLayout", laidOut("Personal", "es"));
+      expect(direction()).toBe("row");
+      await fireEvent(screen.getByText("Personnelles"), "textLayout", laidOut("Personnell", "es"));
+      expect(direction()).toBe("column");
+      // Full width each, the same choices, and each can still be chosen.
+      expect(screen.getByRole("radio", { name: "Sacrements" })).toBeChecked();
+      await fireEvent.press(screen.getByRole("radio", { name: "Personnelles" }));
+      expect(onChange).toHaveBeenCalledWith("three");
+      const wide = { width: 874, height: 402, scale: 3, fontScale: 1.1 };
+      await act(async () => Dimensions.set({ window: wide, screen: wide }));
+      expect(direction()).toBe("row");
+    });
+
+    it("a stacked choice wider than the whole toggle stays one whole word, set just small enough", async () => {
+      textSize(3.571);
+      await render(
+        <SegmentedControl
+          testID="kind"
+          label="Hitos que mostrar"
+          value="one"
+          onChange={() => undefined}
+          options={[
+            { key: "one", label: "Sacramentos" },
+            { key: "two", label: "Personales" },
+          ]}
+        />,
+      );
+      expect(flexOf(screen.getByTestId("kind"))).toBe("column");
+      expect(screen.getByText("Sacramentos").props.numberOfLines).toBeUndefined();
+      await fireEvent(screen.getByText("Sacramentos"), "textLayout", laidOut("Sacramento", "s"));
+      const word = screen.getByText("Sacramentos");
+      expect(word.props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true });
+      // The other one fits at the reader's size, and both keep their names.
+      expect(screen.getByText("Personales").props.numberOfLines).toBeUndefined();
+      expect(screen.getByRole("radio", { name: "Sacramentos" })).toBeChecked();
+    });
+
     it("never a hyphen inserted inside a word (Android): the label watches its own lines", async () => {
       await render(
         <>
