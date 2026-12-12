@@ -14,6 +14,7 @@ import { HistoryEmpty } from "@/app/history/HistoryTimeline";
 import { LiturgicalCalendarBrowser } from "@/app/liturgical-calendar/LiturgicalCalendarBrowser";
 import { ReadingSections } from "@/app/liturgy/readings/ReadingSections";
 import { JournalFavoriteButton } from "@/app/profile/journal/JournalFavoriteButton";
+import { loggedOutLabels } from "@/components/profile/logged-out-labels";
 import { createTranslator } from "@/lib/i18n/translator";
 
 vi.mock("next/navigation", () => ({
@@ -30,23 +31,23 @@ afterEach(() => {
 const es = createTranslator("es");
 
 describe("the journal's favorite, when the save fails", () => {
-  it.each([
-    [undefined, "Could not save. Please try again."],
-    [es("save.failed"), "No se pudo guardar. Inténtalo de nuevo."],
-  ])("says so in the page's language (%s)", async (failedLabel, said) => {
+  it("says so in the page's language", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
     render(
       <JournalFavoriteButton
         entryId="e1"
         isFavorite={false}
         favoriteLabel="Favorito"
-        failedLabel={failedLabel}
+        failedLabel={es("save.failed")}
+        loggedOut={loggedOutLabels(es)}
       />,
     );
     await act(async () => {
       fireEvent.click(screen.getByRole("button"));
     });
-    expect(await screen.findByRole("alert")).toHaveTextContent(said);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No se pudo guardar. Inténtalo de nuevo.",
+    );
   });
 });
 

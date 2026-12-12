@@ -240,7 +240,7 @@ export const es: Dict = {
   "admin.signOut": "Cerrar sesión de administrador",
   "admin.welcomeLine": "Has iniciado sesión como administrador.",
   "auth.error.retry":
-    "No se creó tu cuenta. Vuelve a escribir tu contraseña en los dos campos de contraseña y luego selecciona {button}.",
+    "No se creó tu cuenta. Vuelve a escribir tu contraseña en los dos campos de contraseña y tu mes y año de nacimiento, acepta los Términos y condiciones y luego selecciona «{button}».",
   "auth.error.dailyLimit": "Hoy ya no se pueden crear más cuentas. Inténtalo de nuevo mañana.",
   "auth.leaveEmpty": "Deja este campo vacío.",
   "auth.register.needsScript":

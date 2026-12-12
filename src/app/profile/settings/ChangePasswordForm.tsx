@@ -1,10 +1,12 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 
+import { isLoggedOut, LoggedOut } from "@/components/profile/logged-out";
+import type { LoggedOutLabels } from "@/components/profile/logged-out-labels";
 import { checkPasswordStrength } from "@/lib/auth/schemas";
 
-type Labels = {
+type Labels = LoggedOutLabels & {
   heading: string;
   current: string;
   newPassword: string;
@@ -23,7 +25,7 @@ type Outcome =
   | { kind: "idle" }
   | { kind: "busy" }
   | { kind: "done" }
-  | { kind: "error"; message: string; field?: "current" | "new" | "confirm" };
+  | { kind: "error"; message: ReactNode; field?: "current" | "new" | "confirm" };
 
 /**
  * Change password, on Settings. Every other device is signed out; this one stays signed
@@ -43,7 +45,7 @@ export function ChangePasswordForm({ labels }: { labels: Labels }) {
   const confirmRef = useRef<HTMLInputElement>(null);
   const [outcome, setOutcome] = useState<Outcome>({ kind: "idle" });
 
-  function refuse(message: string, field?: "current" | "new" | "confirm") {
+  function refuse(message: ReactNode, field?: "current" | "new" | "confirm") {
     setOutcome({ kind: "error", message, field });
     const ref =
       field === "current"
@@ -82,6 +84,7 @@ export function ChangePasswordForm({ labels }: { labels: Labels }) {
       if (data.message === "wrong_password") return refuse(labels.wrongCurrent, "current");
       if (data.message === "weak") return refuse(labels.weak, "new");
       if (data.message === "mismatch") return refuse(labels.mismatch, "confirm");
+      if (isLoggedOut(res)) return refuse(<LoggedOut labels={labels} />);
       refuse(labels.error);
     } catch {
       refuse(labels.error);

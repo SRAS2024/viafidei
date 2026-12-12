@@ -207,7 +207,7 @@ export const de: Dict = {
   "admin.signOut": "Abmelden",
   "admin.welcomeLine": "Sie sind als Administrator angemeldet.",
   "auth.error.retry":
-    "Ihr Konto wurde nicht erstellt. Geben Sie Ihr Passwort bitte noch einmal in beide Passwortfelder ein und wählen Sie dann {button}.",
+    "Ihr Konto wurde nicht erstellt. Geben Sie bitte Ihr Passwort in beide Passwortfelder sowie Ihren Geburtsmonat und Ihr Geburtsjahr noch einmal ein, stimmen Sie den Allgemeinen Geschäftsbedingungen zu und wählen Sie dann „{button}“.",
   "auth.error.dailyLimit":
     "Heute können keine weiteren Konten erstellt werden. Bitte versuchen Sie es morgen erneut.",
   "auth.leaveEmpty": "Lassen Sie dieses Feld leer.",

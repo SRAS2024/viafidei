@@ -11,7 +11,15 @@ import { useNavSection } from "./NavSection";
 export type ClientNavLeaf = { href: string; label: string };
 export type ClientNavEntry =
   | { kind: "link"; href: string; label: string }
-  | { kind: "group"; href: string; key: string; label: string; items: ClientNavLeaf[] };
+  | {
+      kind: "group";
+      href: string;
+      key: string;
+      label: string;
+      /** The name of the button that opens the group's menu: "Saints submenu". */
+      menuLabel: string;
+      items: ClientNavLeaf[];
+    };
 
 type Props = {
   entries: ClientNavEntry[];
@@ -179,7 +187,7 @@ export function HeaderNavClient({ entries, label }: Props) {
               type="button"
               aria-expanded={open}
               aria-controls={menuId}
-              aria-label={`${entry.label} submenu`}
+              aria-label={entry.menuLabel}
               onClick={(event) => {
                 // A mouse counts its clicks. The keyboard and a screen reader's press
                 // count none, and do what aria-expanded has just told their reader.

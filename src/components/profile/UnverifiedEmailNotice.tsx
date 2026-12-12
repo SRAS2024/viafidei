@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 
-type Labels = {
+import { isLoggedOut, LoggedOut } from "./logged-out";
+import type { LoggedOutLabels } from "./logged-out-labels";
+
+type Labels = LoggedOutLabels & {
   notice: string;
   /** The link to /verify-email, where the six-digit code from the email is typed. */
   enterCode: string;
@@ -15,7 +18,14 @@ type Labels = {
   error: string;
 };
 
-type Status = "idle" | "loading" | "sent" | "rate_limited" | "delivery_failed" | "error";
+type Status =
+  | "idle"
+  | "loading"
+  | "sent"
+  | "rate_limited"
+  | "delivery_failed"
+  | "logged_out"
+  | "error";
 
 export function UnverifiedEmailNotice({
   labels,
@@ -34,6 +44,10 @@ export function UnverifiedEmailNotice({
       const res = await fetch("/api/auth/verify-email", { method: "PUT" });
       if (res.status === 429) {
         setStatus("rate_limited");
+        return;
+      }
+      if (isLoggedOut(res)) {
+        setStatus("logged_out");
         return;
       }
       const data = (await res.json().catch(() => ({}))) as {
@@ -67,13 +81,15 @@ export function UnverifiedEmailNotice({
   }
 
   const failure =
-    status === "rate_limited"
-      ? labels.rateLimited
-      : status === "delivery_failed"
-        ? labels.deliveryFailed
-        : status === "error"
-          ? labels.error
-          : null;
+    status === "rate_limited" ? (
+      labels.rateLimited
+    ) : status === "delivery_failed" ? (
+      labels.deliveryFailed
+    ) : status === "logged_out" ? (
+      <LoggedOut labels={labels} />
+    ) : status === "error" ? (
+      labels.error
+    ) : null;
 
   return (
     <div className="vf-notice">

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { isLoggedOut, LoggedOut } from "@/components/profile/logged-out";
 import { localIsoDate } from "@/components/ui/useLocalToday";
 import { visibleText } from "@/lib/content-shared/plain-text";
 import { dayInWords } from "@/lib/i18n/months";
@@ -47,14 +48,15 @@ export function entryDay(
 /** As many entries as one request is answered with. */
 const ENTRIES_AT_ONCE = 200;
 
-/** Every entry of the goal, newest first. */
-async function readEntries(goalId: string): Promise<GoalJournalEntry[]> {
+/** Every entry of the goal, newest first, unless the reader is logged in here no more. */
+async function readEntries(goalId: string): Promise<GoalJournalEntry[] | "logged_out"> {
   // By id: one written between two requests moves the last of the first into the second.
   const entries = new Map<string, GoalJournalEntry>();
   for (let skip = 0; ; skip += ENTRIES_AT_ONCE) {
     const res = await fetch(
       `/api/journal?goalId=${encodeURIComponent(goalId)}&sort=newest&take=${ENTRIES_AT_ONCE}&skip=${skip}`,
     );
+    if (isLoggedOut(res)) return "logged_out";
     if (!res.ok) throw new Error(`journal answered ${res.status}`);
     const more = ((await res.json()) as { entries: GoalJournalEntry[] }).entries;
     for (const entry of more) entries.set(entry.id, entry);
@@ -91,7 +93,8 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
   const [reading, setReading] = useState(0);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  /** Why the entries already written are not here. */
+  const [unread, setUnread] = useState<"failed" | "logged_out" | null>(null);
   const [failure, setFailure] = useState<JournalSaveFailure | null>(null);
   const problems = useJournalFieldProblems(labels);
   const [restored, setRestored] = useState(false);
@@ -109,23 +112,23 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
   useEffect(() => {
     if (!open || loaded) return;
     let cancelled = false;
-    setError(null);
+    setUnread(null);
     (async () => {
       try {
         const all = await readEntries(goalId);
-        if (!cancelled) {
-          setEntries(all);
-          setLoaded(true);
-        }
+        if (cancelled) return;
+        if (all === "logged_out") return setUnread("logged_out");
+        setEntries(all);
+        setLoaded(true);
       } catch {
         // Opening the panel again asks again.
-        if (!cancelled) setError(labels.loadFailed);
+        if (!cancelled) setUnread("failed");
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [goalId, open, loaded, reading, labels.loadFailed]);
+  }, [goalId, open, loaded, reading]);
 
   // Words left unsaved when the reader went elsewhere are waiting when they come back. The
   // goal's card opens the panel for them.
@@ -146,7 +149,7 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
     const t = visibleText(title);
     const b = visibleText(body);
     if (!t || !b || pending) return;
-    setError(null);
+    setUnread(null);
     setFailure(null);
     const tooLong = problems.check(t, b);
     if (tooLong) {
@@ -248,9 +251,13 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
           />
           {problems.body.problem}
         </div>
-        {error ? (
+        {unread ? (
           <p role="alert" className="vf-notice vf-notice-error">
-            {error}
+            {unread === "logged_out" ? (
+              <LoggedOut labels={labels.loggedOut} next="/profile/goals" />
+            ) : (
+              labels.loadFailed
+            )}
           </p>
         ) : null}
         <JournalSaveAlert failure={failure} labels={labels} logInNext="/profile/goals" />

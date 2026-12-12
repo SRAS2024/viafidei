@@ -9,6 +9,7 @@ import { listSavedContent, savedKindOf, SAVED_ROUTE_SEGMENT } from "@/lib/data/s
 import { pluralForms } from "@/lib/i18n/plural";
 import { getTranslator } from "@/lib/i18n/server";
 
+import { loggedOutLabels } from "@/components/profile/logged-out-labels";
 import { FavoritesBrowser, type FavoriteFilter, type FavoriteItem } from "./FavoritesBrowser";
 
 export const dynamic = "force-dynamic";
@@ -122,6 +123,7 @@ export default async function FavoritesPage(props: Props) {
           removeTitle: t("profile.saved.removeTitle"),
           removeBody: t("profile.saved.removeBody"),
           removeFailed: t("profile.favorites.removeFailed"),
+          ...loggedOutLabels(t),
           counts: pluralForms(t, "profile.favorites.count"),
           locale,
           empty: t("profile.favorites.empty"),

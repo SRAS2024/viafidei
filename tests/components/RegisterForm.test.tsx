@@ -236,11 +236,22 @@ describe("RegisterForm", () => {
     );
   });
 
-  it("starts a reader at the top of the form for a failure that belongs to no field", () => {
-    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} error="Too many requests." />);
-    expect(screen.getByRole("alert")).toHaveTextContent("Too many requests.");
-    expect(screen.getByLabelText("First name")).toHaveFocus();
-    expect(screen.getByLabelText("Email")).not.toHaveAttribute("aria-invalid");
+  // The message is on the page from its first paint, where a live region says nothing, and
+  // no field carries it: with focus on "First name" a screen reader said only that.
+  it("takes a reader to the message itself for a failure that belongs to no field", () => {
+    const { container } = render(
+      <RegisterForm agreement={TEST_AGREEMENT} labels={labels} error="Too many requests." />,
+    );
+    const message = screen.getByText("Too many requests.");
+    expect(message).toHaveFocus();
+    expect(message).toHaveAttribute("id", "register-error");
+    expect(message).toHaveClass("vf-notice-error");
+    // Said by the focus and by nothing else, and read before the form.
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(message.nextElementSibling).toBe(container.querySelector("form"));
+    for (const field of container.querySelectorAll("input, select")) {
+      expect(field).not.toHaveAttribute("aria-invalid", "true");
+    }
   });
 
   it("asks the browser for the right autofill on every field", () => {

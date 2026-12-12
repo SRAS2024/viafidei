@@ -1,3 +1,4 @@
+import { loggedOutLabels } from "@/components/profile/logged-out-labels";
 import type { Translator } from "@/lib/i18n/translator";
 
 /**
@@ -6,9 +7,10 @@ import type { Translator } from "@/lib/i18n/translator";
  * them.
  */
 export const changeLabels = (t: Translator, locale: string) => ({
-  signedOut: t("profile.change.signedOut"),
-  logInNewTab: t("profile.journal.logInNewTab"),
-  agreementNeeded: t("agreement.interstitialLead"),
+  ...loggedOutLabels(t),
+  // After a single press there is nothing written to save again; after a form there is.
+  agreementNeeded: t("profile.change.agreementNeeded"),
+  typedAgreementNeeded: t("agreement.interstitialLead"),
   acceptNewTab: t("agreement.acceptNewTab"),
   tooLong: t("profile.change.tooLong"),
   rateLimited: t("profile.change.rateLimited"),
