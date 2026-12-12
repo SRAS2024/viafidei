@@ -1411,12 +1411,23 @@ endpoints need no CSRF protection; the website's own cookie routes check `Origin
   The server stores only their SHA-256, in one revocable session row per signed-in device.
 - `tokens` = `{ accessToken, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt }`.
   Access tokens last **1 hour**; refresh tokens **60 days**, renewed by every refresh.
-- Every refresh replaces **both** tokens. The refresh token just replaced still works
-  **once** within **60 seconds** of that refresh (an app whose answer was lost on a bad
-  network asks again and gets a fresh pair); the window is not renewed by the retry.
-  Presenting it a second time or after the window ends the device's session (it means two
-  holders of one token) and both must sign in again; so does presenting the pair that a
-  retry replaced. Treat `invalid`, `expired` and `reused` alike: sign out.
+- Every refresh replaces **both** tokens. If its answer does not arrive, **ask again with the
+  same refresh token**, after a second or after weeks, and as often as it takes: the replaced
+  token is granted a pair again for as long as the pair that replaced it has **never been
+  used** (no call with its access token, no refresh with its refresh token). There is no
+  time limit but the sixty days. Each such answer takes the place of the unused pair before
+  it, whose access token then answers 401; an app whose two requests reached the server in
+  the wrong order simply refreshes once more with the refresh token it has.
+- Once the new pair has been used, the replaced token is a copy: two hold one token. Presenting
+  it ends the device's session, and both must sign in again. So does presenting the refresh
+  token of a pair that was replaced unused, once a newer pair has been used. The first call
+  with a new access token, on 🔒 and public endpoints alike, is what counts as its use, and
+  the server writes it down before it answers. So **write a new pair to the Keychain /
+  Keystore before the first call with it**: an app that used a pair and then lost it has only
+  a copy left.
+- **401 from `POST /auth/refresh` is final**: sign out (invalid, expired and reused tokens are
+  answered alike, reason `invalid_token`). Anything else (no network, 429, 503) ends nothing:
+  keep the tokens and ask again.
 - Store tokens in the Keychain / Android Keystore only. Send the access token on 🔒 calls
   and, optionally, on public ones (pray-along then uses the member's voice and speed).
 - `device` = `{ name?: string (≤ 80 shown), platform: "ios" | "android", installId?: string }`;
@@ -1431,7 +1442,7 @@ endpoints need no CSRF protection; the website's own cookie routes check `Origin
 | `POST /auth/registration-token`         | —                                                                                                                                                                              | 201 `{ token, challenge, notBefore, expiresAt }`                                                                       | 429                                                                                                                                                                                                                                                                                             |
 | `POST /auth/register`                   | `{ email, password, firstName, lastName, language?, registrationToken, attestation?: { platform, token?, keyId? }, device, agreement, birthMonth, birthYear, parentConsent? }` | 201 `{ user, tokens, agreement, verificationEmailSent }`; the welcome email with link and code (§7.6)                  | 400 (`birth_date_required` / `age_too_young` / `parent_consent_required`, see Age below); 403 `too_fast` / `registration_token_invalid` / `registration_token_used`; 409 `email_taken`; 422 `weak_password` / `placeholder_name`; 429 (`daily_limit` once the day's accounts are used up, §1.6) |
 | `POST /auth/login`                      | `{ email, password, device }`                                                                                                                                                  | 200 `{ user, tokens }`                                                                                                 | 401 `invalid_credentials` (the same, in the same time, for an unknown address); 429 (`account_locked`: see below)                                                                                                                                                                               |
-| `POST /auth/refresh`                    | `{ refreshToken }`                                                                                                                                                             | 200 `{ tokens }`                                                                                                       | 401 `invalid_token`                                                                                                                                                                                                                                                                             |
+| `POST /auth/refresh`                    | `{ refreshToken }`                                                                                                                                                             | 200 `{ tokens }`                                                                                                       | 401 `invalid_token` (sign out); 503 (ask again)                                                                                                                                                                                                                                                 |
 | `POST /auth/logout` 🔒                  | —                                                                                                                                                                              | 204; this device's session ends on the server                                                                          |                                                                                                                                                                                                                                                                                                 |
 | `POST /auth/logout-all` 🔒              | —                                                                                                                                                                              | 204; every app session and every website sign-in end (this device too)                                                 |                                                                                                                                                                                                                                                                                                 |
 | `POST /auth/forgot-password`            | `{ email, device? }` (the same device object as at sign-in: an install that has signed in to the account before is held less, §1.6)                                            | 202 `{ sent: true }` always (no enumeration); the email links to the website's reset page                              | 400, 429                                                                                                                                                                                                                                                                                        |
