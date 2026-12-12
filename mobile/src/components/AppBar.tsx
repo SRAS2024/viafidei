@@ -66,6 +66,8 @@ export type HeaderAction = {
   icon?: IconName;
   /** The icon's button, for what must point at it (on an iPad the journals' More menu). */
   ref?: Ref<ViewRef>;
+  /** What it does is under way (1.4): dim and spoken as busy, as a Button, until it has ended. */
+  busy?: boolean;
 };
 
 /** The bell on the Explore main page (E6): its panel is the Screen's. */
@@ -80,6 +82,12 @@ export type BellState = {
 const BAR_TEXT_MAX = LOCKUP.wordmark.maxScale;
 /** The bar's icons keep pace with its words, up to this. */
 const ICON_MAX = 1.35;
+
+/** What a page's own button is while what it does is under way: as a Button's `busy`. */
+const BUSY_OPACITY = 0.55;
+const underWay = (busy = false) =>
+  busy ? ({ "aria-busy": true, "aria-disabled": true, disabled: true } as const) : null;
+
 /** Whether `text` begins with the word `word` (a whole word; Chinese has no spaces between). */
 function beginsWithWord(text: string, word: string): boolean {
   const a = text.toLocaleLowerCase();
@@ -258,6 +266,7 @@ function IconButton({
   hint,
   value,
   expanded,
+  busy,
   onPress,
   children,
   buttonRef,
@@ -267,6 +276,7 @@ function IconButton({
   hint?: string;
   value?: string;
   expanded?: boolean;
+  busy?: boolean;
   onPress: () => void;
   children: ReactNode;
   buttonRef?: Ref<ViewRef>;
@@ -281,6 +291,7 @@ function IconButton({
       accessibilityHint={hint}
       accessibilityValue={value ? { text: value } : undefined}
       accessibilityState={expanded === undefined ? undefined : { expanded }}
+      {...underWay(busy)}
       accessibilityShowsLargeContentViewer
       accessibilityLargeContentTitle={label}
       onPress={onPress}
@@ -290,6 +301,7 @@ function IconButton({
         alignItems: "center",
         justifyContent: "center",
         flexShrink: 0,
+        opacity: busy ? BUSY_OPACITY : 1,
       }}
     >
       {children}
@@ -783,6 +795,7 @@ export function AppBar({
           buttonRef={headerAction.ref}
           label={headerAction.label}
           hint={headerAction.hint}
+          busy={headerAction.busy}
           onPress={headerAction.onPress}
         >
           <Icon name={headerAction.icon} size={icon} color={colors.ink} />
@@ -795,6 +808,7 @@ export function AppBar({
           testID={headerAction.testID ?? "header-action"}
           label={headerAction.label}
           hint={headerAction.hint}
+          busy={headerAction.busy}
           onPress={headerAction.onPress}
         />
       );
@@ -910,11 +924,13 @@ function TextButton({
   testID,
   label,
   hint,
+  busy,
   onPress,
 }: {
   testID: string;
   label: string;
   hint?: string;
+  busy?: boolean;
   onPress: () => void;
 }) {
   const { minTarget } = useTheme();
@@ -924,6 +940,7 @@ function TextButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={hint}
+      {...underWay(busy)}
       accessibilityShowsLargeContentViewer
       accessibilityLargeContentTitle={label}
       onPress={onPress}
@@ -932,6 +949,7 @@ function TextButton({
         minWidth: minTarget,
         justifyContent: "center",
         paddingHorizontal: space.tight,
+        opacity: busy ? BUSY_OPACITY : 1,
       }}
     >
       <Text

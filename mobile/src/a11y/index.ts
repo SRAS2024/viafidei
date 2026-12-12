@@ -22,6 +22,15 @@ export function announceAfterClosing(text: string, delayMs = 750): () => void {
   return () => clearTimeout(id);
 }
 
+/**
+ * Says `text` (null: nothing) when it comes to stand on the page: after the page has been named,
+ * since the move to its heading cuts off what is being said, and not at all when it is gone
+ * again at once. Not together with a `live` notice, which says itself as it appears.
+ */
+export function useAnnounced(text: string | null): void {
+  useEffect(() => (text ? announceAfterClosing(text) : undefined), [text]);
+}
+
 /** Moves the screen-reader cursor to `ref` (after the screen has settled). */
 export function focusScreenReaderOn(ref: RefObject<ViewRef | null>, delayMs = 400): () => void {
   const id = setTimeout(() => {

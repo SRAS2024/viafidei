@@ -8,12 +8,18 @@
  */
 type Listener = (why: AgreementPromptReason) => void;
 
-export type AgreementPromptReason = "launch" | "held-write" | "favorite";
+/** "asked": the server held what the member has just pressed (Save, Mark complete). */
+export type AgreementPromptReason = "launch" | "held-write" | "favorite" | "asked";
 
 let listener: Listener | null = null;
 let lastAt = Number.NEGATIVE_INFINITY;
 /** Two holds within this time (the settings and favorites of one sync) open one screen. */
 const QUIET_MS = 4000;
+/**
+ * A press is always answered, also by someone who has just closed the Agreement: only a hold of
+ * the same moment (the sync's and the press's own) is counted with it.
+ */
+const ASKED_QUIET_MS = 1000;
 
 export function onAgreementPrompt(fn: Listener | null): void {
   listener = fn;
@@ -38,7 +44,8 @@ export function agreementPageOpened(): () => void {
  * Conditions being read from the first.
  */
 export function promptAgreement(why: AgreementPromptReason, now = Date.now()): boolean {
-  if (!listener || open > 0 || now - lastAt < QUIET_MS) return false;
+  const quiet = why === "asked" ? ASKED_QUIET_MS : QUIET_MS;
+  if (!listener || open > 0 || now - lastAt < quiet) return false;
   lastAt = now;
   listener(why);
   return true;

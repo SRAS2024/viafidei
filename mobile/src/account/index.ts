@@ -14,6 +14,7 @@ import { useInbox } from "@/inbox/store";
 import { setFarewell } from "@/onboarding/farewell";
 import { useAccount } from "@/store/account";
 import { favoriteKey, useFavorites } from "@/store/favorites";
+import { forgetGoals, useGoals } from "@/store/goals";
 import { forgetJournals } from "@/store/journals";
 import { useLists } from "@/store/lists";
 import {
@@ -31,10 +32,11 @@ import {
   resetSettingsSync,
   setAccountApi,
   startAccountSync,
+  syncGoalTicks,
   syncNow,
   syncPrayerDays,
 } from "@/sync/account";
-import { atMost } from "@/sync/prayerDays";
+import { atMost } from "@/sync/atMost";
 
 export const locale = () => resolveLocale(useSettings.getState().locale, deviceLocaleTags());
 
@@ -78,8 +80,10 @@ function forgetAccountHere(): void {
     });
   }
   useFavorites.getState().forgetAccount();
-  // The journals are private words: they leave the phone with the session (1.3, J1).
+  // The journals are private words: they leave the phone with the session (1.3, J1), and so do
+  // the goals, with what was typed in them and the steps ticked here and not sent (1.4).
   forgetJournals();
+  forgetGoals();
   resetSettingsSync();
 }
 
@@ -102,6 +106,7 @@ export function handOver(userId: string): void {
   useAccount.getState().setPrevious(null);
   if (previous.id === userId) return;
   forgetJournals();
+  forgetGoals();
   const theirs = new Set(previous.favorites);
   const fav = useFavorites.getState();
   useFavorites.setState({
@@ -294,16 +299,20 @@ export function consentFor(doc: AgreementDoc): AgreementConsent {
   };
 }
 
-/** Signing out waits at most this long for days of prayer the account has not heard of. */
+/** Ending a login waits at most this long for what the account has not heard of. */
 const LAST_SEND_MS = 2000;
 
 /**
- * Before this phone's session ends: days of prayer still waiting go to the account now, if that
- * is a matter of a moment. What cannot go stays here for the same member (1.4).
+ * Before this phone's session ends: what still waits here goes to the account now, if that is a
+ * matter of a moment (1.4): the days of prayer, and the steps of goals ticked here. A day that
+ * cannot go stays here for the same member; the goals leave the phone with the login.
  */
-export async function sendWaitingPrayerDays(): Promise<void> {
-  if (!prayerDaysWaiting(useAccount.getState().agreementRequired)) return;
-  await atMost(LAST_SEND_MS, syncPrayerDays());
+export async function sendWaiting(): Promise<void> {
+  const waits = [
+    prayerDaysWaiting(useAccount.getState().agreementRequired) ? syncPrayerDays() : null,
+    useGoals.getState().ticks.length ? syncGoalTicks() : null,
+  ].filter((w) => w !== null);
+  if (waits.length) await atMost(LAST_SEND_MS, Promise.allSettled(waits));
 }
 
 /**
@@ -314,7 +323,7 @@ export async function sendWaitingPrayerDays(): Promise<void> {
 export function signOut(line: MessageKey | null = null): Promise<void> {
   return partingWith(line, async () => {
     try {
-      await sendWaitingPrayerDays();
+      await sendWaiting();
       await getAccountApi().logout();
     } finally {
       forgetAccountHere();
@@ -403,7 +412,7 @@ export async function signOutEverywhere(): Promise<boolean> {
   const triedBefore = id !== null && unanswered.logoutAll === id;
   return partingWith("account.everywhere.done", async () => {
     try {
-      await sendWaitingPrayerDays();
+      await sendWaiting();
       await getAccountApi().logoutAll();
     } catch (e) {
       if (mayHaveWorked(e)) unanswered.logoutAll = id;
@@ -439,6 +448,7 @@ export async function clearAccountDataHere(): Promise<void> {
   useAccount.getState().setPrevious(null);
   useFavorites.getState().clearAll();
   forgetJournals();
+  forgetGoals();
   forgetPrayerDays();
   useCompletions.getState().clear();
   useSettings.setState({

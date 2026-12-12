@@ -15,6 +15,12 @@ export type ScreenFocus = {
   /** A Focusable inside the screen was pressed. */
   notePress: (ref: RefObject<ViewRef | null>) => void;
   /**
+   * The last press is what opens the page that comes now, however long ago it was: the server
+   * was asked first, or an alert stood in between. Back then returns to the pressed element, or
+   * to `ref` when that one may have gone by then.
+   */
+  keepPress?: (ref?: RefObject<ViewRef | null>) => void;
+  /**
    * Puts the screen reader on the screen's heading (after `delayMs`), as after a navigation:
    * for a redraw that removes the focused element (Log out, Delete account). Returns a cancel.
    */

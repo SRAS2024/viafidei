@@ -173,8 +173,9 @@ function pressOf(el: unknown): () => void {
 }
 
 async function open(url = "/saved/journals") {
-  await renderRouter(APP, { initialUrl: "/" });
+  const app = await renderRouter(APP, { initialUrl: "/" });
   await act(async () => router.navigate(url));
+  return app;
 }
 
 describe("the list", () => {
@@ -231,11 +232,51 @@ describe("the list", () => {
     expect(await screen.findByText(/You're offline\. Showing what was saved/)).toBeTruthy();
   });
 
+  it.each([
+    ["with journals", [ADVENT], "journal-j1"],
+    ["with none", [], "journals-empty"],
+  ])("a busy server is said on the phone's copy, %s; Try again", async (_, kept, shown) => {
+    await act(async () => {
+      useJournals.getState().claim(ME);
+      useJournals.getState().setList(kept);
+    });
+    down = new ApiError("rate_limited", 429);
+    say.mockClear();
+    await open();
+    expect(await screen.findByTestId(shown)).toBeTruthy();
+    const busy = /^Too many requests\. Please wait a moment/;
+    expect(await screen.findByTestId("load-problem")).toHaveTextContent(busy);
+    await act(async () => jest.advanceTimersByTime(1000));
+    expect(said().filter((s) => busy.test(s))).toHaveLength(1);
+    server = [RETREAT, ADVENT];
+    down = null;
+    await fireEvent.press(screen.getByTestId("load-retry"));
+    expect(await screen.findByTestId("journal-j2")).toBeTruthy();
+    expect(screen.queryByTestId("load-problem")).toBeNull();
+  });
+
   it("a card opens its journal", async () => {
     server = [ADVENT];
     await open();
     await fireEvent.press(await screen.findByTestId("journal-j1"));
     expect(await screen.findByTestId("journal-more")).toBeTruthy();
+  });
+
+  it.each([
+    ["a card", "journal-j1", "/saved/journals/j1"],
+    ["+", "journal-new", "/saved/journals/new"],
+  ])("a double press on %s opens one page: Back is the list", async (_, testID, page) => {
+    server = [ADVENT];
+    const app = await open();
+    const run = pressOf(await screen.findByTestId(testID));
+    // Both before the page draws again.
+    await act(async () => {
+      run();
+      run();
+    });
+    await waitFor(() => expect(app.getPathname()).toBe(page));
+    await act(async () => router.back());
+    await waitFor(() => expect(app.getPathname()).toBe("/saved/journals"));
   });
 });
 
@@ -451,7 +492,13 @@ describe("writing a journal", () => {
       expect(mockSend).toHaveBeenCalledWith(
         "POST",
         "/me/journal",
-        { title: "Gratitude", body: "Thank you, Lord.", date: todayDate() },
+        {
+          // Made by the app, so sending it again never writes it twice (1.4).
+          id: expect.stringMatching(/^[a-z][a-z0-9]{19,39}$/),
+          title: "Gratitude",
+          body: "Thank you, Lord.",
+          date: todayDate(),
+        },
         { auth: true },
       ),
     );
@@ -495,6 +542,8 @@ describe("writing a journal", () => {
     const retry = screen.getByTestId("journal-retry");
     expect(retry.props.accessibilityLabel).toBe("Try again");
     down = null;
+    // Sooner, it would be the second half of a double press on Save.
+    await act(async () => jest.advanceTimersByTime(1000));
     await act(async () => await fireEvent.press(retry));
     await waitFor(() => expect(server.map((e) => e.title)).toEqual(["Gratitude"]));
     expect(useJournals.getState().drafts).toEqual({});
@@ -516,7 +565,7 @@ describe("writing a journal", () => {
     await fireEvent.press(screen.getByTestId("journal-discard"));
     await waitFor(() => expect(screen.getByTestId("journal-title")).toHaveDisplayValue(""));
     expect(useJournals.getState().drafts).toEqual({});
-    expect(said()).toContain("Draft discarded.");
+    await waitFor(() => expect(said()).toContain("Draft discarded."));
   });
 
   it("a title over the website's limit is named, with its count", async () => {

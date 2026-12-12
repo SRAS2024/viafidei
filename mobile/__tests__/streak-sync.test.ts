@@ -13,7 +13,7 @@ import { usePrayerDays } from "@/store/prayerDays";
 import { recordCompleted, takeBackCompleted } from "@/streak/record";
 import { streakHere } from "@/streak/useStreak";
 import { setAccountApi, syncPrayerDays } from "@/sync/account";
-import { atMost } from "@/sync/prayerDays";
+import { atMost } from "@/sync/atMost";
 
 jest.mock("expo-router", () => ({ useFocusEffect: () => undefined }));
 let mockZone = "America/New_York";

@@ -1,3 +1,61 @@
 import type { V14BDict } from "./en";
 
-export const v14bes: V14BDict = {};
+export const v14bes: V14BDict = {
+  "goals.toggle": "Metas que se muestran",
+  "goals.new.hint": "Abre un formulario para una meta nueva.",
+  "goals.open.hint": "Abre esta meta.",
+  "goals.stepsDone.one": "{done} de {count} paso hecho",
+  "goals.stepsDone.few": "{done} de {count} pasos hechos",
+  "goals.stepsDone.many": "{done} de {count} pasos hechos",
+  "goals.stepsDone.other": "{done} de {count} pasos hechos",
+  "goals.overdue": "Vencida desde el {date}",
+  "goals.completedOn": "Cumplida el {date}",
+  "goals.archived": "Archivadas ({count})",
+  "goals.archivedStatus": "Archivada",
+  "goals.emptyCurrent": "Aún no hay metas en curso.",
+  "goals.emptyCompleted": "Aún no hay metas cumplidas.",
+  "goals.countCurrent.one": "{count} meta en curso",
+  "goals.countCurrent.few": "{count} metas en curso",
+  "goals.countCurrent.many": "{count} metas en curso",
+  "goals.countCurrent.other": "{count} metas en curso",
+  "goals.countCompleted.one": "{count} meta cumplida",
+  "goals.countCompleted.few": "{count} metas cumplidas",
+  "goals.countCompleted.many": "{count} metas cumplidas",
+  "goals.countCompleted.other": "{count} metas cumplidas",
+  "goals.unavailable": "Las metas aún no están disponibles.",
+  "goals.gone": "Esta meta ya no está aquí.",
+  "goals.newStep": "Nuevo paso",
+  "goals.step.added": "Paso añadido: {label}",
+  "goals.step.removed": "Paso quitado: {label}",
+  "goals.step.required": "Escribe primero el paso.",
+  "goals.step.gone": "Ese paso ya no está en esta meta.",
+  "goals.ticksWaiting":
+    "Lo que has marcado se guarda en este dispositivo hasta que se pueda enviar.",
+  "goals.editTitle": "Editar meta",
+  "goals.noDueDate": "Sin fecha límite",
+  "goals.removeDue": "Quitar la fecha límite",
+  "goals.dueRemoved": "Fecha límite quitada.",
+  "goals.titleRequired": "Añade un título para guardar esta meta.",
+  "goals.tooLong":
+    "Este texto tiene {count} caracteres y el límite es {max}. Acórtalo e inténtalo de nuevo.",
+  "goals.restore": "Restaurar",
+  "goals.completeTitle": "¿Marcar la meta «{title}» como cumplida?",
+  "goals.completeBody": "Pasará a Cumplidas y se convertirá en un hito. No se puede deshacer.",
+  "goals.deleteKeepsJournals": "Sus entradas se quedan en tus diarios.",
+  "goals.deleteKeepsMilestone": "Su hito se queda en tus hitos.",
+  "goals.started": "Meta empezada.",
+  "goals.saved": "Meta guardada.",
+  "goals.finished":
+    "La meta «{title}» está cumplida. La encontrarás en Cumplidas y entre tus hitos.",
+  "goals.archivedSaid": "Meta archivada. Está en Archivadas, en la página Metas.",
+  "goals.restored": "Meta restaurada. Vuelve a estar en curso.",
+  "goals.deleted": "Meta eliminada.",
+  "goals.failed.rateLimited":
+    "Demasiados cambios en poco tiempo. Espera un minuto e inténtalo de nuevo.",
+  "goals.failed.completed": "Esta meta ya está cumplida, así que ya no se puede cambiar.",
+  "goals.failed.agreement":
+    "Para cambiar tus metas, acepta primero los Términos y condiciones vigentes.",
+  "agreement.notSaved":
+    "Esto aún no se ha guardado. Acepta los Términos y condiciones vigentes para guardarlo. Lo que escribiste sigue aquí.",
+  "journals.savedWithoutGoal": "Diario guardado. Su meta ya no está aquí.",
+};

@@ -20,6 +20,8 @@ export type JournalEntry = {
   createdAt: string;
   updatedAt: string;
   isFavorite: boolean;
+  /** The member's goal it was written for (1.4); null, or absent on an older server, for none. */
+  goalId?: string | null;
 };
 
 /** What the member writes: the three fields. */

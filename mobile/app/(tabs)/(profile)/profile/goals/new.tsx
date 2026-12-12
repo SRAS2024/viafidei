@@ -1,8 +1,6 @@
-import { Screen } from "@/components";
-import { useT } from "@/i18n";
+import { GoalForm } from "@/goals/GoalForm";
 
-/** Goals › New goal (1.4, design D5): the page's heading and the Back arrow; the goals lane fills it. */
+/** Goals › New goal (1.4, design D5). */
 export default function NewGoalScreen() {
-  const t = useT();
-  return <Screen header="stack" title={t("site:profile.goals.new")} testID="screen-goal-new" />;
+  return <GoalForm goal={null} />;
 }

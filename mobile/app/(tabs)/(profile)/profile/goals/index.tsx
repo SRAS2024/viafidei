@@ -1,8 +1,11 @@
-import { Screen } from "@/components";
-import { useT } from "@/i18n";
+import { GoalsPage } from "@/goals/GoalsPage";
+import { useParam } from "@/routes/param";
 
-/** Profile › Goals (1.4, design D5): the page's heading and the Back arrow; the goals lane fills it. */
+/**
+ * Profile › Goals (1.4, design D5): In progress, or Completed (`?list=completed`, where a link to
+ * the finished goals opens).
+ */
 export default function GoalsScreen() {
-  const t = useT();
-  return <Screen header="stack" title={t("site:profile.section.goals")} testID="screen-goals" />;
+  const initial = useParam("list") === "completed" ? "completed" : "current";
+  return <GoalsPage key={initial} initial={initial} />;
 }

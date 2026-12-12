@@ -47,8 +47,8 @@ export function MonthGrid({
 }: {
   /** The month shown (m 0–11). */
   month: { y: number; m: number };
-  /** The chosen day. */
-  value: string;
+  /** The chosen day; null with none chosen yet. */
+  value: string | null;
   onSelect: (date: string) => void;
   weekStart?: 0 | 1;
   adjustable?: boolean;
@@ -64,7 +64,7 @@ export function MonthGrid({
   const letters = weekdayLetters(t.locale, weekStart);
   const cell = Math.max(minTarget, Math.round(40 * Math.min(fontScale, 1.6)));
   const step = (n: number) => {
-    const next = addDays(value, n);
+    const next = addDays(value ?? today, n);
     if (inRange(next)) onSelect(next);
   };
   const onAction = (e: AccessibilityActionEvent) => {
@@ -168,7 +168,7 @@ export function MonthGrid({
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={t("calendar.date")}
-      accessibilityValue={{ text: monthGridValue(t, value, colorName) }}
+      accessibilityValue={value ? { text: monthGridValue(t, value, colorName) } : undefined}
       accessibilityHint={t("calendar.dayAdjustHint")}
       accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
       onAccessibilityAction={onAction}

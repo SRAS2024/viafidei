@@ -1,3 +1,61 @@
 import type { V14BDict } from "./en";
 
-export const v14bpl: V14BDict = {};
+export const v14bpl: V14BDict = {
+  "goals.toggle": "Wyświetlane cele",
+  "goals.new.hint": "Otwiera formularz nowego celu.",
+  "goals.open.hint": "Otwiera ten cel.",
+  "goals.stepsDone.one": "Wykonane kroki: {done} z {count}",
+  "goals.stepsDone.few": "Wykonane kroki: {done} z {count}",
+  "goals.stepsDone.many": "Wykonane kroki: {done} z {count}",
+  "goals.stepsDone.other": "Wykonane kroki: {done} z {count}",
+  "goals.overdue": "Po terminie, termin: {date}",
+  "goals.completedOn": "Osiągnięty {date}",
+  "goals.archived": "Zarchiwizowane ({count})",
+  "goals.archivedStatus": "Zarchiwizowany",
+  "goals.emptyCurrent": "Nie ma jeszcze celów w toku.",
+  "goals.emptyCompleted": "Nie ma jeszcze osiągniętych celów.",
+  "goals.countCurrent.one": "{count} cel w toku",
+  "goals.countCurrent.few": "{count} cele w toku",
+  "goals.countCurrent.many": "{count} celów w toku",
+  "goals.countCurrent.other": "{count} celów w toku",
+  "goals.countCompleted.one": "{count} osiągnięty cel",
+  "goals.countCompleted.few": "{count} osiągnięte cele",
+  "goals.countCompleted.many": "{count} osiągniętych celów",
+  "goals.countCompleted.other": "{count} osiągniętych celów",
+  "goals.unavailable": "Cele nie są jeszcze dostępne.",
+  "goals.gone": "Tego celu już tu nie ma.",
+  "goals.newStep": "Nowy krok",
+  "goals.step.added": "Dodano krok: {label}",
+  "goals.step.removed": "Usunięto krok: {label}",
+  "goals.step.required": "Najpierw wpisz krok.",
+  "goals.step.gone": "Tego kroku nie ma już w tym celu.",
+  "goals.ticksWaiting":
+    "Zaznaczone kroki pozostają na tym urządzeniu, dopóki nie uda się ich wysłać.",
+  "goals.editTitle": "Edytuj cel",
+  "goals.noDueDate": "Bez terminu",
+  "goals.removeDue": "Usuń termin",
+  "goals.dueRemoved": "Termin usunięty.",
+  "goals.titleRequired": "Dodaj tytuł, aby zapisać ten cel.",
+  "goals.tooLong":
+    "Ten tekst przekracza limit {max} znaków (ma ich {count}). Skróć go i spróbuj ponownie.",
+  "goals.restore": "Przywróć",
+  "goals.completeTitle": "Oznaczyć cel „{title}” jako osiągnięty?",
+  "goals.completeBody":
+    "Cel trafi do sekcji Osiągnięte i stanie się kamieniem milowym. Tego nie można cofnąć.",
+  "goals.deleteKeepsJournals": "Jego wpisy pozostaną w Twoich dziennikach.",
+  "goals.deleteKeepsMilestone": "Jego kamień milowy pozostanie wśród Twoich kamieni milowych.",
+  "goals.started": "Cel rozpoczęty.",
+  "goals.saved": "Cel zapisany.",
+  "goals.finished":
+    "Cel „{title}” został osiągnięty. Znajdziesz go w sekcji Osiągnięte i wśród swoich kamieni milowych.",
+  "goals.archivedSaid": "Cel zarchiwizowany. Jest w sekcji Zarchiwizowane na stronie Cele.",
+  "goals.restored": "Cel przywrócony. Jest znowu w toku.",
+  "goals.deleted": "Cel usunięty.",
+  "goals.failed.rateLimited":
+    "Zbyt wiele zmian w krótkim czasie. Poczekaj minutę i spróbuj ponownie.",
+  "goals.failed.completed": "Ten cel został już osiągnięty, więc nie można go zmienić.",
+  "goals.failed.agreement": "Aby zmieniać swoje cele, najpierw zaakceptuj obecny Regulamin.",
+  "agreement.notSaved":
+    "To nie zostało jeszcze zapisane. Zaakceptuj obecny Regulamin, aby to zapisać. Twój tekst nadal tu jest.",
+  "journals.savedWithoutGoal": "Dziennik zapisany. Jego celu już tu nie ma.",
+};

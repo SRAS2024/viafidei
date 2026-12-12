@@ -12,7 +12,7 @@ import { usePrayerDays } from "@/store/prayerDays";
 import { STREAK_SHOWN_FROM } from "@/streak/days";
 import { useStreak } from "@/streak/useStreak";
 import { syncPrayerDays } from "@/sync/account";
-import { atMost } from "@/sync/prayerDays";
+import { atMost } from "@/sync/atMost";
 import { space } from "@/theme/tokens";
 import { Group, GroupRow } from "./Group";
 

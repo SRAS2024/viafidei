@@ -1,3 +1,62 @@
 import type { V14BDict } from "./en";
 
-export const v14bla: V14BDict = {};
+export const v14bla: V14BDict = {
+  "goals.toggle": "Proposita ostendenda",
+  "goals.new.hint": "Formulam novi propositi aperit.",
+  "goals.open.hint": "Hoc propositum aperit.",
+  "goals.stepsDone.one": "Gradus perfectus: {done} ex {count}",
+  "goals.stepsDone.few": "Gradus perfecti: {done} ex {count}",
+  "goals.stepsDone.many": "Gradus perfecti: {done} ex {count}",
+  "goals.stepsDone.other": "Gradus perfecti: {done} ex {count}",
+  "goals.overdue": "Terminus praeteriit: {date}",
+  "goals.completedOn": "Perfectum: {date}",
+  "goals.archived": "In tabulario ({count})",
+  "goals.archivedStatus": "In tabulario",
+  "goals.emptyCurrent": "Nulla adhuc proposita in cursu.",
+  "goals.emptyCompleted": "Nulla adhuc proposita perfecta.",
+  "goals.countCurrent.one": "{count} propositum in cursu",
+  "goals.countCurrent.few": "{count} proposita in cursu",
+  "goals.countCurrent.many": "{count} proposita in cursu",
+  "goals.countCurrent.other": "{count} proposita in cursu",
+  "goals.countCompleted.one": "{count} propositum perfectum",
+  "goals.countCompleted.few": "{count} proposita perfecta",
+  "goals.countCompleted.many": "{count} proposita perfecta",
+  "goals.countCompleted.other": "{count} proposita perfecta",
+  "goals.unavailable": "Proposita nondum praesto sunt.",
+  "goals.gone": "Hoc propositum iam non adest.",
+  "goals.newStep": "Novus gradus",
+  "goals.step.added": "Gradus additus: {label}",
+  "goals.step.removed": "Gradus sublatus: {label}",
+  "goals.step.required": "Gradum prius scribe.",
+  "goals.step.gone": "Ille gradus iam non est in hoc proposito.",
+  "goals.ticksWaiting": "Quae notavisti in hoc instrumento servantur donec mitti possint.",
+  "goals.editTitle": "Propositum muta",
+  "goals.noDueDate": "Sine die praestituto",
+  "goals.removeDue": "Diem praestitutum tolle",
+  "goals.dueRemoved": "Dies praestitutus sublatus.",
+  "goals.titleRequired": "Titulum adde ut hoc propositum servetur.",
+  "goals.tooLong":
+    "Hic textus {count} litteras habet; modus est {max}. Eum breviorem fac et iterum conare.",
+  "goals.restore": "Restitue",
+  "goals.completeTitle": "Visne propositum «{title}» ut perfectum notare?",
+  "goals.completeBody":
+    "Inter Perfecta ponetur et inter Gradus tuos numerabitur. Hoc revocari non potest.",
+  "goals.deleteKeepsJournals": "Scripta eius in commentariis tuis manent.",
+  "goals.deleteKeepsMilestone": "Gradus eius inter Gradus tuos manet.",
+  "goals.started": "Propositum inceptum.",
+  "goals.saved": "Propositum servatum.",
+  "goals.finished":
+    "Propositum «{title}» perfectum est. Id inter Perfecta et inter Gradus tuos invenies.",
+  "goals.archivedSaid":
+    "Propositum in tabularium repositum. Id sub titulo «In tabulario» in pagina «Proposita» invenies.",
+  "goals.restored": "Propositum restitutum. Iterum in cursu est.",
+  "goals.deleted": "Propositum deletum.",
+  "goals.failed.rateLimited":
+    "Nimis multae mutationes brevi tempore. Unum minutum exspecta, deinde iterum conare.",
+  "goals.failed.completed": "Hoc propositum iam perfectum est, itaque mutari non iam potest.",
+  "goals.failed.agreement":
+    "Ut proposita tua mutes, prius Leges et condiciones nunc vigentes accipe.",
+  "agreement.notSaved":
+    "Hoc nondum servatum est. Leges et condiciones nunc vigentes accipe, ut servetur. Quod scripsisti adhuc hic manet.",
+  "journals.savedWithoutGoal": "Commentarius servatus. Propositum eius iam non adest.",
+};

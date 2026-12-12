@@ -1,6 +1,7 @@
-import { Children, createContext, isValidElement, use, type ReactNode } from "react";
+import { Children, createContext, isValidElement, use, type ReactNode, type Ref } from "react";
 import { ActivityIndicator, useWindowDimensions, View } from "react-native";
 
+import type { ViewRef } from "@/a11y";
 import { stackLabels, useTheme } from "@/theme";
 import { radius, siteRadius, size, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
@@ -9,6 +10,8 @@ import { Text } from "./Text";
 import { useWholeWords, WholeWords } from "./wholeWords";
 
 export type ButtonProps = {
+  /** For the screen reader to be put on it (what it stood on has gone). */
+  ref?: Ref<ViewRef>;
   label: string;
   /** What the screen reader says when the drawn label alone is too short ("Remove Hail Mary from favorites"). */
   spokenLabel?: string;
@@ -48,6 +51,7 @@ const RowContext = createContext(false);
  * icon goes above the words, and a word wider than the whole button is set just small enough.
  */
 export function Button({
+  ref,
   label,
   spokenLabel,
   onPress,
@@ -78,6 +82,7 @@ export function Button({
   const fit = useWholeWords(label);
   return (
     <Focusable
+      ref={ref}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={spokenLabel ?? label}

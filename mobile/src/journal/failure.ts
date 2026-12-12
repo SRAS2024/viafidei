@@ -25,8 +25,14 @@ export function failureMessage(failure: JournalFailure): {
     case "missing":
       return { key: "journals.gone" };
     case "agreement":
-      return { key: "error.generic" };
+      return { key: "agreement.notSaved" };
     default:
       return { key: "site:profile.journal.serverFailed" };
   }
+}
+
+/** Pure and tested: why a journal was not deleted (nothing was being saved). */
+export function deleteFailure(failure: JournalFailure): MessageKey {
+  if (failure === "offline") return "account.offline";
+  return failure === "rate_limited" ? "goals.failed.rateLimited" : "error.generic";
 }

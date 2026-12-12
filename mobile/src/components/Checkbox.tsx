@@ -72,6 +72,8 @@ export function CheckMark({
  * the full sentence, then "checkbox, checked" / "not checked". The mark is drawn with a
  * tick as well as a fill, so the state never depends on colour alone. `error` is drawn
  * right under the sentence (and the box's edge turns red) and is spoken with the box.
+ * `disabled` is a box that can only be read (the steps of a finished goal): its words and its
+ * mark keep their full ink, and the screen reader says that it cannot be changed.
  */
 export function Checkbox({
   ref,
@@ -79,6 +81,7 @@ export function Checkbox({
   checked,
   onChange,
   error,
+  disabled = false,
   testID,
 }: {
   ref?: Ref<ComponentRef<typeof View>>;
@@ -86,6 +89,7 @@ export function Checkbox({
   checked: boolean;
   onChange: (v: boolean) => void;
   error?: string | null;
+  disabled?: boolean;
   testID?: string;
 }) {
   const { minTarget } = useTheme();
@@ -95,7 +99,8 @@ export function Checkbox({
       testID={testID}
       accessibilityRole="checkbox"
       {...checkboxA11y(label, error)}
-      accessibilityState={{ checked }}
+      accessibilityState={disabled ? { checked, disabled } : { checked }}
+      disabled={disabled || undefined}
       onPress={() => onChange(!checked)}
       style={{
         minHeight: minTarget,

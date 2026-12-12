@@ -125,7 +125,7 @@ import {
   bootAccount,
   deleteAccount,
   resetBootForTests,
-  sendWaitingPrayerDays,
+  sendWaiting,
   signIn,
   signOut,
   signOutEverywhere,
@@ -231,7 +231,7 @@ describe("Log out", () => {
     site.network = "silent";
     completeSession("rem-1");
     let sent = false;
-    void sendWaitingPrayerDays().then(() => (sent = true));
+    void sendWaiting().then(() => (sent = true));
     await jest.advanceTimersByTimeAsync(1900);
     expect(sent).toBe(false);
     await jest.advanceTimersByTimeAsync(100);

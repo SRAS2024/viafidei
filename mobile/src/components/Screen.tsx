@@ -140,6 +140,8 @@ export function useScreenFocus(): ScreenFocus | null {
 export type ScreenHandle = {
   /** Puts the screen reader on the heading after `delayMs` (450 ms). Returns a cancel. */
   focusHeading: (delayMs?: number) => () => void;
+  /** The last press (or `ref`) opens the page that comes now (ScreenFocus.keepPress). */
+  keepPress: (ref?: RefObject<ViewRef | null>) => void;
   /** Set by the Screen it is given to. */
   attach: (focus: ScreenFocus | null) => void;
 };
@@ -149,6 +151,7 @@ export function useScreenHandle(): ScreenHandle {
     let attached: ScreenFocus | null = null;
     return {
       focusHeading: (delayMs?: number) => attached?.focusHeading(delayMs) ?? (() => undefined),
+      keepPress: (ref) => attached?.keepPress?.(ref),
       attach: (focus) => {
         attached = focus;
       },
@@ -349,6 +352,9 @@ export function Screen<T = unknown>({
     () => ({
       notePress: (ref) => {
         lastPress.current = { ref, at: Date.now() };
+      },
+      keepPress: (ref = lastPress.current?.ref) => {
+        if (ref) lastPress.current = { ref, at: Date.now() };
       },
       focusHeading: (delayMs = HEADING_FOCUS_MS) => focusFirstDrawn([focusTarget], delayMs),
     }),

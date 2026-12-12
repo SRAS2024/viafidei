@@ -374,7 +374,7 @@ describe("the pages the goals and milestones lists will open", () => {
   it.each([
     ["/profile/goals/new", "screen-goal-new", "New goal", "profile/goals/new"],
     ["/profile/goals/g1", "screen-goal", "Goals", "profile/goals/[id]/index"],
-    ["/profile/goals/g1/edit", "screen-goal-edit", "Edit", "profile/goals/[id]/edit"],
+    ["/profile/goals/g1/edit", "screen-goal-edit", "Edit goal", "profile/goals/[id]/edit"],
     [
       "/profile/milestones/new",
       "screen-milestone-new",

@@ -1,8 +1,8 @@
-import { Screen } from "@/components";
-import { useT } from "@/i18n";
+import { EditGoalPage } from "@/goals/EditGoalPage";
+import { useParam } from "@/routes/param";
 
-/** Change a goal (1.4, design D5): the page's heading and the Back arrow; the goals lane fills it. */
+/** Change a goal (1.4, design D5). */
 export default function EditGoalScreen() {
-  const t = useT();
-  return <Screen header="stack" title={t("site:profile.goals.edit")} testID="screen-goal-edit" />;
+  const id = useParam("id");
+  return <EditGoalPage key={id} id={id} />;
 }
