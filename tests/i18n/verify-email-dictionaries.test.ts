@@ -78,6 +78,7 @@ describe("the verify-email words", () => {
       const dict = DICTIONARIES[locale]!;
       const resend = dict["auth.verify.resend"]!;
       for (const key of [
+        "auth.verify.unverifiedNotice",
         "auth.verify.code.notSent",
         "auth.verify.code.expired",
         "auth.verify.code.tooManyTries",
@@ -86,6 +87,31 @@ describe("the verify-email words", () => {
       ]) {
         expect(dict[key], `${locale} ${key}`).toContain(resend);
       }
+    }
+  });
+
+  // On a day when the automatic emails are used up an account is made without one
+  // (src/lib/auth/app-registration.ts). The code page then finds no live email, as when all
+  // have run out, so its words must be true of a member who was never sent any.
+  it("never tells a member who was sent no email that theirs has expired, full stop", () => {
+    const orCouldNotBeSent: Record<string, string> = {
+      en: "or could not be sent",
+      es: "o no se pudo enviar",
+      fr: "ou n’a pas pu être envoyé",
+      it: "o non è stato possibile inviarla",
+      de: "oder konnte nicht gesendet werden",
+      pt: "ou não pôde ser enviado",
+      pl: "albo nie udało się go wysłać",
+      la: "aut mitti non potuit",
+      tl: "o hindi ito naipadala",
+      vi: "hoặc không gửi được",
+      ko: "만료되었거나 전송되지 않았습니다",
+      zh: "已过期或未能发送",
+    };
+    for (const locale of SUPPORTED_LOCALES) {
+      expect(DICTIONARIES[locale]!["auth.verify.code.leadExpired"], locale).toContain(
+        orCouldNotBeSent[locale],
+      );
     }
   });
 

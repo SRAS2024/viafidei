@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 
+import { mailboxOf } from "./mailbox";
+
 export type RatePolicy = {
   windowMs: number;
   max: number;
@@ -33,29 +35,51 @@ export const RATE_POLICIES = {
   // Emails about `loginSiteAlarm`, on the whole site: a long run could otherwise warn
   // every 15 minutes. Past these the warning is still recorded, not mailed.
   loginSiteAlarmEmails: { windowMs: 24 * 60 * 60_000, max: 4 },
+  // The website's sign-up form: tries an hour from one connection.
   register: { windowMs: 60 * 60_000, max: 5 },
-  // Accounts made in a day: from one connection, and on the whole site. Each new account
-  // sends a welcome email, so these bound what a bot that gets past the form's other
-  // guards can send to strangers (see @/lib/auth/signup-guard). A household stays inside
-  // the first (a group signing up on one connection already meets `register`'s five an
-  // hour); the second is many times the site's real sign-ups, and leaves room for the 18
-  // accounts one run of the browser tests makes, and its retries.
+  // Accounts made in a day with the website's form: from one connection, and on the whole
+  // site. Each new account sends a welcome email, so these bound what a bot that gets past
+  // the form's other guards can send to strangers (see @/lib/auth/signup-guard). A
+  // household stays inside the first (a group signing up on one connection already meets
+  // `register`'s five an hour); the second is many times the form's real sign-ups.
   registerDaily: { windowMs: 24 * 60 * 60_000, max: 5 },
   registerSiteDaily: { windowMs: 24 * 60 * 60_000, max: 50 },
-  // The apps' sign-ups (/api/v1/auth/register) have their own allowance, so a script
-  // driving the API can never use up the website form's day, nor the form the apps'.
-  // Until the device's attestation is really checked (app-attestation.ts), an app
-  // sign-up is held to the website's own caps: the registration note has no trap field
-  // and no page script to prove, the two checks that caught the 2026 sign-up bots.
-  appRegisterDaily: { windowMs: 24 * 60 * 60_000, max: 5 },
-  appRegisterSiteDaily: { windowMs: 24 * 60 * 60_000, max: 50 },
-  // A sign-up whose App Attest / Play Integrity verdict is "verified" (a genuine app on
-  // a real device) gets room for a phone network's many people behind one address and
-  // for launch day. Nothing reaches these until verifyAppAttestation can say "verified".
-  appRegisterVerifiedDaily: { windowMs: 24 * 60 * 60_000, max: 15 },
-  appRegisterVerifiedSiteDaily: { windowMs: 24 * 60 * 60_000, max: 500 },
-  // Registration notes the apps ask for (app-registration.ts), per connection.
-  appRegistrationToken: { windowMs: 60 * 60_000, max: 30 },
+  // The apps' sign-ups (POST /api/v1/auth/register, src/lib/auth/app-registration.ts).
+  // The apps open only with an account, so these leave room for the many people one address
+  // can hold: a parish that announces the app on a Sunday is one Wi-Fi, and a phone carrier
+  // puts thousands behind one address. They are counted apart from the website's form, so
+  // neither can use up the other's day. A connection is the address the edge saw, an IPv6
+  // /64 counted as one (login-guard.ts signInNetwork).
+  //
+  // Tries an hour from one connection that made no account (the address has one already, the
+  // note was used before). A try takes its place before the accounts are asked, so a burst
+  // cannot slip past, and gives it back when it makes an account: the people of one hall
+  // never stand in each other's way, and the day's accounts hold a script instead. A mistake
+  // on the screen (the age, the password, an old Agreement) takes nothing. So this holds how
+  // fast one connection can ask which addresses have an account.
+  appRegister: { windowMs: 60 * 60_000, max: 60 },
+  // Registration notes an hour for one connection. The sign-up screen asks for one each time
+  // it opens and again after a refusal: room for three for each of the day's accounts. A note
+  // is worth nothing to a script without a try, so this only bounds the load, and it must
+  // never be what stops a person: refused one, the apps before 1.4 say the phone is offline.
+  appRegistrationToken: { windowMs: 60 * 60_000, max: 900 },
+  // Accounts a day: from one connection, and in the apps together. A refusal here sends away
+  // somebody who wants to pray, on the app's best days: a Sunday when every Mass hears of it,
+  // a school, a conference, a post that many share. An account by itself costs next to
+  // nothing (its email is held below), so these only keep a script from running for days
+  // unseen, and the administrator hears of the day long before (`newAccountsAlarm`).
+  appRegisterDaily: { windowMs: 24 * 60 * 60_000, max: 300 },
+  appRegisterSiteDaily: { windowMs: 24 * 60 * 60_000, max: 20_000 },
+  // What a bot would want from the apps' sign-up is the email it sends to a stranger, so
+  // that is what is held tightly: the emails a new account sends by itself, a day, from one
+  // connection and from the apps together. Past these the account is made all the same,
+  // without the email, and the app offers Resend (the limits further down).
+  appWelcomeDaily: { windowMs: 24 * 60 * 60_000, max: 60 },
+  appWelcomeSiteDaily: { windowMs: 24 * 60 * 60_000, max: 300 },
+  // New accounts a day, the website's and the apps' together: when they reach this many the
+  // administrator gets one email (src/lib/auth/new-accounts.ts). Nothing is refused by it.
+  newAccountsAlarm: { windowMs: 24 * 60 * 60_000, max: 100 },
+  newAccountsAlarmEmails: { windowMs: 24 * 60 * 60_000, max: 1 },
   // Account changes that need the current password: change password, delete account.
   accountSecurity: { windowMs: 15 * 60_000, max: 10 },
   // One account per copy of the sign-up form: a copy's note is spent once used. The
@@ -73,28 +97,55 @@ export const RATE_POLICIES = {
   // still works is already in the member's inbox (src/lib/auth/password-reset-request.ts).
   // Counted off the response path, so the answer is the same for every address.
   passwordResetAddress: { windowMs: 15 * 60_000, max: 3 },
+  // Reset emails to an address nobody has verified, which may be a stranger's that a script
+  // signed up (whose own install then counts as a known one): they are held like the other
+  // emails such an address can be sent, or every account would open the way to any number of
+  // them. A day, to one mailbox: asked from the devices that have signed in to the account;
+  // asked from any one other connection; and from all of those together, so one machine that
+  // keeps asking cannot use up what the member may ask for from somewhere else. Then to any
+  // addresses: from one connection, and for the whole service, apart from Resend's, so a full
+  // day of Resends keeps nobody from a new password. A member who has verified meets none of
+  // these.
+  passwordResetUnverified: { windowMs: 24 * 60 * 60_000, max: 5 },
+  passwordResetUnverifiedMailbox: { windowMs: 24 * 60 * 60_000, max: 20 },
+  passwordResetUnverifiedNetwork: { windowMs: 24 * 60 * 60_000, max: 30 },
+  passwordResetUnverifiedSiteDaily: { windowMs: 24 * 60 * 60_000, max: 200 },
   // Verification emails sent to one account ("Resend", from the website and the apps
   // together: `verify-email-issue:<userId>`), an hour, and a day. Each email brings a new
   // code with five tries of its own, so the day's ceiling also bounds the guesses at codes
   // an account can buy by asking for emails.
   emailVerification: { windowMs: 60 * 60_000, max: 5 },
   emailVerificationDaily: { windowMs: 24 * 60 * 60_000, max: 10 },
+  // Verification emails to one mailbox a day, the apps' automatic ones and Resend's together,
+  // for however many accounts: an account that is deleted and made again starts its own
+  // counts afresh, and maria+1@, maria+2@ … are one person's inbox. Room for one account's
+  // whole day and for a helper who signs up a few people with one mailbox.
+  emailVerificationMailboxDaily: { windowMs: 24 * 60 * 60_000, max: 30 },
   // "Resend" from one connection (getEdgeClientIp; an IPv6 /64 counts as one), to any
-  // accounts, an hour: room for a parish hall's members, while one connection cannot send
-  // for an endless list of them.
-  emailVerificationNetwork: { windowMs: 60 * 60_000, max: 30 },
+  // accounts, an hour: room for a parish hall's members, also when their connection has
+  // used up its day's automatic emails (`appWelcomeDaily`) and each has to ask, while one
+  // connection cannot send for an endless list of them.
+  emailVerificationNetwork: { windowMs: 60 * 60_000, max: 60 },
+  // "Resend" for the whole service, website and apps together, a day. With the welcome
+  // emails' own limits (`registerSiteDaily`, `appWelcomeSiteDaily`) it bounds every
+  // verification email sent, whoever asks and from however many connections.
+  emailVerificationSiteDaily: { windowMs: 24 * 60 * 60_000, max: 500 },
   // Verification links opened, per connection: the website's /verify-email page and the
   // apps' POST /api/v1/auth/verify-email-link. A link carries 256 random bits, so this
-  // only bounds the load; room for many members behind one address verifying together.
-  emailVerificationLink: { windowMs: 60 * 60_000, max: 30 },
+  // only bounds the load; room for everybody who can sign up behind one address
+  // (`appRegisterDaily`) to open theirs from there too, twice over, within the hour.
+  emailVerificationLink: { windowMs: 60 * 60_000, max: 600 },
   // Tries at the six-digit code sent with the link (src/lib/auth/email-code.ts), per account
   // from the website and the apps together: a quarter-hour's and a day's. Only real tries
   // count here (six digits, with a live code to compare them with), each taken before the
   // comparison so a burst cannot slip past. Each code also stops after five tries of its own.
   emailCodeAccount: { windowMs: 15 * 60_000, max: 10 },
   emailCodeAccountDaily: { windowMs: 24 * 60 * 60_000, max: 20 },
-  // Every code request from one connection, whatever it holds.
-  emailCodeNetwork: { windowMs: 15 * 60_000, max: 60 },
+  // Every code request from one connection, whatever it holds. The guesses are held by each
+  // code's five tries and by the account's two limits above; this bounds the load, with room
+  // for everybody who can sign up behind one address (`appRegisterDaily`) to mistype the code
+  // once and enter it again within the same quarter-hour, as people in one hall do.
+  emailCodeNetwork: { windowMs: 15 * 60_000, max: 600 },
   adminLogin: { windowMs: 15 * 60_000, max: 10 },
   userWrite: { windowMs: 60_000, max: 30 },
   savedItem: { windowMs: 60_000, max: 60 },
@@ -142,6 +193,14 @@ export function privateKeyPart(value: string): string {
   return crypto.createHash("sha256").update(value.trim().toLowerCase()).digest("hex").slice(0, 32);
 }
 
+/**
+ * A bucket-key part for the mailbox an address is delivered to (./mailbox.ts), for counts of
+ * the emails one person is sent. Never the address itself, like privateKeyPart.
+ */
+export function privateMailboxKeyPart(email: string): string {
+  return privateKeyPart(mailboxOf(email));
+}
+
 export type RateLimitResult = {
   ok: boolean;
   remaining: number;
@@ -184,16 +243,15 @@ const memoryBuckets = new Map<string, MemoryBucket>();
 
 function memoryRateLimit(key: string, policy: RatePolicy): RateLimitResult {
   const now = Date.now();
-  const bucket = memoryBuckets.get(key);
+  let bucket = memoryBuckets.get(key);
   if (!bucket || bucket.resetAt < now) {
-    const resetAt = now + policy.windowMs;
-    memoryBuckets.set(key, { count: 1, resetAt });
-    return { ok: true, remaining: policy.max - 1, resetAt };
+    bucket = { count: 0, resetAt: now + policy.windowMs };
+    memoryBuckets.set(key, bucket);
   }
-  if (bucket.count >= policy.max) {
-    return { ok: false, remaining: 0, resetAt: bucket.resetAt };
-  }
+  // A refused try is counted too, as the database counts it, so giving one back
+  // (releaseRateLimit) never frees a place that the refused try did not hold.
   bucket.count += 1;
+  if (bucket.count > policy.max) return { ok: false, remaining: 0, resetAt: bucket.resetAt };
   return { ok: true, remaining: policy.max - bucket.count, resetAt: bucket.resetAt };
 }
 

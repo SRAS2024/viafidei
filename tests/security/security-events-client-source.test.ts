@@ -157,3 +157,55 @@ describe("server events that name an allowance of their own", () => {
     expect(sendSuspiciousActivityAlertMock).not.toHaveBeenCalled();
   });
 });
+
+// A warning allowed once a day was lost for the whole day when its one email failed: the
+// allowance was spent, and nobody had been told.
+describe("the allowance of an email that did not go out", () => {
+  const ALLOWANCE = { key: "security-alerts:new-accounts:1", policy: "newAccountsAlarmEmails" };
+  const warning = () => ({
+    kind: "many_new_accounts_in_a_day",
+    summary: "At least 100 new accounts were made within 24 hours.",
+    emailAllowance: ALLOWANCE as { key: string; policy: "newAccountsAlarmEmails" },
+  });
+  const givenBack = () =>
+    prismaMock.rateLimitBucket.updateMany.mock.calls.map(
+      ([args]) => (args as { where: { bucketKey: string } }).where.bucketKey,
+    );
+
+  it.each([
+    ["the email service refused it", async () => ({ ok: false, reason: "delivery_failed" })],
+    ["the email service could not be reached", async () => Promise.reject(new Error("no route"))],
+    ["no email service is set up", async () => ({ ok: true, delivery: "skipped" })],
+  ])("goes back when %s", async (_name, send) => {
+    sendSuspiciousActivityAlertMock.mockImplementationOnce(send);
+    await reportSuspiciousActivity(warning());
+    expect(givenBack()).toEqual([ALLOWANCE.key]);
+
+    sendSecurityBreachAlertMock.mockImplementationOnce(send);
+    await reportSecurityBreach(warning());
+    expect(givenBack()).toEqual([ALLOWANCE.key, ALLOWANCE.key]);
+
+    sendSuspiciousActivityAlertMock.mockImplementationOnce(send);
+    await reportSuspiciousActivity(clientEvent("/admin"));
+    expect(givenBack().at(-1)).toBe("security-alerts:client");
+    // The event is recorded each time, and nothing says that it was mailed.
+    expect(prismaMock.securityEvent.create).toHaveBeenCalledTimes(3);
+    expect(prismaMock.securityEvent.update).not.toHaveBeenCalled();
+  });
+
+  it("is kept once the email is sent, and an event without one gives nothing back", async () => {
+    await reportSuspiciousActivity(warning());
+    expect(sendSuspiciousActivityAlertMock).toHaveBeenCalledTimes(1);
+    sendSuspiciousActivityAlertMock.mockResolvedValueOnce({ ok: false, reason: "delivery_failed" });
+    await reportSuspiciousActivity({ kind: "csrf_violation", summary: "CSRF check failed" });
+    expect(sendSuspiciousActivityAlertMock).toHaveBeenCalledTimes(2);
+    expect(givenBack()).toEqual([]);
+  });
+
+  it("is not given back when it was full and nothing was sent", async () => {
+    allowance(false);
+    await reportSuspiciousActivity(warning());
+    expect(sendSuspiciousActivityAlertMock).not.toHaveBeenCalled();
+    expect(givenBack()).toEqual([]);
+  });
+});

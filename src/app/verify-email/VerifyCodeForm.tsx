@@ -13,7 +13,7 @@ export type VerifyCodeLabels = {
   notSent: string;
   /** Shown instead when the live email has a link but no code (sent before codes). */
   leadLinkOnly: string;
-  /** Shown instead when no email is live any more (all past their 24 hours, or used). */
+  /** Shown instead when no email is live (all past their 24 hours, or none was ever sent). */
   leadExpired: string;
   label: string;
   submit: string;

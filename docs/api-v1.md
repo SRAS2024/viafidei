@@ -144,10 +144,13 @@ carrier NAT do not share a budget). The limits are the same either way. Every re
 | `prayAlong`            | 90 / min                        | IP, or account   | pray-along playlist                                                                                                                                                      |
 | `login`                | 5 / 15 min                      | IP + address     | `POST /auth/login`                                                                                                                                                       |
 | `loginAccount`         | 30 wrong passwords / 15 min     | address (any IP) | `POST /auth/login`                                                                                                                                                       |
-| `appRegistrationToken` | 30 / hour                       | IP               | `POST /auth/registration-token`                                                                                                                                          |
-| `register`             | 5 / hour                        | IP               | `POST /auth/register`                                                                                                                                                    |
-| sign-up daily caps     | 5 / day per IP, 50 / day site   | IP; the apps     | `POST /auth/register` (the apps' own; 15 and 500 once attestation is verified)                                                                                           |
-| `passwordReset`        | 5 / hour                        | IP               | `POST /auth/forgot-password`                                                                                                                                             |
+| `appRegistrationToken` | 900 / hour                      | IP               | `POST /auth/registration-token`                                                                                                                                          |
+| `appRegister`          | 60 / hour                       | IP               | `POST /auth/register`: tries that made no account (one that makes an account gives its own back; a request refused for its answers takes none, §7.2)                     |
+| `appRegisterDaily`     | 300 accounts / day              | IP               | `POST /auth/register`: past it 429 `daily_limit`                                                                                                                         |
+| `appRegisterSiteDaily` | 20,000 accounts / day           | the apps         | `POST /auth/register`: past it 429 `daily_limit`                                                                                                                         |
+| `appWelcomeDaily`      | 60 emails / day                 | IP               | `POST /auth/register`: past it the account is made without its email (`verificationEmailSent: false`, §7.6)                                                              |
+| `appWelcomeSiteDaily`  | 300 emails / day                | the apps         | `POST /auth/register`: the same, for every app together                                                                                                                  |
+| `passwordReset`        | 20 / hour                       | IP               | `POST /auth/forgot-password`                                                                                                                                             |
 | `accountSecurity`      | 10 / 15 min                     | account          | `POST /me/password`, `DELETE /me`                                                                                                                                        |
 | `savedItem`            | 60 / min                        | account          | `PUT` / `DELETE` of `/me/favorites/{type}/{slug}` and `/me/readings/{date}`; `PATCH /me/prayer-days` (one count for all three)                                           |
 | `mediaUpload`          | 10 / min                        | account          | `PUT` / `DELETE /me/photo`, with the website's own photo changes (one count per account); each also counts against `apiRead`                                             |
@@ -155,7 +158,34 @@ carrier NAT do not share a budget). The limits are the same either way. Every re
 | `goalWrite`            | 60 / min                        | account          | `POST`, `PATCH` and `DELETE` under `/me/goals`, and apart from them under `/me/milestones`, each with the website's own changes (one count per account)                  |
 | clip audio             | not limited (immutable, cached) |                  | `/api/pray-along/clip/*`                                                                                                                                                 |
 
-The email-verification endpoints' own limits (the code, Resend, the link) are in §7.6.
+The email-verification endpoints' own limits (the code, Resend, the link) are in §7.6, and
+those of the reset emails at the end of this section.
+
+The sign-up rows (`app…`) are wide on purpose: the apps open only with an account, and one
+address can hold many people (a parish that announces the app is one Wi-Fi, and a phone carrier
+puts thousands behind one address). What has to be held is the email a new account sends to
+whatever address it was given, so the emails are held more tightly than the accounts: past
+their allowance (these, or one mailbox's day, `emailVerificationMailboxDaily` in §7.6) the
+account is made all the same, without the email, and the app offers Resend. Nobody is refused
+because others signed up there within the hour: the hour holds only the tries that made no
+account. In these rows an IP is the address the edge saw, an IPv6 /64 counted as one, and a day
+is the 24 hours after the first one counted. They are the apps' own: the website's form keeps
+its tighter limits, and neither uses up the other's.
+
+What holds the reset emails themselves never shows in an answer: `POST /auth/forgot-password`
+says 202 `{ sent: true }` whatever these hold, as it does for an address with no account.
+
+| Policy                             | Limit             | Keyed by          | Reset emails                                                                                                                 |
+| ---------------------------------- | ----------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `passwordResetAddress`             | 3 emails / 15 min | address (any IP)  | to any account; only while a link that still works is in the inbox, and never an install that has signed in to the account   |
+| `passwordResetUnverified`          | 5 emails / day    | mailbox and IP    | to an address nobody has verified; the installs that have signed in to the account have five of their own, whatever their IP |
+| `passwordResetUnverifiedMailbox`   | 20 emails / day   | mailbox (any IP)  | to an address nobody has verified, from all other devices together                                                           |
+| `passwordResetUnverifiedNetwork`   | 30 emails / day   | IP                | to any addresses nobody has verified                                                                                         |
+| `passwordResetUnverifiedSiteDaily` | 200 emails / day  | the whole service | to all addresses nobody has verified                                                                                         |
+
+The last four are there because anybody can sign up with somebody else's address; a member who
+has verified theirs meets none of them. A mailbox is the inbox an address is delivered to:
+`maria+app@` is `maria@`, and Gmail ignores dots.
 
 Back off on 429 by `Retry-After`; never retry a 4xx other than 429 unchanged.
 
@@ -1336,12 +1366,12 @@ endpoints need no CSRF protection; the website's own cookie routes check `Origin
 | Method + path                           | Body / query                                                                                                                                                                   | Success                                                                                                                | Errors (`error.reason`)                                                                                                                                                                                                                                                                         |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /auth/registration-token`         | —                                                                                                                                                                              | 201 `{ token, challenge, notBefore, expiresAt }`                                                                       | 429                                                                                                                                                                                                                                                                                             |
-| `POST /auth/register`                   | `{ email, password, firstName, lastName, language?, registrationToken, attestation?: { platform, token?, keyId? }, device, agreement, birthMonth, birthYear, parentConsent? }` | 201 `{ user, tokens, agreement, verificationEmailSent }`; the welcome email with link and code (§7.6)                  | 400 (`birth_date_required` / `age_too_young` / `parent_consent_required`, see Age below); 403 `too_fast` / `registration_token_invalid` / `registration_token_used` / `attestation_failed`; 409 `email_taken`; 422 `weak_password` / `placeholder_name`; 429 (`daily_limit` for the day's caps) |
+| `POST /auth/register`                   | `{ email, password, firstName, lastName, language?, registrationToken, attestation?: { platform, token?, keyId? }, device, agreement, birthMonth, birthYear, parentConsent? }` | 201 `{ user, tokens, agreement, verificationEmailSent }`; the welcome email with link and code (§7.6)                  | 400 (`birth_date_required` / `age_too_young` / `parent_consent_required`, see Age below); 403 `too_fast` / `registration_token_invalid` / `registration_token_used`; 409 `email_taken`; 422 `weak_password` / `placeholder_name`; 429 (`daily_limit` once the day's accounts are used up, §1.6) |
 | `POST /auth/login`                      | `{ email, password, device }`                                                                                                                                                  | 200 `{ user, tokens }`                                                                                                 | 401 `invalid_credentials` (the same, in the same time, for an unknown address); 429 (`account_locked`: see below)                                                                                                                                                                               |
 | `POST /auth/refresh`                    | `{ refreshToken }`                                                                                                                                                             | 200 `{ tokens }`                                                                                                       | 401 `invalid_token`                                                                                                                                                                                                                                                                             |
 | `POST /auth/logout` 🔒                  | —                                                                                                                                                                              | 204; this device's session ends on the server                                                                          |                                                                                                                                                                                                                                                                                                 |
 | `POST /auth/logout-all` 🔒              | —                                                                                                                                                                              | 204; every app session and every website sign-in end (this device too)                                                 |                                                                                                                                                                                                                                                                                                 |
-| `POST /auth/forgot-password`            | `{ email }`                                                                                                                                                                    | 202 `{ sent: true }` always (no enumeration); the email links to the website's reset page                              | 400, 429                                                                                                                                                                                                                                                                                        |
+| `POST /auth/forgot-password`            | `{ email, device? }` (the same device object as at sign-in: an install that has signed in to the account before is held less, §1.6)                                            | 202 `{ sent: true }` always (no enumeration); the email links to the website's reset page                              | 400, 429                                                                                                                                                                                                                                                                                        |
 | `POST /auth/verify-email` 🔒            | `{ code }`: the 6 digits from the email (`"123 456"` and full-width digits read the same)                                                                                      | 200 `{ user }`, `emailVerified: true` (also when verified already)                                                     | 400 `invalid_code` (+ `triesLeft`) / `expired` / `too_many_tries` (§7.6); 429                                                                                                                                                                                                                   |
 | `POST /auth/resend-verification` 🔒     | —                                                                                                                                                                              | 202 `{ sent: true, email }`: a new email (new link and code) in the account's language                                 | 409 `already_verified`; 429; 503 `email_not_sent`                                                                                                                                                                                                                                               |
 | `POST /auth/verify-email-link`          | `{ token }` from an incoming `https://etviafidei.com/verify-email?token=…` (no sign-in needed)                                                                                 | 200 `{ verified: true }` (+ `user` with a valid bearer of the same member)                                             | 400 `invalid_link` / `expired` / `used` (§7.6); 429                                                                                                                                                                                                                                             |
@@ -1381,12 +1411,19 @@ initials). Every endpoint that answers `user` sends it (`/me`, `PATCH /me`, `/au
 
 Registration: ask for a registration token when the sign-up screen opens and send it back
 with the form. It is refused sooner than 3 seconds after it was issued (`notBefore`; ask
-again or wait), after 30 minutes, or a second time. `attestation` is where the app sends
-App Attest (iOS: `keyId` + attestation object as `token`) or Play Integrity (Android:
-`token`) bound to `challenge`; it is accepted unverified until the server-side check ships
-(`src/lib/auth/app-attestation.ts`), and a verified failure is refused. The apps' sign-ups
-have their own daily caps (§1.6), as tight as the website form's until the attestation is
-verified, and never shared with the form.
+again or wait), after 30 minutes, or a second time. The server makes no check of the device:
+`attestation` is a place in the request for one, nothing looks at it, no limit depends on it,
+and an app need not send it (`src/lib/auth/app-attestation.ts`).
+
+What sign-up counts, in the order it is counted (the numbers are in §1.6): a request refused
+for its own answers (a 400, a 422, an old Agreement, a registration token that is not good)
+takes nothing, not even the token, so the same one may come back with the corrected answer;
+then one of the connection's hourly tries and the token, which is all that `email_taken`
+costs; then, only for an account that is about to be made, a place in the day of the
+connection and of the apps together, given back when no account comes of it. An account that is
+made gives its hourly try back, so the people of one hall never use up each other's. When a
+day's places are used up the answer is 429 with the reason `daily_limit`, and `Retry-After` is
+the true wait.
 
 Age (owner, 2026-12-04; Agreement section 4; the website's form asks the same): the
 sign-up sends `birthMonth` (an integer 1 to 12) and `birthYear` (a four-digit integer), and
@@ -1641,26 +1678,33 @@ link used before, or past its 24 hours, for an address that is verified anyway a
 | Limit                                                               | Keyed by                | Endpoints (the website's own form and page share the same counts)                             |
 | ------------------------------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------- |
 | `emailCodeAccount` 10 / 15 min and `emailCodeAccountDaily` 20 / day | account                 | `POST /auth/verify-email`: real tries only (six digits with a live code left), right or wrong |
-| `emailCodeNetwork` 60 / 15 min                                      | IP (an IPv6 /64 as one) | `POST /auth/verify-email`: every request, malformed ones included                             |
+| `emailCodeNetwork` 600 / 15 min                                     | IP (an IPv6 /64 as one) | `POST /auth/verify-email`: every request, malformed ones included                             |
 | `emailVerification` 5 / hour and `emailVerificationDaily` 10 / day  | account                 | `POST /auth/resend-verification`                                                              |
-| `emailVerificationNetwork` 30 / hour                                | IP (an IPv6 /64 as one) | `POST /auth/resend-verification`                                                              |
-| `emailVerificationLink` 30 / hour                                   | IP (an IPv6 /64 as one) | `POST /auth/verify-email-link`                                                                |
+| `emailVerificationMailboxDaily` 30 / day                            | mailbox (§1.6)          | `POST /auth/resend-verification`, with the emails the apps' new accounts send by themselves   |
+| `emailVerificationNetwork` 60 / hour                                | IP (an IPv6 /64 as one) | `POST /auth/resend-verification`                                                              |
+| `emailVerificationSiteDaily` 500 / day                              | the whole service       | `POST /auth/resend-verification`                                                              |
+| `emailVerificationLink` 600 / hour                                  | IP (an IPv6 /64 as one) | `POST /auth/verify-email-link`                                                                |
 
 Each code also stops after **5 tries** of its own (taken before the comparison, so requests sent
 together cannot get more); the link in the same email keeps working. Check that the code is six
 digits before sending it, as the website does: a malformed code takes no try at a code and none
-from the account, but it does count against the connection's limit.
+from the account, but it does count against the connection's limit. A Resend that any of its
+limits refuses takes nothing from the others, and `Retry-After` says when it will be let through.
 
 **The screen after `POST /auth/register`** (201):
 
 - Title "Verify email" (`site:auth.verify.title`).
 - When `verificationEmailSent` is `true`: "We have sent a verification email to <user.email>.
   Open it and select Verify email, or enter the 6-digit code below." (`site:auth.verify.code.sent`,
-  `{email}` = `user.email`). When it is `false` (the email could not be sent):
-  `site:auth.verify.code.notSent`, and Resend is the way on. Opened later (from the profile),
-  when every email has run out (the code answers `expired`), lead with
-  `site:auth.verify.code.leadExpired` instead ("Your verification email has expired. Select
-  Resend verification email to get a new link and code.").
+  `{email}` = `user.email`). When it is `false`: `site:auth.verify.code.notSent`, and Resend is
+  the way on. It is `false` when the email could not be sent, and when the day's automatic
+  emails are used up (§1.6): the account is made and signed in as always, and no link or code
+  exists until the member asks with Resend, which has an allowance of its own. So after a
+  `false` never say that an email was sent until a Resend has answered 202, also when the screen
+  is opened again later from the profile.
+- Opened later, when every email has run out (the code answers `expired`), lead with
+  `site:auth.verify.code.leadExpired` instead ("Your verification email has expired or could not
+  be sent. Select Resend verification email to get a new link and code.").
 - One code field: label "6-digit code" (`site:auth.verify.code.label`), number pad; in React
   Native `textContentType="oneTimeCode"` (iOS offers the code from Mail) and
   `autoComplete="sms-otp"` on Android; a "Verify" button (`site:auth.verify.code.submit`) sends

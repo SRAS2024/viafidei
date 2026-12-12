@@ -393,7 +393,7 @@ const auth: Dict = {
     "This verification link has expired. Request a new one from your profile.",
   "auth.verify.usedToken": "This verification link has already been used.",
   "auth.verify.unverifiedNotice":
-    "Your email is not yet verified. Check your inbox for a verification link.",
+    "Your email is not yet verified. Check your inbox for a verification link. If it is not there, select Resend verification email.",
   "auth.verify.resend": "Resend verification email",
   "auth.verify.resendSent": "Verification email sent. Check your inbox.",
   "auth.verify.resendRateLimited": "Please wait before requesting another verification email.",
