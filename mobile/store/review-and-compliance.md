@@ -11,7 +11,7 @@ either store, so everything of 1.3.1 is new in 1.4.0.
 | Support URL (App Store)                         | https://etviafidei.com/support          | The Support form plus support@averentium.com, which Apple's "actual contact information" rule needs.                                  |
 | Marketing URL (App Store, optional)             | https://etviafidei.com                  | 1.4's website puts the Google Play link on /download; the App Store link is added there after Apple approves (`src/lib/download.ts`). |
 | Privacy Policy URL (both stores)                | https://etviafidei.com/privacy          | The Privacy Policy: Part 2 of the Terms & Conditions (the Via Fidei Agreement).                                                       |
-| Terms & Conditions (named in every description) | https://etviafidei.com/terms            | New with 1.4's website: it still answered 404 on 2026-12-12. Enter the 1.4 descriptions only once it answers 200.                     |
+| Terms & Conditions (named in every description) | https://etviafidei.com/terms            | New with 1.4's website: it still answered 404 on 2026-12-12. Every 1.4 description names it: submit only once it answers 200.         |
 | User Privacy Choices URL (App Store)            | https://etviafidei.com/account-deletion |                                                                                                                                       |
 | Delete account URL (Google Play)                | https://etviafidei.com/account-deletion |                                                                                                                                       |
 | Website (Google Play contact details)           | https://etviafidei.com                  |                                                                                                                                       |
@@ -77,14 +77,20 @@ either store, so everything of 1.3.1 is new in 1.4.0.
   milestone. **Leave My Parish empty on it**: once a parish is chosen the tab opens its website at once, and the
   search the notes describe is no longer on the page. A prayer streak needs a prayer on two days in a row and
   ends at 11:59 PM of the day after the last one, so the reviewer may not see one; the notes say when it shows.
-- New accounts are capped by the server (`src/lib/security/rate-limit.ts`): 5 a day from one connection and **50
-  a day for the whole service**, until App Attest and Play Integrity are really checked. The notes name the
-  first. The second can refuse a reviewer's own account, and real people, on a busy release day; the demo
-  account is not touched by it.
+- New accounts: 1.4's website has room for 300 a day from one connection and 20,000 a day in the apps together
+  (`src/lib/security/rate-limit.ts`, `appRegisterDaily` and `appRegisterSiteDaily`), so no reviewer, and no
+  parish on one Wi-Fi, is refused because other people signed up, and the notes say nothing about it. They name
+  the one name the server refuses, Test User, because a tester is the one who would type it.
 - Privacy policy inside the app (5.1.1(i)): since 1.4 the words Terms & Conditions on Create account open the full
   text in the app, with a link to the Privacy Policy at its top, before any account exists and without the
-  browser; after sign-in both are in Profile › Account management. Support's line still links
-  https://etviafidei.com/privacy.
+  browser; after sign-in both are in Profile › Account management, and Support's line opens the Privacy Policy in
+  the app too.
+- Nothing in the app opens a page of etviafidei.com: every page it has opens in the app (Terms & Conditions,
+  Privacy Policy, Support, Sources, Delete account, goals, milestones and journals among them). What leaves the
+  app is an official text, a source or its license, a map, a link on the parish's own website, and the email to
+  Support. Should an address of etviafidei.com ever come with the content, the app opens it with `app=1`, and the
+  website then leaves out its giving links (`asTheAppOpens` in `src/routes/links.ts`; `__tests__/links.test.ts`
+  holds the list).
 - Risk to tell the owner before submitting: 1.1 kept "Continue without an account" for Guideline 5.1.1(v)
   (DESIGN-1.1.md), and a sign-in wall over content that needs no account is a known rejection reason. 1.4 makes
   the case stronger: goals, milestones and the prayer streak are in the app now and belong to the account. The
@@ -109,7 +115,7 @@ Sign-in is required: the app opens on Log in and Create account. Please use the 
 
 First entry, after Log in: the app explains, then iOS asks, for approximate location and for notifications (reminders on the device). Either can be refused, and the rest of the app works the same.
 
-Create account is one page: name, email, password, one Month and year of birth field with a scroll wheel (no account under 13; from 13 to 17 the person also checks that a parent or guardian agrees; the month and year are not stored), then I Agree with Terms & Conditions. Tap the words Terms & Conditions to read them, and the Privacy Policy, before any account exists; both are also in Profile > Account management. You can make your own account with any email address: the 6-digit code sent to it can be entered at once, later or not at all (Not now). Spam guards refuse the name Test User and more than 5 new accounts a day from one network. The profile photo uses the system photo picker, so no camera or photo-library permission is asked.
+Create account is one page: name, email, password, one Month and year of birth field with a scroll wheel (no account under 13; from 13 to 17 the person also checks that a parent or guardian agrees; the month and year are not stored), then I Agree with Terms & Conditions. Tap the words Terms & Conditions to read them, and the Privacy Policy, before any account exists; both are also in Profile > Account management. You can make your own account with any email address: the 6-digit code sent to it can be entered at once, later or not at all (Not now). The name Test User is refused, because spam sign-ups used it. The profile photo uses the system photo picker, so no camera or photo-library permission is asked.
 
 Delete account (Guideline 5.1.1(v)): Profile > Account management > Delete account. The app asks "Delete your account?" first, then the password, then deletes the account at once and returns to Log in. To test it, please use an account you made, so that the demo account stays. Also on the web: https://etviafidei.com/account-deletion
 

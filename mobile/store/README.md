@@ -2,7 +2,7 @@
 
 Written 2026-12-04 by the apps lane's store-drafts step; the texts here are **1.4.0's** (2026-12-12, iOS
 build 9, Android versionCode 9). What each store's console holds today is under "What the consoles hold".
-Nothing of 1.4.0 has been entered or submitted.
+Nothing of 1.4.0 is submitted; App Store Connect's draft version has its texts, Google Play nothing yet.
 
 The pictures are not in the repository (1.6 GB): the last set is in the session notes,
 `viafidei-apps/store/screenshots-1.3.1/`, and 1.4 takes a new one (`screenshots-plan.md`).
@@ -111,23 +111,24 @@ The listings on this branch are 1.4.0's. Against 1.3's, in every language:
 - Names, subtitles, promotional texts (but for an apostrophe and a space in French) and Google Play's short
   descriptions were checked and stay.
 
-**Enter them only once the website's 1.4 is live**, so that https://etviafidei.com/terms answers (it was still a
-404 on 2026-12-12). The review notes, the App access words and the expedite request are in `review-and-compliance.md`.
+**Submit nothing, and enter nothing on Google Play, before the website's 1.4 is live**: every description ends with
+https://etviafidei.com/terms, which was still a 404 on 2026-12-12. The review notes, the App access words and the
+expedite request are in `review-and-compliance.md`.
 
 ## What the consoles hold
 
 Google Play's public page was read on 2026-12-11, in all 15 languages. App Store Connect's column is what the
 session notes say; it was not opened for this file.
 
-| Field                      | Google Play                                                                                        | App Store Connect (not public yet)                                                   |
-| -------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Names                      | the current ones, in 15 languages                                                                  | the current ones, in 13 localizations (2026-12-06)                                   |
-| Subtitle, short texts      | short descriptions: the current ones                                                               | entered 2026-12-05 with the texts of 1.0; no later change is noted: enter them again |
-| Descriptions               | **1.1's** ("an optional account"): replace all 15                                                  | 1.0's: replace all 13                                                                |
-| What's new / release notes | 1.3's                                                                                              | not asked for on a first version                                                     |
-| Pictures                   | 1.1's: 8 for phones, 6 for 7-inch and 6 for 10-inch tablets                                        | ten English iPhone pictures of 1.1                                                   |
-| Version                    | 1.3.0 (6), live                                                                                    | version page "1.3.1", builds 7 and 8 uploaded, nothing submitted                     |
-| Privacy answers            | Data safety of 1.1: its 12 types are right; four answers become "required" (`play-data-safety.md`) | published 2026-12-12 with 11 types; 1.4 changes one answer (`app-store-privacy.md`)  |
+| Field                      | Google Play                                                                                        | App Store Connect (not public yet)                                                  |
+| -------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Names                      | the current ones, in 15 languages                                                                  | the current ones, in 13 localizations (2026-12-06)                                  |
+| Subtitle, short texts      | short descriptions: the current ones                                                               | the current ones; the promotional texts and keywords are 1.4's since 2026-12-12     |
+| Descriptions               | **1.1's** ("an optional account"): replace all 15                                                  | 1.4's in all 13 since 2026-12-12, in the draft version                              |
+| What's new / release notes | 1.3's                                                                                              | not asked for on a first version                                                    |
+| Pictures                   | 1.1's: 8 for phones, 6 for 7-inch and 6 for 10-inch tablets                                        | ten English iPhone pictures of 1.1                                                  |
+| Version                    | 1.3.0 (6), live                                                                                    | version page still "1.3.1", builds 7 and 8 uploaded, nothing submitted              |
+| Privacy answers            | Data safety of 1.1: its 12 types are right; four answers become "required" (`play-data-safety.md`) | published 2026-12-12 with 11 types; 1.4 changes one answer (`app-store-privacy.md`) |
 
 ## Limits checked (all pass: 11 languages, 104 fields, 0 problems, 0 warnings)
 
@@ -186,43 +187,29 @@ the profile photo is collected (since 1.1); Other User Content is favorites, jou
 milestones and the synced settings; the days prayed (the prayer streak, 1.4) are Other Usage Data for Apple, linked
 to the account, and App interactions for Google; Device ID and Search History (Apple) are collected; the age
 question is not collected for Apple and is "Personal info: Other info", ephemeral, for Google. Each file ends with
-the table of differences and the reason for each answer. The app's privacy manifest (`app.config.ts`) mirrors the
-Apple answers, and `config.test.ts` holds the two together.
+the table of the differences there were and the reason for each answer; since 2026-12-12 there are none (the legal
+lane's file has the same 12 types for Google and the same 11 for Apple, answer by answer). The app's privacy
+manifest (`app.config.ts`) mirrors the Apple answers, and `config.test.ts` holds the two together.
 
 ## Open items (for the orchestrator or the owner)
 
-1. **Legal lane:** `docs/legal/store-privacy-answers.md` has the apps' answers since 2026-12-12 (branch
-   `claude/vf-1.4-web-legaltext`), but for four rows of Google's table: Name, Email address, User IDs and Other info
-   are "Required", since an account is (`play-data-safety.md`), so its "Google: no answer changes" is not right.
-2. **Names:** confirm in App Store Connect that each localized name is free (fallback above).
-3. **Website links opened from the app.** `openExternal` in `mobile/src/routes/links.ts` opens
-   etviafidei.com addresses as they are, without `?app=1`, so such a page would show the website's
-   giving links. Add `app=1` for etviafidei.com addresses (the website then sets `vf_app` and hides
-   them). Apps lane; App Review may follow such a link.
-4. **Age rating choice.** Recommended 9+ (`age-ratings.md`); 4+ is possible if the owner decides the
+1. **Names:** confirm in App Store Connect that each localized name is free (fallback above).
+2. **Age rating choice.** Recommended 9+ (`age-ratings.md`); 4+ is possible if the owner decides the
    examinations of conscience and martyrs' lives are not "mature themes".
-5. **A doubtful parish:** "Church for All Nations" (church-for-all-nations-new-york) is still listed
+3. **A doubtful parish:** "Church for All Nations" (church-for-all-nations-new-york) is still listed
    near St. Patrick's Cathedral, New York; public sources describe a former Lutheran (LCMS) congregation
    closed in 2015. The pictures use Chicago (Holy Name Cathedral) instead. Parishes lane to verify. Also
    seen: the Cathedral of Saint Patrick (New York) has no country code, and "Cathedral Basilica of Saint
    Louis" is listed twice near 38.64, -90.26.
-6. **iOS VoiceOver pass** of the common tasks before declaring VoiceOver in Accessibility Nutrition
+4. **iOS VoiceOver pass** of the common tasks before declaring VoiceOver in Accessibility Nutrition
    Labels; Voice Control untested.
-7. **/download page** still said "coming soon" on 2026-12-11. 1.4's website gives it the Google Play link; the App
+5. **/download page** still said "coming soon" on 2026-12-11. 1.4's website gives it the Google Play link; the App
    Store link is added after Apple's approval (`src/lib/download.ts`). The app's Share points to it.
-8. **Seen while making the pictures** (the pictures show the app as it is):
-   - Content lane: the Chinese machine translation of the Hail Mary is not the Church's 圣母经 (one
-     line repeats); the Chinese pictures show the Latin text chosen instead.
-   - Apps lane: on Android the Downloads sizes are too small ("Hail Mary, 7 KB, With audio" where
-     iOS says 125 KB for the same item); on an iPad the app still says "this phone" (Reminders,
-     Downloads, "Readings saved on this phone"); in English and some other languages the half-width
-     Pause / Stop praying-along buttons wrap to three lines on Android.
-9. **App Review demo account:** the owner created it and saved its sign-in in App Store Connect (App
+6. **Seen while making the pictures** (content lane): the Chinese machine translation of the Hail Mary is not the
+   Church's 圣母经 (one line repeats); the Chinese pictures show the Latin text chosen instead.
+7. **App Review demo account:** the owner created it and saved its sign-in in App Store Connect (App
    Review Information) and Play Console (App access) on 2026-12-05, then deleted it and made it again in the
    review video of 2026-12-11. Delete account in review deletes it, and since 1.2 the app cannot be used without
    an account: keep a **spare** demo account ready (same rules: the owner makes it, never an agent on
    etviafidei.com), and check before each submission that the one in both consoles still signs in. What to fill it
    with for 1.4 is in `review-and-compliance.md`.
-10. **The painted stoles:** crosses with hooked arms on the priests' stoles in two of the sacrament pictures (since
-    1.3) can be taken for swastikas. They are church ornament of about 1440 (`age-ratings.md`); cropping or
-    retouching them is the owner's choice.
