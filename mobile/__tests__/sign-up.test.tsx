@@ -3,10 +3,8 @@
  * and nothing typed ever lost. The form runs on the app's own account code (src/account) against
  * a small server that answers as docs/api-v1.md §7.2 and its register route do, in their order.
  *
- * The birth field's inside (the wheel) has its own tests; here it is one button that gives the
- * form the month and year a test chose and says its name, its value and its error, as the real
- * one does. The agreement control is in terms-check.test.tsx, the page it opens in
- * legal-text.test.tsx.
+ * The birth field is in birth-date-field.test.tsx, its wheel in month-year-wheel.test.tsx, the
+ * agreement control in terms-check.test.tsx, the page it opens in legal-text.test.tsx.
  */
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -43,36 +41,6 @@ jest.mock("expo-router", () => ({
   useRouter: () => mockRouter,
   useFocusEffect: () => undefined,
 }));
-
-/** The choice the birth field gives the next time it is pressed. */
-const mockWheel: { gives: BirthDate } = { gives: { month: 5, year: 1990 } };
-jest.mock("@/components/BirthDateField", () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { Pressable } = require("react-native") as typeof import("react-native");
-  return {
-    BirthDateField: ({
-      ref,
-      value,
-      onChange,
-      error,
-      testID,
-    }: React.ComponentProps<typeof import("@/components").BirthDateField>) => (
-      <Pressable
-        ref={ref}
-        testID={testID}
-        accessibilityRole="button"
-        accessibilityLabel={[
-          "Month and year of birth",
-          value ? `${value.month}/${value.year}` : "Not chosen",
-          error,
-        ]
-          .filter(Boolean)
-          .join(", ")}
-        onPress={() => onChange(mockWheel.gives)}
-      />
-    ),
-  };
-});
 
 const DOC = {
   version: "2026-12-12",
@@ -211,11 +179,15 @@ type FieldId = keyof typeof ANSWERS;
 
 const type = (id: FieldId, text: string) => fireEvent.changeText(screen.getByTestId(id), text);
 const typed = (id: FieldId) => screen.getByTestId(id).props.value as string;
-const chooseBirth = async (month: number, year: number) => {
-  mockWheel.gives = { month, year };
-  await fireEvent.press(screen.getByTestId("sign-up-birth"));
-};
 const press = (id: string) => act(async () => fireEvent.press(screen.getByTestId(id)));
+/** Opens the wheel, turns it, and presses Done: the cursor is on its way back to the field. */
+const chooseBirth = async (month: number, year: number) => {
+  await press("sign-up-birth");
+  await act(async () =>
+    fireEvent(screen.getByTestId("sign-up-birth-wheel"), "pick", { nativeEvent: { month, year } }),
+  );
+  await act(async () => fireEvent.press(screen.getByRole("button", { name: "Done" })));
+};
 
 async function open() {
   await render(
@@ -234,6 +206,9 @@ async function open() {
 async function fill({ month = 5, year = 1990, agree = true } = {}) {
   for (const [id, text] of Object.entries(ANSWERS)) await type(id as FieldId, text);
   await chooseBirth(month, year);
+  await pass(700);
+  expect(focused()).toEqual(["sign-up-birth"]);
+  moved.mockClear();
   if (agree) await press("check-agreement");
 }
 /** Create account, the 3 seconds the server's token asks for, and the cursor's move after. */
@@ -443,7 +418,8 @@ describe("the account is made", () => {
     dismiss.mockClear();
     await press("sign-up-submit");
     expect(dismiss).toHaveBeenCalled();
-    await pass(2900);
+    // 2.9 s after the page opened and asked for it.
+    await pass(2200);
     expect(mockServer.registrations).toHaveLength(0);
     expect(submit().props.accessibilityState).toMatchObject({ busy: true, disabled: true });
     await pass(600);
@@ -533,7 +509,7 @@ describe("an answer that is missing or wrong takes the cursor and says why with 
     expect(heard()).toEqual([]);
     await chooseBirth(5, 1990);
     expect(screen.getByTestId("sign-up-birth").props.accessibilityLabel).toBe(
-      "Month and year of birth, 5/1990",
+      "Month and year of birth, May 1990",
     );
   });
 
@@ -871,7 +847,7 @@ describe("the age question (nothing about it is stored)", () => {
     await create();
     expect(screen.queryByTestId("sign-up-under13")).toBeNull();
     expect(screen.getByTestId("sign-up-birth").props.accessibilityLabel).toBe(
-      "Month and year of birth, 5/2026, Please choose the month and the year you were born.",
+      "Month and year of birth, May 2026, Please choose the month and the year you were born.",
     );
     nothingLost();
     await chooseBirth(5, 1990);

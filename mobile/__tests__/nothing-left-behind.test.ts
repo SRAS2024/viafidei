@@ -1,0 +1,326 @@
+/**
+ * What is a member's leaves the phone with them. Every store that is kept on the phone is filled
+ * with words of Emma's, then her login ends here, another member signs in, or her account is
+ * deleted; what is looked at afterwards is the phone's storage itself, and what is in memory.
+ * A store added later that keeps a member's words has to be filled here too (the first test).
+ */
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { act } from "@testing-library/react-native";
+
+import type { AccountApi } from "@/api/account";
+import { ApiError } from "@/api/errors";
+import { useCompletions } from "@/inbox/completions";
+import { useInbox } from "@/inbox/store";
+import { useAccount } from "@/store/account";
+import { useFavorites } from "@/store/favorites";
+import { forgetGoals, useGoals } from "@/store/goals";
+import { forgetJournals, useJournals } from "@/store/journals";
+import { useLists } from "@/store/lists";
+import { forgetMilestones, useMilestones } from "@/store/milestones";
+import { forgetPrayerDays, usePrayerDays } from "@/store/prayerDays";
+import { addDays } from "@/reminders/model";
+import { todayHere } from "@/reminders/useToday";
+import { useReminders } from "@/store/reminders";
+import { forgetSavedReadings, useSavedReadings } from "@/store/savedReadings";
+import { useSettings } from "@/store/settings";
+import { useTerms } from "@/store/terms";
+import { resetSettingsSync, setAccountApi, startAccountSync } from "@/sync/account";
+
+const EMMA = {
+  id: "u-emma-words",
+  email: "emma-words@example.com",
+  firstName: "Emma-words",
+  lastName: "Dawson-words",
+  emailVerified: true,
+};
+const MARCUS = {
+  id: "u-marcus",
+  email: "marcus.bryan@example.com",
+  firstName: "Marcus",
+  lastName: "Bryan",
+  emailVerified: true,
+};
+const AT = "2026-12-12T08:00:00.000Z";
+const TODAY = todayHere();
+const YESTERDAY = addDays(TODAY, -1);
+const HER_READING = {
+  ...{ date: TODAY, church: "roman-catholic", mass: null, variant: null },
+  ...{ title: "reading-words", savedAt: AT },
+};
+
+/** What an account has: Emma's, or nothing. */
+const hers = <T>(has: T[]): T[] => (useAccount.getState().user?.id === EMMA.id ? has : []);
+let mockOnline: boolean;
+const mockAnswer = async <T>(value: T): Promise<T> => {
+  if (!mockOnline) throw new ApiError("offline", 0);
+  return value;
+};
+const mockApi = {
+  agreement: () => mockAnswer(null),
+  login: async () => ({ user: MARCUS, agreement: null }),
+  // Whatever the server answers, or without an answer, it is over (logging-out.test.ts).
+  logout: async () => undefined,
+  logoutAll: () => mockAnswer(undefined),
+  deleteAccount: () => mockAnswer(undefined),
+  settings: () => mockAnswer(null),
+  patchSettings: () => mockAnswer(null),
+  // The account has what the phone has of Emma's; Marcus's account is empty.
+  favorites: () =>
+    mockAnswer(
+      hers([
+        {
+          ...{ favoriteId: "f1", savedAt: AT },
+          item: { id: "f1", type: "prayer", slug: "favorite-words", title: "Favorite-words" },
+        },
+      ]),
+    ),
+  putFavorite: () => mockAnswer(null),
+  deleteFavorite: () => mockAnswer(null),
+  savedReadings: () => mockAnswer(hers([HER_READING])),
+  putSavedReading: () => mockAnswer(null),
+  deleteSavedReading: () => mockAnswer(null),
+  prayerDays: () => mockAnswer(hers([TODAY, YESTERDAY])),
+  changePrayerDays: () => mockAnswer(hers([TODAY, YESTERDAY])),
+} as unknown as AccountApi;
+
+jest.mock("@/api/index", () => ({
+  getApiClient: () => ({ send: () => mockAnswer({ items: [], page: { count: 1 } }) }),
+  getAccountApi: () => mockApi,
+  getSession: () => ({ signedIn: async () => true }),
+  setOnSignedOut: () => undefined,
+}));
+
+// eslint-disable-next-line import/first
+import { deleteAccount, signIn, signOut, signOutEverywhere } from "@/account";
+
+/** Every word of Emma's holds "words", so nothing of hers can be missed by its wording. */
+const HERS = /words/;
+
+/** What each store keeps of a member, filled with Emma's. */
+const FILL: Record<string, () => void> = {
+  "viafidei-account": () =>
+    useAccount.setState({
+      user: EMMA,
+      agreementRequired: false,
+      syncedUserId: EMMA.id,
+      previous: null,
+      emailUnsentFor: EMMA.id,
+    }),
+  "viafidei-journals": () =>
+    useJournals.setState({
+      owner: EMMA.id,
+      fetched: true,
+      entries: [
+        {
+          ...{ id: "j1", title: "title-words", body: "body-words", date: TODAY, goalId: null },
+          ...{ createdAt: AT, updatedAt: AT, isFavorite: true },
+        },
+      ],
+      drafts: { new: { title: "draft-words", body: "unsaved-words", date: TODAY, failed: true } },
+    }),
+  "viafidei-goals": () =>
+    useGoals.setState({
+      owner: EMMA.id,
+      current: [
+        {
+          ...{ id: "g1", title: "goal-words", description: "why-words", status: "active" },
+          ...{ dueDate: null, completedAt: null, createdAt: AT, updatedAt: AT },
+          checklist: [{ id: "s1", label: "step-words", isCompleted: false }],
+        } as never,
+      ],
+      completed: [],
+      fetched: { current: true, completed: true },
+      drafts: {
+        g1: { fields: { title: "changed-words" }, id: null, completed: false, failed: false },
+      },
+      steps: { g1: { id: null, label: "new-step-words" } },
+      ticks: [{ goalId: "g1-words", stepId: "s1", isCompleted: true }],
+    }),
+  "viafidei-milestones": () =>
+    useMilestones.setState({
+      owner: EMMA.id,
+      fetched: true,
+      items: [
+        {
+          ...{ id: "m1", slug: "personal-1", tier: "personal", title: "milestone-words" },
+          ...{ description: "told-words", createdAt: AT },
+        } as never,
+      ],
+      draft: { slug: "personal-2", title: "unsaved-words", description: "" },
+    }),
+  "viafidei-saved-readings": () =>
+    useSavedReadings.setState({
+      owner: EMMA.id,
+      items: [HER_READING as never],
+      pending: [],
+    }),
+  "viafidei-prayer-days": () =>
+    usePrayerDays.setState({
+      owner: EMMA.id,
+      days: [TODAY, YESTERDAY],
+      pending: {},
+      clear: null,
+      lastZone: "Zone/words",
+      marks: {
+        [TODAY]: { evidence: ["prayer:evidence-words"], added: [TODAY], zoneBefore: null },
+      },
+    }),
+  "viafidei-completions": () =>
+    useCompletions.setState({ items: [{ id: "prayer-words", date: TODAY, at: AT }] }),
+  "viafidei-inbox": () =>
+    useInbox.setState({
+      entries: [
+        { id: "n1", kind: "prayer", title: "bell-words", url: "/prayers/x", firedAt: AT } as never,
+      ],
+    }),
+  "viafidei-favorites": () =>
+    useFavorites.setState({
+      items: [
+        { id: "f1", type: "prayer", slug: "favorite-words", title: "Favorite-words", savedAt: AT },
+      ],
+      pending: [],
+      synced: ["prayer:favorite-words"],
+    }),
+  "viafidei-reminders": () =>
+    useReminders.setState({
+      items: [
+        ...useReminders.getState().items,
+        {
+          ...{ id: "r-1", kind: "prayer", enabled: true, hour: 7, minute: 0 },
+          ...{ repeat: { type: "daily" } },
+          prayer: { type: "prayer", slug: "reminder-words", title: "Reminder-words" },
+        } as never,
+      ],
+    }),
+  "viafidei-settings": () =>
+    useSettings.setState({
+      myParish: {
+        ...{ id: "p1", slug: "parish-words", title: "Parish-words", designationLabel: "Parish" },
+        ...{ place: "Chicago", country: "United States", url: "https://etviafidei.com/parishes/x" },
+      },
+    }),
+  "viafidei-terms": () => useTerms.setState({ told: [{ userId: EMMA.id, version: "1" }] }),
+};
+/** Public content and the phone's own: nothing in them says who the member is. */
+const NOT_A_MEMBERS = ["viafidei-hours", "viafidei-downloads"];
+
+/** What is in the phone's storage: [name, text], with no member's words in any name. */
+async function phone(): Promise<Record<string, string>> {
+  await act(async () => void (await new Promise((r) => setTimeout(r, 0))));
+  const keys = await AsyncStorage.getAllKeys();
+  const rows = await AsyncStorage.multiGet(keys);
+  return Object.fromEntries(rows.map(([k, v]) => [k, v ?? ""]));
+}
+const holding = (kept: Record<string, string>) =>
+  Object.keys(kept)
+    .filter((k) => HERS.test(kept[k]!))
+    .sort();
+
+/** What the running app has in memory of a member's own pages. */
+const inMemory = () =>
+  JSON.stringify([
+    useAccount.getState(),
+    useJournals.getState(),
+    useGoals.getState(),
+    useMilestones.getState(),
+    useSavedReadings.getState(),
+    usePrayerDays.getState(),
+    useCompletions.getState(),
+    useInbox.getState(),
+    useFavorites.getState(),
+    useReminders.getState(),
+    useSettings.getState(),
+    useTerms.getState(),
+    useLists.getState(),
+  ]);
+
+let stopSync: () => void;
+beforeEach(async () => {
+  mockOnline = true;
+  useAccount.setState({ user: null, previous: null });
+  forgetGoals();
+  forgetJournals();
+  forgetMilestones();
+  forgetSavedReadings();
+  forgetPrayerDays();
+  useFavorites.getState().clearAll();
+  useLists.setState({ lists: { prayers: { filter: null, q: "search-words" } } });
+  setAccountApi(mockApi);
+  stopSync = startAccountSync();
+  await act(async () => {
+    for (const fill of Object.values(FILL)) fill();
+  });
+  // Filled for the test, not by the member: nothing of it is on its way to the account.
+  resetSettingsSync();
+});
+afterEach(() => stopSync());
+
+it("every store that the phone keeps is filled here, or keeps nothing of a member", async () => {
+  expect(holding(await phone())).toEqual(Object.keys(FILL).sort());
+  // The names every store is kept under, read from the code (store-names.test.ts has them too).
+  const { readdirSync, readFileSync } = jest.requireActual<typeof import("fs")>("fs");
+  const { join } = jest.requireActual<typeof import("path")>("path");
+  const src = join(__dirname, "..", "src");
+  const names = (readdirSync(src, { recursive: true }) as string[])
+    .filter((f) => /\.tsx?$/.test(f))
+    .map((f) => readFileSync(join(src, f), "utf8"))
+    .filter((code) => code.includes("persist("))
+    .flatMap((code) => [...code.matchAll(/"(viafidei-[a-z-]+)"/g)].map((m) => m[1]!))
+    .filter((name) => name !== "viafidei-fresh-install");
+  expect([...new Set(names)].filter((n) => !NOT_A_MEMBERS.includes(n)).sort()).toEqual(
+    Object.keys(FILL).sort(),
+  );
+});
+
+describe.each([
+  ["Log out", () => signOut()],
+  ["Log out without internet", () => ((mockOnline = false), signOut())],
+  ["Log out of every device", () => signOutEverywhere()],
+])("%s", (_name, leave) => {
+  it("takes everything that only the member may read off the phone", async () => {
+    await act(async () => void (await leave()));
+    // What stays is what the app says: the favorites, the parish and this phone's reminders with
+    // what they rang; and, for the same member only, whose that is and what was prayed here.
+    const kept = await phone();
+    expect(holding(kept)).toEqual([
+      "viafidei-account",
+      "viafidei-completions",
+      "viafidei-favorites",
+      "viafidei-inbox",
+      "viafidei-prayer-days",
+      "viafidei-reminders",
+      "viafidei-settings",
+      "viafidei-terms",
+    ]);
+    // The account has every day of the streak: none is kept here.
+    expect(usePrayerDays.getState()).toMatchObject({ days: [], pending: {} });
+    for (const gone of ["title-words", "goal-words", "milestone-words", "reading-words", "unsaved"])
+      expect(inMemory()).not.toContain(gone);
+    // Of the account itself: which one it was, never its name or address.
+    for (const gone of ["emma-words@", "Emma-words", "Dawson-words"]) {
+      expect(Object.values(kept).join()).not.toContain(gone);
+    }
+  });
+
+  it("and the next member finds nothing of the last one's", async () => {
+    await act(async () => void (await leave()));
+    mockOnline = true;
+    await act(async () => void (await signIn(MARCUS.email, "a-password")));
+    const kept = await phone();
+    expect(holding(kept)).toEqual(
+      // The phone's reminders and what they rang (the bell), as Log out says, and which accounts
+      // were told of the new Terms & Conditions and have an email to wait for, by id only.
+      ["viafidei-account", "viafidei-inbox", "viafidei-reminders", "viafidei-terms"],
+    );
+    expect(useAccount.getState()).toMatchObject({ user: { id: MARCUS.id }, previous: null });
+    expect(useCompletions.getState().items).toEqual([]);
+    expect(useFavorites.getState().items).toEqual([]);
+    expect(useSettings.getState().myParish).toBeNull();
+  });
+});
+
+it("Delete account: no word of the member's is left anywhere on the phone", async () => {
+  await act(async () => void (await deleteAccount("a-password")));
+  expect(holding(await phone())).toEqual([]);
+  expect(inMemory()).not.toMatch(HERS);
+});

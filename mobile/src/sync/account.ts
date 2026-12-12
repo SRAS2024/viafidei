@@ -636,12 +636,12 @@ export function adoptPhoneSettings(userId: string): void {
   churchDirty = s.church !== DEFAULT_SETTINGS.church;
 }
 
-let timer: ReturnType<typeof setTimeout> | null = null;
+let pushLater: ReturnType<typeof setTimeout> | undefined;
 let started = false;
 
 function schedulePush(): void {
-  if (timer) clearTimeout(timer);
-  timer = setTimeout(() => {
+  clearTimeout(pushLater);
+  pushLater = setTimeout(() => {
     const { user, agreementRequired } = useAccount.getState();
     if (api && user && !agreementRequired) void pushSettings(api);
   }, 800);
@@ -682,6 +682,7 @@ export function dismissParishNotice(): void {
  * meant for one account (a dismissal, a parish change) is ever sent to another.
  */
 export function resetSettingsSync(): void {
+  clearTimeout(pushLater);
   settingsDirty = false;
   myParishDirty = false;
   churchDirty = false;
@@ -781,5 +782,6 @@ export function startAccountSync(): () => void {
     unsubGoals();
     network.remove();
     clearTimeout(ticksLater);
+    clearTimeout(pushLater);
   };
 }
