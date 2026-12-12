@@ -27,11 +27,13 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { axe } from "jest-axe";
 
 import { ParishLocator } from "@/app/parishes/ParishLocator";
 import { parishLocatorLabels } from "@/app/parishes/locator-labels";
+import { resolveDistanceDisplay } from "@/lib/content-shared/distance";
 import type { ParishListItem } from "@/lib/data/published";
-import type { Locale } from "@/lib/i18n/locales";
+import { SUPPORTED_LOCALES, type Locale } from "@/lib/i18n/locales";
 import { createTranslator } from "@/lib/i18n/translator";
 
 const LABELS = parishLocatorLabels(createTranslator("en"));
@@ -534,6 +536,176 @@ describe("ParishLocator — one control group, one spot that says what is going 
     tapLocate();
     await waitFor(() => expect(status()).toHaveTextContent(/blocking location/));
     expect(screen.getByRole("navigation", { name: "Pagination" })).toBeInTheDocument();
+  });
+});
+
+describe("ParishLocator — more of the nearest parishes", () => {
+  /** A city's parishes, nearest first. */
+  const CITY = Array.from({ length: 130 }, (_, n) =>
+    parish({ id: `p${n}`, title: `Parish ${n}`, ...HALF_A_MILE_EAST }),
+  );
+  const PART = 50;
+
+  /** /api/parishes/near over these: fifty from `offset` on, and whether there are more. */
+  function near(all: ParishListItem[] = CITY) {
+    const asked: URLSearchParams[] = [];
+    const fates: (number | "lost" | Promise<void>)[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      const params = new URL(url, "https://x.test").searchParams;
+      asked.push(params);
+      const fate = fates.shift();
+      if (fate === "lost") throw new TypeError("Load failed");
+      if (typeof fate === "number") return Response.json({ error: "No." }, { status: fate });
+      await fate;
+      const offset = Number(params.get("offset"));
+      const items = all.slice(offset, offset + PART);
+      return Response.json({
+        items,
+        total: all.length,
+        offset,
+        hasMore: offset + items.length < all.length,
+        requestedRadiusMiles: 50,
+        radiusMiles: 50,
+        widened: false,
+      });
+    });
+    return { asked, fates };
+  }
+
+  const cards = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+  const firsts = (n: number) => CITY.slice(0, n).map((p) => p.title);
+  const more = () => screen.getByRole("button", { name: "Show more" });
+  const link = (name: string) => screen.findByRole("link", { name });
+
+  async function located(all?: ParishListItem[], props: Props = {}) {
+    const api = near(all);
+    stubGeolocation(HERE.latitude, HERE.longitude, ["en-US"]);
+    const view = renderLocator(props);
+    tapLocate();
+    await screen.findByRole("heading", { name: "Parish 0" });
+    return { ...api, ...view };
+  }
+
+  it("says how many of them are shown, and adds the next, on to the first of those", async () => {
+    const { asked, container } = await located();
+    expect(cards()).toEqual(firsts(48));
+    expect(screen.getByText("Showing 48 of 130 parishes.")).toBeInTheDocument();
+    expect((await axe(container)).violations).toEqual([]);
+
+    fireEvent.click(more());
+    await waitFor(async () => expect(await link("Parish 48")).toHaveFocus());
+    expect(cards()).toEqual(firsts(96));
+    expect(screen.getByText("Showing 96 of 130 parishes.")).toBeInTheDocument();
+    // Said once, by the focus: the sentence over the list is the same as before.
+    expect(status()).toHaveTextContent("The parishes nearest you, within 50 miles.");
+
+    fireEvent.click(more());
+    await waitFor(async () => expect(await link("Parish 96")).toHaveFocus());
+    // The last part: every one is shown, however many stand in the last row.
+    expect(cards()).toEqual(firsts(130));
+    expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument();
+    expect(asked.map((params) => Object.fromEntries(params))).toEqual(
+      ["0", "50", "100"].map((offset) => ({
+        lat: "41.88",
+        lng: "-87.63",
+        radiusMiles: "50",
+        offset,
+      })),
+    );
+  });
+
+  // The two last of exactly fifty were never shown, though the sentence spoke of all of them.
+  it("shows all that came when there are no more", async () => {
+    await located(CITY.slice(0, 50));
+    expect(cards()).toEqual(firsts(50));
+    expect(screen.queryByRole("button", { name: "Show more" })).not.toBeInTheDocument();
+  });
+
+  it.each([["a server in trouble", 503] as const, ["no answer", "lost"] as const])(
+    "keeps the list through %s, says so, and can be asked again",
+    async (_, fate) => {
+      const { fates } = await located();
+      fates.push(fate);
+      fireEvent.click(more());
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "The next parishes could not be loaded. Please try again.",
+      );
+      expect(cards()).toEqual(firsts(48));
+      fireEvent.click(more());
+      await waitFor(async () => expect(await link("Parish 48")).toHaveFocus());
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    },
+  );
+
+  /** "Show more" was pressed, and its answer is held back until `finish`. */
+  async function onTheirWay() {
+    let finish = () => {};
+    const view = await located(CITY, {
+      search: <input aria-label="Search" />,
+      total: 1030,
+    });
+    view.fates.push(new Promise<void>((resolve) => (finish = resolve)));
+    fireEvent.click(more());
+    expect(more()).toHaveAttribute("aria-busy", "true");
+    return { ...view, finish: () => act(async () => finish()) };
+  }
+
+  it("asks once for two presses, and says that it is busy", async () => {
+    const { asked, finish } = await onTheirWay();
+    fireEvent.click(more());
+    await finish();
+    expect(cards()).toEqual(firsts(96));
+    expect(asked).toHaveLength(2);
+    expect(more()).toHaveAttribute("aria-busy", "false");
+  });
+
+  it("leaves a visitor there who has gone on to something else meanwhile", async () => {
+    const { finish } = await onTheirWay();
+    const search = screen.getByRole("textbox", { name: "Search" });
+    search.focus();
+    fireEvent.input(search, { target: { value: "Cathedral" } });
+    await finish();
+    expect(cards()).toEqual(firsts(96));
+    expect(search).toHaveFocus();
+  });
+
+  it("adds nothing to the directory, when that was asked for meanwhile", async () => {
+    const { finish } = await onTheirWay();
+    fireEvent.click(screen.getByRole("button", { name: /show the full directory/i }));
+    await finish();
+    expect(cards()).toEqual(["A Parish", "B Basilica"]);
+  });
+
+  it("shows a parish once that two parts brought, and never leaves focus nowhere", async () => {
+    const all = [...CITY.slice(0, 50), ...CITY.slice(44, 50)];
+    await located(all);
+    fireEvent.click(more());
+    await waitFor(async () => expect(await link("Parish 48")).toHaveFocus());
+    expect(cards()).toEqual(firsts(50));
+  });
+
+  it.each(SUPPORTED_LOCALES)("speaks %s, with the numbers as it writes them", async (locale) => {
+    const t = createTranslator(locale);
+    const many = Array.from({ length: 1200 }, (_, n) => parish({ id: `p${n}`, title: `P ${n}` }));
+    const { fates } = near(many);
+    stubGeolocation(HERE.latitude, HERE.longitude, ["en-US"]);
+    const { container } = renderLocator({ labels: parishLocatorLabels(t), locale });
+    fireEvent.click(screen.getByRole("button", { name: t("parishes.locate.button") }));
+    const button = await screen.findByRole("button", { name: t("common.showMore") });
+    const count = screen.getByText(
+      t("parishes.near.shown", {
+        shown: "48",
+        total: (1200).toLocaleString(resolveDistanceDisplay(locale, []).locale),
+      }),
+      { normalizer: (text) => text },
+    );
+    expect(count).toBeInTheDocument();
+    fates.push("lost");
+    fireEvent.click(button);
+    expect(await screen.findByRole("alert")).toHaveTextContent(t("parishes.near.moreFailed"));
+    expect(container.textContent).not.toMatch(/[{}]/);
+    if (locale !== "en") expect(container.textContent).not.toMatch(/Show|could not/);
   });
 });
 
