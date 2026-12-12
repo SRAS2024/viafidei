@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's ring around what a physical keyboard is on (src/components/Focusable.tsx). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:state_focused="true">
+    <shape android:shape="rectangle">
+      <stroke
+        android:width="2dp"
+        android:color="?android:attr/colorControlActivated" />
+      <corners android:radius="3dp" />
+    </shape>
+  </item>
+</selector>

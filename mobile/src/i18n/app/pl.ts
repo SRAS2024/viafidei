@@ -306,11 +306,7 @@ const base: BaseDict = {
     "Na tym urządzeniu przypomnienia mogą przychodzić z kilkuminutowym opóźnieniem. Aby przychodziły dokładnie o czasie, zezwól aplikacji Via Fidei na Alarmy i przypomnienia.",
   "reminders.exact.allow": "Zezwól na dokładny czas",
   "reminders.exact.on": "Przypomnienia będą przychodzić dokładnie o czasie.",
-  "account.age.monthOfBirth": "Miesiąc urodzenia",
-  "account.age.yearOfBirth": "Rok urodzenia",
   "account.age.notChosen": "Nie wybrano",
-  "account.age.pickHint": "Otwiera listę do wyboru.",
-  "account.age.decade": "od {from} do {to}",
   "sources.forLede":
     "Źródła, na których opiera się ta strona, wraz z przeczytanymi stronami i licencją każdego z nich.",
   "sources.none": "Dla tej strony nie podano jeszcze źródeł.",

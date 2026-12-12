@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["MonthYearWheelModule"]
+  },
+  "android": {
+    "modules": ["com.averentium.viafidei.monthyearwheel.MonthYearWheelModule"]
+  }
+}

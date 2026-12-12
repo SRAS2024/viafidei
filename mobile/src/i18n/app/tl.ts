@@ -307,11 +307,7 @@ const base: BaseDict = {
     "Maaaring dumating nang ilang minutong huli ang mga paalala sa device na ito. Para dumating ang mga ito sa eksaktong oras, payagan ang Mga alarm at paalala para sa Via Fidei.",
   "reminders.exact.allow": "Payagan ang eksaktong oras",
   "reminders.exact.on": "Darating ang mga paalala sa eksaktong oras.",
-  "account.age.monthOfBirth": "Buwan ng kapanganakan",
-  "account.age.yearOfBirth": "Taon ng kapanganakan",
   "account.age.notChosen": "Hindi pa napipili",
-  "account.age.pickHint": "Nagbubukas ng listahang mapagpipilian.",
-  "account.age.decade": "{from} hanggang {to}",
   "sources.forLede":
     "Ang mga pinagkunang ginamit ng pahinang ito, kasama ang mga pahinang binasa at ang lisensiya ng bawat isa.",
   "sources.none": "Wala pang nakalistang pinagkunan para sa pahinang ito.",

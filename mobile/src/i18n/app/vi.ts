@@ -301,11 +301,7 @@ const base: BaseDict = {
     "Lời nhắc có thể đến trễ vài phút trên thiết bị này. Để nhận đúng giờ, hãy cho phép Chuông báo và lời nhắc cho Via Fidei.",
   "reminders.exact.allow": "Cho phép đúng giờ",
   "reminders.exact.on": "Lời nhắc sẽ đến đúng giờ.",
-  "account.age.monthOfBirth": "Tháng sinh",
-  "account.age.yearOfBirth": "Năm sinh",
   "account.age.notChosen": "Chưa chọn",
-  "account.age.pickHint": "Mở danh sách để chọn.",
-  "account.age.decade": "từ {from} đến {to}",
   "sources.forLede":
     "Các nguồn mà trang này dựa vào, cùng các trang đã đọc và giấy phép của từng nguồn.",
   "sources.none": "Trang này chưa có nguồn nào được liệt kê.",

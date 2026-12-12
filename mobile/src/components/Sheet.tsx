@@ -17,6 +17,7 @@ import { useTheme } from "@/theme";
 import { layout, motion, radius, space } from "@/theme/tokens";
 import { Button } from "./Button";
 import { Text } from "./Text";
+import { useWholeWords, WholeWords } from "./wholeWords";
 
 /** How far the sheet rises as it appears. */
 const RISE = 28;
@@ -49,12 +50,21 @@ export function Sheet({
   visible,
   title,
   onClose,
+  closeLabel,
+  still = false,
   children,
   testID,
 }: {
   visible: boolean;
   title: string;
   onClose: () => void;
+  /** The header button's word where closing is the choice ("Done"); else "Close". */
+  closeLabel?: string;
+  /**
+   * The content turns or scrolls by itself (a wheel): the sheet's page stays where it is, and
+   * scrolls only when the window is too small to show it all.
+   */
+  still?: boolean;
   children: ReactNode;
   testID?: string;
 }) {
@@ -85,6 +95,10 @@ export function Sheet({
   const grab = useMemo(
     () =>
       PanResponder.create({
+        // Taken as the finger lands (1.4): React Native's Modal keeps every touch that nobody
+        // inside it took at the start, and a view that asks later is not heard, so the sheet
+        // did not move. Only a pull that begins on the button is asked for once it is one.
+        onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: (_e, g) => g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx),
         onPanResponderMove: (_e, g) => pull.setValue(Math.max(0, g.dy)),
         onPanResponderRelease: (_e, g) => {
@@ -99,6 +113,7 @@ export function Sheet({
       }),
     [onClose, pull, reduceMotion],
   );
+  const words = useWholeWords(title);
   return (
     <Modal
       visible={visible}
@@ -120,6 +135,8 @@ export function Sheet({
           onPress={onClose}
           accessible={false}
           importantForAccessibility="no"
+          // For a finger only (1.4): a physical keyboard stopped here first, at nothing it could see.
+          focusable={false}
         />
         <Animated.View
           testID={testID}
@@ -159,8 +176,10 @@ export function Sheet({
             </View>
             <View
               style={{
-                flexDirection: "row",
-                alignItems: "center",
+                // Where the largest text would break a word of the title beside the button
+                // (1.4), the title takes the whole width and the button stands under it.
+                flexDirection: words.whole ? "column" : "row",
+                alignItems: words.whole ? "flex-end" : "center",
                 paddingLeft: space.gutter + 4,
                 paddingRight: space.tight,
                 paddingTop: space.hair,
@@ -168,13 +187,32 @@ export function Sheet({
                 gap: space.tight,
               }}
             >
-              <Text variant="subsection" accessibilityRole="header" style={{ flex: 1 }}>
-                {title}
-              </Text>
-              <Button label={t("nav.close")} variant="quiet" onPress={onClose} />
+              {words.whole ? (
+                <View
+                  accessible
+                  accessibilityRole="header"
+                  accessibilityLabel={title}
+                  style={{ alignSelf: "stretch" }}
+                >
+                  <WholeWords text={title} variant="subsection" align="start" />
+                </View>
+              ) : (
+                <Text
+                  variant="subsection"
+                  accessibilityRole="header"
+                  onTextLayout={words.onTextLayout}
+                  style={{ flex: 1 }}
+                >
+                  {title}
+                </Text>
+              )}
+              <Button label={closeLabel ?? t("nav.close")} variant="quiet" onPress={onClose} />
             </View>
           </View>
-          <ScrollView contentContainerStyle={{ paddingVertical: space.close }}>
+          <ScrollView
+            contentContainerStyle={{ paddingVertical: space.close }}
+            alwaysBounceVertical={!still}
+          >
             {children}
           </ScrollView>
         </Animated.View>

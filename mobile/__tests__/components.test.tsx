@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { AccessibilityInfo, Dimensions, Keyboard, StyleSheet, Text as RNText } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -260,6 +260,70 @@ describe("a sheet and the keyboard", () => {
   });
 });
 
+describe("a sheet pulled down", () => {
+  /** A finger as React Native tells a view about it: at `y`, `t` milliseconds after it landed. */
+  const finger = (y: number, t: number, before = y) => ({
+    nativeEvent: { touches: [{}], changedTouches: [{}] },
+    touchHistory: {
+      indexOfSingleActiveTouch: 0,
+      mostRecentTimeStamp: t,
+      numberActiveTouches: 1,
+      touchBank: [
+        {
+          touchActive: true,
+          startPageX: 200,
+          startPageY: 540,
+          startTimeStamp: 0,
+          currentPageX: 200,
+          currentPageY: y,
+          currentTimeStamp: t,
+          previousPageX: 200,
+          previousPageY: before,
+          previousTimeStamp: t - 16,
+        },
+      ],
+    },
+  });
+  type Hand = Record<
+    "onStartShouldSetResponder" | "onResponderGrant" | "onResponderMove" | "onResponderRelease",
+    (e: ReturnType<typeof finger>) => unknown
+  >;
+  const open = async (onClose: () => void) => {
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <Sheet visible title="Language" onClose={onClose} testID="sheet">
+          <RNText>English</RNText>
+        </Sheet>
+      </SafeAreaProvider>,
+    );
+    const top = screen.getByTestId("sheet").children[0] as ReturnType<typeof screen.getByTestId>;
+    expect(within(top).getByRole("header", { name: "Language" })).toBeTruthy();
+    return top.props as unknown as Hand;
+  };
+
+  it("takes the finger as it lands: the Modal keeps every touch not taken then", async () => {
+    const top = await open(jest.fn());
+    expect(top.onStartShouldSetResponder(finger(540, 1))).toBe(true);
+  });
+
+  it.each([
+    ["far enough", 640, 400, 1],
+    ["not far enough", 600, 400, 0],
+    ["a quick flick", 590, 20, 1],
+    ["upwards", 440, 400, 0],
+  ])("%s", async (_name, y, ms, closes) => {
+    const onClose = jest.fn();
+    const top = await open(onClose);
+    await act(async () => {
+      top.onStartShouldSetResponder(finger(540, 1));
+      top.onResponderGrant(finger(540, 1));
+      top.onResponderMove(finger(y, ms, 540));
+      top.onResponderRelease(finger(y, ms, 540));
+    });
+    expect(onClose).toHaveBeenCalledTimes(closes);
+  });
+});
+
 describe("rows and cards", () => {
   it("a card is one stop with its whole sentence, each of its lines a sentence", async () => {
     await render(
@@ -324,6 +388,47 @@ describe("feedback", () => {
     await act(async () => sheet.props.onAccessibilityEscape());
     expect(onClose).toHaveBeenCalled();
     expect(screen.getByRole("header", { name: "Language" })).toBeTruthy();
+  });
+
+  it("the dimmed page closes a sheet for a finger, and is no stop for a keyboard", async () => {
+    const onClose = jest.fn();
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <Sheet visible title="Language" onClose={onClose} testID="sheet">
+          <RNText>English</RNText>
+        </Sheet>
+      </SafeAreaProvider>,
+    );
+    const dimmed = screen.getByTestId("sheet").parent?.children[0];
+    if (!dimmed || typeof dimmed === "string") throw new Error("nothing behind the sheet");
+    expect(dimmed.props).toMatchObject({ accessible: false, focusable: false });
+    await fireEvent.press(dimmed);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("a sheet closes with Close and gives under the finger, unless it asks for other", async () => {
+    const onClose = jest.fn();
+    const ui = (options?: { closeLabel: string; still: boolean }) => (
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <Sheet visible title="Language" onClose={onClose} testID="sheet" {...options}>
+          <RNText>English</RNText>
+        </Sheet>
+      </SafeAreaProvider>
+    );
+    const page = () => {
+      let node = screen.getByText("English").parent;
+      while (node && node.props.alwaysBounceVertical === undefined) node = node.parent;
+      return node!.props;
+    };
+    const r = await render(ui());
+    expect(screen.getAllByRole("button").map((b) => b.props.accessibilityLabel)).toEqual(["Close"]);
+    expect(page().alwaysBounceVertical).toBe(true);
+    // The wheel's sheet (1.4): the choice is taken as it stands, and only the wheel turns.
+    await r.rerender(ui({ closeLabel: "Done", still: true }));
+    expect(screen.getAllByRole("button").map((b) => b.props.accessibilityLabel)).toEqual(["Done"]);
+    expect(page().alwaysBounceVertical).toBe(false);
+    await fireEvent.press(screen.getByRole("button", { name: "Done" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -566,6 +671,29 @@ describe("1.2: the website's boxes", () => {
       await fireEvent(screen.getByText("Ver todos"), "textLayout", laidOut("Ver tod", "os"));
       expect(screen.getAllByTestId("whole-words")).toHaveLength(2);
       expect(screen.getByText("todos").props.numberOfLines).toBe(1);
+    });
+
+    it("a sheet's title: beside the button, or over it where a word would break (AX5)", async () => {
+      textSize(3.571);
+      await render(
+        <SafeAreaProvider initialMetrics={METRICS}>
+          <Sheet visible title="Buwan ng kapanganakan" onClose={() => undefined} testID="sheet">
+            <RNText>Mayo</RNText>
+          </Sheet>
+        </SafeAreaProvider>,
+      );
+      const header = () => screen.getByRole("button", { name: "Close" }).parent!;
+      const title = () => screen.getByRole("header", { name: "Buwan ng kapanganakan" });
+      await fireEvent(title(), "textLayout", laidOut("Buwan ", "ng ", "kapanganakan"));
+      expect(flexOf(header())).toBe("row");
+      await fireEvent(title(), "textLayout", laidOut("Buwan ", "ng kapa", "ngana", "kan"));
+      expect(flexOf(header())).toBe("column");
+      // Still one heading, before the button; its words from the leading edge, each whole.
+      expect(header().children[0]).toBe(title());
+      expect(StyleSheet.flatten(within(title()).getByTestId("whole-words").props.style)).toEqual(
+        expect.objectContaining({ justifyContent: "flex-start", flexWrap: "wrap" }),
+      );
+      expect(screen.getByText("kapanganakan").props.numberOfLines).toBe(1);
     });
 
     it("never a hyphen inserted inside a word (Android): the label watches its own lines", async () => {
