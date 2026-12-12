@@ -69,18 +69,22 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
   `/novenas/*`, `/guides/*`, `/sacraments/*`, `/spiritual-life/*`, `/liturgy-history/*`,
   `/popes/*`, `/doctors/*`, `/rites/*`, `/parishes/*`, `/i/*`) for
   `9PS2WKDYU3.com.averentium.viafidei`, and excludes `/download*`, `/api/*`, `/admin*` and
-  `/saints/today*`; it also lists the app under `webcredentials` (password AutoFill). Only when
-  the server's `APP_LINKS_VERIFY_EMAIL=1` (off by default; turned on once every app build that
-  can be installed routes the link, §7.6) does it also claim the verification email's "Verify
-  email" link: `/verify-email` with a `token` query item, the component
-  `{ "/": "/verify-email", "?": { "token": "?*" } }` (the page without a token, the website's own
-  code form, stays in the browser), and `/verify-email` in the legacy `paths`.
-  `/.well-known/assetlinks.json` names `com.averentium.viafidei` with the signing-certificate
-  SHA-256 fingerprints in the server's `ANDROID_APP_SHA256_FINGERPRINTS` variable, and is an
-  empty list until that is set. It has no per-path entries: the paths an Android app opens are
-  the ones its own `autoVerify` intent filter lists, so that filter lists
+  `/saints/today*`; it also lists the app under `webcredentials` (password AutoFill). It claims
+  the verification email's "Verify email" link too (§7.6): `/verify-email` with a `token` query
+  item, the component `{ "/": "/verify-email", "?": { "token": "?*" } }` (the page without a
+  token, the website's own code form, stays in the browser), and `/verify-email` in the legacy
+  `paths`. The server's `APP_LINKS_VERIFY_EMAIL=0` takes that one claim away again.
+  `/.well-known/assetlinks.json` names `com.averentium.viafidei` with the SHA-256 fingerprints of
+  the four certificates it is signed with: Google Play's app signing key, the same post-quantum,
+  the one before it, and the upload key. They are public and stand in the code
+  (`src/lib/app-links.ts`); the server's `ANDROID_APP_PACKAGE` and
+  `ANDROID_APP_SHA256_FINGERPRINTS` take their place when they are set. A build signed with any
+  other certificate opens no links. The file has no per-path entries: the paths an Android app
+  opens are the ones its own `autoVerify` intent filter lists, so that filter lists
   `{ scheme: "https", host: "etviafidei.com", path: "/verify-email" }` beside the detail
-  routes' `pathPrefix` entries. Both are JSON, served directly (no redirect, no cookie).
+  routes' `pathPrefix` entries. That filter cannot leave a path out, so on Android
+  `/saints/today` comes to the app as well, which opens its first page for it. Both files are
+  JSON, served directly (no redirect, no cookie).
 - The website's detail pages answer a real `404` for a missing item and `308` for an old
   slug, so link checkers and the apps' share sheets can rely on the status.
 
@@ -1787,10 +1791,9 @@ limits refuses takes nothing from the others, and `Retry-After` says when it wil
 The words are the website's, in all twelve languages, through the apps' site-dictionary sync
 (keys `site:auth.verify.*`).
 
-**The "Verify email" link.** Today it opens the website's page on every device, which verifies
-it in the browser. Once the server's `APP_LINKS_VERIFY_EMAIL=1` is set (§1.3; Android: its
-intent filter), it opens the app when it is installed, and the website otherwise. The app is
-then opened with `https://etviafidei.com/verify-email?token=<token>`:
+**The "Verify email" link** opens the app when it is installed (§1.3), and otherwise the
+website's page, which verifies it in the browser. The app is opened with
+`https://etviafidei.com/verify-email?token=<token>`:
 
 1. Route `/verify-email` to the verification screen and keep its `token` query item (only that
    one); a `/verify-email` link without a token opens the code screen if signed in, else Today.
@@ -1803,12 +1806,12 @@ then opened with `https://etviafidei.com/verify-email?token=<token>`:
 
 Never write the incoming URL (it holds the token) to crash reports, analytics or logs.
 
-Turning it on: iOS reads the claim from the AASA, which Apple's CDN refreshes within about a
-day, and on install and update. Android needs the `/verify-email` path in the app's intent
-filter (§1.3). An installed build without this handling would open on Today and verify nothing,
-and on that phone the link would never reach Safari. So `APP_LINKS_VERIFY_EMAIL=1` is set only
-after every app build that can be installed (TestFlight, internal testing and the stores
-included) routes `/verify-email`. Until then the link opens the website on every device.
+A phone learns of a claim from the two files of §1.3: iOS when the app is installed or updated,
+and from Apple's own copy, renewed within about a day; Android when the app is installed or
+updated. Every build that can be installed (TestFlight, internal testing and the stores, from
+1.0.0 (1) on) has the page. A build without it would open on its first page and verify nothing,
+and on that phone the link would never reach the browser: so an app keeps `/verify-email` for
+as long as the link is claimed.
 
 Still to check on a real iPhone: whether Mail's one-time-code AutoFill offers the code in the
 spaced form the email shows ("123 456").

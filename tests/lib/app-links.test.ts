@@ -5,6 +5,7 @@ import {
   appleAppSiteAssociation,
   APP_LINK_PATHS,
   APP_LINK_VERIFY_EMAIL,
+  DEFAULT_ANDROID_FINGERPRINTS,
   verifyEmailLinkOpensApp,
 } from "@/lib/app-links";
 import { GET as aasaGet } from "@/app/.well-known/apple-app-site-association/route";
@@ -20,7 +21,7 @@ describe("universal links", () => {
     const excluded = detail.components.filter((c) => "exclude" in c).map((c) => c["/"]);
     expect(excluded).toEqual(expect.arrayContaining(["/download*", "/api/*", "/admin*"]));
     const included = detail.components.filter((c) => !("exclude" in c)).map((c) => c["/"]);
-    expect(included).toEqual([...APP_LINK_PATHS]);
+    expect(included).toEqual([...APP_LINK_PATHS, "/verify-email"]);
     for (const route of [
       "/prayers/*",
       "/saints/*",
@@ -36,44 +37,32 @@ describe("universal links", () => {
     expect(detail.components.findIndex((c) => !("exclude" in c))).toBe(excluded.length);
   });
 
-  it("leaves the verification email's link to the website until APP_LINKS_VERIFY_EMAIL=1", () => {
-    // Off by default: an installed app build that does not route /verify-email would open
-    // on Today and verify nothing, so the link stays the website's (which verifies it).
-    for (const env of [
-      {},
-      { APP_LINKS_VERIFY_EMAIL: "" },
-      { APP_LINKS_VERIFY_EMAIL: "0" },
-      { APP_LINKS_VERIFY_EMAIL: "true" },
-    ]) {
+  it("opens the verification email's link in the app, only with its token", () => {
+    for (const env of [{}, { APP_LINKS_VERIFY_EMAIL: "" }, { APP_LINKS_VERIFY_EMAIL: "1" }]) {
+      expect(verifyEmailLinkOpensApp(env)).toBe(true);
       const detail = appleAppSiteAssociation(env).applinks.details[0]!;
-      expect(detail.components.map((c) => c["/"])).not.toContain("/verify-email");
-      expect(detail.paths).not.toContain("/verify-email");
-      expect(verifyEmailLinkOpensApp(env)).toBe(false);
+      const verify = detail.components.find((c) => c["/"] === "/verify-email");
+      // The link carries ?token=…: that opens the app (which verifies it through
+      // POST /api/v1/auth/verify-email-link). The website's own code page has no token and
+      // stays in the browser.
+      expect(verify).toEqual({ "/": "/verify-email", "?": { token: "?*" } });
+      expect(APP_LINK_VERIFY_EMAIL.path).toBe("/verify-email");
+      // iOS 12 and earlier match paths only.
+      expect(detail.paths).toContain("/verify-email");
+      // Not excluded by anything before it (the first matching component wins).
+      const excluded = detail.components.filter((c) => "exclude" in c).map((c) => c["/"]);
+      expect(excluded.some((p) => "/verify-email".startsWith(p.replace(/\*$/, "")))).toBe(false);
     }
-    // Everything else is exactly as before.
-    const off = appleAppSiteAssociation({}).applinks.details[0]!;
-    expect(off.components.filter((c) => !("exclude" in c)).map((c) => c["/"])).toEqual([
-      ...APP_LINK_PATHS,
-    ]);
   });
 
-  it("with APP_LINKS_VERIFY_EMAIL=1, opens the link in the app, only with its token", () => {
-    const env = { APP_LINKS_VERIFY_EMAIL: "1" };
-    expect(verifyEmailLinkOpensApp(env)).toBe(true);
+  it("leaves that link to the website's page with APP_LINKS_VERIFY_EMAIL=0, and nothing else", () => {
+    const env = { APP_LINKS_VERIFY_EMAIL: " 0 " };
+    expect(verifyEmailLinkOpensApp(env)).toBe(false);
     const detail = appleAppSiteAssociation(env).applinks.details[0]!;
-    const included = detail.components.filter((c) => !("exclude" in c)).map((c) => c["/"]);
-    expect(included).toEqual([...APP_LINK_PATHS, "/verify-email"]);
-    const verify = detail.components.find((c) => c["/"] === "/verify-email");
-    // The link carries ?token=…: that opens the app (which verifies it through
-    // POST /api/v1/auth/verify-email-link). The website's own code page has no token and
-    // stays in the browser.
-    expect(verify).toEqual({ "/": "/verify-email", "?": { token: "?*" } });
-    expect(APP_LINK_VERIFY_EMAIL.path).toBe("/verify-email");
-    // iOS 12 and earlier match paths only.
-    expect(detail.paths).toContain("/verify-email");
-    // Not excluded by anything before it (the first matching component wins).
-    const excluded = detail.components.filter((c) => "exclude" in c).map((c) => c["/"]);
-    expect(excluded.some((p) => "/verify-email".startsWith(p.replace(/\*$/, "")))).toBe(false);
+    expect(detail.paths).not.toContain("/verify-email");
+    expect(detail.components.filter((c) => !("exclude" in c)).map((c) => c["/"])).toEqual([
+      ...APP_LINK_PATHS,
+    ]);
   });
 
   it("serves the AASA as JSON at its path, with no redirect", async () => {
@@ -85,23 +74,40 @@ describe("universal links", () => {
     );
   });
 
-  it("serves an empty assetlinks.json until the signing fingerprints are set", async () => {
-    expect(androidAssetLinks({})).toEqual([]);
-    expect(androidAssetLinks({ ANDROID_APP_SHA256_FINGERPRINTS: "not-a-fingerprint" })).toEqual([]);
+  it("names the Android app and the certificates it is signed with, with nothing set", async () => {
     const res = assetLinksGet();
+    expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/json");
-    expect(await res.json()).toEqual([]);
+    const links = (await res.json()) as ReturnType<typeof androidAssetLinks>;
+    expect(links).toHaveLength(1);
+    expect(links[0]!.relation).toContain("delegate_permission/common.handle_all_urls");
+    expect(links[0]!.target).toEqual({
+      namespace: "android_app",
+      package_name: "com.averentium.viafidei",
+      sha256_cert_fingerprints: [...DEFAULT_ANDROID_FINGERPRINTS],
+    });
   });
 
-  it("names the Android package and fingerprints once configured", () => {
+  it("holds each certificate in the form Android reads, none twice", () => {
+    expect(DEFAULT_ANDROID_FINGERPRINTS).toHaveLength(4);
+    expect(new Set(DEFAULT_ANDROID_FINGERPRINTS).size).toBe(4);
+    for (const fingerprint of DEFAULT_ANDROID_FINGERPRINTS) {
+      expect(fingerprint).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+    }
+  });
+
+  it("takes the package and the certificates from the settings instead, where they are usable", () => {
     const [link] = androidAssetLinks({
-      ANDROID_APP_SHA256_FINGERPRINTS: `${FP.toLowerCase()}, ${FP}`,
+      ANDROID_APP_PACKAGE: "org.example.app",
+      ANDROID_APP_SHA256_FINGERPRINTS: `${FP.toLowerCase()}, not-a-fingerprint`,
     });
     expect(link!.target).toEqual({
       namespace: "android_app",
-      package_name: "com.averentium.viafidei",
-      sha256_cert_fingerprints: [FP, FP],
+      package_name: "org.example.app",
+      sha256_cert_fingerprints: [FP],
     });
-    expect(link!.relation).toContain("delegate_permission/common.handle_all_urls");
+    // A slip in the setting does not take the links away from the app.
+    const [slip] = androidAssetLinks({ ANDROID_APP_SHA256_FINGERPRINTS: "not-a-fingerprint" });
+    expect(slip!.target.sha256_cert_fingerprints).toEqual([...DEFAULT_ANDROID_FINGERPRINTS]);
   });
 });
