@@ -9,9 +9,13 @@ import { announce, announceAfterClosing } from "@/a11y";
  */
 export const AFTER_RETURN_MS = 900;
 
-/** Says `text` once, after `delayMs` when something else is to be heard first. Gives a cancel. */
+/**
+ * Says `text` once, after `delayMs` when something else is to be heard first. Gives a cancel.
+ * Never later than AFTER_RETURN_MS: a delay is counted by the phone's clock, and one that was
+ * just set back would keep it silent for as long.
+ */
 export function say(text: string, delayMs = 0): () => void {
-  if (delayMs > 0) return announceAfterClosing(text, delayMs);
+  if (delayMs > 0) return announceAfterClosing(text, Math.min(delayMs, AFTER_RETURN_MS));
   announce(text);
   return () => undefined;
 }

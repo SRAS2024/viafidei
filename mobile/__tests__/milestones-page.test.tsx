@@ -445,9 +445,13 @@ describe("the Terms & Conditions waiting to be accepted (403 agreement_required)
     "This milestone is not recorded yet. Accept the current Terms & Conditions, and it will be recorded.";
   const accept = async () => {
     await fireEvent.press(await screen.findByTestId("check-agreement"));
-    await fireEvent.press(screen.getByTestId("check-faith"));
+    // Until the page has the one box (design D7).
+    const faith = screen.queryByTestId("check-faith");
+    if (faith) await fireEvent.press(faith);
     await fireEvent.press(screen.getByTestId("agreement-submit"));
   };
+  /** What that page says as it closes. */
+  const ACCEPTED = expect.stringMatching(/^said:(Agreement accepted|You agreed to the .+)\.$/);
 
   it("they open over the page; accepted, the milestone is recorded without another press", async () => {
     const r = await open();
@@ -466,7 +470,7 @@ describe("the Terms & Conditions waiting to be accepted (403 agreement_required)
     // Back on the row that was pressed, which says it is recorded now.
     expect(heard).toEqual([
       "focus:preset-confirmation",
-      "said:Agreement accepted.",
+      ACCEPTED,
       "said:“Confirmation” has been recorded.",
     ]);
     expect(row("confirmation").props.accessibilityValue).toEqual({ text: "Already recorded" });
@@ -504,6 +508,79 @@ describe("the Terms & Conditions waiting to be accepted (403 agreement_required)
     expect(heard.filter((h) => h.startsWith("focus:"))).toContain("focus:preset-baptism");
     expect(landedOn()).toBe("preset-baptism");
     expect(said().at(-1)).toBe("“Baptism” has been recorded.");
+  });
+
+  it("the page left before the answer came: they open there, and accepted it is recorded", async () => {
+    const r = await open();
+    mockServer.agreed = false;
+    const arrive = slow();
+    await fireEvent.press(row("matrimony"));
+    await fireEvent.press(
+      within(screen.getByTestId("screen-milestones")).getByTestId("header-back"),
+    );
+    await waitFor(() => expect(r.getPathname()).toBe("/profile"));
+    expect(screen.queryByTestId("screen-milestones")).toBeNull();
+    await settle(2000);
+    heard = [];
+    await arrive();
+    await waitFor(() => expect(r.getPathname()).toBe("/account/agreement"));
+    await settle();
+    expect(said()).toEqual([HELD]);
+    heard = [];
+    await accept();
+    await waitFor(() => expect(r.getPathname()).toBe("/profile"));
+    await settle(2000);
+    expect(heard.filter((h) => h.startsWith("said:"))).toEqual([
+      ACCEPTED,
+      "said:“Matrimony” has been recorded.",
+    ]);
+    expect(mockServer.items).toMatchObject([{ slug: "matrimony" }]);
+  });
+
+  it("accepted later and elsewhere, as the app said: recorded then, once each", async () => {
+    const r = await open();
+    mockServer.agreed = false;
+    for (const slug of ["baptism", "confirmation", "baptism"]) {
+      await fireEvent.press(row(slug));
+      if (r.getPathname() === "/account/agreement") {
+        await settle();
+        await fireEvent.press(
+          within(screen.getByTestId("screen-agreement")).getByRole("button", { name: "Close" }),
+        );
+        await waitFor(() => expect(r.getPathname()).toBe("/profile/milestones"));
+      }
+      await settle(2000);
+    }
+    expect(mockServer.items).toEqual([]);
+    await fireEvent.press(screen.getByTestId("tab-explore"));
+    await settle(2000);
+    heard = [];
+    // On the website, or by the app's own page: the account is free again.
+    mockServer.agreed = true;
+    const before = mockServer.asked.length;
+    await act(async () => useAccount.getState().setAgreementRequired(false));
+    await settle(2000);
+    expect(mockServer.asked.slice(before).filter((a) => a.startsWith("POST"))).toHaveLength(2);
+    expect([...said()].sort()).toEqual([
+      "“Baptism” has been recorded.",
+      "“Confirmation” has been recorded.",
+    ]);
+    expect(mockServer.items.map((m) => m.slug).sort()).toEqual(["baptism", "confirmation"]);
+  });
+
+  it("signed out instead: nothing is recorded, for anyone", async () => {
+    const r = await open();
+    mockServer.agreed = false;
+    await fireEvent.press(row("baptism"));
+    await waitFor(() => expect(r.getPathname()).toBe("/account/agreement"));
+    await settle();
+    await act(async () => useAccount.getState().clear());
+    mockServer.agreed = true;
+    const before = mockServer.asked.length;
+    await act(async () => signedInForTests());
+    await settle(3000);
+    expect(mockServer.asked.slice(before).filter((a) => a.startsWith("POST"))).toEqual([]);
+    expect(mockServer.items).toEqual([]);
   });
 
   it("removing never waits for them", async () => {
@@ -774,6 +851,20 @@ describe("a finished goal's milestone", () => {
     expect(cards()).toEqual(["Pray the Rosary daily"]);
     await choose("sacrament");
     expect(rows()).toEqual(SACRAMENTS);
+  });
+});
+
+describe("the phone's clock", () => {
+  it("set back while the page is open, never keeps the page silent", async () => {
+    await open();
+    heard = [];
+    jest.setSystemTime(Date.now() - 3 * 60 * 60 * 1000);
+    await choose("spiritual");
+    await settle();
+    expect(said()).toEqual(["None recorded yet."]);
+    await fireEvent.press(row("retreat"));
+    await settle();
+    expect(said().at(-1)).toBe("“Spiritual Retreat” has been recorded.");
   });
 });
 

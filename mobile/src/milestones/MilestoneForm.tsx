@@ -25,7 +25,7 @@ import { useAccount } from "@/store/account";
 import { useMilestones, type MilestoneDraft } from "@/store/milestones";
 import { space } from "@/theme/tokens";
 import { keepDraft, savePersonal } from "./actions";
-import { AGREEMENT_PATH, agreementWaits, showAgreement } from "./agreement";
+import { AGREEMENT_PATH, noLongerWaits, showAgreement, whenAccepted } from "./agreement";
 import {
   MILESTONE_DESCRIPTION_MAX,
   MILESTONE_TITLE_MAX,
@@ -33,6 +33,7 @@ import {
   newPersonalSlug,
   storableWords,
   type MilestoneProblems,
+  type MilestoneWords,
 } from "./model";
 import { AFTER_RETURN_MS, say, usePageSay } from "./say";
 import { failureKey } from "./words";
@@ -45,6 +46,9 @@ const DRAFT_DELAY_MS = 600;
 /** Where a saved one is: the list the form was opened from, whatever opened it. */
 const PERSONAL_PATH = "/profile/milestones?kind=personal";
 
+/** What waits for the Terms & Conditions here (./agreement.ts); a preset's slug is its own. */
+const WRITING = "personal";
+
 /** The words left from last time, for the member they belong to. */
 function draftOf(userId: string | null): MilestoneDraft | null {
   const { owner, draft } = useMilestones.getState();
@@ -55,8 +59,8 @@ function draftOf(userId: string | null): MilestoneDraft | null {
  * A personal milestone's own page (1.4, design D5): a title, which is required, and a
  * description. What is written is kept on the phone until the server has it: a save that does
  * not work says why and keeps every word, and sent again it never records the milestone twice.
- * Held for the Terms & Conditions, they open over the form; accepted there, it is saved without
- * another press. Saved, the page closes and the list it came from has the new one.
+ * Held for the Terms & Conditions, they open over the form; once they are accepted, it is saved
+ * without another press. Saved, the page closes and the list it came from has the new one.
  */
 export function MilestoneForm() {
   const t = useT();
@@ -80,6 +84,8 @@ export function MilestoneForm() {
 
   const sending = useRef(false);
   const saved = useRef(false);
+  /** The words Save was last pressed on. */
+  const pressed = useRef<MilestoneWords | null>(null);
 
   // The words as they are now, for what runs later (the draft, a save that waited).
   const latest = useRef({ slug, title, description });
@@ -96,7 +102,17 @@ export function MilestoneForm() {
     const id = setTimeout(keep, DRAFT_DELAY_MS);
     return () => clearTimeout(id);
   }, [keep, slug, title, description]);
-  useEffect(() => keep, [keep]);
+  useEffect(() => {
+    // Words that waited for the Terms & Conditions are in this form again: Save is the member's.
+    noLongerWaits(WRITING);
+    return () => {
+      keep();
+      // Changed since Save was pressed, they are a draft, and nothing sends them by itself.
+      const { title, description } = latest.current;
+      const sent = pressed.current;
+      if (title !== sent?.title || description !== sent.description) noLongerWaits(WRITING);
+    };
+  }, [keep]);
 
   useEffect(() => {
     if (restored) return tell(t("site:profile.journal.draftBack"));
@@ -142,14 +158,12 @@ export function MilestoneForm() {
   };
 
   const showing = useRef(false);
-  /** It waits for the Terms & Conditions: saved as soon as they are accepted. */
-  const held = useRef(false);
 
   const save = async () => {
     // One save at a time, and none once saved: the page as last drawn would let a second press
     // in before it draws again.
     if (sending.current || saved.current) return;
-    held.current = false;
+    noLongerWaits(WRITING);
     setFailure(null);
     setChecked(true);
     const words = { title, description };
@@ -159,7 +173,9 @@ export function MilestoneForm() {
       focusField(found.title ? titleRef : descriptionRef);
       return;
     }
-    Keyboard.dismiss();
+    // Not on another page, where a save that waited may find the reader.
+    if (showing.current) Keyboard.dismiss();
+    pressed.current = words;
     sending.current = true;
     setSaving(true);
     const result = await savePersonal(me, slug, words);
@@ -178,8 +194,8 @@ export function MilestoneForm() {
     setFailure(result.failure);
     const why = t(failureKey("save", result.failure));
     if (result.failure === "agreement") {
-      held.current = true;
       returnToSave();
+      whenAccepted(WRITING, () => void saveNow.current());
       if (showAgreement()) {
         say(why, AFTER_RETURN_MS);
         return;
@@ -196,14 +212,8 @@ export function MilestoneForm() {
     useCallback(() => {
       showing.current = true;
       if (saved.current) leave();
-      // Accepted: what the reader hears of it first, then the save that waited.
-      const id =
-        held.current && !agreementWaits()
-          ? setTimeout(() => void saveNow.current(), AFTER_RETURN_MS)
-          : undefined;
       return () => {
         showing.current = false;
-        clearTimeout(id);
       };
     }, [leave]),
   );
@@ -217,7 +227,7 @@ export function MilestoneForm() {
     setChecked(false);
     setFailure(null);
     setRestored(false);
-    held.current = false;
+    noLongerWaits(WRITING);
     // Discard has left the page: back to its heading, then what happened.
     screen?.focusHeading();
     say(t("journals.discarded"), AFTER_RETURN_MS);
@@ -235,6 +245,7 @@ export function MilestoneForm() {
                 variant="quiet"
                 label={t("journals.discard")}
                 hint={t("journals.discard.hint")}
+                disabled={saving}
                 onPress={discard}
                 testID="milestone-discard"
               />
@@ -254,6 +265,8 @@ export function MilestoneForm() {
           editable={!saving}
           autoCapitalize="sentences"
           returnKeyType="next"
+          // The keyboard stays up on the way to the description.
+          submitBehavior="submit"
           onSubmitEditing={() => descriptionRef.current?.focus()}
         />
         <TextField

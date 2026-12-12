@@ -1,4 +1,3 @@
-import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 
 import type { MilestoneFailure } from "@/api/milestones";
@@ -7,7 +6,7 @@ import { useT } from "@/i18n";
 import { AFTER_REMOVAL_MS } from "@/mycontent/removal";
 import { useMilestones } from "@/store/milestones";
 import { recordPreset, removeMilestone } from "./actions";
-import { agreementWaits, showAgreement } from "./agreement";
+import { noLongerWaits, showAgreement, whenAccepted } from "./agreement";
 import { milestoneName, type Milestone, type MilestonePreset, type MilestoneTier } from "./model";
 import { AFTER_RETURN_MS, say, usePageSay } from "./say";
 import { failureKey } from "./words";
@@ -46,10 +45,10 @@ function useAttempts() {
 
 /**
  * Recording a preset with one press: what happened is said (the row shows it, and keeps the
- * cursor). Held for the Terms & Conditions, they open over the page; accepted there, what was
- * pressed is recorded without another press. `returnHere` has the page come back to the row that
- * was pressed, however long the answer took; `onUnavailable` is called when the server turns out
- * to have no milestones (the rows then leave the page).
+ * cursor). Held for the Terms & Conditions, they open over the page; once they are accepted,
+ * what was pressed is recorded without another press. `returnHere` has the page come back to the
+ * row that was pressed, however long the answer took; `onUnavailable` is called when the server
+ * turns out to have no milestones (the rows then leave the page).
  */
 export function useRecording(onUnavailable: () => void): Attempts & {
   record: (preset: MilestonePreset, returnHere: () => void) => void;
@@ -57,53 +56,40 @@ export function useRecording(onUnavailable: () => void): Attempts & {
   const t = useT();
   const tell = usePageSay();
   const { going, failures, start, end } = useAttempts();
-  const held = useRef(new Map<string, { preset: MilestonePreset; returnHere: () => void }>());
-
-  const send = useCallback(
-    async (preset: MilestonePreset, returnHere: () => void) => {
-      if (!start(preset.slug)) return;
-      held.current.delete(preset.slug);
-      const result = await recordPreset(preset);
-      const failure = result.ok || result.failure === "gone" ? null : result.failure;
-      end(preset.slug, failure);
-      if (result.ok) {
-        haptics.success();
-        tell(t("milestones.said.recorded", { name: t(preset.name) }));
-        return;
-      }
-      if (!failure) return;
-      haptics.error();
-      if (failure === "unavailable") {
-        onUnavailable();
-        return;
-      }
-      const words = t(failureKey("record", failure));
-      if (failure === "agreement") {
-        held.current.set(preset.slug, { preset, returnHere });
-        returnHere();
-        if (showAgreement()) {
-          say(words, AFTER_RETURN_MS);
-          return;
-        }
-      }
-      tell(words);
-    },
-    [t, tell, start, end, onUnavailable],
-  );
-
-  // Back on the page with the Terms & Conditions accepted: what waited for them is recorded.
-  useFocusEffect(
-    useCallback(() => {
-      if (agreementWaits()) return;
-      for (const waiting of [...held.current.values()]) {
-        void send(waiting.preset, waiting.returnHere);
-      }
-    }, [send]),
-  );
 
   const record = useCallback(
-    (preset: MilestonePreset, returnHere: () => void) => void send(preset, returnHere),
-    [send],
+    (preset: MilestonePreset, returnHere: () => void) => {
+      const send = async () => {
+        if (!start(preset.slug)) return;
+        noLongerWaits(preset.slug);
+        const result = await recordPreset(preset);
+        const failure = result.ok || result.failure === "gone" ? null : result.failure;
+        end(preset.slug, failure);
+        if (result.ok) {
+          haptics.success();
+          tell(t("milestones.said.recorded", { name: t(preset.name) }));
+          return;
+        }
+        if (!failure) return;
+        haptics.error();
+        if (failure === "unavailable") {
+          onUnavailable();
+          return;
+        }
+        const words = t(failureKey("record", failure));
+        if (failure === "agreement") {
+          returnHere();
+          whenAccepted(preset.slug, () => void send());
+          if (showAgreement()) {
+            say(words, AFTER_RETURN_MS);
+            return;
+          }
+        }
+        tell(words);
+      };
+      void send();
+    },
+    [t, tell, start, end, onUnavailable],
   );
   return { going, failures, record };
 }

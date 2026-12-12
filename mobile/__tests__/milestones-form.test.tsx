@@ -7,7 +7,7 @@
 import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import path from "node:path";
-import { AccessibilityInfo, Dimensions, Keyboard, StyleSheet } from "react-native";
+import { AccessibilityInfo, Dimensions, Keyboard, Platform, StyleSheet } from "react-native";
 
 import { signOut } from "@/account";
 import { resetAgreementPrompt } from "@/account/agreementPrompt";
@@ -150,6 +150,11 @@ describe("the page", () => {
     const controls = within(form()).getAllByRole("button");
     expect(controls.map((c) => c.props.accessibilityLabel)).toEqual(["Back", "Save"]);
     expect(StyleSheet.flatten(controls[1]!.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    // Next goes on to the description, with the keyboard up.
+    expect(field("title").props).toMatchObject({
+      returnKeyType: "next",
+      submitBehavior: "submit",
+    });
     // Nothing is refused while it is typed: a long paste is kept, and said when it is saved.
     expect(field("title").props.maxLength).toBeUndefined();
     expect(field("description").props.maxLength).toBeUndefined();
@@ -420,9 +425,13 @@ describe("the Terms & Conditions waiting to be accepted (403 agreement_required)
   const TERMS = "/account/agreement";
   const accept = async () => {
     await fireEvent.press(await screen.findByTestId("check-agreement"));
-    await fireEvent.press(screen.getByTestId("check-faith"));
+    // Until the page has the one box (design D7).
+    const faith = screen.queryByTestId("check-faith");
+    if (faith) await fireEvent.press(faith);
     await fireEvent.press(screen.getByTestId("agreement-submit"));
   };
+  /** What that page says as it closes. */
+  const ACCEPTED = expect.stringMatching(/^said:(Agreement accepted|You agreed to the .+)\.$/);
   const close = async () =>
     fireEvent.press(
       within(await screen.findByTestId("screen-agreement")).getByRole("button", { name: "Close" }),
@@ -449,12 +458,36 @@ describe("the Terms & Conditions waiting to be accepted (403 agreement_required)
     await settle(2000);
     expect(heard).toEqual([
       "focus:milestone-save",
-      "said:Agreement accepted.",
+      ACCEPTED,
       "focus:milestone-add",
       "said:“My wedding” has been recorded.",
     ]);
     expect(mockServer.items).toMatchObject([{ title: "My wedding", description: "In May" }]);
     expect(cards()).toEqual(["My wedding, In May"]);
+  });
+
+  it("accepted, and Save pressed before the page has sent it: one save, and one answer", async () => {
+    const r = await open();
+    mockServer.agreed = false;
+    await type("My wedding");
+    await pressSave();
+    await at(r, TERMS);
+    await settle();
+    heard = [];
+    await accept();
+    await at(r, FORM);
+    await settle(600);
+    const before = posts();
+    mockServer.down = OFFLINE;
+    await pressSave();
+    await settle(3000);
+    expect(posts()).toBe(before + 1);
+    expect(heard).toEqual([
+      "focus:milestone-save",
+      ACCEPTED,
+      expect.stringMatching(/^said:No answer came back/),
+    ]);
+    expect(field("title").props.value).toBe("My wedding");
   });
 
   it("closed without accepting, every word is there with the way back to them", async () => {
@@ -479,6 +512,92 @@ describe("the Terms & Conditions waiting to be accepted (403 agreement_required)
     await settle(2000);
     await at(r, LIST);
     expect(mockServer.items).toMatchObject([{ title: "My wedding" }]);
+  });
+
+  it("the form left before the answer came: they open there, and accepted it is saved", async () => {
+    const r = await open();
+    mockServer.agreed = false;
+    await type("My wedding", "In May");
+    const arrive = slow();
+    await pressSave();
+    await goBack();
+    await at(r, LIST);
+    await settle(2000);
+    heard = [];
+    await arrive();
+    await at(r, TERMS);
+    await settle();
+    expect(said()).toEqual([HELD]);
+    heard = [];
+    await accept();
+    await at(r, LIST);
+    // Accepted, then sent, then said.
+    await settle(2000);
+    await settle(2000);
+    expect(heard.filter((h) => h.startsWith("said:"))).toEqual([
+      ACCEPTED,
+      "said:“My wedding” has been recorded.",
+    ]);
+    await at(r, LIST);
+    expect(cards()).toEqual(["My wedding, In May"]);
+    expect(draft()).toBeNull();
+  });
+
+  /** Held, and back on the form without accepting. */
+  const heldThere = async () => {
+    const r = await open();
+    mockServer.agreed = false;
+    await type("My wedding", "In May");
+    await pressSave();
+    await at(r, TERMS);
+    await settle();
+    await close();
+    await at(r, FORM);
+    await settle(2000);
+    return r;
+  };
+  /** Accepted on the website, or by the app's own page another time. */
+  const acceptedElsewhere = async () => {
+    const before = posts();
+    heard = [];
+    mockServer.agreed = true;
+    await act(async () => useAccount.getState().setAgreementRequired(false));
+    await settle(2000);
+    await settle(2000);
+    return posts() - before;
+  };
+
+  it("left as it was pressed: saved once they are accepted, as the app said", async () => {
+    const r = await heldThere();
+    await goBack();
+    await at(r, LIST);
+    expect(await acceptedElsewhere()).toBe(1);
+    expect(said()).toEqual(["“My wedding” has been recorded."]);
+    expect(cards()).toEqual(["My wedding, In May"]);
+    expect(draft()).toBeNull();
+  });
+
+  it("left with other words: they are a draft, and nothing sends them by itself", async () => {
+    const r = await heldThere();
+    await type("My wed");
+    await goBack();
+    await at(r, LIST);
+    expect(await acceptedElsewhere()).toBe(0);
+    expect(mockServer.items).toEqual([]);
+    expect(draft()).toMatchObject({ title: "My wed", description: "In May" });
+  });
+
+  it("opened again, the words are the member's to save", async () => {
+    const r = await heldThere();
+    await goBack();
+    await at(r, LIST);
+    await openForm(r);
+    expect(field("title").props.value).toBe("My wedding");
+    expect(await acceptedElsewhere()).toBe(0);
+    expect(field("title").props.value).toBe("My wedding");
+    await pressSave();
+    await at(r, LIST);
+    expect(mockServer.items).toMatchObject([{ title: "My wedding", description: "In May" }]);
   });
 });
 
@@ -511,6 +630,26 @@ describe("words that are not saved yet", () => {
     await settle();
     expect(draft()).toMatchObject({ title: "My jubilee" });
     expect(draft()!.slug).not.toBe(slug);
+  });
+
+  it("cannot be discarded while they are being saved", async () => {
+    const r = await open();
+    await type("My wedding");
+    await goBack();
+    await at(r, LIST);
+    await openForm(r);
+    const arrive = slow();
+    await pressSave();
+    const discard = screen.getByTestId("milestone-discard");
+    expect(discard).toBeDisabled();
+    await fireEvent.press(discard);
+    expect(field("title").props.value).toBe("My wedding");
+    heard = [];
+    await arrive();
+    await at(r, LIST);
+    await settle(2000);
+    expect(said()).toEqual(["“My wedding” has been recorded."]);
+    expect(cards()).toEqual(["My wedding"]);
   });
 
   it("are kept once typing rests, whatever happens to the app then", async () => {
@@ -569,4 +708,56 @@ describe("words that are not saved yet", () => {
     await settle();
     expect(useMilestones.getState()).toMatchObject({ owner: ME, draft: { title: "Mine" } });
   });
+});
+
+describe("large text and tablets", () => {
+  it.each([
+    ["an iPhone", "ios", 402, 874, 3.12, 402],
+    ["an iPad", "ios", 1032, 1376, 3.12, 736],
+    ["an Android tablet", "android", 1280, 800, 2, 736],
+  ] as const)(
+    "%s at the largest text: one centred column, nothing cut",
+    async (_name, os, width, height, fontScale, column) => {
+      jest.replaceProperty(Platform, "OS", os);
+      const window = { width, height, scale: 3, fontScale };
+      Dimensions.set({ window, screen: window });
+      await open();
+      const page = form();
+      await act(async () => {
+        page.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width, height } } });
+      });
+      mockServer.down = BROKEN;
+      await type("", "x".repeat(4001));
+      await pressSave();
+      await type("My wedding", "At Saint Rita");
+      await pressSave();
+      type Node = { type?: unknown; props: Record<string, unknown>; children?: unknown[] };
+      const all = (n: Node): Node[] => [
+        n,
+        ...(n.children ?? []).flatMap((c) => (typeof c === "object" && c ? all(c as Node) : [])),
+      ];
+      const scroller = all(page as unknown as Node).find((n) => n.type === "RCTScrollView")!;
+      expect(StyleSheet.flatten(scroller.props.contentContainerStyle as never)).toMatchObject({
+        width: column,
+        marginLeft: (width - column) / 2,
+      });
+      const texts = all(scroller).filter((n) => n.type === "Text");
+      const words = (n: Node) => (n.children ?? []).filter((c) => typeof c === "string").join("");
+      expect(texts.map(words)).toEqual([
+        "Add personal milestone",
+        "Title",
+        "Description (optional)",
+        translate("en", "site:profile.journal.serverFailed"),
+        "Save",
+      ]);
+      for (const n of texts)
+        expect([words(n), n.props.numberOfLines]).toEqual([words(n), undefined]);
+      // Both fields grow with the text and are never held at a size.
+      for (const which of ["title", "description"] as const) {
+        expect(field(which).props.allowFontScaling).not.toBe(false);
+        expect(field(which).props.maxFontSizeMultiplier ?? 0).toBe(0);
+        expect(StyleSheet.flatten(field(which).props.style).height).toBeUndefined();
+      }
+    },
+  );
 });
