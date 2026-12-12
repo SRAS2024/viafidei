@@ -9,7 +9,7 @@
 import { randomBytes } from "node:crypto";
 
 import { NextRequest } from "next/server";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createCookieJar, type FakeCookieJar } from "../helpers/cookies-mock";
 
@@ -121,6 +121,9 @@ beforeEach(async () => {
   // As the tests before left it, so each starts from a version its own cookies carry.
   emma = await prisma.user.findUniqueOrThrow({ where: { id: emma.id } });
 });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 afterAll(cleanup);
 
 describe("Log out of every device (real DB)", () => {
@@ -199,6 +202,9 @@ describe("Log out of every device (real DB)", () => {
   });
 
   it("wrong passwords tried in a browser left logged in never use up the way to log it out", async () => {
+    // rateLimit() clears out old counts after one call in 200, by chance; where Postgres keeps
+    // another time zone than UTC (this Mac's is America/Denver) that takes the live ones too.
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
     const library = await browserOf(emma);
     const guess = () =>
       inBrowser(library, () =>

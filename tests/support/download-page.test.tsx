@@ -29,11 +29,9 @@ afterEach(() => {
   Object.assign(STORE_LINKS, shipped);
 });
 
-const stores = () =>
-  screen
-    .getAllByRole("link")
-    .filter((link) => /^https:/.test(link.getAttribute("href") ?? ""))
-    .map((link) => [link.textContent, link.getAttribute("href")]);
+/** Every link on the page, its name and where it leads: one that leads nowhere too. */
+const links = () =>
+  [...document.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]);
 
 describe("the download page", () => {
   it.each(SUPPORTED_LOCALES)("%s: offers Google Play and says the rest is coming", async (l) => {
@@ -42,16 +40,13 @@ describe("the download page", () => {
     render(await DownloadPage());
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(words["download.title"]!);
     expect(screen.getByText(words["download.googlePlayOnly"]!)).toBeInTheDocument();
-    expect(stores()).toEqual([
+    expect(links()).toEqual([
       [
         words["download.googlePlay"],
         "https://play.google.com/store/apps/details?id=com.averentium.viafidei",
       ],
+      [words["download.continue"], "/"],
     ]);
-    expect(screen.getByRole("link", { name: words["download.continue"] })).toHaveAttribute(
-      "href",
-      "/",
-    );
     expect((await generateMetadata()).description).toBe(words["download.googlePlayOnly"]);
   });
 
@@ -60,9 +55,10 @@ describe("the download page", () => {
     STORE_LINKS.appStore = "https://apps.apple.com/app/id1";
     render(await DownloadPage());
     expect(screen.getByText("The Via Fidei app for iPhone, iPad and Android.")).toBeInTheDocument();
-    expect(stores().map(([name]) => name)).toEqual([
-      "Download Via Fidei on the App Store",
-      "Get Via Fidei on Google Play",
+    expect(links()).toEqual([
+      ["Download Via Fidei on the App Store", "https://apps.apple.com/app/id1"],
+      ["Get Via Fidei on Google Play", shipped.googlePlay],
+      ["Go to Via Fidei", "/"],
     ]);
     expect(screen.queryByText(/coming soon/)).toBeNull();
   });
@@ -72,6 +68,6 @@ describe("the download page", () => {
     STORE_LINKS.googlePlay = "";
     render(await DownloadPage());
     expect(screen.getByText(DICTIONARIES.en!["download.comingSoon"]!)).toBeInTheDocument();
-    expect(stores()).toEqual([]);
+    expect(links()).toEqual([["Go to Via Fidei", "/"]]);
   });
 });

@@ -117,6 +117,24 @@ describe("Log out of every device", () => {
     expect(assign).toHaveBeenCalledWith(DONE);
   });
 
+  it("sends one request however fast it is pressed, and asks nothing more while it waits", async () => {
+    fetchMock.mockReturnValue(new Promise<Response>(() => {}));
+    const user = userEvent.setup();
+    render(<LogOutEverywhere account="u1" labels={labels} />);
+    await user.click(control());
+    const confirm = within(screen.getByRole("dialog")).getByRole("button", {
+      name: labels.heading,
+    });
+    // Both presses come before React has taken the dialog away.
+    act(() => {
+      confirm.click();
+      confirm.click();
+    });
+    await user.click(control());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("says when no answer came, and the next try that finds this browser logged out is done", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     render(<LogOutEverywhere account="u1" labels={labels} />);
