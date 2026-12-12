@@ -22,6 +22,7 @@ import { englishWhereUntranslated, pageIsNotEnglish } from "@/lib/translation/sh
 import { documentDatePrecision } from "@/lib/content-shared/church-history/timeline";
 import { formatHistoryDate } from "@/lib/content-shared/church-history/types";
 import { itemNotices } from "@/lib/content-shared/sources/item-notices";
+import { shownLine } from "@/lib/content-shared/stored-line";
 import { splitParagraphs, toDisclosureItems } from "@/lib/content-shared/structured-content";
 import {
   fieldLabel,
@@ -482,7 +483,7 @@ export function PublishedDetail({
         </h1>
         {showSubtitle && shown.subtitle ? (
           <p className="vf-detail-subtitle" lang={englishIf(shown.subtitle, item.subtitle)}>
-            {shown.subtitle}
+            {shownLine(shown.subtitle)}
           </p>
         ) : null}
         {/* The labels are the reader's; the values are the record's English, unless one

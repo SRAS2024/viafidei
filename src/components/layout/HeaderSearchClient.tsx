@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 // page dies at hydration with "sqltag is unable to run in this browser
 // environment". Caught by the e2e smoke suite.
 import { SearchHighlight, spokenLine } from "@/components/ui/SearchHighlight";
+import { shownLine } from "@/lib/content-shared/stored-line";
 import { WOMEN_DOCTORS } from "@/lib/content-shared/women-doctors";
 import { pluralCategory } from "@/lib/i18n/plural";
 import { SearchIcon } from "../icons/SearchIcon";
@@ -680,7 +681,7 @@ export function HeaderSearchClient({ placeholder, ariaLabel, labels, variant = "
                                 {exact ? <span className="vf-suggest-kind">{kind}</span> : null}
                                 {s.subtitle ? (
                                   <span className="vf-suggest-meta vf-clamp [--clamp:2]">
-                                    <SearchHighlight text={s.subtitle} query={trimmed} />
+                                    <SearchHighlight text={shownLine(s.subtitle)} query={trimmed} />
                                   </span>
                                 ) : null}
                               </button>

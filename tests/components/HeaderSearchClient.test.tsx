@@ -785,6 +785,23 @@ describe("HeaderSearchClient — in the reader's language", () => {
     expect(name("Saint John of Ávila")).toBe("Saint John of Ávila, Doctor de la Iglesia");
   });
 
+  it("shows and says a Doctor's title after a colon, not the stored line's dash", async () => {
+    await searchIn("en", "aquinas", [
+      {
+        group: "doctors",
+        id: "10",
+        slug: "doctor-thomas-aquinas",
+        label: "Saint Thomas Aquinas",
+        subtitle: "Doctor of the Church — Angelic Doctor · Feast January 28",
+      },
+    ]);
+    const row = optionByText("Saint Thomas Aquinas");
+    expect(row).toHaveTextContent("Doctor of the Church: Angelic Doctor · Feast January 28");
+    expect(row.getAttribute("aria-label")).toBe(
+      "Saint Thomas Aquinas, Doctor of the Church: Angelic Doctor, Feast January 28, Doctor of the Church",
+    );
+  });
+
   it("names a row that came with no label by its group, in that language too", async () => {
     await searchIn("de", "te", [{ group: "prayers", id: "2", slug: "te-deum", label: "Te Deum" }]);
     expect(optionByText("Te Deum")).toHaveAttribute("aria-label", "Te Deum, Gebet");
