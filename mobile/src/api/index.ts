@@ -104,6 +104,7 @@ export function getApiClient(): ApiClient {
       headers: clientHeaders,
       getAccessToken: () => getSession().accessToken(),
       refreshTokens: () => getSession().refresh(),
+      login: () => getSession().login(),
     });
   }
   return client;

@@ -48,18 +48,98 @@ it("a refused refresh signs the phone out and wipes the tokens", async () => {
   expect(signedOut).toHaveBeenCalled();
 });
 
-it("an offline refresh keeps the tokens for the next try", async () => {
+it("an offline refresh says so, and keeps the tokens for the next try", async () => {
   const store = memoryStore();
+  let online = false;
+  const signedOut = jest.fn();
   const s = new Session(
     store,
     async () => {
+      if (!online) throw new Error("offline");
+      return pair(2, 3600_000);
+    },
+    () => 0,
+    signedOut,
+  );
+  await s.save(pair(1, 0));
+  await expect(s.refresh()).rejects.toThrow("offline");
+  // Not "signed out" (null): the reason itself, for the caller to say.
+  await expect(s.accessToken()).rejects.toThrow("offline");
+  expect(store.data.has("vf.tokens")).toBe(true);
+  expect(signedOut).not.toHaveBeenCalled();
+  await expect(s.signedIn()).resolves.toBe(true);
+  online = true;
+  await expect(s.accessToken()).resolves.toBe("vfa_2");
+});
+
+it("a token in its last minute is used until it ends when it cannot be refreshed", async () => {
+  let now = 0;
+  const s = new Session(
+    memoryStore(),
+    async () => {
       throw new Error("offline");
     },
+    () => now,
+  );
+  await s.save(pair(1, 30_000));
+  await expect(s.accessToken()).resolves.toBe("vfa_1");
+  now = 30_000;
+  await expect(s.accessToken()).rejects.toThrow("offline");
+});
+
+it("a refresh that answers after the member signed out brings nobody back", async () => {
+  const store = memoryStore();
+  let answer: (t: Tokens | null) => void = () => undefined;
+  const s = new Session(
+    store,
+    () => new Promise((resolve) => (answer = resolve)),
     () => 0,
   );
   await s.save(pair(1, 0));
-  await expect(s.refresh()).resolves.toBe(false);
-  expect(store.data.has("vf.tokens")).toBe(true);
+  const late = s.accessToken();
+  await Promise.resolve();
+  await Promise.resolve();
+  await s.signOut();
+  answer(pair(2, 3600_000));
+  await expect(late).resolves.toBeNull();
+  expect(store.data.has("vf.tokens")).toBe(false);
+  await expect(s.signedIn()).resolves.toBe(false);
+});
+
+it("a refused refresh of the last member does not sign out the next one", async () => {
+  const store = memoryStore();
+  let answer: (t: Tokens | null) => void = () => undefined;
+  const signedOut = jest.fn();
+  const s = new Session(
+    store,
+    () => new Promise((resolve) => (answer = resolve)),
+    () => 0,
+    signedOut,
+  );
+  await s.save(pair(1, 0));
+  const late = s.refresh();
+  await Promise.resolve();
+  await Promise.resolve();
+  await s.save(pair(7, 3600_000)); // another member signed in meanwhile
+  answer(null);
+  await expect(late).resolves.toBe(true);
+  expect(signedOut).not.toHaveBeenCalled();
+  await expect(s.accessToken()).resolves.toBe("vfa_7");
+});
+
+it("each login has its own number, so a late request can tell whose it was", async () => {
+  const s = new Session(
+    memoryStore(),
+    async () => null,
+    () => 0,
+  );
+  await s.save(pair(1, 3600_000));
+  const first = s.login();
+  await s.save(pair(2, 3600_000)); // renewed: the same login
+  expect(s.login()).toBe(first);
+  await s.signOut();
+  await s.save(pair(7, 3600_000));
+  expect(s.login()).not.toBe(first);
 });
 
 it("the install id is made once, from random bytes, in the allowed alphabet", async () => {

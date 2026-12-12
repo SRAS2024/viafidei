@@ -44,9 +44,12 @@ export type ClientOptions = {
   cache?: ResponseCache | null;
   /** Extra headers (User-Agent, X-Client). */
   headers?: () => Record<string, string>;
+  /** Null: signed out. Throws when a needed refresh could not be asked (offline, a busy server). */
   getAccessToken?: () => Promise<string | null>;
-  /** Refreshes the token pair; false = signed out. */
+  /** Refreshes the token pair; false = signed out. Throws when it could not be asked. */
   refreshTokens?: () => Promise<boolean>;
+  /** Which login the tokens are of (Session.login): another number is another login. */
+  login?: () => number;
   maxAttempts?: number;
   /** Longest Retry-After the client will wait in place before giving up (ms). */
   maxRetryWaitMs?: number;
@@ -119,9 +122,9 @@ export function tokenRefusal(reason: string | undefined): boolean {
 
 export class ApiClient {
   private readonly opts: Required<
-    Omit<ClientOptions, "cache" | "getAccessToken" | "refreshTokens">
+    Omit<ClientOptions, "cache" | "getAccessToken" | "refreshTokens" | "login">
   > &
-    Pick<ClientOptions, "cache" | "getAccessToken" | "refreshTokens">;
+    Pick<ClientOptions, "cache" | "getAccessToken" | "refreshTokens" | "login">;
 
   constructor(opts: ClientOptions) {
     this.opts = {
@@ -135,6 +138,34 @@ export class ApiClient {
       random: Math.random,
       ...opts,
     };
+  }
+
+  /**
+   * The Authorization header for a request that began in `login`. Renewing the token first may
+   * fail (offline, a busy server): the request then never went out, and the error says so. A
+   * login that ended meanwhile is a 401: the request is never sent with the next member's token.
+   */
+  private async bearer(login: number | undefined): Promise<string> {
+    const token = await this.renewed(async () => this.opts.getAccessToken?.());
+    if (!token || this.opts.login?.() !== login) {
+      throw new ApiError("unauthorized", 401, { reason: "missing_token" });
+    }
+    return `Bearer ${token}`;
+  }
+
+  /** Renews the login; when that fails, the request it was for was certainly not carried out. */
+  private async renewed<T>(renew: () => Promise<T>): Promise<T> {
+    try {
+      return await renew();
+    } catch (e) {
+      if (!(e instanceof ApiError)) throw e;
+      throw new ApiError(e.code, e.status, {
+        reason: e.reason,
+        retryAfter: e.retryAfter,
+        message: e.message,
+        notSent: true,
+      });
+    }
   }
 
   /** The cache key: path + sorted query + language. */
@@ -189,6 +220,7 @@ export class ApiClient {
       }
     };
 
+    const login = this.opts.login?.();
     let refreshed = false;
     let lastError: ApiError | null = null;
     for (let attempt = 0; attempt < this.opts.maxAttempts; attempt++) {
@@ -200,11 +232,7 @@ export class ApiClient {
         ...this.opts.headers(),
       };
       if (hit?.etag) headers["If-None-Match"] = hit.etag;
-      if (opts.auth) {
-        const token = await this.opts.getAccessToken?.();
-        if (!token) throw new ApiError("unauthorized", 401, { reason: "missing_token" });
-        headers.Authorization = `Bearer ${token}`;
-      }
+      if (opts.auth) headers.Authorization = await this.bearer(login);
 
       let res: Response;
       try {
@@ -259,7 +287,7 @@ export class ApiClient {
         tokenRefusal(info.reason)
       ) {
         refreshed = true;
-        if (await this.opts.refreshTokens()) {
+        if (await this.renewed(this.opts.refreshTokens)) {
           attempt--; // the refresh is not a failed attempt
           continue;
         }
@@ -307,6 +335,7 @@ export class ApiClient {
     body?: unknown,
     opts: { auth?: boolean } = {},
   ): Promise<T | null> {
+    const login = this.opts.login?.();
     const base = (await this.opts.baseUrl()).replace(/\/+$/, "");
     let refreshed = false;
     for (;;) {
@@ -316,11 +345,7 @@ export class ApiClient {
         ...this.opts.headers(),
       };
       if (body !== undefined) headers["Content-Type"] = "application/json";
-      if (opts.auth) {
-        const token = await this.opts.getAccessToken?.();
-        if (!token) throw new ApiError("unauthorized", 401, { reason: "missing_token" });
-        headers.Authorization = `Bearer ${token}`;
-      }
+      if (opts.auth) headers.Authorization = await this.bearer(login);
       let res: Response;
       try {
         res = await this.fetchWithTimeout(`${base}${path}`, {
@@ -346,7 +371,7 @@ export class ApiClient {
         tokenRefusal(info.reason)
       ) {
         refreshed = true;
-        if (await this.opts.refreshTokens()) continue;
+        if (await this.renewed(this.opts.refreshTokens)) continue;
       }
       throw new ApiError(codeForStatus(res.status), res.status, {
         reason: info.reason,

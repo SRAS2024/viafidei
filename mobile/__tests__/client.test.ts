@@ -244,6 +244,58 @@ describe("signed-in calls", () => {
     });
     expect(calls).toHaveLength(0);
   });
+
+  it("a login that cannot be renewed offline: the request never went out, and the error says so", async () => {
+    const offline = async () => {
+      throw new ApiError("offline", 0);
+    };
+    const before = setup([], { getAccessToken: offline });
+    await expect(
+      before.client.send("POST", "/auth/logout-all", undefined, { auth: true }),
+    ).rejects.toMatchObject({ code: "offline", notSent: true });
+    expect(before.calls).toHaveLength(0);
+    // The server refused the old token, and the renewal then got no answer: not done either.
+    const after = setup([response(401)], {
+      getAccessToken: async () => "t",
+      refreshTokens: offline,
+    });
+    await expect(
+      after.client.send("POST", "/auth/logout-all", undefined, { auth: true }),
+    ).rejects.toMatchObject({ code: "offline", notSent: true });
+    // The request itself went out and got no answer: it may have been done all the same.
+    const sent = setup([new TypeError("Network request failed")], {
+      getAccessToken: async () => "t",
+    });
+    await expect(
+      sent.client.send("POST", "/auth/logout-all", undefined, { auth: true }),
+    ).rejects.toMatchObject({ code: "offline", notSent: false });
+    expect(sent.calls).toHaveLength(1);
+  });
+
+  it("a request that began in one login is never sent again in the next member's name", async () => {
+    let login = 0;
+    let token = "emma";
+    const nextMember = async () => {
+      login = 1;
+      token = "marcus";
+      return true;
+    };
+    for (const ask of [
+      (c: ApiClient) => c.send("POST", "/auth/logout-all", undefined, { auth: true }),
+      (c: ApiClient) => c.get("/me", { auth: true }),
+    ]) {
+      login = 0;
+      token = "emma";
+      const { client, calls } = setup([response(401), response(204)], {
+        getAccessToken: async () => token,
+        refreshTokens: nextMember,
+        login: () => login,
+      });
+      await expect(ask(client)).rejects.toMatchObject({ status: 401 });
+      expect(calls).toHaveLength(1);
+      expect(headerOf(calls[0], "Authorization")).toBe("Bearer emma");
+    }
+  });
 });
 
 it("send() posts JSON and maps errors to codes and reasons", async () => {

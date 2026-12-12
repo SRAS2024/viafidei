@@ -43,6 +43,7 @@ export function randomInstallId(randomBytes: (n: number) => Uint8Array): string 
 export class Session {
   private tokens: Tokens | null | undefined;
   private refreshing: Promise<boolean> | null = null;
+  private ended = 0;
 
   constructor(
     private readonly store: SecretStore,
@@ -66,6 +67,14 @@ export class Session {
     return (await this.load()) !== null;
   }
 
+  /**
+   * Which login of this run it is: the next number once one has ended. A request that began in
+   * one login is never sent again in the next one's name (ApiClient).
+   */
+  login(): number {
+    return this.ended;
+  }
+
   async save(tokens: Tokens): Promise<void> {
     this.tokens = tokens;
     await this.store.set(KEY.tokens, JSON.stringify(tokens));
@@ -73,30 +82,45 @@ export class Session {
 
   async signOut(): Promise<void> {
     this.tokens = null;
+    this.ended++;
     await this.store.delete(KEY.tokens).catch(() => undefined);
     this.onSignedOut();
   }
 
-  /** A current access token, refreshed first when it ends within a minute. */
+  /**
+   * A current access token, refreshed first when it ends within a minute. Null: nobody is
+   * signed in here, or the server just refused the refresh (which signs the phone out).
+   * A refresh that could not be asked (offline, a busy server) is neither: the token works
+   * until it ends, and after that the refresh's own error is thrown. A phone without a
+   * network must never be taken for one that is signed out.
+   */
   async accessToken(): Promise<string | null> {
     const t = await this.load();
     if (!t) return null;
-    if (Date.parse(t.accessTokenExpiresAt) - this.now() > 60_000) return t.accessToken;
-    return (await this.refresh()) ? (this.tokens?.accessToken ?? null) : null;
+    const endsAt = Date.parse(t.accessTokenExpiresAt);
+    if (endsAt - this.now() > 60_000) return t.accessToken;
+    try {
+      return (await this.refresh()) ? (this.tokens?.accessToken ?? null) : null;
+    } catch (e) {
+      if (endsAt > this.now()) return t.accessToken;
+      throw e;
+    }
   }
 
+  /**
+   * True: new tokens. False: there are none to refresh, or the server refused them and the
+   * phone is signed out. Throws when the server could not be asked: the tokens stay, and the
+   * next call tries again.
+   */
   refresh(): Promise<boolean> {
     if (!this.refreshing) {
       this.refreshing = (async () => {
         const t = await this.load();
         if (!t) return false;
-        let next: Tokens | null = null;
-        try {
-          next = await this.refreshCall(t.refreshToken);
-        } catch {
-          // Offline: keep the tokens; the next call tries again.
-          return false;
-        }
+        const next = await this.refreshCall(t.refreshToken);
+        // Signed out, or someone else signed in, while this was on its way: the answer is
+        // about a session that is over, and changes nothing here.
+        if (this.tokens !== t) return this.tokens !== null;
         if (!next) {
           await this.signOut();
           return false;
