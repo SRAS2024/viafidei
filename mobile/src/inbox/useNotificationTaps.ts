@@ -1,8 +1,7 @@
 import * as Notifications from "expo-notifications";
 import { useEffect, useRef } from "react";
 
-import { holdLink } from "@/onboarding/heldLink";
-import { tabsShowing } from "@/onboarding/gate";
+import { holdLink, opensNow } from "@/onboarding/heldLink";
 import { routeForIncoming } from "@/routes/links";
 import { inOwningTab, openFromOutside, type Nav } from "@/routes/nav";
 import { holdVerifyToken } from "@/routes/verifyLink";
@@ -14,8 +13,8 @@ import { notificationRoute } from "./open";
  * app/_layout.tsx in 1.2 so the root layout and this can change apart). Since 1.2 it opens IN
  * My Content as a session (src/inbox/open.ts: Back at the top left, Complete at the top right)
  * and the tap is listed, read, in the notifications inbox; the inbox's other sources start here
- * too (src/inbox/feed.ts). While the tabs are not showing (signed out, or still entering), the
- * link waits (holdLink) and the tabs open it.
+ * too (src/inbox/feed.ts). While the tabs are not showing (signed out, or still entering) or the
+ * first entry is going on over them, the link waits (holdLink) and the tabs open it.
  */
 export function useNotificationTaps(router: Nav): void {
   const tapped = Notifications.useLastNotificationResponse();
@@ -49,7 +48,7 @@ export function useNotificationTaps(router: Nav): void {
         // Older systems keep it; the id check above still stops a repeat in this run.
       }
     };
-    if (!tabsShowing()) {
+    if (!opensNow()) {
       holdLink(path);
       forget();
       return;

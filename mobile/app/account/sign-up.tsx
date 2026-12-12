@@ -2,13 +2,15 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Keyboard, TextInput, View } from "react-native";
 
-import { announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
+import { announce, announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
 import { consentFor, locale, signIn, signUp } from "@/account";
-import { focusField, strongPassword } from "@/account/forms";
+import { emailAddress } from "@/account/email";
+import { focusField, nameProblem, newPasswordProblem, PASSWORD_RULES } from "@/account/forms";
 import { AGE_ADULT, AGE_MIN, accountErrorText } from "@/account/messages";
+import { carryEmail, useCarriedEmail } from "@/account/typedEmail";
 import { getAccountApi } from "@/api";
 import type { AgreementDoc } from "@/api/account";
-import { ApiError } from "@/api/errors";
+import { ApiError, refusedField } from "@/api/errors";
 import {
   BirthDateField,
   Button,
@@ -22,10 +24,11 @@ import {
 } from "@/components";
 import { TermsCheck } from "@/components/TermsCheck";
 import { haptics } from "@/feedback/haptics";
-import { useT } from "@/i18n";
+import { useT, type MessageKey } from "@/i18n";
 import { useAccountHeader } from "@/onboarding/gate";
-import { holdLink } from "@/onboarding/heldLink";
+import { holdCodePage } from "@/onboarding/heldLink";
 import { useNav } from "@/routes/nav";
+import { usePageNow } from "@/routes/usePageNow";
 import { space } from "@/theme/tokens";
 
 /**
@@ -33,7 +36,6 @@ import { space } from "@/theme/tokens";
  * stored any more (owner, 2026-12-04): the old value is removed when the screen opens.
  */
 export const LEGACY_AGE_REFUSED_KEY = "vf.ageRefusedAt";
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Pure and tested: the age of a person born in `month`/`year` today, as the shared contract
@@ -81,11 +83,6 @@ const TOKEN_REFUSED = new Set([
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-/** The code page that follows a new account, once the tabs show (sent=0: the email failed). */
-export function verifyAfterEntry(sent: boolean | null): string {
-  return `/account/verify-email?created=1${sent === false ? "&sent=0" : ""}`;
-}
-
 /**
  * The age the form counts with. A wheel moved to a month alone stands on this year: that is no
  * answer yet (nobody born this year signs up). Every other answer is counted as the shared
@@ -98,13 +95,17 @@ function ageOf(birth: BirthDate | null): number | null {
 /** 13 to 17: a parent or guardian must agree too. */
 const isYoung = (age: number | null) => age !== null && age >= AGE_MIN && age < AGE_ADULT;
 
-/** The website's password rule, for the password manager that makes one up. */
-const PASSWORD_RULES =
-  "minlength: 8; required: lower; required: upper; required: digit; required: special;";
-
 /** What can be refused, in the order of the page. */
 type Field =
   "first" | "last" | "email" | "password" | "password2" | "birth" | "guardian" | "agreement";
+
+/** What the server could not take although this page let it through (its 400 names the field). */
+const NOT_TAKEN: Record<string, { which: Field; says: MessageKey }> = {
+  firstName: { which: "first", says: "account.error.placeholderName" },
+  lastName: { which: "last", says: "account.error.placeholderName" },
+  email: { which: "email", says: "site:auth.forgot.invalidAddress" },
+  password: { which: "password", says: "site:auth.weakPassword" },
+};
 
 /**
  * Create an account (1.4, design D7): one page. The details, the month and year of birth (sent
@@ -119,7 +120,8 @@ export default function SignUpScreen() {
   // Signed out: a page of the landing (Back); inside the app: the 1.1 modal (Close).
   const header = useAccountHeader();
   const router = useNav();
-  const [f, setF] = useState({ first: "", last: "", email: "", pw: "", pw2: "" });
+  const carried = useCarriedEmail();
+  const [f, setF] = useState({ first: "", last: "", email: carried, pw: "", pw2: "" });
   const [birth, setBirth] = useState<BirthDate | null>(null);
   const [show, setShow] = useState(false);
   const [guardian, setGuardian] = useState(false);
@@ -152,6 +154,7 @@ export default function SignUpScreen() {
   const outdated = useRef<string | null>(null);
   // A request went out and no answer came back: the account may have been made.
   const maybeMade = useRef(false);
+  const pageNow = usePageNow();
 
   const askToken = (): Promise<Token> => {
     const asked = getAccountApi()
@@ -194,18 +197,24 @@ export default function SignUpScreen() {
 
   // Under 13: the form leaves; the screen reader is put on what replaced it.
   useEffect(() => {
-    if (!refused) return undefined;
+    if (!refused || pageNow() !== "open") return undefined;
     Keyboard.dismiss();
     return focusScreenReaderOn(refusedRef, 350);
-  }, [refused]);
+  }, [refused, pageNow]);
+  const tooYoung = () => {
+    setRefused(true);
+    if (pageNow() !== "open") announce(t("account.age.tooYoung", { min: AGE_MIN }));
+  };
 
   /**
    * What is refused takes the cursor and says why with its own name (each field, the birth
-   * field and the boxes speak their `error`), so nothing is announced besides.
+   * field and the boxes speak their `error`), so nothing is announced besides; only when the
+   * person has gone on to another page meanwhile, where the cursor stays.
    */
   const refuse = (which: Field, text: string) => {
     haptics.error();
     setBad({ which, text });
+    if (pageNow() !== "open") return announce(text);
     switch (which) {
       case "first":
         return focusField(firstRef);
@@ -227,7 +236,8 @@ export default function SignUpScreen() {
   /** What stops the form as a whole is said where it is drawn, above the button. */
   const fail = (text: string) => {
     haptics.error();
-    setError(text);
+    if (pageNow() === "gone") announce(text);
+    else setError(text);
   };
   const badOf = (which: Field) => (bad?.which === which ? bad.text : null);
   const corrected = (which: Field) => setBad((b) => (b?.which === which ? null : b));
@@ -238,10 +248,13 @@ export default function SignUpScreen() {
 
   /** The first thing on the page that is missing or wrong, if any. */
   const missing = (): [Field, string] | null => {
-    if (!f.first.trim()) return ["first", t("account.error.placeholderName")];
-    if (!f.last.trim()) return ["last", t("account.error.placeholderName")];
-    if (!EMAIL.test(f.email.trim())) return ["email", t("site:auth.forgot.invalidAddress")];
-    if (!strongPassword(f.pw)) return ["password", t("site:auth.weakPassword")];
+    const first = nameProblem(t, f.first, "account.error.placeholderName");
+    if (first) return ["first", first];
+    const last = nameProblem(t, f.last, "account.error.placeholderName");
+    if (last) return ["last", last];
+    if (!emailAddress(f.email)) return ["email", t("site:auth.forgot.invalidAddress")];
+    const password = newPasswordProblem(t, f.pw);
+    if (password) return ["password", password];
     if (f.pw !== f.pw2) return ["password2", t("site:auth.mismatch")];
     if (age === null) return ["birth", t("account.age.invalid")];
     // Nothing more is asked of someone who cannot have an account.
@@ -257,7 +270,7 @@ export default function SignUpScreen() {
     setBad(null);
     const first = missing();
     if (first) return refuse(...first);
-    if (age !== null && age < AGE_MIN) return setRefused(true);
+    if (age !== null && age < AGE_MIN) return tooYoung();
     working.current = true;
     setBusy(true);
     Keyboard.dismiss();
@@ -310,7 +323,10 @@ export default function SignUpScreen() {
       if (!(e instanceof ApiError) || e.code === "offline" || e.status >= 500) {
         maybeMade.current = true;
       }
-      if (!TOKEN_STILL_GOOD.has(reason ?? "")) void askToken();
+      // It reads the whole form before it spends the token: one it could not take goes again
+      // with the same token.
+      const unread = e instanceof ApiError && e.status === 400 && !reason;
+      if (!unread && !TOKEN_STILL_GOOD.has(reason ?? "")) void askToken();
       if (again || !TOKEN_REFUSED.has(reason ?? "")) throw e;
       // The new token is settled by this phone's own count, whatever its clock says.
       await token.current;
@@ -321,15 +337,14 @@ export default function SignUpScreen() {
   };
 
   /**
-   * Back to the landing, which opens its doors and says the welcome, as after a sign-in (1.2).
-   * Then the verification email's code opens over the tabs, as Profile's modal: never required
-   * ("Not now" goes on; Profile keeps Verify email), and it says the account was made once it
-   * has been named.
+   * Back to the landing, which opens its doors and says the welcome, as after a login (1.2), also
+   * from a page opened over this one meanwhile. Then the verification email's code opens over the
+   * tabs: never required ("Not now" goes on; Profile settings keeps the page).
    */
   const entered = (emailSent: boolean | null) => {
     leaving.current = true;
-    holdLink(verifyAfterEntry(emailSent));
-    router.back();
+    holdCodePage(emailSent);
+    router.dismissTo("/landing");
   };
 
   /** What the server (or the connection) answered instead of an account. */
@@ -342,7 +357,7 @@ export default function SignUpScreen() {
         return create();
       // The server's age answers (the shared contract), in the member's words.
       case "age_too_young":
-        return setRefused(true);
+        return tooYoung();
       case "birth_date_required":
         return refuse("birth", t("account.age.invalid"));
       case "parent_consent_required":
@@ -356,8 +371,10 @@ export default function SignUpScreen() {
       case "email_taken":
         if (maybeMade.current && (await openMade())) return;
         return refuse("email", accountErrorText(t, e));
-      default:
-        return fail(accountErrorText(t, e));
+      default: {
+        const field = refusedField(e, NOT_TAKEN);
+        return field ? refuse(field.which, t(field.says)) : fail(accountErrorText(t, e));
+      }
     }
   };
 
@@ -371,7 +388,8 @@ export default function SignUpScreen() {
       if (!agreement) entered(null);
       else {
         leaving.current = true;
-        router.replace("/account/agreement");
+        if (pageNow() === "open") router.replace("/account/agreement");
+        else router.dismissTo("/landing");
       }
       return true;
     } catch {
@@ -409,7 +427,6 @@ export default function SignUpScreen() {
           textContentType="givenName"
           returnKeyType="next"
           onSubmitEditing={() => lastRef.current?.focus()}
-          maxLength={80}
         />
         <TextField
           ref={lastRef}
@@ -423,7 +440,6 @@ export default function SignUpScreen() {
           textContentType="familyName"
           returnKeyType="next"
           onSubmitEditing={() => emailRef.current?.focus()}
-          maxLength={80}
         />
         <TextField
           ref={emailRef}
@@ -433,13 +449,11 @@ export default function SignUpScreen() {
           onChangeText={type("email", "email")}
           error={badOf("email")}
           liveError={false}
-          autoCapitalize="none"
           autoComplete="email"
           keyboardType="email-address"
           textContentType="username"
           returnKeyType="next"
           onSubmitEditing={() => passwordRef.current?.focus()}
-          maxLength={200}
         />
         <TextField
           ref={passwordRef}
@@ -451,13 +465,11 @@ export default function SignUpScreen() {
           error={badOf("password")}
           liveError={false}
           secureTextEntry={!show}
-          autoCapitalize="none"
           autoComplete="new-password"
           textContentType="newPassword"
           passwordRules={PASSWORD_RULES}
           returnKeyType="next"
           onSubmitEditing={() => password2Ref.current?.focus()}
-          maxLength={200}
           labelAction={
             <Button
               variant="quiet"
@@ -476,12 +488,10 @@ export default function SignUpScreen() {
           error={badOf("password2")}
           liveError={false}
           secureTextEntry={!show}
-          autoCapitalize="none"
           autoComplete="new-password"
           textContentType="newPassword"
           passwordRules={PASSWORD_RULES}
           returnKeyType="done"
-          maxLength={200}
         />
         <BirthDateField
           ref={birthRef}
@@ -539,7 +549,10 @@ export default function SignUpScreen() {
             variant="quiet"
             label={t("site:auth.toLogin")}
             testID="sign-up-to-login"
-            onPress={() => router.replace("/account/sign-in")}
+            onPress={() => {
+              carryEmail(f.email);
+              router.replace("/account/sign-in");
+            }}
           />
         </TextActions>
       </FormPanel>

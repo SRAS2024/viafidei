@@ -1,0 +1,463 @@
+/**
+ * Getting in, whole, on iPhone and on Android: the app is drawn with its own client, login and
+ * account code, against a small server that answers as docs/api-v1.md §7 does. One thing opens at
+ * a time: the doors and the welcome, the code page that follows Create account, the two questions
+ * of a new phone, the tabs, and last the link the person came with. Each takes the screen
+ * reader's cursor when it is its turn, and nothing is said over it.
+ */
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Notifications from "expo-notifications";
+import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
+import { AccessibilityInfo, Platform } from "react-native";
+
+import { resetBootForTests, resetRefreshMe, signOut } from "@/account";
+import { resetGate } from "@/onboarding/gate";
+import { takeCodePage, takeHeldLink } from "@/onboarding/heldLink";
+import { useOnboarding } from "@/onboarding/plan";
+import { useAccount } from "@/store/account";
+import { useSettings } from "@/store/settings";
+
+import { AGREEMENT, listen, onDevice, press, pressOf, type } from "./support/app";
+import { incomingLinks, reminderResponse, tap } from "./support/outside";
+import { rootOf, routesOn, stackOf, type Rendered } from "./support/routes";
+
+const mockKeychain = new Map<string, string>();
+jest.mock("expo-secure-store", () => ({
+  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 0,
+  getItemAsync: async (k: string) => mockKeychain.get(k) ?? null,
+  setItemAsync: async (k: string, v: string) => void mockKeychain.set(k, v),
+  deleteItemAsync: async (k: string) => void mockKeychain.delete(k),
+}));
+/** A new phone: the system has asked neither question. */
+const mockNeverAsked = { granted: false, status: "undetermined", canAskAgain: true };
+jest.mock("expo-location", () => ({
+  getForegroundPermissionsAsync: async () => mockNeverAsked,
+  requestForegroundPermissionsAsync: async () => ({ ...mockNeverAsked, status: "denied" }),
+}));
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+jest.mock("expo-notifications", () => require("./support/outside").notifications());
+/** A link tapped while the app is open. */
+const tapLink = incomingLinks();
+
+const EMAIL = "emma@example.org";
+const PASSWORD = "Aa1!aaaa";
+const TOKEN = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd";
+
+const TODAY = {
+  date: "2026-12-12",
+  calendar: { church: "roman", available: true, id: "roman-us", name: "Roman Calendar" },
+  day: {
+    date: "2026-12-12",
+    celebration: "Our Lady of Guadalupe",
+    color: "white",
+    seasonLabel: "Advent",
+    rankLabel: "Feast",
+    lang: "en",
+  },
+};
+const PRAYER = {
+  id: "p1",
+  type: "prayer",
+  slug: "our-father",
+  title: "Our Father",
+  subtitle: "The Lord's Prayer",
+  url: "https://etviafidei.com/prayers/our-father",
+  body: {},
+  language: { requested: "en", shown: "en", machineTranslated: false },
+};
+
+/** The server: one member, and the requests that came. */
+const server = {
+  made: false,
+  verified: false,
+  asked: [] as string[],
+  reply(name: string, body: Record<string, unknown>): [number, unknown?] {
+    const user = {
+      id: "u1",
+      email: EMAIL,
+      firstName: "Emma",
+      lastName: "Dawson",
+      emailVerified: server.verified,
+      language: "en",
+      createdAt: "2026-12-12T12:00:00Z",
+      photoUrl: null,
+    };
+    const soon = (ms: number) => new Date(Date.now() + ms).toISOString();
+    const tokens = {
+      accessToken: "access-1",
+      accessTokenExpiresAt: soon(3_600_000),
+      refreshToken: "refresh-1",
+      refreshTokenExpiresAt: soon(60 * 86_400_000),
+    };
+    const agreement = {
+      required: false,
+      version: AGREEMENT.version,
+      sha256: AGREEMENT.sha256,
+      accepted: { version: AGREEMENT.version, at: "2026-12-12T12:00:00Z" },
+    };
+    switch (name) {
+      case "GET /agreement":
+        return [200, AGREEMENT];
+      case "POST /auth/registration-token":
+        return [200, { token: "rt", notBefore: soon(3000), expiresAt: soon(1_800_000) }];
+      case "POST /auth/register":
+        server.made = true;
+        return [201, { user, tokens, agreement, verificationEmailSent: true }];
+      case "POST /auth/login":
+        if (!server.made || body.password !== PASSWORD) {
+          return [401, { error: { reason: "invalid_credentials" } }];
+        }
+        return [200, { user, tokens, agreement }];
+      case "POST /auth/verify-email":
+      case "POST /auth/verify-email-link":
+        server.verified = true;
+        return [200, { verified: true, user: { ...user, emailVerified: true } }];
+      case "POST /auth/logout":
+        return [204];
+      case "GET /me":
+        return [200, { user, agreement }];
+      case "GET /today":
+        return [200, TODAY];
+      case "GET /catalog":
+        return [200, { sections: [] }];
+      case "GET /items/prayer/our-father":
+        return [200, PRAYER];
+      default:
+        return [404, { error: { reason: "not_found" } }];
+    }
+  },
+};
+const mockFetch = async (url: string, init: RequestInit = {}) => {
+  const name = `${init.method ?? "GET"} ${url.replace(/^https?:\/\/[^/]+\/api\/v1/, "").replace(/\?.*$/, "")}`;
+  server.asked.push(name);
+  // The time an answer takes.
+  await new Promise((r) => setTimeout(r, 200));
+  const [status, body] = server.reply(name, init.body ? JSON.parse(String(init.body)) : {});
+  const text = body === undefined ? "" : JSON.stringify(body);
+  return {
+    ok: status < 300,
+    status,
+    headers: { get: () => null },
+    text: async () => text,
+    json: async () => JSON.parse(text) as unknown,
+  } as unknown as Response;
+};
+
+/** What was said and where the cursor was put (by name), in order. */
+let heard: string[] = [];
+const pass = async (ms: number) => {
+  for (let left = ms; left > 0; left -= 100) {
+    await act(async () => void (await jest.advanceTimersByTimeAsync(Math.min(left, 100))));
+  }
+};
+
+const WAS = global.fetch;
+jest.setTimeout(60_000);
+beforeEach(async () => {
+  jest.useFakeTimers();
+  listen();
+  heard = [];
+  const say = (text: string) => void heard.push(`said: ${text}`);
+  jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions").mockImplementation(say);
+  jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(say);
+  jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation((node, kind) => {
+    const { props } = node as unknown as {
+      props: { testID?: string; accessibilityLabel?: string };
+    };
+    if (kind === "focus") heard.push(`on: ${props.accessibilityLabel ?? props.testID}`);
+  });
+  jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(mockNeverAsked as never);
+  global.fetch = mockFetch as never;
+  Object.assign(server, { made: false, verified: false, asked: [] });
+  mockKeychain.clear();
+  // A phone the app has just been put on.
+  await act(async () => {
+    resetGate();
+    resetBootForTests();
+    resetRefreshMe();
+    await AsyncStorage.clear();
+    useOnboarding.setState({ plan: null, step: null });
+    useSettings.setState({ locale: "en", onboardingDone: false, onboardingAnswered: [] });
+    useAccount.setState({ user: null, agreementRequired: false, previous: null });
+  });
+});
+afterEach(async () => {
+  global.fetch = (async () => Promise.reject(new TypeError("offline"))) as never;
+  await act(async () => void (await signOut().catch(() => undefined)));
+  takeHeldLink();
+  takeCodePage();
+  global.fetch = WAS;
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
+
+describe.each(["ios", "android"] as const)("on %s", (os) => {
+  /** A phone whose system has its own question for notifications (Android since 13). */
+  const phone = async (run: () => Promise<void>) => {
+    const was = Object.getOwnPropertyDescriptor(Platform, "Version");
+    Object.defineProperty(Platform, "Version", { value: 34, configurable: true });
+    try {
+      await onDevice({ os, width: 390, height: 844 }, run);
+    } finally {
+      if (was) Object.defineProperty(Platform, "Version", was);
+    }
+  };
+  async function launch(): Promise<Rendered> {
+    const r = await renderRouter(routesOn(os), { initialUrl: "/" });
+    await pass(5000);
+    expect(r.getPathname()).toBe("/landing");
+    return r;
+  }
+  async function createAccount() {
+    await press("landing-create");
+    await pass(1000);
+    await type("sign-up-first", "Emma");
+    await type("sign-up-last", "Dawson");
+    await type("sign-up-email", EMAIL);
+    await type("sign-up-password", PASSWORD);
+    await type("sign-up-password2", PASSWORD);
+    await press("sign-up-birth");
+    await act(async () =>
+      fireEvent(screen.getByTestId("sign-up-birth-wheel"), "pick", {
+        nativeEvent: { month: 5, year: 1990 },
+      }),
+    );
+    await act(async () => fireEvent.press(screen.getByRole("button", { name: "Done" })));
+    await pass(1500);
+    await press("check-agreement");
+    heard = [];
+    await press("sign-up-submit");
+  }
+  async function openLogIn() {
+    await press("landing-login");
+    await pass(1000);
+    await type("sign-in-email", EMAIL);
+    await type("sign-in-password", PASSWORD);
+    heard = [];
+  }
+  /** What was heard since the last time this was asked. */
+  const justHeard = () => {
+    const last = heard.filter((h, i) => h !== heard[i - 1]);
+    heard = [];
+    return last;
+  };
+  const asking = () =>
+    screen.queryByTestId("first-entry")
+      ? (screen.getByTestId(/^onboarding-(location|notifications)$/).props.testID as string)
+      : null;
+  /** The tabs cannot be reached by the screen reader while something is asked over them. */
+  const shut = () => screen.queryByTestId("screen-explore") === null;
+
+  /** The two questions, one after the other, each with the cursor, the tabs shut under them. */
+  async function answerTheQuestions(r: Rendered) {
+    expect([asking(), shut()]).toEqual(["onboarding-location", true]);
+    expect(justHeard()).toEqual(["on: Find parishes near you"]);
+    // As long as it takes: nothing else comes up meanwhile.
+    await pass(8000);
+    expect([asking(), r.getPathname(), heard]).toEqual(["onboarding-location", "/", []]);
+    await press("onboarding-continue");
+    await pass(2000);
+    expect([asking(), shut()]).toEqual(["onboarding-notifications", true]);
+    expect(justHeard()).toEqual(["on: Daily readings and reminders"]);
+    await press("onboarding-continue");
+    await pass(2000);
+    expect(asking()).toBeNull();
+    expect(useSettings.getState().onboardingDone).toBe(true);
+  }
+  /** The code page alone, over the tabs: no question with it, however long it is open. */
+  async function theCodePageAlone(r: Rendered) {
+    await pass(16_000);
+    expect(r.getPathname()).toBe("/account/verify-email");
+    expect(rootOf(r)).toEqual(["(tabs)", "account"]);
+    expect(asking()).toBeNull();
+    expect(screen.getByTestId("verify-code")).toBeVisible();
+    // The doors, the page, and one welcome.
+    expect(justHeard()).toEqual([
+      "on: The cathedral doors are opening.",
+      "on: Verify email",
+      "said: Welcome, Emma. You're signed in.",
+    ]);
+  }
+  const PRAYER_LINK = "https://etviafidei.com/prayers/our-father";
+  /** The prayer, in its own tab, with that tab's first page under it, and nothing over it. */
+  function theLinkIsOpen(r: Rendered) {
+    expect(r.getPathname()).toBe("/prayers/our-father");
+    expect(rootOf(r)).toEqual(["(tabs)"]);
+    expect(stackOf(r, "(explore)")).toEqual(["index", "prayers/[slug]"]);
+    expect(justHeard()).toEqual(["on: Our Father"]);
+  }
+
+  it("Create account on a new phone, come by a link: the code page, the questions, then the link", () =>
+    phone(async () => {
+      const r = await launch();
+      await tapLink(PRAYER_LINK);
+      await createAccount();
+      await theCodePageAlone(r);
+      await press("verify-later");
+      await pass(2000);
+      await answerTheQuestions(r);
+      theLinkIsOpen(r);
+    }));
+
+  it("the code is typed: verified, Continue, the questions, and the tabs are named last", () =>
+    phone(async () => {
+      const r = await launch();
+      await createAccount();
+      await theCodePageAlone(r);
+      await type("verify-code", "123 456");
+      await press("verify-submit");
+      await pass(2000);
+      expect(justHeard()).toEqual(["on: Your email is verified. Thank you!"]);
+      expect(asking()).toBeNull();
+      await press("verify-continue");
+      await pass(2000);
+      await answerTheQuestions(r);
+      expect([r.getPathname(), rootOf(r)]).toEqual(["/", ["(tabs)"]]);
+      expect(justHeard()).toEqual(["on: A quiet place to pray, to learn, and to return."]);
+      expect(shut()).toBe(false);
+    }));
+
+  it("the email's own link is tapped while the code page is open: one Continue, and on to the questions", () =>
+    phone(async () => {
+      const r = await launch();
+      await createAccount();
+      await theCodePageAlone(r);
+      await tapLink(`https://etviafidei.com/verify-email?token=${TOKEN}`);
+      await pass(3000);
+      expect(r.getPathname()).toBe("/verify-email");
+      expect(justHeard().at(-1)).toBe("on: Your email is verified. Thank you!");
+      await press("verify-link-continue");
+      await pass(2000);
+      expect(rootOf(r)).toEqual(["(tabs)"]);
+      await answerTheQuestions(r);
+    }));
+
+  it("the email's link is tapped during a question: its page is not covered, and the question comes back", () =>
+    phone(async () => {
+      const r = await launch();
+      await createAccount();
+      await theCodePageAlone(r);
+      await press("verify-later");
+      await pass(2000);
+      expect(asking()).toBe("onboarding-location");
+      await tapLink(`https://etviafidei.com/verify-email?token=${TOKEN}`);
+      await pass(3000);
+      expect([r.getPathname(), asking()]).toEqual(["/verify-email", null]);
+      expect(screen.getByTestId("verify-link-result")).toBeVisible();
+      heard = [];
+      await press("verify-link-continue");
+      await pass(2000);
+      await answerTheQuestions(r);
+    }));
+
+  it("Create account where the questions were answered long ago: the code page, then the link", () =>
+    phone(async () => {
+      useSettings.setState({ onboardingDone: true });
+      const r = await launch();
+      await tapLink(PRAYER_LINK);
+      await createAccount();
+      await theCodePageAlone(r);
+      await press("verify-later");
+      await pass(2000);
+      theLinkIsOpen(r);
+    }));
+
+  it("Log in on a new phone, come by a link: the questions, then the link; a later link waits for neither", () =>
+    phone(async () => {
+      server.made = true;
+      const r = await launch();
+      await tapLink("https://etviafidei.com/saints/saint-joseph");
+      await openLogIn();
+      await press("sign-in-submit");
+      await pass(9000);
+      expect(justHeard()).toEqual([
+        "on: The cathedral doors are opening.",
+        "on: A quiet place to pray, to learn, and to return.",
+        "said: Welcome, Emma. You're signed in.",
+        "on: Find parishes near you",
+      ]);
+      // Tapped during the question: it waits too, and is the one that opens (the last one asked for).
+      await tapLink(PRAYER_LINK);
+      await pass(2000);
+      expect([asking(), r.getPathname(), heard]).toEqual(["onboarding-location", "/", []]);
+      heard = ["on: Find parishes near you"];
+      await answerTheQuestions(r);
+      theLinkIsOpen(r);
+      await tapLink("https://etviafidei.com/profile/settings");
+      await pass(1500);
+      expect(r.getPathname()).toBe("/profile/settings");
+    }));
+
+  it("a link to another tab's own first page waits too; then that tab is the one that is named", () =>
+    phone(async () => {
+      server.made = true;
+      const r = await launch();
+      await tapLink("https://etviafidei.com/profile");
+      await openLogIn();
+      await press("sign-in-submit");
+      await pass(9000);
+      expect(justHeard().at(-1)).toBe("on: Find parishes near you");
+      heard = ["on: Find parishes near you"];
+      await answerTheQuestions(r);
+      expect([r.getPathname(), rootOf(r)]).toEqual(["/profile", ["(tabs)"]]);
+      expect(stackOf(r, "(profile)")).toEqual(["profile"]);
+      // Profile's heading is the member's name.
+      expect(justHeard()).toEqual(["on: Emma Dawson"]);
+    }));
+
+  it("a reminder tapped while the code page or a question is open waits for both, then opens its prayer", () =>
+    phone(async () => {
+      const r = await launch();
+      await createAccount();
+      await theCodePageAlone(r);
+      await tap(reminderResponse("morning", "Our Father", "/prayers/our-father"));
+      await pass(2000);
+      expect([r.getPathname(), heard]).toEqual(["/account/verify-email", []]);
+      await press("verify-later");
+      await pass(2000);
+      await answerTheQuestions(r);
+      expect([r.getPathname(), rootOf(r)]).toEqual(["/prayers/our-father", ["(tabs)"]]);
+      expect(stackOf(r, "(content)")).toEqual(["my-content", "prayers/[slug]"]);
+      expect(justHeard()).toEqual(["on: Our Father"]);
+    }));
+
+  it("an answer to Log in that comes while Forgot password stands over it: in, and nothing is left over the tabs", () =>
+    phone(async () => {
+      server.made = true;
+      useSettings.setState({ onboardingDone: true });
+      const r = await launch();
+      await openLogIn();
+      const run = pressOf(screen.getByTestId("sign-in-submit"));
+      await act(async () => {
+        run();
+        run();
+      });
+      await press("sign-in-forgot");
+      expect(r.getPathname()).toBe("/account/forgot-password");
+      // The address came along, and no route has it.
+      expect(screen.getByTestId("forgot-email").props.value).toBe(EMAIL);
+      expect(JSON.stringify(r.getRouterState())).not.toContain("emma");
+      await pass(9000);
+      expect([r.getPathname(), rootOf(r)]).toEqual(["/", ["(tabs)"]]);
+      expect(server.asked.filter((a) => a === "POST /auth/login")).toHaveLength(1);
+      expect(justHeard().filter((h) => h.startsWith("said:"))).toEqual([
+        "said: Welcome, Emma. You're signed in.",
+      ]);
+    }));
+
+  it("Back was pressed while the account was being made: in all the same, through one landing", () =>
+    phone(async () => {
+      const r = await launch();
+      await createAccount();
+      const back = within(screen.getByTestId("screen-sign-up")).getByTestId("header-back");
+      await act(async () => fireEvent.press(back));
+      expect([r.getPathname(), rootOf(r)]).toEqual(["/landing", ["landing"]]);
+      await pass(1000);
+      expect(rootOf(r)).toEqual(["landing"]);
+      await pass(6000);
+      expect([r.getPathname(), rootOf(r)]).toEqual([
+        "/account/verify-email",
+        ["(tabs)", "account"],
+      ]);
+    }));
+});

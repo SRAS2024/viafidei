@@ -25,6 +25,7 @@ import {
   type AccountPresentation,
   type Gate,
 } from "@/onboarding/gate";
+import { useNothingOverTabs } from "@/onboarding/heldLink";
 import {
   holdSplash,
   releaseSplash,
@@ -175,15 +176,18 @@ function Navigation({ gate }: { gate: Gate }) {
     [launching],
   );
   const tabs = useMemo(() => ({ ...swap, title: "Via Fidei" }), [swap]);
-  // The first entry's pre-alerts are drawn over the tabs: modal for the screen reader.
-  const firstEntry = inside && gate.tabsMounted && step !== null;
+  // The first entry's pre-alerts are drawn over the tabs, never over a page that stands over
+  // them (the code page after Create account comes first): modal for the screen reader.
+  const tabsAlone = useNothingOverTabs();
+  const entered = inside && gate.tabsMounted;
+  const firstEntry = entered && tabsAlone && step !== null;
   return (
     <NavigationTheme value={navTheme}>
       <AppStatusBar />
       {/* Magic Tap (the two-finger double tap) pauses and resumes Pray along anywhere. */}
       <View style={{ flex: 1 }} {...magicTap}>
-        <AccountGate done={inside && gate.tabsMounted && onboardingDone} />
-        <TermsNotice ready={inside && gate.tabsMounted && onboardingDone} />
+        <AccountGate done={entered && onboardingDone} />
+        <TermsNotice ready={entered && onboardingDone} />
         <View
           style={{ flex: 1 }}
           accessibilityElementsHidden={firstEntry}
@@ -201,7 +205,7 @@ function Navigation({ gate }: { gate: Gate }) {
             </Stack.Protected>
           </Stack>
         </View>
-        <FirstEntry active={inside && gate.tabsMounted} />
+        <FirstEntry ready={entered} active={entered && tabsAlone} />
       </View>
     </NavigationTheme>
   );

@@ -30,8 +30,12 @@ function notNow(step: OnboardingStep): void {
  * over the tabs, each only while the system has never asked; once per device. They are modal
  * for VoiceOver and TalkBack (the tabs behind are hidden from them); Continue opens the
  * system's alert, and the escape gesture or Android Back moves on without it.
+ *
+ * `ready`: the tabs have appeared. `active`: and nothing stands over them. A page over them (the
+ * code page after Create account, an email's link, the Agreement) is never covered: the
+ * pre-alert is there as that page closes, so the tabs behind are not named in between.
  */
-export function FirstEntry({ active }: { active: boolean }) {
+export function FirstEntry({ ready, active }: { ready: boolean; active: boolean }) {
   const t = useT();
   const done = useSettings((s) => s.onboardingDone);
   const plan = useOnboarding((s) => s.plan);
@@ -41,7 +45,7 @@ export function FirstEntry({ active }: { active: boolean }) {
   const open = active && step !== null;
 
   useEffect(() => {
-    if (!active || done || plan) return undefined;
+    if (!ready || done || plan) return undefined;
     let live = true;
     const id = setTimeout(() => {
       void Promise.all([readPlan(deviceSources()), whenWelcomeHeard()]).then(([p]) => {
@@ -52,7 +56,7 @@ export function FirstEntry({ active }: { active: boolean }) {
       live = false;
       clearTimeout(id);
     };
-  }, [active, done, plan]);
+  }, [ready, done, plan]);
 
   useEffect(() => {
     if (!open) {
