@@ -6,13 +6,15 @@
 import { storableJournalText, validJournalDate } from "@/journal/model";
 import { todayHere } from "@/reminders/useToday";
 import { isText } from "@/store/stored";
+import { needsMember, type Waits } from "@/waiting/model";
 
 /** The website's limits (the server refuses more). */
 export const GOAL_TITLE_MAX = 200;
 export const GOAL_DESCRIPTION_MAX = 4000;
 export const GOAL_STEP_MAX = 200;
 
-export type GoalStep = { id: string; label: string; isCompleted: boolean };
+/** `waits`: the step is on this phone only, so far. */
+export type GoalStep = { id: string; label: string; isCompleted: boolean; waits?: Waits };
 
 /** One goal as the server keeps it (docs/api-v1.md §7.11). */
 export type Goal = {
@@ -26,6 +28,34 @@ export type Goal = {
   checklist: GoalStep[];
   createdAt: string;
   updatedAt: string;
+};
+
+/** A goal as this phone shows it: as the account has it, with what waits here put over it. */
+export type GoalHere = Goal & { waits?: Waits };
+
+/**
+ * Pure and tested: how a goal stands with all that was written of it here, its words first, then
+ * its new steps; undefined when the account has it all.
+ */
+export function waitsOf({ waits, checklist }: GoalHere): Waits | undefined {
+  if (waits) return waits;
+  const steps = checklist.flatMap((s) => s.waits ?? []);
+  if (!steps.length) return undefined;
+  const first = steps.find((s) => needsMember(s.why)) ?? steps.find((s) => s.why) ?? steps[0]!;
+  return { is: "change", why: first.why };
+}
+
+/** Pure and tested: a finished goal is a record, once the account has it. */
+export const canChange = (goal: GoalHere): boolean =>
+  goal.status !== "completed" || goal.waits?.is === "new";
+
+/** What is written of a goal, as the server keeps it. */
+export type GoalWords = Pick<Goal, "title" | "description" | "dueDate">;
+
+/** A goal's words, and a goal with other words (src/waiting/send.ts). */
+export const GOAL_WORDS = {
+  of: ({ title, description, dueDate }: GoalWords): GoalWords => ({ title, description, dueDate }),
+  on: (goal: Goal, words: GoalWords): Goal => ({ ...goal, ...GOAL_WORDS.of(words) }),
 };
 
 /** The two lists of the Goals page: in progress (with the archived ones), and completed. */
@@ -106,9 +136,7 @@ export function storableGoalText(value: string): string {
 }
 
 /** What is written, as the server keeps it. */
-export function storableFields(
-  fields: GoalFields,
-): Pick<Goal, "title" | "description" | "dueDate"> {
+export function storableFields(fields: GoalFields): GoalWords {
   return {
     title: storableGoalText(fields.title),
     description: storableGoalText(fields.description) || null,
@@ -117,37 +145,8 @@ export function storableFields(
 }
 
 /** The goal's own words, as the form starts with them. */
-export function fieldsOf(goal: Goal): GoalFields {
+export function fieldsOf(goal: GoalWords): GoalFields {
   return { title: goal.title, description: goal.description ?? "", dueDate: goal.dueDate };
-}
-
-/**
- * Pure and tested: what `fields` change in `goal` (what a save sends: nothing else, so a change
- * made elsewhere to the rest stays), or null when they say what the goal already says.
- */
-export function changedFields(
-  goal: Pick<Goal, "title" | "description" | "dueDate">,
-  fields: GoalFields,
-): Partial<Pick<Goal, "title" | "description" | "dueDate">> | null {
-  const now = storableFields(fields);
-  const changed = {
-    ...(now.title !== goal.title ? { title: now.title } : {}),
-    ...(now.description !== goal.description ? { description: now.description } : {}),
-    ...(now.dueDate !== goal.dueDate ? { dueDate: now.dueDate } : {}),
-  };
-  return Object.keys(changed).length ? changed : null;
-}
-
-/**
- * Pure and tested: what a form keeps while it is not saved: only what differs from the words it
- * opened with, as it is typed, so the rest follows the goal.
- */
-export function draftFields(opened: GoalFields, fields: GoalFields): Partial<GoalFields> {
-  return {
-    ...(fields.title !== opened.title ? { title: fields.title } : {}),
-    ...(fields.description !== opened.description ? { description: fields.description } : {}),
-    ...(fields.dueDate !== opened.dueDate ? { dueDate: fields.dueDate } : {}),
-  };
 }
 
 /** What stops a save: a title is required, and both texts have their limits. */

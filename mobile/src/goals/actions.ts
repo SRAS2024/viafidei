@@ -1,24 +1,45 @@
 import { claimBy, claimFor, SIGNED_OUT, stillTheirs, type Ended } from "@/account/theirOwn";
-import { getGoalsApi, goalFailure, type GoalFailure, type NewGoal } from "@/api/goals";
+import { getGoalsApi, goalFailure, type GoalFailure } from "@/api/goals";
 import { newId } from "@/api/ids";
+import { writeJournal } from "@/journal/actions";
+import type { JournalFields, JournalHere } from "@/journal/model";
+import { sendWaitingJournals } from "@/journal/send";
 import { milestonesChanged } from "@/milestones/changed";
-import { findGoal, goalGone, NEW_GOAL, useGoals, type GoalDraft } from "@/store/goals";
+import {
+  accountGoal,
+  findGoal,
+  goalDeleted,
+  goalGone,
+  NEW_GOAL,
+  newGoalOf,
+  useGoals,
+} from "@/store/goals";
+import { useJournals } from "@/store/journals";
 import { sendGoalTicks } from "@/sync/account";
+import { onto } from "@/waiting/compare";
+import { isSettled, type Why } from "@/waiting/model";
+import { changeOf, savedIn, written, type Saved } from "@/waiting/send";
 import { inTurn } from "./inTurn";
 import {
-  changedFields,
-  draftFields,
+  GOAL_WORDS,
   storableFields,
   storableGoalText,
+  waitsOf,
   type Goal,
   type GoalFields,
+  type GoalHere,
   type GoalList,
 } from "./model";
+import { sendAllOf, sendGoal, sendNewStep, sendWaitingGoals } from "./send";
+import { writtenFor, type GoalDraft } from "./unsent";
 
-export type Outcome<T = unknown> = Ended<T, GoalFailure>;
+/** Why something asked for a goal was not done. */
+export type GoalProblem = Why | "offline";
+export type Outcome<T = unknown> = Ended<T, GoalProblem>;
 
-/** Sends one change, in its turn (inTurn.ts). */
-type Change = <T>(request: () => Promise<T>) => Promise<T>;
+const store = () => useGoals.getState();
+const claim = () => claimFor(useGoals);
+const waitingOf = (id: string) => store().waiting.find((w) => w.id === id);
 
 /**
  * Asks the server for the signed-in member, whose goals the phone's copy is claimed for first.
@@ -27,38 +48,68 @@ type Change = <T>(request: () => Promise<T>) => Promise<T>;
  * (goalFailure).
  */
 async function asMember<T>(
-  ask: (change: Change) => Promise<T>,
+  ask: (mine: () => boolean) => Promise<T>,
   keep: (answer: T) => void,
-  failed: (failure: GoalFailure) => unknown,
+  failed: (failure: GoalFailure) => unknown = () => undefined,
   route = false,
 ): Promise<Outcome<T>> {
-  const me = claimFor(useGoals);
+  const me = claim();
   if (!me) return SIGNED_OUT;
   const mine = () => stillTheirs(useGoals, me);
   try {
-    const answer = await ask((request) => inTurn(mine, request));
+    const answer = await ask(mine);
     if (!mine()) return SIGNED_OUT;
     keep(answer);
     return { ok: true, value: answer };
   } catch (e) {
     if (!mine()) return SIGNED_OUT;
     const failure = goalFailure(e, route);
-    if (failure === "unavailable") useGoals.getState().setUnavailable(true);
+    if (failure === "unavailable") store().setUnavailable(true);
     await failed(failure);
     return mine() ? { ok: false, failure } : SIGNED_OUT;
   }
 }
 
+// --- Reading -------------------------------------------------------------------------------------
+
 /**
- * What the server says now. An answer asked for before one of the app's own changes was made
- * there is asked for again, so it never undoes what the member has just done.
+ * One of the two lists, from the server; the phone's copy stays when it cannot be had. What was
+ * changed here after it was asked stays as it was changed. A goal that is in neither list any
+ * more, while something that was written for it here waits, is asked for by itself: what is to
+ * become of that depends on whether the goal is still there.
  */
-async function fresh<T>(read: () => Promise<T>): Promise<T> {
-  for (let left = 2; ; left--) {
-    const before = useGoals.getState().changes;
-    const answer = await read();
-    if (!left || useGoals.getState().changes === before) return answer;
-  }
+export async function refreshGoals(list: GoalList): Promise<Outcome> {
+  const asked = store().changes;
+  const result = await asMember(
+    () => getGoalsApi().list(list),
+    (goals) => {
+      store().setList(list, goals, asked);
+      store().setUnavailable(false);
+    },
+    undefined,
+    true,
+  );
+  if (!result.ok) return result;
+  const elsewhere = store()[list === "current" ? "completed" : "current"];
+  const known = new Set([...result.value, ...elsewhere].map((g) => g.id));
+  for (const id of writtenFor(store())) if (id !== NEW_GOAL && !known.has(id)) await loadGoal(id);
+  return result;
+}
+
+/**
+ * One goal, from the server; the phone's copy stays when it cannot be had, unless it has gone.
+ * One that is only on this phone so far is not asked for.
+ */
+export async function loadGoal(id: string): Promise<Outcome> {
+  if (newGoalOf(id)) return { ok: true, value: undefined };
+  const asked = store().changes;
+  return asMember(
+    () => getGoalsApi().get(id),
+    (goal) => store().keep(goal, "read", asked),
+    (failure) => {
+      if (failure === "missing") goalGone(id);
+    },
+  );
 }
 
 /**
@@ -69,223 +120,258 @@ async function settle(id: string, failure: GoalFailure): Promise<void> {
   if (failure === "missing" || failure === "completed") await loadGoal(id);
 }
 
-/** One of the two lists, from the server; the phone's copy stays when it cannot be had. */
-export function refreshGoals(list: GoalList): Promise<Outcome> {
-  return asMember(
-    () => fresh(() => getGoalsApi().list(list)),
-    (goals) => {
-      useGoals.getState().setList(list, goals);
-      useGoals.getState().setUnavailable(false);
-    },
-    () => undefined,
-    true,
-  );
-}
-
-/** One goal, from the server; the phone's copy stays when it cannot be had, unless it has gone. */
-export function loadGoal(id: string): Promise<Outcome> {
-  return asMember(
-    () => fresh(() => getGoalsApi().get(id)),
-    (goal) => useGoals.getState().keep(goal, "read"),
-    (failure) => {
-      if (failure === "missing") goalGone(id);
-    },
-  );
-}
+// --- Writing -------------------------------------------------------------------------------------
 
 /**
- * Keeps what a form has that is not saved (nothing in it: none to keep) for the member who
- * opened the form only. The id and the outcome of a save that was tried stay with the words. A
- * goal that has gone, or was finished meanwhile, takes no more changes.
+ * Keeps what a form has that is not saved (null: nothing) for the member who opened the form
+ * only. What was written for a goal that has gone, or was finished meanwhile, waits for the
+ * member to say what is to become of it (src/goals/unsent.ts): its form would not open any more.
  */
-export function keepGoalDraft(me: string | null, key: string, words: Partial<GoalFields>): void {
+export function keepGoalDraft(me: string | null, key: string, draft: GoalDraft | null): void {
   if (!claimBy(useGoals, me)) return;
-  const goals = useGoals.getState();
-  if (!Object.keys(words).length) {
-    goals.setDraft(key, null);
-    return;
+  store().setDraft(key, draft);
+  if (!draft || key === NEW_GOAL) return;
+  const goal = accountGoal(store(), key);
+  if (goal?.status === "completed") store().keep(goal, "read");
+  else if (!findGoal(store(), key)) goalGone(key);
+}
+
+/** What a form saves. */
+export type GoalSave = {
+  fields: GoalFields;
+  /** The words the form had when the writing began; what differs from them was changed here. */
+  opened: GoalFields;
+  /** The goal the page opened with; null for a new one. */
+  goal: Goal | null;
+  /** What it is saved as: the goal's id, or the one that an earlier save of this form got. */
+  id: string | null;
+  /** Already Completed: a new one that is finished as it is made. */
+  completed: boolean;
+};
+
+/** What waits once this is saved; null when it says nothing that the account does not have. */
+function toWait(save: GoalSave): Parameters<ReturnType<typeof store>["wait"]>[0] | null {
+  const { id, goal, completed } = save;
+  const fields = storableFields(save.fields);
+  const opened = storableFields(save.opened);
+  const own = id ? waitingOf(id) : undefined;
+  if (own) {
+    const words = written(own.fields, fields, opened);
+    return { ...own, fields: words, completed: completed && !own.base };
   }
-  const goal = findGoal(goals, key);
-  if (key !== NEW_GOAL && (!goal || goal.status === "completed")) return;
-  const before = goals.drafts[key] ?? { id: null, completed: false, failed: false };
-  goals.setDraft(key, { ...before, fields: words });
+  const opening = goal?.id === id ? goal : null;
+  const there = id ? (accountGoal(store(), id) ?? opening) : null;
+  if (!there) return { id: newId(), fields, base: null, completed };
+  const change = changeOf(GOAL_WORDS, there, fields, opened);
+  return change && { id: there.id, ...change, completed: false };
 }
 
 /**
- * Start Goal, and Already Completed (`completed`). The id is made, and kept with the words,
- * before anything is sent: after a lost answer, trying again finds the goal the first try made.
- * The words stay on the phone until the server has the goal.
+ * Start Goal, Already Completed, and Edit's Save: the goal is saved on this phone first, where it
+ * stands in its list from then on, then in the account, unless it has to wait for the internet.
+ * Only what was changed is sent, so a change made elsewhere to the rest stays. One that the
+ * account refuses keeps its words and why (src/waiting/model.ts), so the form, or its page later,
+ * says so and goes on from there.
  */
-export function createGoal(fields: GoalFields, completed: boolean): Promise<Outcome<Goal>> {
-  let draft: GoalDraft = { fields, id: null, completed, failed: false };
-  const keepDraft = (more: Partial<GoalDraft>) => {
-    draft = { ...draft, ...more };
-    useGoals.getState().setDraft(NEW_GOAL, draft);
-  };
-  return asMember(
-    async (change) => {
-      const sent = useGoals.getState().drafts[NEW_GOAL]?.id ?? null;
-      const id = sent ?? newId();
-      keepDraft({ id });
-      const goal = { id, ...storableFields(fields) };
-      if (sent) return createAgain(change, goal, completed);
-      return (await change(() => getGoalsApi().create(goal, completed))).goal;
-    },
-    (goal) => {
-      useGoals.getState().keep(goal, "latest");
-      useGoals.getState().setDraft(NEW_GOAL, null);
-      if (goal.status === "completed") milestonesChanged();
-    },
-    // An id that is someone else's goal is made anew for the next try.
-    (failure) => keepDraft({ failed: true, ...(failure === "id_taken" ? { id: null } : null) }),
-    true,
-  );
+export async function saveGoal(save: GoalSave): Promise<Saved<GoalHere>> {
+  if (!claim()) return SIGNED_OUT;
+  const waiting = toWait(save);
+  if (waiting) store().wait(waiting);
+  store().setDraft(save.id ?? NEW_GOAL, null);
+  if (waiting) return sendSaved(waiting.id);
+  return { ok: true, value: findGoal(store(), save.id!) ?? save.goal! };
 }
 
 /**
- * A try with this id was sent before. The server may have the goal as that try made it: it is
- * changed to say what is written and asked for now. One that was finished can no longer be
- * changed: it is taken away, its milestone first, and made anew.
+ * How it stands with the goal `id`, its words and its steps, once what waits of it was sent and
+ * `refused` came of that: one of which nothing waits is the account's, whatever was said of it.
  */
-async function createAgain(change: Change, goal: NewGoal, completed: boolean): Promise<Goal> {
-  const api = getGoalsApi();
-  const first = await change(() => api.create(goal, false));
-  const words = changedFields(first.goal, {
-    ...goal,
-    description: goal.description ?? "",
-  });
-  if (first.goal.status !== "completed") {
-    const made = words ? await change(() => api.update(goal.id, words)) : first.goal;
-    return completed ? (await change(() => api.complete(goal.id))).goal : made;
-  }
-  if (completed && !words) return first.goal;
-  const milestone = first.milestoneId;
-  if (milestone) await change(() => api.removeMilestone(milestone));
-  await change(() => api.remove(goal.id));
-  return (await change(() => api.create(goal, completed))).goal;
-}
-
-/**
- * Edit's Save. Only what differs from the words the form opened with is sent, so a change made
- * elsewhere to the rest stays; with nothing changed, nothing is asked.
- */
-export function saveGoal(
+async function stands(
   id: string,
-  opened: GoalFields,
-  fields: GoalFields,
-): Promise<Outcome<Goal | null>> {
-  const words = changedFields(storableFields(opened), fields);
-  const keepDraft = (failed: boolean) =>
-    useGoals.getState().setDraft(id, {
-      fields: draftFields(opened, fields),
-      id: null,
-      completed: false,
-      failed,
-    });
-  return asMember(
-    async (change) => {
-      if (!words) return null;
-      keepDraft(false);
-      return change(() => getGoalsApi().update(id, words));
-    },
-    (goal) => {
-      if (goal) useGoals.getState().keep(goal, "latest");
-      useGoals.getState().setDraft(id, null);
-    },
-    (failure) => {
-      keepDraft(true);
-      return settle(id, failure);
-    },
-  );
+  refused: { why: GoalProblem | "signed_out" } | null,
+): Promise<Saved<GoalHere>> {
+  const here = () => {
+    const goal = findGoal(store(), id);
+    return goal && { ...goal, waits: waitsOf(goal) };
+  };
+  const goal = here();
+  if (!goal || refused?.why === "signed_out") return SIGNED_OUT;
+  if (!refused || refused.why === "offline" || !goal.waits) return savedIn(useGoals, here);
+  return { ok: false, failure: refused.why, id };
+}
+
+async function sendSaved(id: string): Promise<Saved<GoalHere>> {
+  const { id: last, refused } = await sendGoal(id);
+  return stands(last, refused);
 }
 
 /**
- * Finishes a goal: it becomes a milestone too, and can no longer be changed. What was ticked
- * here is sent first; when that cannot be, the goal stays as it is.
+ * Sends what waits of a goal now, with its steps: Try again. One that has gone from the account
+ * goes as a new one.
+ */
+export async function sendGoalAgain(id: string): Promise<Saved<GoalHere>> {
+  if (!claim()) return SIGNED_OUT;
+  const own = waitingOf(id);
+  if (own?.why === "missing") store().wait(own);
+  const { id: last, refused } = await sendAllOf(id);
+  return stands(last, refused);
+}
+
+/**
+ * The goal was changed elsewhere too, and the member's own words are to stand: what they changed
+ * goes over what the account says now; the rest stays as it is there.
+ */
+export async function keepMine(id: string): Promise<Saved<GoalHere>> {
+  const own = waitingOf(id);
+  if (!claim() || !own) return SIGNED_OUT;
+  const newest = accountGoal(store(), id);
+  if (own.base && newest) {
+    const change = { mine: own.fields, base: GOAL_WORDS.of(own.base) };
+    store().wait({ ...own, fields: onto(change, GOAL_WORDS.of(newest)).mine, base: newest });
+  }
+  return sendSaved(id);
+}
+
+/** The same from the form, with the words that are in it. */
+export async function saveMine(save: GoalSave): Promise<Saved<GoalHere>> {
+  if (!claim()) return SIGNED_OUT;
+  const waiting = toWait(save);
+  if (!waiting || waitingOf(waiting.id)?.why !== "changed") return saveGoal(save);
+  store().wait(waiting);
+  store().setDraft(waiting.id, null);
+  return keepMine(waiting.id);
+}
+
+/** The member lets go of what waits for a goal here: the goal is what the account has. */
+export function discardMine(id: string): void {
+  if (claim()) store().letGo(id);
+}
+
+/**
+ * What was written for a goal that was finished meanwhile is kept as an entry of its journal
+ * (`fields`: src/goals/words.ts, asJournal).
+ */
+export async function keepAsJournal(
+  id: string,
+  fields: JournalFields,
+): Promise<Saved<JournalHere>> {
+  if (!claim()) return SIGNED_OUT;
+  const saving = writeJournal(fields, id);
+  // It is an entry that waits by now: nothing of it is lost with this.
+  store().letGo(id);
+  return saving;
+}
+
+// --- What can be done with one -------------------------------------------------------------------
+
+/**
+ * Brings all that waits of a goal to the account, before something that can only be asked of one
+ * that is whole there. Gives its id there, or why it could not be.
+ */
+async function brought(id: string): Promise<Outcome<string>> {
+  const { id: last, refused } = await sendAllOf(id);
+  if (!refused) return { ok: true, value: last };
+  return refused.why === "signed_out" ? SIGNED_OUT : { ok: false, failure: refused.why };
+}
+
+/**
+ * Finishes a goal: it becomes a milestone too, and can no longer be changed. What was written and
+ * ticked here is sent first; when that cannot be, the goal stays as it is.
  */
 export async function completeGoal(id: string): Promise<Outcome> {
-  const waiting = () => useGoals.getState().ticks.some((k) => k.goalId === id);
+  const there = await brought(id);
+  if (!there.ok) return there;
+  const goalId = there.value;
+  const waiting = () => store().ticks.some((k) => k.goalId === goalId);
   if (waiting()) {
     const failure = await sendGoalTicks();
     if (waiting()) return { ok: false, failure: failure ?? "server" };
   }
   return asMember(
-    (change) => change(() => getGoalsApi().complete(id)),
+    (mine) => inTurn(mine, () => getGoalsApi().complete(goalId)),
     ({ goal }) => {
-      useGoals.getState().keep(goal, "latest");
+      store().keep(goal, "latest");
       milestonesChanged();
     },
-    (failure) => settle(id, failure),
+    (failure) => settle(goalId, failure),
   );
-}
-
-/** Archive puts a goal away; Restore brings it back to In progress. */
-export function setArchived(id: string, archived: boolean): Promise<Outcome> {
-  return asMember(
-    (change) => change(() => (archived ? getGoalsApi().archive(id) : getGoalsApi().restore(id))),
-    (goal) => useGoals.getState().keep(goal, "latest"),
-    (failure) => settle(id, failure),
-  );
-}
-
-export function deleteGoal(id: string): Promise<Outcome> {
-  return asMember(
-    (change) => change(() => getGoalsApi().remove(id)),
-    () => goalGone(id),
-    () => undefined,
-  );
-}
-
-/** A step ticked or unticked: drawn at once, and sent as soon as it can be (src/sync/account.ts). */
-export function tickStep(goalId: string, stepId: string, isCompleted: boolean): void {
-  if (claimFor(useGoals)) useGoals.getState().tick({ goalId, stepId, isCompleted });
-}
-
-/** Keeps what is typed in a goal's New step ("" for nothing), with the id of an earlier try. */
-export function writeStep(goalId: string, label: string): void {
-  if (!claimFor(useGoals)) return;
-  const { steps, setStep } = useGoals.getState();
-  setStep(goalId, label ? { id: steps[goalId]?.id ?? null, label } : null);
 }
 
 /**
- * Add step: what is typed in New step, under an id kept until the server has it (createGoal).
- * What is typed after it while it is on its way stays in the field, as the next step.
+ * Archive puts a goal away; Restore brings it back to In progress. What waits of it goes first; a
+ * change on which the member has to decide does not stop it, where the account has the goal.
  */
-export function addStep(goalId: string): Promise<Outcome> {
-  let sent = "";
+export async function setArchived(id: string, archived: boolean): Promise<Outcome> {
+  const there = await brought(id);
+  const undecided = !there.ok && (there.failure === "changed" || there.failure === "invalid");
+  if (!there.ok && !(undecided && !newGoalOf(id))) return there;
+  const goalId = there.ok ? there.value : id;
+  const api = getGoalsApi();
   return asMember(
-    async (change) => {
-      const typed = useGoals.getState().steps[goalId];
-      sent = typed?.label ?? "";
-      const step = { id: typed?.id ?? newId(), label: storableGoalText(sent) };
-      useGoals.getState().setStep(goalId, { id: step.id, label: sent });
-      const goal = await change(() => getGoalsApi().addStep(goalId, step));
-      // Added by an earlier try, with other words: it says what is typed now.
-      const there = goal.checklist.find((s) => s.id === step.id);
-      return there && there.label !== step.label
-        ? change(() => getGoalsApi().updateStep(goalId, step.id, { label: step.label }))
-        : goal;
-    },
-    (goal) => {
-      const typed = useGoals.getState().steps[goalId]?.label ?? "";
-      const next = typed.startsWith(sent) ? typed.slice(sent.length).trimStart() : typed;
-      useGoals.getState().setStep(goalId, next ? { id: null, label: next } : null);
-      useGoals.getState().keep(goal, "changed");
-    },
-    (failure) => {
-      const { steps, setStep } = useGoals.getState();
-      const typed = steps[goalId];
-      if (failure === "id_taken" && typed) setStep(goalId, { ...typed, id: null });
-      return settle(goalId, failure);
-    },
+    (mine) => inTurn(mine, () => (archived ? api.archive(goalId) : api.restore(goalId))),
+    (goal) => store().keep(goal, "latest"),
+    (failure) => settle(goalId, failure),
   );
 }
 
-export function removeStep(goalId: string, stepId: string): Promise<Outcome> {
+/**
+ * Deletes a goal. One that only this phone has goes at once; one that the account has needs the
+ * internet for it.
+ */
+export async function deleteGoal(id: string): Promise<Outcome> {
+  if (newGoalOf(id)) {
+    if (!claim()) return SIGNED_OUT;
+    store().drop(id);
+    useJournals.getState().letGoalGo(id);
+    // A try whose answer was lost may have made it: the account is told. Its entries do not
+    // have to wait for it any more.
+    void sendWaitingGoals().then(sendWaitingJournals);
+    return { ok: true, value: undefined };
+  }
   return asMember(
-    (change) => change(() => getGoalsApi().removeStep(goalId, stepId)),
-    () => useGoals.getState().removeStep(goalId, stepId),
+    (mine) => inTurn(mine, () => getGoalsApi().remove(id)),
+    () => goalDeleted(id),
+  );
+}
+
+// --- Its steps -----------------------------------------------------------------------------------
+
+/** A step ticked or unticked: drawn at once, and sent as soon as it can be (src/sync/account.ts). */
+export function tickStep(goalId: string, stepId: string, isCompleted: boolean): void {
+  if (claim()) store().tick({ goalId, stepId, isCompleted });
+}
+
+/** Keeps what is typed in a goal's New step ("" for nothing). */
+export function writeStep(goalId: string, label: string): void {
+  if (claim()) store().setStep(goalId, label);
+}
+
+/**
+ * Add step: what is typed in New step stands in the goal at once, and goes to the account after
+ * its goal. Gives the goal as it stands then; a step that was refused waits with it
+ * (sendGoalAgain).
+ */
+export async function addStep(goalId: string): Promise<Saved<GoalHere>> {
+  if (!claim()) return SIGNED_OUT;
+  const id = newId();
+  store().waitStep({ id, goalId, label: storableGoalText(store().steps[goalId] ?? "") });
+  store().setStep(goalId, "");
+  const before = newGoalOf(goalId);
+  if (!before) return stands(goalId, await sendNewStep(id));
+  return isSettled(before.why) ? stands(goalId, null) : sendGoalAgain(goalId);
+}
+
+/** Removes a step: one that only this phone has at once, else in the account. */
+export async function removeStep(goalId: string, stepId: string): Promise<Outcome> {
+  if (store().waitingSteps.some((w) => w.id === stepId)) {
+    if (!claim()) return SIGNED_OUT;
+    store().drop(stepId);
+    void sendWaitingGoals();
+    return { ok: true, value: undefined };
+  }
+  return asMember(
+    (mine) => inTurn(mine, () => getGoalsApi().removeStep(goalId, stepId)),
+    () => store().removeStep(goalId, stepId),
     (failure) => settle(goalId, failure),
   );
 }

@@ -24,18 +24,19 @@ import { counted, useT, type Translate } from "@/i18n";
 import { useToday } from "@/reminders/useToday";
 import { useNav } from "@/routes/nav";
 import { useBackOnline, useWhenShown } from "@/routes/whenShown";
-import { useGoals } from "@/store/goals";
+import { goalsHere, useGoals } from "@/store/goals";
 import { syncGoalTicks } from "@/sync/account";
 import { space } from "@/theme/tokens";
+import { waitsLine } from "@/waiting/words";
 import { refreshGoals } from "./actions";
-import { withTicks, type Goal, type GoalList } from "./model";
+import { waitsOf, withTicks, type GoalHere, type GoalList } from "./model";
 import { goalPath, NEW_GOAL_PATH } from "./paths";
 import { ReturnCard, useReturnCards } from "./ReturnCard";
 import { stepsLine, whenLine } from "./words";
 
 /** The goals under one half of the toggle; the archived ones are folded under In progress. */
-function goalsOf(list: GoalList): Goal[] {
-  const { current, completed } = useGoals.getState();
+function goalsOf(list: GoalList): GoalHere[] {
+  const { current, completed } = goalsHere(useGoals.getState());
   return list === "current" ? current.filter((g) => g.status === "active") : completed;
 }
 
@@ -53,8 +54,10 @@ function summary(t: Translate, list: GoalList): string {
  * progress at the left, Completed at the right, the chosen half filled. In progress has New goal
  * and the goals, and at its end the archived ones, folded; Completed has the finished goals,
  * the latest first. Each goal is one card that opens its page. Both lists are asked for each
- * time the page is shown, and are kept on the phone, so they read offline. While an account
- * signs out, the page stays as it is until the landing is there (useWhileSignedIn).
+ * time the page is shown, and are kept on the phone, so they read offline. What was saved here
+ * and is not in the account yet stands in its list, and says so; with a server that has no goals
+ * yet, only that is shown. While an account signs out, the page stays as it is until the landing
+ * is there (useWhileSignedIn).
  */
 export function GoalsPage({ initial }: { initial: GoalList }) {
   const t = useT();
@@ -62,8 +65,7 @@ export function GoalsPage({ initial }: { initial: GoalList }) {
   const today = useToday();
   const [list, setList] = useState(initial);
   const chosen = useRef(initial);
-  const current = useWhileSignedIn(useGoals((s) => s.current));
-  const completed = useWhileSignedIn(useGoals((s) => s.completed));
+  const here = useWhileSignedIn(useGoals(goalsHere));
   const fetched = useWhileSignedIn(useGoals((s) => s.fetched));
   const unavailable = useWhileSignedIn(useGoals((s) => s.unavailable));
   useAnnounced(unavailable ? t("goals.unavailable") : null);
@@ -89,9 +91,15 @@ export function GoalsPage({ initial }: { initial: GoalList }) {
   useWhenShown(load);
   useBackOnline(load, problems.current === "offline" || problems.completed === "offline");
 
+  const { current, completed } = here;
   const active = current.filter((g) => g.status === "active");
   const archived = current.filter((g) => g.status === "archived");
-  const shown = list === "current" ? active : completed;
+  // A server without goals has no lists: only what was written here stands on the page.
+  const shown = unavailable
+    ? [...current, ...completed].filter(waitsOf)
+    : list === "current"
+      ? active
+      : completed;
   const shownIds = shown.map((g) => g.id);
   const archivedIds = archived.map((g) => g.id);
   const known = fetched[list] || (list === "current" ? current : completed).length > 0;
@@ -107,7 +115,7 @@ export function GoalsPage({ initial }: { initial: GoalList }) {
 
   const toggle = useRef<ViewRef>(null);
   const cards = useReturnCards(toggle);
-  const card = (goal: Goal, ids: readonly string[]) => (
+  const card = (goal: GoalHere, ids: readonly string[]) => (
     <ReturnCard
       testID={`goal-${goal.id}`}
       id={goal.id}
@@ -116,6 +124,7 @@ export function GoalsPage({ initial }: { initial: GoalList }) {
       title={goal.title}
       subtitle={whenLine(t, goal, today) ?? undefined}
       meta={goal.status === "completed" ? undefined : [stepsLine(t, withTicks(goal, ticks))]}
+      waits={waitsLine(t, waitsOf(goal))}
       hint={t("goals.open.hint")}
       onPress={() => nav.navigate(goalPath(goal.id))}
     />
@@ -127,7 +136,7 @@ export function GoalsPage({ initial }: { initial: GoalList }) {
       title={t("site:profile.section.goals")}
       testID="screen-goals"
       list={{
-        data: unavailable ? [] : shown,
+        data: shown,
         keyExtractor: (g) => g.id,
         gap: space.close,
         renderItem: (g) => (

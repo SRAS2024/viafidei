@@ -7,7 +7,7 @@ import { SAVED_PAGES, savedCounts, savedJournalsCount } from "@/mycontent/saved"
 import { SavedNavCard, usePrayingList } from "@/mycontent/SavedParts";
 import { useNav } from "@/routes/nav";
 import { useFavorites } from "@/store/favorites";
-import { useJournals } from "@/store/journals";
+import { journalsHere, useJournals } from "@/store/journals";
 import { useSavedReadings } from "@/store/savedReadings";
 import { space } from "@/theme/tokens";
 
@@ -29,7 +29,7 @@ export default function Saved() {
     [praying, favorites, readings],
   );
   // The journals kept on this phone (the Journals page brings their list each time it opens).
-  const journals = useJournals(savedJournalsCount);
+  const journals = useJournals((s) => savedJournalsCount({ ...s, entries: journalsHere(s) }));
 
   return (
     <Screen header="tab" title={t("tabs.saved")} testID="screen-my-content">

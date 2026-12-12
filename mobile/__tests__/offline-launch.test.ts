@@ -39,7 +39,7 @@ function launch(answer: (url: string) => Promise<Response>): jest.Mock {
     title: "Lent",
     body: "Words not saved yet",
     date: "2026-12-12",
-    failed: true,
+    opened: null,
   });
   resetBootForTests();
   return net;

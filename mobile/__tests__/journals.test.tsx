@@ -3,8 +3,9 @@
  * card is title + faded date, "No Journals", the calm "not available yet"), "+" and the new
  * journal (Title required and focused, Date today and spoken in full, the six formatting buttons
  * with their words and what they announce, Save), the read view (marks drawn: headings, lists,
- * quotations), "⋯" with Edit and a red Delete that asks first, a failed save keeping the draft
- * with Try again, and the phone forgetting everything when the account goes.
+ * quotations), "⋯" with Edit and a red Delete that asks first, a refused save keeping the words
+ * with Try again, and the phone forgetting everything when the account goes. What is written
+ * without internet: journal-waits.test.tsx.
  */
 import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
@@ -20,10 +21,10 @@ import {
 import { ApiError } from "@/api/errors";
 import { clearAccountDataHere, handOver, signOut } from "@/account";
 import { refreshJournals, saveJournal } from "@/journal/actions";
-import { todayDate, type JournalEntry } from "@/journal/model";
+import { todayDate, type JournalEntry, type JournalFields } from "@/journal/model";
 import { signedInForTests } from "@/onboarding/gate";
 import { useAccount } from "@/store/account";
-import { forgetJournals, useJournals } from "@/store/journals";
+import { forgetJournals, NEW_DRAFT, useJournals } from "@/store/journals";
 import { useSettings } from "@/store/settings";
 
 jest.mock("expo-network", () => ({
@@ -122,7 +123,10 @@ function serve() {
     }
     if (method === "PATCH") {
       const found = server.find((e) => e.id === id)!;
-      Object.assign(found, body);
+      const { baseUpdatedAt: _base, ...words } = body as Partial<JournalEntry> & {
+        baseUpdatedAt?: string;
+      };
+      Object.assign(found, words);
       return { entry: found };
     }
     if (method === "DELETE") {
@@ -524,20 +528,20 @@ describe("writing a journal", () => {
     expect(useJournals.getState().entries.map((e) => e.title)).toEqual(["Gratitude"]);
   });
 
-  it("a save that fails keeps every word, says why, and Try again sends it", async () => {
+  it("a save that is refused keeps every word, says why, and Try again sends it", async () => {
     await open("/saved/journals/new");
     await fireEvent.changeText(await screen.findByTestId("journal-title"), "Gratitude");
     await fireEvent.changeText(screen.getByTestId("journal-body"), "Thank you.");
-    down = new ApiError("offline", 0);
+    down = new ApiError("server_error", 500);
     await fireEvent.press(screen.getByTestId("journal-save"));
-    expect(
-      await screen.findByText(/This could not be saved\. Your writing is still here/),
-    ).toBeTruthy();
+    expect(await screen.findByTestId("journal-failure")).toHaveTextContent(
+      /^This is not in your account yet because of a problem on our side\./,
+    );
     expect(screen.getByDisplayValue("Gratitude")).toBe(screen.getByTestId("journal-title"));
-    expect(useJournals.getState().drafts.new).toMatchObject({
-      title: "Gratitude",
-      body: "Thank you.",
-      failed: true,
+    // It is kept as what it is: saved here, and not in the account yet.
+    expect(useJournals.getState()).toMatchObject({
+      drafts: {},
+      waiting: [{ fields: { title: "Gratitude", body: "Thank you." }, base: null, why: "server" }],
     });
     const retry = screen.getByTestId("journal-retry");
     expect(retry.props.accessibilityLabel).toBe("Try again");
@@ -546,7 +550,7 @@ describe("writing a journal", () => {
     await act(async () => jest.advanceTimersByTime(1000));
     await act(async () => await fireEvent.press(retry));
     await waitFor(() => expect(server.map((e) => e.title)).toEqual(["Gratitude"]));
-    expect(useJournals.getState().drafts).toEqual({});
+    expect(useJournals.getState()).toMatchObject({ drafts: {}, waiting: [] });
   });
 
   it("the draft is back when the page is opened again, and Discard clears it", async () => {
@@ -556,7 +560,7 @@ describe("writing a journal", () => {
         title: "Half",
         body: "Written",
         date: "2026-12-01",
-        failed: false,
+        opened: null,
       });
     });
     await open("/saved/journals/new");
@@ -582,7 +586,7 @@ describe("writing a journal", () => {
     });
   });
 
-  it("changing a journal sends only what it holds and returns to reading it", async () => {
+  it("changing a journal sends only what was changed, and returns to reading it", async () => {
     server = [RETREAT];
     await open("/saved/journals/j2");
     const sheet = jest
@@ -598,7 +602,8 @@ describe("writing a journal", () => {
       expect(mockSend).toHaveBeenCalledWith(
         "PATCH",
         "/me/journal/j2",
-        { title: "Silent retreat", body: "Quiet days.", date: "2026-11-20" },
+        // With the version that was changed: a newer one is never written over.
+        { title: "Silent retreat", baseUpdatedAt: "2026-11-20T08:00:00.000Z" },
         { auth: true },
       ),
     );
@@ -610,24 +615,29 @@ describe("the phone forgets the journals with the account", () => {
   const fill = () => {
     useJournals.getState().claim(ME);
     useJournals.getState().setList([ADVENT]);
-    useJournals
-      .getState()
-      .setDraft("new", { title: "t", body: "b", date: "2026-12-01", failed: true });
+    const words = { title: "t", body: "b", date: "2026-12-01" };
+    useJournals.getState().setDraft("new", { ...words, opened: null });
+    useJournals.getState().wait({ id: "w1", fields: words, base: null, goalId: null });
+    useJournals.setState({ gone: ["w2"] });
   };
+  /** Nothing of anybody is here. */
+  const EMPTY = { owner: null, entries: [], drafts: {}, waiting: [], gone: [] };
+  const write = (fields: JournalFields) =>
+    saveJournal({
+      ...{ fields, entry: null, id: null, goalId: null, key: NEW_DRAFT },
+      opened: { title: "", body: "", date: "" },
+    });
 
   it("on sign-out", async () => {
     await act(async () => fill());
     await act(async () => signOut());
-    expect(useJournals.getState().entries).toEqual([]);
-    expect(useJournals.getState().drafts).toEqual({});
-    expect(useJournals.getState().owner).toBeNull();
+    expect(useJournals.getState()).toMatchObject(EMPTY);
   });
 
   it("when the account is deleted", async () => {
     await act(async () => fill());
     await act(async () => clearAccountDataHere());
-    expect(useJournals.getState().entries).toEqual([]);
-    expect(useJournals.getState().drafts).toEqual({});
+    expect(useJournals.getState()).toMatchObject(EMPTY);
   });
 
   it("when a different account takes the phone's place", async () => {
@@ -636,14 +646,13 @@ describe("the phone forgets the journals with the account", () => {
       useAccount.getState().setPrevious({ id: ME, favorites: [], parishId: null }),
     );
     await act(async () => handOver("u2"));
-    expect(useJournals.getState().entries).toEqual([]);
+    expect(useJournals.getState()).toMatchObject(EMPTY);
   });
 
   it("another account's cached journals are never shown to this one", async () => {
     await act(async () => fill());
     await act(async () => useJournals.getState().claim("u2"));
-    expect(useJournals.getState().entries).toEqual([]);
-    expect(useJournals.getState().owner).toBe("u2");
+    expect(useJournals.getState()).toMatchObject({ ...EMPTY, owner: "u2" });
   });
 
   // The account can go while a request is on its way: its answer is not this phone's to keep.
@@ -660,17 +669,19 @@ describe("the phone forgets the journals with the account", () => {
     expect(useJournals.getState().fetched).toBe(false);
   });
 
-  it("a save answered after the account signed out leaves no draft on the phone", async () => {
+  it("a save answered after the account signed out leaves nothing on the phone", async () => {
     let fail!: (e: unknown) => void;
     mockSend.mockImplementation(() => new Promise((_, reject) => (fail = reject)));
-    const saving = saveJournal(null, { title: "Private", body: "Words", date: "2026-12-06" });
-    await act(async () => signOut());
+    const saving = write({ title: "Private", body: "Words", date: "2026-12-06" });
+    // Log out gives what is on its way a moment, and no more.
+    const leaving = signOut();
+    await act(async () => jest.advanceTimersByTimeAsync(5000));
+    await leaving;
     await act(async () => {
       fail(new ApiError("offline", 0));
-      await saving;
+      expect(await saving).toEqual({ ok: false, failure: "signed_out" });
     });
-    expect(useJournals.getState().drafts).toEqual({});
-    expect(useJournals.getState().owner).toBeNull();
+    expect(useJournals.getState()).toMatchObject(EMPTY);
   });
 
   it("an editor left open keeps nothing on the phone when the account signs out", async () => {

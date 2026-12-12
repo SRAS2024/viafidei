@@ -95,8 +95,8 @@ const inWords = (date: string) =>
     new Date(`${date}T12:00:00`),
   );
 const step = (id: string, label: string, isCompleted = false) => ({ id, label, isCompleted });
-/** What a change that got no answer is answered with. */
-const NO_ANSWER = translate("en", "error.noAnswer");
+/** What is said when something that only the internet can do gets no answer. */
+const NEEDS_INTERNET = translate("en", "waits.needsInternet");
 
 let server: GoalsServer;
 let stopSync: () => void;
@@ -526,7 +526,7 @@ describe("a double press", () => {
     await settle(200);
     await press("goal-retry");
     await settle();
-    expect(said()).toEqual([NO_ANSWER]);
+    expect(said()).toEqual([NEEDS_INTERNET]);
   });
 
   it("on Remove due date does not start the goal, whose button comes up in its place", async () => {
@@ -805,63 +805,87 @@ describe("the checklist", () => {
     expect(screen.getByTestId("step-new").props.accessibilityLabel).toBe("New step");
   });
 
-  it("offline Add step keeps what is typed and says why; Try again adds it once", async () => {
+  it("offline Add step: it stands in the goal at once, says where it is, and goes by itself once", async () => {
     await openGoal("g1");
     await type("step-new", "Salt");
+    // It arrives, and the answer does not.
     server.lose = 1;
     await press("step-add");
     await settle();
-    expect(said()).toEqual([NO_ANSWER]);
-    expect(screen.getByTestId("step-new")).toHaveDisplayValue("Salt");
+    expect(said()).toEqual([
+      "Step added: Salt. Saved on this device. It goes to your account when you are online again.",
+    ]);
+    expect(screen.getByTestId("step-new")).toHaveDisplayValue("");
+    const { id } = useGoals.getState().waitingSteps[0]!;
+    expect(screen.getByTestId(`step-${id}`).props).toMatchObject({
+      accessibilityRole: "checkbox",
+      accessibilityLabel: "Salt. Not in your account yet",
+    });
+    // For the eye too.
+    expect(screen.getByTestId(`step-${id}`)).toHaveTextContent("SaltNot in your account yet");
+    expect(screen.getByRole("header", { name: "Checklist, 0 of 4 steps done" })).toBeTruthy();
+    expect(screen.queryByTestId("goal-failure")).toBeNull();
     quiet();
-    await press("goal-retry");
+    await internet(true);
     await settle();
     expect(server.goal("g1")!.checklist.map((s) => s.label)).toEqual([
-      "Fish",
-      "Water",
-      "Bread",
-      "Salt",
+      ...["Fish", "Water", "Bread", "Salt"],
     ]);
-    expect(said()).toEqual(["Step added: Salt"]);
-    expect(screen.queryByTestId("goal-failure")).toBeNull();
-    // Try again has gone with its notice: on to the field.
-    expect(landedOn()).toBe("step-new");
+    expect(screen.getByTestId(`step-${id}`).props.accessibilityLabel).toBe("Salt");
+    expect(said()).toEqual(["Goal saved."]);
+    expect(landedOn()).toBeUndefined();
   });
 
-  it("words changed after a refusal: Try again adds and names what is typed now", async () => {
+  it("offline, one step after another: each waits, in its order, and can be removed again", async () => {
     await openGoal("g1");
-    await type("step-new", "Salt");
     server.down = OFFLINE;
+    for (const label of ["Salt", "Oil", "Ash"]) {
+      await type("step-new", label);
+      await press("step-add");
+      await settle();
+    }
+    const [salt, oil, ash] = useGoals.getState().waitingSteps;
+    quiet();
+    await press(`step-remove-${oil!.id}`);
+    await settle();
+    expect(said()).toEqual(["Step removed: Oil"]);
+    expect(landedOn()).toBe(`step-${ash!.id}`);
+    expect(screen.queryByTestId(`step-${oil!.id}`)).toBeNull();
+    await press(`step-${salt!.id}`);
+    expect(screen.getByTestId(`step-${salt!.id}`)).toBeChecked();
+    server.down = null;
+    await internet(true);
+    await settle(2000);
+    expect(server.goal("g1")!.checklist.slice(3)).toMatchObject([
+      { label: "Salt", isCompleted: true },
+      { label: "Ash", isCompleted: false },
+    ]);
+    expect(useGoals.getState()).toMatchObject({ waitingSteps: [], ticks: [], gone: [] });
+  });
+
+  it("a step that the website did not take says why, and Try again adds it once", async () => {
+    await openGoal("g1");
+    server.down = new ApiError("server_error", 500);
+    await type("step-new", "Salt");
     await press("step-add");
     await settle();
-    server.down = null;
+    const why = translate("en", "waits.server");
+    expect(said()).toEqual([why]);
+    expect(screen.getByTestId("goal-words-failure")).toHaveTextContent(`${why}Try again`);
+    // What is typed next is the next step.
     await type("step-new", "Oil");
-    quiet();
-    await press("goal-retry");
-    await settle();
-    expect(server.goal("g1")!.checklist.at(-1)!.label).toBe("Oil");
-    expect(server.goal("g1")!.checklist).toHaveLength(4);
-    expect(said()).toEqual(["Step added: Oil"]);
-  });
-
-  it("nothing typed any more: Try again is refused at the field, as Add step is", async () => {
-    await openGoal("g1");
-    await type("step-new", "Salt");
-    server.down = OFFLINE;
-    await press("step-add");
-    await settle();
     server.down = null;
-    await type("step-new", "");
-    const asked = server.asked("POST").length;
     quiet();
-    await press("goal-retry");
+    await press("goal-words-retry");
     await settle();
-    expect(server.asked("POST")).toHaveLength(asked);
-    expect(landedOn()).toBe("step-new");
-    expect(screen.getByTestId("step-new").props.accessibilityLabel).toBe(
-      "New step, Write the step first.",
-    );
-    expect(said()).toEqual([]);
+    expect(server.goal("g1")!.checklist.map((s) => s.label)).toEqual([
+      ...["Fish", "Water", "Bread", "Salt"],
+    ]);
+    expect(said()).toEqual(["Goal saved."]);
+    expect(screen.queryByTestId("goal-words-failure")).toBeNull();
+    // Try again has gone with its notice: the page is named.
+    expect(landedOn()).toBe("screen-title");
+    expect(screen.getByTestId("step-new")).toHaveDisplayValue("Oil");
   });
 
   it("pressed twice before the page draws again, one step is added", async () => {
@@ -886,7 +910,7 @@ describe("the checklist", () => {
     await type("step-new", "Salt");
     await press("step-add");
     await settle(5000);
-    await type("step-new", "Salt, bread");
+    await type("step-new", "Oil");
     await fireEvent(screen.getByTestId("step-new"), "submitEditing");
     await act(async () => go());
     await settle();
@@ -894,7 +918,7 @@ describe("the checklist", () => {
     expect(server.goal("g1")!.checklist.map((s) => s.label)).toContain("Salt");
     expect(said()).toEqual(["Step added: Salt"]);
     // What was typed after it is the next step, still to be added.
-    expect(screen.getByTestId("step-new")).toHaveDisplayValue(", bread");
+    expect(screen.getByTestId("step-new")).toHaveDisplayValue("Oil");
   });
 
   it("another page opened while a step is being removed keeps the screen reader", async () => {
@@ -984,14 +1008,14 @@ describe("Mark complete", () => {
     await answer("Mark complete");
     await settle();
     expect(app.getPathname()).toBe(`${LIST}/g1`);
-    expect(said()).toEqual([NO_ANSWER]);
-    expect(screen.getByTestId("goal-failure")).toHaveTextContent(/^No answer came back/);
+    expect(said()).toEqual([NEEDS_INTERNET]);
+    expect(screen.getByTestId("goal-failure")).toHaveTextContent(/^This needs the internet/);
     // It failed again: said again, and the button keeps its place.
     server.down = OFFLINE;
     quiet();
     await press("goal-retry");
     await settle();
-    expect(said()).toEqual([NO_ANSWER]);
+    expect(said()).toEqual([NEEDS_INTERNET]);
     expect(screen.getByTestId("goal-retry")).toBeTruthy();
     server.down = null;
     await press("goal-retry");
@@ -1180,7 +1204,7 @@ describe("Archive, Restore and Delete", () => {
     server.down = OFFLINE;
     await press("goal-archive");
     await settle();
-    expect(said()).toEqual([NO_ANSWER]);
+    expect(said()).toEqual([NEEDS_INTERNET]);
     expect(server.goal("g1")!.status).toBe("active");
     server.down = null;
     quiet();
@@ -1436,23 +1460,27 @@ describe("New goal", () => {
     expect(landedOn()).toBe("goal-form-due");
   });
 
-  it("offline every word stays, the page says why, and Try again makes the goal once", async () => {
+  it("offline the goal is saved here, its page opens, and it goes by itself, once", async () => {
     const app = await openForm();
     await type("goal-form-title", "Fast");
     await type("goal-form-description", "Fridays");
+    // It arrives, and the answer does not.
     server.lose = 1;
     await press("goal-start");
     await settle();
-    expect(app.getPathname()).toBe(`${LIST}/new`);
-    expect(said()).toEqual([
-      expect.stringMatching(/could not be saved.*Your writing is still here/),
-    ]);
-    expect(screen.getByTestId("goal-form-title")).toHaveDisplayValue("Fast");
-    expect(screen.getByTestId("goal-form-description")).toHaveDisplayValue("Fridays");
-    await press("goal-form-retry");
+    const { id } = useGoals.getState().waiting[0]!;
+    expect(app.getPathname()).toBe(`${LIST}/${id}`);
+    expect(said()).toEqual([translate("en", "waits.saved")]);
+    expect(landedOn()).toBe("screen-title");
+    expect(screen.getByTestId("goal-words-waits")).toHaveTextContent(
+      translate("en", "waits.new.page"),
+    );
+    quiet();
+    await internet(true);
     await settle();
-    expect(server.rows).toHaveLength(1);
-    expect(app.getPathname()).toBe(`${LIST}/${server.rows[0]!.id}`);
+    expect(server.rows).toMatchObject([{ id, title: "Fast", description: "Fridays" }]);
+    expect(said()).toEqual(["Goal saved."]);
+    expect(screen.queryByTestId("goal-words-waits")).toBeNull();
   });
 
   it("pressed twice before the page draws again, one goal is made", async () => {
@@ -1577,13 +1605,14 @@ describe("Edit", () => {
       "March 19, 2027",
     );
     quiet();
+    const baseUpdatedAt = server.goal("g1")!.updatedAt;
     await type("goal-form-title", "Fast well");
     await press("goal-form-due-remove");
     await settle();
     await press("goal-save");
     await settle();
     expect(server.bodies).toEqual([
-      { at: "PATCH /me/goals/g1", body: { title: "Fast well", dueDate: null } },
+      { at: "PATCH /me/goals/g1", body: { title: "Fast well", dueDate: null, baseUpdatedAt } },
     ]);
     expect(app.getPathname()).toBe(`${LIST}/g1`);
     expect(said()).toEqual(["Due date removed.", "Goal saved."]);
@@ -1591,7 +1620,7 @@ describe("Edit", () => {
     expect(screen.getByRole("header", { name: "Fast well" })).toBeTruthy();
   });
 
-  it("deleted on the website while it is being changed: the words stay on the page", async () => {
+  it("deleted on the website while it is being changed: the words stay, and where they are", async () => {
     const app = await openGoal("g1");
     await press("goal-edit");
     await settle();
@@ -1601,17 +1630,26 @@ describe("Edit", () => {
     await settle();
     expect(app.getPathname()).toBe(`${LIST}/g1/edit`);
     expect(screen.getByTestId("goal-form-title")).toHaveDisplayValue("Fast well");
-    expect(screen.getByTestId("goal-form-failure")).toHaveTextContent(
-      "This goal is no longer here.",
-    );
+    const gone = translate("en", "waits.missing.goal");
+    expect(screen.getByTestId("goal-form-waits")).toHaveTextContent(`${gone}Save as a new goal`);
     expect(screen.queryByTestId("goal-form-retry")).toBeNull();
-    // The goal's own page, under it, says the same when it is come back to.
+    // The goal's own page, under it, has them too, and says the same when it is come back to.
     quiet();
     await fireEvent.press(
       within(screen.getByTestId("screen-goal-edit")).getByTestId("header-back"),
     );
     await settle();
-    expect(screen.getByTestId("goal-gone")).toBeTruthy();
+    expect(screen.getByRole("header", { name: "Fast well" })).toBeTruthy();
+    expect(screen.getByTestId("goal-words-waits")).toHaveTextContent(`${gone}Save as a new goal`);
+    expect(said()).toEqual([gone]);
+  });
+
+  it("deleted on the website, with nothing written for it here: its page says so", async () => {
+    await openGoal("g1");
+    server.rows = [];
+    await comeBack();
+    await settle();
+    expect(screen.getByTestId("goal-gone")).toHaveTextContent("This goal is no longer here.");
     expect(said()).toEqual(["This goal is no longer here."]);
     expect(landedOn()).toBe("screen-title");
   });

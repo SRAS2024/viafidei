@@ -5,10 +5,11 @@
  * JournalEditor.tsx (the toolbar), limits.ts and download/render-entry.ts (the reading rules).
  */
 import { civilDate, fromCivil, inRange } from "@/screens/time";
+import type { Waits } from "@/waiting/model";
 
 /** The longest a title and a body may be (the website's limits.ts; the server refuses more). */
 export const JOURNAL_TITLE_MAX = 200;
-export const JOURNAL_BODY_MAX = 20000;
+export const JOURNAL_BODY_MAX = 100_000;
 
 /** One journal as the server keeps it (docs/api-v1.md §7, "Journals"). */
 export type JournalEntry = {
@@ -26,6 +27,18 @@ export type JournalEntry = {
 
 /** What the member writes: the three fields. */
 export type JournalFields = { title: string; body: string; date: string };
+
+/** A journal as this phone shows it: as the account has it, with what waits here put over it. */
+export type JournalHere = JournalEntry & { waits?: Waits };
+
+/** An entry's words, and an entry with other words (src/waiting/send.ts). */
+export const JOURNAL_WORDS = {
+  of: ({ title, body, date }: JournalFields): JournalFields => ({ title, body, date }),
+  on: (entry: JournalEntry, words: JournalFields): JournalEntry => ({
+    ...entry,
+    ...JOURNAL_WORDS.of(words),
+  }),
+};
 
 /** Today, where the member is (the local calendar day, not UTC). */
 export function todayDate(now: Date = new Date()): string {
@@ -51,8 +64,15 @@ export function storableJournalText(value: string): string {
   return typeof text.toWellFormed === "function" ? text.toWellFormed() : text;
 }
 
+/** What is written, as the journal keeps it. */
+export const storableFields = ({ title, body, date }: JournalFields): JournalFields => ({
+  title: storableJournalText(title).trim(),
+  body: storableJournalText(body),
+  date,
+});
+
 /** Pure and tested: newest date first, then the newest written. */
-export function sortJournals(entries: readonly JournalEntry[]): JournalEntry[] {
+export function sortJournals<E extends JournalEntry>(entries: readonly E[]): E[] {
   return [...entries].sort((a, b) =>
     a.date === b.date
       ? b.createdAt < a.createdAt

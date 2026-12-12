@@ -1,0 +1,44 @@
+import type { MessageKey, Translate } from "@/i18n";
+import { newGoalOf } from "@/store/goals";
+import { commonReason } from "@/waiting/words";
+import type { NotThere } from "@/waiting/useWaits";
+import type { JournalFailure } from "./actions";
+import type { JournalHere } from "./model";
+
+/**
+ * Pure and tested: why what was written in a journal is not in the account. Each of them says
+ * that the writing is still here.
+ */
+export function saveFailure(why: NotThere): MessageKey {
+  switch (why) {
+    case "invalid":
+      return "waits.invalid";
+    case "unavailable":
+      return "journals.unavailable";
+    case "missing":
+      return "waits.missing.journal";
+    case "changed":
+      return "waits.changed.journal";
+    default:
+      return commonReason(why);
+  }
+}
+
+/** Pure and tested: why a journal was not deleted (nothing was being saved). */
+export function deleteFailure(why: JournalFailure): MessageKey {
+  if (why === "offline") return "waits.needsInternet";
+  return why === "rate_limited" ? "error.tooManyChanges" : "error.generic";
+}
+
+/** Whether a new entry has to follow its goal, which is not in the account yet itself. */
+export const followsGoal = ({ waits, goalId }: Pick<JournalHere, "waits" | "goalId">): boolean =>
+  waits?.is === "new" && Boolean(goalId && newGoalOf(goalId));
+
+/**
+ * What is said once a journal is saved: in the account, or on this phone so far. `goalId`: the
+ * goal it was written for, which may have been deleted meanwhile.
+ */
+export function savedWords(t: Translate, saved: JournalHere, goalId: string | null): string {
+  if (saved.waits) return t(followsGoal(saved) ? "waits.savedAfterGoal" : "waits.saved");
+  return t(goalId && !saved.goalId ? "journals.savedWithoutGoal" : "journals.saved");
+}

@@ -22,16 +22,10 @@ import {
   saveJournal,
 } from "@/journal/actions";
 import { todayDate, type JournalFields } from "@/journal/model";
+import type { JournalDraft } from "@/journal/unsent";
 import { useAccount } from "@/store/account";
 import { forgetGoals } from "@/store/goals";
-import {
-  draftToOpen,
-  forgetJournals,
-  NEW_DRAFT,
-  newDraftKey,
-  useJournals,
-  type JournalDraft,
-} from "@/store/journals";
+import { draftToOpen, forgetJournals, NEW_DRAFT, newDraftKey, useJournals } from "@/store/journals";
 import { useSettings } from "@/store/settings";
 
 import {
@@ -134,6 +128,12 @@ async function openGoal() {
   quiet();
   return app;
 }
+/** Saves a new entry as its form does. */
+const write = (fields: JournalFields, id: string | null = null) =>
+  saveJournal({
+    ...{ fields, entry: null, id, goalId: null, key: NEW_DRAFT },
+    opened: { title: "", body: "", date: fields.date },
+  });
 /** Chooses from a journal's ⋯ menu (iOS's own action sheet). */
 async function choose(option: "Edit" | "Delete") {
   const sheet = jest
@@ -342,7 +342,7 @@ describe("on the goal's page", () => {
 });
 
 describe("a save that does not work", () => {
-  async function write() {
+  async function writeOne() {
     const app = await openGoal();
     await press("goal-journal-new");
     await settle();
@@ -351,44 +351,42 @@ describe("a save that does not work", () => {
     return app;
   }
 
-  it("offline every word stays; Try again writes the entry once, also after a lost answer", async () => {
-    const app = await write();
-    server.lose = 1;
+  it("a fault of the server: every word stays, and Try again writes the one entry as it is then", async () => {
+    const app = await writeOne();
+    server.down = new ApiError("server_error", 500);
     await press("journal-save");
     await settle();
-    expect(said()).toEqual([
-      expect.stringMatching(/could not be saved\. Your writing is still here/),
-    ]);
-    expect(server.entries).toHaveLength(1);
-    expect(journals().drafts[newDraftKey("g1")]).toMatchObject({
-      title: "Day one",
-      failed: true,
-      id: server.entries[0]!.id,
-    });
+    expect(app.getPathname()).toBe(`${GOAL}/journal/new`);
+    expect(said()).toEqual([expect.stringMatching(/because of a problem on our side/)]);
+    expect(screen.getByTestId("journal-title")).toHaveDisplayValue("Day one");
+    const [first] = server.bodies;
+    server.down = null;
     // Changed before it is sent again: the one entry says what is written now.
     await type("journal-title", "The first day");
     await press("journal-retry");
     await settle();
     expect(app.getPathname()).toBe(GOAL);
-    expect(server.entries).toMatchObject([{ title: "The first day", goalId: "g1" }]);
-    expect(journals().drafts).toEqual({});
+    expect(server.entries).toMatchObject([
+      { id: first!.body.id, title: "The first day", goalId: "g1" },
+    ]);
+    expect(journals()).toMatchObject({ drafts: {}, waiting: [] });
   });
 
   it("the same failure again is said again, and Try again keeps its place", async () => {
-    await write();
-    server.down = OFFLINE;
+    await writeOne();
+    server.down = new ApiError("server_error", 500);
     await press("journal-save");
     await settle();
     quiet();
     await press("journal-retry");
     await settle();
-    expect(said()).toEqual([expect.stringMatching(/could not be saved/)]);
+    expect(said()).toEqual([expect.stringMatching(/because of a problem on our side/)]);
     expect(screen.getByTestId("journal-retry")).toBeTruthy();
     expect(landedOn()).toBeUndefined();
   });
 
   it("pressed twice before the page draws again, one entry is written", async () => {
-    await write();
+    await writeOne();
     const save = pressOf(screen.getByTestId("journal-save"));
     await act(async () => {
       save();
@@ -399,7 +397,7 @@ describe("a save that does not work", () => {
   });
 
   it("pressed again while the page is closing, nothing more is written", async () => {
-    await write();
+    await writeOne();
     const closing = holdThePage();
     await press("journal-save");
     await settle();
@@ -411,7 +409,7 @@ describe("a save that does not work", () => {
   });
 
   it("the Agreement waits: said as it is, opened, and the entry is saved once it is accepted", async () => {
-    const app = await write();
+    const app = await writeOne();
     server.held = true;
     await press("journal-save");
     await settle();
@@ -427,7 +425,7 @@ describe("a save that does not work", () => {
   });
 
   it("the Agreement closed without accepting: the page says why it waits, and nothing is lost", async () => {
-    const app = await write();
+    const app = await writeOne();
     server.held = true;
     await press("journal-save");
     await settle();
@@ -452,7 +450,7 @@ describe("a save that does not work", () => {
   });
 
   it("however slow the answer, Save is busy until it is there; the reader is back on it then", async () => {
-    await write();
+    await writeOne();
     server.held = true;
     let go!: () => void;
     server.gate = new Promise<void>((resolve) => (go = resolve));
@@ -470,7 +468,7 @@ describe("a save that does not work", () => {
   });
 
   it("its goal was deleted meanwhile: the entry is kept, and the member is told where it is", async () => {
-    await write();
+    await writeOne();
     server.rows = [];
     await press("journal-save");
     await settle();
@@ -480,7 +478,7 @@ describe("a save that does not work", () => {
   });
 
   it("the page was left while it was on its way: what is in front stays", async () => {
-    const app = await write();
+    const app = await writeOne();
     let go!: () => void;
     server.gate = new Promise<void>((resolve) => (go = resolve));
     await press("journal-save");
@@ -496,8 +494,25 @@ describe("a save that does not work", () => {
     expect(journals().drafts).toEqual({});
   });
 
+  it("what was typed just before Save is not kept as unsaved while the answer is slow", async () => {
+    await writeOne();
+    let go!: () => void;
+    server.gate = new Promise<void>((resolve) => (go = resolve));
+    await type("journal-body", "Bread and water.");
+    await press("journal-save");
+    // Typing has rested meanwhile: its words are what is being saved.
+    await settle(3000);
+    expect(journals().drafts).toEqual({});
+    await act(async () => go());
+    await settle();
+    expect(journals().drafts).toEqual({});
+    await press("goal-journal-new");
+    await settle();
+    expect(screen.getByTestId("journal-title")).toHaveDisplayValue("");
+  });
+
   it("in another tab when the answer comes: nothing moves there, and the page has closed when they are back", async () => {
-    const app = await write();
+    const app = await writeOne();
     let go!: () => void;
     server.gate = new Promise<void>((resolve) => (go = resolve));
     await press("journal-save");
@@ -522,7 +537,7 @@ describe("a save that does not work", () => {
         title: "Half",
         body: "",
         date: "2026-12-01",
-        failed: false,
+        opened: null,
       });
     });
     await openGoal();
@@ -570,7 +585,7 @@ describe("the journal in Saved", () => {
   });
 
   it.each([
-    ["offline", OFFLINE, translate("en", "error.noAnswer")],
+    ["offline", OFFLINE, translate("en", "waits.needsInternet")],
     ["too many changes", TOO_MANY, translate("en", "error.tooManyChanges")],
     ["a server error", new ApiError("server_error", 500), translate("en", "error.generic")],
   ] as const)(
@@ -617,7 +632,7 @@ describe("the journal in Saved", () => {
         title: "Day three",
         body: "Almost.",
         date: "2026-12-03",
-        failed: true,
+        opened: null,
       });
     });
     const app = await openAt("/saved/journals");
@@ -635,11 +650,7 @@ describe("the journal in Saved", () => {
 
 describe("the journals on the phone", () => {
   const words = (title: string): JournalFields => ({ title, body: "", date: "2026-12-06" });
-  const draft = (title: string, more: Partial<JournalDraft> = {}): JournalDraft => ({
-    ...words(title),
-    failed: false,
-    ...more,
-  });
+  const draft = (title: string): JournalDraft => ({ ...words(title), opened: null });
 
   it("a goal's list replaces that goal's entries only", async () => {
     for (const [id, goalId] of [
@@ -681,23 +692,26 @@ describe("the journals on the phone", () => {
     expect(draftToOpen(rest, newDraftKey("g2"), () => false)).toBeNull();
   });
 
-  it("an id that is another entry's is made anew for the next try", async () => {
+  it("an id that is another entry's is made anew, and the entry is saved all the same", async () => {
     const taken = jest.spyOn(server.taken, "has").mockReturnValueOnce(true);
-    expect(await saveJournal(null, words("Advent"))).toMatchObject({ ok: false });
-    expect(journals().drafts[NEW_DRAFT]).toMatchObject({ title: "Advent", failed: true });
-    expect(journals().drafts[NEW_DRAFT]!.id).toBeUndefined();
+    const saved = await write(words("Advent"));
     taken.mockRestore();
-    expect(await saveJournal(null, words("Advent"))).toMatchObject({ ok: true });
     const [first, second] = server.bodies.map((b) => b.body.id);
     expect(second).not.toBe(first);
+    expect(saved).toMatchObject({ ok: true, value: { id: second, title: "Advent" } });
+    expect(server.entries).toMatchObject([{ id: second, title: "Advent" }]);
+    expect(journals().entries).toHaveLength(1);
   });
 
-  it("sent again with the same words, nothing more is changed", async () => {
+  it("sent again with the same words after a lost answer, nothing more is changed", async () => {
     server.lose = 1;
-    await saveJournal(null, words("Advent"));
-    expect(await saveJournal(null, words("Advent"))).toMatchObject({ ok: true });
+    const saved = await write(words("Advent"));
+    expect(saved).toMatchObject({ ok: true, value: { waits: { is: "new", why: null } } });
+    const { id } = (saved as { value: { id: string } }).value;
+    expect(await write(words("Advent"), id)).toMatchObject({ ok: true, value: { id } });
     expect(server.entries).toHaveLength(1);
     expect(server.asked("PATCH")).toEqual([]);
+    expect(journals().waiting).toEqual([]);
   });
 
   it("answers that come after the sign-out are for nobody", async () => {
@@ -705,14 +719,17 @@ describe("the journals on the phone", () => {
     await refreshGoalJournals("g1");
     let go!: () => void;
     server.gate = new Promise<void>((resolve) => (go = resolve));
-    const asked = [deleteJournal("j1"), refreshGoalJournals("g1"), saveJournal(null, words("x"))];
-    await act(async () => signOut());
+    const asked = [deleteJournal("j1"), refreshGoalJournals("g1"), write(words("x"))];
+    // Log out gives what is on its way a moment, and no more.
+    const leaving = signOut();
+    await act(async () => jest.advanceTimersByTimeAsync(5000));
+    await leaving;
     server.down = OFFLINE;
     go();
     for (const result of await Promise.all(asked)) {
       expect(result).toEqual({ ok: false, failure: "signed_out" });
     }
-    expect(journals()).toMatchObject({ owner: null, entries: [], drafts: {} });
+    expect(journals()).toMatchObject({ owner: null, entries: [], drafts: {}, waiting: [] });
   });
 });
 

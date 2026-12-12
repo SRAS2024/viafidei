@@ -36,7 +36,14 @@ export class JournalApi {
     return this.entry(await this.client.send("POST", "/me/journal", journal, { auth: true }));
   }
 
-  async update(id: string, fields: Partial<JournalFields>): Promise<JournalEntry> {
+  /**
+   * Changes only what is given. With `baseUpdatedAt`, the time of the version the change was made
+   * on, a server that has a newer one refuses it (409 changed_elsewhere, docs/api-v1.md).
+   */
+  async update(
+    id: string,
+    fields: Partial<JournalFields> & { baseUpdatedAt?: string },
+  ): Promise<JournalEntry> {
     return this.entry(
       await this.client.send("PATCH", `/me/journal/${encodeURIComponent(id)}`, fields, {
         auth: true,

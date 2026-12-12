@@ -1,15 +1,11 @@
 import { useRef, useState, type ComponentRef } from "react";
-import { Keyboard, TextInput } from "react-native";
+import type { TextInput } from "react-native";
 
-import { announceAfterClosing } from "@/a11y";
-import { useAfterAgreement } from "@/account/afterAgreement";
 import { focusField } from "@/account/forms";
-import type { GoalFailure } from "@/api/goals";
 import {
   Button,
   DateField,
   DraftNotice,
-  FailureNotice,
   FormPanel,
   NotKeptNotice,
   Screen,
@@ -18,65 +14,105 @@ import {
   useOnePress,
   useScreenHandle,
 } from "@/components";
-import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { useNav } from "@/routes/nav";
 import { useClosing } from "@/routes/whenShown";
-import { useAccount } from "@/store/account";
-import { NEW_GOAL, useGoals } from "@/store/goals";
-import { createGoal, keepGoalDraft, saveGoal, type Outcome } from "./actions";
+import { findGoal, NEW_GOAL, useGoals } from "@/store/goals";
+import { onto, sameWords } from "@/waiting/compare";
+import { useSaving } from "@/waiting/useSaving";
+import { WaitsNotice, type Way } from "@/waiting/WaitsNotice";
+import { keepGoalDraft, saveGoal, saveMine, sendGoalAgain } from "./actions";
 import { confirmComplete } from "./confirm";
 import {
-  draftFields,
   fieldsOf,
   GOAL_DESCRIPTION_MAX,
   GOAL_TITLE_MAX,
   goalProblems,
   NO_FIELDS,
   storableGoalText,
-  type Goal,
+  waitsOf,
   type GoalFields,
+  type GoalHere,
   type GoalProblems,
 } from "./model";
 import { goalPath, GOALS_PATH } from "./paths";
-import { dayWords, saveFailure } from "./words";
+import { dayWords, saveFailure, savedWords } from "./words";
 
 const NO_PROBLEMS: GoalProblems = { title: null, description: null };
 
 /**
  * A goal to write (1.4, design D5): New goal (`goal` null) with Start Goal and, for one that is
  * already done, Already Completed, which asks first; or Edit, with Save. A title is required;
- * the description and the due date are not. What is written is kept on the phone until the
- * server has it: a save that fails says why, keeps every word, and offers Try again, which never
- * makes the goal twice.
+ * the description and the due date are not. Saved, it is on this phone and goes to the account,
+ * at once or when the internet is back: the page closes either way. One that the account refuses
+ * stays in the form, which says why and how to go on (useSaving). What is written and not saved
+ * stays on the phone as a draft.
  */
-export function GoalForm({ goal }: { goal: Goal | null }) {
+export function GoalForm({ goal }: { goal: GoalHere | null }) {
   const t = useT();
   const nav = useNav();
   const page = useScreenHandle();
   const { close } = useClosing();
-  const afterAgreement = useAfterAgreement();
-  const key = goal?.id ?? NEW_GOAL;
-  const [me] = useState(() => useAccount.getState().user?.id ?? null);
 
-  // The words the form opened with: what Discard returns to, and what "changed" means.
-  const [opened] = useState<GoalFields>(() => (goal ? fieldsOf(goal) : NO_FIELDS));
-  // Left from last time: a save that failed, or a form that was closed without saving.
-  const [draft] = useState(() => useGoals.getState().drafts[key] ?? null);
-  const [restored, setRestored] = useState(draft !== null);
-  const [fields, setFields] = useState<GoalFields>({ ...opened, ...draft?.fields });
+  // The words there are: what waits here of the goal, else the goal's own.
+  const [now] = useState<GoalFields>(() => {
+    const own = useGoals.getState().waiting.find((w) => w.id === goal?.id);
+    const words = own?.fields ?? goal;
+    return words ? fieldsOf(words) : NO_FIELDS;
+  });
+  // The words left from last time (the page was left without saving), put onto those: a field
+  // that was not changed follows them.
+  const [start] = useState(() => {
+    const draft = useGoals.getState().drafts[goal?.id ?? NEW_GOAL];
+    return draft ? onto({ mine: draft.fields, base: draft.opened }, now) : { mine: now, base: now };
+  });
+  const [restored, setRestored] = useState(!sameWords(start.mine, now));
+  const [fields, setFields] = useState(start.mine);
   const [problems, setProblems] = useState(NO_PROBLEMS);
-  const [failure, setFailure] = useState<GoalFailure | null>(draft?.failed ? "offline" : null);
   /** What was asked for last: Already Completed, or not. Try again asks for the same. */
-  const [completed, setCompleted] = useState(draft?.completed ?? false);
-  const [busy, setBusy] = useState(false);
+  const [completed, setCompleted] = useState(goal?.status === "completed");
   const title = useRef<ComponentRef<typeof TextInput>>(null);
   const description = useRef<ComponentRef<typeof TextInput>>(null);
 
+  const saves = useSaving({
+    store: useGoals,
+    find: (of) => findGoal(useGoals.getState(), of),
+    first: goal?.id ?? null,
+    fields,
+    begun: start.base,
+    page,
+    reason: (failure) => t(saveFailure(failure)),
+    quiet: restored,
+    over: (failure, of) => {
+      // Finished elsewhere: its page shows it, and says what can become of what was written.
+      if (failure !== "completed") return false;
+      close(() => {
+        if (goal && nav.canGoBack()) nav.back();
+        else nav.replace(goalPath(of));
+      });
+      return true;
+    },
+    again: sendGoalAgain,
+    said: (saved) => {
+      if (goal || waitsOf(saved)) return savedWords(t, saved);
+      return saved.status === "completed"
+        ? t("goals.finished", { title: saved.title })
+        : t("goals.started");
+    },
+    done: ({ id: savedAs, status }) =>
+      close(() => {
+        if (!goal && status !== "completed") nav.replace(goalPath(savedAs));
+        else if (nav.canGoBack()) nav.back();
+        else nav.replace(goal ? goalPath(savedAs) : GOALS_PATH);
+      }),
+  });
+  const { me, id, opened, startFrom, why, text, unkeptText, refused, doing, save, isSaved } = saves;
+  const busy = doing !== null;
+
   const newPress = useOnePress();
-  const finished = useRef(false);
   useKeptWords(() => {
-    if (!finished.current) keepGoalDraft(me, key, draftFields(opened, fields));
+    if (isSaved()) return;
+    keepGoalDraft(me, id ?? NEW_GOAL, sameWords(fields, opened) ? null : { fields, opened });
   }, [fields]);
 
   /** A change to the form; a field that was refused is looked at again as it is corrected. */
@@ -95,61 +131,47 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
     return !found.title && !found.description;
   };
 
-  const save = async (asCompleted: boolean) => {
-    if (finished.current || !ready()) return;
-    Keyboard.dismiss();
-    setBusy(true);
+  const send = (of: string, as: typeof saveGoal, asCompleted: boolean) => {
     setCompleted(asCompleted);
-    const result: Outcome<Goal | null> = goal
-      ? await saveGoal(goal.id, opened, fields)
-      : await createGoal(fields, asCompleted);
-    setBusy(false);
-    if (!result.ok) {
-      if (result.failure === "signed_out") return;
-      setFailure(result.failure);
-      haptics.error();
-      announceAfterClosing(t(saveFailure(result.failure)));
-      if (result.failure === "agreement") {
-        page.keepPress();
-        afterAgreement(() => void save(asCompleted));
-      }
-      return;
-    }
-    finished.current = true;
-    haptics.success();
-    const said = goal
-      ? t("goals.saved")
-      : asCompleted
-        ? t("goals.finished", { title: storableGoalText(fields.title) })
-        : t("goals.started");
-    announceAfterClosing(said);
-    const started = goal || asCompleted ? null : result.value;
-    close(() => {
-      if (started) nav.replace(goalPath(started.id));
-      else if (nav.canGoBack()) nav.back();
-      else nav.replace(goal ? goalPath(goal.id) : GOALS_PATH);
-    });
+    void save(of, (form) => as({ ...form, goal, completed: asCompleted }));
   };
-
-  /** One of the buttons that send the form. */
-  const pressed = (asCompleted: boolean) => {
-    if (newPress()) void save(asCompleted);
+  /** One of the buttons that send the form as it is. */
+  const pressed = (of: string, as = saveGoal, asCompleted = completed) => {
+    if (newPress() && ready()) send(of, as, asCompleted);
   };
   const alreadyCompleted = () => {
     if (!newPress() || !ready()) return;
-    confirmComplete(t, storableGoalText(fields.title), () => void save(true));
+    confirmComplete(t, storableGoalText(fields.title), () => send("already", saveGoal, true));
+  };
+
+  /** The newer words are on the goal's page, with what becomes of these. */
+  const openNewer = () => {
+    if (!newPress()) return;
+    if (goal && nav.canGoBack()) nav.back();
+    else nav.replace(goalPath(id ?? ""));
+  };
+  const ways: Partial<Record<NonNullable<typeof why>, Way[]>> = {
+    missing: [{ of: "as-new", label: t("waits.asNewGoal"), onPress: () => pressed("as-new") }],
+    changed: [
+      {
+        of: "keep-mine",
+        label: t("waits.keepMine"),
+        onPress: () => pressed("keep-mine", saveMine),
+      },
+      { of: "open-newer", label: t("waits.openNewer"), onPress: openNewer },
+    ],
   };
 
   const discard = () => {
-    useGoals.getState().setDraft(key, null);
-    setFields(opened);
+    keepGoalDraft(me, goal?.id ?? NEW_GOAL, null);
+    setFields(now);
+    startFrom(now);
     setProblems(NO_PROBLEMS);
-    setFailure(null);
     setRestored(false);
   };
 
-  const tooLong = (text: string, max: number) =>
-    t("error.tooLong", { count: storableGoalText(text).length, max });
+  const tooLong = (typed: string, max: number) =>
+    t("error.tooLong", { count: storableGoalText(typed).length, max });
   return (
     <Screen
       header="stack"
@@ -158,16 +180,16 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
       handle={page}
     >
       <FormPanel>
-        {restored ? (
+        {restored && !refused ? (
           <DraftNotice testID="goal-form" page={page} disabled={busy} onDiscard={discard} />
         ) : null}
-        <NotKeptNotice store={useGoals} />
+        {unkeptText ? <NotKeptNotice store={useGoals} text={unkeptText} saving={busy} /> : null}
         <TextField
           ref={title}
           testID="goal-form-title"
           label={t("site:profile.goals.title")}
           value={fields.title}
-          onChangeText={(text) => write({ title: text })}
+          onChangeText={(typed) => write({ title: typed })}
           editable={!busy}
           error={
             problems.title === "required"
@@ -187,7 +209,7 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
           testID="goal-form-description"
           label={t("site:profile.goals.description")}
           value={fields.description}
-          onChangeText={(text) => write({ description: text })}
+          onChangeText={(typed) => write({ description: typed })}
           editable={!busy}
           error={problems.description ? tooLong(fields.description, GOAL_DESCRIPTION_MAX) : null}
           liveError={false}
@@ -211,13 +233,14 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
           }}
           disabled={busy}
         />
-        {failure ? (
-          <FailureNotice
+        {why ? (
+          <WaitsNotice
             testID="goal-form"
-            failure={failure}
-            text={t(saveFailure(failure))}
-            busy={busy}
-            again={() => pressed(completed)}
+            why={why}
+            text={text}
+            ways={ways[why]}
+            doing={doing}
+            again={() => pressed("retry")}
           />
         ) : null}
         {goal ? (
@@ -226,7 +249,7 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
             block
             label={t("site:common.save")}
             busy={busy}
-            onPress={() => pressed(false)}
+            onPress={() => pressed("save")}
           />
         ) : (
           <>
@@ -236,7 +259,7 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
               label={t("site:profile.goals.startGoal")}
               busy={busy && !completed}
               disabled={busy}
-              onPress={() => pressed(false)}
+              onPress={() => pressed("start", saveGoal, false)}
             />
             <Button
               testID="goal-already"

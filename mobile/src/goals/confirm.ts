@@ -1,6 +1,6 @@
 import { askFirst } from "@/components";
 import type { Translate } from "@/i18n";
-import type { Goal } from "./model";
+import type { GoalHere } from "./model";
 
 /** Mark complete's question, and Already Completed's: what finishing a goal does, once for all. */
 export function confirmComplete(t: Translate, title: string, onYes: () => void): void {
@@ -13,17 +13,21 @@ export function confirmComplete(t: Translate, title: string, onYes: () => void):
   });
 }
 
-/** Delete's question, with what stays: the entries written for the goal, a finished one's milestone. */
+/**
+ * Delete's question, with what stays: the entries written for the goal, and the milestone that a
+ * finished one has in the account.
+ */
 export function confirmDelete(
   t: Translate,
-  goal: Pick<Goal, "title" | "status">,
+  goal: Pick<GoalHere, "title" | "status" | "waits">,
   hasEntries: boolean,
   onYes: () => void,
 ): void {
+  const milestone = goal.status === "completed" && goal.waits?.is !== "new";
   const body = [
     t("site:profile.goals.deleteBody", { name: goal.title }),
     hasEntries ? t("goals.deleteKeepsJournals") : null,
-    goal.status === "completed" ? t("goals.deleteKeepsMilestone") : null,
+    milestone ? t("goals.deleteKeepsMilestone") : null,
   ];
   askFirst(t, {
     title: t("site:profile.goals.deleteTitle"),
