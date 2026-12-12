@@ -400,6 +400,36 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       await answerTheQuestions(r);
     }));
 
+  it("the email's link in another tab, over the code page, Continue pressed more than once at once: back in that tab", () =>
+    phone(async () => {
+      server.made = true;
+      useSettings.setState({ onboardingDone: true });
+      const r = await launch();
+      await openLogIn();
+      await press("sign-in-submit");
+      await pass(9000);
+      await tapLink("https://etviafidei.com/profile");
+      await pass(1500);
+      // The link without its token asks for the code.
+      await tapLink("https://etviafidei.com/verify-email");
+      await pass(1500);
+      expect([r.getPathname(), rootOf(r)]).toEqual([
+        "/account/verify-email",
+        ["(tabs)", "account"],
+      ]);
+      await tapTheEmailsLink();
+      await pass(3000);
+      expect(rootOf(r)).toEqual(["(tabs)", "account", "verify-email"]);
+      const goOn = pressOf(screen.getByTestId("verify-link-continue"));
+      await act(async () => {
+        goOn();
+        goOn();
+      });
+      await act(async () => goOn());
+      await pass(2000);
+      expect([r.getPathname(), rootOf(r)]).toEqual(["/profile", ["(tabs)"]]);
+    }));
+
   it("the email's link is tapped while the doors open: the code page has nothing left to ask, and does not come", () =>
     phone(async () => {
       const r = await launch();

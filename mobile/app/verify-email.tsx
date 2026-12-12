@@ -49,6 +49,7 @@ export default function VerifyLinkScreen() {
   const signedIn = useAccount((s) => Boolean(s.user));
   const [result, setResult] = useState<Result | null>(null);
   const resultRef = useRef<ViewRef>(null);
+  const left = useRef(false);
 
   // Each link that arrives (the screen may already be open when another comes).
   useEffect(() => {
@@ -105,6 +106,9 @@ export default function VerifyLinkScreen() {
   const resendHere = !ok && linkNeedsNewEmail(state.kind) && signedIn;
   const text = ok ? t("site:auth.verify.success") : linkRefusalText(t, state.kind, resendHere);
   const goOn = () => {
+    // Pressed again while the page is on its way out: it has been left, and only once.
+    if (left.current) return;
+    left.current = true;
     // The code page this link was opened over has nothing left to ask: both go at once.
     if (ok && navigation && overTheCodePage(navigation)) {
       navigation.dispatch({ type: "POP", payload: { count: 2 } });
