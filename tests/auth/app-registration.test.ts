@@ -1,11 +1,21 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { prismaMock, resetPrismaMock } from "../helpers/prisma-mock";
+import { rateLimitTable } from "../helpers/rate-limit-table";
+
+vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
+vi.mock("@/lib/db/client", () => ({ prisma: prismaMock }));
 
 import {
   APP_REGISTRATION_MAX_AGE_MS,
   APP_REGISTRATION_MIN_MS,
   checkAppRegistrationToken,
   issueAppRegistrationToken,
+  takeAppSignupAllowance,
+  takeAppWelcomeAllowance,
 } from "@/lib/auth/app-registration";
+import { verifyAppAttestation } from "@/lib/auth/app-attestation";
+import { RATE_POLICIES } from "@/lib/security/rate-limit";
 
 describe("the app's registration note", () => {
   const now = Date.UTC(2026, 10, 28, 12);
@@ -39,5 +49,70 @@ describe("the app's registration note", () => {
       reason: "malformed",
     });
     expect(checkAppRegistrationToken(42, now)).toEqual({ ok: false, reason: "malformed" });
+  });
+});
+
+describe("the apps' own limits", () => {
+  const HOUR = 60 * 60_000;
+  const DAY = 24 * HOUR;
+  const IP = "203.0.113.7";
+
+  beforeEach(() => resetPrismaMock());
+
+  // The owner, 2026-12-12: the apps open only with an account, so a parish on one Wi-Fi, a
+  // phone carrier's shared address or one good day must not be refused.
+  it("leave room for a parish on one Wi-Fi and for a good day", () => {
+    expect(RATE_POLICIES.appRegistrationToken).toEqual({ windowMs: HOUR, max: 120 });
+    expect(RATE_POLICIES.appRegister).toEqual({ windowMs: HOUR, max: 60 });
+    expect(RATE_POLICIES.appRegisterDaily).toEqual({ windowMs: DAY, max: 100 });
+    expect(RATE_POLICIES.appRegisterSiteDaily).toEqual({ windowMs: DAY, max: 3000 });
+    // The emails to addresses nobody has confirmed are what is held.
+    expect(RATE_POLICIES.appWelcomeDaily).toEqual({ windowMs: DAY, max: 60 });
+    expect(RATE_POLICIES.appWelcomeSiteDaily).toEqual({ windowMs: DAY, max: 300 });
+  });
+
+  it("are the same whatever a device says about itself, for nothing checks it", async () => {
+    const input = { platform: "ios", token: "an attestation", keyId: "k", challenge: "c" } as const;
+    expect(await verifyAppAttestation(input)).toBe("unverified");
+    expect(await verifyAppAttestation({ platform: "android", challenge: "c" })).toBe("unverified");
+    expect(Object.keys(RATE_POLICIES).filter((name) => /verified/i.test(name))).toEqual([]);
+  });
+
+  it("count accounts and emails apart, by connection and then for the apps together", async () => {
+    const table = rateLimitTable(prismaMock);
+    expect((await takeAppSignupAllowance(IP)).ok).toBe(true);
+    expect((await takeAppWelcomeAllowance(IP)).ok).toBe(true);
+    expect(table.taken).toEqual([
+      `app-register-day:${IP}`,
+      "app-register-site-day",
+      `app-welcome-day:${IP}`,
+      "app-welcome-site-day",
+    ]);
+  });
+
+  it("take an IPv6 /64 as one connection, as sign-in does", async () => {
+    const table = rateLimitTable(prismaMock);
+    await takeAppSignupAllowance("2001:db8:1:2:aaaa:bbbb:cccc:dddd");
+    await takeAppSignupAllowance("2001:db8:1:2:1111:2222:3333:4444");
+    await takeAppWelcomeAllowance("2001:db8:1:2::9");
+    expect(table.count("app-register-day:2001:db8:1:2::/64")).toBe(2);
+    expect(table.count("app-welcome-day:2001:db8:1:2::/64")).toBe(1);
+  });
+
+  it("say which one is full, and leave the other as it was", async () => {
+    const table = rateLimitTable(prismaMock, {
+      "app-register-site-day": RATE_POLICIES.appRegisterSiteDaily.max,
+      [`app-welcome-day:${IP}`]: RATE_POLICIES.appWelcomeDaily.max,
+    });
+    expect(await takeAppSignupAllowance(IP)).toMatchObject({
+      ok: false,
+      refusedBy: "appRegisterSiteDaily",
+    });
+    expect(table.count(`app-register-day:${IP}`)).toBe(0);
+    expect(await takeAppWelcomeAllowance(IP)).toMatchObject({
+      ok: false,
+      refusedBy: "appWelcomeDaily",
+    });
+    expect(table.count("app-welcome-site-day")).toBe(0);
   });
 });

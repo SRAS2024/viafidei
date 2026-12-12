@@ -12,13 +12,19 @@ import { takeOrRefuse } from "@/lib/api-v1/limits";
 import { createUser, findUserByEmail, issueEmailVerificationToken } from "@/lib/auth";
 import { ADULT_AGE, checkAge, MIN_ACCOUNT_AGE, type AgeGateError } from "@/lib/auth/age-gate";
 import { verifyAppAttestation } from "@/lib/auth/app-attestation";
-import { checkAppRegistrationToken, spendAppRegistrationToken } from "@/lib/auth/app-registration";
+import {
+  checkAppRegistrationToken,
+  spendAppRegistrationToken,
+  takeAppSignupAllowance,
+  takeAppWelcomeAllowance,
+} from "@/lib/auth/app-registration";
 import { createAppSession } from "@/lib/auth/app-session";
-import { recordSignInSuccess } from "@/lib/auth/login-guard";
+import { recordSignInSuccess, signInNetwork } from "@/lib/auth/login-guard";
+import { countNewAccount } from "@/lib/auth/new-accounts";
 import { checkPasswordStrength, isPlaceholderName } from "@/lib/auth/schemas";
-import { takeSignupAllowance } from "@/lib/auth/signup-guard";
 import { sendWelcomeEmail } from "@/lib/email";
 import { logger } from "@/lib/observability";
+import { getEdgeClientIp } from "@/lib/security/request";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -32,17 +38,71 @@ const AGE_REFUSAL: Record<AgeGateError, string> = {
 };
 
 /**
+ * The welcome email with the "Verify email" link and its six-digit code (§7.6), in the
+ * member's language, as on the website; true when it went out.
+ *
+ * Past the day's automatic emails (app-registration.ts takeAppWelcomeAllowance) it is held
+ * back: the account is made and signed in all the same, no link or code is made for an
+ * email that is not sent, and the operator's log says why. The app reads
+ * `verificationEmailSent` false, says that the email could not be sent and offers Resend,
+ * which has its own allowance (email-verification.ts).
+ */
+async function sendVerificationWelcome(
+  user: Awaited<ReturnType<typeof createUser>>,
+  ip: string,
+): Promise<boolean> {
+  const allowance = await takeAppWelcomeAllowance(ip);
+  if (!allowance.ok) {
+    // The apps' whole day holds back everybody's email, so it is logged as an error for the
+    // operator to see; one connection's is only a warning.
+    const everybody = allowance.refusedBy === "appWelcomeSiteDaily";
+    (everybody ? logger.error : logger.warn)("auth.welcome.withheld", {
+      userId: user.id,
+      reason: everybody ? "site_daily_emails" : "ip_daily_emails",
+    });
+    return false;
+  }
+  let wentOut = false;
+  try {
+    const issued = await issueEmailVerificationToken(user.id);
+    const sent = await sendWelcomeEmail({
+      user,
+      token: issued.token,
+      code: issued.code,
+      expiresAt: issued.expiresAt,
+    });
+    if (!sent.ok) {
+      logger.error("auth.welcome.delivery_failed", { userId: user.id, reason: sent.reason });
+    } else if (sent.delivery === "skipped") {
+      logger.error("auth.welcome.email_not_configured", { userId: user.id });
+    }
+    // A skipped send happens only on a server with no email key (development, tests).
+    wentOut = sent.ok;
+  } catch (error) {
+    logger.error("auth.welcome.token_creation_failed", {
+      userId: user.id,
+      message: (error as Error)?.message ?? "unknown_error",
+    });
+  }
+  // An email that did not go out leaves its place to the next new member.
+  if (!wentOut) await allowance.giveBack();
+  return wentOut;
+}
+
+/**
  * Create an account from the app (docs/api-v1.md §7) and sign this device in. The same
  * guards as the website's form, in the app's terms: the month and year of birth (under 13
  * no account, 13 to 17 with a parent's or guardian's agreement), a signed registration note
- * no younger than three seconds and used once, the device's attestation, then the
- * per-connection and site-wide daily caps: the apps' own, as tight as the website's until
- * the attestation is verified (signup-guard takeSignupAllowance). One welcome email with the verification link
- * and its six-digit code, in the member's language, as on the website.
+ * no younger than three seconds and used once, then the apps' own limits
+ * (src/lib/auth/app-registration.ts), wide enough for a whole parish on one Wi-Fi.
+ *
+ * The order is what keeps one person's mistakes from costing the others on the same
+ * connection: what the request alone can tell (the age, the Agreement, the note, the name,
+ * the password) is refused first and takes nothing; an address that already has an account
+ * takes one of the hour's tries; and a place of the day is taken only for an account that is
+ * about to be made, and given back when it is not.
  */
 export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
-  const { ip } = ctx;
-  await takeOrRefuse(`app-register:${ip ?? "unknown"}`, "register", { ip });
   const body = await readBody(ctx, REGISTER_BODY);
 
   // The age question (owner, 2026-12-04), before anything is spent, so the app can correct
@@ -83,8 +143,11 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
       reason: "weak_password",
     });
   }
-  // Each try costs a note (rate-limited where it is issued), so an address book cannot
-  // be checked against the accounts here faster than people sign up.
+
+  // From here the database is asked, so from here a try counts: an address book cannot be
+  // checked against the accounts faster than this, and each try costs a note as well.
+  const ip = getEdgeClientIp(ctx.req);
+  await takeOrRefuse(`app-register:${signInNetwork(ip)}`, "appRegister", { ip });
   if (!(await spendAppRegistrationToken(note.nonce, ip))) {
     throw new V1Error("forbidden", "Ask for a new registration token and try again.", {
       reason: "registration_token_used",
@@ -107,18 +170,17 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
       reason: "email_taken",
     });
   }
-  const allowance = await takeSignupAllowance(
-    ip ?? "unknown",
-    verdict === "verified" ? "app-verified" : "app",
-  );
+  const allowance = await takeAppSignupAllowance(ip);
   if (!allowance.ok) {
-    (allowance.reason === "site_daily_cap" ? logger.error : logger.warn)(
-      "auth.app_register.refused",
-      { reason: allowance.reason },
-    );
+    // The apps' whole day stops real people everywhere, so it is logged as an error for the
+    // operator to see; one connection's is only a warning.
+    const everybody = allowance.refusedBy === "appRegisterSiteDaily";
+    (everybody ? logger.error : logger.warn)("auth.app_register.refused", {
+      reason: everybody ? "site_daily_cap" : "ip_daily_cap",
+    });
     throw new V1Error("rate_limited", "No more accounts can be created today.", {
       reason: "daily_limit",
-      retryAfter: 3600,
+      retryAfter: allowance.retryAfterSeconds,
     });
   }
 
@@ -147,13 +209,16 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
               method: "app-signup",
               platform: body.device.platform,
               appVersion: body.device.appVersion ?? null,
-              ip,
+              ip: ctx.ip,
             },
             tx,
           ),
       },
     );
   } catch (error) {
+    // No account came of it (the address was taken a moment ago, say): the place in the day
+    // goes to the next person.
+    await allowance.giveBack();
     if (error instanceof AgreementAcceptanceError) throw agreementRefusal(error);
     if (/Unique constraint/i.test((error as Error)?.message ?? "")) {
       throw new V1Error("conflict", "An account already exists for this email.", {
@@ -163,31 +228,11 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
     throw error;
   }
 
-  // The welcome email with the "Verify email" link and its six-digit code (§7.6). The app
-  // then shows "We have sent a verification email to …" with the code field, or, when
-  // `verificationEmailSent` is false, says it could not be sent and offers Resend.
-  let verificationEmailSent = false;
-  try {
-    const issued = await issueEmailVerificationToken(user.id);
-    const sent = await sendWelcomeEmail({
-      user,
-      token: issued.token,
-      code: issued.code,
-      expiresAt: issued.expiresAt,
-    });
-    if (!sent.ok) {
-      logger.error("auth.welcome.delivery_failed", { userId: user.id, reason: sent.reason });
-    } else if (sent.delivery === "skipped") {
-      logger.error("auth.welcome.email_not_configured", { userId: user.id });
-    }
-    // A skipped send happens only on a server with no email key (development, tests).
-    verificationEmailSent = sent.ok;
-  } catch (error) {
-    logger.error("auth.welcome.token_creation_failed", {
-      userId: user.id,
-      message: (error as Error)?.message ?? "unknown_error",
-    });
-  }
+  // The administrator hears of a day with many new accounts (new-accounts.ts).
+  await countNewAccount();
+  // The app then shows "We have sent a verification email to …" with the code field, or,
+  // when this is false, says it could not be sent and offers Resend.
+  const verificationEmailSent = await sendVerificationWelcome(user, ip);
 
   await recordSignInSuccess(user.id, { kind: "app", installId: body.device.installId });
   const { tokens, session } = await createAppSession(user.id, body.device);

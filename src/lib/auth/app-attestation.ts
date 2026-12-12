@@ -1,17 +1,12 @@
 /**
- * The hook for device attestation on app sign-up: Apple App Attest (iOS) and Google
- * Play Integrity (Android) prove that a request comes from the genuine Via Fidei app on
- * a real device, which bots driving the API by script cannot fake.
+ * The place for a device check on app sign-up (Apple's App Attest, Google's Play
+ * Integrity), which could show that a request comes from a genuine copy of the app.
  *
- * TODO(apps lane): verify the platform's attestation here once the apps send it.
- *   - iOS: App Attest attestation object for key id, challenge = the registration
- *     note's `challenge`; check the certificate chain to Apple's App Attest root, the
- *     App ID 9PS2WKDYU3.com.averentium.viafidei and the nonce.
- *   - Android: Play Integrity token (decrypt via the Play Integrity API), check
- *     requestDetails.nonce, appIntegrity.packageName com.averentium.viafidei and
- *     appRecognitionVerdict PLAY_RECOGNIZED.
- * Until then every request is "unverified" and allowed; the registration note, the
- * per-connection and site-wide caps still apply. A "failed" verdict refuses sign-up.
+ * There is no such check. An app may send an `attestation` with the new account
+ * (docs/api-v1.md §7.2); nothing looks at it, every request is answered "unverified", and
+ * no limit is wider or tighter for any verdict. What holds the apps' sign-up is the signed
+ * note and the limits in ./app-registration.ts. The register route refuses a sign-up on
+ * "failed", which nothing returns.
  */
 export type AttestationVerdict = "verified" | "unverified" | "failed";
 

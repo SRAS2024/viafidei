@@ -33,29 +33,42 @@ export const RATE_POLICIES = {
   // Emails about `loginSiteAlarm`, on the whole site: a long run could otherwise warn
   // every 15 minutes. Past these the warning is still recorded, not mailed.
   loginSiteAlarmEmails: { windowMs: 24 * 60 * 60_000, max: 4 },
+  // The website's sign-up form: tries an hour from one connection.
   register: { windowMs: 60 * 60_000, max: 5 },
-  // Accounts made in a day: from one connection, and on the whole site. Each new account
-  // sends a welcome email, so these bound what a bot that gets past the form's other
-  // guards can send to strangers (see @/lib/auth/signup-guard). A household stays inside
-  // the first (a group signing up on one connection already meets `register`'s five an
-  // hour); the second is many times the site's real sign-ups, and leaves room for the 18
-  // accounts one run of the browser tests makes, and its retries.
+  // Accounts made in a day with the website's form: from one connection, and on the whole
+  // site. Each new account sends a welcome email, so these bound what a bot that gets past
+  // the form's other guards can send to strangers (see @/lib/auth/signup-guard). A
+  // household stays inside the first (a group signing up on one connection already meets
+  // `register`'s five an hour); the second is many times the form's real sign-ups.
   registerDaily: { windowMs: 24 * 60 * 60_000, max: 5 },
   registerSiteDaily: { windowMs: 24 * 60 * 60_000, max: 50 },
-  // The apps' sign-ups (/api/v1/auth/register) have their own allowance, so a script
-  // driving the API can never use up the website form's day, nor the form the apps'.
-  // Until the device's attestation is really checked (app-attestation.ts), an app
-  // sign-up is held to the website's own caps: the registration note has no trap field
-  // and no page script to prove, the two checks that caught the 2026 sign-up bots.
-  appRegisterDaily: { windowMs: 24 * 60 * 60_000, max: 5 },
-  appRegisterSiteDaily: { windowMs: 24 * 60 * 60_000, max: 50 },
-  // A sign-up whose App Attest / Play Integrity verdict is "verified" (a genuine app on
-  // a real device) gets room for a phone network's many people behind one address and
-  // for launch day. Nothing reaches these until verifyAppAttestation can say "verified".
-  appRegisterVerifiedDaily: { windowMs: 24 * 60 * 60_000, max: 15 },
-  appRegisterVerifiedSiteDaily: { windowMs: 24 * 60 * 60_000, max: 500 },
-  // Registration notes the apps ask for (app-registration.ts), per connection.
-  appRegistrationToken: { windowMs: 60 * 60_000, max: 30 },
+  // The apps' sign-ups (POST /api/v1/auth/register, src/lib/auth/app-registration.ts).
+  // The apps open only with an account, so these leave room for the many people one address
+  // can hold: a parish that announces the app on a Sunday is one Wi-Fi, and a phone carrier
+  // puts thousands behind one address. They are counted apart from the website's form, so
+  // neither can use up the other's day. A connection is the address the edge saw, an IPv6
+  // /64 counted as one (login-guard.ts signInNetwork).
+  //
+  // Tries an hour from one connection. Only a request that could make an account counts:
+  // a mistake on the screen (the age, the password, an old Agreement) takes nothing. It
+  // also holds how fast one connection can ask which addresses have an account.
+  appRegister: { windowMs: 60 * 60_000, max: 60 },
+  // Registration notes an hour for one connection. The sign-up screen asks for one when it
+  // opens and again after a refusal, so there is room for twice the tries.
+  appRegistrationToken: { windowMs: 60 * 60_000, max: 120 },
+  // Accounts a day: from one connection, and in the apps together.
+  appRegisterDaily: { windowMs: 24 * 60 * 60_000, max: 100 },
+  appRegisterSiteDaily: { windowMs: 24 * 60 * 60_000, max: 3_000 },
+  // What a bot would want from the apps' sign-up is the email it sends to a stranger, so
+  // that is what is held tightly: the emails a new account sends by itself, a day, from one
+  // connection and from the apps together. Past these the account is made all the same,
+  // without the email, and the app offers Resend (the limits further down).
+  appWelcomeDaily: { windowMs: 24 * 60 * 60_000, max: 60 },
+  appWelcomeSiteDaily: { windowMs: 24 * 60 * 60_000, max: 300 },
+  // New accounts a day, the website's and the apps' together: when they reach this many the
+  // administrator gets one email (src/lib/auth/new-accounts.ts). Nothing is refused by it.
+  newAccountsAlarm: { windowMs: 24 * 60 * 60_000, max: 100 },
+  newAccountsAlarmEmails: { windowMs: 24 * 60 * 60_000, max: 1 },
   // Account changes that need the current password: change password, delete account.
   accountSecurity: { windowMs: 15 * 60_000, max: 10 },
   // One account per copy of the sign-up form: a copy's note is spent once used. The
@@ -80,13 +93,19 @@ export const RATE_POLICIES = {
   emailVerification: { windowMs: 60 * 60_000, max: 5 },
   emailVerificationDaily: { windowMs: 24 * 60 * 60_000, max: 10 },
   // "Resend" from one connection (getEdgeClientIp; an IPv6 /64 counts as one), to any
-  // accounts, an hour: room for a parish hall's members, while one connection cannot send
-  // for an endless list of them.
-  emailVerificationNetwork: { windowMs: 60 * 60_000, max: 30 },
+  // accounts, an hour: room for a parish hall's members, also when their connection has
+  // used up its day's automatic emails (`appWelcomeDaily`) and each has to ask, while one
+  // connection cannot send for an endless list of them.
+  emailVerificationNetwork: { windowMs: 60 * 60_000, max: 60 },
+  // "Resend" for the whole service, website and apps together, a day. With the welcome
+  // emails' own limits (`registerSiteDaily`, `appWelcomeSiteDaily`) it bounds every
+  // verification email sent, whoever asks and from however many connections.
+  emailVerificationSiteDaily: { windowMs: 24 * 60 * 60_000, max: 500 },
   // Verification links opened, per connection: the website's /verify-email page and the
   // apps' POST /api/v1/auth/verify-email-link. A link carries 256 random bits, so this
-  // only bounds the load; room for many members behind one address verifying together.
-  emailVerificationLink: { windowMs: 60 * 60_000, max: 30 },
+  // only bounds the load; room for everybody who can sign up behind one address in an hour
+  // (`appRegister`) to open theirs from there too, twice over.
+  emailVerificationLink: { windowMs: 60 * 60_000, max: 120 },
   // Tries at the six-digit code sent with the link (src/lib/auth/email-code.ts), per account
   // from the website and the apps together: a quarter-hour's and a day's. Only real tries
   // count here (six digits, with a live code to compare them with), each taken before the
@@ -184,16 +203,15 @@ const memoryBuckets = new Map<string, MemoryBucket>();
 
 function memoryRateLimit(key: string, policy: RatePolicy): RateLimitResult {
   const now = Date.now();
-  const bucket = memoryBuckets.get(key);
+  let bucket = memoryBuckets.get(key);
   if (!bucket || bucket.resetAt < now) {
-    const resetAt = now + policy.windowMs;
-    memoryBuckets.set(key, { count: 1, resetAt });
-    return { ok: true, remaining: policy.max - 1, resetAt };
+    bucket = { count: 0, resetAt: now + policy.windowMs };
+    memoryBuckets.set(key, bucket);
   }
-  if (bucket.count >= policy.max) {
-    return { ok: false, remaining: 0, resetAt: bucket.resetAt };
-  }
+  // A refused try is counted too, as the database counts it, so giving one back
+  // (releaseRateLimit) never frees a place that the refused try did not hold.
   bucket.count += 1;
+  if (bucket.count > policy.max) return { ok: false, remaining: 0, resetAt: bucket.resetAt };
   return { ok: true, remaining: policy.max - bucket.count, resetAt: bucket.resetAt };
 }
 

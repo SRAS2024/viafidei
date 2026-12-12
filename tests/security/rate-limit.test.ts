@@ -158,6 +158,21 @@ describe("rateLimit (memory fallback)", () => {
     expect(afterWindow.ok).toBe(true);
   });
 
+  // The database counts a refused try as well, so a caller that gives a refused try back
+  // (rate-limit-group.ts) must not free a place somebody else holds.
+  it("counts a refused try, so giving it back frees nothing", async () => {
+    prismaMock.$queryRaw.mockRejectedValue(new Error("DB down"));
+    prismaMock.rateLimitBucket.updateMany.mockRejectedValue(new Error("DB down"));
+    const policy = { windowMs: 60_000, max: 1 };
+    const key = `mem-refused-${Math.random()}`;
+    expect((await rateLimit(key, policy)).ok).toBe(true);
+    for (let i = 0; i < 3; i += 1) {
+      expect(await rateLimit(key, policy)).toMatchObject({ ok: false, remaining: 0 });
+      await releaseRateLimit(key);
+    }
+    expect((await rateLimit(key, policy)).ok).toBe(false);
+  });
+
   it("falls back to memory when the DB returns no rows", async () => {
     prismaMock.$queryRaw.mockResolvedValue([]);
     const policy = { windowMs: 60_000, max: 1 };
