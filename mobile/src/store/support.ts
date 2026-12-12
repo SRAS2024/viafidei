@@ -95,15 +95,27 @@ export const useSupport = create<SupportState>()(
   ),
 );
 
-/** Logged out, deleted, another account: what was written leaves this phone. */
-export function forgetSupport(): void {
-  changeKept(useSupport, () => EMPTY);
+/**
+ * `owner` logs in: what was begun here while nobody was logged in is theirs from now on. The name
+ * and the address are their account's then.
+ */
+export function claimSupport(owner: string): void {
+  changeKept(useSupport, (s) => {
+    if (s.owner) return {};
+    const typed = { ...cleanWords(s.typed), name: "", email: "" };
+    return hasWords(typed) ? { owner, typed } : EMPTY;
+  });
 }
 
-/** What is written and not sent, as plain JSON for the member's shelf; null when there is none. */
-export function takeUnsentSupport(): unknown {
-  const { typed, sent } = useSupport.getState();
-  return hasWords(typed) ? { typed, sent } : null;
+/** Logged out, deleted, another account: what was written leaves this phone, but what is `but`'s. */
+export function forgetSupport(but?: string): void {
+  changeKept(useSupport, (s) => (but !== undefined && s.owner === but ? {} : EMPTY));
+}
+
+/** What `owner` wrote and has not sent, as plain JSON for their shelf; null when there is none. */
+export function takeUnsentSupport(owner: string): unknown {
+  const { owner: whose, typed, sent } = useSupport.getState();
+  return whose === owner && hasWords(typed) ? { typed, sent } : null;
 }
 
 /**

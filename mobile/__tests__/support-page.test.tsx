@@ -9,6 +9,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import { act, fireEvent, screen } from "expo-router/testing-library";
 
+import { handOver } from "@/account";
 import type { FetchLike } from "@/api/client";
 import { ApiError } from "@/api/errors";
 import { signedInForTests } from "@/onboarding/gate";
@@ -430,6 +431,27 @@ describe("what is written stays on the phone", () => {
     expect(subject()).toHaveDisplayValue("");
     expect(message()).toHaveDisplayValue("");
     expect(screen.queryByTestId("support-draft")).toBeNull();
+  });
+
+  it("begun before they logged in: it is in the member's form, and goes in their name", async () => {
+    await act(async () => {
+      useAccount.setState({ user: null, previous: { id: "u2", favorites: [], parishId: null } });
+      useSupport.getState().write(null, {
+        ...{ name: "Emma", email: "emma@example.com" },
+        ...{ subject: "The bells", message: "They ring at night." },
+      });
+      await handOver("test-member");
+      signedInForTests();
+    });
+    await openAt("/support");
+    expect(subject()).toHaveDisplayValue("The bells");
+    expect(message()).toHaveDisplayValue("They ring at night.");
+    expect(said()).toContain(BACK);
+    await send();
+    expect(sent[0]!.body).toMatchObject({
+      ...{ name: "Emma Dawson", email: "emma.dawson@example.com" },
+      ...{ subject: "The bells", message: "They ring at night." },
+    });
   });
 
   it("another member finds none of them", async () => {

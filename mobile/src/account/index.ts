@@ -23,7 +23,7 @@ import { changeKept } from "@/store/phone";
 import { forgetSavedReadings, leaveSavedReadings } from "@/store/savedReadings";
 import { hourReminders, useReminders } from "@/store/reminders";
 import { DEFAULT_SETTINGS, useSettings } from "@/store/settings";
-import { forgetSupport } from "@/store/support";
+import { claimSupport, forgetSupport } from "@/store/support";
 import { useTerms } from "@/store/terms";
 import {
   adoptPhoneSettings,
@@ -85,11 +85,14 @@ function forgetAccountHere(): void {
   }
 }
 
-/** Everything of an account that only it may have leaves the phone, what still waits included. */
-function forgetTheirOwn(): void {
+/**
+ * Everything of an account that only it may have leaves the phone, what still waits included.
+ * `but`: the member who comes in, whose request to Support may have been begun here already.
+ */
+function forgetTheirOwn(but?: string): void {
   forgetJournals();
   forgetMilestones();
-  forgetSupport();
+  forgetSupport(but);
   forgetGoals();
   forgetSavedReadings();
   forgetPrayerDays();
@@ -110,14 +113,15 @@ function forgetTheirOwn(): void {
 export function handOver(userId: string): void {
   const previous = useAccount.getState().previous;
   useAccount.getState().setPrevious(null);
+  claimSupport(userId);
   if (previous?.id === userId) return;
   if (!previous) {
     // Nobody is remembered, and nothing that waits may be anyone else's.
-    if (keepPrayerDaysOf(userId)) forgetTheirOwn();
+    if (keepPrayerDaysOf(userId)) forgetTheirOwn(userId);
     resetSync();
     return;
   }
-  forgetTheirOwn();
+  forgetTheirOwn(userId);
   const theirs = new Set(previous.favorites);
   changeKept(useFavorites, ({ items = [] }) => ({
     items: items.filter((f) => !theirs.has(favoriteKey(f.type, f.slug))),

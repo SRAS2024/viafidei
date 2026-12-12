@@ -1,4 +1,6 @@
 /** The support desk's request (docs/api-v1.md §7.13): what may be sent, under which id, and what an answer means. */
+import { handOver } from "@/account";
+import { useAccount } from "@/store/account";
 import { forgetSupport, giveBackSupport, takeUnsentSupport, useSupport } from "@/store/support";
 import {
   MEMBERS_FIELDS,
@@ -118,20 +120,62 @@ describe("the id a request goes under", () => {
   });
 });
 
+const kept = () => {
+  const { owner, typed, sent } = useSupport.getState();
+  return { owner, typed, sent };
+};
+
+describe("a member logs in", () => {
+  beforeEach(() => forgetSupport());
+  afterEach(() => useAccount.setState({ previous: null }));
+  const { write, send } = useSupport.getState();
+  const wasHere = (id: string | null) =>
+    useAccount.setState({
+      user: null,
+      previous: id ? { id, favorites: [], parishId: null } : null,
+    });
+
+  it.each([
+    ["nobody was here before them", null],
+    ["they were the last one here", "u1"],
+    ["another member was", "u2"],
+  ])("what was begun while nobody was logged in is theirs: %s", async (_who, last) => {
+    wasHere(last);
+    write(null, words());
+    const id = send(null, words());
+    await handOver("u1");
+    expect(kept()).toMatchObject({ owner: "u1", typed: words({ name: "", email: "" }) });
+    // Nobody else's, and not a second request either: it may have arrived.
+    expect(takeUnsentSupport("u2")).toBeNull();
+    expect(send("u1", words())).toBe(id);
+  });
+
+  it("what another one had begun is not, wherever the app was stopped", async () => {
+    wasHere("u2");
+    write("u2", words());
+    await handOver("u1");
+    expect(kept().owner).not.toBe("u1");
+    expect(JSON.stringify(kept())).not.toContain("bells");
+  });
+
+  it("a name and an address alone are no request", async () => {
+    wasHere(null);
+    write(null, { name: "Emma Dawson", email: "emma.dawson@example.com" });
+    await handOver("u1");
+    expect(JSON.stringify(kept())).not.toContain("Emma");
+  });
+});
+
 describe("a request that was not sent, when the login ends", () => {
   beforeEach(() => forgetSupport());
   const { write, send } = useSupport.getState();
-  const kept = () => {
-    const { owner, typed, sent } = useSupport.getState();
-    return { owner, typed, sent };
-  };
 
   it("is taken as it was and given back, and goes under the id it was sent with", () => {
     write("u1", { subject: "The bells", message: "They ring at night." });
     const id = send("u1", words());
     const before = kept();
     // As the phone keeps it.
-    const part: unknown = JSON.parse(JSON.stringify(takeUnsentSupport()));
+    const part: unknown = JSON.parse(JSON.stringify(takeUnsentSupport("u1")));
     forgetSupport();
     expect(kept().typed.message).toBe("");
     giveBackSupport("u1", part);
@@ -140,16 +184,20 @@ describe("a request that was not sent, when the login ends", () => {
     expect(send("u1", words())).toBe(id);
   });
 
-  it("there is nothing to take where nothing is written", () => {
-    expect(takeUnsentSupport()).toBeNull();
+  it("there is nothing to take where nothing is written, or somebody else wrote it", () => {
+    expect(takeUnsentSupport("u1")).toBeNull();
     write("u1", { subject: "The bells" });
     write("u1", { subject: "" });
-    expect(takeUnsentSupport()).toBeNull();
+    expect(takeUnsentSupport("u1")).toBeNull();
+    for (const whose of ["u2", null]) {
+      write(whose, { subject: "The organ" });
+      expect(takeUnsentSupport("u1")).toBeNull();
+    }
   });
 
   it("what they have begun here meanwhile stands; what is somebody else's does not", () => {
     write("u1", { subject: "The bells", message: "They ring at night." });
-    const part = takeUnsentSupport();
+    const part = takeUnsentSupport("u1");
     write("u1", { subject: "The organ", message: "It is out of tune." });
     giveBackSupport("u1", part);
     expect(kept().typed.subject).toBe("The organ");
