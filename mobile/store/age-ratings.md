@@ -36,7 +36,7 @@ questionnaire answered again with the 1.1 submission.
 - The person's own profile photo (since 1.1), seen only by that person.
 - Prayers, readings, guides and novenas, as the Church prays them. The Passion of Christ appears in
   prayers and in the Holy Week readings.
-- 3,752 saints and blesseds with short lives. Martyrs' deaths are named briefly and without detail
+- 3,752 saints, blesseds, Venerables and Servants of God with short lives. Martyrs' deaths are named briefly and without detail
   (for example "fatally stabbed while resisting an assault", Saint Maria Goretti; "martyred on a
   gridiron", Saint Lawrence).
 - 1,529 entries of Church history, which include persecutions and wars.
