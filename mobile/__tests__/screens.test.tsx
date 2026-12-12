@@ -1193,6 +1193,39 @@ describe("Section lists", () => {
     expect(screen.getByRole("radio", { name: "Oldest first" })).toBeChecked();
   });
 
+  it("a link of an event opens the app's page, and one the app has no page for the browser", async () => {
+    const opened = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    const plain = FIXTURES["/history/events"]!;
+    FIXTURES["/history/events"] = (query) => {
+      const answer = plain(query) as { items: Record<string, unknown>[] };
+      const links = [
+        ...(answer.items[0]!.links as object[]),
+        {
+          label: "The miracle of Lanciano",
+          url: "https://etviafidei.com/miracles/lanciano",
+          external: false,
+        },
+      ];
+      return { ...answer, items: [{ ...answer.items[0], links }] };
+    };
+    try {
+      const app = await renderRouter(APP, { initialUrl: "/explore/history" });
+      await fireEvent.press(await screen.findByRole("button", { name: "c. 33: Pentecost" }));
+      const later = screen.getByRole("link", { name: "The miracle of Lanciano" });
+      expect(later.props.accessibilityHint).toBe("Opens in your browser.");
+      await fireEvent.press(later);
+      expect(opened.mock.calls).toEqual([["https://etviafidei.com/miracles/lanciano?app=1"]]);
+      const saint = screen.getByRole("link", { name: "Saint Peter the Apostle" });
+      expect(saint.props.accessibilityHint).toBeUndefined();
+      await fireEvent.press(saint);
+      expect(app.getPathname()).toBe("/saints/saint-peter");
+      expect(opened).toHaveBeenCalledTimes(1);
+    } finally {
+      FIXTURES["/history/events"] = plain;
+      opened.mockRestore();
+    }
+  });
+
   it("History's theme filter is named once, without a doubled colon", async () => {
     const history = CATALOG.sections.find((x) => x.key === "history")!;
     const before = history.filters;
