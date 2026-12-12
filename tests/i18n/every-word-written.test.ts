@@ -4,12 +4,12 @@
  * rightly the same as English from one that was forgotten.
  *
  * Each language file starts as a copy of English (`{ ...en, … }`), and the feature files
- * (account, support, give, sources, signup-age, verify-email, terms, goals) hold their own
- * maps, so a word nobody wrote for a language silently shows the English. For each of the eleven
- * languages, every English key with a word in it is written out in that language's own
- * file or feature map, and reads differently from the English, unless it is listed in
- * SAME_AS_ENGLISH below with the reason. Translations keep English's {placeholders}, and
- * a counted phrase has every plural form its language's grammar asks for.
+ * (account, support, give, sources, signup-age, verify-email, terms, goals, journal) hold
+ * their own maps, so a word nobody wrote for a language silently shows the English. For each
+ * of the eleven languages, every English key with a word in it is written out in that
+ * language's own file or feature map, and reads differently from the English, unless it is
+ * listed in SAME_AS_ENGLISH below with the reason. Translations keep English's
+ * {placeholders}, and a counted phrase has every plural form its language's grammar asks for.
  *
  * Not checked here: the Agreement's words (agreement.ts), which are legal text and are
  * translated only on the owner's review; and the words over a detail page that are empty
@@ -26,6 +26,7 @@ import { ACCOUNT_STRINGS } from "@/lib/i18n/dictionaries/account";
 import { AGREEMENT_DICTIONARIES } from "@/lib/i18n/dictionaries/agreement";
 import { GIVE_DICTIONARIES } from "@/lib/i18n/dictionaries/give";
 import { GOAL_STRINGS } from "@/lib/i18n/dictionaries/goals";
+import { JOURNAL_STRINGS } from "@/lib/i18n/dictionaries/journal";
 import { SIGNUP_AGE_STRINGS } from "@/lib/i18n/dictionaries/signup-age";
 import { SOURCES_DICTIONARIES } from "@/lib/i18n/dictionaries/sources";
 import { SUPPORT_DICTIONARIES } from "@/lib/i18n/dictionaries/support";
@@ -52,6 +53,7 @@ const FEATURES: Record<string, Record<Locale, Dict>> = {
   "verify-email": VERIFY_EMAIL_STRINGS,
   terms: TERMS_DICTIONARIES,
   goals: GOAL_STRINGS,
+  journal: JOURNAL_STRINGS,
 };
 
 /** The Agreement's words: legal text, translated only on the owner's review. */
@@ -212,6 +214,8 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
     "profile.settings.privacy": "Privacy: the word tl.ts uses",
     "profile.settings.section.profile": "Profile: the word tl.ts uses",
     "profile.tab.settings": "Settings: the word tl.ts uses",
+    "profile.journal.format.bold": "Bold: the word Filipino writing apps use",
+    "profile.journal.format.italic": "Italic: the word Filipino writing apps use",
     "profile.title": "Profile: the word tl.ts uses",
     "rite.syroMalabar": "Syro-Malabar: the Church's own name",
     "rite.syroMalankara": "Syro-Malankara: the Church's own name",

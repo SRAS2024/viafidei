@@ -7,12 +7,11 @@ import {
   JournalDraftNotice,
   JournalSaveAlert,
   forgetJournalDraft,
-  journalFieldProblems,
   keepJournalDraft,
   readJournalDraft,
   sendJournalEntry,
+  useJournalFieldProblems,
   useJournalLeaveGuard,
-  type JournalFieldProblems,
   type JournalSaveFailure,
   type JournalSaveLabels,
 } from "./journal-save";
@@ -41,7 +40,7 @@ export function JournalEditButton({ entryId, initialTitle, initialBody, labels }
   // Said where focus does not go back to the button, which tells it otherwise.
   const [saved, setSaved] = useState(false);
   const [failure, setFailure] = useState<JournalSaveFailure | null>(null);
-  const [problems, setProblems] = useState<JournalFieldProblems>({ title: null, body: null });
+  const problems = useJournalFieldProblems(labels);
   const [restored, setRestored] = useState(false);
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
@@ -49,8 +48,6 @@ export function JournalEditButton({ entryId, initialTitle, initialBody, labels }
   const editRef = useRef<HTMLButtonElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const refocusEdit = useRef(false);
-  const titleErrorId = `edit-title-${entryId}-error`;
-  const bodyErrorId = `edit-body-${entryId}-error`;
   const draftKey = `entry:${entryId}`;
 
   useJournalLeaveGuard(draftKey, labels.leaveWarning);
@@ -89,20 +86,16 @@ export function JournalEditButton({ entryId, initialTitle, initialBody, labels }
   }
 
   // Once a field has been found too long, its message goes as soon as its reason does.
-  useEffect(() => {
-    setProblems((current) =>
-      current.title || current.body ? journalFieldProblems(title, body, labels) : current,
-    );
-  }, [title, body, labels]);
+  const { recheck } = problems;
+  useEffect(() => recheck(title, body), [title, body, recheck]);
 
   async function handleSave() {
     if (saving) return;
     setFailure(null);
     setSaved(false);
-    const found = journalFieldProblems(title, body, labels);
-    setProblems(found);
-    if (found.title || found.body) {
-      (found.title ? titleRef : bodyRef).current?.focus();
+    const tooLong = problems.check(title, body);
+    if (tooLong) {
+      (tooLong === "title" ? titleRef : bodyRef).current?.focus();
       return;
     }
     setSaving(true);
@@ -174,14 +167,9 @@ export function JournalEditButton({ entryId, initialTitle, initialBody, labels }
               setTitle(e.target.value);
               keepDraft(e.target.value, body);
             }}
-            aria-invalid={problems.title ? true : undefined}
-            aria-describedby={problems.title ? titleErrorId : undefined}
+            {...problems.title.aria}
           />
-          {problems.title ? (
-            <p id={titleErrorId} role="alert" className="vf-field-error">
-              {problems.title}
-            </p>
-          ) : null}
+          {problems.title.problem}
         </div>
         <div>
           <label className="vf-label" htmlFor={`edit-body-${entryId}`}>
@@ -197,14 +185,9 @@ export function JournalEditButton({ entryId, initialTitle, initialBody, labels }
               setBody(e.target.value);
               keepDraft(title, e.target.value);
             }}
-            aria-invalid={problems.body ? true : undefined}
-            aria-describedby={problems.body ? bodyErrorId : undefined}
+            {...problems.body.aria}
           />
-          {problems.body ? (
-            <p id={bodyErrorId} role="alert" className="vf-field-error">
-              {problems.body}
-            </p>
-          ) : null}
+          {problems.body.problem}
         </div>
         <JournalSaveAlert failure={failure} labels={labels} />
         <div className="flex flex-wrap gap-2">
@@ -225,7 +208,7 @@ export function JournalEditButton({ entryId, initialTitle, initialBody, labels }
               setTitle(initialTitle);
               setBody(initialBody);
               setFailure(null);
-              setProblems({ title: null, body: null });
+              problems.clear();
             }}
           >
             {labels.cancel}

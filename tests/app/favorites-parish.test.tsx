@@ -27,6 +27,7 @@ vi.mock("next/navigation", () => ({
   },
   usePathname: () => "/profile/favorites",
   useSearchParams: () => null,
+  useRouter: () => ({ refresh: vi.fn() }),
 }));
 
 vi.mock("@/lib/auth", () => ({ requireUser: async () => server.user }));
@@ -154,7 +155,7 @@ describe("the favorites page includes saved parishes", () => {
     server.parishes = [];
     server.prayers = [];
     render(await FavoritesPage({}));
-    expect(screen.getByText(/or parish to save it here/i)).toBeInTheDocument();
+    expect(screen.getByText(/or parish to keep it here/i)).toBeInTheDocument();
   });
 });
 

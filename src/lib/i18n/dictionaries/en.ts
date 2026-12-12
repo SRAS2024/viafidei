@@ -452,7 +452,7 @@ const profile: Dict = {
   "profile.journal.delete": "Delete",
   "profile.journal.deleteConfirm": "Delete this entry? This cannot be undone.",
   "profile.journal.deleteTitle": "Delete entry",
-  "profile.journal.deleteBody": 'Delete "{name}"? This cannot be undone.',
+  "profile.journal.deleteBody": "Delete “{name}”? This cannot be undone.",
   "profile.journal.empty": "Your entries will appear here.",
   "profile.journal.emptyFavorites": "You have not marked any entries as favorites yet.",
   "profile.journal.saved": "Entry saved.",

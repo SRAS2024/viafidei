@@ -92,6 +92,15 @@ describe("/profile/journal", () => {
     expect(alert).toHaveTextContent("200");
   });
 
+  it("says that the entries could not be read, and not that there are none", async () => {
+    listJournalEntries.mockRejectedValue(new Error("connection lost"));
+    await show({});
+    expect(screen.getByRole("alert")).toHaveTextContent(EN["profile.change.loadFailed"]!);
+    expect(screen.queryByText(EN["profile.journal.empty"]!)).not.toBeInTheDocument();
+    // Writing one is still possible.
+    expect(screen.getByRole("button", { name: "New entry" })).toBeInTheDocument();
+  });
+
   it("says nothing of the kind otherwise", async () => {
     await show({ error: "anything-else" });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -199,18 +208,6 @@ describe("/profile/journal", () => {
       await show({ page: "3" });
       expect(titles()).toEqual(DAYS.slice(36, 72).map((day) => day.title));
       expect(screen.getByRole("link", { name: "Page 2" })).toHaveAttribute("aria-current", "page");
-    });
-
-    it("comes back to the same page when an entry on it is deleted", async () => {
-      const backTo = (id: string) =>
-        document.querySelector<HTMLInputElement>(
-          `form[action="/api/journal/${id}/delete"] input[name="next"]`,
-        )?.value;
-      await show({});
-      expect(backTo("e80")).toBe("/profile/journal");
-      cleanup();
-      await show({ filter: "favorites", page: "2" });
-      expect(backTo("e44")).toBe("/profile/journal?filter=favorites&page=2");
     });
 
     it("says which page it is in the tab's title, reading nothing for the first", async () => {

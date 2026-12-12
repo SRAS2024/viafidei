@@ -12,7 +12,7 @@
  * returns, however they left.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 
@@ -41,7 +41,18 @@ const saveLabels = {
   leaveWarning: "Your writing is not saved. Leave now?",
   locale: "en",
 };
+const FORMAT = {
+  group: "Formatting",
+  bold: "Bold",
+  italic: "Italic",
+  heading: "Heading",
+  quote: "Quotation",
+  bullets: "Bulleted list",
+  numbers: "Numbered list",
+};
 const labels = {
+  placeholder: "Write freely.",
+  format: FORMAT,
   title: "Title",
   body: "Body",
   save: "Save",
@@ -185,6 +196,62 @@ describe("JournalEditor", () => {
     typeInto(screen.getByLabelText("Body"), "x".repeat(JOURNAL_BODY_MAX));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Body")).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("is not read out again at every key while the entry is being shortened", async () => {
+    const user = await openWith("A title", "x".repeat(JOURNAL_BODY_MAX + 9));
+    await save(user);
+    const said = screen.getByRole("alert");
+    const { textContent } = said;
+    typeInto(screen.getByLabelText("Body"), "x".repeat(JOURNAL_BODY_MAX + 8));
+    expect(screen.getByRole("alert")).toBe(said);
+    expect(said).toHaveTextContent(textContent!);
+    // Saved again with as much still in it, it is said again, with the count as it is now.
+    await save(user);
+    expect(screen.getByRole("alert")).not.toBe(said);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      `Entry is ${(JOURNAL_BODY_MAX + 8).toLocaleString()} of`,
+    );
+  });
+
+  it("names the formatting marks in the page's language, and puts them around the words", async () => {
+    const user = userEvent.setup();
+    render(
+      <JournalEditor
+        draftKey="new:u1"
+        labels={{
+          ...labels,
+          placeholder: "Escribe con libertad.",
+          format: { ...FORMAT, group: "Formato", bold: "Negrita" },
+        }}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "New entry" }));
+    const body = screen.getByLabelText<HTMLTextAreaElement>("Body");
+    expect(body).toHaveAttribute("placeholder", "Escribe con libertad.");
+    typeInto(body, "Deo gratias");
+    body.setSelectionRange(0, 3);
+    const marks = within(screen.getByRole("group", { name: "Formato" }));
+    await user.click(marks.getByRole("button", { name: "Negrita" }));
+    expect(body).toHaveValue("**Deo** gratias");
+    expect(body).toHaveFocus();
+  });
+
+  it("lets go of the saved message once the page has said something else", async () => {
+    answer(200);
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <JournalEditor draftKey="new:u1" labels={labels} laterNews={null} onSaved={onSaved} />,
+    );
+    await user.click(screen.getByRole("button", { name: "New entry" }));
+    typeInto(screen.getByLabelText("Title"), WORDS.title);
+    typeInto(screen.getByLabelText("Body"), WORDS.body);
+    await save(user);
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Entry saved."));
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    rerender(<JournalEditor draftKey="new:u1" labels={labels} laterNews={{}} onSaved={onSaved} />);
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
   // A reader on a healthy connection must not be sent to check it.

@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { fill } from "@/lib/i18n/fill";
+import { DeleteButton } from "../DeleteButton";
 import { LandingNotice, type Notice } from "../LandingNotice";
 import { useDeleted, useLastRead } from "../useLastRead";
 import type { MilestoneLabels, NamedPreset } from "./labels";
 import { MilestoneCreator, type Tier } from "./MilestoneCreator";
-import { MilestoneDeleteButton } from "./MilestoneDeleteButton";
 
 export type MilestoneView = {
   id: string;
@@ -58,11 +58,12 @@ export function MilestoneSection({
                 <p className="vf-row-title">{m.name}</p>
                 {m.description ? <p className="vf-panel-text">{m.description}</p> : null}
               </div>
-              <MilestoneDeleteButton
-                milestoneId={m.id}
-                milestoneTitle={m.name}
+              <DeleteButton
+                url={`/api/milestones/${m.id}`}
+                name={m.name}
                 labels={labels}
-                onRemoved={(here) => {
+                next="/profile/milestones"
+                onDeleted={(here) => {
                   markDeleted(m.id);
                   setNotice({ text: fill(labels.removed, { name: m.name }), focus: here });
                   router.refresh();

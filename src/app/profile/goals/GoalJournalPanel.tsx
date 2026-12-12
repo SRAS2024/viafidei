@@ -8,12 +8,11 @@ import {
   JournalDraftNotice,
   JournalSaveAlert,
   forgetJournalDraft,
-  journalFieldProblems,
   keepJournalDraft,
   readJournalDraft,
   sendJournalEntry,
+  useJournalFieldProblems,
   useJournalLeaveGuard,
-  type JournalFieldProblems,
   type JournalSaveFailure,
 } from "../journal/journal-save";
 import { useAttemptId } from "../member-change";
@@ -90,7 +89,7 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [failure, setFailure] = useState<JournalSaveFailure | null>(null);
-  const [problems, setProblems] = useState<JournalFieldProblems>({ title: null, body: null });
+  const problems = useJournalFieldProblems(labels);
   const [restored, setRestored] = useState(false);
   const [pending, setPending] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -100,8 +99,6 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
   const router = useRouter();
   const timeZone = useLocalTimeZone();
   const uid = useId();
-  const titleErrorId = `${uid}-title-error`;
-  const bodyErrorId = `${uid}-body-error`;
   const draftKey = goalDraftKey(goalId);
 
   useJournalLeaveGuard(draftKey, labels.leaveWarning);
@@ -139,13 +136,8 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
 
   // What is checked is what gets sent, and that is trimmed. Once a field has been found too
   // long, its message goes as soon as its reason does.
-  useEffect(() => {
-    setProblems((current) =>
-      current.title || current.body
-        ? journalFieldProblems(title.trim(), body.trim(), labels)
-        : current,
-    );
-  }, [title, body, labels]);
+  const { recheck } = problems;
+  useEffect(() => recheck(title.trim(), body.trim()), [title, body, recheck]);
 
   async function submit() {
     const t = title.trim();
@@ -153,10 +145,9 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
     if (!t || !b || pending) return;
     setError(null);
     setFailure(null);
-    const found = journalFieldProblems(t, b, labels);
-    setProblems(found);
-    if (found.title || found.body) {
-      (found.title ? titleRef : bodyRef).current?.focus();
+    const tooLong = problems.check(t, b);
+    if (tooLong) {
+      (tooLong === "title" ? titleRef : bodyRef).current?.focus();
       return;
     }
     setPending(true);
@@ -231,14 +222,9 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
               setTitle(e.target.value);
               keepJournalDraft(draftKey, { title: e.target.value, body });
             }}
-            aria-invalid={problems.title ? true : undefined}
-            aria-describedby={problems.title ? titleErrorId : undefined}
+            {...problems.title.aria}
           />
-          {problems.title ? (
-            <p id={titleErrorId} role="alert" className="vf-field-error">
-              {problems.title}
-            </p>
-          ) : null}
+          {problems.title.problem}
         </div>
         <div>
           <label className="vf-label" htmlFor={`${uid}-body`}>
@@ -254,14 +240,9 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
               setBody(e.target.value);
               keepJournalDraft(draftKey, { title, body: e.target.value });
             }}
-            aria-invalid={problems.body ? true : undefined}
-            aria-describedby={problems.body ? bodyErrorId : undefined}
+            {...problems.body.aria}
           />
-          {problems.body ? (
-            <p id={bodyErrorId} role="alert" className="vf-field-error">
-              {problems.body}
-            </p>
-          ) : null}
+          {problems.body.problem}
         </div>
         {error ? (
           <p role="alert" className="vf-notice vf-notice-error">

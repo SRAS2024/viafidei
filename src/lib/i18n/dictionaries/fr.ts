@@ -240,30 +240,30 @@ export const fr: Dict = {
   "auth.forgot.invalidAddress":
     "Cette adresse e-mail ne semble pas complète. Vérifiez-la et réessayez.",
   "profile.journal.empty": "Vos entrées apparaîtront ici.",
-  "profile.journal.emptyFavorites": "Vous n'avez encore marqué aucune entrée comme favorite.",
+  "profile.journal.emptyFavorites": "Vous n’avez encore marqué aucune entrée comme favorite.",
   "profile.journal.saved": "Entrée enregistrée.",
   "profile.journal.titleTooLong":
-    "Ce titre compte {count} caractères et la limite est de {max}. Raccourcissez-le, puis enregistrez de nouveau. Rien n'a été perdu.",
+    "Ce titre compte {count} caractères et la limite est de {max}. Raccourcissez-le, puis enregistrez de nouveau. Rien n’a été perdu.",
   "profile.journal.bodyTooLong":
-    "Cette entrée compte {count} caractères et la limite est de {max}. Raccourcissez-la, puis enregistrez de nouveau. Rien n'a été perdu.",
+    "Cette entrée compte {count} caractères et la limite est de {max}. Raccourcissez-la, puis enregistrez de nouveau. Rien n’a été perdu.",
   "profile.journal.signedOut":
-    "Vous avez été déconnecté, donc ceci n'a pas été enregistré. Votre texte est toujours ici. Connectez-vous dans un nouvel onglet, puis revenez enregistrer.",
-  "profile.journal.logInNewTab": "Se connecter (s'ouvre dans un nouvel onglet)",
+    "Vous avez été déconnecté, donc ceci n’a pas été enregistré. Votre texte est toujours ici. Connectez-vous dans un nouvel onglet, puis revenez enregistrer.",
+  "profile.journal.logInNewTab": "Se connecter (s’ouvre dans un nouvel onglet)",
   "profile.journal.rateLimited":
-    "Trop d'enregistrements en peu de temps, donc ceci n'a pas été enregistré. Votre texte est toujours ici. Attendez une minute, puis enregistrez de nouveau.",
+    "Trop d’enregistrements en peu de temps, donc ceci n’a pas été enregistré. Votre texte est toujours ici. Attendez une minute, puis enregistrez de nouveau.",
   "profile.journal.saveFailed":
-    "L'enregistrement a échoué. Votre texte est toujours ici. Vérifiez votre connexion, puis enregistrez de nouveau.",
+    "L’enregistrement a échoué. Votre texte est toujours ici. Vérifiez votre connexion, puis enregistrez de nouveau.",
   "profile.journal.notSaved":
-    "Cette entrée n'a pas été enregistrée. Un titre peut compter jusqu'à {titleMax} caractères et une entrée jusqu'à {bodyMax}. Si la vôtre respectait ces limites, attendez une minute et réessayez.",
+    "Cette entrée n’a pas été enregistrée. Un titre peut compter jusqu’à {titleMax} caractères et une entrée jusqu’à {bodyMax}. Si la vôtre respectait ces limites, attendez une minute et réessayez.",
   "profile.journal.pdfLabel":
-    "Imprimer ou enregistrer {title} en PDF (s'ouvre dans un nouvel onglet)",
+    "Imprimer ou enregistrer {title} en PDF (s’ouvre dans un nouvel onglet)",
   "profile.journal.printButton": "Imprimer ou enregistrer en PDF",
   "profile.journal.serverFailed":
-    "L'enregistrement a échoué à cause d'un problème de notre côté. Votre texte est toujours ici. Patientez un instant, puis enregistrez de nouveau.",
+    "L’enregistrement a échoué à cause d’un problème de notre côté. Votre texte est toujours ici. Patientez un instant, puis enregistrez de nouveau.",
   "profile.journal.draftBack":
-    "Votre texte non enregistré est revenu, tel que vous l'aviez laissé. Il n'est pas encore enregistré.",
+    "Votre texte non enregistré est revenu, tel que vous l’aviez laissé. Il n’est pas encore enregistré.",
   "profile.journal.leaveWarning":
-    "Votre texte n'est pas encore enregistré. Si vous partez, il est conservé dans cet onglet et réapparaîtra lorsque vous reviendrez sur cette page. Partir maintenant ?",
+    "Votre texte n’est pas encore enregistré. Si vous partez, il est conservé dans cet onglet et réapparaîtra lorsque vous reviendrez sur cette page. Partir maintenant ?",
   "profile.tab.journal": "Journal",
   "common.loading": "Chargement",
   "common.loadingContent": "Chargement des derniers contenus publiés…",
@@ -788,7 +788,7 @@ export const fr: Dict = {
   "profile.section.savedLiturgy": "Contenu liturgique enregistré",
   "profile.section.savedLearning": "Guides de formation catholique enregistrés",
   "profile.journal.newEntry": "Nouvelle entrée",
-  "profile.journal.editEntry": "Modifier l'entrée",
+  "profile.journal.editEntry": "Modifier l’entrée",
   "profile.journal.title": "Titre",
   "profile.journal.body": "Texte",
   "profile.journal.save": "Enregistrer",
@@ -798,7 +798,7 @@ export const fr: Dict = {
   "profile.journal.edit": "Modifier",
   "profile.journal.delete": "Supprimer",
   "profile.journal.deleteConfirm": "Supprimer cette entrée ? Cette action est irréversible.",
-  "profile.journal.deleteTitle": "Supprimer l'entrée",
+  "profile.journal.deleteTitle": "Supprimer l’entrée",
   "profile.journal.deleteBody": "Supprimer « {name} » ? Cette action est irréversible.",
   "profile.avatar.editTooltip": "Changer de photo",
   "profile.avatar.saving": "Enregistrement de la photo…",

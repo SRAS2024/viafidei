@@ -18,7 +18,7 @@ export const milestoneLabels = (t: Translator, locale: string) => ({
   deleteTitle: t("profile.milestones.deleteTitle"),
   deleteBody: t("profile.milestones.deleteBody"),
   removed: t("profile.milestones.removed"),
-  removeFailed: t("profile.milestones.removeFailed"),
+  deleteFailed: t("profile.milestones.removeFailed"),
   change: changeLabels(t, locale),
 });
 

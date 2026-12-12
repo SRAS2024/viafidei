@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { agreementAcceptPath } from "@/lib/legal/accept-path";
 import { isAgreementRequired } from "@/lib/legal/agreement-client";
 import { noteChange } from "../ReadAgain";
@@ -92,6 +92,63 @@ export function journalFieldProblems(
       body.length > JOURNAL_BODY_MAX
         ? describe(labels.bodyTooLong, body.length, JOURNAL_BODY_MAX)
         : null,
+  };
+}
+
+/**
+ * What was wrong with a form's fields when Save was last pressed: the sentence under each, and
+ * what its field needs for a screen reader to find it there.
+ */
+export function useJournalFieldProblems(
+  labels: Pick<JournalSaveLabels, "titleTooLong" | "bodyTooLong" | "locale">,
+) {
+  const id = useId();
+  const [found, setFound] = useState<JournalFieldProblems & { times: number }>({
+    title: null,
+    body: null,
+    times: 0,
+  });
+
+  // A sentence goes with its reason. Until then it stays as it was found: one that counted
+  // along would be read out at every key.
+  const recheck = useCallback((title: string, body: string) => {
+    setFound((last) => {
+      const left = {
+        title: title.length > JOURNAL_TITLE_MAX ? last.title : null,
+        body: body.length > JOURNAL_BODY_MAX ? last.body : null,
+      };
+      return left.title === last.title && left.body === last.body ? last : { ...last, ...left };
+    });
+  }, []);
+
+  const field = (name: keyof JournalFieldProblems) => {
+    const sentence = found[name];
+    return {
+      /** For the field. */
+      aria: {
+        "aria-invalid": sentence ? true : undefined,
+        "aria-describedby": sentence ? `${id}-${name}` : undefined,
+      },
+      /** For under it: its own element each time, so that it is said each time. */
+      problem: sentence ? (
+        <p key={found.times} id={`${id}-${name}`} role="alert" className="vf-field-error">
+          {sentence}
+        </p>
+      ) : null,
+    };
+  };
+
+  return {
+    title: field("title"),
+    body: field("body"),
+    recheck,
+    /** At Save: which field has to be shortened first, if any. The reader is told. */
+    check(title: string, body: string): keyof JournalFieldProblems | null {
+      const now = journalFieldProblems(title, body, labels);
+      setFound((last) => ({ ...now, times: last.times + 1 }));
+      return now.title ? "title" : now.body ? "body" : null;
+    },
+    clear: () => setFound((last) => ({ ...last, title: null, body: null })),
   };
 }
 

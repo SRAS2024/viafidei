@@ -264,20 +264,47 @@ describe("PATCH /api/journal/[id]", () => {
 });
 
 describe("POST /api/journal/[id]/delete", () => {
-  const goesTo = async (body?: URLSearchParams) => {
-    const res = await DELETE_ENTRY(
+  const post = (body?: URLSearchParams) =>
+    DELETE_ENTRY(
       new Request("http://localhost/api/journal/e1/delete", {
         method: "POST",
         body,
       }) as unknown as NextRequest,
       params,
     );
+  /** As the form of a page opened before 12 December 2026 posts it. */
+  const goesTo = async (body: URLSearchParams) => {
+    const res = await post(body);
     expect(res.status).toBe(303);
     const { pathname, search, origin } = new URL(res.headers.get("location")!);
     return { to: pathname + search, stays: origin === "http://localhost" };
   };
 
   beforeEach(() => void deleteJournalEntryMock.mockReset().mockResolvedValue({ ok: true }));
+
+  it("tells the page's button, which asks by fetch, that the entry is deleted", async () => {
+    const res = await post();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ ok: true, deleted: true });
+    expect(deleteJournalEntryMock).toHaveBeenCalledExactlyOnceWith("e1", "u1");
+  });
+
+  it.each([
+    ["not_found", 404],
+    ["forbidden", 403],
+  ])("tells it when the entry is %s", async (reason, status) => {
+    deleteJournalEntryMock.mockResolvedValue({ ok: false, reason });
+    const res = await post();
+    expect(res.status).toBe(status);
+    expect(await res.json()).toMatchObject({ ok: false, error: reason });
+  });
+
+  it("tells it that the reader is signed out, and deletes nothing", async () => {
+    requireUserMock.mockResolvedValue(null);
+    const res = await post();
+    expect(res.status).toBe(401);
+    expect(deleteJournalEntryMock).not.toHaveBeenCalled();
+  });
 
   it("comes back to the page of entries that the entry was on", async () => {
     const next = "/profile/journal?filter=favorites&page=2";
@@ -286,7 +313,7 @@ describe("POST /api/journal/[id]/delete", () => {
   });
 
   it.each([
-    ["no page is named", undefined],
+    ["no page is named", new URLSearchParams()],
     ["another site is named", new URLSearchParams({ next: "//evil.example/profile/journal" })],
   ])("comes back to the first page when %s", async (_label, body) => {
     expect(await goesTo(body)).toEqual({ to: "/profile/journal", stays: true });
@@ -295,7 +322,7 @@ describe("POST /api/journal/[id]/delete", () => {
 
   it("deletes nothing for a signed-out reader", async () => {
     requireUserMock.mockResolvedValue(null);
-    expect(await goesTo()).toEqual({ to: "/login", stays: true });
+    expect(await goesTo(new URLSearchParams())).toEqual({ to: "/login", stays: true });
     expect(deleteJournalEntryMock).not.toHaveBeenCalled();
   });
 });

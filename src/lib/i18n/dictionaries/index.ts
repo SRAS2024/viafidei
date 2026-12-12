@@ -21,6 +21,7 @@ import { SIGNUP_AGE_STRINGS } from "./signup-age";
 import { VERIFY_EMAIL_STRINGS } from "./verify-email";
 import { TERMS_DICTIONARIES } from "./terms";
 import { GOAL_STRINGS } from "./goals";
+import { JOURNAL_STRINGS } from "./journal";
 
 export type { Dict };
 
@@ -30,7 +31,8 @@ export type { Dict };
  * Give page's words (./give), the Sources pages' words (./sources), the Agreement's
  * (./agreement), the sign-up form's age question (./signup-age), verifying the email
  * address (./verify-email), the Terms & Conditions and Privacy Policy pages, with the one
- * control that agrees to them (./terms), and goals and milestones (./goals).
+ * control that agrees to them (./terms), goals and milestones (./goals), and the journal's
+ * and the favorites' later words (./journal).
  */
 const withExtras = (locale: Locale, dict: Dict): Dict => ({
   ...dict,
@@ -43,6 +45,7 @@ const withExtras = (locale: Locale, dict: Dict): Dict => ({
   ...VERIFY_EMAIL_STRINGS[locale],
   ...TERMS_DICTIONARIES[locale],
   ...GOAL_STRINGS[locale],
+  ...JOURNAL_STRINGS[locale],
 });
 
 export const DICTIONARIES: Record<Locale, Dict> = {

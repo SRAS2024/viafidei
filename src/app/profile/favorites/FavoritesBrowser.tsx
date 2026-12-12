@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
 // Import the leaf components directly, NOT through "@/components/ui".
 // The barrel also re-exports PublishedDetail / PublishedList /
@@ -15,6 +15,10 @@ import { ContentCard } from "@/components/ui/ContentCard";
 import { FilterChips } from "@/components/ui/FilterChips";
 import { ListControls } from "@/components/ui/ListSearch";
 import { PaginatedGrid } from "@/components/ui/PaginatedGrid";
+import { fill } from "@/lib/i18n/fill";
+import { pluralCategory } from "@/lib/i18n/plural";
+import { noteChange } from "../ReadAgain";
+import { useDeleted } from "../useLastRead";
 
 export type FavoriteItem = {
   id: string;
@@ -54,6 +58,14 @@ const DEFAULT_LABELS = {
   removeTitle: "Remove saved item",
   removeBody: 'Remove "{name}" from your saved items?',
   removeFailed: "Could not remove that favorite. Please try again.",
+  /** "{count} favorites", in each plural form the reader's language has. */
+  counts: { one: "{count} favorite", other: "{count} favorites" } as Record<string, string>,
+  locale: "en",
+  /** Every type with a Favorite control is named, parishes and novenas included: left out,
+      they would read as things that cannot be favorited. */
+  empty:
+    "You have not favorited anything yet. Press Favorite on any prayer, saint, devotion, apparition, novena or parish to keep it here.",
+  emptyFilter: "No favorites of this type.",
 };
 
 /** The address of the favorites with this filter: `?type=SAINT`, or none for "All". */
@@ -66,7 +78,7 @@ export function favoritesFilterHref(path: string, search: string, filter: Filter
 }
 
 export function FavoritesBrowser({
-  items: initial,
+  items: read,
   labels = DEFAULT_LABELS,
   filters = FILTERS,
   initialFilter = "ALL",
@@ -81,7 +93,11 @@ export function FavoritesBrowser({
    */
   initialFilter?: Filter;
 }) {
-  const [items, setItems] = useState(initial);
+  // What is removed here leaves the list the page was read with, also when Back brings that
+  // list again; one read anew takes its place.
+  const { isDeleted, markDeleted } = useDeleted(read);
+  const items = read.filter((item) => !isDeleted(item.id));
+  const { refresh } = useRouter();
   const known = (key: string | null | undefined): Filter =>
     key && filters.some((f) => f.key === key) ? key : "ALL";
   // The chosen filter lives in the address (`?type=`), so Back from a favorite, Forward,
@@ -121,15 +137,19 @@ export function FavoritesBrowser({
   // Which card to land on once a removed one has gone from the page.
   const focusAfterRemoval = useRef<number | null>(null);
 
-  const counts = useMemo(() => {
-    const c: Record<Filter, number> = { ALL: items.length };
-    for (const f of filters) if (f.key !== "ALL") c[f.key] = 0;
-    for (const it of items) {
-      const key = it.group ?? it.contentType;
-      c[key] = (c[key] ?? 0) + 1;
-    }
-    return c;
-  }, [items, filters]);
+  // The chip the reader has chosen stays while they are here, also when the last favorite
+  // under it has gone and the page, read again, no longer offers it.
+  const chosen = useRef<FavoriteFilter>(undefined);
+  const offered = filters.find((f) => f.key === filter);
+  if (offered) chosen.current = offered;
+  const chips = offered || !chosen.current ? filters : [...filters, chosen.current];
+
+  const counts: Record<Filter, number> = { ALL: items.length };
+  for (const f of chips) if (f.key !== "ALL") counts[f.key] = 0;
+  for (const it of items) {
+    const key = it.group ?? it.contentType;
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
 
   const visible =
     filter === "ALL" ? items : items.filter((i) => (i.group ?? i.contentType) === filter);
@@ -145,7 +165,7 @@ export function FavoritesBrowser({
     const links = frame.querySelectorAll<HTMLElement>(".vf-entry-link");
     const target = links[Math.min(index, links.length - 1)] ?? frame.querySelector("button");
     target?.focus();
-  }, [items]);
+  }, [items.length]);
 
   function remove(item: FavoriteItem) {
     setConfirming(null);
@@ -159,7 +179,10 @@ export function FavoritesBrowser({
         });
         if (res.ok) {
           focusAfterRemoval.current = Math.max(index, 0);
-          setItems((prev) => prev.filter((i) => i.id !== item.id));
+          markDeleted(item.id);
+          // So that the pages Back leads to are read again: its own still says "Favorited".
+          noteChange();
+          refresh();
         } else {
           setFailed(true);
         }
@@ -180,13 +203,20 @@ export function FavoritesBrowser({
           activeKey={filter}
           resetKey="ALL"
           onSelect={(k) => choose(k as Filter)}
-          items={filters.map((f) => ({ key: f.key, label: f.label, count: counts[f.key] ?? 0 }))}
+          items={chips.map((f) => ({ key: f.key, label: f.label, count: counts[f.key] ?? 0 }))}
         />
       </ListControls>
 
       {/* The count of what remains, said aloud, after a removal or a new filter. */}
       <p role="status" aria-live="polite" className="sr-only">
-        {failed ? "" : `${visible.length} ${visible.length === 1 ? "favorite" : "favorites"}`}
+        {failed
+          ? ""
+          : fill(
+              labels.counts[pluralCategory(labels.locale, visible.length)] ??
+                labels.counts.other ??
+                "",
+              { count: new Intl.NumberFormat([labels.locale, "en"]).format(visible.length) },
+            )}
       </p>
 
       {failed ? (
@@ -197,12 +227,7 @@ export function FavoritesBrowser({
 
       {visible.length === 0 ? (
         <p className="vf-section-lede text-center">
-          {items.length === 0
-            ? // Every type with a Favorite control is named here, parishes and
-              // novenas included — leaving them out reads as "parishes can't be
-              // favorited", which is exactly the confusion this list must not create.
-              "You haven't favorited anything yet. Tap Favorite on any prayer, saint, devotion, apparition, novena, or parish to save it here."
-            : "No favorites in this category."}
+          {items.length === 0 ? labels.empty : labels.emptyFilter}
         </p>
       ) : (
         <PaginatedGrid

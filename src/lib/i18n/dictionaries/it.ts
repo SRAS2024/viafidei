@@ -240,7 +240,7 @@ export const it: Dict = {
   "profile.journal.serverFailed":
     "Non è stato possibile salvare per un problema da parte nostra. Ciò che hai scritto è ancora qui. Attendi un momento, poi salva di nuovo.",
   "profile.journal.draftBack":
-    "Ciò che non avevi salvato è tornato, così come l'avevi lasciato. Non è ancora salvato.",
+    "Ciò che non avevi salvato è tornato, così come l’avevi lasciato. Non è ancora salvato.",
   "profile.journal.leaveWarning":
     "Ciò che stai scrivendo non è ancora salvato. Se esci, resta conservato in questa scheda e ricomparirà quando tornerai su questa pagina. Vuoi uscire ora?",
   "profile.tab.journal": "Diario",
@@ -784,9 +784,9 @@ export const it: Dict = {
   "profile.journal.unfavorite": "Togli dai preferiti",
   "profile.journal.edit": "Modifica",
   "profile.journal.delete": "Elimina",
-  "profile.journal.deleteConfirm": "Eliminare questa voce? L'operazione non si può annullare.",
+  "profile.journal.deleteConfirm": "Eliminare questa voce? L’operazione non si può annullare.",
   "profile.journal.deleteTitle": "Elimina la voce",
-  "profile.journal.deleteBody": "Eliminare «{name}»? L'operazione non si può annullare.",
+  "profile.journal.deleteBody": "Eliminare «{name}»? L’operazione non si può annullare.",
   "profile.avatar.editTooltip": "Cambia foto",
   "profile.avatar.saving": "Salvataggio della foto…",
   "profile.avatar.saved": "Foto salvata",
