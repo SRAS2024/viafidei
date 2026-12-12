@@ -152,10 +152,17 @@ describe("the church history pager where it has room", () => {
 });
 
 describe("the calendar's dropdowns in the dark theme", () => {
-  // Every dark dropdown's own chevron place outranked the calendar's narrower one.
-  it("keep the calendar's chevron place", () => {
-    const dark = firstRule('html[data-theme="dark"] .vf-calendar-controls select.vf-input');
-    expect(dark).toMatch(/background-position: right min\(0\.875rem, 3vw\) center;/);
+  // Every dark dropdown's own chevron outranked the calendar's: at 200% text on a small phone
+  // it stood elsewhere than the light theme's, and was half its size.
+  it("keep the calendar's chevron place and size", () => {
+    const calendar = ".vf-calendar-controls select.vf-input";
+    for (const property of ["background-position", "background-size"]) {
+      const of = (selector: string) =>
+        new RegExp(`${property}: ([^;]+);`).exec(firstRule(selector))?.[1];
+      expect(of(calendar), property).toBeTruthy();
+      expect(of(`html[data-theme="dark"] ${calendar}`), property).toBe(of(calendar));
+      expect(of('html[data-theme="dark"] select.vf-input'), property).toBe(of("select.vf-input"));
+    }
   });
 });
 
