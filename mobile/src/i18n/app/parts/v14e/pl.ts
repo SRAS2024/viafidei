@@ -125,7 +125,7 @@ export const v14epl: V14EDict = {
   "date.before": "przed {year} r.",
   "date.after": "po {year} r.",
   "date.century": "{n} wiek",
-  "date.beforeChrist": "{year} p.n.e.",
+  "date.beforeChrist": "{year} przed Chr.",
   "date.movable": "Ruchoma",
   "novena.begins": "Początek: {date}",
   "novena.anyTime": "O każdej porze",

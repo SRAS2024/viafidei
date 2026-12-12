@@ -117,7 +117,6 @@ export function GoalsPage({ initial }: { initial: GoalList }) {
       subtitle={whenLine(t, goal, today) ?? undefined}
       meta={goal.status === "completed" ? undefined : [stepsLine(t, withTicks(goal, ticks))]}
       hint={t("goals.open.hint")}
-      // Not push: a double press would open it twice.
       onPress={() => nav.navigate(goalPath(goal.id))}
     />
   );

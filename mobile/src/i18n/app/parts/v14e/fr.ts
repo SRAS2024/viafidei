@@ -183,7 +183,7 @@ export const v14efr: V14EDict = {
   "liturgical.label": "Couleur liturgique",
   "liturgical.spoken": "Couleur liturgique : {color}",
   "sources.forLede":
-    "Les sources sur lesquelles s'appuie cette page, avec les pages consultées et la licence de chacune.",
+    "Les sources sur lesquelles s’appuie cette page, avec les pages consultées et la licence de chacune.",
   "downloads.lede": "Pages et leur audio de prière gardés sur cet appareil, prêts en mode avion.",
   "home.featured.dominical": "Oraison dominicale",
   "day.advent.sunday": "{nth} dimanche de l’Avent",

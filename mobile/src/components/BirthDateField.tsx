@@ -4,6 +4,7 @@ import { Keyboard, Platform, View } from "react-native";
 import { focusScreenReaderOn, spoken, type ViewRef } from "@/a11y";
 import { useT } from "@/i18n";
 import { capitalised, formatLocalDate } from "@/i18n/format";
+import { comma } from "@/i18n/typography";
 import { formatDate } from "@/screens/time";
 import { useTheme } from "@/theme";
 import { border, siteRadius, space } from "@/theme/tokens";
@@ -153,7 +154,8 @@ export function BirthDateField({
   const label = t("site:auth.birthDate.legend");
   const hint = t("site:auth.birthDate.hint");
   const shown = value ? birthText(value, t.locale) : t("account.age.notChosen");
-  const a11y = fieldA11y(`${label}, ${shown}`, error, `${hint} ${t("birth.open")}`, false);
+  const named = `${label}${comma(t.locale)}${shown}`;
+  const a11y = fieldA11y(named, error, `${hint} ${t("birth.open")}`, false);
   const words = useWholeWords(shown);
   const look = { variant: "input", tone: value ? "ink" : "faint" } as const;
   return (
