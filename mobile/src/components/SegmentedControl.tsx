@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 
 import { haptics } from "@/feedback/haptics";
@@ -5,11 +6,15 @@ import { stackLabels, useTheme } from "@/theme";
 import { siteRadius, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
 import { Text } from "./Text";
+import { laidOutBroken, useWholeWords, WholeWords } from "./wholeWords";
 
 /**
  * One choice among a few (Light / Dark / Same as phone): a radio group, "Dark, 2 of 3,
  * selected". The segments share the width equally; with large text, or a label too long to
- * sit whole in its share ("Jak w urządzeniu"), they stack.
+ * sit whole in its share ("Jak w urządzeniu"), they stack. 1.4: also where the window is too
+ * narrow for a word at the reader's text size ("Personnelles" in a third of a small phone), as
+ * the text engine's own lines tell (wholeWords.tsx). A wider window or a smaller size puts them
+ * side by side again.
  */
 export function SegmentedControl<K extends string>({
   label,
@@ -25,11 +30,12 @@ export function SegmentedControl<K extends string>({
   testID?: string;
 }) {
   const { colors, minTarget } = useTheme();
+  const { fontScale, width } = useWindowDimensions();
+  const labels = options.map((o) => o.label);
+  const measured = `${fontScale}|${width}|${labels.join("|")}`;
+  const [brokenAt, setBrokenAt] = useState<string | null>(null);
   // With large text or long words the choices stack (full width each): no word is broken.
-  const stacked = stackLabels(
-    useWindowDimensions().fontScale,
-    options.map((o) => o.label),
-  );
+  const stacked = stackLabels(fontScale, labels) || brokenAt === measured;
   return (
     <View
       testID={testID}
@@ -79,19 +85,56 @@ export function SegmentedControl<K extends string>({
                   : "transparent",
             })}
           >
-            {/* A choice, not an action: sentence case, as the website's chips. */}
-            <Text
-              variant="chip"
-              weight="medium"
-              tone={selected ? "onAccent" : "ink"}
-              android_hyphenationFrequency="normal"
-              style={{ textAlign: "center" }}
-            >
-              {o.label}
-            </Text>
+            <SegmentLabel
+              label={o.label}
+              selected={selected}
+              stacked={stacked}
+              onBroken={() => setBrokenAt(measured)}
+            />
           </Focusable>
         );
       })}
     </View>
+  );
+}
+
+/**
+ * A segment's words. A choice, not an action: sentence case, as the website's chips. Beside the
+ * others, a word that breaks stacks them all; stacked, one wider than the whole control is set
+ * just small enough to stay whole.
+ */
+function SegmentLabel({
+  label,
+  selected,
+  stacked,
+  onBroken,
+}: {
+  label: string;
+  selected: boolean;
+  stacked: boolean;
+  onBroken: () => void;
+}) {
+  const fit = useWholeWords(label);
+  const look = {
+    variant: "chip",
+    weight: "medium",
+    tone: selected ? "onAccent" : "ink",
+    style: { textAlign: "center" },
+  } as const;
+  if (stacked && fit.whole) return <WholeWords text={label} {...look} />;
+  return (
+    <Text
+      {...look}
+      android_hyphenationFrequency="normal"
+      onTextLayout={
+        stacked
+          ? fit.onTextLayout
+          : (e) => {
+              if (laidOutBroken(label, e.nativeEvent.lines)) onBroken();
+            }
+      }
+    >
+      {label}
+    </Text>
   );
 }
