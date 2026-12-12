@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { fontVariables } from "./_fonts";
 import "./globals.css";
 import { Header, Footer } from "@/components/layout";
+import { ErrorPageLabelsProvider } from "@/components/layout/ErrorPageLabels";
 import { NavigationPendingStatus } from "@/components/layout/NavigationPendingStatus";
 import { SkipLink } from "@/components/layout/SkipLink";
 import { TitleKeeper } from "@/components/layout/TitleKeeper";
@@ -174,7 +175,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     locale,
                   }}
                 >
-                  {children}
+                  <ErrorPageLabelsProvider
+                    labels={{
+                      title: t("errorPage.title"),
+                      body: t("errorPage.body"),
+                      tryAgain: t("parishes.locate.tryAgain"),
+                      home: t("nav.home"),
+                      reference: t("errorPage.reference"),
+                    }}
+                  >
+                    {children}
+                  </ErrorPageLabelsProvider>
                 </PrayAlongLabelsProvider>
               </PrayerLanguageProvider>
             </LoginRequiredLabelsProvider>

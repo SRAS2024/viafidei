@@ -15,6 +15,7 @@ import {
   parsePageParam,
 } from "@/components/ui";
 import { formatEnumValue } from "@/lib/content-shared/field-presenters";
+import { filterLabel } from "@/lib/content-shared/filter-labels";
 import { listPageTitleFor } from "@/lib/content-shared/list-page";
 import {
   listHref,
@@ -27,6 +28,7 @@ import { applyPayloadFilter, resolvePayloadFilter } from "@/lib/content-shared/p
 import { getTranslator } from "@/lib/i18n/server";
 import { countPublishedBySubtype, listPublished } from "@/lib/data/published";
 import { localizeItems } from "@/lib/translation/localize";
+import { markEnglish } from "@/lib/translation/shown-language";
 
 /**
  * The stored `practiceKind` values behind each chip. `PublishedContent.subtype`
@@ -73,7 +75,7 @@ export async function generateMetadata({
     title: await listPageTitleFor(
       {
         name: t("nav.spiritualLife"),
-        filter: selected.key === "all" ? null : selected.label,
+        filter: selected.key === "all" ? null : filterLabel(t, "spiritual-life", selected.key),
         query,
         t,
         locale,
@@ -139,7 +141,7 @@ export default async function SpiritualLifePage({ searchParams }: { searchParams
           items={SPIRITUAL_FILTERS.filter((f) => f.key === "all" || present.has(f.key)).map(
             (f) => ({
               key: f.key,
-              label: f.label,
+              label: filterLabel(t, "spiritual-life", f.key),
               href: listHref("/spiritual-life", {
                 filter: f.key === "all" ? undefined : f.key,
                 q: query,
@@ -153,7 +155,7 @@ export default async function SpiritualLifePage({ searchParams }: { searchParams
           <ListSearchNoResults action="/spiritual-life" query={query} keep={keep} t={t} />
         ) : (
           <div className="vf-card rounded-sm px-6 py-8 text-center font-serif text-ink-soft">
-            No practices in this category yet.
+            {t("list.empty")}
           </div>
         )
       ) : (
@@ -169,6 +171,7 @@ export default async function SpiritualLifePage({ searchParams }: { searchParams
                 ? formatEnumValue("practiceKind", kind)
                 : undefined;
             }}
+            metaLang={markEnglish(locale)}
             action={t("common.open")}
           />
           <Pagination

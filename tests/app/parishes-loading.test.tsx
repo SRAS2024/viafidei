@@ -15,7 +15,7 @@ import { createTranslator } from "@/lib/i18n/translator";
 
 const locale = vi.hoisted(() => ({ current: "en" as "en" | "es" }));
 vi.mock("@/lib/i18n/server", () => ({
-  getTranslator: async () => ({ t: createTranslator(locale.current) }),
+  getTranslator: async () => ({ t: createTranslator(locale.current), locale: locale.current }),
 }));
 
 import ParishLoading from "@/app/parishes/[slug]/loading";
@@ -84,11 +84,15 @@ describe("/parishes loading", () => {
     expect(screen.getByTestId("tab-loading-cards").closest('[aria-hidden="true"]')).not.toBeNull();
   });
 
-  it("says so in the reader's language", async () => {
+  it("says so in the reader's language, and opens with its words", async () => {
     locale.current = "es";
     render(await ParishesLoading());
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent("Cargando el contenido publicado"),
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "Parroquias" })).toBeInTheDocument();
+    expect(document.querySelector(".vf-locator-line")).toHaveTextContent(
+      "100.000 parroquias en el directorio.",
     );
   });
 });

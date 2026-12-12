@@ -13,6 +13,7 @@ import {
 } from "@/lib/content-shared/wikipedia-attribution";
 import { requestLocale } from "@/lib/i18n/request-locale";
 import { createTranslator } from "@/lib/i18n/translator";
+import { markEnglish } from "@/lib/translation/page-language";
 
 /**
  * " (opens in a new tab)" in the request's language. PublishedDetail hands this line
@@ -21,6 +22,17 @@ import { createTranslator } from "@/lib/i18n/translator";
 export function newTabNote(): string {
   const locale = requestLocale();
   return locale ? createTranslator(locale)("common.opensInNewTab") : "(opens in a new tab)";
+}
+
+/** That note after a link of a credit: the credit is in English, the note in the page's language. */
+export function NewTabNote() {
+  const locale = requestLocale();
+  return (
+    <span className="sr-only" lang={markEnglish(locale) ? (locale ?? undefined) : undefined}>
+      {" "}
+      {newTabNote()}
+    </span>
+  );
 }
 
 export function WikipediaAttribution({
@@ -32,13 +44,12 @@ export function WikipediaAttribution({
 }) {
   const source = wikipediaTextSource(contentType, payload);
   if (!source) return null;
-  const newTab = newTabNote();
   return (
-    <p className="vf-fineprint">
+    <p className="vf-fineprint" lang={markEnglish(requestLocale())}>
       Text from{" "}
       <a href={source.url} target="_blank" rel="noopener noreferrer">
         {wikipediaEditionName(source.lang)} ({source.title})
-        <span className="sr-only"> {newTab}</span>
+        <NewTabNote />
       </a>
       {/* Between two links, a screen reader would stop on the comma alone. */}
       <span aria-hidden="true">, </span>
@@ -49,7 +60,7 @@ export function WikipediaAttribution({
         className="whitespace-nowrap"
       >
         {WIKIPEDIA_LICENSE.name}
-        <span className="sr-only"> {newTab}</span>
+        <NewTabNote />
       </a>
     </p>
   );

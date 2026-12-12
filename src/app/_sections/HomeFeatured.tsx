@@ -1,5 +1,6 @@
 import { ContentCard } from "@/components/ui/ContentCard";
 import type { Translator } from "@/lib/i18n/translator";
+import { englishWhereUntranslated, markEnglish } from "@/lib/translation/shown-language";
 
 import { FeaturedCards } from "./FeaturedRail";
 import { HomeSectionHead } from "./HomeSectionHead";
@@ -29,7 +30,6 @@ export function HomeFeatured({
 }) {
   const prayers = items && items.length > 0 ? items : FALLBACK_PRAYERS;
   const fallback = prayers === FALLBACK_PRAYERS;
-  const english = locale && locale !== "en" ? "en" : undefined;
   return (
     <section className="vf-home-section" aria-labelledby="home-featured-title">
       <HomeSectionHead n={3} id="home-featured-title">
@@ -41,9 +41,9 @@ export function HomeFeatured({
             key={p.id}
             href={`/prayers/${p.slug}`}
             title={p.title}
-            lang={english}
+            lang={englishWhereUntranslated(locale, p.title, p.title)}
             // The category is in the reader's language; only the fallback cards' are English.
-            metaLang={fallback ? english : undefined}
+            metaLang={fallback ? markEnglish(locale) : undefined}
             titleAs="h3"
             // "General" names no type, as on the prayer library's own cards.
             meta={[p.category && p.category !== "General" ? p.category : null]}

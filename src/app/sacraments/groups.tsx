@@ -28,40 +28,36 @@ const ICONS: Record<SacramentIconKey, FC<{ size?: number; className?: string }>>
 };
 
 /**
- * The Catechism's three groups, under the Catechism's own names and in its order
- * (CCC 1212, 1421, 1534).
+ * The Catechism's three groups, under the Catechism's own names (a dictionary key each)
+ * and in its order (CCC 1212, 1421, 1534).
  */
 export const SACRAMENT_GROUPS = [
   {
     key: "initiation",
     titleKey: "sacraments.group.initiation",
-    title: "Sacraments of Christian Initiation",
     across: 3,
     sacraments: ["BAPTISM", "CONFIRMATION", "EUCHARIST"],
   },
   {
     key: "healing",
     titleKey: "sacraments.group.healing",
-    title: "Sacraments of Healing",
     across: 2,
     sacraments: ["RECONCILIATION", "ANOINTING"],
   },
   {
     key: "service",
     titleKey: "sacraments.group.service",
-    title: "Sacraments at the Service of Communion",
     across: 2,
     sacraments: ["HOLY_ORDERS", "MATRIMONY"],
   },
 ] as const;
 
-/** A group's name through the dictionaries, in English until a dictionary carries it. */
+/** A group's name, in the reader's language. */
 export function sacramentGroupTitle(
   t: Translator,
   group: (typeof SACRAMENT_GROUPS)[number],
 ): string {
-  const text = t(group.titleKey);
-  return text === group.titleKey ? group.title : text;
+  return t(group.titleKey);
 }
 
 /** A group's cards, each with the canonical sacrament it shows, in the group's order. */
@@ -79,26 +75,31 @@ export function sacramentGridClass(group: (typeof SACRAMENT_GROUPS)[number]): st
  * One sacrament's card. The badge is decoration, so it sits after the title in the
  * reading order and the card puts it first on the page (.vf-sacrament-badge). With
  * no page to open, the card is there but it is not a link, and it reads as quieter.
+ * The sacrament's name is English, and `lang` says so on a page in another language.
  */
 export function SacramentCard({
   sacrament,
   slug,
+  lang,
 }: {
   sacrament: CanonicalSacrament;
   slug?: string;
+  lang?: string;
 }) {
   const Icon = ICONS[sacrament.iconKey];
   const badge = <Icon size={44} className="vf-sacrament-badge text-liturgical-gold" />;
   if (slug) {
     return (
-      <ContentCard href={`/sacraments/${slug}`} title={sacrament.title} titleAs="h3">
+      <ContentCard href={`/sacraments/${slug}`} title={sacrament.title} lang={lang} titleAs="h3">
         {badge}
       </ContentCard>
     );
   }
   return (
     <article className="vf-entry">
-      <h3 className="vf-entry-title text-ink-faint">{sacrament.title}</h3>
+      <h3 className="vf-entry-title text-ink-faint" lang={lang}>
+        {sacrament.title}
+      </h3>
       {badge}
     </article>
   );

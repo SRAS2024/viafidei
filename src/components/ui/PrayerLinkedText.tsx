@@ -94,7 +94,9 @@ function InlinePrayerPanel({
             <UnofficialTranslationNote variant={shown} />
           </>
         ) : (
-          <p className="vf-fineprint">Text not available.</p>
+          <p className="vf-fineprint" lang={readerLanguage === "en" ? undefined : "en"}>
+            Text not available.
+          </p>
         )}
       </div>
     </div>

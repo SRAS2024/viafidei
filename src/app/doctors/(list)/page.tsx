@@ -17,6 +17,7 @@ import {
 } from "@/lib/content-shared/list-search";
 import { listPublished } from "@/lib/data/published";
 import { getTranslator } from "@/lib/i18n/server";
+import { markEnglish } from "@/lib/translation/shown-language";
 
 export const dynamic = "force-dynamic";
 
@@ -69,9 +70,9 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Sear
   return (
     <div>
       <PageHero
-        eyebrow="The Church's great teachers"
-        title="Doctors of the Church"
-        subtitle="A Doctor of the Church is a saint recognized by the Church for an eminent contribution to theology or doctrine through their writing, teaching, and holiness."
+        eyebrow={t("doctors.eyebrow")}
+        title={t("nav.doctors")}
+        subtitle={t("doctors.subtitle")}
       />
 
       <ListControls>
@@ -87,8 +88,7 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Sear
 
       {doctors.length === 0 ? (
         <div className="vf-card rounded-sm px-6 py-8 text-center font-serif text-ink-soft">
-          The Doctors of the Church will appear here as records are approved and published through
-          the checklist-first worker.
+          {t("list.empty")}
         </div>
       ) : query && visible.length === 0 ? (
         <ListSearchNoResults action="/doctors" query={query} t={t} />
@@ -99,6 +99,7 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Sear
           baseHref="/doctors"
           showSummary={false}
           eyebrowFor={(item) => doctorEpithet(entryPayload(item))}
+          metaLang={markEnglish(locale)}
         />
       )}
     </div>

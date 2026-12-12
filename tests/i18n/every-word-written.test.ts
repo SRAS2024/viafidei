@@ -4,12 +4,13 @@
  * rightly the same as English from one that was forgotten.
  *
  * Each language file starts as a copy of English (`{ ...en, … }`), and the feature files
- * (account, support, give, sources, signup-age, verify-email, terms, goals, journal, pages)
- * hold their own maps, so a word nobody wrote for a language silently shows the English. For
- * each of the eleven languages, every English key with a word in it is written out in that
- * language's own file or feature map, and reads differently from the English, unless it is
- * listed in SAME_AS_ENGLISH below with the reason. Translations keep English's
- * {placeholders}, and a counted phrase has every plural form its language's grammar asks for.
+ * (account, support, give, sources, signup-age, verify-email, terms, goals, journal, pages,
+ * filters, readings, parishes, sacraments) hold their own maps, so a word nobody wrote for a
+ * language silently shows the English. For each of the eleven languages, every English key
+ * with a word in it is written out in that language's own file or feature map, and reads
+ * differently from the English, unless it is listed in SAME_AS_ENGLISH below with the
+ * reason. Translations keep English's {placeholders}, and a counted phrase has every plural
+ * form its language's grammar asks for.
  *
  * Not checked here: the Agreement's words (agreement.ts), which are legal text and are
  * translated only on the owner's review; and the words over a detail page that are empty
@@ -24,10 +25,14 @@ import { describe, expect, it } from "vitest";
 import { DICTIONARIES } from "@/lib/i18n/dictionaries";
 import { ACCOUNT_STRINGS } from "@/lib/i18n/dictionaries/account";
 import { AGREEMENT_DICTIONARIES } from "@/lib/i18n/dictionaries/agreement";
+import { FILTER_STRINGS } from "@/lib/i18n/dictionaries/filters";
 import { GIVE_DICTIONARIES } from "@/lib/i18n/dictionaries/give";
 import { GOAL_STRINGS } from "@/lib/i18n/dictionaries/goals";
 import { JOURNAL_STRINGS } from "@/lib/i18n/dictionaries/journal";
 import { PAGE_STRINGS } from "@/lib/i18n/dictionaries/pages";
+import { PARISH_STRINGS } from "@/lib/i18n/dictionaries/parishes";
+import { READINGS_STRINGS } from "@/lib/i18n/dictionaries/readings";
+import { SACRAMENT_STRINGS } from "@/lib/i18n/dictionaries/sacraments";
 import { SIGNUP_AGE_STRINGS } from "@/lib/i18n/dictionaries/signup-age";
 import { SOURCES_DICTIONARIES } from "@/lib/i18n/dictionaries/sources";
 import { SUPPORT_DICTIONARIES } from "@/lib/i18n/dictionaries/support";
@@ -56,6 +61,10 @@ const FEATURES: Record<string, Record<Locale, Dict>> = {
   goals: GOAL_STRINGS,
   journal: JOURNAL_STRINGS,
   pages: PAGE_STRINGS,
+  filters: FILTER_STRINGS,
+  readings: READINGS_STRINGS,
+  parishes: PARISH_STRINGS,
+  sacraments: SACRAMENT_STRINGS,
 };
 
 /** The Agreement's words: legal text, translated only on the owner's review. */
@@ -84,6 +93,8 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
     "profile.settings.section.audio": "Audio: the Spanish word",
     "admin.card.favicon": "Favicon: the word the language uses for a site's icon",
     "prayers.category.general": "General: the Spanish word",
+    "filter.guides.general": "General: the Spanish word",
+    "filter.church-documents.dogma": "Dogmas: the Spanish word",
     "prayers.category.novena": "Novena: the Spanish word",
     "prayers.category.sacramental": "Sacramental: the Spanish word",
   },
@@ -96,6 +107,7 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
     "give.total": "Total: {total}: the Portuguese word",
     "admin.card.favicon": "Favicon: the word the language uses for a site's icon",
     "prayers.category.novena": "Novena: the Portuguese word",
+    "filter.church-documents.dogma": "Dogmas: the Portuguese word",
     "prayers.category.sacramental": "Sacramental: the Portuguese word",
   },
   fr: {
@@ -117,6 +129,7 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
     "church.byzantine": "Byzantine: feminine, as fr.ts's Arménienne, Chaldéenne",
     "church.maronite": "Maronite: feminine, as fr.ts's other Churches",
     "facts.apparition": "Apparition: the French word",
+    "filter.saints.martyrs": "Martyrs: the French word",
     "facts.apparitions": "Apparitions: the French word",
     "facts.date": "Date: the French word",
     "facts.tradition": "Tradition: the French word",

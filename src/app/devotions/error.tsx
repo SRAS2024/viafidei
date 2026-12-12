@@ -6,5 +6,5 @@ export default function DevotionsError(props: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  return <RouteError {...props} title="Devotions unavailable" />;
+  return <RouteError {...props} />;
 }

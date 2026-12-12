@@ -39,7 +39,15 @@ type Props = {
    * The box's name for a screen reader, the slider's hint, and the names of the slider
    * and the year field, in the reader's language.
    */
-  labels: { box: string; hint: string; slider?: string; input?: string; go?: string };
+  labels: {
+    box: string;
+    hint: string;
+    slider?: string;
+    input?: string;
+    /** What the empty field shows. */
+    year?: string;
+    go?: string;
+  };
 };
 
 /** How long after the last keypress the list follows the slider. */
@@ -350,7 +358,7 @@ export function HistoryYearSlider({ min, max, value, valueEraLabel, eras, keep, 
             min={min}
             max={max}
             required
-            placeholder="Year"
+            placeholder={labels.year ?? "Year"}
             className="vf-input"
           />
           <button type="submit" className="vf-btn vf-btn-ghost vf-btn-sm">

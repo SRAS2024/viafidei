@@ -1,3 +1,5 @@
+import type { ParishCardLabels } from "@/components/ui/ParishCard";
+import { pluralForms } from "@/lib/i18n/plural";
 import type { Translator } from "@/lib/i18n/translator";
 
 /**
@@ -21,6 +23,23 @@ export interface LocatorLabels {
   insecure: string;
   /** The device answered but /api/parishes/near did not. */
   lookupFailed: string;
+  /** How many parishes the directory has, in each plural form: {count}. */
+  directorySize: Readonly<Record<string, string>>;
+  /** The way back from the nearest parishes to the directory. */
+  showDirectory: string;
+  /** The button of each church's card, and the credit of the map data under the list. */
+  maps: ParishCardLabels;
+  /** What the list of nearest parishes holds, with {distance} and {wider}. */
+  near: {
+    /** The distance asked for answered. */
+    within: string;
+    /** It did not; a wider one did. */
+    widened: string;
+    /** Only a search without a limit did. */
+    anywhere: string;
+    /** There is no parish at all. */
+    none: string;
+  };
   steps: {
     iosSafariSettings: string;
     iosSafariSite: string;
@@ -31,6 +50,17 @@ export interface LocatorLabels {
     macSafariSite: string;
     desktopSite: string;
     desktopDevice: string;
+  };
+}
+
+/** The words of a church's card, on its own page and in the directory. */
+export function parishCardLabels(t: Translator): ParishCardLabels {
+  return {
+    directions: t("parishes.directions"),
+    directionsTo: t("parishes.directionsTo"),
+    lookUp: t("parishes.lookUp"),
+    lookUpNamed: t("parishes.lookUpNamed"),
+    mapCredit: t("parishes.mapCredit"),
   };
 }
 
@@ -47,6 +77,15 @@ export function parishLocatorLabels(t: Translator): LocatorLabels {
     unsupported: t("parishes.locate.unsupported"),
     insecure: t("parishes.locate.insecure"),
     lookupFailed: t("parishes.locate.lookupFailed"),
+    directorySize: pluralForms(t, "parishes.directorySize"),
+    showDirectory: t("parishes.showDirectory"),
+    maps: parishCardLabels(t),
+    near: {
+      within: t("parishes.near.within"),
+      widened: t("parishes.near.widened"),
+      anywhere: t("parishes.near.anywhere"),
+      none: t("parishes.near.none"),
+    },
     steps: {
       iosSafariSettings: t("parishes.locate.steps.iosSafariSettings"),
       iosSafariSite: t("parishes.locate.steps.iosSafariSite"),

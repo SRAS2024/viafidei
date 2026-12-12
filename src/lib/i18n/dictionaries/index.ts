@@ -24,6 +24,10 @@ import { TERMS_DICTIONARIES } from "./terms";
 import { GOAL_STRINGS } from "./goals";
 import { JOURNAL_STRINGS } from "./journal";
 import { PAGE_STRINGS } from "./pages";
+import { FILTER_STRINGS } from "./filters";
+import { READINGS_STRINGS } from "./readings";
+import { PARISH_STRINGS } from "./parishes";
+import { SACRAMENT_STRINGS } from "./sacraments";
 
 export type { Dict };
 
@@ -34,7 +38,10 @@ export type { Dict };
  * (./agreement), the sign-up form's age question (./signup-age), verifying the email
  * address (./verify-email), the Terms & Conditions and Privacy Policy pages, with the one
  * control that agrees to them (./terms), goals and milestones (./goals), the journal's and
- * the favorites' later words (./journal), and the public pages' own words (./pages).
+ * the favorites' later words (./journal), the public pages' own words (./pages), the names
+ * of the list pages' filters (./filters), the words around the Mass readings
+ * (./readings), the button of a church's card (./parishes), and the three groups of
+ * sacraments (./sacraments).
  * Whichever file a word comes from, it is set in its language's own punctuation
  * (../typography).
  */
@@ -52,6 +59,10 @@ const withExtras = (locale: Locale, dict: Dict): Dict =>
     ...GOAL_STRINGS[locale],
     ...JOURNAL_STRINGS[locale],
     ...PAGE_STRINGS[locale],
+    ...FILTER_STRINGS[locale],
+    ...READINGS_STRINGS[locale],
+    ...PARISH_STRINGS[locale],
+    ...SACRAMENT_STRINGS[locale],
   });
 
 export const DICTIONARIES: Record<Locale, Dict> = {

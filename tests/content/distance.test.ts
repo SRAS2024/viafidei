@@ -380,6 +380,22 @@ describe("formatRadius", () => {
     expect(formatRadius(150, "metric")).toBe("241 kilometers");
     expect(formatRadius(undefined, "metric")).toBeNull();
   });
+
+  it("writes the unit short in every other language, so the sentence around it stays right", () => {
+    expect(formatRadius(50, "metric", "de-DE")).toMatch(/^80\skm$/);
+    expect(formatRadius(50, "metric", "fr-CA")).toMatch(/^80\s?km$/);
+    expect(formatRadius(50, "metric", "pl")).toMatch(/^80\s?km$/);
+    expect(formatRadius(50, "metric", "ko-KR")).toBe("80km");
+    expect(formatRadius(50, "metric", "zh-CN")).toBe("80公里");
+    expect(formatRadius(3100, "metric", "es-ES")).toMatch(/^4\.?989\s?km$/);
+    // English keeps the words, whatever its region.
+    expect(formatRadius(50, "imperial", "en-US")).toBe("50 miles");
+    expect(formatRadius(50, "metric", "en-GB")).toBe("80 kilometers");
+    for (const locale of SUPPORTED_LOCALES) {
+      if (locale === "en") continue;
+      expect(formatRadius(50, "metric", locale), locale).not.toMatch(/mile|kilomet(er|re)s?$/);
+    }
+  });
 });
 
 describe("parishDistanceMiles", () => {

@@ -20,6 +20,7 @@ import {
   documentTypeLabel,
   filterDocuments,
 } from "@/lib/content-shared/church-documents";
+import { filterLabel } from "@/lib/content-shared/filter-labels";
 import { listPageTitleFor } from "@/lib/content-shared/list-page";
 import {
   listHref,
@@ -29,11 +30,9 @@ import {
 } from "@/lib/content-shared/list-search";
 import { listPublished } from "@/lib/data/published";
 import { getTranslator } from "@/lib/i18n/server";
+import { englishWhereUntranslated, markEnglish } from "@/lib/translation/shown-language";
 
 export const dynamic = "force-dynamic";
-
-const DESCRIPTION =
-  "Encyclicals, council documents, the Catechism, Canon Law, and other magisterial texts, with links to the official source.";
 
 type Props = {
   searchParams: Promise<{ filter?: string; page?: string; q?: string | string[] }>;
@@ -67,7 +66,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     title: await listPageTitleFor(
       {
         name: t("nav.churchDocuments"),
-        filter: selected.key === "all" ? null : selected.label,
+        filter: selected.key === "all" ? null : filterLabel(t, "church-documents", selected.key),
         query,
         t,
         locale,
@@ -78,7 +77,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
         return { pages: [data.page], total: data.visible.length };
       },
     ),
-    description: DESCRIPTION,
+    description: t("churchDocuments.subtitle"),
   };
 }
 
@@ -101,13 +100,17 @@ export default async function ChurchDocumentsPage({ searchParams }: Props) {
     if (all.some((d) => cat.matches(d.payload))) present.add(cat.key);
   }
 
+  // The documents are shown as published: in English, but for a Latin title.
   const cards = page.items.map((doc) => (
     <ContentCard
       key={doc.id}
       href={`/liturgy-history/${doc.slug}`}
       title={doc.title}
+      lang={englishWhereUntranslated(locale, doc.title, doc.title)}
       meta={[documentTypeLabel(doc.payload.documentType)]}
+      metaLang={markEnglish(locale)}
       summary={typeof doc.payload.summary === "string" ? doc.payload.summary : null}
+      summaryLang={markEnglish(locale)}
       action={t("common.open")}
     />
   ));
@@ -115,9 +118,9 @@ export default async function ChurchDocumentsPage({ searchParams }: Props) {
   return (
     <div>
       <PageHero
-        eyebrow="The Magisterium"
-        title="Church Documents"
-        subtitle="Encyclicals, council documents, the Catechism, and Canon Law, each linked to its official source."
+        eyebrow={t("churchDocuments.eyebrow")}
+        title={t("nav.churchDocuments")}
+        subtitle={t("churchDocuments.subtitle")}
       />
 
       <ListControls>
@@ -137,7 +140,7 @@ export default async function ChurchDocumentsPage({ searchParams }: Props) {
           items={DOCUMENT_CATEGORIES.filter((c) => c.key === "all" || present.has(c.key)).map(
             (c) => ({
               key: c.key,
-              label: c.label,
+              label: filterLabel(t, "church-documents", c.key),
               href: listHref("/church-documents", {
                 filter: c.key === "all" ? undefined : c.key,
                 q: query,
@@ -152,7 +155,7 @@ export default async function ChurchDocumentsPage({ searchParams }: Props) {
           <ListSearchNoResults action="/church-documents" query={query} keep={keep} t={t} />
         ) : (
           <div className="vf-card rounded-sm px-6 py-8 text-center font-serif text-ink-soft">
-            No documents in this category yet.
+            {t("list.empty")}
           </div>
         )
       ) : (

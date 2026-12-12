@@ -14,7 +14,7 @@ import { getTranslator } from "@/lib/i18n/server";
 import { requireUser } from "@/lib/auth";
 import { calendarChoiceFor } from "@/lib/calendar/preference";
 
-import { CALENDAR_HERO } from "./hero";
+import { calendarHero } from "./hero";
 import { LiturgicalCalendarBrowser } from "./LiturgicalCalendarBrowser";
 
 export const dynamic = "force-dynamic";
@@ -51,7 +51,7 @@ export default async function LiturgicalCalendarPage({
 
   return (
     <div>
-      <PageHero {...CALENDAR_HERO} />
+      <PageHero {...calendarHero(t)} />
       <LiturgicalCalendarBrowser
         churches={churches}
         initialChurch={church}
@@ -59,6 +59,29 @@ export default async function LiturgicalCalendarPage({
         saveToAccount={Boolean(user)}
         locale={locale}
         strings={{
+          chooseDate: t("calendar.dateField"),
+          facts: {
+            rank: t("facts.rank"),
+            colour: t("home.today.colour"),
+            sundayCycle: t("home.today.sundayCycle"),
+            weekdayCycle: t("home.today.weekdayCycle"),
+            jubileeYear: t("home.today.jubileeYear"),
+          },
+          readings: {
+            mass: t("readings.mass"),
+            massesOnDate: t("readings.massesOnDate"),
+            readings: t("readings.readings"),
+            readingsOfMass: t("readings.readingsOfMass"),
+            lectionary: t("readings.lectionary"),
+            noText: t("readings.noText"),
+            credit: t("readings.credit"),
+            ownPage: t("readings.ownPage"),
+            failed: t("readings.failed"),
+            loading: t("common.loadingReadings"),
+            douayMisses: t("readings.douayMisses"),
+            readItAt: t("readings.readItAt"),
+            newTab: t("common.opensInNewTab"),
+          },
           church: t("calendar.church"),
           country: t("calendar.country"),
           countryAutomatic: t("calendar.countryAutomatic"),

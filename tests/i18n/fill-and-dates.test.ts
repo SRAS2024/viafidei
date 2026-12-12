@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
+import { dayOfYear, isDayOfYear } from "@/lib/i18n/day-of-year";
 import { DICTIONARIES } from "@/lib/i18n/dictionaries";
 import { fill } from "@/lib/i18n/fill";
 import { SUPPORTED_LOCALES } from "@/lib/i18n/locales";
@@ -158,5 +159,54 @@ describe("dayInWords", () => {
 
   it("can be short", () => {
     expect(dayInWords(day, "en", { style: "medium", timeZone: "UTC" })).toBe("Dec 10, 2026");
+  });
+});
+
+describe("dayOfYear", () => {
+  it("writes a day without its year, and leaves the year's place where each language has it", () => {
+    const written = Object.fromEntries(SUPPORTED_LOCALES.map((l) => [l, dayOfYear(12, 10, l)]));
+    expect(written).toEqual({
+      en: { day: "December 10", withYear: "December 10, {year}" },
+      es: { day: "10 de diciembre", withYear: "10 de diciembre de {year}" },
+      fr: { day: "10 décembre", withYear: "10 décembre {year}" },
+      it: { day: "10 dicembre", withYear: "10 dicembre {year}" },
+      de: { day: "10. Dezember", withYear: "10. Dezember {year}" },
+      pt: { day: "10 de dezembro", withYear: "10 de dezembro de {year}" },
+      pl: { day: "10 grudnia", withYear: "10 grudnia {year}" },
+      la: { day: "10 Decembris", withYear: "10 Decembris {year}" },
+      tl: { day: "Disyembre 10", withYear: "Disyembre 10, {year}" },
+      vi: { day: "10 tháng 12", withYear: "10 tháng 12, {year}" },
+      ko: { day: "12월 10일", withYear: "{year}년 12월 10일" },
+      zh: { day: "12月10日", withYear: "{year}年12月10日" },
+    });
+  });
+
+  it("knows the days a year can have, the leap day among them", () => {
+    expect(isDayOfYear(2, 29)).toBe(true);
+    expect(isDayOfYear(12, 31)).toBe(true);
+    for (const [month, day] of [
+      [2, 30],
+      [4, 31],
+      [0, 1],
+      [13, 1],
+      [1, 0],
+      [1, 32],
+      [1.5, 1],
+      [NaN, 1],
+      [1, NaN],
+    ] as const) {
+      expect(isDayOfYear(month, day), `${month}-${day}`).toBe(false);
+    }
+  });
+
+  it("agrees, with a year in it, with the same day written whole", () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      for (const iso of ["2028-01-01", "2028-02-29", "2028-07-31", "2028-11-02"]) {
+        const [year, month, day] = iso.split("-").map(Number) as [number, number, number];
+        expect(dayOfYear(month, day, locale).withYear.replace("{year}", String(year))).toBe(
+          dayInWords(new Date(`${iso}T00:00:00Z`), locale, { timeZone: "UTC" }),
+        );
+      }
+    }
   });
 });

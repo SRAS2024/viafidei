@@ -4,6 +4,7 @@ import type { HistoryEvent, HistoryEraSummary } from "@/lib/content-shared/churc
 import { WOMEN_DOCTORS } from "@/lib/content-shared/women-doctors";
 import { tPlural } from "@/lib/i18n/plural";
 import type { Translator } from "@/lib/i18n/translator";
+import { markEnglish } from "@/lib/translation/page-language";
 
 import {
   HISTORY_EVENT_ID_PREFIX,
@@ -39,15 +40,22 @@ function TimelineRow({
   event,
   view,
   t,
+  pageLang,
 }: {
   event: HistoryEvent;
   view: HistoryView;
   t: Translator;
+  /** The page's language where it is not English, in which the list's events are told. */
+  pageLang?: string;
 }) {
   const isTarget = view.target?.slug === event.slug;
   const links = event.links.map(({ asDoctor, ...link }) =>
     asDoctor ? { ...link, label: t(doctorKey(link.href), { name: link.label }) } : link,
   );
+  // "Augustine of Hippo, Doctor of the Church" is said in the page's language.
+  const shownLinks = pageLang
+    ? links.map((link, i) => (event.links[i]?.asDoctor ? { ...link, lang: pageLang } : link))
+    : links;
   return (
     <li>
       {/* The year's anchor sits on its own element, so the same row can also
@@ -64,10 +72,11 @@ function TimelineRow({
         context={event.context}
         significance={event.significance}
         body={event.excerpt}
-        links={links}
+        links={shownLinks}
         initiallyOpen={view.openSlug === event.slug}
         current={isTarget}
         newTabLabel={t("common.opensInNewTab")}
+        pageLang={pageLang}
       />
     </li>
   );
@@ -90,6 +99,8 @@ export function HistoryEventList({
   locale?: string;
 }) {
   const maxYear = view.sliderMax;
+  // The timeline itself is in English for every reader: each list says so once.
+  const english = markEnglish(locale);
   return (
     <>
       {view.groups.map((group) => (
@@ -114,10 +125,18 @@ export function HistoryEventList({
           </div>
           {group.centuries.map((century) => (
             <div key={century.label} className="vf-timeline-century">
-              <h3 className="vf-timeline-century-title">{century.label}</h3>
-              <ol role="list" className="vf-timeline-list">
+              <h3 className="vf-timeline-century-title" lang={english}>
+                {century.label}
+              </h3>
+              <ol role="list" className="vf-timeline-list" lang={english}>
                 {century.events.map((event) => (
-                  <TimelineRow key={event.slug} event={event} view={view} t={t} />
+                  <TimelineRow
+                    key={event.slug}
+                    event={event}
+                    view={view}
+                    t={t}
+                    pageLang={english ? locale : undefined}
+                  />
                 ))}
               </ol>
             </div>

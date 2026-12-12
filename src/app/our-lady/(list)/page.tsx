@@ -34,6 +34,7 @@ import {
 import { listPublished } from "@/lib/data/published";
 import { getTranslator } from "@/lib/i18n/server";
 import { localizeItems } from "@/lib/translation/localize";
+import { markEnglish } from "@/lib/translation/shown-language";
 
 export const dynamic = "force-dynamic";
 
@@ -153,9 +154,9 @@ export default async function OurLadyPage({ searchParams }: { searchParams: Sear
   return (
     <div>
       <PageHero
-        eyebrow="The Blessed Virgin Mary"
-        title="Our Lady"
-        subtitle="The different titles of Mary, the Mother of God."
+        eyebrow={t("ourLady.eyebrow")}
+        title={t("nav.spiritualGuidance")}
+        subtitle={t("ourLady.subtitle")}
       />
 
       <ListControls>
@@ -194,13 +195,12 @@ export default async function OurLadyPage({ searchParams }: { searchParams: Sear
             <section>
               {sectioned && (
                 <div className="vf-section-head">
-                  <h2 className="vf-section-title">Marian Titles</h2>
+                  <h2 className="vf-section-title">{t("ourLady.filter.titles")}</h2>
                 </div>
               )}
               {titles.length === 0 ? (
                 <p className="vf-card rounded-sm px-6 py-8 text-center font-serif text-ink-soft">
-                  No Marian titles are published yet. The worker adds verified titles as they are
-                  approved and sourced.
+                  {t("list.empty")}
                 </p>
               ) : (
                 <>
@@ -229,13 +229,12 @@ export default async function OurLadyPage({ searchParams }: { searchParams: Sear
                 <div className="vf-section-head">
                   {/* Not "Approved": each card states its own standing, and some
                       are reported, or not yet judged. */}
-                  <h2 className="vf-section-title">Apparitions</h2>
+                  <h2 className="vf-section-title">{t("ourLady.filter.apparitions")}</h2>
                 </div>
               )}
               {apparitions.length === 0 ? (
                 <p className="vf-card rounded-sm px-6 py-8 text-center font-serif text-ink-soft">
-                  No Marian apparitions are published yet. The worker adds verified apparitions with
-                  their Church approval status.
+                  {t("list.empty")}
                 </p>
               ) : (
                 <>
@@ -244,6 +243,7 @@ export default async function OurLadyPage({ searchParams }: { searchParams: Sear
                     baseHref="/our-lady"
                     titleAs={titleAs}
                     eyebrowFor={(item) => apparitionEyebrow(entryPayload(item))}
+                    metaLang={markEnglish(locale)}
                     action={t("common.open")}
                   />
                   <Pagination

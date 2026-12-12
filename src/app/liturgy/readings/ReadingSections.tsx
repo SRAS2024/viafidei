@@ -38,18 +38,24 @@ export function ReadingSections({
   sourceUrl,
   sourceName,
   words = ENGLISH_WORDS,
+  wordsLang,
   headingLevel = 2,
 }: {
   sections: ReadingsViewSection[];
   sourceUrl?: string;
   sourceName?: string;
   words?: ReadingSectionWords;
+  /**
+   * The page's language, where it is not English. The readings are English for every reader,
+   * their names and their choices with them, so they are marked so, and these words are not.
+   */
+  wordsLang?: string;
   /** Each reading's heading: 2 on its own page, 3 under the day the calendar heads. */
   headingLevel?: 2 | 3;
 }) {
   if (sections.length === 0) return null;
   return (
-    <div className="vf-readings">
+    <div className="vf-readings" lang={wordsLang ? "en" : undefined}>
       {sections.map((section, i) => (
         <ReadingSectionView
           // The citation is part of the key: moving to another Mass starts over on the
@@ -59,6 +65,7 @@ export function ReadingSections({
           sourceUrl={sourceUrl}
           sourceName={sourceName}
           words={words}
+          wordsLang={wordsLang}
           headingLevel={headingLevel}
         />
       ))}
@@ -113,12 +120,14 @@ function ReadingSectionView({
   sourceUrl,
   sourceName,
   words,
+  wordsLang,
   headingLevel,
 }: {
   section: ReadingsViewSection;
   sourceUrl?: string;
   sourceName?: string;
   words: ReadingSectionWords;
+  wordsLang?: string;
   headingLevel: 2 | 3;
 }) {
   const Heading = headingLevel === 3 ? "h3" : "h2";
@@ -178,7 +187,7 @@ function ReadingSectionView({
       {body ? <ReadingText layout={chosen ? chosen.layout : section.layout} body={body} /> : null}
 
       {missesReading ? (
-        <p className="vf-fineprint vf-reading-note">
+        <p className="vf-fineprint vf-reading-note" lang={wordsLang}>
           {words.douayMisses}
           {sourceUrl ? (
             <>

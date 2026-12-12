@@ -23,7 +23,8 @@ vi.mock("@/lib/content-shared/calendar/region", async (importOriginal) => ({
 
 import { GET as readingsRoute } from "@/app/api/readings/route";
 import { LiturgicalCalendarBrowser } from "@/app/liturgical-calendar/LiturgicalCalendarBrowser";
-import { CALENDAR_HERO } from "@/app/liturgical-calendar/hero";
+import { calendarHero } from "@/app/liturgical-calendar/hero";
+import { createTranslator } from "@/lib/i18n/translator";
 
 const RITES = [
   { label: "Latin Church", options: [{ value: "roman", label: "Roman (Latin)" }] },
@@ -93,7 +94,7 @@ describe("LiturgicalCalendarBrowser", () => {
 
     // One celebration, so no choice: its readings are simply there.
     expect(await screen.findByRole("heading", { level: 3, name: "Gospel" })).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: /Mass readings for/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: /Masses on this date/ })).not.toBeInTheDocument();
     expect(screen.getByText(/No Mass is celebrated on Good Friday/)).toHaveClass("vf-fineprint");
     expect(
       screen.getByRole("link", { name: "Open these readings on their own page" }),
@@ -117,7 +118,7 @@ describe("LiturgicalCalendarBrowser", () => {
     showCalendar();
     pick("2026-11-07");
     const group = await screen.findByRole("group", {
-      name: "Mass readings for Saturday, November 7, 2026",
+      name: "Masses on this date: Saturday, November 7, 2026",
     });
     const own = within(group).getByRole("button", { name: "Saturday Mass" });
     const vigil = within(group).getByRole("button", { name: "Sunday Vigil (Saturday evening)" });
@@ -164,7 +165,7 @@ describe("LiturgicalCalendarBrowser", () => {
     deviceClock(new Date(2026, 10, 9, 15, 0)); // not that Saturday: its own Mass is chosen
     showCalendar();
     pick("2026-11-07");
-    await screen.findByRole("group", { name: /Mass readings for/ });
+    await screen.findByRole("group", { name: /Masses on this date/ });
     for (const name of ["Saturday Mass", "Sunday Vigil (Saturday evening)"]) {
       const button = screen.getByRole("button", { name });
       expect(button).toHaveClass("vf-chip");
@@ -186,7 +187,7 @@ describe("LiturgicalCalendarBrowser", () => {
     pick("2027-03-27");
     expect(screen.getByText("Paschal Triduum")).toBeInTheDocument();
     await waitFor(() => expect(readingsTitle()).toHaveTextContent("Holy Saturday"));
-    expect(screen.queryByRole("group", { name: /Mass readings for/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: /Masses on this date/ })).not.toBeInTheDocument();
     expect(screen.getByText(/The Easter Vigil, celebrated after nightfall/)).toBeInTheDocument();
   });
 
@@ -236,10 +237,9 @@ describe("LiturgicalCalendarBrowser", () => {
     showCalendar();
     pick("2026-11-05");
     expect(await screen.findByText(/could not be loaded just now/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open them on their own page" })).toHaveAttribute(
-      "href",
-      "/liturgy/readings?date=2026-11-05",
-    );
+    expect(
+      screen.getByRole("link", { name: "Open these readings on their own page" }),
+    ).toHaveAttribute("href", "/liturgy/readings?date=2026-11-05");
   });
 
   it("says rose or violet on Gaudete Sunday, and names what the date became", () => {
@@ -252,7 +252,7 @@ describe("LiturgicalCalendarBrowser", () => {
   });
 
   it("says what the liturgical calendar is, in the owner's words", () => {
-    expect(CALENDAR_HERO.subtitle).toBe(
+    expect(calendarHero(createTranslator("en")).subtitle).toBe(
       "The annual cycle of seasons and days observed in Christian tradition.",
     );
   });
@@ -261,7 +261,7 @@ describe("LiturgicalCalendarBrowser", () => {
     showCalendar();
     pick("2026-11-07");
     const value = screen.getByText("Weekday cycle").nextElementSibling!;
-    expect(value).toHaveTextContent("Year 2II");
+    expect(value).toHaveTextContent(/^2II$/);
     expect(value.querySelector('[aria-hidden="true"]')).toHaveTextContent("II");
     expect(value.querySelector(".vf-sr-inline")).toHaveTextContent("2");
     expect(value.querySelector(".sr-only")).toBeNull();
@@ -332,7 +332,7 @@ describe("LiturgicalCalendarBrowser — the Mass it opens on", () => {
     deviceClock(new Date(2026, 10, 5, 18, 0));
     showCalendar();
     await screen.findByRole("heading", { level: 3, name: "Gospel" });
-    expect(screen.queryByRole("group", { name: /Mass readings for/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: /Masses on this date/ })).not.toBeInTheDocument();
   });
 
   it("keeps what the visitor pressed until the date changes", async () => {

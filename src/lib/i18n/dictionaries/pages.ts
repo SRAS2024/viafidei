@@ -19,6 +19,8 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "nav.submenu": "{name} submenu",
     "popes.eyebrow": "The Roman Pontiffs",
     "popes.subtitle": "The successors of Saint Peter.",
+    "popes.since": "Since {year}",
+    "saints.today.none": "No saint is listed for this day yet.",
     "doctors.eyebrow": "The Church's great teachers",
     "doctors.subtitle":
       "A Doctor of the Church is a saint recognized by the Church for an eminent contribution to theology or doctrine through their writing, teaching, and holiness.",
@@ -71,6 +73,8 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "nav.submenu": "Submenú de {name}",
     "popes.eyebrow": "Los Romanos Pontífices",
     "popes.subtitle": "Los sucesores de san Pedro.",
+    "popes.since": "Desde {year}",
+    "saints.today.none": "Aún no figura ningún santo para este día.",
     "doctors.eyebrow": "Los grandes maestros de la Iglesia",
     "doctors.subtitle":
       "Un doctor de la Iglesia es un santo a quien la Iglesia reconoce una contribución eminente a la teología o a la doctrina por sus escritos, su enseñanza y su santidad.",
@@ -124,6 +128,8 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "nav.submenu": "Sous-menu {name}",
     "popes.eyebrow": "Les pontifes romains",
     "popes.subtitle": "Les successeurs de saint Pierre.",
+    "popes.since": "Depuis {year}",
+    "saints.today.none": "Aucun saint n’est encore indiqué pour ce jour.",
     "doctors.eyebrow": "Les grands maîtres de l’Église",
     "doctors.subtitle":
       "Un docteur de l’Église est un saint dont l’Église reconnaît la contribution éminente à la théologie ou à la doctrine par ses écrits, son enseignement et sa sainteté.",
@@ -177,6 +183,8 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "nav.submenu": "Sottomenu {name}",
     "popes.eyebrow": "I Romani Pontefici",
     "popes.subtitle": "I successori di san Pietro.",
+    "popes.since": "Dal {year}",
+    "saints.today.none": "Per questo giorno non è ancora indicato alcun santo.",
     "doctors.eyebrow": "I grandi maestri della Chiesa",
     "doctors.subtitle":
       "Un dottore della Chiesa è un santo a cui la Chiesa riconosce un contributo eminente alla teologia o alla dottrina per gli scritti, l’insegnamento e la santità.",
@@ -230,6 +238,8 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "nav.submenu": "Untermenü {name}",
     "popes.eyebrow": "Die Bischöfe von Rom",
     "popes.subtitle": "Die Nachfolger des heiligen Petrus.",
+    "popes.since": "Seit {year}",
+    "saints.today.none": "Für diesen Tag ist noch kein Heiliger verzeichnet.",
     "doctors.eyebrow": "Die großen Lehrer der Kirche",
     "doctors.subtitle":
       "Kirchenlehrerinnen und Kirchenlehrer sind Heilige, denen die Kirche wegen ihrer Schriften, ihrer Lehre und ihrer Heiligkeit einen herausragenden Beitrag zur Theologie oder zur Glaubenslehre zuerkennt.",
@@ -284,6 +294,8 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "nav.submenu": "Submenu de {name}",
     "popes.eyebrow": "Os Romanos Pontífices",
     "popes.subtitle": "Os sucessores de São Pedro.",
+    "popes.since": "Desde {year}",
+    "saints.today.none": "Ainda não há nenhum santo indicado para este dia.",
     "doctors.eyebrow": "Os grandes mestres da Igreja",
     "doctors.subtitle":
       "Um Doutor da Igreja é um santo a quem a Igreja reconhece uma contribuição eminente para a teologia ou a doutrina por seus escritos, seu ensinamento e sua santidade.",
@@ -336,6 +348,8 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "nav.submenu": "Podmenu: {name}",
     "popes.eyebrow": "Biskupi Rzymu",
     "popes.subtitle": "Następcy świętego Piotra.",
+    "popes.since": "Od {year} r.",
+    "saints.today.none": "Na ten dzień nie podano jeszcze żadnego świętego.",
     "doctors.eyebrow": "Wielcy nauczyciele Kościoła",
     "doctors.subtitle":
       "Doktor Kościoła to święty, którego wybitny wkład w teologię lub naukę wiary, wniesiony pismami, nauczaniem i świętością życia, uznał Kościół.",
@@ -390,6 +404,8 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "nav.submenu": "Index subiectus: {name}",
     "popes.eyebrow": "Episcopi Romani",
     "popes.subtitle": "Successores sancti Petri.",
+    "popes.since": "Ab anno {year}",
+    "saints.today.none": "Nullus sanctus huic diei adhuc ascriptus est.",
     "doctors.eyebrow": "Magni Ecclesiae magistri",
     "doctors.subtitle":
       "Doctor Ecclesiae est sanctus cuius eximiam in theologiam vel doctrinam operam, scriptis, magisterio et sanctitate praestitam, Ecclesia agnoscit.",
@@ -442,6 +458,8 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "nav.submenu": "Submenu ng {name}",
     "popes.eyebrow": "Ang mga Obispo ng Roma",
     "popes.subtitle": "Ang mga kahalili ni San Pedro.",
+    "popes.since": "Mula noong {year}",
+    "saints.today.none": "Wala pang santong nakatala para sa araw na ito.",
     "doctors.eyebrow": "Ang mga dakilang guro ng Simbahan",
     "doctors.subtitle":
       "Ang Doktor ng Simbahan ay isang santong kinikilala ng Simbahan dahil sa natatanging ambag sa teolohiya o doktrina sa pamamagitan ng kanyang mga isinulat, pagtuturo, at kabanalan.",
@@ -495,6 +513,8 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "nav.submenu": "Menu con: {name}",
     "popes.eyebrow": "Các Giám mục Rôma",
     "popes.subtitle": "Các đấng kế vị Thánh Phêrô.",
+    "popes.since": "Từ năm {year}",
+    "saints.today.none": "Chưa có vị thánh nào được ghi cho ngày này.",
     "doctors.eyebrow": "Những bậc thầy lớn của Giáo hội",
     "doctors.subtitle":
       "Tiến sĩ Hội Thánh là vị thánh được Giáo hội công nhận vì đóng góp xuất sắc cho thần học hoặc giáo lý qua các tác phẩm, lời giảng dạy và đời sống thánh thiện.",
@@ -547,6 +567,8 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "nav.submenu": "{name} 하위 메뉴",
     "popes.eyebrow": "로마의 주교",
     "popes.subtitle": "성 베드로의 후계자들입니다.",
+    "popes.since": "{year}년부터",
+    "saints.today.none": "이 날에 등록된 성인이 아직 없습니다.",
     "doctors.eyebrow": "교회의 위대한 스승들",
     "doctors.subtitle":
       "교회 학자는 저술과 가르침과 거룩한 삶으로 신학이나 교리에 뛰어나게 이바지하였다고 교회가 인정한 성인입니다.",
@@ -597,6 +619,8 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "nav.submenu": "{name}子菜单",
     "popes.eyebrow": "罗马主教",
     "popes.subtitle": "圣伯多禄的继承人。",
+    "popes.since": "自{year}年起",
+    "saints.today.none": "这一天还没有收录圣人。",
     "doctors.eyebrow": "教会的伟大导师",
     "doctors.subtitle":
       "教会圣师是因其著作、教导和圣德，对神学或教义有卓越贡献而获教会认可的圣人。",

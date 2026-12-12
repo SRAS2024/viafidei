@@ -1,5 +1,6 @@
 import { gridClass } from "@/components/ui/PaginatedGrid";
 import { LoadingStatus } from "@/components/ui/TabLoadingSkeleton";
+import { tPlural } from "@/lib/i18n/plural";
 import { getTranslator } from "@/lib/i18n/server";
 
 import { LoadingLine } from "../LoadingLine";
@@ -15,12 +16,12 @@ const THREE_LINE_ADDRESSES: ReadonlySet<number> = new Set([1, 3]);
  * hidden from it.
  */
 export default async function ParishesLoading() {
-  const { t } = await getTranslator();
+  const { t, locale } = await getTranslator();
   return (
     <>
       <LoadingStatus>{t("common.loadingContent")}</LoadingStatus>
       <div aria-busy="true" className="vf-loading-page" data-testid="tab-loading">
-        <ParishesHero />
+        <ParishesHero t={t} />
         <div aria-hidden="true">
           <div className="vf-locator">
             <div className="vf-list-controls">
@@ -33,9 +34,12 @@ export default async function ParishesLoading() {
                 <span className="vf-skeleton h-11 w-[12.28125rem]" />
               </div>
             </div>
-            {/* The sentence's own words hold its room: it takes two lines at enlarged text. */}
+            {/* The sentence's own words hold its room, with a number of the usual
+                length: it takes two lines at enlarged text. */}
             <p className="vf-fineprint vf-locator-line relative">
-              <span className="invisible">1,030 parishes in the directory.</span>
+              <span className="invisible">
+                {tPlural(t, locale, "parishes.directorySize", 100_000)}
+              </span>
               <LoadingLine className="absolute left-1/2 top-[0.5em] w-44 max-w-full -translate-x-1/2" />
             </p>
           </div>

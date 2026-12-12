@@ -22,6 +22,7 @@ import {
   groupLiturgySections,
   sortLiturgyForDisplay,
 } from "@/lib/content-shared/liturgy-order";
+import { filterLabel } from "@/lib/content-shared/filter-labels";
 import { listPageTitleFor } from "@/lib/content-shared/list-page";
 import {
   listHref,
@@ -33,6 +34,7 @@ import { applyPayloadFilter, resolvePayloadFilter } from "@/lib/content-shared/p
 import { getTranslator } from "@/lib/i18n/server";
 import { countPublishedBySubtype, listPublished } from "@/lib/data/published";
 import { localizeItems } from "@/lib/translation/localize";
+import { markEnglish } from "@/lib/translation/shown-language";
 
 /**
  * The stored `kind` values behind each chip. `PublishedContent.subtype` carries
@@ -99,7 +101,7 @@ export async function generateMetadata({
     title: await listPageTitleFor(
       {
         name: t("nav.liturgy"),
-        filter: selected.key === "all" ? null : selected.label,
+        filter: selected.key === "all" ? null : filterLabel(t, "liturgy", selected.key),
         query,
         t,
         locale,
@@ -140,10 +142,7 @@ export default async function LiturgyPage({ searchParams }: { searchParams: Sear
       present.add(f.key);
     }
   }
-  const chips = [
-    { key: "all", label: resolvePayloadFilter(LITURGICAL_FILTERS, "all").label },
-    ...LITURGY_SECTIONS.filter((f) => present.has(f.key)),
-  ];
+  const chips = [{ key: "all" }, ...LITURGY_SECTIONS.filter((f) => present.has(f.key))];
 
   const cards = await localizeItems(page.items, { depth: "card" });
   // The whole collection reads section by section. A filter is one section, and
@@ -152,6 +151,7 @@ export default async function LiturgyPage({ searchParams }: { searchParams: Sear
   const listProps = {
     baseHref: "/liturgy-history",
     eyebrowFor: (item: PublishedListEntry) => kindLabel(entryPayload(item)),
+    metaLang: markEnglish(locale),
     action: t("common.open"),
   };
 
@@ -178,7 +178,7 @@ export default async function LiturgyPage({ searchParams }: { searchParams: Sear
           activeKey={selected.key}
           items={chips.map((f) => ({
             key: f.key,
-            label: f.label,
+            label: filterLabel(t, "liturgy", f.key),
             href: listHref("/liturgy", { filter: f.key === "all" ? undefined : f.key, q: query }),
           }))}
         />
@@ -188,7 +188,7 @@ export default async function LiturgyPage({ searchParams }: { searchParams: Sear
           <ListSearchNoResults action="/liturgy" query={query} keep={keep} t={t} />
         ) : (
           <div className="vf-card rounded-sm px-6 py-8 text-center font-serif text-ink-soft">
-            No liturgy entries in this category yet.
+            {t("list.empty")}
           </div>
         )
       ) : (
@@ -199,7 +199,7 @@ export default async function LiturgyPage({ searchParams }: { searchParams: Sear
                 <section key={section.key}>
                   {section.label ? (
                     <div className="vf-section-head">
-                      <h2 className="vf-section-title">{section.label}</h2>
+                      <h2 className="vf-section-title">{filterLabel(t, "liturgy", section.key)}</h2>
                     </div>
                   ) : null}
                   <PublishedList items={section.items} titleAs="h3" {...listProps} />

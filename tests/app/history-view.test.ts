@@ -19,6 +19,8 @@ import {
 import { HISTORY_PATH, historyHref } from "@/app/history/historyUrl";
 import { buildTimeline, type HistoryEvent } from "@/lib/content-shared/church-history/timeline";
 import { HISTORY_ERAS } from "@/lib/content-shared/church-history/types";
+import { SUPPORTED_LOCALES } from "@/lib/i18n/locales";
+import { createTranslator } from "@/lib/i18n/translator";
 
 const timeline = buildTimeline([], { currentYear: 2026 });
 const { events } = timeline;
@@ -384,6 +386,37 @@ describe("the sentence for the ear", () => {
     expect(historyStatusSpeech(view({ event: "pentecost" }))).toMatch(
       /^Opened: Pentecost: the Church is born\. Apostolic Age: showing all \d+ events\.$/,
     );
+  });
+
+  it("says the visible sentence in the reader's language too, one sentence after the other", () => {
+    const said = (locale: "de" | "fr" | "zh" | "ko", params: Partial<HistoryParams>) =>
+      historyStatusText(view(params), createTranslator(locale), locale);
+    expect(said("de", { era: "fathers" })).toMatch(/^\d+ von \d+ Ereignissen angezeigt$/);
+    expect(said("de", { year: 1054 })).toMatch(
+      /^\d+ von \d+ Ereignissen angezeigt\. Im Jahr 1054: The Great Schism\.$/,
+    );
+    expect(said("fr", { event: "pentecost" })).toMatch(
+      /^Les \d+ événements sont affichés\. Ouvert\s: Pentecost: .+\.$/,
+    );
+    // Chinese closes a sentence with its own full stop and puts no space after it.
+    expect(said("zh", { year: 1054 })).toMatch(
+      /^显示 \d+ 个事件中的 \d+ 个。1054年：The Great Schism。$/,
+    );
+    expect(said("ko", { year: 1054 })).toMatch(/건 표시\. 1054년: The Great Schism\.$/);
+    // English says the same sentence with the page's words and without them.
+    for (const params of [
+      {},
+      { era: "fathers" as const },
+      { year: 1054 },
+      { event: "pentecost" },
+    ]) {
+      const v = view(params);
+      expect(historyStatusText(v, createTranslator("en"), "en")).toBe(historyStatusText(v));
+    }
+    for (const locale of SUPPORTED_LOCALES) {
+      const text = historyStatusText(view({ year: 1054 }), createTranslator(locale), locale);
+      expect(text, locale).not.toMatch(/[{}]|undefined|\s$|\s{2}/);
+    }
   });
 
   it("keeps the visible sentence short: the page around it says the rest", () => {

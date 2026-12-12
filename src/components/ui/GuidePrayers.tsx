@@ -119,7 +119,9 @@ export function GuidePrayers({
                   <UnofficialTranslationNote variant={shown} className="mt-2" />
                 </>
               ) : (
-                <p className="text-ink-faint">Text not available.</p>
+                <p className="text-ink-faint" lang={english}>
+                  Text not available.
+                </p>
               )}
             </Disclosure>
           );

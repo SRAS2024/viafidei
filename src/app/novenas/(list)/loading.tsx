@@ -1,11 +1,13 @@
 import { TabLoadingSkeleton } from "@/components/ui/TabLoadingSkeleton";
+import { getTranslator } from "@/lib/i18n/server";
 
-export default function NovenasLoading() {
+export default async function NovenasLoading() {
+  const { t } = await getTranslator();
   return (
     <TabLoadingSkeleton
-      eyebrow="Nine days of prayer"
-      title="Novenas"
-      subtitle="A novena is a prayer made over nine days, most often in a row, to ask a particular grace or to prepare for a feast. It follows the nine days the Apostles spent in prayer with Mary between the Ascension and Pentecost."
+      eyebrow={t("novenas.eyebrow")}
+      title={t("nav.novenas")}
+      subtitle={t("novenas.subtitle")}
       cards={12}
       metaLines={0}
       themeLines={2}

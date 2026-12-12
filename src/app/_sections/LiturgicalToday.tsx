@@ -14,6 +14,7 @@ import {
   resolveLiturgicalDay,
 } from "@/lib/content-shared/liturgical-calendar";
 import type { Locale } from "@/lib/i18n/locales";
+import { markEnglish } from "@/lib/translation/page-language";
 
 import { SkeletonLine } from "./SkeletonLine";
 import { massOptionLabel, type TodayWords } from "./today-words";
@@ -44,6 +45,8 @@ export function LiturgicalToday({
   const today = useLocalToday();
   const date = today ? civilDate(today) : null;
   const day = date ? resolveLiturgicalDay(date) : null;
+  // The calendar names the season and the colour in English for every reader.
+  const english = markEnglish(locale);
   // This evening's anticipated Mass, when it has one: every Saturday but Holy
   // Saturday, and the eve of a holy day. On the Ascension's four dates, also what
   // the provinces that keep it on Thursday read.
@@ -62,15 +65,15 @@ export function LiturgicalToday({
               {
                 label: word("facts.season", "Season"),
                 value: day ? (
-                  day.isJubileeYear ? (
-                    <>
-                      {day.seasonLabel}
-                      <MetaSeparator />
-                      {word("home.today.jubileeYear", "Jubilee Year")}
-                    </>
-                  ) : (
-                    day.seasonLabel
-                  )
+                  <>
+                    <span lang={english}>{day.seasonLabel}</span>
+                    {day.isJubileeYear ? (
+                      <>
+                        <MetaSeparator />
+                        {word("home.today.jubileeYear", "Jubilee Year")}
+                      </>
+                    ) : null}
+                  </>
                 ) : (
                   <SkeletonLine className="w-4/5" />
                 ),
@@ -90,6 +93,7 @@ export function LiturgicalToday({
               {
                 label: word("home.today.colour", "Liturgical color"),
                 value: day ? liturgicalColorLabel(day) : <SkeletonLine className="w-1/2" />,
+                valueLang: day ? english : undefined,
               },
             ]}
           />

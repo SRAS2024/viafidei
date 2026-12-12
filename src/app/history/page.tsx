@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { PageHero } from "@/components/ui/PageHero";
 import { HISTORY_ERAS } from "@/lib/content-shared/church-history/types";
 import { getTranslator } from "@/lib/i18n/server";
+import { colon } from "@/lib/i18n/typography";
 import { loadHistoryTimeline } from "@/lib/data/history-timeline";
 
 import { HistoryControls } from "./HistoryControls";
@@ -16,6 +17,7 @@ import {
 } from "./historyUrl";
 import {
   buildHistoryView,
+  historyEraLabel,
   historyStatusSpeech,
   historyStatusText,
   parseHistoryParams,
@@ -26,10 +28,6 @@ export const dynamic = "force-dynamic";
 type Props = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
-
-const TITLE = "Church History";
-const DESCRIPTION =
-  "A timeline of the Catholic Church from Pentecost to today: councils, saints and martyrs, schisms and reform, the Magisterium, and Our Lady.";
 
 /**
  * Each era and each page of it is a page in its own right, so search engines
@@ -43,8 +41,10 @@ const DESCRIPTION =
  * another era. The era's name goes in the description instead.
  */
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const { t, locale } = await getTranslator();
   const params = parseHistoryParams((await searchParams) ?? {});
   const era = HISTORY_ERAS.find((e) => e.key === params.era);
+  const description = t("history.description");
   const isPlainPage =
     params.theme === "all" &&
     !params.q &&
@@ -52,8 +52,8 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     params.year === null &&
     params.event === null;
   return {
-    title: TITLE,
-    description: era ? `${era.label}: ${DESCRIPTION}` : DESCRIPTION,
+    title: t("history.title"),
+    description: era ? `${historyEraLabel(era, t)}${colon(locale)}${description}` : description,
     alternates: {
       canonical: historyHref({ era: params.era, page: isPlainPage ? params.page : null }),
     },
@@ -83,7 +83,7 @@ export default async function HistoryPage({ searchParams }: Props) {
   return (
     <div className="vf-history">
       {/* No line under the title: a page called Church History says what it is. */}
-      <PageHero title={TITLE} />
+      <PageHero title={t("history.title")} />
       <HistoryShell>
         <HistoryControls view={view} firstLabel={firstLabel ?? "33"} t={t} locale={locale} />
         <div className="vf-timeline-status-row">
@@ -99,7 +99,7 @@ export default async function HistoryPage({ searchParams }: Props) {
             className="vf-timeline-status"
           >
             <span className="sr-only">{historyStatusSpeech(view, t, locale)}</span>
-            <span aria-hidden="true">{historyStatusText(view)}</span>
+            <span aria-hidden="true">{historyStatusText(view, t, locale)}</span>
           </p>
           {/* From the slider or the year field to the row it found, without
               stepping through every row above it. */}

@@ -6,5 +6,5 @@ export default function GuidesError(props: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  return <RouteError {...props} title="Guides unavailable" />;
+  return <RouteError {...props} />;
 }

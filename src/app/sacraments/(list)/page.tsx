@@ -2,6 +2,7 @@ import { PageHero } from "@/components/ui";
 import { getTranslator } from "@/lib/i18n/server";
 import { listPublished } from "@/lib/data/published";
 import { matchSacrament } from "@/lib/content-shared/sacraments";
+import { markEnglish } from "@/lib/translation/shown-language";
 
 import {
   SACRAMENT_GROUPS,
@@ -18,7 +19,7 @@ export async function generateMetadata() {
 }
 
 export default async function SacramentsPage() {
-  const { t } = await getTranslator();
+  const { t, locale } = await getTranslator();
   const published = await listPublished("SACRAMENT");
 
   // Pair each published sacrament row with its canonical card so the tab shows
@@ -52,7 +53,11 @@ export default async function SacramentsPage() {
             <ul className={sacramentGridClass(group)} role="list">
               {sacramentsOf(group).map((sacrament) => (
                 <li key={sacrament.key}>
-                  <SacramentCard sacrament={sacrament} slug={slugByKey.get(sacrament.key)} />
+                  <SacramentCard
+                    sacrament={sacrament}
+                    slug={slugByKey.get(sacrament.key)}
+                    lang={markEnglish(locale)}
+                  />
                 </li>
               ))}
             </ul>

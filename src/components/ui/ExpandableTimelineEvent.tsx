@@ -1,4 +1,10 @@
-export type TimelineEventLink = { href: string; label: string; external?: boolean };
+export type TimelineEventLink = {
+  href: string;
+  label: string;
+  external?: boolean;
+  /** The label's language where it is not the event's own. */
+  lang?: string;
+};
 
 type Props = {
   title: string;
@@ -20,6 +26,8 @@ type Props = {
   id?: string;
   /** What a screen reader hears after a link that opens in a new tab, in the page's language. */
   newTabLabel?: string;
+  /** That language, where the events around it are marked as English. */
+  pageLang?: string;
 };
 
 /**
@@ -50,6 +58,7 @@ export function ExpandableTimelineEvent({
   current = false,
   id,
   newTabLabel = "(opens in a new tab)",
+  pageLang,
 }: Props) {
   return (
     <details id={id} open={initiallyOpen} className="vf-timeline-event">
@@ -110,13 +119,17 @@ export function ExpandableTimelineEvent({
                       target="_blank"
                       rel="noopener noreferrer"
                       className="vf-link"
+                      lang={link.lang}
                     >
                       {link.label}
                       <span aria-hidden="true"> ↗</span>
-                      <span className="sr-only"> {newTabLabel}</span>
+                      <span className="sr-only" lang={pageLang}>
+                        {" "}
+                        {newTabLabel}
+                      </span>
                     </a>
                   ) : (
-                    <a href={link.href} className="vf-link">
+                    <a href={link.href} className="vf-link" lang={link.lang}>
                       {link.label}
                     </a>
                   )}
