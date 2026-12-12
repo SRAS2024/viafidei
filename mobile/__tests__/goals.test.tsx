@@ -1397,8 +1397,9 @@ describe("New goal", () => {
     await press("goal-start");
     await settle();
     expect(landedOn()).toBe("goal-form-description");
+    // "4001" or "4,001": how a figure is written is decided for the whole app, not here.
     expect(screen.getByTestId("goal-form-description").props.accessibilityLabel).toMatch(
-      /^Description \(optional\), This is 4001 characters long and the limit is 4000/,
+      /^Description \(optional\), This is 4,?001 characters long and the limit is 4,?000\./,
     );
     expect(server.asked("POST")).toEqual([]);
   });
