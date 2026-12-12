@@ -5,9 +5,9 @@
  * after that. Back and Forward ask too, for a page the router no longer holds (after a reload it
  * holds one). On a slow line the reader may be somewhere else before it comes. Then:
  *  - A request that failed made Next load the page it was for, wherever the reader was by then.
- *    In Safari no fault was needed: as soon as it sets off for another address it stops a page's
- *    requests, and refuses new ones until it arrives. Whoever opened a saint, went Back, and then
- *    reloaded the list or logged out was on the saint's page instead. In the same way a link
+ *    In Safari no fault was needed: as soon as it sets off for another address, or reloads, it
+ *    stops a page's requests, and refuses new ones until it arrives. Whoever opened a saint, went
+ *    Back, and then reloaded the list was on the saint's page instead. In the same way a link
  *    whose page was still awaited won over the address chosen after it.
  *  - A page that came took the place of the one on show, under that one's address: the list of
  *    saints where the address, and the reader, were at one saint.
