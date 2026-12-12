@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getClientIpOrNull, getUserAgent } from "@/lib/security/request";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { memberRoute } from "@/lib/http/member-route";
 import {
   getProfileForUser,
   setProfileAvatar,
@@ -35,7 +36,7 @@ const schema = z
     message: "mediaAssetId or dataUrl is required",
   });
 
-export async function POST(req: NextRequest) {
+export const POST = memberRoute(async (req: NextRequest) => {
   const user = await requireUser();
   if (!user) return jsonError("unauthorized");
 
@@ -93,9 +94,9 @@ export async function POST(req: NextRequest) {
     newValue: auditNew,
   });
   return jsonOk({ profile });
-}
+});
 
-export async function DELETE(req: NextRequest) {
+export const DELETE = memberRoute(async (req: NextRequest) => {
   const user = await requireUser();
   if (!user) return jsonError("unauthorized");
 
@@ -114,4 +115,4 @@ export async function DELETE(req: NextRequest) {
     userAgent: getUserAgent(req),
   });
   return jsonOk({ profile });
-}
+});

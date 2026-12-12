@@ -1,6 +1,7 @@
 import type { AppSession, User } from "@prisma/client";
 
 import { prisma } from "../db/client";
+import { accountGone } from "../db/member";
 import { hashOpaqueToken, isOpaqueToken, issueOpaqueToken, sameDigest } from "./opaque-token";
 
 /**
@@ -60,14 +61,15 @@ function freshPair(now: Date) {
 
 /** A short, clean device name: printable characters only, at most 80. */
 export function cleanDeviceName(name: unknown, platform: AppPlatform): string {
-  const text =
+  const clean =
     typeof name === "string"
       ? name
           .replace(/[\p{C}]/gu, "")
           .replace(/\s+/g, " ")
           .trim()
-          .slice(0, 80)
       : "";
+  // Counted in whole characters: half of an emoji is not text the database takes.
+  const text = [...clean].slice(0, 80).join("");
   return text || (platform === "ios" ? "iPhone or iPad" : "Android device");
 }
 
@@ -77,16 +79,18 @@ export async function createAppSession(
   now: Date = new Date(),
 ): Promise<{ session: AppSession; tokens: AppTokens }> {
   const { tokens, columns } = freshPair(now);
-  const session = await prisma.appSession.create({
-    data: {
-      userId,
-      ...columns,
-      deviceName: cleanDeviceName(device.name, device.platform),
-      platform: device.platform,
-      createdAt: now,
-      lastSeenAt: now,
-    },
-  });
+  const session = await prisma.appSession
+    .create({
+      data: {
+        userId,
+        ...columns,
+        deviceName: cleanDeviceName(device.name, device.platform),
+        platform: device.platform,
+        createdAt: now,
+        lastSeenAt: now,
+      },
+    })
+    .catch(accountGone);
   return { session, tokens };
 }
 
@@ -212,7 +216,7 @@ export async function revokeAppSession(userId: string, sessionId: string): Promi
 export async function listAppSessions(userId: string, now: Date = new Date()) {
   return prisma.appSession.findMany({
     where: { userId, refreshExpiresAt: { gt: now } },
-    orderBy: { lastSeenAt: "desc" },
+    orderBy: [{ lastSeenAt: "desc" }, { id: "desc" }],
     select: { id: true, deviceName: true, platform: true, createdAt: true, lastSeenAt: true },
   });
 }

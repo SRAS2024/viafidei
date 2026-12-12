@@ -1,7 +1,10 @@
+import type { Prisma } from "@prisma/client";
+
 import { COMPLETED_GOALS, CURRENT_GOALS } from "./goals";
 import { listMilestones } from "./milestones";
 import { setWithdrawnParishId } from "./withdrawn-parish";
 import { prisma } from "../db/client";
+import { withMember } from "../db/member";
 import { isSupportedLocale } from "../i18n/locales";
 import { isRate } from "@/lib/pray-along/rate";
 import { isVoice } from "@/lib/pray-along/voice-choice";
@@ -45,14 +48,27 @@ export async function getProfileForUser(userId: string) {
   });
 }
 
-export async function ensureProfile(userId: string) {
-  const existing = await prisma.profile.findUnique({ where: { userId } });
-  if (existing) return existing;
-  return prisma.profile.create({ data: { userId } });
+/**
+ * Change the member's profile, made now for the account that has none. One change of one
+ * member at a time, so two at once can neither both make it nor both store the same photo.
+ */
+function changeProfile<T>(
+  userId: string,
+  change: (tx: Prisma.TransactionClient, before: { avatarMediaId: string | null }) => Promise<T>,
+): Promise<T> {
+  return withMember(
+    userId,
+    async (tx) => {
+      const before =
+        (await tx.profile.findUnique({ where: { userId }, select: { avatarMediaId: true } })) ??
+        (await tx.profile.create({ data: { userId }, select: { avatarMediaId: true } }));
+      return change(tx, before);
+    },
+    { oneAtATime: true },
+  );
 }
 
 export async function updateProfile(userId: string, input: UpdateProfileInput) {
-  await ensureProfile(userId);
   const data: {
     languageOverride?: string | null;
     theme?: string | null;
@@ -61,7 +77,6 @@ export async function updateProfile(userId: string, input: UpdateProfileInput) {
     prayerLanguage?: string | null;
     myParishId?: string | null;
     myParishSlug?: string | null;
-    withdrawnParishId?: string | null;
   } = {};
   let userLanguage: string | undefined;
   if (input.languageOverride !== undefined) {
@@ -90,10 +105,6 @@ export async function updateProfile(userId: string, input: UpdateProfileInput) {
     data.myParishId = input.myParishId;
     data.myParishSlug = input.myParishId === null ? null : (input.myParishSlug ?? null);
   }
-  if (input.withdrawnParishId !== undefined) {
-    // Raw SQL: see src/lib/data/withdrawn-parish.ts.
-    await setWithdrawnParishId(userId, input.withdrawnParishId);
-  }
   if (input.audioVoice !== undefined) {
     if (input.audioVoice === null || input.audioVoice === "") data.audioVoice = null;
     else if (isVoice(input.audioVoice)) data.audioVoice = input.audioVoice;
@@ -104,11 +115,15 @@ export async function updateProfile(userId: string, input: UpdateProfileInput) {
     else if (isRate(input.audioRate)) data.audioRate = input.audioRate;
     else return { ok: false as const, reason: "invalid_rate" as const };
   }
-  const updated = await prisma.profile.update({ where: { userId }, data });
-  if (userLanguage) {
-    await prisma.user.update({ where: { id: userId }, data: { language: userLanguage } });
-  }
-  return { ok: true as const, profile: updated };
+  const { withdrawnParishId } = input;
+  return changeProfile(userId, async (tx) => {
+    // Raw SQL: see src/lib/data/withdrawn-parish.ts.
+    if (withdrawnParishId !== undefined) await setWithdrawnParishId(userId, withdrawnParishId, tx);
+    if (userLanguage) {
+      await tx.user.update({ where: { id: userId }, data: { language: userLanguage } });
+    }
+    return { ok: true as const, profile: await tx.profile.update({ where: { userId }, data }) };
+  });
 }
 
 /**
@@ -118,19 +133,13 @@ export async function updateProfile(userId: string, input: UpdateProfileInput) {
  * after the account was deleted, though the Agreement keeps a photo only until the member
  * deletes it (section 37).
  */
-export async function setProfileAvatar(userId: string, mediaAssetId: string | null) {
-  await ensureProfile(userId);
-  return prisma.$transaction(async (tx) => {
-    const before = await tx.profile.findUnique({
-      where: { userId },
-      select: { avatarMediaId: true },
-    });
+export function setProfileAvatar(userId: string, mediaAssetId: string | null) {
+  return changeProfile(userId, async (tx, { avatarMediaId: previous }) => {
     const updated = await tx.profile.update({
       where: { userId },
       data: { avatarMediaId: mediaAssetId },
       include: { avatarMedia: true },
     });
-    const previous = before?.avatarMediaId ?? null;
     if (previous && previous !== mediaAssetId) await removeUnusedMemberPhoto(tx, previous);
     return updated;
   });
@@ -148,14 +157,9 @@ export async function setProfileAvatar(userId: string, mediaAssetId: string | nu
  * goes in the same transaction (see setProfileAvatar).
  */
 export async function setProfileAvatarFromDataUrl(userId: string, validated: AvatarDataUrlOk) {
-  await ensureProfile(userId);
   const checksum = await checksumDataUrl(validated.dataUrl);
 
-  const profile = await prisma.$transaction(async (tx) => {
-    const before = await tx.profile.findUnique({
-      where: { userId },
-      select: { avatarMediaId: true },
-    });
+  const profile = await changeProfile(userId, async (tx, { avatarMediaId: previous }) => {
     const existingAsset = await tx.mediaAsset.findFirst({ where: { checksum } });
     const asset = existingAsset
       ? existingAsset
@@ -173,7 +177,6 @@ export async function setProfileAvatarFromDataUrl(userId: string, validated: Ava
       data: { avatarMediaId: asset.id },
       include: { avatarMedia: true },
     });
-    const previous = before?.avatarMediaId ?? null;
     if (previous && previous !== asset.id) await removeUnusedMemberPhoto(tx, previous);
     return updated;
   });
@@ -272,7 +275,7 @@ export async function listBadgesForUser(userId: string) {
   const milestones = await prisma.milestone.findMany({
     where: { userId },
     include: { goal: true },
-    orderBy: [{ tier: "asc" }, { createdAt: "asc" }],
+    orderBy: [{ tier: "asc" }, { createdAt: "asc" }, { id: "asc" }],
   });
   return milestones.map((m) => ({
     id: m.id,

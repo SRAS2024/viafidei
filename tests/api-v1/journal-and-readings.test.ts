@@ -32,6 +32,8 @@ const { store, prismaStub } = vi.hoisted(() => {
     journal: [] as Journal[],
     readings: [] as Reading[],
     goals: [] as { id: string; userId: string }[],
+    /** Members whose account has been deleted. */
+    deletedAccounts: [] as string[],
     clock: 0,
     next: 1,
   };
@@ -41,6 +43,15 @@ const { store, prismaStub } = vi.hoisted(() => {
     if (id.includes("\0")) throw new Error("invalid byte sequence: 0x00");
     return id;
   };
+  /** A new row of a member whose account is gone points to nothing. */
+  const pointsTo = async (userId: string) => {
+    if (!store.deletedAccounts.includes(userId)) return;
+    const { Prisma } = await import("@prisma/client");
+    throw new Prisma.PrismaClientKnownRequestError("refused", {
+      code: "P2003",
+      clientVersion: "test",
+    });
+  };
   const sameKey = (r: Reading, w: Record<string, unknown>) =>
     r.userId === w.userId &&
     r.date.getTime() === (w.date as Date).getTime() &&
@@ -48,6 +59,15 @@ const { store, prismaStub } = vi.hoisted(() => {
     r.mass === w.mass &&
     r.variant === w.variant;
   const stub = {
+    $transaction: vi.fn(async (run: (tx: unknown) => unknown) => run(stub)),
+    /** A row taken by its id: the member's own, or a goal if it is theirs. */
+    $queryRaw: vi.fn(async (sql: TemplateStringsArray, id: string, userId?: string) =>
+      sql.join("").includes('"Goal"')
+        ? store.goals.filter((g) => g.id === asked(id) && g.userId === userId)
+        : store.deletedAccounts.includes(id)
+          ? []
+          : [{ id }],
+    ),
     journalEntry: {
       findMany: vi.fn(async ({ where, select }: { where: any; select?: object }) => {
         const rows = store.journal.filter(
@@ -67,6 +87,7 @@ const { store, prismaStub } = vi.hoisted(() => {
           store.journal.find((r) => r.id === asked(where.id)) ?? null,
       ),
       create: vi.fn(async ({ data }: { data: any }) => {
+        await pointsTo(data.userId);
         const at = now();
         const row: Journal = {
           id: `cj${store.next++}`,
@@ -97,16 +118,13 @@ const { store, prismaStub } = vi.hoisted(() => {
         async ({ where }: { where: { id: string } }) =>
           store.goals.find((g) => g.id === asked(where.id)) ?? null,
       ),
-      findFirst: vi.fn(
-        async ({ where }: { where: { id: string; userId: string } }) =>
-          store.goals.find((g) => g.id === asked(where.id) && g.userId === where.userId) ?? null,
-      ),
     },
     userSavedReading: {
       upsert: vi.fn(async ({ where, create, update }: any) => {
         const key = where.userId_date_church_mass_variant;
         const found = store.readings.find((r) => sameKey(r, key));
         if (found) return Object.assign(found, update);
+        await pointsTo(create.userId);
         const row: Reading = { id: `cr${store.next++}`, ...create, createdAt: now() };
         store.readings.push(row);
         return row;
@@ -203,6 +221,7 @@ beforeEach(() => {
   store.journal = [];
   store.readings = [];
   store.goals = [];
+  store.deletedAccounts = [];
   store.clock = 0;
   store.next = 1;
   agreementRequired.value = false;
@@ -277,6 +296,28 @@ describe("journal: sign-in and the Agreement", () => {
     expect(store.journal).toHaveLength(0);
   });
 
+  it("answers as to a login that has ended when the account was deleted on the way", async () => {
+    store.goals.push({ id: "g1", userId: "u1" });
+    store.deletedAccounts = ["u1"];
+    for (const goalId of [undefined, "g1"]) {
+      const post = await journalPost(
+        req("POST", "/api/v1/me/journal", { body: { title: "New", body: "", goalId } }),
+      );
+      expect(post.status).toBe(401);
+      expect((await json(post)).error).toMatchObject({
+        code: "unauthorized",
+        reason: "invalid_token",
+      });
+    }
+    const put = await readingPut(
+      req("PUT", "/api/v1/me/readings/2026-12-06", { body: { title: "T" } }),
+      day("2026-12-06"),
+    );
+    expect(put.status).toBe(401);
+    expect((await json(put)).error.reason).toBe("invalid_token");
+    expect([store.journal, store.readings]).toEqual([[], []]);
+  });
+
   it("answers 429 with Retry-After from the website's own journal bucket", async () => {
     rateLimit.mockResolvedValue({ ok: false, remaining: 0, resetAt: Date.now() + 30_000 });
     const res = await journalPost(
@@ -325,6 +366,7 @@ describe("POST /api/v1/me/journal", () => {
     const cases: Array<[unknown, string]> = [
       [{ title: "", body: "" }, "title"],
       [{ title: "   ", body: "" }, "title"],
+      [{ title: "\u200b", body: "x" }, "title"],
       [{ body: "x" }, "title"],
       [{ title: "x".repeat(JOURNAL_TITLE_MAX + 1), body: "" }, "title"],
       [{ title: "T", body: "x".repeat(JOURNAL_BODY_MAX + 1) }, "body"],
@@ -633,6 +675,7 @@ describe("PATCH /api/v1/me/journal/{id}", () => {
       [{}, ""],
       [{ isFavorite: true }, ""],
       [{ title: " " }, "title"],
+      [{ title: "\u2800" }, "title"],
       [{ title: "x".repeat(JOURNAL_TITLE_MAX + 1) }, "title"],
       [{ body: "x".repeat(JOURNAL_BODY_MAX + 1) }, "body"],
       [{ date: "2026-13-01" }, "date"],

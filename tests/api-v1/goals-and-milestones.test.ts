@@ -148,6 +148,18 @@ describe("sign-in, the Agreement and the limits", () => {
     expect(store.goals).toEqual([]);
   });
 
+  it("answers as to a login that has ended when the account was deleted on the way", async () => {
+    const { changes } = await everyRequest();
+    const before = snapshot();
+    store.deletedAccounts = ["u1"];
+    for (const [method, path, body] of changes) {
+      const res = await ask(method, path, { body });
+      expect(res.status, `${method} ${path}`).toBe(401);
+      expect(res.body.error).toMatchObject({ code: "unauthorized", reason: "invalid_token" });
+    }
+    expect(snapshot()).toBe(before);
+  });
+
   it("shares the website's write limits, and answers 429 with when to try again", async () => {
     const { reads, changes, deletes } = await everyRequest();
     const before = snapshot();
@@ -340,6 +352,26 @@ describe("POST /me/goals", () => {
   it("cleans the text as the website does: no NUL, no half of an emoji", async () => {
     const goal = await makeGoal({ title: "A\0B", description: "x\ud83d" });
     expect(goal).toMatchObject({ title: "AB", description: "x�" });
+  });
+
+  it("refuses a title, a step or a milestone in which nothing shows", async () => {
+    const goal = await makeGoal({ checklist: [{ label: "Kneel" }] });
+    const at = `goals/${goal.id}`;
+    const before = snapshot();
+    for (const nothing of ["\u200b", " \u2060\ufeff ", "\u2800", "\u3164"]) {
+      for (const [method, path, body] of [
+        ["POST", "goals", { title: nothing }],
+        ["POST", "goals", { title: "G", checklist: [{ label: nothing }] }],
+        ["PATCH", at, { title: nothing }],
+        ["POST", `${at}/checklist`, { label: nothing }],
+        ["PATCH", `${at}/checklist/${goal.checklist[0].id}`, { label: nothing }],
+        ["POST", "milestones", { tier: "personal", slug: "personal-x", title: nothing }],
+      ] as [string, string, object][]) {
+        const res = await ask(method, path, { body });
+        expect([res.status, res.body.error.code], path).toEqual([400, "invalid_request"]);
+      }
+    }
+    expect(snapshot()).toBe(before);
   });
 
   it("records a goal finished before, with its milestone", async () => {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { visibleText } from "@/lib/content-shared/plain-text";
 import { isSupportedLocale, type Locale } from "@/lib/i18n/locales";
 import { logger } from "@/lib/observability";
 import {
@@ -36,15 +37,13 @@ export type SupportAnswer = {
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 
+/** As typed, without those, and without half of an emoji, which the database refuses. */
+const typed = (v: string) => v.replace(CONTROL, "").toWellFormed();
+
 const line = (max: number) =>
   z
     .string()
-    .transform((v) =>
-      v
-        .replace(CONTROL, "")
-        .replace(/[\r\n\t]+/g, " ")
-        .trim(),
-    )
+    .transform((v) => visibleText(typed(v).replace(/[\r\n\t]+/g, " ")))
     .pipe(z.string().min(1).max(max));
 
 const fieldsSchema = z.object({
@@ -56,7 +55,7 @@ const fieldsSchema = z.object({
   subject: line(SUPPORT_LIMITS.subject),
   message: z
     .string()
-    .transform((v) => v.replace(CONTROL, "").replace(/\r\n?/g, "\n").trim())
+    .transform((v) => visibleText(typed(v).replace(/\r\n?/g, "\n")))
     .pipe(z.string().min(SUPPORT_LIMITS.messageMin).max(SUPPORT_LIMITS.message)),
 });
 

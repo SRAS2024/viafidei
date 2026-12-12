@@ -2,14 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { requireUser } from "@/lib/auth";
 import { safeNextPath } from "@/lib/auth/safe-next";
-import {
-  AgreementAcceptanceError,
-  agreementStatusFor,
-  checkAcceptance,
-  isAcceptanceOnRecord,
-  prepareAgreementAcceptance,
-  recordAgreementAcceptance,
-} from "@/lib/legal/acceptance";
+import { AccountGoneError } from "@/lib/db/member";
+import { agreementAcceptPath } from "@/lib/legal/accept-path";
+import { acceptAgreementOnce, AgreementAcceptanceError } from "@/lib/legal/acceptance";
 import { AGREEMENT_SHA_FIELD, AGREEMENT_VERSION_FIELD, consentsFromForm } from "@/lib/legal/fields";
 import { getLocale } from "@/lib/i18n/server";
 import { logger } from "@/lib/observability";
@@ -37,35 +32,26 @@ export async function POST(req: NextRequest) {
     wantsJson
       ? NextResponse.json({ error: code }, { status })
       : redirectTo(req, `/agreement/accept?error=${code}&next=${encodeURIComponent(next)}`);
+  const signedOut = () =>
+    wantsJson
+      ? NextResponse.json({ error: "signed_out" }, { status: 401 })
+      : redirectTo(req, `/login?next=${encodeURIComponent(agreementAcceptPath(next))}`);
 
   const user = await requireUser().catch(() => null);
-  if (!user) {
-    return wantsJson
-      ? NextResponse.json({ error: "signed_out" }, { status: 401 })
-      : redirectTo(req, `/login?next=${encodeURIComponent(`/agreement/accept?next=${next}`)}`);
-  }
-  const given = {
-    version: form.get(AGREEMENT_VERSION_FIELD),
-    sha256: form.get(AGREEMENT_SHA_FIELD),
-    consents: consentsFromForm((field) => form.get(field)),
-  };
+  if (!user) return signedOut();
   try {
-    checkAcceptance(given);
-    // Sent again when its answer was lost on the way, or Continue was pressed twice: the
-    // answer is the same, and the record stays one.
-    const standing = await agreementStatusFor(user.id, "web").catch(() => null);
-    if (!isAcceptanceOnRecord(standing, "web")) {
-      await prepareAgreementAcceptance();
-      await recordAgreementAcceptance({
-        ...given,
-        userId: user.id,
-        locale: await getLocale(),
-        method: "web-signin",
-        platform: "web",
-        ip: getClientIpOrNull(req),
-      });
-    }
+    await acceptAgreementOnce({
+      userId: user.id,
+      version: form.get(AGREEMENT_VERSION_FIELD),
+      sha256: form.get(AGREEMENT_SHA_FIELD),
+      consents: consentsFromForm((field) => form.get(field)),
+      locale: await getLocale(),
+      method: "web-signin",
+      platform: "web",
+      ip: getClientIpOrNull(req),
+    });
   } catch (error) {
+    if (error instanceof AccountGoneError) return signedOut();
     if (error instanceof AgreementAcceptanceError) {
       if (error.reason === "agreement_outdated") return fail("outdated", 409);
       if (error.reason === "consent_missing") return fail("missing", 422);

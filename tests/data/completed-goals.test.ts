@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { prismaMock, resetPrismaMock } from "../helpers/prisma-mock";
+import { prismaMock, resetPrismaMock, runMemberTransactions } from "../helpers/prisma-mock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/db/client", () => ({ prisma: prismaMock }));
@@ -34,7 +34,7 @@ function given(goal: object = {}) {
 
 beforeEach(() => {
   resetPrismaMock();
-  prismaMock.$transaction.mockImplementation((run: (tx: unknown) => unknown) => run(prismaMock));
+  runMemberTransactions();
   prismaMock.milestone.findUnique.mockResolvedValue(null);
   prismaMock.milestone.create.mockImplementation(async ({ data }: { data: object }) => ({
     id: "m1",

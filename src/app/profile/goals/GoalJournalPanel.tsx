@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useLocalTimeZone } from "@/components/ui/useLocalToday";
+import { localIsoDate } from "@/components/ui/useLocalToday";
+import { visibleText } from "@/lib/content-shared/plain-text";
 import { dayInWords } from "@/lib/i18n/months";
 import {
   JournalDraftNotice,
@@ -24,20 +25,23 @@ export type GoalJournalEntry = {
   title: string;
   body: string;
   createdAt: string;
-  /** The date given to it in an app; an entry written here has none. */
+  /** The day it is of, as its writer had it; null for an older entry written on the website. */
   entryDate?: string | null;
 };
 
-/** An entry's day: the date it was given, else the one it was written on, where the reader is. */
+/**
+ * An entry's day, as the journal's own page and the apps show it (journal-date.ts): the date
+ * it has, else the day it was made in UTC. A calendar date, so no time zone may move it.
+ */
 export function entryDay(
   entry: Pick<GoalJournalEntry, "createdAt" | "entryDate">,
   locale: string,
-  timeZone: string,
   style: "long" | "medium",
 ): string {
-  return entry.entryDate
-    ? dayInWords(new Date(entry.entryDate), locale, { style, timeZone: "UTC" })
-    : dayInWords(new Date(entry.createdAt), locale, { style, timeZone });
+  return dayInWords(new Date(entry.entryDate ?? entry.createdAt), locale, {
+    style,
+    timeZone: "UTC",
+  });
 }
 
 /** As many entries as one request is answered with. */
@@ -97,7 +101,6 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const attempt = useAttemptId();
   const router = useRouter();
-  const timeZone = useLocalTimeZone();
   const uid = useId();
   const draftKey = goalDraftKey(goalId);
 
@@ -137,11 +140,11 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
   // What is checked is what gets sent, and that is trimmed. Once a field has been found too
   // long, its message goes as soon as its reason does.
   const { recheck } = problems;
-  useEffect(() => recheck(title.trim(), body.trim()), [title, body, recheck]);
+  useEffect(() => recheck(visibleText(title), visibleText(body)), [title, body, recheck]);
 
   async function submit() {
-    const t = title.trim();
-    const b = body.trim();
+    const t = visibleText(title);
+    const b = visibleText(body);
     if (!t || !b || pending) return;
     setError(null);
     setFailure(null);
@@ -155,6 +158,7 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
       id: attempt.idFor(JSON.stringify([t, b])),
       title: t,
       body: b,
+      date: localIsoDate(),
       goalId,
     });
     setPending(false);
@@ -254,7 +258,7 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
           <button
             type="submit"
             className="vf-btn vf-btn-sm vf-btn-primary"
-            disabled={!title.trim() || !body.trim()}
+            disabled={!visibleText(title) || !visibleText(body)}
             aria-disabled={pending}
             aria-busy={pending}
           >
@@ -268,7 +272,7 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
           {entries.map((entry) => (
             <li key={entry.id} className="py-3">
               <h3 className="vf-row-title">{entry.title}</h3>
-              <p className="vf-entry-meta">{entryDay(entry, labels.locale, timeZone, "medium")}</p>
+              <p className="vf-entry-meta">{entryDay(entry, labels.locale, "medium")}</p>
               <p className="vf-panel-text whitespace-pre-wrap">{entry.body}</p>
             </li>
           ))}

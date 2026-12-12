@@ -7,6 +7,7 @@ import { photoOrigin, photoUrlFor } from "@/lib/api-v1/photo";
 import { deleteAccount } from "@/lib/auth/account";
 import { isPlaceholderName } from "@/lib/auth/schemas";
 import { prisma } from "@/lib/db";
+import { accountGone } from "@/lib/db/member";
 import { updateProfile } from "@/lib/data/profile";
 import { encryptAtRest } from "@/lib/security/crypto";
 
@@ -35,14 +36,16 @@ export const PATCH = v1Route({ policy: "apiRead", cache: "none" }, async (ctx) =
     });
   }
   const nameChanged = firstName !== user.firstName || lastName !== user.lastName;
-  const updated = await prisma.user.update({
-    where: { id: user.id },
-    data: {
-      firstName,
-      lastName,
-      ...(nameChanged ? { nameEncrypted: encryptAtRest(`${firstName} ${lastName}`) } : {}),
-    },
-  });
+  const updated = await prisma.user
+    .update({
+      where: { id: user.id },
+      data: {
+        firstName,
+        lastName,
+        ...(nameChanged ? { nameEncrypted: encryptAtRest(`${firstName} ${lastName}`) } : {}),
+      },
+    })
+    .catch(accountGone);
   if (body.language) await updateProfile(user.id, { languageOverride: body.language });
   return ok({
     user: presentUser(
@@ -58,11 +61,12 @@ export const PATCH = v1Route({ policy: "apiRead", cache: "none" }, async (ctx) =
  */
 export const DELETE = v1Route({ policy: null, cache: "none" }, async (ctx) => {
   const { user } = requireAuth(ctx);
+  const body = await readBody(ctx, CURRENT_PASSWORD_BODY);
+  // A request that names no password is not a try of it, and is not counted as one.
   await takeOrRefuse(`account-security:${user.id}`, "accountSecurity", {
     ip: ctx.ip,
     userId: user.id,
   });
-  const body = await readBody(ctx, CURRENT_PASSWORD_BODY);
   const outcome = await deleteAccount({ userId: user.id, currentPassword: body.currentPassword });
   if (!outcome.ok) {
     throw new V1Error("unauthorized", "The password is not right.", { reason: "wrong_password" });

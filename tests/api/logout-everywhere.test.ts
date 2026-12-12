@@ -92,7 +92,26 @@ describe("POST /api/account/logout-all", () => {
 
     expect(stillHolds("vf_session")).toBe(false);
     // As Log out does: the next person here starts with the site's own settings.
-    for (const name of Object.keys(PREFERENCES)) expect(stillHolds(name), name).toBe(false);
+    for (const name of ["vf_theme", "vf_rite", "vf_country"]) {
+      expect(stillHolds(name), name).toBe(false);
+    }
+  });
+
+  // The log-in page says "You logged out of every device." in the language of this cookie: it
+  // used to go at once, and a member reading Spanish was told in the browser's English.
+  it("keeps the member's language for the page that says it was done, and no longer", async () => {
+    await loggedIn();
+    await POST(press());
+    expect(cookieJar.__entries.get("vf_locale")).toBe("es");
+    const kept = cookieJar.set.mock.calls.filter(([name]) => name === "vf_locale");
+    expect(kept).toEqual([["vf_locale", "es", expect.objectContaining({ path: "/", maxAge: 60 })]]);
+  });
+
+  it("keeps nothing of a language the site does not have", async () => {
+    cookieJar.__entries.set("vf_locale", "xx");
+    await loggedIn();
+    await POST(press());
+    expect(stillHolds("vf_locale")).toBe(false);
   });
 
   it("gives each account ten tries in 15 minutes, counted apart from password guesses", async () => {
@@ -146,6 +165,8 @@ describe("POST /api/account/logout-all", () => {
     expect(prismaMock.$transaction).not.toHaveBeenCalled();
     expect(stillHolds("vf_session")).toBe(true);
     expect(stillHolds("vf_locale")).toBe(true);
+    // Not one of their ten tries: a page left open must not use them up.
+    expect(rateLimitMock).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -159,6 +180,7 @@ describe("POST /api/account/logout-all", () => {
     const res = await POST(press(undefined, raw));
     expect(res.status).toBe(400);
     expect(prismaMock.$transaction).not.toHaveBeenCalled();
+    expect(rateLimitMock).not.toHaveBeenCalled();
     expect(stillHolds("vf_session")).toBe(true);
   });
 

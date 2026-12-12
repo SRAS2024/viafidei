@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { visibleText } from "@/lib/content-shared/plain-text";
 import { fill } from "@/lib/i18n/fill";
 import { GOAL_DESCRIPTION_MAX, GOAL_TITLE_MAX } from "../goals/limits";
 import type { Notice } from "../LandingNotice";
@@ -37,7 +38,7 @@ export function MilestoneCreator({
   const [customTitle, setCustomTitle] = useState("");
   const [customDesc, setCustomDesc] = useState("");
   /** What the form would send, and what it would send by the time an answer comes. */
-  const words = JSON.stringify([customTitle.trim(), customDesc.trim() || null]);
+  const words = JSON.stringify([visibleText(customTitle), visibleText(customDesc) || null]);
   const latestWords = useRef(words);
   latestWords.current = words;
   /** The slugs on their way: each chip waits only for its own. */
@@ -89,11 +90,11 @@ export function MilestoneCreator({
   }
 
   async function saveCustom() {
-    const title = customTitle.trim();
+    const title = visibleText(customTitle);
     if (!title || saving.size > 0) return;
     setProblem(null);
     if (!allFit(titleLimit, descLimit)) return;
-    const description = customDesc.trim() || null;
+    const description = visibleText(customDesc) || null;
     const id = attempt.idFor(words);
     if (!(await record({ slug: `personal-${id}`, title, description }))) return;
     attempt.done();
@@ -194,7 +195,7 @@ export function MilestoneCreator({
         <button
           type="submit"
           className="vf-btn vf-btn-primary"
-          disabled={!customTitle.trim()}
+          disabled={!visibleText(customTitle)}
           aria-disabled={saving.size > 0}
           aria-busy={saving.size > 0}
         >

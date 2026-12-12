@@ -4,12 +4,12 @@
  */
 import { z } from "zod";
 
+import { calendarDate } from "@/lib/data/calendar-date";
 import { clientId, goalDescription, goalSteps, goalTitle, stepLabel } from "@/lib/data/goal-fields";
 import type { GoalWithSteps } from "@/lib/data/goals";
 
 import { notFound, V1Error, zPage, zPageSize } from "./http";
 import { idTaken } from "./ids";
-import { calendarDate } from "./today";
 
 export function presentStep(step: GoalWithSteps["checklist"][number]) {
   return { id: step.id, label: step.label, isCompleted: step.isCompleted };

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { visibleText } from "@/lib/content-shared/plain-text";
 import { fill } from "@/lib/i18n/fill";
 import { dayInWords } from "@/lib/i18n/months";
 import { readJournalDraft } from "../journal/journal-save";
@@ -212,7 +213,7 @@ export function GoalCard({
   }
 
   function addStep() {
-    const label = newStep.trim();
+    const label = visibleText(newStep);
     if (!label || busy) return;
     if (!allFit(stepLimit)) return startAfresh();
     void oneAtATime("step", async () => {
@@ -235,7 +236,7 @@ export function GoalCard({
         checklist: [...current.checklist.filter((s) => s.id !== item.id), item],
       }));
       // The next step may already be half typed.
-      setNewStep((typed) => (typed.trim() === label ? "" : typed));
+      setNewStep((typed) => (visibleText(typed) === label ? "" : typed));
       setNote(fill(labels.stepAdded, { label: item.label }));
       if (stillAt(addStepRef.current)) newStepRef.current?.focus();
     });
@@ -366,7 +367,7 @@ export function GoalCard({
           <button
             type="submit"
             className="vf-btn vf-btn-sm vf-btn-ghost"
-            disabled={!newStep.trim()}
+            disabled={!visibleText(newStep)}
             aria-disabled={busy}
             aria-label={labels.addStep}
           >

@@ -3,6 +3,8 @@ import crypto from "node:crypto";
 import { Prisma } from "@prisma/client";
 
 import { prisma } from "../db/client";
+import { isRowGone } from "../db/errors";
+import { accountGone, AccountGoneError } from "../db/member";
 import { logger } from "../observability";
 import { markAgreementRecordsAccountDeleted } from "../legal/acceptance";
 import { markOptOutsAccountDeleted } from "../legal/opt-out";
@@ -23,7 +25,8 @@ export type ChangePasswordOutcome = { ok: true } | { ok: false; reason: "wrong_p
  * Change a member's password after checking the current one. Every other sign-in ends
  * (all website sessions, every app except `keepAppSessionId`, and cookies from before
  * server-side sessions, through a new credential version); outstanding reset links are
- * spent. The website route signs the current browser in again on a fresh session.
+ * spent. The website route signs the current browser in again on a fresh session. An
+ * account deleted meanwhile is an AccountGoneError, never a wrong password.
  */
 export async function changePassword(input: {
   userId: string;
@@ -35,28 +38,31 @@ export async function changePassword(input: {
     where: { id: input.userId },
     select: { passwordHash: true },
   });
-  if (!user || !(await verifyPassword(user.passwordHash, input.currentPassword))) {
+  if (!user) throw new AccountGoneError();
+  if (!(await verifyPassword(user.passwordHash, input.currentPassword))) {
     return { ok: false, reason: "wrong_password" };
   }
   const passwordHash = await hashPassword(input.newPassword);
   const now = new Date();
-  await prisma.$transaction([
-    prisma.user.update({
-      where: { id: input.userId },
-      data: { passwordHash, credentialVersion: crypto.randomBytes(32).toString("base64url") },
-    }),
-    prisma.session.deleteMany({ where: { userId: input.userId } }),
-    prisma.appSession.deleteMany({
-      where: {
-        userId: input.userId,
-        ...(input.keepAppSessionId ? { id: { not: input.keepAppSessionId } } : {}),
-      },
-    }),
-    prisma.passwordResetToken.updateMany({
-      where: { userId: input.userId, usedAt: null },
-      data: { usedAt: now },
-    }),
-  ]);
+  await prisma
+    .$transaction([
+      prisma.user.update({
+        where: { id: input.userId },
+        data: { passwordHash, credentialVersion: crypto.randomBytes(32).toString("base64url") },
+      }),
+      prisma.session.deleteMany({ where: { userId: input.userId } }),
+      prisma.appSession.deleteMany({
+        where: {
+          userId: input.userId,
+          ...(input.keepAppSessionId ? { id: { not: input.keepAppSessionId } } : {}),
+        },
+      }),
+      prisma.passwordResetToken.updateMany({
+        where: { userId: input.userId, usedAt: null },
+        data: { usedAt: now },
+      }),
+    ])
+    .catch(accountGone);
   return { ok: true };
 }
 
@@ -120,7 +126,7 @@ export async function eraseAccountRecords(
 
 export type DeleteAccountOutcome =
   | { ok: true; support: SupportErasure }
-  | { ok: false; reason: "wrong_password" | "not_found" };
+  | { ok: false; reason: "wrong_password" };
 
 /**
  * Delete a member's account and everything that is theirs, at once: the profile and
@@ -131,6 +137,9 @@ export type DeleteAccountOutcome =
  * Via Fidei support conversations (queued with the deletion, then sent). A record that an
  * account was deleted, by its id alone, is kept, and so are the account's Agreement
  * records, marked deleted so they are purged 5 years later (Agreement section 37).
+ *
+ * Asked twice at once (a double press, or an app asking again because the answer did not
+ * come), the second finds the account gone and answers as the first: it is deleted.
  */
 export async function deleteAccount(input: {
   userId: string;
@@ -146,23 +155,30 @@ export async function deleteAccount(input: {
       profile: { select: { avatarMediaId: true } },
     },
   });
-  if (!user || user.role !== "USER") return { ok: false, reason: "not_found" };
+  if (!user || user.role !== "USER") throw new AccountGoneError();
   if (!(await verifyPassword(user.passwordHash, input.currentPassword))) {
     return { ok: false, reason: "wrong_password" };
   }
   const avatarId = user.profile?.avatarMediaId ?? null;
 
-  const { supportEraseId } = await prisma.$transaction(async (tx) => {
-    const erased = await eraseAccountRecords(tx, {
-      id: user.id,
-      email: user.email,
-      avatarMediaId: avatarId,
-    });
-    await tx.adminAuditLog.create({
-      data: { action: "member.account.deleted", entityType: "User", entityId: user.id },
-    });
-    return erased;
-  });
+  let supportEraseId: string;
+  try {
+    ({ supportEraseId } = await prisma.$transaction(async (tx) => {
+      const erased = await eraseAccountRecords(tx, {
+        id: user.id,
+        email: user.email,
+        avatarMediaId: avatarId,
+      });
+      await tx.adminAuditLog.create({
+        data: { action: "member.account.deleted", entityType: "User", entityId: user.id },
+      });
+      return erased;
+    }));
+  } catch (error) {
+    // The other one has recorded the deletion and asked the support desk to erase.
+    if (isRowGone(error)) return { ok: true, support: "queued" };
+    throw error;
+  }
 
   const support = await sendSupportErasure(supportEraseId, user.id);
   logger.info("account.deleted", { userId: user.id, support });

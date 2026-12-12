@@ -1,7 +1,7 @@
 import { type NextRequest } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { getJournalEntry } from "@/lib/data/journal";
 import { journalDateOf } from "@/lib/data/journal-date";
-import { prisma } from "@/lib/db/client";
 import { dayInWords } from "@/lib/i18n/months";
 import { getTranslator } from "@/lib/i18n/server";
 import { redirectTo } from "@/lib/security/request";
@@ -21,8 +21,7 @@ import { escapeHtml, renderJournalBody } from "./render-entry";
  * the reader got a bare page with no dialog. The same file gives the page's button its
  * click, for a reader who dismissed the dialog or whose browser did not show it.
  *
- * This route is admin-gated (requireUser) and only ever serves the
- * authenticated user's own journal entries.
+ * It only ever serves the signed-in member's own entries.
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -31,10 +30,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     // The button opens this in a new tab, where a plain "Unauthorized" would be a dead end.
     return redirectTo(req, "/login?next=/profile/journal");
   }
-  const entry = await prisma.journalEntry.findUnique({ where: { id: id } });
-  if (!entry || entry.userId !== user.id) {
-    return new Response("Not found", { status: 404 });
-  }
+  const found = await getJournalEntry(id, user.id);
+  if (!found.ok) return new Response("Not found", { status: 404 });
+  const { entry } = found;
   const { t, locale } = await getTranslator();
   const safeTitle = escapeHtml(entry.title);
   const safeBody = renderJournalBody(entry.body);

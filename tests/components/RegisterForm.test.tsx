@@ -435,6 +435,29 @@ describe("RegisterForm bot guards", () => {
       expect(sent).not.toHaveBeenCalled();
     });
 
+    it("has the browser ask for a name in which nothing shows, as for an empty one", () => {
+      const asked: string[] = [];
+      vi.spyOn(HTMLInputElement.prototype, "reportValidity").mockImplementation(function (
+        this: HTMLInputElement,
+      ) {
+        asked.push(`${this.name}:${this.validity.valueMissing}`);
+        return false;
+      });
+      const { container } = render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
+      const form = container.querySelector("form")!;
+      fillIn();
+      const first = screen.getByLabelText("First name");
+      const last = screen.getByLabelText("Last name");
+      fireEvent.change(first, { target: { value: "  " } });
+      fireEvent.change(last, { target: { value: "\u200b" } });
+      expect(fireEvent.submit(form)).toBe(false);
+      expect(asked).toEqual(["firstName:true"]);
+      fireEvent.change(first, { target: { value: "Emma" } });
+      expect(fireEvent.submit(form)).toBe(false);
+      expect(asked).toEqual(["firstName:true", "lastName:true"]);
+      expect(first).toHaveValue("Emma");
+    });
+
     it("still stops first for a password that is too weak", () => {
       vi.useFakeTimers();
       const sent = vi

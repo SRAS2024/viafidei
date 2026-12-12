@@ -4,9 +4,12 @@ import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
 import { goalRefused } from "@/lib/http/goal-routes";
+import { memberRoute } from "@/lib/http/member-route";
 import { stepLabel } from "@/lib/data/goal-fields";
 import { deleteChecklistItem, updateChecklistItem } from "@/lib/data/goals";
 import { agreementWriteRefusal } from "@/lib/legal/web-gate";
+
+type Params = { params: Promise<{ id: string; itemId: string }> };
 
 const patchSchema = z
   .object({
@@ -15,10 +18,7 @@ const patchSchema = z
   })
   .refine((v) => v.label !== undefined || v.isCompleted !== undefined, { message: "no-fields" });
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string; itemId: string }> },
-) {
+export const PATCH = memberRoute(async (req: NextRequest, { params }: Params) => {
   const user = await requireUser();
   if (!user) return jsonError("unauthorized");
 
@@ -38,12 +38,9 @@ export async function PATCH(
   const result = await updateChecklistItem(user.id, id, itemId, parsed.data);
   if (!result.ok) return goalRefused(result.reason);
   return jsonOk({ item: result.item });
-}
+});
 
-export async function DELETE(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string; itemId: string }> },
-) {
+export const DELETE = memberRoute(async (_req: NextRequest, { params }: Params) => {
   const user = await requireUser();
   if (!user) return jsonError("unauthorized");
 
@@ -56,4 +53,4 @@ export async function DELETE(
   const result = await deleteChecklistItem(user.id, id, itemId);
   if (!result.ok) return goalRefused(result.reason);
   return jsonOk({ deleted: true });
-}
+});

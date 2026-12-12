@@ -101,8 +101,9 @@ function typeInto(field: HTMLElement, value: string) {
 const sent = () =>
   fetchMock.mock.calls.map(([url, init]) => [url, init.method, JSON.parse(init.body)]);
 
-/** What most of these tests write. */
+/** What most of these tests write, and what is sent of it beside the form's id. */
 const WORDS = { title: "A title", body: "Some words." };
+const SENT = { ...WORDS, date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) };
 
 async function openWith(title: string, body: string) {
   const user = userEvent.setup();
@@ -128,13 +129,29 @@ describe("JournalEditor", () => {
     const user = await openWith("A title", "Some words.");
     await save(user);
     expect(sent()).toEqual([
-      ["/api/journal", "POST", { id: expect.stringMatching(CLIENT_ID), ...WORDS }],
+      ["/api/journal", "POST", { id: expect.stringMatching(CLIENT_ID), ...SENT }],
     ]);
     const newEntry = await screen.findByRole("button", { name: "New entry" });
     expect(newEntry).toHaveFocus();
     expect(screen.queryByLabelText("Body")).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Entry saved.");
     expect(refreshMock).toHaveBeenCalledTimes(1);
+  });
+
+  // The database keeps the moment in UTC, where an evening in the Americas is already the
+  // next day: the entry was listed under tomorrow.
+  it("sends the day it is where the reader is, not the day it is in UTC", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-13T03:30:00Z") });
+    const zone = process.env.TZ;
+    process.env.TZ = "America/New_York";
+    try {
+      answer(200);
+      await save(await openWith("A title", "Some words."));
+      expect(sent()[0]![2]).toMatchObject({ ...WORDS, date: "2026-12-12" });
+    } finally {
+      process.env.TZ = zone;
+      vi.useRealTimers();
+    }
   });
 
   it("keeps the status region in the page before anything is said in it", async () => {
@@ -293,7 +310,7 @@ describe("JournalEditor", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     const [first, second] = sent();
     expect(second).toEqual(first);
-    expect(second![2]).toEqual({ id: expect.stringMatching(CLIENT_ID), ...WORDS });
+    expect(second![2]).toEqual({ id: expect.stringMatching(CLIENT_ID), ...SENT });
   });
 
   it("gives other words, and the same words once saved, an id of their own", async () => {
@@ -771,17 +788,17 @@ describe("JournalEditButton", () => {
     ...saveLabels,
   };
 
-  async function openEdit() {
+  async function openEdit({ title = "A title", body = "Some words." } = {}) {
     const user = userEvent.setup();
     render(
       <JournalEditButton
         entryId="e1"
-        initialTitle="A title"
-        initialBody="Some words."
+        initialTitle={title}
+        initialBody={body}
         labels={editLabels}
       />,
     );
-    await user.click(screen.getByRole("button", { name: "Edit: A title" }));
+    await user.click(screen.getByRole("button", { name: `Edit: ${title}` }));
     return user;
   }
 
@@ -800,6 +817,23 @@ describe("JournalEditButton", () => {
     expect(await screen.findByRole("button", { name: "Edit: A title" })).toHaveFocus();
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
     expect(refreshMock).toHaveBeenCalledTimes(1);
+  });
+
+  // The apps keep an entry that is its title alone. Its Save button was off here until words
+  // were added, so a slip in its title could not be corrected.
+  it("corrects an entry that is its title alone, and asks for a title that shows", async () => {
+    answer(200);
+    const user = await openEdit({ title: "Thanksgiivng", body: "" });
+    const title = screen.getByLabelText("Title");
+    fireEvent.change(title, { target: { value: "Thanksgiving" } });
+    await save(user);
+    expect(sent()).toEqual([["/api/journal/e1", "PATCH", { title: "Thanksgiving", body: "" }]]);
+
+    await user.click(await screen.findByRole("button", { name: /^Edit: / }));
+    for (const nothing of ["", "  ", "\u200b"]) {
+      fireEvent.change(screen.getByLabelText("Title"), { target: { value: nothing } });
+      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    }
   });
 
   describe("while a save is on its way", () => {

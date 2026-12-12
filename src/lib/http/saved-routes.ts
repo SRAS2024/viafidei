@@ -3,6 +3,8 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { storableText } from "@/lib/content-shared/plain-text";
+import { memberRoute } from "@/lib/http/member-route";
 import { saveItem, unsaveItem, type SavedKind } from "@/lib/data/saved";
 import { agreementWriteRefusal } from "@/lib/legal/web-gate";
 
@@ -15,8 +17,14 @@ import { agreementWriteRefusal } from "@/lib/legal/web-gate";
 // name a currently-published row.
 const SLUG_MAX_LENGTH = 200;
 
-const saveSchema = z.object({ id: z.string().min(1).max(SLUG_MAX_LENGTH) });
-const unsaveSchema = z.object({ id: z.string().min(1).max(SLUG_MAX_LENGTH) });
+// And no slug holds a character the database refuses, which would be an error, not an answer.
+const itemSchema = z.object({
+  id: z
+    .string()
+    .min(1)
+    .max(SLUG_MAX_LENGTH)
+    .refine((id) => storableText(id) === id, "Not a valid slug."),
+});
 
 export function makeSavedHandlers(kind: SavedKind, list: (userId: string) => Promise<unknown>) {
   async function GET() {
@@ -41,7 +49,7 @@ export function makeSavedHandlers(kind: SavedKind, list: (userId: string) => Pro
 
     const body = await readJsonBody(req);
     if (!body.ok) return jsonError(body.reason === "too_large" ? "too_large" : "invalid");
-    const parsed = saveSchema.safeParse(body.data);
+    const parsed = itemSchema.safeParse(body.data);
     if (!parsed.success) return jsonError("invalid", { details: parsed.error.flatten() });
 
     const result = await saveItem(kind, user.id, parsed.data.id);
@@ -65,12 +73,12 @@ export function makeSavedHandlers(kind: SavedKind, list: (userId: string) => Pro
       const body = await readJsonBody<unknown>(req);
       if (body.ok) candidate = body.data as { id?: string };
     }
-    const parsed = unsaveSchema.safeParse(candidate);
+    const parsed = itemSchema.safeParse(candidate);
     if (!parsed.success) return jsonError("invalid", { details: parsed.error.flatten() });
 
     await unsaveItem(kind, user.id, parsed.data.id);
     return jsonOk({ removed: true });
   }
 
-  return { GET, POST, DELETE };
+  return { GET, POST: memberRoute(POST), DELETE };
 }

@@ -24,7 +24,8 @@ type Crud = {
 
 function createCrud(): Crud {
   return {
-    create: vi.fn(),
+    // Always a promise, as the real client's is: a caller may `.catch` what it refuses.
+    create: vi.fn(async () => undefined),
     createMany: vi.fn().mockResolvedValue({ count: 0 }),
     findFirst: vi.fn(),
     findUnique: vi.fn(),
@@ -211,4 +212,13 @@ export function resetPrismaMock(): void {
   prismaMock.rateLimitBucket.count.mockResolvedValue(0);
   prismaMock.rateLimitBucket.findUnique.mockResolvedValue(null);
   prismaMock.rateLimitBucket.updateMany.mockResolvedValue({ count: 0 });
+}
+
+/**
+ * Transactions run on the mock itself, for a member whose row is there to be taken first
+ * (src/lib/db/member.ts).
+ */
+export function runMemberTransactions(): void {
+  prismaMock.$transaction.mockImplementation((run: (tx: unknown) => unknown) => run(prismaMock));
+  prismaMock.$queryRaw.mockResolvedValue([{ id: "the member's row" }]);
 }

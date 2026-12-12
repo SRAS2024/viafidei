@@ -27,6 +27,7 @@ import {
   SIGNUP_FORM_TRAP_FIELD,
   signupFormProof,
 } from "@/lib/auth/signup-guard-fields";
+import { visibleText } from "@/lib/content-shared/plain-text";
 
 const PASSWORD_MIN = PASSWORD_MIN_LENGTH;
 
@@ -131,6 +132,7 @@ export function RegisterForm({
   // The server sends an empty box back as errorField "agreement": the box says so.
   const consent = useAgreementConsent(errorField === "agreement");
   const firstNameRef = useRef<HTMLInputElement>(null);
+  const lastNameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLInputElement>(null);
@@ -270,6 +272,17 @@ export function RegisterForm({
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    // The browser has asked for a name left empty before this runs. One of spaces alone is
+    // as empty to the server, so the browser is made to ask for it in the same way.
+    const blank = [firstNameRef.current, lastNameRef.current].find(
+      (name) => name?.value && !visibleText(name.value),
+    );
+    if (blank) {
+      event.preventDefault();
+      blank.value = "";
+      blank.reportValidity();
+      return;
+    }
     setTouched(true);
     if (!isStrongPassword(password)) {
       event.preventDefault();
@@ -371,6 +384,7 @@ export function RegisterForm({
             {labels.lastName}
           </label>
           <input
+            ref={lastNameRef}
             id="lastName"
             name="lastName"
             type="text"

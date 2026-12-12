@@ -2,6 +2,7 @@ import type { GoalStatus, Prisma } from "@prisma/client";
 
 import { prisma } from "../db/client";
 import { isUniqueViolation } from "../db/errors";
+import { accountGone, withMember } from "../db/member";
 import { couldBeId } from "../db/row-id";
 import { getGoalTemplate } from "./goal-templates";
 
@@ -34,7 +35,7 @@ export function listGoals(userId: string, status?: GoalStatus) {
   return prisma.goal.findMany({
     where: { userId, ...(status ? { status } : {}) },
     include: GOAL_INCLUDE,
-    orderBy: [{ status: "asc" }, { dueDate: "asc" }, { updatedAt: "desc" }],
+    orderBy: [{ status: "asc" }, { dueDate: "asc" }, { updatedAt: "desc" }, { id: "desc" }],
   });
 }
 
@@ -83,7 +84,7 @@ export async function getGoal(userId: string, goalId: string) {
  * press, an app trying again after a lost answer, a phone and a browser open at once) wait
  * their turn on the goal's row, and each reads what the one before it left: so a goal is
  * finished once, two steps never take the same place, and a goal deleted a moment ago is
- * simply not found.
+ * simply not found. The member's row comes before the goal's (db/member.ts).
  */
 async function changeGoal<T>(
   userId: string,
@@ -92,11 +93,7 @@ async function changeGoal<T>(
 ): Promise<T | NoGoal> {
   const lookup = await getGoal(userId, goalId);
   if (!lookup.ok) return lookup;
-  return prisma.$transaction(async (tx) => {
-    // The member before the goal, the order in which deleting the account takes them: the
-    // other way round, a goal finished at that moment and the deletion would each wait for
-    // what the other holds, and the database would end one of them.
-    await tx.$queryRaw`SELECT 1 FROM "User" WHERE "id" = ${userId} FOR KEY SHARE`;
+  return withMember(userId, async (tx) => {
     await tx.$queryRaw`SELECT 1 FROM "Goal" WHERE "id" = ${goalId} FOR UPDATE`;
     const goal = await tx.goal.findFirst({
       where: { id: goalId, userId },
@@ -154,27 +151,23 @@ export async function createGoal(input: {
     const before = await madeBefore(input.id);
     if (before) return before;
   }
+  const steps = (checklist ?? []).map(({ label }, sortOrder) => ({ label, sortOrder }));
   try {
-    const goal = await prisma.goal.create({
-      data: {
-        ...(input.id ? { id: input.id } : {}),
-        userId: input.userId,
-        title: input.title,
-        description,
-        dueDate,
-        templateSlug: input.templateSlug ?? null,
-        checklist:
-          checklist && checklist.length > 0
-            ? {
-                create: checklist.map((item, index) => ({
-                  label: item.label,
-                  sortOrder: index,
-                })),
-              }
-            : undefined,
-      },
-      include: GOAL_INCLUDE,
-    });
+    const goal = await prisma.goal
+      .create({
+        data: {
+          ...(input.id ? { id: input.id } : {}),
+          userId: input.userId,
+          title: input.title,
+          description,
+          dueDate,
+          templateSlug: input.templateSlug ?? null,
+          // All the steps in one statement, however many there are.
+          checklist: steps.length > 0 ? { createMany: { data: steps } } : undefined,
+        },
+        include: GOAL_INCLUDE,
+      })
+      .catch(accountGone);
     return { ok: true as const, goal, created: true };
   } catch (error) {
     if (!input.id || !isUniqueViolation(error)) throw error;
@@ -204,7 +197,7 @@ export async function deleteGoal(userId: string, goalId: string) {
   const lookup = await getGoal(userId, goalId);
   if (!lookup.ok) return lookup;
   // deleteMany: of two deletes at once, the second finds nothing and is as done as the first.
-  await prisma.goal.deleteMany({ where: { id: goalId, userId } });
+  await withMember(userId, (tx) => tx.goal.deleteMany({ where: { id: goalId, userId } }));
   return { ok: true as const };
 }
 
@@ -320,28 +313,6 @@ export function deleteChecklistItem(userId: string, goalId: string, itemId: stri
       return { ok: false as const, reason: "not_found" as const };
     }
     await tx.goalChecklistItem.delete({ where: { id: itemId } });
-    return { ok: true as const };
-  });
-}
-
-export function reorderChecklist(userId: string, goalId: string, itemIds: string[]) {
-  return changeGoal(userId, goalId, async (tx, goal) => {
-    if (goal.status === "COMPLETED") return FINISHED;
-    // The steps as asked, then any the request did not name (one may have been added since).
-    const named = new Set(itemIds);
-    const ownIds = new Set(goal.checklist.map((step) => step.id));
-    const order = [
-      ...[...named].filter((id) => ownIds.has(id)),
-      ...[...ownIds].filter((id) => !named.has(id)),
-    ];
-    // Out of the way first, then each to its place: no two steps may share one, even for a
-    // moment (unique on goalId and sortOrder).
-    const clear = (goal.checklist.at(-1)?.sortOrder ?? 0) + 1;
-    for (const start of [clear, 0]) {
-      for (const [index, id] of order.entries()) {
-        await tx.goalChecklistItem.update({ where: { id }, data: { sortOrder: start + index } });
-      }
-    }
     return { ok: true as const };
   });
 }

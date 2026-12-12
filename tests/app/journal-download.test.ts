@@ -36,9 +36,9 @@ const ENTRY = {
   createdAt: new Date("2026-11-07T12:00:00Z"),
 };
 
-async function download(): Promise<Response> {
-  const req = new Request("http://localhost/api/journal/entry-123456/download");
-  return GET(req as unknown as NextRequest, { params: Promise.resolve({ id: "entry-123456" }) });
+async function download(id = "entry-123456"): Promise<Response> {
+  const req = new Request(`http://localhost/api/journal/${encodeURIComponent(id)}/download`);
+  return GET(req as unknown as NextRequest, { params: Promise.resolve({ id }) });
 }
 
 beforeEach(() => {
@@ -103,6 +103,13 @@ describe("the print page", () => {
   it("serves only the reader's own entries", async () => {
     findUniqueMock.mockResolvedValue({ ...ENTRY, userId: "someone-else" });
     expect((await download()).status).toBe(404);
+  });
+
+  it("finds nothing for an id the database would refuse to look up", async () => {
+    findUniqueMock.mockRejectedValue(new Error("invalid byte sequence: 0x00"));
+    for (const id of ["\0", "a\0b", "a b", "x".repeat(101)]) {
+      expect((await download(id)).status).toBe(404);
+    }
   });
 
   it("is dated by the entry's own date, as the journal list shows it", async () => {

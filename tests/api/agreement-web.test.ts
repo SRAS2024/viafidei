@@ -45,14 +45,14 @@ vi.mock("@/lib/data/profile", () => ({
   getProfileForUser: vi.fn().mockResolvedValue(null),
 }));
 const agreementStatusFor = vi.fn();
-const recordAgreementAcceptance = vi.fn();
+/** Records an acceptance once (tests/legal/accept-once.test.ts). */
+const acceptAgreementOnce = vi.fn();
 vi.mock("@/lib/legal/acceptance", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/legal/acceptance")>();
   return {
     ...actual,
     agreementStatusFor: (...a: unknown[]) => agreementStatusFor(...a),
-    prepareAgreementAcceptance: async () => undefined,
-    recordAgreementAcceptance: (...a: unknown[]) => recordAgreementAcceptance(...a),
+    acceptAgreementOnce: (...a: unknown[]) => acceptAgreementOnce(...a),
   };
 });
 vi.mock("@/lib/i18n/server", () => ({ getLocale: async () => "es" }));
@@ -114,26 +114,19 @@ const SHOWN = {
 };
 /** What the acceptance page posts: its one box, "I Agree with Terms & Conditions". */
 const CURRENT = { ...SHOWN, terms: "on" };
-/** A member's standing whose newest record names `version`, made on `platform`. */
-const agreedTo = (version: string, platform: string) => ({
-  version: AGREEMENT_VERSION,
-  required: false,
-  accepted: { version, platform, at: "2026-12-12T08:00:00.000Z" },
-});
 /** What a page opened before the one box posts: its two. */
 const TWO_BOXES = { ...SHOWN, agreement: "on", faithConsent: "on" };
 
-/** Records for real, as far as the checks that need no database. */
+/** Refuses for real what can be refused without the database. */
 async function checkForReal() {
-  const { recordAgreementAcceptance: real } =
+  const { checkAcceptance } =
     await vi.importActual<typeof import("@/lib/legal/acceptance")>("@/lib/legal/acceptance");
-  recordAgreementAcceptance.mockImplementation((input) => real(input, {} as never));
+  acceptAgreementOnce.mockImplementation(async (input) => checkAcceptance(input));
 }
 
 beforeEach(() => {
-  // A member the acceptance page is shown to.
-  agreementStatusFor.mockReset().mockResolvedValue({ required: true });
-  recordAgreementAcceptance.mockReset().mockResolvedValue({ id: "a1", acceptedAt: new Date() });
+  agreementStatusFor.mockReset();
+  acceptAgreementOnce.mockReset().mockResolvedValue(undefined);
   requireUserMock.mockReset().mockResolvedValue({ id: "u1" });
 });
 
@@ -163,7 +156,7 @@ describe("POST /api/account/agreement", () => {
     const res = await accept(CURRENT);
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toMatch(/\/prayers\/hail-mary$/);
-    expect(recordAgreementAcceptance.mock.calls[0]![0]).toMatchObject({
+    expect(acceptAgreementOnce.mock.calls[0]![0]).toMatchObject({
       userId: "u1",
       version: AGREEMENT_VERSION,
       sha256: englishAgreement().sha256,
@@ -198,7 +191,7 @@ describe("POST /api/account/agreement", () => {
   it("takes an older page's two boxes as both consents too", async () => {
     const res = await accept(TWO_BOXES);
     expect(res.headers.get("location")).toMatch(/\/prayers\/hail-mary$/);
-    expect(recordAgreementAcceptance.mock.calls[0]![0]).toMatchObject({
+    expect(acceptAgreementOnce.mock.calls[0]![0]).toMatchObject({
       consents: { agreement: true, faith: true },
     });
   });
@@ -214,31 +207,12 @@ describe("POST /api/account/agreement", () => {
     }
   });
 
-  it("records nothing more when its answer was lost and Continue is pressed again", async () => {
-    const first = await accept(CURRENT, { accept: "application/json" });
-    expect(first.status).toBe(200);
-    agreementStatusFor.mockResolvedValue(agreedTo(AGREEMENT_VERSION, "web"));
-    const again = await accept(CURRENT, { accept: "application/json" });
-    expect(again.status).toBe(200);
-    expect(await again.json()).toEqual({ ok: true, next: "/prayers/hail-mary" });
-    expect(recordAgreementAcceptance).toHaveBeenCalledTimes(1);
-    // An empty box or an old text is still refused, whatever is on record.
-    expect((await accept(SHOWN, { accept: "application/json" })).status).toBe(422);
-  });
-
-  it("records it where what is on record is another version's, or was made in an app", async () => {
-    agreementStatusFor.mockResolvedValueOnce(agreedTo("2026-12-04", "web"));
-    expect((await accept(CURRENT, { accept: "application/json" })).status).toBe(200);
-    expect(recordAgreementAcceptance).toHaveBeenCalledTimes(1);
-    agreementStatusFor.mockResolvedValueOnce(agreedTo(AGREEMENT_VERSION, "ios"));
-    expect((await accept(CURRENT, { accept: "application/json" })).status).toBe(200);
-    expect(recordAgreementAcceptance).toHaveBeenCalledTimes(2);
-  });
-
-  it("records it when the member's standing cannot be read", async () => {
-    agreementStatusFor.mockRejectedValue(new Error("db hiccup"));
-    expect((await accept(CURRENT, { accept: "application/json" })).status).toBe(200);
-    expect(recordAgreementAcceptance).toHaveBeenCalledTimes(1);
+  it("says nothing was recorded when the database did not answer", async () => {
+    acceptAgreementOnce.mockRejectedValue(new Error("connection lost"));
+    const page = await accept(CURRENT);
+    expect(page.headers.get("location")).toContain("/agreement/accept?error=failed");
+    const json = await accept(CURRENT, { accept: "application/json" });
+    expect([json.status, await json.json()]).toEqual([500, { error: "failed" }]);
   });
 
   it("refuses a stale version to the page's script", async () => {
@@ -257,6 +231,23 @@ describe("POST /api/account/agreement", () => {
     const res = await accept({ ...CURRENT, next: "//evil.example" });
     expect(res.headers.get("location")).toContain("/login?next=");
     expect(res.headers.get("location")).not.toContain("evil.example");
-    expect(recordAgreementAcceptance).not.toHaveBeenCalled();
+    expect(acceptAgreementOnce).not.toHaveBeenCalled();
+  });
+
+  it("brings them back here, and then to the very page they were on their way to", async () => {
+    requireUserMock.mockResolvedValue(null);
+    const going = "/search?q=rosary&type=prayer";
+    const login = new URL((await accept({ ...CURRENT, next: going })).headers.get("location")!);
+    const here = new URL(login.searchParams.get("next")!, login);
+    expect([login.pathname, here.pathname]).toEqual(["/login", "/agreement/accept"]);
+    expect(here.searchParams.get("next")).toBe(going);
+  });
+
+  it("treats a member whose account was deleted on the way as signed out", async () => {
+    const { AccountGoneError } = await import("@/lib/db/member");
+    acceptAgreementOnce.mockRejectedValue(new AccountGoneError());
+    expect((await accept(CURRENT)).headers.get("location")).toContain("/login?next=");
+    const json = await accept(CURRENT, { accept: "application/json" });
+    expect([json.status, await json.json()]).toEqual([401, { error: "signed_out" }]);
   });
 });
