@@ -26,8 +26,7 @@ it("these files alone ask the phone for dates and figures, each by a name it kno
       .filter((file) => asks.test(fs.readFileSync(path.join(ROOT, file), "utf8")))
       .sort(),
   ).toEqual([
-    // The clock, by intlTag.
-    "src/components/TimeStepper.tsx",
+    // Dates, the clock and figures, by intlTag.
     "src/i18n/format.ts",
     // A time zone's parts and the phone's own zone: worked with, never shown.
     "src/reminders/model.ts",

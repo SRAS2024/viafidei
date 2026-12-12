@@ -68,6 +68,12 @@ export const stayedInTheApp = (): void => expect(browser).not.toHaveBeenCalled()
 /** Lets time pass: a page's focus move (450 ms), what is said after a page closes (750 ms). */
 export const settle = (ms = 1000) => act(async () => jest.advanceTimersByTimeAsync(ms));
 
+/** The app goes to the back. */
+export const goAway = () =>
+  act(async () => {
+    for (const f of [...front]) f("background");
+  });
+
 /** The app goes to the back and comes to the front again. */
 export async function comeBack(): Promise<void> {
   await act(async () => {

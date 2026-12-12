@@ -1,7 +1,7 @@
 import { View } from "react-native";
 
 import { useLocale, useT } from "@/i18n";
-import { intlTag } from "@/i18n/format";
+import { wordsInUtc } from "@/i18n/format";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 import { IconButton } from "./Button";
@@ -16,12 +16,12 @@ import { Text } from "./Text";
  * See's, 24 hours; Tagalog is asked for as Filipino (intlTag).
  */
 export function formatTime(hour: number, minute: number, locale: string): string {
-  const d = new Date(2026, 0, 5, hour, minute);
   try {
-    return new Intl.DateTimeFormat(intlTag(locale), {
+    // The hour itself, whatever zone the phone is in: it is put into words in UTC.
+    return wordsInUtc(new Date(Date.UTC(2026, 0, 5, hour, minute)), locale, {
       hour: "numeric",
       minute: "2-digit",
-    }).format(d);
+    });
   } catch {
     return `${hour}:${String(minute).padStart(2, "0")}`;
   }

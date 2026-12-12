@@ -53,7 +53,8 @@ import { comma } from "@/i18n/typography";
 import { ParishDetailExtras } from "@/parish/ParishDetailExtras";
 import { openExternal, pathForItem, SEGMENT_TYPES, TITLE_MAX } from "@/routes/links";
 import { useNav } from "@/routes/nav";
-import { CHAPLET_PATH, isDailyItemType, ROSARY_PATH } from "@/reminders/model";
+import { CHAPLET_PATH, isDailyItemType, ROSARY_PATH, weekdayOf } from "@/reminders/model";
+import { usePrayingDay } from "@/reminders/useToday";
 import { followMovedItem, noteWithdrawn } from "@/screens/myParish";
 import { sectionForItem } from "@/screens/sections";
 import { withdrawnReason } from "@/screens/withdrawn";
@@ -442,9 +443,11 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
   const types = SEGMENT_TYPES[segment];
   const [typeIndex, setTypeIndex] = useState(0);
   const type = types[Math.min(typeIndex, types.length - 1)];
+  // A guide's mysteries are the day's, and stay while they are prayed, also over midnight.
+  const weekday = weekdayOf(usePrayingDay());
   const item = useApiResource<ItemDetail>(
     slug ? `/items/${type}/${encodeURIComponent(slug)}` : null,
-    { keep: true, query: type === "guide" ? { weekday: new Date().getDay() } : undefined },
+    { keep: true, query: type === "guide" ? { weekday } : undefined },
   );
 
   const tryNext =

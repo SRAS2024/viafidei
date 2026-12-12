@@ -33,7 +33,8 @@ import {
   type Problem,
 } from "@/components";
 import { translate } from "@/i18n";
-import { civilDate } from "@/screens/time";
+import { todayHere } from "@/reminders/useToday";
+import { addDays } from "@/screens/time";
 import { useAccount } from "@/store/account";
 import { heldForAgreement } from "@/sync/account";
 
@@ -115,11 +116,11 @@ describe("a date in a form", () => {
     await fireEvent.press(screen.getByTestId("due"));
     // Before the sheet opens: after it, iOS gives the keyboard back to a field as it closes.
     expect(open[0]).toBe(false);
-    const today = screen.getByTestId(`day-${civilDate(new Date())}`);
+    const today = screen.getByTestId(`day-${todayHere()}`);
     expect(today.props.accessibilityState?.selected ?? today.props["aria-selected"]).not.toBe(true);
     await fireEvent.press(today);
     await settle();
-    expect(field().accessibilityValue.text).toBe(civilDate(new Date()));
+    expect(field().accessibilityValue.text).toBe(todayHere());
     expect(heard).toEqual(["focus:due"]);
   });
 
@@ -181,8 +182,7 @@ describe("a date in a form", () => {
     await act(async () =>
       grid.props.onAccessibilityAction({ nativeEvent: { actionName: "increment" } }),
     );
-    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12);
-    expect(onSelect).toHaveBeenCalledWith(civilDate(tomorrow));
+    expect(onSelect).toHaveBeenCalledWith(addDays(todayHere(), 1));
   });
 });
 
