@@ -9,7 +9,7 @@ import { getAccountApi } from "@/api";
 import type { AgreementDoc } from "@/api/account";
 import { ApiError } from "@/api/errors";
 import {
-  BirthMonthYear,
+  BirthDateField,
   Button,
   Checkbox,
   FormPanel,
@@ -18,6 +18,7 @@ import {
   Screen,
   TextActions,
   TextField,
+  type BirthDate,
 } from "@/components";
 import { strongPassword } from "@/account/forms";
 import { useT } from "@/i18n";
@@ -87,10 +88,7 @@ export default function SignUpScreen() {
   const { doc, state: agreementState, reload } = useAgreementDoc();
   const [step, setStep] = useState<"details" | "agreement">("details");
   const [f, setF] = useState({ first: "", last: "", email: "", pw: "", pw2: "" });
-  const [birth, setBirth] = useState<{ month: number | null; year: number | null }>({
-    month: null,
-    year: null,
-  });
+  const [birth, setBirth] = useState<BirthDate | null>(null);
   const [show, setShow] = useState(false);
   const [checks, setChecks] = useState<AgreementChecks>(NO_CHECKS);
   const [busy, setBusy] = useState(false);
@@ -101,8 +99,7 @@ export default function SignUpScreen() {
   const [guardianAsked, setGuardianAsked] = useState(false);
   const [nudge, setNudge] = useState(0);
   const token = useRef<Promise<Token | null> | null>(null);
-  const monthRef = useRef<ViewRef>(null);
-  const yearRef = useRef<ViewRef>(null);
+  const birthRef = useRef<ViewRef>(null);
   const guardianRef = useRef<ViewRef>(null);
 
   const askToken = () => {
@@ -115,7 +112,7 @@ export default function SignUpScreen() {
     void AsyncStorage.removeItem(LEGACY_AGE_REFUSED_KEY).catch(() => undefined);
   }, []);
 
-  const age = ageFrom(birth.month, birth.year);
+  const age = ageFrom(birth?.month ?? null, birth?.year ?? null);
   const minor = (age !== null && age >= AGE_MIN && age < AGE_ADULT) || guardianAsked;
   // The guardian's box on the form was missing when the member pressed Create account (or
   // the server asked for it): it shows why, right under the box, until it is ticked.
@@ -136,7 +133,7 @@ export default function SignUpScreen() {
     if (f.pw !== f.pw2) return (fail(t("site:auth.mismatch")), false);
     if (age === null) {
       fail(t("account.age.invalid"));
-      focusScreenReaderOn(birth.month ? yearRef : monthRef, 600);
+      focusScreenReaderOn(birthRef, 600);
       return false;
     }
     if (age < AGE_MIN) return (refuse(), false);
@@ -172,7 +169,7 @@ export default function SignUpScreen() {
   };
 
   const create = async (agreementDoc: AgreementDoc | null, attempt = 0): Promise<void> => {
-    if (birth.month === null || birth.year === null) return;
+    if (!birth) return;
     setBusy(true);
     setError(null);
     try {
@@ -229,7 +226,7 @@ export default function SignUpScreen() {
         askToken();
         setStep("details");
         fail(t("account.age.invalid"));
-        focusScreenReaderOn(monthRef, 600);
+        focusScreenReaderOn(birthRef, 600);
         return;
       }
       if (reason === "parent_consent_required") {
@@ -352,14 +349,7 @@ export default function SignUpScreen() {
             textContentType="newPassword"
             maxLength={200}
           />
-          <BirthMonthYear
-            month={birth.month}
-            year={birth.year}
-            onMonth={(month) => setBirth((b) => ({ ...b, month }))}
-            onYear={(year) => setBirth((b) => ({ ...b, year }))}
-            monthRef={monthRef}
-            yearRef={yearRef}
-          />
+          <BirthDateField ref={birthRef} testID="sign-up-birth" value={birth} onChange={setBirth} />
           {minor && !doc ? (
             <>
               {/* Said as it appears, as the website's status line does. */}
