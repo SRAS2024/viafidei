@@ -16,6 +16,7 @@ import { useLists } from "@/store/lists";
 import { forgetSavedReadings } from "@/store/savedReadings";
 import { hourReminders, useReminders } from "@/store/reminders";
 import { DEFAULT_SETTINGS, useSettings } from "@/store/settings";
+import { useTerms } from "@/store/terms";
 import {
   adoptPhoneSettings,
   resetSettingsSync,
@@ -104,6 +105,7 @@ export async function bootAccount(): Promise<void> {
     if (me?.user) {
       const live = await api.agreement(locale());
       useAccount.getState().setUser(me.user, { required: Boolean(live && me.agreement?.required) });
+      useTerms.getState().learn(me.user.id, me.agreement);
     }
   } catch (e) {
     // Offline: the saved name is drawn; a refused token already signed the phone out.
@@ -122,6 +124,7 @@ export async function signIn(email: string, password: string): Promise<SignInRes
   const required = Boolean(doc) && (res.agreement ? res.agreement.required : true);
   handOver(res.user.id);
   useAccount.getState().setUser(res.user, { required });
+  useTerms.getState().learn(res.user.id, res.agreement);
   if (!required) syncNow();
   startAccountSync();
   return { agreement: required ? doc : null };
@@ -218,7 +221,9 @@ export async function verifyEmailLink(token: string): Promise<void> {
  * the settings changed meanwhile are sent now (src/sync/account.ts).
  */
 export async function acceptAgreement(doc: AgreementDoc): Promise<void> {
-  await getAccountApi().acceptAgreement(consentFor(doc));
+  const res = await getAccountApi().acceptAgreement(consentFor(doc));
+  const userId = useAccount.getState().user?.id;
+  if (userId) useTerms.getState().learn(userId, res?.agreement);
   useAccount.getState().setAgreementRequired(false);
   syncNow();
 }
@@ -253,6 +258,8 @@ export async function signOut(): Promise<void> {
  * is sent anywhere.
  */
 export async function clearAccountDataHere(): Promise<void> {
+  const gone = useAccount.getState().user?.id;
+  if (gone) useTerms.getState().forget(gone);
   forgetAccountHere();
   // Nothing of the deleted account is left to keep apart from the next one.
   useAccount.getState().setPrevious(null);
@@ -328,7 +335,11 @@ export async function refreshMe(now = Date.now()): Promise<void> {
   lastRefresh = now;
   try {
     const me = await getAccountApi().me();
-    if (me?.user) keepChanged(me.user);
+    if (me?.user) {
+      keepChanged(me.user);
+      // An app left open for days learns of a new version here (src/account/TermsNotice.tsx).
+      useTerms.getState().learn(me.user.id, me.agreement);
+    }
   } catch {
     // Offline or refused: what is kept stays (a refused token signs the device out itself).
   }

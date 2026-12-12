@@ -12,6 +12,7 @@ import { AccessibilityInfo, Platform, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { bootAccount } from "@/account";
+import { TermsNotice } from "@/account/TermsNotice";
 import { onAgreementPrompt, promptAgreement } from "@/account/agreementPrompt";
 import { useReduceMotion } from "@/a11y";
 import { useMagicTapPrayAlong } from "@/audio/magicTap";
@@ -176,6 +177,7 @@ function Navigation({ gate }: { gate: Gate }) {
   const swap = useMemo(
     () => ({ gestureEnabled: false, animation: launching ? ("none" as const) : ("fade" as const) }),
     [launching],
+        <TermsNotice ready={inside && gate.tabsMounted && onboardingDone} />
   );
   const tabs = useMemo(() => ({ ...swap, title: "Via Fidei" }), [swap]);
   // The first entry's pre-alerts are drawn over the tabs: modal for the screen reader.
