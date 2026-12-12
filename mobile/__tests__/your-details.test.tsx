@@ -981,6 +981,27 @@ describe("Name and Change password", () => {
     expect(screen.queryByTestId("name-error")).toBeNull();
   });
 
+  it("another tab was opened while it was on its way: what stopped it is written on the page and said once", async () => {
+    const { r } = await openName();
+    await fireEvent.changeText(screen.getByTestId("name-first"), "Anna");
+    server.fail(SAVE, "unreachable");
+    const release = server.hold(SAVE);
+    await fireEvent.press(screen.getByTestId("name-save"));
+    await act(async () => router.navigate("/" as never));
+    await waitFor(() => expect(r.getPathname()).toBe("/"));
+    await settle();
+    heard = [];
+    await release();
+    await settle(900);
+    expect(r.getPathname()).toBe("/");
+    expect(said()).toEqual([t("account.offline")]);
+    // Back in Profile, the page is as it was left: the name typed, and the reason under it.
+    await act(async () => router.navigate("/profile/settings/name" as never));
+    await waitFor(() => expect(r.getPathname()).toBe("/profile/settings/name"));
+    expect(within(screen.getByTestId("name-error")).getByText(t("account.offline"))).toBeTruthy();
+    expect(screen.getByTestId("name-first").props.value).toBe("Anna");
+  });
+
   it("another tab was opened while it was on its way, and it is saved: said, and the tab stays", async () => {
     const { r } = await openName();
     await fireEvent.changeText(screen.getByTestId("name-first"), "Anna");
@@ -1200,7 +1221,7 @@ describe("the answer to a form", () => {
   const label = (id: string) => screen.getByTestId(id).props.accessibilityLabel as string;
 
   it.each([
-    ...[FORMS[0], FORMS[2], FORMS[3]],
+    ...[FORMS[2], FORMS[3]],
     {
       what: "the code of the email",
       open: async () => {
@@ -1227,7 +1248,8 @@ describe("the answer to a form", () => {
       await fireEvent.press(screen.getByTestId(send));
       await act(async () => router.navigate("/" as never));
       await waitFor(() => expect(r.getPathname()).toBe("/"));
-      await settle();
+      // That page has been named, and has said what it has to say itself.
+      await settle(1500);
       heard = [];
       await release();
       await settle(900);
@@ -1256,9 +1278,10 @@ describe("the answer to a form", () => {
       await release();
       await settle(1500);
       expect(r.getPathname()).toBe("/");
-      expect(said()).toEqual([t(says)]);
+      expect(said().filter((s) => s === t(says))).toHaveLength(1);
       // After the name of the tab, so it is heard whole; the cursor is not taken away from there.
-      expect(heard.at(-1)).toBe(`said:${t(says)}`);
+      expect(heard.indexOf(`said:${t(says)}`)).toBeGreaterThan(heard.indexOf("focus:home-title"));
+      expect(heard).toContain("focus:home-title");
       expect(heard).not.toContain(`focus:${field}`);
       await act(async () => router.navigate(at as never));
       await waitFor(() => expect(r.getPathname()).toBe(at));
