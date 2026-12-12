@@ -1,8 +1,19 @@
-import { Platform, Text as RNText, type TextProps, type TextStyle } from "react-native";
+import { createContext, createElement, use, useState, type ReactNode } from "react";
+import {
+  Platform,
+  StyleSheet,
+  Text as RNText,
+  type TextLayoutEvent,
+  type TextProps,
+  type TextStyle,
+} from "react-native";
 
 import { startA11yFlags, useA11yFlags } from "@/a11y/flags";
+import { matchLocale, useLocale } from "@/i18n";
 import { fonts, type, tracking, type TypeRole } from "@/theme/tokens";
 import { useTheme } from "@/theme";
+import { startTextRoom, useTextRoom } from "@/theme/textRoom";
+import { factorToFit, holdWords, laidOutBroken, widestWord } from "./holds";
 
 const GREEK = /[Ͱ-Ͽἀ-῿]/;
 
@@ -81,6 +92,51 @@ export const MAX_SCALE: Partial<Record<TypeRole, number>> = {
   tab: 1.3,
 };
 
+/**
+ * Reading text grows with the reader's text size without a limit, whatever its words. Every
+ * other role names something (a title, a fact, a control, a chosen value, a line of details),
+ * and a word of it is never broken: at the largest text sizes a word wider than its line
+ * ("Benachrichtigungen") would be cut in two, so the text is drawn just small enough for that
+ * word. A longer text is reading text whatever its role.
+ */
+const READING: ReadonlySet<TypeRole> = new Set(["body", "prayer", "note"]);
+const LONGEST_NAME = 100;
+/** A text is never drawn under this much of its usual size to keep a word whole. */
+const SMALLEST = 0.8;
+/** A phone's width: in a wider window the columns text stands in are about as wide. */
+const PHONE = 400;
+/** A group of words is held together up to this share of the width (holds.ts). */
+const HELD_SHARE = 0.6;
+/**
+ * Narrower than this, in points, a word or a held group fits every box the app draws, so its
+ * lines are not read: at the usual text size (and smaller), and at a larger one.
+ */
+const SURELY_FITS = { usual: 120, larger: 80 } as const;
+
+/** Set inside a Text that holds other Texts: they are parts of its lines. */
+const InsideText = createContext(false);
+
+/** A text's words when its children are words alone (no Text inside it), else null. */
+function wordsAlone(children: ReactNode): string | null {
+  if (typeof children === "string") return children;
+  if (typeof children === "number") return String(children);
+  if (children === null || children === undefined || typeof children === "boolean") return "";
+  if (!Array.isArray(children)) return null;
+  const parts = (children as ReactNode[]).map(wordsAlone);
+  return parts.includes(null) ? null : parts.join("");
+}
+
+/** A style drawn smaller by `factor`, its line and its tracking with it. */
+function drawnAt(style: TextStyle, factor: number): TextStyle {
+  const by = (n: unknown) => (typeof n === "number" ? n * factor : undefined);
+  return {
+    ...style,
+    fontSize: by(style.fontSize),
+    lineHeight: by(style.lineHeight),
+    letterSpacing: by(style.letterSpacing),
+  };
+}
+
 export type AppTextProps = TextProps & {
   /** The type role (size, line height, family). */
   variant?: TypeRole;
@@ -120,6 +176,24 @@ export function familyFor(
   return fonts.sans;
 }
 
+/** What a text's own lines asked for, at one text size and width (see Text). */
+type Fitted = {
+  written: string;
+  scale: number;
+  width: number;
+  /** Its held groups were let go: one was wider than its box. */
+  loose: boolean;
+  /** How much smaller it is drawn, for its widest word to stand whole. */
+  factor: number;
+};
+
+/**
+ * Every word the app draws. Its lines end only where the reader's language lets them
+ * (holds.ts), and a word is broken only in reading text, where it is wider than the whole
+ * line. Both are done by the engine's own lines (onTextLayout), read only where a word or a
+ * held group could be too wide: at the usual text size the app is drawn as it always was. A
+ * caller that reads the lines itself (wholeWords.tsx) settles its broken words itself.
+ */
 export function Text({
   variant = "body",
   tone = "ink",
@@ -129,10 +203,15 @@ export function Text({
   lang,
   style,
   children,
+  onTextLayout,
+  maxFontSizeMultiplier = MAX_SCALE[variant],
+  lineBreakStrategyIOS,
+  accessibilityLabel,
   ...rest
 }: AppTextProps) {
   const { colors } = useTheme();
   startA11yFlags();
+  startTextRoom();
   // One number for both settings, so a Text redraws only when one of them changes.
   const flags = useA11yFlags((s) => (s.boldText ? 1 : 0) | (s.highContrast ? 2 : 0));
   const bold = (flags & 1) === 1;
@@ -172,14 +251,81 @@ export function Text({
       ? { textTransform: "uppercase", letterSpacing: spec.size * tracking.button }
       : null),
   };
+
+  const locale = useLocale();
+  const language = lang ? matchLocale(lang) : locale;
+  const nested = use(InsideText);
+  const { scale, width } = useTextRoom();
+  const [fitted, setFitted] = useState<Fitted | null>(null);
+  const written = wordsAlone(children);
+  const fit =
+    fitted?.written === written && fitted.scale === scale && fitted.width === width ? fitted : null;
+  // A size of type in points, as the reader sees it.
+  const grown =
+    rest.allowFontScaling === false ? 1 : Math.min(scale, maxFontSizeMultiplier || scale);
+  const point = (StyleSheet.flatten(style)?.fontSize ?? spec.size) * grown;
+  const room = fit?.loose ? 0 : (HELD_SHARE * Math.min(width, PHONE)) / point;
+  // A prayer's words are drawn exactly as they are written.
+  const hold = (text: string) =>
+    variant === "prayer"
+      ? { drawn: text, marked: false, widest: 0 }
+      : holdWords(language, text, {
+          room,
+          os: Platform.OS,
+          nested: nested || written === null,
+          uppercase,
+        });
+  const held = written === null ? null : hold(written);
+
+  const named = !READING.has(variant) && written !== null && written.length <= LONGEST_NAME;
+  const widest = Math.max(held?.widest ?? 0, named ? widestWord(written, uppercase) : 0);
+  const watched =
+    !nested &&
+    !onTextLayout &&
+    rest.numberOfLines !== 1 &&
+    widest * point > (grown > 1 ? SURELY_FITS.larger : SURELY_FITS.usual);
+  const readLines = (e: TextLayoutEvent) => {
+    const { lines } = e.nativeEvent;
+    if (written === null || !laidOutBroken(written, lines)) return;
+    if (held !== null && held.widest > 0) {
+      setFitted({ written, scale, width, loose: true, factor: fit?.factor ?? 1 });
+    } else if (named) {
+      const factor = (fit?.factor ?? 1) * factorToFit(lines);
+      if (factor * Math.max(grown, 1) >= SMALLEST) {
+        setFitted({ written, scale, width, loose: true, factor });
+      }
+    }
+  };
+
+  const factor = fit?.factor ?? 1;
+  const props: TextProps = {
+    maxFontSizeMultiplier,
+    accessibilityLanguage: lang,
+    // What is drawn may hold marks no speech engine should meet: the words as written.
+    accessibilityLabel: accessibilityLabel ?? (held?.marked ? (written ?? undefined) : undefined),
+    // Korean on iOS: no line ends inside a word. (Android: the joiners of holds.ts.)
+    lineBreakStrategyIOS:
+      Platform.OS === "ios" && language === "ko"
+        ? lineBreakStrategyIOS === "push-out"
+          ? "standard"
+          : "hangul-word"
+        : lineBreakStrategyIOS,
+    onTextLayout: watched ? readLines : onTextLayout,
+    style: factor < 1 ? drawnAt({ ...base, ...StyleSheet.flatten(style) }, factor) : [base, style],
+    ...rest,
+  };
+  if (held !== null) {
+    return <RNText {...props}>{held.drawn === written ? children : held.drawn}</RNText>;
+  }
+  // Words and other Texts together: each is drawn as a part of the same lines.
+  const parts = (Array.isArray(children) ? children : [children]) as ReactNode[];
   return (
-    <RNText
-      maxFontSizeMultiplier={MAX_SCALE[variant]}
-      accessibilityLanguage={lang}
-      style={[base, style]}
-      {...rest}
-    >
-      {children}
+    <RNText {...props}>
+      {createElement(
+        InsideText,
+        { value: true },
+        ...parts.map((part) => (typeof part === "string" ? hold(part).drawn : part)),
+      )}
     </RNText>
   );
 }

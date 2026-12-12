@@ -16,8 +16,8 @@ import { useFavorites } from "@/store/favorites";
 import { useLists } from "@/store/lists";
 import { useSettings } from "@/store/settings";
 
-const NB = " ";
-const NN = " ";
+const NB = "\u00a0";
+const NN = "\u202f";
 
 const page = (total: number) => ({ number: 1, size: 30, total, count: 1 });
 const GUIDE = {

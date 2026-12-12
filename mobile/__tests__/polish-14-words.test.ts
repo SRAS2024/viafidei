@@ -42,8 +42,8 @@ const breaking = (locale: Locale, rule: RegExp) =>
 describe("punctuation, over every word of every dictionary", () => {
   it("French: a narrow no-break space before : ; ! ? and inside « », never a plain one or none", () => {
     // Flaw 3: "Fête:" without its space, and a line that could begin with the colon.
-    expect(breaking("fr", /[\p{L}\p{N}»)}  ][:;!?](?=$|[\s)])/u)).toEqual([]);
-    expect(breaking("fr", /«(?! )|(?<! )»/u)).toEqual([]);
+    expect(breaking("fr", /[\p{L}\p{N}»)} \u00a0][:;!?](?=$|[\s)])/u)).toEqual([]);
+    expect(breaking("fr", /«(?!\u202f)|(?<!\u202f)»/u)).toEqual([]);
     expect(typeset("fr", "Fête: 1er janvier")).toBe(`Fête${NNBSP}: 1er janvier`);
     expect(typeset("fr", "Fête : {day}")).toBe(`Fête${NNBSP}: {day}`);
     expect(typeset("fr", "Retirer la marque « prié »")).toBe(

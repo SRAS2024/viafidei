@@ -21,9 +21,9 @@ import type { Locale } from "./locales";
  */
 
 /** U+202F, French's space before a high mark. */
-export const NARROW_NO_BREAK = " ";
+export const NARROW_NO_BREAK = "\u202f";
 /** U+00A0. */
-export const NO_BREAK = " ";
+export const NO_BREAK = "\u00a0";
 
 /** "{n} km", "5 min", "20 %": the space between a figure and its unit. */
 const UNIT = /([}\d]) (?=(?:km|mi|MB|KB|Mo|Ko|min|h|%)(?![\p{L}\p{N}]))/gu;
@@ -34,11 +34,11 @@ function french(text: string): string {
       .replace(/(\p{L})'/gu, "$1’")
       // A high mark after a word: its own narrow space, whatever was written there. A colon in
       // a time or an address ("8:00", "https://") has no space after it and is left alone.
-      .replace(/[   ]*([:;!?]+)(?=$|[\s)»”])/gu, (_m, marks: string, at: number) =>
+      .replace(/[ \u00a0\u202f]*([:;!?]+)(?=$|[\s)»”])/gu, (_m, marks: string, at: number) =>
         at === 0 ? marks : `${NARROW_NO_BREAK}${marks}`,
       )
-      .replace(/«[   ]*/gu, `«${NARROW_NO_BREAK}`)
-      .replace(/[   ]*»/gu, `${NARROW_NO_BREAK}»`)
+      .replace(/«[ \u00a0\u202f]*/gu, `«${NARROW_NO_BREAK}`)
+      .replace(/[ \u00a0\u202f]*»/gu, `${NARROW_NO_BREAK}»`)
   );
 }
 

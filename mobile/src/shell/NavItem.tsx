@@ -65,6 +65,10 @@ export function tabItems(
  * always shown. The whole item is the target (role tab, its selected state, the label as its
  * name: "Explore, tab, selected"). The pill grows from 32 to 56 dp when the tab is chosen;
  * with Remove animations it is simply there.
+ *
+ * 1.4: a label wider than its item takes a second line between its words ("Minha /
+ * paróquia"). Held to one line it was drawn smaller than its neighbours and ran into them, at
+ * the large text sizes where a reader needs it most.
  */
 export function NavItem({ item, style }: { item: TabItem; style?: object }) {
   const theme = useTheme();
@@ -123,9 +127,6 @@ export function NavItem({ item, style }: { item: TabItem; style?: object }) {
           <Text
             variant="label"
             weight="medium"
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.8}
             maxFontSizeMultiplier={NAV_LABEL_MAX_SCALE}
             style={{ color: tint, textAlign: "center" }}
           >

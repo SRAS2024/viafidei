@@ -3,7 +3,7 @@ import { useWindowDimensions } from "react-native";
 import { announce, announceAfterClosing } from "@/a11y";
 import { Focusable } from "@/components/Focusable";
 import { Icon } from "@/components/Icon";
-import { Text } from "@/components/Text";
+import { MAX_SCALE, Text } from "@/components/Text";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { MY_CONTENT_PATH } from "@/reminders/model";
@@ -14,6 +14,9 @@ import { siteRadius, space } from "@/theme/tokens";
 import { SESSION_ID, useDone } from "./completions";
 import { completeSession, undoSession } from "./session";
 
+/** The bar's own words grow this far (Text.tsx). */
+const BAR_MAX = MAX_SCALE.compactTitle ?? 1.5;
+
 /**
  * The "Complete" button at the top right of a prayer opened from a reminder or from My Content
  * (?session=<id>, 1.2 contract C2; stream A's Screen header draws it, Back at the top left).
@@ -22,14 +25,16 @@ import { completeSession, undoSession } from "./session";
  * (selected); pressing it then takes the mark off again and stays.
  *
  * Drawn as the website's box (the Favorite / Latin / Greek buttons): an outlined button in spaced
- * capitals; prayed, it takes the soft blue of a chosen box and the check.
+ * capitals; prayed, it takes the soft blue of a chosen box and the check. 1.4: its words grow as
+ * the bar's other words do (and on iPhone a long press shows them large): without that limit the
+ * longest ("ĐÃ CẦU NGUYỆN") ran past the edge of the bar at the largest text sizes.
  */
 export function SessionCompleteButton({ reminderId }: { reminderId: string }) {
   const t = useT();
   const nav = useNav();
   const today = useToday();
   const { colors, minTarget } = useTheme();
-  const iconSize = Math.round(18 * Math.min(useWindowDimensions().fontScale, 2));
+  const iconSize = Math.round(18 * Math.min(useWindowDimensions().fontScale, BAR_MAX));
   const done = useDone(reminderId, today);
   if (!SESSION_ID.test(reminderId)) return null;
   const onPress = () => {
@@ -52,6 +57,8 @@ export function SessionCompleteButton({ reminderId }: { reminderId: string }) {
       accessibilityLabel={done ? t("myContent.state.done") : label}
       accessibilityHint={done ? t("myContent.session.undoHint") : t("myContent.session.hint")}
       accessibilityState={{ selected: done }}
+      accessibilityShowsLargeContentViewer
+      accessibilityLargeContentTitle={label}
       onPress={onPress}
       hitSlop={4}
       style={({ pressed }) => ({
@@ -74,6 +81,7 @@ export function SessionCompleteButton({ reminderId }: { reminderId: string }) {
         weight="medium"
         uppercase
         numberOfLines={1}
+        maxFontSizeMultiplier={BAR_MAX}
         style={{ color: done ? colors.link : colors.ink }}
       >
         {label}

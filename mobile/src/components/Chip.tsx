@@ -83,7 +83,12 @@ export function ChipGroup<K extends string>({
                   : "transparent",
             })}
           >
-            <Text variant="chip" weight="medium" tone={selected ? "onAccent" : "soft"}>
+            <Text
+              variant="chip"
+              weight="medium"
+              tone={selected ? "onAccent" : "soft"}
+              style={{ textAlign: "center", flexShrink: 1 }}
+            >
               {text}
             </Text>
           </Focusable>

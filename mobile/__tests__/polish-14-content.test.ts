@@ -27,8 +27,8 @@ import {
 } from "@/i18n/content";
 import type { SectionKey } from "@/api/types";
 
-const NB = " ";
-const NN = " ";
+const NB = "\u00a0";
+const NN = "\u202f";
 const en = translatorFor("en");
 const OTHERS = SUPPORTED_LOCALES.filter((l) => l !== "en");
 
@@ -254,7 +254,7 @@ describe("a page's facts", () => {
   it("the day a novena ends is the day itself, not the feast it leads to", () => {
     const es = translatorFor("es");
     const day = (value: string) =>
-      factWords(es, { value, valueLang: "en" }).text.replace(/ /g, " ");
+      factWords(es, { value, valueLang: "en" }).text.replace(/\u00a0/g, " ");
     expect(day("The eve of his feast, 8 August")).toBe("7 de agosto");
     expect(day("The eve of the feast, 1 March")).toBe("28 de febrero");
     expect(day("24 March, the eve of the solemnity")).toBe("24 de marzo");

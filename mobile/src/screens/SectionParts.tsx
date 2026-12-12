@@ -130,11 +130,13 @@ export function FilterControl({
         style={({ pressed }) => ({
           minHeight: minTarget,
           flexGrow: fill ? 1 : 0,
+          flexShrink: 1,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
           gap: space.tight,
           paddingHorizontal: 14,
+          paddingVertical: 6,
           borderRadius: siteRadius.control,
           borderWidth: 1,
           borderColor: filtered ? (colors.accentEdge ?? colors.accent) : colors.ruleControl,
@@ -145,7 +147,13 @@ export function FilterControl({
               : "transparent",
         })}
       >
-        <Text variant="chip" weight="medium" tone={filtered ? "onAccent" : "soft"}>
+        <Text
+          variant="chip"
+          weight="medium"
+          tone={filtered ? "onAccent" : "soft"}
+          // With large text a long choice takes two lines beside its arrow.
+          style={{ textAlign: "center", flexShrink: 1 }}
+        >
           {filtered && active
             ? active.count != null
               ? `${active.label} ${figure(active.count)}`

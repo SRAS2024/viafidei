@@ -1,0 +1,410 @@
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react-native";
+import { Dimensions, Platform, StyleSheet } from "react-native";
+
+import {
+  breaksInsideWord,
+  factorToFit,
+  holdWords,
+  laidOutBroken,
+  roughWidth,
+  widestWord,
+} from "@/components/holds";
+import { Text } from "@/components/Text";
+import { SUPPORTED_LOCALES, translate, type Locale, type MessageKey } from "@/i18n";
+import { APP_DICTIONARIES } from "@/i18n/app";
+import { formatLocalDate } from "@/i18n/format";
+import { VIETNAMESE_PAIRS } from "@/i18n/pairs.vi";
+import siteEn from "@/i18n/site/en.json";
+import { useSettings } from "@/store/settings";
+import { type } from "@/theme/tokens";
+
+/**
+ * 1.4 (design section 5, items 5 and 6): where a line may end, language by language, and a
+ * word that is never broken in a title, a fact or a control. The 1.3.1 store pictures showed
+ * a Polish line ending on a one-letter word, "sexta- / feira", "marque- / a", "Thứ / Sáu" and
+ * Korean words cut in two.
+ */
+
+/** A held space, a held hyphen and the joiner, as a reader of a failed test can see them. */
+const seen = (text: string) => text.replace(/ /gu, "_").replace(/‑/gu, "=").replace(/﻿/gu, "+");
+const plain = (text: string) => text.replace(/ /gu, " ").replace(/‑/gu, "-").replace(/﻿/gu, "");
+
+const held = (locale: Locale, text: string, room = 100, os = "ios") =>
+  seen(holdWords(locale, text, { room, os }).drawn);
+
+describe("where a line may end (holds.ts)", () => {
+  it("Polish: a one-letter word stays with the next one", () => {
+    expect(held("pl", "Dla TalkBack i dużego tekstu")).toBe("Dla TalkBack i_dużego tekstu");
+    expect(held("pl", "W domu i w Kościele")).toBe("W_domu i_w_Kościele");
+    expect(held("pl", "Modlitwy (z Biblii), o pokój")).toBe("Modlitwy (z_Biblii), o_pokój");
+    // Longer words, and a letter at the end, hold nothing.
+    expect(held("pl", "Co do wiary, na co dzień")).toBe("Co do wiary, na co dzień");
+    expect(held("pl", "Rok A")).toBe("Rok A");
+  });
+
+  it("Portuguese, German, Polish, French, Tagalog: a hyphen with a short part holds", () => {
+    expect(held("pt", "sexta-feira, 11 de dezembro")).toBe("sexta=feira, 11 de dezembro");
+    expect(held("pt", "Terça-feira")).toBe("Terça=feira");
+    expect(held("pt", "marque-a como rezada")).toBe("marque=a como rezada");
+    expect(held("de", "Via-Fidei-Vereinbarung lesen")).toBe("Via=Fidei-Vereinbarung lesen");
+    expect(held("de", "Ihre E-Mail-Adresse")).toBe("Ihre E=Mail-Adresse");
+    expect(held("pl", "na adres e-mail")).toBe("na adres e=mail");
+    expect(held("fr", "celui-ci ou Notre-Dame")).toBe("celui=ci ou Notre-Dame");
+    expect(held("tl", "I-save, naka-save")).toBe("I=save, naka-save");
+    // English ends a line after any hyphen, as its books do.
+    expect(held("en", "a 6-digit code, Step-by-step")).toBe("a 6-digit code, Step-by-step");
+    // An address keeps its own letters.
+    expect(held("pt", "rita@por-do-sol.com ou https://a-b.org/e-mail")).toBe(
+      "rita@por-do-sol.com ou https://a-b.org/e-mail",
+    );
+  });
+
+  it("Vietnamese: a word of two syllables stays whole, and a month's name", () => {
+    expect(held("vi", "Thứ Sáu, ngày 11 tháng 12, 2026")).toBe("Thứ_Sáu, ngày 11 tháng_12, 2026");
+    expect(held("vi", "Chọn Giáo xứ của tôi")).toBe("Chọn Giáo_xứ của tôi");
+    // Pairs that share a syllable hold in a chain.
+    expect(held("vi", "Tuần cửu nhật")).toBe("Tuần_cửu_nhật");
+    expect(held("vi", "Kinh cầu nguyện")).toBe("Kinh_cầu_nguyện");
+    // Not across a mark between them.
+    expect(held("vi", "Kinh cầu, nguyện gẫm")).toBe("Kinh_cầu, nguyện gẫm");
+  });
+
+  it("Vietnamese: every weekday, as the phone names it, holds", () => {
+    for (let d = 6; d <= 12; d++) {
+      const name = formatLocalDate(new Date(2026, 11, d, 12), "vi", { weekday: "long" });
+      expect(name).toContain(" ");
+      expect(held("vi", name)).toBe(name.replace(" ", "_"));
+    }
+  });
+
+  it("Vietnamese: the list is lower-case pairs, each once", () => {
+    expect(VIETNAMESE_PAIRS.size).toBeGreaterThan(250);
+    for (const pair of VIETNAMESE_PAIRS) {
+      expect(pair).toMatch(/^\p{Ll}+ \p{Ll}+$/u);
+      expect(pair.normalize("NFC")).toBe(pair);
+    }
+  });
+
+  it("Latin: a weekday of two words holds", () => {
+    const friday = new Date(2026, 11, 11, 12);
+    expect(held("la", formatLocalDate(friday, "la", { weekday: "long" }))).toBe("Feria_sexta");
+    expect(held("la", "Fer. VI, 11 Dec.")).toBe("Fer._VI, 11 Dec.");
+  });
+
+  it("a closing arrow stays with the last word in every language", () => {
+    for (const l of SUPPORTED_LOCALES) expect(held(l, "Abc →")).toBe("Abc_→");
+    expect(held("en", "a → b")).toBe("a → b");
+  });
+
+  it("Korean on Android: the letters of a word are joined, nothing between words is", () => {
+    expect(held("ko", "큰 글자를 위해", 100, "android")).toBe("큰 글+자+를 위+해");
+    expect(held("ko", "TalkBack과 12월", 100, "android")).toBe("TalkBack+과 12+월");
+    // A line may still end before a bracket, and after a hyphen between two long parts.
+    expect(held("ko", "성모송(라틴어)", 100, "android")).toBe("성+모+송(라+틴+어)");
+    expect(held("ko", "시로-말라바르", 100, "android")).toBe("시+로=말+라+바+르");
+    expect(held("ko", "이탈리아-알바니아", 100, "android")).toBe("이+탈+리+아-알+바+니+아");
+    // iOS has a setting of its own for it (Text.tsx).
+    expect(held("ko", "큰 글자를 위해")).toBe("큰 글자를 위해");
+    expect(holdWords("ko", "큰 글자", { room: 100, os: "android" }).marked).toBe(true);
+  });
+
+  it("a group that would fill the line is let go, from its first hold on", () => {
+    expect(held("pl", "i w Kościele", 12 * 0.52)).toBe("i_w_Kościele");
+    expect(held("pl", "i w Kościele", 10 * 0.52)).toBe("i w_Kościele");
+    expect(held("pl", "i w Kościele", 9 * 0.52)).toBe("i w Kościele");
+    expect(held("pt", "sexta-feira", 5)).toBe("sexta-feira");
+    expect(held("pl", "i w Kościele", 0)).toBe("i w Kościele");
+    const { widest } = holdWords("pl", "Pokój z wami i w domu", { room: 100, os: "ios" });
+    expect(widest).toBeCloseTo(8 * 0.52);
+    expect(holdWords("pl", "Pokój wam", { room: 100, os: "ios" }).widest).toBe(0);
+  });
+
+  it("inside another Text only the spaces hold (no screen reader can be given other words)", () => {
+    const at = { room: 100, os: "android", nested: true };
+    expect(holdWords("pl", "w e-mailu", at)).toMatchObject({ marked: false });
+    expect(seen(holdWords("pl", "w e-mailu", at).drawn)).toBe("w_e-mailu");
+    expect(holdWords("ko", "글자", at).drawn).toBe("글자");
+  });
+
+  it("no word of the app's loses or gains a letter, in any language, on either system", () => {
+    const keys: MessageKey[] = [
+      ...(Object.keys(APP_DICTIONARIES.en) as MessageKey[]),
+      ...Object.keys(siteEn).map((k) => `site:${k}` as const),
+    ];
+    let marked = 0;
+    for (const locale of SUPPORTED_LOCALES) {
+      for (const key of keys) {
+        const text = translate(locale, key);
+        for (const os of ["ios", "android"]) {
+          for (const room of [100, 12, 0]) {
+            const out = holdWords(locale, text, { room, os });
+            if (plain(out.drawn) !== plain(text)) throw new Error(`${locale} ${key}: ${out.drawn}`);
+            if (out.marked) marked += 1;
+          }
+        }
+        if (locale === "pl") {
+          expect(holdWords("pl", text, { room: 100, os: "ios" }).drawn).not.toMatch(
+            /(?:^|\s)[aiouwz] \S/iu,
+          );
+        }
+      }
+    }
+    expect(marked).toBeGreaterThan(500);
+  });
+});
+
+describe("what the engine's lines say (holds.ts)", () => {
+  const lines = (...texts: string[]) => texts.map((text) => ({ text }));
+
+  it("a broken word is one letter beside another; the marks of this file change nothing", () => {
+    expect(breaksInsideWord(lines("글﻿자﻿", "﻿를"))).toBe(true);
+    expect(breaksInsideWord(lines("글﻿자 ", "위﻿해"))).toBe(false);
+    expect(breaksInsideWord(lines("w ", "Kościele"))).toBe(false);
+    expect(breaksInsideWord(lines("성모송", "(라틴어)"))).toBe(false);
+    expect(breaksInsideWord(lines("viafidei.", "com"))).toBe(false);
+    expect(laidOutBroken("e-mail", lines("E‑MA", "IL"))).toBe(true);
+    // Lines of another text, and a text cut at its last line.
+    expect(laidOutBroken("Novena", lines("Rosa", "ry"))).toBe(false);
+    expect(laidOutBroken("Erinnerungen und mehr", lines("Erinnerun", "gen und…"))).toBe(true);
+  });
+
+  it("how much smaller a text must be for its widest broken word", () => {
+    const line = (text: string, width: number) => ({ text, width });
+    expect(factorToFit([line("Mein ", 80), line("Tag", 60)])).toBe(1);
+    // 360 + 120 of a word that has 360 to stand in.
+    expect(factorToFit([line("Benachricht", 360), line("igung", 120)])).toBeCloseTo(0.75 * 0.97);
+    // The last piece shares its line with another word of the same length.
+    expect(factorToFit([line("Benachricht", 360), line("igung neu", 216)])).toBeCloseTo(
+      (360 / (360 + 120)) * 0.97,
+    );
+    // Over three lines.
+    expect(
+      factorToFit([line("Benach", 300), line("richti", 300), line("gungen", 300)]),
+    ).toBeCloseTo((1 / 3) * 0.97);
+  });
+
+  it("a Korean or Chinese letter is a whole size wide, others about half", () => {
+    expect(roughWidth("둘러보기")).toBe(4);
+    expect(roughWidth("abcd")).toBeCloseTo(4 * 0.52);
+    expect(widestWord("Via-Fidei-Vereinbarung lesen")).toBeCloseTo(12 * 0.52);
+  });
+});
+
+describe("a Text's lines (Text.tsx)", () => {
+  const os0 = Platform.OS;
+  const window0 = Dimensions.get("window");
+  const screen0 = Dimensions.get("screen");
+  const setOS = (os: typeof Platform.OS) =>
+    Object.defineProperty(Platform, "OS", { value: os, configurable: true });
+  const textSize = (fontScale: number, width = 402) => {
+    const window = { width, height: 874, scale: 3, fontScale };
+    Dimensions.set({ window, screen: window });
+  };
+  const read = (locale: Locale) => useSettings.getState().setLocale(locale);
+  const styleOf = (el: { props: { style?: unknown } }) =>
+    StyleSheet.flatten(el.props.style as never) as { fontSize: number; lineHeight: number };
+  const laidOut = (...lines: [string, number][]) => ({
+    nativeEvent: { lines: lines.map(([text, width]) => ({ text, width })) },
+  });
+  const words = () => screen.getByTestId("t");
+
+  beforeEach(() => textSize(1));
+  afterEach(async () => {
+    await cleanup();
+    setOS(os0);
+    read("en");
+    Dimensions.set({ window: window0, screen: screen0 });
+  });
+
+  it("draws the reader's language as its books do, and a prayer exactly as it is written", async () => {
+    read("pl");
+    const { rerender } = await render(<Text testID="t">Pokój z wami</Text>);
+    expect(seen(words().props.children)).toBe("Pokój z_wami");
+    // A plain no-break space needs no other words for the screen reader.
+    expect(words().props.accessibilityLabel).toBeUndefined();
+    await rerender(
+      <Text testID="t" variant="prayer">
+        Pokój z wami
+      </Text>,
+    );
+    expect(words().props.children).toBe("Pokój z wami");
+    // Another language's text keeps its own rules.
+    await rerender(
+      <Text testID="t" lang="en">
+        Z is a letter
+      </Text>,
+    );
+    expect(words().props.children).toBe("Z is a letter");
+  });
+
+  it("a held hyphen is drawn only: the screen reader is given the words as written", async () => {
+    read("pt");
+    const { rerender } = await render(<Text testID="t">Sexta-feira</Text>);
+    expect(seen(words().props.children)).toBe("Sexta=feira");
+    expect(words().props.accessibilityLabel).toBe("Sexta-feira");
+    await rerender(
+      <Text testID="t" accessibilityLabel="Hoje, sexta-feira">
+        Sexta-feira
+      </Text>,
+    );
+    expect(words().props.accessibilityLabel).toBe("Hoje, sexta-feira");
+  });
+
+  it("Korean: the system's own setting on iOS, the joiners and the words as written on Android", async () => {
+    read("ko");
+    const { rerender } = await render(<Text testID="t">큰 글자를 위해</Text>);
+    expect(words().props.lineBreakStrategyIOS).toBe("hangul-word");
+    expect(words().props.children).toBe("큰 글자를 위해");
+    expect(words().props.accessibilityLabel).toBeUndefined();
+    // A title that balances its lines keeps that as well.
+    await rerender(
+      <Text testID="t" lineBreakStrategyIOS="push-out">
+        큰 글자를 위해
+      </Text>,
+    );
+    expect(words().props.lineBreakStrategyIOS).toBe("standard");
+    setOS("android");
+    await rerender(
+      <Text testID="t" key="android">
+        큰 글자를 위해
+      </Text>,
+    );
+    expect(seen(words().props.children)).toBe("큰 글+자+를 위+해");
+    expect(words().props.accessibilityLabel).toBe("큰 글자를 위해");
+  });
+
+  it("no other language changes the iOS setting a title asks for", async () => {
+    await render(
+      <Text testID="t" lineBreakStrategyIOS="push-out">
+        Today
+      </Text>,
+    );
+    expect(words().props.lineBreakStrategyIOS).toBe("push-out");
+  });
+
+  it("a held group that is wider than its box is let go (its own lines show it)", async () => {
+    read("pl");
+    textSize(2);
+    await render(
+      <Text testID="t" variant="factValue">
+        Modlitwa w Kościele
+      </Text>,
+    );
+    expect(seen(words().props.children)).toBe("Modlitwa w_Kościele");
+    await fireEvent(
+      words(),
+      "textLayout",
+      laidOut(["Modlitwa ", 150], ["w Kościel", 160], ["e", 18]),
+    );
+    expect(words().props.children).toBe("Modlitwa w Kościele");
+  });
+
+  it("a title is drawn just small enough for its widest word, and takes its size back", async () => {
+    read("de");
+    textSize(3.571);
+    await render(
+      <Text testID="t" variant="pageTitle">
+        Erinnerungen und Benachrichtigungen
+      </Text>,
+    );
+    expect(styleOf(words()).fontSize).toBe(type.pageTitle.size);
+    const broken = laidOut(
+      ["Erinnerungen ", 340],
+      ["und ", 110],
+      ["Benachrichtig", 360],
+      ["ungen", 140],
+    );
+    await fireEvent(words(), "textLayout", broken);
+    const smaller = styleOf(words());
+    expect(smaller.fontSize).toBeCloseTo(type.pageTitle.size * (360 / 500) * 0.97);
+    expect(smaller.lineHeight).toBeLessThan(type.pageTitle.size * type.pageTitle.line);
+    expect(words().props.maxFontSizeMultiplier).toBe(2);
+    // Still broken (the parts were only weighed): a little smaller again.
+    await fireEvent(
+      words(),
+      "textLayout",
+      laidOut(["Erinnerungen und ", 350], ["Benachrichtigunge", 360], ["n", 20]),
+    );
+    expect(styleOf(words()).fontSize).toBeLessThan(smaller.fontSize);
+    // Whole: it stays.
+    const settled = styleOf(words()).fontSize;
+    await fireEvent(
+      words(),
+      "textLayout",
+      laidOut(["Erinnerungen und ", 350], ["Benachrichtigungen", 350]),
+    );
+    expect(styleOf(words()).fontSize).toBe(settled);
+    // A wider window (the iPhone turned, an iPad's wider column) starts again from the reader's
+    // size, and so does a smaller text size.
+    await act(async () => textSize(3.571, 874));
+    expect(styleOf(words()).fontSize).toBe(type.pageTitle.size);
+    await act(async () => textSize(1.2));
+    expect(styleOf(words()).fontSize).toBe(type.pageTitle.size);
+  });
+
+  it("reading text keeps the reader's size, whatever its words; so does a prayer", async () => {
+    read("de");
+    textSize(3.571);
+    for (const variant of ["body", "note", "prayer"] as const) {
+      const r = await render(
+        <Text testID="t" variant={variant}>
+          Barmherzigkeitsrosenkranz
+        </Text>,
+      );
+      expect(words().props.onTextLayout).toBeUndefined();
+      await r.unmount();
+    }
+  });
+
+  it("never under four fifths of its usual size: such a word is the engine's to break", async () => {
+    textSize(1);
+    await render(
+      <Text testID="t" variant="pageTitle">
+        Donaudampfschifffahrtsgesellschaft
+      </Text>,
+    );
+    await fireEvent(
+      words(),
+      "textLayout",
+      laidOut(["Donaudampfschif", 340], ["ffahrtsgesellschaft", 340]),
+    );
+    expect(styleOf(words()).fontSize).toBe(type.pageTitle.size);
+  });
+
+  it("short words are drawn as ever: their lines are not even read", async () => {
+    await render(
+      <Text testID="t" variant="rowTitle">
+        Prayers
+      </Text>,
+    );
+    expect(words().props.onTextLayout).toBeUndefined();
+  });
+
+  it("a control that reads its own lines settles its own words", async () => {
+    read("de");
+    textSize(3.571);
+    const own = jest.fn();
+    await render(
+      <Text testID="t" variant="button" onTextLayout={own}>
+        Herunterladen
+      </Text>,
+    );
+    await fireEvent(words(), "textLayout", laidOut(["Herunterla", 300], ["den", 90]));
+    expect(own).toHaveBeenCalledTimes(1);
+    expect(styleOf(words()).fontSize).toBe(type.button.size);
+  });
+
+  it("words around another Text hold their spaces, and the Text inside keeps its place", async () => {
+    read("pl");
+    await render(
+      <Text testID="t">
+        {"Czytaj w "}
+        <Text testID="in">regulaminie i w e-mailu</Text>
+        {" i tutaj"}
+      </Text>,
+    );
+    expect(screen.getByText("Czytaj w regulaminie i w e-mailu i tutaj")).toBeTruthy();
+    expect(seen(screen.getByTestId("in").props.children)).toBe("regulaminie i_w_e-mailu");
+    expect(screen.getByTestId("in").props.accessibilityLabel).toBeUndefined();
+  });
+});
