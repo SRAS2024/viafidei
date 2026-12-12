@@ -17,9 +17,9 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
   (`2026-11-28` for civil dates, `2026-11-28T14:03:11.000Z` for instants).
 - All part-1 endpoints are `GET` (and `HEAD`) and need no account. Part-2 bodies are JSON
   (`Content-Type: application/json`, at most 16 KB); anything else is a 400. The exceptions
-  are the journal routes (§7.8: JSON up to 128 KB, over it 413), a saved reading (§7.9: over
-  16 KB is a 413) and the profile photo (`PUT /me/photo`, §7.7): an image of up to 350 KB, sent
-  as the body itself or as JSON `{ dataUrl }` (that body up to 720,896 bytes).
+  are the journal routes (§7.8: JSON up to 128 KB, over it 413), a saved reading and the prayer
+  days (§7.9, §7.10: over 16 KB is a 413) and the profile photo (`PUT /me/photo`, §7.7): an image
+  of up to 350 KB, sent as the body itself or as JSON `{ dataUrl }` (that body up to 720,896 bytes).
 - The API never sets or reads cookies (the website's device cookie is not sent on `/api/v1`).
   A signed-in request carries `Authorization: Bearer <accessToken>` (§7); with that header a
   public endpoint's answer is `private` (never stored by a shared cache) and `Vary` names
@@ -118,7 +118,7 @@ applies to the API):
 | 404    | `not_found`       | unknown type, slug, id, section, or no audio exists for this text                                                                                                   |
 | 409    | `conflict`        | e.g. email already registered (`error.reason: "email_taken"`)                                                                                                       |
 | 410    | `withdrawn`       | the item existed and was withdrawn; `error.id` is its id. Delete offline copies. A parish may add `error.reason` (§4.4)                                             |
-| 413    | `too_large`       | the profile photo is over 350 KB (JSON body over 720,896 bytes), a journal request over 128 KB (§7.8), a saved reading's body over 16 KB (§7.9); `error.limitBytes` |
+| 413    | `too_large`       | the profile photo is over 350 KB (JSON body over 720,896 bytes), a journal request over 128 KB (§7.8), saved readings or prayer days over 16 KB; `error.limitBytes` |
 | 422    | `unprocessable`   | well-formed but refused; `error.reason` (`weak_password`, `placeholder_name`, `unsupported_type`, …)                                                                |
 | 429    | `rate_limited`    | `error.retryAfter` (seconds) and the `Retry-After` header                                                                                                           |
 | 500    | `server_error`    | unexpected; retry with backoff                                                                                                                                      |
@@ -135,7 +135,7 @@ carrier NAT do not share a budget). The limits are the same either way. Every re
 
 | Policy                 | Limit                           | Keyed by         | Endpoints                                                                                                                                                                |
 | ---------------------- | ------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `apiRead`              | 600 / min                       | IP, or account   | catalog, lists, items, history, today, readings, changes, parishes text search and detail; `/me`, `/me/settings`, `/me/sessions`, `/me/favorites` (GET), refresh, logout |
+| `apiRead`              | 600 / min                       | IP, or account   | catalog, lists, items, history, today, readings, changes, parishes text search and detail; `/me`, `/me/settings`, `/me/sessions`, all `GET /me/…` reads, refresh, logout |
 | `apiSearch`            | 60 / min                        | IP, or account   | search                                                                                                                                                                   |
 | `apiNear`              | 30 / min                        | IP, or account   | parishes near                                                                                                                                                            |
 | `apiBundle`            | 60 / min                        | IP, or account   | offline bundles                                                                                                                                                          |
@@ -147,7 +147,7 @@ carrier NAT do not share a budget). The limits are the same either way. Every re
 | sign-up daily caps     | 5 / day per IP, 50 / day site   | IP; the apps     | `POST /auth/register` (the apps' own; 15 and 500 once attestation is verified)                                                                                           |
 | `passwordReset`        | 5 / hour                        | IP               | `POST /auth/forgot-password`                                                                                                                                             |
 | `accountSecurity`      | 10 / 15 min                     | account          | `POST /me/password`, `DELETE /me`                                                                                                                                        |
-| `savedItem`            | 60 / min                        | account          | `PUT` / `DELETE /me/favorites/{type}/{slug}`                                                                                                                             |
+| `savedItem`            | 60 / min                        | account          | `PUT` / `DELETE` of `/me/favorites/{type}/{slug}` and `/me/readings/{date}`; `PATCH /me/prayer-days` (one count for all three)                                           |
 | `mediaUpload`          | 10 / min                        | account          | `PUT` / `DELETE /me/photo`, with the website's own photo changes (one count per account); each also counts against `apiRead`                                             |
 | clip audio             | not limited (immutable, cached) |                  | `/api/pray-along/clip/*`                                                                                                                                                 |
 
@@ -1336,6 +1336,8 @@ endpoints need no CSRF protection; the website's own cookie routes check `Origin
 | `GET /me/readings` 🔒                   | `?page=&pageSize=` (default 50, max 100)                                                                                                                                       | 200 `{ items: [{ savedId, savedAt, date, church, mass, variant, title }], page }`, newest saved first (§7.9)           | 400                                                                                                                                                                                                                                                                                             |
 | `PUT /me/readings/{date}` 🔒            | `?church=&mass=&variant=`, body `{ title }` (§7.9)                                                                                                                             | 200 `{ savedId, savedAt }` (idempotent; saving again updates the title)                                                | 400; 403 `agreement_required`; 413; 429                                                                                                                                                                                                                                                         |
 | `DELETE /me/readings/{date}` 🔒         | `?church=&mass=&variant=`                                                                                                                                                      | 204 (idempotent)                                                                                                       | 400; 429                                                                                                                                                                                                                                                                                        |
+| `GET /me/prayer-days` 🔒                | —                                                                                                                                                                              | 200 `{ days: ["YYYY-MM-DD", …] }`: every day kept, newest first (§7.10)                                                |                                                                                                                                                                                                                                                                                                 |
+| `PATCH /me/prayer-days` 🔒              | `{ clear?, remove?, add? }` (§7.10)                                                                                                                                            | 200 `{ days }`: every day kept afterwards (idempotent)                                                                 | 400; 403 `agreement_required` (only with `add`); 413; 429                                                                                                                                                                                                                                       |
 | `GET /me/settings` 🔒                   | —                                                                                                                                                                              | `Settings` (§7.3)                                                                                                      |                                                                                                                                                                                                                                                                                                 |
 | `PATCH /me/settings` 🔒                 | any subset of `Settings`, `myParish` as `{ id }` or `null`, `myParishWithdrawn` only as `null` (dismiss)                                                                       | 200 `Settings`                                                                                                         | 400 (unknown field or value); 422 (no published parish has that id)                                                                                                                                                                                                                             |
 | `PUT /me/photo` 🔒                      | the photo: its bytes as the body (`Content-Type: image/jpeg`, …), or `{ dataUrl }` (§7.7)                                                                                      | 200 `{ user }` with the new `photoUrl`; the photo it replaces is deleted                                               | 400 (`empty`, bad JSON or data URL); 403 `agreement_required`; 413 `too_large`; 422 `unsupported_type` / `heic_unsupported` / `too_many_pixels` / `invalid_image`; 429; 503 `busy` / `photo_unavailable`                                                                                        |
@@ -1532,9 +1534,10 @@ optional and kept on the record.
 
 Until `required` is false, account writes answer `403 { error: { code: "forbidden", reason: "agreement_required", version, sha256, url } }`:
 `PATCH /me`, `PATCH /me/settings`, `PUT /me/favorites/{type}/{slug}`, `PUT /me/photo`,
-`POST /me/journal`, `PATCH /me/journal/{id}` and `PUT /me/readings/{date}`. Reading, signing
-out, removing a favorite, the photo, a journal entry or a saved reading, changing the password
-and deleting the account always work.
+`POST /me/journal`, `PATCH /me/journal/{id}`, `PUT /me/readings/{date}`, and
+`PATCH /me/prayer-days` when it adds a day. Reading, signing out, removing a favorite, the photo,
+a journal entry, a saved reading or prayer days, changing the password and deleting the account
+always work.
 
 ### 7.6 Verifying the email address
 
@@ -1796,6 +1799,38 @@ the vigil and the day Mass, are separate saved readings. Validation is the same 
   16 KB is `413 too_large`.
 - `DELETE /me/readings/{date}?church=&mass=&variant=` answers `204` whether or not it was saved,
   and works before the Agreement is accepted.
+
+### 7.10 Prayer days
+
+The days a member prayed, for the apps' prayer streak: one calendar date for each day, and
+nothing else (not what was prayed, nor when, nor where). The server keeps the dates so that the
+streak follows the account to a new phone; **the app works out the number**. Both routes are 🔒,
+and neither answer is ever cached.
+
+- `GET /me/prayer-days` answers `{ "days": ["2026-12-11", "2026-12-10"] }`: every day kept, newest
+  first, each once, with no pages.
+- `PATCH /me/prayer-days` with `{ clear?: true, remove?: ["YYYY-MM-DD"], add?: ["YYYY-MM-DD"] }`
+  does what is sent in that order, whatever order the body has: every day cleared, then days
+  removed, then days added, all of it or none of it. It answers `200 { days }`, every day kept
+  afterwards. Sending the same change again does no harm, so an app repeats it after a lost answer.
+
+A day is the date on the member's own phone when they prayed, with no time zone. `remove` and
+`add` take at most 400 dates each, each a real date from `1970-01-01` to `2099-12-31` (else
+`400 invalid_request` with `issues`, and nothing is changed). A date to add that is later than
+today everywhere on earth (a phone with a wrong clock), or more than 400 days ago, is left out
+without an error, so it never stops the others. Removing a date that is not kept does nothing.
+The dates travel only in the body, never in an address.
+
+Writes have the `savedItem` limit, 60 a minute per account, one count with favorites and saved
+readings; over it `429`. A body over 16 KB is `413 too_large`. Adding a day needs the Agreement:
+`403 agreement_required`, and nothing of that request is done, so while `required` is true (§7.5)
+send `clear` and `remove` without `add`, which always work.
+
+**Kept for** as long as the streak runs, however long that is: the days of a streak are deleted,
+all together, once its last day is more than 60 days ago (the server's daily clean-up). Days an
+app kept to itself for that long, offline, can therefore reach a server that no longer has the
+days before them. Send every day of the running streak the phone knows, not only the new one,
+whenever the answer lacks any of them. Deleting the account (§7.4) deletes every day.
 
 ## 8. Versioning
 
