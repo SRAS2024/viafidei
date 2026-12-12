@@ -144,6 +144,17 @@ describe("long dashes", () => {
     );
     expect(found).toEqual([]);
   });
+
+  it("stand in nothing a browser says of the site where it is added to a home screen", () => {
+    const manifest = JSON.parse(
+      readFileSync(join(process.cwd(), "public/site.webmanifest"), "utf8"),
+    ) as Record<string, unknown>;
+    const texts = Object.entries(manifest).filter((entry): entry is [string, string] => {
+      return typeof entry[1] === "string";
+    });
+    expect(texts.map(([where]) => where)).toContain("description");
+    expect(matching(texts, LONG_DASH)).toEqual([]);
+  });
 });
 
 describe("each language's own marks", () => {
