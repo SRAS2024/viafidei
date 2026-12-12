@@ -154,7 +154,7 @@ const pass = async (ms: number) => {
 const WAS = global.fetch;
 jest.setTimeout(60_000);
 beforeEach(async () => {
-  jest.useFakeTimers();
+  jest.useFakeTimers({ now: new Date(`${TODAY.date}T18:00:00Z`) });
   listen();
   heard = [];
   const say = (text: string) => void heard.push(`said: ${text}`);

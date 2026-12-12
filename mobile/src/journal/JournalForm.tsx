@@ -13,6 +13,7 @@ import { Screen, useScreenHandle } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
 import { haptics } from "@/feedback/haptics";
 import { useLocale, useT } from "@/i18n";
+import { todayHere } from "@/reminders/useToday";
 import { useNav } from "@/routes/nav";
 import { useClosing } from "@/routes/whenShown";
 import { formatDate } from "@/screens/time";
@@ -28,7 +29,6 @@ import {
   JOURNAL_TITLE_MAX,
   applyFormat,
   journalProblems,
-  todayDate,
   type Format,
   type JournalEntry,
   type JournalFields,
@@ -59,7 +59,7 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
   const [base] = useState<JournalFields>(() =>
     entry
       ? { title: entry.title, body: entry.body, date: entry.date }
-      : { title: "", body: "", date: todayDate() },
+      : { title: "", body: "", date: todayHere() },
   );
   // The draft left from last time (a failed save, or leaving without saving), read once.
   const [{ key, draft }] = useState(() => {

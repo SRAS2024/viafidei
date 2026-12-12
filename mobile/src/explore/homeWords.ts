@@ -1,6 +1,6 @@
 import type { ItemSummary, LiturgicalDay, PrayerBody } from "@/api/types";
 import type { MessageKey, Translate } from "@/i18n";
-import { formatLocalDate } from "@/i18n/format";
+import { formatCivil } from "@/i18n/format";
 import { seasonLabel } from "@/screens/liturgyWords";
 import { normalizeLiturgicalColor } from "@/theme/tokens";
 import { md5Hex } from "./md5";
@@ -191,16 +191,14 @@ export function splitAtWeekday(whole: string, weekday: string): TodayHeading {
  * says); `oneLine` is that line as drawn.
  */
 export function todayHeadingParts(isoDate: string, locale: string): TodayHeading {
-  const [y, m, d] = isoDate.split("-").map(Number);
-  const date = new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1, 12);
   try {
-    const whole = formatLocalDate(date, locale, {
+    const whole = formatCivil(isoDate, locale, {
       weekday: "long",
       year: "numeric",
       month: "long",
       day: "numeric",
     });
-    return splitAtWeekday(whole, formatLocalDate(date, locale, { weekday: "long" }));
+    return splitAtWeekday(whole, formatCivil(isoDate, locale, { weekday: "long" }));
   } catch {
     return { first: isoDate, second: "", whole: isoDate, oneLine: isoDate };
   }

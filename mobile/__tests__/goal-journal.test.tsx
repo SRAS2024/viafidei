@@ -21,7 +21,8 @@ import {
   refreshJournals,
   saveJournal,
 } from "@/journal/actions";
-import { todayDate, type JournalFields } from "@/journal/model";
+import type { JournalFields } from "@/journal/model";
+import { todayHere } from "@/reminders/useToday";
 import { useAccount } from "@/store/account";
 import { forgetGoals } from "@/store/goals";
 import {
@@ -183,7 +184,7 @@ describe("on the goal's page", () => {
     await press("journal-save");
     await settle();
     expect(server.entries).toMatchObject([
-      { title: "Day one", body: "Bread and water.", date: todayDate(), goalId: "g1" },
+      { title: "Day one", body: "Bread and water.", date: todayHere(), goalId: "g1" },
     ]);
     expect(app.getPathname()).toBe(GOAL);
     expect(said()).toEqual(["Journal saved."]);

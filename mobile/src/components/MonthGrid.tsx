@@ -1,7 +1,8 @@
 import { useWindowDimensions, View, type AccessibilityActionEvent } from "react-native";
 
 import { useT, type Translate } from "@/i18n";
-import { addDays, civilDate, formatDate, fromCivil, inRange, monthCells } from "@/screens/time";
+import { useToday } from "@/reminders/useToday";
+import { addDays, dayOfMonth, formatDate, inRange, monthCells } from "@/screens/time";
 import { useTheme } from "@/theme";
 import { siteRadius, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
@@ -11,9 +12,7 @@ import { Text } from "./Text";
 export function weekdayLetters(locale: string, weekStart: 0 | 1): string[] {
   // November 1, 2026 is a Sunday.
   return Array.from({ length: 7 }, (_, i) =>
-    formatDate(civilDate(new Date(2026, 10, 1 + weekStart + i, 12)), locale, {
-      weekday: "narrow",
-    }),
+    formatDate(addDays("2026-11-01", weekStart + i), locale, { weekday: "narrow" }),
   );
 }
 
@@ -59,7 +58,7 @@ export function MonthGrid({
   const t = useT();
   const { colors, minTarget } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const today = civilDate(new Date());
+  const today = useToday();
   const cells = monthCells(month.y, month.m, weekStart);
   const letters = weekdayLetters(t.locale, weekStart);
   const cell = Math.max(minTarget, Math.round(40 * Math.min(fontScale, 1.6)));
@@ -151,7 +150,7 @@ export function MonthGrid({
                     maxFontSizeMultiplier={1.6}
                     style={{ fontVariant: ["lining-nums", "tabular-nums"] }}
                   >
-                    {String(fromCivil(c).getDate())}
+                    {dayOfMonth(c)}
                   </Text>
                 </View>
               )}
