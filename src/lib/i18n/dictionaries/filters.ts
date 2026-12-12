@@ -232,7 +232,7 @@ export const FILTER_STRINGS: Record<Locale, Dict> = {
     "filter.saints.apostles": "Apostołowie i ewangeliści",
     "filter.saints.popes": "Papieże",
     "filter.saints.bishops": "Biskupi",
-    "filter.saints.religious": "Zakonnicy i założyciele",
+    "filter.saints.religious": "Osoby zakonne i założyciele",
     "filter.saints.virgins": "Dziewice",
     "filter.saints.laity": "Świeccy",
     "filter.rites.latin": "Łacińskie (zachodnie)",
