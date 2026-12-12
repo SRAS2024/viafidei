@@ -247,7 +247,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Qui il tuo accesso era già terminato, quindi gli altri dispositivi non sono stati disconnessi. Accedi, poi scegli di nuovo «Esci da tutti i dispositivi».",
     "account.delete.heading": "Elimina l’account",
     "account.delete.body":
-      "Eliminando l’account si cancellano subito il diario, gli obiettivi, i traguardi, la serie di preghiera, i preferiti, le letture salvate, le impostazioni e le conversazioni con l’assistenza, e vieni disconnesso ovunque. Non si può annullare.",
+      "Eliminando l’account si cancellano subito il diario, gli obiettivi, le tappe, la serie di preghiera, i preferiti, le letture salvate, le impostazioni e le conversazioni con l’assistenza, e vieni disconnesso ovunque. Non si può annullare.",
     "account.delete.password": "Scrivi la password per confermare",
     "account.delete.submit": "Elimina il mio account",
     "account.delete.confirmTitle": "Eliminare l’account?",
@@ -270,7 +270,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Accedi per eliminare l’account",
     "account.deletion.whatHeading": "Che cosa viene eliminato",
     "account.deletion.what":
-      "Il tuo account con il nome e l’indirizzo email, le pagine del diario, gli obiettivi e i traguardi, la serie di preghiera, i preferiti, le letture salvate, le impostazioni e la foto del profilo, tutti i dispositivi su cui hai effettuato l’accesso e le conversazioni con l’assistenza di Via Fidei.",
+      "Il tuo account con il nome e l’indirizzo email, le pagine del diario, gli obiettivi e le tappe, la serie di preghiera, i preferiti, le letture salvate, le impostazioni e la foto del profilo, tutti i dispositivi su cui hai effettuato l’accesso e le conversazioni con l’assistenza di Via Fidei.",
     "account.deletion.kept":
       "Resta solo ciò che l’Accordo Via Fidei (sezione 37) conserva per un tempo stabilito: una nota, senza il tuo nome né il tuo indirizzo email, che un account è stato eliminato; le registrazioni della tua accettazione dell’Accordo, per 5 anni; le registrazioni delle offerte, per 7 anni; i registri di sicurezza e i log fino alla loro scadenza; e le copie di backup finché non vengono sostituite, entro 90 giorni.",
     "account.deletion.when": "Tutto viene eliminato subito, appena confermi.",
@@ -570,7 +570,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Hindi ka na naka-log in dito, kaya hindi na-log out ang iba mong device. Mag-log in, saka piliin muli ang “Mag-log out sa lahat ng device”.",
     "account.delete.heading": "Burahin ang account",
     "account.delete.body":
-      "Kapag binura mo ang iyong account, agad na mabubura ang iyong journal, mga layunin, mga milestone, rekord ng sunod-sunod na panalangin, mga paborito, mga naka-save na pagbasa, mga setting at mga pag-uusap sa suporta, at mala-log out ka saanman. Hindi na ito maibabalik.",
+      "Kapag binura mo ang iyong account, agad na mabubura ang iyong talaarawan, mga layunin, mga milestone, rekord ng sunod-sunod na panalangin, mga paborito, mga naka-save na pagbasa, mga setting at mga pag-uusap sa suporta, at mala-log out ka saanman. Hindi na ito maibabalik.",
     "account.delete.password": "I-type ang iyong password para kumpirmahin",
     "account.delete.submit": "Burahin ang aking account",
     "account.delete.confirmTitle": "Burahin ang iyong account?",
@@ -593,7 +593,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Mag-log in para burahin ang iyong account",
     "account.deletion.whatHeading": "Ano ang mabubura",
     "account.deletion.what":
-      "Ang iyong account kasama ang iyong pangalan at email address, ang mga entry sa iyong journal, mga layunin at milestone, rekord ng sunod-sunod na panalangin, mga paborito, mga naka-save na pagbasa, mga setting at larawan sa profile, lahat ng device kung saan ka naka-log in, at ang iyong mga pag-uusap sa suporta ng Via Fidei.",
+      "Ang iyong account kasama ang iyong pangalan at email address, ang mga entry sa iyong talaarawan, mga layunin at milestone, rekord ng sunod-sunod na panalangin, mga paborito, mga naka-save na pagbasa, mga setting at larawan sa profile, lahat ng device kung saan ka naka-log in, at ang iyong mga pag-uusap sa suporta ng Via Fidei.",
     "account.deletion.kept":
       "Ang natitira lamang ay ang itinatago ng Kasunduan ng Via Fidei (seksiyon 37) sa takdang panahon: isang tala, na walang pangalan o email address mo, na may account na binura; ang mga tala ng pagtanggap mo sa Kasunduan, sa loob ng 5 taon; ang mga tala ng handog, sa loob ng 7 taon; ang mga tala sa seguridad at log hanggang mag-expire; at ang mga backup na kopya hanggang mapalitan, sa loob ng 90 araw.",
     "account.deletion.when": "Agad na mabubura ang lahat, sa sandaling kumpirmahin mo.",

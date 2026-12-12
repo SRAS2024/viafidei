@@ -206,9 +206,8 @@ describe.each(SUPPORTED_LOCALES)("the Agreement in %s", (locale) => {
 
   // The website's own words for the control (dictionaries/terms.ts, the link's in square
   // brackets). They cannot change alone: section 2 quotes them, so it needs a new version.
-  const shown = DICTIONARIES[locale]!["terms.check"];
-  it.skipIf(!shown)("quotes the words the box shows on the website", () => {
-    expect(words.box).toContain(shown!.replace(/[[\]]/g, ""));
+  it("quotes the words the box shows on the website", () => {
+    expect(words.box).toContain(DICTIONARIES[locale]!["terms.check"]!.replace(/[[\]]/g, ""));
     expect(DICTIONARIES[locale]!["terms.privacyTitle"]).toBe(words.privacyTitle);
   });
 
@@ -218,6 +217,14 @@ describe.each(SUPPORTED_LOCALES)("the Agreement in %s", (locale) => {
     }
     for (const number of [2, 10, 30, 31, 33, 37, 38, 39]) {
       expect(section(number), `section ${number}`).toMatch(words.savedReadings);
+    }
+  });
+
+  // The Italian and the Filipino text each had a word of their own for them.
+  it("calls the milestones what the page that lists them is called", () => {
+    const name = DICTIONARIES[locale]!["profile.tab.milestones"]!.replace(/^Mga /, "");
+    for (const number of [10, 30, 31, 37, 38]) {
+      expect(section(number).toLowerCase(), `section ${number}`).toContain(name.toLowerCase());
     }
   });
 

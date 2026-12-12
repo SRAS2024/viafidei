@@ -53,6 +53,13 @@ describe("the words that say what deleting an account erases", () => {
     expect(DICTIONARIES[locale]![PUBLIC_PAGE]).toContain(readings);
   });
 
+  it.each(SUPPORTED_LOCALES)("%s: both call the milestones as their page is called", (locale) => {
+    const name = DICTIONARIES[locale]!["profile.tab.milestones"]!.replace(/^Mga /, "");
+    for (const text of [DICTIONARIES[locale]![SETTINGS]!, DICTIONARIES[locale]![PUBLIC_PAGE]!]) {
+      expect(text.toLowerCase()).toContain(name.toLowerCase());
+    }
+  });
+
   // Saved readings were erased with the account for a whole release before either text said
   // so. A new kind of record that goes with the account fails here until it has its words.
   it("cover every record that goes with the account", () => {
