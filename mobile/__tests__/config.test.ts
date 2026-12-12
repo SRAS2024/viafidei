@@ -196,6 +196,31 @@ describe("release plumbing", () => {
     expect(audio[1].enableBackgroundPlayback).toBe(true);
   });
 
+  it("R8 shrinks, obfuscates and optimizes the Android release, and the check holds Play's minimum", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const plugin = require("../plugins/withAndroidReleaseOptimization");
+    const rules: string = plugin.addReleaseRules("");
+    expect(rules).not.toMatch(/-dont(optimize|obfuscate|shrink)/);
+    expect(plugin.PROPERTIES["android.enableMinifyInReleaseBuilds"]).toBe("true");
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { checkR8Report } = require("../tools/check-android-release");
+    const report = (shrinking: number, obfuscation: number, optimization: number) =>
+      JSON.stringify({
+        stats: {
+          noShrinkingPercentage: shrinking,
+          noObfuscationPercentage: obfuscation,
+          noOptimizationPercentage: optimization,
+        },
+      });
+    expect(checkR8Report(report(23.27, 23.47, 23.97)).problems).toEqual([]);
+    // What Play said of 1.3.0.
+    expect(checkR8Report(report(24, 24, 100)).problems).toEqual([
+      "only 0.0% of the code is optimized (Play asks for 25%)",
+    ]);
+    expect(checkR8Report("{}").problems).toHaveLength(3);
+    expect(checkR8Report("not json").problems).toHaveLength(1);
+  });
+
   it("exact reminders are asked for (SCHEDULE_EXACT_ALARM), never USE_EXACT_ALARM", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { checkManifest } = require("../tools/check-android-release");
