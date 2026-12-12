@@ -1,6 +1,7 @@
+import type { Ref } from "react";
 import { useWindowDimensions, View } from "react-native";
 
-import { spoken, useA11yFlag } from "@/a11y";
+import { spoken, useA11yFlag, type ViewRef } from "@/a11y";
 import { haptics } from "@/feedback/haptics";
 import { useTheme } from "@/theme";
 import { size, space } from "@/theme/tokens";
@@ -13,6 +14,7 @@ import { Text } from "./Text";
  * right, a chevron when it opens a page, a tick when it is the chosen one. One stop.
  */
 export function ListRow({
+  ref,
   title,
   detail,
   value,
@@ -24,6 +26,8 @@ export function ListRow({
   divider = true,
   testID,
 }: {
+  /** A row that can be pressed, for the screen reader to be put on. */
+  ref?: Ref<ViewRef>;
   title: string;
   /** The hairline under the row; off when what follows still belongs to it. */
   divider?: boolean;
@@ -102,6 +106,7 @@ export function ListRow({
   }
   return (
     <Focusable
+      ref={ref}
       testID={testID}
       accessibilityRole={role}
       accessibilityLabel={label}

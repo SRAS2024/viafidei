@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { View } from "react-native";
 
 import { announce, focusScreenReaderOn, useAnnounced, type ViewRef } from "@/a11y";
@@ -45,13 +45,14 @@ import {
 } from "@/screens/search";
 import { filterLabel, HistoryRow, MoreFooter, SectionCard } from "@/screens/SectionParts";
 import { sectionHero } from "@/screens/sections";
+import { useShowMore } from "@/screens/showMore";
 import { gridColumnsFor, useWindowClass } from "@/theme";
 import { site, space } from "@/theme/tokens";
 
 type Result = ItemSummary & { place?: string | null };
 
 /** A result: its title, then its kind and its line ("Rosary Chapel, Parish · Paducah, KY"). */
-function ResultRow({ item }: { item: Result }) {
+function ResultRow({ ref, item }: { ref?: Ref<ViewRef>; item: Result }) {
   const t = useT();
   const router = useNav();
   // The API names a result's kind, and its line until that is translated, in English.
@@ -61,6 +62,8 @@ function ResultRow({ item }: { item: Result }) {
   const detail = [line.split(" · ")[0] === kind ? null : kind, line].filter(Boolean).join(" · ");
   return (
     <ListRow
+      ref={ref}
+      testID={`result-${item.type}-${item.slug}`}
       title={item.title}
       detail={detail || undefined}
       onPress={() => {
@@ -128,6 +131,7 @@ export default function SearchScreen() {
     q ? searchPath(scope) : null,
     searchQuery(scope, { q, types, filter, pageSize: 30 }),
   );
+  const more = useShowMore(results);
   const count = results.page?.total ?? 0;
   const miles = usesMiles(t.locale, deviceLocaleTags());
   // A section's results are its own cards: a grid on a wide window, as its list page.
@@ -186,23 +190,29 @@ export default function SearchScreen() {
           e.kind === "heading" ? (
             <SectionHeader title={e.title} />
           ) : scope === "history" ? (
-            <HistoryRow e={e.item as unknown as HistoryEvent} />
+            <HistoryRow ref={more.rowRef(e.item)} e={e.item as unknown as HistoryEvent} />
           ) : scope ? (
             <View style={numColumns > 1 ? { flex: 1 } : { paddingHorizontal: space.gutter }}>
               {scope === "parishes" ? (
                 <ParishListCard
+                  ref={more.rowRef(e.item)}
                   p={e.item as unknown as ParishSummary}
                   miles={miles}
                   fill={numColumns > 1}
                 />
               ) : (
-                <SectionCard item={e.item} section={scope} fill={numColumns > 1} />
+                <SectionCard
+                  ref={more.rowRef(e.item)}
+                  item={e.item}
+                  section={scope}
+                  fill={numColumns > 1}
+                />
               )}
             </View>
           ) : (
-            <ResultRow item={e.item} />
+            <ResultRow ref={more.rowRef(e.item)} item={e.item} />
           ),
-        footer: <MoreFooter list={results} />,
+        footer: <MoreFooter list={results} showMore={more.showMore} />,
       }}
     >
       <Outcome words={q && data ? (scope ? spokenTogether(outcome, filtered) : outcome) : null} />

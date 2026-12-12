@@ -10,4 +10,6 @@ export const v14htl: V14HDict = {
   "day.obligationEnglandWales": "Pistang pangilin sa England at Wales",
   "day.obligationNotThisYear": "Hindi pistang pangilin ngayong taon",
   "day.obligationNotHonolulu": "Hindi pistang pangilin sa Diyosesis ng Honolulu",
+  "reminders.notChosen": "Piliin muna ang dasal.",
+  "liturgical.choice": "{first} o {last}",
 };

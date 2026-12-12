@@ -9,6 +9,13 @@ import type { PageInfo } from "./types";
 type Query = Record<string, string | number | boolean | null | undefined>;
 type Paged<T> = { items: T[]; page: PageInfo };
 
+/** What tells a row from every other: its kind with its id, or its slug where it has none. */
+function rowKey(row: unknown): unknown {
+  const { type, id, slug } = (row ?? {}) as { type?: string; id?: string; slug?: string };
+  const own = id ?? slug;
+  return own === undefined ? row : `${type ?? ""}:${own}`;
+}
+
 export type PagedState<T, R> = {
   /** Page 1's whole answer (counts, eras, …). */
   first: R | null;
@@ -65,7 +72,11 @@ export function usePagedList<T, R extends Paged<T> = Paged<T>>(
         if (!live.current) return;
         setMore((m) => {
           const base = m.key === key ? m.items : [];
-          return { key, items: [...base, ...res.data.items], page: res.data.page };
+          // A row added on the website meanwhile moves the others along: one that is here already
+          // is not drawn twice.
+          const here = new Set([...(first.data?.items ?? []), ...base].map(rowKey));
+          const fresh = res.data.items.filter((x) => !here.has(rowKey(x)));
+          return { key, items: [...base, ...fresh], page: res.data.page };
         });
       })
       .catch((e: unknown) => {

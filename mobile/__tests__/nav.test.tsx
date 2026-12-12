@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 import { Pressable, Text } from "react-native";
@@ -36,6 +36,7 @@ import {
   useNav,
 } from "@/routes/nav";
 import { useAccount } from "@/store/account";
+import { pressOf } from "./support/app";
 
 describe("a plain path opens inside the current tab", () => {
   it.each([
@@ -428,6 +429,67 @@ describe("useNav with expo-router", () => {
     jest.setSystemTime(Date.now() - 3_600_000);
     await fireEvent.press(row);
     await waitFor(() => expect(stack()).toHaveLength(4));
+  });
+
+  describe("Back pressed twice at once closes its own page only", () => {
+    /** A page's own Back, as the app bar and the screen reader's escape have it. */
+    function WithBack() {
+      const nav = useNav();
+      const back = () => (nav.canGoBack() ? nav.back() : nav.replace("/"));
+      return (
+        <Pressable testID="back" accessibilityRole="button" onPress={back}>
+          <Text>Back</Text>
+        </Pressable>
+      );
+    }
+    const files = { ...FILES, "(tabs)/(explore,content)/prayers/[slug]": WithBack };
+    const open = async (root: string, ...pages: string[]) => {
+      const r = await renderRouter(files as never, { initialUrl: root });
+      for (const page of pages) await act(async () => router.push(page as never));
+      return { r, stack: () => focusedStack(r.getRouterState() as NavState) };
+    };
+    /** Twice before the page has gone: what it draws is still there for the second press. */
+    const twice = async () => {
+      const back = pressOf(screen.getByTestId("back"));
+      await act(async () => {
+        back();
+        back();
+      });
+      await act(async () => jest.advanceTimersByTime(250));
+      await act(async () => back());
+    };
+
+    it("the page under it stays", async () => {
+      const { stack } = await open("/my-content", "/(tabs)/(content)/prayers/hail-mary");
+      await act(async () => router.push("/(tabs)/(content)/prayers/memorare" as never));
+      expect(stack()).toEqual(["my-content", "prayers/[slug]", "prayers/[slug]"]);
+      await twice();
+      expect(stack()).toEqual(["my-content", "prayers/[slug]"]);
+      // That page's own Back is another press, however soon it comes.
+      await twice();
+      expect(stack()).toEqual(["my-content"]);
+    });
+
+    it("so does the tab, where nothing is left to close", async () => {
+      const { r } = await open("/my-content", "/(tabs)/(content)/prayers/hail-mary");
+      await twice();
+      expect(r.getSegments()).toEqual(["(tabs)", "(content)", "my-content"]);
+    });
+
+    it("and Explore is not opened anew over itself", async () => {
+      const { r } = await open("/", "/(tabs)/(explore)/prayers/hail-mary");
+      const first = () => {
+        let state = r.getRouterState() as NavState & { routes: { key: string }[] };
+        while (state.routes[state.index ?? 0]?.state) {
+          state = state.routes[state.index ?? 0]!.state as typeof state;
+        }
+        return state.routes[0]!.key;
+      };
+      const before = first();
+      await twice();
+      expect(r.getSegments()).toEqual(["(tabs)", "(explore)"]);
+      expect(first()).toBe(before);
+    });
   });
 });
 
