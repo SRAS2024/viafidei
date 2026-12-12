@@ -28,7 +28,7 @@ import {
   savedSaints,
 } from "@/mycontent/saved";
 import { savedReadingHref } from "@/mycontent/SavedReadingCard";
-import type { Reminder } from "@/reminders/model";
+import { addDays, type Reminder } from "@/reminders/model";
 import { SACRAMENT_GROUPS } from "@/screens/sections";
 import { useAccount } from "@/store/account";
 import type { Favorite } from "@/store/favorites";
@@ -257,6 +257,25 @@ describe("the account's list merged with what waits here", () => {
       kept(FOREFATHERS, "Holy Forefathers", "2026-12-07T09:00:00Z"),
       kept(ADVENT, "Advent II", "2026-12-06T10:00:00Z"),
     ]);
+  });
+
+  it("many saved offline are merged in one pass, the last one first", () => {
+    const days = Array.from({ length: 1000 }, (_, i) => addDays("2026-12-06", i));
+    let looks = 0;
+    const local = days.map((date) =>
+      Object.defineProperty(kept(ADVENT, date, "2026-12-07T09:00:00Z"), "date", {
+        get: () => ((looks += 1), date),
+      }),
+    );
+    const merged = mergeSavedReadings(
+      [],
+      local,
+      days.map((date) => put({ ...ADVENT, date }, date)),
+    );
+    expect(merged.map((r) => r.title)).toEqual([...days].reverse());
+    expect(merged.every((r) => r.savedAt === "2026-12-07T09:00:00Z")).toBe(true);
+    expect(looks).toBeGreaterThanOrEqual(days.length);
+    expect(looks).toBeLessThan(days.length * 10);
   });
 });
 
