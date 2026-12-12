@@ -12,9 +12,10 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { bootAccount } from "@/account";
 import { onAgreementPrompt, promptAgreement } from "@/account/agreementPrompt";
 import { TermsNotice } from "@/account/TermsNotice";
-import { useCalmMoment } from "@/account/useCalmMoment";
+import { CALM_FOR_MS, useCalmMoment, whenAllIsHeard } from "@/account/useCalmMoment";
 import { useReduceMotion } from "@/a11y";
 import { useMagicTapPrayAlong } from "@/audio/magicTap";
+import { PrayAlongVoice } from "@/audio/PrayAlongVoice";
 import { probeHours } from "@/hours/availability";
 import { restoreDownloads } from "@/offline/downloads";
 import { FirstEntry } from "@/onboarding/FirstEntry";
@@ -42,7 +43,6 @@ import { translate } from "@/i18n";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { useNotificationTaps } from "@/inbox/useNotificationTaps";
 import { useOnboarding } from "@/onboarding/plan";
-import { whenWelcomeHeard } from "@/onboarding/welcome";
 import { useAccount } from "@/store/account";
 import { storesRead, whenStoresRead } from "@/store/phone";
 import { useSettings } from "@/store/settings";
@@ -71,9 +71,6 @@ function useStoresRead(): boolean {
   }, [ready]);
   return ready;
 }
-
-/** The tabs are seen before the page that asks comes over them. */
-const ASKED_AFTER_MS = 600;
 
 /**
  * Signed in, but the current Agreement is not yet accepted in this app: the Agreement screen
@@ -117,8 +114,8 @@ function AccountGate({ done }: { done: boolean }) {
     if (!held || !calm || asked.current === (version ?? "")) return undefined;
     let still = true;
     const id = setTimeout(() => {
-      void whenWelcomeHeard().then(() => still && promptAgreement("launch"));
-    }, ASKED_AFTER_MS);
+      void whenAllIsHeard().then(() => still && promptAgreement("launch"));
+    }, CALM_FOR_MS);
     return () => {
       still = false;
       clearTimeout(id);
@@ -207,6 +204,7 @@ function Navigation({ gate }: { gate: Gate }) {
       <View style={{ flex: 1 }} {...magicTap}>
         <AccountGate done={inside && gate.tabsMounted && onboardingDone} />
         <TermsNotice ready={inside && gate.tabsMounted && onboardingDone} />
+        <PrayAlongVoice />
         <View
           style={{ flex: 1 }}
           accessibilityElementsHidden={firstEntry}

@@ -30,7 +30,8 @@ const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismi
 jest.mock("expo-router", () => ({
   useSegments: () => [],
   useRouter: () => mockRouter,
-  useFocusEffect: () => undefined,
+  useFocusEffect: (run: () => void | (() => void)) =>
+    jest.requireActual<typeof import("react")>("react").useEffect(run, [run]),
 }));
 jest.mock("@/api", () => ({
   getAccountApi: () => ({ deleteAccount: mockDelete, logout: async () => undefined }),

@@ -148,8 +148,11 @@ async function logIn(app: Shown, member: Member) {
   await live(3000);
   expect(useAccount.getState().user?.id).toBe(member.id);
 }
-/** The page that asks is over the tabs, named by its title, and nothing else has been said. */
+/** It is calm for a while, and what the page in front had to say has been heard. */
+const calm = () => live(10_000);
+/** Then the page that asks is over the tabs, named by its title. */
 async function asksNow(app: Shown, title = TITLE) {
+  await calm();
   expect(app.getPathname()).toBe(PAGE);
   expect(screen.getAllByRole("header", { name: title }).length).toBeGreaterThan(0);
   expect(landedOn()).toBe("screen-title");
@@ -174,7 +177,6 @@ describe("a version that everybody must agree to, published while the app is ope
     const version = publish();
     await settle(HOUR / 2);
     await act(async () => router.navigate("/profile"));
-    await live(3000);
     await asksNow(app);
     expect(screen.getByTestId("agreement-changes")).toHaveTextContent(
       "The address for support changed.",
@@ -216,7 +218,6 @@ describe("a version that everybody must agree to, published while the app is ope
     online = true;
     await settle(HOUR);
     await comeBack();
-    await live(3000);
     await asksNow(app);
   });
 });
@@ -238,7 +239,6 @@ describe("never over a prayer", () => {
     expect([said(), landedOn()]).toEqual([[], undefined]);
     // Back on the tab's first page: the page comes, and the heart goes once she agrees.
     await act(async () => router.back());
-    await live(3000);
     await asksNow(app);
     await press("check-agreement");
     await press("agreement-submit");
@@ -258,7 +258,6 @@ describe("never over a prayer", () => {
       expect(useAccount.getState().agreementRequired).toBe(true);
       expect(app.getPathname()).toBe("/");
       await act(async () => usePlayer.setState({ state: "idle" }));
-      await live(3000);
       await asksNow(app);
     },
   );
@@ -268,6 +267,7 @@ describe("never over a prayer", () => {
     publish();
     await heartSentLater("glory-be");
     // Asked for at the calm moment, and closed.
+    await asksNow(app);
     await fireEvent.press(screen.getByRole("button", { name: "Close" }));
     await live(5000);
     await act(async () => router.navigate("/prayers/our-father"));
@@ -308,24 +308,23 @@ describe("at a login", () => {
   it("once for each version in each login: closed, it does not come again by itself; a newer one does, and so does the next login", async () => {
     publish();
     const app = await open(emma);
-    expect(app.getPathname()).toBe(PAGE);
+    await asksNow(app);
     await fireEvent.press(screen.getByRole("button", { name: "Close" }));
-    await live(3000);
+    await calm();
     expect(app.getPathname()).toBe("/");
     for (const tab of ["/profile", "/"]) {
       await act(async () => router.navigate(tab));
-      await live(5000);
+      await calm();
       expect(app.getPathname()).toBe(tab);
     }
     await settle(HOUR);
     await comeBack();
-    await live(5000);
+    await calm();
     expect(app.getPathname()).toBe("/");
     // Another version: asked for once more, and what both changed is told.
     publish("Two words are plainer.");
     await settle(HOUR);
     await comeBack();
-    await live(3000);
     await asksNow(app);
     expect(
       screen.getAllByTestId("agreement-changes").map((line) => line.props.children as string),
@@ -338,14 +337,15 @@ describe("at a login", () => {
     expect(app.getPathname()).toBe(PAGE);
     // Left there, she is in, and is asked once over the tabs like everybody else.
     await fireEvent.press(screen.getByRole("button", { name: "Back" }));
-    await live(15_000);
-    expect(app.getPathname()).toBe(PAGE);
+    await live(5000);
+    await asksNow(app);
     await fireEvent.press(screen.getByRole("button", { name: "Close" }));
-    await live(15_000);
+    await live(5000);
+    await calm();
     expect(app.getPathname()).toBe("/");
     await settle(HOUR);
     await comeBack();
-    await live(5000);
+    await calm();
     expect(app.getPathname()).toBe("/");
     expect(emma.accepted).toEqual(["2026-12-06"]);
   });

@@ -99,7 +99,7 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
         <Text variant="body" testID="delete-on-this-phone">
           {t("account.delete.onThisPhone")}
         </Text>
-        {error ? <Notice live tone="error" text={error} testID="delete-error" /> : null}
+        {error ? <Notice live="anywhere" tone="error" text={error} testID="delete-error" /> : null}
         <FormPanel inset={false}>
           <TextField
             ref={passwordRef}

@@ -769,7 +769,8 @@ describe("Calendar day (Today's parts)", () => {
     expect(within(panel).getByTestId("day-season")).toHaveTextContent("Ordinary Time");
     expect(within(panel).getByTestId("day-swatch", { includeHiddenElements: true })).toBeTruthy();
     expect(title.props.accessibilityRole).toBe("header");
-    expect(StyleSheet.flatten(title.props.style).textAlign).toBeUndefined();
+    const words = within(title).getByText(title.props.accessibilityLabel as string);
+    expect(StyleSheet.flatten(words.props.style).textAlign).toBeUndefined();
     expect(screen.getByTestId("day-date")).toHaveTextContent(/^\w+day, \w+ \d+, \d{4}$/);
     // Rank, Liturgical color, Sunday cycle, Weekday cycle, in the website's order.
     const facts = within(screen.getByTestId("facts"))
@@ -850,6 +851,7 @@ describe("Calendar day (Today's parts)", () => {
       expect(names).toEqual(["Readings", "Saints", "Prayer"]);
       const saints = within(chips).getByRole("button", { name: "Saints" });
       expect(saints.props.accessibilityHint).toBe("Moves to the section.");
+      await named();
       spy.mockClear();
       await fireEvent.press(saints);
       // renderRouter runs on fake timers: the jump focuses its heading 250 ms later.
@@ -940,6 +942,7 @@ describe("Calendar day (Today's parts)", () => {
       const box = await screen.findByRole("togglebutton", { name: "Save" });
       expect(box.props.accessibilityState).toMatchObject({ checked: false });
       expect(box.props.accessibilityHint).toBe("Keeps these readings in Saved Readings, in Saved.");
+      await named();
       // Under the readings' title line, before the readings themselves.
       const readings = within(screen.getByTestId("readings"));
       expect(readings.getByTestId("readings-title")).toBeTruthy();
@@ -957,6 +960,7 @@ describe("Calendar day (Today's parts)", () => {
       expect(useSavedReadings.getState().pending).toEqual([
         expect.objectContaining({ op: "put", title: "Saturday of the 34th Week in Ordinary Time" }),
       ]);
+      await spoken();
       expect(said).toHaveBeenCalledWith(
         "Saturday of the 34th Week in Ordinary Time added to Saved Readings.",
         { queue: true },
@@ -966,6 +970,10 @@ describe("Calendar day (Today's parts)", () => {
       expect(on.props.accessibilityHint).toBe(
         "They are in Saved Readings. Removes them, after asking.",
       );
+      // Saved by a double press: its second half does not ask to remove what its first one saved.
+      await fireEvent.press(on);
+      expect(alert).not.toHaveBeenCalled();
+      await named();
       await fireEvent.press(on);
       const [title, , buttons] = alert.mock.calls[0]! as [string, string, AlertButton[]];
       expect(title).toBe("Remove these readings from Saved Readings?");
@@ -975,6 +983,7 @@ describe("Calendar day (Today's parts)", () => {
       expect(useSavedReadings.getState().pending).toEqual([
         expect.objectContaining({ op: "delete" }),
       ]);
+      await spoken();
       expect(said).toHaveBeenCalledWith(
         "Saturday of the 34th Week in Ordinary Time removed from Saved Readings.",
         { queue: true },
@@ -1182,6 +1191,39 @@ describe("Section lists", () => {
     expect(screen.getByRole("button", { name: "c. 33: Pentecost" })).toBeExpanded();
     expect(screen.getByRole("link", { name: "Saint Peter the Apostle" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Oldest first" })).toBeChecked();
+  });
+
+  it("a link of an event opens the app's page, and one the app has no page for the browser", async () => {
+    const opened = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    const plain = FIXTURES["/history/events"]!;
+    FIXTURES["/history/events"] = (query) => {
+      const answer = plain(query) as { items: Record<string, unknown>[] };
+      const links = [
+        ...(answer.items[0]!.links as object[]),
+        {
+          label: "The miracle of Lanciano",
+          url: "https://etviafidei.com/miracles/lanciano",
+          external: false,
+        },
+      ];
+      return { ...answer, items: [{ ...answer.items[0], links }] };
+    };
+    try {
+      const app = await renderRouter(APP, { initialUrl: "/explore/history" });
+      await fireEvent.press(await screen.findByRole("button", { name: "c. 33: Pentecost" }));
+      const later = screen.getByRole("link", { name: "The miracle of Lanciano" });
+      expect(later.props.accessibilityHint).toBe("Opens in your browser.");
+      await fireEvent.press(later);
+      expect(opened.mock.calls).toEqual([["https://etviafidei.com/miracles/lanciano?app=1"]]);
+      const saint = screen.getByRole("link", { name: "Saint Peter the Apostle" });
+      expect(saint.props.accessibilityHint).toBeUndefined();
+      await fireEvent.press(saint);
+      expect(app.getPathname()).toBe("/saints/saint-peter");
+      expect(opened).toHaveBeenCalledTimes(1);
+    } finally {
+      FIXTURES["/history/events"] = plain;
+      opened.mockRestore();
+    }
   });
 
   it("History's theme filter is named once, without a doubled colon", async () => {
@@ -1415,6 +1457,7 @@ describe("Item pages", () => {
     expect(box.props.accessibilityHint).toBe(
       "Adds it to Prayers & Devotions in Saved, with a reminder every day.",
     );
+    await named();
     await fireEvent.press(box);
     await waitFor(() =>
       expect(useReminders.getState().items.filter((r) => r.kind !== "hour")).toEqual([
@@ -1433,6 +1476,7 @@ describe("Item pages", () => {
     expect(on.props.accessibilityHint).toBe(
       "It is in Prayers & Devotions, in Saved. Opens its reminder: the time, the days, or remove it.",
     );
+    await spoken();
     expect(said).toHaveBeenCalledWith(
       expect.stringMatching(
         /^Added to Prayers & Devotions in Saved\. A reminder comes every day at 8:00/,
@@ -1692,7 +1736,13 @@ describe("Item pages", () => {
   });
 });
 
+/** The page has been named: what is said now is said at once. */
+const named = () => act(async () => jest.advanceTimersByTime(1500));
+/** What was just asked for has been said (the voice waits a tick for a move that comes with it). */
+const spoken = () => act(async () => jest.advanceTimersByTime(1));
+
 /** Opens a page from inside the app (an outside link passes the shell's own filter first). */
+
 async function openInApp(url: string) {
   await renderRouter(APP, { initialUrl: "/" });
   await act(async () => router.push(url as never));
@@ -2123,11 +2173,14 @@ describe("Calendar", () => {
       const toToday = await screen.findByRole("button", { name: "Go to today" });
       expect(toToday).toBeDisabled();
       expect(toToday.props.accessibilityHint).toBe("Today is already shown.");
+      await named();
       await fireEvent.press(screen.getByRole("button", { name: "Next week" }));
       expect(screen.getByRole("button", { name: "Go to today" })).toBeEnabled();
+      await spoken();
       say.mockClear();
       await fireEvent.press(screen.getByRole("button", { name: "Go to today" }));
       expect(screen.getByRole("button", { name: "Go to today" })).toBeDisabled();
+      await spoken();
       expect(say).toHaveBeenCalledTimes(1);
       // The range between the arrows is only drawn (the strip's name says the week).
       const range = screen.getByTestId("week-range", { includeHiddenElements: true });

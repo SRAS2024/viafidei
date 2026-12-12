@@ -5,13 +5,14 @@ import { View } from "react-native";
 import type { ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import {
+  AnswerProblem,
   BoxRow,
   Blocks,
   DetailHeader,
   Eyebrow,
   Focusable,
-  Notice,
   PrayDailyBox,
+  SavedCopy,
   Screen,
   Skeleton,
   Text,
@@ -90,14 +91,9 @@ function Hour() {
         testID="hour-header"
       />
       <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
-        {res.status === "loading" && !d ? <Skeleton what={name} layout="detail" /> : null}
-        {!d && res.status === "error" ? (
-          <Notice
-            tone={res.error?.code === "offline" ? "offline" : "error"}
-            text={res.error?.code === "offline" ? t("offline.nothingSaved") : t("error.generic")}
-            testID="hour-error"
-          />
-        ) : null}
+        {res.status === "loading" ? <Skeleton what={name} layout="detail" /> : null}
+        <AnswerProblem answer={res} />
+        <SavedCopy answer={res} />
         {d?.parts?.map((p) => (
           <View key={p.heading} style={{ gap: space.tight, paddingBottom: space.close }}>
             <Text variant="subsection" accessibilityRole="header">

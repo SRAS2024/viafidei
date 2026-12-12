@@ -25,9 +25,56 @@ export type ScreenFocus = {
    * for a redraw that removes the focused element (Log out, Delete account). Returns a cancel.
    */
   focusHeading: (delayMs?: number) => () => void;
+  /**
+   * Runs `run` while the page is the one in front: now, or once it is. What it gives back runs
+   * when the page is left. Returns a cancel.
+   */
+  whileShown?: (run: () => Ending) => () => void;
 };
 
+type Ending = void | (() => void);
+
+/** What the parts of a page do while it is in front: `start` and `end` are the page's own. */
+export function createWhileShown() {
+  const all = new Set<{ run: () => Ending; end: Ending }>();
+  let inFront = false;
+  return {
+    add: (run: () => Ending) => {
+      const part = { run, end: inFront ? run() : undefined };
+      all.add(part);
+      return () => {
+        all.delete(part);
+        part.end?.();
+      };
+    },
+    start: () => {
+      inFront = true;
+      for (const part of all) part.end = part.run();
+    },
+    end: () => {
+      inFront = false;
+      for (const part of all) {
+        part.end?.();
+        part.end = undefined;
+      }
+    },
+  };
+}
+
 export const ScreenFocusContext = createContext<ScreenFocus | null>(null);
+
+let front: ScreenFocus | null = null;
+
+/** Said by each page as it comes to the front; what it gets back is for when it leaves. */
+export function comesToFront(page: ScreenFocus): () => void {
+  front = page;
+  return () => {
+    if (front === page) front = null;
+  };
+}
+
+/** The page in front now, for what is drawn outside of every page (the Now praying bar). */
+export const pageInFront = (): ScreenFocus | null => front;
 
 /** A press this long (or less) before the screen is left is what opened the next screen. */
 export const RETURN_WINDOW_MS = 1000;

@@ -158,7 +158,11 @@ afterEach(async () => {
   });
 });
 
-const said = () => say.mock.calls.map((c) => c[0] as string);
+/** What has been said, with what waits a tick for a move that may come with it (voice.ts). */
+const said = () => {
+  jest.advanceTimersByTime(1);
+  return say.mock.calls.map((c) => c[0] as string);
+};
 
 /**
  * What a press on `el` runs, found as fireEvent finds it (the components that drew it). Called
@@ -173,9 +177,11 @@ function pressOf(el: unknown): () => void {
   throw new Error("Nothing here answers a press.");
 }
 
+/** The page, once it has been named. */
 async function open(url = "/saved/journals") {
   const app = await renderRouter(APP, { initialUrl: "/" });
   await act(async () => router.navigate(url));
+  await act(async () => jest.advanceTimersByTimeAsync(800));
   return app;
 }
 

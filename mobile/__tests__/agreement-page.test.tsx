@@ -31,7 +31,8 @@ const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismi
 jest.mock("expo-router", () => ({
   useSegments: () => [],
   useRouter: () => mockRouter,
-  useFocusEffect: () => undefined,
+  useFocusEffect: (run: () => void | (() => void)) =>
+    jest.requireActual<typeof import("react")>("react").useEffect(run, [run]),
 }));
 
 /** The text as the server sends it, with the words the apps before 1.4 drew from it. */
@@ -144,8 +145,13 @@ async function pass(ms: number) {
   for (let left = ms; left >= 0; left -= 250) {
     await act(async () => void (await jest.advanceTimersByTimeAsync(Math.min(left, 250))));
   }
+  // What is said at once waits a tick for a move that comes with it.
+  await act(async () => void (await jest.advanceTimersByTimeAsync(1)));
 }
-const press = (id: string) => act(async () => fireEvent.press(screen.getByTestId(id)));
+const press = async (id: string) => {
+  await act(async () => fireEvent.press(screen.getByTestId(id)));
+  await pass(0);
+};
 /** Two presses before React has drawn the first one's answer. */
 const pressTwice = (id: string) =>
   act(async () => {
@@ -165,7 +171,8 @@ async function open() {
       <AgreementScreen />
     </SafeAreaProvider>,
   );
-  await pass(0);
+  // The page has been named.
+  await pass(800);
 }
 const stateOf = (id: string) =>
   screen.getByTestId(id).props.accessibilityState as Record<string, boolean>;

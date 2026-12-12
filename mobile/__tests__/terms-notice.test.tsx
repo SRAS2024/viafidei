@@ -22,6 +22,8 @@ import {
 import { TermsNotice, TERMS_NOTICE_DELAY_MS } from "@/account/TermsNotice";
 import type { AgreementCheck, AgreementDoc, AgreementStanding, User } from "@/api/account";
 import { ApiError } from "@/api/errors";
+import { announce } from "@/a11y";
+import { forgetTheVoice } from "@/a11y/voice";
 import { usePlayer, type PlayerState } from "@/audio";
 import { translate } from "@/i18n";
 import { useAccount } from "@/store/account";
@@ -36,7 +38,8 @@ const mockWhere = { segments: EXPLORE };
 jest.mock("expo-router", () => ({
   useSegments: () => mockWhere.segments,
   useRouter: () => mockRouter,
-  useFocusEffect: () => undefined,
+  useFocusEffect: (run: () => void | (() => void)) =>
+    jest.requireActual<typeof import("react")>("react").useEffect(run, [run]),
 }));
 /** The welcome after a sign-in: heard at once, unless a test holds it. */
 const mockWelcome = { heard: Promise.resolve() as Promise<void> };
@@ -148,6 +151,7 @@ const play = (state: PlayerState) => act(async () => usePlayer.setState({ state 
 
 beforeEach(async () => {
   jest.useFakeTimers({ now: new Date(2027, 2, 2, 12, 0) });
+  forgetTheVoice();
   mockWhere.segments = EXPLORE;
   mockWelcome.heard = Promise.resolve();
   Object.assign(mockServer, {
@@ -298,6 +302,17 @@ describe("the notice", () => {
       ["OK", "cancel"],
     ]);
     expect(options).toMatchObject({ cancelable: true });
+  });
+
+  it("what the page in front is saying is heard to its end first", async () => {
+    await learn(standingOf(OLD));
+    await launch();
+    await pass(TERMS_NOTICE_DELAY_MS - 500);
+    announce("Something went wrong. Please try again.");
+    await pass(1500);
+    expect(shown()).toEqual([]);
+    await pass(2000);
+    expect(shown()).toHaveLength(1);
   });
 
   it("OK closes it for good: not at the next launch, nor at the next sign-in; another version is told again", async () => {

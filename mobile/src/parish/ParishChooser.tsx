@@ -1,33 +1,36 @@
-import * as Location from "expo-location";
 import { useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
-import { Linking, TextInput, View } from "react-native";
+import { type TextInput, View } from "react-native";
 
-import { announce, spoken, type ViewRef } from "@/a11y";
-import { getApiClient } from "@/api";
-import { ApiError } from "@/api/errors";
+import { announce, spoken, useAnnounced, type ViewRef } from "@/a11y";
 import { usePagedList } from "@/api/paged";
-import type { NearPage, ParishSummary } from "@/api/types";
+import type { ParishSummary } from "@/api/types";
 import {
+  AnswerProblem,
   Button,
   ButtonRow,
   Eyebrow,
   Focusable,
   Notice,
+  SavedCopy,
   Skeleton,
   Text,
   TextField,
   useAnchors,
+  useScreenFocus,
 } from "@/components";
-import { counted, deviceLocaleTags, pluralMessage, useT, type Translate } from "@/i18n";
+import { deviceLocaleTags, pluralMessage, useT, type Translate } from "@/i18n";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { distanceLabel, parishDistance, usesMiles, widenedLine } from "@/screens/distance";
+import { MoreFooter } from "@/screens/SectionParts";
 import { parishNoticeText } from "@/screens/withdrawn";
 import type { ParishNotice } from "@/store/settings";
 import { webPanel } from "@/profile/look";
 import { dismissParishNotice } from "@/sync/account";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
+import { useParishesNear } from "./near";
+import { LOCATOR, NearNotice } from "./NearNotice";
 
 /**
  * "Your parish, <name>, is no longer listed", with the reason in words: Choose another parish
@@ -44,6 +47,7 @@ export function WithdrawnNotice({
 }) {
   const t = useT();
   const anchors = useAnchors();
+  const screen = useScreenFocus();
   const choose = () => {
     anchors.jumpTo("parish-search");
     setTimeout(() => searchRef.current?.focus(), 450);
@@ -77,6 +81,8 @@ export function WithdrawnNotice({
               testID="parish-withdrawn-dismiss"
               onPress={() => {
                 dismissParishNotice();
+                // The notice goes, and this button with it.
+                screen?.focusHeading(250);
                 announce(t("parish.withdrawn.dismissed"));
               }}
             />
@@ -157,37 +163,6 @@ function ParishEntry({
   );
 }
 
-type Near =
-  | { state: "idle" }
-  | { state: "asking" }
-  | { state: "denied"; canAsk: boolean }
-  | { state: "failed" }
-  | { state: "done"; page: NearPage };
-
-/**
- * Coarse location only (about a kilometre), rounded again before it leaves the device, and
- * only when Parishes near me is tapped, as the location purpose string says (it names the
- * parish directory's Use my location beside it: findParishesNear, @/screens/parishes).
- */
-async function findNear(): Promise<NearPage | "denied" | "denied-final"> {
-  const perm = await Location.requestForegroundPermissionsAsync();
-  if (perm.status !== "granted") return perm.canAskAgain ? "denied" : "denied-final";
-  const position = await Promise.race([
-    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }),
-    new Promise<null>((resolve) => setTimeout(() => resolve(null), 15_000)),
-  ]).then(async (p) => p ?? (await Location.getLastKnownPositionAsync()));
-  if (!position) throw new Error("no position");
-  const round = (n: number) => Math.round(n * 100) / 100;
-  const res = await getApiClient().get<NearPage>("/parishes/near", {
-    query: {
-      lat: round(position.coords.latitude),
-      lon: round(position.coords.longitude),
-      limit: 25,
-    },
-  });
-  return res.data;
-}
-
 /**
  * Choosing a parish (DESIGN-1.1 §6.1 state A): Parishes near me first (it runs only when
  * tapped, then says how many it found), then the directory by name, town or postal code.
@@ -200,95 +175,48 @@ export function ParishChooser({
 }) {
   const t = useT();
   const router = useNav();
+  const anchors = useAnchors();
   const miles = usesMiles(t.locale, deviceLocaleTags());
+  const nearMe = useRef<ViewRef>(null);
+  useEffect(() => anchors.register(LOCATOR, nearMe), [anchors]);
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
-  const [near, setNear] = useState<Near>({ state: "idle" });
+  const near = useParishesNear();
   useEffect(() => {
     const id = setTimeout(() => setQ(text.trim().slice(0, 100)), 400);
     return () => clearTimeout(id);
   }, [text]);
   const list = usePagedList<ParishSummary>(q ? "/parishes" : null, { q, pageSize: 30 });
   const total = list.page?.total ?? 0;
-  useEffect(() => {
-    if (q && list.status === "ready" && list.page) {
-      announce(
-        total
-          ? pluralMessage(t.locale, "site:listSearch.results", total, { query: q })
-          : t("site:listSearch.none", { query: q }),
-      );
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, list.status, total]);
+  const outcome = total
+    ? pluralMessage(t.locale, "site:listSearch.results", total, { query: q })
+    : t("site:listSearch.none", { query: q });
+  useAnnounced(q && list.status === "ready" ? outcome : null);
 
   const open = (p: { slug: string; title: string }) =>
     router.push(pathForItem({ type: "parish", slug: p.slug, title: p.title }) ?? "/parish");
-
-  const locate = () => {
-    setNear({ state: "asking" });
-    findNear()
-      .then((r) => {
-        if (r === "denied" || r === "denied-final") {
-          setNear({ state: "denied", canAsk: r === "denied" });
-          return;
-        }
-        setNear({ state: "done", page: r });
-        announce(
-          r.items.length ? counted(t, "parish.nearFound", r.items.length) : t("parish.nearNone"),
-        );
-      })
-      .catch((e: unknown) => {
-        setNear({ state: "failed" });
-        if (!(e instanceof ApiError)) announce(t("site:parishes.locate.unavailable"));
-      });
-  };
 
   return (
     <View testID="parish-chooser">
       <View style={{ padding: space.gutter, gap: space.close }}>
         {/* The website's locator button (.vf-locator: outlined, "Use my location"). */}
         <Button
+          ref={nearMe}
           testID="near-me"
           variant="secondary"
           label={t("parish.nearMe")}
-          busy={near.state === "asking"}
+          busy={near.asking}
           block
-          onPress={locate}
+          onPress={() => void near.locate()}
         />
-        {near.state === "asking" ? (
-          <Text variant="meta" tone="faint" accessibilityLiveRegion="polite">
+        {near.asking ? (
+          <Text variant="meta" tone="faint">
             {t("site:parishes.locate.locating")}
           </Text>
         ) : null}
-        {near.state === "denied" ? (
-          <Notice
-            live
-            text={t("parish.locationDenied")}
-            action={
-              <Button
-                variant="secondary"
-                label={near.canAsk ? t("site:parishes.locate.tryAgain") : t("parish.openSettings")}
-                onPress={() => (near.canAsk ? locate() : void Linking.openSettings())}
-              />
-            }
-          />
-        ) : null}
-        {near.state === "failed" ? (
-          <Notice
-            live
-            tone="error"
-            text={t("site:parishes.locate.lookupFailed")}
-            action={
-              <Button
-                variant="secondary"
-                label={t("site:parishes.locate.tryAgain")}
-                onPress={locate}
-              />
-            }
-          />
-        ) : null}
+        {near.problem ? <NearNotice problem={near.problem} locate={near.locate} /> : null}
       </View>
-      {near.state === "done" ? (
+      {near.page ? (
         <View testID="near-results">
           <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.tight }}>
             <Eyebrow accessibilityRole="header">{t("parish.near")}</Eyebrow>
@@ -327,20 +255,25 @@ export function ParishChooser({
         />
       </View>
       {q && list.status === "loading" ? <Skeleton what={t("site:nav.parishes")} rows={6} /> : null}
-      {q && list.status === "error" && list.error ? (
+      {q && list.error ? (
         <View style={{ padding: space.gutter }}>
-          <Notice
-            live
-            tone={list.error.code === "offline" ? "offline" : "error"}
-            text={list.error.code === "offline" ? t("offline.nothingSaved") : t("error.generic")}
-            action={<Button variant="secondary" label={t("error.retry")} onPress={list.reload} />}
+          <AnswerProblem
+            answer={list}
+            serverWords={t("error.generic")}
+            // The results come under the field.
+            onLoaded={() => anchors.jumpTo("parish-search")}
           />
+        </View>
+      ) : null}
+      {q && list.copy ? (
+        <View style={{ padding: space.gutter }}>
+          <SavedCopy answer={list} />
         </View>
       ) : null}
       {q && list.status === "ready" && !list.items.length ? (
         <View style={{ paddingHorizontal: space.gutter }}>
           <Text variant="note" tone="soft">
-            {t("site:listSearch.none", { query: q })}
+            {outcome}
           </Text>
         </View>
       ) : null}
@@ -354,16 +287,7 @@ export function ParishChooser({
           />
         ))}
       </View>
-      {list.hasMore ? (
-        <View style={{ padding: space.gutter }}>
-          <Button
-            variant="secondary"
-            label={t("list.showMore")}
-            busy={list.loadingMore}
-            onPress={list.loadMore}
-          />
-        </View>
-      ) : null}
+      {q ? <MoreFooter list={list} /> : null}
     </View>
   );
 }

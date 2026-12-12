@@ -192,8 +192,7 @@ function ItemsList({ section }: { section: SectionKey }) {
     filter: filter ?? undefined,
     pageSize: grouped ? 60 : 30,
   });
-  const total = list.page?.total ?? 0;
-  const refreshControl = usePullToRefresh(list.items, list.error, list.reload);
+  const refreshControl = usePullToRefresh(list.reload, { saved: list.items.length > 0 });
   const filters = meta?.filters ?? [];
   const { windowClass, multiColumn } = useWindowClass();
   const numColumns = grouped ? 1 : gridColumnsFor(windowClass, multiColumn);
@@ -215,15 +214,7 @@ function ItemsList({ section }: { section: SectionKey }) {
           />
         </View>
       ) : null}
-      <ListNotices
-        status={list.status}
-        error={list.error}
-        offline={Boolean(list.offline)}
-        count={list.items.length}
-        title={title}
-        cards
-        reload={list.reload}
-      />
+      <ListNotices list={list} title={title} cards />
     </>
   );
   const screenProps = {
@@ -259,16 +250,7 @@ function ItemsList({ section }: { section: SectionKey }) {
             <SectionCard item={item} section={section} fill={numColumns > 1} />
           </View>
         ),
-        footer: (
-          <MoreFooter
-            hasMore={list.hasMore}
-            loadingMore={list.loadingMore}
-            moreFailed={Boolean(list.moreError)}
-            onMore={list.loadMore}
-            shown={list.items.length}
-            total={total}
-          />
-        ),
+        footer: <MoreFooter list={list} />,
       }}
     >
       {head}
@@ -289,8 +271,7 @@ function HistoryList() {
     pageSize: 60,
   });
   const filters = catalog.data?.sections.find((s) => s.key === "history")?.filters ?? [];
-  const total = list.page?.total ?? 0;
-  const refreshControl = usePullToRefresh(list.items, list.error, list.reload);
+  const refreshControl = usePullToRefresh(list.reload, { saved: list.items.length > 0 });
   return (
     <Screen<HistoryEvent>
       header="explore"
@@ -304,16 +285,7 @@ function HistoryList() {
         data: list.items,
         keyExtractor: (e) => `${e.type}:${e.slug}`,
         renderItem: (e) => <HistoryRow e={e} />,
-        footer: (
-          <MoreFooter
-            hasMore={list.hasMore}
-            loadingMore={list.loadingMore}
-            moreFailed={Boolean(list.moreError)}
-            onMore={list.loadMore}
-            shown={list.items.length}
-            total={total}
-          />
-        ),
+        footer: <MoreFooter list={list} />,
       }}
     >
       {hero}
@@ -345,15 +317,7 @@ function HistoryList() {
           ]}
         />
       </View>
-      <ListNotices
-        status={list.status}
-        error={list.error}
-        offline={false}
-        count={list.items.length}
-        title={title}
-        cards={false}
-        reload={list.reload}
-      />
+      <ListNotices list={list} title={title} cards={false} />
     </Screen>
   );
 }

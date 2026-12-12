@@ -8,20 +8,16 @@
  * and nothing is read twice.
  */
 import type { ComponentRef, RefObject } from "react";
-import { AccessibilityInfo, type TextInput } from "react-native";
+import type { TextInput } from "react-native";
 
+import { moveCursor } from "@/a11y";
 import { askFirst } from "@/components";
 import type { Translate } from "@/i18n";
 
 /** The refused field takes the keyboard and the screen reader at once. */
 export function focusField(ref: RefObject<ComponentRef<typeof TextInput> | null>): void {
-  const field = ref.current;
-  if (!field) return;
-  field.focus();
-  setTimeout(() => {
-    const node = ref.current;
-    if (node) AccessibilityInfo.sendAccessibilityEvent(node, "focus");
-  }, 60);
+  ref.current?.focus();
+  moveCursor(() => ref.current, 60);
 }
 
 /** "Delete your account?" (DESIGN-1.1 §5.4); `onDelete` opens the password screen. */

@@ -250,6 +250,15 @@ function routeOf(input: string): string {
   return "/";
 }
 
+/**
+ * Pure and tested: the app's own page for a link that came with the content, or null where it has
+ * none (a kind of page the website was given after this version): then the browser opens it.
+ */
+export function pageForLink(url: string): string | null {
+  const route = routeForIncoming(url);
+  return route === "/" ? null : route;
+}
+
 /** An address of the website's own: the site, then its path, query and fragment. */
 const OWN_PAGE = /^(https:\/\/(?:www\.)?etviafidei\.com)(\/[^?#]*)?(\?[^#]*)?(#.*)?$/i;
 

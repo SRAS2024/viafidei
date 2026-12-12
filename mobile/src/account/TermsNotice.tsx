@@ -3,15 +3,14 @@ import { Alert } from "react-native";
 
 import { getAccountApi } from "@/api";
 import { useT } from "@/i18n";
-import { whenWelcomeHeard } from "@/onboarding/welcome";
 import { useNav } from "@/routes/nav";
 import { useAccount } from "@/store/account";
 import { lastAgreedTo, termsDue, useTerms } from "@/store/terms";
 import { changesSince, changesText } from "./termsChanges";
-import { useCalmMoment } from "./useCalmMoment";
+import { CALM_FOR_MS, useCalmMoment, whenAllIsHeard } from "./useCalmMoment";
 
-/** The tabs are seen, and their heading named, before the notice comes over them. */
-export const TERMS_NOTICE_DELAY_MS = 1500;
+/** The calm before the notice comes over the tabs. */
+export const TERMS_NOTICE_DELAY_MS = CALM_FOR_MS;
 
 /**
  * "The Terms & Conditions were updated" (1.4, design D8; the owner: members "will be notified
@@ -22,7 +21,7 @@ export const TERMS_NOTICE_DELAY_MS = 1500;
  * version that must be agreed to opens its page instead (AccountGate).
  *
  * It comes at a calm moment (useCalmMoment), and, after a sign-in, once the welcome was heard to
- * its end. Mounted once, by the root.
+ * its end, as whatever else is being said. Mounted once, by the root.
  */
 export function TermsNotice({ ready }: { ready: boolean }) {
   const t = useT();
@@ -61,7 +60,7 @@ export function TermsNotice({ ready }: { ready: boolean }) {
       );
     };
     const id = setTimeout(() => {
-      void Promise.all([textOf(version, t.locale), whenWelcomeHeard()]).then(([doc]) => {
+      void Promise.all([textOf(version, t.locale), whenAllIsHeard()]).then(([doc]) => {
         // Without the text there is nothing to say yet: the next time a tab's first page opens.
         if (!still || !doc || up.current) return;
         const agreed = lastAgreedTo(userId, useTerms.getState());

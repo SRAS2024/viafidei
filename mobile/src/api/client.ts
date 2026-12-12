@@ -39,6 +39,8 @@ export type ApiResult<T> = {
   /** network: fresh 200; revalidated: 304 confirmed the cached copy; cache: network failed. */
   source: "network" | "revalidated" | "cache";
   stale: boolean;
+  /** Why it is the copy on this phone (source "cache"). */
+  failure?: ApiError;
   /** Set when the server redirected an old slug (§1.3): the final URL. */
   redirectedTo?: string;
 };
@@ -227,10 +229,16 @@ export class ApiClient {
     const base = (await this.opts.baseUrl()).replace(/\/+$/, "");
     const url = `${base}${path}${buildQuery(this.withLang(opts))}`;
 
+    let lastError: ApiError | null = null;
     const fromCache = (): ApiResult<T> | null => {
       if (!hit) return null;
       try {
-        return { data: JSON.parse(hit.body) as T, source: "cache", stale: true };
+        return {
+          data: JSON.parse(hit.body) as T,
+          source: "cache",
+          stale: true,
+          failure: lastError ?? undefined,
+        };
       } catch {
         return null;
       }
@@ -238,7 +246,6 @@ export class ApiClient {
 
     const login = this.opts.login?.();
     let refreshed = false;
-    let lastError: ApiError | null = null;
     for (let attempt = 0; attempt < this.opts.maxAttempts; attempt++) {
       // Given up by the caller (while this waited to try again): no further try.
       if (opts.signal?.aborted) break;
