@@ -2,10 +2,11 @@ import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { announce, useVoiceFor, type ViewRef } from "@/a11y";
+import { announce, focusScreenReaderOn, useVoiceFor, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import type { PrayAlongTarget } from "@/audio/engine";
 import type {
+  ApiErrorCode,
   GuideBody,
   ItemBody as Body,
   ItemDetail,
@@ -15,6 +16,7 @@ import type {
 } from "@/api/types";
 import {
   AnchorHeading,
+  AnswerProblem,
   Button,
   ButtonRow,
   ChipGroup,
@@ -33,12 +35,13 @@ import {
   PrayerAccordions,
   PrayerView,
   pressedLook,
+  SavedCopy,
   Screen,
   Skeleton,
   Text,
   useAnchors,
 } from "@/components";
-import { counted, useT } from "@/i18n";
+import { counted, type MessageKey, useT } from "@/i18n";
 import {
   headingWords,
   lineWords,
@@ -110,6 +113,20 @@ export function JumpLinks({ links }: { links: { id: string; title: string; lang?
       </View>
     </View>
   );
+}
+
+/** Pure and tested: the name of an item's page that could not be opened. */
+export function failureTitle(code: ApiErrorCode): MessageKey {
+  switch (code) {
+    case "offline":
+      return "offline.title";
+    case "not_found":
+      return "notFound.title";
+    case "withdrawn":
+      return "error.withdrawn";
+    default:
+      return "error.title";
+  }
 }
 
 function Mysteries({
@@ -531,15 +548,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
     handed ||
     keptTitle ||
     (mineWhenWithdrawn?.key === withdrawnKey ? mineWhenWithdrawn?.name : null) ||
-    (failure === "offline"
-      ? t("offline.title")
-      : failure === "not_found"
-        ? t("notFound.title")
-        : failure === "withdrawn"
-          ? t("error.withdrawn")
-          : failure
-            ? t("error.title")
-            : t("site:common.loading"));
+    (failure ? t(failureTitle(failure)) : t("site:common.loading"));
   const titlePending = !d?.title && !handed && !keptTitle && !failure;
   const body = (d?.body ?? {}) as Body;
   // The page's own words are in English where the website has not translated them.
@@ -566,7 +575,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
       : null;
   const notices = d ? (
     <>
-      {item.offline ? <Notice tone="offline" text={t("offline.showingSaved")} /> : null}
+      <SavedCopy answer={item} testID="item-offline" />
       {movedNote ? <Notice live text={movedNote} testID="item-moved" /> : null}
     </>
   ) : null;
@@ -591,7 +600,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
         headingRef={headingRef}
         testID="item-header"
       >
-        {d && (item.offline || movedNote) ? (
+        {d && (item.copy || movedNote) ? (
           <View style={{ marginTop: space.close, gap: space.close }}>{notices}</View>
         ) : null}
         {parish ? (
@@ -658,22 +667,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
       ) : null}
       {item.status === "error" && item.error && !withdrawn ? (
         <View style={{ paddingHorizontal: space.gutter }}>
-          <Notice
-            live
-            tone={item.error.code === "offline" ? "offline" : "error"}
-            text={
-              item.error.code === "offline"
-                ? t("offline.nothingSaved")
-                : item.error.code === "not_found"
-                  ? t("notFound.body")
-                  : t("error.generic")
-            }
-            action={
-              item.error.code === "not_found" ? undefined : (
-                <Button variant="secondary" label={t("error.retry")} onPress={item.reload} />
-              )
-            }
-          />
+          <AnswerProblem answer={item} />
         </View>
       ) : null}
       {withdrawn ? (
@@ -707,6 +701,8 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
                       testID="item-withdrawn-remove"
                       onPress={() => {
                         removeFavorite(type, slug);
+                        // There is nothing more to remove here: the button goes.
+                        focusScreenReaderOn(headingRef, 250);
                         announce(t("favorites.removed", { title: keptTitle || handed || title }));
                       }}
                     />

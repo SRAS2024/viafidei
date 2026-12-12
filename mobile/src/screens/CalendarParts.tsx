@@ -7,10 +7,10 @@
  * own extras sit inside it (the week strip, Go to today, the chips to the day's parts) or under
  * it (the saints, the prayer of the day with Pray along, the Hours).
  */
-import { useEffect, useState, type ReactNode, type Ref } from "react";
+import { useEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from "react";
 import { useWindowDimensions, View } from "react-native";
 
-import { spoken, type ViewRef } from "@/a11y";
+import { focusScreenReaderOn, spoken, useVoiceFor, type ViewRef } from "@/a11y";
 import { useApiResource, type ResourceState } from "@/api/hooks";
 import type { Fact, LiturgicalDay, Readings, ReadingsResponse, Today } from "@/api/types";
 import {
@@ -32,7 +32,7 @@ import { CHURCHES, type Church } from "@/store/settings";
 import { useTheme } from "@/theme";
 import { liturgical, normalizeLiturgicalColor, siteRadius, space } from "@/theme/tokens";
 import { DayBodySkeleton, DayChips, DayNotices, dayResult, massOf } from "./DayView";
-import { celebrationWords, obligationWords } from "./dayWords";
+import { celebrationWords, dayObligation } from "./dayWords";
 import { rankLabel, seasonLabel } from "./liturgyWords";
 import { formatDate } from "./time";
 
@@ -156,10 +156,7 @@ export function CalendarField({
  */
 export function calendarFacts(t: Translate, day: LiturgicalDay): Fact[] {
   const rank = rankLabel(t, day);
-  const obligation =
-    day.holyDayOfObligation && day.obligationLabel
-      ? obligationWords(t, day.obligationLabel, day.lang).text
-      : null;
+  const obligation = dayObligation(t, day)?.text;
   const colour = day.color ? t(`liturgical.${normalizeLiturgicalColor(day.color)}` as const) : null;
   const facts: (Fact | null)[] = [
     rank
@@ -183,8 +180,17 @@ export function calendarFacts(t: Translate, day: LiturgicalDay): Fact[] {
 }
 
 /** The day's opening in the panel: the season and its colour, the celebration, the date, the facts. */
-function CalendarDayHeader({ data, date }: { data: Today; date: string }) {
+function CalendarDayHeader({
+  data,
+  date,
+  headingRef,
+}: {
+  data: Today;
+  date: string;
+  headingRef: RefObject<ViewRef | null>;
+}) {
   const t = useT();
+  const voice = useVoiceFor();
   const { colors } = useTheme();
   const day = data.day;
   const cal = data.calendar;
@@ -215,17 +221,24 @@ function CalendarDayHeader({ data, date }: { data: Today; date: string }) {
               <Eyebrow lang={season === day.seasonLabel ? day.lang : undefined}>{season}</Eyebrow>
             </View>
           ) : null}
-          <Text
-            variant="subsection"
+          <View
+            ref={headingRef}
+            accessible
             accessibilityRole="header"
-            lang={name?.lang}
-            textBreakStrategy="balanced"
-            lineBreakStrategyIOS="push-out"
-            style={{ marginTop: space.hair }}
+            accessibilityLabel={name?.text}
+            accessibilityLanguage={voice(name?.lang)}
             testID="celebration"
           >
-            {name?.text}
-          </Text>
+            <Text
+              variant="subsection"
+              lang={name?.lang}
+              textBreakStrategy="balanced"
+              lineBreakStrategyIOS="push-out"
+              style={{ marginTop: space.hair }}
+            >
+              {name?.text}
+            </Text>
+          </View>
           <Text
             variant="note"
             italic
@@ -322,8 +335,9 @@ function CalendarReadings({
   if (!readings) return null;
   // The Mass whose readings are drawn (the chosen one once they have come).
   const shownMass = mass && chosen.data?.readings ? mass : null;
+  const title = readings.title ? celebrationWords(t, readings.title, "en") : null;
   const titleLine = [
-    readings.title && celebrationWords(t, readings.title, "en").text,
+    title?.text,
     readings.lectionaryNumber
       ? t("calendar.lectionary", { number: readings.lectionaryNumber })
       : null,
@@ -343,6 +357,7 @@ function CalendarReadings({
                 variant="note"
                 italic
                 tone="soft"
+                lang={title?.lang}
                 accessibilityLabel={spoken(titleLine)}
                 testID="readings-title"
               >
@@ -394,13 +409,20 @@ export function CalendarDayResult({
   onJumped?: () => void;
 }) {
   const { shown, failed } = dayResult(day, date, church);
+  const headingRef = useRef<ViewRef>(null);
   return (
     <View testID="day-state">
-      <DayNotices day={day} failed={failed} shown={shown} inset={0} />
+      <DayNotices
+        day={day}
+        failed={failed}
+        shown={shown}
+        inset={0}
+        onLoaded={() => focusScreenReaderOn(headingRef, 250)}
+      />
       {day.status === "loading" && !shown ? <DayBodySkeleton what={what} inset={0} /> : null}
       {shown ? (
         <View key={`${date}|${church}`}>
-          <CalendarDayHeader data={shown} date={date} />
+          <CalendarDayHeader data={shown} date={date} headingRef={headingRef} />
           {/* The app's own: chips that jump to the day's parts (Today's, 1.1). */}
           <DayChips data={shown} hoursShown={hours} inset={0} />
           <CalendarReadings

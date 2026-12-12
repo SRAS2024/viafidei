@@ -30,12 +30,12 @@ export function stepMonth(shown: Month, n: number): Month | null {
  */
 export function MonthHeader({
   shown,
-  onShow,
+  onMonth,
   onStep,
   testIDPrefix = "",
 }: {
   shown: Month;
-  onShow: (month: Month) => void;
+  onMonth: (month: Month) => void;
   onStep?: (n: number) => void;
   testIDPrefix?: string;
 }) {
@@ -46,7 +46,7 @@ export function MonthHeader({
     if (onStep) return onStep(n);
     // Past the last month there is, the one that stays says that it does.
     const next = stepMonth(shown, n) ?? shown;
-    onShow(next);
+    onMonth(next);
     announce(nameOf(next));
   };
   return (
@@ -115,7 +115,7 @@ export function DatePicker({
       testID="date-picker"
     >
       <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
-        <MonthHeader shown={shown} onShow={setShown} />
+        <MonthHeader shown={shown} onMonth={setShown} />
         <MonthGrid
           month={shown}
           value={value}

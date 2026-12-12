@@ -71,9 +71,21 @@ const READINGS = (title: string, date: string) => ({
     },
   ],
 });
-/** The answer is for the date asked (the pages draw no other); its day is one of the two. */
+/**
+ * The Assumption for a reader in Britain whose nation is not known (the phone's zone is the same
+ * in all four): no holy day of obligation as a fact, and words that say where it is one.
+ */
+const ASSUMPTION_IN_BRITAIN = {
+  ...CONCEPTION,
+  date: "2025-08-15",
+  celebration: "The Assumption of the Blessed Virgin Mary",
+  holyDayOfObligation: null,
+  obligationLabel: "Holy day of obligation in England and Wales",
+};
+let mockBritain = false;
+/** The answer is for the date asked (the pages draw no other); its day is one of the three. */
 const mockDay = (date: string) => {
-  const day = date === AMBROSE.date ? AMBROSE : CONCEPTION;
+  const day = mockBritain ? ASSUMPTION_IN_BRITAIN : date === AMBROSE.date ? AMBROSE : CONCEPTION;
   return {
     date,
     calendar: { church: "roman", available: true, id: "roman-us", name: "Calendarium" },
@@ -139,6 +151,22 @@ describe("the main page", () => {
     expect(top.getByText("Mariä Empfängnis")).toBeTruthy();
     expect(top.getByText("Gebotener Feiertag")).toBeTruthy();
     expect(screen.queryByText(/Immaculate|Holy day/)).toBeNull();
+  });
+
+  it("in Britain: where it is a holy day of obligation, on the main page and in the Calendar", async () => {
+    mockBritain = true;
+    try {
+      await open("en", "/");
+      const top = within(await screen.findByTestId("home-celebration"));
+      expect(top.getByText("Holy day of obligation in England and Wales")).toBeTruthy();
+      await act(async () => router.push("/calendar?date=2025-08-15" as never));
+      await screen.findByTestId("celebration");
+      expect(facts()[0]).toBe("Rank: Solemnity, Holy day of obligation in England and Wales");
+      await speak("pl");
+      expect(facts()[0]).toMatch(/, Święto nakazane w Anglii i Walii$/);
+    } finally {
+      mockBritain = false;
+    }
   });
 });
 

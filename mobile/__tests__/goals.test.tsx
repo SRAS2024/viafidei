@@ -760,6 +760,8 @@ describe("the checklist", () => {
     await settle();
     await settle();
     expect(screen.queryByTestId("step-s2")).toBeNull();
+    // The step went under the screen reader: it is put on the next one.
+    expect(landedOn()).toBe("step-s3");
     expect(screen.getByTestId("tick-refused")).toHaveTextContent(/step.*no longer/i);
     expect(said()).toEqual(["That step is no longer in this goal."]);
     // It is told once: not again the next time the goal is opened.
@@ -1766,7 +1768,9 @@ describe("the member goes meanwhile", () => {
     await press("goal-archive");
     await act(async () => signOut());
     await act(async () => go());
-    await settle();
+    // The landing is drawn, and then it is named.
+    for (let i = 0; i < 5; i++) await settle();
+    expect(landedOn()).toBe("landing-heading");
     expect(said()).toEqual([]);
     expect(useGoals.getState()).toMatchObject({ owner: null, current: [], completed: [] });
     expect(screen.queryByTestId("screen-goal")).toBeNull();

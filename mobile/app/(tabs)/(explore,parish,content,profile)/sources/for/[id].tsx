@@ -5,11 +5,12 @@ import { useVoiceFor } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import type { ItemSources } from "@/api/types";
 import {
-  Button,
+  AnswerProblem,
   Focusable,
   LicenceLine,
   ListRow,
   Notice,
+  SavedCopy,
   Screen,
   Skeleton,
   Text,
@@ -101,31 +102,16 @@ export default function ItemSourcesScreen() {
       {validId && res.status === "loading" ? (
         <Skeleton what={title} layout="detail" rows={6} />
       ) : null}
-      {res.status === "error" && res.error ? (
+      {res.error ? (
         <View style={{ padding: space.gutter }}>
-          <Notice
-            live
-            tone={res.error.code === "offline" ? "offline" : "error"}
-            text={
-              res.error.code === "offline"
-                ? t("offline.nothingSaved")
-                : res.error.code === "not_found"
-                  ? t("notFound.body")
-                  : t("error.generic")
-            }
-            action={
-              res.error.code === "not_found" ? undefined : (
-                <Button variant="secondary" label={t("error.retry")} onPress={res.reload} />
-              )
-            }
-          />
+          <AnswerProblem answer={res} />
         </View>
       ) : null}
       {res.data ? (
         <View testID="item-sources">
-          {res.offline ? (
+          {res.copy ? (
             <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
-              <Notice tone="offline" text={t("offline.showingSaved")} />
+              <SavedCopy answer={res} />
             </View>
           ) : null}
           {uses.length === 0 ? (

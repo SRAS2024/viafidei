@@ -5,14 +5,23 @@ import { TextInput, View } from "react-native";
 import { announceAfterClosing, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import type { ItemDetail, ParishBody } from "@/api/types";
-import { Button, EmptyState, Eyebrow, Notice, Screen, Skeleton, Text } from "@/components";
+import {
+  AnswerProblem,
+  Button,
+  EmptyState,
+  Eyebrow,
+  Screen,
+  Skeleton,
+  Text,
+  TryAgain,
+} from "@/components";
 import { useT } from "@/i18n";
 import { askChangeOrRemove, MANAGE_PATH, removeMyParish, useParishChange } from "@/parish/manage";
 import { MyParishCard } from "@/parish/MyParishCard";
 import { ParishChooser, WithdrawnNotice } from "@/parish/ParishChooser";
 import { ParishWebView } from "@/parish/ParishWebView";
 import { takeNowYours } from "@/parish/nowYours";
-import { useOnline } from "@/parish/online";
+import { onlineNow, useOnline } from "@/parish/online";
 import { useOpenOutside } from "@/parish/openOutside";
 import { parishWebState, type ParishWebState } from "@/parish/state";
 import { PARISH_WEB_IN_APP } from "@/parish/web/config";
@@ -187,7 +196,7 @@ function MineState({ parish }: { parish: MyParish }) {
   const ask = () => askChangeOrRemove(t, () => router.push(MANAGE_PATH));
   const retry = () => {
     setFailedUrl(null);
-    detail.reload();
+    return detail.reload();
   };
 
   // B (and while the parish's page loads, which is most often B): literally just the
@@ -254,6 +263,11 @@ function MineState({ parish }: { parish: MyParish }) {
         onChoose={() => useParishChange.getState().begin(parish.id)}
         onRemove={() => removeMyParish(t, parish)}
       />
+      {state.kind === "unknown" && detail.error && detail.error.code !== "withdrawn" ? (
+        <View style={{ padding: space.gutter, paddingTop: space.wide }}>
+          <AnswerProblem answer={detail} serverWords={t("error.generic")} />
+        </View>
+      ) : null}
       <StateContent state={state} openOutside={openOutside} retry={retry} />
     </Screen>
   );
@@ -267,26 +281,24 @@ function StateContent({
 }: {
   state: ParishWebState;
   openOutside: (url: string) => void;
-  retry: () => void;
+  retry: () => Promise<unknown>;
 }) {
   const t = useT();
   switch (state.kind) {
     case "offline":
       return (
         <View style={{ padding: space.gutter, paddingTop: space.wide }}>
-          <Notice
-            live
+          <TryAgain
+            problem="offline"
             tone="offline"
             text={t("account.offline")}
+            label={t("parish.web.tryAgain")}
             testID="parish-offline"
-            action={
-              <Button
-                variant="secondary"
-                label={t("parish.web.tryAgain")}
-                testID="parish-retry"
-                onPress={retry}
-              />
-            }
+            buttonTestID="parish-retry"
+            again={async () => {
+              await retry();
+              return (await onlineNow()) ? null : "offline";
+            }}
           />
         </View>
       );
@@ -309,7 +321,7 @@ function StateContent({
                 variant="secondary"
                 label={t("parish.web.tryAgain")}
                 testID="parish-retry"
-                onPress={retry}
+                onPress={() => void retry()}
               />
             </View>
           }

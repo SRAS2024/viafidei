@@ -23,6 +23,7 @@ import {
 } from "react-native";
 
 import {
+  comesToFront,
   createNaming,
   focusScreenReaderOn,
   HEADING_FOCUS_MS,
@@ -347,8 +348,10 @@ export function Screen<T = unknown>({
       const back = returnFocus ? returnTo.current : null;
       returnTo.current = null;
       lastPress.current = null;
+      const leaves = comesToFront(screenFocus);
       naming.open(back, focusTarget);
       return () => {
+        leaves();
         naming.leave();
         returnTo.current = returnTargetOnLeave(lastPress.current, Date.now());
         // Leaving the page closes the bell's panel; what it showed has been seen.
@@ -358,7 +361,7 @@ export function Screen<T = unknown>({
           markAllRead();
         }
       };
-    }, [focusTarget, naming, returnFocus, markAllRead]),
+    }, [focusTarget, naming, returnFocus, markAllRead, screenFocus]),
   );
   const lastTopKey = useRef(scrollTopKey);
   useEffect(() => {

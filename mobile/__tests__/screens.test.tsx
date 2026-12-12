@@ -771,7 +771,8 @@ describe("Calendar day (Today's parts)", () => {
     expect(within(panel).getByTestId("day-season")).toHaveTextContent("Ordinary Time");
     expect(within(panel).getByTestId("day-swatch", { includeHiddenElements: true })).toBeTruthy();
     expect(title.props.accessibilityRole).toBe("header");
-    expect(StyleSheet.flatten(title.props.style).textAlign).toBeUndefined();
+    const words = within(title).getByText(title.props.accessibilityLabel as string);
+    expect(StyleSheet.flatten(words.props.style).textAlign).toBeUndefined();
     expect(screen.getByTestId("day-date")).toHaveTextContent(/^\w+day, \w+ \d+, \d{4}$/);
     // Rank, Liturgical color, Sunday cycle, Weekday cycle, in the website's order.
     const facts = within(screen.getByTestId("facts"))
@@ -971,6 +972,10 @@ describe("Calendar day (Today's parts)", () => {
       expect(on.props.accessibilityHint).toBe(
         "They are in Saved Readings. Removes them, after asking.",
       );
+      // Saved by a double press: its second half does not ask to remove what its first one saved.
+      await fireEvent.press(on);
+      expect(alert).not.toHaveBeenCalled();
+      await named();
       await fireEvent.press(on);
       const [title, , buttons] = alert.mock.calls[0]! as [string, string, AlertButton[]];
       expect(title).toBe("Remove these readings from Saved Readings?");
@@ -1190,6 +1195,39 @@ describe("Section lists", () => {
     });
     expect(screen.getByRole("link", { name: "Saint Peter the Apostle" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Oldest first" })).toBeSelected();
+  });
+
+  it("a link of an event opens the app's page, and one the app has no page for the browser", async () => {
+    const opened = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    const plain = FIXTURES["/history/events"]!;
+    FIXTURES["/history/events"] = (query) => {
+      const answer = plain(query) as { items: Record<string, unknown>[] };
+      const links = [
+        ...(answer.items[0]!.links as object[]),
+        {
+          label: "The miracle of Lanciano",
+          url: "https://etviafidei.com/miracles/lanciano",
+          external: false,
+        },
+      ];
+      return { ...answer, items: [{ ...answer.items[0], links }] };
+    };
+    try {
+      const app = await renderRouter(APP, { initialUrl: "/explore/history" });
+      await fireEvent.press(await screen.findByRole("button", { name: "c. 33: Pentecost" }));
+      const later = screen.getByRole("link", { name: "The miracle of Lanciano" });
+      expect(later.props.accessibilityHint).toBe("Opens in your browser.");
+      await fireEvent.press(later);
+      expect(opened.mock.calls).toEqual([["https://etviafidei.com/miracles/lanciano?app=1"]]);
+      const saint = screen.getByRole("link", { name: "Saint Peter the Apostle" });
+      expect(saint.props.accessibilityHint).toBeUndefined();
+      await fireEvent.press(saint);
+      expect(app.getPathname()).toBe("/saints/saint-peter");
+      expect(opened).toHaveBeenCalledTimes(1);
+    } finally {
+      FIXTURES["/history/events"] = plain;
+      opened.mockRestore();
+    }
   });
 
   it("History's theme filter is named once, without a doubled colon", async () => {

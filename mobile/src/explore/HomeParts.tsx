@@ -70,16 +70,20 @@ export function SectionHead({
   n,
   title,
   lines,
+  headingRef,
   testID,
 }: {
   n: SectionNumber;
   title: string;
   /** Drawn instead of `title`, a line each (section II's date: the weekday, then the rest). */
   lines?: string[];
+  /** The heading itself, for a page that moves the screen reader onto it. */
+  headingRef?: RefObject<ViewRef | null>;
   testID?: string;
 }) {
   return (
     <View
+      ref={headingRef}
       accessible
       accessibilityRole="header"
       accessibilityLabel={`${n}. ${title}`}

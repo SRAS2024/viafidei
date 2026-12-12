@@ -62,6 +62,16 @@ export function isAgreementHold(e: unknown): boolean {
   return e instanceof ApiError && e.status === 403 && e.reason === "agreement_required";
 }
 
+/** Why the website's answer could not be had ("busy": too many requests). */
+export type Problem = "offline" | "busy" | "server";
+
+/** Pure and tested: the problem behind a failure; null when the website answered: it has none. */
+export function problemIn(e: ApiError): Problem | null {
+  if (e.code === "offline") return "offline";
+  if (e.status === 429) return "busy";
+  return e.status === 404 || e.status === 410 ? null : "server";
+}
+
 /** Why something asked for the member did not work, in the few ways the pages tell apart. */
 export type CallFailure =
   /** No answer came: no internet, or an answer lost on the way (the server may have done it). */

@@ -41,9 +41,8 @@ const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 jest.mock("expo-router", () => ({
   useSegments: () => [],
   useRouter: () => mockRouter,
-  // The page is the one in front, as long as it is drawn.
-  useFocusEffect: (effect: () => void | (() => void)) =>
-    jest.requireActual("react").useEffect(effect, [effect]),
+  useFocusEffect: (run: () => void | (() => void)) =>
+    jest.requireActual<typeof import("react")>("react").useEffect(run, [run]),
 }));
 
 const DOC = {

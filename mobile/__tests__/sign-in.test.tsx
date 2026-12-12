@@ -3,7 +3,7 @@
  * that the account is not locked, and what lets the member in now; Forgot password is drawn
  * as the way forward. `account_locked` keeps the website's words.
  */
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { AccessibilityInfo, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -13,7 +13,8 @@ const mockSignIn = jest.fn(async (_email: string, _password: string) => ({ agree
 jest.mock("expo-router", () => ({
   useSegments: () => [],
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn() }),
-  useFocusEffect: () => undefined,
+  useFocusEffect: (run: () => void | (() => void)) =>
+    jest.requireActual<typeof import("react")>("react").useEffect(run, [run]),
 }));
 jest.mock("@/account", () => ({
   signIn: (email: string, password: string) => mockSignIn(email, password),
@@ -56,9 +57,14 @@ describe("a held sign-in says why, kindly", () => {
     const said =
       "Too many wrong passwords have come from this network, so logging in from it is paused for 12 minutes. Your account is not locked. To log in now, reset your password, or try again on another network, such as mobile data.";
     expect(screen.getByTestId("sign-in-error")).toHaveTextContent(said);
-    expect(AccessibilityInfo.announceForAccessibilityWithOptions).toHaveBeenCalledWith(said, {
-      queue: true,
-    });
+    // Once the page has been named.
+    await waitFor(
+      () =>
+        expect(AccessibilityInfo.announceForAccessibilityWithOptions).toHaveBeenCalledWith(said, {
+          queue: true,
+        }),
+      { timeout: 5000 },
+    );
     // "Forgot password" is drawn as the next thing to press (secondary, with an edge).
     expect(StyleSheet.flatten(screen.getByTestId("sign-in-forgot").props.style)).toMatchObject({
       borderWidth: 1,

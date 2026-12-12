@@ -1,16 +1,16 @@
-import { useRef, useState } from "react";
-import { Linking, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 
 import { announce } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import { usePagedList } from "@/api/paged";
-import type { Catalog, NearPage, ParishSummary } from "@/api/types";
-import { Box, BoxRow, Focusable, Notice, Screen, Text } from "@/components";
+import type { Catalog, ParishSummary } from "@/api/types";
+import { Box, BoxRow, Focusable, Screen, Text, useAnchors } from "@/components";
 import { counted, deviceLocaleTags, useT } from "@/i18n";
+import { nearWords, useParishesNear } from "@/parish/near";
+import { LOCATOR, NearNotice } from "@/parish/NearNotice";
 import { openExternal } from "@/routes/links";
 import { usesMiles } from "@/screens/distance";
 import { ParishListCard } from "@/screens/ParishListCard";
-import { findParishesNear, nearLine, nearProblemText, type NearProblem } from "@/screens/parishes";
 import {
   FilterControl,
   filterLabel,
@@ -25,11 +25,25 @@ import { site, space } from "@/theme/tokens";
 
 const OSM_COPYRIGHT = "https://www.openstreetmap.org/copyright";
 
-type Near =
-  | { state: "idle" }
-  | { state: "asking" }
-  | { state: "done"; page: NearPage }
-  | { state: "problem"; problem: NearProblem };
+/**
+ * Back from the parishes near the phone to the directory. The button goes with them, so the screen
+ * reader is put on Use my location; the directory's size is the word for what came.
+ */
+function ShowDirectory({ size, show }: { size: string | null; show: () => void }) {
+  const t = useT();
+  const anchors = useAnchors();
+  return (
+    <Box
+      label={t("parishes.showDirectory")}
+      onPress={() => {
+        show();
+        anchors.jumpTo(LOCATOR);
+        if (size) announce(size);
+      }}
+      testID="show-directory"
+    />
+  );
+}
 
 /**
  * Parishes (1.2, the website's /parishes; listed under Sacraments in the menu): the page's
@@ -53,12 +67,11 @@ export default function ParishesScreen() {
     pageSize: 30,
   });
   const miles = usesMiles(t.locale, deviceLocaleTags());
-  const [near, setNear] = useState<Near>({ state: "idle" });
-  const asked = useRef(0);
-  const refreshControl = usePullToRefresh(list.items, list.error, list.reload);
+  const near = useParishesNear();
+  const refreshControl = usePullToRefresh(list.reload, { saved: list.items.length > 0 });
   const { windowClass, multiColumn } = useWindowClass();
   const numColumns = gridColumnsFor(windowClass, multiColumn);
-  const located = near.state === "done" ? near.page : null;
+  const located = near.page;
   const shown = located ? located.items : list.items;
   const filters = meta?.filters ?? [];
   // The website's locator row: on a phone the filter and the button fill the line together.
@@ -66,27 +79,8 @@ export default function ParishesScreen() {
   // The directory's size, as the website's line under the controls: while the directory is
   // shown and runs past its first page (a shorter one is counted at a glance).
   const total = list.page?.total ?? 0;
-  const directoryLine =
-    near.state === "idle" && (list.page?.count ?? 1) > 1
-      ? counted(t, "parishes.directoryCount", total)
-      : null;
-
-  // As the website's: never disabled and never renamed, so a second tap simply asks again
-  // and the name the screen reader said is the one that stays focused.
-  const locate = () => {
-    const mine = ++asked.current;
-    setNear({ state: "asking" });
-    announce(t("site:parishes.locate.locating"));
-    void findParishesNear().then((r) => {
-      if (mine !== asked.current) return;
-      if (typeof r === "string") {
-        setNear({ state: "problem", problem: r });
-        return;
-      }
-      setNear({ state: "done", page: r });
-      announce(nearLine(t, r, miles));
-    });
-  };
+  const size = (list.page?.count ?? 1) > 1 ? counted(t, "parishes.directoryCount", total) : null;
+  const directoryLine = near.asking || near.problem || located ? null : size;
 
   const head = (
     <>
@@ -124,13 +118,15 @@ export default function ParishesScreen() {
               />
             </View>
           ) : null}
-          {/* Never disabled and never renamed (the website's). */}
+          {/* As the website's: never disabled and never renamed, so a second tap simply asks again
+              and the name the screen reader said is the one that stays focused. */}
           <View style={{ flexGrow: fillLine ? 1 : 0 }}>
             <Box
               icon="pin"
               label={t("site:parishes.locate.button")}
-              onPress={locate}
-              testID="use-my-location"
+              onPress={() => void near.locate()}
+              testID={LOCATOR}
+              anchorId={LOCATOR}
             />
           </View>
         </View>
@@ -144,62 +140,21 @@ export default function ParishesScreen() {
             {directoryLine}
           </Text>
         ) : null}
-        {/* That it looks, and what it found: `locate` says each as it comes. */}
-        {near.state === "asking" || located ? (
+        {near.asking || located ? (
           <Text variant="meta" tone="faint" style={{ textAlign: "center" }} testID="near-line">
-            {located ? nearLine(t, located, miles) : t("site:parishes.locate.locating")}
+            {near.asking || !located
+              ? t("site:parishes.locate.locating")
+              : nearWords(t, located, miles)}
           </Text>
         ) : null}
         {located ? (
           <BoxRow align="center">
-            <Box
-              label={t("parishes.showDirectory")}
-              onPress={() => {
-                asked.current++;
-                setNear({ state: "idle" });
-                // No new page is announced when the directory comes back: its size is the word.
-                if ((list.page?.count ?? 1) > 1) {
-                  announce(counted(t, "parishes.directoryCount", total));
-                }
-              }}
-              testID="show-directory"
-            />
+            <ShowDirectory size={size} show={near.forget} />
           </BoxRow>
         ) : null}
-        {near.state === "problem" ? (
-          <Notice
-            live
-            tone={near.problem === "failed" ? "error" : undefined}
-            text={nearProblemText(t, near.problem)}
-            action={
-              <BoxRow>
-                <Box
-                  label={
-                    near.problem === "denied-final"
-                      ? t("parish.openSettings")
-                      : t("site:parishes.locate.tryAgain")
-                  }
-                  onPress={() =>
-                    near.problem === "denied-final" ? void Linking.openSettings() : locate()
-                  }
-                  testID="locate-again"
-                />
-              </BoxRow>
-            }
-          />
-        ) : null}
+        {near.problem ? <NearNotice problem={near.problem} locate={near.locate} /> : null}
       </View>
-      {located ? null : (
-        <ListNotices
-          status={list.status}
-          error={list.error}
-          offline={Boolean(list.offline)}
-          count={list.items.length}
-          title={title}
-          cards
-          reload={list.reload}
-        />
-      )}
+      {located ? null : <ListNotices list={list} title={title} cards />}
     </>
   );
 
@@ -225,16 +180,7 @@ export default function ParishesScreen() {
         ),
         footer: (
           <>
-            {located ? null : (
-              <MoreFooter
-                hasMore={list.hasMore}
-                loadingMore={list.loadingMore}
-                moreFailed={Boolean(list.moreError)}
-                onMore={list.loadMore}
-                shown={list.items.length}
-                total={list.page?.total ?? 0}
-              />
-            )}
+            {located ? null : <MoreFooter list={list} />}
             {shown.length ? (
               // The directory's records come from OpenStreetMap, whose licence asks for this
               // credit wherever its data is shown.

@@ -2,7 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { announce, spokenTogether, useAnnounced, type ViewRef } from "@/a11y";
+import { announce, focusScreenReaderOn, spokenTogether, useAnnounced, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import { usePagedList } from "@/api/paged";
 import type {
@@ -14,13 +14,13 @@ import type {
   SectionKey,
 } from "@/api/types";
 import {
+  AnswerProblem,
   Box,
   BoxRow,
-  Button,
   EmptyState,
   ListRow,
-  Notice,
   PageHero,
+  SavedCopy,
   Screen,
   SectionHeader,
   Skeleton,
@@ -42,7 +42,7 @@ import {
   searchScope,
   TYPES,
 } from "@/screens/search";
-import { filterLabel, HistoryRow, SectionCard } from "@/screens/SectionParts";
+import { filterLabel, HistoryRow, MoreFooter, SectionCard } from "@/screens/SectionParts";
 import { sectionHero } from "@/screens/sections";
 import { gridColumnsFor, useWindowClass } from "@/theme";
 import { site, space } from "@/theme/tokens";
@@ -118,6 +118,11 @@ export default function SearchScreen() {
     scope && filter ? filterLabel(t, scope, filter, option?.label ?? "") || null : null;
   const filtered = filterName ? t("scope.filtered", { filter: filterName }) : null;
   const canWiden = Boolean(scope && chosen && !meta?.defaultFilter);
+  /** The button that widens the search goes as it does: the page is named again, then this. */
+  const widened = (words: string) => {
+    focusScreenReaderOn(heroRef, 250);
+    announce(words);
+  };
 
   const results = usePagedList<Result, SearchPage>(
     q ? searchPath(scope) : null,
@@ -197,28 +202,10 @@ export default function SearchScreen() {
           ) : (
             <ResultRow item={e.item} />
           ),
-        footer: results.hasMore ? (
-          <View style={{ padding: space.gutter, paddingTop: space.wide }}>
-            <Button
-              variant="secondary"
-              label={t("list.showMore")}
-              busy={results.loadingMore}
-              onPress={results.loadMore}
-              testID="show-more"
-            />
-          </View>
-        ) : null,
+        footer: <MoreFooter list={results} />,
       }}
     >
-      <Outcome
-        words={
-          q && results.status === "ready" && data
-            ? scope
-              ? spokenTogether(outcome, filtered)
-              : outcome
-            : null
-        }
-      />
+      <Outcome words={q && data ? (scope ? spokenTogether(outcome, filtered) : outcome) : null} />
       {/* "Search" says what the page is: no line under it (the website's rule). */}
       <PageHero title={title} headingRef={heroRef} testID="search-hero" />
       <View
@@ -258,7 +245,7 @@ export default function SearchScreen() {
                 hint={t("scope.clearFilterHint")}
                 onPress={() => {
                   setChosen(null);
-                  announce(t("scope.clearFilterDone"));
+                  widened(t("scope.clearFilterDone"));
                 }}
                 testID="search-clear-filter"
               />
@@ -268,7 +255,7 @@ export default function SearchScreen() {
               hint={t("scope.everywhereHint")}
               onPress={() => {
                 setScope(null);
-                announce(t("scope.everywhereDone"));
+                widened(t("scope.everywhereDone"));
               }}
               testID="search-everywhere"
             />
@@ -285,18 +272,17 @@ export default function SearchScreen() {
       {q && results.status === "loading" ? <Skeleton what={title} rows={6} /> : null}
       {q && results.status === "error" && results.error ? (
         <View style={{ padding: space.gutter }}>
-          <Notice
-            live
-            tone={results.error.code === "offline" ? "offline" : "error"}
-            text={
-              results.error.code === "offline"
-                ? t("offline.nothingSaved")
-                : t("site:search.unavailable")
-            }
-            action={
-              <Button variant="secondary" label={t("error.retry")} onPress={results.reload} />
-            }
+          <AnswerProblem
+            answer={results}
+            // What was found says itself (Outcome), and the reader may be typing.
+            onCame={() => undefined}
+            serverWords={t("site:search.unavailable")}
           />
+        </View>
+      ) : null}
+      {q && results.copy ? (
+        <View style={{ padding: space.gutter }}>
+          <SavedCopy answer={results} />
         </View>
       ) : null}
       {q && data && !count ? <EmptyState text={outcome} /> : null}

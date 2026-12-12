@@ -24,7 +24,7 @@ jest.mock("@/api/index", () => {
         if (path === "/parishes") {
           return { data: { items: [], page: { number: 1, size: 30, count: 1, total: 0 } } };
         }
-        throw new ApiError("offline", 0);
+        throw new ApiError("server_error", 500);
       },
       store: async () => undefined,
     }),

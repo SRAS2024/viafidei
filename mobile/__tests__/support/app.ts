@@ -20,6 +20,21 @@ let heard: string[] = [];
 let saying: { text: string; at: number } | null = null;
 const SAYING_MS = 600;
 let cut: string[] = [];
+/**
+ * How often the screen reader was moved; the control pressed last, and whether it went then.
+ * `byItself`: in a sheet on Android, where the system puts TalkBack back on the page as it closes.
+ */
+let moves = 0;
+let pressed: { testID: string; moves: number; gone: boolean; byItself: boolean } | null = null;
+let lost: string[] = [];
+/** By the time the member does something else, or the test ends, they are somewhere. */
+function judge(): void {
+  if (pressed?.gone && !pressed.byItself && moves === pressed.moves) lost.push(pressed.testID);
+  pressed = null;
+}
+type Control = ReturnType<typeof screen.getByTestId>;
+const inSheet = (el: Control): boolean =>
+  el.type === "Modal" || Boolean(el.parent && inSheet(el.parent));
 let front: ((state: AppStateStatus) => void)[] = [];
 let browser: jest.SpyInstance;
 
@@ -28,12 +43,15 @@ export function listen(): void {
   heard = [];
   saying = null;
   cut = [];
+  pressed = null;
+  lost = [];
   front = [];
   forgetTheVoice();
   jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
   jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation((node, type) => {
     const id = (node as unknown as { props?: { testID?: string } })?.props?.testID;
     if (type !== "focus") return;
+    moves++;
     heard.push(`focus:${id ?? "?"}`);
     if (saying && Date.now() - saying.at < SAYING_MS) cut.push(`${saying.text} (${id})`);
   });
@@ -60,10 +78,14 @@ export const said = (): string[] => of("said");
 /** The test id of what the screen reader was put on last. */
 export const landedOn = (): string | undefined => of("focus").at(-1);
 /**
- * Whatever a test is about, all that the app says is heard whole: the screen reader is never moved
- * while it is being said.
+ * Whatever a test is about, all that the app says is heard whole (the screen reader is never moved
+ * while it is being said), and nobody is left nowhere: a control that goes when it is pressed hands
+ * the screen reader on.
  */
-afterEach(() => expect(cut).toEqual([]));
+afterEach(() => {
+  judge();
+  expect({ cut, lost }).toEqual({ cut: [], lost: [] });
+});
 /** What was heard, in order: "focus:screen-title" (by test id), "said:…". */
 export const heardAll = (): string[] => heard;
 /** Forgets what was heard so far. */
@@ -80,7 +102,14 @@ export const spoken = () => act(async () => jest.advanceTimersByTimeAsync(1));
 export const settle = async (ms = 1000): Promise<void> => {
   await act(async () => jest.advanceTimersByTimeAsync(ms));
   await spoken();
+  stillThere(ms);
 };
+/** Whether what was pressed has gone, once the page has had the time to answer. */
+function stillThere(ms: number): void {
+  if (!pressed || ms < 1000) return;
+  const there = screen.queryAllByTestId(pressed.testID, { includeHiddenElements: true });
+  pressed.gone = !there.length;
+}
 
 /**
  * The same in small steps, each drawn before the next begins, as on a phone: for the order in which
@@ -90,6 +119,7 @@ export async function passing(ms: number, step = 25): Promise<void> {
   for (let left = ms; left > 0; left -= step) {
     await act(async () => jest.advanceTimersByTimeAsync(Math.min(step, left)));
   }
+  stillThere(ms);
 }
 
 /** The app goes to the back. */
@@ -118,7 +148,11 @@ export async function openAt(url: string) {
 
 export const press = async (testID: string): Promise<void> => {
   saying = null;
-  await fireEvent.press(screen.getByTestId(testID));
+  judge();
+  const control = screen.getByTestId(testID);
+  const byItself = Platform.OS === "android" && inSheet(control);
+  pressed = { testID, moves, gone: false, byItself };
+  await fireEvent.press(control);
   await spoken();
 };
 export const type = async (testID: string, text: string): Promise<void> => {

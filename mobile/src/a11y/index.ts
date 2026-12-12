@@ -47,6 +47,13 @@ export function useAnnounced(text: string | null, anywhere = false): void {
   }, [text, anywhere, whileShown]);
 }
 
+const always = () => true;
+
+/** Whether the page this stands on is the one in front: asked when an answer comes to it. */
+export function useInFront(): () => boolean {
+  return use(ScreenFocusContext)?.inFront ?? always;
+}
+
 /** Moves the screen-reader cursor to `ref` (after the screen has settled). Returns a cancel. */
 export function focusScreenReaderOn(ref: RefObject<ViewRef | null>, delayMs = 400): () => void {
   return moveCursor(() => ref.current, delayMs);
@@ -106,7 +113,9 @@ export { useSpokenLanguage, useVoiceFor } from "./useLanguage";
 export { moveCursor } from "./voice";
 export { spoken, spokenTogether } from "./words";
 export {
+  comesToFront,
   createWhileShown,
+  pageInFront,
   ScreenFocusContext,
   RETURN_WINDOW_MS,
   returnTargetOnLeave,

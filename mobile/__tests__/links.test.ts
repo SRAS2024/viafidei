@@ -3,7 +3,14 @@ import { join, relative } from "node:path";
 import { Linking } from "react-native";
 
 import { sourceLabel } from "@/components/Sources";
-import { asTheAppOpens, openExternal, pathForItem, routeForIncoming } from "@/routes/links";
+import type { ItemType } from "@/api/types";
+import {
+  asTheAppOpens,
+  openExternal,
+  pageForLink,
+  pathForItem,
+  routeForIncoming,
+} from "@/routes/links";
 import { inOwningTab } from "@/routes/nav";
 import { LINK_PATH_PREFIXES, VERIFY_EMAIL_PATH } from "../app.config";
 
@@ -178,6 +185,36 @@ describe("item paths", () => {
     expect(pathForItem({ type: "prayer", slug: "x", title: "a".repeat(500) })).toBe(
       `/prayers/x?title=${"a".repeat(200)}`,
     );
+  });
+
+  /** What the website's own code says, so a kind of page added there is missed here at once. */
+  const website = (file: string) => readFileSync(join(__dirname, "../../src/lib", file), "utf8");
+
+  it("every kind of page the website sends has its page in the app: no row opens nothing", () => {
+    const kinds = /export const API_TYPES = \[([^\]]+)\]/.exec(website("api-v1/types.ts"))![1]!;
+    const types = [...kinds.matchAll(/"([a-z-]+)"/g)].map((m) => m[1] as ItemType);
+    expect(types).toHaveLength(15);
+    expect(types.filter((type) => pathForItem({ type, slug: "x" }) === null)).toEqual([]);
+  });
+
+  it("every link of the Church's history has its page; one that has none opens in the browser", () => {
+    const timeline = website("content-shared/church-history/timeline.ts");
+    const bases = [
+      ...timeline.matchAll(/^export const DOCUMENT_ROUTE_BASE = "(\/[a-z-]+)"/gm),
+      ...timeline.matchAll(/^ {2}(?:popes|saints|doctors|apparitions): "(\/[a-z-]+)"/gm),
+    ].map((m) => m[1]!);
+    expect(bases.sort()).toEqual([
+      "/doctors",
+      "/liturgy-history",
+      "/our-lady",
+      "/popes",
+      "/saints",
+    ]);
+    for (const base of bases) {
+      expect(pageForLink(`https://etviafidei.com${base}/a-page`)).toBe(`${base}/a-page`);
+    }
+    expect(pageForLink("https://etviafidei.com/miracles/lanciano")).toBeNull();
+    expect(pageForLink("https://example.org/saints/saint-peter")).toBeNull();
   });
 });
 

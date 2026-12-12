@@ -6,11 +6,15 @@
  * website's own calendar code gives (nine calendars, 2026 to 2045), so a name the app has no
  * words for, or a pattern it reads wrongly, shows here.
  */
+import fs from "node:fs";
+import path from "node:path";
+
 import { SUPPORTED_LOCALES, translatorFor, type Locale, type Translate } from "@/i18n";
 import { ordinalLabel, romanNumeral } from "@/i18n/format";
 import { referenceWords } from "@/i18n/scripture";
 import {
   celebrationWords,
+  dayObligation,
   massNoteWords,
   obligationWords,
   readingNoteWords,
@@ -232,23 +236,44 @@ describe("the day's rank, its obligation and its readings' headings", () => {
     );
   });
 
-  it("a holy day of obligation", () => {
-    for (const locale of OTHERS) {
-      for (const label of given.obligations.filter((o) => !o.startsWith("Not "))) {
-        const words = obligationWords(T[locale], label, "en");
-        expect([label, words.lang]).toEqual([label, undefined]);
-        expect(words.text).not.toMatch(/\bHoly|except\b/);
-      }
+  /** Everything the website's code says beside a rank: the calendar's own words, and the API's. */
+  const OBLIGATIONS = [
+    ...new Set(
+      ["content-shared/liturgical-calendar.ts", "api-v1/today.ts"].flatMap((file) =>
+        [
+          ...fs
+            .readFileSync(path.join(__dirname, "../../src/lib", file), "utf8")
+            .matchAll(/[?:n] "((?:Holy|Not a holy) day of obligation[^"]*)"/g),
+        ].map((m) => m[1]!),
+      ),
+    ),
+  ];
+
+  it("a holy day of obligation, where it is one, and when it is none", () => {
+    expect(OBLIGATIONS.sort()).toEqual([
+      "Holy day of obligation",
+      "Holy day of obligation (except in the Diocese of Honolulu)",
+      "Holy day of obligation in England and Wales",
+      "Not a holy day of obligation in the Diocese of Honolulu",
+      "Not a holy day of obligation this year",
+    ]);
+    for (const locale of SUPPORTED_LOCALES) {
+      const all = OBLIGATIONS.map((obligationLabel) => {
+        const words = dayObligation(T[locale], { obligationLabel, lang: "en" })!;
+        if (locale === "en") return expect(words).toEqual({ text: obligationLabel, lang: "en" });
+        expect([obligationLabel, words.lang]).toEqual([obligationLabel, undefined]);
+        expect(words.text).not.toMatch(/\b(?:Holy|except|this year|Diocese of)\b/);
+        return words.text;
+      });
+      if (locale !== "en") expect(new Set(all).size).toBe(OBLIGATIONS.length);
     }
     expect(obligationWords(T.fr, "Holy day of obligation", "en").text).toBe("Fête d’obligation");
-    expect(obligationWords(T.en, "Holy day of obligation", "en").text).toBe(
-      "Holy day of obligation",
-    );
-    // The app draws the label of a holy day only; another one would stay as it came.
-    expect(obligationWords(T.fr, "Not a holy day of obligation this year", "en")).toEqual({
-      text: "Not a holy day of obligation this year",
+    // Anything new the website may say stays as it came, in its English voice; nothing is nothing.
+    expect(obligationWords(T.fr, "Holy day of obligation in Malta", "en")).toEqual({
+      text: "Holy day of obligation in Malta",
       lang: "en",
     });
+    expect(dayObligation(T.fr, { obligationLabel: null, lang: "en" })).toBeNull();
   });
 
   it("every heading of the readings, the Easter Vigil's too", () => {

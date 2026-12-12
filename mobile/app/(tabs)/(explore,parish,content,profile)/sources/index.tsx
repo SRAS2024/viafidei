@@ -3,7 +3,15 @@ import { View } from "react-native";
 
 import { useApiResource } from "@/api/hooks";
 import type { SourcesPage } from "@/api/types";
-import { Button, Notice, PageNumbers, Screen, Skeleton, SourceEntry, Text } from "@/components";
+import {
+  AnswerProblem,
+  PageNumbers,
+  SavedCopy,
+  Screen,
+  Skeleton,
+  SourceEntry,
+  Text,
+} from "@/components";
 import { useT } from "@/i18n";
 import { space } from "@/theme/tokens";
 
@@ -31,21 +39,16 @@ export default function SourcesScreen() {
       {list.status === "loading" ? (
         <Skeleton what={t("site:sources.title")} layout="list" rows={8} />
       ) : null}
-      {list.status === "error" && list.error ? (
+      {list.error ? (
         <View style={{ padding: space.gutter }}>
-          <Notice
-            live
-            tone={list.error.code === "offline" ? "offline" : "error"}
-            text={list.error.code === "offline" ? t("offline.nothingSaved") : t("error.generic")}
-            action={<Button variant="secondary" label={t("error.retry")} onPress={list.reload} />}
-          />
+          <AnswerProblem answer={list} />
         </View>
       ) : null}
       {d ? (
         <View testID="sources-list">
-          {list.offline ? (
+          {list.copy ? (
             <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
-              <Notice tone="offline" text={t("offline.showingSaved")} />
+              <SavedCopy answer={list} />
             </View>
           ) : null}
           {items.length === 0 ? (

@@ -12,8 +12,8 @@ import {
   Screen,
   SegmentedControl,
   Text,
-  type Problem,
 } from "@/components";
+import type { Problem } from "@/api/errors";
 import { counted, useT, type Translate } from "@/i18n";
 import { useToday } from "@/reminders/useToday";
 import { useNav } from "@/routes/nav";

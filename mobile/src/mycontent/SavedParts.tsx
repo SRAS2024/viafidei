@@ -39,13 +39,15 @@ export function usePrayingList(): PrayingItem[] {
 }
 
 /**
- * One of the Saved pages whose cards the member can remove: the cards one under another, as many
- * as were saved (the screen keeps only those near the window drawn), or, with none, the page's
- * words. A removed card hands the screen reader to its neighbour, the last one to the words.
+ * A page whose cards the member can remove (the Saved pages, Favorites, Downloads): the cards
+ * one under another, as many as were saved (the screen keeps only those near the window drawn),
+ * or, with none, the page's words. A removed card hands the screen reader to its neighbour, the
+ * last one to the words.
  */
 export function SavedPage<T>({
   title,
   lede,
+  ledeTestID,
   testID,
   items,
   idOf,
@@ -56,12 +58,13 @@ export function SavedPage<T>({
 }: {
   title: string;
   lede?: string;
+  ledeTestID?: string;
   testID: string;
   items: readonly T[];
   idOf: (item: T) => string;
   card: (item: T) => ReactElement;
   empty: { text: string; testID: string; action?: ReactNode };
-  /** Over the cards (the words of Prayers & Devotions about its reminders). */
+  /** Over the cards (what Prayers & Devotions says of its reminders, Favorites' filter). */
   above?: ReactNode;
   /** Under the last card. */
   below?: ReactNode;
@@ -75,6 +78,7 @@ export function SavedPage<T>({
         header="stack"
         title={title}
         lede={lede}
+        ledeTestID={ledeTestID}
         testID={testID}
         list={{
           data: items,

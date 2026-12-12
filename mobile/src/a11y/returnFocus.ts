@@ -69,6 +69,19 @@ export function createWhileShown() {
 
 export const ScreenFocusContext = createContext<ScreenFocus | null>(null);
 
+let front: ScreenFocus | null = null;
+
+/** Said by each page as it comes to the front; what it gets back is for when it leaves. */
+export function comesToFront(page: ScreenFocus): () => void {
+  front = page;
+  return () => {
+    if (front === page) front = null;
+  };
+}
+
+/** The page in front now, for what is drawn outside of every page (the Now praying bar). */
+export const pageInFront = (): ScreenFocus | null => front;
+
 /** A press this long (or less) before the screen is left is what opened the next screen. */
 export const RETURN_WINDOW_MS = 1000;
 
