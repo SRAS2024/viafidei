@@ -9,13 +9,7 @@ import { VerifyEmail } from "@/screens/VerifyEmail";
  * settings opens the same page in its tab (/profile/settings/email).
  */
 export default function VerifyEmailScreen() {
-  const { sent, created } = useLocalSearchParams<{ sent?: string; created?: string }>();
+  const { sent } = useLocalSearchParams<{ sent?: string }>();
   const header = useAccountHeader();
-  return (
-    <VerifyEmail
-      place={header === "modal" ? "modal" : "landing"}
-      emailSent={sent !== "0"}
-      justCreated={created === "1"}
-    />
-  );
+  return <VerifyEmail place={header === "modal" ? "modal" : "landing"} emailSent={sent !== "0"} />;
 }
