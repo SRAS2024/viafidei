@@ -149,6 +149,9 @@ export async function signUp(input: {
   adoptPhoneSettings(res.user.id);
   syncNow();
   startAccountSync();
+  // The account is made also on a day when no more emails can go out (§7.6). The code page
+  // says so, now and later, until a Resend goes out.
+  if (res.verificationEmailSent === false) useAccount.getState().setEmailUnsentFor(res.user.id);
   return { verificationEmailSent: res.verificationEmailSent };
 }
 
@@ -169,10 +172,18 @@ export async function verifyEmailCode(code: string): Promise<void> {
   keepUser(user);
 }
 
+/** That no email went out for this account is no longer so (a Resend did), or no longer matters. */
+function forgetUnsentEmail(id: string | undefined): void {
+  const { emailUnsentFor, setEmailUnsentFor } = useAccount.getState();
+  if (id !== undefined && emailUnsentFor === id) setEmailUnsentFor(null);
+}
+
 /** §7.6: a new verification email; resolves with the address it went to. */
 export async function resendVerificationEmail(): Promise<string | null> {
+  const asking = useAccount.getState().user?.id;
   try {
     const { email } = await getAccountApi().resendVerification();
+    forgetUnsentEmail(asking);
     return email ?? useAccount.getState().user?.email ?? null;
   } catch (e) {
     // Verified already (on the website, by the link): the phone learns it too.
@@ -263,6 +274,7 @@ export async function clearAccountDataHere(): Promise<void> {
   const { user, previous } = useAccount.getState();
   const gone = user?.id ?? previous?.id;
   if (gone) useTerms.getState().forget(gone);
+  forgetUnsentEmail(gone);
   forgetAccountHere();
   // Nothing of the deleted account is left to keep apart from the next one.
   useAccount.getState().setPrevious(null);

@@ -27,6 +27,12 @@ export type AccountState = {
   /** The account whose favorites and settings this phone last merged (first sync = full merge). */
   syncedUserId: string | null;
   previous: PreviousAccount | null;
+  /**
+   * The account whose sign-up email the server did not send (docs/api-v1.md §7.6), until a
+   * Resend goes out: the code page never says that an email was sent when none was, also when
+   * it is opened later. Kept over logging out and in again; it goes with a deleted account.
+   */
+  emailUnsentFor: string | null;
   setUser: (
     user: AccountState["user"],
     agreement?: Pick<AgreementStanding, "required"> | null,
@@ -34,6 +40,7 @@ export type AccountState = {
   setAgreementRequired: (required: boolean) => void;
   setSyncedUserId: (id: string | null) => void;
   setPrevious: (previous: PreviousAccount | null) => void;
+  setEmailUnsentFor: (id: string | null) => void;
   /** Signed out: who was signed in goes; `previous` is kept (it is set after this). */
   clear: () => void;
 };
@@ -86,6 +93,7 @@ export const useAccount = create<AccountState>()(
       agreementRequired: false,
       syncedUserId: null,
       previous: null,
+      emailUnsentFor: null,
       setUser: (user, agreement) =>
         set({
           user: cleanUser(user),
@@ -94,6 +102,7 @@ export const useAccount = create<AccountState>()(
       setAgreementRequired: (agreementRequired) => set({ agreementRequired }),
       setSyncedUserId: (syncedUserId) => set({ syncedUserId }),
       setPrevious: (previous) => set({ previous: cleanPrevious(previous) }),
+      setEmailUnsentFor: (emailUnsentFor) => set({ emailUnsentFor }),
       clear: () => set({ user: null, agreementRequired: false, syncedUserId: null }),
     }),
     {
@@ -105,6 +114,7 @@ export const useAccount = create<AccountState>()(
         agreementRequired: s.agreementRequired,
         syncedUserId: s.syncedUserId,
         previous: s.previous,
+        emailUnsentFor: s.emailUnsentFor,
       }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Record<string, unknown>;
@@ -114,6 +124,7 @@ export const useAccount = create<AccountState>()(
           agreementRequired: p.agreementRequired === true,
           syncedUserId: typeof p.syncedUserId === "string" ? p.syncedUserId : null,
           previous: cleanPrevious(p.previous),
+          emailUnsentFor: typeof p.emailUnsentFor === "string" ? p.emailUnsentFor : null,
         };
       },
     },

@@ -419,6 +419,7 @@ describe("the account is made", () => {
     expect(mockRouter.replace).not.toHaveBeenCalled();
     // The verification email's code opens over the tabs once they show.
     expect(takeHeldLink()).toBe("/account/verify-email?created=1");
+    expect(useAccount.getState().emailUnsentFor).toBeNull();
     expect(screen.queryByTestId("sign-up-error")).toBeNull();
   });
 
@@ -429,6 +430,9 @@ describe("the account is made", () => {
     await create();
     expect(takeHeldLink()).toBe("/account/verify-email?created=1&sent=0");
     expect(verifyAfterEntry(null)).toBe("/account/verify-email?created=1");
+    // The phone remembers it for the code page opened later (verify-email.test.tsx).
+    const { user, emailUnsentFor } = useAccount.getState();
+    expect(emailUnsentFor).toBe(user?.id);
   });
 
   it("the server's token is waited for, never sent too soon; the keyboard goes as it is sent", async () => {
