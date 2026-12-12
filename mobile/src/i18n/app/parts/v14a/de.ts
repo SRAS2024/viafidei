@@ -5,7 +5,7 @@ export const v14ade: V14ADict = {
   "account.everywhere.confirmTitle": "Auf allen Geräten abmelden?",
   "account.everywhere.confirmBody":
     "Alle Anmeldungen bei Ihrem Konto enden sofort: auf diesem Gerät, in der Via-Fidei-App auf jedem anderen Gerät und in jedem Browser. Nichts von dem, was Sie gespeichert haben, wird gelöscht. Um sich wieder anzumelden, brauchen Sie Ihre E-Mail-Adresse und Ihr Passwort.",
-  "account.everywhere.busy": "Sie werden auf allen Geräten abgemeldet…",
+  "account.everywhere.busy": "Sie werden auf allen Geräten abgemeldet\u00a0…",
   "account.everywhere.offline":
     "Sie sind offline. Um Sie auf allen Geräten abzumelden, wird das Internet gebraucht; es hat sich also nichts geändert. Verbinden Sie sich mit dem Internet und versuchen Sie es erneut.",
   "account.everywhere.noAnswer":

@@ -17,7 +17,7 @@ export const s2de: S2Dict = {
   "account.name.required": "Bitte geben Sie Ihren Vor- und Nachnamen ein.",
   "account.passwordMissing": "Bitte geben Sie Ihr Passwort ein.",
   "account.saved": "Gespeichert",
-  "account.deleting": "Wird gelöscht…",
+  "account.deleting": "Wird gelöscht\u00a0…",
   "account.syncNote":
     "Mit einem Konto begleiten Sie Favoriten, Einstellungen und Meine Pfarrei auf anderen Geräten und auf der Website.",
   "parish.choose.title": "Wählen Sie Ihre Pfarrei",
