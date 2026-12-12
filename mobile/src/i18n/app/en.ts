@@ -150,7 +150,6 @@ const base = {
   "profile.reminders": "Reminders",
   "profile.downloads": "Downloads for offline",
   "profile.support": "Support",
-  "profile.agreement": "The Via Fidei Agreement",
   "profile.shareApp": "Share Via Fidei",
   "profile.shareAppDetail": "A link to download Via Fidei",
   "profile.shareAppTitle": "Download Via Fidei",
@@ -202,7 +201,6 @@ const base = {
   "account.forgot.websiteNote":
     "The link in the email opens the Via Fidei website, where you choose a new password.",
   "account.age.invalid": "Please choose the month and the year you were born.",
-  "account.checkBoxes": "Check the boxes to continue.",
   "account.agreementChanged":
     "The Via Fidei Agreement has just changed. Please read it and accept it again.",
   "account.agreementNotNow": "Not now (signs out of the account)",
@@ -298,8 +296,6 @@ const base = {
     "You're offline, so this prayer plays in the voice it was downloaded in. It is downloaded again in your chosen voice once you are back online.",
   "account.agreementUnreachable":
     "The Via Fidei Agreement could not be loaded, so no account was made yet. Check your connection and try again.",
-  "account.agreementNow":
-    "Please read the Via Fidei Agreement and accept it to create your account.",
   "reminders.exact.note":
     "Reminders may arrive a few minutes late on this device. To have them at the exact time, allow Alarms & reminders for Via Fidei.",
   "reminders.exact.allow": "Allow exact times",

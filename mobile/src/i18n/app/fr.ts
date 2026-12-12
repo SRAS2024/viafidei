@@ -152,7 +152,6 @@ const base: BaseDict = {
   "profile.reminders": "Rappels",
   "profile.downloads": "Téléchargements hors ligne",
   "profile.support": "Assistance",
-  "profile.agreement": "L’Accord Via Fidei",
   "profile.shareApp": "Partager Via Fidei",
   "profile.shareAppDetail": "Un lien pour télécharger Via Fidei",
   "profile.shareAppTitle": "Télécharger Via Fidei",
@@ -205,7 +204,6 @@ const base: BaseDict = {
   "account.forgot.websiteNote":
     "Le lien du courriel ouvre le site Via Fidei, où vous choisissez un nouveau mot de passe.",
   "account.age.invalid": "Veuillez choisir le mois et l'année de votre naissance.",
-  "account.checkBoxes": "Cochez les cases pour continuer.",
   "account.agreementChanged":
     "Le Contrat Via Fidei vient de changer. Veuillez le lire et l'accepter à nouveau.",
   "account.agreementNotNow": "Pas maintenant (déconnecte le compte)",
@@ -299,7 +297,6 @@ const base: BaseDict = {
     "Vous êtes hors ligne : cette prière est donc lue avec la voix choisie lors du téléchargement. Elle sera téléchargée de nouveau avec la voix choisie dès votre retour en ligne.",
   "account.agreementUnreachable":
     "L'Accord Via Fidei n'a pas pu être chargé : le compte n'a donc pas encore été créé. Vérifiez votre connexion et réessayez.",
-  "account.agreementNow": "Veuillez lire l'Accord Via Fidei et l'accepter pour créer votre compte.",
   "reminders.exact.note":
     "Les rappels peuvent arriver avec quelques minutes de retard sur cet appareil. Pour les recevoir à l'heure exacte, autorisez Alarmes et rappels pour Via Fidei.",
   "reminders.exact.allow": "Autoriser les heures exactes",

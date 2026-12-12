@@ -149,7 +149,6 @@ const base: BaseDict = {
   "profile.reminders": "提醒",
   "profile.downloads": "离线下载",
   "profile.support": "支持",
-  "profile.agreement": "Via Fidei 协议",
   "profile.shareApp": "分享 Via Fidei",
   "profile.shareAppDetail": "下载 Via Fidei 的链接",
   "profile.shareAppTitle": "下载 Via Fidei",
@@ -196,7 +195,6 @@ const base: BaseDict = {
   "account.syncNote": "有了账户，您的收藏、设置和“我的堂区”会同步到您的其他手机和网站。",
   "account.forgot.websiteNote": "邮件中的链接会打开 Via Fidei 网站，您可在那里设置新密码。",
   "account.age.invalid": "请选择您出生的月份和年份。",
-  "account.checkBoxes": "请勾选方框以继续。",
   "account.agreementChanged": "Via Fidei 协议刚刚更新。请阅读并再次接受。",
   "account.agreementNotNow": "暂不（退出账户）",
   "account.agreementHeldSignedOut": "您已退出登录。登录时接受 Via Fidei 协议即可使用您的账户。",
@@ -282,7 +280,6 @@ const base: BaseDict = {
     "您目前离线，因此这篇祈祷使用下载时的声音播放。恢复联网后，将用您选择的声音重新下载。",
   "account.agreementUnreachable":
     "无法加载 Via Fidei 协议，因此尚未创建账户。请检查网络连接后重试。",
-  "account.agreementNow": "请阅读并接受 Via Fidei 协议以创建您的账户。",
   "reminders.exact.note":
     "在此设备上，提醒可能会晚几分钟到达。如需准时收到，请为 Via Fidei 允许“闹钟和提醒”。",
   "reminders.exact.allow": "允许准时提醒",

@@ -150,7 +150,6 @@ const base: BaseDict = {
   "profile.reminders": "Lời nhắc",
   "profile.downloads": "Tải về để dùng ngoại tuyến",
   "profile.support": "Hỗ trợ",
-  "profile.agreement": "Thỏa thuận Via Fidei",
   "profile.shareApp": "Chia sẻ Via Fidei",
   "profile.shareAppDetail": "Liên kết để tải Via Fidei",
   "profile.shareAppTitle": "Tải Via Fidei",
@@ -203,7 +202,6 @@ const base: BaseDict = {
   "account.forgot.websiteNote":
     "Liên kết trong email sẽ mở trang web Via Fidei, nơi bạn chọn mật khẩu mới.",
   "account.age.invalid": "Vui lòng chọn tháng và năm sinh của bạn.",
-  "account.checkBoxes": "Hãy đánh dấu các ô để tiếp tục.",
   "account.agreementChanged": "Thỏa thuận Via Fidei vừa thay đổi. Vui lòng đọc và chấp nhận lại.",
   "account.agreementNotNow": "Để sau (đăng xuất khỏi tài khoản)",
   "account.agreementHeldSignedOut":
@@ -296,7 +294,6 @@ const base: BaseDict = {
     "Bạn đang ngoại tuyến, nên lời cầu nguyện này phát bằng giọng đã tải xuống. Lời cầu nguyện sẽ được tải lại bằng giọng bạn chọn khi bạn có mạng trở lại.",
   "account.agreementUnreachable":
     "Không tải được Thỏa thuận Via Fidei, nên tài khoản chưa được tạo. Hãy kiểm tra kết nối và thử lại.",
-  "account.agreementNow": "Vui lòng đọc Thỏa thuận Via Fidei và chấp nhận để tạo tài khoản.",
   "reminders.exact.note":
     "Lời nhắc có thể đến trễ vài phút trên thiết bị này. Để nhận đúng giờ, hãy cho phép Chuông báo và lời nhắc cho Via Fidei.",
   "reminders.exact.allow": "Cho phép đúng giờ",

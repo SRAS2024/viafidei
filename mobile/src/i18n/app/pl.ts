@@ -150,7 +150,6 @@ const base: BaseDict = {
   "profile.reminders": "Przypomnienia",
   "profile.downloads": "Pobrane do trybu offline",
   "profile.support": "Pomoc",
-  "profile.agreement": "Umowa Via Fidei",
   "profile.shareApp": "Udostępnij Via Fidei",
   "profile.shareAppDetail": "Link do pobrania Via Fidei",
   "profile.shareAppTitle": "Pobierz Via Fidei",
@@ -203,7 +202,6 @@ const base: BaseDict = {
   "account.forgot.websiteNote":
     "Link w e-mailu otwiera stronę Via Fidei, gdzie wybierzesz nowe hasło.",
   "account.age.invalid": "Wybierz miesiąc i rok urodzenia.",
-  "account.checkBoxes": "Zaznacz pola, aby kontynuować.",
   "account.agreementChanged":
     "Umowa Via Fidei właśnie się zmieniła. Przeczytaj ją i zaakceptuj ponownie.",
   "account.agreementNotNow": "Nie teraz (wylogowuje z konta)",
@@ -301,7 +299,6 @@ const base: BaseDict = {
     "Jesteś offline, więc ta modlitwa odtwarza się głosem, w którym została pobrana. Zostanie pobrana ponownie w wybranym głosie, gdy znów będziesz online.",
   "account.agreementUnreachable":
     "Nie udało się wczytać Umowy Via Fidei, więc konto nie zostało jeszcze utworzone. Sprawdź połączenie i spróbuj ponownie.",
-  "account.agreementNow": "Przeczytaj Umowę Via Fidei i zaakceptuj ją, aby utworzyć konto.",
   "reminders.exact.note":
     "Na tym urządzeniu przypomnienia mogą przychodzić z kilkuminutowym opóźnieniem. Aby przychodziły dokładnie o czasie, zezwól aplikacji Via Fidei na Alarmy i przypomnienia.",
   "reminders.exact.allow": "Zezwól na dokładny czas",

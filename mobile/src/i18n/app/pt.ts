@@ -150,7 +150,6 @@ const base: BaseDict = {
   "profile.reminders": "Lembretes",
   "profile.downloads": "Downloads offline",
   "profile.support": "Suporte",
-  "profile.agreement": "O Acordo do Via Fidei",
   "profile.shareApp": "Compartilhar o Via Fidei",
   "profile.shareAppDetail": "Um link para baixar o Via Fidei",
   "profile.shareAppTitle": "Baixe o Via Fidei",
@@ -203,7 +202,6 @@ const base: BaseDict = {
   "account.forgot.websiteNote":
     "O link do e-mail abre o site da Via Fidei, onde você escolhe uma nova senha.",
   "account.age.invalid": "Escolha o mês e o ano em que você nasceu.",
-  "account.checkBoxes": "Marque as caixas para continuar.",
   "account.agreementChanged": "O Acordo da Via Fidei acabou de mudar. Leia-o e aceite-o novamente.",
   "account.agreementNotNow": "Agora não (sai da conta)",
   "account.agreementHeldSignedOut":
@@ -298,7 +296,6 @@ const base: BaseDict = {
     "Você está offline, por isso esta oração toca na voz em que foi baixada. Ela será baixada de novo na voz escolhida assim que você voltar a ficar online.",
   "account.agreementUnreachable":
     "Não foi possível carregar o Acordo do Via Fidei, por isso a conta ainda não foi criada. Verifique sua conexão e tente novamente.",
-  "account.agreementNow": "Leia o Acordo do Via Fidei e aceite-o para criar sua conta.",
   "reminders.exact.note":
     "Os lembretes podem chegar alguns minutos atrasados neste dispositivo. Para recebê-los na hora exata, permita Alarmes e lembretes para o Via Fidei.",
   "reminders.exact.allow": "Permitir horários exatos",
