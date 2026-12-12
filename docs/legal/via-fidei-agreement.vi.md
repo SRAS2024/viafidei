@@ -7,6 +7,7 @@ Phiên bản {{VERSION}}. Ngày có hiệu lực: {{EFFECTIVE_DATE}}.
 **Vui lòng đọc Thỏa thuận này. Đây là những điểm quan trọng nhất:**
 
 - **Mục 21 là một thỏa thuận trọng tài có tính ràng buộc kèm theo việc từ bỏ quyền khởi kiện tập thể.** Trừ khi bạn chọn không tham gia trong vòng 30 ngày bằng cách gửi email đến support@averentium.com, như mục 21(l) giải thích, bạn và Averentium mỗi bên đều từ bỏ quyền ra tòa và quyền được xét xử bởi bồi thẩm đoàn, và các tranh chấp được một trọng tài viên giải quyết, mỗi lần cho một người. Hợp đồng này có một điều khoản trọng tài có tính ràng buộc mà các bên có thể yêu cầu thi hành.
+- **Đồng ý với Điều khoản và Điều kiện cũng là đồng ý với Chính sách quyền riêng tư** (Phần 2), khi bạn tạo tài khoản và khi một trong hai văn bản được cập nhật. Thành viên được thông báo về mọi bản cập nhật (mục 2 và 23).
 - **Các khoản dâng tặng không được khấu trừ thuế.** Via Fidei do AVERENTIUM LLC, một công ty, cung cấp. Công ty này không phải là tổ chức từ thiện, nhà thờ hay tổ chức tôn giáo, và bạn không nhận được gì để đổi lấy một khoản dâng tặng (Phần 3).
 - **Via Fidei không phải là ấn phẩm chính thức của Giáo hội.** Hãy xác nhận giờ Thánh lễ, thông tin giáo xứ và lịch phụng vụ trong khu vực của bạn với giáo xứ hoặc giáo phận của bạn (mục 6 và 7).
 - **Việc sử dụng trái pháp luật sẽ chấm dứt quyền truy cập của bạn mà không cần báo trước.** Tấn công xâm nhập, bot, thu thập dữ liệu tự động (scraping), gian lận và thử thẻ dẫn đến việc chấm dứt ngay lập tức (mục 13).
@@ -24,7 +25,7 @@ Thỏa thuận này có ba phần:
 
 ## 1. Về Thỏa thuận này
 
-Thỏa thuận Via Fidei này ("Thỏa thuận") được lập giữa bạn và AVERENTIUM LLC ("Averentium" hoặc "chúng tôi").
+Thỏa thuận Via Fidei này ("Thỏa thuận"), mà trang web và các ứng dụng gọi là "Điều khoản và Điều kiện", được lập giữa bạn và AVERENTIUM LLC ("Averentium" hoặc "chúng tôi").
 
 "Via Fidei" có nghĩa là trang web etviafidei.com, các ứng dụng Via Fidei cho iPhone, iPad và Android, và mọi dịch vụ mà Averentium cung cấp qua đó, bao gồm lời nhắc, tải xuống để dùng ngoại tuyến, âm thanh cầu nguyện, danh bạ giáo xứ, lịch phụng vụ, hỗ trợ và dâng tặng.
 
@@ -32,13 +33,17 @@ Thỏa thuận Via Fidei này ("Thỏa thuận") được lập giữa bạn và
 
 "Thành viên" có nghĩa là người có tài khoản Via Fidei. "Khách" có nghĩa là bất kỳ ai sử dụng Via Fidei mà không đăng nhập.
 
-Phần 1 và Phần 3 là một hợp đồng giữa bạn và Averentium. Phần 2, Chính sách quyền riêng tư, là một thông báo giải thích cách Averentium xử lý thông tin; thông báo này được in ở đây để mọi thứ nằm ở cùng một chỗ, bạn xác nhận đã biết thông báo này khi chấp nhận Thỏa thuận này, và thông báo này không tạo ra cam kết hợp đồng nào ngoài những cam kết mà pháp luật áp đặt. Khi Thỏa thuận này nói rằng Averentium có thể làm một việc gì đó, Averentium có thể làm, nhưng không có nghĩa vụ phải làm.
+Phần 1 và Phần 3 là một hợp đồng giữa bạn và Averentium. Phần 2, Chính sách quyền riêng tư, giải thích cách Averentium xử lý thông tin, và cũng được hiển thị trên một trang riêng. Khi đồng ý với Điều khoản và Điều kiện, bạn cũng đồng ý với Chính sách quyền riêng tư (mục 2). Phần 2 không tạo ra cam kết hợp đồng nào ngoài những cam kết mà pháp luật áp đặt. Khi Thỏa thuận này nói rằng Averentium có thể làm một việc gì đó, Averentium có thể làm, nhưng không có nghĩa vụ phải làm.
 
 ## 2. Cách bạn chấp nhận
 
-Bạn chấp nhận Thỏa thuận này bằng cách đánh dấu các ô của Thỏa thuận và nhấn nút bên cạnh khi bạn tạo tài khoản ("Tạo tài khoản" trên biểu mẫu đăng ký của trang web, "Đồng ý và tiếp tục" trong ứng dụng) hoặc khi bạn đăng nhập lần đầu trên trang web hoặc trong ứng dụng ("Đồng ý và tiếp tục" trên màn hình Thỏa thuận Via Fidei), hoặc, đối với một phiên bản cập nhật, khi bạn được yêu cầu lại. Một vị khách dâng tặng sẽ chấp nhận Thỏa thuận này bằng cách nhấn nút hoàn tất khoản dâng tặng, bên cạnh dòng thông báo rằng việc dâng tặng đồng nghĩa với việc chấp nhận Thỏa thuận.
+Bạn chấp nhận Thỏa thuận này bằng cách đánh dấu ô "Tôi đồng ý với Điều khoản và Điều kiện", được hiển thị bằng ngôn ngữ bạn đang dùng (hoặc các ô mà một phiên bản cũ hơn của ứng dụng hiển thị), rồi nhấn nút bên dưới: khi bạn tạo tài khoản, khi bạn đăng nhập lần đầu trên trang web hoặc trong ứng dụng, hoặc, đối với một phiên bản cập nhật, khi bạn được yêu cầu lại. Một vị khách dâng tặng sẽ chấp nhận Thỏa thuận này bằng cách nhấn nút hoàn tất khoản dâng tặng, bên cạnh dòng thông báo rằng việc dâng tặng đồng nghĩa với việc chấp nhận Thỏa thuận.
 
 Mỗi hành động này là chữ ký điện tử của bạn. Chữ ký đó có hiệu lực như việc ký một bản giấy, theo Đạo luật về Chữ ký Điện tử trong Thương mại Toàn cầu và Quốc gia của Hoa Kỳ (Electronic Signatures in Global and National Commerce Act, 15 U.S.C. 7001 và các điều tiếp theo) và Đạo luật Thống nhất về Giao dịch Điện tử như được thông qua tại nơi bạn sống (tại Florida là mục 668.50 của Bộ luật Florida, Florida Statutes). Nếu bạn không đồng ý, đừng chấp nhận Thỏa thuận này và đừng tạo tài khoản hay dâng tặng.
+
+**Đồng ý với Điều khoản và Điều kiện cũng là đồng ý với Chính sách quyền riêng tư.** Khi chấp nhận Thỏa thuận này, bạn đồng ý với toàn bộ Thỏa thuận, kể cả Phần 2, Chính sách quyền riêng tư; Averentium không yêu cầu bạn đồng ý riêng với Chính sách quyền riêng tư. Điều này áp dụng khi bạn tạo tài khoản và cho mọi phiên bản sau này của Điều khoản và Điều kiện và của Chính sách quyền riêng tư, như mục 23 giải thích. Averentium thông báo cho thành viên về mọi bản cập nhật.
+
+**Sự đồng ý của bạn để Via Fidei giữ những gì bạn lưu.** Khi chấp nhận Thỏa thuận này với tư cách thành viên, bạn cũng đồng ý một cách rõ ràng để Via Fidei lưu giữ những gì bạn lưu trong tài khoản, chẳng hạn mục yêu thích, bài đọc đã lưu, các mục nhật ký, mục tiêu và cột mốc, cùng với những ngày bạn cầu nguyện trong các ứng dụng (chuỗi cầu nguyện của bạn). Tất cả những điều này có thể cho thấy đức tin của bạn; Via Fidei lưu giữ chúng để cung cấp tài khoản cho bạn (mục 29 và 36). Bạn có thể rút lại sự đồng ý này vào bất cứ lúc nào bằng cách xóa các mục đó, xóa chuỗi cầu nguyện hoặc xóa tài khoản.
 
 Nếu bạn sử dụng Via Fidei với tư cách khách mà không chấp nhận Thỏa thuận này, Phần 1 áp dụng cho việc bạn sử dụng Via Fidei trong phạm vi pháp luật cho phép, ngoại trừ việc mục 21 chỉ áp dụng cho bạn khi bạn chấp nhận Thỏa thuận này bằng một trong các hành động nêu trên.
 
@@ -52,7 +57,7 @@ Averentium cam kết:
 - (b) xử lý thông tin của bạn theo yêu cầu của pháp luật và như Phần 2 mô tả;
 - (c) cho phép bạn xóa tài khoản vào bất cứ lúc nào (mục 16);
 - (d) hoàn lại các khoản dâng tặng được thực hiện do nhầm lẫn hoặc do gian lận như mục 51 quy định;
-- (e) xin bạn chấp nhận trước khi một thay đổi quan trọng của Thỏa thuận này áp dụng cho bạn (mục 23); và
+- (e) thông báo cho thành viên về mọi bản cập nhật của Thỏa thuận này, và xin bạn chấp nhận trước khi một thay đổi quan trọng áp dụng cho bạn (mục 23); và
 - (f) giải quyết tranh chấp, và trả phí trọng tài, như mục 21 quy định.
 
 Averentium không cam kết điều gì khác, trừ khi Thỏa thuận này nói vậy.
@@ -75,7 +80,7 @@ Via Fidei dành cho công chúng nói chung. Via Fidei không hướng đến tr
 
 ## 6. Via Fidei là gì và không phải là gì
 
-Via Fidei là một người bạn đồng hành Công giáo cho việc cầu nguyện và học hỏi: kinh nguyện, lòng sùng kính, các thánh, các bài đọc Kinh Thánh, lịch phụng vụ, lịch sử và văn kiện của Giáo hội, các hướng dẫn và danh bạ giáo xứ, cùng với các công cụ để thành viên lưu mục yêu thích và giữ một nhật ký riêng, các mục tiêu và các cột mốc.
+Via Fidei là một người bạn đồng hành Công giáo cho việc cầu nguyện và học hỏi: kinh nguyện, lòng sùng kính, các thánh, các bài đọc Kinh Thánh, lịch phụng vụ, lịch sử và văn kiện của Giáo hội, các hướng dẫn và danh bạ giáo xứ, cùng với các công cụ để thành viên lưu mục yêu thích và bài đọc, giữ một nhật ký riêng, các mục tiêu và các cột mốc, và theo dõi chuỗi cầu nguyện của mình.
 
 - (a) **Không phải ấn phẩm chính thức.** Via Fidei không phải là ấn phẩm chính thức của Tòa Thánh, của bất kỳ hội đồng giám mục, giáo phận, giáo phận Công giáo Đông phương (eparchy) hay giáo xứ nào, hoặc của bất kỳ hội dòng nào. Các văn bản của Via Fidei không có sự phê chuẩn của Giáo hội (chẳng hạn imprimatur), trừ khi một trang nói như vậy. Không có gì trong Via Fidei được phê chuẩn để dùng trong phụng vụ, trừ khi có ghi rõ.
 - (b) **Bản dịch.** Một số văn bản được dịch bằng máy và được ghi chú như vậy. Bản dịch có thể khác với lời văn mà Giáo hội dùng trong ngôn ngữ của bạn. Khi điều đó quan trọng, hãy dùng văn bản đã được phê chuẩn của Giáo hội và quốc gia của bạn.
@@ -102,10 +107,10 @@ Via Fidei là một người bạn đồng hành Công giáo cho việc cầu ng
 
 ## 10. Nội dung của bạn
 
-"Nội dung của bạn" có nghĩa là những gì bạn đưa vào Via Fidei: các mục nhật ký, mục tiêu, danh sách kiểm tra, cột mốc, mục yêu thích, cài đặt, ảnh hồ sơ và tin nhắn hỗ trợ của bạn.
+"Nội dung của bạn" có nghĩa là những gì bạn đưa vào Via Fidei: các mục nhật ký, mục tiêu, danh sách kiểm tra, cột mốc, mục yêu thích, bài đọc đã lưu, chuỗi cầu nguyện, cài đặt, ảnh hồ sơ và tin nhắn hỗ trợ của bạn.
 
 - (a) Bạn giữ mọi quyền mà bạn có đối với nội dung của bạn. Bạn cấp cho Averentium một giấy phép không độc quyền, trên toàn thế giới, miễn phí bản quyền để lưu trữ, sao chép, sao lưu, xử lý và hiển thị nội dung của bạn chỉ nhằm cung cấp Via Fidei cho bạn, giữ cho Via Fidei an toàn, trả lời các yêu cầu hỗ trợ của bạn và tuân thủ pháp luật. Giấy phép này chấm dứt khi nội dung của bạn bị xóa, ngoại trừ các bản sao mà Phần 2 nói có thể còn lại trong một thời gian giới hạn.
-- (b) Nhật ký, mục tiêu, cột mốc và mục yêu thích của bạn là riêng tư. Via Fidei không hiển thị chúng cho các thành viên khác.
+- (b) Nhật ký, mục tiêu, cột mốc, mục yêu thích, bài đọc đã lưu và chuỗi cầu nguyện của bạn là riêng tư. Via Fidei không hiển thị chúng cho các thành viên khác.
 - (c) Bạn chịu trách nhiệm về nội dung của bạn. Đừng đưa vào nội dung trái pháp luật, xâm phạm quyền của người khác, hoặc chứa thông tin riêng tư của người khác mà không được họ cho phép.
 - (d) Averentium có thể gỡ bỏ nội dung vi phạm Thỏa thuận này.
 - (e) Nếu bạn gửi cho Averentium một góp ý hoặc đính chính, Averentium có thể tự do sử dụng mà không có bất kỳ nghĩa vụ nào đối với bạn.
@@ -122,7 +127,7 @@ Via Fidei là một người bạn đồng hành Công giáo cho việc cầu ng
 
 ## 12. Trang Nguồn, đường dẫn và các dịch vụ khác
 
-Via Fidei có đường dẫn đến và dựa vào các dịch vụ và trang web mà Averentium không kiểm soát, chẳng hạn vatican.va và các trang web khác của Giáo hội, các dịch vụ bản đồ, Apple, Google và Stripe. Các điều khoản và chính sách quyền riêng tư riêng của họ được áp dụng khi bạn sử dụng chúng. Một đường dẫn không phải là sự xác nhận, và Averentium không chịu trách nhiệm về nội dung, tính sẵn có hay cách làm của họ.
+Via Fidei có đường dẫn đến và dựa vào các dịch vụ và trang web mà Averentium không kiểm soát, chẳng hạn vatican.va và các trang web khác của Giáo hội, các dịch vụ bản đồ, Apple, Google và Stripe, và các ứng dụng có thể hiển thị trang web riêng của giáo xứ bạn. Các điều khoản và chính sách quyền riêng tư riêng của họ được áp dụng khi bạn sử dụng chúng. Một đường dẫn không phải là sự xác nhận, và Averentium không chịu trách nhiệm về nội dung, tính sẵn có hay cách làm của họ.
 
 ## 13. Sử dụng được chấp nhận và không khoan nhượng
 
@@ -152,7 +157,7 @@ Averentium có thể bổ sung, thay đổi, tạm ngưng hoặc gỡ bỏ bất
 
 - (a) **Bạn.** Bạn có thể ngừng sử dụng Via Fidei vào bất cứ lúc nào. Bạn có thể xóa tài khoản trong ứng dụng (Hồ sơ, rồi Quản lý tài khoản, rồi Xóa tài khoản), trên trang web (Cài đặt, rồi Xóa tài khoản), hoặc làm theo các bước tại https://etviafidei.com/account-deletion. Phần 2 giải thích những gì bị xóa.
 - (b) **Averentium.** Averentium có thể tạm ngưng hoặc đóng tài khoản của bạn, hoặc từ chối cho bất kỳ ai truy cập Via Fidei, vào bất cứ lúc nào, khi có vi phạm Thỏa thuận này, khi có hành vi gây nguy hiểm cho Via Fidei hoặc bất kỳ ai khác, khi pháp luật, Apple, Google hoặc một nhà cung cấp dịch vụ thanh toán yêu cầu, hoặc nếu Averentium ngừng cung cấp Via Fidei. Hoạt động trái pháp luật được xử lý theo mục 13, không cần báo trước.
-- (c) **Hiệu lực tiếp tục.** Các mục 10(e), 11, 13 (về việc thi hành), 16(c), 17 đến 22 và 24 đến 28, Phần 2 (với tư cách thông báo) và các mục 50 đến 53 tiếp tục có hiệu lực sau khi một tài khoản bị đóng hoặc bị xóa và sau khi Thỏa thuận này chấm dứt.
+- (c) **Hiệu lực tiếp tục.** Các mục 10(e), 11, 13 (về việc thi hành), 16(c), 17 đến 22 và 24 đến 28, Phần 2 (chừng nào Averentium còn lưu giữ thông tin về bạn) và các mục 50 đến 53 tiếp tục có hiệu lực sau khi một tài khoản bị đóng hoặc bị xóa và sau khi Thỏa thuận này chấm dứt.
 
 ## 17. Từ chối bảo đảm
 
@@ -212,10 +217,10 @@ Thỏa thuận này và mọi tranh chấp giữa bạn và một Bên Averentiu
 
 ## 23. Thay đổi đối với Thỏa thuận này
 
-Averentium có thể công bố một phiên bản mới của Thỏa thuận này với số phiên bản mới và ngày có hiệu lực mới.
+Averentium có thể cập nhật Thỏa thuận này, kể cả Chính sách quyền riêng tư, bằng cách công bố một phiên bản mới với số phiên bản mới và ngày có hiệu lực mới. **Averentium thông báo cho thành viên về mọi bản cập nhật,** trên trang web, trong ứng dụng hoặc qua email (mục 25), kèm theo bản tóm tắt ngắn về những gì đã thay đổi.
 
 - (a) **Thay đổi quan trọng.** Trước khi một phiên bản mới làm thay đổi quyền hoặc nghĩa vụ của bạn, hoặc cách Averentium sử dụng thông tin của bạn, được áp dụng cho bạn, Averentium sẽ cho bạn xem phiên bản đó trên trang web hoặc trong ứng dụng cùng với bản tóm tắt những gì đã thay đổi, và đề nghị bạn chấp nhận. Cho đến khi bạn chấp nhận, Averentium có thể hạn chế việc bạn sử dụng các tính năng tài khoản, nhưng bạn luôn có thể đọc nội dung công khai và xóa tài khoản. Một phiên bản mới áp dụng cho bạn kể từ ngày bạn chấp nhận; phiên bản bạn đã chấp nhận trước đó tiếp tục điều chỉnh mọi việc trước ngày đó.
-- (b) **Thay đổi khác.** Averentium có thể thực hiện những thay đổi không ảnh hưởng đến quyền của bạn, chẳng hạn đính chính, làm rõ và thông tin liên hệ mới, bằng cách công bố chúng với một số phiên bản mới. Những thay đổi đó áp dụng kể từ ngày có hiệu lực của chúng.
+- (b) **Thay đổi khác.** Averentium có thể thực hiện những thay đổi không ảnh hưởng đến quyền của bạn, chẳng hạn đính chính, làm rõ và thông tin liên hệ mới, bằng cách công bố chúng với một số phiên bản mới. Những thay đổi đó áp dụng kể từ ngày có hiệu lực của chúng, và bạn không phải đánh dấu lại ô nào: nếu bạn tiếp tục sử dụng tài khoản sau khi được thông báo, bạn đồng ý với phiên bản mới, kể cả Chính sách quyền riêng tư trong đó. Nếu không đồng ý, bạn có thể xóa tài khoản vào bất cứ lúc nào (mục 16).
 - (c) **Tranh chấp đã được nêu ra.** Không thay đổi nào áp dụng cho một tranh chấp mà bạn hoặc Averentium đã nêu ra trong một Thông báo Tranh chấp hoặc đã nộp.
 - (d) **Thay đổi đối với mục 21.** Nếu Averentium thay đổi mục 21, bạn có thể từ chối thay đổi đó trong vòng 30 ngày sau khi bạn chấp nhận phiên bản mới, bằng cách gửi email đến support@averentium.com kèm tên bạn và lời tuyên bố rằng bạn từ chối các thay đổi đối với mục trọng tài. Khi đó, phiên bản mục 21 mà bạn chấp nhận gần nhất tiếp tục áp dụng cho bạn.
 
@@ -267,30 +272,30 @@ AVERENTIUM LLC. Hỗ trợ, thông báo pháp lý, Thông báo Tranh chấp, ch�
 
 Chính sách quyền riêng tư này giải thích Via Fidei thu thập và lưu giữ thông tin gì, tại sao, trong bao lâu, ai nhận thông tin đó, và những lựa chọn cũng như quyền mà bạn có. AVERENTIUM LLC chịu trách nhiệm về thông tin này (là "bên kiểm soát dữ liệu" theo luật bảo vệ dữ liệu của Châu Âu).
 
-Chính sách này áp dụng cho trang web, các ứng dụng cho iPhone, iPad và Android, các yêu cầu hỗ trợ được gửi qua Via Fidei, và các khoản dâng tặng. Đây là một thông báo, không phải là một hợp đồng; thỏa thuận của bạn với Averentium là Phần 1 và Phần 3 của Thỏa thuận này.
+Chính sách này áp dụng cho trang web, các ứng dụng cho iPhone, iPad và Android, các yêu cầu hỗ trợ được gửi qua Via Fidei, và các khoản dâng tặng. Đây là Phần 2 của Thỏa thuận Via Fidei, mà trang web và các ứng dụng gọi là "Điều khoản và Điều kiện": khi đồng ý với Điều khoản và Điều kiện, bạn cũng đồng ý với chính sách này (mục 2). Chính sách này không tạo ra cam kết hợp đồng nào ngoài những cam kết mà pháp luật áp đặt.
 
-**Thông tin có thể cho thấy đức tin của bạn.** Việc sử dụng Via Fidei có thể cho thấy bạn là người Công giáo hoặc quan tâm đến đức tin Công giáo, nhất là những gì bạn lưu, viết và lên kế hoạch với tư cách thành viên. Khi bạn tạo tài khoản, hoặc lần đầu chấp nhận Thỏa thuận này với tư cách thành viên, bạn đồng ý một cách rõ ràng để Via Fidei lưu giữ thông tin đó nhằm cung cấp tài khoản cho bạn (mục 36). Bạn có thể rút lại sự đồng ý đó vào bất cứ lúc nào bằng cách xóa các mục đó hoặc xóa tài khoản.
+**Thông tin có thể cho thấy đức tin của bạn.** Việc sử dụng Via Fidei có thể cho thấy bạn là người Công giáo hoặc quan tâm đến đức tin Công giáo, nhất là những gì bạn lưu, viết và lên kế hoạch với tư cách thành viên, và những ngày bạn cầu nguyện. Khi bạn tạo tài khoản, hoặc chấp nhận Thỏa thuận này với tư cách thành viên, bạn đồng ý một cách rõ ràng để Via Fidei lưu giữ thông tin đó nhằm cung cấp tài khoản cho bạn (mục 2 và 36). Bạn có thể rút lại sự đồng ý đó vào bất cứ lúc nào bằng cách xóa các mục đó, xóa chuỗi cầu nguyện hoặc xóa tài khoản.
 
 ## 30. Tóm tắt
 
 - Via Fidei chỉ thu thập những gì cần thiết để vận hành trang web, các ứng dụng, tài khoản của bạn, việc hỗ trợ và các khoản dâng tặng.
 - Via Fidei không bán thông tin của bạn, không chia sẻ thông tin để quảng cáo, không hiển thị quảng cáo, và không sử dụng công cụ phân tích, quảng cáo hay theo dõi của bên thứ ba.
-- Nhật ký, mục tiêu, cột mốc và mục yêu thích của bạn là riêng tư trong tài khoản của bạn.
+- Nhật ký, mục tiêu, cột mốc, mục yêu thích, bài đọc đã lưu và chuỗi cầu nguyện của bạn là riêng tư trong tài khoản của bạn.
 - Vị trí chỉ được dùng để trả lời yêu cầu mà bạn gửi kèm vị trí, chẳng hạn tìm giáo xứ gần đó, và không được lưu vào tài khoản của bạn hay cơ sở dữ liệu của Via Fidei.
 - Lời nhắc và nội dung tải xuống để dùng ngoại tuyến ở lại trên thiết bị của bạn.
 - Bạn có thể xóa tài khoản, cùng những gì trong đó, vào bất cứ lúc nào.
 
 ## 31. Thông tin chúng tôi thu thập và lưu giữ
 
-**(a) Tài khoản của bạn.** Họ và tên, địa chỉ email, mật khẩu, ngôn ngữ, ngày tạo tài khoản và việc bạn đã xác nhận địa chỉ email hay chưa. Mật khẩu của bạn chỉ được lưu dưới dạng một giá trị băm mật mã một chiều (Argon2id), không bao giờ lưu chính mật khẩu. Nguồn: bạn.
+**(a) Tài khoản của bạn.** Họ và tên, địa chỉ email, mật khẩu, ngôn ngữ, ngày tạo tài khoản và việc bạn đã xác nhận địa chỉ email hay chưa. Mật khẩu của bạn chỉ được lưu dưới dạng một giá trị băm mật mã một chiều (Argon2id), không bao giờ lưu chính mật khẩu. Khi bạn tạo tài khoản, Via Fidei cũng hỏi tháng và năm sinh của bạn và, nếu bạn từ 13 đến 17 tuổi, hỏi liệu cha mẹ hoặc người giám hộ có đồng ý hay không. Via Fidei chỉ dùng các câu trả lời này để kiểm tra tuổi của bạn (mục 4) và không lưu giữ chúng. Nguồn: bạn.
 
 **(b) Cài đặt của bạn.** Ngôn ngữ, giao diện, ngôn ngữ cầu nguyện (như tiếng Latinh hoặc tiếng Hy Lạp), giọng đọc và tốc độ cầu nguyện cùng, Giáo hội của bạn và, khi có, quốc gia, khu vực hoặc giáo phận cho lịch phụng vụ, và "Giáo xứ của tôi". Nguồn: bạn.
 
-**(c) Đời sống đức tin của bạn trong Via Fidei.** Các kinh, các thánh, các việc sùng kính, các giáo xứ và các mục khác mà bạn lưu làm mục yêu thích; các mục nhật ký; các mục tiêu và danh sách kiểm tra của mục tiêu; và các cột mốc. Nguồn: bạn.
+**(c) Đời sống đức tin của bạn trong Via Fidei.** Các kinh, các thánh, các việc sùng kính, các giáo xứ và các mục khác mà bạn lưu làm mục yêu thích; các bài đọc bạn lưu; các mục nhật ký; các mục tiêu và danh sách kiểm tra của mục tiêu; và các cột mốc. Nếu bạn cầu nguyện trong các ứng dụng, những ngày bạn đã cầu nguyện: chỉ ngày tháng, không bao giờ lưu giờ hay đó là kinh nào. Ứng dụng ghi nhận một ngày khi bạn đánh dấu một kinh là đã cầu nguyện, khi âm thanh cầu nguyện cùng phát đến hết một kinh, hoặc khi bạn mở một kinh đủ lâu để đọc kinh đó. Các bài đọc trong ngày được tính như một kinh. Chuỗi cầu nguyện của bạn được tính từ những ngày này. Nguồn: bạn, và việc bạn sử dụng các ứng dụng.
 
 **(d) Ảnh hồ sơ của bạn,** nếu bạn thêm ảnh. Trên trang web, ảnh được vẽ lại trong trình duyệt của bạn trước khi gửi, việc này loại bỏ các chi tiết ẩn như vị trí của máy ảnh. Nguồn: bạn.
 
-**(e) Lượt đăng nhập và thiết bị.** Với mỗi lượt đăng nhập: một mã định danh ngẫu nhiên chỉ được lưu dưới dạng giá trị băm, thời điểm bắt đầu và lần sử dụng gần nhất, thời điểm kết thúc, và một mô tả ngắn về thiết bị (ví dụ "Safari trên iPhone" hoặc "Điện thoại Android"), để bạn có thể xem các thiết bị của mình và đăng xuất khỏi chúng. Via Fidei cũng lưu một dấu vân tay có khóa (không bao giờ lưu giá trị gốc) của mỗi trình duyệt hoặc bản cài đặt ứng dụng đã đăng nhập vào tài khoản của bạn, và thời điểm gần nhất nó đăng nhập, để một thiết bị bạn đã dùng trước đây vẫn có thể đăng nhập trong khi tài khoản của bạn bị tạm khóa do nhập sai mật khẩu quá nhiều lần; dấu vân tay này bị xóa 400 ngày sau lần đăng nhập gần nhất của thiết bị đó. Trong các ứng dụng, ứng dụng cũng có thể dùng App Attest của Apple hoặc Play Integrity của Google để kiểm tra rằng các yêu cầu đến từ một bản ứng dụng chính hãng; Apple và Google thực hiện việc kiểm tra đó theo chính sách quyền riêng tư riêng của họ. Đường dẫn đặt lại mật khẩu và xác nhận email: giá trị băm của mã trong đường dẫn và thời điểm hết hạn.
+**(e) Lượt đăng nhập và thiết bị.** Với mỗi lượt đăng nhập: một mã định danh ngẫu nhiên chỉ được lưu dưới dạng giá trị băm, thời điểm bắt đầu và lần sử dụng gần nhất, thời điểm kết thúc, và một mô tả ngắn về thiết bị (ví dụ "Safari trên iPhone" hoặc "Điện thoại Android"), để bạn có thể đăng xuất khỏi mọi thiết bị cùng một lúc. Via Fidei cũng lưu một dấu vân tay có khóa (không bao giờ lưu giá trị gốc) của mỗi trình duyệt hoặc bản cài đặt ứng dụng đã đăng nhập vào tài khoản của bạn hoặc đã đặt lại mật khẩu của tài khoản, và thời điểm gần nhất điều đó diễn ra, để một thiết bị bạn đã dùng trước đây vẫn có thể đăng nhập, hoặc yêu cầu đường dẫn đặt lại mật khẩu, trong khi tài khoản của bạn bị tạm khóa do có quá nhiều mật khẩu sai hoặc quá nhiều yêu cầu; dấu vân tay này bị xóa 400 ngày sau đó. Trong các ứng dụng, ứng dụng cũng có thể dùng App Attest của Apple hoặc Play Integrity của Google để kiểm tra rằng các yêu cầu đến từ một bản ứng dụng chính hãng; Apple và Google thực hiện việc kiểm tra đó theo chính sách quyền riêng tư riêng của họ. Đường dẫn đặt lại mật khẩu và xác nhận email: giá trị băm của mã trong đường dẫn và thời điểm hết hạn, và, đối với mã sáu chữ số được gửi kèm đường dẫn xác nhận, một giá trị băm có khóa và số lần mã đó đã được thử.
 
 **(f) Bảo mật và phòng chống lạm dụng.** Để ngăn chặn tấn công, bot, thu thập dữ liệu tự động và gian lận, Via Fidei lưu giữ:
 
@@ -305,15 +310,15 @@ Chính sách này áp dụng cho trang web, các ứng dụng cho iPhone, iPad v
 
 **(i) Dâng tặng.** Với một khoản dâng tặng, Averentium lưu số tiền, số tiền phí thẻ tùy chọn nếu có, loại tiền tệ, ngày, ngôn ngữ của trang, loại phương thức thanh toán (ví dụ thẻ, Apple Pay hoặc Google Pay) và, với thẻ, thương hiệu thẻ (ví dụ Visa), mã tham chiếu và phí của nhà cung cấp dịch vụ thanh toán, việc có yêu cầu biên nhận hay không, và việc khoản dâng tặng đã được hoàn lại hay bị khiếu nại hay chưa. Địa chỉ email được cung cấp để nhận biên nhận được gửi đến Stripe, bên gửi biên nhận; Via Fidei chỉ lưu dấu vân tay có khóa của địa chỉ đó. Để ngăn chặn việc thử thẻ và gian lận, Via Fidei cũng lưu các dấu vân tay có khóa (không bao giờ lưu chính các giá trị) của địa chỉ mạng, thiết bị, địa chỉ email đó và thẻ, kèm theo mỗi khoản dâng tặng và mỗi lần thử không thành công hoặc bị chặn. Thông tin thẻ và ví điện tử được nhập vào Stripe (trực tiếp, hoặc qua Apple Pay hay Google Pay trên trang web) và không bao giờ được Via Fidei hay Averentium nhận hoặc lưu giữ.
 
-**(j) Email.** Via Fidei gửi email về tài khoản của bạn (chào mừng và xác nhận email, đặt lại mật khẩu, bảo mật), về các cuộc trao đổi hỗ trợ, biên nhận dâng tặng khi nhà cung cấp dịch vụ thanh toán không gửi, và các thông báo về Thỏa thuận này. Đôi khi, Averentium có thể gửi cho thành viên một thông báo về Via Fidei; bạn có thể yêu cầu ngừng gửi bằng cách trả lời hoặc viết thư đến support@averentium.com. Via Fidei không gửi email tiếp thị và không theo dõi việc bạn có mở email hay không.
+**(j) Email.** Via Fidei gửi email về tài khoản của bạn (chào mừng và xác nhận email, đặt lại mật khẩu, bảo mật) và về các cuộc trao đổi hỗ trợ, và có thể thông báo cho bạn qua email về các bản cập nhật của Điều khoản và Điều kiện và của chính sách này. Đôi khi, Averentium có thể gửi cho thành viên một thông báo về Via Fidei; bạn có thể yêu cầu ngừng gửi bằng cách trả lời hoặc viết thư đến support@averentium.com. Via Fidei không gửi email tiếp thị và không theo dõi việc bạn có mở email hay không.
 
 **(k) Hồ sơ về việc bạn chấp nhận.** Khi bạn chấp nhận Thỏa thuận này: mã định danh tài khoản của bạn, phiên bản, một dấu vân tay (SHA-256) của chính xác văn bản đã hiển thị, ngôn ngữ đã hiển thị, thời gian, nền tảng (trang web, iPhone hoặc iPad, hoặc Android), phiên bản ứng dụng, một dấu vân tay có khóa của địa chỉ mạng của bạn, và mỗi sự đồng ý mà bạn đã đưa ra. Với một lần chọn không tham gia trọng tài: tài khoản đã gửi (nếu có), một dấu vân tay có khóa của địa chỉ email đã gửi (không bao giờ lưu chính địa chỉ đó), phiên bản, ngày nhận và phiếu hỗ trợ mà yêu cầu đó được gửi đến. Với một khoản dâng tặng, hồ sơ dâng tặng và ngày của khoản đó cho thấy phiên bản nào của Thỏa thuận này đã được áp dụng.
 
-**(l) Vị trí.** Nếu bạn chọn "Gần tôi" khi tìm giáo xứ, hoặc để ứng dụng chọn khu vực cho lịch phụng vụ của bạn, vị trí của thiết bị sẽ được gửi đi, được làm tròn đến khoảng một ki-lô-mét, chỉ để trả lời yêu cầu đó. Vị trí không được lưu vào tài khoản của bạn hay cơ sở dữ liệu của Via Fidei. Nhật ký yêu cầu của nhà cung cấp dịch vụ lưu trữ có thể chứa vị trí đã làm tròn, vì vị trí đó là một phần của địa chỉ web của yêu cầu. Nếu bạn lưu một khu vực hoặc "Giáo xứ của tôi", lựa chọn đó, chứ không phải vị trí của bạn, được lưu cùng cài đặt của bạn. Via Fidei không bao giờ theo dõi vị trí của bạn ở chế độ nền.
+**(l) Vị trí.** Nếu bạn chọn "Gần tôi" khi tìm giáo xứ, vị trí của thiết bị sẽ được gửi đi, được làm tròn đến khoảng một ki-lô-mét, chỉ để trả lời yêu cầu đó. Vị trí không được lưu vào tài khoản của bạn hay cơ sở dữ liệu của Via Fidei. Nhật ký yêu cầu của nhà cung cấp dịch vụ lưu trữ có thể chứa vị trí đã làm tròn, vì vị trí đó là một phần của địa chỉ web của yêu cầu. Để tìm lịch phụng vụ của quốc gia bạn, Via Fidei dùng múi giờ của thiết bị, không dùng vị trí của thiết bị; các ứng dụng gửi múi giờ khi yêu cầu lịch phụng vụ, bài đọc hoặc kinh nguyện của một ngày, nên các nhật ký đó cũng có thể chứa múi giờ, nhưng múi giờ không được lưu vào tài khoản của bạn. Nếu bạn lưu một khu vực hoặc "Giáo xứ của tôi", lựa chọn đó, chứ không phải vị trí của bạn, được lưu cùng cài đặt của bạn. Via Fidei không bao giờ theo dõi vị trí của bạn ở chế độ nền.
 
 **(m) Tìm kiếm.** Những gì bạn tìm kiếm được dùng để trả lời việc tìm kiếm. Thông tin đó không được lưu cùng tài khoản của bạn. Thông tin đó có thể xuất hiện trong nhật ký yêu cầu của nhà cung cấp dịch vụ lưu trữ.
 
-**(n) Thông tin ở lại trên thiết bị của bạn.** Lời nhắc và thời gian của lời nhắc do thiết bị của bạn lên lịch. Nội dung tải xuống để dùng ngoại tuyến, chẳng hạn các bài đọc của một tuần và âm thanh của chúng, được lưu trên thiết bị của bạn. Các ứng dụng cũng lưu mã thông báo đăng nhập của bạn trong kho lưu trữ an toàn của thiết bị và có thể lưu bản sao của các trang để dùng ngoại tuyến. Trang web lưu một vài mục nhỏ trong trình duyệt của bạn (mục 32). Via Fidei không nhận thông tin này, trừ khi chính sách này nói vậy.
+**(n) Thông tin ở lại trên thiết bị của bạn.** Lời nhắc và thời gian của lời nhắc do thiết bị của bạn lên lịch. Nội dung tải xuống để dùng ngoại tuyến, chẳng hạn các bài đọc của một tuần và âm thanh của chúng, được lưu trên thiết bị của bạn. Các ứng dụng cũng lưu trên thiết bị của bạn những kinh bạn đã đánh dấu là đã cầu nguyện và danh sách các thông báo trước đây của bạn, lưu mã thông báo đăng nhập của bạn trong kho lưu trữ an toàn của thiết bị, và có thể lưu bản sao của các trang để dùng ngoại tuyến. Trang web lưu một vài mục nhỏ trong trình duyệt của bạn (mục 32). Via Fidei không nhận thông tin này, trừ khi chính sách này nói vậy.
 
 **(o) Âm thanh cầu nguyện.** Âm thanh cầu nguyện cùng được tạo bởi công cụ giọng nói riêng của Averentium từ văn bản của kinh. Việc yêu cầu âm thanh chỉ ghi lại kinh nào và giọng nào được yêu cầu, không ghi lại ai yêu cầu.
 
@@ -321,25 +326,29 @@ Chính sách này áp dụng cho trang web, các ứng dụng cho iPhone, iPad v
 
 ## 32. Cookie và bộ nhớ trình duyệt
 
-Trang web chỉ sử dụng những cookie và bộ nhớ trình duyệt cần thiết để hoạt động hoặc để ghi nhớ các lựa chọn của bạn. Trang web không sử dụng cookie quảng cáo, phân tích hay theo dõi, và không sử dụng cookie nào của bên thứ ba.
+Trang web chỉ sử dụng những cookie và bộ nhớ trình duyệt cần thiết để hoạt động hoặc để ghi nhớ các lựa chọn của bạn. Trang web không sử dụng cookie quảng cáo, phân tích hay theo dõi. Những cookie duy nhất của công ty khác là cookie của Stripe trên trang Dâng tặng, giúp Stripe ngăn chặn gian lận thanh toán (mục 35(c)).
 
-| Tên           | Chức năng                                                                                                                            | Thời hạn                                |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
-| vf_session    | Giữ cho bạn luôn đăng nhập.                                                                                                          | Cho đến khi bạn đăng xuất, hoặc 14 ngày |
-| vf_locale     | Ghi nhớ ngôn ngữ của bạn.                                                                                                            | 1 năm                                   |
-| vf_theme      | Ghi nhớ giao diện sáng hoặc tối.                                                                                                     | 1 năm                                   |
-| vf_rite       | Ghi nhớ Giáo hội của bạn cho lịch phụng vụ.                                                                                          | 1 năm, và bị xóa khi bạn đăng xuất      |
-| vf_dev_id     | Một thông tin xác thực thiết bị ngẫu nhiên chỉ dùng cho bảo mật: để nhận ra các cuộc tấn công lặp lại và chặn các thiết bị lạm dụng. | 1 năm                                   |
-| vf_form_flash | Sau khi gửi biểu mẫu không thành công, giữ lại những gì bạn đã gõ (không bao giờ giữ mật khẩu) để bạn không cần gõ lại.              | 60 giây                                 |
-| vf_app        | Đánh dấu một trang được mở từ ứng dụng, để trang đó không hiển thị đường dẫn dâng tặng.                                              | Cho đến khi bạn đóng trình duyệt        |
+| Tên                    | Chức năng                                                                                                                                                                                         | Thời hạn                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| vf_session             | Giữ cho bạn luôn đăng nhập.                                                                                                                                                                       | Cho đến khi bạn đăng xuất, hoặc 14 ngày  |
+| vf_locale              | Ghi nhớ ngôn ngữ của bạn.                                                                                                                                                                         | 1 năm, và bị xóa khi bạn đăng xuất       |
+| vf_theme               | Ghi nhớ giao diện sáng hoặc tối.                                                                                                                                                                  | 1 năm, và bị xóa khi bạn đăng xuất       |
+| vf_rite                | Ghi nhớ Giáo hội của bạn cho lịch phụng vụ.                                                                                                                                                       | 1 năm, và bị xóa khi bạn đăng xuất       |
+| vf_country             | Ghi nhớ quốc gia bạn đã chọn cho lịch phụng vụ.                                                                                                                                                   | 1 năm, và bị xóa khi bạn đăng xuất       |
+| vf_dev_id              | Một thông tin xác thực thiết bị ngẫu nhiên chỉ dùng cho bảo mật: để nhận ra một trình duyệt bạn đã từng dùng để đăng nhập, để nhận ra các cuộc tấn công lặp lại và để chặn các thiết bị lạm dụng. | 1 năm                                    |
+| vf_form_flash          | Sau khi gửi biểu mẫu không thành công, giữ lại những gì bạn đã gõ (không bao giờ giữ mật khẩu) để bạn không cần gõ lại.                                                                           | 60 giây                                  |
+| vf_app                 | Đánh dấu một trang được mở từ ứng dụng, để trang đó không hiển thị đường dẫn dâng tặng.                                                                                                           | Cho đến khi bạn đóng trình duyệt         |
+| stripe_mid, stripe_sid | Do Stripe đặt, chỉ trên trang Dâng tặng, để giúp ngăn chặn gian lận thanh toán.                                                                                                                   | 1 năm (stripe_mid); 30 phút (stripe_sid) |
 
-Bộ nhớ trình duyệt: ngôn ngữ cầu nguyện bạn đã chọn, vị trí của bạn trong các thánh và bài đọc hôm nay, và bản nháp nhật ký chưa gửi được lưu trong bộ nhớ phiên, mà trình duyệt sẽ xóa khi bạn đóng thẻ; tốc độ cầu nguyện cùng được lưu trong bộ nhớ cục bộ cho đến khi bạn xóa. Vì Via Fidei không bán hay chia sẻ thông tin để quảng cáo, không có gì để bạn phải chọn từ chối; Via Fidei cũng tôn trọng Global Privacy Control và các tín hiệu tương tự như một yêu cầu không bán hoặc chia sẻ.
+Bộ nhớ trình duyệt: ngôn ngữ cầu nguyện bạn đã chọn, vị trí của bạn trong các thánh và bài đọc hôm nay, bản nháp nhật ký chưa gửi và thời điểm gần nhất trang Dâng tặng tự tải lại được lưu trong bộ nhớ phiên, mà trình duyệt sẽ xóa khi bạn đóng thẻ; tốc độ cầu nguyện cùng và danh sách các thông báo cập nhật bạn đã đóng được lưu trong bộ nhớ cục bộ cho đến khi bạn xóa. Vì Via Fidei không bán hay chia sẻ thông tin để quảng cáo, không có gì để bạn phải chọn từ chối; Via Fidei cũng tôn trọng Global Privacy Control và các tín hiệu tương tự như một yêu cầu không bán hoặc chia sẻ.
+
+Trong các ứng dụng, thẻ Giáo xứ có thể hiển thị trang web riêng của giáo xứ bạn. Trang web đó có thể đặt cookie riêng và thu thập thông tin theo chính sách quyền riêng tư của chính họ; Via Fidei không nhận được gì từ trang web đó.
 
 ## 33. Cách chúng tôi sử dụng thông tin
 
 Via Fidei sử dụng thông tin để:
 
-- (a) tạo và vận hành tài khoản của bạn, giữ cho bạn đăng nhập, và hiển thị cho bạn các cài đặt, mục yêu thích, nhật ký, mục tiêu và cột mốc của bạn;
+- (a) tạo và vận hành tài khoản của bạn, kể cả kiểm tra tuổi của bạn khi bạn tạo tài khoản, giữ cho bạn đăng nhập, và hiển thị cho bạn các cài đặt, mục yêu thích, bài đọc đã lưu, nhật ký, mục tiêu, cột mốc và chuỗi cầu nguyện của bạn;
 - (b) cung cấp các tính năng mà bạn yêu cầu, chẳng hạn giáo xứ gần đó, lịch phụng vụ cho khu vực của bạn, lời nhắc, tải xuống để dùng ngoại tuyến và âm thanh cầu nguyện cùng;
 - (c) trả lời các yêu cầu hỗ trợ;
 - (d) xử lý, ghi nhận và, khi đến hạn, hoàn lại các khoản dâng tặng, và lưu giữ hồ sơ tài chính;
@@ -362,7 +371,7 @@ Via Fidei sử dụng thông tin để:
 
 - (a) **Các nhà cung cấp dịch vụ** xử lý thông tin cho Averentium theo hợp đồng và chỉ theo chỉ dẫn của Averentium: Railway (lưu trữ, cơ sở dữ liệu và nhật ký kỹ thuật, tại Hoa Kỳ) và Resend (gửi email, tại Hoa Kỳ). Averentium yêu cầu các nhà cung cấp bảo vệ thông tin ít nhất là tốt như chính sách này.
 - (b) **Bộ phận hỗ trợ của Averentium,** là một phần của Averentium và chạy trên cùng loại dịch vụ lưu trữ, đối với các yêu cầu hỗ trợ.
-- (c) **Nhà cung cấp dịch vụ thanh toán.** Stripe, đối với các khoản dâng tặng, vốn chỉ được thực hiện trên trang web (Apple Pay và Google Pay ở đó cũng đi qua Stripe). Stripe nhận thông tin thanh toán trực tiếp từ bạn và sử dụng theo chính sách quyền riêng tư riêng của Stripe.
+- (c) **Nhà cung cấp dịch vụ thanh toán.** Stripe, đối với các khoản dâng tặng, vốn chỉ được thực hiện trên trang web (Apple Pay và Google Pay ở đó cũng đi qua Stripe). Stripe nhận trực tiếp từ bạn thông tin thanh toán và, trên trang Dâng tặng, thông tin về trình duyệt và thiết bị của bạn và về cách bạn sử dụng trang đó, những thông tin Stripe dùng để ngăn chặn gian lận. Stripe xử lý tất cả những thông tin này theo chính sách quyền riêng tư của chính Stripe.
 - (d) **Apple và Google** khi bạn sử dụng cửa hàng ứng dụng, App Attest hoặc Play Integrity, bản đồ hoặc hệ thống thông báo của họ, theo chính sách quyền riêng tư riêng của họ.
 - (e) **Pháp luật.** Các cơ quan chức năng, tòa án hoặc những bên khác khi pháp luật yêu cầu, để đáp ứng các yêu cầu pháp lý hợp lệ, hoặc khi Averentium thiện chí tin rằng việc tiết lộ là cần thiết để bảo vệ sự an toàn của bất kỳ người nào, điều tra gian lận hoặc vấn đề bảo mật, hoặc thi hành Thỏa thuận này.
 - (f) **Bên kế nhiệm,** nếu toàn bộ hoặc một phần hoạt động kinh doanh của Averentium được bán, sáp nhập hoặc chuyển giao, theo chính sách này.
@@ -373,20 +382,21 @@ Via Fidei sử dụng thông tin để:
 Nếu luật bảo vệ dữ liệu của Châu Âu hoặc Vương quốc Anh được áp dụng, Averentium dựa trên:
 
 - **hợp đồng:** để cung cấp tài khoản của bạn và các tính năng bạn yêu cầu, việc hỗ trợ và các khoản dâng tặng (Điều 6(1)(b) GDPR);
-- **sự đồng ý rõ ràng:** để lưu giữ thông tin có thể cho thấy niềm tin tôn giáo của bạn, được đưa ra khi bạn tạo tài khoản hoặc lần đầu chấp nhận Thỏa thuận này (Điều 6(1)(a) và 9(2)(a) GDPR), và sự đồng ý cho vị trí và thông báo, được đưa ra qua các lời nhắc của thiết bị. Bạn có thể rút lại sự đồng ý vào bất cứ lúc nào; việc rút lại không ảnh hưởng đến những gì đã được thực hiện trước đó;
-- **lợi ích hợp pháp:** để giữ cho Via Fidei an toàn, ngăn chặn gian lận và lạm dụng, sửa lỗi, lưu giữ bằng chứng về việc bạn chấp nhận Thỏa thuận này và bảo vệ trước các khiếu nại pháp lý (Điều 6(1)(f) GDPR); và
+- **sự đồng ý rõ ràng:** để lưu giữ thông tin có thể cho thấy niềm tin tôn giáo của bạn, được đưa ra khi bạn tạo tài khoản hoặc chấp nhận Thỏa thuận này với tư cách thành viên (mục 2; Điều 6(1)(a) và 9(2)(a) GDPR), và sự đồng ý cho vị trí và thông báo, được đưa ra qua các lời nhắc của thiết bị. Bạn có thể rút lại sự đồng ý vào bất cứ lúc nào; việc rút lại không ảnh hưởng đến những gì đã được thực hiện trước đó;
+- **lợi ích hợp pháp:** để kiểm tra tuổi của bạn khi bạn tạo tài khoản, giữ cho Via Fidei an toàn, ngăn chặn gian lận và lạm dụng, sửa lỗi, lưu giữ bằng chứng về việc bạn chấp nhận Thỏa thuận này và bảo vệ trước các khiếu nại pháp lý (Điều 6(1)(f) GDPR); và
 - **nghĩa vụ pháp lý:** để lưu giữ hồ sơ tài chính và đáp ứng các yêu cầu hợp pháp (Điều 6(1)(c) GDPR).
 
-Việc cung cấp tên và địa chỉ email là cần thiết để tạo tài khoản; nếu không cung cấp, bạn vẫn có thể sử dụng Via Fidei với tư cách khách.
+Việc cung cấp tên và địa chỉ email là cần thiết để tạo tài khoản; nếu không cung cấp, bạn vẫn có thể sử dụng trang web với tư cách khách.
 
 ## 37. Chúng tôi lưu giữ thông tin trong bao lâu
 
 | Thông tin                                                                                            | Thời hạn                                                                                                                                                                                                                                                                                                                                               |
 | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Tài khoản, cài đặt, mục yêu thích, nhật ký, mục tiêu, cột mốc, ảnh hồ sơ                             | Cho đến khi bạn xóa chúng hoặc xóa tài khoản                                                                                                                                                                                                                                                                                                           |
+| Tài khoản, cài đặt, mục yêu thích, bài đọc đã lưu, nhật ký, mục tiêu, cột mốc, ảnh hồ sơ             | Cho đến khi bạn xóa chúng hoặc xóa tài khoản                                                                                                                                                                                                                                                                                                           |
+| Những ngày bạn đã cầu nguyện                                                                         | Chừng nào chúng còn được tính vào chuỗi cầu nguyện hiện tại của bạn và trong 60 ngày sau khi một chuỗi kết thúc, hoặc cho đến khi bạn xóa chúng hoặc xóa tài khoản                                                                                                                                                                                     |
 | Lượt đăng nhập trên trang web                                                                        | Cho đến khi bạn đăng xuất, hoặc 14 ngày sau khi đăng nhập; bị xóa ngay khi bạn đăng xuất khỏi mọi thiết bị, đổi mật khẩu hoặc xóa tài khoản                                                                                                                                                                                                            |
 | Lượt đăng nhập trong ứng dụng                                                                        | Cho đến khi bạn đăng xuất, hoặc 60 ngày không sử dụng; bị xóa ngay như trên                                                                                                                                                                                                                                                                            |
-| Các thiết bị bạn đã dùng để đăng nhập (một dấu vân tay có khóa)                                      | 400 ngày sau lần đăng nhập gần nhất của thiết bị đó                                                                                                                                                                                                                                                                                                    |
+| Các thiết bị bạn đã dùng để đăng nhập (một dấu vân tay có khóa)                                      | 400 ngày sau lần gần nhất thiết bị đó đăng nhập hoặc đặt lại mật khẩu của bạn                                                                                                                                                                                                                                                                          |
 | Đường dẫn đặt lại mật khẩu và xác nhận                                                               | 15 phút và 24 giờ; sau đó bị xóa                                                                                                                                                                                                                                                                                                                       |
 | Bộ đếm yêu cầu (địa chỉ mạng, mã định danh tài khoản)                                                | Cho đến khi khoảng thời gian của chúng kết thúc (tối đa một ngày), sau đó bị xóa trong vòng 7 ngày                                                                                                                                                                                                                                                     |
 | Hồ sơ bảo mật                                                                                        | 1 năm                                                                                                                                                                                                                                                                                                                                                  |
@@ -406,11 +416,11 @@ Averentium có thể lưu giữ thông tin lâu hơn khi pháp luật yêu cầu
 
 Bạn có thể xóa tài khoản vào bất cứ lúc nào: trong ứng dụng (Hồ sơ, rồi Quản lý tài khoản, rồi Xóa tài khoản), trên trang web (Cài đặt, rồi Xóa tài khoản), hoặc làm theo các bước tại https://etviafidei.com/account-deletion. Nếu bạn không thể đăng nhập, hãy đặt lại mật khẩu trước, hoặc viết thư đến support@averentium.com.
 
-Việc xóa tài khoản sẽ ngay lập tức xóa tên và địa chỉ email, mật khẩu, cài đặt, mục yêu thích, các mục nhật ký, mục tiêu, cột mốc và ảnh hồ sơ của bạn, đăng xuất bạn khỏi mọi thiết bị, và xóa các cuộc trao đổi hỗ trợ Via Fidei mà bạn đã thực hiện khi đăng nhập. Những gì còn lại chỉ là những gì mục 37 liệt kê, trong thời hạn riêng của từng mục: một bản ghi, không có tên hay địa chỉ email của bạn, rằng một tài khoản đã bị xóa; các hồ sơ về việc bạn chấp nhận; hồ sơ dâng tặng; hồ sơ bảo mật và nhật ký cho đến khi hết hạn; và các bản sao lưu cho đến khi được thay thế. Các yêu cầu hỗ trợ bạn đã gửi khi chưa đăng nhập có thể được xóa khi có yêu cầu gửi đến support@averentium.com.
+Việc xóa tài khoản sẽ ngay lập tức xóa tên và địa chỉ email, mật khẩu, cài đặt, mục yêu thích, bài đọc đã lưu, các mục nhật ký, mục tiêu, cột mốc, chuỗi cầu nguyện và ảnh hồ sơ của bạn, đăng xuất bạn khỏi mọi thiết bị, và xóa các cuộc trao đổi hỗ trợ Via Fidei mà bạn đã thực hiện khi đăng nhập. Những gì còn lại chỉ là những gì mục 37 liệt kê, trong thời hạn riêng của từng mục: một bản ghi, không có tên hay địa chỉ email của bạn, rằng một tài khoản đã bị xóa; các hồ sơ về việc bạn chấp nhận; hồ sơ dâng tặng; hồ sơ bảo mật và nhật ký cho đến khi hết hạn; và các bản sao lưu cho đến khi được thay thế. Các yêu cầu hỗ trợ bạn đã gửi khi chưa đăng nhập có thể được xóa khi có yêu cầu gửi đến support@averentium.com.
 
 ## 39. Quyền và lựa chọn của bạn
 
-**Mọi người.** Bạn có thể xem, sửa và xóa thông tin tài khoản trong Cài đặt, xóa bất kỳ mục nhật ký, mục tiêu, cột mốc hay mục yêu thích nào, tắt vị trí và thông báo trong cài đặt của thiết bị, và xóa tài khoản. Bạn có thể yêu cầu Averentium cung cấp bản sao thông tin của bạn, hoặc hỏi bất kỳ câu hỏi nào khác về thông tin đó, tại support@averentium.com.
+**Mọi người.** Bạn có thể xem thông tin tài khoản trong Hồ sơ và trong cài đặt của Hồ sơ, đổi tên của bạn trong các ứng dụng, đổi mật khẩu và các cài đặt trong các ứng dụng và trên trang web, xóa bất kỳ mục nhật ký, mục tiêu, cột mốc, mục yêu thích hay bài đọc đã lưu nào, xóa chuỗi cầu nguyện của bạn trong các ứng dụng (Hồ sơ, rồi Cài đặt hồ sơ), tắt vị trí và thông báo trong cài đặt của thiết bị, và xóa tài khoản. Để sửa bất cứ điều gì bạn không thể tự thay đổi, chẳng hạn địa chỉ email, để nhận bản sao thông tin của bạn, hoặc để hỏi bất kỳ câu hỏi nào khác về thông tin đó, hãy viết thư đến support@averentium.com.
 
 **Khu vực Kinh tế Châu Âu, Vương quốc Anh và Thụy Sĩ.** Bạn có quyền truy cập thông tin của mình, chỉnh sửa thông tin, yêu cầu xóa thông tin, hạn chế hoặc phản đối việc xử lý thông tin, nhận thông tin dưới dạng có thể chuyển giao, và rút lại sự đồng ý vào bất cứ lúc nào. Bạn cũng có quyền khiếu nại với cơ quan bảo vệ dữ liệu tại nơi bạn sống hoặc làm việc.
 
@@ -424,6 +434,7 @@ Trong 12 tháng qua, và tại thời điểm thu thập, Via Fidei thu thập c
 
 - thông tin định danh (tên, địa chỉ email, mã định danh tài khoản, địa chỉ mạng, thông tin xác thực thiết bị);
 - hồ sơ khách hàng (tên, địa chỉ email, hồ sơ dâng tặng);
+- thông tin về tuổi (tháng và năm sinh được hỏi khi bạn tạo tài khoản, chỉ dùng để kiểm tra tuổi của bạn và không được lưu giữ);
 - thông tin thương mại (hồ sơ dâng tặng);
 - hoạt động trên internet hoặc mạng điện tử khác (lượt đăng nhập, hồ sơ bảo mật, nhật ký yêu cầu);
 - vị trí địa lý gần đúng (vị trí đã làm tròn, chỉ dùng cho yêu cầu);
@@ -447,7 +458,7 @@ Via Fidei được vận hành từ Hoa Kỳ, và thông tin được lưu trữ
 
 ## 44. Thay đổi đối với chính sách này
 
-Averentium có thể cập nhật chính sách này bằng cách công bố một phiên bản mới của Thỏa thuận này theo mục 23. Nếu một thay đổi sẽ sử dụng thông tin đã thu thập theo cách khác biệt đáng kể, Averentium sẽ xin bạn chấp nhận hoặc đồng ý trước.
+Averentium có thể cập nhật chính sách này bằng cách công bố một phiên bản mới của Thỏa thuận này theo mục 23, và thông báo cho thành viên về mọi bản cập nhật. Khi đồng ý với Điều khoản và Điều kiện, bạn cũng đồng ý với chính sách này và, như mục 23 giải thích, với các phiên bản sau này của chính sách. Nếu một thay đổi sẽ sử dụng thông tin đã thu thập theo cách khác biệt đáng kể, Averentium sẽ xin bạn chấp nhận hoặc đồng ý trước.
 
 ## 45. Liên hệ và khiếu nại
 
@@ -496,7 +507,7 @@ Hãy yêu cầu trong vòng 60 ngày kể từ ngày dâng tặng bằng cách v
 
 ## 52. Biên nhận và hồ sơ
 
-Biên nhận được Stripe hoặc Averentium gửi qua email. Phần 2 giải thích Averentium lưu giữ những gì về một khoản dâng tặng và trong bao lâu.
+Nếu bạn cung cấp địa chỉ email khi dâng tặng, Stripe sẽ gửi biên nhận đến địa chỉ đó. Phần 2 giải thích Averentium lưu giữ những gì về một khoản dâng tặng và trong bao lâu.
 
 ## 53. Thuế
 

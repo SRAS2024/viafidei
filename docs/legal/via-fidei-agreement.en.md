@@ -5,6 +5,7 @@ Version {{VERSION}}. Effective date: {{EFFECTIVE_DATE}}.
 **Please read this Agreement. These are the points that matter most:**
 
 - **Section 21 is a binding arbitration agreement with a class action waiver.** Unless you opt out within 30 days by emailing support@averentium.com, as section 21(l) explains, you and Averentium each give up the right to go to court and the right to a jury trial, and disputes are decided by an arbitrator for one person at a time. This contract contains a binding arbitration provision which may be enforced by the parties.
+- **Agreeing to the Terms & Conditions is also agreeing to the Privacy Policy** (Part 2), when you create your account and when either one is updated. Members are notified of every update (sections 2 and 23).
 - **Gifts are not tax-deductible.** Via Fidei is provided by AVERENTIUM LLC, a company. It is not a charity, a church or a religious institution, and you receive nothing in return for a gift (Part 3).
 - **Via Fidei is not an official publication of the Church.** Confirm Mass times, parish details and the calendar for your region with your parish or diocese (sections 6 and 7).
 - **Illegal use ends your access without warning.** Hacking, bots, scraping, fraud and card testing lead to immediate termination (section 13).
@@ -22,7 +23,7 @@ This Agreement has three parts:
 
 ## 1. About this Agreement
 
-This Via Fidei Agreement (the "Agreement") is between you and AVERENTIUM LLC ("Averentium", "we" or "us").
+This Via Fidei Agreement (the "Agreement"), which the website and the apps call the "Terms & Conditions", is between you and AVERENTIUM LLC ("Averentium", "we" or "us").
 
 "Via Fidei" means the website at etviafidei.com, the Via Fidei apps for iPhone, iPad and Android, and every service Averentium provides through them, including reminders, offline downloads, prayer audio, the parish directory, the liturgical calendar, support and giving.
 
@@ -30,13 +31,17 @@ This Via Fidei Agreement (the "Agreement") is between you and AVERENTIUM LLC ("A
 
 "Member" means a person with a Via Fidei account. "Visitor" means anyone who uses Via Fidei without signing in.
 
-Parts 1 and 3 are a contract between you and Averentium. Part 2, the Privacy Policy, is a notice that explains how Averentium handles information; it is printed here so that everything is in one place, you acknowledge it when you accept this Agreement, and it creates no contractual promises beyond those the law imposes. Where this Agreement says Averentium may do something, Averentium may, but has no obligation to, do it.
+Parts 1 and 3 are a contract between you and Averentium. Part 2, the Privacy Policy, explains how Averentium handles information, and is also shown on its own page. When you agree to the Terms & Conditions you also agree to the Privacy Policy (section 2). Part 2 creates no contractual promises beyond those the law imposes. Where this Agreement says Averentium may do something, Averentium may, but has no obligation to, do it.
 
 ## 2. How you accept
 
-You accept this Agreement by checking its boxes and pressing the button beside them when you create an account ("Create account" on the website's sign-up form, "Agree and continue" in an app) or first sign in on the website or in an app ("Agree and continue" on the Via Fidei Agreement screen), or, for an updated version, when you are asked again. A visitor who gives a gift accepts this Agreement by pressing the button that completes the gift, next to the statement that giving accepts it.
+You accept this Agreement by checking the box "I Agree with Terms & Conditions", which is shown in the language you use (or the boxes shown by an earlier version of an app), and then pressing the button below it: when you create an account, when you first sign in on the website or in an app, or, for an updated version, when you are asked again. A visitor who gives a gift accepts this Agreement by pressing the button that completes the gift, next to the statement that giving accepts it.
 
 Each of these actions is your electronic signature. It has the same effect as signing a paper copy, under the Electronic Signatures in Global and National Commerce Act (15 U.S.C. 7001 and following) and the Uniform Electronic Transactions Act as adopted where you live (in Florida, section 668.50, Florida Statutes). If you do not agree, do not accept this Agreement and do not create an account or give.
+
+**Agreeing to the Terms & Conditions is also agreeing to the Privacy Policy.** When you accept this Agreement you agree to all of it, including Part 2, the Privacy Policy; you are not asked to agree to the Privacy Policy separately. This applies when you create your account and to every later version of the Terms & Conditions and of the Privacy Policy, as section 23 explains. Averentium notifies members of every update.
+
+**Your consent to keep what you save.** When you accept this Agreement as a member, you also give your explicit consent for Via Fidei to keep what you save in your account, such as favorites, saved readings, journal entries, goals and milestones, and the days you pray in the apps (your prayer streak). These may show your faith; Via Fidei keeps them in order to provide your account to you (sections 29 and 36). You can withdraw this consent at any time by deleting those items, erasing your prayer streak or deleting your account.
 
 If you use Via Fidei as a visitor without accepting this Agreement, Part 1 applies to your use of Via Fidei to the extent the law allows, except that section 21 applies to you only once you accept this Agreement by one of the actions above.
 
@@ -50,7 +55,7 @@ Averentium promises to:
 - (b) handle your information as the law requires and as Part 2 describes;
 - (c) let you delete your account at any time (section 16);
 - (d) refund gifts made in error or by fraud as section 51 provides;
-- (e) ask for your acceptance before a material change to this Agreement applies to you (section 23); and
+- (e) notify members of every update to this Agreement, and ask for your acceptance before a material change applies to you (section 23); and
 - (f) resolve disputes, and pay arbitration fees, as section 21 provides.
 
 Averentium does not promise anything else unless this Agreement says so.
@@ -73,7 +78,7 @@ Via Fidei is for a general audience. It is not directed to children under 13.
 
 ## 6. What Via Fidei is and is not
 
-Via Fidei is a Catholic companion for prayer and learning: prayers, devotions, saints, Scripture readings, the liturgical calendar, Church history and documents, guides and a parish directory, with tools for members to save favorites and keep a private journal, goals and milestones.
+Via Fidei is a Catholic companion for prayer and learning: prayers, devotions, saints, Scripture readings, the liturgical calendar, Church history and documents, guides and a parish directory, with tools for members to save favorites and readings, to keep a private journal, goals and milestones, and to follow their prayer streak.
 
 - (a) **Not an official publication.** Via Fidei is not an official publication of the Holy See, of any bishops' conference, diocese, eparchy or parish, or of any religious institute. Its texts have no ecclesiastical approval (such as an imprimatur) unless a page says so. Nothing in Via Fidei is approved for liturgical use unless it says so.
 - (b) **Translations.** Some texts are translated by machine and are marked as such. A translation may differ from the wording the Church uses in your language. Where it matters, use the approved text of your Church and country.
@@ -100,10 +105,10 @@ Pray-along audio is made by Averentium's own voice engine from the text of each 
 
 ## 10. Your content
 
-"Your content" means what you put into Via Fidei: your journal entries, goals, checklists, milestones, favorites, settings, profile photo and support messages.
+"Your content" means what you put into Via Fidei: your journal entries, goals, checklists, milestones, favorites, saved readings, prayer streak, settings, profile photo and support messages.
 
 - (a) You keep whatever rights you have in your content. You give Averentium a non-exclusive, worldwide, royalty-free licence to store, copy, back up, process and display your content only to provide Via Fidei to you, to keep it secure, to answer your support requests and to comply with the law. This licence ends when your content is deleted, except for copies Part 2 says may remain for a limited time.
-- (b) Your journal, goals, milestones and favorites are private. Via Fidei does not show them to other members.
+- (b) Your journal, goals, milestones, favorites, saved readings and prayer streak are private. Via Fidei does not show them to other members.
 - (c) You are responsible for your content. Do not put in content that is unlawful, that infringes someone else's rights, or that contains someone else's private information without their permission.
 - (d) Averentium may remove content that breaks this Agreement.
 - (e) If you send Averentium a suggestion or correction, Averentium may use it freely, without any obligation to you.
@@ -120,7 +125,7 @@ Pray-along audio is made by Averentium's own voice engine from the text of each 
 
 ## 12. The Sources page, links and other services
 
-Via Fidei links to and relies on services and sites that Averentium does not control, such as vatican.va and other Church sites, maps services, Apple, Google and Stripe. Their own terms and privacy policies apply when you use them. A link is not an endorsement, and Averentium is not responsible for their content, availability or practices.
+Via Fidei links to and relies on services and sites that Averentium does not control, such as vatican.va and other Church sites, maps services, Apple, Google and Stripe, and the apps can show your parish's own website. Their own terms and privacy policies apply when you use them. A link is not an endorsement, and Averentium is not responsible for their content, availability or practices.
 
 ## 13. Acceptable use and zero tolerance
 
@@ -150,7 +155,7 @@ Averentium may add, change, suspend or remove any part of Via Fidei, including c
 
 - (a) **You.** You may stop using Via Fidei at any time. You may delete your account in the app (Profile, then Account management, then Delete account), on the website (Settings, then Delete account), or by following the steps at https://etviafidei.com/account-deletion. Part 2 explains what is deleted.
 - (b) **Averentium.** Averentium may suspend or close your account, or refuse anyone access to Via Fidei, at any time, for a breach of this Agreement, for conduct that puts Via Fidei or anyone else at risk, where the law, Apple, Google or a payment provider requires it, or if Averentium stops offering Via Fidei. Illegal activity is dealt with under section 13, without warning.
-- (c) **Survival.** Sections 10(e), 11, 13 (as to enforcement), 16(c), 17 to 22, 24 to 28, Part 2 (as a notice) and sections 50 to 53 survive the closure or deletion of an account and the end of this Agreement.
+- (c) **Survival.** Sections 10(e), 11, 13 (as to enforcement), 16(c), 17 to 22, 24 to 28, Part 2 (for as long as Averentium keeps information about you) and sections 50 to 53 survive the closure or deletion of an account and the end of this Agreement.
 
 ## 17. Disclaimers
 
@@ -210,10 +215,10 @@ This Agreement and any dispute between you and an Averentium Party are governed 
 
 ## 23. Changes to this Agreement
 
-Averentium may publish a new version of this Agreement with a new version number and effective date.
+Averentium may update this Agreement, including the Privacy Policy, by publishing a new version with a new version number and effective date. **Averentium notifies members of every update,** on the website, in the app or by email (section 25), with a short summary of what changed.
 
 - (a) **Material changes.** Before a new version that changes your rights or obligations, or the ways Averentium uses your information, applies to you, Averentium shows it to you on the website or in the app with a summary of what changed, and asks you to accept it. Until you accept it, Averentium may limit your use of account features, but you can always read public content and delete your account. A new version applies to you from the date you accept it; the version you accepted earlier continues to govern everything before that date.
-- (b) **Other changes.** Averentium may make changes that do not affect your rights, such as corrections, clarifications and new contact details, by publishing them with a new version number. They apply from their effective date.
+- (b) **Other changes.** Averentium may make changes that do not affect your rights, such as corrections, clarifications and new contact details, by publishing them with a new version number. They apply from their effective date, and you are not asked to check a box again: if you keep using your account after you are notified, you agree to the new version, including the Privacy Policy in it. If you do not agree, you can delete your account at any time (section 16).
 - (c) **Disputes already raised.** No change applies to a dispute that you or Averentium has already raised in a Notice of Dispute or filed.
 - (d) **Changes to section 21.** If Averentium changes section 21, you may reject that change within 30 days after you accept the new version, by emailing support@averentium.com with your name and a statement that you reject the changes to the arbitration section. The version of section 21 you last accepted then continues to apply to you.
 
@@ -265,30 +270,30 @@ AVERENTIUM LLC. Support, legal notices, Notices of Dispute, arbitration opt-outs
 
 This Privacy Policy explains what information Via Fidei collects and keeps, why, for how long, who receives it, and the choices and rights you have. AVERENTIUM LLC is responsible for this information (it is the "controller" under European data protection law).
 
-This policy covers the website, the iPhone, iPad and Android apps, support requests made through Via Fidei, and gifts. It is a notice, not a contract; your agreement with Averentium is Parts 1 and 3 of this Agreement.
+This policy covers the website, the iPhone, iPad and Android apps, support requests made through Via Fidei, and gifts. It is Part 2 of the Via Fidei Agreement, which the website and the apps call the "Terms & Conditions": when you agree to the Terms & Conditions, you also agree to this policy (section 2). It creates no contractual promises beyond those the law imposes.
 
-**Information that may show your faith.** Using Via Fidei can reveal that you are Catholic or interested in the Catholic faith, especially what you save, write and plan as a member. When you create an account, or first accept this Agreement as a member, you give your explicit consent for Via Fidei to keep that information to provide the account to you (section 36). You can withdraw that consent at any time by deleting the items or your account.
+**Information that may show your faith.** Using Via Fidei can reveal that you are Catholic or interested in the Catholic faith, especially what you save, write and plan as a member, and the days you pray. When you create an account, or accept this Agreement as a member, you give your explicit consent for Via Fidei to keep that information to provide the account to you (sections 2 and 36). You can withdraw that consent at any time by deleting the items, erasing your prayer streak or deleting your account.
 
 ## 30. In short
 
 - Via Fidei collects only what it needs to run the website, the apps, your account, support and gifts.
 - Via Fidei does not sell your information, does not share it for advertising, shows no advertising, and uses no third-party analytics, advertising or tracking tools.
-- Your journal, goals, milestones and favorites are private to your account.
+- Your journal, goals, milestones, favorites, saved readings and prayer streak are private to your account.
 - Location is used only to answer the request you make with it, such as finding nearby parishes, and is not saved to your account or Via Fidei's database.
 - Reminders and offline downloads stay on your device.
 - You can delete your account, and what is in it, at any time.
 
 ## 31. Information we collect and keep
 
-**(a) Your account.** Your first and last name, email address, password, language, the date the account was created and whether you confirmed your email address. Your password is stored only as a one-way cryptographic hash (Argon2id), never as the password itself. Source: you.
+**(a) Your account.** Your first and last name, email address, password, language, the date the account was created and whether you confirmed your email address. Your password is stored only as a one-way cryptographic hash (Argon2id), never as the password itself. When you create an account, Via Fidei also asks for the month and year you were born and, from 13 to 17, whether a parent or guardian agrees. It uses these answers only to check your age (section 4) and does not keep them. Source: you.
 
 **(b) Your settings.** Your language, theme, prayer language (such as Latin or Greek), pray-along voice and speed, your Church and, where offered, your country, region or diocese for the calendar, and "My parish". Source: you.
 
-**(c) Your faith life in Via Fidei.** The prayers, saints, devotions, parishes and other items you save as favorites; your journal entries; your goals and their checklists; and your milestones. Source: you.
+**(c) Your faith life in Via Fidei.** The prayers, saints, devotions, parishes and other items you save as favorites; the readings you save; your journal entries; your goals and their checklists; and your milestones. If you pray in the apps, the days on which you prayed: the date only, never the time or which prayer. The app notes a day when you mark a prayer as prayed, when Pray along reaches the end of a prayer, or when you keep a prayer open long enough to pray it. The day's readings count as a prayer. Your prayer streak is counted from these days. Source: you, and your use of the apps.
 
 **(d) Your profile photo,** if you add one. On the website, the photo is redrawn in your browser before it is sent, which removes hidden details such as the camera's location. Source: you.
 
-**(e) Sign-ins and devices.** For each sign-in: a random identifier stored only as a hash, when it started and was last used, when it ends, and a short description of the device (for example "Safari on iPhone" or "Android phone"), so that you can see your devices and sign out of them. Via Fidei also keeps a keyed fingerprint (never the value) of each browser or app installation that has signed in to your account, and when it last did, so that a device you have used before can still sign in while too many wrong passwords hold your account; it is forgotten 400 days after that device's last sign-in. In the apps, the app may also use Apple's App Attest or Google Play Integrity to check that requests come from a genuine copy of the app; Apple and Google handle that check under their own privacy policies. Password-reset and email-confirmation links: a hash of the link's code and when it expires.
+**(e) Sign-ins and devices.** For each sign-in: a random identifier stored only as a hash, when it started and was last used, when it ends, and a short description of the device (for example "Safari on iPhone" or "Android phone"), so that you can sign out of every device at once. Via Fidei also keeps a keyed fingerprint (never the value) of each browser or app installation that has signed in to your account or reset its password, and when it last did, so that a device you have used before can still sign in, or ask for a password-reset link, while too many wrong passwords or requests hold your account; it is forgotten 400 days after that. In the apps, the app may also use Apple's App Attest or Google Play Integrity to check that requests come from a genuine copy of the app; Apple and Google handle that check under their own privacy policies. Password-reset and email-confirmation links: a hash of the link's code and when it expires, and, for the six-digit code sent with a confirmation link, a keyed hash and how many times it was tried.
 
 **(f) Security and abuse prevention.** To stop attacks, bots, scraping and fraud, Via Fidei keeps:
 
@@ -303,15 +308,15 @@ This policy covers the website, the iPhone, iPad and Android apps, support reque
 
 **(i) Gifts.** For a gift, Averentium keeps the amount, any optional card-fee amount, the currency, the date, the language of the page, the kind of payment method (for example card, Apple Pay or Google Pay) and, for a card, its brand (for example Visa), the payment provider's references and fee, whether a receipt was asked for, and whether the gift was refunded or disputed. The email address given for a receipt goes to Stripe, which sends the receipt; Via Fidei keeps only a keyed fingerprint of it. To stop card testing and fraud, Via Fidei also keeps keyed fingerprints (never the values themselves) of the network address, the device, that email address and the card, with each gift and with each failed or blocked attempt. Card and wallet details are entered with Stripe (directly, or through Apple Pay or Google Pay on the website) and are never received or kept by Via Fidei or Averentium.
 
-**(j) Email.** Via Fidei sends emails for your account (welcome and email confirmation, password reset, security), for support conversations, for gift receipts where the payment provider does not send one, and for notices about this Agreement. Rarely, Averentium may send members an announcement about Via Fidei; you can ask it to stop by replying or writing to support@averentium.com. Via Fidei does not send marketing email and does not track whether you open emails.
+**(j) Email.** Via Fidei sends emails for your account (welcome and email confirmation, password reset, security) and for support conversations, and may send you notices of updates to the Terms & Conditions and this policy by email. Rarely, Averentium may send members an announcement about Via Fidei; you can ask it to stop by replying or writing to support@averentium.com. Via Fidei does not send marketing email and does not track whether you open emails.
 
 **(k) Records of your agreement.** When you accept this Agreement: your account identifier, the version, a fingerprint (SHA-256) of the exact text shown, the language it was shown in, the time, the platform (website, iPhone or iPad, or Android), the app version, a keyed fingerprint of your network address, and each consent you gave. For an arbitration opt-out: the account it came from (if any), a keyed fingerprint of the email address it was sent from (never the address), the version, the day it was received and the support ticket it came in on. For a gift, the gift record and its date show which version of this Agreement applied.
 
-**(l) Location.** If you choose "Near me" for parishes, or let the app choose your calendar region, your device's location is sent, rounded to about one kilometre, only to answer that request. It is not saved to your account or to Via Fidei's database. The hosting provider's request logs can contain the rounded position, because it is part of the request's web address. If you save a region or "My parish", that choice, not your location, is kept with your settings. Via Fidei never tracks your location in the background.
+**(l) Location.** If you choose "Near me" for parishes, your device's location is sent, rounded to about one kilometre, only to answer that request. It is not saved to your account or to Via Fidei's database. The hosting provider's request logs can contain the rounded position, because it is part of the request's web address. To find the calendar of your country, Via Fidei uses your device's time zone, not its location; the apps send the time zone when they ask for a day's calendar, readings or prayers, so the same logs can contain it, but it is not saved to your account. If you save a region or "My parish", that choice, not your location, is kept with your settings. Via Fidei never tracks your location in the background.
 
 **(m) Searches.** What you search for is used to answer the search. It is not saved with your account. It can appear in the hosting provider's request logs.
 
-**(n) Information that stays on your device.** Reminders and their times are scheduled by your device. Offline downloads, such as a week of readings and their audio, are saved on your device. The apps also keep your sign-in tokens in the device's secure storage and may keep copies of pages to work offline. The website keeps small items in your browser (section 32). Via Fidei does not receive this information unless this policy says so.
+**(n) Information that stays on your device.** Reminders and their times are scheduled by your device. Offline downloads, such as a week of readings and their audio, are saved on your device. The apps also keep on your device which prayers you marked as prayed and your list of past notifications, keep your sign-in tokens in the device's secure storage, and may keep copies of pages to work offline. The website keeps small items in your browser (section 32). Via Fidei does not receive this information unless this policy says so.
 
 **(o) Prayer audio.** Pray-along audio is made by Averentium's own voice engine from the prayer's text. Requesting audio records only which prayer and voice were asked for, not who asked.
 
@@ -319,25 +324,29 @@ This policy covers the website, the iPhone, iPad and Android apps, support reque
 
 ## 32. Cookies and browser storage
 
-The website uses only cookies and browser storage that it needs to work or to remember the choices you make. It uses no advertising, analytics or tracking cookies, and none from third parties.
+The website uses only cookies and browser storage that it needs to work or to remember the choices you make. It uses no advertising, analytics or tracking cookies. The only cookies from another company are Stripe's, on the Give page, which help Stripe prevent payment fraud (section 35(c)).
 
-| Name          | What it does                                                                                                   | How long                              |
-| ------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| vf_session    | Keeps you signed in.                                                                                           | Until you sign out, or 14 days        |
-| vf_locale     | Remembers your language.                                                                                       | 1 year                                |
-| vf_theme      | Remembers light or dark appearance.                                                                            | 1 year                                |
-| vf_rite       | Remembers your Church for the calendar.                                                                        | 1 year, and removed when you sign out |
-| vf_dev_id     | A random device credential used only for security: to recognize repeated attacks and to block abusive devices. | 1 year                                |
-| vf_form_flash | After a failed form, keeps what you typed (never a password) so you need not type it again.                    | 60 seconds                            |
-| vf_app        | Marks a page opened from the app, so it shows no giving links.                                                 | Until you close the browser           |
+| Name                   | What it does                                                                                                                                                   | How long                                     |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| vf_session             | Keeps you signed in.                                                                                                                                           | Until you sign out, or 14 days               |
+| vf_locale              | Remembers your language.                                                                                                                                       | 1 year, and removed when you sign out        |
+| vf_theme               | Remembers light or dark appearance.                                                                                                                            | 1 year, and removed when you sign out        |
+| vf_rite                | Remembers your Church for the calendar.                                                                                                                        | 1 year, and removed when you sign out        |
+| vf_country             | Remembers the country you chose for the calendar.                                                                                                              | 1 year, and removed when you sign out        |
+| vf_dev_id              | A random device credential used only for security: to recognize a browser you have signed in from, to recognize repeated attacks and to block abusive devices. | 1 year                                       |
+| vf_form_flash          | After a failed form, keeps what you typed (never a password) so you need not type it again.                                                                    | 60 seconds                                   |
+| vf_app                 | Marks a page opened from the app, so it shows no giving links.                                                                                                 | Until you close the browser                  |
+| stripe_mid, stripe_sid | Set by Stripe, on the Give page only, to help prevent payment fraud.                                                                                           | 1 year (stripe_mid); 30 minutes (stripe_sid) |
 
-Browser storage: the prayer language you chose, your place in today's saints and readings, and an unsent journal draft are kept in session storage, which your browser clears when you close the tab; the pray-along speed is kept in local storage until you clear it. Because Via Fidei does not sell or share information for advertising, there is nothing to opt out of; Via Fidei also respects Global Privacy Control and similar signals as a request not to sell or share.
+Browser storage: the prayer language you chose, your place in today's saints and readings, an unsent journal draft and the time the Give page last reloaded itself are kept in session storage, which your browser clears when you close the tab; the pray-along speed and which update notices you have closed are kept in local storage until you clear it. Because Via Fidei does not sell or share information for advertising, there is nothing to opt out of; Via Fidei also respects Global Privacy Control and similar signals as a request not to sell or share.
+
+In the apps, the Parish tab can show your parish's own website. That site may set its own cookies and collect information under its own privacy policy; Via Fidei receives nothing from it.
 
 ## 33. How we use information
 
 Via Fidei uses information to:
 
-- (a) create and run your account, keep you signed in, and show you your settings, favorites, journal, goals and milestones;
+- (a) create and run your account, including checking your age when you create it, keep you signed in, and show you your settings, favorites, saved readings, journal, goals, milestones and prayer streak;
 - (b) provide features you ask for, such as nearby parishes, the calendar for your region, reminders, offline downloads and pray-along audio;
 - (c) answer support requests;
 - (d) process, record and, where due, refund gifts, and keep financial records;
@@ -360,7 +369,7 @@ Via Fidei uses information to:
 
 - (a) **Service providers** that process information for Averentium under contract and only on its instructions: Railway (hosting, database and technical logs, in the United States) and Resend (email delivery, in the United States). Averentium requires its providers to protect information at least as well as this policy does.
 - (b) **Averentium's support desk,** which is part of Averentium and runs on the same kind of hosting, for support requests.
-- (c) **Payment provider.** Stripe, for gifts, which are made only on the website (Apple Pay and Google Pay there also go through Stripe). Stripe receives your payment details directly from you and uses them under its own privacy policy.
+- (c) **Payment provider.** Stripe, for gifts, which are made only on the website (Apple Pay and Google Pay there also go through Stripe). Stripe receives directly from you your payment details and, on the Give page, information about your browser and device and how you use that page, which it uses to prevent fraud. It handles all of this under its own privacy policy.
 - (d) **Apple and Google** when you use their app stores, App Attest or Play Integrity, maps or notification systems, under their own privacy policies.
 - (e) **The law.** Authorities, courts or others where the law requires it, to answer valid legal process, or where Averentium believes in good faith that disclosure is needed to protect the safety of any person, to investigate fraud or security problems, or to enforce this Agreement.
 - (f) **A successor,** if all or part of Averentium's business is sold, merged or transferred, under this policy.
@@ -371,32 +380,33 @@ Via Fidei uses information to:
 If European or UK data protection law applies, Averentium relies on:
 
 - **contract:** to provide your account and the features you ask for, support and gifts (Article 6(1)(b) GDPR);
-- **explicit consent:** to keep information that may reveal your religious beliefs, given when you create an account or first accept this Agreement (Articles 6(1)(a) and 9(2)(a) GDPR), and consent for location and notifications, given through your device's prompts. You may withdraw consent at any time; withdrawal does not affect what was done before;
-- **legitimate interests:** to keep Via Fidei secure, prevent fraud and abuse, fix errors, keep evidence of your acceptance of this Agreement and defend legal claims (Article 6(1)(f) GDPR); and
+- **explicit consent:** to keep information that may reveal your religious beliefs, given when you create an account or accept this Agreement as a member (section 2; Articles 6(1)(a) and 9(2)(a) GDPR), and consent for location and notifications, given through your device's prompts. You may withdraw consent at any time; withdrawal does not affect what was done before;
+- **legitimate interests:** to check your age when you create an account, keep Via Fidei secure, prevent fraud and abuse, fix errors, keep evidence of your acceptance of this Agreement and defend legal claims (Article 6(1)(f) GDPR); and
 - **legal obligation:** to keep financial records and answer lawful requests (Article 6(1)(c) GDPR).
 
-Giving your name and email address is necessary to create an account; without them, you can still use Via Fidei as a visitor.
+Giving your name and email address is necessary to create an account; without them, you can still use the website as a visitor.
 
 ## 37. How long we keep information
 
-| Information                                                                           | How long                                                                                                                                                                                                                                                                                                                             |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Account, settings, favorites, journal, goals, milestones, profile photo               | Until you delete them or your account                                                                                                                                                                                                                                                                                                |
-| Website sign-ins                                                                      | Until you sign out, or 14 days after sign-in; removed at once when you sign out of all devices, change your password or delete your account                                                                                                                                                                                          |
-| App sign-ins                                                                          | Until you sign out, or 60 days without use; removed at once as above                                                                                                                                                                                                                                                                 |
-| Devices you have signed in from (a keyed fingerprint)                                 | 400 days after that device's last sign-in                                                                                                                                                                                                                                                                                            |
-| Password-reset and confirmation links                                                 | 15 minutes and 24 hours; then deleted                                                                                                                                                                                                                                                                                                |
-| Request counters (network address, account identifier)                                | Until their window ends (at most one day), then deleted within 7 days                                                                                                                                                                                                                                                                |
-| Security records                                                                      | 1 year                                                                                                                                                                                                                                                                                                                               |
-| Device blocks                                                                         | While the block is in force                                                                                                                                                                                                                                                                                                          |
-| Records of changes to your account                                                    | While you have the account; when it is deleted, the network address and browser are removed                                                                                                                                                                                                                                          |
-| Error logs                                                                            | 90 days                                                                                                                                                                                                                                                                                                                              |
-| Hosting provider's technical logs                                                     | Up to 90 days                                                                                                                                                                                                                                                                                                                        |
-| Support requests (Averentium's support desk)                                          | A conversation, 3 years after its last activity; a signed-in member's conversations are erased when the account is deleted; the network address is used only for request limits (2 days) and is not kept with the conversation. A request waiting to reach the desk is deleted once delivered, or after 30 days if it never could be |
-| Gift records                                                                          | 7 years after the gift, for financial and tax records                                                                                                                                                                                                                                                                                |
-| Card-testing guard records (keyed fingerprints of failed or blocked payment attempts) | 30 days                                                                                                                                                                                                                                                                                                                              |
-| Records of your agreement and of any opt-out                                          | While you have the account and 5 years after it is deleted                                                                                                                                                                                                                                                                           |
-| Backups                                                                               | Deleted information can remain in backup copies, which are used only to recover from a failure, until those copies are replaced (within 90 days)                                                                                                                                                                                     |
+| Information                                                                             | How long                                                                                                                                                                                                                                                                                                                             |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Account, settings, favorites, saved readings, journal, goals, milestones, profile photo | Until you delete them or your account                                                                                                                                                                                                                                                                                                |
+| The days you prayed                                                                     | While they count toward your current streak and for 60 days after a streak ends, or until you erase them or delete your account                                                                                                                                                                                                      |
+| Website sign-ins                                                                        | Until you sign out, or 14 days after sign-in; removed at once when you sign out of all devices, change your password or delete your account                                                                                                                                                                                          |
+| App sign-ins                                                                            | Until you sign out, or 60 days without use; removed at once as above                                                                                                                                                                                                                                                                 |
+| Devices you have signed in from (a keyed fingerprint)                                   | 400 days after that device last signed in or reset your password                                                                                                                                                                                                                                                                     |
+| Password-reset and confirmation links                                                   | 15 minutes and 24 hours; then deleted                                                                                                                                                                                                                                                                                                |
+| Request counters (network address, account identifier)                                  | Until their window ends (at most one day), then deleted within 7 days                                                                                                                                                                                                                                                                |
+| Security records                                                                        | 1 year                                                                                                                                                                                                                                                                                                                               |
+| Device blocks                                                                           | While the block is in force                                                                                                                                                                                                                                                                                                          |
+| Records of changes to your account                                                      | While you have the account; when it is deleted, the network address and browser are removed                                                                                                                                                                                                                                          |
+| Error logs                                                                              | 90 days                                                                                                                                                                                                                                                                                                                              |
+| Hosting provider's technical logs                                                       | Up to 90 days                                                                                                                                                                                                                                                                                                                        |
+| Support requests (Averentium's support desk)                                            | A conversation, 3 years after its last activity; a signed-in member's conversations are erased when the account is deleted; the network address is used only for request limits (2 days) and is not kept with the conversation. A request waiting to reach the desk is deleted once delivered, or after 30 days if it never could be |
+| Gift records                                                                            | 7 years after the gift, for financial and tax records                                                                                                                                                                                                                                                                                |
+| Card-testing guard records (keyed fingerprints of failed or blocked payment attempts)   | 30 days                                                                                                                                                                                                                                                                                                                              |
+| Records of your agreement and of any opt-out                                            | While you have the account and 5 years after it is deleted                                                                                                                                                                                                                                                                           |
+| Backups                                                                                 | Deleted information can remain in backup copies, which are used only to recover from a failure, until those copies are replaced (within 90 days)                                                                                                                                                                                     |
 
 Averentium may keep information longer where the law requires it, or where it is needed for a legal claim, a fraud or security investigation, or to answer legal process, and only for as long as that need lasts.
 
@@ -404,11 +414,11 @@ Averentium may keep information longer where the law requires it, or where it is
 
 You can delete your account at any time: in the app (Profile, then Account management, then Delete account), on the website (Settings, then Delete account), or by following the steps at https://etviafidei.com/account-deletion. If you cannot sign in, reset your password first, or write to support@averentium.com.
 
-Deleting your account erases at once your name and email address, password, settings, favorites, journal entries, goals, milestones and profile photo, signs you out of every device, and erases your Via Fidei support conversations made while signed in. What remains is only what section 37 lists for its own period: a record, without your name or email address, that an account was deleted; your agreement records; gift records; security records and logs until they expire; and backup copies until they are replaced. Support requests you sent while not signed in can be erased on request to support@averentium.com.
+Deleting your account erases at once your name and email address, password, settings, favorites, saved readings, journal entries, goals, milestones, prayer streak and profile photo, signs you out of every device, and erases your Via Fidei support conversations made while signed in. What remains is only what section 37 lists for its own period: a record, without your name or email address, that an account was deleted; your agreement records; gift records; security records and logs until they expire; and backup copies until they are replaced. Support requests you sent while not signed in can be erased on request to support@averentium.com.
 
 ## 39. Your rights and choices
 
-**Everyone.** You can see, correct and delete your account information in Settings, delete any journal entry, goal, milestone or favorite, turn off location and notifications in your device's settings, and delete your account. You can ask Averentium for a copy of your information, or ask any other question about it, at support@averentium.com.
+**Everyone.** You can see your account information in Profile and its settings, change your name in the apps and your password and settings in the apps and on the website, delete any journal entry, goal, milestone, favorite or saved reading, erase your prayer streak in the apps (Profile, then Profile settings), turn off location and notifications in your device's settings, and delete your account. To correct anything you cannot change yourself, such as your email address, to get a copy of your information, or to ask any other question about it, write to support@averentium.com.
 
 **European Economic Area, United Kingdom and Switzerland.** You have the right to access your information, to correct it, to have it erased, to restrict or object to its processing, to receive it in a portable form, and to withdraw consent at any time. You also have the right to complain to the data protection authority where you live or work.
 
@@ -422,6 +432,7 @@ In the last 12 months, and at the time of collection, Via Fidei collects these c
 
 - identifiers (name, email address, account identifier, network address, device credential);
 - customer records (name, email address, gift records);
+- age information (the month and year of birth asked when you create an account, used only to check your age and not kept);
 - commercial information (gift records);
 - internet or other electronic network activity (sign-ins, security records, request logs);
 - approximate geolocation (rounded location, used only for the request);
@@ -445,7 +456,7 @@ Via Fidei is run from the United States, and information is stored and processed
 
 ## 44. Changes to this policy
 
-Averentium may update this policy by publishing a new version of this Agreement under section 23. If a change would use information already collected in a materially different way, Averentium asks for your acceptance or consent first.
+Averentium may update this policy by publishing a new version of this Agreement under section 23, and notifies members of every update. When you agree to the Terms & Conditions you also agree to this policy and, as section 23 explains, to its later versions. If a change would use information already collected in a materially different way, Averentium asks for your acceptance or consent first.
 
 ## 45. Contact and complaints
 
@@ -494,7 +505,7 @@ Ask within 60 days of the gift by writing to support@averentium.com with the dat
 
 ## 52. Receipts and records
 
-A receipt is sent by email by Stripe, or by Averentium. Part 2 explains what Averentium keeps about a gift and for how long.
+If you give an email address with your gift, Stripe sends a receipt to it. Part 2 explains what Averentium keeps about a gift and for how long.
 
 ## 53. Taxes
 

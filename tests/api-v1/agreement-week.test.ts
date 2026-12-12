@@ -386,20 +386,39 @@ describe("the member's standing", () => {
     });
   });
 
-  it("an app that accepted 2026-12-04 is not asked again for the 2026-12-06 correction", async () => {
-    // The earlier version's English row, stored when it was first accepted.
-    const earlier = { version: "2026-12-04", sha256: "b".repeat(64) };
-    versionFindMany.mockResolvedValue([{ ...earlier, material: true }]);
+  it("an app that accepted 2026-12-06 is asked again for 2026-12-12, and once it accepts, its writes go through", async () => {
+    // 2026-12-12 is material: an acceptance of the text before it no longer counts.
+    const earlier = { version: "2026-12-06", sha256: "b".repeat(64) };
+    versionFindMany.mockResolvedValue([{ ...earlier, material: false }]);
+    const acceptedBefore = {
+      ...earlier,
+      platform: "ios",
+      acceptedAt: new Date("2026-12-07T08:00:00Z"),
+    };
+    acceptanceFindMany.mockResolvedValue([acceptedBefore]);
+    const asked = await (await meGet(req("/api/v1/me", { headers: BEARER }))).json();
+    expect(asked.agreement).toMatchObject({
+      required: true,
+      version: AGREEMENT_VERSION,
+      sha256: englishAgreement().sha256,
+      acceptedOnThisPlatform: false,
+      accepted: null,
+    });
+
     acceptanceFindMany.mockResolvedValue([
-      { ...earlier, platform: "ios", acceptedAt: new Date("2026-12-05T08:00:00Z") },
+      {
+        version: AGREEMENT_VERSION,
+        sha256: englishAgreement().sha256,
+        platform: "ios",
+        acceptedAt: new Date("2026-12-12T08:00:00Z"),
+      },
+      acceptedBefore,
     ]);
     const me = await (await meGet(req("/api/v1/me", { headers: BEARER }))).json();
     expect(me.agreement).toMatchObject({
       required: false,
-      version: AGREEMENT_VERSION,
-      sha256: englishAgreement().sha256,
       acceptedOnThisPlatform: true,
-      accepted: { version: "2026-12-04", platform: "ios", at: "2026-12-05T08:00:00.000Z" },
+      accepted: { version: AGREEMENT_VERSION, platform: "ios", at: "2026-12-12T08:00:00.000Z" },
     });
     // Its account writes go through.
     saveContent.mockResolvedValue({ ok: true });
