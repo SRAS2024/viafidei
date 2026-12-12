@@ -6,7 +6,6 @@ import {
   ThemeProvider as NavigationTheme,
   type ErrorBoundaryProps,
 } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -36,6 +35,7 @@ import {
 import { startReminders } from "@/reminders/scheduler";
 import { useNav } from "@/routes/nav";
 import { useStackOptions } from "@/shell/stack";
+import { AppStatusBar } from "@/shell/statusBar";
 import { Button, Paper, Text } from "@/components";
 import { translate } from "@/i18n";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
@@ -182,7 +182,7 @@ function Navigation({ gate }: { gate: Gate }) {
   const firstEntry = inside && gate.tabsMounted && step !== null;
   return (
     <NavigationTheme value={navTheme}>
-      <StatusBar style={theme.scheme === "dark" ? "light" : "dark"} />
+      <AppStatusBar />
       {/* Magic Tap (the two-finger double tap) pauses and resumes Pray along anywhere. */}
       <View style={{ flex: 1 }} {...magicTap}>
         <AccountGate done={inside && gate.tabsMounted && onboardingDone} />
