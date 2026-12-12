@@ -91,6 +91,21 @@ describe("where a line may end (holds.ts)", () => {
     expect(held("la", "Fer. VI, 11 Dec.")).toBe("Fer._VI, 11 Dec.");
   });
 
+  it("French: a high mark stays with its word in a text that has plain spaces", () => {
+    // As the Agreement writes it; the app's own words come with their marks (typography.ts).
+    expect(held("fr", "Durée : 1 an ; ensuite, rien ne reste. Pourquoi ?")).toBe(
+      "Durée_: 1 an_; ensuite, rien ne reste. Pourquoi_?",
+    );
+    expect(held("fr", "Vous dites « J’accepte » et « Je suis catholique » ;")).toBe(
+      "Vous dites «_J’accepte_» et «_Je suis catholique_»_;",
+    );
+    expect(held("fr", "À 8:00, sur https://a.org/b :c")).toBe("À 8:00, sur https://a.org/b_:c");
+    // A mark is heard as it is written: only the space beside it is another one.
+    expect(holdWords("fr", "Durée : 1 an", { room: 100, os: "ios" }).marked).toBe(false);
+    // The other languages write no space there, and none is held.
+    expect(held("en", "a : b")).toBe("a : b");
+  });
+
   it("a closing arrow stays with the last word in every language", () => {
     for (const l of SUPPORTED_LOCALES) expect(held(l, "Abc →")).toBe("Abc_→");
     expect(held("en", "a → b")).toBe("a → b");

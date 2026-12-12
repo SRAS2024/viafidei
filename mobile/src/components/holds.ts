@@ -10,6 +10,8 @@ import type { Locale } from "@/i18n/locales";
  * - Polish: a one-letter word (a, i, o, u, w, z) stays with the word after it.
  * - Vietnamese: the two syllables of one word stay together (pairs.vi.ts), and "tháng 12".
  * - Latin: "Feria sexta" and "Fer. VI" stay whole.
+ * - French: no line begins with : ; ! ? or », or ends with «. The app's own words bring their
+ *   no-break spaces (typography.ts); a text from the website (the Agreement) has plain ones.
  * - A written hyphen holds its two parts where one of them is short ("marque-a", "e-mail",
  *   "i-save"), and always before "feira".
  * - A closing arrow stays with the last word ("View all →").
@@ -99,6 +101,11 @@ function holdLatin(text: string): string {
     .replace(/(^|[^\p{L}])(Fer\.) (?=[IV]+(?!\p{L}))/gu, `$1$2${HELD_SPACE}`);
 }
 
+/** "Durée : 1 an", "« J’accepte »": each mark held to its word. */
+function holdFrench(text: string): string {
+  return text.replace(/ (?=[:;!?»])/gu, HELD_SPACE).replace(/« /gu, `«${HELD_SPACE}`);
+}
+
 /** A Korean syllable beside a letter or a figure: one word ("성모송", "TalkBack과", "12월"). */
 const IN_A_KOREAN_WORD = /[가-힣](?=[\p{L}\p{N}])|[\p{L}\p{N}](?=[가-힣])/gu;
 
@@ -161,6 +168,7 @@ export function holdWords(
     if (locale === "pl") held = holdPolish(held);
     if (locale === "vi") held = holdVietnamese(held);
     if (locale === "la") held = holdLatin(held);
+    if (locale === "fr") held = holdFrench(held);
     if (locale && !nested) held = holdHyphens(held, locale);
   }
   let widest = 0;
