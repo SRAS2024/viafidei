@@ -79,6 +79,23 @@ const SHARED: ReadonlyMap<string, TabGroup> = new Map([
   ["sources", "(profile)"],
 ]);
 
+/**
+ * The pages only one tab has, by their first path segment: Profile's own (1.4: its settings,
+ * Account management, goals, milestones) and Saved's. They open in that tab whatever tab is
+ * current, with its first page under them, so Back goes to Profile (or Saved) and never out of
+ * the tab.
+ */
+const OWN_PAGES: ReadonlyMap<string, TabGroup> = new Map([
+  ["profile", "(profile)"],
+  ["saved", "(content)"],
+]);
+
+/** The one tab that has this page ("/profile/settings"), or null for any other path. */
+function onlyTab(pathname: string): TabGroup | null {
+  if (TAB_ROOTS.has(pathname)) return null;
+  return OWN_PAGES.get(pathname.split("/").filter(Boolean)[0] ?? "") ?? null;
+}
+
 function split(path: string): { pathname: string; rest: string } {
   const cut = path.search(/[?#]/);
   const pathname = (cut === -1 ? path : path.slice(0, cut)).replace(/\/+$/, "") || "/";
@@ -86,12 +103,14 @@ function split(path: string): { pathname: string; rest: string } {
 }
 
 /**
- * The tab that owns a shared page (used when no tab is current: a link, a notification, a
- * root screen). Null for anything that is not a shared page.
+ * The tab that owns a page (used when no tab is current: a link, a notification, a root
+ * screen). Null for a tab's first page and for anything that is not a page of the tabs.
  */
 export function owningTab(path: string): TabGroup | null {
   const { pathname, rest } = split(path);
   if (TAB_ROOTS.has(pathname)) return null;
+  const only = onlyTab(pathname);
+  if (only) return only;
   if (SESSION_QUERY.test(rest.split("#")[0] ?? "")) {
     return SHARED.has(pathname.split("/").filter(Boolean)[0] ?? "") ? "(content)" : null;
   }
@@ -115,13 +134,13 @@ function placePath(path: string, group: TabGroup | null): string {
   // The whole path: a reminder's `?session=` decides the owner (My Content).
   const owner = owningTab(path);
   if (!owner) return path; // a tab root, account/…, verify-email, or an unknown path
-  return `/(tabs)/${group ?? owner}${pathname}${rest}`;
+  return `/(tabs)/${onlyTab(pathname) ?? group ?? owner}${pathname}${rest}`;
 }
 
 /**
  * `href` placed in `group` when it is a shared page (in the owning tab when `group` is
- * null). Tab roots, root routes (account/…, verify-email), relative paths and paths that
- * already name a group are returned unchanged.
+ * null); a page only one tab has, in that tab. Tab roots, root routes (account/…,
+ * verify-email), relative paths and paths that already name a group are returned unchanged.
  */
 export function inTab(href: Href, group: TabGroup | null): Href {
   if (typeof href === "string") return placePath(href, group);
@@ -139,6 +158,26 @@ export type Nav = Pick<
   "push" | "navigate" | "replace" | "back" | "canGoBack" | "dismissTo"
 >;
 type Go = (...args: Parameters<ImperativeRouter["push"]>) => void;
+
+/**
+ * What expo-router itself passes when a link arrives (build/fork/useLinking.native.js). It has
+ * no public name; __tests__/warm-links.test.tsx fails should an update of the router drop it.
+ */
+const CLOSE_WHAT_COVERS: object = { __internal__popToNavigator: true };
+
+/**
+ * Opens a page that something outside the tabs asked for (a link, a reminder's tap) in the
+ * tabs that are showing: in its own tab, with that tab's first page under it. Left to itself
+ * the router opens a link without that page when its tab has not been opened yet (Android
+ * makes a tab's pages when the tab is first chosen): Back then left the tab, and Profile's
+ * first page could not be reached at all. Whatever stands over the tabs (the Agreement, an
+ * account page) closes first, as it does for the router's own links: opened without that, the
+ * page came in a second copy of the tabs, over the first.
+ */
+export function openFromOutside(nav: Pick<Nav, "navigate">, route: string): void {
+  const options = { withAnchor: true, ...CLOSE_WHAT_COVERS };
+  nav.navigate(route as Href, options);
+}
 
 /**
  * The same API as expo-router's `useRouter()`; plain paths go into the current tab. Use it

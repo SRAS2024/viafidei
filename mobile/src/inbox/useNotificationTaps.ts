@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { holdLink } from "@/onboarding/heldLink";
 import { tabsShowing } from "@/onboarding/gate";
 import { routeForIncoming } from "@/routes/links";
-import { inOwningTab, type Nav } from "@/routes/nav";
+import { inOwningTab, openFromOutside, type Nav } from "@/routes/nav";
 import { holdVerifyToken } from "@/routes/verifyLink";
 import { recordNotification, startInbox } from "./feed";
 import { notificationRoute } from "./open";
@@ -55,8 +55,9 @@ export function useNotificationTaps(router: Nav): void {
       return;
     }
     const timer = setTimeout(() => {
-      // The tab's first page stays under it, so Back returns to My Content.
-      router.push(path, { withAnchor: true });
+      // The tab's first page stays under it, so Back returns to Saved; the Agreement or an
+      // account page that stands over the tabs closes first.
+      openFromOutside(router, path);
       forget();
     }, 400);
     return () => clearTimeout(timer);

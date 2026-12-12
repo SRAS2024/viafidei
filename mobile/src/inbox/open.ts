@@ -1,6 +1,6 @@
 import { MY_CONTENT_PATH, pathFor, READINGS_PATH, type Reminder } from "@/reminders/model";
 import { routeForIncoming } from "@/routes/links";
-import type { Nav } from "@/routes/nav";
+import { inOwningTab, owningTab, type Nav } from "@/routes/nav";
 import { READINGS_SESSION, SESSION_ID } from "./completions";
 import type { InboxEntry } from "./store";
 
@@ -39,11 +39,13 @@ function safePath(url: unknown): string | null {
 
 /**
  * Pure and tested: the page `path` opened in My Content as the session `session` (a reminder's
- * id, or "readings"); a prayer's title goes along so the page is named the moment it opens.
+ * id, or "readings"); a prayer's title goes along so the page is named the moment it opens. A
+ * page My Content does not have (Profile's own) opens as itself, in its own tab.
  */
 export function sessionHref(path: string, session: string, title?: string): string {
   const pathname = path.split(/[?#]/)[0] ?? path;
   if (pathname === MY_CONTENT_PATH || !SESSION_ID.test(session)) return MY_CONTENT_PATH;
+  if (owningTab(`${pathname}?session=${session}`) !== "(content)") return inOwningTab(path);
   const query = [
     ...(title?.trim() ? [`title=${encodeURIComponent(title.trim().slice(0, 200))}`] : []),
     `session=${encodeURIComponent(session)}`,

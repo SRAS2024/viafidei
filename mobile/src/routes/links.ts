@@ -53,8 +53,10 @@ const HOSTS = new Set(["etviafidei.com", "www.etviafidei.com"]);
  * the Explore main page, so a crafted link can never reach a screen with arbitrary
  * parameters. 1.2: the website's sections open the app's section pages (/prayers →
  * /explore/prayers), its parish directory the parish list (/parishes), its liturgical
- * calendar and readings the calendar. A reminder's own path (a notification, never a web
- * link) keeps its `session` (1.2 contract: the page shows Back and Complete).
+ * calendar and readings the calendar. 1.4: its Profile pages and its legal pages open the app's
+ * own, and the account pages' old addresses where those pages are now. A reminder's own path (a
+ * notification, never a web link) keeps its `session` (1.2 contract: the page shows Back and
+ * Complete).
  */
 const HOUR_KEYS = new Set([
   "office-of-readings",
@@ -84,10 +86,78 @@ const SAME_NAME = new Set([
 /** The tabs' first pages: a link to one opens the tab itself (never with a session). */
 const TAB_ROOT_PATHS = new Set(["/", "/parish", "/my-content", "/profile"]);
 
+/**
+ * Profile's pages (1.4). The website's Profile uses the same addresses for its settings, goals
+ * and milestones.
+ */
+const PROFILE_PAGES = new Set([
+  "settings",
+  "settings/name",
+  "settings/password",
+  "settings/email",
+  "account",
+  "account/delete",
+  "account/privacy",
+  "account/terms",
+  "goals",
+  "goals/new",
+  "milestones",
+  "milestones/new",
+]);
+
+/** The website's Profile pages that are somewhere else in the app. */
+const WEBSITE_PROFILE_PAGES: ReadonlyMap<string, string> = new Map([
+  // The finished goals are the Goals page with Completed chosen.
+  ["goals/completed", "/profile/goals?list=completed"],
+  ["favorites", "/favorites"],
+  ["journal", "/saved/journals"],
+]);
+
+/** The account pages' addresses up to 1.3 (/account/name, …), and where each page is now. */
+const OLD_ACCOUNT_PAGES: ReadonlyMap<string, string> = new Map([
+  ["", "/profile"],
+  ["name", "/profile/settings/name"],
+  ["password", "/profile/settings/password"],
+  ["verify-email", "/profile/settings/email"],
+  ["delete", "/profile/account/delete"],
+  ["agreement-text", "/profile/account/terms"],
+]);
+
+/** The website's legal pages: the app has its own, under Account management. */
+const LEGAL_PAGES: ReadonlyMap<string, string> = new Map([
+  ["terms", "/profile/account/terms"],
+  ["agreement", "/profile/account/terms"],
+  ["privacy", "/profile/account/privacy"],
+  ["account-deletion", "/profile/account"],
+]);
+
+/** A page of Profile's (its address without "/profile/"); one it does not have is Profile itself. */
+function profilePage(parts: readonly string[]): string {
+  const page = parts.join("/");
+  if (PROFILE_PAGES.has(page)) return `/profile/${page}`;
+  const elsewhere = WEBSITE_PROFILE_PAGES.get(page);
+  if (elsewhere) return elsewhere;
+  // One goal (by its id), and changing it.
+  const [area, id = "", edit] = parts;
+  const oneGoal = area === "goals" && ID.test(id) && id !== "new" && id !== "completed";
+  if (oneGoal && (parts.length === 2 || (parts.length === 3 && edit === "edit"))) {
+    return `/profile/${page}`;
+  }
+  return "/profile";
+}
+
 export function routeForIncoming(input: string): string {
   const route = routeOf(input);
   // A notification's path (no scheme) may name the reminder it is for; a web link never does.
-  if (TAB_ROOT_PATHS.has(route) || /^[a-z][a-z0-9+.-]*:/i.test(input.trim())) return route;
+  // Only the pages a prayer is prayed from have a session: not a tab's first page, nor the
+  // pages of Profile and Saved.
+  if (
+    TAB_ROOT_PATHS.has(route) ||
+    /^\/(profile|saved)\//.test(route) ||
+    /^[a-z][a-z0-9+.-]*:/i.test(input.trim())
+  ) {
+    return route;
+  }
   const query = input.includes("?") ? input.slice(input.indexOf("?") + 1).split("#")[0]! : "";
   const pair = query.split("&").find((p) => p.startsWith("session="));
   const id = pair ? safeDecode(pair.slice(8)) : "";
@@ -123,6 +193,8 @@ function routeOf(input: string): string {
   if (parts.length === 0) return "/";
   const [first, second] = parts;
   if (first === "saints" && second === "today") return "/";
+  if (first === "profile" && second !== undefined) return profilePage(parts.slice(1));
+  if (first === "account") return OLD_ACCOUNT_PAGES.get(parts.slice(1).join("/")) ?? "/";
   if (parts.length === 1) {
     if (first === "search") {
       // The one query kept: a search phrase (plain text, at most 100 characters).
@@ -138,6 +210,8 @@ function routeOf(input: string): string {
       return q ? `/search?q=${encodeURIComponent(q)}` : "/search";
     }
     if (SAME_NAME.has(first)) return `/${first}`;
+    const legal = LEGAL_PAGES.get(first);
+    if (legal) return legal;
     // 1.1's Reminders page: since 1.2 the prayers you pray and their reminders are My Content.
     if (first === "reminders") return "/my-content";
     if (first === "prayers") return "/explore/prayers";
@@ -160,8 +234,6 @@ function routeOf(input: string): string {
   }
   // The website's readings page: the day's readings are on the app's calendar.
   if (parts.length === 2 && first === "liturgy" && second === "readings") return "/calendar";
-  // The website's settings live in the app's Profile tab.
-  if (parts.length === 2 && first === "profile" && second === "settings") return "/profile";
   if (parts.length === 2 && first === "i" && ID.test(second)) return `/i/${second}`;
   // The website's /sources/for/<id> (one page's sources), by the item's stable id.
   if (parts.length === 3 && first === "sources" && second === "for" && ITEM_ID.test(parts[2]!))
@@ -173,13 +245,10 @@ function routeOf(input: string): string {
     (SECTION_PATHS.has(second) || second === "prayers")
   )
     return `/explore/${second}`;
-  if (parts.length === 2 && first in SEGMENT_TYPES && SLUG.test(second))
+  if (parts.length === 2 && Object.keys(SEGMENT_TYPES).includes(first) && SLUG.test(second))
     return `/${first}/${second.toLowerCase()}`;
   return "/";
 }
-
-/** The Agreement on the website: opened there when the app could not load it (offline). */
-export const AGREEMENT_URL = "https://etviafidei.com/agreement";
 
 /** The privacy policy on the website (Part 2 of the Agreement), linked from the forms. */
 export const PRIVACY_URL = "https://etviafidei.com/privacy";

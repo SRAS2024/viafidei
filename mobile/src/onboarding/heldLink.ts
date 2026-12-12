@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-import { useNav } from "@/routes/nav";
+import { openFromOutside, useNav } from "@/routes/nav";
 import { useSettings } from "@/store/settings";
 import { markTabsMounted, tabsShowing } from "./gate";
 
@@ -30,16 +30,28 @@ function opensOverLanding(route: string): boolean {
   return route === "/verify-email" || route.startsWith("/verify-email?");
 }
 
+/** Opens a page in its tab while the tabs are showing (they set it: useOpenHeldLink). */
+let openInTabs: ((route: string) => void) | null = null;
+
 /**
- * Pure on the current state: the route to open now. While the tabs are not showing, a content
+ * On the current state: the route to open now. While the tabs are not showing, a content
  * link waits for them. At a cold start (`initial`) the router still needs a first route: "/"
  * (the gate shows the landing or the tabs). While the app is open: nothing ("", which the router
  * ignores), so what is on screen (the landing, a half-filled Log in, the doors opening) stays as
  * it is; a "/" to the guarded tabs would put a second landing over it. The main page itself
  * needs nothing while the landing stands for it.
+ *
+ * A link that arrives while the tabs are showing is opened by the tabs, not by the router
+ * (openFromOutside: the tab's first page goes under it), which gets nothing. A tab's own first
+ * page and verify-email stay with the router.
  */
 export function routeNow(route: string, initial = true): string {
-  if (tabsShowing() || opensOverLanding(route)) return route;
+  if (opensOverLanding(route)) return route;
+  if (tabsShowing()) {
+    if (initial || !openInTabs || !route.startsWith("/(tabs)/")) return route;
+    openInTabs(route);
+    return "";
+  }
   if (route !== "/") holdLink(route);
   return initial ? "/" : "";
 }
@@ -74,8 +86,8 @@ export function placeIncoming(route: string, initial = true): string | Promise<s
 
 /**
  * Mounted by the tab layouts (iOS and Android both call it): it marks the tabs as showing
- * (tabsShowing(), true exactly while they are mounted), and the held link opens in its own
- * tab, its first page under it.
+ * (tabsShowing(), true exactly while they are mounted), the held link opens in its own tab,
+ * its first page under it, and a link that arrives from now on opens the same way.
  */
 export function useOpenHeldLink(): void {
   const router = useNav();
@@ -83,6 +95,12 @@ export function useOpenHeldLink(): void {
     markTabsMounted(true);
     return () => markTabsMounted(false);
   }, []);
+  useEffect(() => {
+    openInTabs = (route) => openFromOutside(router, route);
+    return () => {
+      openInTabs = null;
+    };
+  }, [router]);
   useEffect(() => {
     const route = takeHeldLink();
     if (!route) return undefined;

@@ -1,12 +1,13 @@
 import { useNavigation, useRootNavigationState } from "expo-router";
 
+import type { TabGroup } from "@/routes/nav";
 import { sectionForItem } from "@/screens/sections";
 
 /**
  * Explore's own moves (1.2, E3–E5): the bookshelf menu keeps the Explore stack bounded, and
- * the lockup goes back to the main page from anywhere. They act on React Navigation's state
- * (the stack under the current page, the tab bar above it), which expo-router's paths cannot
- * say.
+ * the lockup goes back to the main page from anywhere (1.4: Explore's Profile button to
+ * Profile's, the same way). They act on React Navigation's state (the stack under the current
+ * page, the tab bar above it), which expo-router's paths cannot say.
  */
 
 /** The navigation calls used here (a stack's or the tab bar's navigation object). */
@@ -15,6 +16,8 @@ export type NavLike = {
   getParent: () => NavLike | undefined;
   dispatch: (action: { type: string; payload?: unknown; target?: string }) => void;
   navigate: (name: string) => void;
+  /** This page is the one on screen. */
+  isFocused?: () => boolean;
 };
 
 type RouteLike = {
@@ -78,25 +81,31 @@ export function pruneUnderMenu(navigation: NavLike | null): void {
 }
 
 /**
- * The lockup (E5): the Explore main page, from any page of any tab. Explore's stack goes back
- * to its first page (with the usual slide when Explore is on screen), then the Explore tab is
- * chosen. False when there is no navigation to act on (the caller then opens "/").
+ * A tab's first page, from any page of any tab: that tab's stack goes back to its first page
+ * (with the usual slide when the tab is on screen), then the tab is chosen. Opened by its path
+ * instead ("/profile" while a page of Profile is open in its tab), the router puts a second
+ * first page over that page, and Back goes down through both. False when there is no
+ * navigation to act on (the caller then opens the path).
  */
-export function goToMainPage(navigation: NavLike | null): boolean {
+export function goToTab(navigation: NavLike | null, tab: TabGroup): boolean {
   let tabs: NavLike | undefined = navigation ?? undefined;
   while (tabs) {
     const state = tabs.getState() as StateLike | undefined;
-    if (state?.routes?.some((r) => r.name === "(explore)")) break;
+    if (state?.routes?.some((r) => r.name === tab)) break;
     tabs = tabs.getParent();
   }
   if (!tabs) return false;
-  const explore = (tabs.getState() as StateLike).routes.find((r) => r.name === "(explore)");
-  const stack = explore?.state;
+  const stack = (tabs.getState() as StateLike).routes.find((r) => r.name === tab)?.state;
   if (stack?.key && (stack.index ?? 0) > 0) {
     tabs.dispatch({ type: "POP_TO_TOP", target: stack.key });
   }
-  tabs.navigate("(explore)");
+  tabs.navigate(tab);
   return true;
+}
+
+/** The lockup (E5): the Explore main page, from any page of any tab. */
+export function goToMainPage(navigation: NavLike | null): boolean {
+  return goToTab(navigation, "(explore)");
 }
 
 /**
