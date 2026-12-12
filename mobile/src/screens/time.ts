@@ -1,3 +1,5 @@
+import { formatLocalDate, type DateParts } from "@/i18n/format";
+
 /**
  * The phone's time zone (the API's default is New York; the reader's own day is what counts).
  * Read from the system each time (expo-localization), so a zone changed while the app runs
@@ -52,20 +54,19 @@ export function calendarDateParam(v: unknown): string | null {
   return civilDate(fromCivil(v)) === v && inRange(v) ? v : null;
 }
 
-/** Latin and Tagalog dates are written in English (Intl has no Latin month names). */
+/** A civil date in the reader's language, Latin and Tagalog too (1.4: src/i18n/format.ts). */
 export function formatDate(
   date: string,
   locale: string,
-  opts: Intl.DateTimeFormatOptions = {
+  opts: DateParts = {
     weekday: "long",
     month: "long",
     day: "numeric",
     year: "numeric",
   },
 ): string {
-  const tag = locale === "la" ? "en" : locale;
   try {
-    return new Intl.DateTimeFormat(tag, opts).format(fromCivil(date));
+    return formatLocalDate(fromCivil(date), locale, opts);
   } catch {
     return date;
   }

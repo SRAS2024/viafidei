@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Labelled, ListRow, SegmentedControl, Sheet, Text } from "@/components";
+import { Labelled, ListRow, SegmentedControl, Sheet, speedLabel, Text } from "@/components";
 import { LOCALE_LABELS, SPEECH_LANGUAGE, SUPPORTED_LOCALES, useT, type MessageKey } from "@/i18n";
 import {
   CHURCHES,
@@ -179,7 +179,7 @@ export function AudioPanel() {
             onChange={(k) => s.setRate(Number(k) as Rate)}
             options={(["1", "1.25", "1.5"] as const).map((k) => ({
               key: k,
-              label: t("profile.rate", { rate: k }),
+              label: speedLabel(t, Number(k)),
             }))}
           />
         </Labelled>

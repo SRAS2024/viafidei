@@ -17,7 +17,9 @@ import { Focusable } from "@/components/Focusable";
 import { Icon } from "@/components/Icon";
 import { Text } from "@/components/Text";
 import { formatTime } from "@/components/TimeStepper";
+import { useWholeWords } from "@/components/wholeWords";
 import { useT, type Translate } from "@/i18n";
+import { comma } from "@/i18n/typography";
 import { inboxHref } from "@/inbox/open";
 import { useInbox, type InboxEntry } from "@/inbox/store";
 import { formatDate } from "@/screens/time";
@@ -47,7 +49,7 @@ export function whenLabel(firedAt: string, now: Date, t: Translate): string {
   yesterday.setDate(now.getDate() - 1);
   if (day === localDay(yesterday)) return t("inbox.yesterday", { time });
   const date = formatDate(day, t.locale, { weekday: "short", month: "short", day: "numeric" });
-  return `${date}, ${time}`;
+  return `${date}${comma(t.locale)}${time}`;
 }
 
 /**
@@ -89,6 +91,8 @@ export function NotificationsPanel({
   const reduceMotion = useReduceMotion();
   const { height: windowHeight } = useWindowDimensions();
   const entries = useInbox((s) => s.entries);
+  const heading = t("bell.label");
+  const words = useWholeWords(heading);
   const headingRef = useRef<ViewRef>(null);
   const [shown, setShown] = useState(open);
   const [height, setHeight] = useState(0);
@@ -181,8 +185,10 @@ export function NotificationsPanel({
         >
           <View
             style={{
-              flexDirection: "row",
-              alignItems: "center",
+              // Where the largest text would break the heading beside Close ("Mitteilun /
+              // gen"), it takes the whole width and Close stands under it (as in a Sheet).
+              flexDirection: words.whole ? "column" : "row",
+              alignItems: words.whole ? "flex-end" : "center",
               paddingLeft: space.gutter,
               paddingRight: space.tight,
               minHeight: minTarget,
@@ -194,11 +200,11 @@ export function NotificationsPanel({
               ref={headingRef}
               accessible
               accessibilityRole="header"
-              accessibilityLabel={t("bell.label")}
-              style={{ flex: 1 }}
+              accessibilityLabel={heading}
+              style={words.whole ? { alignSelf: "stretch" } : { flex: 1 }}
             >
-              <Text variant="subsection" numberOfLines={2}>
-                {t("bell.label")}
+              <Text variant="subsection" onTextLayout={words.onTextLayout}>
+                {heading}
               </Text>
             </View>
             <Focusable

@@ -62,7 +62,7 @@ export { MonthGrid, monthGridValue, weekdayLetters } from "./MonthGrid";
 export { WeekStrip, weekDayLabel, weekLabel, weekRange } from "./WeekStrip";
 export { Checkbox, checkboxA11y } from "./Checkbox";
 export { BirthDateField, birthText, monthNames, type BirthDate } from "./BirthDateField";
-export { PrayAlongBox, PrayAlongNote, PrayAlongPlayer } from "./PrayAlongPlayer";
+export { PrayAlongBox, PrayAlongNote, PrayAlongPlayer, speedLabel } from "./PrayAlongPlayer";
 export { TimeStepper, formatTime } from "./TimeStepper";
 export {
   LicenceLine,

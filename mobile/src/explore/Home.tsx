@@ -20,9 +20,11 @@ import { Text } from "@/components/Text";
 import { useWholeWords } from "@/components/wholeWords";
 import { useHours } from "@/hours/availability";
 import { useT, type MessageKey } from "@/i18n";
+import { formatNumber } from "@/i18n/format";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { massOf } from "@/screens/DayView";
+import { celebrationWords, obligationWords } from "@/screens/dayWords";
 import { massLabel } from "@/screens/liturgyWords";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
@@ -41,7 +43,6 @@ import {
 import {
   cardMeta,
   dayFacts,
-  FALLBACK_FEATURED,
   FEATURED_COUNT,
   HOME_HOURS,
   prayerExcerpt,
@@ -297,18 +298,23 @@ function ReadingsPart({
   const t = useT();
   const nav = useNav();
   const facts = day ? dayFacts(day, t) : [];
+  const name = day ? celebrationWords(t, day.celebration, day.lang) : null;
+  const obligation =
+    day?.holyDayOfObligation && day.obligationLabel
+      ? obligationWords(t, day.obligationLabel, day.lang)
+      : null;
   const others = day ? otherMasses(readings) : [];
   const about = (
     <>
       {day ? (
         // The app's addition: the day's celebration, as 1.1's Today opened with it.
         <View accessible testID="home-celebration" style={{ marginBottom: space.close }}>
-          <Text variant="rowTitle" lang={day.lang}>
-            {day.celebration}
+          <Text variant="rowTitle" lang={name?.lang}>
+            {name?.text}
           </Text>
-          {day.holyDayOfObligation && day.obligationLabel ? (
-            <Text variant="meta" weight="medium" style={{ marginTop: 2 }}>
-              {day.obligationLabel}
+          {obligation ? (
+            <Text variant="meta" weight="medium" lang={obligation.lang} style={{ marginTop: 2 }}>
+              {obligation.text}
             </Text>
           ) : null}
         </View>
@@ -405,7 +411,7 @@ function PrayerPart({ item, loading }: { item: ItemSummary | null; loading: bool
     : null;
   const body = detail.data?.body ?? null;
   // The category in the reader's language ("General" names none), never the kind line.
-  const meta = body?.categoryLabel?.trim() || (item ? cardMeta(item) : null);
+  const meta = body?.categoryLabel?.trim() || (item ? cardMeta(item, t) : null);
   const excerpt = item?.excerpt ? { text: item.excerpt } : prayerExcerpt(body);
   const reading = item?.type === "prayer" && !body && detail.status === "loading";
   const open = () => {
@@ -525,7 +531,7 @@ function SaintsPart({
             <LinkAction
               label={
                 more > 0
-                  ? t("site:home.saints.seeMore", { count: String(more) })
+                  ? t("site:home.saints.seeMore", { count: formatNumber(more, t.locale) })
                   : t("site:home.saints.fullList")
               }
               testID="home-saints-more"
@@ -690,9 +696,7 @@ export function HomeFeatured({ items, width }: { items: ItemSummary[] | null; wi
                 title={p.title}
                 // The cards' titles are the stored English, as on the website.
                 lang={p.translated ? undefined : english}
-                meta={cardMeta(p)}
-                // Only the fallback cards' categories are English.
-                metaLang={FALLBACK_FEATURED.includes(p) ? english : undefined}
+                meta={cardMeta(p, t)}
                 action={t("site:common.open")}
                 onPress={() => {
                   const path = pathForItem(p) ?? `/prayers/${encodeURIComponent(p.slug)}`;

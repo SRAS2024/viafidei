@@ -164,7 +164,7 @@ it("opens on Explore's main page with four labelled tabs and the day's colour in
   expect(screen.getByTestId("tab-my-content")).not.toBeSelected();
   // The website's home page: its title is the page's heading.
   expect(screen.getByRole("header", { name: HOME_TITLE })).toBeTruthy();
-  await waitFor(() => expect(screen.getByLabelText("Liturgical colour: Green")).toBeTruthy());
+  await waitFor(() => expect(screen.getByLabelText("Liturgical color: Green")).toBeTruthy());
   // Explore's header: the lockup, the bell (no search on the main page), the menu.
   expect(screen.getByRole("button", { name: "Via Fidei, Home" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Notifications" })).toBeTruthy();

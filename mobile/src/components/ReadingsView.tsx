@@ -3,7 +3,9 @@ import { View } from "react-native";
 
 import type { ReadingLayout, Readings, ReadingSection } from "@/api/types";
 import { useT } from "@/i18n";
+import { referenceWords } from "@/i18n/scripture";
 import { openExternal } from "@/routes/links";
+import { massNoteWords, readingNoteWords } from "@/screens/dayWords";
 import { massLabel, readingLabel } from "@/screens/liturgyWords";
 import { space } from "@/theme/tokens";
 import { useCardFrame } from "./Card";
@@ -51,9 +53,12 @@ function Section({
   const alts = section.alternatives ?? [];
   const chosen = alts[index] ?? alts[0] ?? null;
   const body = chosen ? chosen.body : section.body;
-  const reference = chosen?.reference ?? section.reference ?? section.citation;
+  const cited = chosen?.reference ?? section.reference ?? section.citation;
+  // As the reader's own Bible writes it ("Isaías 26,1-6"), whichever Bible the text is from.
+  const reference = cited ? referenceWords(t, cited) : null;
   const layout = chosen ? chosen.layout : section.layout;
-  const note = chosen ? chosen.note : section.note;
+  const written = chosen ? chosen.note : section.note;
+  const note = written ? readingNoteWords(t, written) : null;
   const misses = !body && section.kind !== "ACCLAMATION";
   const frame = useCardFrame();
   // "Erste Lesung" in the reader's language (the table's own heading where it has one).
@@ -72,15 +77,19 @@ function Section({
           variant="meta"
           tone="faint"
           weight="medium"
+          lang={reference.lang}
           accessibilityLiveRegion={alts.length > 1 ? "polite" : "none"}
         >
-          {reference}
+          {reference.text}
         </Text>
       ) : null}
       {alts.length > 1 ? (
         <ChipGroup
           label={t("readings.choose", { label: heading })}
-          options={alts.map((a, i) => ({ key: String(i), label: a.reference ?? a.citation ?? "" }))}
+          options={alts.map((a, i) => ({
+            key: String(i),
+            label: referenceWords(t, a.reference ?? a.citation ?? "").text,
+          }))}
           value={String(index)}
           onChange={(k) => setIndex(Number(k))}
         />
@@ -112,8 +121,8 @@ function Section({
           ) : null}
         </View>
       ) : note ? (
-        <Text variant="meta" tone="faint">
-          {note}
+        <Text variant="meta" tone="faint" lang={note.lang}>
+          {note.text}
         </Text>
       ) : null}
     </View>
@@ -146,6 +155,7 @@ export function ReadingsView({
     label: massLabel(t, m, readings.date),
   }));
   const choose = (k: string) => onChooseMass?.(k === "day" ? null : k);
+  const massNote = readings.massNote ? massNoteWords(t, readings.massNote) : null;
   return (
     <View style={{ paddingHorizontal: inset, gap: space.close }} testID="readings">
       {masses.length > 1 && onChooseMass ? (
@@ -170,9 +180,9 @@ export function ReadingsView({
         </View>
       ) : null}
       {title}
-      {readings.massNote ? (
-        <Text variant="meta" tone="faint">
-          {readings.massNote}
+      {massNote ? (
+        <Text variant="meta" tone="faint" lang={massNote.lang}>
+          {massNote.text}
         </Text>
       ) : null}
       {readings.hasText === false ? (
@@ -210,7 +220,8 @@ export function ReadingsView({
         {readings.attribution
           ?.filter((a) => a.source === "catholic-resources" && a.note)
           .map((a) => (
-            <Text key={a.source} variant="meta" tone="faint">
+            // The line its licence asks for, word for word.
+            <Text key={a.source} variant="meta" tone="faint" lang="en">
               {a.note}
             </Text>
           ))}

@@ -371,7 +371,7 @@ describe("the reader's own words", () => {
     const asked = jest.spyOn(Intl, "DateTimeFormat");
     expect(monthNames("tl")[4]).toBe("Mayo");
     expect(birthText({ month: 5, year: 1990 }, "tl")).toBe("Mayo 1990");
-    expect(asked.mock.calls.map(([tag]) => tag)).toEqual(["fil", "fil"]);
+    expect([...new Set(asked.mock.calls.map(([tag]) => tag))]).toEqual(["fil"]);
   });
 
   it("Latin months come from the app's list, Chinese ones in figures", () => {

@@ -2,7 +2,7 @@
  * The Liturgical Calendar as the website draws it (src/app/liturgical-calendar:
  * LiturgicalCalendarBrowser and CalendarReadings): one panel holding the controls ("Choose a
  * date", "Church"), then, under a rule, the day: its season beside the colour's swatch, the
- * celebration, the date, the facts (Rank, Liturgical colour, Sunday cycle, Weekday cycle), the
+ * celebration, the date, the facts (Rank, Liturgical color, Sunday cycle, Weekday cycle), the
  * calendar's own lines, then the readings under their title and Lectionary number. The app's
  * own extras sit inside it (the week strip, Go to today, the chips to the day's parts) or under
  * it (the saints, the prayer of the day with Pray along, the Hours).
@@ -33,6 +33,7 @@ import { CHURCHES, type Church } from "@/store/settings";
 import { useTheme } from "@/theme";
 import { liturgical, siteRadius, space } from "@/theme/tokens";
 import { DayBodySkeleton, DayChips, DayNotices, dayResult, massOf } from "./DayView";
+import { celebrationWords, obligationWords } from "./dayWords";
 import { rankLabel, seasonLabel } from "./liturgyWords";
 import { formatDate } from "./time";
 
@@ -148,18 +149,21 @@ export function CalendarField({
 
 /**
  * Pure and tested: the day's facts as the website's calendar lists them, in the reader's
- * language: Rank (with the holy day of obligation beside it), Liturgical colour, Sunday cycle
+ * language: Rank (with the holy day of obligation beside it), Liturgical color, Sunday cycle
  * ("Year A"), Weekday cycle ("Year II").
  */
 export function calendarFacts(t: Translate, day: LiturgicalDay): Fact[] {
   const rank = rankLabel(t, day);
-  const obligation = day.holyDayOfObligation && day.obligationLabel ? day.obligationLabel : null;
+  const obligation =
+    day.holyDayOfObligation && day.obligationLabel
+      ? obligationWords(t, day.obligationLabel, day.lang).text
+      : null;
   const colour = day.color ? t(`liturgical.${normalizeLiturgicalColor(day.color)}` as const) : null;
   const facts: (Fact | null)[] = [
     rank
       ? { label: t("site:facts.rank"), value: obligation ? `${rank} · ${obligation}` : rank }
       : null,
-    colour ? { label: t("site:home.today.colour"), value: colour } : null,
+    colour ? { label: t("liturgical.label"), value: colour } : null,
     day.sundayCycle
       ? {
           label: t("site:home.today.sundayCycle"),
@@ -183,6 +187,7 @@ function CalendarDayHeader({ data, date }: { data: Today; date: string }) {
   const day = data.day;
   const cal = data.calendar;
   const season = day ? seasonLabel(t, day) : undefined;
+  const name = day ? celebrationWords(t, day.celebration, day.lang) : null;
   return (
     <View testID="calendar-day">
       {day ? (
@@ -211,13 +216,13 @@ function CalendarDayHeader({ data, date }: { data: Today; date: string }) {
           <Text
             variant="subsection"
             accessibilityRole="header"
-            lang={day.lang}
+            lang={name?.lang}
             textBreakStrategy="balanced"
             lineBreakStrategyIOS="push-out"
             style={{ marginTop: space.hair }}
             testID="celebration"
           >
-            {day.celebration}
+            {name?.text}
           </Text>
           <Text
             variant="note"
@@ -277,7 +282,7 @@ export const READINGS_JUMP_MS = 500;
 
 /**
  * The day's readings as the website's calendar shows them: the choice of Mass, then the Mass
- * shown ("Saturday of the Thirty-fourth Week in Ordinary Time · Lectionary 508"), then the
+ * shown ("Saturday of the 34th Week in Ordinary Time · Lectionary 508"), then the
  * readings and their credits. Under the app's "Readings" heading, which the chips jump to.
  */
 function CalendarReadings({
@@ -316,7 +321,7 @@ function CalendarReadings({
   // The Mass whose readings are drawn (the chosen one once they have come).
   const shownMass = mass && chosen.data?.readings ? mass : null;
   const titleLine = [
-    readings.title,
+    readings.title && celebrationWords(t, readings.title, "en").text,
     readings.lectionaryNumber
       ? t("calendar.lectionary", { number: readings.lectionaryNumber })
       : null,

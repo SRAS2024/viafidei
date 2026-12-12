@@ -3,6 +3,7 @@ import { Keyboard, Platform, View } from "react-native";
 
 import { focusScreenReaderOn, spoken, type ViewRef } from "@/a11y";
 import { useT } from "@/i18n";
+import { formatLocalDate } from "@/i18n/format";
 import { formatDate } from "@/screens/time";
 import { useTheme } from "@/theme";
 import { border, siteRadius, space } from "@/theme/tokens";
@@ -21,45 +22,26 @@ export type BirthDate = { month: number; year: number };
 /** The oldest year offered. */
 const FIRST_BIRTH_YEAR = 1900;
 
-const LATIN_MONTHS = [
-  "Ianuarius",
-  "Februarius",
-  "Martius",
-  "Aprilis",
-  "Maius",
-  "Iunius",
-  "Iulius",
-  "Augustus",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-
 /** Korean and Chinese write the year first, each number with its unit ("1990년 5월"). */
 const YEAR_UNIT: Record<string, string> = { ko: "년", zh: "年" };
 
-const capital = (text: string, tag: string) =>
-  text.charAt(0).toLocaleUpperCase(tag) + text.slice(1);
-
-/** The phone knows Tagalog as Filipino: asked for "tl", an iPhone answers in its own language. */
-const intlName = (locale: string) => (locale === "tl" ? "fil" : locale);
+const capital = (text: string, locale: string) =>
+  text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 
 /**
- * Pure and tested: the twelve month names in the reader's language (Latin from a list; Chinese
- * in figures, "5月", as the system's own wheel and as the date is written).
+ * Pure and tested: the twelve month names in the reader's language (Chinese in figures, "5月",
+ * as the system's own wheel and as the date is written).
  */
 export function monthNames(locale: string): string[] {
-  if (locale === "la") return LATIN_MONTHS;
-  const make = (tag: string) => {
-    const f = new Intl.DateTimeFormat(intlName(tag), {
-      month: tag === "zh" ? "short" : "long",
-      timeZone: "UTC",
-    });
-    return Array.from({ length: 12 }, (_, i) =>
-      capital(f.format(new Date(Date.UTC(2026, i, 15, 12))), tag),
+  const make = (l: string) =>
+    Array.from({ length: 12 }, (_, month) =>
+      capital(
+        formatLocalDate(new Date(2026, month, 15, 12), l, {
+          month: l === "zh" ? "short" : "long",
+        }),
+        l,
+      ),
     );
-  };
   try {
     return make(locale);
   } catch {
@@ -69,10 +51,8 @@ export function monthNames(locale: string): string[] {
 
 /** Pure and tested: the choice as it is written ("May 1990", "Mayo de 1990", "1990년 5월"). */
 export function birthText({ month, year }: BirthDate, locale: string): string {
-  if (locale === "la") return `${LATIN_MONTHS[month - 1]} ${year}`;
   const day = `${year}-${String(month).padStart(2, "0")}-15`;
-  const text = formatDate(day, intlName(locale), { month: "long", year: "numeric" });
-  return capital(text, locale);
+  return capital(formatDate(day, locale, { month: "long", year: "numeric" }), locale);
 }
 
 const thisMonth = (): BirthDate => {

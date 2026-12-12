@@ -11,7 +11,7 @@ import {
 } from "@/api/account";
 import { Accordion, Button, Notice, Screen, Skeleton, Text, useScreenHandle } from "@/components";
 import { TextLink } from "@/components/TextLink";
-import { useT } from "@/i18n";
+import { translatorFor, useT } from "@/i18n";
 import { isLocale, LOCALE_LABELS, type Locale } from "@/i18n/locales";
 import { useNav } from "@/routes/nav";
 import { useTheme } from "@/theme";
@@ -129,6 +129,9 @@ const Blocks = memo(function Blocks({
   lang?: string;
 }) {
   const { colors } = useTheme();
+  // A row's words after their column's name, as the text's own language joins them: "Durée : 1
+  // an", "保存期限：1 年".
+  const t = translatorFor(isLocale(lang) ? lang : "en");
   return (
     <>
       {blocks.map((b, i) =>
@@ -172,7 +175,7 @@ const Blocks = memo(function Blocks({
                 </Text>
               ) : (
                 <Text key={j} variant="meta" tone="soft" lang={lang}>
-                  {c.head ? `${c.head}: ${c.text}` : c.text}
+                  {c.head ? t("explore.fact", { label: c.head, value: c.text }) : c.text}
                 </Text>
               ),
             )}

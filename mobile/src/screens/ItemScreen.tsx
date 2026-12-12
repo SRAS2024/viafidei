@@ -38,7 +38,18 @@ import {
   Text,
   useAnchors,
 } from "@/components";
-import { matchLocale, SPEECH_LANGUAGE, useLocale, useT } from "@/i18n";
+import { counted, matchLocale, SPEECH_LANGUAGE, useLocale, useT } from "@/i18n";
+import {
+  headingWords,
+  lineWords,
+  mysteryWords,
+  phraseWords,
+  prayersHeadingWords,
+  rosaryDaysSentence,
+  rosarySetName,
+  type Said,
+} from "@/i18n/content";
+import { comma } from "@/i18n/typography";
 import { ParishDetailExtras } from "@/parish/ParishDetailExtras";
 import { openExternal, pathForItem, SEGMENT_TYPES, TITLE_MAX } from "@/routes/links";
 import { useNav } from "@/routes/nav";
@@ -53,7 +64,7 @@ import { useTheme } from "@/theme";
 import { site, space } from "@/theme/tokens";
 
 /** "On this page": compact links that jump to a part of the page and put the cursor there. */
-export function JumpLinks({ links }: { links: { id: string; title: string }[] }) {
+export function JumpLinks({ links }: { links: { id: string; title: string; lang?: string }[] }) {
   const t = useT();
   const anchors = useAnchors();
   const { colors } = useTheme();
@@ -72,6 +83,7 @@ export function JumpLinks({ links }: { links: { id: string; title: string }[] })
             key={l.id}
             accessibilityRole="link"
             accessibilityLabel={l.title}
+            accessibilityLanguage={l.lang}
             accessibilityHint={t("item.jumpHint")}
             onPress={() => anchors.jumpTo(l.id)}
             // A whole 44 pt target each way, even for a short word ("Tips").
@@ -80,6 +92,7 @@ export function JumpLinks({ links }: { links: { id: string; title: string }[] })
             <Text
               variant="note"
               tone="link"
+              lang={l.lang}
               style={{ textDecorationLine: "underline", color: colors.link }}
             >
               {l.title}
@@ -94,11 +107,14 @@ export function JumpLinks({ links }: { links: { id: string; title: string }[] })
 function Mysteries({
   sets,
   todaySet,
+  lang,
   title,
   guide,
 }: {
   sets: RosarySet[];
   todaySet: string;
+  /** The language the guide says its mysteries are in (English on every page, for now). */
+  lang?: string;
   title: string;
   /** The guide's own title and pray-along: the set on show is prayed, as on the website. */
   guide: { title: string; prayAlong?: ItemDetail["prayAlong"]; path: string };
@@ -118,55 +134,65 @@ function Mysteries({
           heading={false}
           anchorId="pray-along"
           target={{ kind: own.kind as PrayAlongTarget["kind"], slug: own.slug, set: own.set }}
-          title={`${guide.title}, ${set.name}`}
+          title={`${guide.title}${comma(t.locale)}${rosarySetName(t, set)}`}
           path={guide.path}
         />
       ) : null}
       <ChipGroup
         label={title}
-        options={sets.map((s) => ({
-          key: s.key,
-          label: s.key === todaySet ? t("site:rosary.todayChip", { label: s.name }) : s.name,
-        }))}
+        options={sets.map((s) => {
+          const label = rosarySetName(t, s);
+          return {
+            key: s.key,
+            label: s.key === todaySet ? t("site:rosary.todayChip", { label }) : label,
+          };
+        })}
         value={set.key}
         onChange={setKey}
       />
       <Text variant="meta" tone="faint" accessibilityLiveRegion="polite">
-        {t("rosary.prayedOn", { name: set.name, days: set.days })}
+        {rosaryDaysSentence(t, set)}
       </Text>
-      {set.mysteries.map((m) => (
-        <View
-          key={m.number}
-          accessible
-          accessibilityLabel={[
-            t("rosary.mystery", { n: m.number, name: m.name }),
-            m.scripture,
-            m.fruit ? t("rosary.fruit", { fruit: m.fruit }) : null,
-          ]
-            .filter(Boolean)
-            .join(". ")}
-          style={{ flexDirection: "row", gap: space.close }}
-        >
-          <Text variant="subsection" tone="accent" style={{ minWidth: 24, fontSize: 22 }}>
-            {m.number}
-          </Text>
-          <View style={{ flex: 1 }}>
-            <Text variant="cardTitle" style={{ fontSize: 21, lineHeight: 26 }}>
-              {m.name}
+      {set.mysteries.map((m) => {
+        const said = mysteryWords(t, set, m, lang);
+        return (
+          <View
+            key={m.number}
+            accessible
+            accessibilityLabel={[
+              t("rosary.mystery", { n: m.number, name: said.name.text }),
+              said.scripture?.text,
+              said.fruit,
+            ]
+              .filter(Boolean)
+              .join(". ")}
+            style={{ flexDirection: "row", gap: space.close }}
+          >
+            <Text variant="subsection" tone="accent" style={{ minWidth: 24, fontSize: 22 }}>
+              {m.number}
             </Text>
-            {m.scripture ? (
-              <Text variant="meta" tone="faint">
-                {m.scripture}
+            <View style={{ flex: 1 }}>
+              <Text
+                variant="cardTitle"
+                lang={said.name.lang}
+                style={{ fontSize: 21, lineHeight: 26 }}
+              >
+                {said.name.text}
               </Text>
-            ) : null}
-            {m.fruit ? (
-              <Text variant="meta" tone="soft">
-                {t("rosary.fruit", { fruit: m.fruit })}
-              </Text>
-            ) : null}
+              {said.scripture ? (
+                <Text variant="meta" tone="faint" lang={said.scripture.lang}>
+                  {said.scripture.text}
+                </Text>
+              ) : null}
+              {said.fruit ? (
+                <Text variant="meta" tone="soft">
+                  {said.fruit}
+                </Text>
+              ) : null}
+            </View>
           </View>
-        </View>
-      ))}
+        );
+      })}
     </View>
   );
 }
@@ -195,17 +221,37 @@ export function dailyTargetFor(
   return null;
 }
 
-/** A guide's line under its title, as the website's: "6 steps · About 20 minutes". */
-function guideMeta(b: GuideBody, t: ReturnType<typeof useT>): string {
-  return [b.stepCount ? t("guide.steps", { count: b.stepCount }) : null, b.durationLabel]
+/** Pure and tested: a guide's line under its title ("6 steps · About 20 minutes"). */
+export function guideMeta(
+  b: Pick<GuideBody, "stepCount" | "durationLabel">,
+  t: ReturnType<typeof useT>,
+): string {
+  const length = b.durationLabel;
+  return [
+    b.stepCount ? counted(t, "guide.steps", b.stepCount) : null,
+    // The API words the length in English ("About 20 minutes").
+    length ? phraseWords(t, length) || length : null,
+  ]
     .filter(Boolean)
     .join(" · ");
 }
 
-/** A guide's links under its title ("On this page"), the pray-along's included. */
-function guideLinks(d: ItemDetail<GuideBody>, t: ReturnType<typeof useT>) {
+/**
+ * Pure and tested: a guide's links under its title ("On this page"), the pray-along's included.
+ * Each is named as the part it leads to is headed; the API's outline names most in English.
+ */
+export function guideLinks(
+  d: Pick<ItemDetail<GuideBody>, "body" | "prayAlong">,
+  t: ReturnType<typeof useT>,
+): { id: string; title: string; lang?: string }[] {
   const b = d.body;
-  const links = [...(b.outline ?? [])];
+  const links: { id: string; title: string; lang?: string }[] = (b.outline ?? []).map((o) => {
+    const said: Said =
+      o.id === "guide-prayers"
+        ? { text: prayersHeadingWords(t, b.prayersHeading ?? o.title) }
+        : headingWords(t, { id: o.id, heading: o.title, lang: headingLangOf(b, o.id) });
+    return { id: o.id, title: said.text, ...(said.lang ? { lang: said.lang } : null) };
+  });
   const rosary = Boolean(b.rosary?.sets.length);
   const prays = rosary
     ? Boolean(d.prayAlong || b.rosary?.sets.some((s) => s.prayAlong))
@@ -216,12 +262,19 @@ function guideLinks(d: ItemDetail<GuideBody>, t: ReturnType<typeof useT>) {
   return links;
 }
 
+/** The language the API says a part's heading is in (its outline does not say). */
+function headingLangOf(b: GuideBody, id: string): string | undefined {
+  return (b.sections ?? []).find((s) => s.id === id)?.headingLang;
+}
+
 /** A guide's page under its header: its sections, the Rosary's mysteries, its prayers. */
 function GuideView({ d, path }: { d: ItemDetail<GuideBody>; path: string }) {
   const t = useT();
   const b = d.body;
-  const mysteriesTitle =
-    (b.outline ?? []).find((o) => o.id === "guide-mysteries")?.title ?? t("rosary.mysteries");
+  const outlined = (b.outline ?? []).find((o) => o.id === "guide-mysteries")?.title;
+  const mysteriesTitle = outlined
+    ? headingWords(t, { id: "guide-mysteries", heading: outlined }).text
+    : t("rosary.mysteries");
   return (
     <View>
       <ItemBody body={{ ...b, eyebrow: null, lede: null, prayers: [] }} />
@@ -229,6 +282,7 @@ function GuideView({ d, path }: { d: ItemDetail<GuideBody>; path: string }) {
         <Mysteries
           sets={b.rosary.sets}
           todaySet={b.rosary.todaySet}
+          lang={b.rosary.lang}
           title={mysteriesTitle}
           guide={{ title: d.title, prayAlong: d.prayAlong, path }}
         />
@@ -236,7 +290,7 @@ function GuideView({ d, path }: { d: ItemDetail<GuideBody>; path: string }) {
       {b.prayers?.length ? (
         <PrayerAccordions
           prayers={b.prayers}
-          heading={b.prayersHeading ?? t("item.prayers")}
+          heading={prayersHeadingWords(t, b.prayersHeading)}
           anchorId="guide-prayers"
         />
       ) : null}
@@ -485,7 +539,9 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
   const subtitle = parish
     ? (parish.body.designationLabel ?? null)
     : showSubtitle
-      ? (d?.subtitle ?? null)
+      ? d?.subtitle
+        ? lineWords(t, d.subtitle) || null
+        : null
       : null;
   const notices = d ? (
     <>

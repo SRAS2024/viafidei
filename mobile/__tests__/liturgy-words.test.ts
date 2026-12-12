@@ -67,27 +67,59 @@ it("Polish too; English keeps the website's own words", () => {
   expect(readingLabel(en, SECTIONS[1]!)).toBe("Responsorial Psalm");
 });
 
-it("words that are not the code's own stay as the API sends them", () => {
+it("the words the website writes in a code's place are said too (1.4)", () => {
   // The Triduum and the Easter octave are printed with their own words, whatever the rank.
   expect(rankLabel(de, { rank: "SOLEMNITY", rankLabel: "Paschal Triduum" })).toBe(
-    "Paschal Triduum",
+    "Österliches Triduum",
   );
   expect(rankLabel(de, { rank: "SOLEMNITY", rankLabel: "Kept as a solemnity" })).toBe(
+    "Wie ein Hochfest gefeiert",
+  );
+  // The Easter Vigil's readings have one code between them.
+  expect(readingLabel(de, { kind: "OTHER", label: "Seventh Reading" })).toBe("Siebte Lesung");
+  expect(massLabel(de, { label: "The Ascension of the Lord" }, "2027-05-09")).toBe(
+    "Christi Himmelfahrt",
+  );
+  // Vigils the website's dictionaries do not name: the Philippines', and a country's patron's.
+  expect(massLabel(de, { label: "Santo Niño Vigil (Saturday evening)" }, DATE)).toBe(
+    "Vorabendmesse: Der Santo Niño (Samstagabend)",
+  );
+  expect(massLabel(de, { label: "Saint Patrick Vigil (Saturday evening)" }, DATE)).toBe(
+    "Vorabendmesse: Saint Patrick (Samstagabend)",
+  );
+  // English has the website's words for them all.
+  for (const [kind, label] of [
+    ["OTHER", "Seventh Reading"],
+    ["OTHER", "Epistle"],
+  ] as const) {
+    expect(readingLabel(en, { kind, label })).toBe(label);
+  }
+  for (const label of [
+    "Santo Niño Vigil (Saturday evening)",
+    "Saint Patrick Vigil (Saturday evening)",
+    "The Ascension of the Lord",
+  ]) {
+    expect(massLabel(en, { label }, DATE)).toBe(label);
+  }
+  expect(rankLabel(en, { rank: "SOLEMNITY", rankLabel: "Kept as a solemnity" })).toBe(
     "Kept as a solemnity",
   );
-  // A table's own heading (the Easter Vigil), an unknown code, no code at all.
-  expect(readingLabel(de, { kind: "OTHER", label: "Seventh Reading" })).toBe("Seventh Reading");
-  expect(readingLabel(de, { kind: "NEW_KIND", label: "Reading" })).toBe("Reading");
+});
+
+it("words the app does not know stay as the API sends them", () => {
+  expect(rankLabel(de, { rank: "SOLEMNITY", rankLabel: "A rank of tomorrow" })).toBe(
+    "A rank of tomorrow",
+  );
   expect(rankLabel(de, { rankLabel: "Weekday" })).toBe("Weekday");
-  // An evening that is not the date's own weekday, or a vigil the website has no name for.
+  // A table's own heading, an unknown code.
+  expect(readingLabel(de, { kind: "OTHER", label: "Eighth Reading" })).toBe("Eighth Reading");
+  expect(readingLabel(de, { kind: "NEW_KIND", label: "Reading" })).toBe("Reading");
+  // An evening that is not the date's own weekday, or a vigil nobody has a name for.
   expect(massLabel(de, { label: "Sunday Vigil (Friday evening)" }, DATE)).toBe(
     "Sunday Vigil (Friday evening)",
   );
-  expect(massLabel(de, { label: "Santo Niño Vigil (Saturday evening)" }, DATE)).toBe(
-    "Santo Niño Vigil (Saturday evening)",
-  );
-  expect(massLabel(de, { label: "The Ascension of the Lord" }, "2027-05-09")).toBe(
-    "The Ascension of the Lord",
+  expect(massLabel(de, { label: "Something New Vigil (Saturday evening)" }, DATE)).toBe(
+    "Something New Vigil (Saturday evening)",
   );
 });
 

@@ -30,6 +30,7 @@ import type {
 import { announce, type ViewRef } from "@/a11y";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
+import { restoreStatusBar } from "@/shell/statusBar";
 import { useTheme } from "@/theme";
 import { useOpenOutside } from "./openOutside";
 import { FIRST_LOAD_TIMEOUT_MS } from "./web/config";
@@ -243,6 +244,10 @@ export function ParishWebView({
     web.current?.reload();
   };
 
+  // A video the site showed on the full screen may have hidden or recoloured the iPhone's status
+  // bar: it is right again when the tab is left, and at the next touch of the site (onMessage).
+  useFocusEffect(useCallback(() => restoreStatusBar, []));
+
   // Android's Back steps back through the site while the Parish tab is shown and the site
   // has a page to go back to; with none, Back does what it does everywhere else.
   const canGoBack = page.canGoBack;
@@ -402,6 +407,7 @@ export function ParishWebView({
     if (!m) return;
     if (m.kind === "gesture") {
       lastGestureAt.current = Date.now();
+      restoreStatusBar();
       return;
     }
     if (m.kind === "shown") {
@@ -561,6 +567,10 @@ export function ParishWebView({
             mediaPlaybackRequiresUserAction
             allowsInlineMediaPlayback
             allowsAirPlayForMediaPlayback
+            // Left on, every window that opens or closes anywhere in the app (an alert, the
+            // keyboard) puts back the status bar the iPhone had when this web view was made: a
+            // black clock on the charcoal page once the look had changed (shell/statusBar).
+            autoManageStatusBarEnabled={false}
             allowFileAccess={false}
             allowFileAccessFromFileURLs={false}
             allowUniversalAccessFromFileURLs={false}

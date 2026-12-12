@@ -4,7 +4,8 @@
  * code, so a row without one (the Cathedral of Saint Patrick, New York) said "0.4 km away"
  * between rows saying "0.3 mi away".
  */
-import { parishDistance, usesMiles } from "@/screens/distance";
+import { SUPPORTED_LOCALES, translatorFor, type Locale } from "@/i18n";
+import { distanceLabel, parishDistance, usesMiles, widenedLine } from "@/screens/distance";
 
 describe("usesMiles (the website's rule)", () => {
   it("English with a US region reads miles; kilometres everywhere else", () => {
@@ -51,5 +52,40 @@ describe("parishDistance", () => {
 
   it("no distance, no words", () => {
     expect(parishDistance({}, true)).toBeNull();
+  });
+});
+
+describe('how far "Use my location" had to look (1.4: it said kilometres over a list in miles)', () => {
+  const plain = (text: string | null) => text?.replace(/[\u00a0\u202f]/g, " ");
+  const line = (locale: Locale, radiusKm: number | null, miles = false) =>
+    plain(widenedLine(translatorFor(locale), { radiusKm, widened: true }, miles));
+
+  it("is in the unit of the distances under it; miles are rounded as people say them", () => {
+    expect(line("en", 240, true)).toBe("None were close by, so the search widened to 150 mi.");
+    expect(line("en", 800, true)).toBe("None were close by, so the search widened to 500 mi.");
+    expect(line("en", 240)).toBe("None were close by, so the search widened to 240 km.");
+    expect(line("de", 240)).toBe(
+      "In der Nähe war keine, daher wurde die Suche auf 240 km erweitert.",
+    );
+    expect(line("ko", 240)).toBe("가까운 곳에 없어 검색 범위를 240km로 넓혔습니다.");
+    expect(line("zh", 240)).toBe("附近没有，因此搜索范围已扩大到 240 公里。");
+  });
+
+  it("past the widest circle it names that circle, and says these are the nearest anywhere", () => {
+    expect(line("en", null, true)).toBe("None were within 500 mi; these are the nearest anywhere.");
+    expect(line("fr", null)).toBe("Aucune à moins de 800 km ; voici les plus proches.");
+  });
+
+  it("says nothing when the search did not have to widen", () => {
+    expect(widenedLine(translatorFor("en"), { radiusKm: 80, widened: false }, true)).toBeNull();
+  });
+
+  it.each(SUPPORTED_LOCALES)("%s: the figure and its unit are put in, held on one line", (l) => {
+    const t = translatorFor(l);
+    for (const radiusKm of [240, 800, null]) {
+      const said = widenedLine(t, { radiusKm, widened: true }, false)!;
+      expect(said).toContain(distanceLabel(t, { unit: "km", n: radiusKm ?? 800 }));
+      expect(said).not.toMatch(/[{}]| (?:km|mi|公里)/u);
+    }
   });
 });

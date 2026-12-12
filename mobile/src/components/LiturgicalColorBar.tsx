@@ -16,7 +16,7 @@ export function normalizeLiturgicalColor(input: string | null | undefined): Litu
 
 /**
  * The day's liturgical colour: a thin bar and a swatch, with the colour's NAME always written
- * beside it (never colour alone). One stop: "Liturgical colour: Green".
+ * beside it (never colour alone). One stop: "Liturgical color: Green".
  */
 export function LiturgicalColorBar({
   color,
@@ -29,12 +29,16 @@ export function LiturgicalColorBar({
   const t = useT();
   const key = normalizeLiturgicalColor(color);
   const name = t(`liturgical.${key}` as const);
+  // "Liturgical color: Green", with the colour's name the heavier: the sentence is the
+  // dictionary's, so its colon stands as the language sets it ("Couleur liturgique : Vert").
+  const line = t("liturgical.spoken", { color: name });
+  const lead = line.endsWith(name) ? line.slice(0, -name.length) : "";
   return (
     <View
       testID={testID}
       accessible
       accessibilityRole="text"
-      accessibilityLabel={t("liturgical.spoken", { color: name })}
+      accessibilityLabel={line}
       style={{ gap: space.tight }}
     >
       <View style={{ height: 3, backgroundColor: liturgical[key], borderRadius: 1 }} />
@@ -50,9 +54,9 @@ export function LiturgicalColorBar({
           }}
         />
         <Text variant="meta" tone="faint">
-          {t("liturgical.label")}:{" "}
+          {lead}
           <Text variant="meta" weight="medium">
-            {name}
+            {lead ? name : line}
           </Text>
         </Text>
       </View>

@@ -25,13 +25,19 @@ import {
 } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { type MessageKey, type Translate, useT } from "@/i18n";
+import { filterWords, historyLinkWords, historyWords } from "@/i18n/content";
+import { formatNumber } from "@/i18n/format";
+import { comma } from "@/i18n/typography";
 import { openExternal, pathForItem, routeForIncoming } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { OPEN_ACTION, sectionCardLines, sectionHero } from "@/screens/sections";
 import { useTheme } from "@/theme";
 import { site, siteRadius, space } from "@/theme/tokens";
 
-/** Filter chips in the reader's language where the website's dictionaries have the word. */
+/**
+ * Filter chips in the reader's language: the website's own word where its dictionaries have
+ * one, else the app's (the API names the other sections' filters in English).
+ */
 export function filterLabel(
   t: Translate,
   section: SectionKey,
@@ -50,7 +56,7 @@ export function filterLabel(
     const v = t(k);
     if (v !== k.slice(5)) return v;
   }
-  return fallback;
+  return filterWords(t, section, key, fallback);
 }
 
 /** The website's "show all" chip key (FilterChips resetKey). */
@@ -102,18 +108,20 @@ export function FilterControl({
   }
   const active = options.find((o) => o.key === chosen) ?? null;
   const filtered = active !== null && active.key !== ALL;
-  const spokenChoice = active
-    ? active.count != null
-      ? `${active.label}, ${active.count.toLocaleString(t.locale)}`
-      : active.label
-    : t("list.filter");
+  const figure = (n: number) => formatNumber(n, t.locale);
+  const spokenOption = (o: FilterOption) =>
+    o.count != null ? `${o.label}${comma(t.locale)}${figure(o.count)}` : o.label;
+  const spokenChoice = active ? spokenOption(active) : t("list.filter");
   return (
     <View style={{ flexDirection: "row", justifyContent: "center", flexGrow: fill ? 1 : 0 }}>
       <Focusable
         testID="filter-trigger"
         accessibilityRole="button"
         // The website's label may already end with its colon ("…by theme:").
-        accessibilityLabel={`${label.replace(/[\s:：]+$/u, "")}: ${spokenChoice}`}
+        accessibilityLabel={t("explore.fact", {
+          label: label.replace(/[\s:：]+$/u, ""),
+          value: spokenChoice,
+        })}
         onPress={() => {
           Keyboard.dismiss();
           setOpen(true);
@@ -122,11 +130,13 @@ export function FilterControl({
         style={({ pressed }) => ({
           minHeight: minTarget,
           flexGrow: fill ? 1 : 0,
+          flexShrink: 1,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
           gap: space.tight,
           paddingHorizontal: 14,
+          paddingVertical: 6,
           borderRadius: siteRadius.control,
           borderWidth: 1,
           borderColor: filtered ? (colors.accentEdge ?? colors.accent) : colors.ruleControl,
@@ -137,10 +147,16 @@ export function FilterControl({
               : "transparent",
         })}
       >
-        <Text variant="chip" weight="medium" tone={filtered ? "onAccent" : "soft"}>
+        <Text
+          variant="chip"
+          weight="medium"
+          tone={filtered ? "onAccent" : "soft"}
+          // With large text a long choice takes two lines beside its arrow.
+          style={{ textAlign: "center", flexShrink: 1 }}
+        >
           {filtered && active
             ? active.count != null
-              ? `${active.label} ${active.count.toLocaleString(t.locale)}`
+              ? `${active.label} ${figure(active.count)}`
               : active.label
             : t("list.filter")}
         </Text>
@@ -157,15 +173,13 @@ export function FilterControl({
               key={o.key}
               testID={`filter-${o.key}`}
               title={o.label}
-              value={o.count != null ? o.count.toLocaleString(t.locale) : undefined}
+              value={o.count != null ? figure(o.count) : undefined}
               role="radio"
               selected={o.key === chosen}
               onPress={() => {
                 pick(o.key);
                 setOpen(false);
-                announceAfterClosing(
-                  o.count != null ? `${o.label}, ${o.count.toLocaleString(t.locale)}` : o.label,
-                );
+                announceAfterClosing(spokenOption(o));
               }}
             />
           ))}
@@ -235,8 +249,8 @@ export function MoreFooter({
     <View style={{ padding: space.gutter, paddingTop: site.heroBottom, gap: space.close }}>
       <Text variant="meta" tone="faint" testID="list-count" style={{ textAlign: "center" }}>
         {t("list.shownOf", {
-          shown: shown.toLocaleString(t.locale),
-          total: total.toLocaleString(t.locale),
+          shown: formatNumber(shown, t.locale),
+          total: formatNumber(total, t.locale),
         })}
       </Text>
       {moreFailed ? <Notice tone="error" live text={t("list.moreFailed")} /> : null}
@@ -319,11 +333,19 @@ export function ListNotices({
   );
 }
 
-/** One event of the Church's history: a row that opens in place (the website's timeline). */
+/**
+ * One event of the Church's history: a row that opens in place (the website's timeline). The
+ * events themselves are written in English only; their date, kind and era are said in the
+ * reader's language, and so are the links that are the website's own words.
+ */
 export function HistoryRow({ e }: { e: HistoryEvent }) {
   const t = useT();
   const router = useNav();
-  const facts = [e.dateLabel, e.kindLabel, e.location].filter(Boolean).join(" · ");
+  const said = historyWords(t, e);
+  const facts = [said.date, said.kind, e.location, said.era].filter(Boolean).join(" · ");
+  // The document has its own link ("Read the document: …"): the API's second one to the same
+  // page is left out.
+  const links = (e.links ?? []).filter((l) => l.url !== e.document?.url);
   const open = (url: string, external: boolean) => {
     if (external) {
       openExternal(url);
@@ -333,10 +355,14 @@ export function HistoryRow({ e }: { e: HistoryEvent }) {
     if (route !== "/") router.push(route as never);
   };
   return (
-    <Accordion look="row" title={`${e.dateLabel}: ${e.title}`} testID={`event-${e.slug}`}>
+    <Accordion
+      look="row"
+      title={t("explore.fact", { label: said.date, value: e.title })}
+      testID={`event-${e.slug}`}
+    >
       <View style={{ gap: space.tight }}>
         <Text variant="meta" tone="faint">
-          {[facts, e.eraLabel].filter(Boolean).join(" · ")}
+          {facts}
         </Text>
         {e.context ? (
           <Text variant="body" lang="en">
@@ -365,20 +391,29 @@ export function HistoryRow({ e }: { e: HistoryEvent }) {
             </Text>
           </Focusable>
         ) : null}
-        {e.links?.map((l) => (
-          <Focusable
-            key={l.url}
-            accessibilityRole="link"
-            accessibilityLabel={l.label}
-            accessibilityHint={l.external ? t("common.opensBrowser") : undefined}
-            onPress={() => open(l.url, l.external)}
-            style={{ minHeight: 44, justifyContent: "center" }}
-          >
-            <Text variant="note" tone="link" style={{ textDecorationLine: "underline" }}>
-              {l.label}
-            </Text>
-          </Focusable>
-        ))}
+        {links.map((l) => {
+          const name = historyLinkWords(t, l);
+          return (
+            <Focusable
+              key={l.url}
+              accessibilityRole="link"
+              accessibilityLabel={name.text}
+              accessibilityLanguage={name.lang}
+              accessibilityHint={l.external ? t("common.opensBrowser") : undefined}
+              onPress={() => open(l.url, l.external)}
+              style={{ minHeight: 44, justifyContent: "center" }}
+            >
+              <Text
+                variant="note"
+                tone="link"
+                lang={name.lang}
+                style={{ textDecorationLine: "underline" }}
+              >
+                {name.text}
+              </Text>
+            </Focusable>
+          );
+        })}
       </View>
     </Accordion>
   );

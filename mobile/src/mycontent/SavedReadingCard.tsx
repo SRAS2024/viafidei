@@ -2,6 +2,7 @@ import { Alert } from "react-native";
 
 import { useLocale, useT, type MessageKey } from "@/i18n";
 import { useNav } from "@/routes/nav";
+import { celebrationWords } from "@/screens/dayWords";
 import { formatDate } from "@/screens/time";
 import { readingKey, useSavedReadings, type SavedReading } from "@/store/savedReadings";
 import { useSettings } from "@/store/settings";
@@ -45,7 +46,10 @@ export function SavedReadingCard({ r }: { r: SavedReading }) {
     month: "long",
     day: "numeric",
   });
-  const title = r.title.trim() || date;
+  // The account keeps the day's name as the website gave it, in English; it is said here in the
+  // language the card is read in.
+  const name = celebrationWords(t, r.title.trim(), "en");
+  const title = name.text || date;
   const lines = [
     title === date ? null : date,
     r.church === church ? null : t(`church.${r.church}` as MessageKey),
@@ -68,6 +72,7 @@ export function SavedReadingCard({ r }: { r: SavedReading }) {
       testID={testID}
       focusRef={removal.ref}
       title={title}
+      titleLang={name.text ? name.lang : undefined}
       lines={lines}
       onOpen={() => nav.push(savedReadingHref(r))}
       openHint={t("savedReadings.openHint")}

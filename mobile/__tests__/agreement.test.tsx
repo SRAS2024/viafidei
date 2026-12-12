@@ -134,6 +134,19 @@ describe("the full Agreement in the apps", () => {
     ).toBeTruthy();
   });
 
+  it.each([
+    ["en", "How long: Until you sign out, or 14 days"],
+    ["de", "How long: Until you sign out, or 14 days"],
+    ["fr", "How long\u202f: Until you sign out, or 14 days"],
+    ["zh", "How long：Until you sign out, or 14 days"],
+  ])(
+    "%s: a row's words stand after their column's name as the text's language writes it",
+    async (locale, drawn) => {
+      await show({ ...doc(PARTS), locale }, "privacy");
+      expect(screen.getByText(drawn)).toBeTruthy();
+    },
+  );
+
   it("a server that does not mark it yet still has Part 3 folded, with the app's own note", async () => {
     await show(doc(PARTS));
     const giving = screen.getByTestId("agreement-part-giving");

@@ -1,11 +1,12 @@
 import { formatTime } from "@/components/TimeStepper";
 import { useLocale, useT, type MessageKey } from "@/i18n";
+import { weekdayLabel } from "@/i18n/format";
 import type { Reminder } from "./model";
 
+/** A day of the week by its number (Sunday 0), in the reader's language, Latin and Tagalog too. */
 export function weekdayName(weekday: number, locale: string): string {
-  const d = new Date(2026, 0, 4 + weekday); // 4 January 2026 is a Sunday
   try {
-    return new Intl.DateTimeFormat(locale, { weekday: "long" }).format(d);
+    return weekdayLabel(weekday, locale);
   } catch {
     return String(weekday);
   }

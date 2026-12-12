@@ -27,7 +27,7 @@ import { md5Hex } from "@/explore/md5";
 import { GLYPHS } from "@/explore/MorphIcon";
 import { entryLabel, whenLabel } from "@/explore/NotificationsPanel";
 import { useHours } from "@/hours/availability";
-import { translate, type Translate } from "@/i18n";
+import { translate, translatorFor, type Translate } from "@/i18n";
 import { signedInForTests } from "@/onboarding/gate";
 import { useSettings } from "@/store/settings";
 
@@ -346,10 +346,21 @@ describe("the main page's words and choices (pure)", () => {
   });
 
   it("a card's line is the category, never the kind line; 'General' names none", () => {
-    expect(cardMeta(prayer(1))).toBe("Marian");
-    expect(cardMeta(prayer(2))).toBeNull();
-    expect(cardMeta({ ...prayer(2), meta: ["General"] })).toBeNull();
-    expect(cardMeta(FALLBACK_FEATURED[0]!)).toBe("Dominical");
+    const en = translatorFor("en");
+    expect(cardMeta(prayer(1), en)).toBe("Marian");
+    expect(cardMeta(prayer(2), en)).toBeNull();
+    expect(cardMeta({ ...prayer(2), meta: ["General"] }, en)).toBeNull();
+    expect(FALLBACK_FEATURED.map((p) => cardMeta(p, en))).toEqual([
+      "Dominical",
+      "Marian",
+      "Eucharistic",
+    ]);
+    // 1.4: the three fallback cards' lines are in the reader's language too.
+    expect(FALLBACK_FEATURED.map((p) => cardMeta(p, translatorFor("es")))).toEqual([
+      "Oración dominical",
+      "Mariana",
+      "Eucarística",
+    ]);
   });
 
   it("the prayer of the day's italic lines: its first text, flat, at most 220 characters", () => {
@@ -455,7 +466,7 @@ describe("the main page's words and choices (pure)", () => {
       ["Season", "Advent"],
       ["Sunday cycle", "A"],
       ["Weekday cycle", "II"],
-      ["Liturgical colour", "Violet"],
+      ["Liturgical color", "Violet"],
     ]);
     // A fact the day does not have is left out, never drawn empty.
     expect(dayFacts({ date: "2026-12-06", celebration: "x" }, t)).toEqual([]);
@@ -532,7 +543,7 @@ describe("the main page as drawn", () => {
     await renderRouter(APP, { initialUrl: "/" });
     const day = await screen.findByTestId("home-today");
     expect(within(day).getByRole("header", { name: /^2\. \w+day, / })).toBeTruthy();
-    await waitFor(() => expect(screen.getByLabelText("Liturgical colour: Violet")).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText("Liturgical color: Violet")).toBeTruthy());
     expect(screen.getByLabelText("Season: Advent")).toBeTruthy();
     expect(screen.getByLabelText("Sunday cycle: A")).toBeTruthy();
     expect(screen.getByLabelText("Weekday cycle: II")).toBeTruthy();
@@ -714,7 +725,9 @@ describe("the main page as drawn", () => {
         within(featured)
           .getAllByRole("link")
           .map((l) => l.props.accessibilityLabel),
-      ).toEqual(six.map((p) => [p.title, cardMeta(p)].filter(Boolean).join(". "))),
+      ).toEqual(
+        six.map((p) => [p.title, cardMeta(p, translatorFor("en"))].filter(Boolean).join(". ")),
+      ),
     );
     expect(within(featured).queryByText("Catholic prayer · Latin text")).toBeNull();
     // A card's title is never cut, as the website's .vf-entry-title (F43).

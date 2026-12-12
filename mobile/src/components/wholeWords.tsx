@@ -2,7 +2,10 @@ import { useState, type ReactNode } from "react";
 import { type TextLayoutEvent, useWindowDimensions, View } from "react-native";
 
 import { tracking, type } from "@/theme/tokens";
+import { laidOutBroken, wordsOf } from "./holds";
 import { MAX_SCALE, Text, type AppTextProps } from "./Text";
+
+export { breaksInsideWord, laidOutBroken, wordsOf, type LaidOutLine } from "./holds";
 
 /**
  * 1.3.1: one rule for every labelled button (Button, and the boxes of an item page: Share,
@@ -23,58 +26,6 @@ import { MAX_SCALE, Text, type AppTextProps } from "./Text";
  * ("Via-Fidei- / Vereinbarung", "Sumang- / ayon"), as in print. Chinese, written without
  * spaces, breaks between its characters as it always does; Korean keeps its words whole.
  */
-
-/** A laid-out line as the text engine reports it (onTextLayout's lines). */
-export type LaidOutLine = { text: string };
-
-const SPACE = /\s/u;
-/** A written hyphen, dash or slash: a line may end after it. */
-const BREAK_AFTER = /[-\u2010\u2013\u2014/]/u;
-/** Chinese and Japanese characters (and their punctuation): a line may end beside them. */
-const IDEOGRAPHIC =
-  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303f\uff00-\uffef]/u;
-
-/** Pure and tested: whether the engine's lines end inside a word ("COMPARTI" / "R"). */
-export function breaksInsideWord(lines: readonly LaidOutLine[]): boolean {
-  for (let i = 0; i + 1 < lines.length; i++) {
-    const end = [...(lines[i]?.text ?? "")].pop();
-    const start = [...(lines[i + 1]?.text ?? "")][0];
-    if (end === undefined || start === undefined) continue;
-    if (SPACE.test(end) || SPACE.test(start) || BREAK_AFTER.test(end)) continue;
-    if (IDEOGRAPHIC.test(end) || IDEOGRAPHIC.test(start)) continue;
-    return true;
-  }
-  return false;
-}
-
-/**
- * Pure and tested: a label's words (split at its spaces; a no-break space holds), each in the
- * pieces a line may end after (its written hyphens and dashes): "Via-Fidei-Vereinbarung
- * lesen" is [["Via-", "Fidei-", "Vereinbarung"], ["lesen"]].
- */
-export function wordsOf(text: string): string[][] {
-  return text
-    .split(/[^\S\u00a0\u202f]+/u)
-    .filter(Boolean)
-    .map((word) =>
-      (word.match(/[^-\u2010\u2013\u2014/]*(?:[-\u2010\u2013\u2014/]+|$)/gu) ?? [word]).filter(
-        Boolean,
-      ),
-    );
-}
-
-/** The letters a label draws, however its lines fell and whatever its case. */
-function squash(text: string): string {
-  return text.replace(/\s/gu, "").toUpperCase();
-}
-
-/**
- * Pure and tested: whether `text` as laid out has a word broken. Lines of another text (a late
- * report from before a change) are not taken.
- */
-export function laidOutBroken(text: string, lines: readonly LaidOutLine[]): boolean {
-  return squash(lines.map((l) => l.text).join("")) === squash(text) && breaksInsideWord(lines);
-}
 
 /**
  * Whether a control draws its words one by one: from the moment its own lines are seen to

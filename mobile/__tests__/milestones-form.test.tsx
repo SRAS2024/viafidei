@@ -240,7 +240,7 @@ describe("Save", () => {
     await type("x".repeat(201), "y".repeat(4003));
     await pressSave();
     expect(field("title").props.accessibilityLabel).toMatch(/201.*200/);
-    expect(field("description").props.accessibilityLabel).toMatch(/4003.*4000/);
+    expect(field("description").props.accessibilityLabel).toMatch(/4,003.*4,000/);
     expect(field("description").props.value).toHaveLength(4003);
     await settle();
     expect(heard).toEqual(["focus:milestone-title"]);

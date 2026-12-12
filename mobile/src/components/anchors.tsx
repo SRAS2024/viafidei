@@ -137,13 +137,15 @@ export function JumpChips({
             justifyContent: "center",
             alignItems: "center",
             paddingHorizontal: space.close + 4,
+            // With large text a title takes two lines: it stays off the chip's edge, centred.
+            paddingVertical: 6,
             borderRadius: siteRadius.control,
             borderWidth: 1,
             borderColor: colors.ruleControl,
             backgroundColor: pressed ? colors.surfacePressed : colors.surfaceCard,
           })}
         >
-          <Text variant="chip" weight="medium">
+          <Text variant="chip" weight="medium" style={{ textAlign: "center" }}>
             {l.title}
           </Text>
         </Focusable>

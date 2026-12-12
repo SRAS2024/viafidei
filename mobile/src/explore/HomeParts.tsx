@@ -296,7 +296,6 @@ export function EntryCard({
   action,
   onPress,
   lang,
-  metaLang,
   testID,
 }: {
   title: string;
@@ -304,8 +303,6 @@ export function EntryCard({
   action: string;
   onPress: () => void;
   lang?: string;
-  /** The line's language when it is not the reader's (the fallback cards' English). */
-  metaLang?: string;
   testID?: string;
 }) {
   const frame = useCardFrame();
@@ -327,7 +324,7 @@ export function EntryCard({
         {title}
       </Text>
       {meta ? (
-        <Text variant="meta" tone="faint" lang={metaLang} style={{ marginTop: 6 }}>
+        <Text variant="meta" tone="faint" style={{ marginTop: 6 }}>
           {meta}
         </Text>
       ) : null}

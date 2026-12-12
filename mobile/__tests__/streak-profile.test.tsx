@@ -266,7 +266,7 @@ describe("the line under the name", () => {
       "Sunod-sunod na panalangin 🔥_2_araw",
       "Sunod-sunod na panalangin, 2 magkakasunod na araw",
     ],
-    ["vi", "Chuỗi cầu nguyện 🔥_2_ngày", "Chuỗi cầu nguyện, 2 ngày liên tiếp"],
+    ["vi", "Chuỗi cầu_nguyện 🔥_2_ngày", "Chuỗi cầu nguyện, 2 ngày liên tiếp"],
     ["ko", "연속 기도 🔥_2일", "연속 기도, 2일 연속"],
     ["zh", "连续祈祷 🔥_2_天", "连续祈祷，已连续 2 天"],
   ] as const)("in %s, with the right plural for every number", async (locale, two, said) => {

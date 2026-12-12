@@ -114,7 +114,13 @@ describe("downloads for offline", () => {
   });
 
   it("sizes people can picture", () => {
-    expect(sizeLabel(1_234_567, "en")).toBe("1.2 MB");
-    expect(sizeLabel(350_400, "en")).toBe("350 KB");
+    // A no-break space holds the figure and its unit together at a line's end.
+    expect(sizeLabel(1_234_567, "en")).toBe("1.2\u00a0MB");
+    expect(sizeLabel(350_400, "en")).toBe("350\u00a0KB");
+    // 1.4: in the reader's figures and units (French counts in octets).
+    expect(sizeLabel(1_234_567, "de")).toBe("1,2\u00a0MB");
+    expect(sizeLabel(1_234_567, "fr")).toBe("1,2\u00a0Mo");
+    expect(sizeLabel(350_400, "fr")).toBe("350\u00a0Ko");
+    expect(sizeLabel(12, "ko")).toBe("1\u00a0KB");
   });
 });

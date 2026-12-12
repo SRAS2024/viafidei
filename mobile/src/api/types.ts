@@ -378,7 +378,8 @@ export type HistoryEvent = {
   excerpt?: string | null;
   document?: { url: string } | null;
   fullTextUrl?: string | null;
-  links?: { label: string; url: string; external: boolean }[];
+  /** `asDoctor`: the second of two pages under one name, a saint's as a Doctor. */
+  links?: { label: string; url: string; external: boolean; asDoctor?: boolean }[];
   url: string;
   lang?: string;
 };

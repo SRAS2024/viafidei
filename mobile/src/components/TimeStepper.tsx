@@ -1,6 +1,7 @@
 import { View } from "react-native";
 
 import { useLocale, useT } from "@/i18n";
+import { intlTag } from "@/i18n/format";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 import { IconButton } from "./Button";
@@ -12,12 +13,12 @@ import { Text } from "./Text";
  * Pure and tested: a time of day in the reader's language, its own 12- or 24-hour clock ("8:00 AM",
  * "20:00", "오후 8:00"). Every time a screen shows goes through it, so one screen never mixes
  * two clocks. Latin has no clock of its own in Intl (it fell back to the phone's): the Holy
- * See's, 24 hours.
+ * See's, 24 hours; Tagalog is asked for as Filipino (intlTag).
  */
 export function formatTime(hour: number, minute: number, locale: string): string {
   const d = new Date(2026, 0, 5, hour, minute);
   try {
-    return new Intl.DateTimeFormat(locale === "la" ? "it" : locale, {
+    return new Intl.DateTimeFormat(intlTag(locale), {
       hour: "numeric",
       minute: "2-digit",
     }).format(d);

@@ -3,7 +3,9 @@ import { Alert } from "react-native";
 import { announce } from "@/a11y";
 import type { ItemType } from "@/api/types";
 import { Button } from "@/components";
-import { useLocale, useT } from "@/i18n";
+import { translate, useLocale, useT, type Locale } from "@/i18n";
+import { lineWords } from "@/i18n/content";
+import { formatNumber } from "@/i18n/format";
 import {
   downloadItem,
   downloadTitle,
@@ -19,17 +21,15 @@ import { CardFoot, DangerLink, EntryCard } from "./EntryCard";
 import { favoriteGroup, lineRepeatsTitle } from "./kinds";
 import { useRemovableCard } from "./removal";
 
-/** Pure and tested: a size people can picture ("1.2 MB", "350 KB"). */
-export function sizeLabel(bytes: number, locale: string): string {
-  const nf = (n: number, digits: number) => {
-    try {
-      return new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(n);
-    } catch {
-      return n.toFixed(digits);
-    }
-  };
-  if (bytes >= 1_000_000) return `${nf(bytes / 1_000_000, 1)} MB`;
-  return `${nf(Math.max(1, Math.round(bytes / 1000)), 0)} KB`;
+/** Pure and tested: a size people can picture ("1.2 MB", "350 KB"; "1,2 Mo" in French). */
+export function sizeLabel(bytes: number, locale: Locale): string {
+  if (bytes >= 1_000_000) {
+    const n = formatNumber(bytes / 1_000_000, locale, { maximumFractionDigits: 1 });
+    return translate(locale, "size.mb", { n });
+  }
+  return translate(locale, "size.kb", {
+    n: formatNumber(Math.max(1, Math.round(bytes / 1000)), locale),
+  });
 }
 
 /** A favorite's or a download's key among My Content's cards (as React's key). */
@@ -77,7 +77,9 @@ export function FavoriteCard({ f }: { f: Favorite }) {
     );
   }
   const kind = t(favoriteGroup(f.type).one);
-  const lines = [lineRepeatsTitle(f.title, kind) ? null : kind, f.subtitle || null];
+  // The line was kept in the words the website had when it was saved, often English.
+  const line = lineWords(t, f.subtitle ?? "") || null;
+  const lines = [lineRepeatsTitle(f.title, kind) || line === kind ? null : kind, line];
   const path = pathForItem(f);
   // The website asks before a favorite goes (its ConfirmDialog, in its own words).
   const confirm = () =>

@@ -7,7 +7,9 @@ import { getPlayer, targetKey, usePlayer, type PlayerError, type PrayAlongTarget
 import { magicTapProps } from "@/audio/magicTap";
 import { isActiveState, noteOrigin, pathForTarget, registerOnScreen } from "@/audio/nowPraying";
 import { haptics } from "@/feedback/haptics";
-import { useT, type MessageKey } from "@/i18n";
+import { useT, type MessageKey, type Translate } from "@/i18n";
+import { formatNumber } from "@/i18n/format";
+import { comma } from "@/i18n/typography";
 import { useSettings, type Rate, type Voice } from "@/store/settings";
 import { space } from "@/theme/tokens";
 import { AnchorHeading } from "./anchors";
@@ -40,6 +42,11 @@ const ERROR_KEY: Record<PlayerError, MessageKey> = {
   offline: "prayAlong.offlineNotDownloaded",
   failed: "site:prayAlong.status.error",
 };
+
+/** A speed as the reader's language writes its figure: "1.25×", "1,25×", "1.25배". */
+export function speedLabel(t: Translate, rate: number): string {
+  return t("profile.rate", { rate: formatNumber(rate, t.locale) });
+}
 
 /**
  * The Voice and speed choices (DESIGN-1.1 §4.7), in a sheet so the page keeps one clear action:
@@ -82,7 +89,7 @@ export function VoiceAndSpeedSheet({
             }}
             options={(["1", "1.25", "1.5"] as const).map((k) => ({
               key: k,
-              label: t("profile.rate", { rate: k }),
+              label: speedLabel(t, Number(k)),
             }))}
           />
         </Labelled>
@@ -265,7 +272,7 @@ export function PrayAlongBox({
     }
   }, [p.mine, p.state, p.status, p.error, t, title, p.voiceNote]);
 
-  const speed = t("profile.rate", { rate: String(p.rate) });
+  const speed = speedLabel(t, p.rate);
   return (
     <>
       <Box
@@ -289,7 +296,7 @@ export function PrayAlongBox({
       <Box
         drawn={speed}
         label={t("player.voiceAndSpeed")}
-        spokenLabel={`${t("player.voiceAndSpeed")}, ${speed}`}
+        spokenLabel={`${t("player.voiceAndSpeed")}${comma(t.locale)}${speed}`}
         onPress={() => setSettings(true)}
         testID={`${testID}-settings`}
       />

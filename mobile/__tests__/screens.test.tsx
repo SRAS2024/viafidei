@@ -17,7 +17,7 @@ import { splitMentions, spokenLine } from "@/components";
 import { resetHoursProbe, useHours } from "@/hours/availability";
 import { sessionHrefFor } from "@/inbox/open";
 import { signedInForTests } from "@/onboarding/gate";
-import { translate } from "@/i18n";
+import { translate, translatorFor } from "@/i18n";
 import { NOVENA_DAYS, pathFor } from "@/reminders/model";
 import { todayHere } from "@/reminders/useToday";
 import { MENU_TYPES } from "@/routes/hub";
@@ -732,7 +732,7 @@ describe("Calendar day (Today's parts)", () => {
     ).toBeTruthy();
     expect(screen.getByText("Ordinary Time")).toBeTruthy();
     expect(screen.getByLabelText("Rank: Weekday")).toBeTruthy();
-    expect(screen.getByLabelText("Liturgical colour: Green")).toBeTruthy();
+    expect(screen.getByLabelText("Liturgical color: Green")).toBeTruthy();
     expect(screen.getByRole("header", { name: "Readings" })).toBeTruthy();
     expect(screen.getByRole("header", { name: "First Reading" })).toBeTruthy();
     expect(screen.getByText("And he showed me a river of water of life")).toBeTruthy();
@@ -766,13 +766,13 @@ describe("Calendar day (Today's parts)", () => {
     expect(title.props.accessibilityRole).toBe("header");
     expect(StyleSheet.flatten(title.props.style).textAlign).toBeUndefined();
     expect(screen.getByTestId("day-date")).toHaveTextContent(/^\w+day, \w+ \d+, \d{4}$/);
-    // Rank, Liturgical colour, Sunday cycle, Weekday cycle, in the website's order and words.
+    // Rank, Liturgical color, Sunday cycle, Weekday cycle, in the website's order.
     const facts = within(screen.getByTestId("facts"))
       .getAllByLabelText(/: /)
       .map((f) => f.props.accessibilityLabel);
     expect(facts).toEqual([
       "Rank: Weekday",
-      "Liturgical colour: Green",
+      "Liturgical color: Green",
       "Sunday cycle: Year A",
       "Weekday cycle: Year II",
     ]);
@@ -828,7 +828,7 @@ describe("Calendar day (Today's parts)", () => {
       }).map((f) => `${f.label}: ${f.value}`),
     ).toEqual([
       "Rank: Solemnity · Holy day of obligation",
-      "Liturgical colour: White",
+      "Liturgical color: White",
       "Sunday cycle: Year A",
       "Weekday cycle: Year II",
     ]);
@@ -1079,8 +1079,7 @@ describe("Section lists", () => {
   });
 
   it("every list card carries the website's lines, not the API's subtitle", () => {
-    const t = (key: string, vars?: Record<string, string | number>) =>
-      translate("en", key as never, vars);
+    const t = translatorFor("en");
     // Prayers: the category alone (no "Marian prayer · Latin text").
     expect(
       sectionCardLines("prayers", { subtitle: "Marian prayer · Latin text", meta: ["Marian"] }, t),
@@ -1794,7 +1793,7 @@ describe("Parishes", () => {
     });
     await openInApp("/parishes");
     await fireEvent.press(await screen.findByRole("button", { name: "Use my location" }));
-    expect(await screen.findByText("1 parishes near you.")).toBeTruthy();
+    expect(await screen.findByText("1 parish near you.")).toBeTruthy();
     const card = await screen.findByRole("link", {
       name: /^Saint Joseph\. Parish\. 1(\.6 km| mi) away/,
     });
@@ -1809,7 +1808,31 @@ describe("Parishes", () => {
     expect(
       await screen.findByRole("link", { name: /^Blessed Trinity Catholic Church\./ }),
     ).toBeTruthy();
-    expect(screen.queryByText("1 parishes near you.")).toBeNull();
+    expect(screen.queryByText("1 parish near you.")).toBeNull();
+  });
+
+  it("when none is close by, how far it looked is said in the unit of the list under it", async () => {
+    const Location = jest.requireMock("expo-location") as {
+      requestForegroundPermissionsAsync: jest.Mock;
+    };
+    Location.requestForegroundPermissionsAsync.mockResolvedValueOnce({
+      status: "granted",
+      canAskAgain: true,
+    });
+    FIXTURES["/parishes/near"] = () => ({
+      items: [{ ...PARISH_ROW, distanceKm: 201.2, distanceMiles: 125 }],
+      total: 1,
+      radiusKm: 240,
+      widened: true,
+    });
+    await openInApp("/parishes");
+    await fireEvent.press(await screen.findByRole("button", { name: "Use my location" }));
+    expect(
+      await screen.findByText(
+        "1 parish near you. None were close by, so the search widened to 150 mi.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: /125\smi away/ })).toBeTruthy();
   });
 });
 
@@ -2017,7 +2040,7 @@ describe("Calendar", () => {
   it("steps by week, and a Church without its calendar says so instead of showing Roman days", async () => {
     await renderRouter(APP, { initialUrl: "/calendar" });
     expect(await screen.findByRole("button", { name: "Church, Roman (Latin)" })).toBeTruthy();
-    expect(await screen.findByLabelText("Liturgical colour: Green")).toBeTruthy();
+    expect(await screen.findByLabelText("Liturgical color: Green")).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Next week" }));
     await waitFor(() =>
       expect(calls.some((c) => c.path === "/today" && c.query.date === addDays(today, 7))).toBe(
@@ -2032,7 +2055,7 @@ describe("Calendar", () => {
     expect(
       await screen.findByText("The calendar of this Church is not yet available in Via Fidei."),
     ).toBeTruthy();
-    expect(screen.queryByLabelText("Liturgical colour: Green")).toBeNull();
+    expect(screen.queryByLabelText("Liturgical color: Green")).toBeNull();
     expect(screen.queryByText("Saturday of the 34th Week in Ordinary Time")).toBeNull();
   });
 
@@ -2075,7 +2098,7 @@ describe("Calendar", () => {
       await screen.findByText("You're offline, and this hasn't been saved on this device yet."),
     ).toBeTruthy();
     expect(screen.queryByRole("header", feast)).toBeNull();
-    expect(screen.queryByLabelText("Liturgical colour: Green")).toBeNull();
+    expect(screen.queryByLabelText("Liturgical color: Green")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Previous week" }));
     expect(
       await screen.findByText("You're offline. Showing what was saved on this device."),

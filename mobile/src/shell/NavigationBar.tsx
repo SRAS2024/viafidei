@@ -29,7 +29,8 @@ function useKeyboardShown(): boolean {
 /**
  * Android on a compact window (every phone; DESIGN-1.1 §2.5): 1.2's four equal destinations
  * in a 64 dp bar on the paper (a card's step above it in dark), a hairline on top, edge to
- * edge above the system's navigation. TalkBack reads each "Explore, tab, selected".
+ * edge above the system's navigation. TalkBack reads each "Explore, tab, selected". A label on
+ * two lines makes the bar taller (1.4); the pills stay in one row.
  */
 export function M3NavigationBar(props: BottomTabBarProps) {
   const t = useT();
@@ -63,7 +64,13 @@ export function M3NavigationBar(props: BottomTabBarProps) {
         <NavItem
           key={item.key}
           item={item}
-          style={{ flex: 1, minHeight: NAV_BAR_HEIGHT, paddingTop: 12, paddingBottom: 16 }}
+          style={{
+            flex: 1,
+            minHeight: NAV_BAR_HEIGHT,
+            justifyContent: "flex-start",
+            paddingTop: 12,
+            paddingBottom: 16,
+          }}
         />
       ))}
     </View>

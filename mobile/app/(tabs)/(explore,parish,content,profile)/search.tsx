@@ -28,6 +28,7 @@ import {
   TextField,
 } from "@/components";
 import { deviceLocaleTags, pluralMessage, useT } from "@/i18n";
+import { lineWords, typeWords } from "@/i18n/content";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { usesMiles } from "@/screens/distance";
@@ -51,8 +52,13 @@ type Result = ItemSummary & { place?: string | null };
 
 /** A result: its title, then its kind and its line ("Rosary Chapel, Parish · Paducah, KY"). */
 function ResultRow({ item }: { item: Result }) {
+  const t = useT();
   const router = useNav();
-  const detail = [item.typeLabel, item.subtitle || item.place].filter(Boolean).join(" · ");
+  // The API names a result's kind, and its line until that is translated, in English.
+  const kind = item.typeLabel ? typeWords(t, item.typeLabel) : null;
+  const line = lineWords(t, item.subtitle || item.place || "");
+  // A kind that opens the line as well is said once ("Novena · Novena · Comienza…").
+  const detail = [line.split(" · ")[0] === kind ? null : kind, line].filter(Boolean).join(" · ");
   return (
     <ListRow
       title={item.title}
@@ -143,7 +149,8 @@ export default function SearchScreen() {
               filtered,
             )
           : count
-            ? t("site:search.resultsCount", { count, query: q })
+            ? // Counted in the reader's plural: the website's own sentence has one form only.
+              pluralMessage(t.locale, "site:listSearch.results", count, { query: q })
             : t("site:search.noResults"),
       );
     }

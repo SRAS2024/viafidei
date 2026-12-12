@@ -2,15 +2,18 @@
  * The day's liturgical words in the reader's language. The API sends them in English (as the
  * website's calendar names them), with a code beside each: the rank (`WEEKDAY`), the season
  * (`advent`), each reading's kind (`FIRST_READING`) and each Mass's variant. Where the English
- * is the calendar's own word for that code, the app's dictionary says it; anything else (a
- * table's own heading, "Paschal Triduum", a celebration's name) stays as the API sends it.
+ * is the calendar's own word for that code, the app's dictionary says it, and so it does the few
+ * the website writes in a code's place ("Paschal Triduum", the Easter Vigil's "Third Reading");
+ * anything else stays as the API sends it. The day's own name is ./dayWords.ts's.
  * The evening Mass is named as the website names it (`site:mass.evening`, `site:mass.vigil.*`).
  *
- * Pure and tested (__tests__/liturgy-words.test.ts).
+ * Pure and tested (__tests__/liturgy-words.test.ts, polish-14-day.test.ts).
  */
 import type { LiturgicalDay, ReadingSection } from "@/api/types";
 import type { MessageKey, Translate } from "@/i18n";
+import { weekdayLabel } from "@/i18n/format";
 import siteEn from "@/i18n/site/en.json";
+import { celebrationWords } from "./dayWords";
 import { fromCivil } from "./time";
 
 type Words = Record<string, { en: string; key: MessageKey }>;
@@ -44,14 +47,42 @@ const READINGS: Words = {
   OTHER: { en: "Reading", key: "liturgy.reading.other" },
 };
 
+/** What the website writes in a rank's place (liturgicalRankLabel), where none is printed. */
+const RANK_PHRASES: Readonly<Record<string, MessageKey>> = {
+  "Paschal Triduum": "liturgy.season.triduum",
+  "Kept as a solemnity": "liturgy.rank.asSolemnity",
+  "Day of prayer": "liturgy.rank.dayOfPrayer",
+};
+
+/** The Easter Vigil's readings after the second, which have one code between them (`OTHER`). */
+const VIGIL_READINGS: Readonly<Record<string, MessageKey>> = {
+  "Third Reading": "liturgy.reading.third",
+  "Fourth Reading": "liturgy.reading.fourth",
+  "Fifth Reading": "liturgy.reading.fifth",
+  "Sixth Reading": "liturgy.reading.sixth",
+  "Seventh Reading": "liturgy.reading.seventh",
+  Epistle: "liturgy.reading.epistle",
+};
+
+/** The words for the API's own label, in a language other than its English. */
+function phrase(
+  table: Readonly<Record<string, MessageKey>>,
+  label: string | undefined,
+  t: Translate,
+): string | undefined {
+  if (!label || t.locale === "en") return undefined;
+  const key = Object.prototype.hasOwnProperty.call(table, label) ? table[label] : undefined;
+  return key && t(key);
+}
+
 function word(table: Words, code: string | undefined, label: string | undefined, t: Translate) {
   const w = code ? table[code] : undefined;
   return w && label === w.en ? t(w.key) : label;
 }
 
-/** The day's rank ("Wochentag"), or the API's own words when they are not the code's. */
+/** The day's rank ("Wochentag"), or the API's own words when the app has none for them. */
 export function rankLabel(t: Translate, day: Pick<LiturgicalDay, "rank" | "rankLabel">) {
-  return word(RANKS, day.rank, day.rankLabel, t);
+  return phrase(RANK_PHRASES, day.rankLabel, t) ?? word(RANKS, day.rank, day.rankLabel, t);
 }
 
 /** The day's season ("Adwent"), or the API's own words when they are not the code's. */
@@ -59,9 +90,13 @@ export function seasonLabel(t: Translate, day: Pick<LiturgicalDay, "season" | "s
   return word(SEASONS, day.season, day.seasonLabel, t);
 }
 
-/** A reading's heading ("Erste Lesung"), or the table's own (the Easter Vigil's readings). */
+/** A reading's heading ("Erste Lesung", at the Easter Vigil "Siebte Lesung"), or the table's own. */
 export function readingLabel(t: Translate, section: Pick<ReadingSection, "kind" | "label">) {
-  return word(READINGS, section.kind, section.label, t) ?? section.label;
+  return (
+    phrase(VIGIL_READINGS, section.label, t) ??
+    word(READINGS, section.kind, section.label, t) ??
+    section.label
+  );
 }
 
 const EN_WEEKDAYS = [
@@ -73,25 +108,14 @@ const EN_WEEKDAYS = [
   "Friday",
   "Saturday",
 ] as const;
-// Intl has no Latin: the Church's own names for the days (as the website writes them).
-const LATIN_WEEKDAYS = [
-  "Dominica",
-  "Feria secunda",
-  "Feria tertia",
-  "Feria quarta",
-  "Feria quinta",
-  "Feria sexta",
-  "Sabbato",
-] as const;
 
 /** A day of the week in the reader's language ("Samstag", "sobota", "토요일"). */
 export function weekdayName(date: string, locale: string): string {
-  const d = fromCivil(date);
-  if (locale === "la") return LATIN_WEEKDAYS[d.getDay()]!;
+  const weekday = fromCivil(date).getDay();
   try {
-    return new Intl.DateTimeFormat(locale === "tl" ? "fil" : locale, { weekday: "long" }).format(d);
+    return weekdayLabel(weekday, locale);
   } catch {
-    return EN_WEEKDAYS[d.getDay()]!;
+    return EN_WEEKDAYS[weekday]!;
   }
 }
 
@@ -103,11 +127,26 @@ const MASS_KEYS: ReadonlyMap<string, string> = new Map(
     .map(([k, v]) => [v, k]),
 );
 
+/** A feast's evening Mass by its short English name ("Christmas Vigil"), as the website says it. */
+function vigilName(t: Translate, english: string): string | undefined {
+  const key = MASS_KEYS.get(english);
+  if (key?.startsWith("mass.vigil.")) return t(`site:${key}`);
+  if (t.locale === "en") return undefined;
+  // Two countries' own feasts have no such name in the website's dictionaries: the Philippines'
+  // Santo Niño (without the words in brackets after it), and a patron's, whose name stays as it is.
+  if (english === "Santo Niño Vigil") {
+    return t("day.vigil", { name: t("day.santoNino").replace(/\s*[(（].+[)）]$/, "") });
+  }
+  const patron = /^(Saints? .+) Vigil$/.exec(english)?.[1];
+  return patron && t("day.vigil", { name: patron });
+}
+
 /**
  * One of the Masses a date offers, in the reader's language: "Saturday Mass" (the day's own)
  * as the app's `liturgy.massOfDay`; "Sunday Vigil (Saturday evening)" as the website names it
  * (`site:mass.vigil.sunday` in `site:mass.evening`); the Ascension's observances by their own
- * website words. Any other name stays as the API sends it.
+ * website words; a feast's own Mass by the feast ("The Ascension of the Lord"). Any other name
+ * stays as the API sends it.
  */
 export function massLabel(t: Translate, mass: { label: string }, date: string): string {
   const day = fromCivil(date).getDay();
@@ -117,12 +156,9 @@ export function massLabel(t: Translate, mass: { label: string }, date: string): 
   const whole = MASS_KEYS.get(mass.label);
   if (whole) return t(`site:${whole}`);
   const evening = /^(.+) \((\w+) evening\)$/.exec(mass.label);
-  const vigil = evening ? MASS_KEYS.get(evening[1]!) : undefined;
-  if (evening && vigil?.startsWith("mass.vigil.") && evening[2] === EN_WEEKDAYS[day]) {
-    return t("site:mass.evening", {
-      vigil: t(`site:${vigil}`),
-      weekday: weekdayName(date, t.locale),
-    });
+  const vigil = evening ? vigilName(t, evening[1]!) : undefined;
+  if (evening && vigil && evening[2] === EN_WEEKDAYS[day]) {
+    return t("site:mass.evening", { vigil, weekday: weekdayName(date, t.locale) });
   }
-  return mass.label;
+  return celebrationWords(t, mass.label, "en").text;
 }

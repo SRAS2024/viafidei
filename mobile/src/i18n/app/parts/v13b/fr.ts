@@ -45,11 +45,11 @@ export const v13bfr: V13BDict = {
   "savedReadings.saveHint": "Garde ces lectures dans Lectures enregistrées, dans Enregistrés.",
   "savedReadings.savedHint":
     "Elles sont dans Lectures enregistrées. Les retire, après confirmation.",
-  "savedReadings.added": "{title} a été ajouté à Lectures enregistrées.",
-  "savedReadings.removed": "{title} a été retiré de Lectures enregistrées.",
+  "savedReadings.added": "Ajouté à Lectures enregistrées : {title}.",
+  "savedReadings.removed": "Retiré de Lectures enregistrées : {title}.",
   "savedReadings.removeAsk": "Retirer ces lectures de Lectures enregistrées ?",
   "savedReadings.openHint": "Ouvre les lectures de ce jour dans le Calendrier.",
-  "savedReadings.removeNamed": "Retirer {title} de Lectures enregistrées",
+  "savedReadings.removeNamed": "Retirer de Lectures enregistrées : {title}",
   "savedReadings.action.remove": "Retirer de Lectures enregistrées",
   "profilePage.downloadsGroup": "Téléchargements",
 };
