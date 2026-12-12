@@ -169,7 +169,9 @@ function ParishEntry({
 
 /**
  * Choosing a parish (DESIGN-1.1 §6.1 state A): Parishes near me first (it runs only when
- * tapped, then says what it found: useParishesNear), then the directory by name, town or postal code.
+ * tapped, then says what it found: useParishesNear), then the directory by name, town or postal
+ * code. The field stands right under the button and what either finds under the field: below the
+ * near ones it was at the end of a list that grows with every Show more (1.4).
  * A row opens the parish's page, whose Make this my parish brings it here.
  */
 export function ParishChooser({
@@ -213,7 +215,12 @@ export function ParishChooser({
           label={t("parish.nearMe")}
           busy={near.asking}
           block
-          onPress={() => void near.look()}
+          onPress={() => {
+            // Another question than the words in the field, whose answer would stand in its place.
+            setText("");
+            setQ("");
+            void near.look();
+          }}
         />
         {near.asking ? (
           <Text variant="meta" tone="faint">
@@ -222,30 +229,7 @@ export function ParishChooser({
         ) : null}
         {near.problem ? <NearNotice problem={near.problem} locate={near.locate} /> : null}
       </View>
-      {near.list ? (
-        <View testID="near-results">
-          <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.tight }}>
-            <Eyebrow accessibilityRole="header">{t("parish.near")}</Eyebrow>
-            <Text variant="meta" tone="faint" style={{ marginTop: space.hair }} testID="near-line">
-              {nearLine(t, near.list, miles)}
-            </Text>
-          </View>
-          <View style={{ gap: space.close }}>
-            {near.list.items.map((p) => (
-              <ParishEntry
-                key={`near-${p.id}`}
-                ref={moreNear.rowRef(p)}
-                parish={p}
-                lines={parishLines(p, t, miles)}
-                onPress={() => open(p)}
-              />
-            ))}
-          </View>
-          <MoreFooter list={near.rows} showMore={moreNear.showMore} />
-        </View>
-      ) : null}
-
-      <View style={{ padding: space.gutter, paddingTop: space.wide }}>
+      <View style={{ padding: space.gutter, paddingTop: space.tight }}>
         <SearchAnchor fieldRef={searchRef} />
         <TextField
           ref={searchRef}
@@ -297,6 +281,29 @@ export function ParishChooser({
         ))}
       </View>
       {q ? <MoreFooter list={list} showMore={more.showMore} /> : null}
+      {/* A search takes the place of the near ones; cleared, they are back. */}
+      {near.list && !q ? (
+        <View testID="near-results">
+          <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.tight }}>
+            <Eyebrow accessibilityRole="header">{t("parish.near")}</Eyebrow>
+            <Text variant="meta" tone="faint" style={{ marginTop: space.hair }} testID="near-line">
+              {nearLine(t, near.list, miles)}
+            </Text>
+          </View>
+          <View style={{ gap: space.close }}>
+            {near.list.items.map((p) => (
+              <ParishEntry
+                key={`near-${p.id}`}
+                ref={moreNear.rowRef(p)}
+                parish={p}
+                lines={parishLines(p, t, miles)}
+                onPress={() => open(p)}
+              />
+            ))}
+          </View>
+          <MoreFooter list={near.rows} showMore={moreNear.showMore} />
+        </View>
+      ) : null}
     </View>
   );
 }

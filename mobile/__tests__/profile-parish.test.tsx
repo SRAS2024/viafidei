@@ -939,6 +939,18 @@ describe("Parish tab", () => {
       ),
     ).toBeTruthy();
     expect(within(screen.getByTestId("near-results")).getByText(/125\smi away/)).toBeTruthy();
+    // The search stands before what was found, never at the end of a list that grows.
+    const ids = screen
+      .getAllByTestId(/^(near-me|parish-search|near-results)$/)
+      .map((e) => e.props.testID);
+    expect(ids).toEqual(["near-me", "parish-search", "near-results"]);
+    // A search takes the near ones' place; asking for them again clears it.
+    const field = () => screen.getByLabelText("Search by name, city or postal code");
+    await fireEvent.changeText(field(), "blessed trinity");
+    await waitFor(() => expect(screen.queryByTestId("near-results")).toBeNull(), { timeout: 2000 });
+    await fireEvent.press(screen.getByRole("button", { name: "Parishes near me" }));
+    expect(field().props.value).toBe("");
+    expect(await screen.findByTestId("near-results")).toBeTruthy();
     delete FIXTURES["/parishes/near"];
   });
 
