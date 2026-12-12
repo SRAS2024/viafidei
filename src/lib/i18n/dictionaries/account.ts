@@ -158,7 +158,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.password.current": "Mot de passe actuel",
     "account.password.submit": "Changer le mot de passe",
     "account.password.changed":
-      "Votre mot de passe a été changé. Vous restez connecté ici, et tous vos autres appareils ont été déconnectés.",
+      "Votre mot de passe a été changé. Votre session reste ouverte ici, et tous vos autres appareils ont été déconnectés.",
     "account.password.wrongCurrent":
       "Votre mot de passe actuel n’est pas le bon. Veuillez le saisir à nouveau.",
     "account.notReady":
@@ -179,7 +179,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.logoutAll.done":
       "Toutes vos sessions ont pris fin. Reconnectez-vous là où vous voulez utiliser votre compte.",
     "account.logoutAll.loginEnded":
-      "Vous n’étiez plus connecté ici ; vos autres appareils n’ont donc pas été déconnectés. Connectez-vous, puis choisissez de nouveau « Se déconnecter de tous les appareils ».",
+      "Votre session ici avait déjà pris fin ; vos autres appareils n’ont donc pas été déconnectés. Connectez-vous, puis choisissez de nouveau « Se déconnecter de tous les appareils ».",
     "account.delete.heading": "Supprimer le compte",
     "account.delete.body":
       "Supprimer votre compte efface aussitôt votre journal, vos objectifs, vos étapes, votre série de prières, vos favoris, vos lectures enregistrées, vos paramètres et vos échanges avec l’assistance, et vous déconnecte partout. Cette action est irréversible.",

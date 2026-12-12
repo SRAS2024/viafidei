@@ -24,7 +24,7 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
       "A Doctor of the Church is a saint recognized by the Church for an eminent contribution to theology or doctrine through their writing, teaching, and holiness.",
     "rites.eyebrow": "The Catholic Church",
     "rites.subtitle":
-      "The liturgical traditions of the one Catholic Church, the Latin (Roman) Rite and the Eastern Catholic rites, each with its own history.",
+      "The liturgical traditions of the one Catholic Church: the Latin (Roman) Rite and the Eastern Catholic rites, each with its own history.",
     "rites.yours": "Your rite",
     "churchDocuments.eyebrow": "The Magisterium",
     "churchDocuments.subtitle":
@@ -76,7 +76,7 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
       "Un doctor de la Iglesia es un santo a quien la Iglesia reconoce una contribución eminente a la teología o a la doctrina por sus escritos, su enseñanza y su santidad.",
     "rites.eyebrow": "La Iglesia católica",
     "rites.subtitle":
-      "Las tradiciones litúrgicas de la única Iglesia católica, el rito latino (romano) y los ritos católicos orientales, cada una con su propia historia.",
+      "Las tradiciones litúrgicas de la única Iglesia católica: el rito latino (romano) y los ritos católicos orientales, cada una con su propia historia.",
     "rites.yours": "Tu rito",
     "churchDocuments.eyebrow": "El Magisterio",
     "churchDocuments.subtitle":
@@ -129,7 +129,7 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
       "Un docteur de l’Église est un saint dont l’Église reconnaît la contribution éminente à la théologie ou à la doctrine par ses écrits, son enseignement et sa sainteté.",
     "rites.eyebrow": "L’Église catholique",
     "rites.subtitle":
-      "Les traditions liturgiques de l’unique Église catholique, le rite latin (romain) et les rites catholiques orientaux, chacune avec sa propre histoire.",
+      "Les traditions liturgiques de l’unique Église catholique : le rite latin (romain) et les rites catholiques orientaux, chacune avec sa propre histoire.",
     "rites.yours": "Votre rite",
     "churchDocuments.eyebrow": "Le Magistère",
     "churchDocuments.subtitle":
@@ -182,7 +182,7 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
       "Un dottore della Chiesa è un santo a cui la Chiesa riconosce un contributo eminente alla teologia o alla dottrina per gli scritti, l’insegnamento e la santità.",
     "rites.eyebrow": "La Chiesa cattolica",
     "rites.subtitle":
-      "Le tradizioni liturgiche dell’unica Chiesa cattolica, il rito latino (romano) e i riti cattolici orientali, ciascuna con la propria storia.",
+      "Le tradizioni liturgiche dell’unica Chiesa cattolica: il rito latino (romano) e i riti cattolici orientali, ciascuna con la propria storia.",
     "rites.yours": "Il tuo rito",
     "churchDocuments.eyebrow": "Il Magistero",
     "churchDocuments.subtitle":
@@ -235,7 +235,7 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
       "Kirchenlehrerinnen und Kirchenlehrer sind Heilige, denen die Kirche wegen ihrer Schriften, ihrer Lehre und ihrer Heiligkeit einen herausragenden Beitrag zur Theologie oder zur Glaubenslehre zuerkennt.",
     "rites.eyebrow": "Die katholische Kirche",
     "rites.subtitle":
-      "Die liturgischen Traditionen der einen katholischen Kirche, der lateinische (römische) Ritus und die Riten der katholischen Ostkirchen, jede mit ihrer eigenen Geschichte.",
+      "Die liturgischen Traditionen der einen katholischen Kirche: der lateinische (römische) Ritus und die Riten der katholischen Ostkirchen, jede mit ihrer eigenen Geschichte.",
     "rites.yours": "Ihr Ritus",
     "churchDocuments.eyebrow": "Das Lehramt",
     "churchDocuments.subtitle":
@@ -289,7 +289,7 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
       "Um Doutor da Igreja é um santo a quem a Igreja reconhece uma contribuição eminente para a teologia ou a doutrina por seus escritos, seu ensinamento e sua santidade.",
     "rites.eyebrow": "A Igreja Católica",
     "rites.subtitle":
-      "As tradições litúrgicas da única Igreja Católica, o rito latino (romano) e os ritos católicos orientais, cada uma com sua própria história.",
+      "As tradições litúrgicas da única Igreja Católica: o rito latino (romano) e os ritos católicos orientais, cada uma com sua própria história.",
     "rites.yours": "Seu rito",
     "churchDocuments.eyebrow": "O Magistério",
     "churchDocuments.subtitle":
@@ -341,7 +341,7 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
       "Doktor Kościoła to święty, którego wybitny wkład w teologię lub naukę wiary, wniesiony pismami, nauczaniem i świętością życia, uznał Kościół.",
     "rites.eyebrow": "Kościół katolicki",
     "rites.subtitle":
-      "Tradycje liturgiczne jednego Kościoła katolickiego, obrządek łaciński (rzymski) i katolickie obrządki wschodnie, każda z własną historią.",
+      "Tradycje liturgiczne jednego Kościoła katolickiego: obrządek łaciński (rzymski) i katolickie obrządki wschodnie, każda z własną historią.",
     "rites.yours": "Twój obrządek",
     "churchDocuments.eyebrow": "Magisterium Kościoła",
     "churchDocuments.subtitle":
@@ -395,7 +395,7 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
       "Doctor Ecclesiae est sanctus cuius eximiam in theologiam vel doctrinam operam, scriptis, magisterio et sanctitate praestitam, Ecclesia agnoscit.",
     "rites.eyebrow": "Ecclesia Catholica",
     "rites.subtitle":
-      "Traditiones liturgicae unius Ecclesiae Catholicae, Ritus Latinus (Romanus) et ritus catholici orientales, quaeque cum historia sua.",
+      "Traditiones liturgicae unius Ecclesiae Catholicae: Ritus Latinus (Romanus) et ritus catholici orientales, quaeque cum historia sua.",
     "rites.yours": "Ritus tuus",
     "churchDocuments.eyebrow": "Magisterium Ecclesiae",
     "churchDocuments.subtitle":
@@ -447,7 +447,7 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
       "Ang Doktor ng Simbahan ay isang santong kinikilala ng Simbahan dahil sa natatanging ambag sa teolohiya o doktrina sa pamamagitan ng kanyang mga isinulat, pagtuturo, at kabanalan.",
     "rites.eyebrow": "Ang Simbahang Katolika",
     "rites.subtitle":
-      "Ang mga tradisyong liturhikal ng iisang Simbahang Katolika, ang Ritong Latin (Romano) at ang mga ritong Katoliko ng Silangan, bawat isa ay may sariling kasaysayan.",
+      "Ang mga tradisyong liturhikal ng iisang Simbahang Katolika: ang Ritong Latin (Romano) at ang mga ritong Katoliko ng Silangan, bawat isa ay may sariling kasaysayan.",
     "rites.yours": "Ang iyong rito",
     "churchDocuments.eyebrow": "Ang Magisteryo",
     "churchDocuments.subtitle":
@@ -498,9 +498,9 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "doctors.eyebrow": "Những bậc thầy lớn của Giáo hội",
     "doctors.subtitle":
       "Tiến sĩ Hội Thánh là vị thánh được Giáo hội công nhận vì đóng góp xuất sắc cho thần học hoặc giáo lý qua các tác phẩm, lời giảng dạy và đời sống thánh thiện.",
-    "rites.eyebrow": "Giáo hội Công Giáo",
+    "rites.eyebrow": "Giáo hội Công giáo",
     "rites.subtitle":
-      "Các truyền thống phụng vụ của một Giáo hội Công Giáo duy nhất, nghi lễ Latinh (Rôma) và các nghi lễ Công Giáo Đông phương, mỗi truyền thống có lịch sử riêng.",
+      "Các truyền thống phụng vụ của một Giáo hội Công giáo duy nhất: nghi lễ Latinh (Rôma) và các nghi lễ Công giáo Đông phương, mỗi truyền thống có lịch sử riêng.",
     "rites.yours": "Nghi lễ của bạn",
     "churchDocuments.eyebrow": "Huấn quyền",
     "churchDocuments.subtitle":
@@ -508,7 +508,7 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "ourLady.eyebrow": "Đức Trinh Nữ Maria",
     "ourLady.subtitle": "Các tước hiệu khác nhau của Đức Maria, Mẹ Thiên Chúa.",
     "parishes.subtitle":
-      "Các giáo xứ, nhà nguyện, đền thánh, nhà thờ chính tòa và vương cung thánh đường Công Giáo. Dùng vị trí của bạn để tìm nơi gần nhất.",
+      "Các giáo xứ, nhà nguyện, đền thánh, nhà thờ chính tòa và vương cung thánh đường Công giáo. Dùng vị trí của bạn để tìm nơi gần nhất.",
     "parishes.directorySize.other": "Danh bạ có {count} giáo xứ.",
     "parishes.showDirectory": "Hiện toàn bộ danh bạ",
     "parishes.near.within": "Các giáo xứ gần bạn nhất, trong phạm vi {distance}.",
@@ -527,7 +527,7 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
       "Chu kỳ hằng năm của các mùa và các ngày được giữ trong truyền thống Kitô giáo.",
     "history.title": "Lịch sử Giáo hội",
     "history.description":
-      "Dòng thời gian của Giáo hội Công Giáo từ lễ Chúa Thánh Thần Hiện Xuống đến nay: các công đồng, các thánh và các vị tử đạo, những cuộc ly giáo và canh tân, Huấn quyền và Đức Mẹ.",
+      "Dòng thời gian của Giáo hội Công giáo từ lễ Chúa Thánh Thần Hiện Xuống đến nay: các công đồng, các thánh và các vị tử đạo, những cuộc ly giáo và canh tân, Huấn quyền và Đức Mẹ.",
     "list.empty": "Chưa có nội dung nào được đăng ở đây.",
     "errorPage.title": "Đã xảy ra lỗi",
     "errorPage.body":
@@ -560,7 +560,7 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "ourLady.eyebrow": "복되신 동정 마리아",
     "ourLady.subtitle": "하느님의 어머니이신 마리아의 여러 칭호입니다.",
     "parishes.subtitle":
-      "가톨릭 본당, 경당, 순례지, 주교좌성당, 대성전입니다. 내 위치를 사용해 가장 가까운 곳을 찾아보세요.",
+      "가톨릭 본당, 경당, 성지, 주교좌성당, 대성전입니다. 내 위치를 사용해 가장 가까운 곳을 찾아보세요.",
     "parishes.directorySize.other": "목록에 본당 {count}곳이 있습니다.",
     "parishes.showDirectory": "전체 목록 보기",
     "parishes.near.within": "{distance} 안에서 가장 가까운 본당입니다.",
@@ -610,12 +610,12 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "ourLady.subtitle": "天主之母玛利亚的各种称号。",
     "parishes.subtitle":
       "天主教堂区、小堂、朝圣地、主教座堂和圣殿。使用您的位置，查找离您最近的地点。",
-    "parishes.directorySize.other": "目录中有 {count} 个堂区。",
-    "parishes.showDirectory": "显示完整目录",
+    "parishes.directorySize.other": "名录中有 {count} 个堂区。",
+    "parishes.showDirectory": "显示完整名录",
     "parishes.near.within": "{distance}以内离您最近的堂区。",
     "parishes.near.widened": "{distance}以内还没有堂区。以下是{wider}以内离您最近的堂区。",
-    "parishes.near.anywhere": "{distance}以内还没有堂区。以下是目录中离您最近的堂区。",
-    "parishes.near.none": "目录中还没有堂区。请稍后再来查看。",
+    "parishes.near.anywhere": "{distance}以内还没有堂区。以下是名录中离您最近的堂区。",
+    "parishes.near.none": "名录中还没有堂区。请稍后再来查看。",
     "novenas.eyebrow": "九天的祈祷",
     "novenas.subtitle":
       "九日敬礼是为期九天的祈祷，通常连续进行，为祈求某项特别的恩宠或准备一个庆日。它效法宗徒们在耶稣升天节与圣神降临节之间，与玛利亚一同祈祷的九天。",

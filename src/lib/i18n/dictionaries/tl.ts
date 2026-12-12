@@ -13,7 +13,7 @@ export const tl: Dict = {
   "home.ctaProfile": "Pumunta sa iyong profile",
   "home.title": "Isang tahimik na lugar upang manalangin, matuto, at magbalik.",
   "home.lede":
-    "Tinitipon ng Via Fidei ang mga panalangin, mga santo, mga sakramento, at liturhiya ng Simbahang Katolika, kasama ang talaan ng mga parokya.",
+    "Tinitipon ng Via Fidei ang mga panalangin, mga santo, mga sakramento, at liturhiya ng Simbahang Katolika, kasama ang direktoryo ng mga parokya.",
   "home.quickLinks.title": "Magsimula rito",
   "home.newcomer.title": "Bago sa pananampalataya?",
   "home.newcomer.body":
