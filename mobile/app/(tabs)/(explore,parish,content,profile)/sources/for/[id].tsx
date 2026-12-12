@@ -4,11 +4,11 @@ import { View } from "react-native";
 import { useApiResource } from "@/api/hooks";
 import type { ItemSources } from "@/api/types";
 import {
-  Button,
   Focusable,
   LicenceLine,
   ListRow,
   Notice,
+  PageFailure,
   Screen,
   Skeleton,
   Text,
@@ -93,7 +93,7 @@ export default function ItemSourcesScreen() {
     >
       {!validId ? (
         <View style={{ padding: space.gutter }}>
-          <Notice live tone="error" text={t("notFound.body")} />
+          <PageFailure error={{ code: "not_found" }} reload={res.reload} />
         </View>
       ) : null}
       {validId && res.status === "loading" ? (
@@ -101,22 +101,7 @@ export default function ItemSourcesScreen() {
       ) : null}
       {res.status === "error" && res.error ? (
         <View style={{ padding: space.gutter }}>
-          <Notice
-            live
-            tone={res.error.code === "offline" ? "offline" : "error"}
-            text={
-              res.error.code === "offline"
-                ? t("offline.nothingSaved")
-                : res.error.code === "not_found"
-                  ? t("notFound.body")
-                  : t("error.generic")
-            }
-            action={
-              res.error.code === "not_found" ? undefined : (
-                <Button variant="secondary" label={t("error.retry")} onPress={res.reload} />
-              )
-            }
-          />
+          <PageFailure error={res.error} reload={res.reload} />
         </View>
       ) : null}
       {res.data ? (

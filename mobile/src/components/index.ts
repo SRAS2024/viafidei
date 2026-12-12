@@ -19,6 +19,7 @@ export { LoadProblem, NotHere, problemOf, useLoading, type Problem } from "./Loa
 export { DraftNotice, NotKeptNotice, useKeptWords } from "./Draft";
 export { FailureNotice } from "./FailureNotice";
 export { Notice } from "./Notice";
+export { PageFailure, pageFailureTitle } from "./PageFailure";
 export { Paper } from "./Paper";
 export { PrivacyNote } from "./PrivacyNote";
 export {

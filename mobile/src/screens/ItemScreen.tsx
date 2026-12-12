@@ -29,6 +29,7 @@ import {
   ListRow,
   MentionProvider,
   Notice,
+  PageFailure,
   PrayAlongPlayer,
   PrayerAccordions,
   PrayerView,
@@ -37,6 +38,7 @@ import {
   Skeleton,
   Text,
   useAnchors,
+  pageFailureTitle,
 } from "@/components";
 import { counted, matchLocale, SPEECH_LANGUAGE, useLocale, useT } from "@/i18n";
 import {
@@ -512,15 +514,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
     handed ||
     keptTitle ||
     (mineWhenWithdrawn?.key === withdrawnKey ? mineWhenWithdrawn?.name : null) ||
-    (failure === "offline"
-      ? t("offline.title")
-      : failure === "not_found"
-        ? t("notFound.title")
-        : failure === "withdrawn"
-          ? t("error.withdrawn")
-          : failure
-            ? t("error.title")
-            : t("site:common.loading"));
+    t(failure ? pageFailureTitle(failure) : "site:common.loading");
   const titlePending = !d?.title && !handed && !keptTitle && !failure;
   const body = (d?.body ?? {}) as Body;
   const showSubtitle = d && d.subtitle && !NO_SUBTITLE.has(d.type) && !body.eyebrow && !body.lede;
@@ -635,22 +629,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
       ) : null}
       {item.status === "error" && item.error && !withdrawn ? (
         <View style={{ paddingHorizontal: space.gutter }}>
-          <Notice
-            live
-            tone={item.error.code === "offline" ? "offline" : "error"}
-            text={
-              item.error.code === "offline"
-                ? t("offline.nothingSaved")
-                : item.error.code === "not_found"
-                  ? t("notFound.body")
-                  : t("error.generic")
-            }
-            action={
-              item.error.code === "not_found" ? undefined : (
-                <Button variant="secondary" label={t("error.retry")} onPress={item.reload} />
-              )
-            }
-          />
+          <PageFailure error={item.error} reload={item.reload} />
         </View>
       ) : null}
       {withdrawn ? (
