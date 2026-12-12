@@ -59,11 +59,11 @@ function figures(blocks: readonly AgreementBlock[]): Map<string, number> {
   return counts;
 }
 
-/** The cookie names in the cookie table, which stay as they are. */
+/** The cookie names in the cookie table, Stripe's among them, which stay as they are. */
 function cookieNames(blocks: readonly AgreementBlock[]): string[] {
   return runsOf(blocks)
     .map((runs) => plainText(runs).trim())
-    .filter((text) => /^vf_[a-z_]+$/.test(text));
+    .filter((text) => /^(vf|stripe)_[a-z_]+(, stripe_[a-z_]+)*$/.test(text));
 }
 
 const en = agreementDocument("en");
@@ -163,6 +163,30 @@ describe("the Agreement's translations", () => {
       expect(problems).toEqual([]);
     },
   );
+
+  it("compares the cookies it names, the website's own and Stripe's", () => {
+    const s32 = en.parts[1]!.sections.find((s) => s.number === 32)!;
+    expect(cookieNames(s32.blocks)).toContain("vf_session");
+    expect(cookieNames(s32.blocks)).toContain("stripe_mid, stripe_sid");
+  });
+
+  it.each(translations)("%s: leaves nothing in English", (locale) => {
+    /** Every title, sentence, list item and table cell of more than three words. */
+    const said = (doc: typeof en) =>
+      [
+        doc.title,
+        ...runsOf(doc.preamble).map(plainText),
+        ...doc.parts.flatMap((part) => [
+          part.heading,
+          ...runsOf(part.blocks).map(plainText),
+          ...part.sections.flatMap((s) => [s.heading, ...runsOf(s.blocks).map(plainText)]),
+        ]),
+        // Names, figures and addresses are the same everywhere; a sentence never is.
+      ].filter((text) => text.trim().split(/\s+/).length > 3);
+    const english = new Set(said(en));
+    expect(english.size).toBeGreaterThan(250);
+    expect(said(agreementDocument(locale)).filter((text) => english.has(text))).toEqual([]);
+  });
 
   it("reads part numbers whatever word the language puts around them", () => {
     const md = (h: string) => `# T\n\n# ${h}\n\n## 1. A\n\nx\n`;

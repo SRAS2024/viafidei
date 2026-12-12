@@ -22,11 +22,13 @@ vi.mock("@/lib/db/client", () => ({
 
 import { AGREEMENT_SOURCES } from "@/lib/legal/agreement-text.generated";
 import {
+  AGREEMENT_CHANGE_SUMMARIES,
   AGREEMENT_EARLIER_VERSIONS,
   AGREEMENT_EFFECTIVE_DATE,
   AGREEMENT_MATERIAL,
   AGREEMENT_TEXT_LOCALES,
   AGREEMENT_VERSION,
+  agreementChangeSummary,
   agreementDocument,
   agreementTextFor,
   currentAgreement,
@@ -111,6 +113,27 @@ describe("the Agreement's text", () => {
     expect(isCurrentAgreement(AGREEMENT_VERSION, englishAgreement().sha256)).toBe(true);
     expect(isCurrentAgreement("2020-01-01", englishAgreement().sha256)).toBe(false);
     expect(isCurrentAgreement(AGREEMENT_VERSION, "0".repeat(64))).toBe(false);
+  });
+});
+
+describe("what changed in this version", () => {
+  it("is said in every language the text exists in, each in its own words", () => {
+    const summaries = AGREEMENT_CHANGE_SUMMARIES!;
+    expect(Object.keys(summaries).sort()).toEqual([...AGREEMENT_TEXT_LOCALES].sort());
+    expect(new Set(Object.values(summaries)).size).toBe(AGREEMENT_TEXT_LOCALES.length);
+    for (const locale of AGREEMENT_TEXT_LOCALES) {
+      expect(agreementChangeSummary(locale)).toBe(summaries[locale]);
+      expect(currentAgreement(locale).changeSummary).toBe(summaries[locale]);
+    }
+    expect(summaries.en).toMatch(
+      /^Agreeing to the Terms & Conditions is now also agreeing to the Privacy Policy, at sign-up and when either is updated, and members are notified of every update\./,
+    );
+    expect(summaries.en).toMatch(/age question at sign-up, saved readings and the prayer streak/);
+  });
+
+  it("goes with the text shown: in English for a language with no text of its own", () => {
+    expect(agreementChangeSummary("ja")).toBe(AGREEMENT_CHANGE_SUMMARIES!.en);
+    expect(currentAgreement("ja").changeSummary).toBe(AGREEMENT_CHANGE_SUMMARIES!.en);
   });
 });
 
@@ -253,63 +276,51 @@ describe("acceptances", () => {
     expect((await agreementStatusFor("u1", "ios")).required).toBe(false);
   });
 
-  it("this version is a correction: no one who accepted 2026-12-04 is asked again", async () => {
-    // 2026-12-06 only writes the exact labels on the way to delete an account (sections 16
-    // and 38), so it is published as non-material, with a one-line summary.
-    expect(AGREEMENT_VERSION).toBe("2026-12-06");
-    expect(AGREEMENT_MATERIAL).toBe(false);
-    expect(currentAgreement("en").changeSummary).toMatch(/Profile, then Account management/);
-    const earlier = { version: "2026-12-04", sha256: "a".repeat(64) };
-    versionFindMany.mockResolvedValue([{ ...earlier, material: true }]);
-    expect(await versionsStillAccepted()).toEqual([current, earlier]);
-    expect(versionFindMany.mock.calls[0]![0]).toMatchObject({ where: { locale: "en" } });
-    for (const platform of ["web", "ios", "android"] as const) {
-      findMany.mockResolvedValueOnce([
-        { ...earlier, platform, acceptedAt: new Date("2026-12-05T10:00:00Z") },
-      ]);
-      const status = await agreementStatusFor("u1", platform);
-      expect(status).toMatchObject({
-        version: AGREEMENT_VERSION,
-        sha256: current.sha256,
-        required: false,
-        acceptedOnPlatform: true,
-        accepted: { version: "2026-12-04", platform, at: "2026-12-05T10:00:00.000Z" },
-      });
-      expect(findMany.mock.lastCall![0]).toMatchObject({
-        where: { userId: "u1", OR: [current, earlier] },
-      });
-    }
-    // In an app, the first time there still shows it once (the owner's rule), as before.
-    findMany.mockResolvedValueOnce([{ ...earlier, platform: "web", acceptedAt: new Date() }]);
-    expect((await agreementStatusFor("u1", "android")).required).toBe(true);
-  });
-
-  it("2026-12-06 is the 2026-12-04 text members accepted, with only the way to delete changed", async () => {
-    // The English hash production served for 2026-12-04 (GET /api/v1/agreement, 2026-12-06):
-    // what its acceptances name, and what its stored English row holds.
-    const accepted1204 = "547f33541765649c7ba22719326bb2238bb1203b450d47cafddd1c6942bb279d";
-    const steps = "in the app (Profile, then Account management, then Delete account)";
-    const body = englishAgreement().body;
-    expect(body.split(steps)).toHaveLength(3); // sections 16 and 38
-    const before = body
-      .replaceAll(steps, "in the app (Settings, then Account, then Delete account)")
-      .replaceAll("2026-12-06", "2026-12-04")
-      .replaceAll("December 6, 2026", "December 4, 2026");
-    // Nothing else differs, so the version is rightly a correction (non-material)...
-    expect(sha256Hex(before)).toBe(accepted1204);
-    // ...and with production's rows, an acceptance of 2026-12-04 holds on every platform,
-    // while someone who accepted nothing is still asked.
-    const earlier = { version: "2026-12-04", sha256: accepted1204 };
+  it("this version is material: whoever accepted 2026-12-06 or 2026-12-04 is asked again, once, everywhere", async () => {
+    // 2026-12-12 makes agreeing to the Terms & Conditions agreeing to the Privacy Policy too,
+    // and the Privacy Policy names information it did not name before.
+    expect(AGREEMENT_VERSION).toBe("2026-12-12");
+    expect(AGREEMENT_MATERIAL).toBe(true);
+    // Production's English rows: the hash the acceptances of each version name (2026-12-04 and
+    // 2026-12-06 as GET /api/v1/agreement served them). 2026-12-06 was a correction of
+    // 2026-12-04, so either acceptance held until this version.
+    const v1204 = {
+      version: "2026-12-04",
+      sha256: "547f33541765649c7ba22719326bb2238bb1203b450d47cafddd1c6942bb279d",
+    };
+    const v1206 = {
+      version: "2026-12-06",
+      sha256: "073a678bf037b1e3a27b85aa58d9cd51a8c3c2815c3ed5c5a5fdd647e46a103d",
+    };
     versionFindMany.mockResolvedValue([
-      { ...earlier, material: true },
-      { ...current, material: false },
+      { ...v1204, material: true },
+      { ...v1206, material: false },
+      { ...current, material: true },
     ]);
-    expect(await versionsStillAccepted()).toEqual([current, earlier]);
+    expect(await versionsStillAccepted()).toEqual([current]);
     for (const platform of ["web", "ios", "android"] as const) {
+      const before = [
+        { ...v1206, platform, acceptedAt: new Date("2026-12-07T10:00:00Z") },
+        { ...v1204, platform, acceptedAt: new Date("2026-12-05T10:00:00Z") },
+      ];
+      findMany.mockResolvedValueOnce(before);
+      expect(await agreementStatusFor("u1", platform)).toEqual({
+        ...current,
+        required: true,
+        accepted: null,
+        acceptedOnPlatform: false,
+      });
+      expect(findMany.mock.lastCall![0]).toMatchObject({ where: { userId: "u1", OR: [current] } });
+      // Accepting it there once is enough, whatever was accepted before.
       findMany.mockResolvedValueOnce([
-        { ...earlier, platform, acceptedAt: new Date("2026-12-04T18:00:00Z") },
+        accepted(platform, new Date("2026-12-12T10:00:00Z")),
+        ...before,
       ]);
-      expect((await agreementStatusFor("u1", platform)).required).toBe(false);
+      expect(await agreementStatusFor("u1", platform)).toMatchObject({
+        required: false,
+        accepted: { version: AGREEMENT_VERSION, platform, at: "2026-12-12T10:00:00.000Z" },
+      });
+      // Someone who never accepted anything is asked as well.
       findMany.mockResolvedValueOnce([]);
       expect((await agreementStatusFor("u2", platform)).required).toBe(true);
     }
@@ -323,8 +334,8 @@ describe("acceptances", () => {
       expect(v).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(v < AGREEMENT_VERSION).toBe(true);
     }
-    expect(AGREEMENT_EARLIER_VERSIONS.at(-1)!.material).toBe(true);
-    expect(AGREEMENT_EARLIER_VERSIONS[0]).toEqual({ version: "2026-12-04", material: true });
+    expect(AGREEMENT_EARLIER_VERSIONS.at(-1)).toEqual({ version: "2026-12-04", material: true });
+    expect(AGREEMENT_EARLIER_VERSIONS.at(-2)).toEqual({ version: "2026-12-06", material: false });
   });
 
   it("purges records only 5 years and more after the account was deleted", async () => {
@@ -384,9 +395,14 @@ describe("storing the version", () => {
       const text = agreementTextFor(row.locale as string)!;
       expect(row).toMatchObject({
         version: AGREEMENT_VERSION,
+        title: text.title,
         sha256: text.sha256,
         body: text.body,
         englishSha256: englishAgreement().sha256,
+        effectiveAt: new Date(`${AGREEMENT_EFFECTIVE_DATE}T00:00:00.000Z`),
+        material: AGREEMENT_MATERIAL,
+        // Each language's row keeps what changed in that language.
+        changeSummary: AGREEMENT_CHANGE_SUMMARIES![row.locale as string],
       });
     }
     resetAgreementStoreForTests();

@@ -1,10 +1,24 @@
 # Store privacy answers for the Via Fidei apps
 
 These are the answers for Apple's App Privacy section ("nutrition label") in App Store Connect and
-Google Play's Data safety form, written to match `docs/legal/via-fidei-agreement.en.md` Part 2
-exactly. Answer the stores from the build being submitted: if a conditional row below is not in that
-build, leave it out, and if the build collects anything not listed here, change the Agreement first
-(new version, section 23) and then these answers.
+Google Play's Data safety form, for the apps 1.4.0 (iOS build 9, Android versionCode 9). They match
+Part 2 of `docs/legal/via-fidei-agreement.en.md` in the version 1.4 ships with, 2026-12-12. Answer the
+stores from the build being submitted: if the build collects anything not listed here, change the
+Agreement first (new version, section 23; `implementation.md` §6) and then these answers.
+
+The apps' own files, `mobile/store/app-store-privacy.md` and `mobile/store/play-data-safety.md`, give
+the same answers row by row with the place in the app each comes from, and say what must be true of the
+finished build. The two were reconciled on 2026-12-12: this file took the apps' answers for Device ID,
+Search History, Photos, Other User Content, Other Usage Data and App interactions, which the code
+supports.
+
+**What changes with 1.4:**
+
+- **Apple: one answer.** Other Usage Data becomes **linked to the user**, because the days a member
+  prayed are kept with the account. The 11 data types stay. Publishing it in App Store Connect is an
+  attestation: it waits for the owner's yes, and comes before 1.4.0 is submitted.
+- **Google: no answer changes.** The 12 data types cover the days prayed (App interactions), and goals
+  and milestones, which are in the app since 1.4 (Other user-generated content).
 
 Definitions that decide the answers:
 
@@ -14,95 +28,121 @@ Definitions that decide the answers:
   app controls counts.
   (https://developer.apple.com/app-store/app-privacy-details/)
 - Google: anything sent off the device is "collected", including through a web view; "ephemeral"
-  processing (in memory only, for the request) is still declared but not shown on the listing; data
-  handled only by Google Play billing is not declared, but purchase history is; service providers are
-  not "sharing". (https://support.google.com/googleplay/android-developer/answer/10787469)
+  processing (in memory only, for the request) is still declared but not shown on the listing; service
+  providers are not "sharing".
+  (https://support.google.com/googleplay/android-developer/answer/10787469)
 
-Because the hosting provider's request logs keep request addresses (with the rounded location and
-search words) for up to 90 days, location and search are declared as collected (not ephemeral).
+The hosting provider's request logs keep each request's web address (with the rounded location, the
+search words and the page asked for) for up to 90 days, so location, search and page addresses are
+declared as collected (not ephemeral).
 
-## Preconditions in the app build (apps lane)
+## Preconditions in the app build
 
-1. "Near me" and calendar-region requests round latitude and longitude to 2 decimal places before
-   sending (Apple's "coarse" is fewer than 3 decimals; about 1.1 km), and do NOT send the
-   Authorization header on those public requests. Without both, the location row becomes
-   "Precise Location, Linked" and the Agreement's section 31(l) is false.
+1. "Near me" rounds latitude and longitude to 2 decimal places before sending (Apple's "coarse" is
+   fewer than 3 decimals; about 1.1 km), and public requests ("Near me", search, pages, audio) do NOT
+   send the Authorization header. Without both, the location row becomes "Precise Location, Linked" and
+   the Agreement's section 31(l) is false. The apps use no location for the calendar.
 2. No third-party SDK that collects data: no analytics, crash-reporting, advertising or attribution
-   SDKs (expo-updates telemetry off; no Sentry, Firebase Analytics or Crashlytics). If one is added,
-   the Agreement changes first.
+   SDKs (no expo-updates, Sentry, Firebase Analytics or Crashlytics). If one is added, the Agreement
+   changes first.
 3. The app sends a device description of the model only (for example "iPhone", "Pixel 9"), never the
    user-assigned device name (which can contain a person's name), for AppSession.deviceName.
-4. Notifications are local only (no remote push token is sent). If remote push is added, declare
-   "Device ID" and change the Agreement first.
+4. Notifications are local only (no remote push token is sent). If remote push is added, the
+   Agreement changes first.
 5. `PrivacyInfo.xcprivacy`: NSPrivacyTracking false, no tracking domains, NSPrivacyCollectedDataTypes
-   mirroring the Apple table below, and the required-reason API entries the Expo modules declare
-   (UserDefaults CA92.1, file timestamp C617.1, system boot time 35F9.1, disk space E174.1, as the
-   build's own manifests list them; run `npx expo-doctor` and check the merged manifest in the archive).
+   mirroring the Apple tables below (9 types linked, 2 not linked), and the required-reason API entries
+   (UserDefaults CA92.1; file timestamp C617.1, 0A2A.1 and 3B52.1; system boot time 35F9.1; disk space
+   E174.1 and 85F4.1, as `mobile/app.config.ts` lists them; check the merged manifest in the archive).
+6. The days prayed leave the phone as dates alone (`PATCH /api/v1/me/prayer-days`): never a time, a
+   prayer or a time zone.
+7. Nothing about giving, and no payment of any kind, is in the apps.
 
-## What the server build does (agreement lane, 2026-11-28; checked against the code)
+## What the server keeps about the apps (checked against the code)
 
-- Agreement records (`AgreementAcceptance`, migration 0187): account id, version, SHA-256 of the
+- **Agreement records** (`AgreementAcceptance`, migration 0187): account id, version, SHA-256 of the
   English text and of the text shown, the languages, the platform (web, ios, android) taken from
   the device session, the app version the app sends (`device.appVersion` at registration,
-  `appVersion` on `POST /api/v1/agreement/accept`), the two consents, and an HMAC of the network
+  `appVersion` on `POST /api/v1/agreement/accept`), both consents (since 1.4 given together by the one
+  control, "I Agree with Terms & Conditions"; `implementation.md` §4), and an HMAC of the network
   address (key purpose `legal-ip`), never the address. Kept while the account exists and 5 years
   after deletion (purged by the daily retention sweep). This is part of the "User ID" row below
   (agreement records), not a separate data type: the app version is a fact about the acceptance,
   not diagnostics. Apps: send the version string only, nothing else about the device.
-- The daily retention sweep (`src/lib/data/retention.ts`, run by the web server every 24 hours)
+- **The days prayed** (`UserPrayerDay`, migration 0197; since 1.4): one row per member and date, with no
+  time, prayer or time zone. Kept while they count toward the current streak and for 60 days after a
+  streak ends (the daily sweep), or until the member erases them (Profile, then Profile settings, then
+  Erase prayer streak) or deletes the account.
+- **The installation's fingerprint** (`KnownSignInDevice`): a keyed fingerprint, never the value, of the
+  random identifier the app makes once (`installId`) and sends with sign-in, sign-up and password-reset
+  requests, so that a device used before can still sign in while too many wrong passwords hold the
+  account. Forgotten 400 days after that device last signed in or reset the password.
+- **The daily retention sweep** (`src/lib/data/retention.ts`, run by the web server every 24 hours)
   deletes error logs after 90 days, security records after 1 year, expired request counters,
-  sign-ins and links, and agreement records 5 years after deletion.
-- The website's "Near me" now rounds to 2 decimals before calling `/api/parishes/near`; the apps
-  must do the same (precondition 1).
-- The age question (branch claude/vf-app-readiness-2026-12-05, owner 2026-12-04): sign-up sends the
-  month and year of birth (and, for 13 to 17, that a parent or guardian agrees) in the body of
-  `POST /api/v1/auth/register`. The server uses them only to answer that request: they are not
-  stored with the account or the Agreement record, not logged, and a request body never reaches the
-  hosting provider's request logs. Apple: not "collected" (nothing is kept beyond answering the
-  request in real time), so no Apple row. Google: sent off the device, so declared as "Personal
-  info: Other info", ephemeral (row below).
+  sign-ins and links, the days of a prayer streak 60 days after it ended, and agreement records 5 years
+  after deletion.
+- **The age question** (owner, 2026-12-04): sign-up sends the month and year of birth (and, for 13 to
+  17, that a parent or guardian agrees) in the body of `POST /api/v1/auth/register`. The server uses
+  them only to answer that request: they are not stored with the account or the Agreement record, not
+  logged, and a request body never reaches the hosting provider's request logs. The Privacy Policy
+  names it since 2026-12-12 (sections 31(a), 33(a), 40). Apple: not "collected" (nothing is kept beyond
+  answering the request in real time), so no Apple row. Google: sent off the device, so declared as
+  "Personal info: Other info", ephemeral (row below).
 
 ## Apple App Store: App Privacy
 
 Data used to track you: **None.** ("Do you or your third-party partners use data for tracking
-purposes?" **No.**)
+purposes?" **No.**) Every row below: collected, not used for tracking, purpose App Functionality only
+(Apple's purpose includes security and fraud prevention).
 
 ### Data linked to you
 
-| Apple data type                    | Collected?                                                                   | Linked | Tracking | Purposes          | What it is                                                         |
-| ---------------------------------- | ---------------------------------------------------------------------------- | ------ | -------- | ----------------- | ------------------------------------------------------------------ |
-| Contact Info: Name                 | Yes                                                                          | Yes    | No       | App Functionality | Account name; support requests                                     |
-| Contact Info: Email Address        | Yes                                                                          | Yes    | No       | App Functionality | Account, sign-in, account emails, support                          |
-| User Content: Customer Support     | Yes                                                                          | Yes    | No       | App Functionality | Support requests sent from the app                                 |
-| User Content: Other User Content   | Yes                                                                          | Yes    | No       | App Functionality | Journal, goals, checklists, milestones, favorites, settings        |
-| User Content: Photos or Videos     | Only if the app lets members add a profile photo                             | Yes    | No       | App Functionality | Profile photo                                                      |
-| Identifiers: User ID               | Yes                                                                          | Yes    | No       | App Functionality | Account identifier (sign-in, security, support, agreement records) |
-| Identifiers: Device ID             | Only if App Attest key ids or another device-level id are stored server-side | Yes    | No       | App Functionality | Genuine-app check (fraud prevention)                               |
-| Diagnostics: Other Diagnostic Data | Yes                                                                          | Yes    | No       | App Functionality | Server error and security records tied to requests from the app    |
+| Apple data type                    | What it is                                                                                                                                                                                                          |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contact Info: Name                 | Account name; support requests                                                                                                                                                                                      |
+| Contact Info: Email Address        | Account, sign-in, account emails, support                                                                                                                                                                           |
+| User Content: Customer Support     | Support requests sent from the app                                                                                                                                                                                  |
+| User Content: Other User Content   | Journal, goals, checklists, milestones, favorites, saved readings, and the settings that follow the account                                                                                                         |
+| User Content: Photos or Videos     | The profile photo a member chooses (since 1.1)                                                                                                                                                                      |
+| Identifiers: User ID               | Account identifier (sign-in, security, support, agreement records)                                                                                                                                                  |
+| Identifiers: Device ID             | The keyed fingerprint of the app installation's random identifier, kept 400 days                                                                                                                                    |
+| Diagnostics: Other Diagnostic Data | Server error and security records tied to requests from the app                                                                                                                                                     |
+| Usage Data: Other Usage Data       | Since 1.4: the days the member prayed, the date only, kept with the account for the prayer streak. Also the web addresses of public requests in the hosting provider's logs, which on their own would not be linked |
 
 ### Data not linked to you
 
-| Apple data type              | Collected? | Linked | Tracking | Purposes          | What it is                                                                        |
-| ---------------------------- | ---------- | ------ | -------- | ----------------- | --------------------------------------------------------------------------------- |
-| Location: Coarse Location    | Yes        | No     | No       | App Functionality | Rounded location sent only for "Near me" and the calendar region (precondition 1) |
-| Usage Data: Other Usage Data | Yes        | No     | No       | App Functionality | Search words and request addresses in the hosting provider's request logs         |
+| Apple data type           | What it is                                                                              |
+| ------------------------- | --------------------------------------------------------------------------------------- |
+| Location: Coarse Location | Rounded location sent only for "Near me" (precondition 1)                               |
+| Search History            | Search words, used to answer the search, in the hosting provider's request logs (31(m)) |
 
 Not collected (answer "No" / leave unchecked): Phone Number, Physical Address, Other User Contact
-Info, Health, Fitness, Financial Info (payment details are entered with Apple), Precise Location
-(given precondition 1), Sensitive Info (see note), Contacts, Emails or Text Messages, Audio Data,
-Gameplay Content, Browsing History, Search History (not linked; see Usage Data), Product
-Interaction, Advertising Data, Crash Data, Performance Data, Other Data Types.
+Info, Health, Fitness, Payment Info, Credit Info, Other Financial Info, Precise Location (given
+precondition 1), Sensitive Info (see note), Contacts, Emails or Text Messages, Audio Data, Gameplay
+Content, Browsing History, Purchases, Product Interaction, Advertising Data, Crash Data, Performance
+Data, Environment Scanning, Hands, Head, Other Data Types.
+
+- Payment Info, Other Financial Info and Purchases: the apps take no payments and show no way to give.
+- Browsing History: the Parish tab shows the parish's own website, locked to that site; Via Fidei
+  receives nothing from it. What that site collects is the parish's, under its own policy (section 32).
+- Product Interaction: Apple's type is for launches, taps, scrolling and what was viewed. Via Fidei
+  keeps none of that with an account; a day prayed says only that the member prayed on that date. If App
+  Review sees it otherwise, declare Product Interaction too (linked, App Functionality): the Privacy
+  Policy already says what is kept.
 
 Note on Sensitive Info: Apple's "Sensitive Info" covers racial or ethnic data, sexual orientation,
 pregnancy, disability, religious or philosophical beliefs, and similar. Via Fidei does not ask for
-religious belief as a data field; what members save may reveal it, and it is declared as Other User
-Content. If App Review asks, answer that saved items and journal entries are user content that may
-reveal religious belief, kept only to provide the account, with explicit consent at sign-up.
+religious belief as a data field; what members save, and the days they pray, may reveal it, and they are
+declared as Other User Content and Other Usage Data. If App Review asks, answer that these may reveal
+religious belief and are kept only to provide the account, with the member's explicit consent, given at
+sign-up with the one control "I Agree with Terms & Conditions", whose text says so (sections 2, 29 and
+36).
 
 Other App Store Connect fields:
 
-- Privacy Policy URL: https://etviafidei.com/privacy (renders Part 2; Part 1 and 3 at
-  https://etviafidei.com/agreement).
+- Privacy Policy URL: https://etviafidei.com/privacy (Part 2 of the Agreement). The Terms & Conditions
+  (its opening, Part 1 and Part 3) are at https://etviafidei.com/terms, and the complete text at
+  https://etviafidei.com/agreement. In the app, both are pages of their own under Profile, then Account
+  management, and before any account exists from the words "Terms & Conditions" on Create account.
 - User Privacy Choices URL: https://etviafidei.com/account-deletion.
 - Account deletion: in the app at Profile, then Account management, then Delete account, then
   confirm and type the password (Guideline 5.1.1(v)).
@@ -121,39 +161,42 @@ Overview answers:
   (email and password), and account creation is also possible outside the app (website).
 - Do you provide a way for users to request that their data is deleted? **Yes.**
   Delete account URL: https://etviafidei.com/account-deletion
-- Data shared with third parties: **None** (Railway and Resend are service providers; Google Play
-  billing is not declared; App Attest/Play Integrity checks are Google's and Apple's own processing).
+- Data shared with third parties: **None** (Railway and Resend are service providers; directions open
+  the person's own maps app with the parish's address, which is not their data).
 - Committed to the Play Families policy: **No** (not designed for children; target audience 13+).
 - Independent security review: **No.**
 
 ### Data collected
 
-| Category: type                             | Collected                                        | Shared | Ephemeral | Required or optional                                | Purposes                                                                                                |
-| ------------------------------------------ | ------------------------------------------------ | ------ | --------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Location: Approximate location             | Yes                                              | No     | No        | Optional                                            | App functionality                                                                                       |
-| Personal info: Name                        | Yes                                              | No     | No        | Optional (only for an account or a support request) | App functionality, Account management                                                                   |
-| Personal info: Email address               | Yes                                              | No     | No        | Optional (as above)                                 | App functionality, Account management, Developer communications                                         |
-| Personal info: User IDs                    | Yes                                              | No     | No        | Optional (account)                                  | App functionality, Account management, Fraud prevention, security, and compliance                       |
-| Personal info: Other info                  | Yes (month and year of birth, at sign-up only)   | No     | Yes       | Optional (only for an account)                      | Account management, Fraud prevention, security, and compliance (the age check; never kept)              |
-| Messages: Other in-app messages            | Yes                                              | No     | No        | Optional                                            | App functionality (support requests)                                                                    |
-| Photos and videos: Photos                  | Only if the app lets members add a profile photo | No     | No        | Optional                                            | App functionality                                                                                       |
-| App activity: In-app search history        | Yes                                              | No     | No        | Optional                                            | App functionality                                                                                       |
-| App activity: Other user-generated content | Yes                                              | No     | No        | Optional                                            | App functionality (journal, goals, milestones, favorites)                                               |
-| App info and performance: Diagnostics      | Yes                                              | No     | No        | Required                                            | App functionality, Fraud prevention, security, and compliance (server error and security records)       |
-| Device or other IDs: Device or other IDs   | Yes                                              | No     | No        | Required                                            | Fraud prevention, security, and compliance (network addresses in request counters and security records) |
+| Category: type                             | Collected                                      | Shared | Ephemeral | Required or optional                                | Purposes                                                                                                                                                                     |
+| ------------------------------------------ | ---------------------------------------------- | ------ | --------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Location: Approximate location             | Yes                                            | No     | No        | Optional                                            | App functionality ("Near me")                                                                                                                                                |
+| Personal info: Name                        | Yes                                            | No     | No        | Optional (only for an account or a support request) | App functionality, Account management                                                                                                                                        |
+| Personal info: Email address               | Yes                                            | No     | No        | Optional (as above)                                 | App functionality, Account management, Developer communications                                                                                                              |
+| Personal info: User IDs                    | Yes                                            | No     | No        | Optional (account)                                  | App functionality, Account management, Fraud prevention, security, and compliance                                                                                            |
+| Personal info: Other info                  | Yes (month and year of birth, at sign-up only) | No     | Yes       | Optional (only for an account)                      | Account management, Fraud prevention, security, and compliance (the age check; never kept)                                                                                   |
+| Messages: Other in-app messages            | Yes                                            | No     | No        | Optional                                            | App functionality (support requests)                                                                                                                                         |
+| Photos and videos: Photos                  | Yes                                            | No     | No        | Optional                                            | App functionality, Account management (the profile photo)                                                                                                                    |
+| App activity: App interactions             | Yes                                            | No     | No        | Required                                            | App functionality, Fraud prevention, security, and compliance (web addresses in the hosting provider's request logs; since 1.4 the days prayed, the date only)               |
+| App activity: In-app search history        | Yes                                            | No     | No        | Optional                                            | App functionality                                                                                                                                                            |
+| App activity: Other user-generated content | Yes                                            | No     | No        | Optional                                            | App functionality (journal, goals, checklists, milestones, favorites, saved readings, the settings that follow the account)                                                  |
+| App info and performance: Diagnostics      | Yes                                            | No     | No        | Required                                            | App functionality, Fraud prevention, security, and compliance (server error and security records)                                                                            |
+| Device or other IDs: Device or other IDs   | Yes                                            | No     | No        | Required                                            | Fraud prevention, security, and compliance, Account management (network addresses in request counters and security records; the app installation's keyed fingerprint, above) |
 
 Not collected: Precise location, Address, Phone number, Race and ethnicity, Political or religious
-beliefs (see the Apple note: not asked as a field; saved items are user-generated content), Sexual
-orientation, Payment info, Credit score, Other financial info, Health and fitness, Emails,
-SMS or MMS, Videos, Audio files, Music, Other audio, Files and docs, Calendar events, Contacts,
-App interactions, Installed apps, Other actions, Web browsing history, Crash logs (none unless a
-crash SDK is added), Other app performance data.
+beliefs (see the Apple note: not asked as a field; what is saved is user-generated content and the days
+prayed are app interactions), Sexual orientation, Payment info, Purchase history, Credit score, Other
+financial info, Health and fitness, Emails, SMS or MMS, Videos, Audio files, Music, Other audio, Files
+and docs, Calendar events, Contacts, Installed apps, Other actions, Web browsing history, Crash logs
+(none unless a crash SDK is added), Other app performance data.
 
-Play Console account deletion questions: deletion removes the account and associated data at once;
-what is kept and for how long is stated in Agreement sections 37 and 38 (gift records 7 years,
-agreement records 5 years after deletion, security records 1 year, logs up to 90 days, backups up to
+Play Console account deletion questions: deletion removes the account and associated data at once,
+the days prayed included; what is kept and for how long is stated in Agreement sections 37 and 38
+(agreement records 5 years after deletion, security records 1 year, logs up to 90 days, backups up to
 90 days). The web link reaches the steps without opening the app and names "Via Fidei" as on the
-listing (https://support.google.com/googleplay/android-developer/answer/13327111).
+listing (https://support.google.com/googleplay/android-developer/answer/13327111). For deleting some
+data without the account, the form names https://etviafidei.com/support; in the app each item, and the
+days prayed, can be erased by the member.
 
 Target audience and content: 13-15, 16-17 and 18 and over. Content rating (IARC): no objectionable
 content.

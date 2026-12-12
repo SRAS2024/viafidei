@@ -1,9 +1,11 @@
 /**
- * The one Via Fidei Agreement (terms, privacy, giving): its version, the exact text in
- * each language it exists in, and that text's SHA-256 (docs/legal/implementation.md §2).
+ * The one Via Fidei Agreement (terms, privacy, giving), which the website and the apps show
+ * as the Terms & Conditions and the Privacy Policy: its version, the exact text in each
+ * language it exists in, and that text's SHA-256 (docs/legal/implementation.md §2).
  *
  * The words never change without a new version: bump AGREEMENT_VERSION (an ISO date)
- * and AGREEMENT_EFFECTIVE_DATE together with any edit of the Markdown, then run
+ * and AGREEMENT_EFFECTIVE_DATE together with any edit of the Markdown, say in
+ * AGREEMENT_MATERIAL and AGREEMENT_CHANGE_SUMMARIES what kind of change it is, then run
  * scripts/legal/build-agreement-text.mjs. Every site language has its own translation
  * (docs/legal/via-fidei-agreement.<locale>.md, same numbered parts and sections; a parity
  * test holds them to the English), each stored and hashed as its own text of the version.
@@ -15,19 +17,36 @@ import crypto from "node:crypto";
 import { AGREEMENT_SOURCES } from "./agreement-text.generated";
 import { parseAgreement, withSectionAliases, type AgreementDocument } from "./markdown";
 
-export const AGREEMENT_VERSION = "2026-12-06";
+export const AGREEMENT_VERSION = "2026-12-12";
 /** The day this version takes effect (ISO). */
-export const AGREEMENT_EFFECTIVE_DATE = "2026-12-06";
+export const AGREEMENT_EFFECTIVE_DATE = "2026-12-12";
 /**
  * True when this version changes rights, duties or data use, so everyone accepts it again
  * (docs/legal/implementation.md §6). False for a correction or clarification: an acceptance
  * of an earlier version still counts while every version since is non-material
  * (agreementStatusFor), and no one is asked again.
  */
-export const AGREEMENT_MATERIAL = false;
-/** What changed since the last version, in one line; null for the first. */
-export const AGREEMENT_CHANGE_SUMMARY: string | null =
-  "Sections 16 and 38 use the exact labels on the way to delete an account (in the apps: Profile, then Account management, then Delete account).";
+export const AGREEMENT_MATERIAL = true;
+/**
+ * What changed since the last version, in short, in every language the text exists in; null
+ * for the first version. Members read it when they are asked to accept the version or told of
+ * it (section 23), and each language's stored row keeps its own. The apps show it too, so it
+ * never speaks of giving.
+ */
+export const AGREEMENT_CHANGE_SUMMARIES: Readonly<Record<string, string>> | null = {
+  en: "Agreeing to the Terms & Conditions is now also agreeing to the Privacy Policy, at sign-up and when either is updated, and members are notified of every update. The Privacy Policy now also names the age question at sign-up, saved readings and the prayer streak, and is more exact about cookies and location.",
+  es: "Aceptar los Términos y condiciones es ahora aceptar también la Política de privacidad, al crear la cuenta y cuando se actualiza cualquiera de los dos textos, y se avisa a los miembros de cada actualización. La Política de privacidad menciona ahora también la pregunta sobre la edad al crear la cuenta, las lecturas guardadas y la racha de oración, y es más precisa sobre las cookies y la ubicación.",
+  fr: "Accepter les Conditions générales, c’est désormais aussi accepter la Politique de confidentialité, à l’inscription et à chaque mise à jour de l’un ou l’autre de ces textes, et les membres sont avertis de chaque mise à jour. La Politique de confidentialité mentionne désormais aussi la question sur l’âge à l’inscription, les lectures enregistrées et la série de prières, et elle est plus précise sur les cookies et la localisation.",
+  it: "Accettare i Termini e condizioni significa ora accettare anche l’Informativa sulla privacy, alla registrazione e quando uno dei due testi viene aggiornato, e i membri vengono avvisati di ogni aggiornamento. L’Informativa sulla privacy ora menziona anche la domanda sull’età alla registrazione, le letture salvate e la serie di preghiera, ed è più precisa su cookie e posizione.",
+  de: "Mit der Zustimmung zu den Allgemeinen Geschäftsbedingungen stimmen Sie jetzt auch der Datenschutzerklärung zu, bei der Registrierung und bei jeder Aktualisierung eines der beiden Texte, und Mitglieder werden über jede Aktualisierung benachrichtigt. Die Datenschutzerklärung nennt jetzt auch die Altersfrage bei der Registrierung, gespeicherte Lesungen und die Gebetsserie und ist genauer zu Cookies und Standort.",
+  pt: "Concordar com os Termos e Condições agora é também concordar com a Política de Privacidade, no cadastro e quando um dos dois textos é atualizado, e os membros são avisados de cada atualização. A Política de Privacidade agora também menciona a pergunta sobre a idade no cadastro, as leituras salvas e a sequência de oração, e é mais precisa sobre cookies e localização.",
+  pl: "Akceptacja Regulaminu oznacza teraz także akceptację Polityki prywatności, przy rejestracji i przy każdej aktualizacji jednego z tych tekstów, a członkowie są powiadamiani o każdej aktualizacji. Polityka prywatności wymienia teraz także pytanie o wiek przy rejestracji, zapisane czytania i serię modlitwy oraz dokładniej opisuje pliki cookie i lokalizację.",
+  la: "Legibus et condicionibus assentiri nunc est etiam Rationi secreti tuendi assentiri, cum ratio creatur et cum alteruter textus renovatur, et sodales de unaquaque renovatione certiores fiunt. Ratio secreti tuendi nunc etiam nominat quaestionem de aetate cum ratio creatur, lectiones servatas et seriem orationum, et de crustulis et loco accuratior est.",
+  tl: "Ang pagsang-ayon sa Mga Tuntunin at Kundisyon ay pagsang-ayon na rin ngayon sa Patakaran sa Privacy, sa pag-sign up at kapag na-update ang alinman sa dalawa, at inaabisuhan ang mga miyembro tungkol sa bawat update. Binabanggit na rin ngayon ng Patakaran sa Privacy ang tanong tungkol sa edad sa pag-sign up, ang mga naka-save na pagbasa at ang sunod-sunod na panalangin, at mas tiyak na ito tungkol sa mga cookie at lokasyon.",
+  vi: "Đồng ý với Điều khoản và Điều kiện nay cũng là đồng ý với Chính sách quyền riêng tư, khi đăng ký và khi một trong hai văn bản được cập nhật, và thành viên được thông báo về mọi bản cập nhật. Chính sách quyền riêng tư nay cũng nêu câu hỏi về tuổi khi đăng ký, bài đọc đã lưu và chuỗi cầu nguyện, và nói rõ hơn về cookie và vị trí.",
+  ko: "이제 약관에 동의하면 가입할 때와 둘 중 하나가 변경될 때 모두 개인정보 처리방침에도 동의하게 되며, 모든 변경 사항은 회원에게 알립니다. 개인정보 처리방침에는 이제 가입할 때 묻는 나이, 저장한 독서, 연속 기도도 명시되어 있으며, 쿠키와 위치에 관한 설명이 더 정확해졌습니다.",
+  zh: "现在，同意条款和条件即表示您也同意隐私政策，注册时以及其中任何一项更新时均如此；每次更新都会通知会员。隐私政策现在还列明了注册时询问的年龄、已保存的读经和连续祈祷，并对 Cookie 和位置作了更准确的说明。",
+};
 
 /**
  * Every version published before this one, newest first, with whether it was material. When
@@ -37,6 +56,7 @@ export const AGREEMENT_CHANGE_SUMMARY: string | null =
  * first published text is 2026-12-04.
  */
 export const AGREEMENT_EARLIER_VERSIONS: readonly { version: string; material: boolean }[] = [
+  { version: "2026-12-06", material: false },
   { version: "2026-12-04", material: true },
 ];
 
@@ -151,6 +171,16 @@ export function englishAgreement(): AgreementText {
   return agreementTextFor(AGREEMENT_GOVERNING_LOCALE)!;
 }
 
+/** What changed, in `locale`: in English where a language has no summary of its own. */
+export function agreementChangeSummary(locale: string): string | null {
+  if (AGREEMENT_CHANGE_SUMMARIES === null) return null;
+  return (
+    AGREEMENT_CHANGE_SUMMARIES[locale] ??
+    AGREEMENT_CHANGE_SUMMARIES[AGREEMENT_GOVERNING_LOCALE] ??
+    null
+  );
+}
+
 export interface CurrentAgreement {
   version: string;
   effectiveDate: string;
@@ -165,6 +195,7 @@ export interface CurrentAgreement {
   title: string;
   body: string;
   material: boolean;
+  /** What changed, in the language of the text shown; null for a first version. */
   changeSummary: string | null;
 }
 
@@ -183,7 +214,7 @@ export function currentAgreement(requestedLocale: string): CurrentAgreement {
     title: shown.title,
     body: shown.body,
     material: AGREEMENT_MATERIAL,
-    changeSummary: AGREEMENT_CHANGE_SUMMARY,
+    changeSummary: agreementChangeSummary(shown.locale),
   };
 }
 

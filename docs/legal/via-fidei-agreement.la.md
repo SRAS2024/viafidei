@@ -7,6 +7,7 @@ Versio {{VERSION}}. Dies quo valere incipit: {{EFFECTIVE_DATE}}.
 **Lege, quaesumus, hoc Pactum. Haec sunt quae maxime refert:**
 
 - **Sectio 21 est pactum arbitrii obligans cum renuntiatione actionum collectivarum.** Nisi intra 30 dies recusaveris, scribendo ad support@averentium.com, ut sectio 21(l) explicat, tu et Averentium uterque iuri in iudicium eundi et iuri iudicii iuratorum renuntiatis, et controversiae ab arbitro singulis hominibus singillatim dirimuntur. Hic contractus clausulam arbitrii obligantem continet, quam partes exsequi possunt.
+- **Legibus et condicionibus assentiri est etiam Rationi secreti tuendi assentiri** (Pars 2), et cum rationem tuam creas et cum alteruter textus renovatur. Sodales de unaquaque renovatione certiores fiunt (sectiones 2 et 23).
 - **Dona a tributis deduci non possunt.** Via Fidei praebetur ab AVERENTIUM LLC, societate mercatoria. Non est institutum caritatis, ecclesia neque institutum religiosum, et pro dono nihil accipis (Pars 3).
 - **Via Fidei non est editio officialis Ecclesiae.** Horas Missarum, notitias paroeciae et calendarium regionis tuae apud paroeciam vel dioecesim tuam confirma (sectiones 6 et 7).
 - **Usus illicitus aditum tuum sine monitione finit.** Irruptio (hacking), machinae automatae (bots), extractio datorum (scraping), fraus et probatio chartarum solutoriarum (card testing) ad statim finiendum ducunt (sectio 13).
@@ -15,7 +16,7 @@ Versio {{VERSION}}. Dies quo valere incipit: {{EFFECTIVE_DATE}}.
 Hoc Pactum tres partes habet:
 
 - Pars 1, Condiciones usus (sectiones 1 ad 28)
-- Pars 2, Ratio secreti servandi (sectiones 29 ad 45)
+- Pars 2, Ratio secreti tuendi (sectiones 29 ad 45)
 - Pars 3, Dona (sectiones 46 ad 53)
 
 ---
@@ -24,7 +25,7 @@ Hoc Pactum tres partes habet:
 
 ## 1. De hoc Pacto
 
-Hoc Pactum Via Fidei ("Pactum") inter te et AVERENTIUM LLC ("Averentium" vel "nos") initur.
+Hoc Pactum Via Fidei ("Pactum"), in situ et in applicationibus "Leges et condiciones" appellatum, inter te et AVERENTIUM LLC ("Averentium" vel "nos") initur.
 
 "Via Fidei" significat situm interretialem etviafidei.com, applicationes Via Fidei pro iPhone, iPad et Android, et omnia ministeria quae Averentium per ea praebet, inter quae monita, depromptiones ad usum sine conexu, sonos orationum, indicem paroeciarum, calendarium liturgicum, auxilium et dona.
 
@@ -32,13 +33,17 @@ Hoc Pactum Via Fidei ("Pactum") inter te et AVERENTIUM LLC ("Averentium" vel "no
 
 "Sodalis" significat hominem qui rationem (account) Via Fidei habet. "Hospes" significat quemlibet qui Via Fidei utitur non inscriptus.
 
-Partes 1 et 3 contractus sunt inter te et Averentium. Pars 2, Ratio secreti servandi, est notitia quae explicat quomodo Averentium notitias tractet; hic imprimitur ut omnia uno loco sint, eam agnoscis cum hoc Pactum accipis, neque ullas promissiones contractuales creat praeter eas quas lex imponit. Ubi hoc Pactum dicit Averentium aliquid facere posse, Averentium id facere potest, sed non tenetur.
+Partes 1 et 3 contractus sunt inter te et Averentium. Pars 2, Ratio secreti tuendi, explicat quomodo Averentium notitias tractet, et in sua quoque pagina ostenditur. Cum Legibus et condicionibus assentiris, Rationi quoque secreti tuendi assentiris (sectio 2). Pars 2 nullas promissiones contractuales creat praeter eas quas lex imponit. Ubi hoc Pactum dicit Averentium aliquid facere posse, Averentium id facere potest, sed non tenetur.
 
 ## 2. Quomodo accipis
 
-Hoc Pactum accipis capsulas eius signando et premendo globulum iuxta eas, cum rationem creas ("Rationem crea" in formula inscriptionis situs, "Assentior et pergo" in applicatione) vel cum primum in situ aut in applicatione te inscribis ("Assentior et pergo" in pagina Pacti Via Fidei), aut, pro versione renovata, cum iterum rogaris. Hospes qui donum dat hoc Pactum accipit premendo globulum qui donum perficit, iuxta enuntiationem qua dicitur donare esse accipere.
+Hoc Pactum accipis signando capsulam "Legibus et condicionibus assentior", quae lingua qua uteris ostenditur (vel capsulas quas prior versio applicationis ostendit), et deinde premendo globulum infra positum: cum rationem creas, cum primum in situ aut in applicatione te inscribis, aut, pro versione renovata, cum iterum rogaris. Hospes qui donum dat hoc Pactum accipit premendo globulum qui donum perficit, iuxta enuntiationem qua dicitur donare esse accipere.
 
 Unumquodque horum actuum est subscriptio tua electronica. Eundem effectum habet ac exemplar chartaceum subscribere, secundum legem Americanam de subscriptionibus electronicis in commercio universali et nationali (Electronic Signatures in Global and National Commerce Act, 15 U.S.C. 7001 et sequentes) et legem uniformem de negotiis electronicis prout ubi habitas recepta est (in Florida, sectio 668.50 Statutorum Floridae). Si non assentiris, hoc Pactum ne accipias neque rationem crees neque dones.
+
+**Legibus et condicionibus assentiri est etiam Rationi secreti tuendi assentiri.** Cum hoc Pactum accipis, toti assentiris, etiam Parti 2, id est Rationi secreti tuendi; non rogaris ut Rationi secreti tuendi separatim assentiaris. Hoc valet cum rationem tuam creas, et pro unaquaque posteriore versione Legum et condicionum et Rationis secreti tuendi, ut sectio 23 explicat. Averentium sodales de unaquaque renovatione certiores facit.
+
+**Consensus tuus ut Via Fidei servet ea quae servas.** Cum hoc Pactum ut sodalis accipis, consensum quoque tuum expressum das ut Via Fidei servet ea quae in ratione tua servas, ut praedilecta, lectiones servatas, inscriptiones diarii, proposita et gradus, et dies quibus in applicationibus oras (seriem orationum tuarum). Haec omnia fidem tuam ostendere possunt; Via Fidei ea servat ut rationem tuam tibi praebeat (sectiones 29 et 36). Hunc consensum quovis tempore revocare potes res illas, seriem orationum vel rationem tuam delendo.
 
 Si Via Fidei ut hospes uteris hoc Pacto non accepto, Pars 1 ad usum tuum Via Fidei pertinet quatenus lex sinit, excepto quod sectio 21 ad te pertinet tantum postquam hoc Pactum uno ex actibus supra dictis acceperis.
 
@@ -52,7 +57,7 @@ Averentium promittit se:
 - (b) notitias tuas tractaturum sicut lex postulat et Pars 2 describit;
 - (c) tibi permissurum ut rationem tuam quovis tempore deleas (sectio 16);
 - (d) dona errore vel fraude data redditurum, sicut sectio 51 statuit;
-- (e) assensum tuum petiturum antequam mutatio gravis huius Pacti ad te pertineat (sectio 23); et
+- (e) sodales de unaquaque renovatione huius Pacti certiores facturum, et assensum tuum petiturum antequam mutatio gravis ad te pertineat (sectio 23); et
 - (f) controversias dirempturum et sumptus arbitrii soluturum, sicut sectio 21 statuit.
 
 Averentium nihil aliud promittit, nisi hoc Pactum id dicat.
@@ -75,7 +80,7 @@ Via Fidei omnibus in universum destinatur. Pueris infra 13 annos non dirigitur.
 
 ## 6. Quid sit Via Fidei et quid non sit
 
-Via Fidei est comes catholicus orationis et studii: orationes, devotiones, sancti, lectiones Scripturae, calendarium liturgicum, historia et documenta Ecclesiae, duces et index paroeciarum, cum instrumentis quibus sodales praedilecta servent et diarium privatum, proposita et gradus teneant.
+Via Fidei est comes catholicus orationis et studii: orationes, devotiones, sancti, lectiones Scripturae, calendarium liturgicum, historia et documenta Ecclesiae, duces et index paroeciarum, cum instrumentis quibus sodales praedilecta et lectiones servent, diarium privatum, proposita et gradus teneant, et seriem orationum suarum sequantur.
 
 - (a) **Non editio officialis.** Via Fidei non est editio officialis Sanctae Sedis, nullius conferentiae episcoporum, dioecesis, eparchiae vel paroeciae, neque ullius instituti religiosi. Textus eius nullam approbationem ecclesiasticam (ut imprimatur) habent, nisi pagina id dicat. Nihil in Via Fidei ad usum liturgicum approbatum est, nisi id dicatur.
 - (b) **Conversiones.** Quidam textus machina conversi sunt et ita notantur. Conversio a verbis quibus Ecclesia in lingua tua utitur discrepare potest. Ubi refert, textu approbato Ecclesiae et nationis tuae utere.
@@ -102,10 +107,10 @@ Soni ad simul orandum a machina vocis propria Averentium ex textu cuiusque orati
 
 ## 10. Contenta tua
 
-"Contenta tua" significat ea quae in Via Fidei ponis: inscriptiones diarii, proposita, indices rerum agendarum, gradus, praedilecta, optiones, imaginem tuam et nuntios ad auxilium.
+"Contenta tua" significat ea quae in Via Fidei ponis: inscriptiones diarii, proposita, indices rerum agendarum, gradus, praedilecta, lectiones servatas, seriem orationum, optiones, imaginem tuam et nuntios ad auxilium.
 
 - (a) Omnia iura quae in contentis tuis habes retines. Averentium licentiam das non exclusivam, per totum orbem, sine mercede, ad contenta tua servanda, exscribenda, in tuto reponenda, tractanda et ostendenda, tantum ut tibi Via Fidei praebeat, eam tutam servet, petitionibus tuis auxilii respondeat et legi pareat. Haec licentia finitur cum contenta tua delentur, exceptis exemplaribus quae, ut Pars 2 dicit, ad tempus definitum manere possunt.
-- (b) Diarium, proposita, gradus et praedilecta tua privata sunt. Via Fidei ea aliis sodalibus non ostendit.
+- (b) Diarium tuum, proposita, gradus, praedilecta, lectiones servatae et series orationum privata sunt. Via Fidei ea aliis sodalibus non ostendit.
 - (c) Pro contentis tuis respondes. Ne ponas contenta illicita, quae iura alterius violent, vel quae notitias privatas alterius sine eius permissu contineant.
 - (d) Averentium contenta quae hoc Pactum violant removere potest.
 - (e) Si Averentium suggestionem vel correctionem mittis, Averentium ea libere uti potest, sine ulla erga te obligatione.
@@ -122,7 +127,7 @@ Soni ad simul orandum a machina vocis propria Averentium ex textu cuiusque orati
 
 ## 12. Pagina Fontium, nexus et alia ministeria
 
-Via Fidei nexus praebet ad ministeria et situs quos Averentium non regit, eisque nititur, ut vatican.va aliosque situs Ecclesiae, ministeria tabularum, Apple, Google et Stripe. Condiciones et rationes secreti servandi eorum propriae valent cum eis uteris. Nexus non est commendatio, neque Averentium pro contentis, praesentia vel consuetudinibus eorum respondet.
+Via Fidei nexus praebet ad ministeria et situs quos Averentium non regit, eisque nititur, ut vatican.va aliosque situs Ecclesiae, ministeria tabularum, Apple, Google et Stripe, et applicationes situm ipsius paroeciae tuae ostendere possunt. Condiciones et rationes secreti tuendi eorum propriae valent cum eis uteris. Nexus non est commendatio, neque Averentium pro contentis, praesentia vel consuetudinibus eorum respondet.
 
 ## 13. Usus licitus et nulla tolerantia
 
@@ -152,7 +157,7 @@ Averentium quamlibet partem Via Fidei addere, mutare, suspendere vel removere po
 
 - (a) **Tu.** Quovis tempore Via Fidei uti desinere potes. Rationem tuam delere potes in applicatione (Pagina tua, deinde Rationis administratio, deinde Rationem dele), in situ (Optiones, deinde Rationem dele), vel gradus sequendo apud https://etviafidei.com/account-deletion. Pars 2 explicat quid deleatur.
 - (b) **Averentium.** Averentium rationem tuam suspendere vel claudere, vel cuivis aditum ad Via Fidei negare potest, quovis tempore, propter violationem huius Pacti, propter agendi modum qui Via Fidei vel quemvis alium in periculum adducit, ubi lex, Apple, Google vel praebitor solutionum id postulat, vel si Averentium Via Fidei praebere desinit. Actio illicita secundum sectionem 13 tractatur, sine monitione.
-- (c) **Permansio.** Sectiones 10(e), 11, 13 (quod ad exsecutionem attinet), 16(c), 17 ad 22, 24 ad 28, Pars 2 (ut notitia) et sectiones 50 ad 53 post clausionem vel deletionem rationis et post finem huius Pacti manent.
+- (c) **Permansio.** Sectiones 10(e), 11, 13 (quod ad exsecutionem attinet), 16(c), 17 ad 22, 24 ad 28, Pars 2 (quamdiu Averentium notitias de te servat) et sectiones 50 ad 53 post clausionem vel deletionem rationis et post finem huius Pacti manent.
 
 ## 17. Abnegationes
 
@@ -212,10 +217,10 @@ Hoc Pactum et quaelibet controversia inter te et Partem Averentium reguntur lege
 
 ## 23. Mutationes huius Pacti
 
-Averentium novam versionem huius Pacti cum novo numero versionis et novo die quo valere incipit edere potest.
+Averentium hoc Pactum, una cum Ratione secreti tuendi, renovare potest novam versionem edendo cum novo numero versionis et novo die quo valere incipit. **Averentium sodales de unaquaque renovatione certiores facit,** in situ, in applicatione vel per epistulam electronicam (sectio 25), cum brevi summario mutationum.
 
 - (a) **Mutationes graves.** Antequam nova versio quae iura vel obligationes tuas, vel modos quibus Averentium notitiis tuis utitur, mutat ad te pertineat, Averentium eam tibi in situ vel in applicatione ostendit cum summario mutationum, et rogat ut eam accipias. Donec eam acceperis, Averentium usum tuum facultatum rationis limitare potest, sed semper contenta publica legere et rationem tuam delere potes. Nova versio ad te pertinet a die quo eam accipis; versio quam antea accepisti omnia ante illum diem regere pergit.
-- (b) **Aliae mutationes.** Averentium mutationes facere potest quae iura tua non afficiunt, ut correctiones, declarationes et novas notitias de contactu, eas cum novo numero versionis edendo. A die quo valere incipiunt valent.
+- (b) **Aliae mutationes.** Averentium mutationes facere potest quae iura tua non afficiunt, ut correctiones, declarationes et novas notitias de contactu, eas cum novo numero versionis edendo. A die quo valere incipiunt valent, neque rogaris ut iterum capsulam signes: si post nuntium acceptum ratione tua uti pergis, novae versioni assentiris, etiam Rationi secreti tuendi quae in ea continetur. Si non assentiris, rationem tuam quovis tempore delere potes (sectio 16).
 - (c) **Controversiae iam motae.** Nulla mutatio ad controversiam pertinet quam tu vel Averentium iam in Denuntiatione Controversiae movistis vel intulistis.
 - (d) **Mutationes sectionis 21.** Si Averentium sectionem 21 mutat, illam mutationem reicere potes intra 30 dies postquam novam versionem acceperis, scribendo ad support@averentium.com cum nomine tuo et declaratione te mutationes sectionis de arbitrio reicere. Versio sectionis 21 quam postremo accepisti tunc ad te pertinere pergit.
 
@@ -261,36 +266,36 @@ AVERENTIUM LLC. Auxilium, denuntiationes iuridicae, Denuntiationes Controversiae
 
 ---
 
-# Pars 2. Ratio secreti servandi
+# Pars 2. Ratio secreti tuendi
 
 ## 29. De hac ratione
 
-Haec Ratio secreti servandi explicat quas notitias Via Fidei colligat et servet, cur, quamdiu, quis eas accipiat, et quas electiones et quae iura habeas. AVERENTIUM LLC pro his notitiis respondet (est "moderator" secundum ius Europaeum de datis tuendis).
+Haec Ratio secreti tuendi explicat quas notitias Via Fidei colligat et servet, cur, quamdiu, quis eas accipiat, et quas electiones et quae iura habeas. AVERENTIUM LLC pro his notitiis respondet (est "moderator" secundum ius Europaeum de datis tuendis).
 
-Haec ratio tegit situm, applicationes pro iPhone, iPad et Android, petitiones auxilii per Via Fidei factas et dona. Notitia est, non contractus; pactum tuum cum Averentium sunt Partes 1 et 3 huius Pacti.
+Haec ratio tegit situm, applicationes pro iPhone, iPad et Android, petitiones auxilii per Via Fidei factas et dona. Est Pars 2 Pacti Via Fidei, in situ et in applicationibus "Leges et condiciones" appellati: cum Legibus et condicionibus assentiris, huic quoque rationi assentiris (sectio 2). Nullas promissiones contractuales creat praeter eas quas lex imponit.
 
-**Notitiae quae fidem tuam ostendere possunt.** Usus Via Fidei ostendere potest te catholicum esse vel fide catholica teneri, praesertim ea quae ut sodalis servas, scribis et disponis. Cum rationem creas, vel primum hoc Pactum ut sodalis accipis, consensum tuum expressum das ut Via Fidei has notitias servet ad rationem tibi praebendam (sectio 36). Hunc consensum quovis tempore revocare potes res illas vel rationem tuam delendo.
+**Notitiae quae fidem tuam ostendere possunt.** Usus Via Fidei ostendere potest te catholicum esse vel fide catholica teneri, praesertim per ea quae ut sodalis servas, scribis et disponis, et per dies quibus oras. Cum rationem creas, vel hoc Pactum ut sodalis accipis, consensum tuum expressum das ut Via Fidei has notitias servet ad rationem tibi praebendam (sectiones 2 et 36). Hunc consensum quovis tempore revocare potes res illas, seriem orationum vel rationem tuam delendo.
 
 ## 30. Breviter
 
 - Via Fidei tantum colligit quae ad situm, applicationes, rationem tuam, auxilium et dona administranda necessaria sunt.
 - Via Fidei notitias tuas non vendit, eas ad praeconia non communicat, nulla praeconia ostendit, et nullis instrumentis tertiorum ad analysin, praeconia vel vestigationem utitur.
-- Diarium, proposita, gradus et praedilecta tua in ratione tua privata sunt.
+- Diarium tuum, proposita, gradus, praedilecta, lectiones servatae et series orationum in ratione tua privata sunt.
 - Locus tantum adhibetur ad petitioni respondendum quam eo facis, ut ad paroecias propinquas inveniendas, neque in ratione tua neque in datorum repositorio Via Fidei servatur.
 - Monita et depromptiones ad usum sine conexu in instrumento tuo manent.
 - Rationem tuam, et quae in ea sunt, quovis tempore delere potes.
 
 ## 31. Notitiae quas colligimus et servamus
 
-**(a) Ratio tua.** Praenomen et nomen tuum, inscriptio electronica, tessera, lingua, dies quo ratio creata est et num inscriptionem electronicam confirmaveris. Tessera tua tantum ut hash cryptographicum unius directionis (Argon2id) servatur, numquam ut ipsa tessera. Fons: tu.
+**(a) Ratio tua.** Praenomen et nomen tuum, inscriptio electronica, tessera, lingua, dies quo ratio creata est et num inscriptionem electronicam confirmaveris. Tessera tua tantum ut hash cryptographicum unius directionis (Argon2id) servatur, numquam ut ipsa tessera. Cum rationem creas, Via Fidei etiam mensem et annum nativitatis tuae quaerit et, si 13 ad 17 annos natus es, num parens vel tutor assentiatur. His responsis tantum ad aetatem tuam probandam utitur (sectio 4), neque ea servat. Fons: tu.
 
 **(b) Optiones tuae.** Lingua, species, lingua orationis (ut Latina vel Graeca), vox et celeritas orationis communis, Ecclesia tua et, ubi praebetur, natio, regio vel dioecesis tua pro calendario, et "Paroecia mea". Fons: tu.
 
-**(c) Vita fidei tuae in Via Fidei.** Orationes, sancti, devotiones, paroeciae aliaeque res quas ut praedilecta servas; inscriptiones diarii; proposita tua eorumque indices; et gradus tui. Fons: tu.
+**(c) Vita fidei tuae in Via Fidei.** Orationes, sancti, devotiones, paroeciae aliaeque res quas ut praedilecta servas; lectiones quas servas; inscriptiones diarii; proposita tua eorumque indices; et gradus tui. Si in applicationibus oras, dies quibus orasti: tantum dies ipse, numquam hora neque quae oratio fuerit. Applicatio diem notat cum orationem ut oratam notas, cum soni ad simul orandum ad finem orationis perveniunt, vel cum orationem satis diu apertam tenes ut eam ores. Lectiones diei pro oratione habentur. Series orationum tuarum ex his diebus numeratur. Fons: tu, et usus tuus applicationum.
 
 **(d) Imago tua,** si eam addis. In situ, imago in navigatro tuo denuo pingitur antequam mittatur, quo notitiae occultae, ut locus camerae, removentur. Fons: tu.
 
-**(e) Inscriptiones et instrumenta.** Pro unaquaque inscriptione: signum fortuitum tantum ut hash servatum, quando coepit et postremo adhibita est, quando finitur, et brevis descriptio instrumenti (exempli gratia "Safari in iPhone" vel "Telephonum Android"), ut instrumenta tua videre et ex eis exire possis. Via Fidei etiam servat vestigium clave signatum (numquam ipsum valorem) cuiusque navigatri vel institutionis applicationis quae in rationem tuam ingressa est, et quando postremo, ut instrumentum quo antea usus es adhuc ingredi possit dum nimiae tesserae falsae rationem tuam claudunt; obliviscitur 400 dies post postremam eius instrumenti inscriptionem. In applicationibus, applicatio etiam App Attest Apple vel Play Integrity Google adhibere potest ad probandum petitiones ex vero exemplari applicationis venire; Apple et Google hanc probationem secundum suas rationes secreti servandi tractant. Nexus ad tesseram renovandam et ad inscriptionem electronicam confirmandam: hash codicis nexus et quando exspirat.
+**(e) Inscriptiones et instrumenta.** Pro unaquaque inscriptione: signum fortuitum tantum ut hash servatum, quando coepit et postremo adhibita est, quando finitur, et brevis descriptio instrumenti (exempli gratia "Safari in iPhone" vel "Telephonum Android"), ut ex omnibus instrumentis simul exire possis. Via Fidei etiam servat vestigium clave signatum (numquam ipsum valorem) cuiusque navigatri vel institutionis applicationis quae in rationem tuam ingressa est vel tesseram eius renovavit, et quando id postremo fecerit, ut instrumentum quo antea usus es adhuc ingredi, vel nexum ad tesseram renovandam petere, possit dum nimis multae tesserae falsae vel petitiones rationem tuam claudunt; hoc vestigium 400 dies postea deletur. In applicationibus, applicatio etiam App Attest Apple vel Play Integrity Google adhibere potest ad probandum petitiones ex vero exemplari applicationis venire; Apple et Google hanc probationem secundum suas rationes secreti tuendi tractant. Nexus ad tesseram renovandam et ad inscriptionem electronicam confirmandam: hash codicis nexus et quando exspirat, et, pro codice sex digitorum cum nexu confirmationis misso, hash clave signatum et quotiens temptatus sit.
 
 **(f) Securitas et abusus prohibitio.** Ad impetus, machinas automatas, extractionem datorum et fraudem prohibendam, Via Fidei servat:
 
@@ -305,15 +310,15 @@ Haec ratio tegit situm, applicationes pro iPhone, iPad et Android, petitiones au
 
 **(i) Dona.** Pro dono, Averentium servat summam, summam optionalem pro sumptu chartae si qua est, monetam, diem, linguam paginae, genus modi solvendi (exempli gratia charta, Apple Pay vel Google Pay) et, pro charta, eius notam (exempli gratia Visa), signa et sumptum praebitoris solutionum, num acceptilatio petita sit, et num donum redditum vel impugnatum sit. Inscriptio electronica pro acceptilatione data ad Stripe it, quae acceptilationem mittit; Via Fidei tantum vestigium eius clave signatum servat. Ad probationem chartarum et fraudem prohibendam, Via Fidei etiam vestigia clave signata (numquam ipsos valores) servat inscriptionis retis, instrumenti, illius inscriptionis electronicae et chartae, cum unoquoque dono et unoquoque conatu frustrato vel obstructo. Notitiae chartae et crumenae apud Stripe inscribuntur (directe, vel per Apple Pay vel Google Pay in situ) et numquam a Via Fidei vel Averentium accipiuntur vel servantur.
 
-**(j) Epistulae electronicae.** Via Fidei epistulas electronicas mittit de ratione tua (salutatio et confirmatio inscriptionis, renovatio tesserae, securitas), de colloquiis auxilii, cum acceptilationibus donorum ubi praebitor solutionum nullam mittit, et cum denuntiationibus de hoc Pacto. Raro Averentium sodalibus nuntium de Via Fidei mittere potest; petere potes ut desinat respondendo vel scribendo ad support@averentium.com. Via Fidei epistulas mercatorias non mittit neque vestigat num epistulas aperias.
+**(j) Epistulae electronicae.** Via Fidei epistulas electronicas mittit de ratione tua (salutatio et confirmatio inscriptionis, renovatio tesserae, securitas) et de colloquiis auxilii, et te per epistulam electronicam de renovationibus Legum et condicionum et huius rationis certiorem facere potest. Raro Averentium sodalibus nuntium de Via Fidei mittere potest; petere potes ut desinat respondendo vel scribendo ad support@averentium.com. Via Fidei epistulas mercatorias non mittit neque vestigat num epistulas aperias.
 
 **(k) Tabulae assensus tui.** Cum hoc Pactum accipis: signum rationis tuae, versio, vestigium (SHA-256) textus ipsius ostensi, lingua qua ostensus est, tempus, suggestus (situs, iPhone vel iPad, vel Android), versio applicationis, vestigium clave signatum inscriptionis retis tuae, et unusquisque consensus quem dedisti. Pro recusatione arbitrii: ratio unde venit (si qua est), vestigium clave signatum inscriptionis electronicae unde missa est (numquam ipsa inscriptio), versio, dies quo accepta est et tessera auxilii (ticket) qua advenit. Pro dono, tabula doni eiusque dies ostendunt quae versio huius Pacti valuerit.
 
-**(l) Locus.** Si "Prope me" pro paroeciis eligis, vel applicationi permittis ut regionem calendarii tui eligat, locus instrumenti tui mittitur, ad circiter unum chiliometrum rotundatus, tantum ut illi petitioni respondeatur. Neque in ratione tua neque in datorum repositorio Via Fidei servatur. Tabulae petitionum hospitatoris positionem rotundatam continere possunt, quia pars est inscriptionis interretialis petitionis. Si regionem vel "Paroeciam meam" servas, illa electio, non locus tuus, cum optionibus tuis servatur. Via Fidei numquam locum tuum in occulto vestigat.
+**(l) Locus.** Si "Prope me" pro paroeciis eligis, locus instrumenti tui mittitur, ad circiter unum chiliometrum rotundatus, tantum ut illi petitioni respondeatur. Neque in ratione tua neque in datorum repositorio Via Fidei servatur. Tabulae petitionum hospitatoris positionem rotundatam continere possunt, quia pars est inscriptionis interretialis petitionis. Ad calendarium nationis tuae inveniendum, Via Fidei zona horaria instrumenti tui utitur, non loco eius; applicationes zonam horariam mittunt cum calendarium, lectiones vel orationes alicuius diei petunt, ita ut eaedem tabulae eam continere possint, sed in ratione tua non servatur. Si regionem vel "Paroeciam meam" servas, illa electio, non locus tuus, cum optionibus tuis servatur. Via Fidei numquam locum tuum in occulto vestigat.
 
 **(m) Quaesitiones.** Quod quaeris ad quaesitioni respondendum adhibetur. Cum ratione tua non servatur. In tabulis petitionum hospitatoris apparere potest.
 
-**(n) Notitiae quae in instrumento tuo manent.** Monita eorumque horae ab instrumento tuo ordinantur. Depromptiones ad usum sine conexu, ut lectiones unius hebdomadis earumque soni, in instrumento tuo servantur. Applicationes etiam signa inscriptionis tuae in repositorio tuto instrumenti servant et exemplaria paginarum servare possunt ut sine conexu operentur. Situs parvas res in navigatro tuo servat (sectio 32). Via Fidei has notitias non accipit, nisi haec ratio id dicat.
+**(n) Notitiae quae in instrumento tuo manent.** Monita eorumque horae ab instrumento tuo ordinantur. Depromptiones ad usum sine conexu, ut lectiones unius hebdomadis earumque soni, in instrumento tuo servantur. Applicationes etiam in instrumento tuo servant quas orationes ut oratas notaveris et indicem nuntiorum tuorum praeteritorum, signa inscriptionis tuae in repositorio tuto instrumenti tenent, et exemplaria paginarum et eorum quae servas retinere possunt ut sine conexu operentur. Situs parvas res in navigatro tuo servat (sectio 32). Via Fidei has notitias non accipit, nisi haec ratio id dicat.
 
 **(o) Soni orationum.** Soni ad simul orandum a machina vocis propria Averentium ex textu orationis fiunt. Petitio soni tantum inscribit quae oratio et quae vox petita sint, non quis petiverit.
 
@@ -321,25 +326,29 @@ Haec ratio tegit situm, applicationes pro iPhone, iPad et Android, petitiones au
 
 ## 32. Crustula et repositorium navigatri
 
-Situs tantum crustulis et repositorio navigatri utitur quae ad operandum vel ad electiones tuas meminisse necessaria sunt. Nullis crustulis praeconiorum, analyseos vel vestigationis utitur, neque ullis tertiorum.
+Situs tantum crustulis et repositorio navigatri utitur quae ad operandum vel ad electiones tuas meminisse necessaria sunt. Nullis crustulis praeconiorum, analyseos vel vestigationis utitur. Sola crustula alterius societatis sunt ea quae Stripe in pagina Donorum ponit, quibus Stripe adiuvatur ad fraudem in solutionibus prohibendam (sectio 35(c)).
 
-| Nomen         | Quid faciat                                                                                                                           | Quamdiu                        |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| vf_session    | Te inscriptum servat.                                                                                                                 | Donec exeas, vel 14 dies       |
-| vf_locale     | Linguam tuam meminit.                                                                                                                 | 1 annum                        |
-| vf_theme      | Speciem claram vel obscuram meminit.                                                                                                  | 1 annum                        |
-| vf_rite       | Ecclesiam tuam pro calendario meminit.                                                                                                | 1 annum, et removetur cum exis |
-| vf_dev_id     | Testimonium instrumenti fortuitum tantum ad securitatem adhibitum: ad impetus iteratos agnoscendos et instrumenta abusiva obstruenda. | 1 annum                        |
-| vf_form_flash | Post formulam frustratam, servat quae typis scripsisti (numquam tesseram) ne iterum scribere debeas.                                  | 60 secundas                    |
-| vf_app        | Paginam ex applicatione apertam notat, ut nullos nexus ad donandum ostendat.                                                          | Donec navigatrum claudas       |
+| Nomen                  | Quid faciat                                                                                                                                                                                    | Quamdiu                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| vf_session             | Te inscriptum servat.                                                                                                                                                                          | Donec exeas, vel 14 dies                      |
+| vf_locale              | Linguam tuam meminit.                                                                                                                                                                          | 1 annum, et removetur cum exis                |
+| vf_theme               | Speciem claram vel obscuram meminit.                                                                                                                                                           | 1 annum, et removetur cum exis                |
+| vf_rite                | Ecclesiam tuam pro calendario meminit.                                                                                                                                                         | 1 annum, et removetur cum exis                |
+| vf_country             | Nationem quam pro calendario elegisti meminit.                                                                                                                                                 | 1 annum, et removetur cum exis                |
+| vf_dev_id              | Testimonium instrumenti fortuitum tantum ad securitatem adhibitum: ad navigatrum ex quo iam te inscripsisti agnoscendum, ad impetus iteratos agnoscendos et ad instrumenta abusiva obstruenda. | 1 annum                                       |
+| vf_form_flash          | Post formulam frustratam, servat quae typis scripsisti (numquam tesseram) ne iterum scribere debeas.                                                                                           | 60 secundas                                   |
+| vf_app                 | Paginam ex applicatione apertam notat, ut nullos nexus ad donandum ostendat.                                                                                                                   | Donec navigatrum claudas                      |
+| stripe_mid, stripe_sid | A Stripe ponuntur, tantum in pagina Donorum, ad fraudem in solutionibus prohibendam.                                                                                                           | 1 annum (stripe_mid); 30 minutas (stripe_sid) |
 
-Repositorium navigatri: lingua orationis quam elegisti, locus tuus in sanctis et lectionibus hodiernis, et adumbratio diarii nondum missa in repositorio sessionis servantur, quod navigatrum tuum purgat cum tabulam claudis; celeritas orationis communis in repositorio locali servatur donec id purges. Quia Via Fidei notitias ad praeconia non vendit neque communicat, nihil est cui recuses; Via Fidei etiam Global Privacy Control et signa similia observat ut petitionem ne vendatur neve communicetur.
+Repositorium navigatri: lingua orationis quam elegisti, locus tuus in sanctis et lectionibus hodiernis, adumbratio diarii nondum missa et tempus quo pagina Donorum postremo sua sponte renovata est in repositorio sessionis servantur, quod navigatrum tuum purgat cum tabulam claudis; celeritas orationis communis et indicium quos nuntios de renovationibus clauseris in repositorio locali servantur donec id purges. Quia Via Fidei notitias ad praeconia non vendit neque communicat, nihil est cui recuses; Via Fidei etiam Global Privacy Control et signa similia observat ut petitionem ne vendatur neve communicetur.
+
+In applicationibus, tabula Paroecia situm ipsius paroeciae tuae ostendere potest. Ille situs suis crustulis uti et notitias secundum suam rationem secreti tuendi colligere potest; Via Fidei nihil ab eo accipit.
 
 ## 33. Quomodo notitiis utamur
 
 Via Fidei notitiis utitur ut:
 
-- (a) rationem tuam creet et administret, te inscriptum servet, et tibi optiones, praedilecta, diarium, proposita et gradus tuos ostendat;
+- (a) rationem tuam creet et administret, et aetatem tuam probet cum eam creas, te inscriptum servet, et tibi optiones, praedilecta, lectiones servatas, diarium, proposita, gradus et seriem orationum tuarum ostendat;
 - (b) facultates praebeat quas petis, ut paroecias propinquas, calendarium regionis tuae, monita, depromptiones ad usum sine conexu et sonos ad simul orandum;
 - (c) petitionibus auxilii respondeat;
 - (d) dona tractet, inscribat et, ubi debetur, reddat, et tabulas rationum servet;
@@ -362,8 +371,8 @@ Via Fidei notitiis utitur ut:
 
 - (a) **Praebitores ministeriorum** qui notitias pro Averentium ex contractu et tantum ex eius mandatis tractant: Railway (hospitium, datorum repositorium et tabulae technicae, in Civitatibus Foederatis) et Resend (traditio epistularum electronicarum, in Civitatibus Foederatis). Averentium a praebitoribus suis postulat ut notitias saltem tam bene tueantur quam haec ratio.
 - (b) **Officium auxilii Averentium,** quod pars est Averentium et in eodem genere hospitii operatur, pro petitionibus auxilii.
-- (c) **Praebitor solutionum.** Stripe, pro donis, quae tantum in situ dantur (Apple Pay et Google Pay ibi etiam per Stripe eunt). Stripe notitias solutionis tuae directe a te accipit et eis secundum suam rationem secreti servandi utitur.
-- (d) **Apple et Google** cum tabernis applicationum, App Attest vel Play Integrity, tabulis geographicis vel systematibus nuntiorum eorum uteris, secundum suas rationes secreti servandi.
+- (c) **Praebitor solutionum.** Stripe, pro donis, quae tantum in situ dantur (Apple Pay et Google Pay ibi etiam per Stripe eunt). Stripe directe a te accipit notitias solutionis tuae et, in pagina Donorum, notitias de navigatro et instrumento tuo et de modo quo ea pagina uteris, quibus ad fraudem prohibendam utitur. Haec omnia secundum suam rationem secreti tuendi tractat.
+- (d) **Apple et Google** cum tabernis applicationum, App Attest vel Play Integrity, tabulis geographicis vel systematibus nuntiorum eorum uteris, secundum suas rationes secreti tuendi.
 - (e) **Lex.** Auctoritates, tribunalia aliique ubi lex id postulat, ad processibus iuridicis validis respondendum, vel ubi Averentium bona fide credit patefactionem necessariam esse ad salutem cuiusvis hominis tuendam, ad fraudem vel quaestiones securitatis investigandas, vel ad hoc Pactum exsequendum.
 - (f) **Successor,** si totum vel pars negotii Averentium venditur, coniungitur vel transfertur, secundum hanc rationem.
 - (g) **Quivis alius, cum consensu tuo** vel iussu tuo, ut cum paginam communicas.
@@ -373,20 +382,21 @@ Via Fidei notitiis utitur ut:
 Si ius Europaeum vel Britannicum de datis tuendis valet, Averentium nititur:
 
 - **contractu:** ad rationem tuam et facultates quas petis, auxilium et dona praebenda (articulus 6(1)(b) GDPR);
-- **consensu expresso:** ad notitias servandas quae persuasiones tuas religiosas ostendere possunt, dato cum rationem creas vel primum hoc Pactum accipis (articuli 6(1)(a) et 9(2)(a) GDPR), et consensu pro loco et nuntiis, per interrogationes instrumenti tui dato. Consensum quovis tempore revocare potes; revocatio ea quae antea facta sunt non afficit;
-- **legitimis commodis:** ad Via Fidei tutam servandam, fraudem et abusum prohibendum, errores corrigendos, testimonium assensus tui huic Pacto servandum et petitiones iuridicas defendendas (articulus 6(1)(f) GDPR); et
+- **consensu expresso:** ad notitias servandas quae persuasiones tuas religiosas ostendere possunt, dato cum rationem creas vel hoc Pactum ut sodalis accipis (sectio 2; articuli 6(1)(a) et 9(2)(a) GDPR), et consensu pro loco et nuntiis, per interrogationes instrumenti tui dato. Consensum quovis tempore revocare potes; revocatio ea quae antea facta sunt non afficit;
+- **legitimis commodis:** ad aetatem tuam probandam cum rationem creas, ad Via Fidei tutam servandam, fraudem et abusum prohibendum, errores corrigendos, testimonium assensus tui huic Pacto servandum et petitiones iuridicas defendendas (articulus 6(1)(f) GDPR); et
 - **obligatione legali:** ad tabulas rationum servandas et petitionibus legitimis respondendum (articulus 6(1)(c) GDPR).
 
-Nomen tuum et inscriptionem electronicam dare necesse est ut rationem crees; sine eis Via Fidei tamen ut hospes uti potes.
+Nomen tuum et inscriptionem electronicam dare necesse est ut rationem crees; sine eis tamen situ ut hospes uti potes.
 
 ## 37. Quamdiu notitias servemus
 
 | Notitiae                                                                                                                | Quamdiu                                                                                                                                                                                                                                                                                                                      |
 | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ratio, optiones, praedilecta, diarium, proposita, gradus, imago                                                         | Donec ea vel rationem tuam deleas                                                                                                                                                                                                                                                                                            |
+| Ratio, optiones, praedilecta, lectiones servatae, diarium, proposita, gradus, imago                                     | Donec ea vel rationem tuam deleas                                                                                                                                                                                                                                                                                            |
+| Dies quibus orasti                                                                                                      | Dum ad seriem tuam praesentem numerantur et per 60 dies post finem seriei, vel donec eos vel rationem tuam deleas                                                                                                                                                                                                            |
 | Inscriptiones in situ                                                                                                   | Donec exeas, vel 14 dies post inscriptionem; statim removentur cum ex omnibus instrumentis exis, tesseram mutas vel rationem deles                                                                                                                                                                                           |
 | Inscriptiones in applicationibus                                                                                        | Donec exeas, vel 60 dies sine usu; statim removentur ut supra                                                                                                                                                                                                                                                                |
-| Instrumenta ex quibus te inscripsisti (vestigium clave signatum)                                                        | 400 dies post postremam eius instrumenti inscriptionem                                                                                                                                                                                                                                                                       |
+| Instrumenta ex quibus te inscripsisti (vestigium clave signatum)                                                        | 400 dies postquam illud instrumentum postremo se inscripsit vel tesseram tuam renovavit                                                                                                                                                                                                                                      |
 | Nexus ad tesseram renovandam et ad confirmandum                                                                         | 15 minutae et 24 horae; deinde delentur                                                                                                                                                                                                                                                                                      |
 | Numeratores petitionum (inscriptio retis, signum rationis)                                                              | Donec spatium eorum finiatur (ad summum unum diem), deinde intra 7 dies delentur                                                                                                                                                                                                                                             |
 | Tabulae securitatis                                                                                                     | 1 annum                                                                                                                                                                                                                                                                                                                      |
@@ -406,11 +416,11 @@ Averentium notitias diutius servare potest ubi lex id postulat, vel ubi ad petit
 
 Rationem tuam quovis tempore delere potes: in applicatione (Pagina tua, deinde Rationis administratio, deinde Rationem dele), in situ (Optiones, deinde Rationem dele), vel gradus sequendo apud https://etviafidei.com/account-deletion. Si te inscribere non potes, tesseram prius renova, vel scribe ad support@averentium.com.
 
-Deletio rationis tuae statim delet nomen tuum et inscriptionem electronicam, tesseram, optiones, praedilecta, inscriptiones diarii, proposita, gradus et imaginem, te ex omnibus instrumentis exire facit, et colloquia auxilii Via Fidei a te inscripto facta delet. Manent tantum quae sectio 37 enumerat pro suo cuiusque tempore: tabula, sine nomine tuo vel inscriptione electronica, rationem deletam esse; tabulae assensus tui; tabulae donorum; tabulae securitatis et aliae tabulae donec exspirent; et exemplaria tutelae donec substituantur. Petitiones auxilii quas non inscriptus misisti deleri possunt petitione ad support@averentium.com facta.
+Deletio rationis tuae statim delet nomen tuum et inscriptionem electronicam, tesseram, optiones, praedilecta, lectiones servatas, inscriptiones diarii, proposita, gradus, seriem orationum et imaginem, te ex omnibus instrumentis exire facit, et colloquia auxilii Via Fidei a te inscripto facta delet. Manent tantum quae sectio 37 enumerat pro suo cuiusque tempore: tabula, sine nomine tuo vel inscriptione electronica, rationem deletam esse; tabulae assensus tui; tabulae donorum; tabulae securitatis et aliae tabulae donec exspirent; et exemplaria tutelae donec substituantur. Petitiones auxilii quas non inscriptus misisti deleri possunt petitione ad support@averentium.com facta.
 
 ## 39. Iura et electiones tuae
 
-**Omnes.** Notitias rationis tuae in Optionibus videre, corrigere et delere potes, quamlibet inscriptionem diarii, propositum, gradum vel praedilectum delere, locum et nuntios in optionibus instrumenti tui exstinguere, et rationem tuam delere. Ab Averentium exemplar notitiarum tuarum petere, vel quamlibet aliam quaestionem de eis ponere potes, apud support@averentium.com.
+**Omnes.** Notitias rationis tuae in Pagina tua eiusque optionibus videre potes, nomen tuum in applicationibus et tesseram optionesque tuas in applicationibus et in situ mutare, quamlibet inscriptionem diarii, propositum, gradum, praedilectum vel lectionem servatam delere, seriem orationum tuarum in applicationibus delere (Pagina tua, deinde Optiones paginae tuae), locum et nuntios in optionibus instrumenti tui exstinguere, et rationem tuam delere. Ad corrigenda ea quae per te mutare non potes, ut inscriptionem electronicam tuam, ad exemplar notitiarum tuarum obtinendum, vel ad quamlibet aliam quaestionem de eis ponendam, scribe ad support@averentium.com.
 
 **Spatium Oeconomicum Europaeum, Regnum Unitum et Helvetia.** Ius habes notitias tuas adeundi, eas corrigendi, eas delendas curandi, earum tractationem limitandi vel ei obiciendi, eas forma portabili accipiendi, et consensum quovis tempore revocandi. Etiam ius habes querendi apud auctoritatem de datis tuendis loci ubi habitas vel laboras.
 
@@ -424,6 +434,7 @@ Per postremos 12 menses, et tempore collectionis, Via Fidei has categorias notit
 
 - signa identitatis (nomen, inscriptio electronica, signum rationis, inscriptio retis, testimonium instrumenti);
 - tabulae clientium (nomen, inscriptio electronica, tabulae donorum);
+- notitiae de aetate (mensis et annus nativitatis, qui cum rationem creas quaeruntur, tantum ad aetatem tuam probandam adhibentur neque servantur);
 - notitiae mercatoriae (tabulae donorum);
 - actio in interrete vel aliis retibus electronicis (inscriptiones, tabulae securitatis, tabulae petitionum);
 - locus geographicus approximatus (locus rotundatus, tantum ad petitionem adhibitus);
@@ -447,7 +458,7 @@ Via Fidei ex Civitatibus Foederatis administratur, et notitiae in Civitatibus Fo
 
 ## 44. Mutationes huius rationis
 
-Averentium hanc rationem renovare potest novam versionem huius Pacti secundum sectionem 23 edendo. Si mutatio notitiis iam collectis modo substantialiter diverso uteretur, Averentium prius assensum vel consensum tuum petit.
+Averentium hanc rationem renovare potest novam versionem huius Pacti secundum sectionem 23 edendo, et sodales de unaquaque renovatione certiores facit. Cum Legibus et condicionibus assentiris, huic quoque rationi et, ut sectio 23 explicat, posterioribus eius versionibus assentiris. Si mutatio notitiis iam collectis modo substantialiter diverso utatur, Averentium prius assensum vel consensum tuum petit.
 
 ## 45. Contactus et querelae
 
@@ -467,7 +478,7 @@ Donum est solutio voluntaria AVERENTIUM LLC facta ad Via Fidei sustinendam.
 
 ## 47. Quomodo dona solvantur
 
-- (a) **In situ,** dona a Stripe tractantur. Notitiae chartae vel crumenae tuae ad Stripe eunt, secundum condiciones et rationem secreti servandi Stripe, non ad Averentium. Apple Pay et Google Pay offeruntur ubi instrumentum tuum ea sustinet.
+- (a) **In situ,** dona a Stripe tractantur. Notitiae chartae vel crumenae tuae ad Stripe eunt, secundum condiciones et rationem secreti tuendi Stripe, non ad Averentium. Apple Pay et Google Pay offeruntur ubi instrumentum tuum ea sustinet.
 - (b) **Dona tantum in situ dantur.** Applicationes Via Fidei dona non accipiunt, neque quidquam per App Store vel Google Play emitur vel datur.
 - (c) Summa, moneta et summa sumptus chartae, si qua est, ostenduntur antequam confirmes. Donum confirmas solutionem perficiendo.
 
@@ -496,7 +507,7 @@ Pete intra 60 dies a dono scribendo ad support@averentium.com cum die, summa et 
 
 ## 52. Acceptilationes et tabulae
 
-Acceptilatio per epistulam electronicam a Stripe, vel ab Averentium, mittitur. Pars 2 explicat quid Averentium de dono servet et quamdiu.
+Si inscriptionem electronicam cum dono tuo das, Stripe acceptilationem ad eam mittit. Pars 2 explicat quid Averentium de dono servet et quamdiu.
 
 ## 53. Tributa
 

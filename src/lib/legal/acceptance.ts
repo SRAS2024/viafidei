@@ -15,13 +15,13 @@ import { prisma } from "../db/client";
 import { logger } from "../observability";
 import { getPurposeKey } from "../security/keys";
 import {
-  AGREEMENT_CHANGE_SUMMARY,
   AGREEMENT_EARLIER_VERSIONS,
   AGREEMENT_EFFECTIVE_DATE,
   AGREEMENT_GOVERNING_LOCALE,
   AGREEMENT_MATERIAL,
   AGREEMENT_TEXT_LOCALES,
   AGREEMENT_VERSION,
+  agreementChangeSummary,
   agreementTextFor,
   currentAgreement,
   englishAgreement,
@@ -41,10 +41,17 @@ export type AgreementMethod = (typeof AGREEMENT_METHODS)[number];
  */
 export const AGREEMENT_RECORD_RETENTION_MS = 1830 * 24 * 60 * 60 * 1000;
 
+/**
+ * What an acceptance gives. The one control, "I Agree with Terms & Conditions", gives both,
+ * because section 2 of the text says so; the apps 1.2 to 1.3.1 ask in two boxes.
+ */
 export interface AgreementConsents {
-  /** The Agreement, including section 21, and acknowledging the Privacy Policy. */
+  /** The whole Agreement, with section 21 and the Privacy Policy (section 2). */
   agreement: true;
-  /** Keeping saved items that may show the member's faith (sections 29 and 36). */
+  /**
+   * Keeping what a member saves and the days they pray, which may show their faith
+   * (sections 2, 29 and 36).
+   */
   faith: true;
 }
 
@@ -84,7 +91,7 @@ export function ensureAgreementVersionStored(db: PrismaClient = prisma): Promise
               englishSha256: english.sha256,
               effectiveAt: new Date(`${AGREEMENT_EFFECTIVE_DATE}T00:00:00.000Z`),
               material: AGREEMENT_MATERIAL,
-              changeSummary: AGREEMENT_CHANGE_SUMMARY,
+              changeSummary: agreementChangeSummary(locale),
             },
             select: { sha256: true },
           });

@@ -1,264 +1,323 @@
 # Via Fidei Agreement: how it is versioned, shown, accepted, translated and re-accepted
 
-> **Built (agreement lane, branch claude/vf-agreement-2026-11-28).** Where the build differs from
-> the plan below, the build is what runs:
+> **What runs (version 2026-12-12, with the apps 1.4).** One document, one version, one hash per
+> language; members meet it as two pages and agree to it with one control.
 >
-> - Tables: `AgreementVersion` and `AgreementAcceptance` (migration 0187, append-only triggers in a
->   guarded block; an acceptance may only gain `accountDeletedAt`, and is deletable only 5 years
->   after it). `LegalOptOut` is not built yet (arbitration opt-outs arrive by email to the desk;
->   the desk keeps them until a structured hand-off is added). The age question (section 4) is
->   built on `/register` and `POST /api/v1/auth/register` (branch claude/vf-app-readiness-2026-12-05;
->   §4 below, "Age").
-> - Apps (owner, 2026-12-04): `GET /api/v1/agreement` asked with the apps' `X-Client` header leaves
->   the key point about gifts out of `screen.keyPoints` (by its id `gifts`,
->   `src/lib/legal/key-points.ts`) and marks Part 3 `websiteOnly` with `websiteOnlyNote`; the apps
->   fold Part 3 closed under that note. The text and its hashes are unchanged (docs/api-v1.md §7.5).
-> - Code: `src/lib/legal/agreement.ts` (version `2026-12-06`, effective `2026-12-06`,
->   non-material: sections 16 and 38 name the apps' exact path to delete an account; the first
->   published version, `2026-12-04`, was material; text from
->   `src/lib/legal/agreement-text.generated.ts`, generated from the Markdown by
->   `scripts/legal/build-agreement-text.mjs`; a test fails if they differ), `acceptance.ts`,
->   `markdown.ts` (parts/sections with anchors `terms-of-use`, `privacy-policy`, `giving`,
->   `section-N`, and before each section an alias named like its English heading, e.g.
->   `38-deleting-your-account`).
-> - Re-acceptance (§6, built 2026-12-06): an acceptance counts while it is of the current
->   version, or of an earlier one with every version since non-material
->   (`versionsStillAccepted` in `acceptance.ts`). The earlier versions are those listed in
->   `AGREEMENT_EARLIER_VERSIONS` (agreement.ts; when the version moves, the replaced one goes
->   first there) and those with a stored English row; a version is material if either says so.
->   Each server start stores the current version's rows (`runStartupTasks`), as §2 says.
-> - Website: `/agreement`, `/agreement/{version}`, `/privacy` (Part 2), footer link "Agreement",
->   both boxes on `/register` (recorded in the account's transaction), the acceptance screen
->   `/agreement/accept` after sign-in (Accept, Log out, Delete my account instead), member pages
->   under /profile (not Settings) send an unaccepted member there. Admin: `/admin/agreement`.
-> - API: `GET /api/v1/agreement?locale=`, `POST /api/v1/agreement/accept` (not `/me/agreement`),
->   `agreement` on `/me`, login and register; register requires `agreement`; 403
->   `agreement_required` on `PATCH /me`, `PATCH /me/settings`, `PUT /me/favorites/…`,
->   `PUT /me/photo`, `POST /me/journal`, `PATCH /me/journal/{id}` and `PUT /me/readings/{date}`
->   (docs/api-v1.md §7.5). The website's own writes to saved items, the journal, goals,
->   milestones and the photo are refused the same way until it is accepted (`agreementWriteRefusal`
->   in `src/lib/legal/web-gate.ts`: 403 `agreement_required`, or a plain form sent to the screen),
->   and sign-in always passes through the screen.
-> - Gates in §1 done in code: 1 (daily sweep in the web server, `src/lib/data/retention-timer.ts`),
->   2 (website rounding), 4 (`account.deletion.kept` in 12 languages), 8, 9 (robots.txt AI
->   crawlers). Still for the owner/orchestrator: 3 (optional), 5, 6, 7 (give lane), 10 (apps).
+> - Text: `docs/legal/via-fidei-agreement.<locale>.md`, English governing. Code:
+>   `src/lib/legal/agreement.ts` (version, effective date, material, what changed in each language,
+>   earlier versions), `src/lib/legal/agreement-text.generated.ts` (made from the Markdown by
+>   `scripts/legal/build-agreement-text.mjs`; a test fails if they differ), `acceptance.ts` (records
+>   and standing), `markdown.ts` (parts and sections with the anchors `terms-of-use`,
+>   `privacy-policy`, `giving`, `section-N`, and before each section an alias named like its English
+>   heading, e.g. `38-deleting-your-account`), `pages.ts` (which parts each page shows), `changes.ts`
+>   (what a member is told about an update).
+> - Versions so far: `2026-12-04` (the first published, material), `2026-12-06` (non-material: the
+>   exact path to delete an account in sections 16 and 38), `2026-12-12` (material: agreeing to the
+>   Terms & Conditions is agreeing to the Privacy Policy, members are told of every update, and the
+>   Privacy Policy names the age question, saved readings and the prayer streak).
+> - Pages: `/terms` (the opening, Part 1 and Part 3), `/privacy` (Part 2), `/agreement` (the complete
+>   text), `/agreement/{version}` (every published version). Footer: "Terms" and "Privacy".
+> - The one control, "I Agree with Terms & Conditions", on `/register` (the acceptance is recorded in
+>   the account's transaction), on `/agreement/accept` and in the apps from 1.4 (§4). Member pages
+>   under /profile (not Settings) send a member who has not accepted to `/agreement/accept`, and
+>   sign-in always passes through it.
+> - API: `GET /api/v1/agreement?locale=`, `POST /api/v1/agreement/accept`, `agreement` on `/me`, login
+>   and register; register requires `agreement`. Account writes answer 403 `agreement_required` until
+>   the member has accepted (docs/api-v1.md §7.5 lists them). The website's own writes to saved items,
+>   the journal, goals, milestones and the photo are refused the same way (`agreementWriteRefusal` in
+>   `src/lib/legal/web-gate.ts`: 403 `agreement_required`, or a plain form sent to the page).
+> - The apps never mention giving (owner, 2026-12-04): asked with the apps' `X-Client` header,
+>   `GET /api/v1/agreement` leaves the key point about gifts out of `screen.keyPoints` (by its id
+>   `gifts`, `src/lib/legal/key-points.ts`) and marks Part 3 `websiteOnly` with `websiteOnlyNote`; the
+>   apps fold Part 3 closed under that note. The text and its hashes are unchanged.
+> - Tables: `AgreementVersion` and `AgreementAcceptance` (migration 0187), `LegalOptOut` (migration
+>   0188). Admin: `/admin/agreement`.
 
-The text is `docs/legal/via-fidei-agreement.en.md` (English, governing). This file is the build
-contract for the lanes that implement it (api part 3 for the tables and API, apps for the screens,
-web for the site). Migration range for this work: 0187-0189 (CONVENTIONS.md). Help's equivalent,
-which this follows, is `docs/legal/assent-process.md` and `web/src/lib/legal/*` in the Help repo.
+The text is `docs/legal/via-fidei-agreement.en.md` (English, governing) and its 11 translations. This
+file is the written rule for whoever changes the text, the pages, the control or the notices. Help's
+equivalent, which this followed, is `docs/legal/assent-process.md` and `web/src/lib/legal/*` in the
+Help repo.
 
 ## 1. Before the Agreement is published (privacy-truth gates)
 
-Part 2 describes the system as it will be when these are done. Publish only after every item is
-merged and live, or change the text first.
+The text describes the product as it is on the day a version takes effect. Nothing goes out before
+what it says is true, or the text changes first.
 
-1. **Retention sweeps, scheduled daily** (the cleanup route `/api/internal/cleanup` has no caller in
-   the repo; give it one: a Railway cron or the web server's own timer, like the support outbox timer):
-   - `pruneOldErrorLogs(90)` (exists in `src/lib/data/error-log.ts`, never called);
-   - `SecurityEvent` rows older than 365 days (no sweep exists; `BannedDevice.securityEventId` is
-     `SetNull`, so blocks survive);
-   - `RateLimitBucket` rows with `resetAt` in the past (exists, today only by 0.5% chance per request);
-   - expired `Session`, `AppSession`, reset and verification tokens (exists for most; add AppSession);
-   - `LegalAcceptance`/`LegalOptOut` rows whose account was deleted more than 5 years ago.
-2. **Location rounding.** Web `ParishLocator` and both apps round latitude/longitude to 2 decimals
-   before calling `/api/parishes/near` or `/api/v1/parishes/near` (and any region lookup), and the
-   apps send no Authorization header on those public calls (section 31(l); store answers precondition 1).
-3. **No raw address or typed email in error-log text.** The login brute-force summary in
-   `src/app/api/auth/login/route.ts` writes the IP and the typed email into `ErrorLog.message`.
-   Either hash them (preferred) or leave the 90-day sweep as the only limit (section 31(g) allows
-   either; hashing is better data minimisation).
-4. **`/account-deletion` and Settings wording** (api lane, `src/lib/i18n/dictionaries/account.ts`,
-   key `account.deletion.kept`): today it says nothing is kept except a deletion record. Change it in
-   all 12 languages to match section 38: agreement records, gift records, security records and logs
-   until they expire, and backups until replaced.
-5. **Backups.** Confirm Railway Postgres backup settings and set retention to 90 days or less
-   (section 37). Off-platform copies (for example `~/Developer/via-fidei-backups/` from the November
-   bot clean-up) are deleted when no longer needed, or kept under the same 90-day rule.
-6. **Hosting facts.** Confirm the Railway service region is in the United States and the Resend
-   sending region is us-east-1; sign Railway's and Resend's data processing agreements; record each
-   provider's Data Privacy Framework status (section 43).
-7. **Gift records** (give-support lane): store only the fields in section 31(i); no card brand or
-   last four digits unless section 31(i) is changed first.
-8. **Footer and pages:** footer shows "© {year} Averentium LLC" and links Agreement, Privacy, Sources,
-   Support, Give. `/agreement` renders the whole Agreement; `/privacy` renders Part 2 (replace the
-   current plain-language page); `/agreement/{version}` serves every published version permanently.
-9. **robots.txt**: add a machine-readable text-and-data-mining reservation (for example disallow
-   GPTBot, CCBot, Google-Extended, ClaudeBot, PerplexityBot, Applebot-Extended), matching section 11(f).
-10. **Remote push, analytics and crash SDKs** stay out of the apps (store answers preconditions 2-4).
+1. **Retention sweeps, every day**, by the web server itself (`src/lib/data/retention-timer.ts`,
+   rules in `retention.ts`), as section 37 says: error logs 90 days, security records 1 year, request
+   counters, expired sign-ins and links, agreement records and opt-outs 5 years after the account is
+   deleted, unfinished gifts 30 days, gift records 7 years, and the days of a prayer streak 60 days
+   after it ended.
+2. **Location rounding.** The website and both apps round latitude and longitude to 2 decimals before
+   a "Near me" request, and the apps send no Authorization header on those public calls (section
+   31(l)).
+3. **No raw address or typed email in error-log text** where a hash will do. The login brute-force
+   summary in `src/app/api/auth/login/route.ts` writes the address and the typed email into
+   `ErrorLog.message`; section 31(g) says so, and the 90-day sweep is the limit.
+4. **`/account-deletion` and Settings wording** (`src/lib/i18n/dictionaries/account.ts`): what is
+   erased and what is kept, in all 12 languages, matches sections 37 and 38.
+5. **Backups.** Railway Postgres backups are kept 90 days or less (section 37). Off-platform copies
+   are deleted when no longer needed, or kept under the same 90-day rule.
+6. **Hosting facts, for the owner to confirm** (section 43): that the Railway service region and the
+   Resend sending region are in the United States, that Railway's and Resend's data processing
+   agreements are signed, and that each provider's Data Privacy Framework status is recorded.
+7. **Gift records** hold only the fields in section 31(i): the card's brand, never its last four
+   digits.
+8. **Footer and pages.** The footer shows "© {year} Averentium LLC" and links Give, Support, Sources,
+   Terms and Privacy. `/terms` shows the opening, Part 1 and Part 3, and `/privacy` shows Part 2; each
+   links to the other in the line under its title. `/agreement` shows the complete text, and
+   `/agreement/{version}` serves every published version permanently. These addresses are in the app
+   stores' consoles, in installed apps and in the words of earlier versions, so they keep working:
+   `/privacy`, `/privacy#section-38`, `/privacy#38-deleting-your-account`, `/agreement`,
+   `/agreement#giving`, `/agreement#section-21`.
+9. **robots.txt** carries the machine-readable text-and-data-mining reservation of section 11(f).
+10. **Remote push, analytics and crash SDKs** stay out of the apps
+    (`docs/legal/store-privacy-answers.md`, preconditions 2 to 4).
+
+What version 2026-12-12 says that has to be live with it:
+
+| Agreement         | What makes it true                                                                                                                                                                                                                                              |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2                 | The one control with exactly the words section 2 quotes, on the website and in the apps from 1.4; `consents` with both values (§4).                                                                                                                             |
+| 3(e), 23, 31(j)   | Every version is told to members: the acceptance page for a material one, the one-time notice for any other (§6).                                                                                                                                               |
+| 5(c), 31(e)       | **Log out of every device** in the website's Settings and in the apps' Profile settings. There is no list of devices, and the text promises none.                                                                                                               |
+| 31(c), 37, 38, 39 | The days prayed: `UserPrayerDay` (migration 0197) keeps the date and nothing else; the daily sweep deletes the days of a streak 60 days after it ended; **Erase prayer streak** is in the apps under Profile, then Profile settings; deletion takes them along. |
+| 31(a), 33(a), 40  | The age question at sign-up is used once and neither stored nor logged (§4, "Age").                                                                                                                                                                             |
+| 32                | Every cookie and every item of browser storage the website uses is named there (§8, the storage test).                                                                                                                                                          |
 
 ## 2. Versions and storage
 
-- `LEGAL_AGREEMENT_VERSION`: an ISO date string, for example `2026-12-15`. The Markdown carries
-  `{{VERSION}}` and `{{EFFECTIVE_DATE}}`; the build replaces both, and a unit test fails if either
-  token survives in any served text or if the version in code and the served text differ.
-- Canonical text: the English Markdown, normalised to Unicode NFC with LF line endings and no trailing
-  spaces. `sha256` = SHA-256 of its UTF-8 bytes, lowercase hex. Every translation has its own hash.
-- Migration 0187 `legal_agreement_versions` (`@idempotent-recoverable`):
-  `LegalDocumentVersion { id, version, locale, title, body, sha256, effectiveAt, material Boolean,
-changeSummary String?, englishSha256, createdAt }`, unique `(version, locale)`. Rows are
-  insert-only: a trigger refuses UPDATE and DELETE (as Help's `legal_document_versions`).
-- On server start, insert any missing version/locale rows from code; if a stored row at the current
-  version has a different hash from the code, raise a critical admin alert and refuse acceptances of
-  that version until the version moves (Help's rule: words never change without a new version).
-- Migration 0188 `legal_acceptances`:
-  `LegalAcceptance { id, userId String? (plain text, no FK, so it survives deletion),
-giftReference String?, version, englishSha256, shownLocale, shownSha256, consents Json
-({"agreement":true,"faith":true}), method ("web-signup"|"web-signin"|"app-signup"|"app-signin"|
-"reaccept"|"gift"), platform ("web"|"ios"|"android"), appVersion String?, ipHmac String?,
-documentsOpened Json? (which links were opened, with times), noticeShown String? (version of the
-change summary shown), acceptedAt, accountDeletedAt DateTime? }`. Insert-only except
-  `accountDeletedAt` (set by `deleteAccount`) and the 5-year purge.
-- `LegalOptOut { id, kind ("arbitration"), userId?, emailHmac (HMAC-SHA256, purpose `legal-email`; the
-address is never stored), version, receivedAt, firstAcceptedAt?, ticketRef?, recordedBy, createdAt,
-accountDeletedAt? }` (migration 0188, built). Append-only by trigger except `accountDeletedAt`; purged
-  5 years after the account is deleted (or after receipt with no account). An opt-out arrives by email
-  to support@averentium.com and becomes an Averentium Console ticket; an admin records it from the
-  ticket at /admin/agreement (form "Record opt-out"), which says whether it came within 30 days of the
-  first acceptance, and confirms it to the member by email from the desk. A signed console action that
-  records it without the Via Fidei admin page is a later step.
-- `ipHmac` = HMAC-SHA256 of the client IP with an HKDF key of purpose `legal-ip` from
+- `AGREEMENT_VERSION` is an ISO date, the day the version goes live, and `AGREEMENT_EFFECTIVE_DATE` is
+  the same day. If a deploy slips to another day, both move before any server starts with them. The
+  Markdown carries `{{VERSION}}` and `{{EFFECTIVE_DATE}}`; the code fills them in, the date in the
+  text's own language.
+- Canonical text: the Markdown with both filled in, normalised to Unicode NFC with LF line endings and
+  no trailing spaces. `sha256` = SHA-256 of its UTF-8 bytes, lowercase hex. Every translation has its
+  own hash; an acceptance always names the English one.
+- `AgreementVersion { version, locale, title, body, sha256, englishSha256, effectiveAt, material,
+changeSummary, createdAt }`, unique `(version, locale)`: one row per language, each with its own
+  words, its own hash and what changed in its own language. Rows are insert-only: triggers refuse
+  UPDATE and DELETE.
+- Each server start (`runStartupTasks`), and each acceptance before it is recorded, writes the current
+  version's missing rows and compares every language's stored hash with the code's. From the first
+  start on, the version's words, its material flag and its summaries are fixed. **If one language's
+  words then differ, `legal.agreement.text_changed_without_new_version` is logged as critical and every
+  acceptance is refused, in every language: no one can create an account.** The words never change
+  without a new version. A local or test database that stored a draft of the current version refuses
+  in the same way until it is made anew.
+- `tests/legal/published-versions.test.ts` lists every version with its hashes in all 12 languages, so
+  a change to a published text fails before it is deployed.
+- `AgreementAcceptance { userId (plain text, no foreign key, so it outlives the account), version,
+sha256 (English), shownLocale, shownSha256, locale, consents ({"agreement":true,"faith":true}),
+method ("web-signup" | "web-signin" | "app-signup" | "app-signin"), platform ("web" | "ios" |
+"android"), appVersion, ipHmac, acceptedAt, accountDeletedAt }`. Insert-only, except that it may gain
+  `accountDeletedAt`; deletable only 5 years after that.
+- `ipHmac` = HMAC-SHA256 of the client's network address with an HKDF key of purpose `legal-ip` from
   `src/lib/security/keys.ts`. A plain SHA-256 of an IPv4 address can be reversed by trying all
   addresses; a keyed hash cannot without the key.
-- Admin console: Agreement versions (read-only), acceptances per member (with the exact text by
-  version), opt-outs; downloadable as JSON for a custodian of records.
+- `LegalOptOut { kind ("arbitration"), userId?, emailHmac (purpose `legal-email`; the address is never
+  stored), version, receivedAt, firstAcceptedAt?, ticketRef?, recordedBy, createdAt,
+accountDeletedAt? }`. Append-only except `accountDeletedAt`; purged 5 years after the account is
+  deleted (or after receipt with no account). An opt-out arrives by email to support@averentium.com
+  and becomes an Averentium Console ticket; an admin records it from the ticket at /admin/agreement
+  (form "Record opt-out"), which says whether it came within 30 days of the first acceptance, and
+  confirms it to the member by email from the desk.
+- Admin console: the versions (read-only, each linked to its page), acceptances per member, opt-outs.
 
 ## 3. Where it is shown
 
-| Moment                             | Website                                                                                                                                                                                                                                                                          | Apps                                                                                                                                                                                                                                                                  |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Creating an account                | On `/register`, after the details and before "Create account": the agreement block below. The account is created and the acceptance recorded in one transaction.                                                                                                                 | Sign-up flow, after details, before the account is created: the Agreement screen. `POST /api/v1/auth/register` requires `agreement:{version, sha256, shownLocale, shownSha256, consents}` and refuses a stale version with `409 {error:{code:"agreement_outdated"}}`. |
-| First sign-in on a platform        | If the member has no acceptance of the current version: a full-page Agreement screen right after sign-in.                                                                                                                                                                        | First sign-in in the app, whether or not the member accepted on the website: the Agreement screen once (owner's request: "the first time on the app"). Later sign-ins on that platform skip it while the version is current.                                          |
-| Existing members (once, at launch) | Next sign-in, or next page view while signed in: the Agreement screen.                                                                                                                                                                                                           | Same.                                                                                                                                                                                                                                                                 |
-| New material version               | Re-acceptance screen with "What changed" first.                                                                                                                                                                                                                                  | Same.                                                                                                                                                                                                                                                                 |
-| Visitor giving                     | Sign-in-wrap line directly above the pay button: "By giving, you agree to the Via Fidei Agreement, including Part 3 (Giving) and the arbitration agreement in section 21." with a link. The acceptance is recorded against the gift (`giftReference` = Stripe PaymentIntent id). | Apps: no gifts, no Give screen and no link to /give (owner, 2026-11-28).                                                                                                                                                                                              |
+| Moment                                        | Website                                                                                                                                                                                                                                                                                                       | Apps from 1.4                                                                                                                                                                                                                 |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Creating an account                           | `/register`: the one control directly above **Create account**. The account and the acceptance are written in one transaction.                                                                                                                                                                                | The same on the one sign-up page. `POST /api/v1/auth/register` requires `agreement: { version, sha256, shownLocale?, consents }` and refuses a version that is not current with 409 `agreement_outdated`.                     |
+| A member whose acceptance does not count here | `/agreement/accept` at the next sign-in or member page. One acceptance, made anywhere, is enough on the website. A member who has never accepted any version is told what changed only by a material one; otherwise the page just asks: "To keep using your account, please agree to the Terms & Conditions." | The acceptance page once on each platform, whether or not the member accepted on the website (owner: "the first time on the app").                                                                                            |
+| A new **material** version                    | `/agreement/accept`: "The Terms & Conditions were updated", **What changed** (the summary of every version since the one the member accepted), the one control, **Continue**, Log out, Delete my account instead.                                                                                             | One page: what changed, the one control, **Continue**, Not now, Delete my account instead. Until then the app reads and prays as usual and keeps the member's changes waiting.                                                |
+| A new version that is **not material**        | Once, at the top of Profile: the same title, the day, what changed, **Read the Terms & Conditions**, **OK** (§6).                                                                                                                                                                                             | Once, as the phone's own alert at launch or after sign-in: the same title, what changed, Read, OK; never over a prayer (§6).                                                                                                  |
+| Reading the text                              | Footer: Terms, Privacy. The control's link opens `/terms` in a new tab.                                                                                                                                                                                                                                       | The control's link opens the app's own Terms & Conditions over the form; the Privacy Policy is linked at its top. Signed in: Profile, then Account management. Works signed out and offline once saved, never in the browser. |
+| A visitor's gift                              | A line above the pay button: "By giving, you agree to the Via Fidei Agreement …", with a link to `/agreement#giving`. The gift's record and date show which version applied (section 31(k)).                                                                                                                  | No gifts, no Give page and no link to one (owner, 2026-11-28).                                                                                                                                                                |
 
-Until a member accepts the current version, member API writes (`/api/v1/me/*` except DELETE and
-`/me/agreement`, and the website's `/api/{profile,saved,journal,goals,milestones,settings}`) answer
-`403 {error:{code:"agreement_required", version, url}}`. Public reading, signing out and **account
-deletion always work** (Apple 5.1.1(v), Google account deletion, GDPR).
+Until a member accepts, the writes that would keep something new are refused (above, "API"), so
+nothing that may show their faith is kept before they consent. Public reading, signing out, changing
+the password and **deleting the account always work**, whatever the member has or has not accepted
+(Apple 5.1.1(v), Google account deletion, GDPR). So does removing what was kept: a favorite, a saved
+reading, a journal entry, the photo, the days prayed.
 
-API (api part 3): `GET /api/v1/agreement?lang=` -> `{version, effectiveDate, sha256, locale, shownSha256,
-title, body (Markdown), sections:[{id, number, heading}], material, changeSummary}`;
-`POST /api/v1/me/agreement {version, sha256, shownLocale, shownSha256, consents, documentsOpened}` ->
-`204`; `GET /api/v1/me` includes `agreement:{required:boolean, version, accepted:{version, at}|null}`.
+## 4. The one control
 
-## 4. The screen (clickwrap)
+The owner's rule (2026-12-11): the sign-up page says nothing about agreements except **I Agree with
+Terms & Conditions**. What agreeing means is in the Terms & Conditions themselves.
 
-One screen, one button. English wording below; each locale shows its translation of these words plus
-"The English text of the Agreement governs."
+- **Words.** One visible line: an empty checkbox and the sentence "I Agree with Terms & Conditions", in
+  the reader's language (dictionary `terms.check`; the link's words are in square brackets there, since
+  the link stands first in Latin and Korean and in the middle in German). Section 2 of the Agreement
+  quotes the sentence in every language, so it cannot change without a new version.
+- **Nothing stands beside it**: no privacy line, no key points, no second box, no "The English text
+  governs", no lead. All of that is in the text, whose opening lists the points that matter most.
+- **One box gives both consents.** The acceptance records `consents: {"agreement": true, "faith":
+true}`, as it always has. The one box may stand for both because the accepted text says so: agreeing
+  covers the whole Agreement with its Privacy Policy, and is the explicit consent to keep what a member
+  saves and the days they pray, which may show their faith (sections 2, 29 and 36). If those sections
+  ever stop saying it, the box no longer gives it.
+- **The box starts empty**, always: never checked beforehand, never remembered, and emptied again when
+  the text turns out to have changed (409 `agreement_outdated`).
+- **Two stops for a screen reader.** First the checkbox, whose name is exactly the whole sentence. Then
+  the link "Terms & Conditions", which opens the text (the website: a new tab, and the link says so;
+  the apps: their own page over the form, with what was typed kept and the cursor back on the link
+  afterwards) and never checks the box. The words around the link belong to the box's name and are not
+  read twice. Pressing anywhere on the line except the link checks the box.
+- **The button stays enabled.** Pressed with the box empty, it keeps the person there, says "Check this
+  box to continue." beside the box, and puts the cursor on the box. A disabled button is skipped or
+  read as dimmed with no reason.
+- **What was agreed to is what was shown.** The form carries the version and the English hash of the
+  text it linked to, and the server refuses any other with 409 `agreement_outdated`: the box is emptied
+  and the member is asked again.
+- **The parent's box** (ages 13 to 17, sign-up only) is separate, above it, and never stands for it: "My
+  parent or guardian has reviewed the Terms & Conditions and agrees to them with me." (section 4(b)).
+- **Accessibility**: native checkboxes (web `<input type="checkbox">`; the apps' `checkbox` role with
+  its state), the largest text size without clipping, no meaning by colour alone, Reduce Motion
+  respected. Verify with the accessibility tree (WebKit AX, Accessibility Inspector, TalkBack).
+- **Afterwards** the acceptance page says "You agreed to the Terms & Conditions." and goes where the
+  person was going. A repeated post of the same acceptance records nothing more.
 
-- Heading (level 1): "Via Fidei Agreement"
-- Lead: "Please read and accept the Via Fidei Agreement to continue. It includes the Terms of Use,
-  the Privacy Policy and the terms for giving."
-- Key points (a list, the same five bullets as the top of the Agreement, shortened):
-  - "Disputes are settled by individual arbitration, not in court, and class actions are waived.
-    You can opt out within 30 days by emailing support@averentium.com (section 21)."
-  - "Via Fidei is not an official Church publication. Confirm Mass times and parish details with
-    your parish."
-  - "Gifts go to Averentium LLC, are not tax-deductible, and are final except for errors or fraud."
-  - "Your information is not sold and there is no advertising."
-  - "Illegal use, such as hacking, bots, scraping or fraud, ends your access without warning."
-- Link (button role on web, opens a full-text screen in the app, not an external browser):
-  "Read the Via Fidei Agreement". The full-text screen uses real headings (one per Part, one per
-  section) so VoiceOver's rotor and TalkBack's heading navigation move section by section, and ends
-  with "Back".
-- Checkbox 1: "I agree to the Via Fidei Agreement, including the arbitration agreement and class
-  action waiver in section 21, and I acknowledge its Privacy Policy."
-- Checkbox 2 (account creation and first sign-in only; not shown for visitor gifts): "I consent to
-  Via Fidei keeping the favorites, journal entries, goals and milestones I save, which may show my
-  faith, as the Privacy Policy describes. I can withdraw this by deleting them or my account."
-- Age (account creation only; built as the owner decided on 2026-12-04): a neutral question,
-  "Month and year of birth" (a month to choose and a four-digit year to type), with no hint of the
-  limit, and the note "Used only to confirm your age. It is not saved." Under 13: "Via Fidei
-  accounts are for people 13 and older. You can still use Via Fidei without an account." 13 to 17:
-  a box appears, announced as it appears ("Because you are under 18, a parent or guardian must agree
-  too. Check the box below."): "My parent or guardian has reviewed the Via Fidei Agreement and agrees
-  to it with me." (Agreement section 4(b)). Nothing about the age is stored or logged: not the month
-  or year, not that the check passed, not the box, not a refusal, and no device memory of a refusal
-  (the earlier plan's 24-hour refusal memory was dropped with the owner's "nothing is stored").
-  After an under-13 refusal the form keeps nothing the person typed. Age is counted in whole years
-  from the server's UTC year and month, a birthday in the current month not yet reached
-  (`src/lib/auth/age-gate.ts`); the website's form and `POST /api/v1/auth/register` share that code
-  (docs/api-v1.md §7.2, "Age"). On the website the page's own script refuses each case in its own
-  words before anything is sent (it counts from the server's year and month, which only move
-  forward before the post arrives); a post that goes around the page is sent back to
-  `/register?error=birth_date_required` whichever way it was refused, so the address, which the
-  hosting provider's request log keeps, never shows an age. The apps' API answers each refusal
-  with its own `error.reason` in the response body, which no log keeps.
-- Button: "Agree and continue" (re-acceptance: "Agree and continue" too; Help uses "Confirm", but one
-  label is simpler to learn by ear).
-- Boxes start unchecked. The button stays enabled; pressing it with a box unchecked keeps focus on
-  the screen, moves focus to the first unchecked box and announces "Check the boxes to continue."
-  (A disabled button is skipped or read as dimmed with no reason.)
-- Accessibility: native checkboxes (web `<input type="checkbox">` with `<label>`; iOS
-  `accessibilityRole="checkbox"` with `accessibilityState={{checked}}`; Android the same through
-  React Native). Focus starts on the heading. Dynamic Type / font scale to the largest size without
-  clipping; Reduce Motion respected; no meaning by colour alone. Verify with the accessibility tree
-  (WebKit AX, Accessibility Inspector, TalkBack), as CONVENTIONS.md requires.
-- After acceptance, announce "Agreement accepted." and continue to where the person was going.
+**The apps 1.2 to 1.3.1** are built with two boxes and the list of key points and take every word of
+them from the API (`screen.agreementCheckbox`, `screen.faithCheckbox`, `screen.keyPoints` and the rest
+of `screen`). They send the same body, so their acceptances are the same. Those fields stay, in every
+language, for as long as such an app is in use; the one control is beside them in `screen.terms`.
+
+**Age** (account creation only; as the owner decided on 2026-12-04): a neutral question, "Month and
+year of birth", with no hint of the limit. Under 13 no account is made, and the refusal says only what
+is true where it is said: on the website "Via Fidei accounts are for people 13 and older. You can still
+use Via Fidei without an account."; the apps need an account since 1.2, so from 1.4 they leave the
+second sentence out. 13 to 17: the parent's box appears, announced as it appears ("Because you are
+under 18, a parent or guardian must agree too. Check the box below."). Nothing about the age is stored
+or logged: not the month or year, not that the check passed, not the box, not a refusal, and no device
+memory of a refusal. After an under-13 refusal the form keeps nothing the person typed. Age is counted
+in whole years from the server's UTC year and month, a birthday in the current month not yet reached
+(`src/lib/auth/age-gate.ts`); the website's form and `POST /api/v1/auth/register` share that code
+(docs/api-v1.md §7.2, "Age"). On the website the page's own script refuses each case in its own words
+before anything is sent; a post that goes around the page is sent back to
+`/register?error=birth_date_required` whichever way it was refused, so the address, which the hosting
+provider's request log keeps, never shows an age. The apps' API answers each refusal with its own
+`error.reason` in the response body, which no log keeps. Sections 31(a), 33(a), 36 and 40 describe
+exactly this; a change here changes the text first.
 
 ## 5. Translations
 
-- Languages: the 12 site locales (en, es, fr, it, de, pt, pl, la, tl, vi, ko, zh).
+- Languages: the 12 site locales (en, es, fr, it, de, pt, pl, la, tl, vi, ko, zh; zh is Simplified).
 - Legal text is never machine-translated with the site's OPUS-MT engine (and Korean has no model).
-- Built (2026-11-28): every site locale has its own text, `docs/legal/via-fidei-agreement.<locale>.md`
-  (es fr it de pt pl la tl vi ko zh; zh is Simplified), drafted as a careful legal translation of the
-  English with the same numbered parts and sections, product and company names unchanged, and a bold
-  first paragraph saying the English version governs (section 26). Part headings use the language's
-  own word ("Parte 1.", "제1부.", "第1部分."); anchors stay `terms-of-use` / `privacy-policy` /
-  `giving` / `section-N` in every language. The effective date prints in the text's language.
-  `tests/legal/agreement-parity.test.ts` holds each one to the English: same parts and section
-  numbers, same paragraph/list/table shape per section (list item counts, table size), same links and
-  email addresses, every digit-figure the English gives, cookie names, the version tokens once, and
-  the governing-English paragraph first.
-- Gate before publishing: a fluent human (ideally a lawyer in that jurisdiction) reviews each
-  translation. These were not reviewed by a person. To fall back to English for a locale, delete its
-  `.md` and rerun `scripts/legal/build-agreement-text.mjs`; the pages and API then show English with
-  the "shown in English" line, as before.
-- Pages: /agreement, /agreement/{version} and /privacy show the reader's own text; `?text=en` shows the
-  governing English, and each view links to the other (`agreement.readEnglish`,
-  `agreement.readTranslation`). `GET /api/v1/agreement?locale=` returns that locale's `body`,
-  `shownSha256` and outline, with `sha256` always the English one that an acceptance must name.
-- Each translation is its own `LegalDocumentVersion` row with its own hash and `englishSha256`
-  pointing at the English text it translates. A translation never changes without a new version.
+- Each translation is a careful legal translation of the English, with the same numbered parts and
+  sections, the same paragraphs, lists, tables and figures, product and company names unchanged, and a
+  bold first paragraph saying the English version governs (section 26). Part headings use the
+  language's own word ("Parte 1.", "제1부.", "第1部分."); anchors are the same in every language.
+- The two pages' names and the control's sentence are the ones the pages show, in every language (a
+  sentence may need them in another case). `tests/legal/agreement-words.test.ts` holds each text to
+  them, and `tests/legal/agreement-parity.test.ts` holds each text to the English: parts, section
+  numbers, the shape of every section, links, email addresses, every digit-figure, cookie names, the
+  version tokens once, the governing-English paragraph first, and nothing left in English.
+- What changed (`AGREEMENT_CHANGE_SUMMARIES`) is written in every language with the text. It is one
+  short paragraph, and since the apps show it too, it never mentions giving. (The summary of 2026-12-06
+  was stored in English in every row; its translations are in the website's dictionary.)
+- Markdown: headings `#` and `##`, paragraphs, `- ` lists, pipe tables, `---`, `**bold**` and bare
+  links are all that the website and the installed apps can read. Two underscores at the start of a
+  word become bold, so Stripe's cookies are named `stripe_mid` and `stripe_sid` without the two that
+  stand before them.
+- The translations of 2026-12-12 were read a second time sentence by sentence as a critical native
+  reader would. No person has reviewed them; a fluent lawyer in each jurisdiction should. English
+  governs to the extent the law allows (section 26). For a language without a text of its own (none
+  today) the pages and the API show the English and say that it is shown in English.
+- Pages: /terms, /privacy, /agreement and /agreement/{version} show the reader's own text; `?text=en`
+  shows the governing English, and each view links to the other. `GET /api/v1/agreement?locale=`
+  returns that locale's `body`, `shownSha256`, outline and `changeSummary`, with `sha256` always the
+  English one that an acceptance must name.
 - The acceptance records `shownLocale` and `shownSha256`, so the record shows exactly which words the
   person saw.
 
-## 6. Re-acceptance on change
+## 6. Re-acceptance on change, and telling members
 
-- Material change (new version with `material=true` and a `changeSummary`): any change to the
-  person's rights or obligations, to section 21, to liability, to giving, or to what information is
-  collected or how it is used (new data type, new recipient, longer retention, new purpose).
-  Everyone is asked again before using account features, as section 23(a) says.
-- Non-material change (`material=false`): corrections, clarifications, contact details. Published
-  with a new version; no re-acceptance; the footer link shows the new version. An acceptance of an
-  earlier version keeps counting while every version since it is non-material; the first material
-  version after it ends that. The apps still show the screen once on a platform where the member
-  has never accepted any version that counts.
-- Emailing members about a new version needs the owner's yes each time (owner's standing rule:
-  never email members without the owner's yes). Without an email, the in-app and website screens are
-  the notice, and the acceptance records `noticeShown`.
-- A change to section 21 also starts a 30-day window to reject that change (section 23(d)); the
-  desk records it as `LegalOptOut kind="arbitration-change"`.
-- Before editing the English text for a new version, capture the published version's words (they
-  are already in `LegalDocumentVersion`); bump `LEGAL_AGREEMENT_VERSION`; update every translation or
-  fall back to English for that locale as section 5 says. In the build: set `AGREEMENT_VERSION`,
-  `AGREEMENT_EFFECTIVE_DATE`, `AGREEMENT_MATERIAL` and `AGREEMENT_CHANGE_SUMMARY` together, and put
-  the replaced version (with its material flag) first in `AGREEMENT_EARLIER_VERSIONS`.
+**Every version is told to every member** (sections 3(e) and 23). A version is one of two kinds, for
+good, and each kind has its own way of telling:
+
+- **Material** (`AGREEMENT_MATERIAL = true`): any change to the person's rights or obligations, to
+  section 21, to liability, to giving, or to what information is collected or how it is used (new data
+  type, new recipient, longer retention, new purpose). Everyone is asked again before using account
+  features (section 23(a)): once on the website, and once in an app on each platform. The acceptance
+  page is the notice; nothing else is sent or shown.
+- **Not material** (`false`): corrections, clarifications, contact details. No one is asked: an
+  acceptance of an earlier version keeps counting while every version since it is non-material
+  (`versionsStillAccepted`), and the first material version after it ends that. Members are told once:
+  - on the website, at the top of Profile: "The Terms & Conditions were updated", the day, what
+    changed, **Read the Terms & Conditions**, **OK**. Once per version, for each account, in each
+    browser (local storage, under a digest of the account's id; section 32 names it). Reading or OK
+    ends it. It never takes the place of the page and never takes the focus by itself.
+  - in the apps from 1.4, as the phone's own alert, at launch or after sign-in: the same title, what
+    changed, **Read**, **OK**. Once per version, for each account, on that device. Never over a prayer:
+    it waits until the member is on a tab.
+  - A member who has been told and goes on using the account agrees to the new version, its Privacy
+    Policy included (section 23(b)). That is not recorded: the acceptance on file stays the one of the
+    earlier version.
+
+**The rule.** No version goes out without its notice, since section 23 promises it to every member:
+
+1. If a page or an app can no longer show the notice, no version goes out until it can.
+2. The apps 1.2 to 1.3.1 were built before the notice and show only the acceptance page. A member who
+   uses nothing but such an app is told of a non-material version only once they update the app or open
+   the website, and section 23(b) begins for them only then. While many such apps are in use, prefer to
+   keep small corrections for the next material version.
+3. **No email goes to members about a version without the owner's yes, each time** (his standing rule).
+   Section 31(j) allows one ("may send you notices of updates"); it promises none.
+4. The list above decides which kind a version is, never how much trouble the acceptance page would be.
+   In doubt, it is material.
+5. What changed is always told: `AGREEMENT_CHANGE_SUMMARIES` may be null only for a first version.
+
+A change to section 21 also starts a 30-day window to reject that change (section 23(d)). The desk
+records such a rejection in `LegalOptOut` with the kind `arbitration-change`; the form at
+/admin/agreement records only `arbitration` today, so it gains that choice before section 21 changes.
+
+**Steps for a new version:**
+
+1. Edit the English text, then the 11 others in the same places.
+2. In `agreement.ts`, together: `AGREEMENT_VERSION` and `AGREEMENT_EFFECTIVE_DATE` (the day it goes
+   live), `AGREEMENT_MATERIAL`, `AGREEMENT_CHANGE_SUMMARIES` in 12 languages, and the replaced version,
+   with its material flag, first in `AGREEMENT_EARLIER_VERSIONS`.
+3. `node scripts/legal/build-agreement-text.mjs`, then prettier on
+   `src/lib/legal/agreement-text.generated.ts`.
+4. In `tests/legal/published-versions.test.ts`, put the new version first with its hashes (the failing
+   test prints them). Never touch the versions below it.
+5. If the website keeps something new in the browser, name it in section 32 and in
+   `tests/legal/agreement-browser-storage.test.ts`. If the stores' answers change, change
+   `docs/legal/store-privacy-answers.md` and the consoles with it.
+6. Deploy the text and whatever it describes together, the website before the apps.
+7. Afterwards: `/agreement/{the replaced version}` answers with its old words in all 12 languages, and
+   `GET /api/v1/agreement?locale=` names the new version in each.
 
 ## 7. Account deletion and the records
 
-`deleteAccount` (api lane, `src/lib/auth/account.ts`) additionally sets
-`LegalAcceptance.accountDeletedAt` and clears `LegalOptOut.email` for that user, in the same
-transaction. The 5-year purge deletes both kinds of row 5 years after `accountDeletedAt`.
+`deleteAccount` (`src/lib/auth/account.ts`), an administrator's deletion and the daily sweep (for an
+account removed some other way) set `accountDeletedAt` on the account's `AgreementAcceptance` and
+`LegalOptOut` rows, the first two inside the deletion's own transaction. Neither row holds the member's
+name, email address or network address, only keyed fingerprints of the last two. The daily sweep deletes
+both kinds 5 years later (1,830 days, a little past any 5 calendar years, so the database's own guard
+always agrees).
 
-## 8. Tests to add with the build
+## 8. Tests that hold this
 
-- Token test (no `{{VERSION}}`/`{{EFFECTIVE_DATE}}` left; version in code equals served text).
-- Hash test (served body hashes to the stored `sha256`; NFC and LF normalisation pinned).
-- Gate tests: member writes refused until acceptance; deletion and sign-out always allowed; stale
-  version refused with `agreement_outdated`.
-- Screen tests: aria/accessibility snapshot of the Agreement screen in web (Playwright, chromium and
-  webkit) and RN (testing-library), including the focus move and announcement on a missing box.
-- Retention sweep tests for each rule in section 1.1.
+- `tests/legal/published-versions.test.ts`: every version's words by hash, in every language; which
+  versions were material.
+- `tests/legal/agreement.test.ts`: the generated text equals the Markdown, no token is left, the hash
+  is of the normalised words, every anchor; who is asked again for the current version; what changed in
+  every language; what a server start stores.
+- `tests/legal/agreement-parity.test.ts` and `agreement-words.test.ts`: §5.
+- `tests/legal/agreement-browser-storage.test.ts`: section 32 names every cookie the code sets, and
+  every file that uses the browser's storage is one it describes.
+- `tests/legal/agreement-standing.test.ts`: whose acceptance still counts, with simulated versions of
+  both kinds.
+- `tests/legal/earlier-versions-page.test.tsx` and `tests/integration/agreement-versions.test.ts`: an
+  earlier version is served with its stored words only; the database refuses a change to it.
+- `tests/startup/auto-seed-agreement.test.ts`, `tests/api/agreement-web.test.ts`,
+  `tests/api/agreement-web-writes.test.ts`, `tests/api-v1/agreement-week.test.ts`: stored at start;
+  writes refused until accepted; deletion and signing out always allowed; a version that is not current
+  refused.
+- The control, the pages and the notice: `tests/components/AgreementConsent.test.tsx`,
+  `AgreementAcceptForm.test.tsx`, `RegisterForm.test.tsx`, `TermsAndPrivacyPages.test.tsx`,
+  `TermsUpdateNotice.test.tsx`, `tests/legal/pages.test.ts`, `terms-changes.test.ts`,
+  `terms-notice-store.test.ts`, and in a browser `e2e/agreement.spec.ts`.
+- The sweep: `tests/integration/agreement-retention.test.ts` and the retention tests.

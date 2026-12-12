@@ -7,6 +7,7 @@ Wersja {{VERSION}}. Data wejścia w życie: {{EFFECTIVE_DATE}}.
 **Przeczytaj niniejszą Umowę. Oto najważniejsze punkty:**
 
 - **Punkt 21 to wiążący zapis na sąd polubowny (arbitraż) wraz ze zrzeczeniem się pozwów zbiorowych.** Jeżeli nie zrezygnujesz z niego w ciągu 30 dni, pisząc na support@averentium.com, jak wyjaśnia punkt 21(l), Ty i Averentium zrzekacie się prawa do drogi sądowej i prawa do procesu przed ławą przysięgłych, a spory rozstrzyga arbiter, za każdym razem dla jednej osoby. Ta umowa zawiera wiążący zapis na sąd polubowny, który strony mogą egzekwować.
+- **Akceptacja Regulaminu oznacza także akceptację Polityki prywatności** (Część 2), zarówno przy zakładaniu konta, jak i przy każdej aktualizacji jednego z tych tekstów. Członkowie są powiadamiani o każdej aktualizacji (punkty 2 i 23).
 - **Darowizn nie można odliczyć od podatku.** Via Fidei jest udostępniana przez AVERENTIUM LLC, spółkę. Nie jest to organizacja charytatywna, kościół ani instytucja religijna, a w zamian za darowiznę nic nie otrzymujesz (Część 3).
 - **Via Fidei nie jest oficjalną publikacją Kościoła.** Godziny Mszy, dane parafii i kalendarz dla Twojego regionu potwierdź w swojej parafii lub diecezji (punkty 6 i 7).
 - **Użycie niezgodne z prawem kończy Twój dostęp bez ostrzeżenia.** Włamania, boty, masowe pobieranie danych (scraping), oszustwa i testowanie kart prowadzą do natychmiastowego rozwiązania (punkt 13).
@@ -24,7 +25,7 @@ Niniejsza Umowa składa się z trzech części:
 
 ## 1. O niniejszej Umowie
 
-Niniejsza Umowa Via Fidei („Umowa”) zostaje zawarta między Tobą a AVERENTIUM LLC („Averentium” lub „my”).
+Niniejsza Umowa Via Fidei („Umowa”), nazywana na stronie internetowej i w aplikacjach „Regulaminem”, zostaje zawarta między Tobą a AVERENTIUM LLC („Averentium” lub „my”).
 
 „Via Fidei” oznacza stronę internetową etviafidei.com, aplikacje Via Fidei na iPhone’a, iPada i Androida oraz wszystkie usługi, które Averentium świadczy za ich pośrednictwem, w tym przypomnienia, pobieranie do użytku offline, nagrania modlitw, katalog parafii, kalendarz liturgiczny, pomoc techniczną i darowizny.
 
@@ -32,13 +33,17 @@ Niniejsza Umowa Via Fidei („Umowa”) zostaje zawarta między Tobą a AVERENTI
 
 „Członek” oznacza osobę mającą konto Via Fidei. „Gość” oznacza każdego, kto korzysta z Via Fidei bez logowania się.
 
-Części 1 i 3 stanowią umowę między Tobą a Averentium. Część 2, Polityka prywatności, jest informacją wyjaśniającą, jak Averentium postępuje z danymi; zamieszczono ją tutaj, aby wszystko było w jednym miejscu, przyjmujesz ją do wiadomości, akceptując niniejszą Umowę, i nie tworzy ona zobowiązań umownych wykraczających poza te, które nakłada prawo. Gdy niniejsza Umowa stanowi, że Averentium może coś zrobić, Averentium może to zrobić, ale nie ma takiego obowiązku.
+Części 1 i 3 stanowią umowę między Tobą a Averentium. Część 2, Polityka prywatności, wyjaśnia, jak Averentium postępuje z danymi, i jest też pokazywana na osobnej stronie. Akceptując Regulamin, akceptujesz także Politykę prywatności (punkt 2). Część 2 nie tworzy zobowiązań umownych wykraczających poza te, które nakłada prawo. Gdy niniejsza Umowa stanowi, że Averentium może coś zrobić, Averentium może to zrobić, ale nie ma takiego obowiązku.
 
 ## 2. Jak akceptujesz Umowę
 
-Akceptujesz niniejszą Umowę, zaznaczając jej pola i naciskając przycisk obok nich, gdy zakładasz konto („Utwórz konto” w formularzu rejestracji na stronie, „Akceptuję i kontynuuję” w aplikacji) lub gdy po raz pierwszy logujesz się na stronie albo w aplikacji („Akceptuję i kontynuuję” na ekranie Umowy Via Fidei), a w przypadku zaktualizowanej wersji — gdy zostaniesz o to ponownie poproszony. Gość, który przekazuje darowiznę, akceptuje niniejszą Umowę, naciskając przycisk kończący darowiznę, obok informacji, że przekazanie darowizny oznacza jej akceptację.
+Akceptujesz niniejszą Umowę, zaznaczając pole „Akceptuję Regulamin”, wyświetlane w języku, którego używasz (lub pola wyświetlane przez wcześniejszą wersję aplikacji), a następnie naciskając przycisk znajdujący się poniżej: gdy zakładasz konto, gdy po raz pierwszy logujesz się na stronie albo w aplikacji, a w przypadku zaktualizowanej wersji — gdy zostaniesz o to ponownie poproszony. Gość, który przekazuje darowiznę, akceptuje niniejszą Umowę, naciskając przycisk kończący darowiznę, obok informacji, że przekazanie darowizny oznacza jej akceptację.
 
 Każde z tych działań jest Twoim podpisem elektronicznym. Ma ono taki sam skutek jak podpisanie egzemplarza papierowego, na podstawie amerykańskiej ustawy o podpisach elektronicznych w handlu światowym i krajowym (Electronic Signatures in Global and National Commerce Act, 15 U.S.C. 7001 i nast.) oraz jednolitej ustawy o transakcjach elektronicznych w brzmieniu przyjętym tam, gdzie mieszkasz (na Florydzie — punkt 668.50 Florida Statutes). Jeżeli się nie zgadzasz, nie akceptuj niniejszej Umowy i nie zakładaj konta ani nie przekazuj darowizny.
+
+**Akceptacja Regulaminu oznacza także akceptację Polityki prywatności.** Akceptując niniejszą Umowę, akceptujesz ją w całości, w tym Część 2, Politykę prywatności; nie jesteś proszony o osobną akceptację Polityki prywatności. Dotyczy to zakładania konta oraz każdej późniejszej wersji Regulaminu i Polityki prywatności, jak wyjaśnia punkt 23. Averentium powiadamia członków o każdej aktualizacji.
+
+**Twoja zgoda na przechowywanie tego, co zapisujesz.** Akceptując niniejszą Umowę jako członek, wyrażasz także wyraźną zgodę na to, aby Via Fidei przechowywała to, co zapisujesz na swoim koncie, na przykład ulubione, zapisane czytania, wpisy w dzienniku, cele i kamienie milowe, oraz dni, w których modlisz się w aplikacjach (Twoją serię modlitwy). Wszystko to może ujawniać Twoją wiarę; Via Fidei przechowuje te dane, aby udostępniać Ci konto (punkty 29 i 36). Możesz w każdej chwili wycofać tę zgodę, usuwając te elementy, kasując swoją serię modlitwy lub usuwając konto.
 
 Jeżeli korzystasz z Via Fidei jako gość bez akceptacji niniejszej Umowy, Część 1 ma zastosowanie do Twojego korzystania z Via Fidei w zakresie dozwolonym przez prawo, z tym że punkt 21 ma do Ciebie zastosowanie dopiero wtedy, gdy zaakceptujesz niniejszą Umowę w jeden z powyższych sposobów.
 
@@ -52,7 +57,7 @@ Averentium zobowiązuje się:
 - (b) postępować z Twoimi danymi tak, jak wymaga tego prawo i jak opisuje to Część 2;
 - (c) pozwolić Ci usunąć konto w dowolnym momencie (punkt 16);
 - (d) zwracać darowizny przekazane omyłkowo lub w wyniku oszustwa, zgodnie z punktem 51;
-- (e) poprosić Cię o akceptację, zanim istotna zmiana niniejszej Umowy zacznie Cię obowiązywać (punkt 23); oraz
+- (e) powiadamiać członków o każdej aktualizacji niniejszej Umowy i poprosić Cię o akceptację, zanim istotna zmiana zacznie Cię obowiązywać (punkt 23); oraz
 - (f) rozstrzygać spory i ponosić opłaty arbitrażowe zgodnie z punktem 21.
 
 Averentium nie obiecuje niczego więcej, chyba że niniejsza Umowa tak stanowi.
@@ -75,7 +80,7 @@ Via Fidei jest przeznaczona dla ogółu odbiorców. Nie jest skierowana do dziec
 
 ## 6. Czym Via Fidei jest, a czym nie jest
 
-Via Fidei to katolicki towarzysz modlitwy i nauki: modlitwy, nabożeństwa, święci, czytania z Pisma Świętego, kalendarz liturgiczny, historia i dokumenty Kościoła, przewodniki i katalog parafii, wraz z narzędziami, dzięki którym członkowie mogą zapisywać ulubione oraz prowadzić prywatny dziennik, cele i kamienie milowe.
+Via Fidei to katolicki towarzysz modlitwy i nauki: modlitwy, nabożeństwa, święci, czytania z Pisma Świętego, kalendarz liturgiczny, historia i dokumenty Kościoła, przewodniki i katalog parafii, wraz z narzędziami, dzięki którym członkowie mogą zapisywać ulubione i czytania, prowadzić prywatny dziennik, cele i kamienie milowe oraz śledzić swoją serię modlitwy.
 
 - (a) **Nie jest oficjalną publikacją.** Via Fidei nie jest oficjalną publikacją Stolicy Apostolskiej, żadnej konferencji episkopatu, diecezji, eparchii ani parafii, ani żadnego instytutu zakonnego. Jej teksty nie mają aprobaty kościelnej (takiej jak imprimatur), chyba że na danej stronie podano inaczej. Nic w Via Fidei nie jest zatwierdzone do użytku liturgicznego, chyba że wyraźnie to wskazano.
 - (b) **Tłumaczenia.** Niektóre teksty są tłumaczone maszynowo i są tak oznaczone. Tłumaczenie może się różnić od brzmienia, którego Kościół używa w Twoim języku. Gdy ma to znaczenie, korzystaj z zatwierdzonego tekstu swojego Kościoła i kraju.
@@ -102,10 +107,10 @@ Nagrania do wspólnej modlitwy tworzy własny silnik głosowy Averentium na pods
 
 ## 10. Twoje treści
 
-„Twoje treści” oznaczają to, co umieszczasz w Via Fidei: wpisy w dzienniku, cele, listy kontrolne, kamienie milowe, ulubione, ustawienia, zdjęcie profilowe i wiadomości do pomocy technicznej.
+„Twoje treści” oznaczają to, co umieszczasz w Via Fidei: wpisy w dzienniku, cele, listy kontrolne, kamienie milowe, ulubione, zapisane czytania, serię modlitwy, ustawienia, zdjęcie profilowe i wiadomości do pomocy technicznej.
 
 - (a) Zachowujesz wszelkie prawa, jakie przysługują Ci do Twoich treści. Udzielasz Averentium niewyłącznej, ogólnoświatowej, nieodpłatnej licencji na przechowywanie, kopiowanie, tworzenie kopii zapasowych, przetwarzanie i wyświetlanie Twoich treści wyłącznie w celu udostępniania Ci Via Fidei, zapewnienia jej bezpieczeństwa, odpowiadania na Twoje zgłoszenia do pomocy technicznej i przestrzegania prawa. Licencja wygasa z chwilą usunięcia Twoich treści, z wyjątkiem kopii, które według Części 2 mogą pozostać przez ograniczony czas.
-- (b) Twój dziennik, cele, kamienie milowe i ulubione są prywatne. Via Fidei nie pokazuje ich innym członkom.
+- (b) Twój dziennik, cele, kamienie milowe, ulubione, zapisane czytania i seria modlitwy są prywatne. Via Fidei nie pokazuje ich innym członkom.
 - (c) Odpowiadasz za swoje treści. Nie umieszczaj treści niezgodnych z prawem, naruszających prawa innych osób ani zawierających prywatne dane innej osoby bez jej zgody.
 - (d) Averentium może usunąć treści naruszające niniejszą Umowę.
 - (e) Jeżeli przekażesz Averentium sugestię lub poprawkę, Averentium może z niej swobodnie korzystać, bez żadnych zobowiązań wobec Ciebie.
@@ -122,7 +127,7 @@ Nagrania do wspólnej modlitwy tworzy własny silnik głosowy Averentium na pods
 
 ## 12. Strona Źródła, linki i inne usługi
 
-Via Fidei zawiera linki do usług i stron, których Averentium nie kontroluje, i z nich korzysta, takich jak vatican.va i inne strony kościelne, usługi map, Apple, Google i Stripe. Gdy z nich korzystasz, obowiązują ich własne warunki i polityki prywatności. Link nie oznacza rekomendacji, a Averentium nie odpowiada za ich treść, dostępność ani praktyki.
+Via Fidei zawiera linki do usług i stron, których Averentium nie kontroluje, i z nich korzysta, takich jak vatican.va i inne strony kościelne, usługi map, Apple, Google i Stripe, a aplikacje mogą pokazywać stronę internetową Twojej parafii. Gdy z nich korzystasz, obowiązują ich własne warunki i polityki prywatności. Link nie oznacza rekomendacji, a Averentium nie odpowiada za ich treść, dostępność ani praktyki.
 
 ## 13. Dopuszczalne korzystanie i zero tolerancji
 
@@ -152,7 +157,7 @@ Averentium może w dowolnym momencie i bez uprzedzenia dodawać, zmieniać, zawi
 
 - (a) **Ty.** Możesz w każdej chwili przestać korzystać z Via Fidei. Możesz usunąć konto w aplikacji (Profil, następnie Zarządzanie kontem, następnie Usuń konto), na stronie (Ustawienia, następnie Usuń konto) lub wykonując kroki opisane na https://etviafidei.com/account-deletion. Część 2 wyjaśnia, co zostaje usunięte.
 - (b) **Averentium.** Averentium może w każdej chwili zawiesić lub zamknąć Twoje konto albo odmówić komukolwiek dostępu do Via Fidei w przypadku naruszenia niniejszej Umowy, zachowania narażającego Via Fidei lub kogokolwiek innego na niebezpieczeństwo, gdy wymaga tego prawo, Apple, Google lub dostawca usług płatniczych, albo jeżeli Averentium przestanie udostępniać Via Fidei. Działania niezgodne z prawem są traktowane zgodnie z punktem 13, bez ostrzeżenia.
-- (c) **Dalsze obowiązywanie.** Punkty 10(e), 11, 13 (w zakresie egzekwowania), 16(c), 17 do 22 i 24 do 28, Część 2 (jako informacja) oraz punkty 50 do 53 obowiązują nadal po zamknięciu lub usunięciu konta i po wygaśnięciu niniejszej Umowy.
+- (c) **Dalsze obowiązywanie.** Punkty 10(e), 11, 13 (w zakresie egzekwowania), 16(c), 17 do 22 i 24 do 28, Część 2 (dopóki Averentium przechowuje dane o Tobie) oraz punkty 50 do 53 obowiązują nadal po zamknięciu lub usunięciu konta i po wygaśnięciu niniejszej Umowy.
 
 ## 17. Wyłączenie gwarancji
 
@@ -212,10 +217,10 @@ Niniejsza Umowa i wszelkie spory między Tobą a Stroną Averentium podlegają F
 
 ## 23. Zmiany niniejszej Umowy
 
-Averentium może opublikować nową wersję niniejszej Umowy z nowym numerem wersji i nową datą wejścia w życie.
+Averentium może aktualizować niniejszą Umowę, w tym Politykę prywatności, publikując nową wersję z nowym numerem wersji i nową datą wejścia w życie. **Averentium powiadamia członków o każdej aktualizacji** na stronie, w aplikacji lub e-mailem (punkt 25), podając krótkie podsumowanie zmian.
 
 - (a) **Zmiany istotne.** Zanim zacznie Cię obowiązywać nowa wersja zmieniająca Twoje prawa lub obowiązki albo sposób, w jaki Averentium wykorzystuje Twoje dane, Averentium pokaże Ci ją na stronie lub w aplikacji wraz z podsumowaniem zmian i poprosi Cię o jej akceptację. Dopóki jej nie zaakceptujesz, Averentium może ograniczyć Twoje korzystanie z funkcji konta, ale zawsze możesz czytać treści publiczne i usunąć konto. Nowa wersja obowiązuje Cię od dnia, w którym ją zaakceptujesz; wersja zaakceptowana wcześniej nadal reguluje wszystko, co nastąpiło przed tą datą.
-- (b) **Inne zmiany.** Averentium może wprowadzać zmiany, które nie wpływają na Twoje prawa, takie jak poprawki, wyjaśnienia i nowe dane kontaktowe, publikując je z nowym numerem wersji. Obowiązują one od daty ich wejścia w życie.
+- (b) **Inne zmiany.** Averentium może wprowadzać zmiany, które nie wpływają na Twoje prawa, takie jak poprawki, wyjaśnienia i nowe dane kontaktowe, publikując je z nowym numerem wersji. Obowiązują one od daty ich wejścia w życie i nie jesteś proszony o ponowne zaznaczenie pola: jeżeli po otrzymaniu powiadomienia nadal korzystasz z konta, akceptujesz nową wersję, w tym zawartą w niej Politykę prywatności. Jeżeli się nie zgadzasz, możesz w każdej chwili usunąć konto (punkt 16).
 - (c) **Spory już zgłoszone.** Żadna zmiana nie dotyczy sporu, który Ty lub Averentium już zgłosiliście w zawiadomieniu o sporze lub wnieśliście.
 - (d) **Zmiany punktu 21.** Jeżeli Averentium zmieni punkt 21, możesz odrzucić tę zmianę w ciągu 30 dni od akceptacji nowej wersji, pisząc na support@averentium.com i podając swoje imię i nazwisko oraz oświadczenie, że odrzucasz zmiany punktu dotyczącego arbitrażu. Wówczas nadal obowiązuje Cię wersja punktu 21, którą zaakceptowałeś jako ostatnią.
 
@@ -267,30 +272,30 @@ AVERENTIUM LLC. Pomoc techniczna, zawiadomienia prawne, zawiadomienia o sporze, 
 
 Niniejsza Polityka prywatności wyjaśnia, jakie dane Via Fidei zbiera i przechowuje, dlaczego, jak długo, kto je otrzymuje oraz jakie masz wybory i prawa. AVERENTIUM LLC odpowiada za te dane (jest ich „administratorem” w rozumieniu europejskiego prawa ochrony danych).
 
-Niniejsza polityka obejmuje stronę internetową, aplikacje na iPhone’a, iPada i Androida, zgłoszenia do pomocy technicznej składane za pośrednictwem Via Fidei oraz darowizny. Jest informacją, a nie umową; Twoją umowę z Averentium stanowią Części 1 i 3 niniejszej Umowy.
+Niniejsza polityka obejmuje stronę internetową, aplikacje na iPhone’a, iPada i Androida, zgłoszenia do pomocy technicznej składane za pośrednictwem Via Fidei oraz darowizny. Stanowi ona Część 2 Umowy Via Fidei, nazywanej na stronie internetowej i w aplikacjach „Regulaminem”: akceptując Regulamin, akceptujesz także niniejszą politykę (punkt 2). Nie tworzy ona zobowiązań umownych wykraczających poza te, które nakłada prawo.
 
-**Dane, które mogą ujawniać Twoją wiarę.** Korzystanie z Via Fidei może ujawniać, że jesteś katolikiem lub interesujesz się wiarą katolicką, zwłaszcza to, co jako członek zapisujesz, piszesz i planujesz. Gdy zakładasz konto lub po raz pierwszy akceptujesz niniejszą Umowę jako członek, wyrażasz wyraźną zgodę na to, aby Via Fidei przechowywała te dane w celu udostępniania Ci konta (punkt 36). Możesz w każdej chwili wycofać tę zgodę, usuwając te elementy lub swoje konto.
+**Dane, które mogą ujawniać Twoją wiarę.** Korzystanie z Via Fidei może ujawniać, że jesteś katolikiem lub interesujesz się wiarą katolicką, zwłaszcza poprzez to, co jako członek zapisujesz, piszesz i planujesz, oraz poprzez dni, w których się modlisz. Gdy zakładasz konto lub akceptujesz niniejszą Umowę jako członek, wyrażasz wyraźną zgodę na to, aby Via Fidei przechowywała te dane w celu udostępniania Ci konta (punkty 2 i 36). Możesz w każdej chwili wycofać tę zgodę, usuwając te elementy, kasując swoją serię modlitwy lub usuwając konto.
 
 ## 30. W skrócie
 
 - Via Fidei zbiera tylko to, czego potrzebuje do działania strony, aplikacji, Twojego konta, pomocy technicznej i darowizn.
 - Via Fidei nie sprzedaje Twoich danych, nie udostępnia ich w celach reklamowych, nie wyświetla reklam i nie korzysta z narzędzi analitycznych, reklamowych ani śledzących podmiotów trzecich.
-- Twój dziennik, cele, kamienie milowe i ulubione są prywatne i dostępne tylko w Twoim koncie.
+- Twój dziennik, cele, kamienie milowe, ulubione, zapisane czytania i seria modlitwy są prywatne i dostępne tylko w Twoim koncie.
 - Lokalizacja służy wyłącznie do odpowiedzi na zapytanie, które z nią wysyłasz, na przykład do znalezienia pobliskich parafii, i nie jest zapisywana w Twoim koncie ani w bazie danych Via Fidei.
 - Przypomnienia i treści pobrane do użytku offline pozostają na Twoim urządzeniu.
 - Możesz w każdej chwili usunąć konto i to, co się w nim znajduje.
 
 ## 31. Dane, które zbieramy i przechowujemy
 
-**(a) Twoje konto.** Twoje imię i nazwisko, adres e-mail, hasło, język, data założenia konta oraz to, czy potwierdziłeś adres e-mail. Hasło jest przechowywane wyłącznie jako jednokierunkowy skrót kryptograficzny (Argon2id), nigdy jako samo hasło. Źródło: Ty.
+**(a) Twoje konto.** Twoje imię i nazwisko, adres e-mail, hasło, język, data założenia konta oraz to, czy potwierdziłeś adres e-mail. Hasło jest przechowywane wyłącznie jako jednokierunkowy skrót kryptograficzny (Argon2id), nigdy jako samo hasło. Gdy zakładasz konto, Via Fidei pyta także o miesiąc i rok Twojego urodzenia oraz, jeżeli masz od 13 do 17 lat, czy rodzic lub opiekun wyraża zgodę. Odpowiedzi te służą wyłącznie do sprawdzenia Twojego wieku (punkt 4) i nie są przechowywane. Źródło: Ty.
 
 **(b) Twoje ustawienia.** Twój język, motyw, język modlitw (na przykład łacina lub greka), głos i tempo wspólnej modlitwy, Twój Kościół oraz, jeśli jest to dostępne, kraj, region lub diecezja dla kalendarza, a także „Moja parafia”. Źródło: Ty.
 
-**(c) Twoje życie wiary w Via Fidei.** Modlitwy, święci, nabożeństwa, parafie i inne elementy zapisane jako ulubione; wpisy w dzienniku; cele i ich listy kontrolne; oraz kamienie milowe. Źródło: Ty.
+**(c) Twoje życie wiary w Via Fidei.** Modlitwy, święci, nabożeństwa, parafie i inne elementy zapisane jako ulubione; zapisane czytania; wpisy w dzienniku; cele i ich listy kontrolne; oraz kamienie milowe. Jeżeli modlisz się w aplikacjach, także dni, w których się modliłeś: wyłącznie data, nigdy godzina ani to, jaka to była modlitwa. Aplikacja odnotowuje dzień, gdy oznaczysz modlitwę jako odmówioną, gdy nagranie do wspólnej modlitwy dojdzie do końca modlitwy lub gdy pozostawisz modlitwę otwartą wystarczająco długo, by ją odmówić. Czytania dnia liczą się jako modlitwa. Twoja seria modlitwy jest liczona na podstawie tych dni. Źródło: Ty i Twoje korzystanie z aplikacji.
 
 **(d) Twoje zdjęcie profilowe,** jeśli je dodasz. Na stronie zdjęcie jest ponownie rysowane w przeglądarce przed wysłaniem, co usuwa ukryte informacje, takie jak lokalizacja aparatu. Źródło: Ty.
 
-**(e) Logowania i urządzenia.** Dla każdego logowania: losowy identyfikator przechowywany wyłącznie jako skrót, czas rozpoczęcia i ostatniego użycia, czas wygaśnięcia oraz krótki opis urządzenia (na przykład „Safari na iPhonie” lub „Telefon z Androidem”), abyś mógł widzieć swoje urządzenia i się z nich wylogować. Via Fidei przechowuje także odcisk z kluczem (nigdy samą wartość) każdej przeglądarki lub instalacji aplikacji, która logowała się na Twoje konto, oraz czas ostatniego logowania, aby urządzenie, którego już używałeś, mogło nadal się logować, gdy zbyt wiele błędnych haseł blokuje Twoje konto; jest on zapominany 400 dni po ostatnim logowaniu z tego urządzenia. W aplikacjach aplikacja może też używać App Attest firmy Apple lub Play Integrity firmy Google, aby sprawdzić, czy zapytania pochodzą z autentycznej kopii aplikacji; Apple i Google przeprowadzają to sprawdzenie zgodnie z własnymi politykami prywatności. Linki do resetowania hasła i potwierdzania adresu e-mail: skrót kodu linku i czas jego wygaśnięcia.
+**(e) Logowania i urządzenia.** Dla każdego logowania: losowy identyfikator przechowywany wyłącznie jako skrót, czas rozpoczęcia i ostatniego użycia, czas wygaśnięcia oraz krótki opis urządzenia (na przykład „Safari na iPhonie” lub „Telefon z Androidem”), abyś mógł wylogować się ze wszystkich urządzeń jednocześnie. Via Fidei przechowuje także odcisk z kluczem (nigdy samą wartość) każdej przeglądarki lub instalacji aplikacji, która logowała się na Twoje konto lub zresetowała jego hasło, oraz datę i godzinę, kiedy zrobiła to ostatnio, aby urządzenie, którego już używałeś, mogło nadal się logować lub poprosić o link do resetowania hasła, gdy zbyt wiele błędnych haseł lub próśb blokuje Twoje konto; odcisk ten jest usuwany 400 dni później. W aplikacjach aplikacja może też używać App Attest firmy Apple lub Play Integrity firmy Google, aby sprawdzić, czy zapytania pochodzą z autentycznej kopii aplikacji; Apple i Google przeprowadzają to sprawdzenie zgodnie z własnymi politykami prywatności. Linki do resetowania hasła i potwierdzania adresu e-mail: skrót kodu linku i czas jego wygaśnięcia oraz, w przypadku sześciocyfrowego kodu wysyłanego wraz z linkiem potwierdzającym, skrót z kluczem i liczba prób jego użycia.
 
 **(f) Bezpieczeństwo i zapobieganie nadużyciom.** Aby powstrzymywać ataki, boty, masowe pobieranie danych i oszustwa, Via Fidei przechowuje:
 
@@ -305,15 +310,15 @@ Niniejsza polityka obejmuje stronę internetową, aplikacje na iPhone’a, iPada
 
 **(i) Darowizny.** W przypadku darowizny Averentium przechowuje kwotę, ewentualną kwotę opcjonalnej opłaty kartowej, walutę, datę, język strony, rodzaj metody płatności (na przykład karta, Apple Pay lub Google Pay) oraz, w przypadku karty, jej markę (na przykład Visa), identyfikatory i opłatę dostawcy usług płatniczych, to, czy poproszono o potwierdzenie, oraz to, czy darowizna została zwrócona lub zakwestionowana. Adres e-mail podany do potwierdzenia trafia do Stripe, który wysyła potwierdzenie; Via Fidei przechowuje tylko jego odcisk z kluczem. Aby powstrzymywać testowanie kart i oszustwa, Via Fidei przechowuje także odciski z kluczem (nigdy same wartości) adresu sieciowego, urządzenia, tego adresu e-mail i karty, przy każdej darowiźnie i każdej nieudanej lub zablokowanej próbie. Dane karty i portfela wprowadza się w Stripe (bezpośrednio albo przez Apple Pay lub Google Pay na stronie) i nigdy nie są one otrzymywane ani przechowywane przez Via Fidei ani Averentium.
 
-**(j) E-mail.** Via Fidei wysyła e-maile dotyczące Twojego konta (powitanie i potwierdzenie adresu e-mail, resetowanie hasła, bezpieczeństwo), rozmów z pomocą techniczną, potwierdzeń darowizn, gdy dostawca usług płatniczych ich nie wysyła, oraz zawiadomień dotyczących niniejszej Umowy. Sporadycznie Averentium może wysłać członkom ogłoszenie o Via Fidei; możesz poprosić o zaprzestanie, odpowiadając lub pisząc na support@averentium.com. Via Fidei nie wysyła e-maili marketingowych i nie śledzi, czy otwierasz e-maile.
+**(j) E-mail.** Via Fidei wysyła e-maile dotyczące Twojego konta (powitanie i potwierdzenie adresu e-mail, resetowanie hasła, bezpieczeństwo) oraz rozmów z pomocą techniczną i może powiadamiać Cię e-mailem o aktualizacjach Regulaminu i niniejszej polityki. Sporadycznie Averentium może wysłać członkom ogłoszenie o Via Fidei; możesz poprosić o zaprzestanie, odpowiadając lub pisząc na support@averentium.com. Via Fidei nie wysyła e-maili marketingowych i nie śledzi, czy otwierasz e-maile.
 
 **(k) Zapisy Twojej akceptacji.** Gdy akceptujesz niniejszą Umowę: identyfikator Twojego konta, wersja, odcisk (SHA-256) dokładnego wyświetlonego tekstu, język, w którym go wyświetlono, czas, platforma (strona, iPhone lub iPad, albo Android), wersja aplikacji, odcisk z kluczem Twojego adresu sieciowego i każda wyrażona przez Ciebie zgoda. W przypadku rezygnacji z arbitrażu: konto, z którego pochodzi (jeśli dotyczy), odcisk z kluczem adresu e-mail, z którego ją wysłano (nigdy sam adres), wersja, dzień otrzymania i zgłoszenie do pomocy technicznej, w ramach którego wpłynęła. W przypadku darowizny zapis darowizny i jej data wskazują, która wersja niniejszej Umowy miała zastosowanie.
 
-**(l) Lokalizacja.** Jeżeli wybierzesz „W pobliżu” dla parafii lub pozwolisz aplikacji wybrać region kalendarza, lokalizacja Twojego urządzenia jest wysyłana, zaokrąglona do około jednego kilometra, wyłącznie w celu odpowiedzi na to zapytanie. Nie jest zapisywana w Twoim koncie ani w bazie danych Via Fidei. Dzienniki zapytań dostawcy hostingu mogą zawierać zaokrągloną pozycję, ponieważ jest ona częścią adresu internetowego zapytania. Jeżeli zapiszesz region lub „Moją parafię”, z Twoimi ustawieniami przechowywany jest ten wybór, a nie Twoja lokalizacja. Via Fidei nigdy nie śledzi Twojej lokalizacji w tle.
+**(l) Lokalizacja.** Jeżeli wybierzesz „W pobliżu” dla parafii, lokalizacja Twojego urządzenia jest wysyłana, zaokrąglona do około jednego kilometra, wyłącznie w celu odpowiedzi na to zapytanie. Nie jest zapisywana w Twoim koncie ani w bazie danych Via Fidei. Dzienniki zapytań dostawcy hostingu mogą zawierać zaokrągloną pozycję, ponieważ jest ona częścią adresu internetowego zapytania. Aby znaleźć kalendarz Twojego kraju, Via Fidei używa strefy czasowej Twojego urządzenia, a nie jego lokalizacji; aplikacje wysyłają strefę czasową, gdy pobierają kalendarz, czytania lub modlitwy na dany dzień, więc te same dzienniki mogą ją zawierać, ale nie jest ona zapisywana w Twoim koncie. Jeżeli zapiszesz region lub „Moją parafię”, z Twoimi ustawieniami przechowywany jest ten wybór, a nie Twoja lokalizacja. Via Fidei nigdy nie śledzi Twojej lokalizacji w tle.
 
 **(m) Wyszukiwania.** To, czego szukasz, służy do odpowiedzi na wyszukiwanie. Nie jest zapisywane z Twoim kontem. Może pojawić się w dziennikach zapytań dostawcy hostingu.
 
-**(n) Dane pozostające na Twoim urządzeniu.** Przypomnienia i ich godziny planuje Twoje urządzenie. Treści pobrane do użytku offline, takie jak czytania na tydzień i ich nagrania, są zapisywane na Twoim urządzeniu. Aplikacje przechowują też Twoje tokeny logowania w bezpiecznym magazynie urządzenia i mogą przechowywać kopie stron, aby działać offline. Strona przechowuje drobne elementy w Twojej przeglądarce (punkt 32). Via Fidei nie otrzymuje tych danych, chyba że niniejsza polityka stanowi inaczej.
+**(n) Dane pozostające na Twoim urządzeniu.** Przypomnienia i ich godziny planuje Twoje urządzenie. Treści pobrane do użytku offline, takie jak czytania na tydzień i ich nagrania, są zapisywane na Twoim urządzeniu. Aplikacje przechowują też na Twoim urządzeniu informację, które modlitwy oznaczyłeś jako odmówione, oraz listę Twoich wcześniejszych powiadomień, trzymają Twoje tokeny logowania w bezpiecznym magazynie urządzenia i mogą przechowywać kopie stron oraz tego, co zapisujesz, aby działać offline. Strona przechowuje drobne elementy w Twojej przeglądarce (punkt 32). Via Fidei nie otrzymuje tych danych, chyba że niniejsza polityka stanowi inaczej.
 
 **(o) Nagrania modlitw.** Nagrania do wspólnej modlitwy tworzy własny silnik głosowy Averentium na podstawie tekstu modlitwy. Żądanie nagrania rejestruje tylko, o jaką modlitwę i jaki głos poproszono, a nie kto o nie poprosił.
 
@@ -321,25 +326,29 @@ Niniejsza polityka obejmuje stronę internetową, aplikacje na iPhone’a, iPada
 
 ## 32. Pliki cookie i pamięć przeglądarki
 
-Strona używa wyłącznie plików cookie i pamięci przeglądarki potrzebnych do działania lub do zapamiętania Twoich wyborów. Nie używa plików cookie reklamowych, analitycznych ani śledzących, ani żadnych plików cookie podmiotów trzecich.
+Strona używa wyłącznie plików cookie i pamięci przeglądarki potrzebnych do działania lub do zapamiętania Twoich wyborów. Nie używa plików cookie reklamowych, analitycznych ani śledzących. Jedyne pliki cookie innej firmy to pliki Stripe na stronie Darowizny, które pomagają Stripe zapobiegać oszustwom płatniczym (punkt 35(c)).
 
-| Nazwa         | Do czego służy                                                                                                                                                      | Jak długo                     |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| vf_session    | Utrzymuje Cię zalogowanego.                                                                                                                                         | Do wylogowania lub 14 dni     |
-| vf_locale     | Zapamiętuje Twój język.                                                                                                                                             | 1 rok                         |
-| vf_theme      | Zapamiętuje jasny lub ciemny wygląd.                                                                                                                                | 1 rok                         |
-| vf_rite       | Zapamiętuje Twój Kościół dla kalendarza.                                                                                                                            | 1 rok; usuwany po wylogowaniu |
-| vf_dev_id     | Losowe poświadczenie urządzenia używane wyłącznie dla bezpieczeństwa: do rozpoznawania powtarzających się ataków i blokowania urządzeń dopuszczających się nadużyć. | 1 rok                         |
-| vf_form_flash | Po nieudanym wysłaniu formularza zachowuje to, co wpisałeś (nigdy hasło), abyś nie musiał wpisywać tego ponownie.                                                   | 60 sekund                     |
-| vf_app        | Oznacza stronę otwartą z aplikacji, aby nie pokazywała linków do darowizn.                                                                                          | Do zamknięcia przeglądarki    |
+| Nazwa                  | Do czego służy                                                                                                                                                                                                                    | Jak długo                                 |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| vf_session             | Utrzymuje Cię zalogowanego.                                                                                                                                                                                                       | Do wylogowania lub 14 dni                 |
+| vf_locale              | Zapamiętuje Twój język.                                                                                                                                                                                                           | 1 rok; usuwany po wylogowaniu             |
+| vf_theme               | Zapamiętuje jasny lub ciemny wygląd.                                                                                                                                                                                              | 1 rok; usuwany po wylogowaniu             |
+| vf_rite                | Zapamiętuje Twój Kościół dla kalendarza.                                                                                                                                                                                          | 1 rok; usuwany po wylogowaniu             |
+| vf_country             | Zapamiętuje kraj wybrany dla kalendarza.                                                                                                                                                                                          | 1 rok; usuwany po wylogowaniu             |
+| vf_dev_id              | Losowe poświadczenie urządzenia używane wyłącznie dla bezpieczeństwa: do rozpoznawania przeglądarki, z której już się logowałeś, do rozpoznawania powtarzających się ataków i do blokowania urządzeń dopuszczających się nadużyć. | 1 rok                                     |
+| vf_form_flash          | Po nieudanym wysłaniu formularza zachowuje to, co wpisałeś (nigdy hasło), abyś nie musiał wpisywać tego ponownie.                                                                                                                 | 60 sekund                                 |
+| vf_app                 | Oznacza stronę otwartą z aplikacji, aby nie pokazywała linków do darowizn.                                                                                                                                                        | Do zamknięcia przeglądarki                |
+| stripe_mid, stripe_sid | Ustawiane przez Stripe, tylko na stronie Darowizny, aby pomagać zapobiegać oszustwom płatniczym.                                                                                                                                  | 1 rok (stripe_mid); 30 minut (stripe_sid) |
 
-Pamięć przeglądarki: wybrany język modlitw, Twoje miejsce w dzisiejszych świętych i czytaniach oraz niewysłany szkic wpisu w dzienniku są przechowywane w pamięci sesji, którą przeglądarka czyści po zamknięciu karty; tempo wspólnej modlitwy jest przechowywane w pamięci lokalnej, dopóki jej nie wyczyścisz. Ponieważ Via Fidei nie sprzedaje ani nie udostępnia danych w celach reklamowych, nie ma z czego rezygnować; Via Fidei respektuje również Global Privacy Control i podobne sygnały jako żądanie niesprzedawania i nieudostępniania danych.
+Pamięć przeglądarki: wybrany język modlitw, Twoje miejsce w dzisiejszych świętych i czytaniach, niewysłany szkic wpisu w dzienniku oraz godzina, o której strona Darowizny ostatnio sama się przeładowała, są przechowywane w pamięci sesji, którą przeglądarka czyści po zamknięciu karty; tempo wspólnej modlitwy oraz informacja, które powiadomienia o aktualizacjach zamknąłeś, są przechowywane w pamięci lokalnej, dopóki jej nie wyczyścisz. Ponieważ Via Fidei nie sprzedaje ani nie udostępnia danych w celach reklamowych, nie ma z czego rezygnować; Via Fidei respektuje również Global Privacy Control i podobne sygnały jako żądanie niesprzedawania i nieudostępniania danych.
+
+W aplikacjach karta Parafia może pokazywać stronę internetową Twojej parafii. Strona ta może używać własnych plików cookie i zbierać dane zgodnie z własną polityką prywatności; Via Fidei niczego z niej nie otrzymuje.
 
 ## 33. Jak wykorzystujemy dane
 
 Via Fidei wykorzystuje dane, aby:
 
-- (a) zakładać i prowadzić Twoje konto, utrzymywać Cię zalogowanego i pokazywać Ci Twoje ustawienia, ulubione, dziennik, cele i kamienie milowe;
+- (a) zakładać i prowadzić Twoje konto, w tym sprawdzać Twój wiek przy jego zakładaniu, utrzymywać Cię zalogowanego i pokazywać Ci Twoje ustawienia, ulubione, zapisane czytania, dziennik, cele, kamienie milowe i serię modlitwy;
 - (b) udostępniać funkcje, o które prosisz, takie jak pobliskie parafie, kalendarz dla Twojego regionu, przypomnienia, pobieranie do użytku offline i nagrania do wspólnej modlitwy;
 - (c) odpowiadać na zgłoszenia do pomocy technicznej;
 - (d) przetwarzać, rejestrować i, gdy jest to należne, zwracać darowizny oraz prowadzić dokumentację finansową;
@@ -362,7 +371,7 @@ Via Fidei wykorzystuje dane, aby:
 
 - (a) **Dostawcy usług**, którzy przetwarzają dane dla Averentium na podstawie umowy i wyłącznie na jej polecenie: Railway (hosting, baza danych i dzienniki techniczne, w Stanach Zjednoczonych) oraz Resend (doręczanie e-maili, w Stanach Zjednoczonych). Averentium wymaga od swoich dostawców, aby chronili dane co najmniej tak dobrze, jak niniejsza polityka.
 - (b) **Dział pomocy Averentium,** który jest częścią Averentium i działa na tego samego rodzaju hostingu, w przypadku zgłoszeń do pomocy technicznej.
-- (c) **Dostawca usług płatniczych.** Stripe, w przypadku darowizn, które przekazuje się wyłącznie na stronie (Apple Pay i Google Pay również przechodzą tam przez Stripe). Stripe otrzymuje Twoje dane płatnicze bezpośrednio od Ciebie i wykorzystuje je zgodnie z własną polityką prywatności.
+- (c) **Dostawca usług płatniczych.** Stripe, w przypadku darowizn, które przekazuje się wyłącznie na stronie (Apple Pay i Google Pay również przechodzą tam przez Stripe). Stripe otrzymuje bezpośrednio od Ciebie Twoje dane płatnicze, a na stronie Darowizny także informacje o Twojej przeglądarce i urządzeniu oraz o tym, jak korzystasz z tej strony, które wykorzystuje do zapobiegania oszustwom. Ze wszystkimi tymi danymi postępuje zgodnie z własną polityką prywatności.
 - (d) **Apple i Google,** gdy korzystasz z ich sklepów z aplikacjami, App Attest lub Play Integrity, map lub systemów powiadomień, zgodnie z ich własnymi politykami prywatności.
 - (e) **Prawo.** Organy, sądy lub inne podmioty, gdy wymaga tego prawo, w celu odpowiedzi na ważne żądania prawne, lub gdy Averentium w dobrej wierze uzna, że ujawnienie jest konieczne do ochrony bezpieczeństwa jakiejkolwiek osoby, zbadania oszustwa lub problemu z bezpieczeństwem albo egzekwowania niniejszej Umowy.
 - (f) **Następca,** jeżeli całość lub część działalności Averentium zostanie sprzedana, połączona lub przeniesiona, zgodnie z niniejszą polityką.
@@ -373,20 +382,21 @@ Via Fidei wykorzystuje dane, aby:
 Jeżeli ma zastosowanie europejskie lub brytyjskie prawo ochrony danych, Averentium opiera się na:
 
 - **umowie:** aby udostępniać Twoje konto i funkcje, o które prosisz, pomoc techniczną i darowizny (art. 6(1)(b) RODO);
-- **wyraźnej zgodzie:** aby przechowywać dane, które mogą ujawniać Twoje przekonania religijne, wyrażonej przy zakładaniu konta lub przy pierwszej akceptacji niniejszej Umowy (art. 6(1)(a) i 9(2)(a) RODO), oraz zgodzie na lokalizację i powiadomienia, wyrażonej w komunikatach Twojego urządzenia. Możesz w każdej chwili wycofać zgodę; wycofanie nie wpływa na to, co zrobiono wcześniej;
-- **prawnie uzasadnionym interesie:** aby zapewniać bezpieczeństwo Via Fidei, zapobiegać oszustwom i nadużyciom, naprawiać błędy, przechowywać dowód akceptacji niniejszej Umowy i bronić się przed roszczeniami (art. 6(1)(f) RODO); oraz
+- **wyraźnej zgodzie:** aby przechowywać dane, które mogą ujawniać Twoje przekonania religijne, wyrażonej przy zakładaniu konta lub przy akceptacji niniejszej Umowy w charakterze członka (punkt 2; art. 6(1)(a) i 9(2)(a) RODO), oraz zgodzie na lokalizację i powiadomienia, wyrażonej w komunikatach Twojego urządzenia. Możesz w każdej chwili wycofać zgodę; wycofanie nie wpływa na to, co zrobiono wcześniej;
+- **prawnie uzasadnionym interesie:** aby sprawdzać Twój wiek przy zakładaniu konta, zapewniać bezpieczeństwo Via Fidei, zapobiegać oszustwom i nadużyciom, naprawiać błędy, przechowywać dowód akceptacji niniejszej Umowy i bronić się przed roszczeniami (art. 6(1)(f) RODO); oraz
 - **obowiązku prawnym:** aby prowadzić dokumentację finansową i odpowiadać na zgodne z prawem żądania (art. 6(1)(c) RODO).
 
-Podanie imienia i nazwiska oraz adresu e-mail jest niezbędne do założenia konta; bez nich nadal możesz korzystać z Via Fidei jako gość.
+Podanie imienia i nazwiska oraz adresu e-mail jest niezbędne do założenia konta; bez nich nadal możesz korzystać ze strony internetowej jako gość.
 
 ## 37. Jak długo przechowujemy dane
 
 | Dane                                                                                                  | Jak długo                                                                                                                                                                                                                                                                                                                                      |
 | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Konto, ustawienia, ulubione, dziennik, cele, kamienie milowe, zdjęcie profilowe                       | Do czasu ich usunięcia lub usunięcia konta                                                                                                                                                                                                                                                                                                     |
+| Konto, ustawienia, ulubione, zapisane czytania, dziennik, cele, kamienie milowe, zdjęcie profilowe    | Do czasu ich usunięcia lub usunięcia konta                                                                                                                                                                                                                                                                                                     |
+| Dni, w których się modliłeś                                                                           | Dopóki liczą się do Twojej bieżącej serii oraz przez 60 dni po zakończeniu serii, lub do czasu ich skasowania albo usunięcia konta                                                                                                                                                                                                             |
 | Logowania na stronie                                                                                  | Do wylogowania lub 14 dni od zalogowania; usuwane natychmiast, gdy wylogujesz się ze wszystkich urządzeń, zmienisz hasło lub usuniesz konto                                                                                                                                                                                                    |
 | Logowania w aplikacjach                                                                               | Do wylogowania lub 60 dni bez użycia; usuwane natychmiast jak wyżej                                                                                                                                                                                                                                                                            |
-| Urządzenia, z których się logowałeś (odcisk z kluczem)                                                | 400 dni od ostatniego logowania z tego urządzenia                                                                                                                                                                                                                                                                                              |
+| Urządzenia, z których się logowałeś (odcisk z kluczem)                                                | 400 dni od chwili, gdy to urządzenie ostatnio zalogowało się lub zresetowało Twoje hasło                                                                                                                                                                                                                                                       |
 | Linki do resetowania hasła i potwierdzania                                                            | 15 minut i 24 godziny; następnie usuwane                                                                                                                                                                                                                                                                                                       |
 | Liczniki zapytań (adres sieciowy, identyfikator konta)                                                | Do końca ich okresu (najwyżej jeden dzień), następnie usuwane w ciągu 7 dni                                                                                                                                                                                                                                                                    |
 | Zapisy bezpieczeństwa                                                                                 | 1 rok                                                                                                                                                                                                                                                                                                                                          |
@@ -406,11 +416,11 @@ Averentium może przechowywać dane dłużej, gdy wymaga tego prawo lub gdy są 
 
 Możesz w każdej chwili usunąć konto: w aplikacji (Profil, następnie Zarządzanie kontem, następnie Usuń konto), na stronie (Ustawienia, następnie Usuń konto) lub wykonując kroki opisane na https://etviafidei.com/account-deletion. Jeżeli nie możesz się zalogować, najpierw zresetuj hasło albo napisz na support@averentium.com.
 
-Usunięcie konta natychmiast usuwa Twoje imię i nazwisko oraz adres e-mail, hasło, ustawienia, ulubione, wpisy w dzienniku, cele, kamienie milowe i zdjęcie profilowe, wylogowuje Cię ze wszystkich urządzeń i usuwa Twoje rozmowy z pomocą techniczną Via Fidei prowadzone po zalogowaniu. Pozostaje jedynie to, co wymienia punkt 37, przez właściwy dla danego elementu okres: zapis, bez Twojego imienia i nazwiska ani adresu e-mail, że konto zostało usunięte; zapisy Twojej akceptacji; zapisy darowizn; zapisy bezpieczeństwa i dzienniki do czasu ich wygaśnięcia; oraz kopie zapasowe do czasu ich zastąpienia. Zgłoszenia do pomocy technicznej wysłane bez zalogowania można usunąć na prośbę wysłaną na support@averentium.com.
+Usunięcie konta natychmiast usuwa Twoje imię i nazwisko oraz adres e-mail, hasło, ustawienia, ulubione, zapisane czytania, wpisy w dzienniku, cele, kamienie milowe, serię modlitwy i zdjęcie profilowe, wylogowuje Cię ze wszystkich urządzeń i usuwa Twoje rozmowy z pomocą techniczną Via Fidei prowadzone po zalogowaniu. Pozostaje jedynie to, co wymienia punkt 37, przez właściwy dla danego elementu okres: zapis, bez Twojego imienia i nazwiska ani adresu e-mail, że konto zostało usunięte; zapisy Twojej akceptacji; zapisy darowizn; zapisy bezpieczeństwa i dzienniki do czasu ich wygaśnięcia; oraz kopie zapasowe do czasu ich zastąpienia. Zgłoszenia do pomocy technicznej wysłane bez zalogowania można usunąć na prośbę wysłaną na support@averentium.com.
 
 ## 39. Twoje prawa i wybory
 
-**Wszyscy.** Możesz przeglądać, poprawiać i usuwać dane swojego konta w Ustawieniach, usunąć dowolny wpis w dzienniku, cel, kamień milowy lub ulubiony element, wyłączyć lokalizację i powiadomienia w ustawieniach urządzenia oraz usunąć konto. Możesz poprosić Averentium o kopię swoich danych lub zadać dowolne inne pytanie na ich temat, pisząc na support@averentium.com.
+**Wszyscy.** Możesz przeglądać dane swojego konta w Profilu i w jego ustawieniach, zmienić imię i nazwisko w aplikacjach, a hasło i ustawienia w aplikacjach i na stronie, usunąć dowolny wpis w dzienniku, cel, kamień milowy, ulubiony element lub zapisane czytanie, skasować swoją serię modlitwy w aplikacjach (Profil, następnie Ustawienia profilu), wyłączyć lokalizację i powiadomienia w ustawieniach urządzenia oraz usunąć konto. Aby poprawić coś, czego nie możesz zmienić samodzielnie, na przykład adres e-mail, otrzymać kopię swoich danych lub zadać dowolne inne pytanie na ich temat, napisz na support@averentium.com.
 
 **Europejski Obszar Gospodarczy, Zjednoczone Królestwo i Szwajcaria.** Masz prawo dostępu do swoich danych, ich sprostowania, usunięcia, ograniczenia przetwarzania lub wniesienia sprzeciwu wobec przetwarzania, otrzymania ich w formacie umożliwiającym przenoszenie oraz wycofania zgody w dowolnym momencie. Masz również prawo wniesienia skargi do organu ochrony danych w miejscu, w którym mieszkasz lub pracujesz.
 
@@ -424,6 +434,7 @@ W ciągu ostatnich 12 miesięcy oraz w chwili zbierania Via Fidei zbiera następ
 
 - identyfikatory (imię i nazwisko, adres e-mail, identyfikator konta, adres sieciowy, poświadczenie urządzenia);
 - dane klientów (imię i nazwisko, adres e-mail, zapisy darowizn);
+- informacje o wieku (miesiąc i rok urodzenia podawane przy zakładaniu konta, używane wyłącznie do sprawdzenia Twojego wieku i nieprzechowywane);
 - informacje handlowe (zapisy darowizn);
 - aktywność w internecie lub innych sieciach elektronicznych (logowania, zapisy bezpieczeństwa, dzienniki zapytań);
 - przybliżona geolokalizacja (zaokrąglona lokalizacja, używana wyłącznie na potrzeby zapytania);
@@ -447,7 +458,7 @@ Via Fidei jest prowadzona ze Stanów Zjednoczonych, a dane są przechowywane i p
 
 ## 44. Zmiany tej polityki
 
-Averentium może aktualizować niniejszą politykę, publikując nową wersję niniejszej Umowy zgodnie z punktem 23. Jeżeli zmiana oznaczałaby wykorzystywanie już zebranych danych w istotnie inny sposób, Averentium najpierw poprosi Cię o akceptację lub zgodę.
+Averentium może aktualizować niniejszą politykę, publikując nową wersję niniejszej Umowy zgodnie z punktem 23, i powiadamia członków o każdej aktualizacji. Akceptując Regulamin, akceptujesz także niniejszą politykę oraz, jak wyjaśnia punkt 23, jej późniejsze wersje. Jeżeli zmiana będzie oznaczać wykorzystywanie już zebranych danych w istotnie inny sposób, Averentium najpierw poprosi Cię o akceptację lub zgodę.
 
 ## 45. Kontakt i skargi
 
@@ -496,7 +507,7 @@ Poproś o zwrot w ciągu 60 dni od darowizny, pisząc na support@averentium.com 
 
 ## 52. Potwierdzenia i dokumentacja
 
-Potwierdzenie wysyła e-mailem Stripe lub Averentium. Część 2 wyjaśnia, co Averentium przechowuje na temat darowizny i jak długo.
+Jeżeli przy darowiźnie podasz adres e-mail, Stripe wyśle na niego potwierdzenie. Część 2 wyjaśnia, co Averentium przechowuje na temat darowizny i jak długo.
 
 ## 53. Podatki
 
