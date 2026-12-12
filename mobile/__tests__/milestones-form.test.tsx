@@ -220,7 +220,9 @@ describe("Save", () => {
     await type("  ", "At Saint Rita");
     await pressSave();
     const words = "Add a title to save this milestone.";
-    expect(screen.getByTestId("milestone-title-error", { includeHiddenElements: true }));
+    expect(
+      screen.getByTestId("milestone-title-error", { includeHiddenElements: true }),
+    ).toHaveTextContent(words);
     expect(field("title").props.accessibilityLabel).toBe(`Title, ${words}`);
     expect(field("title").props["aria-invalid"]).toBe(true);
     await settle();
@@ -364,6 +366,27 @@ describe("left while it is being saved", () => {
     expect(draft()).toBeNull();
     await openForm(r);
     expect(screen.queryByTestId("milestone-draft-notice")).toBeNull();
+  });
+
+  it("back on Profile: the result is said there, and the reader stays", async () => {
+    const r = await open();
+    await type("My wedding");
+    const arrive = slow();
+    await pressSave();
+    await goBack();
+    await at(r, LIST);
+    await fireEvent.press(
+      within(screen.getByTestId("screen-milestones")).getByTestId("header-back"),
+    );
+    await at(r, "/profile");
+    await settle(2000);
+    heard = [];
+    await arrive();
+    await settle(2000);
+    expect(heard).toEqual(["said:“My wedding” has been recorded."]);
+    await at(r, "/profile");
+    expect(screen.queryByTestId("screen-milestones")).toBeNull();
+    expect(mockServer.items).toHaveLength(1);
   });
 
   it("in another tab: the result is said there, and the page has closed when the reader is back", async () => {

@@ -325,8 +325,13 @@ describe("recording with one press", () => {
       accessibilityState: { disabled: true },
     });
     expect(row("baptism").props.accessibilityHint).toBeUndefined();
-    expect(within(screen.getByTestId("preset-baptism-recorded")).getByText("Already recorded"));
+    expect(
+      within(screen.getByTestId("preset-baptism-recorded")).getByText("Already recorded"),
+    ).toBeTruthy();
     expect(cards()).toEqual(["Baptism"]);
+    // Pressed all the same, it asks for nothing.
+    await fireEvent.press(row("baptism"));
+    expect(mockServer.asked.filter((a) => a.startsWith("POST"))).toHaveLength(1);
     expect(screen.queryByTestId("milestones-none")).toBeNull();
     await settle(2000);
     // Said once; the cursor is not moved from the row.
@@ -457,7 +462,11 @@ describe("the Terms & Conditions waiting to be accepted (403 agreement_required)
     const r = await open();
     heard = [];
     mockServer.agreed = false;
+    // However long the answer takes.
+    const arrive = slow();
     await fireEvent.press(row("confirmation"));
+    await settle(5000);
+    await arrive();
     await waitFor(() => expect(r.getPathname()).toBe("/account/agreement"));
     await settle();
     // Why they are here is said after their heading.
@@ -568,19 +577,36 @@ describe("the Terms & Conditions waiting to be accepted (403 agreement_required)
     expect(mockServer.items.map((m) => m.slug).sort()).toEqual(["baptism", "confirmation"]);
   });
 
-  it("signed out instead: nothing is recorded, for anyone", async () => {
+  it("signed out instead: nothing of it is recorded, not for whoever comes next either", async () => {
     const r = await open();
     mockServer.agreed = false;
     await fireEvent.press(row("baptism"));
     await waitFor(() => expect(r.getPathname()).toBe("/account/agreement"));
     await settle();
     await act(async () => useAccount.getState().clear());
-    mockServer.agreed = true;
-    const before = mockServer.asked.length;
-    await act(async () => signedInForTests());
-    await settle(3000);
-    expect(mockServer.asked.slice(before).filter((a) => a.startsWith("POST"))).toEqual([]);
+    await settle(5000);
+
+    // Another member, who has them to accept too, and records something else.
+    await act(async () =>
+      signedInForTests({
+        id: "another-member",
+        email: "marcus.bryan@example.com",
+        firstName: "Marcus",
+        lastName: "Bryan",
+        emailVerified: true,
+      }),
+    );
+    await act(async () => router.navigate("/profile/milestones" as never));
+    await waitFor(() => expect(r.getPathname()).toBe("/profile/milestones"));
+    await settle();
     expect(mockServer.items).toEqual([]);
+    await fireEvent.press(row("confirmation"));
+    await waitFor(() => expect(r.getPathname()).toBe("/account/agreement"));
+    await settle();
+    await accept();
+    await waitFor(() => expect(r.getPathname()).toBe("/profile/milestones"));
+    await settle(2000);
+    expect(mockServer.items.map((m) => m.slug)).toEqual(["confirmation"]);
   });
 
   it("removing never waits for them", async () => {
