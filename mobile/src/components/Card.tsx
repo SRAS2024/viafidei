@@ -1,8 +1,8 @@
 import { useWindowDimensions, View } from "react-native";
 
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
-import { spoken, useA11yFlag } from "@/a11y";
+import { spoken, useA11yFlag, type ViewRef } from "@/a11y";
 import { useTheme } from "@/theme";
 import { fonts, site, siteRadius, space, type } from "@/theme/tokens";
 import { Focusable, pressedLook } from "./Focusable";
@@ -102,6 +102,7 @@ export function cardLines(
  * Directions): the words are then one stop and each control another.
  */
 export function Card({
+  ref,
   title,
   subtitle,
   keepSubtitle,
@@ -117,6 +118,8 @@ export function Card({
   fill,
   testID,
 }: {
+  /** A card that opens a page: its one stop, for the screen reader to be put on. */
+  ref?: Ref<ViewRef>;
   title: string;
   /** The first short line under the title (the website's meta). */
   subtitle?: string;
@@ -265,6 +268,7 @@ export function Card({
   }
   return (
     <Focusable
+      ref={ref}
       testID={testID}
       accessibilityRole="link"
       accessibilityLabel={label}

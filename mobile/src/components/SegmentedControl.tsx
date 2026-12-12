@@ -1,5 +1,7 @@
+import type { Ref } from "react";
 import { useWindowDimensions, View } from "react-native";
 
+import type { ViewRef } from "@/a11y";
 import { haptics } from "@/feedback/haptics";
 import { stackLabels, useTheme } from "@/theme";
 import { siteRadius, space } from "@/theme/tokens";
@@ -16,12 +18,15 @@ export function SegmentedControl<K extends string>({
   options,
   value,
   onChange,
+  selectedRef,
   testID,
 }: {
   label: string;
   options: { key: K; label: string }[];
   value: K;
   onChange: (key: K) => void;
+  /** The chosen segment, for the screen reader to be put on (what it stood on has gone). */
+  selectedRef?: Ref<ViewRef>;
   testID?: string;
 }) {
   const { colors, minTarget } = useTheme();
@@ -48,6 +53,7 @@ export function SegmentedControl<K extends string>({
         return (
           <Focusable
             key={o.key}
+            ref={selected ? selectedRef : undefined}
             testID={testID ? `${testID}-${o.key}` : undefined}
             accessibilityRole="radio"
             accessibilityLabel={o.label}

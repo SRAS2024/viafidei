@@ -76,13 +76,22 @@ function holdForAgreement(): void {
 }
 
 /**
+ * The server held what the member has just asked for (a photo, a name, a goal): the Agreement
+ * is shown each time, so a press is never answered by nothing, also once it is known that the
+ * Agreement waits.
+ */
+export function showAgreement(): void {
+  useAccount.getState().setAgreementRequired(true);
+  promptAgreement("asked");
+}
+
+/**
  * A refused account write from a screen (a photo, a name): when the server held it for the
- * Agreement (403 agreement_required), the Agreement is shown, as for the sync's writes.
- * True when it was such a hold.
+ * Agreement (403 agreement_required), the Agreement is shown. True when it was such a hold.
  */
 export function heldForAgreement(e: unknown): boolean {
   if (!isAgreementHold(e)) return false;
-  holdForAgreement();
+  showAgreement();
   return true;
 }
 

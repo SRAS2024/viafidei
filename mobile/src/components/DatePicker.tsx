@@ -65,7 +65,8 @@ export function MonthHeader({
 
 /**
  * A month of days to choose from (no native wheel): each day is a button that says its full
- * date ("Saturday, November 28, 2026, selected"); months step with Previous and Next.
+ * date ("Saturday, November 28, 2026, selected"); months step with Previous and Next. With no
+ * day chosen yet (`value` null: a goal's due date) it opens on this month, with none selected.
  */
 export function DatePicker({
   visible,
@@ -74,14 +75,14 @@ export function DatePicker({
   onClose,
 }: {
   visible: boolean;
-  value: string;
+  value: string | null;
   onChange: (date: string) => void;
   onClose: () => void;
 }) {
   const t = useT();
   const weekStart = useWeekStart();
-  const [shown, setShown] = useState(() => monthOf(value));
   const today = civilDate(new Date());
+  const [shown, setShown] = useState(() => monthOf(value ?? today));
   return (
     <Sheet
       visible={visible}
