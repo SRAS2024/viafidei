@@ -34,16 +34,16 @@ Pray with the Church each day: the Mass readings and saints of the day, more tha
 ### Description
 
 ```text
-Via Fidei, "the way of faith", is a quiet companion for Catholic prayer and learning. Everything is set out plainly, with nothing noisy or distracting, so you can pray, learn and return each day.
+Via Fidei, “the way of faith,” is a quiet companion for Catholic prayer and learning. Everything is set out plainly, with nothing noisy or distracting, so you can pray, learn and return each day.
 
 FOUR TABS
-• Explore: the day's celebration, readings and saints, with every part of Via Fidei in its menu
-• My Parish: your parish's own website, right in the app
+• Explore: the day’s celebration, readings and saints, with every section of Via Fidei in its menu
+• My Parish: your parish and its own website, right in the app
 • Saved: your prayers and devotions with their reminders, saved readings, saints, sacraments and journals
 • Profile: your goals, milestones and prayer streak, with your settings and account
 
 TODAY
-• The day's celebration, liturgical season and liturgical color, always named in words
+• The day’s celebration, liturgical season and liturgical color, always named in words
 • The Mass readings of the day
 • The saints of the day and a prayer for the day
 
@@ -57,16 +57,16 @@ PRAY ALONG
 A calm, synthesized voice prays aloud with you: many prayers, novenas and the Rosary. Choose a female or male voice and a speed of 1×, 1.25× or 1.5×. Praying along continues with the screen locked.
 
 SAINTS
-More than 3,700 saints and blesseds, each with patronage, feast day, dates and a short biography.
+More than 3,700 saints, blesseds and other witnesses to the faith, each with a short biography, and with feast day, dates and patronage where they are known.
 
 CALENDAR
-The liturgical calendar day by day, with each day's readings. Go to any date.
+The liturgical calendar day by day, with each day’s readings. Go to any date from 1970 to 2099.
 
 PARISHES
-Find a Catholic parish near you, or by name or place anywhere in the world. Set yours as My Parish and get directions in Maps. Your location is rounded to about a kilometer and used only to find nearby parishes.
+Find a Catholic parish near you, or search by name or place anywhere in the world. Set yours as My Parish and get directions in Maps. Your location is rounded to about a kilometer and used only to find nearby parishes.
 
 REMINDERS
-Reminders come from your device at the times you choose, even without the internet: the day's readings each morning, the Rosary, the Divine Mercy Chaplet or any prayer you choose.
+Reminders come from your device at the times you choose, even without the internet: the day’s readings each morning, the Rosary, the Divine Mercy Chaplet or any prayer you choose.
 
 OFFLINE
 Download prayers, guides and novenas with their pray-along audio, and open them in airplane mode. While the daily reading reminder is on, a week of readings is kept on your device.
@@ -95,7 +95,7 @@ rosary,novena,mass,gospel,daily,liturgical,calendar,divine,mercy,chaplet,parish,
 ### What's New
 
 ```text
-Via Fidei 1.4: Goals and Milestones are now in the app, and a prayer streak counts the days you pray in a row. Profile is simpler, with separate pages for your settings and your account, and you can log out of every device at once. The menu opens by type of content, then shows that type's sections. The cathedral's doors open after every sign-in, with VoiceOver too. Passwords now need at least 8 characters, not 12.
+Via Fidei 1.4: Goals and Milestones are now in the app, and a prayer streak counts the days you pray in a row. Profile is simpler, with separate pages for your settings and your account, and you can log out of every device at once. The menu now lists the types of content, each with its own sections. The cathedral’s doors open after every sign-in, with VoiceOver too. Passwords now need at least 8 characters instead of 12.
 ```
 
 ## Google Play
@@ -115,16 +115,16 @@ Catholic prayers, saints, daily Mass readings, novenas and parishes.
 ### Full description
 
 ```text
-Via Fidei, "the way of faith", is a quiet companion for Catholic prayer and learning. Everything is set out plainly, with nothing noisy or distracting, so you can pray, learn and return each day.
+Via Fidei, “the way of faith,” is a quiet companion for Catholic prayer and learning. Everything is set out plainly, with nothing noisy or distracting, so you can pray, learn and return each day.
 
 FOUR TABS
-• Explore: the day's celebration, readings and saints, with every part of Via Fidei in its menu
-• My Parish: your parish's own website, right in the app
+• Explore: the day’s celebration, readings and saints, with every section of Via Fidei in its menu
+• My Parish: your parish and its own website, right in the app
 • Saved: your prayers and devotions with their reminders, saved readings, saints, sacraments and journals
 • Profile: your goals, milestones and prayer streak, with your settings and account
 
 TODAY
-• The day's celebration, liturgical season and liturgical color, always named in words
+• The day’s celebration, liturgical season and liturgical color, always named in words
 • The Mass readings of the day
 • The saints of the day and a prayer for the day
 
@@ -138,16 +138,16 @@ PRAY ALONG
 A calm, synthesized voice prays aloud with you: many prayers, novenas and the Rosary. Choose a female or male voice and a speed of 1×, 1.25× or 1.5×. Praying along continues with the screen locked.
 
 SAINTS
-More than 3,700 saints and blesseds, each with patronage, feast day, dates and a short biography.
+More than 3,700 saints, blesseds and other witnesses to the faith, each with a short biography, and with feast day, dates and patronage where they are known.
 
 CALENDAR
-The liturgical calendar day by day, with each day's readings. Go to any date.
+The liturgical calendar day by day, with each day’s readings. Go to any date from 1970 to 2099.
 
 PARISHES
-Find a Catholic parish near you, or by name or place anywhere in the world. Set yours as My Parish and get directions in Maps. Your location is rounded to about a kilometer and used only to find nearby parishes.
+Find a Catholic parish near you, or search by name or place anywhere in the world. Set yours as My Parish and get directions in Maps. Your location is rounded to about a kilometer and used only to find nearby parishes.
 
 REMINDERS
-Reminders come from your device at the times you choose, even without the internet: the day's readings each morning, the Rosary, the Divine Mercy Chaplet or any prayer you choose.
+Reminders come from your device at the times you choose, even without the internet: the day’s readings each morning, the Rosary, the Divine Mercy Chaplet or any prayer you choose.
 
 OFFLINE
 Download prayers, guides and novenas with their pray-along audio, and open them in airplane mode. While the daily reading reminder is on, a week of readings is kept on your device.
@@ -170,7 +170,7 @@ Privacy Policy: https://etviafidei.com/privacy
 ### Release notes
 
 ```text
-Via Fidei 1.4: Goals and Milestones are now in the app, and a prayer streak counts the days you pray in a row. Profile is simpler, with separate pages for your settings and your account, and you can log out of every device at once. The menu opens by type of content, then shows that type's sections. The cathedral's doors open after every sign-in, with TalkBack too. Passwords now need at least 8 characters, not 12.
+Via Fidei 1.4: Goals and Milestones are now in the app, and a prayer streak counts the days you pray in a row. Profile is simpler, with separate pages for your settings and your account, and you can log out of every device at once. The menu now lists the types of content, each with its own sections. The cathedral’s doors open after every sign-in, with TalkBack too. Passwords now need at least 8 characters instead of 12.
 ```
 
 ## Screenshot captions
@@ -181,7 +181,7 @@ Via Fidei 1.4: Goals and Milestones are now in the app, and a prayer streak coun
 1. Each day with the Church
 2. More than 1,000 prayers
 3. A voice that prays with you
-4. More than 3,700 saints
+4. More than 3,700 saints and holy people
 5. Novenas, day by day
 6. Find a parish near you
 7. Reminders when you choose

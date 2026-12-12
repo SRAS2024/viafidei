@@ -30,14 +30,14 @@ Beten Sie jeden Tag mit der Kirche: die Lesungen der Messe und die Heiligen des 
 Via Fidei, „der Weg des Glaubens“, ist ein ruhiger Begleiter für das Gebet und den katholischen Glauben. Alles ist klar dargestellt, ohne Lärm und Ablenkung, damit Sie jeden Tag beten, lernen und wiederkommen können.
 
 VIER TABS
-• Entdecken: die Feier, die Lesungen und die Heiligen des Tages, mit allen Teilen von Via Fidei im Menü
-• Meine Pfarrei: die eigene Website Ihrer Pfarrei, direkt in der App
-• Gespeichert: Ihre Gebete und Andachten mit ihren Erinnerungen, gespeicherte Lesungen, Heilige, Sakramente und Tagebücher
+• Entdecken: die Feier, die Lesungen und die Heiligen des Tages, mit allen Bereichen von Via Fidei im Menü
+• Meine Pfarrei: Ihre Pfarrei mit ihrer eigenen Website, direkt in der App
+• Gespeichert: Ihre Gebete und Andachten samt Erinnerungen, gespeicherte Lesungen, Heilige, Sakramente und Tagebücher
 • Profil: Ihre Ziele, Meilensteine und Gebetsserie, dazu Ihre Einstellungen und Ihr Konto
 
 HEUTE
 • Die Feier des Tages, die Zeit im Kirchenjahr und die liturgische Farbe, immer auch in Worten genannt
-• Die Lesungen der Messe vom Tag
+• Die Tageslesungen der Messe
 • Die Heiligen des Tages und ein Gebet für den Tag
 
 GEBETE UND ANLEITUNGEN
@@ -50,13 +50,13 @@ MITBETEN
 Eine ruhige, synthetische Stimme betet viele Gebete, Novenen und den Rosenkranz laut mit Ihnen. Wählen Sie eine weibliche oder männliche Stimme und das Tempo 1×, 1,25× oder 1,5×. Das Gebet läuft auch bei gesperrtem Bildschirm weiter.
 
 HEILIGE
-Über 3.700 Heilige und Selige, jeweils mit Patronat, Gedenktag, Lebensdaten und einer kurzen Lebensbeschreibung.
+Über 3.700 Heilige, Selige und andere Glaubenszeugen, jeweils mit einer kurzen Lebensbeschreibung und, soweit bekannt, mit Gedenktag, Lebensdaten und Patronat.
 
 KALENDER
-Der liturgische Kalender Tag für Tag, mit den Lesungen jedes Tages. Springen Sie zu jedem beliebigen Datum.
+Der liturgische Kalender Tag für Tag, mit den Lesungen jedes Tages. Springen Sie zu jedem Datum von 1970 bis 2099.
 
 PFARREIEN
-Finden Sie eine katholische Pfarrei in Ihrer Nähe oder nach Name oder Ort, weltweit. Legen Sie Ihre Pfarrei als Meine Pfarrei fest und öffnen Sie die Route in Ihrer Karten-App. Ihr Standort wird auf etwa einen Kilometer gerundet und nur verwendet, um Pfarreien in der Nähe zu finden.
+Finden Sie eine katholische Pfarrei in Ihrer Nähe oder suchen Sie weltweit nach Name oder Ort. Legen Sie Ihre Pfarrei als Meine Pfarrei fest und öffnen Sie die Route in Ihrer Karten-App. Ihr Standort wird auf etwa einen Kilometer gerundet und nur verwendet, um Pfarreien in der Nähe zu finden.
 
 ERINNERUNGEN
 Erinnerungen kommen von Ihrem Gerät zu den gewählten Zeiten, auch ohne Internet: jeden Morgen die Tageslesungen, der Rosenkranz, der Barmherzigkeitsrosenkranz oder ein Gebet Ihrer Wahl.
@@ -73,7 +73,7 @@ FÜR ALLE
 KOSTENLOS, OHNE WERBUNG
 Via Fidei ist kostenlos. Es gibt keine Werbung, keine Abos, keine In-App-Käufe und kein Tracking.
 
-Via Fidei wird von Averentium LLC entwickelt. Es ist keine offizielle Veröffentlichung des Heiligen Stuhls oder eines Bistums. Bitte prüfen Sie Gottesdienstzeiten und örtliche Feste bei Ihrer Pfarrei.
+Via Fidei wird von Averentium LLC entwickelt. Es ist keine offizielle Veröffentlichung des Heiligen Stuhls oder eines Bistums. Bitte erfragen Sie Gottesdienstzeiten und örtliche Feste bei Ihrer Pfarrei.
 
 Allgemeine Geschäftsbedingungen: https://etviafidei.com/terms
 Datenschutzerklärung: https://etviafidei.com/privacy
@@ -88,7 +88,7 @@ rosenkranz,novene,messe,tageslesungen,gebetbuch,liturgie,kalender,kirchenjahr,ba
 ### What's New
 
 ```text
-Via Fidei 1.4: Ziele und Meilensteine sind jetzt in der App, und eine Gebetsserie zählt, wie viele Tage in Folge Sie beten. Das Profil ist einfacher, mit eigenen Seiten für Ihre Einstellungen und Ihr Konto, und Sie können sich auf allen Geräten zugleich abmelden. Das Menü öffnet sich nach Inhaltsart und zeigt dann deren Bereiche. Die Türen der Kathedrale öffnen sich nach jeder Anmeldung, auch mit VoiceOver. Passwörter brauchen jetzt mindestens 8 statt 12 Zeichen.
+Via Fidei 1.4: Ziele und Meilensteine sind jetzt in der App, und eine Gebetsserie zählt, wie viele Tage in Folge Sie beten. Das Profil ist einfacher, mit eigenen Seiten für Ihre Einstellungen und Ihr Konto, und Sie können sich auf allen Geräten zugleich abmelden. Das Menü zeigt zuerst die Arten von Inhalten, dann deren Bereiche. Die Türen der Kathedrale öffnen sich nach jeder Anmeldung, auch mit VoiceOver. Passwörter brauchen jetzt mindestens 8 statt 12 Zeichen.
 ```
 
 ## Google Play
@@ -111,14 +111,14 @@ Katholische Gebete, Heilige, Tageslesungen, Novenen und Pfarreien.
 Via Fidei, „der Weg des Glaubens“, ist ein ruhiger Begleiter für das Gebet und den katholischen Glauben. Alles ist klar dargestellt, ohne Lärm und Ablenkung, damit Sie jeden Tag beten, lernen und wiederkommen können.
 
 VIER TABS
-• Entdecken: die Feier, die Lesungen und die Heiligen des Tages, mit allen Teilen von Via Fidei im Menü
-• Meine Pfarrei: die eigene Website Ihrer Pfarrei, direkt in der App
-• Gespeichert: Ihre Gebete und Andachten mit ihren Erinnerungen, gespeicherte Lesungen, Heilige, Sakramente und Tagebücher
+• Entdecken: die Feier, die Lesungen und die Heiligen des Tages, mit allen Bereichen von Via Fidei im Menü
+• Meine Pfarrei: Ihre Pfarrei mit ihrer eigenen Website, direkt in der App
+• Gespeichert: Ihre Gebete und Andachten samt Erinnerungen, gespeicherte Lesungen, Heilige, Sakramente und Tagebücher
 • Profil: Ihre Ziele, Meilensteine und Gebetsserie, dazu Ihre Einstellungen und Ihr Konto
 
 HEUTE
 • Die Feier des Tages, die Zeit im Kirchenjahr und die liturgische Farbe, immer auch in Worten genannt
-• Die Lesungen der Messe vom Tag
+• Die Tageslesungen der Messe
 • Die Heiligen des Tages und ein Gebet für den Tag
 
 GEBETE UND ANLEITUNGEN
@@ -131,13 +131,13 @@ MITBETEN
 Eine ruhige, synthetische Stimme betet viele Gebete, Novenen und den Rosenkranz laut mit Ihnen. Wählen Sie eine weibliche oder männliche Stimme und das Tempo 1×, 1,25× oder 1,5×. Das Gebet läuft auch bei gesperrtem Bildschirm weiter.
 
 HEILIGE
-Über 3.700 Heilige und Selige, jeweils mit Patronat, Gedenktag, Lebensdaten und einer kurzen Lebensbeschreibung.
+Über 3.700 Heilige, Selige und andere Glaubenszeugen, jeweils mit einer kurzen Lebensbeschreibung und, soweit bekannt, mit Gedenktag, Lebensdaten und Patronat.
 
 KALENDER
-Der liturgische Kalender Tag für Tag, mit den Lesungen jedes Tages. Springen Sie zu jedem beliebigen Datum.
+Der liturgische Kalender Tag für Tag, mit den Lesungen jedes Tages. Springen Sie zu jedem Datum von 1970 bis 2099.
 
 PFARREIEN
-Finden Sie eine katholische Pfarrei in Ihrer Nähe oder nach Name oder Ort, weltweit. Legen Sie Ihre Pfarrei als Meine Pfarrei fest und öffnen Sie die Route in Ihrer Karten-App. Ihr Standort wird auf etwa einen Kilometer gerundet und nur verwendet, um Pfarreien in der Nähe zu finden.
+Finden Sie eine katholische Pfarrei in Ihrer Nähe oder suchen Sie weltweit nach Name oder Ort. Legen Sie Ihre Pfarrei als Meine Pfarrei fest und öffnen Sie die Route in Ihrer Karten-App. Ihr Standort wird auf etwa einen Kilometer gerundet und nur verwendet, um Pfarreien in der Nähe zu finden.
 
 ERINNERUNGEN
 Erinnerungen kommen von Ihrem Gerät zu den gewählten Zeiten, auch ohne Internet: jeden Morgen die Tageslesungen, der Rosenkranz, der Barmherzigkeitsrosenkranz oder ein Gebet Ihrer Wahl.
@@ -154,7 +154,7 @@ FÜR ALLE
 KOSTENLOS, OHNE WERBUNG
 Via Fidei ist kostenlos. Es gibt keine Werbung, keine Abos, keine In-App-Käufe und kein Tracking.
 
-Via Fidei wird von Averentium LLC entwickelt. Es ist keine offizielle Veröffentlichung des Heiligen Stuhls oder eines Bistums. Bitte prüfen Sie Gottesdienstzeiten und örtliche Feste bei Ihrer Pfarrei.
+Via Fidei wird von Averentium LLC entwickelt. Es ist keine offizielle Veröffentlichung des Heiligen Stuhls oder eines Bistums. Bitte erfragen Sie Gottesdienstzeiten und örtliche Feste bei Ihrer Pfarrei.
 
 Allgemeine Geschäftsbedingungen: https://etviafidei.com/terms
 Datenschutzerklärung: https://etviafidei.com/privacy
@@ -163,7 +163,7 @@ Datenschutzerklärung: https://etviafidei.com/privacy
 ### Release notes
 
 ```text
-Via Fidei 1.4: Ziele und Meilensteine sind jetzt in der App, und eine Gebetsserie zählt, wie viele Tage in Folge Sie beten. Das Profil ist einfacher, mit eigenen Seiten für Ihre Einstellungen und Ihr Konto, und Sie können sich auf allen Geräten zugleich abmelden. Das Menü öffnet sich nach Inhaltsart und zeigt dann deren Bereiche. Die Türen der Kathedrale öffnen sich nach jeder Anmeldung, auch mit TalkBack. Passwörter brauchen jetzt mindestens 8 statt 12 Zeichen.
+Via Fidei 1.4: Ziele und Meilensteine sind jetzt in der App, und eine Gebetsserie zählt, wie viele Tage in Folge Sie beten. Das Profil ist einfacher, mit eigenen Seiten für Ihre Einstellungen und Ihr Konto, und Sie können sich auf allen Geräten zugleich abmelden. Das Menü zeigt zuerst die Arten von Inhalten, dann deren Bereiche. Die Türen der Kathedrale öffnen sich nach jeder Anmeldung, auch mit TalkBack. Passwörter brauchen jetzt mindestens 8 statt 12 Zeichen.
 ```
 
 ## Screenshot captions
@@ -174,7 +174,7 @@ Via Fidei 1.4: Ziele und Meilensteine sind jetzt in der App, und eine Gebetsseri
 1. Jeden Tag mit der Kirche
 2. Über tausend Gebete
 3. Eine Stimme, die mitbetet
-4. Über 3.700 Heilige
+4. Über 3.700 Heilige und Glaubenszeugen
 5. Novenen, Tag für Tag
 6. Eine Pfarrei in Ihrer Nähe
 7. Erinnerungen, wann Sie wollen

@@ -83,32 +83,40 @@ The listings on this branch are 1.4.0's. Against 1.3's, in every language:
 - The Explore line says what that page shows: the day's celebration, readings and saints. It said "the website's
   home page", which reads like a website in a frame (App Review's Guideline 4.2); every page of the app is native
   except the parish's website.
-- The parish's website opens in the My Parish tab.
+- The My Parish line names the parish and its website: the tab finds the parish, then opens its website.
+- The Saints paragraph says what the section holds: saints, blesseds and other witnesses to the faith, each with
+  a short biography, and the rest where it is known (numbers below). It said "saints and blesseds, each with
+  patronage, feast day, dates and a short biography"; about half of them have no patronage.
+- The calendar's dates: "from 1970 to 2099", its first and last year, not "any date".
 - The last two lines are the Terms & Conditions (https://etviafidei.com/terms) and the Privacy Policy
   (https://etviafidei.com/privacy), with the names the app uses (`LEGAL` in the checker). They replace "Terms and
   privacy: the Via Fidei Agreement".
 - What's New and Google Play's release notes: what a person who has 1.3.0 notices. Google Play's says TalkBack,
   the App Store's VoiceOver. The App Store asks for no What's New on an app's first version.
-- Picture caption 9, for the new Profile. The other nine stay.
-- Names, subtitles, keywords, promotional texts and Google Play's short descriptions were checked and stay.
+- Picture caption 9, for the new Profile, and caption 4, for what the Saints list holds. The other eight stay.
+- The marks of each language's print: “ ” and ’ in English, ’ in French and Italian, “ ” in Portuguese (as the
+  app has them), Filipino and Vietnamese, ‘ ’ in Korean, and French's no-break spaces. The checker refuses a
+  straight quotation mark or apostrophe, and a plain space where French has a no-break one.
+- Names, subtitles, keywords, promotional texts (but for an apostrophe and a space in French) and Google Play's
+  short descriptions were checked and stay.
 
-**Enter them only once the website's 1.4 is live**, so that https://etviafidei.com/terms answers (it was a 404 on
-2026-12-11). The review notes, the App access words and the expedite request are in `review-and-compliance.md`.
+**Enter them only once the website's 1.4 is live**, so that https://etviafidei.com/terms answers (it was still a
+404 on 2026-12-12). The review notes, the App access words and the expedite request are in `review-and-compliance.md`.
 
 ## What the consoles hold
 
 Google Play's public page was read on 2026-12-11, in all 15 languages. App Store Connect's column is what the
 session notes say; it was not opened for this file.
 
-| Field                      | Google Play                                                 | App Store Connect (not public yet)                                                   |
-| -------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Names                      | the current ones, in 15 languages                           | the current ones, in 13 localizations (2026-12-06)                                   |
-| Subtitle, short texts      | short descriptions: the current ones                        | entered 2026-12-05 with the texts of 1.0; no later change is noted: enter them again |
-| Descriptions               | **1.1's** ("an optional account"): replace all 15           | 1.0's: replace all 13                                                                |
-| What's new / release notes | 1.3's                                                       | not asked for on a first version                                                     |
-| Pictures                   | 1.1's: 8 for phones, 6 for 7-inch and 6 for 10-inch tablets | ten English iPhone pictures of 1.1                                                   |
-| Version                    | 1.3.0 (6), live                                             | version page "1.3.1", builds 7 and 8 uploaded, nothing submitted                     |
-| Privacy answers            | Data safety of 1.1: still right for 1.4                     | published 2026-12-12 with 11 types; 1.4 changes one answer (`app-store-privacy.md`)  |
+| Field                      | Google Play                                                                                        | App Store Connect (not public yet)                                                   |
+| -------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Names                      | the current ones, in 15 languages                                                                  | the current ones, in 13 localizations (2026-12-06)                                   |
+| Subtitle, short texts      | short descriptions: the current ones                                                               | entered 2026-12-05 with the texts of 1.0; no later change is noted: enter them again |
+| Descriptions               | **1.1's** ("an optional account"): replace all 15                                                  | 1.0's: replace all 13                                                                |
+| What's new / release notes | 1.3's                                                                                              | not asked for on a first version                                                     |
+| Pictures                   | 1.1's: 8 for phones, 6 for 7-inch and 6 for 10-inch tablets                                        | ten English iPhone pictures of 1.1                                                   |
+| Version                    | 1.3.0 (6), live                                                                                    | version page "1.3.1", builds 7 and 8 uploaded, nothing submitted                     |
+| Privacy answers            | Data safety of 1.1: its 12 types are right; four answers become "required" (`play-data-safety.md`) | published 2026-12-12 with 11 types; 1.4 changes one answer (`app-store-privacy.md`)  |
 
 ## Limits checked (all pass: 11 languages, 104 fields, 0 problems, 0 warnings)
 
@@ -117,15 +125,23 @@ App Store: name and subtitle 30 characters, promotional text 170, description 4,
 description 80, full description 4,000, release notes 500. Captions 40. The checker also refuses any
 mention of giving (in all 12 languages), price or ranking words in names, subtitles, keywords and
 captions, other apps' names, email addresses, text that is not NFC-normalized, a name that is not the
-language's own in the table above, an App Store name that differs from the language's Google Play title, and
-(since 1.4) a description that does not end with the language's two lines for the Terms & Conditions and the
+language's own in the table above, and an App Store name that differs from the language's Google Play title.
+Since 1.4 it also refuses a straight quotation mark or apostrophe, French punctuation without its no-break
+space, and a description that does not end with the language's two lines for the Terms & Conditions and the
 Privacy Policy.
 
 ## Counts quoted (live numbers)
 
-Read from https://etviafidei.com/api/v1/catalog on **2026-12-11**: prayers **1,028**, saints **3,752**,
-novenas 104, guides 103, parishes 271,749. The texts say "more than 1,000 prayers" and "more than 3,700
-saints", in every language and caption. Novena, guide and parish numbers are deliberately not used.
+Read from https://etviafidei.com/api/v1/catalog on **2026-12-12**: prayers **1,028**, saints **3,752**,
+novenas 104, guides 103, parishes 271,749. The texts say "more than 1,000 prayers" and "more than 3,700 saints,
+blesseds and other witnesses to the faith" (caption 4: "saints and holy people", the menu's own name for the
+group, or "saints and witnesses of the faith"). Novena, guide and parish numbers are deliberately not used.
+
+**Never "more than 3,700 saints" alone, nor "saints and blesseds".** By their titles, the 3,752 entries of the
+Saints section are 2,127 saints, 963 blesseds and 123 Venerables and Servants of God; 539 have no title before
+the name (all of 90 opened are saints). That makes at most 3,629 saints and blesseds. Of 36 entries opened, all have a
+biography, 17 have no patronage, 2 no dates and 1 no feast day.
+
 **Re-check before submitting**: if prayers fall to 1,000 or below, or saints to 3,700 or below (a content
 review can withdraw entries), change every language and the captions on the pictures (`screenshots-plan.md`,
 "Making them again").

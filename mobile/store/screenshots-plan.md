@@ -5,8 +5,10 @@
 The last set (`viafidei-apps/store/screenshots-1.3.1/` in the session notes: 300 App Store pictures in ten
 languages, 88 Google Play pictures in eleven) was made from 1.3.1 and never uploaded. For 1.4:
 
-- **Captions 1 to 8 and 10 stay** word for word in every language: they were compared with the captions
-  listed for all 388 pictures of the 1.3.1 set (its two manifests), and only scene 9 differs.
+- **Captions 1 to 3, 5 to 8 and 10 stay** word for word in every language (French 1 has a curved apostrophe
+  now): they were compared with the captions listed for all 388 pictures of the 1.3.1 set (its two manifests).
+- **Caption 4 is new** in every language: "More than 3,700 saints and holy people". The list holds blesseds,
+  Venerables and Servants of God too, so "more than 3,700 saints" said too much (the numbers are in the README).
 - **Scene 9 is the new Profile**: the photo and the name Emma Dawson, the prayer streak under it, then
   Goals, Milestones, Profile settings, Account management and Log out. Its caption is new in every
   language (`listings/<lang>.md`, caption 9). It is an App Store scene, in all ten languages; Google Play
@@ -67,21 +69,21 @@ The app's own pages, signed out, with production content read live on 2026-12-05
 the 1st Week of Advent). Each language's set uses the app's own Language setting (then Profile › Language;
 since 1.4 Profile › Profile settings › Language).
 
-| #   | Scene                                                                                                                                                                                            | Caption (English)                     | Google Play    |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- | -------------- |
-| 1   | Today: the day's celebration, the date, season and rank, "Liturgical colour: Violet" in words, the readings starting                                                                             | Each day with the Church              | yes            |
-| 2   | A prayer: Hail Mary, the title then the prayer, its English, Latin and Greek choices                                                                                                             | More than 1,000 prayers               | yes            |
-| 3   | Pray along on "How to Pray the Holy Rosary", playing: Pause \| Stop halves, "Praying along.", speed 1×, female voice                                                                             | A voice that prays with you           | yes            |
-| 4   | The Saints list: search, filter and the first saints with patronage and feast (3,752 saints live)                                                                                                | More than 3,700 saints                | yes            |
-| 5   | The Divine Mercy Novena with Day 1 open (its intention, prayers and its own Pray along)                                                                                                          | Novenas, day by day                   | no             |
-| 6   | Parish: My parish (Holy Name Cathedral, Chicago), then Near me results with distances in miles                                                                                                   | Find a parish near you                | yes            |
-| 7   | Reminders: Daily reading reminder on (8:00 a.m.), the Rosary daily at 8:00 PM, the Divine Mercy Chaplet daily at 3:00 PM                                                                         | Reminders when you choose             | yes            |
-| 8   | Downloads for offline: four items with their audio and the total; on Android taken in real airplane mode                                                                                         | Ready in airplane mode                | yes            |
-| 9   | 1.4: Profile: Emma Dawson's photo, name and prayer streak, then Goals, Milestones, Profile settings, Account management and Log out (until 1.3.1: the account, "Your favorites on every device") | Goals, milestones and a prayer streak | no             |
-| 10  | The Hail Mary in dark appearance at the largest accessibility text size (iOS AX5, Android font scale 2.0)                                                                                        | Made for VoiceOver and large text     | yes (TalkBack) |
+| #   | Scene                                                                                                                                                                                            | Caption (English)                      | Google Play    |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- | -------------- |
+| 1   | Today: the day's celebration, the date, season and rank, "Liturgical colour: Violet" in words, the readings starting                                                                             | Each day with the Church               | yes            |
+| 2   | A prayer: Hail Mary, the title then the prayer, its English, Latin and Greek choices                                                                                                             | More than 1,000 prayers                | yes            |
+| 3   | Pray along on "How to Pray the Holy Rosary", playing: Pause \| Stop halves, "Praying along.", speed 1×, female voice                                                                             | A voice that prays with you            | yes            |
+| 4   | The Saints list: search, filter and the first saints with patronage and feast (3,752 saints live)                                                                                                | More than 3,700 saints and holy people | yes            |
+| 5   | The Divine Mercy Novena with Day 1 open (its intention, prayers and its own Pray along)                                                                                                          | Novenas, day by day                    | no             |
+| 6   | Parish: My parish (Holy Name Cathedral, Chicago), then Near me results with distances in miles                                                                                                   | Find a parish near you                 | yes            |
+| 7   | Reminders: Daily reading reminder on (8:00 a.m.), the Rosary daily at 8:00 PM, the Divine Mercy Chaplet daily at 3:00 PM                                                                         | Reminders when you choose              | yes            |
+| 8   | Downloads for offline: four items with their audio and the total; on Android taken in real airplane mode                                                                                         | Ready in airplane mode                 | yes            |
+| 9   | 1.4: Profile: Emma Dawson's photo, name and prayer streak, then Goals, Milestones, Profile settings, Account management and Log out (until 1.3.1: the account, "Your favorites on every device") | Goals, milestones and a prayer streak  | no             |
+| 10  | The Hail Mary in dark appearance at the largest accessibility text size (iOS AX5, Android font scale 2.0)                                                                                        | Made for VoiceOver and large text      | yes (TalkBack) |
 
 Changed from the plan: scene 4 is the Saints list (each saint's own page holds only a short life, so it
-said less about 3,700 saints than the list does); scene 6 is in Chicago (see "Location"); the Near me
+said less about 3,700 entries than the list does); scene 6 is in Chicago (see "Location"); the Near me
 and novena scenes show the top of their page, so the page's title is in the picture.
 
 - In the 1.0 set, scene 9 was used only for the English iPhone, because the words for Log out were

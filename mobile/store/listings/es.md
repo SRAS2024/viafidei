@@ -31,8 +31,8 @@ Reza con la Iglesia cada día: las lecturas de la Misa y los santos del día, m�
 Via Fidei, «el camino de la fe», es un compañero sereno para rezar y conocer la fe católica. Todo está presentado con claridad, sin ruido ni distracciones, para que puedas rezar, aprender y volver cada día.
 
 CUATRO PESTAÑAS
-• Explorar: la celebración, las lecturas y los santos del día, con todas las partes de Via Fidei en su menú
-• Mi parroquia: el propio sitio web de tu parroquia, dentro de la app
+• Explorar: la celebración, las lecturas y los santos del día, con todas las secciones de Via Fidei en su menú
+• Mi parroquia: tu parroquia y su propio sitio web, dentro de la app
 • Guardados: tus oraciones y devociones con sus recordatorios, lecturas guardadas, santos, sacramentos y diarios
 • Perfil: tus metas, tus hitos y tu racha de oración, con tus ajustes y tu cuenta
 
@@ -51,13 +51,13 @@ REZAR EN VOZ ALTA
 Una voz sintetizada y serena reza en voz alta contigo muchas oraciones, novenas y el Rosario. Elige voz femenina o masculina y una velocidad de 1×, 1,25× o 1,5×. La oración sigue aunque la pantalla esté bloqueada.
 
 SANTOS
-Más de 3700 santos y beatos, cada uno con su patronazgo, su fiesta, sus fechas y una breve biografía.
+Más de 3700 santos, beatos y otros testigos de la fe, cada uno con una breve biografía y, cuando se conocen, su fiesta, sus fechas y su patronazgo.
 
 CALENDARIO
-El calendario litúrgico día por día, con las lecturas de cada día. Ve a cualquier fecha.
+El calendario litúrgico día por día, con las lecturas de cada día. Ve a cualquier fecha entre 1970 y 2099.
 
 PARROQUIAS
-Encuentra una parroquia católica cerca de ti, o por nombre o lugar en cualquier parte del mundo. Elige la tuya como Mi parroquia y consulta cómo llegar en Mapas. Tu ubicación se redondea a cerca de un kilómetro y solo se usa para buscar parroquias cercanas.
+Encuentra una parroquia católica cerca de ti, o búscala por nombre o lugar en cualquier parte del mundo. Elige la tuya como Mi parroquia y consulta cómo llegar en tu app de mapas. Tu ubicación se redondea a un kilómetro aproximadamente y solo se usa para buscar parroquias cercanas.
 
 RECORDATORIOS
 Los recordatorios llegan desde tu dispositivo a las horas que elijas, incluso sin internet: las lecturas del día cada mañana, el Rosario, la Coronilla de la Divina Misericordia o cualquier oración que elijas.
@@ -74,7 +74,7 @@ PARA TODOS
 GRATIS Y SIN ANUNCIOS
 Via Fidei es gratis. No tiene anuncios, suscripciones, compras dentro de la app ni rastreo.
 
-Via Fidei es obra de Averentium LLC. No es una publicación oficial de la Santa Sede ni de ninguna diócesis. Confirma los horarios de misa y las fiestas locales con tu parroquia.
+Via Fidei es obra de Averentium LLC. No es una publicación oficial de la Santa Sede ni de ninguna diócesis. Confirma los horarios de Misa y las fiestas locales con tu parroquia.
 
 Términos y condiciones: https://etviafidei.com/terms
 Política de privacidad: https://etviafidei.com/privacy
@@ -89,7 +89,7 @@ rosario,novena,misa,santoral,diarias,liturgia,calendario,litúrgico,coronilla,mi
 ### What's New
 
 ```text
-Via Fidei 1.4: las Metas y los Hitos ya están en la app, y una racha de oración cuenta los días seguidos en que rezas. El Perfil es más sencillo, con páginas separadas para tus ajustes y tu cuenta, y puedes cerrar sesión en todos los dispositivos a la vez. El menú se abre por tipo de contenido y luego muestra sus secciones. Las puertas de la catedral se abren tras cada inicio de sesión, también con VoiceOver. Las contraseñas necesitan ahora al menos 8 caracteres, no 12.
+Via Fidei 1.4: las Metas y los Hitos ya están en la app, y una racha de oración cuenta los días seguidos en que rezas. El Perfil es más sencillo, con páginas separadas para tus ajustes y tu cuenta, y puedes cerrar sesión en todos los dispositivos a la vez. El menú muestra primero los tipos de contenido y luego las secciones de cada uno. Las puertas de la catedral se abren tras cada inicio de sesión, también con VoiceOver. Ahora las contraseñas necesitan al menos 8 caracteres en lugar de 12.
 ```
 
 ## Google Play
@@ -112,8 +112,8 @@ Oraciones católicas, santos, lecturas de la Misa, novenas y parroquias.
 Via Fidei, «el camino de la fe», es un compañero sereno para rezar y conocer la fe católica. Todo está presentado con claridad, sin ruido ni distracciones, para que puedas rezar, aprender y volver cada día.
 
 CUATRO PESTAÑAS
-• Explorar: la celebración, las lecturas y los santos del día, con todas las partes de Via Fidei en su menú
-• Mi parroquia: el propio sitio web de tu parroquia, dentro de la app
+• Explorar: la celebración, las lecturas y los santos del día, con todas las secciones de Via Fidei en su menú
+• Mi parroquia: tu parroquia y su propio sitio web, dentro de la app
 • Guardados: tus oraciones y devociones con sus recordatorios, lecturas guardadas, santos, sacramentos y diarios
 • Perfil: tus metas, tus hitos y tu racha de oración, con tus ajustes y tu cuenta
 
@@ -132,13 +132,13 @@ REZAR EN VOZ ALTA
 Una voz sintetizada y serena reza en voz alta contigo muchas oraciones, novenas y el Rosario. Elige voz femenina o masculina y una velocidad de 1×, 1,25× o 1,5×. La oración sigue aunque la pantalla esté bloqueada.
 
 SANTOS
-Más de 3700 santos y beatos, cada uno con su patronazgo, su fiesta, sus fechas y una breve biografía.
+Más de 3700 santos, beatos y otros testigos de la fe, cada uno con una breve biografía y, cuando se conocen, su fiesta, sus fechas y su patronazgo.
 
 CALENDARIO
-El calendario litúrgico día por día, con las lecturas de cada día. Ve a cualquier fecha.
+El calendario litúrgico día por día, con las lecturas de cada día. Ve a cualquier fecha entre 1970 y 2099.
 
 PARROQUIAS
-Encuentra una parroquia católica cerca de ti, o por nombre o lugar en cualquier parte del mundo. Elige la tuya como Mi parroquia y consulta cómo llegar en Mapas. Tu ubicación se redondea a cerca de un kilómetro y solo se usa para buscar parroquias cercanas.
+Encuentra una parroquia católica cerca de ti, o búscala por nombre o lugar en cualquier parte del mundo. Elige la tuya como Mi parroquia y consulta cómo llegar en tu app de mapas. Tu ubicación se redondea a un kilómetro aproximadamente y solo se usa para buscar parroquias cercanas.
 
 RECORDATORIOS
 Los recordatorios llegan desde tu dispositivo a las horas que elijas, incluso sin internet: las lecturas del día cada mañana, el Rosario, la Coronilla de la Divina Misericordia o cualquier oración que elijas.
@@ -155,7 +155,7 @@ PARA TODOS
 GRATIS Y SIN ANUNCIOS
 Via Fidei es gratis. No tiene anuncios, suscripciones, compras dentro de la app ni rastreo.
 
-Via Fidei es obra de Averentium LLC. No es una publicación oficial de la Santa Sede ni de ninguna diócesis. Confirma los horarios de misa y las fiestas locales con tu parroquia.
+Via Fidei es obra de Averentium LLC. No es una publicación oficial de la Santa Sede ni de ninguna diócesis. Confirma los horarios de Misa y las fiestas locales con tu parroquia.
 
 Términos y condiciones: https://etviafidei.com/terms
 Política de privacidad: https://etviafidei.com/privacy
@@ -164,7 +164,7 @@ Política de privacidad: https://etviafidei.com/privacy
 ### Release notes
 
 ```text
-Via Fidei 1.4: las Metas y los Hitos ya están en la app, y una racha de oración cuenta los días seguidos en que rezas. El Perfil es más sencillo, con páginas separadas para tus ajustes y tu cuenta, y puedes cerrar sesión en todos los dispositivos a la vez. El menú se abre por tipo de contenido y luego muestra sus secciones. Las puertas de la catedral se abren tras cada inicio de sesión, también con TalkBack. Las contraseñas necesitan ahora al menos 8 caracteres, no 12.
+Via Fidei 1.4: las Metas y los Hitos ya están en la app, y una racha de oración cuenta los días seguidos en que rezas. El Perfil es más sencillo, con páginas separadas para tus ajustes y tu cuenta, y puedes cerrar sesión en todos los dispositivos a la vez. El menú muestra primero los tipos de contenido y luego las secciones de cada uno. Las puertas de la catedral se abren tras cada inicio de sesión, también con TalkBack. Ahora las contraseñas necesitan al menos 8 caracteres en lugar de 12.
 ```
 
 ## Screenshot captions
@@ -175,7 +175,7 @@ Via Fidei 1.4: las Metas y los Hitos ya están en la app, y una racha de oració
 1. Cada día con la Iglesia
 2. Más de mil oraciones
 3. Una voz que reza contigo
-4. Más de 3700 santos
+4. Más de 3700 santos y testigos de la fe
 5. Novenas, día por día
 6. Encuentra una parroquia cercana
 7. Recordatorios cuando tú elijas

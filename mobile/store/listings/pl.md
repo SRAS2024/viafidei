@@ -28,11 +28,11 @@ Módl się codziennie z Kościołem: czytania mszalne i święci dnia, ponad tys
 ### Description
 
 ```text
-Via Fidei, „droga wiary”, to spokojny towarzysz modlitwy i poznawania wiary katolickiej. Wszystko jest przedstawione przejrzyście, bez hałasu i rozpraszaczy, aby każdego dnia modlić się, uczyć i wracać.
+Via Fidei, „droga wiary”, to spokojny towarzysz modlitwy i poznawania wiary katolickiej. Wszystko jest przedstawione przejrzyście, bez hałasu i rozpraszaczy, tak aby można było tu codziennie wracać, modlić się i uczyć.
 
 CZTERY KARTY
-• Odkrywaj: obchód dnia, czytania i święci, ze wszystkimi częściami Via Fidei w menu
-• Moja parafia: własna strona internetowa Twojej parafii, w aplikacji
+• Odkrywaj: obchód dnia, czytania i święci, a w menu wszystkie działy Via Fidei
+• Moja parafia: Twoja parafia i jej własna strona internetowa, bezpośrednio w aplikacji
 • Zapisane: modlitwy i nabożeństwa z przypomnieniami, zapisane czytania, święci, sakramenty i dzienniki
 • Profil: Twoje cele, kamienie milowe i seria modlitwy, a także ustawienia i konto
 
@@ -42,22 +42,22 @@ DZIŚ
 • Święci dnia i modlitwa na dziś
 
 MODLITWY I PRZEWODNIKI
-• Ponad tysiąc modlitw Kościoła, od Zdrowaś Maryjo po litanie, wiele z tekstem łacińskim lub greckim, który przekazał Kościół
+• Ponad tysiąc modlitw Kościoła, od „Zdrowaś Maryjo” po litanie, wiele z tekstem łacińskim lub greckim, który przekazał Kościół
 • Przewodniki krok po kroku: jak odmawiać różaniec i Koronkę do Miłosierdzia Bożego, jak przygotować się do spowiedzi i wiele więcej
 • Nowenny, dzień po dniu
 • Nabożeństwa, sakramenty, Matka Boża, życie duchowe, historia i dokumenty Kościoła, papieże i doktorzy Kościoła
 
 MÓDL SIĘ RAZEM
-Spokojny, syntezowany głos odmawia na głos razem z Tobą wiele modlitw, nowenny i różaniec. Wybierz głos kobiecy lub męski oraz tempo 1×, 1,25× lub 1,5×. Modlitwa trwa także przy zablokowanym ekranie.
+Spokojny, syntetyczny głos odmawia razem z Tobą wiele modlitw, nowenny i różaniec. Wybierz głos kobiecy lub męski oraz tempo 1×, 1,25× lub 1,5×. Modlitwa trwa także przy zablokowanym ekranie.
 
 ŚWIĘCI
-Ponad 3700 świętych i błogosławionych, każdy z patronatem, dniem wspomnienia, datami życia i krótkim życiorysem.
+Ponad 3700 świętych, błogosławionych i innych świadków wiary, każdy z krótkim życiorysem oraz, jeśli są znane, z dniem wspomnienia, datami życia i patronatem.
 
 KALENDARZ
-Kalendarz liturgiczny dzień po dniu, z czytaniami na każdy dzień. Przejdź do dowolnej daty.
+Kalendarz liturgiczny dzień po dniu, z czytaniami na każdy dzień. Przejdź do dowolnej daty od 1970 do 2099 roku.
 
 PARAFIE
-Znajdź parafię katolicką w pobliżu albo według nazwy lub miejscowości, na całym świecie. Ustaw swoją jako Moją parafię i otwórz trasę w aplikacji map. Twoja lokalizacja jest zaokrąglana do około kilometra i służy wyłącznie do znalezienia pobliskich parafii.
+Znajdź parafię katolicką w pobliżu albo wyszukaj ją na całym świecie według nazwy lub miejscowości. Ustaw swoją jako Moją parafię i otwórz trasę w aplikacji map. Twoja lokalizacja jest zaokrąglana do około kilometra i służy wyłącznie do znalezienia pobliskich parafii.
 
 PRZYPOMNIENIA
 Przypomnienia przychodzą z Twojego urządzenia o wybranych porach, nawet bez internetu: czytania dnia każdego ranka, różaniec, Koronka do Miłosierdzia Bożego lub dowolna wybrana modlitwa.
@@ -74,7 +74,7 @@ DLA WSZYSTKICH
 BEZPŁATNA, BEZ REKLAM
 Via Fidei jest bezpłatna. Nie ma reklam, subskrypcji, zakupów w aplikacji ani śledzenia.
 
-Via Fidei tworzy Averentium LLC. Nie jest to oficjalna publikacja Stolicy Apostolskiej ani żadnej diecezji. Godziny Mszy i lokalne uroczystości sprawdź w swojej parafii.
+Twórcą Via Fidei jest Averentium LLC. Nie jest to oficjalna publikacja Stolicy Apostolskiej ani żadnej diecezji. Godziny Mszy i lokalne uroczystości sprawdź w swojej parafii.
 
 Regulamin: https://etviafidei.com/terms
 Polityka prywatności: https://etviafidei.com/privacy
@@ -89,7 +89,7 @@ różaniec,nowenna,msza,ewangelia,liturgia,kalendarz,koronka,miłosierdzie,paraf
 ### What's New
 
 ```text
-Via Fidei 1.4: Cele i Kamienie milowe są teraz w aplikacji, a seria modlitwy liczy, ile dni z rzędu się modlisz. Profil jest prostszy: ustawienia i konto mają osobne strony, a ze wszystkich urządzeń możesz wylogować się naraz. Menu otwiera się według rodzaju treści, a potem pokazuje jego działy. Drzwi katedry otwierają się po każdym zalogowaniu, także z VoiceOver. Hasło wymaga teraz co najmniej 8 znaków, a nie 12.
+Via Fidei 1.4: Cele i Kamienie milowe są teraz w aplikacji, a seria modlitwy liczy, ile dni z rzędu się modlisz. Profil jest prostszy: ustawienia i konto mają osobne strony, a ze wszystkich urządzeń możesz wylogować się naraz. Menu pokazuje najpierw rodzaje treści, a potem ich działy. Drzwi katedry otwierają się po każdym zalogowaniu, także z VoiceOver. Hasło musi mieć teraz co najmniej 8 znaków zamiast 12.
 ```
 
 ## Google Play
@@ -109,11 +109,11 @@ Katolickie modlitwy, święci, czytania mszalne, nowenny i parafie.
 ### Full description
 
 ```text
-Via Fidei, „droga wiary”, to spokojny towarzysz modlitwy i poznawania wiary katolickiej. Wszystko jest przedstawione przejrzyście, bez hałasu i rozpraszaczy, aby każdego dnia modlić się, uczyć i wracać.
+Via Fidei, „droga wiary”, to spokojny towarzysz modlitwy i poznawania wiary katolickiej. Wszystko jest przedstawione przejrzyście, bez hałasu i rozpraszaczy, tak aby można było tu codziennie wracać, modlić się i uczyć.
 
 CZTERY KARTY
-• Odkrywaj: obchód dnia, czytania i święci, ze wszystkimi częściami Via Fidei w menu
-• Moja parafia: własna strona internetowa Twojej parafii, w aplikacji
+• Odkrywaj: obchód dnia, czytania i święci, a w menu wszystkie działy Via Fidei
+• Moja parafia: Twoja parafia i jej własna strona internetowa, bezpośrednio w aplikacji
 • Zapisane: modlitwy i nabożeństwa z przypomnieniami, zapisane czytania, święci, sakramenty i dzienniki
 • Profil: Twoje cele, kamienie milowe i seria modlitwy, a także ustawienia i konto
 
@@ -123,22 +123,22 @@ DZIŚ
 • Święci dnia i modlitwa na dziś
 
 MODLITWY I PRZEWODNIKI
-• Ponad tysiąc modlitw Kościoła, od Zdrowaś Maryjo po litanie, wiele z tekstem łacińskim lub greckim, który przekazał Kościół
+• Ponad tysiąc modlitw Kościoła, od „Zdrowaś Maryjo” po litanie, wiele z tekstem łacińskim lub greckim, który przekazał Kościół
 • Przewodniki krok po kroku: jak odmawiać różaniec i Koronkę do Miłosierdzia Bożego, jak przygotować się do spowiedzi i wiele więcej
 • Nowenny, dzień po dniu
 • Nabożeństwa, sakramenty, Matka Boża, życie duchowe, historia i dokumenty Kościoła, papieże i doktorzy Kościoła
 
 MÓDL SIĘ RAZEM
-Spokojny, syntezowany głos odmawia na głos razem z Tobą wiele modlitw, nowenny i różaniec. Wybierz głos kobiecy lub męski oraz tempo 1×, 1,25× lub 1,5×. Modlitwa trwa także przy zablokowanym ekranie.
+Spokojny, syntetyczny głos odmawia razem z Tobą wiele modlitw, nowenny i różaniec. Wybierz głos kobiecy lub męski oraz tempo 1×, 1,25× lub 1,5×. Modlitwa trwa także przy zablokowanym ekranie.
 
 ŚWIĘCI
-Ponad 3700 świętych i błogosławionych, każdy z patronatem, dniem wspomnienia, datami życia i krótkim życiorysem.
+Ponad 3700 świętych, błogosławionych i innych świadków wiary, każdy z krótkim życiorysem oraz, jeśli są znane, z dniem wspomnienia, datami życia i patronatem.
 
 KALENDARZ
-Kalendarz liturgiczny dzień po dniu, z czytaniami na każdy dzień. Przejdź do dowolnej daty.
+Kalendarz liturgiczny dzień po dniu, z czytaniami na każdy dzień. Przejdź do dowolnej daty od 1970 do 2099 roku.
 
 PARAFIE
-Znajdź parafię katolicką w pobliżu albo według nazwy lub miejscowości, na całym świecie. Ustaw swoją jako Moją parafię i otwórz trasę w aplikacji map. Twoja lokalizacja jest zaokrąglana do około kilometra i służy wyłącznie do znalezienia pobliskich parafii.
+Znajdź parafię katolicką w pobliżu albo wyszukaj ją na całym świecie według nazwy lub miejscowości. Ustaw swoją jako Moją parafię i otwórz trasę w aplikacji map. Twoja lokalizacja jest zaokrąglana do około kilometra i służy wyłącznie do znalezienia pobliskich parafii.
 
 PRZYPOMNIENIA
 Przypomnienia przychodzą z Twojego urządzenia o wybranych porach, nawet bez internetu: czytania dnia każdego ranka, różaniec, Koronka do Miłosierdzia Bożego lub dowolna wybrana modlitwa.
@@ -155,7 +155,7 @@ DLA WSZYSTKICH
 BEZPŁATNA, BEZ REKLAM
 Via Fidei jest bezpłatna. Nie ma reklam, subskrypcji, zakupów w aplikacji ani śledzenia.
 
-Via Fidei tworzy Averentium LLC. Nie jest to oficjalna publikacja Stolicy Apostolskiej ani żadnej diecezji. Godziny Mszy i lokalne uroczystości sprawdź w swojej parafii.
+Twórcą Via Fidei jest Averentium LLC. Nie jest to oficjalna publikacja Stolicy Apostolskiej ani żadnej diecezji. Godziny Mszy i lokalne uroczystości sprawdź w swojej parafii.
 
 Regulamin: https://etviafidei.com/terms
 Polityka prywatności: https://etviafidei.com/privacy
@@ -164,7 +164,7 @@ Polityka prywatności: https://etviafidei.com/privacy
 ### Release notes
 
 ```text
-Via Fidei 1.4: Cele i Kamienie milowe są teraz w aplikacji, a seria modlitwy liczy, ile dni z rzędu się modlisz. Profil jest prostszy: ustawienia i konto mają osobne strony, a ze wszystkich urządzeń możesz wylogować się naraz. Menu otwiera się według rodzaju treści, a potem pokazuje jego działy. Drzwi katedry otwierają się po każdym zalogowaniu, także z TalkBack. Hasło wymaga teraz co najmniej 8 znaków, a nie 12.
+Via Fidei 1.4: Cele i Kamienie milowe są teraz w aplikacji, a seria modlitwy liczy, ile dni z rzędu się modlisz. Profil jest prostszy: ustawienia i konto mają osobne strony, a ze wszystkich urządzeń możesz wylogować się naraz. Menu pokazuje najpierw rodzaje treści, a potem ich działy. Drzwi katedry otwierają się po każdym zalogowaniu, także z TalkBack. Hasło musi mieć teraz co najmniej 8 znaków zamiast 12.
 ```
 
 ## Screenshot captions
@@ -175,7 +175,7 @@ Via Fidei 1.4: Cele i Kamienie milowe są teraz w aplikacji, a seria modlitwy li
 1. Każdego dnia z Kościołem
 2. Ponad tysiąc modlitw
 3. Głos, który modli się z Tobą
-4. Ponad 3700 świętych
+4. Ponad 3700 świętych i świadków wiary
 5. Nowenny, dzień po dniu
 6. Znajdź parafię w pobliżu
 7. Przypomnienia, kiedy chcesz

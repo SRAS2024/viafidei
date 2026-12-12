@@ -70,7 +70,8 @@ LEGAL = {
     "ko": ("약관", "개인정보 처리방침"),
     "zh": ("条款和条件", "隐私政策"),
 }
-COLON = {"fr": " : ", "zh": "："}
+NBSP = "\u00a0"  # the no-break space
+COLON = {"fr": NBSP + ": ", "zh": "："}
 
 
 def legal_lines(lang):
@@ -163,6 +164,24 @@ def utf16_units(text):
     return len(text.encode("utf-16-le")) // 2
 
 
+def typography(lang, text):
+    """What a typesetter would mark. No store text has a straight quote or apostrophe. French has a
+    no-break space before : ; ! ? », after « and between a number's thousands, so that no line on a
+    narrow screen starts with a colon or ends with an opening quotation mark."""
+    found = []
+    if re.search(r"[\"']", text):
+        found.append("a straight quote or apostrophe")
+    if re.search(NBSP + " | " + NBSP + "|" + NBSP * 2, text):
+        found.append("two spaces together, one of them no-break")
+    if lang == "fr":
+        words = re.sub(r"https?://\S+", "", text)
+        if re.search(rf"[^{NBSP}][:;!?»]|«[^{NBSP}]", words):
+            found.append("French punctuation without its no-break space")
+        if re.search(r"\d \d{3}(?!\d)", words):
+            found.append("a plain space inside a number")
+    return found
+
+
 def parse(path):
     """{section: {field: text}} from one listing file."""
     out, section, field = {}, None, None
@@ -228,6 +247,8 @@ def main():
                 problems.append(f"{where}: not NFC-normalized")
             if "\t" in text or "\r" in text or any(l != l.rstrip() for l in text.split("\n")):
                 problems.append(f"{where}: tab, carriage return or trailing space")
+            for flaw in typography(lang, text):
+                problems.append(f"{where}: {flaw}")
             n = length(text, unit)
             u16 = utf16_units(text)
             report.append((lang, section, field, n, limit, unit, u16))
@@ -295,6 +316,8 @@ def main():
             for c in items:
                 if len(c) > CAPTION_MAX:
                     problems.append(f"{lang}: caption over {CAPTION_MAX} chars: {c}")
+                for flaw in typography(lang, c):
+                    problems.append(f"{lang}: caption with {flaw}: {c}")
                 bad = words_in(c, PROMO + GIVING, PROMO_CJK + GIVING_CJK)
                 if bad:
                     problems.append(f"{lang}: caption has price, ranking or giving words: {c}")
@@ -313,6 +336,8 @@ def main():
                     problems.append(f"{lang}: caption over {CAPTION_MAX} chars: {c}")
                 if words_in(c, PROMO + GIVING + OTHER_PLATFORM["Google Play"], PROMO_CJK + GIVING_CJK):
                     problems.append(f"{lang}: Google Play caption breaks a rule: {c}")
+                for flaw in typography(lang, c):
+                    problems.append(f"{lang}: Google Play caption with {flaw}: {c}")
             # Every caption is the App Store's; on Google Play its own replace them.
             for i, c in enumerate(items, 1):
                 if STORES[lang]["appStore"] and words_in(c, OTHER_PLATFORM["App Store"], []):
