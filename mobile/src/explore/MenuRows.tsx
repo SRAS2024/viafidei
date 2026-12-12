@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import { View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 
 import type { ViewRef } from "@/a11y";
 import { Focusable } from "@/components/Focusable";
@@ -7,7 +7,10 @@ import { Text } from "@/components/Text";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 
-/** One row of the ≡ menu: a content type (its first page) or a section (a type's page). */
+/**
+ * One row of a page of centred rows: in the ≡ menu a content type (its first page) or a section
+ * (a type's page); since 1.4 also Profile's rows and those of Account management.
+ */
 export type MenuRow = {
   key: string;
   label: string;
@@ -20,9 +23,29 @@ export type MenuRow = {
   /** Said after the row where the press does more than its word says ("Shows its sections."). */
   hint?: string;
   /** The page the menu was opened from is here: the accent rule, spoken as selected. */
-  selected: boolean;
+  selected?: boolean;
+  /** "link" (default) opens a page; "button" does something where it stands (Log out). */
+  role?: "link" | "button";
+  /** What deletes: the word is drawn in the app's red (and says it: never colour alone). */
+  tone?: "danger";
+  /**
+   * What the press started is under way: a spinner beside the word, the row dimmed, spoken as
+   * busy, and pressed again it does nothing.
+   */
+  busy?: boolean;
+  /** The row's test id where it is not `<testIDPrefix>-<key>`. */
+  testID?: string;
   onPress: () => void;
 };
+
+/** Only what is true is spoken: a plain row has no state at all. */
+function stateOf(row: MenuRow) {
+  if (!row.selected && !row.busy) return undefined;
+  return {
+    ...(row.selected ? { selected: true } : null),
+    ...(row.busy ? { busy: true, disabled: true } : null),
+  };
+}
 
 /**
  * The ≡ menu's rows (1.3 M1, 1.3.1 M2), on its first page and on each content type's page
@@ -34,6 +57,11 @@ export type MenuRow = {
  *
  * `landingKey` names the row the screen reader lands on when the page appears (the Screen's
  * `headingRef`, since no heading is drawn): it gets `landingRef`.
+ *
+ * 1.4: Profile and its Account management are the same rows under a heading of their own, where
+ * the screen reader lands instead (there `landingRef` is only for a row the page itself must
+ * find again: Delete account, which asks first). A row may be a button, may delete, and may be
+ * busy; the rows of the ≡ menu are none of these.
  */
 export function MenuRows({
   rows,
@@ -42,64 +70,85 @@ export function MenuRows({
   testIDPrefix,
 }: {
   rows: readonly MenuRow[];
-  landingKey: string | undefined;
-  landingRef: RefObject<ViewRef | null>;
+  landingKey?: string;
+  landingRef?: RefObject<ViewRef | null>;
   /** `menu` on the first page (menu-prayers), `menu-section` on a type's page. */
   testIDPrefix: string;
 }) {
   const { colors, minTarget } = useTheme();
   return (
     <View accessibilityRole="list" style={{ paddingTop: space.tight, paddingBottom: space.wide }}>
-      {rows.map((row, i) => (
-        <View key={row.key}>
-          {i > 0 ? (
-            // Very faint lines between the rows, the same inset on both sides.
-            <View
-              style={{
-                height: 1,
-                marginHorizontal: space.gutter,
-                backgroundColor: colors.rule,
-                opacity: 0.7,
-              }}
-            />
-          ) : null}
-          <Focusable
-            ref={row.key === landingKey ? landingRef : undefined}
-            testID={`${testIDPrefix}-${row.key}`}
-            accessibilityRole="link"
-            accessibilityLabel={row.label}
-            accessibilityValue={row.value ? { text: row.value } : undefined}
-            accessibilityHint={row.hint}
-            accessibilityState={row.selected ? { selected: true } : undefined}
-            onPress={row.onPress}
-            style={({ pressed }) => ({
-              alignItems: "center",
-              justifyContent: "center",
-              minHeight: Math.max(minTarget, 60),
-              paddingVertical: space.close + 4,
-              paddingHorizontal: space.gutter,
-              backgroundColor: pressed ? colors.surfacePressed : "transparent",
-            })}
+      {rows.map((row, i) => {
+        const testID = row.testID ?? `${testIDPrefix}-${row.key}`;
+        const word = (
+          <Text
+            variant="cardTitle"
+            tone={row.tone === "danger" ? "error" : "ink"}
+            style={row.busy ? { textAlign: "center", flexShrink: 1 } : { textAlign: "center" }}
           >
-            <Text variant="cardTitle" tone="ink" style={{ textAlign: "center" }}>
-              {row.label}
-            </Text>
-            {row.selected ? (
-              // The page the menu was opened from: a short accent rule under its centred word.
+            {row.label}
+          </Text>
+        );
+        return (
+          <View key={row.key}>
+            {i > 0 ? (
+              // Very faint lines between the rows, the same inset on both sides.
               <View
-                testID={`${testIDPrefix}-${row.key}-mark`}
                 style={{
-                  width: 28,
-                  height: 2,
-                  marginTop: space.hair + 2,
-                  borderRadius: 1,
-                  backgroundColor: colors.accent,
+                  height: 1,
+                  marginHorizontal: space.gutter,
+                  backgroundColor: colors.rule,
+                  opacity: 0.7,
                 }}
               />
             ) : null}
-          </Focusable>
-        </View>
-      ))}
+            <Focusable
+              ref={row.key === landingKey ? landingRef : undefined}
+              testID={testID}
+              accessibilityRole={row.role ?? "link"}
+              accessibilityLabel={row.label}
+              accessibilityValue={row.value ? { text: row.value } : undefined}
+              accessibilityHint={row.hint}
+              accessibilityState={stateOf(row)}
+              disabled={row.busy ? true : undefined}
+              onPress={row.onPress}
+              style={({ pressed }) => ({
+                alignItems: "center",
+                justifyContent: "center",
+                minHeight: Math.max(minTarget, 60),
+                paddingVertical: space.close + 4,
+                paddingHorizontal: space.gutter,
+                backgroundColor: pressed ? colors.surfacePressed : "transparent",
+                ...(row.busy ? { opacity: 0.55 } : null),
+              })}
+            >
+              {row.busy ? (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: space.tight }}>
+                  <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                    <ActivityIndicator color={colors.link} testID={`${testID}-busy`} />
+                  </View>
+                  {word}
+                </View>
+              ) : (
+                word
+              )}
+              {row.selected ? (
+                // The page the menu was opened from: a short accent rule under its centred word.
+                <View
+                  testID={`${testID}-mark`}
+                  style={{
+                    width: 28,
+                    height: 2,
+                    marginTop: space.hair + 2,
+                    borderRadius: 1,
+                    backgroundColor: colors.accent,
+                  }}
+                />
+              ) : null}
+            </Focusable>
+          </View>
+        );
+      })}
     </View>
   );
 }
