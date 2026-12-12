@@ -9,6 +9,7 @@ import { getApiClient } from "@/api";
 import { localClipFor } from "@/offline/clips";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
+import { watchPrayAlong } from "@/streak/record";
 import { PrayAlongEngine, type Playlist, type PrayAlongTarget, type Snapshot } from "./engine";
 
 export * from "./engine";
@@ -89,6 +90,8 @@ export function getPlayer(): PrayAlongEngine {
         }),
     });
     engine.subscribe((s) => usePlayer.setState(s));
+    // 1.4: a prayer prayed to its end counts for the prayer streak, also with the phone locked.
+    engine.subscribe(watchPrayAlong());
   }
   return engine;
 }
