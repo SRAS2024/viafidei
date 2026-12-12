@@ -507,7 +507,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Hic iam intus non eras, itaque ex ceteris instrumentis non exiisti. Ingredere, deinde iterum elige «Exi ex omnibus instrumentis».",
     "account.delete.heading": "Rationem dele",
     "account.delete.body":
-      "Ratione deleta, commentarii, proposita, gradus, series orationum, praedilecta, lectiones servatae, optiones et colloquia cum auxilio statim delentur, et ubique exis. Hoc revocari non potest.",
+      "Ratione deleta, commentarii, proposita, miliaria, series orationum, dilecta, lectiones servatae, optiones et colloquia cum auxilio statim delentur, et ubique exis. Hoc revocari non potest.",
     "account.delete.password": "Tesseram tuam scribe ut confirmes",
     "account.delete.submit": "Rationem meam dele",
     "account.delete.confirmTitle": "Rationemne tuam delere vis?",
@@ -529,7 +529,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Intra ut rationem deleas",
     "account.deletion.whatHeading": "Quae delentur",
     "account.deletion.what":
-      "Ratio tua cum nomine et inscriptione electronica, commentarii, proposita et gradus, series orationum, praedilecta, lectiones servatae, optiones et imago tua, omnia instrumenta in quibus intus es, et colloquia tua cum auxilio Via Fidei.",
+      "Ratio tua cum nomine et inscriptione electronica, commentarii, proposita et miliaria, series orationum, dilecta, lectiones servatae, optiones et imago tua, omnia instrumenta in quibus intus es, et colloquia tua cum auxilio Via Fidei.",
     "account.deletion.kept":
       "Manet tantum quod Pactum Via Fidei (sectio 37) ad tempus definitum servat: nota, sine nomine et inscriptione tua, rationem deletam esse; testimonia assensus tui Pacto, per quinque annos; testimonia donorum, per septem annos; testimonia securitatis et acta donec exspirent; et exempla tutelae donec intra nonaginta dies substituantur.",
     "account.deletion.when": "Omnia statim delentur, simul ac confirmas.",

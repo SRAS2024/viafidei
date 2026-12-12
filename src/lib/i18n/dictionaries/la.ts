@@ -756,7 +756,7 @@ export const la: Dict = {
   "profile.tab.apparitions": "Apparitiones",
   "profile.tab.devotions": "Devotiones",
   "profile.tab.parishes": "Paroeciae",
-  "profile.tab.milestones": "Gradus",
+  "profile.tab.milestones": "Miliaria",
   "profile.tab.goals": "Proposita mea",
   "profile.tab.completedGoals": "Proposita perfecta",
   "profile.tab.settings": "Optiones",
