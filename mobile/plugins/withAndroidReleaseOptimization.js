@@ -1,11 +1,15 @@
-// Turns on R8 for Android release builds: code shrinking, obfuscation and resource
-// shrinking (ported from Help's plugin, without its Stripe rules: Via Fidei has no Stripe).
+// Turns on R8 for Android release builds: code shrinking, obfuscation, optimization and
+// resource shrinking (ported from Help's plugin, without its Stripe rules: Via Fidei has no
+// Stripe).
 //
-// Play's Android vitals ask for it, the download gets smaller, and the bundle carries R8's
-// mapping file for readable crash stacks. Debug builds are untouched. Help's traps with
-// AGP 9 apply here too (see each rule): after every release build
+// Play's Android vitals ask for it: from February 2027 an app with less than 25% of its code
+// shrunk, obfuscated or optimized may lose visibility and the right to publish. Up to 1.3.0
+// this file switched the optimization off ("-dontoptimize", as Help shipped), which Play
+// counted as 0%; it is on now, as in Expo's own template. The download gets smaller, and the
+// bundle carries R8's mapping file for readable crash stacks. Debug builds are untouched.
+// Help's traps with AGP 9 apply here too (see each rule): after every release build
 // tools/check-android-release.js reads R8's mapping file for what libraries reach only by
-// reflection.
+// reflection, and R8's own numbers for Play's three percentages.
 const fs = require("fs");
 const path = require("path");
 const { withDangerousMod, withGradleProperties } = require("expo/config-plugins");
@@ -24,8 +28,6 @@ const PROPERTIES = {
 const RULES_MARKER = "# viafidei: release optimization";
 
 const EXTRA_RULES = [
-  // Shrinking and obfuscation without R8's optimisation passes, as Help ships.
-  "-dontoptimize",
   "-keepattributes SourceFile,LineNumberTable",
   "-renamesourcefileattribute SourceFile",
   // expo-modules-core builds this exception from C++; nothing in Kotlin calls it.

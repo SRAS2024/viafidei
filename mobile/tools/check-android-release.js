@@ -9,7 +9,9 @@
 //   and the Play Console declaration (store/google-play.md) matches the build;
 // - the App Links filter lists /verify-email (the verification email's link opens the app);
 // - its uses-permission entries are exactly tools/android-permissions.txt;
-// - R8 kept what libraries reach only by reflection or from C++ (from the mapping file).
+// - R8 kept what libraries reach only by reflection or from C++ (from the mapping file);
+// - R8 shrank, obfuscated and optimized enough of the code for Google Play (from R8's own
+//   report, the r8.json inside the bundle that Play reads).
 // Usage: node tools/check-android-release.js [--android <dir>] [--write-permissions]
 const fs = require("fs");
 const path = require("path");
@@ -21,6 +23,10 @@ const MANIFESTS = [
   "app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml",
 ];
 const MAPPING = "app/build/outputs/mapping/release/mapping.txt";
+const R8_REPORT = "app/build/intermediates/r8_metadata/release/minifyReleaseWithR8/r8-metadata.dat";
+// Android vitals, "DEX code optimization": below this, from February 2027, an app may lose
+// visibility on Play and the right to publish. 1.3.0 had 0% optimized.
+const PLAY_MINIMUM_PERCENT = 25;
 const KEPT_CONSTRUCTORS = [
   [
     "expo.modules.kotlin.exception.JavaScriptEvaluateException",
@@ -78,6 +84,28 @@ function checkManifest(xml) {
   return { problems, permissions: [...new Set(permissions)].sort() };
 }
 
+/** The three percentages Play takes from R8's report, each of which must reach its minimum. */
+function checkR8Report(json) {
+  let stats;
+  try {
+    stats = JSON.parse(json).stats ?? {};
+  } catch {
+    return { problems: ["R8's report is not JSON"], done: {} };
+  }
+  const done = {
+    shrunk: 100 - stats.noShrinkingPercentage,
+    obfuscated: 100 - stats.noObfuscationPercentage,
+    optimized: 100 - stats.noOptimizationPercentage,
+  };
+  const problems = Object.entries(done)
+    .filter(([, percent]) => !(percent >= PLAY_MINIMUM_PERCENT))
+    .map(
+      ([what, percent]) =>
+        `${Number.isNaN(percent) ? "an unknown part" : `only ${percent.toFixed(1)}%`} of the code is ${what} (Play asks for ${PLAY_MINIMUM_PERCENT}%)`,
+    );
+  return { problems, done };
+}
+
 function main() {
   const args = process.argv.slice(2);
   const androidDir = args.includes("--android")
@@ -115,14 +143,23 @@ function main() {
       if (!block[1].includes(member)) problems.push(`R8 dropped ${cls} ${member}`);
     }
   } else problems.push("no R8 mapping file (is minify on?)");
+  const reportFile = path.join(androidDir, R8_REPORT);
+  let r8 = "";
+  if (fs.existsSync(reportFile)) {
+    const report = checkR8Report(fs.readFileSync(reportFile, "utf8"));
+    problems.push(...report.problems);
+    r8 = Object.entries(report.done)
+      .map(([what, percent]) => `${percent.toFixed(1)}% ${what}`)
+      .join(", ");
+  } else problems.push("no report from R8 (is minify on?)");
   if (problems.length) {
     console.error(`Android release check failed:\n- ${problems.join("\n- ")}`);
     process.exit(1);
   }
   console.log(
-    `Android release check passed (${permissions.length} permissions, ${path.relative(ROOT, manifest)}).`,
+    `Android release check passed (${permissions.length} permissions, code ${r8}, ${path.relative(ROOT, manifest)}).`,
   );
 }
 
 if (require.main === module) main();
-module.exports = { checkManifest };
+module.exports = { checkManifest, checkR8Report };
