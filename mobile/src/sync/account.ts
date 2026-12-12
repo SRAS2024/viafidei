@@ -7,18 +7,24 @@
  *   reach the account when online. A merge keeps the union, except a favorite the account
  *   had at the last merge (`synced`) and no longer has: that one was removed elsewhere.
  * - Settings: the first time, this phone takes the account's values; afterwards a change here is
- *   sent at once, and later if it could not be (kept across launches). Only what the member
- *   changed here is sent, never the rest with it (docs/api-v1.md §7.3), so what this phone has
- *   not heard of yet is never replaced by what it has. An account created on this phone starts
- *   from the phone instead: its settings are saved to the new account (adoptPhoneSettings).
+ *   sent at once, and later if it could not be (kept across launches). Each change is noted from
+ *   the first moment of a launch and of a login (watchChanges), and only what the member changed
+ *   here is sent, never the rest with it (docs/api-v1.md §7.3), so what this phone has not heard
+ *   of yet is never replaced by what it has. An account created on this phone starts from the
+ *   phone instead: what its member saw here is saved to the new account (adoptPhoneSettings).
  * - A sync that finishes after its account signed out changes nothing on the phone.
  * - "Your parish is no longer listed" (`myParishWithdrawn`) comes from the account and stays
  *   until the member chooses a parish or dismisses it (`PATCH myParishWithdrawn: null`).
  * - A favorite withdrawn with nothing in its place stays, marked, until the member removes it.
  * - The steps of a goal ticked here (1.4) wait in the goals' store and go after the rest.
  * - What waits here also goes as soon as the internet is back, and before the login on this
- *   phone ends (1.4, sendWhatWaits). What cannot go then waits for the same member's next login.
- * - A 403 `agreement_required` pauses all of this until the Agreement is accepted.
+ *   phone ends (1.4, sendWhatWaits). What cannot go then waits on the member's shelf for their
+ *   next login here (src/account/shelf.ts).
+ * - A server that takes no more for now (429: it counts by the minute), or is in trouble, is asked
+ *   again by itself, when it said or after a minute, until nothing is left (`keepTrying`).
+ * - A 403 `agreement_required` pauses all of this until the Agreement is accepted. It never opens
+ *   the page that asks, which might stand over a prayer: that comes at a calm moment
+ *   (AccountGate in app/_layout.tsx).
  * - The days of prayer (1.4) have a file of their own: ./prayerDays.ts.
  */
 import * as Network from "expo-network";
@@ -48,7 +54,9 @@ import {
   type UnsentSettings,
 } from "@/store/account";
 import { useFavorites, favoriteKey, type Favorite, type FavoriteOp } from "@/store/favorites";
-import { findGoal, goalGone, useGoals } from "@/store/goals";
+import { findGoal, goalGone, sendWaitingGoals, takeUnsentGoals, useGoals } from "@/store/goals";
+import { sendWaitingJournals, takeUnsentJournals } from "@/store/journals";
+import { sendWaitingMilestones, takeUnsentMilestones } from "@/store/milestones";
 import { fromPhone } from "@/store/phone";
 import { prayerDaysWaiting, usePrayerDays } from "@/store/prayerDays";
 import {
@@ -77,13 +85,37 @@ export function setAccountApi(a: AccountApi): void {
 
 /**
  * The server held a write until the current Agreement is accepted: the account's syncing
- * pauses (what was waiting stays waiting) and the Agreement is shown; accepting it resumes.
+ * pauses (what was waiting stays waiting), and accepting it resumes.
  */
 function holdForAgreement(): void {
-  const was = useAccount.getState().agreementRequired;
   useAccount.getState().setAgreementRequired(true);
-  if (!was) promptAgreement("held-write");
 }
+
+/** When the server takes more again, should it not say. */
+const MINUTE_MS = 60_000;
+
+/**
+ * What to do after `e` kept something from going: once the server takes it again, or may be
+ * reached again, `send` goes on with what is left. Anything else (a refusal, the Agreement, the
+ * end of the login) is not for trying again.
+ */
+function keepTrying(send: () => Promise<unknown>) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stop = () => clearTimeout(timer);
+  const after = (e: unknown): void => {
+    if (!(e instanceof ApiError) || (e.status !== 0 && e.status !== 429 && e.status < 500)) return;
+    stop();
+    timer = setTimeout(() => void send(), e.retryAfter ? e.retryAfter * 1000 : MINUTE_MS);
+  };
+  return { after, stop };
+}
+
+const favoritesAgain = keepTrying(() => syncFavorites());
+const readingsAgain = keepTrying(() => syncSavedReadings());
+const prayerDaysAgain = keepTrying(() => syncPrayerDays());
+const ticksAgain = keepTrying(() => syncGoalTicks());
+const settingsAgain = keepTrying(() => syncSettings());
+const AGAIN = [favoritesAgain, readingsAgain, prayerDaysAgain, ticksAgain, settingsAgain];
 
 /** The member whose account takes what is made here now; null: nobody is, or the Agreement waits. */
 function syncedFor(): string | null {
@@ -228,10 +260,13 @@ async function sendFavorites(a: AccountApi, userId: string): Promise<boolean> {
       if (op.op === "put") await a.putFavorite(op.type, op.slug);
       else await a.deleteFavorite(op.type, op.slug);
     } catch (e) {
-      // Held for the Agreement: everything waits, and the Agreement is shown.
+      // Held for the Agreement: everything waits.
       if (heldOf(userId, e)) break;
       // A favorite of an item that no longer exists is dropped; anything else waits.
-      if (!(e instanceof ApiError && (e.status === 404 || e.status === 400))) break;
+      if (!(e instanceof ApiError && (e.status === 404 || e.status === 400))) {
+        favoritesAgain.after(e);
+        break;
+      }
     }
     gone.push(op);
   }
@@ -260,7 +295,7 @@ export const syncFavorites = oneAtATime(
       if (firstMerge) useAccount.getState().setSyncedUserId(userId);
       if (merged.toPut.length) await sendFavorites(a, userId);
     } catch (e) {
-      heldOf(userId, e);
+      if (!heldOf(userId, e)) favoritesAgain.after(e);
     }
   },
 );
@@ -323,7 +358,10 @@ async function flushReadings(
       else await a.deleteSavedReading(op.ref);
     } catch (e) {
       if (heldOf(userId, e)) break;
-      if (!(e instanceof ApiError && e.status === 400)) break;
+      if (!(e instanceof ApiError && e.status === 400)) {
+        readingsAgain.after(e);
+        break;
+      }
     }
     left.shift();
   }
@@ -352,14 +390,14 @@ export const syncSavedReadings = oneAtATime(
       now.replaceAll(userId, mergeSavedReadings(server, now.items, now.pending), now.pending);
     } catch (e) {
       // Offline, or no saved readings on this server yet (404): the list here stays as it is.
-      heldOf(userId, e);
+      if (!heldOf(userId, e)) readingsAgain.after(e);
     }
   },
 );
 
 /** The days the member prayed (1.4): see ./prayerDays.ts. */
 export function syncPrayerDays(): Promise<void> {
-  return api ? syncPrayerDaysWith(api) : Promise.resolve();
+  return api ? syncPrayerDaysWith(api, prayerDaysAgain.after) : Promise.resolve();
 }
 
 // ---------------------------------------------------------------------------------------
@@ -369,10 +407,6 @@ export function syncPrayerDays(): Promise<void> {
 const REFUSED: readonly GoalFailure[] = ["missing", "completed", "invalid"];
 
 let ticksRun: Promise<GoalFailure | null> | null = null;
-/** Set when the server takes no more changes for now (429): what waits goes when it does again. */
-let ticksLater: ReturnType<typeof setTimeout> | undefined;
-/** When that is, should the server not say. */
-const MINUTE_MS = 60_000;
 
 /**
  * Sends the waiting ticks, oldest first, until none is left; null then, else why the rest still
@@ -387,7 +421,7 @@ export function sendGoalTicks(): Promise<GoalFailure | null> {
 }
 
 async function runGoalTicks(): Promise<GoalFailure | null> {
-  clearTimeout(ticksLater);
+  ticksAgain.stop();
   const userId = useAccount.getState().user?.id ?? null;
   const mine = () => stillSignedIn(userId) && useGoals.getState().owner === userId;
   while (mine()) {
@@ -410,10 +444,7 @@ async function runGoalTicks(): Promise<GoalFailure | null> {
       }
       if (failure === "agreement") holdForAgreement();
       // More than a minute's worth (a long checklist ticked offline): the rest follows by itself.
-      if (failure === "rate_limited") {
-        const seconds = e instanceof ApiError ? e.retryAfter : undefined;
-        ticksLater = setTimeout(() => void syncGoalTicks(), seconds ? seconds * 1000 : MINUTE_MS);
-      }
+      ticksAgain.after(e);
       useGoals.getState().setTicksHeld(true);
       return failure;
     }
@@ -569,6 +600,7 @@ async function pushSettings(a: AccountApi, userId: string): Promise<void> {
     heard();
   } catch (e) {
     if (heldOf(userId, e) || !stillSignedIn(userId)) return;
+    settingsAgain.after(e);
     if (!(e instanceof ApiError)) return;
     // 422: the parish is no longer published. 400 with the dismissal or the Church: a server
     // from before them. Either way the account keeps the rest.
@@ -601,8 +633,8 @@ async function pushSettings(a: AccountApi, userId: string): Promise<void> {
     try {
       if (Object.keys(less).length) await a.patchSettings(less);
       heard();
-    } catch {
-      // It waits: until the internet is back, the next return to the app, or the next launch.
+    } catch (again) {
+      if (!heldOf(userId, again)) settingsAgain.after(again);
     }
   }
 }
@@ -644,22 +676,28 @@ export const syncSettings = oneAtATime(settingsWait, async (a, userId) => {
     if (keepLocalParish) changedHere({ parish: true });
     if (settingsWait()) await pushSettings(a, userId);
   } catch (e) {
-    heldOf(userId, e);
+    if (!heldOf(userId, e)) settingsAgain.after(e);
   }
 });
+
+/** What whoever makes an account has before their eyes as they do: the app's language and look. */
+const IN_SIGHT: readonly Following[] = ["locale", "appearance"];
 
 /**
  * An account just created on this phone starts from the phone: the look, the language, the
  * prayer language, voice and speed, a parish chosen here and a Church chosen here are saved
  * to it (it has none of its own yet), rather than its defaults replacing them on the phone.
  * Favorites saved here go to it as before.
+ *
+ * `another`: somebody else was logged in here before. What was theirs has left the phone
+ * (src/account/door.ts), and the new account starts with what its member saw, nothing more.
  */
-export function adoptPhoneSettings(userId: string): void {
+export function adoptPhoneSettings(userId: string, another = false): void {
   const s = useSettings.getState();
   useAccount.getState().setSyncedUserId(userId);
   useAccount.getState().setSettingsUserId(userId);
   changedHere({
-    settings: FOLLOWING,
+    settings: another ? IN_SIGHT : FOLLOWING,
     parish: Boolean(s.myParish),
     church: s.church !== DEFAULT_SETTINGS.church,
   });
@@ -711,11 +749,22 @@ export function dismissParishNotice(): void {
  */
 export function resetSync(): void {
   clearTimeout(pushLater);
+  for (const { stop } of AGAIN) stop();
   useAccount.getState().setUnsent(null);
   useAccount.getState().setSyncedUserId(null);
   useAccount.getState().setSettingsUserId(null);
   applyingServer = false;
 }
+
+/** The words waiting here: goals first, because an entry of the journal may be about a new one. */
+async function sendWords(): Promise<void> {
+  if (takeUnsentGoals()) await sendWaitingGoals();
+  if (takeUnsentJournals()) await sendWaitingJournals();
+  if (takeUnsentMilestones()) await sendWaitingMilestones();
+}
+
+const wordsWait = () =>
+  [takeUnsentGoals, takeUnsentJournals, takeUnsentMilestones].some((take) => take() !== null);
 
 /**
  * Everything in step with the account, one after the other: at launch, on each return to the app,
@@ -726,6 +775,7 @@ export function syncNow(): void {
     .then(syncFavorites)
     .then(syncSavedReadings)
     .then(syncPrayerDays)
+    .then(() => (syncedFor() ? sendWords() : undefined))
     .then(syncGoalTicks);
 }
 
@@ -741,53 +791,66 @@ export function sendWhatWaits(): Promise<unknown> | null {
     !held && useFavorites.getState().pending.length ? syncFavorites() : null,
     !held && useSavedReadings.getState().pending.length ? syncSavedReadings() : null,
     prayerDaysWaiting(held) ? syncPrayerDays() : null,
+    !held && wordsWait() ? sendWords() : null,
     !held && useGoals.getState().ticks.length ? syncGoalTicks() : null,
   ].filter((g) => g !== null);
   return going.length ? Promise.allSettled(going) : null;
+}
+
+let watching: (() => void) | null = null;
+
+/**
+ * Notes what the member changes here, and sends it soon after. From the first moment of a launch:
+ * what is changed while the server has not yet said who they are is neither lost nor taken back.
+ */
+export function watchChanges(): () => void {
+  if (watching) return watching;
+  const mine = () => useAccount.getState().user !== null;
+  const soon = (send: () => Promise<unknown>) => void setTimeout(() => void send(), 300);
+  const unsubscribe = [
+    useSettings.subscribe((s, prev) => {
+      if (applyingServer || fromPhone() || !mine()) return;
+      const settings = FOLLOWING.filter((name) => s[name] !== prev[name]);
+      const parish = s.myParish?.id !== prev.myParish?.id;
+      const church = s.church !== prev.church;
+      if (!settings.length && !parish && !church) return;
+      changedHere({
+        settings,
+        ...(parish ? { parish } : null),
+        ...(church ? { church } : null),
+      });
+      schedulePush();
+    }),
+    useFavorites.subscribe((s, prev) => {
+      if (s.edits !== prev.edits && mine()) soon(syncFavorites);
+    }),
+    useSavedReadings.subscribe((s, prev) => {
+      if (s.edits !== prev.edits && mine()) soon(syncSavedReadings);
+    }),
+    usePrayerDays.subscribe((s, prev) => {
+      if (s.edits !== prev.edits && mine()) soon(syncPrayerDays);
+    }),
+    useGoals.subscribe((s, prev) => {
+      if (s.edits !== prev.edits && mine()) soon(syncGoalTicks);
+    }),
+  ];
+  watching = () => {
+    watching = null;
+    for (const stop of unsubscribe) stop();
+    for (const { stop } of AGAIN) stop();
+    clearTimeout(pushLater);
+  };
+  return watching;
 }
 
 /** Once per run: syncs on launch and each return to the app, and sends changes as made. */
 export function startAccountSync(): () => void {
   if (started) return () => undefined;
   started = true;
+  const unwatch = watchChanges();
   syncNow();
   const app = AppState.addEventListener("change", (st) => {
     if (st === "active") syncNow();
-  });
-  const unsubSettings = useSettings.subscribe((s, prev) => {
-    if (applyingServer || fromPhone() || !useAccount.getState().user) return;
-    const settings = FOLLOWING.filter((name) => s[name] !== prev[name]);
-    const parish = s.myParish?.id !== prev.myParish?.id;
-    const church = s.church !== prev.church;
-    if (!settings.length && !parish && !church) return;
-    changedHere({
-      settings,
-      ...(parish ? { parish } : null),
-      ...(church ? { church } : null),
-    });
-    schedulePush();
-  });
-  const unsubFav = useFavorites.subscribe((s, prev) => {
-    if (s.pending.length > prev.pending.length && useAccount.getState().user) {
-      setTimeout(() => {
-        if (useFavorites.getState().pending.length) void syncFavorites();
-      }, 300);
-    }
-  });
-  const unsubReadings = useSavedReadings.subscribe((s, prev) => {
-    if (s.edits !== prev.edits && useAccount.getState().user) {
-      setTimeout(() => void syncSavedReadings(), 300);
-    }
-  });
-  const unsubPrayerDays = usePrayerDays.subscribe((s, prev) => {
-    if (s.edits !== prev.edits && useAccount.getState().user) {
-      setTimeout(() => void syncPrayerDays(), 300);
-    }
-  });
-  const unsubGoals = useGoals.subscribe((s, prev) => {
-    if (s.edits !== prev.edits && useAccount.getState().user) {
-      setTimeout(() => void syncGoalTicks(), 300);
-    }
   });
   // Android tells of every change of the signal: only the internet's coming back counts.
   let online: boolean | null = null;
@@ -799,13 +862,7 @@ export function startAccountSync(): () => void {
   return () => {
     started = false;
     app.remove();
-    unsubSettings();
-    unsubFav();
-    unsubReadings();
-    unsubPrayerDays();
-    unsubGoals();
     network.remove();
-    clearTimeout(ticksLater);
-    clearTimeout(pushLater);
+    unwatch();
   };
 }

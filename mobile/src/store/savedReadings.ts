@@ -8,9 +8,9 @@ import { CHURCHES } from "./settings";
  * Saved Readings (1.3, the Saved tab): the days' readings the member saved, kept with the
  * account (docs/api-v1.md §7.9) and cached here so the list opens offline. They belong to the
  * account signed in (`owner`): the list goes when the member signs out, deletes the account or
- * another account signs in. A change made here waits in `pending` (kept across launches, and for
- * the same member's next login) until the account has it; src/sync/account.ts sends it at launch,
- * on returning to the app and shortly after the change.
+ * another account signs in. A change made here waits in `pending` (kept across launches, and on
+ * the member's shelf when their login ends: src/account/shelf.ts) until the account has it;
+ * src/sync/account.ts sends it at launch, on returning to the app and shortly after the change.
  *
  * A reading is named as `GET /api/v1/readings` names it: the date, the Church, the Mass (only
  * "vigil": the day's Mass is the readings asked without one) and the formulary (`variant`).
@@ -181,17 +181,42 @@ export function useIsReadingSaved(r: ReadingRef | null): boolean {
   return useSavedReadings((s) => key !== null && s.items.some((i) => readingKey(i) === key));
 }
 
-/**
- * Signed out: the list leaves this phone; only what the account has not heard of stays, for the
- * same member's next login here.
- */
-export function leaveSavedReadings(): void {
-  changeKept(useSavedReadings, ({ owner = null, pending = [] }) =>
-    pending.length ? { ...empty(), owner, pending } : empty(),
-  );
-}
-
-/** Account deleted, or another account: nothing of this one stays here. */
+/** The login ended, or another account: nothing of this one stays here. */
 export function forgetSavedReadings(): void {
   changeKept(useSavedReadings, empty);
+}
+
+/**
+ * The changes of `owner` that their account has not heard of, with the readings these would add,
+ * for their shelf (src/account/shelf.ts); null when there are none.
+ */
+export type ReadingsPart = Pick<SavedReadingsState, "pending" | "items">;
+
+export function takeUnsentReadings(owner: string): ReadingsPart | null {
+  const { owner: of, pending, items } = useSavedReadings.getState();
+  if (of !== owner || !pending.length) return null;
+  const added = new Set(pending.filter((o) => o.op === "put").map((o) => o.key));
+  return { pending, items: items.filter((i) => added.has(readingKey(i))) };
+}
+
+/** Puts such a part in again. What was changed here since stands, and twice does no more. */
+export function giveBackReadings(owner: string, part: unknown): void {
+  const p = (part && typeof part === "object" ? part : {}) as Record<string, unknown>;
+  const [ops, added] = [cleanPending(p.pending), cleanItems(p.items)];
+  useSavedReadings.setState((s) => {
+    const mine = s.owner === owner ? s : { ...empty(), owner };
+    const since = new Set(mine.pending.map((o) => o.key));
+    const back = ops.filter((o) => !since.has(o.key));
+    const says = new Map(back.map((o) => [o.key, o.op]));
+    const left = mine.items.filter((i) => says.get(readingKey(i)) !== "delete");
+    const here = new Set(left.map(readingKey));
+    return {
+      owner,
+      items: [
+        ...added.filter((i) => says.get(readingKey(i)) === "put" && !here.has(readingKey(i))),
+        ...left,
+      ],
+      pending: [...back, ...mine.pending],
+    };
+  });
 }

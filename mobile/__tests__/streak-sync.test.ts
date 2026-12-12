@@ -352,10 +352,15 @@ describe("the Agreement waits", () => {
     expect(website.asked).toEqual(["GET", { add: [TODAY] }]);
     expect(waits()).toEqual([`add ${TODAY}`]);
     expect(shown()).toBe(2);
+    // The page that asks comes at a calm moment (app/_layout.tsx), never over this prayer, and
+    // until then nothing more is sent.
     expect(opened).toEqual([]);
-    expect(useAccount.getState().agreementRequired).toBe(false);
-    // Accepted (the launch's check asked): it goes.
+    expect(useAccount.getState().agreementRequired).toBe(true);
+    await syncPrayerDays();
+    expect(website.asked).toEqual(["GET", { add: [TODAY] }, "GET"]);
+    // Accepted: it goes.
     website.agreed = true;
+    useAccount.getState().setAgreementRequired(false);
     await syncPrayerDays();
     expect([website.list(), waits()]).toEqual([[TODAY, "2026-12-11"], []]);
   });

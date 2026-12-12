@@ -2,17 +2,22 @@
  * One phone, one account at a time (local account-sync check, 2026-12-05): signing out keeps
  * the account's favorites and parish on the phone, as the app says, but a DIFFERENT account
  * signing in or created here never receives them (they leave the phone; they stay in their
- * own account). An account created here starts from the phone's settings instead of its
- * defaults replacing them. The calendar's Church follows the account both ways, and is sent
- * only when the member chose it here. A sync that answers after its account signed out
- * changes nothing on the phone.
+ * own account). An account created on a phone that nobody used starts from the phone's settings
+ * instead of its defaults replacing them; after another member, from the language and the look
+ * alone. The calendar's Church follows the account both ways, and is sent only when the member
+ * chose it here. A sync that answers after its account signed out changes nothing on the phone.
+ * What waits for a member's next login, and how, is in shelf.test.ts.
  */
 import { act } from "@testing-library/react-native";
 
 import type { AccountApi, ServerFavorite, ServerSettings } from "@/api/account";
 import { ApiError } from "@/api/errors";
 import { FOLLOWING, useAccount } from "@/store/account";
+import { useCompletions } from "@/inbox/completions";
+import { useInbox } from "@/inbox/store";
 import { useFavorites, type Favorite } from "@/store/favorites";
+import { setOwner } from "@/store/phone";
+import { useReminders } from "@/store/reminders";
 import { DEFAULT_SETTINGS, useSettings, type MyParish } from "@/store/settings";
 import {
   resetSync,
@@ -109,12 +114,14 @@ jest.mock("expo-router", () => ({
 }));
 jest.mock("@/api", () => ({
   getAccountApi: () => mockApi,
-  getSession: () => ({ signedIn: async () => true }),
+  getSession: () => ({ signedIn: async () => true, whose: async () => null }),
   setOnSignedOut: () => undefined,
 }));
 
 // eslint-disable-next-line import/first
 import { deleteAccount, signIn, signOut, signUp } from "@/account";
+// eslint-disable-next-line import/first
+import { forgetShelf } from "@/account/shelf";
 
 const wait = (ms: number) => act(() => new Promise<void>((r) => setTimeout(r, ms)));
 
@@ -148,6 +155,12 @@ const slugs = () =>
     .sort();
 const sentTo = (who: string, op: string) =>
   calls.filter((c) => c.op === op && c.args[0] === who).map((c) => c.args[1]);
+
+/** Says whose the things are that stay on this phone when a login ends (src/account/door.ts). */
+const theyAre = (id: string | null) =>
+  setOwner([useFavorites, useSettings, useReminders, useInbox, useCompletions], id);
+/** Whether X's login here is from this version, which says whose those things are. */
+let named = true;
 
 /** Account X is signed in on this phone, merged: two favorites and its parish here. */
 function signedInAsX() {
@@ -184,9 +197,12 @@ function signedInAsX() {
     syncedUserId: "u-x",
     settingsUserId: "u-x",
   });
+  theyAre(named ? "u-x" : null);
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  named = true;
+  for (const id of ["u-x", "u-y"]) await forgetShelf(id);
   calls.length = 0;
   holdFavorites = null;
   offline = false;
@@ -195,7 +211,12 @@ beforeEach(() => {
   nextUser = { id: "u-y", email: "y@example.org", firstName: "Yolanda", lastName: "Reyes" };
 });
 
-describe("signing out, then another account on the same phone", () => {
+describe.each([
+  ["a login of this version", true],
+  ["one from before 1.4, which does not say whose it is", false],
+])("signing out, then another account on the same phone: %s", (_name, ofThisVersion) => {
+  beforeEach(() => void (named = ofThisVersion));
+
   it("signing out keeps the account's favorites and parish here, and remembers whose they are", async () => {
     signedInAsX();
     await act(async () => signOut());
@@ -336,6 +357,9 @@ describe("signing out, then another account on the same phone", () => {
     expect(patches[0]).not.toHaveProperty("myParish");
     expect(slugs()).toEqual([]);
     expect(useSettings.getState().myParish).toBeNull();
+    // Of X's settings only what Yolanda had before her eyes: the look, and the language.
+    expect(patches[0]).toEqual({ theme: "dark", language: "en" });
+    expect(useSettings.getState()).toMatchObject({ appearance: "dark", voice: "female" });
   });
 
   it("deleting the account leaves nothing to keep apart from the next one", async () => {
@@ -372,7 +396,9 @@ describe("signing out, then another account on the same phone", () => {
   });
 });
 
-describe("an account created on this phone starts from the phone", () => {
+describe("an account created on a phone that nobody used starts from the phone", () => {
+  beforeEach(() => theyAre(null));
+
   it("its look, voice, speed, prayer language, parish and chosen Church are saved to it", async () => {
     useAccount.setState({ user: null, syncedUserId: null, previous: null });
     useFavorites.setState({ items: [fav("hail-mary")], pending: [], synced: [] });

@@ -23,7 +23,7 @@ import { signedInForTests } from "@/onboarding/gate";
 import { addDays } from "@/reminders/model";
 import { ErasePrayerStreakRow, PrayerStreak } from "@/profile/PrayerStreak";
 import { useAccount } from "@/store/account";
-import { forgetPrayerDays, leavePrayerDays, usePrayerDays } from "@/store/prayerDays";
+import { forgetPrayerDays, usePrayerDays } from "@/store/prayerDays";
 import { useSettings } from "@/store/settings";
 import { recordCompleted, takeBackCompleted } from "@/streak/record";
 import { setAccountApi, syncPrayerDays } from "@/sync/account";
@@ -564,7 +564,7 @@ describe("Erase prayer streak", () => {
     // Signed out (the account forgotten, then its days), with the question still open.
     await act(async () => {
       useAccount.setState({ user: null });
-      leavePrayerDays();
+      forgetPrayerDays();
     });
     expect(store().days).toEqual([]);
     expect(drawn()).toBe("Prayer streak 🔥_5_days");

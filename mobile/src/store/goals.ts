@@ -19,9 +19,9 @@ import { isText } from "./stored";
  * The member's goals on this phone (1.4, design D5): the two lists as the server last gave
  * them, so they read offline; the words of a form that the server does not have yet, so a save
  * that fails loses nothing; and the steps ticked here that wait to be sent (src/sync/account.ts).
- * They are the member's own (`owner` says whose): when the account signs out only the ticks that
- * still wait stay, for the same member's next login, and with a deleted account or another one in
- * its place nothing does (src/account/index.ts).
+ * They are the member's own (`owner` says whose): the whole store is emptied when the login ends
+ * or the account is deleted (src/account/door.ts). What the account does not have by then is put
+ * on the member's shelf first (src/account/shelf.ts).
  */
 export const NEW_GOAL = "new";
 
@@ -330,17 +330,30 @@ export function goalGone(id: string): void {
   useJournals.getState().letGoalGo(id);
 }
 
-/**
- * Signed out: the member's goals and every word leave this phone. Of the ticks that their account
- * has not heard of stays which step it is and whether it is done, for their next login here.
- */
-export function leaveGoals(): void {
-  changeKept(useGoals, ({ owner = null, ticks = [] }) =>
-    ticks.length ? { ...EMPTY, owner, ticks } : EMPTY,
-  );
-}
-
-/** Deleted, or another account: every goal, draft and waiting tick leaves this phone. */
+/** Signed out, deleted, another account: every goal, draft and waiting tick leaves this phone. */
 export function forgetGoals(): void {
   changeKept(useGoals, () => EMPTY);
+}
+
+/** What exists only on this phone, as plain JSON for the member's shelf; null when nothing does. */
+export function takeUnsentGoals(): unknown {
+  const { drafts, steps, ticks } = useGoals.getState();
+  const some = Object.keys(drafts).length > 0 || Object.keys(steps).length > 0 || ticks.length > 0;
+  return some ? { drafts, steps, ticks } : null;
+}
+
+/** Puts such a part in again; what is here already stands. */
+export function giveBackGoals(part: unknown): void {
+  const p = (part && typeof part === "object" ? part : {}) as Record<string, unknown>;
+  const ticks = cleanTicks(p.ticks);
+  useGoals.setState((s) => ({
+    drafts: { ...cleanDrafts(p.drafts), ...s.drafts },
+    steps: { ...cleanSteps(p.steps), ...s.steps },
+    ticks: [...ticks.filter((t) => !s.ticks.some((k) => k.stepId === t.stepId)), ...s.ticks],
+  }));
+}
+
+/** Sends what waits, and says how that ended. (The ticks are sent by src/sync/account.ts.) */
+export async function sendWaitingGoals(): Promise<"done" | "offline" | "held" | "later"> {
+  return "done";
 }

@@ -1,8 +1,11 @@
 /**
- * What is a member's leaves the phone with them. Every store that is kept on the phone is filled
- * with words of Emma's, then her login ends here, another member signs in, or her account is
- * deleted; what is looked at afterwards is the phone's storage itself, and what is in memory.
- * A store added later that keeps a member's words has to be filled here too (the first test).
+ * What is a member's leaves the phone's stores with them, and what only this phone has lies on
+ * their shelf alone (src/account/shelf.ts). Every store that is kept on the phone is filled with
+ * words of Emma's, then her login ends here, another member signs in, she comes back, or her
+ * account is deleted; what is looked at afterwards is the phone's storage itself, and what is in
+ * memory. A store added later that keeps a member's words has to be filled here too (the first
+ * test), and what of it exists only here has to come back with her (the one after the next
+ * member's).
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act } from "@testing-library/react-native";
@@ -17,6 +20,7 @@ import { forgetGoals, useGoals } from "@/store/goals";
 import { forgetJournals, useJournals } from "@/store/journals";
 import { useLists } from "@/store/lists";
 import { forgetMilestones, useMilestones } from "@/store/milestones";
+import { setOwner, whenKept } from "@/store/phone";
 import { forgetPrayerDays, usePrayerDays } from "@/store/prayerDays";
 import { addDays } from "@/reminders/model";
 import { todayHere } from "@/reminders/useToday";
@@ -45,6 +49,8 @@ const TODAY = todayHere();
 const YESTERDAY = addDays(TODAY, -1);
 const REF = { date: TODAY, church: "roman-catholic", mass: null, variant: null };
 const HER_READING = { ...REF, title: "reading-words", savedAt: AT };
+/** One that her account has, and that never waits here. */
+const SAVED_LONG_AGO = { ...REF, date: YESTERDAY, title: "yesterday-words", savedAt: AT };
 
 /** What an account has: Emma's, or nothing. */
 const hers = <T>(has: T[]): T[] => (useAccount.getState().user?.id === EMMA.id ? has : []);
@@ -55,7 +61,10 @@ const mockAnswer = async <T>(value: T): Promise<T> => {
 };
 const mockApi = {
   agreement: () => mockAnswer(null),
-  login: async () => ({ user: MARCUS, agreement: null }),
+  login: async (email: string) => ({
+    user: email === EMMA.email ? EMMA : MARCUS,
+    agreement: null,
+  }),
   // Whatever the server answers, or without an answer, it is over (logging-out.test.ts).
   logout: async () => undefined,
   logoutAll: () => mockAnswer(undefined),
@@ -74,7 +83,7 @@ const mockApi = {
     ),
   putFavorite: () => mockAnswer(null),
   deleteFavorite: () => mockAnswer(null),
-  savedReadings: () => mockAnswer(hers([HER_READING])),
+  savedReadings: () => mockAnswer(hers([HER_READING, SAVED_LONG_AGO])),
   putSavedReading: () => mockAnswer(null),
   deleteSavedReading: () => mockAnswer(null),
   prayerDays: () => mockAnswer(hers([TODAY, YESTERDAY])),
@@ -95,12 +104,14 @@ jest.mock("@/api/index", () => ({
       mockAnswer(method === "PATCH" ? { goal: mockGoal } : { items: [], page: { count: 1 } }),
   }),
   getAccountApi: () => mockApi,
-  getSession: () => ({ signedIn: async () => true }),
+  getSession: () => ({ signedIn: async () => true, whose: async () => null }),
   setOnSignedOut: () => undefined,
 }));
 
 // eslint-disable-next-line import/first
 import { deleteAccount, signIn, signOut, signOutEverywhere } from "@/account";
+// eslint-disable-next-line import/first
+import { forgetShelf } from "@/account/shelf";
 
 /** Every word of Emma's holds "words", so nothing of hers can be missed by its wording. */
 const HERS = /words/;
@@ -161,7 +172,7 @@ const FILL: Record<string, () => void> = {
   "viafidei-saved-readings": () =>
     useSavedReadings.setState({
       owner: EMMA.id,
-      items: [HER_READING as never],
+      items: [HER_READING as never, SAVED_LONG_AGO as never],
       pending: [{ op: "put", key: readingKey(REF), ref: REF, title: "day-words" }],
     }),
   "viafidei-prayer-days": () =>
@@ -197,7 +208,7 @@ const FILL: Record<string, () => void> = {
         ...useReminders.getState().items,
         {
           ...{ id: "r-1", kind: "prayer", enabled: true, hour: 7, minute: 0 },
-          ...{ repeat: { type: "daily" } },
+          ...{ repeat: { kind: "daily" } },
           prayer: { type: "prayer", slug: "reminder-words", title: "Reminder-words" },
         } as never,
       ],
@@ -209,13 +220,25 @@ const FILL: Record<string, () => void> = {
         ...{ place: "Chicago", country: "United States", url: "https://etviafidei.com/parishes/x" },
       },
     }),
-  "viafidei-terms": () => useTerms.setState({ told: [{ userId: EMMA.id, version: "1" }] }),
+  "viafidei-terms": () =>
+    useTerms.setState({
+      told: [{ userId: EMMA.id, version: "1" }],
+      agreed: [{ userId: EMMA.id, version: "1" }],
+    }),
 };
+/** The one place where what only this phone has of hers lies while she is not signed in here. */
+const HER_SHELF = `viafidei-shelf.${EMMA.id}`;
 /** Public content and the phone's own: nothing in them says who the member is. */
 const NOT_A_MEMBERS = ["viafidei-hours", "viafidei-downloads"];
 
-/** What is in the phone's storage: [name, text], with no member's words in any name. */
+const STORES = [
+  ...[useAccount, useJournals, useGoals, useMilestones, useSavedReadings, usePrayerDays],
+  ...[useCompletions, useInbox, useFavorites, useReminders, useSettings, useTerms],
+];
+
+/** What is in the phone's storage once it has what the app holds: [name, text]. */
 async function phone(): Promise<Record<string, string>> {
+  await act(async () => whenKept(STORES));
   await act(async () => void (await new Promise((r) => setTimeout(r, 0))));
   const keys = await AsyncStorage.getAllKeys();
   const rows = await AsyncStorage.multiGet(keys);
@@ -227,22 +250,7 @@ const holding = (kept: Record<string, string>) =>
     .sort();
 
 /** What the running app has in memory of a member's own pages. */
-const inMemory = () =>
-  JSON.stringify([
-    useAccount.getState(),
-    useJournals.getState(),
-    useGoals.getState(),
-    useMilestones.getState(),
-    useSavedReadings.getState(),
-    usePrayerDays.getState(),
-    useCompletions.getState(),
-    useInbox.getState(),
-    useFavorites.getState(),
-    useReminders.getState(),
-    useSettings.getState(),
-    useTerms.getState(),
-    useLists.getState(),
-  ]);
+const inMemory = () => JSON.stringify([...STORES, useLists].map((store) => store.getState()));
 
 let stopSync: () => void;
 beforeEach(async () => {
@@ -254,11 +262,14 @@ beforeEach(async () => {
   forgetSavedReadings();
   forgetPrayerDays();
   forgetFavorites();
+  for (const { id } of [EMMA, MARCUS]) await forgetShelf(id);
   useLists.setState({ lists: { prayers: { filter: null, q: "search-words" } } });
   setAccountApi(mockApi);
   stopSync = startAccountSync();
   await act(async () => {
     for (const fill of Object.values(FILL)) fill();
+    // As her login had said of what stays when she leaves (src/account/door.ts).
+    setOwner([useFavorites, useSettings, useReminders, useInbox, useCompletions], EMMA.id);
   });
   // Filled for the test, not changed by the member: no setting is on its way to the account.
   useAccount.getState().setUnsent(null);
@@ -298,7 +309,7 @@ describe.each([
   it("takes everything that only the member may read off the phone", async () => {
     await act(async () => void (await leave()));
     // What stays is what the app says: the favorites, the parish and this phone's reminders with
-    // what they rang; and, for the same member only, whose that is and what was prayed here.
+    // what they rang; and, for the same member only, whose that is.
     const kept = await phone();
     expect(holding(kept)).toEqual(
       [
@@ -306,30 +317,34 @@ describe.each([
         "viafidei-completions",
         "viafidei-favorites",
         "viafidei-inbox",
-        "viafidei-prayer-days",
         "viafidei-reminders",
         "viafidei-settings",
         "viafidei-terms",
-        // What could not be sent any more waits for her next login: no goal, no list of readings.
-        ...(waits ? ["viafidei-goals", "viafidei-saved-readings"] : []),
+        HER_SHELF,
       ].sort(),
     );
+    // The stores of her own pages are as on a phone nobody has used.
     const state = (name: string) => JSON.parse(kept[name]!).state as Record<string, unknown>;
     expect(state("viafidei-goals")).toEqual({
-      owner: waits ? EMMA.id : null,
-      ticks: waits ? [{ goalId: "g1-words", stepId: "s1", isCompleted: true }] : [],
-      ...{ current: [], completed: [], fetched: { current: false, completed: false } },
-      ...{ drafts: {}, steps: {} },
+      ...{ owner: null, ticks: [], current: [], completed: [], drafts: {}, steps: {} },
+      fetched: { current: false, completed: false },
     });
-    expect(state("viafidei-saved-readings")).toEqual({
-      owner: waits ? EMMA.id : null,
-      items: [],
-      pending: waits ? [expect.objectContaining({ op: "put", title: "day-words" })] : [],
-    });
-    // The account has every day of the streak: none is kept here.
-    expect(usePrayerDays.getState()).toMatchObject({ days: [], pending: {} });
-    for (const gone of ["title-words", "goal-words", "milestone-words", "reading-words", "unsaved"])
+    expect(state("viafidei-saved-readings")).toEqual({ owner: null, items: [], pending: [] });
+    expect(usePrayerDays.getState()).toMatchObject({ days: [], pending: {}, marks: {} });
+    for (const gone of [
+      ...["title-words", "goal-words", "milestone-words", "reading-words", "yesterday-words"],
+      ...["draft-words", "unsaved-words", "changed-words", "day-words", "evidence-words"],
+    ]) {
       expect(inMemory()).not.toContain(gone);
+    }
+    // On the shelf is what only this phone has, and nothing the account gives back by itself.
+    const shelf = kept[HER_SHELF]!;
+    for (const typed of ["draft-words", "unsaved-words", "changed-words", "new-step-words"])
+      expect(shelf).toContain(typed);
+    expect(shelf.includes('"stepId":"s1"')).toBe(waits);
+    expect(shelf.includes("day-words")).toBe(waits);
+    for (const inAccount of ["title-words", "goal-words", "milestone-words", "yesterday-words"])
+      expect(shelf).not.toContain(inAccount);
     // Of the account itself: which one it was, never its name or address.
     for (const gone of ["emma-words@", "Emma-words", "Dawson-words"]) {
       expect(Object.values(kept).join()).not.toContain(gone);
@@ -342,19 +357,40 @@ describe.each([
     await act(async () => void (await signIn(MARCUS.email, "a-password")));
     const kept = await phone();
     expect(holding(kept)).toEqual(
-      // The phone's reminders and what they rang (the bell), as Log out says, and which accounts
-      // were told of the new Terms & Conditions and have an email to wait for, by id only.
-      ["viafidei-account", "viafidei-inbox", "viafidei-reminders", "viafidei-terms"],
+      // Her shelf, and which accounts were told of the new Terms & Conditions and have an email
+      // to wait for, by id only.
+      ["viafidei-account", HER_SHELF, "viafidei-terms"],
     );
+    for (const name of ["viafidei-account", "viafidei-terms"])
+      expect(kept[name]!.replaceAll(EMMA.id, "")).not.toMatch(HERS);
     expect(useAccount.getState()).toMatchObject({ user: { id: MARCUS.id }, previous: null });
-    expect(useCompletions.getState().items).toEqual([]);
-    expect(useFavorites.getState().items).toEqual([]);
+    expect(inMemory().replaceAll(EMMA.id, "")).not.toMatch(HERS);
     expect(useSettings.getState().myParish).toBeNull();
+  });
+
+  it("and when she logs in here again after that, what only this phone had is hers again", async () => {
+    await act(async () => void (await leave()));
+    mockOnline = true;
+    await act(async () => void (await signIn(MARCUS.email, "a-password")));
+    await act(async () => void (await signOut()));
+    await act(async () => void (await signIn(EMMA.email, "a-password")));
+    const kept = await phone();
+    const here = inMemory();
+    for (const words of [
+      ...["draft-words", "unsaved-words", "changed-words", "new-step-words", "evidence-words"],
+      ...["prayer-words", "bell-words", "favorite-words", "reminder-words", "parish-words"],
+    ]) {
+      expect(here).toContain(words);
+      expect(Object.values(kept).join()).toContain(words);
+    }
+    expect(kept[HER_SHELF]).toBeUndefined();
   });
 });
 
 it("Delete account: no word of the member's is left anywhere on the phone", async () => {
   await act(async () => void (await deleteAccount("a-password")));
-  expect(holding(await phone())).toEqual([]);
+  const kept = await phone();
+  expect(holding(kept)).toEqual([]);
+  expect(Object.keys(kept).join()).not.toMatch(HERS);
   expect(inMemory()).not.toMatch(HERS);
 });

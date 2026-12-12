@@ -13,6 +13,8 @@ export type Tokens = {
   accessTokenExpiresAt: string;
   refreshToken: string;
   refreshTokenExpiresAt: string;
+  /** Whose login it is, as the server said when it began; not part of the pairs it gives. */
+  userId?: string;
 };
 
 export interface SecretStore {
@@ -65,6 +67,11 @@ export class Session {
 
   async signedIn(): Promise<boolean> {
     return (await this.load()) !== null;
+  }
+
+  /** Whose login is here; null: it does not say (it began before 1.4), or there is none. */
+  async whose(): Promise<string | null> {
+    return (await this.load())?.userId ?? null;
   }
 
   /**
@@ -125,7 +132,7 @@ export class Session {
           await this.signOut();
           return false;
         }
-        await this.save(next);
+        await this.save({ ...next, userId: t.userId });
         return true;
       })().finally(() => {
         this.refreshing = null;

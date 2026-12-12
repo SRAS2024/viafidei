@@ -7,9 +7,13 @@ import {
   type ReadingDay,
   type Reminder,
 } from "@/reminders/model";
-import { persist } from "./phone";
+import { changeKept, persist } from "./phone";
 
-/** The reminders on this phone (never synced: they belong to this phone's clock). */
+/**
+ * The reminders on this phone (never synced: they belong to this phone's clock). They stay while
+ * nobody is signed in; before another member comes in they go to the shelf of the one whose they
+ * are (src/account/door.ts).
+ */
 export type RemindersState = {
   items: Reminder[];
   readings: {
@@ -180,4 +184,47 @@ export const useReminders = create<RemindersState>()(
 
 export function isHourKey(v: unknown): v is HourKey {
   return HOURS.some((h) => h.key === v);
+}
+
+const NO_READINGS: RemindersState["readings"] = {
+  enabled: false,
+  days: [],
+  church: null,
+  unavailable: false,
+};
+
+/** Another member, or the account was deleted: the seven Hours, off, are all that is left. */
+export function forgetReminders(): void {
+  changeKept(useReminders, () => ({
+    items: hourReminders(),
+    readings: NO_READINGS,
+    scheduledTz: null,
+  }));
+}
+
+/** A member's reminders, for their shelf (src/account/shelf.ts); null when they have set none. */
+export type RemindersPart = Pick<RemindersState, "items" | "readings">;
+
+const asAtFirst = (r: Reminder) =>
+  JSON.stringify(r) === JSON.stringify(hourReminders().find((h) => h.id === r.id));
+
+export function takeReminders(): RemindersPart | null {
+  const { items, readings } = useReminders.getState();
+  const own = !items.every(asAtFirst) || readings.enabled || readings.notify === false;
+  return own ? { items, readings } : null;
+}
+
+/** Puts them in again. What was set here since stands, and twice does no more. */
+export function giveBackReminders(part: unknown): void {
+  const [items, readings] = [cleanReminders(part), cleanReadings(part)];
+  useReminders.setState((s) => {
+    const here = new Set(s.items.map((r) => r.id));
+    return {
+      items: [
+        ...s.items.map((r) => (asAtFirst(r) && items.find((back) => back.id === r.id)) || r),
+        ...items.filter((r) => !here.has(r.id)),
+      ],
+      readings: s.readings.enabled || s.readings.notify === false ? s.readings : readings,
+    };
+  });
 }

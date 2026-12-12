@@ -328,15 +328,14 @@ export class AccountApi {
   async login(
     email: string,
     password: string,
-    agreementLive: boolean,
   ): Promise<{ user: User; agreement: AgreementStanding | null }> {
     const res = await this.client.send<{
       user: User;
       tokens: Tokens;
       agreement?: AgreementStanding | null;
-    }>("POST", "/auth/login", { email, password, device: await this.device(agreementLive) });
+    }>("POST", "/auth/login", { email, password, device: await this.device(true) });
     if (!res?.tokens) throw new ApiError("server_error", 500);
-    await this.session.save(res.tokens);
+    await this.session.save({ ...res.tokens, userId: res.user.id });
     return { user: res.user, agreement: res.agreement ?? null };
   }
 
@@ -353,11 +352,16 @@ export class AccountApi {
     registrationToken: string;
     agreement: AgreementConsent | null;
     birth: BirthAnswer;
-  }): Promise<{ user: User; verificationEmailSent: boolean | null }> {
+  }): Promise<{
+    user: User;
+    agreement: AgreementStanding | null;
+    verificationEmailSent: boolean | null;
+  }> {
     const { agreement, birth, ...rest } = input;
     const res = await this.client.send<{
       user: User;
       tokens: Tokens;
+      agreement?: AgreementStanding | null;
       verificationEmailSent?: boolean;
     }>("POST", "/auth/register", {
       ...rest,
@@ -370,9 +374,10 @@ export class AccountApi {
       ...(agreement ? { agreement } : {}),
     });
     if (!res?.tokens) throw new ApiError("server_error", 500);
-    await this.session.save(res.tokens);
+    await this.session.save({ ...res.tokens, userId: res.user.id });
     return {
       user: res.user,
+      agreement: res.agreement ?? null,
       // A server from before the verification code says nothing: unknown (null).
       verificationEmailSent:
         typeof res.verificationEmailSent === "boolean" ? res.verificationEmailSent : null,

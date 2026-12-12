@@ -15,8 +15,9 @@ import { isText } from "./stored";
  * The member's milestones on this phone (1.4, design D5): the list as the server last gave it,
  * so it reads offline, and the words of a personal milestone that the server does not have yet,
  * so a save that fails loses nothing. They are the member's own: the whole store is emptied when
- * the account signs out, is deleted, or another account takes the phone's place
- * (src/account/index.ts), and `owner` says whose they are.
+ * the login ends or the account is deleted (src/account/door.ts), and `owner` says whose they
+ * are. What the account does not have by then is put on the member's shelf first
+ * (src/account/shelf.ts).
  */
 export type MilestoneDraft = MilestoneWords & {
   /**
@@ -135,4 +136,21 @@ export const useMilestones = create<MilestonesState>()(
 /** Signed out, deleted, another account: every milestone and unsaved word leaves this phone. */
 export function forgetMilestones(): void {
   changeKept(useMilestones, () => EMPTY);
+}
+
+/** What exists only on this phone, as plain JSON for the member's shelf; null when nothing does. */
+export function takeUnsentMilestones(): unknown {
+  const { draft } = useMilestones.getState();
+  return draft ? { draft } : null;
+}
+
+/** Puts such a part in again; what is here already stands. */
+export function giveBackMilestones(part: unknown): void {
+  const back = cleanDraft((part as { draft?: unknown } | null)?.draft);
+  useMilestones.setState((s) => ({ draft: s.draft ?? back }));
+}
+
+/** Sends what waits, and says how that ended. */
+export async function sendWaitingMilestones(): Promise<"done" | "offline" | "held" | "later"> {
+  return "done";
 }

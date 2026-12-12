@@ -15,7 +15,7 @@ import { useAccount } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
 import { useLists } from "@/store/lists";
 import { hourReminders, useReminders } from "@/store/reminders";
-import { useSettings, type MyParish } from "@/store/settings";
+import { DEFAULT_SETTINGS, useSettings, type MyParish } from "@/store/settings";
 import {
   applyWithoutSending,
   dismissParishNotice,
@@ -294,7 +294,7 @@ describe("deleting the account clears the member's data on this phone", () => {
     (Notifications.dismissAllNotificationsAsync as jest.Mock).mockClear();
   });
 
-  it("favorites, My parish, reminders and their notifications, prayer and audio settings go", async () => {
+  it("favorites, My parish, the Church, reminders and their notifications, prayer and audio settings go", async () => {
     seed();
     await act(async () => deleteAccount("correct horse"));
     expect(mockDelete).toHaveBeenCalledWith("correct horse");
@@ -303,13 +303,14 @@ describe("deleting the account clears the member's data on this phone", () => {
     expect(useSettings.getState()).toMatchObject({
       myParish: null,
       parishNotice: null,
+      // What says something about her is as on a phone that nobody used.
+      church: DEFAULT_SETTINGS.church,
       prayerLanguage: null,
       voice: "female",
       rate: 1,
-      // The look, the language and the Church stay.
+      // The look and the language stay, as the page says.
       appearance: "dark",
       locale: "es",
-      church: "byzantine",
     });
     const r = useReminders.getState();
     expect(r.items).toEqual(hourReminders());

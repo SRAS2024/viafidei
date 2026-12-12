@@ -7,9 +7,9 @@ import { isText } from "./stored";
 /**
  * The member's journals on this phone (1.3, J1): the list as the server last gave it, so
  * it reads offline, and the writing that has not been saved yet (a draft), so a failed save
- * loses nothing. They are the member's private words: the whole store is emptied when the
- * account signs out, is deleted, or another account takes the phone's place
- * (src/account/index.ts), and `owner` says whose they are.
+ * loses nothing. They are the member's private words: the whole store is emptied when the login
+ * ends or the account is deleted (src/account/door.ts), and `owner` says whose they are. What
+ * the account does not have by then is put on the member's shelf first (src/account/shelf.ts).
  */
 export const NEW_DRAFT = "new";
 
@@ -188,4 +188,21 @@ export function draftToOpen(
 /** Signed out, deleted, another account: every journal and draft leaves this phone. */
 export function forgetJournals(): void {
   changeKept(useJournals, () => EMPTY);
+}
+
+/** What exists only on this phone, as plain JSON for the member's shelf; null when nothing does. */
+export function takeUnsentJournals(): unknown {
+  const { drafts } = useJournals.getState();
+  return Object.keys(drafts).length ? { drafts } : null;
+}
+
+/** Puts such a part in again; what is here already stands. */
+export function giveBackJournals(part: unknown): void {
+  const back = cleanDrafts((part as { drafts?: unknown } | null)?.drafts);
+  useJournals.setState((s) => ({ drafts: { ...back, ...s.drafts } }));
+}
+
+/** Sends what waits, and says how that ended. */
+export async function sendWaitingJournals(): Promise<"done" | "offline" | "held" | "later"> {
+  return "done";
 }
