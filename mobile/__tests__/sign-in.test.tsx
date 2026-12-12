@@ -67,8 +67,12 @@ const fill = async () => {
   await type("sign-in-email", "emma@example.org");
   await type("sign-in-password", "not-it");
 };
-const press = (id: string) => act(async () => fireEvent.press(screen.getByTestId(id)));
 const pass = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
+/** A press, and the moment in which what it brings is drawn and said. */
+const press = async (id: string) => {
+  await act(async () => fireEvent.press(screen.getByTestId(id)));
+  await pass(20);
+};
 const named = (id: string) => screen.getByTestId(id).props.accessibilityLabel as string;
 
 async function signInWith(error: ApiError) {
@@ -304,6 +308,7 @@ describe("one press is one login", () => {
     await act(async () =>
       refuse(new ApiError("unauthorized", 401, { reason: "invalid_credentials" })),
     );
+    await pass(20);
     expect(mockSignIn).toHaveBeenCalledTimes(1);
     expect(heard()).toEqual(["Email or password is incorrect."]);
   });

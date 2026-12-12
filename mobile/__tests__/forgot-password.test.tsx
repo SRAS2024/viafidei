@@ -51,8 +51,12 @@ async function open() {
   moved.mockClear();
 }
 const type = (text: string) => fireEvent.changeText(screen.getByTestId("forgot-email"), text);
-const send = () => act(async () => fireEvent.press(screen.getByTestId("forgot-submit")));
 const pass = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
+/** The press, and the moment in which what it brings is drawn and said. */
+const send = async () => {
+  await act(async () => fireEvent.press(screen.getByTestId("forgot-submit")));
+  await pass(20);
+};
 const named = (id: string) => screen.getByTestId(id).props.accessibilityLabel as string;
 
 let said: jest.SpyInstance;
