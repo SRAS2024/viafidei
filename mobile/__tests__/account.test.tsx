@@ -288,6 +288,15 @@ describe("sign-up checks", () => {
   it("the website's password rule", () => {
     expect(strongPassword("short")).toBe(false);
     expect(strongPassword("Correct horse 1!")).toBe(true);
+    // The website's rule since 2026-12-12: 8 characters, each of the four kinds.
+    expect(strongPassword("Aa1!Pray")).toBe(true);
+    expect(strongPassword("Aa1!Pra")).toBe(false);
+    expect(strongPassword("aa1!pray")).toBe(false);
+    expect(strongPassword("AA1!PRAY")).toBe(false);
+    expect(strongPassword("Aaa!Pray")).toBe(false);
+    expect(strongPassword("Aa1aPray")).toBe(false);
+    // As on the website, a space is not the special character.
+    expect(strongPassword("Aa1 Pray")).toBe(false);
   });
 });
 

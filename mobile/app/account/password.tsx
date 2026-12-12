@@ -114,7 +114,7 @@ export default function ChangePasswordScreen() {
           autoCapitalize="none"
           autoComplete="new-password"
           textContentType="newPassword"
-          passwordRules="minlength: 12; required: lower; required: upper; required: digit; required: special;"
+          passwordRules="minlength: 8; required: lower; required: upper; required: digit; required: special;"
           returnKeyType="next"
           onSubmitEditing={() => againRef.current?.focus()}
           maxLength={200}

@@ -70,9 +70,9 @@ export function confirmDeleteAccount(t: Translate, onDelete: () => void): void {
   );
 }
 
-/** Pure and tested: the website's password rule (12+, upper, lower, number, symbol). */
+/** Pure and tested: the website's password rule (8+, upper, lower, number, symbol). */
 export function strongPassword(p: string): boolean {
   return (
-    p.length >= 12 && /[A-Z]/.test(p) && /[a-z]/.test(p) && /\d/.test(p) && /[^A-Za-z0-9]/.test(p)
+    p.length >= 8 && /[A-Z]/.test(p) && /[a-z]/.test(p) && /\d/.test(p) && /[^A-Za-z0-9\s]/.test(p)
   );
 }
