@@ -260,6 +260,40 @@ describe("release plumbing", () => {
     expect(checkStorageSize("").problems).toHaveLength(1);
   });
 
+  it("Android 15 lays a text out by its advances, as React Native measured it", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const plugin = require("../plugins/withAndroidTextWidth");
+    const before = {
+      resources: {
+        $: {},
+        style: [
+          {
+            $: { name: "AppTheme", parent: "Theme.AppCompat.DayNight.NoActionBar" },
+            item: [{ $: { name: "colorPrimary" }, _: "@color/colorPrimary" }],
+          },
+        ],
+      },
+    };
+    const off = [{ $: { name: "android:useBoundsForWidth", "tools:targetApi": "35" }, _: "false" }];
+    const once = plugin.setTextWidth(structuredClone(before));
+    expect(once.resources.style).toEqual([
+      {
+        $: { name: "AppTheme", parent: "Theme.AppCompat.DayNight.NoActionBar" },
+        item: [
+          { $: { name: "colorPrimary" }, _: "@color/colorPrimary" },
+          { $: { name: "android:textViewStyle" }, _: "@style/ViaFideiText" },
+          { $: { name: "editTextStyle" }, _: "@style/ViaFideiTextField" },
+        ],
+      },
+      { $: { name: "ViaFideiText", parent: "@android:style/Widget.Material.TextView" }, item: off },
+      { $: { name: "ViaFideiTextField", parent: "Widget.AppCompat.EditText" }, item: off },
+    ]);
+    // Said once, however often the plugin runs; and never on a theme that is not there.
+    expect(plugin.setTextWidth(structuredClone(once))).toEqual(once);
+    expect(() => plugin.setTextWidth({ resources: { $: {}, style: [] } })).toThrow("AppTheme");
+    expect(load(undefined).plugins).toContain("./plugins/withAndroidTextWidth");
+  });
+
   it("exact reminders are asked for (SCHEDULE_EXACT_ALARM), never USE_EXACT_ALARM", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { checkManifest } = require("../tools/check-android-release");
