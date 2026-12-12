@@ -1,0 +1,98 @@
+import { useRef, useState, type RefObject } from "react";
+
+import { announce, announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
+import { useAfterAgreement } from "@/account/afterAgreement";
+import type { GoalFailure } from "@/api/goals";
+import type { ScreenHandle } from "@/components";
+import { haptics } from "@/feedback/haptics";
+import { useT } from "@/i18n";
+import { findGoal, useGoals } from "@/store/goals";
+import type { Outcome } from "./actions";
+import { actionFailure } from "./words";
+
+/** Something asked of the server on a goal's page. */
+export type GoalAction = {
+  /** Which control it is, so that one shows that it is under way. */
+  of: string;
+  run: () => Promise<Outcome>;
+  /**
+   * It is done: gives what is said. With the page still in front (`shown`), an action whose
+   * control goes with it also puts the screen reader where it belongs now.
+   */
+  done: (shown: boolean) => string;
+  /** The control itself, for an action after which the page and the control stay. */
+  control?: RefObject<ViewRef | null>;
+};
+
+export type GoalActions = {
+  /** The control whose action is under way. */
+  doing: string | null;
+  /** The last one asked for, when it could not be done. */
+  failed: { action: GoalAction; failure: GoalFailure } | null;
+  go: (action: GoalAction) => Promise<void>;
+  /** `failed` once more, from its notice. */
+  again: () => void;
+};
+
+/**
+ * What is asked for on one goal's page: one thing at a time (a second press before the page
+ * draws again is the same press). One that cannot be done says why at once, and the page keeps
+ * it with Try again. One the Agreement holds back opens the Agreement, and is done once that is
+ * accepted. An answer that comes when another page is in front (`shown`) is said, and moves
+ * nothing. Nothing is said that a move of the screen reader would cut off (a question closing,
+ * the page closing, the Agreement opening, the control going): it is said after.
+ */
+export function useGoalActions(
+  id: string,
+  page: ScreenHandle,
+  shown: RefObject<boolean>,
+): GoalActions {
+  const t = useT();
+  const [doing, setDoing] = useState<string | null>(null);
+  const [failed, setFailed] = useState<GoalActions["failed"]>(null);
+  const busy = useRef(false);
+  const afterAgreement = useAfterAgreement();
+
+  /** `again`: from its notice, or once the Agreement is accepted. */
+  const run = async (action: GoalAction, again: boolean) => {
+    if (busy.current) return;
+    busy.current = true;
+    setDoing(action.of);
+    setFailed((before) => (before?.action === action ? before : null));
+    const result = await action.run();
+    busy.current = false;
+    setDoing(null);
+    const inFront = shown.current;
+    if (result.ok) {
+      setFailed(null);
+      const said = action.done(inFront);
+      if (inFront && action.control && !again) {
+        announce(said);
+        return;
+      }
+      // Try again has gone with its notice.
+      if (inFront && action.control) focusScreenReaderOn(action.control, 250);
+      announceAfterClosing(said);
+      return;
+    }
+    const { failure } = result;
+    // Signed out: there is nobody to tell. The goal has gone: the page says so in its place.
+    if (failure === "signed_out" || !findGoal(useGoals.getState(), id)) return;
+    setFailed({ action, failure });
+    haptics.error();
+    announceAfterClosing(t(actionFailure(failure)));
+    // Finished elsewhere: the page now shows a finished goal, without the control pressed.
+    if (failure === "completed" && inFront) page.focusHeading(250);
+    if (failure === "agreement") {
+      page.keepPress(again ? action.control : undefined);
+      afterAgreement(() => void run(action, true));
+    }
+  };
+
+  return {
+    doing,
+    failed,
+    go: (action) => run(action, false),
+    again: () => void (failed && run(failed.action, true)),
+  };
+}
