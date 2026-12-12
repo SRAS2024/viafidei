@@ -1,12 +1,13 @@
 /**
  * What a page is, said once: "Saint Mary Magdalene, Saint, patron of converts", not "Saint, Saint".
  * A search's result and a favorite put the kind of page before the website's own line, and that
- * line often begins with it.
+ * line often begins with it. The parts of a time likewise: several languages have one word for the
+ * time and its hour.
  */
 import { act, screen } from "expo-router/testing-library";
 
 import type { ItemType } from "@/api/types";
-import { SUPPORTED_LOCALES, type Locale } from "@/i18n";
+import { SUPPORTED_LOCALES, translatorFor, type Locale } from "@/i18n";
 import { saysItsKind } from "@/i18n/content";
 import { signedInForTests } from "@/onboarding/gate";
 import { useFavorites } from "@/store/favorites";
@@ -119,6 +120,22 @@ describe.each(["ios", "android"] as const)("%s", (os) => {
       const rows = named().filter((n) => SEARCHED.some(([, title]) => n.startsWith(title)));
       expect(rows).toHaveLength(SEARCHED.length);
       expect(rows.map((row) => twice(row)).flat()).toEqual([]);
+    }),
+  );
+
+  it.each(SUPPORTED_LOCALES)("%s: the parts of a time, also where one word is both", (locale) =>
+    onPhone(async () => {
+      await speak(locale);
+      await openAt("/reminders/edit");
+      const t = translatorFor(locale);
+      const parts = ["time-hour", "time-minute"].map((id) =>
+        words(String(screen.getByTestId(id).props.accessibilityLabel)),
+      );
+      const [field, hour, minutes] = [t("reminders.time"), t("time.hour"), t("time.minutes")].map(
+        (w) => w.toLowerCase(),
+      );
+      // "Time, Hour" and "Time, Minutes"; in Spanish "Hora" and "Hora, Minutos".
+      expect(parts).toEqual([field === hour ? [hour] : [field, hour], [field, minutes]]);
     }),
   );
 

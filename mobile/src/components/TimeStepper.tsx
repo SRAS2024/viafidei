@@ -57,6 +57,9 @@ export function TimeStepper({
       onChange(m >= 60 ? (hour + 1) % 24 : m < 0 ? (hour + 23) % 24 : hour, ((m % 60) + 60) % 60);
     }
   };
+  const names = { hour: t("time.hour"), minute: t("time.minutes") };
+  // "Time, Hour". Where a language has one word for both ("Hora"), that word is said once.
+  const spokenName = (name: string) => (name === label ? name : `${label}${comma(locale)}${name}`);
   // Each part: its name at the left (the adjustable stop for the screen reader), the
   // visible earlier / later buttons together at the right.
   const part = (which: "hour" | "minute") => (
@@ -73,9 +76,7 @@ export function TimeStepper({
       <Focusable
         testID={testID ? `${testID}-${which}` : undefined}
         accessibilityRole="adjustable"
-        accessibilityLabel={[label, which === "hour" ? t("time.hour") : t("time.minutes")].join(
-          comma(locale),
-        )}
+        accessibilityLabel={spokenName(names[which])}
         accessibilityValue={{ text: time }}
         accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
         onAccessibilityAction={(e) =>
@@ -83,7 +84,7 @@ export function TimeStepper({
         }
         style={{ flex: 1, minHeight: minTarget, justifyContent: "center" }}
       >
-        <Text variant="rowTitle">{which === "hour" ? t("time.hour") : t("time.minutes")}</Text>
+        <Text variant="rowTitle">{names[which]}</Text>
       </Focusable>
       <View
         aria-hidden
