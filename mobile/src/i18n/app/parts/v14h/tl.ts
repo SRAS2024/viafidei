@@ -6,8 +6,10 @@ export const v14htl: V14HDict = {
   "reminders.notKept":
     "Hindi maitabi ng device na ito ngayon ang mga pagbabago sa iyong mga paalala. Baka puno na ang storage nito. Magbakante ng espasyo para hindi mawala ang mga ito.",
   "reminders.last": "Buksan ang Via Fidei para patuloy mong matanggap ang paalalang ito.",
-  "reminders.allowedNow": "Naka-on na ang mga notification. Darating ang iyong mga paalala.",
+  "reminders.allowedNow": "Naka-on na ang mga abiso. Darating ang iyong mga paalala.",
   "day.obligationEnglandWales": "Pistang pangilin sa England at Wales",
-  "day.obligationNotThisYear": "Hindi pistang pangilin ngayong taon",
+  "day.obligationNotThisYear": "Hindi pistang pangilin sa kasalukuyang taon",
   "day.obligationNotHonolulu": "Hindi pistang pangilin sa Diyosesis ng Honolulu",
+  "reminders.notChosen": "Piliin muna ang dasal.",
+  "liturgical.choice": "{first} o {last}",
 };

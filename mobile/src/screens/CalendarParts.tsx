@@ -32,7 +32,7 @@ import { CHURCHES, type Church } from "@/store/settings";
 import { useTheme } from "@/theme";
 import { liturgical, normalizeLiturgicalColor, siteRadius, space } from "@/theme/tokens";
 import { DayBodySkeleton, DayChips, DayNotices, dayResult, massOf } from "./DayView";
-import { celebrationWords, dayObligation } from "./dayWords";
+import { celebrationWords, colourWords, dayObligation } from "./dayWords";
 import { rankLabel, seasonLabel } from "./liturgyWords";
 import { formatDate } from "./time";
 
@@ -154,7 +154,7 @@ export function CalendarField({
 export function calendarFacts(t: Translate, day: LiturgicalDay): Fact[] {
   const rank = rankLabel(t, day);
   const obligation = dayObligation(t, day)?.text;
-  const colour = day.color ? t(`liturgical.${normalizeLiturgicalColor(day.color)}` as const) : null;
+  const colour = colourWords(t, day);
   const facts: (Fact | null)[] = [
     rank
       ? { label: t("site:facts.rank"), value: obligation ? `${rank} · ${obligation}` : rank }

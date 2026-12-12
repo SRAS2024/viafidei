@@ -103,6 +103,7 @@ const NOVENA = {
       { label: "Commence", value: "July 30", valueLang: "en" },
       { label: "Se termine", value: "The eve of his feast, 8 August", valueLang: "en" },
       { label: "Sous le patronage de", value: "Saint Dominic", valueLang: "en" },
+      { label: "Tradition", value: "Une pratique de toute l’Église", valueLang: "fr" },
     ],
     sections: [
       {
@@ -308,6 +309,9 @@ describe("a novena's page in French", () => {
     expect(screen.getByLabelText(`Se termine${NN}: 7${NB}août`)).toBeTruthy();
     expect(screen.getByLabelText(`Sous le patronage de${NN}: Saint Dominic`)).toBeTruthy();
     expect(screen.getByText("Saint Dominic").props.accessibilityLanguage).toBe("en");
+    // Translated by the website, it is read in the reader's voice, never in an English one.
+    const translated = screen.getByText("Une pratique de toute l’Église");
+    expect(translated.props.accessibilityLanguage).toBe("fr");
     // The day's fold-out: "Jour 1 : His zeal", its eyebrow drawn "Jour 1".
     expect(screen.getByRole("button", { name: `Jour 1${NN}: His zeal` })).toBeTruthy();
     expect(screen.queryByText("Days")).toBeNull();

@@ -14,7 +14,7 @@ import { signedInForTests } from "@/onboarding/gate";
 import { useSettings } from "@/store/settings";
 import { APP, comeBack, landedOn, listen, openAt, press, quiet, said, settle } from "./support/app";
 import { internet } from "./support/network";
-import { asked, hold, newSite, site } from "./support/site";
+import { asked, hold, item, newSite, site } from "./support/site";
 
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
 jest.mock("expo-location", () => ({
@@ -265,6 +265,24 @@ describe("pull to refresh", () => {
     expect(said()).toEqual([]);
   });
 
+  it("after a Show more that failed, the longer list it brings moves nothing", async () => {
+    site.pages = 2;
+    await openAt("/explore/prayers");
+    site.failing = "offline";
+    await press("show-more");
+    await settle();
+    site.failing = null;
+    site.answers["/sections/prayers/items"] = {
+      items: [item(1), item(2), item(3)],
+      page: { number: 1, size: 3, count: 2, total: 6 },
+    };
+    quiet();
+    await pull();
+    await settle();
+    expect(screen.getByText("Prayer 3")).toBeTruthy();
+    expect([landedOn(), said()]).toEqual([undefined, []]);
+  });
+
   it("never spins for longer than ten seconds", async () => {
     await openAt("/explore/prayers");
     hold();
@@ -277,21 +295,34 @@ describe("pull to refresh", () => {
 });
 
 describe("Show more", () => {
-  const PLACES: [string, () => Promise<unknown>][] = [
-    ["a section's list", () => openAt("/explore/prayers")],
-    ["the parishes", () => openAt("/parishes")],
-    ["a search", () => openAt("/search?q=rosary")],
-    ["My Parish's search", searchParishes],
+  const PRAYER = "card-prayer-prayer-";
+  /** Each list, how it is opened, and what its rows are called (their number comes after it). */
+  const PLACES: [string, () => Promise<unknown>, string, string?][] = [
+    ["a section's list", () => openAt("/explore/prayers"), PRAYER],
+    ["the history", () => openAt("/explore/history"), "event-event-"],
+    ["the parishes", () => openAt("/parishes"), "parish-card-saint-", "-link"],
+    ["a search", () => openAt("/search?q=rosary"), "result-prayer-prayer-"],
+    ["a section's search", () => openAt("/search?q=rosary&section=prayers"), PRAYER],
+    [
+      "the parishes' search",
+      () => openAt("/search?q=saint&section=parishes"),
+      "parish-card-saint-",
+      "-link",
+    ],
+    ["My Parish's search", searchParishes, "parish-entry-saint-"],
   ];
+
   it.each(PLACES)(
-    "in %s it says how many there are now; with the last of them it goes, and the count has the cursor",
-    async (_name, open) => {
+    "in %s the screen reader goes on with the first row that came, also when the button goes",
+    async (_name, open, row, end = "") => {
       site.pages = 3;
       await open();
       quiet();
       await press("show-more");
       await settle();
-      expect([landedOn(), said()]).toEqual([undefined, ["4 of 6"]]);
+      expect([landedOn(), said()]).toEqual([`${row}3${end}`, []]);
+      expect(screen.getByTestId("list-count")).toHaveProp("accessibilityLabel", "4 of 6");
+      // Not had: it says why, and the screen reader stays on the button.
       quiet();
       site.failing = "offline";
       await press("show-more");
@@ -302,10 +333,57 @@ describe("Show more", () => {
       await press("show-more");
       await settle();
       expect(screen.queryByTestId("show-more")).toBeNull();
-      expect([landedOn(), said()]).toEqual(["list-count", []]);
+      expect([landedOn(), said()]).toEqual([`${row}5${end}`, []]);
       expect(screen.getByTestId("list-count")).toHaveProp("accessibilityLabel", "6 of 6");
     },
   );
+
+  it("nothing moves once the member has gone on to another page", async () => {
+    site.pages = 2;
+    await openAt("/explore/prayers");
+    const answered = hold();
+    await press("show-more");
+    await act(async () => router.push("/support"));
+    await settle();
+    quiet();
+    await answered();
+    expect([landedOn(), said()]).toEqual([undefined, []]);
+    // Back on the page, the rows are there, and the screen reader is where it was left.
+    await act(async () => router.back());
+    await settle();
+    expect(screen.getByTestId(`${PRAYER}3`)).toBeTruthy();
+    expect(landedOn()).not.toBe(`${PRAYER}3`);
+  });
+
+  it("none came, though more had been counted: the count is the answer, and has the cursor", async () => {
+    site.pages = 2;
+    await openAt("/explore/prayers");
+    site.answers["/sections/prayers/items"] = {
+      items: [],
+      page: { number: 2, size: 2, count: 2, total: 2 },
+    };
+    quiet();
+    await press("show-more");
+    await settle();
+    expect(screen.queryByTestId("show-more")).toBeNull();
+    expect([landedOn(), said()]).toEqual(["list-count", []]);
+    expect(screen.getByTestId("list-count")).toHaveProp("accessibilityLabel", "2 of 2");
+  });
+
+  it("a row added on the website meanwhile moves the others along: none is drawn twice", async () => {
+    site.pages = 2;
+    await openAt("/explore/prayers");
+    site.answers["/sections/prayers/items"] = {
+      items: [item(2), item(3), item(4)],
+      page: { number: 2, size: 2, count: 2, total: 5 },
+    };
+    await press("show-more");
+    await settle();
+    expect(screen.getAllByTestId(new RegExp(`^${PRAYER}`)).map((r) => r.props.testID)).toEqual(
+      [1, 2, 3, 4].map((n) => `${PRAYER}${n}`),
+    );
+    expect(landedOn()).toBe(`${PRAYER}3`);
+  });
 });
 
 describe("the parishes near the phone", () => {
