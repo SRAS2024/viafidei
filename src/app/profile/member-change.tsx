@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { LoggedOut } from "@/components/profile/logged-out";
 import { makeClientId } from "@/lib/content-shared/client-id";
 import { agreementAcceptPath } from "@/lib/legal/accept-path";
 import { isAgreementRequired } from "@/lib/legal/agreement-client";
@@ -93,7 +94,12 @@ export function useAttemptId() {
  * A change that was not made, and what to say when its reason is none of the shared ones, or
  * when it was never sent (`failure` null).
  */
-export type ChangeProblem = { failure: ChangeFailure | null; message: string };
+export type ChangeProblem = {
+  failure: ChangeFailure | null;
+  message: string;
+  /** It was typed, so there is something that stays in its field, to be sent again. */
+  typed?: boolean;
+};
 
 /**
  * Why a change was not made. Inserted when it happens, so a screen reader speaks it. What
@@ -113,34 +119,30 @@ export function ChangeAlert({
   className?: string;
 }) {
   if (!problem) return null;
-  const { failure, message } = problem;
-  const link =
-    failure === "signed_out"
-      ? { href: `/login?next=${next}`, text: labels.logInNewTab }
-      : failure === "agreement_required"
-        ? { href: agreementAcceptPath(next), text: labels.acceptNewTab }
-        : null;
-  const text =
-    failure === "signed_out"
-      ? labels.signedOut
-      : failure === "agreement_required"
-        ? labels.agreementNeeded
-        : failure === "rate_limited"
-          ? labels.rateLimited
-          : failure === "no_answer"
-            ? labels.noAnswer
-            : message;
+  const { failure, message, typed } = problem;
   return (
     <p role="alert" className={`vf-notice vf-notice-error ${className}`}>
-      {text}
-      {link ? (
+      {failure === "signed_out" ? (
+        <LoggedOut labels={labels} next={next} />
+      ) : failure === "agreement_required" ? (
         <>
-          {" "}
-          <a href={link.href} target="_blank" rel="noopener noreferrer" className="vf-link">
-            {link.text}
+          {typed ? labels.typedAgreementNeeded : labels.agreementNeeded}{" "}
+          <a
+            href={agreementAcceptPath(next)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="vf-link"
+          >
+            {labels.acceptNewTab}
           </a>
         </>
-      ) : null}
+      ) : failure === "rate_limited" ? (
+        labels.rateLimited
+      ) : failure === "no_answer" ? (
+        labels.noAnswer
+      ) : (
+        message
+      )}
     </p>
   );
 }

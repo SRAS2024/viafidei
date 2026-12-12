@@ -87,9 +87,11 @@ describe("/profile/journal", () => {
 
   it("says when a plain form post could not save, with the limits", async () => {
     await show({ error: "not_saved" });
-    const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent("20,000");
-    expect(alert).toHaveTextContent("200");
+    const notice = screen.getByText(/20,000/);
+    expect(notice).toHaveTextContent("200");
+    // On the page from its first paint, where a live region says nothing: focus says it.
+    expect(notice).toHaveFocus();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("says that the entries could not be read, and not that there are none", async () => {

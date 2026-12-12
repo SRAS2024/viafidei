@@ -76,7 +76,8 @@ export function MilestoneCreator({
     // A conflict is this milestone, recorded already: by an earlier try whose answer was
     // lost, in the app or in another window.
     if (failure && failure !== "conflict") {
-      setProblem({ failure, message: labels.saveFailed });
+      // A chip is one press; a personal milestone's words stay in their form.
+      setProblem({ failure, message: labels.saveFailed, typed: tier === "PERSONAL" });
       return false;
     }
     router.refresh();

@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { isSaved, type SavedKind } from "@/lib/data/saved";
 import { getTranslator } from "@/lib/i18n/server";
 
+import { loggedOutLabels } from "./logged-out-labels";
 import { SaveButton, type SaveKind } from "./SaveButton";
 
 /**
@@ -73,6 +74,7 @@ export async function SaveContentButton({
         close: t("loginRequired.close"),
         failed: t("save.failed"),
         removeFailed: t("save.removeFailed"),
+        ...loggedOutLabels(t),
       }}
     />
   );

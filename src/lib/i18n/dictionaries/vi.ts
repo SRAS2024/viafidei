@@ -199,7 +199,7 @@ export const vi: Dict = {
   "admin.signOut": "Đăng xuất",
   "admin.welcomeLine": "Bạn đã đăng nhập với tư cách quản trị viên.",
   "auth.error.retry":
-    "Tài khoản của bạn chưa được tạo. Hãy nhập lại mật khẩu vào cả hai ô mật khẩu, rồi chọn {button}.",
+    "Tài khoản của bạn chưa được tạo. Hãy nhập lại mật khẩu vào cả hai ô mật khẩu cùng tháng và năm sinh của bạn, đồng ý với Điều khoản và Điều kiện, rồi chọn “{button}”.",
   "auth.error.dailyLimit": "Hôm nay không thể tạo thêm tài khoản. Hãy thử lại vào ngày mai.",
   "auth.leaveEmpty": "Hãy để trống ô này.",
   "auth.register.needsScript":

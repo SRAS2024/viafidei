@@ -69,10 +69,9 @@ describe("/register", () => {
     "shows the generic error above a working form for ?error=%s",
     async (code) => {
       await showRegister({ error: code });
-      expect(screen.getByRole("alert")).toHaveTextContent(EN["auth.error.generic"]!);
       expect(screen.getByLabelText(EN["auth.firstName"]!)).toBeInTheDocument();
-      // It belongs to no field, so focus goes to the first one and no field is marked.
-      expect(screen.getByLabelText(EN["auth.firstName"]!)).toHaveFocus();
+      // It belongs to no field, so focus goes to the message and no field is marked.
+      expect(screen.getByText(EN["auth.error.generic"]!)).toHaveFocus();
       expect(screen.getByLabelText(EN["auth.email"]!)).not.toHaveAttribute("aria-invalid");
     },
   );
@@ -86,7 +85,7 @@ describe("/register", () => {
 
   it("copes with a repeated error parameter", async () => {
     await showRegister({ error: ["exists", "weak"] });
-    expect(screen.getByRole("alert")).toHaveTextContent(EN["auth.error.generic"]!);
+    expect(screen.getByText(EN["auth.error.generic"]!)).toHaveFocus();
   });
 
   it("carries a safe next into the form and the log in link", async () => {
@@ -162,9 +161,20 @@ describe("/register", () => {
     expect(screen.getByLabelText(EN["auth.email"]!)).toHaveValue("maria@example.test");
   });
 
-  it("says when no more accounts can be made today", async () => {
-    await showRegister({ error: "daily_limit" });
-    expect(screen.getByRole("alert")).toHaveTextContent(EN["auth.error.dailyLimit"]!);
+  // A refusal that belongs to no one field is what the reader is taken to, so a screen
+  // reader says it; focus on "First name" said only "First name".
+  it.each([
+    ["daily_limit", "auth.error.dailyLimit"],
+    ["rate_limited", "auth.error.rateLimited"],
+    ["server", "auth.error.generic"],
+    ["agreement_outdated", "auth.error.agreementOutdated"],
+  ])("takes the reader to the reason for ?error=%s", async (code, key) => {
+    await showRegister({ error: code });
+    expect(screen.getByText(EN[key]!)).toHaveFocus();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("says when no more accounts can be made today", () => {
     expect(EN["auth.error.dailyLimit"]).toMatch(/tomorrow/);
   });
 
@@ -197,13 +207,24 @@ describe("/register", () => {
   it("says when the Terms & Conditions changed while the page was open, with the box empty", async () => {
     await keepFormFields("/register", { firstName: "María", email: "maria@example.test" });
     await showRegister({ error: "agreement_outdated" });
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "The Terms & Conditions were updated while this page was open. Please agree to them again.",
-    );
     const box = screen.getByRole("checkbox", { name: "I Agree with Terms & Conditions" });
     expect(box).not.toBeChecked();
     expect(box).not.toHaveAttribute("aria-invalid");
     expect(screen.getByLabelText(EN["auth.firstName"]!)).toHaveValue("María");
+    // Everything that did not come back is empty, and the message asks for all of it.
+    for (const key of [
+      "auth.password",
+      "auth.passwordConfirm",
+      "auth.birthDate.month",
+      "auth.birthDate.year",
+    ]) {
+      expect(screen.getByLabelText(EN[key]!)).toHaveValue("");
+    }
+    expect(
+      screen.getByText(/were updated while this page was open, so your account was not created/),
+    ).toHaveTextContent(
+      "Please enter your password in both password fields and your month and year of birth again, then agree to the updated Terms & Conditions.",
+    );
   });
 
   // The month and year of birth (Agreement section 4).

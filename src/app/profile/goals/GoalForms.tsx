@@ -203,7 +203,7 @@ export function CreateGoalForm({
     // Answered for good, or (a conflict) the id is someone else's: the next try has its own.
     if (!sent.failure || sent.failure === "conflict") attempt.done();
     if (sent.failure) {
-      setProblem({ failure: sent.failure, message: labels.createFailed });
+      setProblem({ failure: sent.failure, message: labels.createFailed, typed: true });
       return;
     }
     // What has been typed since is for another goal, and stays.
@@ -325,6 +325,7 @@ export function EditGoalForm({
     setProblem({
       failure: sent.failure,
       message: changedElsewhere(sent.failure, goal, labels) ?? labels.saveFailed,
+      typed: true,
     });
   }
 

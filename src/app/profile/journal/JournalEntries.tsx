@@ -84,6 +84,7 @@ export function JournalEntries({
                   isFavorite={e.isFavorite}
                   favoriteLabel={labels.favorite}
                   failedLabel={labels.favoriteFailed}
+                  loggedOut={labels.change}
                 />
                 <a
                   href={`/api/journal/${e.id}/download`}

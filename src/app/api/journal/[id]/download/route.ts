@@ -7,6 +7,12 @@ import { getTranslator } from "@/lib/i18n/server";
 import { redirectTo } from "@/lib/security/request";
 import { escapeHtml, renderJournalBody } from "./render-entry";
 
+const PRIVATE_PAGE = {
+  "Content-Type": "text/html; charset=utf-8",
+  // No shared cache keeps it, and no browser cache outlives the sign-in.
+  "Cache-Control": "private, no-store",
+};
+
 /**
  * "Download as PDF" endpoint for a journal entry.
  *
@@ -30,10 +36,29 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     // The button opens this in a new tab, where a plain "Unauthorized" would be a dead end.
     return redirectTo(req, "/login?next=/profile/journal");
   }
-  const found = await getJournalEntry(id, user.id);
-  if (!found.ok) return new Response("Not found", { status: 404 });
-  const { entry } = found;
   const { t, locale } = await getTranslator();
+  const found = await getJournalEntry(id, user.id);
+  if (!found.ok) {
+    // Deleted in another window, say. In its new tab this has to be a page of its own.
+    const title = escapeHtml(t("notFound.page.title"));
+    const page = `<!doctype html>
+<html lang="${locale}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${title}</title>
+</head>
+<body>
+  <main>
+    <h1>${title}</h1>
+    <p>${escapeHtml(t("notFound.body"))}</p>
+    <p><a href="/profile/journal">${escapeHtml(t("profile.tab.journal"))}</a></p>
+  </main>
+</body>
+</html>`;
+    return new Response(page, { status: 404, headers: PRIVATE_PAGE });
+  }
+  const { entry } = found;
   const safeTitle = escapeHtml(entry.title);
   const safeBody = renderJournalBody(entry.body);
 
@@ -81,10 +106,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 </html>`;
   return new Response(html, {
     headers: {
-      "Content-Type": "text/html; charset=utf-8",
+      ...PRIVATE_PAGE,
       "Content-Disposition": `inline; filename="journal-${dateLabel}-${entry.id.slice(0, 8)}.html"`,
-      // A private page: no shared cache keeps it, and no browser cache outlives the sign-in.
-      "Cache-Control": "private, no-store",
     },
   });
 }

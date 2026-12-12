@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { useFieldAsLeft } from "@/components/ui/useFieldAsLeft";
 import { visibleText } from "@/lib/content-shared/plain-text";
 import { fill } from "@/lib/i18n/fill";
 import { dayInWords } from "@/lib/i18n/months";
@@ -43,6 +44,31 @@ export function whatLeft(
   return fill(words[how], { name: goal.title });
 }
 
+function StepBox({
+  ticked,
+  busy,
+  onTick,
+}: {
+  ticked: boolean;
+  busy: boolean;
+  onTick: (ticked: boolean) => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  useFieldAsLeft(ref, (box) => {
+    if (box.checked !== ticked) onTick(box.checked);
+  });
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      autoComplete="off"
+      checked={ticked}
+      aria-busy={busy}
+      onChange={(e) => onTick(e.target.checked)}
+    />
+  );
+}
+
 export function GoalCard({
   goal,
   today,
@@ -80,6 +106,7 @@ export function GoalCard({
   const addStepRef = useRef<HTMLFormElement>(null);
   const stepLimit = useLimit<HTMLInputElement>(newStep, GOAL_STEP_MAX, labels.change);
   const newStepRef = stepLimit.ref;
+  useFieldAsLeft(newStepRef, (field) => setNewStep(field.value));
   const refocusEdit = useRef(false);
   const stepAttempt = useAttemptId();
   const uid = useId();
@@ -190,24 +217,24 @@ export function GoalCard({
     setProblem({ failure: "gone", message: labels.stepGone });
   }
 
-  async function toggleStep(step: GoalStep) {
+  async function tickStep(step: GoalStep, isCompleted: boolean) {
     if (busySteps.has(step.id)) return;
     // The box changes at once, as a checkbox should, and goes back if the save fails;
     // waiting for the server left it looking unresponsive.
-    const tick = (isCompleted: boolean) =>
+    const show = (ticked: boolean) =>
       onChange((current) => ({
         ...current,
-        checklist: current.checklist.map((s) => (s.id === step.id ? { ...s, isCompleted } : s)),
+        checklist: current.checklist.map((s) =>
+          s.id === step.id ? { ...s, isCompleted: ticked } : s,
+        ),
       }));
     startAfresh();
     setStepBusy(step.id, true);
-    tick(!step.isCompleted);
-    const { failure } = await sendChange(`${url}/checklist/${step.id}`, "PATCH", {
-      isCompleted: !step.isCompleted,
-    });
+    show(isCompleted);
+    const { failure } = await sendChange(`${url}/checklist/${step.id}`, "PATCH", { isCompleted });
     setStepBusy(step.id, false);
     if (!failure) return;
-    tick(step.isCompleted);
+    show(!isCompleted);
     if (failure === "gone") await readAgain();
     else refused(failure, labels.stepSaveFailed);
   }
@@ -226,6 +253,7 @@ export function GoalCard({
         setProblem({
           failure: sent.failure,
           message: changedElsewhere(sent.failure, goal, labels) ?? labels.stepAddFailed,
+          typed: true,
         });
         return;
       }
@@ -320,11 +348,10 @@ export function GoalCard({
             {goal.checklist.map((step) => (
               <li key={step.id}>
                 <label className="vf-check">
-                  <input
-                    type="checkbox"
-                    checked={step.isCompleted}
-                    aria-busy={busySteps.has(step.id)}
-                    onChange={() => void toggleStep(step)}
+                  <StepBox
+                    ticked={step.isCompleted}
+                    busy={busySteps.has(step.id)}
+                    onTick={(isCompleted) => void tickStep(step, isCompleted)}
                   />
                   <span className="min-w-0">{step.label}</span>
                 </label>

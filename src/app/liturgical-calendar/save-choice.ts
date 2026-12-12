@@ -1,3 +1,5 @@
+import { isLoggedOut } from "@/components/profile/logged-out";
+
 /**
  * Saves a signed-in member's calendar choice (Church and/or country) to their account.
  *
@@ -9,6 +11,12 @@
  * lost). Refused for sending too often (429), the save is sent once more after the time
  * the server asks for (Retry-After, at most a minute) before a failure is reported.
  */
+/**
+ * Whether the account kept the choice. This browser keeps it in either case, so a member who
+ * is logged in here no more has lost nothing, and is told where the choice is.
+ */
+export type ChoiceOutcome = "saved" | "failed" | "logged_out";
+
 type Patch = { church?: string; calendarCountry?: string | null };
 
 const SETTLE_MS = 700;
@@ -17,7 +25,7 @@ const MAX_RETRY_MS = 60_000;
 let pending: Patch = {};
 let timer: ReturnType<typeof setTimeout> | undefined;
 let inFlight: { controller: AbortController; body: Patch } | null = null;
-let report: ((ok: boolean) => void) | undefined;
+let report: ((outcome: ChoiceOutcome) => void) | undefined;
 let retried = false;
 
 function schedule(ms: number) {
@@ -59,17 +67,20 @@ async function flush() {
       return;
     }
     retried = false;
-    done?.(res.ok);
+    done?.(res.ok ? "saved" : isLoggedOut(res) ? "logged_out" : "failed");
   } catch {
     if (controller.signal.aborted) return;
     if (inFlight === sent) inFlight = null;
     retried = false;
-    done?.(false);
+    done?.("failed");
   }
 }
 
-/** Queue a save; `onResult` hears whether the save that carried it succeeded. */
-export function saveCalendarChoice(patch: Patch, onResult?: (ok: boolean) => void): void {
+/** Queue a save; `onResult` hears what became of the save that carried it. */
+export function saveCalendarChoice(
+  patch: Patch,
+  onResult?: (outcome: ChoiceOutcome) => void,
+): void {
   if (typeof fetch === "undefined") return;
   pending = { ...pending, ...patch };
   report = onResult;
