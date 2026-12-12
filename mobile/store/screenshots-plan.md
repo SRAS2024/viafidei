@@ -5,8 +5,8 @@
 The last set (`viafidei-apps/store/screenshots-1.3.1/` in the session notes: 300 App Store pictures in ten
 languages, 88 Google Play pictures in eleven) was made from 1.3.1 and never uploaded. For 1.4:
 
-- **Captions 1 to 8 and 10 stay** word for word in every language: they were compared with the captions on
-  all 388 pictures of the 1.3.1 set on 2026-12-11, and only scene 9 differs.
+- **Captions 1 to 8 and 10 stay** word for word in every language: they were compared with the captions
+  listed for all 388 pictures of the 1.3.1 set (its two manifests), and only scene 9 differs.
 - **Scene 9 is the new Profile**: the photo and the name Emma Dawson, the prayer streak under it, then
   Goals, Milestones, Profile settings, Account management and Log out. Its caption is new in every
   language (`listings/<lang>.md`, caption 9). It is an App Store scene, in all ten languages; Google Play
