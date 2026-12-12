@@ -113,6 +113,19 @@ describe("a finished goal", () => {
     expect((await axe(container)).violations).toEqual([]);
   });
 
+  it("says its day as Italian does, with the article joined to a number that begins with a vowel", () => {
+    const on = (day: number): CompletedGoalView => ({
+      ...OTHER,
+      id: `g${day}`,
+      title: `Meta ${day}`,
+      completedAt: new Date(2026, 11, day, 12).toISOString(),
+    });
+    render(list([on(8), on(11), on(5), on(1)], "it"));
+    for (const day of ["l’8", "l’11", "il 5", "il 1º"]) {
+      expect(screen.getByText(`Raggiunto ${day} dicembre 2026`)).toBeInTheDocument();
+    }
+  });
+
   it("is deleted once it is confirmed, and the notice of it takes the focus", async () => {
     const calls = server(200);
     render(list([GOAL, OTHER]));
