@@ -69,8 +69,10 @@ describe("the iPhone's Smart Punctuation, in a field taken letter for letter", (
     ["one between others", "its", "it\u2019s", "it's"],
     ["one after another", "it'", "it'\u2019", "it''"],
     ["one in place of what was selected", "it was", "it\u2019", "it'"],
+    ["one the keyboard wrote straight first", "it'", "it\u2019", "it'"],
     ["two hyphens", "a-", "a\u2014", "a--"],
     ["two hyphens, a shorter dash", "a-b", "a\u2013b", "a--b"],
+    ["two hyphens, joined after the next key", "a--b", "a\u2014b", "a--b"],
     ["a third hyphen", "a--", "a-\u2014", "a---"],
     ["three periods", "a..", "a\u2026", "a..."],
   ])("%s is what was typed", (_name, before, after, typed) => {
