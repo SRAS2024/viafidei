@@ -426,7 +426,7 @@ export function buildHistoryView(timeline: HistoryTimeline, params: HistoryParam
 type Say = (key: string, values?: Record<string, string | number>) => string;
 
 /** A count written the reader's way ("1,528", "1528", "1.528"); English without a locale. */
-function countIn(locale: string | undefined, n: number): string {
+export function countIn(locale: string | undefined, n: number): string {
   if (!locale) return formatCount(n);
   try {
     return new Intl.NumberFormat(locale === "tl" ? "fil" : locale).format(n);
