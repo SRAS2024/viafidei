@@ -228,7 +228,10 @@ describe("the Privacy Policy's link at the top of the terms", () => {
     await show(page);
     expect(screen.getByTestId("screen-terms")).toBeTruthy();
     await fireEvent.press(screen.getByRole("link", { name: "Privacy Policy" }));
-    expect(mockRouter.push).toHaveBeenCalledWith(route);
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+    // The page's address; which tab's stack holds it is the router's part (src/routes/nav.ts).
+    const [opens] = mockRouter.push.mock.calls[0] as [string];
+    expect(opens.replace(/\/\([a-z]+\)/g, "")).toBe(route);
   });
 
   it("both privacy pages hold Part 2", async () => {
