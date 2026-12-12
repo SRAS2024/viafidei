@@ -332,6 +332,32 @@ describe("merging favorites with the account", () => {
     expect(r.items.map((i) => i.slug).sort()).toEqual(["glory-be", "our-father"]);
     expect(r.toPut.map((p) => p.slug)).toEqual(["glory-be"]);
   });
+  it("thousands are merged in one pass: no return to the app stops for them", () => {
+    const slugs = Array.from({ length: 2000 }, (_, i) => `saint-${i}`);
+    let looks = 0;
+    const local = slugs.map((slug) =>
+      Object.defineProperty(fav(slug), "slug", { get: () => ((looks += 1), slug) }),
+    );
+    // On a phone each of these is a question to the system, and slow: times need no such thing.
+    const asked = jest.spyOn(String.prototype, "localeCompare");
+    const r = mergeFavorites(local, slugs.map(srv), [], false);
+    const questions = asked.mock.calls.length;
+    asked.mockRestore();
+    expect(questions).toBe(0);
+    expect(r.items).toHaveLength(slugs.length);
+    expect(looks).toBeGreaterThanOrEqual(slugs.length);
+    expect(looks).toBeLessThan(slugs.length * 10);
+  });
+  it("the newest comes first, and what was saved at the same moment stays as it was", () => {
+    const at = (slug: string, savedAt: string) => ({ ...srv(slug), savedAt });
+    const server = [
+      at("hail-mary", "2026-11-02T10:00:00.000Z"),
+      at("memorare", "2026-12-06T08:00:00.000Z"),
+      at("our-father", "2026-11-02T10:00:00.000Z"),
+    ];
+    const r = mergeFavorites([fav("glory-be", "2026-11-30T23:59:59.999Z")], server, [], false);
+    expect(r.items.map((i) => i.slug)).toEqual(["memorare", "glory-be", "hail-mary", "our-father"]);
+  });
 });
 
 describe("settings from the account", () => {
