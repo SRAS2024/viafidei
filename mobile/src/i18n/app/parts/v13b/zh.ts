@@ -40,7 +40,7 @@ export const v13bzh: V13BDict = {
   "savedReadings.added": "已将“{title}”添加到“已保存的读经”。",
   "savedReadings.removed": "已将“{title}”从“已保存的读经”中移除。",
   "savedReadings.removeAsk": "从“已保存的读经”中移除这些读经？",
-  "savedReadings.openHint": "在“日历”中打开当天的读经。",
+  "savedReadings.openHint": "在“礼仪年历”中打开当天的读经。",
   "savedReadings.removeNamed": "将“{title}”从“已保存的读经”中移除",
   "savedReadings.action.remove": "从“已保存的读经”中移除",
   "profilePage.downloadsGroup": "下载",

@@ -376,7 +376,7 @@ export const v14evi: V14EDict = {
   "bible.mrk": "Máccô",
   "bible.luk": "Luca",
   "bible.jhn": "Gioan",
-  "bible.act": "Công vụ Tông Đồ",
+  "bible.act": "Công vụ Tông đồ",
   "bible.rom": "Rôma",
   "bible.1co": "1 Côrintô",
   "bible.2co": "2 Côrintô",

@@ -25,7 +25,7 @@ import { v14hzh } from "./parts/v14h/zh";
 
 const base: BaseDict = {
   "tabs.today": "今日",
-  "tabs.calendar": "日历",
+  "tabs.calendar": "礼仪年历",
   "nav.back": "返回",
   "nav.close": "关闭",
   "appearance.light": "浅色",

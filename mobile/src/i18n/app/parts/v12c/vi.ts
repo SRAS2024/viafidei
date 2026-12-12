@@ -10,14 +10,14 @@ export const v12cvi: V12CDict = {
   "box.parishRemoved": "{name} không còn là giáo xứ của bạn.",
   "hero.ourLady.eyebrow": "Đức Trinh Nữ Maria",
   "hero.ourLady.subtitle": "Các tước hiệu khác nhau của Đức Maria, Mẹ Thiên Chúa.",
-  "hero.doctors.eyebrow": "Các bậc thầy lớn của Hội Thánh",
+  "hero.doctors.eyebrow": "Các bậc thầy lớn của Giáo hội",
   "hero.doctors.subtitle":
-    "Tiến sĩ Hội Thánh là một vị thánh được Hội Thánh công nhận vì đã đóng góp xuất sắc cho thần học hoặc giáo lý qua các tác phẩm, lời giảng dạy và sự thánh thiện của mình.",
+    "Tiến sĩ Hội Thánh là một vị thánh được Giáo hội công nhận vì đã đóng góp xuất sắc cho thần học hoặc giáo lý qua các tác phẩm, lời giảng dạy và sự thánh thiện của mình.",
   "hero.popes.eyebrow": "Các Giáo hoàng Rôma",
   "hero.popes.subtitle": "Những vị kế vị Thánh Phêrô.",
-  "hero.rites.eyebrow": "Hội Thánh Công giáo",
+  "hero.rites.eyebrow": "Giáo hội Công giáo",
   "hero.rites.subtitle":
-    "Các truyền thống phụng vụ của Hội Thánh Công giáo duy nhất: Nghi lễ Latinh (Rôma) và các nghi lễ Công giáo Đông phương, mỗi truyền thống có lịch sử riêng.",
+    "Các truyền thống phụng vụ của Giáo hội Công giáo duy nhất: Nghi lễ Latinh (Rôma) và các nghi lễ Công giáo Đông phương, mỗi truyền thống có lịch sử riêng.",
   "hero.documents.eyebrow": "Huấn quyền",
   "hero.documents.subtitle":
     "Các thông điệp, văn kiện công đồng, Sách Giáo lý và Giáo luật, mỗi văn kiện đều dẫn đến nguồn chính thức.",
@@ -26,7 +26,7 @@ export const v12cvi: V12CDict = {
     "Tuần cửu nhật là lời cầu nguyện trong chín ngày, thường liên tiếp, để xin một ơn đặc biệt hoặc chuẩn bị mừng một lễ. Tuần này theo gương chín ngày các Tông đồ cùng Đức Maria cầu nguyện giữa lễ Thăng Thiên và lễ Hiện Xuống.",
   "hero.parishes.subtitle":
     "Các giáo xứ, nhà nguyện, đền thánh, nhà thờ chính tòa và vương cung thánh đường Công giáo. Dùng vị trí của bạn để tìm nơi gần nhất.",
-  "hero.history.title": "Lịch sử Hội Thánh",
+  "hero.history.title": "Lịch sử Giáo hội",
   "hero.sacraments.initiation": "Các bí tích khai tâm Kitô giáo",
   "hero.sacraments.healing": "Các bí tích chữa lành",
   "hero.sacraments.service": "Các bí tích phục vụ sự hiệp thông",
@@ -43,7 +43,7 @@ export const v12cvi: V12CDict = {
   "parishes.directionsTo": "Chỉ đường đến {name}",
   "scope.everywhereHint": "Tìm trong toàn bộ Via Fidei, không chỉ trong mục này.",
   "scope.everywhereDone": "Giờ đang tìm trong toàn bộ Via Fidei.",
-  "hero.calendar.eyebrow": "Năm của Hội Thánh",
+  "hero.calendar.eyebrow": "Năm của Giáo hội",
   "hero.calendar.subtitle":
     "Chu kỳ hằng năm của các mùa và các ngày được cử hành trong truyền thống Kitô giáo.",
   "box.setParishNamed": "Đặt làm giáo xứ của tôi: {name}",

@@ -323,6 +323,29 @@ describe("what a sentence names, it names by its own words", () => {
     expect(missing).toEqual(IN_OTHER_WORDS.filter((x) => x.startsWith(`${locale} `)));
   });
 
+  /**
+   * What is in quotation marks and names nothing of the app: Android's own page for exact times,
+   * the Church's Latin and the Masses of the Missal.
+   */
+  const NAMED_ELSEWHERE = /^(?:reminders\.exact\.note|apparition\.nihilObstat|mass\.note\.\w+)$/;
+
+  it.each(SUPPORTED_LOCALES)("%s: whatever is in quotation marks is called so", (locale) => {
+    const [open, close] = MARKS[locale].map((mark) => mark.trim());
+    const quoted = new RegExp(`${open}([^${open}${close}]+)${close}`, "gu");
+    // "Archived (3)": the number is not part of the name.
+    const name = (text: string) => text.replace(/\s*[(（]\{count\}[)）]$/u, "").trim();
+    const names = new Set(EVERY_KEY.map((key) => name(say(locale, key))));
+    // The French mark of a prayer that was prayed. A title or a name that is put in is its own.
+    names.add("prié");
+    const unknown = APP_KEYS.filter((key) => !NAMED_ELSEWHERE.test(key)).flatMap((key) =>
+      [...say(locale, key).matchAll(quoted)]
+        .map((found) => name(found[1]!))
+        .filter((called) => !/^\{\w+\}$/.test(called) && !names.has(called))
+        .map((called) => `${key}: ${called}`),
+    );
+    expect(unknown).toEqual([]);
+  });
+
   it.each(SUPPORTED_LOCALES.filter((l) => l !== "la"))(
     "%s: the parts of Saved by their headings (Latin declines them)",
     (locale) => {
@@ -358,6 +381,15 @@ describe("what a sentence names, it names by its own words", () => {
 
   it.each(SUPPORTED_LOCALES)("%s: the parish's box is headed as its tab is", (locale) => {
     expect(say(locale, "parish.mine")).toBe(say(locale, "tabs.myParish"));
+  });
+
+  it.each(SUPPORTED_LOCALES)("%s: the Calendar by a word of its page's title", (locale) => {
+    const calendar = say(locale, "tabs.calendar");
+    const title = say(locale, "site:nav.liturgicalCalendar");
+    expect(title.toLowerCase()).toContain(calendar.toLowerCase());
+    expect(say(locale, "calendar.churchNote")).toContain(calendar);
+    // (Latin: "in Calendario".)
+    expect(say(locale, "savedReadings.openHint")).toContain(calendar.replace(/um$/, ""));
   });
 });
 
@@ -579,8 +611,14 @@ describe("one word for one thing", () => {
 
   it('Latin: no word in two forms, and nobody "egressus" or "ingressus"', () => {
     const old =
-      /conexion|admoni|monition|notification|praedilect|\bdu(?:x|ce|cis|ctus)\b|novena|gressus es|\bnatus es/iu;
+      /conexion|admoni|monition|notification|praedilect|\bdu(?:x|ce|cis|ctus)\b|novena|gressus es|egredi|\bnatus es|iterum tempta/iu;
     expect(APP_KEYS.filter((k) => old.test(say("la", k)))).toEqual([]);
+  });
+
+  it('Vietnamese: the Church is "Giáo hội", but in the three names that have "Hội Thánh"', () => {
+    const names = /(?:Tiến sĩ|Mẹ|Giáo lý) Hội Thánh/giu;
+    const other = /Hội Thánh|Giáo Hội|Tông Đồ/u;
+    expect(APP_KEYS.filter((k) => other.test(say("vi", k).replace(names, "")))).toEqual([]);
   });
 });
 
