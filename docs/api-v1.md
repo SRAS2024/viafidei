@@ -18,9 +18,10 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
 - All part-1 endpoints are `GET` (and `HEAD`) and need no account. Part-2 bodies are JSON
   (`Content-Type: application/json`, at most 16 KB); anything else is a 400. The exceptions
   are the journal, goals and milestones routes (§7.8, §7.11, §7.12: JSON up to 128 KB, over it
-  413), a saved reading and the prayer days (§7.9, §7.10: over 16 KB is a 413) and the profile
-  photo (`PUT /me/photo`, §7.7): an image of up to 350 KB, sent as the body itself or as JSON
-  `{ dataUrl }` (that body up to 720,896 bytes).
+  413), a saved reading and the prayer days (§7.9, §7.10: over 16 KB is a 413), a support
+  request (§7.13: up to 32 KB, over it 413) and the profile photo (`PUT /me/photo`, §7.7): an
+  image of up to 350 KB, sent as the body itself or as JSON `{ dataUrl }` (that body up to
+  720,896 bytes).
 - The API never sets or reads cookies (the website's device cookie is not sent on `/api/v1`).
   A signed-in request carries `Authorization: Bearer <accessToken>` (§7); with that header a
   public endpoint's answer is `private` (never stored by a shared cache) and `Vary` names
@@ -1371,6 +1372,7 @@ endpoints need no CSRF protection; the website's own cookie routes check `Origin
 | `DELETE /me/photo` 🔒                   | —                                                                                                                                                                              | 200 `{ user }`, `photoUrl: null` (also when there was none); the photo is deleted                                      | 429                                                                                                                                                                                                                                                                                             |
 | `GET /photos/{key}`                     | — (no token: the address `photoUrl` gives)                                                                                                                                     | the photo (`image/jpeg`), §7.7                                                                                         | 404                                                                                                                                                                                                                                                                                             |
 | `GET /pray-along` with 🔒               | as §4.11                                                                                                                                                                       | `voice` / `rate` the request leaves out are the member's saved ones                                                    |                                                                                                                                                                                                                                                                                                 |
+| `POST /support`                         | `{ name, email, subject, message, locale?, channel }`, 🔒 optional (§7.13)                                                                                                     | 201 or 202; its answers are its own (§7.13)                                                                            |
 
 `user` = `{ id, email, emailVerified, firstName, lastName, language, createdAt, photoUrl }`.
 `photoUrl` is the profile photo's address (§7.7), or `null` when the member has none (show the
@@ -2024,6 +2026,43 @@ earned it stays finished.
 
 The limits and the errors are a goal's, with a count of their own (`goalWrite`, key
 `milestones:<id>`).
+
+### 7.13 Support requests
+
+`POST /support` hands a message to Averentium's support desk, with or without an account
+(docs/support.md says what becomes of it):
+
+```json
+{
+  "name": "Emma Dawson",
+  "email": "emma@example.com",
+  "subject": "The calendar",
+  "message": "The feast of my diocese is missing.",
+  "locale": "en",
+  "channel": "ios"
+}
+```
+
+- `name` up to 120 characters, `email` up to 200, `subject` up to 200 and `message` 2 to 5,000
+  (it keeps its line breaks). `channel` is `ios` or `android`. `locale` is the language to be
+  answered in; without it, `Accept-Language` decides.
+- The bearer token is optional. With a valid one the name, the address and the language are the
+  account's, and the ones sent are ignored. One that has ended does not fail the request: it is
+  then a visitor's, and needs the name and the address. So an app sends a signed-in member's too.
+- There is nothing to tell a repeat by (§1.8): sent again after a lost answer, it is a second
+  request. Ask the member before sending it again.
+
+The answer has a shape of its own, not §1.5's:
+
+| Status | Body                                       | Meaning                                                                                                         |
+| ------ | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| 201    | `{ ok: true, outcome: "filed", number? }`  | the desk has it. `number` is its number, when the desk gave one                                                 |
+| 202    | `{ ok: true, outcome: "queued" }`          | it is kept, and reaches the desk as soon as the desk can be reached                                             |
+| 400    | `{ ok: false, outcome: "invalid", field }` | `field` is the first of `name`, `email`, `subject`, `message` that is wrong (absent: the body is not an object) |
+| 413    | `{ ok: false, outcome: "too_large" }`      | the message is too long                                                                                         |
+| 429    | `{ ok: false, outcome: "rate" }`           | 5 an hour from one account (a visitor: one connection), and 5 an hour for one address                           |
+| 429    | `{ ok: false, outcome: "busy" }`           | the whole site's 200 for today are used                                                                         |
+| 503    | `{ ok: false, outcome: "server" }`         | nothing was kept: send it again later                                                                           |
 
 ## 8. Versioning
 

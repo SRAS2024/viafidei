@@ -24,13 +24,22 @@ export const dynamic = "force-dynamic";
  * typed. Cookies are never read here, so no other site can send a request in a
  * member's name.
  *
- * Answers (JSON): 201 { ok: true, outcome: "filed", number } · 202 { ok: true,
- * outcome: "queued" } (stored; reaches the desk shortly) · 400 { ok: false, outcome:
- * "invalid", field } · 413 · 429 { ok:
- * false, outcome: "rate" | "busy" } · 503 { ok: false, outcome: "server" }.
+ * Answers (JSON, docs/api-v1.md §7.13): 201 { ok: true, outcome: "filed", number } · 202
+ * { ok: true, outcome: "queued" } (stored; reaches the desk shortly) · 400 { ok: false,
+ * outcome: "invalid", field } · 413 { ok: false, outcome: "too_large" } · 429 { ok: false,
+ * outcome: "rate" | "busy" } · 503 { ok: false, outcome: "server" }.
  */
 
 const MAX_BODY_BYTES = 32 * 1024;
+
+/**
+ * The request's number as the desk gives it, a JSON number (@/lib/support/desk keeps it as
+ * text for the website's page). The apps tell the member a number and nothing else: sent as
+ * text, none of them ever did.
+ */
+function forApps(number: string): number | string {
+  return /^\d{1,15}$/.test(number) ? Number(number) : number;
+}
 
 function json(body: Record<string, unknown>, status: number) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -87,7 +96,7 @@ export async function POST(req: NextRequest) {
       {
         ok,
         outcome: result.outcome,
-        ...(result.number ? { number: result.number } : {}),
+        ...(result.number ? { number: forApps(result.number) } : {}),
         ...(result.field ? { field: result.field } : {}),
       },
       statusFor(result.outcome),
