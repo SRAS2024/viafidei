@@ -6,13 +6,13 @@ Draft of 2026-12-04, reconciled on 2026-12-05 with the legal lane's
 2026-12-05 and published on 2026-12-12 at 01:54 UTC with 11 data types, on the owner's yes (the
 orchestrator's notes; the console was not opened for this file).
 
-**Updated 2026-12-11 for 1.4.0** (iOS build 9, Android versionCode 9). The 11 data types stay, all for
+**Updated 2026-12-11 for 1.4.0** (iOS build 10, Android versionCode 10). The 11 data types stay, all for
 App Functionality, none for tracking. **One answer changes: Other Usage Data is now linked to the
 member.** The days a member prayed, which make the prayer streak, are kept with the account: the date
 only, never the time or which prayer. Goals with their checklists, and milestones, are in the app since
 1.4; they are Other User Content, which was linked already. In App Store Connect: App Privacy › Edit ›
 Other Usage Data › "linked to the user's identity": Yes › Publish. Publishing is an attestation, so it
-waits for the owner's yes, and it must be done before 1.4.0 (9) is submitted.
+waits for the owner's yes, and it must be done before 1.4.0 (10) is submitted.
 
 **Updated 2026-12-05 for 1.1.0** (iOS build 3, Android versionCode 3; branch `claude/vf-apps-1.1-s2`):
 the app can now set and remove the account's profile photo, so **Photos or Videos** is collected
@@ -153,7 +153,7 @@ says so (sections 2, 29 and 36). If App Review asks, answer in those words.
 ## What must be true of the submitted build
 
 Rows 1 to 4 were read again in the code 1.4 starts from (84329943, 2026-12-11). The rows marked "1.4"
-are the design's; the review of the finished 1.4.0 (9) must tick them before App Privacy is published.
+are the design's; the review of the finished 1.4.0 (10) must tick them before App Privacy is published.
 
 | Condition (legal lane's preconditions)                                                                | State                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

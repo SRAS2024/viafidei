@@ -1,6 +1,6 @@
 # Store setup answers: URLs, export compliance, categories, review notes, declarations
 
-Draft of 2026-12-04, updated for **1.4.0** (iOS build 9, Android versionCode 9) on 2026-12-11. 1.4.0 is
+Draft of 2026-12-04, updated for **1.4.0** (iOS build 10, Android versionCode 10) on 2026-12-11. 1.4.0 is
 the app's first version on the App Store; on Google Play it follows 1.3.0 (6). 1.3.1 was never released on
 either store, so everything of 1.3.1 is new in 1.4.0.
 
@@ -221,4 +221,4 @@ Accessibility URL (optional): none exists yet (https://etviafidei.com/accessibil
 - Full description: the public page was read on 2026-12-11 in all 15 languages. Names and short descriptions
   are the current ones; the **full descriptions are still 1.1's** ("an optional account", untrue since 1.2).
   Replace all 15 with 1.4.0's.
-- Release notes for 1.4.0 (versionCode 9): `listings/<lang>.md` › Google Play › Release notes.
+- Release notes for 1.4.0 (versionCode 10): `listings/<lang>.md` › Google Play › Release notes.

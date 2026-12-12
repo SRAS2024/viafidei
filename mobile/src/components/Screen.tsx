@@ -13,6 +13,7 @@ import {
 } from "react";
 import {
   FlatList,
+  Keyboard,
   Platform,
   ScrollView,
   View,
@@ -47,7 +48,7 @@ import { useShellChrome } from "@/shell/chrome";
 import { useWindowClass } from "@/theme";
 import { useSafeInsets } from "@/theme/layout";
 import { layout, space } from "@/theme/tokens";
-import { AnchorContext, type Anchors } from "./anchors";
+import { AnchorContext, behindKeyboard, type Anchors } from "./anchors";
 import { AppBar, type AppBarMode, type BellState, type HeaderAction } from "./AppBar";
 import { Columns, columnsShown, type ColumnsSpec } from "./Columns";
 import { NowPraying, useNowPrayingVisible } from "./NowPraying";
@@ -382,6 +383,8 @@ export function Screen<T = unknown>({
     if (titlePending) naming.startOver();
     else naming.named(focusTarget);
   }, [titlePending, focusTarget, naming]);
+  /** How far the page is scrolled. */
+  const at = useRef(0);
   const anchors = useMemo<Anchors>(() => {
     const nodes = new Map<string, React.RefObject<ViewRef | null>>();
     return {
@@ -411,6 +414,14 @@ export function Screen<T = unknown>({
         focusScreenReaderOn(ref, 250);
         return true;
       },
+      keepAboveKeyboard: (field) =>
+        field.current?.measureInWindow((_x, y, _width, height) => {
+          const more = behindKeyboard(y + height, Keyboard.metrics()?.screenY);
+          if (!more) return;
+          const to = at.current + more;
+          scrollRef.current?.scrollTo({ y: to, animated: !reduceMotion });
+          listRef.current?.scrollToOffset({ offset: to, animated: !reduceMotion });
+        }),
     };
   }, [reduceMotion]);
 
@@ -421,6 +432,7 @@ export function Screen<T = unknown>({
   const titleBottom = useRef(Number.POSITIVE_INFINITY);
   const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const y = e.nativeEvent.contentOffset.y;
+    at.current = y;
     const s = y > SCROLLED_AT;
     const c = y > titleBottom.current;
     setScrolled((v) => (v === s ? v : s));

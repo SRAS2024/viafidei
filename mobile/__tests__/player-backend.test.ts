@@ -1,5 +1,7 @@
 import type { AudioStatus } from "expo-audio";
 
+import { Platform } from "react-native";
+
 import { createExpoBackend, UPDATE_MS } from "@/audio/expoBackend";
 
 /** The native player as the app sees it now (its updates reach JS a little later). */
@@ -17,7 +19,7 @@ jest.mock("expo-audio", () => ({
     return {
       addListener: (_event: string, fn: (s: AudioStatus) => void) => {
         mockNative.listener = fn;
-        return { remove: () => undefined };
+        return { remove: () => mockNative.calls.push("unheard") };
       },
       replace: (source: unknown) =>
         mockNative.calls.push(
@@ -25,6 +27,8 @@ jest.mock("expo-audio", () => ({
         ),
       play: () => mockNative.calls.push("play"),
       pause: () => mockNative.calls.push("pause"),
+      remove: () => mockNative.calls.push("remove"),
+      release: () => mockNative.calls.push("release"),
       seekTo: async (at: number) => void mockNative.calls.push(`seek ${at}`),
       setPlaybackRate: () => undefined,
       setActiveForLockScreen: () => undefined,
@@ -241,5 +245,32 @@ describe("the expo-audio player behind the lock screen", () => {
     expect(seen.failed).toBe(1);
     jest.runOnlyPendingTimers();
     expect(seen.failed).toBe(1);
+  });
+});
+
+describe("headphones' play with nothing to pray", () => {
+  const os0 = Platform.OS;
+  const setOS = (os: typeof Platform.OS) =>
+    Object.defineProperty(Platform, "OS", { value: os, configurable: true });
+  afterEach(() => setOS(os0));
+
+  it("Android: the player is given up with its media session, and the next prayer has a new one", () => {
+    setOS("android");
+    const { b } = backend();
+    b.playClip("a", 1);
+    mockNative.calls.length = 0;
+    b.quit();
+    expect(mockNative.calls).toEqual(["pause", "unheard", "remove", "release"]);
+    b.playClip("b", 1);
+    expect(mockNative.calls.slice(-2)).toEqual(["replace b", "play"]);
+  });
+
+  it("iPhone: it is only stopped", () => {
+    setOS("ios");
+    const { b } = backend();
+    b.playClip("a", 1);
+    mockNative.calls.length = 0;
+    b.quit();
+    expect(mockNative.calls).toEqual(["pause"]);
   });
 });

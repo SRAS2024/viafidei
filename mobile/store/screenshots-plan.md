@@ -1,6 +1,6 @@
 # Store screenshots
 
-## 1.4 (2026-12-11): the set to take, from the 1.4.0 (9) build
+## 1.4 (2026-12-11): the set to take, from the 1.4.0 (10) build
 
 The last set (`viafidei-apps/store/screenshots-1.3.1/` in the session notes: 300 App Store pictures in ten
 languages, 88 Google Play pictures in eleven) was made from 1.3.1 and never uploaded. For 1.4:

@@ -14,11 +14,27 @@ export type Anchors = {
   register: (id: string, ref: React.RefObject<ViewRef | null>) => () => void;
   /** Scrolls to the anchor and moves the screen reader onto it. False if it isn't drawn. */
   jumpTo: (id: string) => boolean;
+  /**
+   * Scrolls the page as far as a field being typed in needs to stand above the keyboard, after
+   * the page has grown above it: the system scrolls only when the keyboard comes or a key is
+   * pressed, and then no further than the cursor.
+   */
+  keepAboveKeyboard: (field: RefObject<Measured | null>) => void;
 };
+
+type Measured = {
+  measureInWindow: (cb: (x: number, y: number, width: number, height: number) => void) => void;
+};
+
+/** Pure and tested: how much further the page scrolls for `bottom` to clear the keyboard's top. */
+export function behindKeyboard(bottom: number, keyboardTop: number | undefined): number {
+  return keyboardTop === undefined ? 0 : Math.max(0, Math.ceil(bottom + space.tight - keyboardTop));
+}
 
 export const AnchorContext = createContext<Anchors>({
   register: () => () => undefined,
   jumpTo: () => false,
+  keepAboveKeyboard: () => undefined,
 });
 
 export function useAnchors(): Anchors {

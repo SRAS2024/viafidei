@@ -13,6 +13,7 @@ import {
   SectionHeader,
   TextField,
   useScreenFocus,
+  useAnchors,
 } from "@/components";
 import { useT } from "@/i18n";
 import { neighbour } from "@/mycontent/removal";
@@ -67,6 +68,7 @@ export function GoalChecklist({
   const [error, setError] = useState<string | null>(null);
   const [boxes] = useState(() => new Map<string, ViewRef>());
   const field = useRef<ComponentRef<typeof TextInput>>(null);
+  const anchors = useAnchors();
   const inFront = useInFront();
 
   /** A step has gone, and the screen reader's place with it: on to the next, else the one before. */
@@ -199,22 +201,29 @@ export function GoalChecklist({
         ) : null}
         {open ? (
           <>
-            <TextField
-              ref={field}
-              testID="step-new"
-              label={t("goals.newStep")}
-              value={typed}
-              onChangeText={(label) => {
-                writeStep(goal.id, label);
-                if (error) check(label);
+            <View
+              // A step added above it moves the field down, behind the keyboard it keeps.
+              onLayout={() => {
+                if (field.current?.isFocused()) anchors.keepAboveKeyboard(field);
               }}
-              error={error}
-              liveError={false}
-              autoCapitalize="sentences"
-              returnKeyType="done"
-              submitBehavior="submit"
-              onSubmitEditing={add}
-            />
+            >
+              <TextField
+                ref={field}
+                testID="step-new"
+                label={t("goals.newStep")}
+                value={typed}
+                onChangeText={(label) => {
+                  writeStep(goal.id, label);
+                  if (error) check(label);
+                }}
+                error={error}
+                liveError={false}
+                autoCapitalize="sentences"
+                returnKeyType="done"
+                submitBehavior="submit"
+                onSubmitEditing={add}
+              />
+            </View>
             <Button
               testID={ADD}
               block

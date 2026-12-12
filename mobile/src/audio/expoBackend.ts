@@ -32,6 +32,8 @@ export const UPDATE_MS = Platform.OS === "android" ? 100 : 250;
 /** `now`: milliseconds on a clock that only moves forward (the tests pass their own). */
 export function createExpoBackend(now: () => number = monotonicNow): AudioBackend {
   let player: AudioPlayer | null = null;
+  /** The player's reports, listened to until it is given up. */
+  let updates: { remove: () => void } | null = null;
   let ended: () => void = () => undefined;
   let failed: () => void = () => undefined;
   let remote: (playing: boolean) => void = () => undefined;
@@ -108,7 +110,7 @@ export function createExpoBackend(now: () => number = monotonicNow): AudioBacken
     }
     if (player) return player;
     const p = createAudioPlayer(null, { updateInterval: UPDATE_MS });
-    p.addListener("playbackStatusUpdate", (s: AudioStatus) => {
+    updates = p.addListener("playbackStatusUpdate", (s: AudioStatus) => {
       onStatus(p, s);
       // Every update is also time passing, the only sign of it behind the lock screen.
       if (loadBy && now() >= loadBy) loadTimedOut(p);
@@ -118,7 +120,7 @@ export function createExpoBackend(now: () => number = monotonicNow): AudioBacken
     return p;
   };
 
-  return {
+  const backend: AudioBackend = {
     playClip(uri, rate, fromSec = 0) {
       const p = ensure();
       silent = false;
@@ -184,6 +186,17 @@ export function createExpoBackend(now: () => number = monotonicNow): AudioBacken
         player.loop = false;
       }
     },
+    quit() {
+      backend.stop();
+      const p = player;
+      if (Platform.OS !== "android" || !p) return;
+      // The next prayer makes a new one (ensure).
+      updates?.remove();
+      updates = null;
+      player = null;
+      p.remove();
+      p.release();
+    },
     lockScreen(meta) {
       const p = ensure();
       try {
@@ -211,4 +224,5 @@ export function createExpoBackend(now: () => number = monotonicNow): AudioBacken
       tick = cb;
     },
   };
+  return backend;
 }

@@ -1,7 +1,7 @@
 # Via Fidei store listings (App Store and Google Play)
 
 Written 2026-12-04 by the apps lane's store-drafts step; the texts here are **1.4.0's** (2026-12-12, iOS
-build 9, Android versionCode 9). What each store's console holds today is under "What the consoles hold".
+build 10, Android versionCode 10). What each store's console holds today is under "What the consoles hold".
 Nothing of 1.4.0 is submitted; App Store Connect's draft version has its texts, Google Play nothing yet.
 
 The pictures are not in the repository (1.6 GB): the last set is in the session notes,

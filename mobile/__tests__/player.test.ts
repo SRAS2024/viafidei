@@ -122,6 +122,10 @@ function rig(
       native.playing = false;
       log.push("stop");
     },
+    quit: () => {
+      native.playing = false;
+      log.push("quit");
+    },
     lockScreen: (m) => log.push(m ? `lock ${m.title}` : "lock off"),
     onEnded: (f) => (cb.ended = f),
     onError: (f) => (cb.error = f),
@@ -906,7 +910,7 @@ describe("behind the lock screen (no JS timers)", () => {
     r.clipEnds();
     expect(r.engine.state.state).toBe("finished");
     r.lockPlay();
-    expect(r.log.at(-1)).toBe("stop");
+    expect(r.log.at(-1)).toBe("quit");
     expect(r.engine.state.state).toBe("finished");
   });
 });

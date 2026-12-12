@@ -5,7 +5,7 @@ lane's `docs/legal/store-privacy-answers.md` (main 1728070d) and the code. Enter
 a CSV file on 2026-12-05 for 1.0 (11 data types, the age question among them) and on 2026-12-06 for 1.1
 (Photos added: 12 types), per the orchestrator's notes; the console was not opened for this file.
 
-**Updated 2026-12-12 for 1.4.0** (versionCode 9): **no new data type, and four answers to change.** Name,
+**Updated 2026-12-12 for 1.4.0** (versionCode 10): **no new data type, and four answers to change.** Name,
 Email address, User IDs and Other info (the age question) were entered as optional while the account was.
 Since 1.2 nothing in the app works without an account, so each is now **"Data collection is required (users
 can't turn off this data collection)"**. Google's help: data collected only at sign-in is optional where

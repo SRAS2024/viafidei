@@ -62,9 +62,9 @@ describe("where a line may end (holds.ts)", () => {
     expect(held("tl", "I-save, naka-save")).toBe("I=save, naka-save");
     // English ends a line after any hyphen, as its books do.
     expect(held("en", "a 6-digit code, Step-by-step")).toBe("a 6-digit code, Step-by-step");
-    // An address keeps its own letters.
+    // An address keeps its own letters (an e-mail address is held whole, see below).
     expect(held("pt", "rita@por-do-sol.com ou https://a-b.org/e-mail")).toBe(
-      "rita@por-do-sol.com ou https://a-b.org/e-mail",
+      "rita+@+por+-+do+-+sol+.+com ou https://a-b.org/e-mail",
     );
   });
 
@@ -174,6 +174,24 @@ describe("where a line may end (holds.ts)", () => {
       }
     }
     expect(marked).toBeGreaterThan(500);
+  });
+});
+
+describe("an e-mail address", () => {
+  const J = "\ufeff";
+  const held = (text: string, room = 17, nested = false) =>
+    holdWords("en", text, { room, os: "ios", nested });
+
+  it("stays whole, and the screen reader is given it as written", () => {
+    const { drawn, marked } = held("Write to support@averentium.com.");
+    expect(drawn).toBe(`Write to support${J}@${J}averentium${J}.${J}com.`);
+    expect(marked).toBe(true);
+  });
+
+  it("is left alone where it would fill the line, and inside another text", () => {
+    expect(held("support@averentium.com", 8).drawn).toBe("support@averentium.com");
+    expect(held("support@averentium.com", 17, true).drawn).toBe("support@averentium.com");
+    expect(held("a @ b").drawn).toBe("a @ b");
   });
 });
 

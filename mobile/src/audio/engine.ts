@@ -92,6 +92,11 @@ export interface AudioBackend {
   resume(): void;
   setRate(rate: number): void;
   stop(): void;
+  /**
+   * Stops and, on Android, gives up the player with the media session it has there: a press of
+   * play on headphones with nothing to pray would leave that session standing, empty and paused.
+   */
+  quit(): void;
   lockScreen(meta: { title: string; album: string | null } | null): void;
   onEnded(cb: () => void): void;
   onError(cb: () => void): void;
@@ -310,7 +315,7 @@ export class PrayAlongEngine {
       if (state === "paused") this.resume();
       // Nothing is being prayed (headphones' play after it ended): the player stays quiet.
       else if (state === "finished" || state === "stopped" || state === "error") {
-        this.backend.stop();
+        this.backend.quit();
       }
     } else this.hold();
   }

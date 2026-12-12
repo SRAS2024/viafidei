@@ -16,6 +16,7 @@ import { NO_BREAK } from "@/i18n/typography";
  * - A written hyphen holds its two parts where one of them is short ("marque-a", "e-mail",
  *   "i-save"), and always before "feira".
  * - A closing arrow stays with the last word ("View all →").
+ * - An e-mail address stays whole (the phone drew "support@averentium" / ".com").
  * - Korean on Android: no line ends inside a word. On iOS the system has a setting for it
  *   (Text.tsx); Android's text engine is given none by React Native, so the letters of a word
  *   are joined by U+FEFF, which draws nothing and lets no line end at it.
@@ -35,6 +36,8 @@ export type LaidOutLine = { text: string };
 const NO_BREAK_HYPHEN = "\u2011";
 /** Draws nothing; no line ends on either side of it. */
 const JOINER = "\ufeff";
+/** An e-mail address, without the full stop that may follow it. */
+const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
 /** Holds not yet decided on (private-use letters: no text of the app's has them). */
 const HELD_SPACE = "\ue000";
 const HELD_HYPHEN = "\ue001";
@@ -182,6 +185,13 @@ export function holdWords(
     });
   }
   if (locale === "ko" && os === "android" && !nested) held = joinKorean(held);
+  if (!nested && text.includes("@")) {
+    held = held.replace(EMAIL, (address) =>
+      roughWidth(address) <= room
+        ? address.replace(/[^\p{L}\p{N}]/gu, `${JOINER}$&${JOINER}`)
+        : address,
+    );
+  }
   return {
     drawn: held,
     marked: held !== text && /[\u2011\ufeff]/u.test(held) && !/[\u2011\ufeff]/u.test(text),

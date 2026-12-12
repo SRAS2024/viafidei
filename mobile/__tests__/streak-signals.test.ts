@@ -281,6 +281,7 @@ function player() {
     resume: nothing,
     setRate: nothing,
     stop: nothing,
+    quit: () => undefined,
     lockScreen: nothing,
     onEnded: (f) => (native.ended = f),
     onError: (f) => (native.error = f),

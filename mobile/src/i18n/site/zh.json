@@ -861,7 +861,7 @@
   "parishes.directions": "获取路线",
   "parishes.directionsTo": "获取路线：{name}",
   "parishes.directorySize.other": "名录中有 {count} 个堂区。",
-  "parishes.distanceAway": "距您{distance}",
+  "parishes.distanceAway": "距您 {distance}",
   "parishes.locate.blocked": "您的浏览器已阻止此网站使用位置信息，因此无法向您询问。请允许后再试一次。",
   "parishes.locate.button": "使用我的位置",
   "parishes.locate.howTo": "如何开启定位",

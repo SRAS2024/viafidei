@@ -27,13 +27,25 @@ export type Tone = "ink" | "soft" | "faint" | "accent" | "link" | "error" | "onA
 
 /**
  * Vietnamese letters with two marks stacked above (ấ ầ ẩ ẫ ậ, ắ … ặ, ế … ệ, ố … ộ). In capitals
- * the upper mark rises well above the usual top of the line, and Android cuts off whatever
- * rises above a set line height: the 1.3.1 store pictures showed "TIÊNG LATINH" for "TIẾNG
- * LATINH" at the largest text size. iOS draws above the line, so only Android needs the room.
+ * the upper mark stands 1.105 sizes above the line's foot (Inter), and both systems cut off
+ * whatever rises above a set line height: the 1.3.1 store pictures showed "TIÊNG LATINH" for
+ * "TIẾNG LATINH" on Android, the 1.4 ones the same mark cut flat on the iPhone.
  */
 const STACKED_MARKS = /[\u1EA4-\u1EB7\u1EBE-\u1EC7\u1ED0-\u1ED9]/u;
 /** The line height (in sizes) that holds a capital with two stacked marks whole. */
 export const STACKED_CAPS_LINE = 1.6;
+
+/**
+ * Pure and tested: the line height (in sizes) that keeps about STACKED_CAPS_LINE as the reader
+ * sees it. From Android 14 on a larger text size grows small type more than large, and a line
+ * height is grown as type of its own size would be: at twice the size 14 becomes 26 and a line
+ * of 22 only 35, too low for the upper mark. So there the line is asked for taller.
+ */
+export function stackedLine(scale: number): number {
+  const uneven = Platform.OS === "android" && Number(Platform.Version) >= 34;
+  if (!uneven || scale <= 1) return STACKED_CAPS_LINE;
+  return Math.min(2.4, STACKED_CAPS_LINE * scale);
+}
 
 /** The words of a text's children, as far as they are plain strings. */
 function plainText(children: unknown): string {
@@ -42,9 +54,9 @@ function plainText(children: unknown): string {
   return "";
 }
 
-/** Whether Android must give this text the taller line (capitals with stacked marks). */
+/** Whether this text must have the taller line (capitals with stacked marks). */
 export function needsStackedRoom(uppercase: boolean | undefined, children: unknown): boolean {
-  return Platform.OS === "android" && uppercase === true && STACKED_MARKS.test(plainText(children));
+  return uppercase === true && STACKED_MARKS.test(plainText(children));
 }
 
 /** Headings and reading text are serif; controls, labels and metadata are sans (the website's rule). */
@@ -231,6 +243,8 @@ export function Text({
     onAccent: colors.onAccent,
   }[tone];
   const family = familyFor(variant, weight, italic, bold, children);
+  const { scale, width } = useTextRoom();
+  const capitals = uppercase || StyleSheet.flatten(style)?.textTransform === "uppercase";
   const base: TextStyle = {
     fontFamily: family,
     // iOS (Fabric) matches a named face within its family by style, so the italic face is
@@ -240,8 +254,8 @@ export function Text({
     fontSize: spec.size,
     lineHeight: Math.round(
       spec.size *
-        (needsStackedRoom(uppercase, children)
-          ? Math.max(spec.line, STACKED_CAPS_LINE)
+        (needsStackedRoom(capitals, children)
+          ? Math.max(spec.line, stackedLine(scale))
           : spec.line),
     ),
     color,
@@ -256,7 +270,6 @@ export function Text({
   const locale = useLocale();
   const language = lang ? matchLocale(lang) : locale;
   const nested = use(InsideText);
-  const { scale, width } = useTextRoom();
   const [fitted, setFitted] = useState<Fitted | null>(null);
   const written = wordsAlone(children);
   const fit =

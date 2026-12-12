@@ -1,5 +1,5 @@
-import type { ReactNode, RefObject } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { type ReactNode, type RefObject, useState } from "react";
+import { type TextLayoutEvent, useWindowDimensions, View } from "react-native";
 
 import { mainLanguage, spoken, useVoiceFor, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
@@ -17,7 +17,7 @@ import { Focusable, pressedLook } from "@/components/Focusable";
 import { Notice } from "@/components/Notice";
 import { PrayAlongPlayer } from "@/components/PrayAlongPlayer";
 import { Text } from "@/components/Text";
-import { useWholeWords } from "@/components/wholeWords";
+import { laidOutBroken, useWholeWords } from "@/components/wholeWords";
 import { useHours } from "@/hours/availability";
 import { useT, type MessageKey } from "@/i18n";
 import { contentLang } from "@/i18n/content";
@@ -67,10 +67,26 @@ import { goToTab, usePageNavigation } from "./navigation";
  * for one of its words, across the whole row with the value below it. A name never breaks
  * inside a word: the German iPad store picture showed "Wochentagslesej / ahr" in the column.
  * Its own lines are read as for the buttons (useWholeWords); a wider window or a smaller text
- * size gives the column back.
+ * size gives the column back. 1.4: at the usual text size the card first gives all its names a
+ * wider column (`onWide`, then `wide`), so the value stays beside its name.
  */
-export function FactName({ text }: { text: string }) {
-  const { whole, onTextLayout } = useWholeWords(text);
+export function FactName({
+  text,
+  wide = false,
+  onWide,
+}: {
+  text: string;
+  wide?: boolean;
+  onWide?: () => void;
+}) {
+  const own = useWholeWords(text);
+  const { whole } = own;
+  const onTextLayout =
+    onWide && !wide
+      ? (e: TextLayoutEvent) => {
+          if (laidOutBroken(text, e.nativeEvent.lines)) onWide();
+        }
+      : own.onTextLayout;
   const oneWord = !/\s/u.test(text.trim());
   return (
     <Text
@@ -80,7 +96,7 @@ export function FactName({ text }: { text: string }) {
       // Across the whole row a single word that is still too wide is set just small enough.
       numberOfLines={whole && oneWord ? 1 : undefined}
       adjustsFontSizeToFit={whole && oneWord ? true : undefined}
-      style={{ width: whole ? "100%" : "42%", paddingTop: 2 }}
+      style={{ width: whole ? "100%" : wide ? "50%" : "42%", paddingTop: 2 }}
       testID="home-fact-name"
     >
       {text}
@@ -300,6 +316,11 @@ function ReadingsPart({
   const nav = useNav();
   const voice = useVoiceFor();
   const facts = day ? dayFacts(day, t) : [];
+  // The names' column, wider once one of their words did not fit it (FactName).
+  const { fontScale, width } = useWindowDimensions();
+  const factsKey = `${fontScale}|${width}|${facts.map((f) => f.label).join("|")}`;
+  const [wideAt, setWideAt] = useState<string | null>(null);
+  const wide = wideAt === factsKey;
   const name = day ? celebrationWords(t, day.celebration, day.lang) : null;
   const obligation = day ? dayObligation(t, day) : null;
   const others = day ? otherMasses(readings) : [];
@@ -333,8 +354,12 @@ function ReadingsPart({
                 testID={`home-fact-${f.key}`}
                 style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 16 }}
               >
-                <FactName text={f.label} />
-                <Text variant="factValue" style={{ flex: 1, minWidth: 120 }}>
+                <FactName
+                  text={f.label}
+                  wide={wide}
+                  onWide={fontScale <= 1 ? () => setWideAt(factsKey) : undefined}
+                />
+                <Text variant="factValue" style={{ flex: 1, minWidth: wide ? 96 : 120 }}>
                   {f.value}
                 </Text>
               </View>

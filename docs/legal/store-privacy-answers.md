@@ -1,7 +1,7 @@
 # Store privacy answers for the Via Fidei apps
 
 These are the answers for Apple's App Privacy section ("nutrition label") in App Store Connect and
-Google Play's Data safety form, for the apps 1.4.0 (iOS build 9, Android versionCode 9). They match
+Google Play's Data safety form, for the apps 1.4.0 (iOS build 10, Android versionCode 10). They match
 Part 2 of `docs/legal/via-fidei-agreement.en.md` in the version 1.4 ships with, 2026-12-12. Answer the
 stores from the build being submitted: if the build collects anything not listed here, change the
 Agreement first (new version, section 23; `implementation.md` §6) and then these answers.

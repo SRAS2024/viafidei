@@ -43,7 +43,7 @@ export const zh: Dict = {
   "prayerLanguage.pl": "波兰语",
   "nav.devotions": "敬礼",
   "nav.novenas": "九日敬礼",
-  "parishes.distanceAway": "距您{distance}",
+  "parishes.distanceAway": "距您 {distance}",
   "parishes.locate.button": "使用我的位置",
   "parishes.locate.locating": "正在查找您附近的堂区…",
   "parishes.locate.tryAgain": "重试",

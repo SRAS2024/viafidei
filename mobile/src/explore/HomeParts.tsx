@@ -281,7 +281,14 @@ export function LinkAction({
       accessibilityLabel={label}
       onPress={onPress}
       style={({ pressed }) => [
-        { minHeight: minTarget, justifyContent: "center", alignSelf: "flex-start" },
+        {
+          minHeight: minTarget,
+          justifyContent: "center",
+          alignSelf: "flex-start",
+          // One line stands in the middle of the 44 pt; two lines fill them, and keep their
+          // room from what is above and below by this.
+          paddingVertical: space.tight,
+        },
         pressedLook(pressed, true),
       ]}
     >
