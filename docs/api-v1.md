@@ -1847,7 +1847,7 @@ is ever cached.
   "completedAt": null, // when it was finished, for a completed goal
   "checklist": [{ "id": "c4b5a6…", "label": "Find the beads", "isCompleted": false }],
   "createdAt": "2026-12-12T09:00:00.000Z",
-  "updatedAt": "2026-12-12T09:00:00.000Z", // the latest change to the goal or to any of its steps
+  "updatedAt": "2026-12-12T09:00:00.000Z", // the latest change to the goal or to a step it still has
 }
 ```
 
