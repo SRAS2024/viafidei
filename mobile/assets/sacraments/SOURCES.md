@@ -34,4 +34,14 @@ reproducible.
 | anointing-of-the-sick.jpg | 395 | 1583, 3687, 3391, 5947 | A priest anoints a dying man lying in bed, with a kneeling server holding the dying man's hand and a woman looking on with a candle. |
 | eucharist.jpg | 393 | 675, 3148, 2111, 4943 | At the altar of a Gothic church behind the foot of the Cross, a priest in a chasuble elevates the Host, a server kneeling beside him. |
 
+## Retouched (2026-12-12, version 1.4)
+
+The painted stoles carry small medieval hooked crosses (fylfots) among the plain ones. On a phone they read as
+swastikas, so each one that can be recognised was replaced by the painter's own plain cross from the same stole:
+three in anointing-of-the-sick.jpg, three in baptism.jpg, two in confirmation.jpg and one in holy-orders.jpg (the one
+at the edge of the Anointing stole is simply filled in). The cloth under each was filled in from around it and the
+plain cross multiplied onto it, so light, folds and cracks stay. Nothing else in the pictures changed, and
+eucharist.jpg, matrimony.jpg and reconciliation.jpg are as cropped. Cropping a picture again from the TIFF brings the
+hooked crosses back: retouch it again.
+
 Spoken label pattern decided for the app: "<Sacrament>: a detail of The Seven Sacraments by Rogier van der Weyden".
