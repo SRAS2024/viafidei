@@ -104,6 +104,14 @@ describe("watchNavigation", () => {
     expect(fake.assign).not.toHaveBeenCalled();
   });
 
+  it("does not take the place of an address chosen since, however long that takes", () => {
+    watchNavigation("/saints?page=2", "push");
+    vi.advanceTimersByTime(NAVIGATION_PATIENCE_MS - 1);
+    window.dispatchEvent(new Event("beforeunload"));
+    vi.advanceTimersByTime(NAVIGATION_PATIENCE_MS);
+    expect(fake.assign).not.toHaveBeenCalled();
+  });
+
   it("stands down when the reader goes Back to an entry the router never reports", () => {
     // The navigation lands, then Back returns the address to where it started, onto an
     // entry Next ignores. The old timer must not take the reader forward again.
