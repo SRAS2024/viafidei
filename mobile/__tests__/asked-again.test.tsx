@@ -297,6 +297,11 @@ describe("pull to refresh", () => {
 
 describe("Show more", () => {
   const PRAYER = "card-prayer-prayer-";
+  /** The numbers of the prayers that are drawn, in their order. */
+  const prayers = () =>
+    screen
+      .getAllByTestId(new RegExp(`^${PRAYER}`))
+      .map((row) => Number(String(row.props.testID).slice(PRAYER.length)));
   /** Each list, how it is opened, and what its rows are called (their number comes after it). */
   const PLACES: [string, () => Promise<unknown>, string, string?][] = [
     ["a section's list", () => openAt("/explore/prayers"), PRAYER],
@@ -413,10 +418,22 @@ describe("Show more", () => {
     };
     await press("show-more");
     await settle();
-    expect(screen.getAllByTestId(new RegExp(`^${PRAYER}`)).map((r) => r.props.testID)).toEqual(
-      [1, 2, 3, 4].map((n) => `${PRAYER}${n}`),
-    );
+    expect(prayers()).toEqual([1, 2, 3, 4]);
     expect(landedOn()).toBe(`${PRAYER}3`);
+  });
+
+  it("nor when more is asked for under the phone's copy, before the website's list is here", async () => {
+    Object.assign(site, { copies: true, pages: 2 });
+    const answered = hold();
+    await openAt("/explore/prayers");
+    expect(prayers()).toEqual([1, 2]);
+    await press("show-more");
+    site.answers["/sections/prayers/items"] = {
+      items: [item(2), item(3), item(4)],
+      page: { number: 2, size: 2, count: 2, total: 5 },
+    };
+    await answered();
+    expect(prayers()).toEqual([2, 3, 4]);
   });
 });
 
