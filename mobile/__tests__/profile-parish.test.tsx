@@ -21,6 +21,7 @@ import { AccessibilityInfo, Alert, Linking, Share, type AlertButton } from "reac
 import { ApiError } from "@/api/errors";
 
 import { initialVariant } from "@/components";
+import { translate } from "@/i18n";
 import { useDownloads, type Download } from "@/offline/downloads";
 import { signedInForTests } from "@/onboarding/gate";
 import { platformBottom } from "@/parish/ParishWebView";
@@ -1970,9 +1971,10 @@ describe("Profile", () => {
       "group-language",
     ];
     expect(order("screen-profile-settings", ids)).toEqual(ids);
+    // The website's own sentence, whatever it says today.
     expect(
       within(screen.getByTestId("account-unverified")).getByText(
-        "Your email is not yet verified. Check your inbox for a verification link.",
+        translate("en", "site:auth.verify.unverifiedNotice"),
       ),
     ).toBeTruthy();
     expect(screen.getByTestId("email-row").props.accessibilityLabel).toBe(
