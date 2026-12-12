@@ -6730,19 +6730,19 @@
 
   /* One centred row; each link is a 44 px target. The owner (2026-12-05): on an iPhone
      the five links, Give, Support, Sources, Terms and Privacy, stay on one line. So the
-     space between them, their side padding and their type narrow with the screen: 4 px
+     space between them, their side padding and their type narrow with the screen: 2 px
      apart in 12 px type on a 320 px screen (a small iPhone, Display Zoom, or a page zoomed
-     in), 9.5 px apart in 13 px type at 375 px, and the full 20 px apart in 14 px type from
-     480 px. In English the row fits on one line from about 305 px up (with some 14 px to
-     spare from 320 px). The bounds are in rem, so enlarged text still grows. On a narrower
-     screen, with enlarged text or in a language with longer words, the row wraps between
-     links rather than running off the screen, and a word too long for a line of its own
-     breaks. */
+     in), 6.5 px apart in 13 px type at 375 px, and the full 20 px apart in 14 px type from
+     540 px. In English the row has some 45 px to spare at 320 px; in Polish, the longest
+     words that still fit, it is one line from 340 px up. The bounds are in rem, so enlarged
+     text still grows. On a narrower screen, with enlarged text or in a language with longer
+     words, the row wraps between links rather than running off the screen, and a word too
+     long for a line of its own breaks. */
   .vf-footer-links {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0 clamp(0.25rem, 10vw - 1.75rem, 1.25rem);
+    gap: 0 clamp(0.125rem, 8.4vw - 1.56rem, 1.25rem);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -7108,13 +7108,17 @@
     outline-offset: 3px;
   }
   /* "I Agree with Terms & Conditions": the whole row is the box's label and a 44px target;
-     its link is another, in an unseen margin of touch above and below its words. */
+     its link is another, in an unseen margin of touch above and below its words. The link's
+     words stay together, on a line of their own where the row is too narrow for both, so
+     that margin is always round all of them. */
   .vf-consent-terms {
     padding-block: 0.625rem;
     cursor: pointer;
   }
   .vf-consent-terms .vf-link {
     position: relative;
+    display: inline-block;
+    max-width: 100%;
   }
   .vf-consent-terms .vf-link::after {
     content: "";
@@ -7210,6 +7214,16 @@
     vertical-align: top;
     padding: 0.5rem 0.75rem 0.5rem 0;
     border-bottom: 1px solid var(--rule);
+  }
+  /* A narrow page (400% zoom, or larger text on a phone): a long word breaks at a hyphen, so
+     the table fits and no one has to scroll it sideways. Never a row's name, which can be a
+     cookie's. */
+  @media (max-width: 24em) {
+    .vf-agreement-table thead th,
+    .vf-agreement-table td {
+      -webkit-hyphens: auto;
+      hyphens: auto;
+    }
   }
   .vf-agreement-back {
     margin-top: 1rem;
