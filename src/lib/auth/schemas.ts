@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const PASSWORD_MIN_LENGTH = 12;
+export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 256;
 
 /**
@@ -12,7 +12,7 @@ export const PASSWORD_MAX_LENGTH = 256;
 export const PASSWORD_SPECIAL_REGEX = /[^A-Za-z0-9\s]/;
 
 export const PASSWORD_RULE_MESSAGE =
-  "Password must be at least 12 characters and include one uppercase letter, one lowercase letter, one number, and one special character.";
+  "Password must be at least 8 characters and include one uppercase letter, one lowercase letter, one number, and one special character.";
 
 /**
  * Check a password against the strength rules. Returns `null` when

@@ -660,9 +660,9 @@ export const fr: Dict = {
   "auth.toLogin": "Vous avez déjà un compte ? Connectez-vous.",
   "auth.mismatch": "Les mots de passe ne correspondent pas.",
   "auth.weakPassword":
-    "Le mot de passe doit comporter au moins 12 caractères et inclure une lettre majuscule, une lettre minuscule, un chiffre et un caractère spécial.",
+    "Le mot de passe doit comporter au moins 8 caractères et inclure une lettre majuscule, une lettre minuscule, un chiffre et un caractère spécial.",
   "auth.passwordRequirements":
-    "Utilisez au moins 12 caractères, dont une lettre majuscule, une lettre minuscule, un chiffre et un caractère spécial.",
+    "Utilisez au moins 8 caractères, dont une lettre majuscule, une lettre minuscule, un chiffre et un caractère spécial.",
   "auth.signOut": "Se déconnecter",
   "auth.forgot.title": "Mot de passe oublié",
   "auth.forgot.subtitle":

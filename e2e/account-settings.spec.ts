@@ -79,7 +79,7 @@ test("change password: the form is labelled, says the outcome, and the new passw
       - textbox "Current password"
       - text: New password
       - textbox "New password"
-      - paragraph: /Use at least 12 characters/
+      - paragraph: /Use at least 8 characters/
       - text: Re-type new password
       - textbox "Re-type new password"
       - button "Change password"

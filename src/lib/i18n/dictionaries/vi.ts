@@ -629,9 +629,9 @@ export const vi: Dict = {
   "auth.invalid": "Email hoặc mật khẩu không đúng.",
   "auth.mismatch": "Mật khẩu không khớp.",
   "auth.weakPassword":
-    "Mật khẩu phải có ít nhất 12 ký tự, gồm một chữ in hoa, một chữ thường, một chữ số và một ký tự đặc biệt.",
+    "Mật khẩu phải có ít nhất 8 ký tự, gồm một chữ in hoa, một chữ thường, một chữ số và một ký tự đặc biệt.",
   "auth.passwordRequirements":
-    "Dùng ít nhất 12 ký tự, gồm một chữ in hoa, một chữ thường, một chữ số và một ký tự đặc biệt.",
+    "Dùng ít nhất 8 ký tự, gồm một chữ in hoa, một chữ thường, một chữ số và một ký tự đặc biệt.",
   "auth.signOut": "Đăng xuất",
   "auth.forgot.title": "Quên mật khẩu",
   "auth.forgot.subtitle":

@@ -213,9 +213,9 @@ describe("POST /api/auth/register", () => {
     expect(res.headers.get("location")).toContain("error=weak");
   });
 
-  it("rejects passwords shorter than 12 characters (even when meeting every class)", async () => {
+  it("rejects passwords shorter than 8 characters (even when meeting every class)", async () => {
     const res = await POST(
-      buildRequest({ ...validBody, password: "Aa1!short", passwordConfirm: "Aa1!short" }),
+      buildRequest({ ...validBody, password: "Aa1!Pra", passwordConfirm: "Aa1!Pra" }),
     );
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toContain("error=weak");

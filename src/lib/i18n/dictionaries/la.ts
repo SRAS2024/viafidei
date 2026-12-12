@@ -640,9 +640,9 @@ export const la: Dict = {
   "auth.invalid": "Inscriptio electronica vel tessera recta non est.",
   "auth.mismatch": "Tesserae non congruunt.",
   "auth.weakPassword":
-    "Tessera saltem 12 signa habere debet, inter quae unam litteram maiusculam, unam litteram minusculam, unum numerum et unum signum speciale.",
+    "Tessera saltem 8 signa habere debet, inter quae unam litteram maiusculam, unam litteram minusculam, unum numerum et unum signum speciale.",
   "auth.passwordRequirements":
-    "Adhibe saltem 12 signa, inter quae unam litteram maiusculam, unam litteram minusculam, unum numerum et unum signum speciale.",
+    "Adhibe saltem 8 signa, inter quae unam litteram maiusculam, unam litteram minusculam, unum numerum et unum signum speciale.",
   "auth.signOut": "Exire",
   "auth.forgot.title": "Tessera oblita",
   "auth.forgot.subtitle":

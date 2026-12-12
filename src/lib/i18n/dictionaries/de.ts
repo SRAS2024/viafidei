@@ -644,9 +644,9 @@ export const de: Dict = {
   "auth.invalid": "E-Mail-Adresse oder Passwort ist falsch.",
   "auth.mismatch": "Die Passwörter stimmen nicht überein.",
   "auth.weakPassword":
-    "Das Passwort muss mindestens 12 Zeichen lang sein und einen Großbuchstaben, einen Kleinbuchstaben, eine Ziffer und ein Sonderzeichen enthalten.",
+    "Das Passwort muss mindestens 8 Zeichen lang sein und einen Großbuchstaben, einen Kleinbuchstaben, eine Ziffer und ein Sonderzeichen enthalten.",
   "auth.passwordRequirements":
-    "Verwenden Sie mindestens 12 Zeichen, darunter einen Großbuchstaben, einen Kleinbuchstaben, eine Ziffer und ein Sonderzeichen.",
+    "Verwenden Sie mindestens 8 Zeichen, darunter einen Großbuchstaben, einen Kleinbuchstaben, eine Ziffer und ein Sonderzeichen.",
   "auth.signOut": "Abmelden",
   "auth.forgot.title": "Passwort vergessen",
   "auth.forgot.subtitle":

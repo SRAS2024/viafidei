@@ -32,14 +32,14 @@ describe("password rule is enforced on every password form", () => {
     expect(src).toMatch(/PASSWORD_MIN_LENGTH|checkPasswordStrength/);
   });
 
-  it("no form inlines the password rule (no hardcoded `>= 12` checks)", () => {
-    // We allow the schema module to declare PASSWORD_MIN_LENGTH = 12.
+  it("no form inlines the password rule (no hardcoded `>= 8` or `>= 12` checks)", () => {
+    // We allow the schema module to declare PASSWORD_MIN_LENGTH = 8.
     // Other forms must use the imported constant rather than a magic
     // number.
     const files = [REGISTER_FORM, RESET_FORM];
     for (const path of files) {
       const src = readFileSync(path, "utf8");
-      const inlineCheck = /\blength\s*[<>]=?\s*12\b/.test(src);
+      const inlineCheck = /\blength\s*[<>]=?\s*(8|12)\b/.test(src);
       if (inlineCheck) {
         throw new Error(
           `${path.replace(process.cwd(), "")}: password length is hardcoded — use PASSWORD_MIN_LENGTH instead`,
