@@ -89,8 +89,13 @@ const del = (r: ReadingRef): SavedReadingOp => ({ op: "delete", key: readingKey(
 beforeEach(async () => {
   resetAgreementPrompt();
   await act(async () => {
-    useAccount.setState({ user: USER as never, agreementRequired: false, syncedUserId: "u1" });
-    useSavedReadings.getState().clear();
+    useAccount.setState({
+      user: USER as never,
+      agreementRequired: false,
+      syncedUserId: "u1",
+      settingsUserId: "u1",
+    });
+    forgetSavedReadings();
   });
 });
 afterEach(() => onAgreementPrompt(null));

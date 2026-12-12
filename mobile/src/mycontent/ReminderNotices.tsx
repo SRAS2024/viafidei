@@ -5,14 +5,32 @@ import { announce } from "@/a11y";
 import { Button, Notice } from "@/components";
 import { useT } from "@/i18n";
 import { askExactAlarms, exactAlarmsAllowed, permissionGranted } from "@/reminders/scheduler";
+import { useNotKept } from "@/store/phone";
+import { useReminders } from "@/store/reminders";
 import { space } from "@/theme/tokens";
 
 /**
- * Over the prayers whose reminders are on (as on Reminders since 1.0): notifications are not
- * allowed (with Open Settings), or, on Android, "Alarms & reminders" is off so they may come
- * some minutes late (with Allow exact times). Looked at again on each return to the app.
+ * Over the prayers: the phone cannot keep a change to them (they are kept nowhere else). Then,
+ * when reminders are on (as on Reminders since 1.0): notifications are not allowed (with Open
+ * Settings), or, on Android, "Alarms & reminders" is off so they may come some minutes late (with
+ * Allow exact times). Looked at again on each return to the app.
  */
 export function ReminderNotices({ anyOn }: { anyOn: boolean }) {
+  const t = useT();
+  const notKept = useNotKept(useReminders);
+  return (
+    <>
+      {notKept ? (
+        <View style={{ paddingBottom: space.close }}>
+          <Notice live tone="error" text={t("reminders.notKept")} testID="praying-not-kept" />
+        </View>
+      ) : null}
+      <NotificationNotices anyOn={anyOn} />
+    </>
+  );
+}
+
+function NotificationNotices({ anyOn }: { anyOn: boolean }) {
   const t = useT();
   const [denied, setDenied] = useState(false);
   const [inexact, setInexact] = useState(false);

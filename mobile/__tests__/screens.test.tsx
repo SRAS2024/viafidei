@@ -26,7 +26,7 @@ import { useAccount } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
 import { useLists } from "@/store/lists";
 import { hourReminders, useReminders } from "@/store/reminders";
-import { useSavedReadings } from "@/store/savedReadings";
+import { forgetSavedReadings, useSavedReadings } from "@/store/savedReadings";
 import { useSettings } from "@/store/settings";
 import { calendarChurchParam, calendarFacts } from "@/screens/CalendarParts";
 import { dailyTargetFor, licenceNameFrom } from "@/screens/ItemScreen";
@@ -929,7 +929,7 @@ describe("Calendar day (Today's parts)", () => {
     const said = jest
       .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
       .mockImplementation(() => undefined);
-    await act(async () => useSavedReadings.getState().clear());
+    await act(async () => forgetSavedReadings());
     try {
       await openInApp("/calendar?date=2026-11-28&part=readings");
       const box = await screen.findByRole("togglebutton", { name: "Save" });
@@ -981,7 +981,7 @@ describe("Calendar day (Today's parts)", () => {
       // Later tests spy on the same functions and read their first call.
       alert.mockRestore();
       said.mockRestore();
-      await act(async () => useSavedReadings.getState().clear());
+      await act(async () => forgetSavedReadings());
     }
   });
 

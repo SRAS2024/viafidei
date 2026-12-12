@@ -129,7 +129,7 @@ jest.mock("@/api", () => ({
 // What waited for the acceptance (settings, favorites) has its own tests.
 jest.mock("@/sync/account", () => ({
   adoptPhoneSettings: jest.fn(),
-  resetSettingsSync: jest.fn(),
+  resetSync: jest.fn(),
   sendWhatWaits: () => null,
   setAccountApi: jest.fn(),
   startAccountSync: jest.fn(),

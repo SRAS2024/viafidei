@@ -14,11 +14,11 @@ import {
   type Playlist,
   type Snapshot,
 } from "@/audio";
-import { isDone, READINGS_SESSION, useCompletions } from "@/inbox/completions";
+import { forgetCompletions, isDone, READINGS_SESSION, useCompletions } from "@/inbox/completions";
 import { completeSession, undoSession } from "@/inbox/session";
 import { addDays, type Reminder } from "@/reminders/model";
 import { useAccount } from "@/store/account";
-import { usePrayerDays } from "@/store/prayerDays";
+import { forgetPrayerDays, usePrayerDays } from "@/store/prayerDays";
 import { useReminders } from "@/store/reminders";
 import { recordKeptOpen, watchPrayAlong } from "@/streak/record";
 import { streakHere } from "@/streak/useStreak";
@@ -88,8 +88,8 @@ beforeEach(() => {
   mockZone = "America/New_York";
   useAccount.setState({ user: EMMA, agreementRequired: false });
   useReminders.setState({ items: [MORNING, EVENING, ROSARY, HOUR, MOMENT] });
-  useCompletions.getState().clear();
-  store().forget();
+  forgetCompletions();
+  forgetPrayerDays();
 });
 afterEach(() => {
   jest.restoreAllMocks();
@@ -400,7 +400,7 @@ describe("Pray along", () => {
     p.clipEnds();
     expect(days()).toEqual(["2026-12-13", TODAY]);
     // Prayed again the next morning, it counts for that day only.
-    store().forget();
+    forgetPrayerDays();
     jest.setSystemTime(Date.parse("2026-12-14T13:00:00.000Z"));
     await p.start();
     p.clipEnds();

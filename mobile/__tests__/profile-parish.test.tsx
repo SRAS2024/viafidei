@@ -1705,7 +1705,8 @@ describe("Profile", () => {
     emailVerified: true,
     photoUrl: null,
   };
-  const signIn = () => act(async () => useAccount.setState({ user: EMMA, syncedUserId: "u1" }));
+  const signIn = () =>
+    act(async () => useAccount.setState({ user: EMMA, syncedUserId: "u1", settingsUserId: "u1" }));
   /** The test ids drawn in a page, in the order they are drawn (and read) in. */
   const idsIn = (element: unknown): string[] => {
     if (typeof element === "string") return [];
@@ -1814,6 +1815,7 @@ describe("Profile", () => {
       useAccount.setState({
         user: { ...EMMA, firstName: "", lastName: "" },
         syncedUserId: "u1",
+        settingsUserId: "u1",
       }),
     );
     await renderRouter(APP, { initialUrl: "/profile" });
@@ -2023,7 +2025,12 @@ describe("Profile", () => {
   it("an Agreement waiting to be accepted is offered in Profile settings (Not now leaves it there), never on Profile", async () => {
     // Nothing of it was loaded (no connection): it waits all the same.
     await act(async () =>
-      useAccount.setState({ user: EMMA, syncedUserId: "u1", agreementRequired: true }),
+      useAccount.setState({
+        user: EMMA,
+        syncedUserId: "u1",
+        settingsUserId: "u1",
+        agreementRequired: true,
+      }),
     );
     const r = await renderRouter(APP, { initialUrl: "/profile" });
     expect(await screen.findByRole("header", { name: "Emma Dawson" })).toBeTruthy();

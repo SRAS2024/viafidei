@@ -1,8 +1,7 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
 
 import type { ReminderKind } from "@/reminders/model";
+import { changeKept, persist } from "@/store/phone";
 
 /**
  * The notifications inbox (1.2 contract): what the bell on Explore lists, newest first. Stream D
@@ -45,7 +44,6 @@ type InboxState = {
   /** Moves the last look forward (never back). */
   setCheckedAt: (iso: string) => void;
   remove: (id: string) => void;
-  clear: () => void;
 };
 
 export function cleanInbox(persisted: unknown): InboxEntry[] {
@@ -89,12 +87,10 @@ export const useInbox = create<InboxState>()(
         if (!was || was < iso) set({ checkedAt: iso });
       },
       remove: (id) => set({ entries: get().entries.filter((e) => e.id !== id) }),
-      clear: () => set({ entries: [] }),
     }),
     {
       name: INBOX_STORAGE_KEY,
       version: 1,
-      storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({ entries: s.entries, checkedAt: s.checkedAt }),
       merge: (persisted, current) => {
         const checkedAt = (persisted as { checkedAt?: unknown } | null)?.checkedAt;
@@ -110,6 +106,11 @@ export const useInbox = create<InboxState>()(
     },
   ),
 );
+
+/** The account was deleted: the bell's list is empty. */
+export function forgetInbox(): void {
+  changeKept(useInbox, () => ({ entries: [] }));
+}
 
 /** How many entries the bell has not shown yet (its red dot is any). */
 export function useUnreadCount(): number {

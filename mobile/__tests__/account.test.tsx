@@ -12,6 +12,7 @@ import { Session, type SecretStore } from "@/api/session";
 import { strongPassword } from "@/account/forms";
 import { accountErrorText, minutesFrom, networkHeldText } from "@/account/messages";
 import { agreementBlocks, agreementParts } from "@/screens/LegalText";
+import { FOLLOWING, type UnsentSettings } from "@/store/account";
 import { ageFrom } from "../app/account/sign-up";
 import { translate, type Locale, type MessageKey, type Translate } from "@/i18n";
 import { mergeFavorites, settingsFromServer, settingsPatchFor } from "@/sync/account";
@@ -649,8 +650,9 @@ describe("withdrawn favorites and My parish from the account", () => {
     expect(settingsFromServer(base, ["en-US"])).not.toHaveProperty("parishNotice");
   });
 
-  it("My parish is sent only when the member changed it; a dismissal only when there is one", () => {
+  it("only what the member changed here is sent; a dismissal only when there is one", () => {
     const s = {
+      church: "roman" as const,
       locale: null,
       prayerLanguage: null,
       appearance: "dark" as const,
@@ -665,26 +667,18 @@ describe("withdrawn favorites and My parish from the account", () => {
         url: "",
       },
     };
-    const quiet = settingsPatchFor(s, ["en-US"], { parishChanged: false, dismissNotice: false });
-    expect(quiet).toEqual({
-      language: "en",
-      prayerLanguage: null,
-      theme: "dark",
-      audioVoice: "female",
-      audioRate: 1,
+    const none = { settings: [], parish: false, church: false, notice: null };
+    const patch = (changed: Partial<UnsentSettings>, over: { myParish?: null } = {}) =>
+      settingsPatchFor({ ...s, ...over }, ["en-US"], { ...none, ...changed });
+    expect(patch({})).toEqual({});
+    expect(patch({ settings: ["appearance"] })).toEqual({ theme: "dark" });
+    expect(patch({ settings: FOLLOWING })).toEqual({
+      ...{ language: "en", prayerLanguage: null, theme: "dark" },
+      ...{ audioVoice: "female", audioRate: 1 },
     });
-    expect(quiet).not.toHaveProperty("myParish");
-    expect(
-      settingsPatchFor(s, ["en-US"], { parishChanged: true, dismissNotice: false }).myParish,
-    ).toEqual({ id: "p2" });
-    expect(
-      settingsPatchFor({ ...s, myParish: null }, ["en-US"], {
-        parishChanged: true,
-        dismissNotice: false,
-      }).myParish,
-    ).toBeNull();
-    expect(
-      settingsPatchFor(s, ["en-US"], { parishChanged: false, dismissNotice: true }),
-    ).toMatchObject({ myParishWithdrawn: null });
+    expect(patch({ parish: true })).toEqual({ myParish: { id: "p2" } });
+    expect(patch({ parish: true }, { myParish: null })).toEqual({ myParish: null });
+    expect(patch({ church: true })).toEqual({ church: "roman" });
+    expect(patch({ notice: "p9" })).toEqual({ myParishWithdrawn: null });
   });
 });

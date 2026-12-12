@@ -12,7 +12,7 @@ import { ApiError } from "@/api/errors";
 import { useCompletions } from "@/inbox/completions";
 import { useInbox } from "@/inbox/store";
 import { useAccount } from "@/store/account";
-import { useFavorites } from "@/store/favorites";
+import { forgetFavorites, useFavorites } from "@/store/favorites";
 import { forgetGoals, useGoals } from "@/store/goals";
 import { forgetJournals, useJournals } from "@/store/journals";
 import { useLists } from "@/store/lists";
@@ -21,10 +21,10 @@ import { forgetPrayerDays, usePrayerDays } from "@/store/prayerDays";
 import { addDays } from "@/reminders/model";
 import { todayHere } from "@/reminders/useToday";
 import { useReminders } from "@/store/reminders";
-import { forgetSavedReadings, useSavedReadings } from "@/store/savedReadings";
+import { forgetSavedReadings, readingKey, useSavedReadings } from "@/store/savedReadings";
 import { useSettings } from "@/store/settings";
 import { useTerms } from "@/store/terms";
-import { resetSettingsSync, setAccountApi, startAccountSync } from "@/sync/account";
+import { setAccountApi, startAccountSync } from "@/sync/account";
 
 const EMMA = {
   id: "u-emma-words",
@@ -43,10 +43,8 @@ const MARCUS = {
 const AT = "2026-12-12T08:00:00.000Z";
 const TODAY = todayHere();
 const YESTERDAY = addDays(TODAY, -1);
-const HER_READING = {
-  ...{ date: TODAY, church: "roman-catholic", mass: null, variant: null },
-  ...{ title: "reading-words", savedAt: AT },
-};
+const REF = { date: TODAY, church: "roman-catholic", mass: null, variant: null };
+const HER_READING = { ...REF, title: "reading-words", savedAt: AT };
 
 /** What an account has: Emma's, or nothing. */
 const hers = <T>(has: T[]): T[] => (useAccount.getState().user?.id === EMMA.id ? has : []);
@@ -83,8 +81,19 @@ const mockApi = {
   changePrayerDays: () => mockAnswer(hers([TODAY, YESTERDAY])),
 } as unknown as AccountApi;
 
+/** Emma's goal as the server has it once her step is ticked there. */
+const mockGoal = {
+  ...{ id: "g1-words", title: "goal-words", description: null, status: "active", dueDate: null },
+  ...{ completedAt: null, createdAt: "2026-12-12T08:00:00.000Z" },
+  updatedAt: "2026-12-12T08:00:00.000Z",
+  checklist: [{ id: "s1", label: "step-words", isCompleted: true }],
+};
+
 jest.mock("@/api/index", () => ({
-  getApiClient: () => ({ send: () => mockAnswer({ items: [], page: { count: 1 } }) }),
+  getApiClient: () => ({
+    send: (method: string) =>
+      mockAnswer(method === "PATCH" ? { goal: mockGoal } : { items: [], page: { count: 1 } }),
+  }),
   getAccountApi: () => mockApi,
   getSession: () => ({ signedIn: async () => true }),
   setOnSignedOut: () => undefined,
@@ -103,6 +112,7 @@ const FILL: Record<string, () => void> = {
       user: EMMA,
       agreementRequired: false,
       syncedUserId: EMMA.id,
+      settingsUserId: EMMA.id,
       previous: null,
       emailUnsentFor: EMMA.id,
     }),
@@ -152,7 +162,7 @@ const FILL: Record<string, () => void> = {
     useSavedReadings.setState({
       owner: EMMA.id,
       items: [HER_READING as never],
-      pending: [],
+      pending: [{ op: "put", key: readingKey(REF), ref: REF, title: "day-words" }],
     }),
   "viafidei-prayer-days": () =>
     usePrayerDays.setState({
@@ -243,15 +253,15 @@ beforeEach(async () => {
   forgetMilestones();
   forgetSavedReadings();
   forgetPrayerDays();
-  useFavorites.getState().clearAll();
+  forgetFavorites();
   useLists.setState({ lists: { prayers: { filter: null, q: "search-words" } } });
   setAccountApi(mockApi);
   stopSync = startAccountSync();
   await act(async () => {
     for (const fill of Object.values(FILL)) fill();
   });
-  // Filled for the test, not by the member: nothing of it is on its way to the account.
-  resetSettingsSync();
+  // Filled for the test, not changed by the member: no setting is on its way to the account.
+  useAccount.getState().setUnsent(null);
 });
 afterEach(() => stopSync());
 
@@ -272,26 +282,50 @@ it("every store that the phone keeps is filled here, or keeps nothing of a membe
   );
 });
 
+/** Without internet: a step ticked and a reading saved, and then Log out. */
+async function leaveOffline() {
+  mockOnline = false;
+  FILL["viafidei-goals"]!();
+  FILL["viafidei-saved-readings"]!();
+  await signOut();
+}
+
 describe.each([
-  ["Log out", () => signOut()],
-  ["Log out without internet", () => ((mockOnline = false), signOut())],
-  ["Log out of every device", () => signOutEverywhere()],
-])("%s", (_name, leave) => {
+  ["Log out", () => signOut(), false],
+  ["Log out without internet", leaveOffline, true],
+  ["Log out of every device", () => signOutEverywhere(), false],
+])("%s", (_name, leave, waits) => {
   it("takes everything that only the member may read off the phone", async () => {
     await act(async () => void (await leave()));
     // What stays is what the app says: the favorites, the parish and this phone's reminders with
     // what they rang; and, for the same member only, whose that is and what was prayed here.
     const kept = await phone();
-    expect(holding(kept)).toEqual([
-      "viafidei-account",
-      "viafidei-completions",
-      "viafidei-favorites",
-      "viafidei-inbox",
-      "viafidei-prayer-days",
-      "viafidei-reminders",
-      "viafidei-settings",
-      "viafidei-terms",
-    ]);
+    expect(holding(kept)).toEqual(
+      [
+        "viafidei-account",
+        "viafidei-completions",
+        "viafidei-favorites",
+        "viafidei-inbox",
+        "viafidei-prayer-days",
+        "viafidei-reminders",
+        "viafidei-settings",
+        "viafidei-terms",
+        // What could not be sent any more waits for her next login: no goal, no list of readings.
+        ...(waits ? ["viafidei-goals", "viafidei-saved-readings"] : []),
+      ].sort(),
+    );
+    const state = (name: string) => JSON.parse(kept[name]!).state as Record<string, unknown>;
+    expect(state("viafidei-goals")).toEqual({
+      owner: waits ? EMMA.id : null,
+      ticks: waits ? [{ goalId: "g1-words", stepId: "s1", isCompleted: true }] : [],
+      ...{ current: [], completed: [], fetched: { current: false, completed: false } },
+      ...{ drafts: {}, steps: {} },
+    });
+    expect(state("viafidei-saved-readings")).toEqual({
+      owner: waits ? EMMA.id : null,
+      items: [],
+      pending: waits ? [expect.objectContaining({ op: "put", title: "day-words" })] : [],
+    });
     // The account has every day of the streak: none is kept here.
     expect(usePrayerDays.getState()).toMatchObject({ days: [], pending: {} });
     for (const gone of ["title-words", "goal-words", "milestone-words", "reading-words", "unsaved"])

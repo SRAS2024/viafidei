@@ -42,6 +42,7 @@ import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { useNotificationTaps } from "@/inbox/useNotificationTaps";
 import { useOnboarding } from "@/onboarding/plan";
 import { useAccount } from "@/store/account";
+import { storesRead, whenStoresRead } from "@/store/phone";
 import { useSettings } from "@/store/settings";
 import { ThemeProvider, useTheme } from "@/theme";
 import { light, space } from "@/theme/tokens";
@@ -49,17 +50,22 @@ import { light, space } from "@/theme/tokens";
 holdSplash();
 const SPLASH_HOLD_MAX_MS = 4000;
 
-/** The splash stays until saved settings are read, so the first frame is already in the right look. */
-function useSettingsHydrated(): boolean {
-  const [ready, setReady] = useState(() => useSettings.persist.hasHydrated());
+/**
+ * The splash stays until everything kept on this phone has been read: the first frame is already
+ * in the right look, and no page opens on an empty store that is about to be filled (a form
+ * would not find the words left in it). A phone that does not answer holds nobody up.
+ */
+function useStoresRead(): boolean {
+  const [ready, setReady] = useState(storesRead);
   useEffect(() => {
-    const unsub = useSettings.persist.onFinishHydration(() => setReady(true));
+    if (ready) return undefined;
+    const forget = whenStoresRead(() => setReady(true));
     const cap = setTimeout(() => setReady(true), SPLASH_HOLD_MAX_MS);
     return () => {
-      unsub();
+      forget();
       clearTimeout(cap);
     };
-  }, []);
+  }, [ready]);
   return ready;
 }
 
@@ -202,9 +208,9 @@ function Navigation({ gate }: { gate: Gate }) {
 }
 
 export default function RootLayout() {
-  const hydrated = useSettingsHydrated();
-  // Under the splash: the saved settings and account, then who is signed in (the Keychain).
-  const gate = useRootGate(hydrated);
+  const read = useStoresRead();
+  // Under the splash: what is kept on this phone, then who is signed in (the Keychain).
+  const gate = useRootGate(read);
   useEffect(() => {
     if (!gate.ready) return undefined;
     // Signed in, the tabs come at once: the splash goes now. Signed out, the landing lets it go

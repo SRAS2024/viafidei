@@ -7,6 +7,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { addDays } from "@/reminders/model";
+import { PATIENCE_MS } from "@/store/phone";
 import {
   cleanPrayerDays,
   keepPrayerDaysOf,
@@ -49,14 +50,14 @@ const undo = (evidence: string, today = TODAY, owner = EMMA) =>
   store().takeBack(owner, today, (e) => e === evidence);
 /** The account's days are these, and nothing waits. */
 function synced(days: string[], owner = EMMA) {
-  store().forget();
+  forgetPrayerDays();
   store().answered(owner, days, null, dates);
 }
 
 beforeAll(async () => {
   await usePrayerDays.persist.rehydrate();
 });
-beforeEach(() => store().forget());
+beforeEach(() => forgetPrayerDays());
 
 describe("a prayer is prayed", () => {
   it("adds today, newest first, and waits for the account", () => {
@@ -188,7 +189,7 @@ describe("Mark as not prayed", () => {
     undo("open:/prayers/hail-mary");
     expect(store().days).toEqual(["2026-12-11"]);
     // Nor one lived and prayed a second time after it: from Sydney back to Los Angeles.
-    store().forget();
+    forgetPrayerDays();
     store().record(EMMA, {
       today: TODAY,
       days: [TODAY, "2026-12-11"],
@@ -553,13 +554,15 @@ describe("a prayer in the first moments after a launch", () => {
   });
 
   it("is recorded even when what was kept cannot be read", async () => {
-    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    jest.useFakeTimers({ now: Date.now() });
     const app = launch(async () => {
       throw new Error("disk");
     });
     app.whenPrayerDaysRead(() => app.usePrayerDays.getState().record(EMMA, todays));
-    await new Promise((r) => setImmediate(r));
-    expect(app.usePrayerDays.persist.hasHydrated()).toBe(false);
+    // The phone is asked several times before the streak begins anew (src/store/phone.ts).
+    await jest.advanceTimersByTimeAsync(PATIENCE_MS);
+    jest.useRealTimers();
+    expect(app.usePrayerDays.persist.hasHydrated()).toBe(true);
     expect(app.usePrayerDays.getState().days).toEqual([TODAY]);
   });
 });

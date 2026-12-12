@@ -9,23 +9,24 @@ import type { AgreementConsent, AgreementDoc, BirthAnswer, User } from "@/api/ac
 import { ApiError } from "@/api/errors";
 import { deviceLocaleTags, type MessageKey } from "@/i18n";
 import { resolveLocale } from "@/i18n/locales";
-import { useCompletions } from "@/inbox/completions";
-import { useInbox } from "@/inbox/store";
+import { forgetCompletions } from "@/inbox/completions";
+import { forgetInbox } from "@/inbox/store";
 import { setFarewell } from "@/onboarding/farewell";
 import { useAccount } from "@/store/account";
-import { favoriteKey, useFavorites } from "@/store/favorites";
-import { forgetGoals } from "@/store/goals";
+import { favoriteKey, forgetFavorites, useFavorites } from "@/store/favorites";
+import { forgetGoals, leaveGoals } from "@/store/goals";
 import { forgetJournals } from "@/store/journals";
 import { useLists } from "@/store/lists";
 import { forgetMilestones } from "@/store/milestones";
 import { forgetPrayerDays, keepPrayerDaysOf, leavePrayerDays } from "@/store/prayerDays";
-import { forgetSavedReadings } from "@/store/savedReadings";
+import { changeKept } from "@/store/phone";
+import { forgetSavedReadings, leaveSavedReadings } from "@/store/savedReadings";
 import { hourReminders, useReminders } from "@/store/reminders";
 import { DEFAULT_SETTINGS, useSettings } from "@/store/settings";
 import { useTerms } from "@/store/terms";
 import {
   adoptPhoneSettings,
-  resetSettingsSync,
+  resetSync,
   sendWhatWaits,
   setAccountApi,
   startAccountSync,
@@ -54,29 +55,24 @@ async function partingWith<T>(line: MessageKey | null, work: () => Promise<T>): 
 }
 
 /**
- * What is the member's alone, with every word typed and not saved: saved readings and journals
- * (1.3), goals with the steps ticked here, and milestones (1.4). It leaves the phone in this one
- * place whenever the account does: signing out, a deletion, or another member signing in.
- */
-function forgetTheirOwn(): void {
-  forgetSavedReadings();
-  forgetJournals();
-  forgetGoals();
-  forgetMilestones();
-}
-
-/**
- * Signed out (by the member, or by the server ending the session). The account's favorites
- * and parish stay on the phone, as signing out says, and the phone remembers whose they
- * are, so that a different account signing in here never receives them (handOver).
+ * Signed out (by the member, or by the server ending the session). What is the member's alone
+ * leaves the phone, with every word typed and not saved: journals, milestones, goals, saved
+ * readings and the days of prayer. The account's favorites and parish stay, as signing out says,
+ * and the phone remembers whose they are.
+ *
+ * What was changed here and could not be sent any more (1.4: a step ticked, a reading saved, a
+ * day of prayer; a favorite, a setting) waits here for the same member's next login, and
+ * goes to nobody else (handOver).
  */
 function forgetAccountHere(): void {
   const user = useAccount.getState().user;
   // Before the account goes, so the landing has it from its first frame.
   if (user) setFarewell(parting === undefined ? "account.loginEnded" : parting);
   useAccount.getState().clear();
-  forgetTheirOwn();
-  // So do the days of prayer it has; those it has not yet wait here for the same member (1.4).
+  forgetJournals();
+  forgetMilestones();
+  leaveGoals();
+  leaveSavedReadings();
   leavePrayerDays();
   if (user) {
     useAccount.getState().setPrevious({
@@ -85,41 +81,50 @@ function forgetAccountHere(): void {
       parishId: useSettings.getState().myParish?.id ?? null,
     });
   }
-  useFavorites.getState().forgetAccount();
-  resetSettingsSync();
+}
+
+/** Everything of an account that only it may have leaves the phone, what still waits included. */
+function forgetTheirOwn(): void {
+  forgetJournals();
+  forgetMilestones();
+  forgetGoals();
+  forgetSavedReadings();
+  forgetPrayerDays();
+  forgetCompletions();
+  resetSync();
 }
 
 /**
  * Before an account is set here (signing in or creating one): if a different account was
- * the last one signed out here, its favorites, its parish and its "no longer listed" notice
- * leave the phone first. They are that account's (it keeps them); none of it is sent to
- * this one. What was saved here while signed out stays, and goes to the account as before.
- * The same account signing in again keeps everything, merged as before.
+ * the last one signed out here, its favorites, its parish, its "no longer listed" notice, the
+ * prayers it marked as prayed and all that still waited for it leave the phone first. They are
+ * that account's (it keeps them); none of it is sent to this one. What was saved here while
+ * signed out stays, and goes to the account as before.
  *
- * 1.4: the prayers someone else marked as prayed, and the days of prayer their account has not
- * heard of, leave the phone too.
+ * The same account signing in again goes on where it left off: what it has not heard of is sent,
+ * and what was removed elsewhere meanwhile goes here too.
  */
 export function handOver(userId: string): void {
   const previous = useAccount.getState().previous;
-  if (keepPrayerDaysOf(userId) || (previous && previous.id !== userId)) {
-    useCompletions.getState().clear();
-  }
-  if (!previous) return;
   useAccount.getState().setPrevious(null);
-  if (previous.id === userId) return;
+  if (previous?.id === userId) return;
+  if (!previous) {
+    // Nobody is remembered, and nothing that waits may be anyone else's.
+    if (keepPrayerDaysOf(userId)) forgetTheirOwn();
+    resetSync();
+    return;
+  }
   forgetTheirOwn();
   const theirs = new Set(previous.favorites);
-  const fav = useFavorites.getState();
-  useFavorites.setState({
-    items: fav.items.filter((f) => !theirs.has(favoriteKey(f.type, f.slug))),
+  changeKept(useFavorites, ({ items = [] }) => ({
+    items: items.filter((f) => !theirs.has(favoriteKey(f.type, f.slug))),
     pending: [],
     synced: [],
-  });
-  const s = useSettings.getState();
-  useSettings.setState({
-    ...(previous.parishId && s.myParish?.id === previous.parishId ? { myParish: null } : {}),
-    ...(s.parishNotice?.source === "account" ? { parishNotice: null } : {}),
-  });
+  }));
+  changeKept(useSettings, ({ myParish, parishNotice }) => ({
+    ...(previous.parishId && myParish?.id === previous.parishId ? { myParish: null } : {}),
+    ...(parishNotice?.source === "account" ? { parishNotice: null } : {}),
+  }));
 }
 
 let booted = false;
@@ -305,8 +310,7 @@ const LAST_SEND_MS = 2000;
 
 /**
  * Before this phone's session ends: what still waits here goes to the account now, if that is a
- * matter of a moment (1.4). A day of prayer that cannot go stays here for the same member, and so
- * do the favorites; saved readings and the steps ticked leave the phone with the login.
+ * matter of a moment (1.4). What cannot go waits for the same member's next login here.
  */
 export async function sendWaiting(): Promise<void> {
   const going = sendWhatWaits();
@@ -439,28 +443,27 @@ export async function clearAccountDataHere(): Promise<void> {
   // data this is stands in `previous` by now.
   const { user, previous } = useAccount.getState();
   const gone = user?.id ?? previous?.id;
-  if (gone) useTerms.getState().forget(gone);
+  changeKept(useTerms, ({ told = [] }) => ({ told: told.filter((t) => t.userId !== gone) }));
   forgetUnsentEmail(gone);
   forgetAccountHere();
-  // Nothing of the deleted account is left to keep apart from the next one.
+  // Nothing of the deleted account is left to keep apart from the next one, or to be sent.
   useAccount.getState().setPrevious(null);
-  useFavorites.getState().clearAll();
-  forgetPrayerDays();
-  useCompletions.getState().clear();
-  useSettings.setState({
+  forgetTheirOwn();
+  forgetFavorites();
+  changeKept(useSettings, () => ({
     myParish: null,
     parishNotice: null,
     prayerLanguage: DEFAULT_SETTINGS.prayerLanguage,
     voice: DEFAULT_SETTINGS.voice,
     rate: DEFAULT_SETTINGS.rate,
-  });
-  useReminders.setState({
+  }));
+  changeKept(useReminders, () => ({
     items: hourReminders(),
     readings: { enabled: false, days: [], church: null, unavailable: false },
     scheduledTz: null,
-  });
+  }));
   // After the reminders: their leaving lists what had fired until now (src/inbox/feed.ts).
-  useInbox.getState().clear();
+  forgetInbox();
   useLists.setState({ lists: {} });
   const quietly = (f: () => Promise<unknown>) =>
     Promise.resolve()
@@ -471,7 +474,7 @@ export async function clearAccountDataHere(): Promise<void> {
     quietly(() => Notifications.dismissAllNotificationsAsync()),
   ]);
   // Again: a look at Notification Center that was on its way listed what was still in it.
-  useInbox.getState().clear();
+  forgetInbox();
 }
 
 /**

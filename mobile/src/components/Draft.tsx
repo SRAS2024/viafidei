@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 
 import { announceAfterClosing, useAnnounced } from "@/a11y";
 import { useT } from "@/i18n";
+import { useNotKept, type NamedStore } from "@/store/phone";
 import { Button } from "./Button";
 import { Notice } from "./Notice";
 import type { ScreenHandle } from "./Screen";
@@ -26,6 +27,16 @@ export function useKeptWords(keep: () => void, words: readonly unknown[]): void 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, words);
   useEffect(() => () => latest.current(), []);
+}
+
+/**
+ * While the phone does not take the words of such a form (its storage is full, for one), it says
+ * so, aloud too: only a save keeps them then. `store` is where the form's drafts are kept.
+ */
+export function NotKeptNotice({ store }: { store: NamedStore }) {
+  const t = useT();
+  if (!useNotKept(store)) return null;
+  return <Notice live tone="error" testID="draft-not-kept" text={t("drafts.notKept")} />;
 }
 
 /**

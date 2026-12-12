@@ -10,12 +10,17 @@ import { act } from "@testing-library/react-native";
 import type { AccountApi, ServerSettings, SettingsPatch } from "@/api/account";
 import { ApiError } from "@/api/errors";
 import { ACCOUNT_STORAGE_KEY, useAccount } from "@/store/account";
-import { useFavorites } from "@/store/favorites";
-import { useSavedReadings } from "@/store/savedReadings";
-import { DEFAULT_SETTINGS, useSettings, type MyParish } from "@/store/settings";
+import { forgetFavorites, useFavorites } from "@/store/favorites";
+import { forgetSavedReadings, useSavedReadings } from "@/store/savedReadings";
+import {
+  DEFAULT_SETTINGS,
+  SETTINGS_STORAGE_KEY,
+  useSettings,
+  type MyParish,
+} from "@/store/settings";
 import {
   adoptPhoneSettings,
-  resetSettingsSync,
+  resetSync,
   setAccountApi,
   startAccountSync,
   syncFavorites,
@@ -51,14 +56,18 @@ const ask = (what: string) =>
       refuse: reject,
     });
   });
+/** Every settings PATCH, as it was sent. */
+let patches: SettingsPatch[] = [];
 const server = {
   settings: () => ask("settings?"),
-  patchSettings: (p: SettingsPatch) =>
-    ask(
+  patchSettings: (p: SettingsPatch) => {
+    patches.push(p);
+    return ask(
       ["settings", p.theme, "myParish" in p ? `parish ${p.myParish?.id}` : ""]
         .filter(Boolean)
         .join(" "),
-    ),
+    );
+  },
   favorites: () => ask("favorites?"),
   putFavorite: (_t: string, slug: string) => ask(`favorite ${slug}`),
   deleteFavorite: (_t: string, slug: string) => ask(`no favorite ${slug}`),
@@ -114,13 +123,16 @@ beforeEach(async () => {
   calls = [];
   settingsOf = { "u-emma": of(), "u-marcus": of() };
   useSettings.setState({ ...DEFAULT_SETTINGS });
-  useFavorites.getState().clearAll();
-  useSavedReadings.getState().clear();
+  forgetFavorites();
+  forgetSavedReadings();
   setAccountApi(server);
   stop = () => undefined;
   // Emma has been signed in here before: her settings and favorites were merged then.
-  useAccount.setState({ user: EMMA, syncedUserId: EMMA.id, agreementRequired: false });
-  resetSettingsSync();
+  resetSync();
+  useAccount.setState({
+    ...{ user: EMMA, agreementRequired: false },
+    ...{ syncedUserId: EMMA.id, settingsUserId: EMMA.id },
+  });
 });
 afterEach(async () => {
   stop();
@@ -136,9 +148,9 @@ async function started() {
 }
 const leave = () => {
   useAccount.getState().clear();
-  useFavorites.getState().clearAll();
-  useSavedReadings.getState().clear();
-  resetSettingsSync();
+  forgetFavorites();
+  forgetSavedReadings();
+  resetSync();
 };
 
 describe("a setting changed here", () => {
@@ -152,7 +164,7 @@ describe("a setting changed here", () => {
     stop();
     const kept = await AsyncStorage.getItem(ACCOUNT_STORAGE_KEY);
     useAccount.setState({
-      unsent: { settings: false, parish: false, church: false, notice: null },
+      unsent: { settings: [], parish: false, church: false, notice: null },
     });
     await act(async () => {
       await AsyncStorage.setItem(ACCOUNT_STORAGE_KEY, kept!);
@@ -190,21 +202,21 @@ describe("a setting changed here", () => {
     await started();
     await act(async () => useSettings.getState().setMyParish(parish("saint-ann")));
     await pass(1000);
-    expect(open()).toEqual(["emma: settings light parish saint-ann"]);
+    expect(open()).toEqual(["emma: settings parish saint-ann"]);
     await act(async () => useSettings.getState().setMyParish(parish("saint-paul")));
     await pass(1000);
     await answer();
-    expect(open()).toEqual(["emma: settings light parish saint-paul"]);
+    expect(open()).toEqual(["emma: settings parish saint-paul"]);
     await answer();
     expect(useAccount.getState().unsent).toEqual({
-      ...{ settings: false, parish: false, church: false },
+      ...{ settings: [], parish: false, church: false },
       notice: null,
     });
     expect(useSettings.getState().myParish?.id).toBe("saint-paul");
   });
 
   it("right after signing in, before everything is merged: it is not taken back", async () => {
-    useAccount.setState({ syncedUserId: null });
+    useAccount.setState({ syncedUserId: null, settingsUserId: null });
     settingsOf["u-emma"] = of({ theme: "light", audioVoice: "male" });
     stop = startAccountSync();
     await pass();
@@ -218,9 +230,49 @@ describe("a setting changed here", () => {
     expect(useSettings.getState().appearance).toBe("dark");
   });
 
+  it("right after signing in, while the settings cannot be read: it goes alone, the rest is taken", async () => {
+    useAccount.setState({ syncedUserId: null, settingsUserId: null });
+    settingsOf["u-emma"] = of({ theme: "light", audioVoice: "male", audioRate: 1.5 });
+    stop = startAccountSync();
+    await pass();
+    await refuse(new ApiError("server_error", 500));
+    // The favorites could be read: the first sync has ended.
+    while (calls.length) await answer();
+    expect(useAccount.getState()).toMatchObject({ syncedUserId: EMMA.id, settingsUserId: null });
+    await act(async () => useSettings.getState().setAppearance("dark"));
+    await pass(1000);
+    expect(open()).toEqual(["emma: settings?"]);
+    await answer();
+    expect(useSettings.getState()).toMatchObject({ appearance: "dark", voice: "male", rate: 1.5 });
+    expect(open()).toEqual(["emma: settings dark"]);
+    expect(patches.at(-1)).toEqual({ theme: "dark" });
+  });
+
+  it("only what the member changed is sent, not what another device may have changed since", async () => {
+    await started();
+    await act(async () => {
+      useSettings.getState().setVoice("male");
+      useSettings.getState().setRate(1.25);
+    });
+    await pass(1000);
+    expect(patches.at(-1)).toEqual({ audioVoice: "male", audioRate: 1.25 });
+  });
+
+  it("what the phone kept, read later than the sync began, is not a change of the member's", async () => {
+    await started();
+    const kept = { state: { ...DEFAULT_SETTINGS, voice: "male" }, version: 1 };
+    await act(async () => {
+      await AsyncStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(kept));
+      await useSettings.persist.rehydrate();
+    });
+    expect(useSettings.getState().voice).toBe("male");
+    await pass(1000);
+    expect(open()).toEqual([]);
+  });
+
   it("a new account starts from the phone's settings, also when they could not go at once", async () => {
     useSettings.setState({ appearance: "dark" });
-    useAccount.setState({ user: MARCUS, syncedUserId: null });
+    useAccount.setState({ user: MARCUS, syncedUserId: null, settingsUserId: null });
     adoptPhoneSettings(MARCUS.id);
     stop = startAccountSync();
     await pass();
@@ -245,7 +297,7 @@ describe("the last member's changes are on their way as the next one signs in", 
     await pass(400);
     expect(open().sort()).toEqual(["emma: favorite one", "emma: reading 2026-12-12"]);
     leave();
-    useAccount.setState({ user: MARCUS, syncedUserId: MARCUS.id });
+    useAccount.setState({ user: MARCUS, syncedUserId: MARCUS.id, settingsUserId: MARCUS.id });
     await answer();
     await answer();
     expect(open()).toEqual([]);
@@ -261,7 +313,7 @@ describe("the last member's changes are on their way as the next one signs in", 
     await pass();
     expect(open()).toEqual(["emma: settings?", "emma: favorites?", "emma: readings?"]);
     leave();
-    useAccount.setState({ user: MARCUS, syncedUserId: MARCUS.id });
+    useAccount.setState({ user: MARCUS, syncedUserId: MARCUS.id, settingsUserId: MARCUS.id });
     settingsOf["u-marcus"] = of({ theme: "dark" });
     const his = Promise.all([syncSettings(), syncFavorites(), syncSavedReadings()]);
     await pass();
@@ -282,7 +334,7 @@ describe("the last member's changes are on their way as the next one signs in", 
     await pass(1000);
     expect(open()).toHaveLength(3);
     leave();
-    useAccount.setState({ user: MARCUS, syncedUserId: MARCUS.id });
+    useAccount.setState({ user: MARCUS, syncedUserId: MARCUS.id, settingsUserId: MARCUS.id });
     while (calls.length) await refuse(HELD);
     expect(useAccount.getState().agreementRequired).toBe(false);
   });

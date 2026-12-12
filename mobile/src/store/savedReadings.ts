@@ -1,17 +1,16 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
 
 import type { ReadingRef } from "@/api/account";
+import { changeKept, persist } from "./phone";
 import { CHURCHES } from "./settings";
 
 /**
  * Saved Readings (1.3, the Saved tab): the days' readings the member saved, kept with the
  * account (docs/api-v1.md §7.9) and cached here so the list opens offline. They belong to the
- * account signed in: the list goes when the member signs out, deletes the account or another
- * account signs in (`owner`). A change made here waits in `pending` (kept across launches)
- * until the account has it; src/sync/account.ts sends it at launch, on returning to the app
- * and shortly after the change.
+ * account signed in (`owner`): the list goes when the member signs out, deletes the account or
+ * another account signs in. A change made here waits in `pending` (kept across launches, and for
+ * the same member's next login) until the account has it; src/sync/account.ts sends it at launch,
+ * on returning to the app and shortly after the change.
  *
  * A reading is named as `GET /api/v1/readings` names it: the date, the Church, the Mass (only
  * "vigil": the day's Mass is the readings asked without one) and the formulary (`variant`).
@@ -70,8 +69,6 @@ type SavedReadingsState = {
   /** The result of a merge with the account. */
   replaceAll: (owner: string, items: SavedReading[], pending: SavedReadingOp[]) => void;
   setPending: (pending: SavedReadingOp[]) => void;
-  /** Signed out, account deleted, another account: nothing of this one stays here. */
-  clear: () => void;
 };
 
 const empty = (): Pick<SavedReadingsState, "owner" | "items" | "pending"> => ({
@@ -159,13 +156,12 @@ export const useSavedReadings = create<SavedReadingsState>()(
         }),
       replaceAll: (owner, items, pending) => set({ owner, items, pending }),
       setPending: (pending) => set({ pending }),
-      clear: () => set(empty()),
     }),
     {
       name: SAVED_READINGS_STORAGE_KEY,
       version: 1,
-      storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({ owner: s.owner, items: s.items, pending: s.pending }),
+      same: { items: readingKey, pending: (o) => o.key },
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Record<string, unknown>;
         return {
@@ -185,7 +181,17 @@ export function useIsReadingSaved(r: ReadingRef | null): boolean {
   return useSavedReadings((s) => key !== null && s.items.some((i) => readingKey(i) === key));
 }
 
-/** Signed out, account deleted or another account signed in: the list leaves this phone. */
+/**
+ * Signed out: the list leaves this phone; only what the account has not heard of stays, for the
+ * same member's next login here.
+ */
+export function leaveSavedReadings(): void {
+  changeKept(useSavedReadings, ({ owner = null, pending = [] }) =>
+    pending.length ? { ...empty(), owner, pending } : empty(),
+  );
+}
+
+/** Account deleted, or another account: nothing of this one stays here. */
 export function forgetSavedReadings(): void {
-  useSavedReadings.getState().clear();
+  changeKept(useSavedReadings, empty);
 }

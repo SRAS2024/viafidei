@@ -1,8 +1,7 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
 
 import { sortJournals, type JournalEntry, type JournalFields } from "@/journal/model";
+import { changeKept, persist } from "./phone";
 import { isText } from "./stored";
 
 /**
@@ -52,8 +51,6 @@ type JournalsState = {
   remove: (id: string) => void;
   setUnavailable: (unavailable: boolean) => void;
   setDraft: (key: string, draft: JournalDraft | null) => void;
-  /** Everything is forgotten (signed out, deleted, another account). */
-  clear: () => void;
 };
 
 export const JOURNALS_STORAGE_KEY = "viafidei-journals";
@@ -144,12 +141,10 @@ export const useJournals = create<JournalsState>()(
           const { [key]: _old, ...rest } = s.drafts;
           return { drafts: draft ? { ...rest, [key]: draft } : rest };
         }),
-      clear: () => set({ ...EMPTY }),
     }),
     {
       name: JOURNALS_STORAGE_KEY,
       version: 1,
-      storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({
         owner: s.owner,
         entries: s.entries,
@@ -190,7 +185,7 @@ export function draftToOpen(
   return left ? { key: left, draft: drafts[left]! } : null;
 }
 
-/** Tests and the account layer: forget every journal and draft on this phone. */
+/** Signed out, deleted, another account: every journal and draft leaves this phone. */
 export function forgetJournals(): void {
-  useJournals.getState().clear();
+  changeKept(useJournals, () => EMPTY);
 }

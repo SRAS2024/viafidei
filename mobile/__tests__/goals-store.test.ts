@@ -858,7 +858,11 @@ describe("what waits, once the server's goals are known", () => {
 });
 
 describe("kept on the phone", () => {
-  const read = async () => JSON.parse((await AsyncStorage.getItem(GOALS_STORAGE_KEY))!);
+  const read = async () => {
+    // Quick changes are written one after another.
+    await new Promise((r) => setImmediate(r));
+    return JSON.parse((await AsyncStorage.getItem(GOALS_STORAGE_KEY))!);
+  };
 
   it("the lists, the unsaved words and the waiting ticks; not what only this run knows", async () => {
     server.add({
@@ -963,11 +967,18 @@ describe("the phone forgets the goals with the account", () => {
     expect(server.goal("g1")!.checklist).toEqual([{ id: "s1", label: "Fish", isCompleted: true }]);
   });
 
+  /** What stays after a Log out that could not send the step ticked: which it is, and no word. */
+  const waits = {
+    ...empty,
+    owner: "u1",
+    ticks: [{ goalId: "g1", stepId: "s1", isCompleted: true }],
+  };
+
   it("offline too, and when the server does not answer: a moment later, and for good", async () => {
     await fill();
     server.down = OFFLINE;
     await act(async () => signOut());
-    expect(state()).toMatchObject(empty);
+    expect(state()).toMatchObject(waits);
 
     server.down = null;
     useAccount.setState({ user: EMMA as never });
@@ -982,16 +993,48 @@ describe("the phone forgets the goals with the account", () => {
       expect(state().ticks).toHaveLength(1);
       await act(async () => jest.advanceTimersByTimeAsync(200));
       await leaving;
-      expect(state()).toMatchObject(empty);
+      expect(state()).toMatchObject(waits);
       // The answer that comes at last brings nothing back.
       await act(async () => {
         go();
         await jest.advanceTimersByTimeAsync(0);
       });
-      expect(state()).toMatchObject(empty);
+      expect(state()).toMatchObject(waits);
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it("a step ticked offline before Log out is sent at the same member's next login", async () => {
+    await fill();
+    server.down = OFFLINE;
+    await act(async () => signOut());
+    server.down = null;
+    server.log = [];
+    handOver("u1");
+    useAccount.setState({ user: EMMA as never });
+    await act(async () => syncGoalTicks());
+    expect(server.goal("g1")!.checklist[0]!.isCompleted).toBe(true);
+    // One goal alone is not her list: that has not been asked for yet.
+    expect(state()).toMatchObject({ ...empty, owner: "u1" });
+    await refreshGoals("current");
+    expect(state().current.map((g) => g.id)).toEqual(["g1"]);
+  });
+
+  it.each([
+    ["another member signs in", async () => handOver("u2")],
+    ["her account is deleted", async () => clearAccountDataHere()],
+  ])("what was ticked offline goes for good when %s", async (_name, gone) => {
+    await fill();
+    server.down = OFFLINE;
+    await act(async () => signOut());
+    server.down = null;
+    server.log = [];
+    await act(async () => gone());
+    expect(state()).toMatchObject(empty);
+    useAccount.setState({ user: MARCUS as never });
+    await syncGoalTicks();
+    expect(server.log).toEqual([]);
   });
 
   it("when the account is deleted", async () => {

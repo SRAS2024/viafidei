@@ -9,16 +9,15 @@
  * voice (when online). Until that is done, offline pray-along plays the voice it was
  * downloaded in (the player says so); the old voice's clips go once the new set is complete.
  */
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Directory, File, Paths } from "expo-file-system";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
 
 import { getApiClient } from "@/api";
 import type { ItemDetail } from "@/api/types";
 import { prayAlongQuery, type Playlist, type PrayAlongTarget } from "@/audio";
 import { deviceLocaleTags } from "@/i18n";
 import { resolveLocale } from "@/i18n/locales";
+import { persist } from "@/store/phone";
 import { useSettings } from "@/store/settings";
 import { deleteClip, downloadClip } from "./clips";
 
@@ -117,8 +116,8 @@ export const useDownloads = create<DownloadsState>()(
     {
       name: "viafidei-downloads",
       version: 1,
-      storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({ items: s.items }),
+      same: { items: (d) => downloadKey(d.type, d.slug) },
       merge: (persisted, current) => {
         const raw = (persisted as { items?: unknown })?.items;
         const items = Array.isArray(raw)

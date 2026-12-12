@@ -1,11 +1,13 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
 
 import type { ItemType } from "@/api/types";
 import { useAccount } from "./account";
+import { changeKept, persist } from "./phone";
 
-/** A favorite kept on this phone (part C syncs it with the account's favorites). */
+/**
+ * A favorite kept on this phone (src/sync/account.ts keeps it in step with the account's). There
+ * may be any number of them.
+ */
 export type Favorite = {
   id: string;
   type: ItemType;
@@ -36,8 +38,6 @@ type FavoritesState = {
   remove: (type: ItemType, slug: string) => void;
   /** The result of a merge with the account. */
   replaceAll: (items: Favorite[], synced: string[], pending: FavoriteOp[]) => void;
-  /** Signed out: the favorites stay on the phone, the account bookkeeping goes. */
-  forgetAccount: () => void;
   /** Its page answered 410: kept, marked "no longer listed" (with the parish's reason). */
   markWithdrawn: (type: string, slug: string, reason: string | null) => void;
   /**
@@ -49,18 +49,15 @@ type FavoritesState = {
     from: { type: string; slug: string },
     to: { id: string; type: ItemType; slug: string; title: string; subtitle?: string },
   ) => void;
-  /** The account was deleted: no favorite stays on the phone. */
-  clearAll: () => void;
 };
 
 function withOp(pending: FavoriteOp[], op: FavoriteOp): FavoriteOp[] {
   if (!useAccount.getState().user) return pending;
   const rest = pending.filter((p) => !(p.type === op.type && p.slug === op.slug));
-  return [...rest, op].slice(-1000);
+  return [...rest, op];
 }
 
 export const FAVORITES_STORAGE_KEY = "viafidei-favorites";
-const MAX = 500;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,199}$/i;
 
 function cleanWithdrawn(v: unknown): Favorite["withdrawn"] {
@@ -88,31 +85,26 @@ export function cleanFavorites(persisted: unknown): Favorite[] {
       const { withdrawn, ...rest } = f;
       const w = cleanWithdrawn(withdrawn);
       return w ? { ...rest, withdrawn: w } : rest;
-    })
-    .slice(0, MAX);
+    });
 }
 
 function cleanOps(persisted: unknown): FavoriteOp[] {
   const p = (persisted && typeof persisted === "object" ? persisted : {}) as { pending?: unknown };
   if (!Array.isArray(p.pending)) return [];
-  return p.pending
-    .filter(
-      (o): o is FavoriteOp =>
-        Boolean(o) &&
-        typeof o === "object" &&
-        ((o as FavoriteOp).op === "put" || (o as FavoriteOp).op === "delete") &&
-        typeof (o as FavoriteOp).type === "string" &&
-        typeof (o as FavoriteOp).slug === "string" &&
-        SLUG.test((o as FavoriteOp).slug),
-    )
-    .slice(-1000);
+  return p.pending.filter(
+    (o): o is FavoriteOp =>
+      Boolean(o) &&
+      typeof o === "object" &&
+      ((o as FavoriteOp).op === "put" || (o as FavoriteOp).op === "delete") &&
+      typeof (o as FavoriteOp).type === "string" &&
+      typeof (o as FavoriteOp).slug === "string" &&
+      SLUG.test((o as FavoriteOp).slug),
+  );
 }
 
 function cleanSynced(persisted: unknown): string[] {
   const p = (persisted && typeof persisted === "object" ? persisted : {}) as { synced?: unknown };
-  return Array.isArray(p.synced)
-    ? p.synced.filter((k): k is string => typeof k === "string").slice(0, 5000)
-    : [];
+  return Array.isArray(p.synced) ? p.synced.filter((k): k is string => typeof k === "string") : [];
 }
 
 export const favoriteKey = (type: string, slug: string) => `${type}:${slug}`;
@@ -133,7 +125,7 @@ export const useFavorites = create<FavoritesState>()(
           return false;
         }
         set({
-          items: [{ ...f, savedAt: new Date().toISOString() }, ...get().items].slice(0, MAX),
+          items: [{ ...f, savedAt: new Date().toISOString() }, ...get().items],
           pending: withOp(get().pending, { op: "put", type: f.type, slug: f.slug }),
         });
         return true;
@@ -147,8 +139,7 @@ export const useFavorites = create<FavoritesState>()(
           pending: withOp(get().pending, { op: "delete", type, slug }),
         }),
       replaceAll: (items, synced, pending) =>
-        set({ items: cleanFavorites({ items }), synced: synced.slice(0, 5000), pending }),
-      forgetAccount: () => set({ pending: [], synced: [] }),
+        set({ items: cleanFavorites({ items }), synced, pending }),
       markWithdrawn: (type, slug, reason) => {
         if (!get().items.some((x) => x.type === type && x.slug === slug)) return;
         set({
@@ -184,13 +175,15 @@ export const useFavorites = create<FavoritesState>()(
           ),
         });
       },
-      clearAll: () => set({ items: [], pending: [], synced: [] }),
     }),
     {
       name: FAVORITES_STORAGE_KEY,
       version: 2,
-      storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({ items: s.items, pending: s.pending, synced: s.synced }),
+      same: {
+        items: (f) => favoriteKey(f.type, f.slug),
+        pending: (o) => favoriteKey(o.type, o.slug),
+      },
       migrate: (persisted) => ({ items: cleanFavorites(persisted), pending: [], synced: [] }),
       merge: (persisted, current) => ({
         ...current,
@@ -201,6 +194,11 @@ export const useFavorites = create<FavoritesState>()(
     },
   ),
 );
+
+/** The account was deleted: no favorite stays on the phone, and nothing waits to be sent. */
+export function forgetFavorites(): void {
+  changeKept(useFavorites, () => ({ items: [], pending: [], synced: [] }));
+}
 
 export function useIsFavorite(type: string | undefined, slug: string | undefined): boolean {
   return useFavorites((s) => s.items.some((x) => x.type === type && x.slug === slug));

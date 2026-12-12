@@ -1,0 +1,9 @@
+import type { V14HDict } from "./en";
+
+export const v14htl: V14HDict = {
+  "drafts.notKept":
+    "Hindi maitabi ng device na ito ngayon ang isinusulat mo. Baka puno na ang storage nito. I-save muna bago umalis sa pahinang ito.",
+  "reminders.notKept":
+    "Hindi maitabi ng device na ito ngayon ang mga pagbabago sa iyong mga paalala. Baka puno na ang storage nito. Magbakante ng espasyo para hindi mawala ang mga ito.",
+  "reminders.last": "Buksan ang Via Fidei para patuloy mong matanggap ang paalalang ito.",
+};

@@ -1,8 +1,7 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
 
 import { addDays } from "@/reminders/model";
+import { changeKept, persist } from "@/store/phone";
 
 /**
  * The prayers marked complete (1.2): a prayer opened from its reminder, or from My Content,
@@ -65,7 +64,6 @@ type CompletionsState = {
   uncomplete: (id: string, date: string) => void;
   /** The prayer left My Content: its marks go with it. */
   forget: (id: string) => void;
-  clear: () => void;
 };
 
 export const useCompletions = create<CompletionsState>()(
@@ -84,17 +82,21 @@ export const useCompletions = create<CompletionsState>()(
       uncomplete: (id, date) =>
         set({ items: get().items.filter((c) => !(c.id === id && c.date === date)) }),
       forget: (id) => set({ items: get().items.filter((c) => c.id !== id) }),
-      clear: () => set({ items: [] }),
     }),
     {
       name: COMPLETIONS_STORAGE_KEY,
       version: 1,
-      storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({ items: s.items }),
+      same: { items: (c) => `${c.id}|${c.date}` },
       merge: (persisted, current) => ({ ...current, items: cleanCompletions(persisted) }),
     },
   ),
 );
+
+/** Another member, or the account was deleted: no prayer stays marked on this phone. */
+export function forgetCompletions(): void {
+  changeKept(useCompletions, () => ({ items: [] }));
+}
 
 /** True while `id` is marked prayed on `date` (re-renders when that changes). */
 export function useDone(id: string, date: string): boolean {

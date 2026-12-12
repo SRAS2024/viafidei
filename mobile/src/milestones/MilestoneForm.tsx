@@ -10,6 +10,7 @@ import {
   DraftNotice,
   FailureNotice,
   FormPanel,
+  NotKeptNotice,
   Screen,
   TextField,
   useKeptWords,
@@ -170,6 +171,7 @@ export function MilestoneForm() {
         {restored ? (
           <DraftNotice testID="milestone" page={page} disabled={saving} onDiscard={discard} />
         ) : null}
+        <NotKeptNotice store={useMilestones} />
         <TextField
           ref={titleRef}
           testID="milestone-title"

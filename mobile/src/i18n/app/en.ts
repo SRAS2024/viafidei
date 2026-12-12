@@ -20,6 +20,7 @@ import { v14den } from "./parts/v14d/en";
 import { v14een } from "./parts/v14e/en";
 import { v14fen } from "./parts/v14f/en";
 import { v14gen } from "./parts/v14g/en";
+import { v14hen } from "./parts/v14h/en";
 
 /** The 1.0 words. Frozen after M0: a stream changes one by an override in its own part. */
 const base = {
@@ -323,6 +324,7 @@ export const en = {
   ...v14een,
   ...v14fen,
   ...v14gen,
+  ...v14hen,
 } as const;
 
 export type AppKey = keyof typeof en;

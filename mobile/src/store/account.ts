@@ -1,32 +1,37 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
 
 import type { AgreementStanding, User } from "@/api/account";
+import { persist } from "./phone";
+import { isText } from "./stored";
 
 /**
  * The account last signed out on this phone, and what of it the phone still keeps: its
  * favorites (by `type:slug`) and its parish. They stay here, as signing out says, until an
- * account signs in again: the same one merges them as before; a different one never
- * receives them, and they leave the phone (they stay in their own account).
+ * account signs in again: the same one goes on where it left off, with what it has not heard of
+ * yet (`syncedUserId` and the rest below stay for that); a different one never receives them,
+ * and they leave the phone (they stay in their own account).
  */
 export type PreviousAccount = { id: string; favorites: string[]; parishId: string | null };
 
+/** The settings that follow the account, as the phone calls them (src/store/settings.ts). */
+export const FOLLOWING = ["locale", "prayerLanguage", "appearance", "voice", "rate"] as const;
+export type Following = (typeof FOLLOWING)[number];
+
 /**
- * What the member changed here and their account has not heard of (src/sync/account.ts): one of
+ * What the member changed here and their account has not heard of (src/sync/account.ts): which of
  * the settings, My parish, the calendar's Church, and the "no longer listed" notice (its parish's
- * id) that they dismissed. Kept across launches, so a change made without internet is sent at the
- * next one instead of being replaced by what the account still has.
+ * id) that they dismissed. Kept across launches, and for the same member's next login, so a
+ * change made without internet is sent then instead of being replaced by what the account has.
  */
 export type UnsentSettings = {
-  settings: boolean;
+  settings: readonly Following[];
   parish: boolean;
   church: boolean;
   notice: string | null;
 };
 
 const NOTHING_UNSENT: UnsentSettings = {
-  settings: false,
+  settings: [],
   parish: false,
   church: false,
   notice: null,
@@ -44,8 +49,10 @@ export type AccountState = {
    */
   user: Pick<User, "id" | "email" | "firstName" | "lastName" | "emailVerified" | "photoUrl"> | null;
   agreementRequired: boolean;
-  /** The account whose favorites and settings this phone last merged (first sync = full merge). */
+  /** The account whose favorites this phone last merged (the first time, both are kept). */
   syncedUserId: string | null;
+  /** The account whose settings this phone has taken: only then does it send what changes here. */
+  settingsUserId: string | null;
   unsent: UnsentSettings;
   previous: PreviousAccount | null;
   /**
@@ -60,11 +67,12 @@ export type AccountState = {
   ) => void;
   setAgreementRequired: (required: boolean) => void;
   setSyncedUserId: (id: string | null) => void;
+  setSettingsUserId: (id: string | null) => void;
   /** Changes what is named; null: nothing is unsent. */
   setUnsent: (changes: Partial<UnsentSettings> | null) => void;
   setPrevious: (previous: PreviousAccount | null) => void;
   setEmailUnsentFor: (id: string | null) => void;
-  /** Signed out: who was signed in goes; `previous` is kept (it is set after this). */
+  /** Signed out: who was signed in goes; `previous` (set after this) says whose the rest is. */
   clear: () => void;
 };
 
@@ -104,15 +112,17 @@ export function cleanPrevious(v: unknown): PreviousAccount | null {
     : [];
   return {
     id: p.id,
-    favorites: favorites.slice(0, 1000),
+    favorites,
     parishId: typeof p.parishId === "string" && p.parishId ? p.parishId : null,
   };
 }
 
 function cleanUnsent(v: unknown): UnsentSettings {
   const u = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const changed = Array.isArray(u.settings) ? u.settings : [];
   return {
-    settings: u.settings === true,
+    // Before 1.4 the phone kept only that one of them had changed.
+    settings: FOLLOWING.filter((name) => u.settings === true || changed.includes(name)),
     parish: u.parish === true,
     church: u.church === true,
     notice: typeof u.notice === "string" ? u.notice : null,
@@ -125,6 +135,7 @@ export const useAccount = create<AccountState>()(
       user: null,
       agreementRequired: false,
       syncedUserId: null,
+      settingsUserId: null,
       unsent: NOTHING_UNSENT,
       previous: null,
       emailUnsentFor: null,
@@ -135,32 +146,35 @@ export const useAccount = create<AccountState>()(
         }),
       setAgreementRequired: (agreementRequired) => set({ agreementRequired }),
       setSyncedUserId: (syncedUserId) => set({ syncedUserId }),
+      setSettingsUserId: (settingsUserId) => set({ settingsUserId }),
       setUnsent: (changes) =>
         set((s) => ({ unsent: changes ? { ...s.unsent, ...changes } : NOTHING_UNSENT })),
       setPrevious: (previous) => set({ previous: cleanPrevious(previous) }),
       setEmailUnsentFor: (emailUnsentFor) => set({ emailUnsentFor }),
-      clear: () =>
-        set({ user: null, agreementRequired: false, syncedUserId: null, unsent: NOTHING_UNSENT }),
+      clear: () => set({ user: null, agreementRequired: false }),
     }),
     {
       name: ACCOUNT_STORAGE_KEY,
       version: 1,
-      storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({
         user: s.user,
         agreementRequired: s.agreementRequired,
         syncedUserId: s.syncedUserId,
+        settingsUserId: s.settingsUserId,
         unsent: s.unsent,
         previous: s.previous,
         emailUnsentFor: s.emailUnsentFor,
       }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Record<string, unknown>;
+        // Before 1.4 one id stood for both.
+        const { settingsUserId = p.syncedUserId } = p;
         return {
           ...current,
           user: cleanUser(p.user),
           agreementRequired: p.agreementRequired === true,
-          syncedUserId: typeof p.syncedUserId === "string" ? p.syncedUserId : null,
+          syncedUserId: isText(p.syncedUserId) ? p.syncedUserId : null,
+          settingsUserId: isText(settingsUserId) ? settingsUserId : null,
           unsent: cleanUnsent(p.unsent),
           previous: cleanPrevious(p.previous),
           emailUnsentFor: typeof p.emailUnsentFor === "string" ? p.emailUnsentFor : null,

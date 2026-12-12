@@ -47,7 +47,12 @@ beforeEach(async () => {
     .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
     .mockImplementation(() => undefined);
   await act(async () => {
-    useAccount.setState({ user: USER as never, agreementRequired: false, syncedUserId: "u1" });
+    useAccount.setState({
+      user: USER as never,
+      agreementRequired: false,
+      syncedUserId: "u1",
+      settingsUserId: "u1",
+    });
     useFavorites.setState({ items: [], pending: [], synced: [] });
   });
 });

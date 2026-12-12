@@ -10,14 +10,13 @@
  * answer changes it: a 404 or 410 hides them again, a missing network or a server error
  * leaves what was known.
  */
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
 
 import { getApiClient } from "@/api";
 import { ApiError } from "@/api/errors";
 import type { Reminder } from "@/reminders/model";
 import { civilDate, deviceTimeZone } from "@/screens/time";
+import { persist } from "@/store/phone";
 import { useSettings } from "@/store/settings";
 
 export type HoursState = {
@@ -37,7 +36,6 @@ export const useHours = create<HoursState>()(
     {
       name: HOURS_STORAGE_KEY,
       version: 1,
-      storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({ available: s.available }),
       merge: (persisted, current) => ({
         ...current,

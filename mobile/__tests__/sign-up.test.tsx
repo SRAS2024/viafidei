@@ -150,7 +150,7 @@ jest.mock("@/api", () => ({
 // What follows the member in (settings, favorites) has its own tests.
 jest.mock("@/sync/account", () => ({
   adoptPhoneSettings: jest.fn(),
-  resetSettingsSync: jest.fn(),
+  resetSync: jest.fn(),
   sendWhatWaits: () => null,
   setAccountApi: jest.fn(),
   startAccountSync: jest.fn(),

@@ -1,6 +1,4 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
 
 import {
   milestoneFrom,
@@ -10,6 +8,7 @@ import {
   type Milestone,
   type MilestoneWords,
 } from "@/milestones/model";
+import { changeKept, persist } from "./phone";
 import { isText } from "./stored";
 
 /**
@@ -43,8 +42,6 @@ type MilestonesState = {
   remove: (id: string) => void;
   setDraft: (draft: MilestoneDraft | null) => void;
   setUnavailable: (unavailable: boolean) => void;
-  /** Everything is forgotten (signed out, deleted, another account). */
-  clear: () => void;
 };
 
 export const MILESTONES_STORAGE_KEY = "viafidei-milestones";
@@ -109,12 +106,10 @@ export const useMilestones = create<MilestonesState>()(
       remove: (id) => set((s) => ({ items: s.items.filter((m) => m.id !== id) })),
       setDraft: (draft) => set({ draft }),
       setUnavailable: (unavailable) => set({ unavailable }),
-      clear: () => set({ ...EMPTY }),
     }),
     {
       name: MILESTONES_STORAGE_KEY,
       version: 1,
-      storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({
         owner: s.owner,
         items: s.items,
@@ -137,7 +132,7 @@ export const useMilestones = create<MilestonesState>()(
   ),
 );
 
-/** Tests and the account layer: forget every milestone and unsaved word on this phone. */
+/** Signed out, deleted, another account: every milestone and unsaved word leaves this phone. */
 export function forgetMilestones(): void {
-  useMilestones.getState().clear();
+  changeKept(useMilestones, () => EMPTY);
 }

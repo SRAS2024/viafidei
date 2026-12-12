@@ -1,6 +1,4 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
 
 import {
   HOURS,
@@ -9,6 +7,7 @@ import {
   type ReadingDay,
   type Reminder,
 } from "@/reminders/model";
+import { persist } from "./phone";
 
 /** The reminders on this phone (never synced: they belong to this phone's clock). */
 export type RemindersState = {
@@ -165,7 +164,6 @@ export const useReminders = create<RemindersState>()(
     {
       name: REMINDERS_STORAGE_KEY,
       version: 1,
-      storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({ items: s.items, readings: s.readings, scheduledTz: s.scheduledTz }),
       merge: (persisted, current) => ({
         ...current,

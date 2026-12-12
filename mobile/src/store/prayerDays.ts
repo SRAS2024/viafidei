@@ -1,9 +1,8 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
 
 import { addDays } from "@/reminders/model";
 import { cleanDays, DAYS_PER_CALL, isPrayerDay, letGoByAccount, runOf } from "@/streak/days";
+import { changeKept, persist } from "./phone";
 
 /**
  * The days the member prayed (1.4, design D6): dates and nothing else, kept with the account
@@ -80,10 +79,6 @@ export type PrayerDaysState = PrayerDaysData & {
    * (`days` are all it has): only those up to the day it was asked for go.
    */
   eraseUpTo: (clear: WaitingErase, days: readonly string[]) => void;
-  /** Signed out: the days the account has leave the phone; the unsent stay, for their owner. */
-  leave: () => void;
-  /** The account is deleted, or another one is here: nothing of it stays. */
-  forget: () => void;
 };
 
 export const PRAYER_DAYS_STORAGE_KEY = "viafidei-prayer-days";
@@ -334,17 +329,10 @@ export const usePrayerDays = create<PrayerDaysState>()(
           }
           return { clear: null, pending, days: withWaiting(server, pending) };
         }),
-      leave: () =>
-        set((s) => {
-          const days = s.days.filter((d) => s.pending[d]?.op === "add");
-          return days.length === s.days.length ? s : { days };
-        }),
-      forget: () => set(empty()),
     }),
     {
       name: PRAYER_DAYS_STORAGE_KEY,
       version: 1,
-      storage: createJSONStorage(() => AsyncStorage),
       partialize: ({ owner, days, pending, clear, lastZone, marks }) => ({
         owner,
         days,
@@ -367,12 +355,16 @@ export function prayerDaysWaiting(held: boolean): boolean {
 
 /** Signed out: the account's days leave the phone; unsent ones stay, tagged with their owner. */
 export function leavePrayerDays(): void {
-  whenPrayerDaysRead(() => usePrayerDays.getState().leave());
+  whenPrayerDaysRead(() =>
+    changeKept(usePrayerDays, ({ days = [], pending = {} }) => ({
+      days: days.filter((d) => pending[d]?.op === "add"),
+    })),
+  );
 }
 
 /** The account is deleted: no day of prayer stays on this phone. */
 export function forgetPrayerDays(): void {
-  whenPrayerDaysRead(() => usePrayerDays.getState().forget());
+  whenPrayerDaysRead(() => changeKept(usePrayerDays, empty));
 }
 
 /**
@@ -380,8 +372,8 @@ export function forgetPrayerDays(): void {
  * True when there were any, or anything else of it.
  */
 export function keepPrayerDaysOf(owner: string): boolean {
-  const s = usePrayerDays.getState();
-  if (s.owner === null || s.owner === owner) return false;
-  s.forget();
-  return true;
+  const of = usePrayerDays.getState().owner;
+  const another = of !== null && of !== owner;
+  if (another) changeKept(usePrayerDays, empty);
+  return another;
 }

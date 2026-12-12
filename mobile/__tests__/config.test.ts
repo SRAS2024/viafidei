@@ -225,6 +225,41 @@ describe("release plumbing", () => {
     expect(checkR8Report("not json").problems).toHaveLength(1);
   });
 
+  it("Android keeps more than AsyncStorage's 6 MB, and the check reads it from what was built", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const plugin = require("../plugins/withAndroidStorageSize");
+    const others = [
+      { type: "comment", value: "# Via Fidei" },
+      { type: "property", key: "android.useAndroidX", value: "true" },
+    ];
+    const size = { type: "property", key: "AsyncStorage_db_size_in_MB", value: "1024" };
+    expect(plugin.setStorageSize(others)).toEqual([...others, size]);
+    // Said once, whatever was there before.
+    const said = plugin.setStorageSize([{ ...size, value: "6" }, ...others]);
+    expect(plugin.setStorageSize(said)).toEqual([...others, size]);
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const config = require("../app.config").default({ config: {} } as never);
+    expect(config.plugins).toContain("./plugins/withAndroidStorageSize");
+    // The library reads that property, as a whole number of megabytes, and compiles it in.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const fs = require("fs") as typeof import("fs");
+    const android = `${__dirname}/../node_modules/@react-native-async-storage/async-storage/android`;
+    expect(fs.readFileSync(`${android}/config.gradle`, "utf8")).toContain(
+      `getPropertyOfDefault('${plugin.PROPERTY}', null)`,
+    );
+    expect(fs.readFileSync(`${android}/build.gradle`, "utf8")).toContain(
+      'buildConfigField "Long", "AsyncStorage_db_size"',
+    );
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { checkStorageSize } = require("../tools/check-android-release");
+    const built = (mb: number) => `  public static final Long AsyncStorage_db_size = ${mb}L;`;
+    expect(checkStorageSize(built(1024)).problems).toEqual([]);
+    expect(checkStorageSize(built(6)).problems).toEqual([
+      "the phone's storage ends at 6 MB (1024)",
+    ]);
+    expect(checkStorageSize("").problems).toHaveLength(1);
+  });
+
   it("exact reminders are asked for (SCHEDULE_EXACT_ALARM), never USE_EXACT_ALARM", () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { checkManifest } = require("../tools/check-android-release");

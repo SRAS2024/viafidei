@@ -9,7 +9,7 @@ import { AccountApi } from "@/api/account";
 import { ApiClient } from "@/api/client";
 import { addDays, civil, daysFrom } from "@/reminders/model";
 import { useAccount } from "@/store/account";
-import { usePrayerDays } from "@/store/prayerDays";
+import { forgetPrayerDays, usePrayerDays } from "@/store/prayerDays";
 import { recordCompleted, takeBackCompleted } from "@/streak/record";
 import { streakHere } from "@/streak/useStreak";
 import { setAccountApi, syncPrayerDays } from "@/sync/account";
@@ -132,7 +132,7 @@ beforeAll(async () => {
 beforeEach(() => {
   jest.useFakeTimers({ now: NOON });
   mockZone = "America/New_York";
-  store().forget();
+  forgetPrayerDays();
   signedInAs(EMMA);
   resetAgreementPrompt();
   opened = [];
@@ -484,7 +484,7 @@ describe("another member, and a member who leaves", () => {
     const run = syncPrayerDays();
     await jest.advanceTimersByTimeAsync(0);
     signedInAs(null);
-    store().forget();
+    forgetPrayerDays();
     go();
     await run;
     expect(store()).toMatchObject({ owner: null, days: [], pending: {} });

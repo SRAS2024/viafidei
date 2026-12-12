@@ -6,18 +6,18 @@
  * - Favorites: changes made while signed in wait in `pending` (kept across launches) and
  *   reach the account when online. A merge keeps the union, except a favorite the account
  *   had at the last merge (`synced`) and no longer has: that one was removed elsewhere.
- * - Settings: the first merge on this phone takes the account's values; afterwards a change
- *   here is sent at once, and later if it could not be (kept across launches). My parish and the
- *   calendar's Church are sent only when the member changed them here, never echoed
- *   (docs/api-v1.md §7.3). An account created on this phone starts from the phone instead:
- *   its settings are saved to the new account (adoptPhoneSettings).
+ * - Settings: the first time, this phone takes the account's values; afterwards a change here is
+ *   sent at once, and later if it could not be (kept across launches). Only what the member
+ *   changed here is sent, never the rest with it (docs/api-v1.md §7.3), so what this phone has
+ *   not heard of yet is never replaced by what it has. An account created on this phone starts
+ *   from the phone instead: its settings are saved to the new account (adoptPhoneSettings).
  * - A sync that finishes after its account signed out changes nothing on the phone.
  * - "Your parish is no longer listed" (`myParishWithdrawn`) comes from the account and stays
  *   until the member chooses a parish or dismisses it (`PATCH myParishWithdrawn: null`).
  * - A favorite withdrawn with nothing in its place stays, marked, until the member removes it.
  * - The steps of a goal ticked here (1.4) wait in the goals' store and go after the rest.
  * - What waits here also goes as soon as the internet is back, and before the login on this
- *   phone ends (1.4, sendWhatWaits).
+ *   phone ends (1.4, sendWhatWaits). What cannot go then waits for the same member's next login.
  * - A 403 `agreement_required` pauses all of this until the Agreement is accepted.
  * - The days of prayer (1.4) have a file of their own: ./prayerDays.ts.
  */
@@ -36,13 +36,20 @@ import { ApiError, isAgreementHold } from "@/api/errors";
 import { getGoalsApi, goalFailure, type GoalFailure } from "@/api/goals";
 import type { ItemType } from "@/api/types";
 import { inTurn } from "@/goals/inTurn";
-import type { GoalTick } from "@/goals/model";
+import type { Goal, GoalTick } from "@/goals/model";
 import { deviceLocaleTags } from "@/i18n";
 import { isLocale, resolveLocale } from "@/i18n/locales";
 import { isOnline } from "@/parish/online";
-import { stillSignedIn, useAccount, type UnsentSettings } from "@/store/account";
+import {
+  FOLLOWING,
+  stillSignedIn,
+  useAccount,
+  type Following,
+  type UnsentSettings,
+} from "@/store/account";
 import { useFavorites, favoriteKey, type Favorite, type FavoriteOp } from "@/store/favorites";
-import { goalGone, useGoals } from "@/store/goals";
+import { findGoal, goalGone, useGoals } from "@/store/goals";
+import { fromPhone } from "@/store/phone";
 import { prayerDaysWaiting, usePrayerDays } from "@/store/prayerDays";
 import {
   forgetSavedReadings,
@@ -393,7 +400,7 @@ async function runGoalTicks(): Promise<GoalFailure | null> {
       if (!mine()) return null;
       // What was sent leaves; a newer tick of the same step, made meanwhile, stays and follows.
       useGoals.getState().dropTicks((k) => k === tick);
-      useGoals.getState().keep(goal, "changed");
+      renew(goal);
     } catch (e) {
       if (!mine()) return null;
       const failure = goalFailure(e, false);
@@ -415,6 +422,14 @@ async function runGoalTicks(): Promise<GoalFailure | null> {
   return null;
 }
 
+/**
+ * A goal as the account has it now. One that this phone does not have (a tick from before the
+ * last Log out was sent) comes with its list: alone it would look like the whole of it.
+ */
+function renew(goal: Goal): void {
+  if (findGoal(useGoals.getState(), goal.id)) useGoals.getState().keep(goal, "changed");
+}
+
 /** A refused tick: the goal is asked for as it now is (its step, or the goal itself, has gone). */
 async function takeBack(tick: GoalTick, failure: GoalFailure, mine: () => boolean): Promise<void> {
   useGoals
@@ -424,7 +439,7 @@ async function takeBack(tick: GoalTick, failure: GoalFailure, mine: () => boolea
   try {
     // In its turn too: an answer from before a change of the member's would undo it.
     const goal = await inTurn(mine, () => getGoalsApi().get(tick.goalId));
-    if (mine()) useGoals.getState().keep(goal, "changed");
+    if (mine()) renew(goal);
   } catch (e) {
     if (mine() && goalFailure(e, false) === "missing") goalGone(tick.goalId);
   }
@@ -441,25 +456,20 @@ export async function syncGoalTicks(): Promise<void> {
 // ---------------------------------------------------------------------------------------
 // Settings
 
-/**
- * What the member changed here and the account has not heard of. My parish and the calendar's
- * Church are sent only when they are in it, so this phone's never replace those chosen on the
- * website.
- */
+/** What the member changed here and the account has not heard of: only that is sent. */
 const unsent = () => useAccount.getState().unsent;
 const settingsWait = () => {
   const { settings, parish, church, notice } = unsent();
-  return settings || parish || church || notice !== null;
+  return settings.length > 0 || parish || church || notice !== null;
 };
 /** Counts the member's changes here: one made while a PATCH is on its way is not in it. */
 let changesHere = 0;
-/** The member whose account's settings this phone has taken in this run. */
-let settingsOf: string | null = null;
 let applyingServer = false;
 
-function changedHere(changes: Partial<UnsentSettings>): void {
+function changedHere({ settings = [], ...more }: Partial<UnsentSettings>): void {
   changesHere += 1;
-  useAccount.getState().setUnsent(changes);
+  const all = FOLLOWING.filter((f) => settings.includes(f) || unsent().settings.includes(f));
+  useAccount.getState().setUnsent({ ...more, settings: all });
 }
 
 /** Pure and tested: the account's "no longer listed" notice as this phone keeps it. */
@@ -516,40 +526,39 @@ export function settingsFromServer(
   return out;
 }
 
+type SettingsHere = Pick<
+  ReturnType<typeof useSettings.getState>,
+  Following | "myParish" | "church"
+>;
+
+/** Each setting that follows the account, as the server takes it. */
+const AS_SENT: Record<Following, (s: SettingsHere, deviceTags: string[]) => SettingsPatch> = {
+  locale: (s, deviceTags) => ({ language: resolveLocale(s.locale, deviceTags) }),
+  prayerLanguage: (s) => ({ prayerLanguage: s.prayerLanguage }),
+  appearance: (s) => ({ theme: s.appearance }),
+  voice: (s) => ({ audioVoice: s.voice }),
+  rate: (s) => ({ audioRate: s.rate }),
+};
+
 /**
- * Pure and tested: the PATCH for this phone's settings. My parish and the Church go only when
- * the member changed them here; the notice's dismissal only when there is one to send.
+ * Pure and tested: the PATCH for what of this phone's settings the member changed here (`changed`),
+ * and the notice's dismissal when there is one to send.
  */
 export function settingsPatchFor(
-  s: Pick<
-    ReturnType<typeof useSettings.getState>,
-    "locale" | "prayerLanguage" | "appearance" | "voice" | "rate" | "myParish"
-  > & { church?: Church },
+  s: SettingsHere,
   deviceTags: string[],
-  opts: { parishChanged: boolean; dismissNotice: boolean; churchChanged?: boolean },
+  changed: UnsentSettings,
 ): SettingsPatch {
   return {
-    language: resolveLocale(s.locale, deviceTags),
-    prayerLanguage: s.prayerLanguage,
-    theme: s.appearance,
-    audioVoice: s.voice,
-    audioRate: s.rate,
-    ...(opts.parishChanged ? { myParish: s.myParish ? { id: s.myParish.id } : null } : {}),
-    ...(opts.churchChanged && s.church ? { church: s.church } : {}),
-    ...(opts.dismissNotice ? { myParishWithdrawn: null } : {}),
+    ...Object.assign({}, ...changed.settings.map((name) => AS_SENT[name](s, deviceTags))),
+    ...(changed.parish ? { myParish: s.myParish ? { id: s.myParish.id } : null } : {}),
+    ...(changed.church ? { church: s.church } : {}),
+    ...(changed.notice !== null ? { myParishWithdrawn: null } : {}),
   };
 }
 
-function settingsPatch(): SettingsPatch {
-  return settingsPatchFor(useSettings.getState(), deviceLocaleTags(), {
-    parishChanged: unsent().parish,
-    churchChanged: unsent().church,
-    dismissNotice: unsent().notice !== null,
-  });
-}
-
 async function pushSettings(a: AccountApi, userId: string): Promise<void> {
-  const patch = settingsPatch();
+  const patch = settingsPatchFor(useSettings.getState(), deviceLocaleTags(), unsent());
   const before = changesHere;
   // Changed again while it was on its way: all of it is sent once more.
   const heard = () => {
@@ -584,12 +593,13 @@ async function pushSettings(a: AccountApi, userId: string): Promise<void> {
       );
     }
     const { myParish, myParishWithdrawn: _dismissal, church, ...rest } = patch;
+    const less = {
+      ...rest,
+      ...(!dropParish && "myParish" in patch ? { myParish } : {}),
+      ...(!dropOlder && church ? { church } : {}),
+    };
     try {
-      await a.patchSettings({
-        ...rest,
-        ...(!dropParish && "myParish" in patch ? { myParish } : {}),
-        ...(!dropOlder && church ? { church } : {}),
-      });
+      if (Object.keys(less).length) await a.patchSettings(less);
       heard();
     } catch {
       // It waits: until the internet is back, the next return to the app, or the next launch.
@@ -598,7 +608,7 @@ async function pushSettings(a: AccountApi, userId: string): Promise<void> {
 }
 
 export const syncSettings = oneAtATime(settingsWait, async (a, userId) => {
-  const firstMerge = useAccount.getState().syncedUserId !== userId && settingsOf !== userId;
+  const firstMerge = useAccount.getState().settingsUserId !== userId;
   if (settingsWait() && !firstMerge) return pushSettings(a, userId);
   const was = useSettings.getState();
   try {
@@ -607,9 +617,12 @@ export const syncSettings = oneAtATime(settingsWait, async (a, userId) => {
     if (!server || !stillSignedIn(userId)) return;
     const local = useSettings.getState();
     const next = settingsFromServer(server, deviceLocaleTags());
-    // What the member changed here while the answer was on its way stays, and goes out below.
+    // What the member changed here that the account has not heard of stays (a first answer may
+    // have been long in coming), and so does what changed while this one was on its way.
+    const { settings, parish, church } = unsent();
+    const mine = [...settings, ...(parish ? ["myParish"] : []), ...(church ? ["church"] : [])];
     for (const key of Object.keys(next) as (keyof typeof next)[]) {
-      if (local[key] !== was[key]) delete next[key];
+      if (mine.includes(key) || local[key] !== was[key]) delete next[key];
     }
     // A parish chosen here before signing in is kept when the account has none (choosing it
     // also ends the account's "no longer listed" notice).
@@ -627,7 +640,7 @@ export const syncSettings = oneAtATime(settingsWait, async (a, userId) => {
       delete next.parishNotice;
     }
     applyWithoutSending(() => useSettings.setState(next));
-    settingsOf = userId;
+    useAccount.getState().setSettingsUserId(userId);
     if (keepLocalParish) changedHere({ parish: true });
     if (settingsWait()) await pushSettings(a, userId);
   } catch (e) {
@@ -644,8 +657,9 @@ export const syncSettings = oneAtATime(settingsWait, async (a, userId) => {
 export function adoptPhoneSettings(userId: string): void {
   const s = useSettings.getState();
   useAccount.getState().setSyncedUserId(userId);
+  useAccount.getState().setSettingsUserId(userId);
   changedHere({
-    settings: true,
+    settings: FOLLOWING,
     parish: Boolean(s.myParish),
     church: s.church !== DEFAULT_SETTINGS.church,
   });
@@ -691,13 +705,15 @@ export function dismissParishNotice(): void {
 }
 
 /**
- * Signed out (and tests): what the sync remembers between runs starts empty, so nothing
- * meant for one account (a dismissal, a parish change) is ever sent to another.
+ * Another account signs in here, or this one was deleted (and tests): what the sync remembers
+ * starts empty, so nothing meant for one account (a dismissal, a parish change) is ever sent to
+ * another.
  */
-export function resetSettingsSync(): void {
+export function resetSync(): void {
   clearTimeout(pushLater);
   useAccount.getState().setUnsent(null);
-  settingsOf = null;
+  useAccount.getState().setSyncedUserId(null);
+  useAccount.getState().setSettingsUserId(null);
   applyingServer = false;
 }
 
@@ -739,22 +755,15 @@ export function startAccountSync(): () => void {
     if (st === "active") syncNow();
   });
   const unsubSettings = useSettings.subscribe((s, prev) => {
-    if (applyingServer || !useAccount.getState().user) return;
-    const parishChanged = s.myParish?.id !== prev.myParish?.id;
-    const churchChanged = s.church !== prev.church;
-    const changed =
-      parishChanged ||
-      churchChanged ||
-      s.locale !== prev.locale ||
-      s.prayerLanguage !== prev.prayerLanguage ||
-      s.appearance !== prev.appearance ||
-      s.voice !== prev.voice ||
-      s.rate !== prev.rate;
-    if (!changed) return;
+    if (applyingServer || fromPhone() || !useAccount.getState().user) return;
+    const settings = FOLLOWING.filter((name) => s[name] !== prev[name]);
+    const parish = s.myParish?.id !== prev.myParish?.id;
+    const church = s.church !== prev.church;
+    if (!settings.length && !parish && !church) return;
     changedHere({
-      settings: true,
-      ...(parishChanged ? { parish: true } : null),
-      ...(churchChanged ? { church: true } : null),
+      settings,
+      ...(parish ? { parish } : null),
+      ...(church ? { church } : null),
     });
     schedulePush();
   });

@@ -19,7 +19,7 @@ import { useSettings, type MyParish } from "@/store/settings";
 import {
   applyWithoutSending,
   dismissParishNotice,
-  resetSettingsSync,
+  resetSync,
   setAccountApi,
   startAccountSync,
   syncSettings,
@@ -76,7 +76,7 @@ describe("My parish and the account's notice", () => {
   } as unknown as AccountApi;
 
   beforeAll(async () => {
-    resetSettingsSync();
+    resetSync();
     server = {
       language: "en",
       prayerLanguage: null,
@@ -96,6 +96,7 @@ describe("My parish and the account's notice", () => {
       },
       agreementRequired: false,
       syncedUserId: "u1",
+      settingsUserId: "u1",
     });
     useSettings.setState({ myParish: null, parishNotice: null, locale: null, appearance: "light" });
     setAccountApi(fake);
@@ -179,11 +180,16 @@ describe("My parish and the account's notice", () => {
     useSettings.setState({ parishNotice: null });
     refuse = (p) => ("myParish" in p ? new ApiError("unprocessable", 422) : null);
     patches.length = 0;
-    await act(async () => useSettings.getState().setMyParish(PARISH));
+    await act(async () => {
+      useSettings.getState().setMyParish(PARISH);
+      useSettings.getState().setVoice("male");
+    });
     await wait(900);
     // Refused, then the rest saved without it.
-    expect(patches).toHaveLength(2);
-    expect(patches[1]).not.toHaveProperty("myParish");
+    expect(patches).toEqual([
+      { audioVoice: "male", myParish: { id: PARISH.id } },
+      { audioVoice: "male" },
+    ]);
     expect(useSettings.getState().myParish).toBeNull();
     expect(useSettings.getState().parishNotice).toEqual({
       id: PARISH.id,
@@ -205,11 +211,19 @@ describe("My parish and the account's notice", () => {
     expect(useSettings.getState().parishNotice).not.toBeNull();
     refuse = (p) => ("myParishWithdrawn" in p ? new ApiError("invalid_request", 400) : null);
     patches.length = 0;
+    await act(async () => {
+      dismissParishNotice();
+      useSettings.getState().setRate(1.5);
+    });
+    await wait(900);
+    expect(patches).toEqual([{ audioRate: 1.5, myParishWithdrawn: null }, { audioRate: 1.5 }]);
+    // Alone, there is nothing left to send; and it does not wait for ever.
+    useSettings.setState({ parishNotice: { ...GONE, source: "account" } });
+    patches.length = 0;
     await act(async () => dismissParishNotice());
     await wait(900);
-    expect(patches).toHaveLength(2);
-    expect(patches[0]).toHaveProperty("myParishWithdrawn", null);
-    expect(patches[1]).not.toHaveProperty("myParishWithdrawn");
+    expect(patches).toEqual([{ myParishWithdrawn: null }]);
+    expect(useAccount.getState().unsent.notice).toBeNull();
   });
 });
 
@@ -225,6 +239,7 @@ describe("deleting the account clears the member's data on this phone", () => {
       },
       agreementRequired: false,
       syncedUserId: "u1",
+      settingsUserId: "u1",
     });
     useFavorites.setState({
       items: [

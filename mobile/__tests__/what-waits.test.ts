@@ -9,12 +9,12 @@ import { act } from "@testing-library/react-native";
 import type { AccountApi, PrayerDaysChange, SettingsPatch } from "@/api/account";
 import { refreshGoals, tickStep } from "@/goals/actions";
 import { useAccount } from "@/store/account";
-import { useFavorites } from "@/store/favorites";
+import { forgetFavorites, useFavorites } from "@/store/favorites";
 import { forgetGoals, useGoals } from "@/store/goals";
 import { forgetPrayerDays, usePrayerDays } from "@/store/prayerDays";
 import { forgetSavedReadings, useSavedReadings } from "@/store/savedReadings";
 import { DEFAULT_SETTINGS, useSettings } from "@/store/settings";
-import { resetSettingsSync, setAccountApi, startAccountSync } from "@/sync/account";
+import { resetSync, setAccountApi, startAccountSync } from "@/sync/account";
 
 import { GoalsServer, OFFLINE } from "./support/goals-server";
 import { internet } from "./support/network";
@@ -99,17 +99,18 @@ beforeEach(async () => {
     checklist: [{ id: "s1", label: "Friday", isCompleted: false }],
   });
   useSettings.setState({ ...DEFAULT_SETTINGS });
-  useFavorites.getState().clearAll();
+  forgetFavorites();
   forgetSavedReadings();
   forgetPrayerDays();
   forgetGoals();
-  resetSettingsSync();
+  resetSync();
   setAccountApi(mockAccount);
   useAccount.setState({
     user: EMMA,
     previous: null,
     agreementRequired: false,
     syncedUserId: EMMA.id,
+    settingsUserId: EMMA.id,
   });
   usePrayerDays.setState({ owner: EMMA.id });
   stop = startAccountSync();

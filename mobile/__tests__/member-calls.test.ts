@@ -29,6 +29,14 @@ describe("a member's list", () => {
     expect(q.asked()).toEqual(["/me/x?list=a&page=1&pageSize=100"]);
   });
 
+  it("has no longest: 12,345 rows are read, not the first 10,000", async () => {
+    const s = server((page) => ({
+      items: rows(page * 100, page < 124 ? 100 : 45),
+      page: { count: 124 },
+    }));
+    expect(await allPages(s, "/me/x")).toHaveLength(12_345);
+  });
+
   it("without a count, it is read until a page is not full", async () => {
     const s = server((page) => ({ items: page < 3 ? rows(page * 100, 100) : rows(0, 7) }));
     expect(await allPages(s, "/me/x")).toHaveLength(207);
@@ -52,7 +60,7 @@ describe("a member's list", () => {
     expect(empty.asked()).toHaveLength(1);
     const endless = server(() => ({ items: rows(0, 100), page: { count: 1_000_000 } }));
     expect(await allPages(endless, "/me/x")).toHaveLength(100);
-    expect(endless.asked()).toHaveLength(100);
+    expect(endless.asked()).toHaveLength(2);
   });
 
   it.each([

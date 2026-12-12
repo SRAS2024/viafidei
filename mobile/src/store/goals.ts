@@ -1,6 +1,4 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
 
 import type { GoalFailure } from "@/api/goals";
 import {
@@ -14,15 +12,16 @@ import {
   type GoalTick,
 } from "@/goals/model";
 import { useJournals } from "./journals";
+import { changeKept, persist } from "./phone";
 import { isText } from "./stored";
 
 /**
  * The member's goals on this phone (1.4, design D5): the two lists as the server last gave
  * them, so they read offline; the words of a form that the server does not have yet, so a save
  * that fails loses nothing; and the steps ticked here that wait to be sent (src/sync/account.ts).
- * They are the member's own: the whole store is emptied when the account signs out, is deleted,
- * or another account takes the phone's place (src/account/index.ts), and `owner` says whose
- * they are.
+ * They are the member's own (`owner` says whose): when the account signs out only the ticks that
+ * still wait stay, for the same member's next login, and with a deleted account or another one in
+ * its place nothing does (src/account/index.ts).
  */
 export const NEW_GOAL = "new";
 
@@ -86,8 +85,6 @@ type GoalsState = {
   setDraft: (key: string, draft: GoalDraft | null) => void;
   setStep: (goalId: string, draft: StepDraft | null) => void;
   setUnavailable: (unavailable: boolean) => void;
-  /** Everything is forgotten (signed out, deleted, another account). */
-  clear: () => void;
 };
 
 export const GOALS_STORAGE_KEY = "viafidei-goals";
@@ -287,12 +284,10 @@ export const useGoals = create<GoalsState>()(
           steps: draft ? { ...s.steps, [goalId]: draft } : without(s.steps, goalId),
         })),
       setUnavailable: (unavailable) => set({ unavailable }),
-      clear: () => set({ ...EMPTY }),
     }),
     {
       name: GOALS_STORAGE_KEY,
       version: 1,
-      storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({
         owner: s.owner,
         current: s.current,
@@ -302,6 +297,7 @@ export const useGoals = create<GoalsState>()(
         steps: s.steps,
         ticks: s.ticks,
       }),
+      same: { ticks: (tick) => tick.stepId },
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Record<string, unknown>;
         const fetched = (p.fetched ?? {}) as Record<string, unknown>;
@@ -334,7 +330,17 @@ export function goalGone(id: string): void {
   useJournals.getState().letGoalGo(id);
 }
 
-/** Tests and the account layer: forget every goal, draft and waiting tick on this phone. */
+/**
+ * Signed out: the member's goals and every word leave this phone. Of the ticks that their account
+ * has not heard of stays which step it is and whether it is done, for their next login here.
+ */
+export function leaveGoals(): void {
+  changeKept(useGoals, ({ owner = null, ticks = [] }) =>
+    ticks.length ? { ...EMPTY, owner, ticks } : EMPTY,
+  );
+}
+
+/** Deleted, or another account: every goal, draft and waiting tick leaves this phone. */
 export function forgetGoals(): void {
-  useGoals.getState().clear();
+  changeKept(useGoals, () => EMPTY);
 }

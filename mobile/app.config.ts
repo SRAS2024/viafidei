@@ -290,6 +290,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "./plugins/withAndroidReleaseSigning",
     "./plugins/withAndroidReleaseOptimization",
     "./plugins/withAndroidLargeScreens",
+    "./plugins/withAndroidStorageSize",
     "./plugins/withoutUnusedAndroidServices",
     [
       "expo-splash-screen",

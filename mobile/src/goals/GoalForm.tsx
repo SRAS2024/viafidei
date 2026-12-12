@@ -11,6 +11,7 @@ import {
   DraftNotice,
   FailureNotice,
   FormPanel,
+  NotKeptNotice,
   Screen,
   TextField,
   useKeptWords,
@@ -160,6 +161,7 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
         {restored ? (
           <DraftNotice testID="goal-form" page={page} disabled={busy} onDiscard={discard} />
         ) : null}
+        <NotKeptNotice store={useGoals} />
         <TextField
           ref={title}
           testID="goal-form-title"

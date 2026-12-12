@@ -11,10 +11,13 @@
 // - its uses-permission entries are exactly tools/android-permissions.txt;
 // - R8 kept what libraries reach only by reflection or from C++ (from the mapping file);
 // - R8 shrank, obfuscated and optimized enough of the code for Google Play (from R8's own
-//   report, the r8.json inside the bundle that Play reads).
+//   report, the r8.json inside the bundle that Play reads);
+// - the phone's storage was built with the room that plugins/withAndroidStorageSize.js asks for
+//   (from the constant that AsyncStorage's build compiled: R8 leaves nothing to read of it).
 // Usage: node tools/check-android-release.js [--android <dir>] [--write-permissions]
 const fs = require("fs");
 const path = require("path");
+const { STORAGE_MB } = require("../plugins/withAndroidStorageSize");
 
 const ROOT = path.join(__dirname, "..");
 const ALLOW_LIST = path.join(__dirname, "android-permissions.txt");
@@ -24,6 +27,10 @@ const MANIFESTS = [
 ];
 const MAPPING = "app/build/outputs/mapping/release/mapping.txt";
 const R8_REPORT = "app/build/intermediates/r8_metadata/release/minifyReleaseWithR8/r8-metadata.dat";
+const STORAGE_BUILD_CONFIG = path.join(
+  ROOT,
+  "node_modules/@react-native-async-storage/async-storage/android/build/generated/source/buildConfig/release/com/reactnativecommunity/asyncstorage/BuildConfig.java",
+);
 // Android vitals, "DEX code optimization": below this, from February 2027, an app may lose
 // visibility on Play and the right to publish. 1.3.0 had 0% optimized.
 const PLAY_MINIMUM_PERCENT = 25;
@@ -106,6 +113,18 @@ function checkR8Report(json) {
   return { problems, done };
 }
 
+/** How much the app may keep on the phone, from what AsyncStorage's own build compiled. */
+function checkStorageSize(java) {
+  const megabytes = Number(/\bAsyncStorage_db_size\s*=\s*(\d+)L/.exec(java)?.[1] ?? 0);
+  return {
+    megabytes,
+    problems:
+      megabytes === STORAGE_MB
+        ? []
+        : [`the phone's storage ends at ${megabytes || "an unknown number of"} MB (${STORAGE_MB})`],
+  };
+}
+
 function main() {
   const args = process.argv.slice(2);
   const androidDir = args.includes("--android")
@@ -152,14 +171,19 @@ function main() {
       .map(([what, percent]) => `${percent.toFixed(1)}% ${what}`)
       .join(", ");
   } else problems.push("no report from R8 (is minify on?)");
+  problems.push(
+    ...checkStorageSize(
+      fs.existsSync(STORAGE_BUILD_CONFIG) ? fs.readFileSync(STORAGE_BUILD_CONFIG, "utf8") : "",
+    ).problems,
+  );
   if (problems.length) {
     console.error(`Android release check failed:\n- ${problems.join("\n- ")}`);
     process.exit(1);
   }
   console.log(
-    `Android release check passed (${permissions.length} permissions, code ${r8}, ${path.relative(ROOT, manifest)}).`,
+    `Android release check passed (${permissions.length} permissions, code ${r8}, ${STORAGE_MB} MB of storage, ${path.relative(ROOT, manifest)}).`,
   );
 }
 
 if (require.main === module) main();
-module.exports = { checkManifest, checkR8Report };
+module.exports = { checkManifest, checkR8Report, checkStorageSize };

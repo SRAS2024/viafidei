@@ -6,7 +6,7 @@ import { useAfterAgreement } from "@/account/afterAgreement";
 import { focusField } from "@/account/forms";
 import type { JournalFailure } from "@/api/journal";
 import { DateField } from "@/components/DateField";
-import { DraftNotice, useKeptWords } from "@/components/Draft";
+import { DraftNotice, NotKeptNotice, useKeptWords } from "@/components/Draft";
 import { FailureNotice } from "@/components/FailureNotice";
 import { useOnePress } from "@/components/onePress";
 import { Screen, useScreenHandle } from "@/components/Screen";
@@ -213,6 +213,7 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
           {restored ? (
             <DraftNotice testID="journal" page={page} disabled={saving} onDiscard={discard} />
           ) : null}
+          <NotKeptNotice store={useJournals} />
           {failure && message ? (
             <FailureNotice
               testID="journal"

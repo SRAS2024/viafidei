@@ -32,7 +32,7 @@ import { useAccount } from "@/store/account";
 import { useFavorites, type Favorite } from "@/store/favorites";
 import { forgetJournals, useJournals } from "@/store/journals";
 import { hourReminders, useReminders } from "@/store/reminders";
-import { useSavedReadings, type SavedReading } from "@/store/savedReadings";
+import { forgetSavedReadings, useSavedReadings, type SavedReading } from "@/store/savedReadings";
 import { useSettings } from "@/store/settings";
 
 jest.mock("expo-network", () => ({
@@ -164,7 +164,7 @@ afterEach(async () => {
     useFavorites.setState({ items: [] });
     useDownloads.setState({ items: [], busy: [] });
     useCompletions.setState({ items: [] });
-    useSavedReadings.getState().clear();
+    forgetSavedReadings();
     forgetJournals();
   });
 });

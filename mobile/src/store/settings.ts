@@ -1,9 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
-import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 
 import type { ParishSummary } from "@/api/types";
 import { isLocale, type Locale } from "@/i18n/locales";
+import { persist } from "./phone";
 
 /**
  * The look: Light (the website's ivory), Dark, or the device's own ("system"). A fresh 1.1
@@ -226,38 +226,34 @@ export function migrateSettings(persisted: unknown, version: number): typeof DEF
 export const FRESH_INSTALL_KEY = "viafidei-fresh-install";
 
 /**
- * AsyncStorage, except that a device with no saved settings but another 1.0 store (and no
+ * Reads the saved settings, except that a device with none but another 1.0 store (and no
  * fresh-install mark) reads as 1.0's empty settings, so the migration above marks the upgrade.
  * A device that holds nothing is marked as a fresh install before anything else is saved (the
  * settings are read under the splash, before the reminders, downloads or account start).
  */
-export const settingsStorage: StateStorage = {
-  getItem: async (name) => {
-    let saved: Map<string, string | null>;
-    try {
-      // One read: nothing saved between two reads can change the answer.
-      saved = new Map(await AsyncStorage.multiGet([name, FRESH_INSTALL_KEY, ...V1_STORE_KEYS]));
-    } catch {
-      // Unreadable together: the settings alone, as 1.0 read them.
-      return AsyncStorage.getItem(name);
-    }
-    const own = saved.get(name) ?? null;
-    if (own !== null) return own;
-    // Begun by 1.1: its own reminders or downloads are no sign of 1.0.
-    if (saved.get(FRESH_INSTALL_KEY) != null) return null;
-    if (V1_STORE_KEYS.some((key) => saved.get(key) != null)) {
-      return JSON.stringify({ state: {}, version: V1_SETTINGS_VERSION });
-    }
-    try {
-      await AsyncStorage.setItem(FRESH_INSTALL_KEY, "1");
-    } catch {
-      // Unsaved: the next launch reads the device again (the first-open flow never blocks).
-    }
-    return null;
-  },
-  setItem: (name, value) => AsyncStorage.setItem(name, value),
-  removeItem: (name) => AsyncStorage.removeItem(name),
-};
+export async function readSettings(name: string): Promise<string | null> {
+  let saved: Map<string, string | null>;
+  try {
+    // One read: nothing saved between two reads can change the answer.
+    saved = new Map(await AsyncStorage.multiGet([name, FRESH_INSTALL_KEY, ...V1_STORE_KEYS]));
+  } catch {
+    // Unreadable together: the settings alone, as 1.0 read them.
+    return AsyncStorage.getItem(name);
+  }
+  const own = saved.get(name) ?? null;
+  if (own !== null) return own;
+  // Begun by 1.1: its own reminders or downloads are no sign of 1.0.
+  if (saved.get(FRESH_INSTALL_KEY) != null) return null;
+  if (V1_STORE_KEYS.some((key) => saved.get(key) != null)) {
+    return JSON.stringify({ state: {}, version: V1_SETTINGS_VERSION });
+  }
+  try {
+    await AsyncStorage.setItem(FRESH_INSTALL_KEY, "1");
+  } catch {
+    // Unsaved: the next launch reads the device again (the first-open flow never blocks).
+  }
+  return null;
+}
 
 export const useSettings = create<SettingsState>()(
   persist(
@@ -283,7 +279,7 @@ export const useSettings = create<SettingsState>()(
     {
       name: SETTINGS_STORAGE_KEY,
       version: SETTINGS_VERSION,
-      storage: createJSONStorage(() => settingsStorage),
+      read: readSettings,
       partialize: (s) => ({
         appearance: s.appearance,
         locale: s.locale,

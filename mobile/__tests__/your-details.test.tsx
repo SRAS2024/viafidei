@@ -21,7 +21,7 @@ import { translate } from "@/i18n";
 import { setFarewell } from "@/onboarding/farewell";
 import { useGate } from "@/onboarding/gate";
 import { useAccount } from "@/store/account";
-import { useFavorites } from "@/store/favorites";
+import { forgetFavorites, useFavorites } from "@/store/favorites";
 import { useJournals } from "@/store/journals";
 import { useSettings } from "@/store/settings";
 
@@ -230,7 +230,7 @@ afterEach(async () => {
     await getSession().signOut();
     useAccount.getState().clear();
     useAccount.getState().setPrevious(null);
-    useFavorites.getState().clearAll();
+    forgetFavorites();
     setFarewell(null);
   });
   jest.restoreAllMocks();

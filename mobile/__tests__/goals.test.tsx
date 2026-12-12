@@ -1806,7 +1806,10 @@ describe("the member goes meanwhile", () => {
       quiet();
       await act(async () => leave());
       expect(useAccount.getState().user).toBeNull();
-      expect(useGoals.getState()).toMatchObject({ owner: null, current: [], ticks: [] });
+      // Every word is gone; the step that could not be sent waits for the member's next login.
+      const waits = leave === signOut && url.endsWith("/g1") ? ["s1"] : [];
+      expect(useGoals.getState()).toMatchObject({ current: [], completed: [], steps: {} });
+      expect(useGoals.getState().ticks.map((k) => k.stepId)).toEqual(waits);
       expect(drawn()).toEqual(before);
       await settle();
       expect(drawn()).toEqual(before);

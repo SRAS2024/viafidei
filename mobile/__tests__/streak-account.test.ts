@@ -8,13 +8,13 @@ import * as Notifications from "expo-notifications";
 
 import type { AccountApi, PrayerDaysChange } from "@/api/account";
 import { ApiError } from "@/api/errors";
-import { isDone, useCompletions } from "@/inbox/completions";
+import { forgetCompletions, isDone, useCompletions } from "@/inbox/completions";
 import { checkInbox, startInbox } from "@/inbox/feed";
 import { completeSession } from "@/inbox/session";
 import { useInbox, type InboxEntry } from "@/inbox/store";
 import { addDays } from "@/reminders/model";
 import { useAccount } from "@/store/account";
-import { PRAYER_DAYS_STORAGE_KEY, usePrayerDays } from "@/store/prayerDays";
+import { forgetPrayerDays, PRAYER_DAYS_STORAGE_KEY, usePrayerDays } from "@/store/prayerDays";
 import { hourReminders, useReminders } from "@/store/reminders";
 import { streakHere } from "@/streak/useStreak";
 import { setAccountApi, syncPrayerDays } from "@/sync/account";
@@ -178,10 +178,10 @@ beforeEach(() => {
   mockZone = "America/New_York";
   Object.assign(site, { days: {}, who: null, network: "up", asked: [] });
   useAccount.setState({ user: null, agreementRequired: false, syncedUserId: null, previous: null });
-  useCompletions.getState().clear();
+  forgetCompletions();
   useInbox.setState({ entries: [], checkedAt: null });
   useReminders.setState({ items: hourReminders() });
-  store().forget();
+  forgetPrayerDays();
 });
 afterEach(() => {
   jest.restoreAllMocks();

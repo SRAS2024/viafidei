@@ -1,0 +1,9 @@
+import type { V14HDict } from "./en";
+
+export const v14hde: V14HDict = {
+  "drafts.notKept":
+    "Dieses Gerät kann im Moment nicht behalten, was Sie schreiben. Vielleicht ist sein Speicher voll. Speichern Sie, bevor Sie diese Seite verlassen.",
+  "reminders.notKept":
+    "Dieses Gerät kann die Änderungen an Ihren Erinnerungen im Moment nicht behalten. Vielleicht ist sein Speicher voll. Geben Sie Speicherplatz frei, damit sie nicht verloren gehen.",
+  "reminders.last": "Öffnen Sie Via Fidei, um diese Erinnerung weiter zu erhalten.",
+};

@@ -104,7 +104,7 @@ jest.mock("@/api", () => ({
 }));
 jest.mock("@/sync/account", () => ({
   adoptPhoneSettings: jest.fn(),
-  resetSettingsSync: jest.fn(),
+  resetSync: jest.fn(),
   sendWhatWaits: () => null,
   setAccountApi: jest.fn(),
   startAccountSync: jest.fn(),
@@ -206,7 +206,7 @@ describe("who is told, and of what", () => {
     expect(termsDue(userId, standing, told)).toBe(due);
   });
 
-  it("the accounts told are kept on this device, the last version of each, ten at the most", async () => {
+  it("the accounts told are kept on this device, however many, the last version of each", async () => {
     await learn(standingOf(OLD));
     for (let i = 1; i <= 12; i += 1) useTerms.getState().tell(`u${i}`, OLD);
     useTerms.getState().tell("u5", NEW);
@@ -217,9 +217,9 @@ describe("who is told, and of what", () => {
     // Only that: what the server said about the member is asked for again at each launch.
     expect(Object.keys(saved.state)).toEqual(["told"]);
     const told = saved.state.told as { userId: string; version: string }[];
-    expect(told).toHaveLength(10);
+    expect(told).toHaveLength(12);
     expect(told[0]).toEqual({ userId: "u5", version: NEW });
-    expect(told.map((x) => x.userId)).not.toContain("u1");
+    expect(told.at(-1)).toEqual({ userId: "u1", version: OLD });
     expect(told.filter((x) => x.userId === "u5")).toHaveLength(1);
   });
 

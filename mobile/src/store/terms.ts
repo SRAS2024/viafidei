@@ -1,8 +1,7 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
 
 import type { AgreementStanding } from "@/api/account";
+import { persist } from "./phone";
 
 /**
  * A member and the Terms & Conditions, as the server last said: the version in force now, the
@@ -19,9 +18,6 @@ export type TermsStanding = {
 /** An account and the last version it was told about on this device. */
 export type TermsTold = { userId: string; version: string };
 
-/** As many accounts as one device is likely to see; the one told longest ago goes first. */
-const KEPT_ACCOUNTS = 10;
-
 /**
  * What the update notice needs to know (1.4, design D8; src/account/TermsNotice.tsx): a later
  * version that nobody has to agree to again is told once per version, per account, on this
@@ -34,7 +30,6 @@ type TermsState = {
   /** The server's answer about this member (/me, a sign-in, an acceptance). */
   learn: (userId: string, agreement: Partial<AgreementStanding> | null | undefined) => void;
   tell: (userId: string, version: string) => void;
-  forget: (userId: string) => void;
 };
 
 /**
@@ -62,8 +57,7 @@ function cleanTold(v: unknown): TermsTold[] {
         typeof (t as TermsTold | null)?.userId === "string" &&
         typeof (t as TermsTold).version === "string",
     )
-    .map(({ userId, version }) => ({ userId, version }))
-    .slice(0, KEPT_ACCOUNTS);
+    .map(({ userId, version }) => ({ userId, version }));
 }
 
 export const useTerms = create<TermsState>()(
@@ -80,18 +74,14 @@ export const useTerms = create<TermsState>()(
       },
       tell: (userId, version) =>
         set((s) => ({
-          told: [{ userId, version }, ...s.told.filter((t) => t.userId !== userId)].slice(
-            0,
-            KEPT_ACCOUNTS,
-          ),
+          told: [{ userId, version }, ...s.told.filter((t) => t.userId !== userId)],
         })),
-      forget: (userId) => set((s) => ({ told: s.told.filter((t) => t.userId !== userId) })),
     }),
     {
       name: "viafidei-terms",
       version: 1,
-      storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({ told: s.told }),
+      same: { told: (t) => t.userId },
       merge: (persisted, current) => ({
         ...current,
         told: cleanTold((persisted as { told?: unknown } | undefined)?.told),

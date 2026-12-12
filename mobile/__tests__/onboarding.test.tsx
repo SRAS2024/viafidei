@@ -60,7 +60,7 @@ import { FAVORITES_STORAGE_KEY } from "@/store/favorites";
 import { REMINDERS_STORAGE_KEY, useReminders } from "@/store/reminders";
 import {
   migrateSettings,
-  settingsStorage,
+  readSettings,
   SETTINGS_STORAGE_KEY,
   useSettings,
   V1_STORE_KEYS,
@@ -499,7 +499,7 @@ describe("an upgrade from 1.0 or 1.1 never sees the first-entry pre-alerts", () 
     const v1 = JSON.stringify({ state: {}, version: 1 });
     await AsyncStorage.clear();
     await AsyncStorage.setItem(key, v1);
-    const raw = await settingsStorage.getItem(SETTINGS_STORAGE_KEY);
+    const raw = await readSettings(SETTINGS_STORAGE_KEY);
     const stored = JSON.parse(String(raw)) as { state: object; version: number };
     expect(stored.version).toBeLessThan(3);
     expect(migrateSettings(stored.state, stored.version).onboardingDone).toBe(true);
@@ -509,7 +509,7 @@ describe("an upgrade from 1.0 or 1.1 never sees the first-entry pre-alerts", () 
 
   it("1.0's own settings mark it too; a fresh install has nothing", async () => {
     await AsyncStorage.clear();
-    expect(await settingsStorage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
+    expect(await readSettings(SETTINGS_STORAGE_KEY)).toBeNull();
     await launchWith({});
     expect(useSettings.getState().onboardingDone).toBe(false);
     await launchWith({

@@ -17,7 +17,7 @@ import { useHours } from "@/hours/availability";
 import { undoSession } from "@/inbox/session";
 import { signedInForTests } from "@/onboarding/gate";
 import { useAccount } from "@/store/account";
-import { usePrayerDays } from "@/store/prayerDays";
+import { forgetPrayerDays, usePrayerDays } from "@/store/prayerDays";
 import { useReminders } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
 import {
@@ -129,7 +129,7 @@ beforeEach(async () => {
     useSettings.setState({ locale: null, church: "roman", prayerLanguage: null });
     useReminders.setState({ items: [] });
     signedInForTests();
-    store().forget();
+    forgetPrayerDays();
   });
 });
 afterEach(() => {
