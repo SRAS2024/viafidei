@@ -193,11 +193,15 @@ const rootStack = (r: { getRouterState: () => unknown }) =>
   ((r.getRouterState() as NavState).routes[0]?.state?.routes ?? []).map((x) => x.name);
 
 let heard: string[] = [];
-const said = () => heard.filter((h) => h.startsWith("said:")).map((h) => h.slice(5));
+/** What has been said, with what waits a tick for a move that may come with it (voice.ts). */
+const said = () => {
+  jest.advanceTimersByTime(1);
+  return heard.filter((h) => h.startsWith("said:")).map((h) => h.slice(5));
+};
 const landedOn = () => heard.filter((h) => h.startsWith("focus:")).at(-1);
 let felt: string[] = [];
 let alert: jest.SpyInstance;
-const settle = (ms = 520) => act(async () => jest.advanceTimersByTime(ms));
+const settle = (ms = 800) => act(async () => jest.advanceTimersByTime(ms));
 const online = (connected: boolean) =>
   jest
     .spyOn(Network, "getNetworkStateAsync")
@@ -299,11 +303,15 @@ describe("Log out of every device", () => {
   const BACK_ON_THE_ROW_MS = 750;
   const row = () => screen.getByTestId("log-out-everywhere-row");
   const problem = () => screen.queryByTestId("log-out-everywhere-error");
-  /** Pressed and answered Yes; then the screen reader is back on the row from the question. */
+  /**
+   * Pressed and answered Yes; then the screen reader is back on the row from the question, and
+   * what came meanwhile has been said.
+   */
   async function press() {
     await fireEvent.press(row());
     await answerYes();
     await settle(BACK_ON_THE_ROW_MS);
+    await settle(20);
   }
   /** Still logged in, the row as it was, the reason under it and said once, felt as an error. */
   async function refusedWith(text: string) {
@@ -393,6 +401,7 @@ describe("Log out of every device", () => {
     // Known at once, and said when the screen reader is back on the row: earlier is cut off.
     expect([problem(), said()]).toEqual([null, []]);
     await settle(BACK_ON_THE_ROW_MS);
+    await settle(20);
     expect(said()).toHaveLength(1);
     await refusedWith(
       "You're offline. Logging out of every device needs the internet, so nothing was changed. Connect to the internet and try again.",
@@ -583,6 +592,7 @@ describe("Delete account", () => {
     expect(
       within(await screen.findByTestId("delete-error")).getByText(t("account.offline")),
     ).toBeTruthy();
+    await settle(20);
     expect(said()).toEqual(["Deleting…", t("account.offline")]);
     expect(screen.getByTestId("delete-password").props.value).toBe("Aa1!aaaaaaaa");
     expect(useAccount.getState().user?.id).toBe("u1");
@@ -625,6 +635,7 @@ describe("Delete account", () => {
     server.fail(DELETE, { status: 401, reason: "invalid_token" }, 2);
     await submit();
     expect(await screen.findByTestId("delete-error")).toBeTruthy();
+    await settle(20);
     expect(said()).toEqual(["Deleting…", t("site:auth.error.generic")]);
     expect(r.getPathname()).toBe("/profile/account/delete");
     expect(useAccount.getState().user?.id).toBe("u1");
@@ -640,6 +651,7 @@ describe("Delete account", () => {
     server.fail(DELETE, { status: 429 });
     await submit();
     expect(await screen.findByTestId("delete-error")).toBeTruthy();
+    await settle(20);
     expect(said()).toEqual(["Deleting…", t("site:account.rateLimited")]);
     await type("wrong one");
     await submit();

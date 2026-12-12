@@ -4,10 +4,11 @@ import { View } from "react-native";
 
 import { useApiResource } from "@/api/hooks";
 import type { ItemDetail } from "@/api/types";
-import { Button, Notice, Screen, Skeleton } from "@/components";
+import { AnswerProblem, Screen, Skeleton } from "@/components";
 import { useT } from "@/i18n";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
+import { failureTitle } from "@/screens/ItemScreen";
 import { space } from "@/theme/tokens";
 
 /** The stable link https://etviafidei.com/i/<id>: resolves the id, then opens the item's page. */
@@ -25,15 +26,16 @@ export default function StableLink() {
     }
   }, [item.data, router]);
   return (
-    <Screen header="stack" align="start" title={t("site:common.loading")}>
-      {item.status === "error" ? (
+    <Screen
+      header="stack"
+      align="start"
+      title={t(item.error ? failureTitle(item.error.code) : "site:common.loading")}
+      titlePending={!item.error}
+    >
+      {item.error ? (
         <View style={{ padding: space.gutter }}>
-          <Notice
-            live
-            tone="error"
-            text={item.error?.code === "not_found" ? t("notFound.body") : t("error.generic")}
-            action={<Button variant="secondary" label={t("error.retry")} onPress={item.reload} />}
-          />
+          {/* Once it is here, the item's own page takes this one's place. */}
+          <AnswerProblem answer={item} onLoaded={() => undefined} />
         </View>
       ) : (
         <Skeleton what={t("site:common.loading")} layout="detail" rows={6} />

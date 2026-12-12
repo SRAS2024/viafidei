@@ -2,7 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { announce, type ViewRef } from "@/a11y";
+import { announce, focusScreenReaderOn, useAnnounced, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import { usePagedList } from "@/api/paged";
 import type {
@@ -14,13 +14,13 @@ import type {
   SectionKey,
 } from "@/api/types";
 import {
+  AnswerProblem,
   Box,
   BoxRow,
-  Button,
   EmptyState,
   ListRow,
-  Notice,
   PageHero,
+  SavedCopy,
   Screen,
   SectionHeader,
   Skeleton,
@@ -43,7 +43,7 @@ import {
   spokenTogether,
   TYPES,
 } from "@/screens/search";
-import { filterLabel, HistoryRow, SectionCard } from "@/screens/SectionParts";
+import { filterLabel, HistoryRow, MoreFooter, SectionCard } from "@/screens/SectionParts";
 import { sectionHero } from "@/screens/sections";
 import { gridColumnsFor, useWindowClass } from "@/theme";
 import { site, space } from "@/theme/tokens";
@@ -69,6 +69,12 @@ function ResultRow({ item }: { item: Result }) {
       }}
     />
   );
+}
+
+/** Says how a search ended, once for each, when the page is in front (useAnnounced). */
+function Outcome({ words }: { words: string | null }) {
+  useAnnounced(words);
+  return null;
 }
 
 /**
@@ -112,6 +118,11 @@ export default function SearchScreen() {
     scope && filter ? filterLabel(t, scope, filter, option?.label ?? "") || null : null;
   const filtered = filterName ? t("scope.filtered", { filter: filterName }) : null;
   const canWiden = Boolean(scope && chosen && !meta?.defaultFilter);
+  /** The button that widens the search goes as it does: the page is named again, then this. */
+  const widened = (words: string) => {
+    focusScreenReaderOn(heroRef, 250);
+    announce(words);
+  };
 
   const results = usePagedList<Result, SearchPage>(
     q ? searchPath(scope) : null,
@@ -138,23 +149,10 @@ export default function SearchScreen() {
       : null;
   const resultsLine = [found, filtered].filter(Boolean).join(" · ");
 
-  useEffect(() => {
-    if (q && results.status === "ready" && data) {
-      announce(
-        scope
-          ? spokenTogether(
-              count
-                ? pluralMessage(t.locale, "site:listSearch.results", count, { query: q })
-                : t("site:listSearch.none", { query: q }),
-              filtered,
-            )
-          : count
-            ? // Counted in the reader's plural: the website's own sentence has one form only.
-              pluralMessage(t.locale, "site:listSearch.results", count, { query: q })
-            : t("site:search.noResults"),
-      );
-    }
-  }, [q, results.status, data, count, t, scope, filtered]);
+  // Counted in the reader's plural: the website's own sentence has one form only.
+  const outcome = count
+    ? pluralMessage(t.locale, "site:listSearch.results", count, { query: q })
+    : t(scope ? "site:listSearch.none" : "site:search.noResults", { query: q });
 
   // Everywhere: the exact matches under their heading, then the rest under theirs (as the
   // website's groups); in a section: its own order.
@@ -204,19 +202,10 @@ export default function SearchScreen() {
           ) : (
             <ResultRow item={e.item} />
           ),
-        footer: results.hasMore ? (
-          <View style={{ padding: space.gutter, paddingTop: space.wide }}>
-            <Button
-              variant="secondary"
-              label={t("list.showMore")}
-              busy={results.loadingMore}
-              onPress={results.loadMore}
-              testID="show-more"
-            />
-          </View>
-        ) : null,
+        footer: <MoreFooter list={results} />,
       }}
     >
+      <Outcome words={q && data ? (scope ? spokenTogether(outcome, filtered) : outcome) : null} />
       {/* "Search" says what the page is: no line under it (the website's rule). */}
       <PageHero title={title} headingRef={heroRef} testID="search-hero" />
       <View
@@ -256,7 +245,7 @@ export default function SearchScreen() {
                 hint={t("scope.clearFilterHint")}
                 onPress={() => {
                   setChosen(null);
-                  announce(t("scope.clearFilterDone"));
+                  widened(t("scope.clearFilterDone"));
                 }}
                 testID="search-clear-filter"
               />
@@ -266,7 +255,7 @@ export default function SearchScreen() {
               hint={t("scope.everywhereHint")}
               onPress={() => {
                 setScope(null);
-                announce(t("scope.everywhereDone"));
+                widened(t("scope.everywhereDone"));
               }}
               testID="search-everywhere"
             />
@@ -283,25 +272,15 @@ export default function SearchScreen() {
       {q && results.status === "loading" ? <Skeleton what={title} rows={6} /> : null}
       {q && results.status === "error" && results.error ? (
         <View style={{ padding: space.gutter }}>
-          <Notice
-            live
-            tone={results.error.code === "offline" ? "offline" : "error"}
-            text={
-              results.error.code === "offline"
-                ? t("offline.nothingSaved")
-                : t("site:search.unavailable")
-            }
-            action={
-              <Button variant="secondary" label={t("error.retry")} onPress={results.reload} />
-            }
-          />
+          <AnswerProblem answer={results} serverWords={t("site:search.unavailable")} />
         </View>
       ) : null}
-      {q && data && !count ? (
-        <EmptyState
-          text={scope ? t("site:listSearch.none", { query: q }) : t("site:search.noResults")}
-        />
+      {q && results.copy ? (
+        <View style={{ padding: space.gutter }}>
+          <SavedCopy answer={results} />
+        </View>
       ) : null}
+      {q && data && !count ? <EmptyState text={outcome} /> : null}
     </Screen>
   );
 }

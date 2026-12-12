@@ -1,7 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Linking, Platform, View } from "react-native";
 
-import { announce } from "@/a11y";
+import { announce, announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
 import { locale as appLocale } from "@/account";
 import { nameOf, useMember } from "@/account/useMember";
 import { apiBase, getSession } from "@/api";
@@ -14,8 +14,10 @@ import {
   Screen,
   Text,
   TextField,
+  useScreenHandle,
 } from "@/components";
-import { useT } from "@/i18n";
+import { useT, type Translate } from "@/i18n";
+import { usePageNow } from "@/routes/usePageNow";
 import { space } from "@/theme/tokens";
 
 export const SUPPORT_ADDRESS = "support@averentium.com";
@@ -55,16 +57,37 @@ export function supportOutcome(status: number, body: Record<string, unknown> | n
   return { kind: "error", key: "site:support.error.server" };
 }
 
+type Arrived = Exclude<Outcome, { kind: "error" }>;
+
+/** "Your request has reached our support team. …" and its number, when the desk gave one. */
+const arrivedWords = (t: Translate, done: Arrived): string[] =>
+  done.kind === "queued"
+    ? [t("site:support.queued.body")]
+    : [
+        t("site:support.sent.body"),
+        ...(done.number === null ? [] : [t("site:support.sent.number", { number: done.number })]),
+      ];
+
+const thankYou = (t: Translate, done: Arrived): string =>
+  [`${t("site:support.sent.title")}.`, ...arrivedWords(t, done)].join(" ");
+
 /** Support: a request to Averentium's support desk, as a visitor or as the signed-in member. */
 export default function SupportScreen() {
   const t = useT();
+  const page = useScreenHandle();
+  const pageNow = usePageNow();
   const user = useMember();
   const [f, setF] = useState({ name: "", email: "", subject: "", message: "" });
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<Outcome | null>(null);
+  const [done, setDone] = useState<Arrived | null>(null);
+  const doneRef = useRef<ViewRef>(null);
   const [error, setError] = useState<string | null>(null);
   // One request at a time: a second press before the page is drawn again sends nothing more.
   const sending = useRef(false);
+
+  // The form goes, and the button that was pressed with it: the screen reader is put on what
+  // stands in its place, and reads it.
+  useEffect(() => (done ? focusScreenReaderOn(doneRef, 350) : undefined), [done]);
 
   const fail = (msg: string) => {
     setError(msg);
@@ -118,15 +141,7 @@ export default function SupportScreen() {
       if (out.kind === "error") fail(t(out.key as never));
       else {
         setDone(out);
-        announce(
-          out.kind === "filed"
-            ? [
-                `${t("site:support.sent.title")}.`,
-                t("site:support.sent.body"),
-                out.number != null ? t("site:support.sent.number", { number: out.number }) : "",
-              ].join(" ")
-            : t("site:support.queued.body"),
-        );
+        if (pageNow() !== "open") announceAfterClosing(thankYou(t, out));
       }
     } catch {
       fail(t("site:support.error.offline"));
@@ -143,24 +158,32 @@ export default function SupportScreen() {
       title={t("site:support.title")}
       lede={t("site:support.lede")}
       testID="screen-support"
+      handle={page}
     >
       <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
         {done ? (
-          <View style={{ gap: space.close }} testID="support-done">
-            <Text variant="subsection" accessibilityRole="header">
-              {t("site:support.sent.title")}
-            </Text>
-            <Text variant="body">
-              {done.kind === "filed" ? t("site:support.sent.body") : t("site:support.queued.body")}
-            </Text>
-            {done.kind === "filed" && done.number != null ? (
-              <Text variant="body">{t("site:support.sent.number", { number: done.number })}</Text>
-            ) : null}
+          <View style={{ gap: space.close }}>
+            <View
+              ref={doneRef}
+              accessible
+              accessibilityLabel={thankYou(t, done)}
+              testID="support-done"
+              style={{ gap: space.close }}
+            >
+              <Text variant="subsection">{t("site:support.sent.title")}</Text>
+              {arrivedWords(t, done).map((text) => (
+                <Text key={text} variant="body">
+                  {text}
+                </Text>
+              ))}
+            </View>
             <Button
               variant="secondary"
               label={t("site:support.another")}
+              testID="support-another"
               onPress={() => {
                 setDone(null);
+                page.focusHeading(250);
                 setF({ name: "", email: "", subject: "", message: "" });
               }}
             />

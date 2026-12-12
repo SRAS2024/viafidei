@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  AccessibilityInfo,
   Animated,
   BackHandler,
   Easing,
@@ -12,7 +11,7 @@ import {
   View,
 } from "react-native";
 
-import { useReduceMotion, type ViewRef } from "@/a11y";
+import { moveCursor, useReduceMotion, type ViewRef } from "@/a11y";
 import { Focusable } from "@/components/Focusable";
 import { Icon } from "@/components/Icon";
 import { Text } from "@/components/Text";
@@ -120,11 +119,7 @@ export function NotificationsPanel({
   // The heading takes the screen reader's focus as the panel opens.
   useEffect(() => {
     if (!open) return undefined;
-    const id = setTimeout(() => {
-      const node = headingRef.current;
-      if (node) AccessibilityInfo.sendAccessibilityEvent(node, "focus");
-    }, 120);
-    return () => clearTimeout(id);
+    return moveCursor(() => headingRef.current, 120);
   }, [open]);
 
   // Android's Back closes the panel first.

@@ -12,7 +12,6 @@ import {
   type RefObject,
 } from "react";
 import {
-  AccessibilityInfo,
   FlatList,
   Platform,
   ScrollView,
@@ -24,6 +23,9 @@ import {
 } from "react-native";
 
 import {
+  moveCursor,
+  comesToFront,
+  createWhileShown,
   returnTargetOnLeave,
   ScreenFocusContext,
   useReduceMotion,
@@ -151,16 +153,7 @@ export function useScreenHandle(): ScreenHandle {
  * element that was pressed, else the heading).
  */
 function focusFirstDrawn(refs: (RefObject<ViewRef | null> | null)[], delayMs: number): () => void {
-  const id = setTimeout(() => {
-    for (const r of refs) {
-      const node = r?.current;
-      if (node) {
-        AccessibilityInfo.sendAccessibilityEvent(node, "focus");
-        return;
-      }
-    }
-  }, delayMs);
-  return () => clearTimeout(id);
+  return moveCursor(() => refs.map((r) => r?.current).find(Boolean), delayMs);
 }
 
 export type ScreenProps<T = unknown> = {
@@ -329,6 +322,7 @@ export function Screen<T = unknown>({
   const bellRef = useRef<ViewRef>(null);
   const [barBottom, setBarBottom] = useState(0);
   const focused = useRef(false);
+  const [whileShown] = useState(createWhileShown);
   const focusTarget = headingRef ?? titleRef;
 
   // Back keeps your place: the element pressed just before the screen was left.
@@ -343,8 +337,9 @@ export function Screen<T = unknown>({
         if (ref) lastPress.current = { ref, at: Date.now() };
       },
       focusHeading: (delayMs = HEADING_FOCUS_MS) => focusFirstDrawn([focusTarget], delayMs),
+      whileShown: whileShown.add,
     }),
-    [focusTarget],
+    [focusTarget, whileShown],
   );
   useEffect(() => {
     handle?.attach(screenFocus);
@@ -357,9 +352,13 @@ export function Screen<T = unknown>({
       returnTo.current = null;
       lastPress.current = null;
       const cancel = focusFirstDrawn([back, focusTarget], HEADING_FOCUS_MS);
+      const leaves = comesToFront(screenFocus);
+      whileShown.start();
       return () => {
         focused.current = false;
+        leaves();
         cancel();
+        whileShown.end();
         returnTo.current = returnTargetOnLeave(lastPress.current, Date.now());
         // Leaving the page closes the bell's panel; what it showed has been seen.
         if (bellOpenRef.current) {
@@ -368,7 +367,7 @@ export function Screen<T = unknown>({
           markAllRead();
         }
       };
-    }, [focusTarget, returnFocus, markAllRead]),
+    }, [focusTarget, returnFocus, markAllRead, whileShown, screenFocus]),
   );
   const lastTopKey = useRef(scrollTopKey);
   useEffect(() => {
@@ -530,10 +529,7 @@ export function Screen<T = unknown>({
     setBellOpen(false);
     markAllRead();
     // Back to the bell, which says it is collapsed now.
-    setTimeout(() => {
-      const node = bellRef.current;
-      if (node) AccessibilityInfo.sendAccessibilityEvent(node, "focus");
-    }, 200);
+    moveCursor(() => bellRef.current, 200);
   }, [markAllRead]);
   const openEntry = useCallback(
     (entry: InboxEntry) => {

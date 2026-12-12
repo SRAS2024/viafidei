@@ -6,10 +6,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Keyboard, Platform, RefreshControl, useWindowDimensions, View } from "react-native";
 
-import { announceAfterClosing, type ViewRef } from "@/a11y";
+import { announce, announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
+import { problemIn } from "@/api/errors";
+import type { Reload } from "@/api/hooks";
+import type { PagedState } from "@/api/paged";
 import type { HistoryEvent, ItemSummary, SectionKey } from "@/api/types";
 import {
   Accordion,
+  AnswerProblem,
   Button,
   Card,
   ChipGroup,
@@ -19,6 +23,8 @@ import {
   ListRow,
   Notice,
   PageHero,
+  problemWords,
+  SavedCopy,
   Sheet,
   Skeleton,
   Text,
@@ -30,6 +36,7 @@ import { formatNumber } from "@/i18n/format";
 import { comma } from "@/i18n/typography";
 import { openExternal, pathForItem, routeForIncoming } from "@/routes/links";
 import { useNav } from "@/routes/nav";
+import { useWhenShown } from "@/routes/whenShown";
 import { OPEN_ACTION, sectionCardLines, sectionHero } from "@/screens/sections";
 import { useTheme } from "@/theme";
 import { site, siteRadius, space } from "@/theme/tokens";
@@ -198,68 +205,97 @@ export function refreshLabel(text: string, os: string = Platform.OS): string | u
   return os === "ios" ? text : undefined;
 }
 
+/** No pull to refresh spins for longer than this. */
+const REFRESH_MAX_MS = 10_000;
+
 /**
- * Pull to refresh on a list (DESIGN-1.1 §4): the light tick when it triggers; the spinner
- * stays until the list has its answer (at most ten seconds).
+ * Pull to refresh (DESIGN-1.1 §4): the light tick when it triggers; the spinner stays until the
+ * page has its answer. What stands in the way is said, in the words of the page's own notice (which
+ * is not new then, and does not speak): `words` as problemWords takes them.
  */
-export function usePullToRefresh(items: unknown, error: unknown, reload: () => void) {
+export function usePullToRefresh(reload: Reload, words: Parameters<typeof problemWords>[2]) {
   const t = useT();
   const { colors } = useTheme();
-  const [pending, setPending] = useState<{ items: unknown } | null>(null);
-  const refreshing = pending !== null && pending.items === items && !error;
-  useEffect(() => {
-    if (!pending) return;
-    const id = setTimeout(() => setPending(null), 10_000);
-    return () => clearTimeout(id);
-  }, [pending]);
+  const shown = useWhenShown();
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    haptics.light();
+    setRefreshing(true);
+    const id = setTimeout(() => setRefreshing(false), REFRESH_MAX_MS);
+    const failure = await reload();
+    clearTimeout(id);
+    setRefreshing(false);
+    const problem = failure && problemIn(failure);
+    if (problem && shown.current) announce(problemWords(t, problem, words));
+  };
   return (
     <RefreshControl
       refreshing={refreshing}
       tintColor={colors.accent}
       colors={[colors.accent]}
       accessibilityLabel={refreshLabel(t("today.refresh"))}
-      onRefresh={() => {
-        haptics.light();
-        setPending({ items });
-        reload();
-      }}
+      onRefresh={() => void onRefresh()}
     />
   );
 }
 
-/** The end of a list: how many are shown of how many, then Show more across the column. */
+/**
+ * The end of a list: how many are shown of how many, then Show more across the column. More of
+ * them is answered in words, and with the last of them the button goes: the screen reader is put
+ * on the count then.
+ */
 export function MoreFooter({
-  hasMore,
-  loadingMore,
-  moreFailed,
-  onMore,
-  shown,
-  total,
+  list,
 }: {
-  hasMore: boolean;
-  loadingMore: boolean;
-  moreFailed: boolean;
-  onMore: () => void;
-  shown: number;
-  total: number;
+  list: Pick<
+    PagedState<unknown, unknown>,
+    "items" | "page" | "hasMore" | "loadingMore" | "moreError" | "loadMore"
+  >;
 }) {
   const t = useT();
+  const page = useWhenShown();
+  const countRef = useRef<ViewRef>(null);
+  const { hasMore, loadingMore } = list;
+  const shown = list.items.length;
+  const total = list.page?.total ?? 0;
+  const count = t("list.shownOf", {
+    shown: formatNumber(shown, t.locale),
+    total: formatNumber(total, t.locale),
+  });
+  /** How many there were when Show more was pressed. */
+  const from = useRef<number | null>(null);
+  useEffect(() => {
+    if (from.current === null || loadingMore) return;
+    const more = shown > from.current;
+    from.current = null;
+    if (!more || !page.current) return;
+    if (hasMore) announce(count);
+    else focusScreenReaderOn(countRef, 250);
+  }, [shown, loadingMore, hasMore, count, page]);
   if (!total) return null;
   return (
     <View style={{ padding: space.gutter, paddingTop: site.heroBottom, gap: space.close }}>
-      <Text variant="meta" tone="faint" testID="list-count" style={{ textAlign: "center" }}>
-        {t("list.shownOf", {
-          shown: formatNumber(shown, t.locale),
-          total: formatNumber(total, t.locale),
-        })}
-      </Text>
-      {moreFailed ? <Notice tone="error" live text={t("list.moreFailed")} /> : null}
+      <View ref={countRef} accessible accessibilityLabel={count} testID="list-count">
+        <Text variant="meta" tone="faint" style={{ textAlign: "center" }}>
+          {count}
+        </Text>
+      </View>
+      {list.moreError ? (
+        <Notice
+          live
+          tone="error"
+          text={t(problemIn(list.moreError) === "offline" ? "account.offline" : "list.moreFailed")}
+        />
+      ) : null}
       {hasMore ? (
         <Button
           variant="secondary"
           label={t("list.showMore")}
           busy={loadingMore}
-          onPress={onMore}
+          onPress={() => {
+            from.current = shown;
+            list.loadMore();
+          }}
           testID="show-more"
         />
       ) : null}
@@ -288,45 +324,33 @@ export function useSectionHero(section: SectionKey) {
   };
 }
 
+/** Above a list: that it is this phone's copy, is on its way, could not be had, or is empty. */
 export function ListNotices({
-  status,
-  error,
-  offline,
-  count,
+  list,
   title,
   cards,
-  reload,
 }: {
-  status: string;
-  error: { code: string } | null | undefined;
-  offline: boolean;
-  count: number;
+  list: Pick<PagedState<unknown, unknown>, "items" | "status" | "error" | "copy" | "reload">;
   title: string;
   cards: boolean;
-  reload: () => void;
 }) {
   const t = useT();
   return (
     <>
-      {offline && count ? (
+      {list.copy ? (
         <View style={{ padding: space.gutter }}>
-          <Notice tone="offline" text={t("offline.showingSaved")} />
+          <SavedCopy answer={list} testID="list-offline" />
         </View>
       ) : null}
-      {status === "loading" ? (
+      {list.status === "loading" ? (
         <Skeleton what={title} layout={cards ? "cards" : "list"} rows={8} testID="list-skeleton" />
       ) : null}
-      {status === "error" && error ? (
+      {list.status === "error" ? (
         <View style={{ padding: space.gutter }}>
-          <Notice
-            live
-            tone={error.code === "offline" ? "offline" : "error"}
-            text={error.code === "offline" ? t("offline.nothingSaved") : t("error.generic")}
-            action={<Button variant="secondary" label={t("error.retry")} onPress={reload} />}
-          />
+          <AnswerProblem answer={list} />
         </View>
       ) : null}
-      {status === "ready" && !count ? (
+      {list.status === "ready" && !list.items.length ? (
         <EmptyState text={t("list.empty")} testID="list-empty" />
       ) : null}
     </>

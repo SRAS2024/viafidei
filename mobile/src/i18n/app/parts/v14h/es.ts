@@ -6,4 +6,5 @@ export const v14hes: V14HDict = {
   "reminders.notKept":
     "Este dispositivo no puede conservar ahora los cambios en tus recordatorios. Puede que su almacenamiento esté lleno. Libera espacio para que no se pierdan.",
   "reminders.last": "Abre Via Fidei para seguir recibiendo este recordatorio.",
+  "reminders.allowedNow": "Las notificaciones están activadas. Recibirás tus recordatorios.",
 };

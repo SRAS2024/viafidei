@@ -6,4 +6,5 @@ export const v14hpl: V14HDict = {
   "reminders.notKept":
     "To urządzenie nie może teraz zachować zmian w Twoich przypomnieniach. Być może jego pamięć jest pełna. Zwolnij miejsce, aby nie przepadły.",
   "reminders.last": "Otwórz Via Fidei, aby nadal dostawać to przypomnienie.",
+  "reminders.allowedNow": "Powiadomienia są włączone. Przypomnienia będą przychodzić.",
 };
