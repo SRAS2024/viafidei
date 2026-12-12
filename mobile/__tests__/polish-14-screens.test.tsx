@@ -248,6 +248,9 @@ beforeEach(async () => {
 });
 
 describe("the Rosary's page", () => {
+  // A Monday, whose own mysteries are the Joyful: the page opens on the day's.
+  beforeEach(() => jest.useFakeTimers({ now: Date.parse("2026-12-14T17:00:00.000Z") }));
+
   it("in Spanish: its parts, its sets, their days and its length are all Spanish", async () => {
     await open("es", "/guides/how-to-pray-the-rosary");
     const sets = await screen.findByText("Los misterios gozosos se rezan los lunes y los sábados.");

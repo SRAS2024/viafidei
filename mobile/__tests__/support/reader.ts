@@ -34,17 +34,17 @@ export function stands({ props }: Control): State {
   return state;
 }
 
-type Place = {
-  getAllByRole: (role: string) => Control[];
-  getAllByLabelText: (label: RegExp) => Control[];
+type Place<C extends Control> = {
+  getAllByRole: (role: string) => C[];
+  getAllByLabelText: (label: RegExp) => C[];
 };
 
 /** The choices of a group (one of them selected): on iPhone and iPad, buttons that may be selected. */
-export const choicesIn = (place: Place): Control[] =>
+export const choicesIn = <C extends Control>(place: Place<C>): C[] =>
   place.getAllByRole("button").filter((b) => stands(b).selected !== undefined);
 
 /** The boxes to tick: on iPhone and iPad, what says that it is a checkbox. */
-export const boxesIn = (place: Place): Control[] =>
+export const boxesIn = <C extends Control>(place: Place<C>): C[] =>
   place
     .getAllByLabelText(/./)
     .filter((b) => b.props.accessibilityRole === "none" && stands(b).checked !== undefined);
