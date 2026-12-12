@@ -44,8 +44,7 @@ import { useNav } from "@/routes/nav";
 import { useStackOptions } from "@/shell/stack";
 import { AppStatusBar } from "@/shell/statusBar";
 import { Button, Paper, Text } from "@/components";
-import { translate } from "@/i18n";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { useT } from "@/i18n";
 import { useNotificationTaps } from "@/inbox/useNotificationTaps";
 import { useOnboarding } from "@/onboarding/plan";
 import { useAccount } from "@/store/account";
@@ -243,12 +242,13 @@ export default function RootLayout() {
 
 /**
  * Anything that throws while drawing lands here, in the brand look, with Retry; as on every page
- * the screen reader is put on the heading, which says what happened. Uses no providers (they may
- * be what failed).
+ * the screen reader is put on the heading, which says what happened. Uses no providers, and tells
+ * the phone the app's language itself: whatever does so otherwise may be what failed.
  */
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
-  const locale = useSettings.getState().locale ?? DEFAULT_LOCALE;
-  const message = translate(locale, "error.generic");
+  useSpokenLanguage();
+  const t = useT();
+  const message = t("error.generic");
   const heading = useRef<ViewRef>(null);
   useEffect(() => {
     // Whatever failed, the splash never stays over this page.
@@ -267,10 +267,16 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
         }}
       >
         <Paper />
-        <View ref={heading} accessible accessibilityRole="header" accessibilityLabel={message}>
+        <View
+          ref={heading}
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel={message}
+          testID="error-title"
+        >
           <Text variant="section">{message}</Text>
         </View>
-        <Button label={translate(locale, "error.retry")} onPress={() => void retry()} />
+        <Button label={t("error.retry")} onPress={() => void retry()} testID="error-retry" />
       </View>
     </SafeAreaProvider>
   );
