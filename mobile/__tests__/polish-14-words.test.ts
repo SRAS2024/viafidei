@@ -5,6 +5,9 @@
  * pictures (design section 5); each rule is held over every word of all 12 dictionaries, not
  * only where its flaw was seen.
  */
+import fs from "node:fs";
+import path from "node:path";
+
 import { counted, pluralCategory, SUPPORTED_LOCALES, translate, translatorFor } from "@/i18n";
 import { APP_DICTIONARIES, type AppKey } from "@/i18n/app";
 import {
@@ -19,11 +22,15 @@ import type { Locale } from "@/i18n/locales";
 import { fillIn, joinName, particleAfter } from "@/i18n/names";
 import siteEn from "@/i18n/site/en.json";
 import { comma, NARROW_NO_BREAK, NO_BREAK, typeset } from "@/i18n/typography";
+import { speedLabel } from "@/components/PrayAlongPlayer";
 import { formatTime } from "@/components/TimeStepper";
+import { whenLabel } from "@/explore/NotificationsPanel";
 import { formatDate } from "@/screens/time";
 
 const NNBSP = NARROW_NO_BREAK;
 const NBSP = NO_BREAK;
+/** The words with every kind of space as a plain one. */
+const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, " ");
 
 /** Every word the app can show in a language: its own and the website's, as a screen gets them. */
 function everyWord(locale: Locale): [string, string][] {
@@ -164,6 +171,25 @@ describe("dates in the reader's language", () => {
   });
 });
 
+describe("the system's own questions (locales/*.json)", () => {
+  it.each(SUPPORTED_LOCALES)("%s: the same sentences, in its own punctuation", (locale) => {
+    const read = (l: Locale) =>
+      (
+        JSON.parse(fs.readFileSync(path.join(__dirname, "..", "locales", `${l}.json`), "utf8")) as {
+          ios: Record<string, string>;
+        }
+      ).ios;
+    const words = read(locale);
+    const english = read("en");
+    expect(Object.keys(words)).toEqual(Object.keys(english));
+    if (locale === "en") return;
+    for (const [key, text] of Object.entries(words)) {
+      expect(text).not.toMatch(/["']/);
+      if (key !== "CFBundleDisplayName") expect(text).not.toBe(english[key]);
+    }
+  });
+});
+
 describe("figures and counted words", () => {
   it("a figure as the reader's language writes it", () => {
     expect(formatNumber(28_000, "de")).toBe("28.000");
@@ -191,6 +217,17 @@ describe("figures and counted words", () => {
         expect(said).toContain(formatNumber(n, locale));
         expect(said).not.toMatch(/[{}]/);
       }
+    }
+  });
+
+  it("the pray-along's speeds: a decimal comma where the language writes one", () => {
+    const speeds = (locale: Locale) =>
+      ([1, 1.25, 1.5] as const).map((rate) => plain(speedLabel(translatorFor(locale), rate)));
+    expect(speeds("en")).toEqual(["1×", "1.25×", "1.5×"]);
+    expect(speeds("zh")).toEqual(["1 倍", "1.25 倍", "1.5 倍"]);
+    expect(speeds("ko")).toEqual(["1배", "1.25배", "1.5배"]);
+    for (const locale of ["es", "fr", "it", "de", "pt", "pl", "la", "vi"] as const) {
+      expect(speeds(locale)).toEqual(["1×", "1,25×", "1,5×"]);
     }
   });
 
@@ -290,6 +327,36 @@ describe("a name joined to its sentence", () => {
       "Alisin ang {name}",
     );
     expect(fillIn("en", "{title} removed", { title: "$& {x}" })).toBe("$& {x} removed");
+  });
+});
+
+describe("what the bell lists, and what Saved says", () => {
+  it("a day and its time, with the language's own comma between them", () => {
+    const when = (locale: Locale) =>
+      plain(
+        whenLabel(
+          new Date(2026, 11, 1, 19, 5).toISOString(),
+          new Date(2026, 11, 12, 10),
+          translatorFor(locale),
+        ),
+      );
+    expect(when("en")).toBe("Tue, Dec 1, 7:05 PM");
+    expect(when("fr")).toBe("mar. 1er déc., 19:05");
+    expect(when("de")).toBe("Di., 1. Dez., 19:05");
+    expect(when("zh")).toBe("12月1日周二，19:05");
+  });
+
+  it("no verb has to agree with the day's name", () => {
+    // "La Présentation du Seigneur au Temple a été ajouté" and its like in Italian, Portuguese.
+    const title = "La Présentation du Seigneur au Temple";
+    expect(plain(translate("fr", "savedReadings.added", { title }))).toBe(
+      `Ajouté à Lectures enregistrées : ${title}.`,
+    );
+    for (const locale of ["fr", "it", "pt"] as const) {
+      for (const key of ["savedReadings.added", "savedReadings.removed"] as const) {
+        expect(translate(locale, key, { title: "X" })).toMatch(/\s?: X\.$/);
+      }
+    }
   });
 });
 

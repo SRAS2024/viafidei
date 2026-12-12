@@ -60,7 +60,7 @@ export { WeekStrip, weekDayLabel, weekLabel, weekRange } from "./WeekStrip";
 export { Checkbox, checkboxA11y } from "./Checkbox";
 export { BirthDateField, type BirthDate } from "./BirthDateField";
 export { BirthMonthYear, birthDecades, monthNames } from "./BirthMonthYear";
-export { PrayAlongBox, PrayAlongNote, PrayAlongPlayer } from "./PrayAlongPlayer";
+export { PrayAlongBox, PrayAlongNote, PrayAlongPlayer, speedLabel } from "./PrayAlongPlayer";
 export { TimeStepper, formatTime } from "./TimeStepper";
 export {
   LicenceLine,
