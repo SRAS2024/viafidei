@@ -195,7 +195,10 @@ export class ApiClient {
     return { ...opts.query, lang: this.opts.locale() };
   }
 
-  /** Saves an answer as if it had been fetched (offline downloads fill the item pages' copies). */
+  /**
+   * Saves an answer as if it had been fetched: offline downloads fill the item pages' copies (for
+   * good: `keep`), the week of readings the coming days'.
+   */
   async store(path: string, opts: GetOptions, data: unknown, etag: string | null = null) {
     if (!this.opts.cache) return;
     await this.opts.cache
@@ -204,9 +207,16 @@ export class ApiClient {
         etag,
         body: JSON.stringify(data),
         fetchedAt: this.opts.now(),
-        kept: true,
+        kept: Boolean(opts.keep),
       })
       .catch(() => undefined);
+  }
+
+  /** The copy this phone has of an answer stays from now on, as that of a page opened does. */
+  async keep(path: string, opts: GetOptions = {}): Promise<void> {
+    const { cache } = this.opts;
+    const hit = await cache?.get(this.cacheKey(path, opts)).catch(() => null);
+    if (hit && !hit.kept) await cache?.put({ ...hit, kept: true }).catch(() => undefined);
   }
 
   /** The cached copy alone (to draw instantly before revalidating). */

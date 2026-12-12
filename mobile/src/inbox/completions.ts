@@ -19,7 +19,6 @@ export type Completion = {
 
 export const COMPLETIONS_STORAGE_KEY = "viafidei-completions";
 export const COMPLETIONS_KEEP_DAYS = 62;
-export const COMPLETIONS_MAX = 2000;
 /** The session id of the day's readings (they are not a stored reminder). */
 export const READINGS_SESSION = "readings";
 /** A session id as it may arrive in a route (`?session=`): a reminder id or "readings". */
@@ -28,8 +27,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Pure and tested: only well-formed completions survive what was stored, one per prayer and
- * day, none older than COMPLETIONS_KEEP_DAYS before `today` (when given), newest first, at
- * most COMPLETIONS_MAX.
+ * day, none older than COMPLETIONS_KEEP_DAYS before `today` (when given), newest first.
  */
 export function cleanCompletions(persisted: unknown, today?: string): Completion[] {
   const list = (persisted as { items?: unknown } | null)?.items;
@@ -47,8 +45,7 @@ export function cleanCompletions(persisted: unknown, today?: string): Completion
     seen.add(key);
     out.push({ id: c.id, date: c.date, at: typeof c.at === "string" ? c.at : `${c.date}T00:00` });
   }
-  out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
-  return out.slice(0, COMPLETIONS_MAX);
+  return out.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
 }
 
 /** Pure: was `id` marked complete on `date`? */

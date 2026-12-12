@@ -5,7 +5,7 @@ import { holdLink, opensNow } from "@/onboarding/heldLink";
 import { routeForIncoming } from "@/routes/links";
 import { inOwningTab, openFromOutside, type Nav } from "@/routes/nav";
 import { holdVerifyToken } from "@/routes/verifyLink";
-import { recordNotification, startInbox } from "./feed";
+import { recordNotifications, startInbox } from "./feed";
 import { notificationRoute } from "./open";
 
 /**
@@ -28,7 +28,7 @@ export function useNotificationTaps(router: Nav): void {
     const id = `${n.request.identifier}|${n.date}`;
     if (handled.current === id) return;
     handled.current = id;
-    recordNotification(n, { read: true });
+    recordNotifications([n], { read: true });
     const content = n.request.content;
     const url = content.data?.url;
     // A reminder's prayer opens as a session in My Content; anything else at its own page, in

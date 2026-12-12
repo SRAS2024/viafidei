@@ -63,6 +63,9 @@ jest.mock("expo-notifications", () => ({
   cancelAllScheduledNotificationsAsync: jest.fn(async () => undefined),
   dismissAllNotificationsAsync: jest.fn(async () => undefined),
   scheduleNotificationAsync: jest.fn(async () => "id"),
+  // The system keeps none of them here (reminder-schedule.test.ts has one that does).
+  getAllScheduledNotificationsAsync: jest.fn(async () => []),
+  cancelScheduledNotificationAsync: jest.fn(async () => undefined),
   setNotificationChannelAsync: jest.fn(async () => undefined),
   // 1.2's notifications inbox (src/inbox/feed.ts, session.ts): Notification Center is empty
   // and nothing arrives while open, unless a test says otherwise.

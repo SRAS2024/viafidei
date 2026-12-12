@@ -1,14 +1,23 @@
-import { useEffect, useMemo, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { useWindowDimensions, View } from "react-native";
 
 import { useReduceMotion, type ViewRef } from "@/a11y";
-import { Focusable, Icon, pressedLook, Text, useCardFrame } from "@/components";
+import { Focusable, Icon, pressedLook, Screen, Text, useCardFrame } from "@/components";
 import { probeHours, remindersInUse, useHours } from "@/hours/availability";
+import { useToday } from "@/reminders/useToday";
 import { useNav } from "@/routes/nav";
 import { useReminders } from "@/store/reminders";
 import { useTheme } from "@/theme";
 import { site, space } from "@/theme/tokens";
 import { prayingList, type PrayingItem } from "./praying";
+import { RemovablePart } from "./removal";
 
 /**
  * The prayers the member prays (the reminders they keep, the Hours they chose once the website
@@ -18,13 +27,75 @@ export function usePrayingList(): PrayingItem[] {
   const hoursServed = useHours((s) => s.available);
   const stored = useReminders((s) => s.items);
   const readings = useReminders((s) => s.readings);
+  const today = useToday();
   // The Hours appear once the website serves their texts.
   useEffect(() => {
     void probeHours();
   }, []);
   return useMemo(
-    () => prayingList(remindersInUse(stored, hoursServed), readings),
-    [stored, hoursServed, readings],
+    () => prayingList(remindersInUse(stored, hoursServed), readings, today),
+    [stored, hoursServed, readings, today],
+  );
+}
+
+/**
+ * One of the Saved pages whose cards the member can remove: the cards one under another, as many
+ * as were saved (the screen keeps only those near the window drawn), or, with none, the page's
+ * words. A removed card hands the screen reader to its neighbour, the last one to the words.
+ */
+export function SavedPage<T>({
+  title,
+  lede,
+  testID,
+  items,
+  idOf,
+  card,
+  empty,
+  above,
+  below,
+}: {
+  title: string;
+  lede?: string;
+  testID: string;
+  items: readonly T[];
+  idOf: (item: T) => string;
+  card: (item: T) => ReactElement;
+  empty: { text: string; testID: string; action?: ReactNode };
+  /** Over the cards (the words of Prayers & Devotions about its reminders). */
+  above?: ReactNode;
+  /** Under the last card. */
+  below?: ReactNode;
+}) {
+  const words = useRef<ViewRef>(null);
+  const ids = useMemo(() => items.map(idOf), [items, idOf]);
+  const side = { paddingHorizontal: space.gutter };
+  return (
+    <RemovablePart ids={ids} heading={words}>
+      <Screen
+        header="stack"
+        title={title}
+        lede={lede}
+        testID={testID}
+        list={{
+          data: items,
+          keyExtractor: idOf,
+          gap: space.close,
+          renderItem: (item) => <View style={side}>{card(item)}</View>,
+          footer: (
+            <View style={[side, { paddingBottom: space.section }]}>
+              {below && items.length ? (
+                <View style={{ paddingTop: space.close }}>{below}</View>
+              ) : null}
+            </View>
+          ),
+        }}
+      >
+        <View style={[side, { paddingTop: space.related }]}>
+          {above}
+          {items.length ? null : <CenteredEmpty {...empty} focusRef={words} />}
+        </View>
+      </Screen>
+    </RemovablePart>
   );
 }
 
