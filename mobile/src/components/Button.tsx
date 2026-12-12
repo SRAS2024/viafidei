@@ -6,6 +6,7 @@ import { radius, siteRadius, size, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
 import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
+import { useWholeWords, WholeWords } from "./wholeWords";
 
 export type ButtonProps = {
   label: string;
@@ -43,6 +44,8 @@ const RowContext = createContext(false);
  * The website's button (.vf-btn): Inter 500, uppercase, .06em tracking, at least 44 pt / 48 dp,
  * the website's 3 pt corners (1.2: the owner asked for the website's look again; a capsule
  * for a pill). A quiet button is the website's text action: sentence case, the link colour.
+ * 1.3.1: its words wrap only between words (wholeWords.tsx): where a word would break, the
+ * icon goes above the words, and a word wider than the whole button is set just small enough.
  */
 export function Button({
   label,
@@ -72,6 +75,7 @@ export function Button({
       ? { rest: colors.destructive, pressed: colors.destructivePressed }
       : { rest: colors.accent, pressed: colors.accentPressed };
   const ink = filled ? colors.onAccent : quiet ? colors.link : colors.ink;
+  const fit = useWholeWords(label);
   return (
     <Focusable
       testID={testID}
@@ -92,7 +96,8 @@ export function Button({
         borderRadius: pill ? radius.chip : siteRadius.control,
         alignItems: "center",
         justifyContent: "center",
-        flexDirection: "row",
+        // Words drawn one by one stand under the icon (wholeWords.tsx).
+        flexDirection: fit.whole ? "column" : "row",
         gap: space.tight,
         opacity: inactive ? 0.55 : 1,
         backgroundColor: filled
@@ -118,17 +123,27 @@ export function Button({
       ) : icon ? (
         <Icon name={icon} size={iconSize} color={ink} />
       ) : null}
-      <Text
-        variant={quiet ? "action" : "button"}
-        weight="medium"
-        uppercase={!quiet}
-        // A word that must break breaks with a hyphen (Android), never at a bare letter.
-        android_hyphenationFrequency="normal"
-        style={{ textAlign: "center", color: ink, flexShrink: 1 }}
-      >
-        {label}
-      </Text>
-      {iconAfter ? <Icon name={iconAfter} size={iconSize} color={ink} /> : null}
+      {fit.whole ? (
+        <WholeWords
+          text={label}
+          variant={quiet ? "action" : "button"}
+          weight="medium"
+          uppercase={!quiet}
+          style={{ textAlign: "center", color: ink }}
+          after={iconAfter ? <Icon name={iconAfter} size={iconSize} color={ink} /> : null}
+        />
+      ) : (
+        <Text
+          variant={quiet ? "action" : "button"}
+          weight="medium"
+          uppercase={!quiet}
+          onTextLayout={fit.onTextLayout}
+          style={{ textAlign: "center", color: ink, flexShrink: 1 }}
+        >
+          {label}
+        </Text>
+      )}
+      {iconAfter && !fit.whole ? <Icon name={iconAfter} size={iconSize} color={ink} /> : null}
     </Focusable>
   );
 }

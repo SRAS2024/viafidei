@@ -14,6 +14,7 @@ import { useAnchors } from "./anchors";
 import { Focusable } from "./Focusable";
 import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
+import { useWholeWords, WholeWords } from "./wholeWords";
 
 /**
  * One of the website's small outlined buttons (.vf-btn .vf-btn-sm .vf-btn-ghost): the boxes
@@ -25,6 +26,9 @@ import { Text } from "./Text";
  * reader ("Favorite, toggle button, on") and is filled with the action blue when on, as the
  * website's `aria-pressed` look. `round` draws an icon alone in a circle (the website's
  * pray-along megaphone); its name is then only spoken.
+ *
+ * 1.3.1: its words wrap only between words (wholeWords.tsx): where a word would break, the
+ * icon goes above the words, and a word wider than the whole box is set just small enough.
  */
 export function Box({
   label,
@@ -78,6 +82,8 @@ export function Box({
   const filled = on || variant === "primary";
   const inactive = Boolean(disabled || busy);
   const ink = filled ? colors.onAccent : emphasis ? colors.link : colors.ink;
+  const words = drawn ?? label;
+  const fit = useWholeWords(words);
   return (
     <Focusable
       ref={ref}
@@ -119,7 +125,8 @@ export function Box({
           : touching
             ? colors.surfacePressed
             : "transparent",
-        flexDirection: "row",
+        // Words drawn one by one stand under the icon (wholeWords.tsx).
+        flexDirection: fit.whole ? "column" : "row",
         alignItems: "center",
         justifyContent: "center",
         gap: space.tight,
@@ -133,15 +140,23 @@ export function Box({
       ) : icon ? (
         <Icon name={icon} size={iconSize} color={ink} />
       ) : null}
-      {round ? null : (
+      {round ? null : fit.whole ? (
+        <WholeWords
+          text={words}
+          variant="button"
+          weight="medium"
+          uppercase
+          style={{ color: ink, textAlign: "center" }}
+        />
+      ) : (
         <Text
           variant="button"
           weight="medium"
           uppercase
-          android_hyphenationFrequency="normal"
+          onTextLayout={fit.onTextLayout}
           style={{ color: ink, textAlign: "center", flexShrink: 1 }}
         >
-          {drawn ?? label}
+          {words}
         </Text>
       )}
     </Focusable>

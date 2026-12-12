@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo, Keyboard, StyleSheet, Text as RNText } from "react-native";
+import { AccessibilityInfo, Dimensions, Keyboard, StyleSheet, Text as RNText } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { useState } from "react";
@@ -31,6 +31,7 @@ import {
   normalizeLiturgicalColor,
   serifFamilyFor,
 } from "@/components";
+import { breaksInsideWord, wordsOf } from "@/components/wholeWords";
 import { translate, type Locale, type MessageKey, type Translate } from "@/i18n";
 import { useSettings } from "@/store/settings";
 import { fonts } from "@/theme/tokens";
@@ -429,6 +430,157 @@ describe("1.2: the website's boxes", () => {
       "Latin",
       "Greek",
     ]);
+  });
+
+  describe("1.3.1: a label wraps only between words, never inside one", () => {
+    const window0 = Dimensions.get("window");
+    const screen0 = Dimensions.get("screen");
+    /** The reader's text size on a 402 pt iPhone (3.571 is iOS's largest, AX5). */
+    function textSize(fontScale: number) {
+      const window = { width: 402, height: 874, scale: 3, fontScale };
+      Dimensions.set({ window, screen: window });
+    }
+    afterEach(() => Dimensions.set({ window: window0, screen: screen0 }));
+    /** What the text engine reports once it has laid the label out (onTextLayout). */
+    const laidOut = (...texts: string[]) => ({
+      nativeEvent: { lines: texts.map((text) => ({ text })) },
+    });
+    const flexOf = (b: { props: { style?: unknown } }) =>
+      StyleSheet.flatten(b.props.style as never)?.flexDirection;
+
+    it("pure: a line may end at a space, after a written hyphen, or beside a Chinese character", () => {
+      const lines = (...texts: string[]) => texts.map((text) => ({ text }));
+      // The store pictures (es, pt, pl at AX5 on a 402 pt iPhone).
+      expect(breaksInsideWord(lines("COMPARTI", "R"))).toBe(true);
+      expect(breaksInsideWord(lines("COMPARTI", "LHAR"))).toBe(true);
+      expect(breaksInsideWord(lines("UDOSTĘPN", "IJ"))).toBe(true);
+      expect(breaksInsideWord(lines("DO ", "ULUBIONYC", "H"))).toBe(true);
+      // Between words: the engine leaves the space at the end of the line (or the start).
+      expect(breaksInsideWord(lines("PRAY THIS ", "DAILY"))).toBe(false);
+      expect(breaksInsideWord(lines("TIẾNG", " LATINH"))).toBe(false);
+      expect(breaksInsideWord(lines("VIA-FIDEI-", "VEREINBARUNG"))).toBe(false);
+      expect(breaksInsideWord(lines("下载以离线", "使用"))).toBe(false);
+      // Korean keeps its words whole.
+      expect(breaksInsideWord(lines("계속하", "기"))).toBe(true);
+      expect(breaksInsideWord(lines("SHARE"))).toBe(false);
+      expect(wordsOf("Do ulubionych")).toEqual([["Do"], ["ulubionych"]]);
+      expect(wordsOf("Via-Fidei-Vereinbarung lesen")).toEqual([
+        ["Via-", "Fidei-", "Vereinbarung"],
+        ["lesen"],
+      ]);
+      expect(wordsOf("Ipagdasal araw-araw")).toEqual([["Ipagdasal"], ["araw-", "araw"]]);
+      // A no-break space holds its words together.
+      expect(wordsOf("1\u00a0×")).toEqual([["1\u00a0×"]]);
+    });
+
+    it("at the default size a box is drawn as before: its label one text beside its icon", async () => {
+      textSize(1);
+      await render(<Box icon="share" label="Share" onPress={() => undefined} />);
+      const b = screen.getByRole("button", { name: "Share" });
+      expect(flexOf(b)).toBe("row");
+      const label = screen.getByText("Share");
+      expect(StyleSheet.flatten(label.props.style)).toMatchObject({
+        flexShrink: 1,
+        textAlign: "center",
+      });
+      expect(label.props.numberOfLines).toBeUndefined();
+      expect(label.props.adjustsFontSizeToFit).toBeUndefined();
+      // Words that wrap between words keep the usual look.
+      await fireEvent(label, "textLayout", laidOut("SHARE"));
+      expect(screen.queryByTestId("whole-words")).toBeNull();
+    });
+
+    it("a box whose word broke draws its icon above and each word whole (Compartir, AX5)", async () => {
+      textSize(3.571);
+      await render(
+        <Box
+          icon="share"
+          label="Compartir"
+          spokenLabel="Compartir Ave María"
+          onPress={() => undefined}
+        />,
+      );
+      await fireEvent(screen.getByText("Compartir"), "textLayout", laidOut("COMPARTI", "R"));
+      const b = screen.getByRole("button", { name: "Compartir Ave María" });
+      expect(flexOf(b)).toBe("column");
+      expect(screen.getByTestId("whole-words")).toBeTruthy();
+      const word = screen.getByText("Compartir");
+      // One line, the reader's size unless the word alone is wider than the box.
+      expect(word.props.numberOfLines).toBe(1);
+      expect(word.props.adjustsFontSizeToFit).toBe(true);
+      expect(StyleSheet.flatten(word.props.style)).toMatchObject({ textTransform: "uppercase" });
+    });
+
+    it("each word of a box takes its own place, wrapping between words (Do ulubionych, AX5)", async () => {
+      textSize(3.571);
+      function Favorite() {
+        const [on, setOn] = useState(false);
+        return (
+          <Box
+            label={on ? "W ulubionych" : "Do ulubionych"}
+            pressed={on}
+            onPress={() => setOn(!on)}
+          />
+        );
+      }
+      await render(<Favorite />);
+      // A late report of other words is not taken.
+      await fireEvent(screen.getByText("Do ulubionych"), "textLayout", laidOut("FAVORI", "TE"));
+      expect(screen.queryByTestId("whole-words")).toBeNull();
+      await fireEvent(
+        screen.getByText("Do ulubionych"),
+        "textLayout",
+        laidOut("DO ", "ULUBIONYC", "H"),
+      );
+      expect(screen.getByText("Do").props.numberOfLines).toBe(1);
+      expect(screen.getByText("ulubionych").props.numberOfLines).toBe(1);
+      // Still one control with its whole name and state.
+      const off = screen.getByRole("togglebutton", { name: "Do ulubionych" });
+      expect(off.props.accessibilityState).toMatchObject({ checked: false });
+      // New words are drawn as one text again until their own lines are seen.
+      await fireEvent.press(off);
+      expect(screen.getByText("W ulubionych")).toBeTruthy();
+      expect(screen.queryByTestId("whole-words")).toBeNull();
+    });
+
+    it("a button whose word broke does the same, its trailing icon after the last word", async () => {
+      textSize(3.571);
+      await render(
+        <>
+          <Button icon="share" label="Compartilhar" onPress={() => undefined} testID="b" />
+          <Button
+            variant="quiet"
+            iconAfter="chevronRight"
+            label="Ver todos"
+            onPress={() => undefined}
+          />
+        </>,
+      );
+      await fireEvent(screen.getByText("Compartilhar"), "textLayout", laidOut("COMPARTI", "LHAR"));
+      expect(flexOf(screen.getByTestId("b"))).toBe("column");
+      expect(screen.getByText("Compartilhar").props.numberOfLines).toBe(1);
+      expect(screen.getByRole("button", { name: "Compartilhar" })).toBeTruthy();
+      // Between words: the quiet button keeps its look.
+      await fireEvent(screen.getByText("Ver todos"), "textLayout", laidOut("Ver ", "todos"));
+      expect(screen.getAllByTestId("whole-words")).toHaveLength(1);
+      await fireEvent(screen.getByText("Ver todos"), "textLayout", laidOut("Ver tod", "os"));
+      expect(screen.getAllByTestId("whole-words")).toHaveLength(2);
+      expect(screen.getByText("todos").props.numberOfLines).toBe(1);
+    });
+
+    it("never a hyphen inserted inside a word (Android): the label watches its own lines", async () => {
+      await render(
+        <>
+          <Box label="Udostępnij" onPress={() => undefined} />
+          <Button label="Ulubione" onPress={() => undefined} />
+        </>,
+      );
+      for (const label of ["Udostępnij", "Ulubione"]) {
+        const text = screen.getByText(label);
+        expect(text.props.android_hyphenationFrequency).toBeUndefined();
+        expect(text.props.onTextLayout).toEqual(expect.any(Function));
+      }
+    });
   });
 
   it("an item page's header: the label, then the title as the one heading, then its subtitle", async () => {

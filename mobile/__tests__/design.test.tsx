@@ -151,8 +151,10 @@ describe("buttons", () => {
     );
     const row = screen.getByTestId("row");
     expect((row.children as unknown[]).length).toBe(2);
-    // A word that must break gets a hyphen on Android.
-    expect(screen.getByText(label).props.android_hyphenationFrequency).toBe("normal");
+    // 1.3.1: no word is ever cut, not even with a hyphen (Android): the label watches its own
+    // lines and draws its words whole where one would break (wholeWords.tsx).
+    expect(screen.getByText(label).props.android_hyphenationFrequency).toBeUndefined();
+    expect(screen.getByText(label).props.onTextLayout).toEqual(expect.any(Function));
   });
 
   it("with large text the buttons stack, one to a line", async () => {
