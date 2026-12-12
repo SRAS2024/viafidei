@@ -11,7 +11,7 @@ import { deviceLocaleTags } from "@/i18n";
 import { resolveLocale } from "@/i18n/locales";
 import { useAccount } from "@/store/account";
 import { favoriteKey, useFavorites } from "@/store/favorites";
-import { forgetGoals } from "@/store/goals";
+import { forgetGoals, useGoals } from "@/store/goals";
 import { forgetJournals } from "@/store/journals";
 import { useLists } from "@/store/lists";
 import { forgetSavedReadings } from "@/store/savedReadings";
@@ -246,6 +246,7 @@ const LAST_TICKS_MS = 2000;
  * account now, if that is a matter of a moment. The goals leave the phone with it (1.4).
  */
 export async function sendWaitingTicks(): Promise<void> {
+  if (!useGoals.getState().ticks.length) return;
   await atMost(LAST_TICKS_MS, syncGoalTicks());
 }
 

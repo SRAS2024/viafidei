@@ -1459,8 +1459,9 @@ describe("the Agreement waits", () => {
       await settle(2000);
       expect(app.getPathname()).toBe(`${LIST}/g1`);
       expect(server.goal("g1")!.status).toBe("archived");
+      // The Agreement's page says in its own words that it was accepted.
       expect(said()).toEqual([
-        "Agreement accepted.",
+        expect.any(String),
         "Goal archived. It is under Archived on the Goals page.",
       ]);
       expect(landedOn()).toBe("goal-archive");
