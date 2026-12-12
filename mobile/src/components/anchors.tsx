@@ -28,7 +28,8 @@ export function useAnchors(): Anchors {
 /**
  * A section heading that "On this page" links can jump to: it is a header for the screen
  * reader, and the cursor lands on it after the jump (the website's focusable h2).
- * `look="eyebrow"` draws it as a section label over a hairline (Today's Readings, Saints…).
+ * `look="eyebrow"` draws it as a section label over a hairline (Today's Readings, Saints…),
+ * centred over centred rows with `align` (Milestones).
  */
 export function AnchorHeading({
   id,
@@ -36,6 +37,7 @@ export function AnchorHeading({
   lang,
   variant = "section",
   look = "title",
+  align,
   headingRef,
   children,
 }: {
@@ -44,6 +46,7 @@ export function AnchorHeading({
   lang?: string;
   variant?: "section" | "subsection";
   look?: "title" | "eyebrow";
+  align?: "left" | "center";
   /** The heading itself, for a page that moves the screen reader onto it. */
   headingRef?: RefObject<ViewRef | null>;
   children?: ReactNode;
@@ -73,11 +76,15 @@ export function AnchorHeading({
       }
     >
       {look === "eyebrow" ? (
-        <Eyebrow hidden lang={lang}>
+        <Eyebrow hidden lang={lang} align={align}>
           {title}
         </Eyebrow>
       ) : (
-        <Text variant={variant} lang={lang}>
+        <Text
+          variant={variant}
+          lang={lang}
+          style={align === "center" ? { textAlign: "center" } : undefined}
+        >
           {title}
         </Text>
       )}
