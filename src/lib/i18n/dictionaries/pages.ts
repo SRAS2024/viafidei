@@ -464,7 +464,7 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
       "Wala pang parokya sa loob ng {distance}. Narito ang mga pinakamalapit, sa loob ng {wider}.",
     "parishes.near.anywhere":
       "Wala pang parokya sa loob ng {distance}. Narito ang mga pinakamalapit na mayroon kami.",
-    "parishes.near.none": "Wala pang parokya sa direktoryo. Bumalik ka sa lalong madaling panahon.",
+    "parishes.near.none": "Wala pang parokya sa direktoryo. Balikan ito sa mga susunod na araw.",
     "novenas.eyebrow": "Siyam na araw ng panalangin",
     "novenas.subtitle":
       "Ang nobena ay panalanging ginagawa sa loob ng siyam na araw, kadalasa’y magkakasunod, upang humingi ng isang natatanging biyaya o maghanda sa isang kapistahan. Sinusundan nito ang siyam na araw na ginugol ng mga Apostol sa pananalangin kasama ni Maria sa pagitan ng Pag-akyat sa Langit at ng Pentekostes.",

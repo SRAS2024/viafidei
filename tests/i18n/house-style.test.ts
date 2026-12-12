@@ -257,6 +257,30 @@ describe("one word for one thing", () => {
     expect(matching(textsOf(locale), said.never)).toEqual([]);
   });
 
+  /** Another word, or another spelling, for a thing the site names in one way everywhere. */
+  const SECOND_WORDS: Partial<Record<Locale, RegExp>> = {
+    de: words("Leitf[aä]den", "Via Fidei Apps?"),
+    es: words("no se ha podido"),
+    fr: words("courriels?"),
+    la: words(
+      "dux",
+      "duc(?:es|um|ibus)",
+      "tabell\\p{L}*",
+      "conexion\\p{L}*",
+      "noven(?:a|ae|as|arum|is)",
+    ),
+    pl: words("nagrani\\p{L}*", "prędkość", "spis\\p{L}* parafii"),
+    pt: words("(?:a|à|da|na|pela) Via Fidei"),
+    tl: words("pantas", "sunud-sunod", "tahanan", "talaan ng mga parokya"),
+    vi: words("Lòng Thương Xót"),
+    ko: /달력|순례지|성무일도/,
+    zh: /日历|时辰礼仪|重设/,
+  };
+
+  it.each(Object.keys(SECOND_WORDS) as Locale[])("each thing the site names, in %s", (locale) => {
+    expect(matching(textsOf(locale), SECOND_WORDS[locale]!)).toEqual([]);
+  });
+
   it("a link that opens a new tab, in every language", () => {
     for (const locale of SUPPORTED_LOCALES) {
       const dict = DICTIONARIES[locale] as Record<string, string>;

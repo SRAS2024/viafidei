@@ -489,7 +489,7 @@ export const ko: Dict = {
   "api.calendar.chooseChurch":
     "비잔틴은 여러 교회로 이루어진 한 가족입니다. 전례력을 보려면 비잔틴 가톨릭 교회를 선택하세요.",
   "api.calendar.orthodoxEasterRegion":
-    "이 나라에서는 가톨릭 교회가 일부 또는 모든 지역에서 정교회 날짜에 부활절을 지냅니다. 이 교회의 전례력은 아직 Via Fidei에 없습니다.",
+    "이 나라에서는 가톨릭교회가 일부 또는 모든 지역에서 정교회 날짜에 부활절을 지냅니다. 이 교회의 전례력은 아직 Via Fidei에 없습니다.",
   "calendar.church": "교회",
   "calendar.country": "국가",
   "calendar.countryAutomatic": "자동 ({country})",
