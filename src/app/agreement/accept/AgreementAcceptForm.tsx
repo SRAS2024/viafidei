@@ -18,9 +18,9 @@ export type AgreementAcceptLabels = {
 };
 
 /**
- * The acceptance screen's form. Without JavaScript it is a plain form post that lands
- * on `next`; with it, the answer comes back here first so a screen reader hears
- * "Agreement accepted." before the next page opens.
+ * The acceptance page's form: the one control and Continue. Without JavaScript it is a
+ * plain form post that lands on `next`; with it, the answer comes back here first so a
+ * screen reader hears "You agreed to the Terms & Conditions." before the next page opens.
  */
 export function AgreementAcceptForm({
   labels,
@@ -35,7 +35,7 @@ export function AgreementAcceptForm({
   next: string;
   error?: string | null;
 }) {
-  // A post without JavaScript comes back here with ?error: "missing" marks the boxes,
+  // A post without JavaScript comes back here with ?error: "missing" marks the box,
   // "outdated" says the text changed, anything else says it could not be saved.
   const consent = useAgreementConsent(error === "missing");
   const [state, setState] = useState<"idle" | "sending" | "accepted" | "failed" | "outdated">(
@@ -44,13 +44,13 @@ export function AgreementAcceptForm({
   const statusRef = useRef<HTMLParagraphElement>(null);
 
   // A message present when the page loads is not announced by a live region, so focus
-  // goes to it (or to the first box to check), and VoiceOver reads it at once.
-  const { agreementRef } = consent;
+  // goes to it (or to the box to check), and VoiceOver reads it at once.
+  const { boxRef } = consent;
   useEffect(() => {
     if (!error) return;
-    if (error === "missing") agreementRef.current?.focus();
+    if (error === "missing") boxRef.current?.focus();
     else statusRef.current?.focus();
-  }, [error, agreementRef]);
+  }, [error, boxRef]);
 
   useEffect(() => {
     if (state !== "accepted") return;
@@ -76,7 +76,7 @@ export function AgreementAcceptForm({
       });
       if (res.ok) setState("accepted");
       else if (res.status === 409)
-        // A new page that says why: a bare reload cleared the boxes without a word.
+        // A new page that says why: a bare reload emptied the box without a word.
         window.location.assign(`/agreement/accept?error=outdated&next=${encodeURIComponent(next)}`);
       else if (res.status === 401)
         window.location.assign(`/login?next=${encodeURIComponent(next)}`);

@@ -6729,7 +6729,7 @@
   }
 
   /* One centred row; each link is a 44 px target. The owner (2026-12-05): on an iPhone
-     the five links, Give, Support, Sources, Agreement and Privacy, stay on one line. So the
+     the five links, Give, Support, Sources, Terms and Privacy, stay on one line. So the
      space between them, their side padding and their type narrow with the screen: 4 px
      apart in 12 px type on a 320 px screen (a small iPhone, Display Zoom, or a page zoomed
      in), 9.5 px apart in 13 px type at 375 px, and the full 20 px apart in 14 px type from
@@ -7074,28 +7074,9 @@
   }
 }
 
-/* ---------- The Via Fidei Agreement (pages and the clickwrap boxes) ---------- */
+/* ---------- The Via Fidei Agreement (its pages, the one box that agrees to it, and what
+   changed in it) ---------- */
 @layer components {
-  .vf-consent {
-    display: grid;
-    gap: 0.875rem;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    min-width: 0;
-  }
-  .vf-consent-points {
-    margin: 0;
-    padding-left: 1.25rem;
-    list-style: disc;
-    font-family: var(--font-sans);
-    font-size: 0.9375rem;
-    line-height: 1.55;
-    color: var(--ink-soft);
-  }
-  .vf-consent-points li + li {
-    margin-top: 0.375rem;
-  }
   .vf-consent-box {
     display: flex;
     align-items: flex-start;
@@ -7105,6 +7086,10 @@
     line-height: 1.5;
     color: var(--ink);
   }
+  .vf-consent-box > :last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
   .vf-consent-box input[type="checkbox"] {
     flex: none;
     width: 1.5rem;
@@ -7113,8 +7098,73 @@
     accent-color: var(--ink);
   }
   .vf-consent-box input[aria-invalid="true"] {
-    outline: 2px solid currentColor;
+    outline: 2px solid var(--error-ink);
     outline-offset: 2px;
+  }
+  /* The box is marked before focus reaches it, so its focus has to look different from the
+     mark: the site's own ring, further out, as a marked text field has (.vf-input above). */
+  .vf-consent-box input[aria-invalid="true"]:focus {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+  /* "I Agree with Terms & Conditions": the whole row is the box's label and a 44px target;
+     its link is another, in an unseen margin of touch above and below its words. */
+  .vf-consent-terms {
+    padding-block: 0.625rem;
+    cursor: pointer;
+  }
+  .vf-consent-terms .vf-link {
+    position: relative;
+  }
+  .vf-consent-terms .vf-link::after {
+    content: "";
+    position: absolute;
+    inset-block: min(0px, calc(50% - 1.375rem));
+    inset-inline: 0;
+  }
+  .vf-consent .vf-field-error {
+    margin-top: 0;
+  }
+  /* What changed, on the acceptance page and in the notice on Profile. */
+  .vf-terms-changes {
+    display: grid;
+    gap: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+  .vf-terms-change-date {
+    font-weight: 600;
+  }
+  .vf-terms-updated {
+    margin-bottom: 1rem;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  .vf-terms-updated > h2 {
+    margin-bottom: 0.375rem;
+  }
+  .vf-terms-notice {
+    width: 100%;
+    max-width: 46rem;
+    margin-inline: auto;
+  }
+  .vf-terms-notice > .vf-notice {
+    margin-bottom: var(--space-related);
+  }
+  .vf-terms-notice-title {
+    margin-bottom: 0.375rem;
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+  .vf-terms-notice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    margin-top: 0.75rem;
   }
   .vf-agreement-contents ul {
     margin: 0.5rem 0 0;

@@ -9,7 +9,8 @@ import type { Dict } from "./types";
  * same words through their site-dictionary sync (`site:auth.birthDate.*`, `site:auth.age.*`).
  *
  * The question is neutral: nothing says what age is needed until an answer is refused.
- * `{min}` is 13 and `{adult}` 18 (src/lib/auth/age-gate.ts).
+ * `{min}` is 13 and `{adult}` 18 (src/lib/auth/age-gate.ts). The parent's box names the
+ * Terms & Conditions as the one agreement control below it does (./terms).
  */
 export const SIGNUP_AGE_STRINGS: Record<Locale, Dict> = {
   en: {
@@ -24,7 +25,7 @@ export const SIGNUP_AGE_STRINGS: Record<Locale, Dict> = {
     "auth.age.parentNeeded":
       "Because you are under {adult}, a parent or guardian must agree too. Check the box below.",
     "auth.age.parentConsent":
-      "My parent or guardian has reviewed the Via Fidei Agreement and agrees to it with me.",
+      "My parent or guardian has reviewed the Terms & Conditions and agrees to them with me.",
     "auth.age.parentMissing": "Check the box to confirm that your parent or guardian agrees.",
   },
   es: {
@@ -39,7 +40,7 @@ export const SIGNUP_AGE_STRINGS: Record<Locale, Dict> = {
     "auth.age.parentNeeded":
       "Como tienes menos de {adult} años, uno de tus padres o tu tutor también debe estar de acuerdo. Marca la casilla de abajo.",
     "auth.age.parentConsent":
-      "Uno de mis padres o mi tutor ha revisado el Acuerdo de Via Fidei y lo acepta conmigo.",
+      "Uno de mis padres o mi tutor ha revisado los Términos y condiciones y los acepta conmigo.",
     "auth.age.parentMissing":
       "Marca la casilla para confirmar que uno de tus padres o tu tutor está de acuerdo.",
   },
@@ -57,7 +58,7 @@ export const SIGNUP_AGE_STRINGS: Record<Locale, Dict> = {
     "auth.age.parentNeeded":
       "Comme vous avez moins de {adult} ans, un parent ou un tuteur doit aussi donner son accord. Cochez la case ci-dessous.",
     "auth.age.parentConsent":
-      "Mon parent ou mon tuteur a examiné l’Accord Via Fidei et l’accepte avec moi.",
+      "Mon parent ou mon tuteur a examiné les Conditions générales et les accepte avec moi.",
     "auth.age.parentMissing":
       "Cochez la case pour confirmer que votre parent ou votre tuteur est d’accord.",
   },
@@ -73,7 +74,7 @@ export const SIGNUP_AGE_STRINGS: Record<Locale, Dict> = {
     "auth.age.parentNeeded":
       "Poiché hai meno di {adult} anni, anche un genitore o un tutore deve essere d’accordo. Seleziona la casella qui sotto.",
     "auth.age.parentConsent":
-      "Un mio genitore o il mio tutore ha esaminato l’Accordo Via Fidei e lo accetta insieme a me.",
+      "Un mio genitore o il mio tutore ha esaminato i Termini e condizioni e li accetta insieme a me.",
     "auth.age.parentMissing":
       "Seleziona la casella per confermare che un tuo genitore o il tuo tutore è d’accordo.",
   },
@@ -90,7 +91,7 @@ export const SIGNUP_AGE_STRINGS: Record<Locale, Dict> = {
     "auth.age.parentNeeded":
       "Da Sie jünger als {adult} Jahre sind, muss auch ein Elternteil oder Erziehungsberechtigter zustimmen. Setzen Sie unten das Häkchen.",
     "auth.age.parentConsent":
-      "Ein Elternteil oder mein Erziehungsberechtigter hat die Via-Fidei-Vereinbarung geprüft und stimmt ihr gemeinsam mit mir zu.",
+      "Ein Elternteil oder mein Erziehungsberechtigter hat die Allgemeinen Geschäftsbedingungen geprüft und stimmt ihnen gemeinsam mit mir zu.",
     "auth.age.parentMissing":
       "Setzen Sie das Häkchen, um zu bestätigen, dass ein Elternteil oder Ihr Erziehungsberechtigter zustimmt.",
   },
@@ -107,7 +108,7 @@ export const SIGNUP_AGE_STRINGS: Record<Locale, Dict> = {
     "auth.age.parentNeeded":
       "Como você tem menos de {adult} anos, um dos seus pais ou o seu responsável também precisa concordar. Marque a caixa abaixo.",
     "auth.age.parentConsent":
-      "Um dos meus pais ou o meu responsável leu o Acordo Via Fidei e o aceita comigo.",
+      "Um dos meus pais ou o meu responsável leu os Termos e Condições e os aceita comigo.",
     "auth.age.parentMissing":
       "Marque a caixa para confirmar que um dos seus pais ou o seu responsável concorda.",
   },
@@ -123,7 +124,7 @@ export const SIGNUP_AGE_STRINGS: Record<Locale, Dict> = {
     "auth.age.parentNeeded":
       "Ponieważ masz mniej niż {adult} lat, zgodę musi wyrazić także rodzic lub opiekun. Zaznacz pole poniżej.",
     "auth.age.parentConsent":
-      "Mój rodzic lub opiekun zapoznał się z Umową Via Fidei i akceptuje ją razem ze mną.",
+      "Mój rodzic lub opiekun zapoznał się z Regulaminem i akceptuje go razem ze mną.",
     "auth.age.parentMissing":
       "Zaznacz pole, aby potwierdzić, że Twój rodzic lub opiekun wyraża zgodę.",
   },
@@ -139,7 +140,7 @@ export const SIGNUP_AGE_STRINGS: Record<Locale, Dict> = {
     "auth.age.parentNeeded":
       "Quia minor es {adult} annis, parens quoque vel tutor assentiri debet. Nota quadratum infra.",
     "auth.age.parentConsent":
-      "Parens vel tutor meus Pactum Via Fidei perlegit et ei mecum assentitur.",
+      "Parens vel tutor meus Leges et condiciones perlegit et eis mecum assentitur.",
     "auth.age.parentMissing": "Nota quadratum ut confirmes parentem vel tutorem tuum assentiri.",
   },
   tl: {
@@ -156,7 +157,7 @@ export const SIGNUP_AGE_STRINGS: Record<Locale, Dict> = {
     "auth.age.parentNeeded":
       "Dahil wala ka pang {adult} taong gulang, kailangan ding sumang-ayon ng isang magulang o tagapag-alaga. Lagyan ng tsek ang kahon sa ibaba.",
     "auth.age.parentConsent":
-      "Sinuri ng aking magulang o tagapag-alaga ang Kasunduan ng Via Fidei at sumasang-ayon siya rito kasama ko.",
+      "Sinuri ng aking magulang o tagapag-alaga ang Mga Tuntunin at Kundisyon at sumasang-ayon siya sa mga ito kasama ko.",
     "auth.age.parentMissing":
       "Lagyan ng tsek ang kahon upang kumpirmahin na sumasang-ayon ang iyong magulang o tagapag-alaga.",
   },
@@ -172,7 +173,7 @@ export const SIGNUP_AGE_STRINGS: Record<Locale, Dict> = {
     "auth.age.parentNeeded":
       "Vì bạn chưa đủ {adult} tuổi, cha mẹ hoặc người giám hộ cũng phải đồng ý. Hãy đánh dấu ô bên dưới.",
     "auth.age.parentConsent":
-      "Cha mẹ hoặc người giám hộ của tôi đã xem xét Thỏa thuận Via Fidei và cùng tôi đồng ý với thỏa thuận này.",
+      "Cha mẹ hoặc người giám hộ của tôi đã xem xét Điều khoản và Điều kiện và cùng tôi đồng ý với các điều khoản này.",
     "auth.age.parentMissing":
       "Hãy đánh dấu ô để xác nhận rằng cha mẹ hoặc người giám hộ của bạn đồng ý.",
   },
@@ -187,8 +188,7 @@ export const SIGNUP_AGE_STRINGS: Record<Locale, Dict> = {
       "Via Fidei 계정은 {min}세 이상만 만들 수 있습니다. 계정 없이도 Via Fidei를 계속 이용할 수 있습니다.",
     "auth.age.parentNeeded":
       "{adult}세 미만이므로 부모 또는 보호자의 동의도 필요합니다. 아래 확인란을 선택하세요.",
-    "auth.age.parentConsent":
-      "부모 또는 보호자가 Via Fidei 약관을 검토했으며 저와 함께 이에 동의합니다.",
+    "auth.age.parentConsent": "부모 또는 보호자가 약관을 검토했으며 저와 함께 이에 동의합니다.",
     "auth.age.parentMissing": "부모 또는 보호자가 동의했음을 확인하려면 확인란을 선택하세요.",
   },
   zh: {
@@ -201,7 +201,7 @@ export const SIGNUP_AGE_STRINGS: Record<Locale, Dict> = {
     "auth.age.tooYoung":
       "Via Fidei 账户仅供 {min} 岁及以上人士使用。您仍可以在没有账户的情况下使用 Via Fidei。",
     "auth.age.parentNeeded": "由于您未满 {adult} 岁，还需要父母或监护人同意。请勾选下方的复选框。",
-    "auth.age.parentConsent": "我的父母或监护人已审阅 Via Fidei 协议，并与我一起同意该协议。",
+    "auth.age.parentConsent": "我的父母或监护人已审阅条款和条件，并与我一起同意。",
     "auth.age.parentMissing": "请勾选复选框，确认您的父母或监护人同意。",
   },
 };

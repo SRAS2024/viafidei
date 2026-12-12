@@ -76,8 +76,8 @@ function buildRequest(form: Record<string, string | undefined>): NextRequest {
     // An adult's month and year of birth, as the form's two fields send them.
     birthMonth: "3",
     birthYear: "1987",
-    agreement: "on",
-    faithConsent: "on",
+    // The one box, "I Agree with Terms & Conditions".
+    terms: "on",
     agreementVersion: AGREEMENT_VERSION,
     agreementSha256: englishAgreement().sha256,
     ...form,
@@ -544,16 +544,17 @@ describe("POST /api/auth/register: the Via Fidei Agreement", () => {
       .mockResolvedValue({ id: "a1", acceptedAt: new Date() });
   });
 
-  it("sends the visitor back to the boxes when the agreement box is not ticked", async () => {
-    const res = await POST(buildRequest({ ...valid, agreement: undefined }));
-    expect(res.headers.get("location")).toContain("/register?error=agreement");
+  it.each([
+    ["not sent", { terms: undefined }],
+    ["empty", { terms: "" }],
+    ["anything but the box's own value", { terms: "yes" }],
+    ["an older page's first box alone", { terms: undefined, agreement: "on" }],
+    ["an older page's second box alone", { terms: undefined, faithConsent: "on" }],
+  ])("sends the visitor back to the box when it is %s", async (_what, fields) => {
+    const res = await POST(buildRequest({ ...valid, ...fields }));
+    expect(res.headers.get("location")).toMatch(/\/register\?error=agreement$/);
     expect(createUserMock).not.toHaveBeenCalled();
-  });
-
-  it("sends the visitor back when the faith-consent box is not ticked", async () => {
-    const res = await POST(buildRequest({ ...valid, faithConsent: undefined }));
-    expect(res.headers.get("location")).toContain("/register?error=agreement");
-    expect(createUserMock).not.toHaveBeenCalled();
+    expect(recordAgreementAcceptanceMock).not.toHaveBeenCalled();
   });
 
   it("refuses a form made for another version of the Agreement", async () => {
@@ -562,6 +563,34 @@ describe("POST /api/auth/register: the Via Fidei Agreement", () => {
     expect(createUserMock).not.toHaveBeenCalled();
   });
 
+  // A page opened before the one box was published, sent after it.
+  it("still takes an older page's two boxes, as both consents", async () => {
+    const res = await POST(
+      buildRequest({ ...valid, terms: undefined, agreement: "on", faithConsent: "on" }),
+    );
+    expectVerifyPage(res);
+    expect(recordAgreementAcceptanceMock.mock.calls[0]![0]).toMatchObject({
+      consents: { agreement: true, faith: true },
+    });
+  });
+
+  it("tells an older page of an earlier text that the text changed", async () => {
+    const res = await POST(
+      buildRequest({
+        ...valid,
+        terms: undefined,
+        agreement: "on",
+        faithConsent: "on",
+        agreementVersion: "2026-12-04",
+        agreementSha256: "0".repeat(64),
+      }),
+    );
+    expect(res.headers.get("location")).toContain("/register?error=agreement_outdated");
+    expect(createUserMock).not.toHaveBeenCalled();
+  });
+
+  // Section 2 of the Agreement: the one box gives the Agreement and the consent to keep
+  // what a member saves, so the record holds both.
   it("records the acceptance inside the account's own transaction", async () => {
     const res = await POST(buildRequest(valid));
     expectVerifyPage(res);
@@ -722,15 +751,8 @@ describe("POST /api/auth/register: the month and year of birth", () => {
     expectVerifyPage(res);
   });
 
-  it("answers the age before the Agreement's boxes", async () => {
-    const res = await POST(
-      buildRequest({
-        ...valid,
-        ...bornYearsAgo(10),
-        agreement: undefined,
-        faithConsent: undefined,
-      }),
-    );
+  it("answers the age before the Terms & Conditions box", async () => {
+    const res = await POST(buildRequest({ ...valid, ...bornYearsAgo(10), terms: undefined }));
     expect(errorOf(res)).toBe("birth_date_required");
   });
 
