@@ -89,7 +89,12 @@ export function LogOutEverywhere() {
       />
       {problem ? (
         <View key={problem.of} style={{ paddingTop: space.hair, paddingBottom: space.close }}>
-          <Notice live tone="error" text={problem.text} testID="log-out-everywhere-error" />
+          <Notice
+            live="anywhere"
+            tone="error"
+            text={problem.text}
+            testID="log-out-everywhere-error"
+          />
         </View>
       ) : null}
     </View>

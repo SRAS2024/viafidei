@@ -58,7 +58,8 @@ const mockAnswer: { current: AgreementCheck } = { current: { doc: null, state: "
 jest.mock("expo-router", () => ({
   useSegments: () => [],
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn() }),
-  useFocusEffect: () => undefined,
+  useFocusEffect: (run: () => void | (() => void)) =>
+    jest.requireActual<typeof import("react")>("react").useEffect(run, [run]),
 }));
 jest.mock("@/api", () => ({
   getAccountApi: () => ({

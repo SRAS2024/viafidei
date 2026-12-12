@@ -4,7 +4,7 @@
  * Save's own words and the daily readings' notification say them in the reader's language, and a
  * saint's own day keeps the saint's name, marked as English.
  */
-import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import { cleanup, render } from "@testing-library/react-native";
 import { router } from "expo-router";
 import path from "node:path";
@@ -71,9 +71,34 @@ const READINGS = (title: string, date: string) => ({
     },
   ],
 });
-/** The answer is for the date asked (the pages draw no other); its day is one of the two. */
+/**
+ * The Assumption for a reader in Britain whose nation is not known (the phone's zone is the same
+ * in all four): no holy day of obligation as a fact, and words that say where it is one.
+ */
+const ASSUMPTION_IN_BRITAIN = {
+  ...CONCEPTION,
+  date: "2025-08-15",
+  celebration: "The Assumption of the Blessed Virgin Mary",
+  holyDayOfObligation: null,
+  obligationLabel: "Holy day of obligation in England and Wales",
+};
+let mockBritain = false;
+/** The third Sunday of Advent, when the priest may wear rose or violet. */
+const GAUDETE = {
+  ...CONCEPTION,
+  date: "2026-12-13",
+  celebration: "3rd Sunday of Advent",
+  rank: "SUNDAY",
+  rankLabel: "Sunday",
+  color: "rose",
+  colorOptions: ["Rose", "Violet"],
+  holyDayOfObligation: false,
+  obligationLabel: null,
+};
+/** The answer is for the date asked (the pages draw no other); its day is one of the four. */
 const mockDay = (date: string) => {
-  const day = date === AMBROSE.date ? AMBROSE : CONCEPTION;
+  const kept = [AMBROSE, GAUDETE].find((day) => day.date === date);
+  const day = mockBritain ? ASSUMPTION_IN_BRITAIN : (kept ?? CONCEPTION);
   return {
     date,
     calendar: { church: "roman", available: true, id: "roman-us", name: "Calendarium" },
@@ -139,6 +164,32 @@ describe("the main page", () => {
     expect(top.getByText("Mariä Empfängnis")).toBeTruthy();
     expect(top.getByText("Gebotener Feiertag")).toBeTruthy();
     expect(screen.queryByText(/Immaculate|Holy day/)).toBeNull();
+  });
+
+  it("in Britain: where it is a holy day of obligation, on the main page and in the Calendar", async () => {
+    mockBritain = true;
+    try {
+      await open("en", "/");
+      const top = within(await screen.findByTestId("home-celebration"));
+      expect(top.getByText("Holy day of obligation in England and Wales")).toBeTruthy();
+      await act(async () => router.push("/calendar?date=2025-08-15" as never));
+      await screen.findByTestId("celebration");
+      expect(facts()[0]).toBe("Rank: Solemnity, Holy day of obligation in England and Wales");
+      await speak("pl");
+      expect(facts()[0]).toMatch(/, Święto nakazane w Anglii i Walii$/);
+    } finally {
+      mockBritain = false;
+    }
+  });
+});
+
+describe("a day with a choice of colours", () => {
+  it("the Calendar names them all, in the reader's language", async () => {
+    await open("en", `/calendar?date=${GAUDETE.date}`);
+    await screen.findByTestId("celebration");
+    expect(facts()[1]).toBe("Liturgical color: Rose or violet");
+    await speak("de");
+    expect(facts()[1]).toBe("Liturgische Farbe: Rosa oder Violett");
   });
 });
 
@@ -224,8 +275,10 @@ describe("Saved Readings", () => {
     expect(mockKeep.mock.calls).toEqual([
       ["/today", { query: { date: "2026-12-13", tz, church: "roman" } }],
     ]);
-    expect(said.mock.calls.map(([text]) => plain(text)).join()).toContain(
-      "III domenica di Avvento",
+    await waitFor(() =>
+      expect(said.mock.calls.map(([text]) => plain(text)).join()).toContain(
+        "III domenica di Avvento",
+      ),
     );
     expect(said.mock.calls.join()).not.toContain("Sunday");
     await cleanup();

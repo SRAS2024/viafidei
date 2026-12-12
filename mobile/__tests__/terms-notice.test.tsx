@@ -36,7 +36,8 @@ const mockWhere = { segments: EXPLORE };
 jest.mock("expo-router", () => ({
   useSegments: () => mockWhere.segments,
   useRouter: () => mockRouter,
-  useFocusEffect: () => undefined,
+  useFocusEffect: (run: () => void | (() => void)) =>
+    jest.requireActual<typeof import("react")>("react").useEffect(run, [run]),
 }));
 /** The welcome after a sign-in: heard at once, unless a test holds it. */
 const mockWelcome = { heard: Promise.resolve() as Promise<void> };

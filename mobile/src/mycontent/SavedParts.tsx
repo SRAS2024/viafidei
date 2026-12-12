@@ -8,7 +8,7 @@ import {
 } from "react";
 import { useWindowDimensions, View } from "react-native";
 
-import { useReduceMotion, type ViewRef } from "@/a11y";
+import { useAnnounced, useReduceMotion, type ViewRef } from "@/a11y";
 import { Focusable, Icon, pressedLook, Screen, Text, useCardFrame } from "@/components";
 import { probeHours, remindersInUse, useHours } from "@/hours/availability";
 import { useToday } from "@/reminders/useToday";
@@ -39,13 +39,15 @@ export function usePrayingList(): PrayingItem[] {
 }
 
 /**
- * One of the Saved pages whose cards the member can remove: the cards one under another, as many
- * as were saved (the screen keeps only those near the window drawn), or, with none, the page's
- * words. A removed card hands the screen reader to its neighbour, the last one to the words.
+ * A page whose cards the member can remove (the Saved pages, Favorites, Downloads): the cards
+ * one under another, as many as were saved (the screen keeps only those near the window drawn),
+ * or, with none, the page's words. A removed card hands the screen reader to its neighbour, the
+ * last one to the words.
  */
 export function SavedPage<T>({
   title,
   lede,
+  ledeTestID,
   testID,
   items,
   idOf,
@@ -56,12 +58,13 @@ export function SavedPage<T>({
 }: {
   title: string;
   lede?: string;
+  ledeTestID?: string;
   testID: string;
   items: readonly T[];
   idOf: (item: T) => string;
   card: (item: T) => ReactElement;
   empty: { text: string; testID: string; action?: ReactNode };
-  /** Over the cards (the words of Prayers & Devotions about its reminders). */
+  /** Over the cards (what Prayers & Devotions says of its reminders, Favorites' filter). */
   above?: ReactNode;
   /** Under the last card. */
   below?: ReactNode;
@@ -75,6 +78,7 @@ export function SavedPage<T>({
         header="stack"
         title={title}
         lede={lede}
+        ledeTestID={ledeTestID}
         testID={testID}
         list={{
           data: items,
@@ -168,21 +172,24 @@ export function SavedNavCard({
  * A Saved page with nothing in it: its words in the middle of the page, faded, under the website's
  * short rule (EmptyState's look: the owner's "No Saints"), with what may be done under them
  * (Prayers & Devotions' Add a prayer). `focusRef` is the words' one stop: after the last card
- * of the page is removed, the screen reader lands there (removal.tsx).
+ * of the page is removed, the screen reader lands there (removal.tsx). `live`: as EmptyState's.
  */
 export function CenteredEmpty({
   text,
+  live = false,
   action,
   focusRef,
   testID,
 }: {
   text: string;
+  live?: boolean;
   action?: ReactNode;
   focusRef?: RefObject<ViewRef | null>;
   testID?: string;
 }) {
   const { height } = useWindowDimensions();
   const { colors } = useTheme();
+  useAnnounced(live ? text : null);
   return (
     <View
       testID={testID}

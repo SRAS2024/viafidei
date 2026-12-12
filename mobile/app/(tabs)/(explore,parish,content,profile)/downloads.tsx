@@ -1,9 +1,9 @@
 import { useEffect } from "react";
-import { View } from "react-native";
 
-import { EmptyState, Notice, Screen, Text } from "@/components";
+import { Notice, Text } from "@/components";
 import { counted, useLocale, useT } from "@/i18n";
-import { DownloadCard, sizeLabel } from "@/mycontent/cards";
+import { cardKey, DownloadCard, sizeLabel } from "@/mycontent/cards";
+import { SavedPage } from "@/mycontent/SavedParts";
 import { nameDownloadsInReadersLanguage, useDownloads } from "@/offline/downloads";
 import { space } from "@/theme/tokens";
 
@@ -25,40 +25,27 @@ export default function DownloadsScreen() {
   }, [locale, count]);
 
   return (
-    <Screen
-      header="stack"
+    <SavedPage
       title={t("profile.downloads")}
       lede={t("downloads.lede")}
       testID="screen-downloads"
-    >
-      {!items.length ? (
-        <EmptyState text={t("downloads.empty")} testID="downloads-empty" />
-      ) : (
-        <View
-          style={{
-            paddingHorizontal: space.gutter,
-            paddingBottom: space.section,
-            gap: space.close,
-          }}
-        >
+      items={items}
+      idOf={cardKey}
+      card={(d) => <DownloadCard d={d} />}
+      empty={{ text: t("downloads.empty"), testID: "downloads-empty" }}
+      above={
+        count ? (
           <Text
             variant="meta"
             tone="faint"
-            style={{ textAlign: "center" }}
+            style={{ textAlign: "center", paddingBottom: space.close }}
             testID="downloads-total"
           >
-            {counted(t, "downloads.total", items.length, { size: sizeLabel(total, locale) })}
+            {counted(t, "downloads.total", count, { size: sizeLabel(total, locale) })}
           </Text>
-          <View testID="downloads-list" style={{ gap: space.close }}>
-            {items.map((d) => (
-              <DownloadCard key={`${d.type}:${d.slug}`} d={d} />
-            ))}
-          </View>
-          <View style={{ paddingTop: space.tight }}>
-            <Notice text={t("downloads.airplane")} />
-          </View>
-        </View>
-      )}
-    </Screen>
+        ) : null
+      }
+      below={<Notice text={t("downloads.airplane")} />}
+    />
   );
 }

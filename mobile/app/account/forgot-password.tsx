@@ -124,7 +124,9 @@ export default function ForgotPasswordScreen() {
               returnKeyType="send"
               onSubmitEditing={() => void submit()}
             />
-            {error ? <Notice live tone="error" text={error} testID="forgot-error" /> : null}
+            {error ? (
+              <Notice live="anywhere" tone="error" text={error} testID="forgot-error" />
+            ) : null}
             <Button
               label={t("site:auth.forgot.submit")}
               busy={busy}

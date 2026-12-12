@@ -543,7 +543,7 @@ export default function SignUpScreen() {
             corrected("agreement");
           }}
         />
-        {error ? <Notice live tone="error" text={error} testID="sign-up-error" /> : null}
+        {error ? <Notice live="anywhere" tone="error" text={error} testID="sign-up-error" /> : null}
         <Button
           label={t("site:auth.submitRegister")}
           busy={busy}

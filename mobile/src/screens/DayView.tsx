@@ -1,18 +1,19 @@
 import { useWindowDimensions, View } from "react-native";
 
+import { problemIn, type Problem } from "@/api/errors";
 import { useApiResource, type ResourceState } from "@/api/hooks";
 import type { ItemDetail, ItemSummary, Today } from "@/api/types";
 import type { PrayAlongTarget } from "@/audio";
 import {
   AnchorHeading,
-  Button,
+  AnswerProblem,
   Card,
   GroupedList,
   GroupedRow,
   JumpChips,
   lineHeightFor,
-  Notice,
   PrayAlongPlayer,
+  SavedCopy,
   useCardFrame,
 } from "@/components";
 import { useHours } from "@/hours/availability";
@@ -39,23 +40,14 @@ const TODAY_HOURS = ["morning", "midday", "evening", "night"] as const;
  * Church says so.
  */
 export function dayResult(
-  day: Pick<ResourceState<Today>, "data" | "status" | "error" | "offline">,
+  day: Pick<ResourceState<Today>, "data" | "status" | "error" | "copy">,
   date: string,
   church: string,
-): { shown: Today | null; failed: "offline" | "error" | null } {
+): { shown: Today | null; failed: Problem | null } {
   const data = day.data;
   const shown = data && data.calendar.church === church && data.date === date ? data : null;
-  const failed: "offline" | "error" | null =
-    day.status === "error" && day.error
-      ? day.error.code === "offline"
-        ? "offline"
-        : "error"
-      : day.status === "ready" && !shown
-        ? day.offline
-          ? "offline"
-          : "error"
-        : null;
-  return { shown, failed };
+  if (shown || day.status === "loading") return { shown, failed: null };
+  return { shown, failed: (day.error && problemIn(day.error)) ?? day.copy ?? "server" };
 }
 
 /** Pure and tested: the sections the chips under a day jump to, in the page's order. */
@@ -72,16 +64,19 @@ export function dayJumpLinks(
   ].filter((l): l is { id: string; title: string } => l !== null);
 }
 
-/** Loading, offline and failure notices of a day (with Try again). */
+/** Why a day is not here, with Try again, or that what is shown of it is this phone's copy. */
 export function DayNotices({
   day,
   failed,
   shown,
+  onLoaded,
   inset = space.gutter,
 }: {
   day: ResourceState<Today>;
-  failed: "offline" | "error" | null;
+  failed: Problem | null;
   shown: Today | null;
+  /** Trying again worked: puts the screen reader on the day's heading. */
+  onLoaded: () => void;
   /** The side margins (none inside the calendar's panel, which has its own). */
   inset?: number;
 }) {
@@ -90,17 +85,17 @@ export function DayNotices({
     <>
       {failed ? (
         <View style={{ paddingHorizontal: inset, paddingVertical: space.gutter }}>
-          <Notice
-            live
-            tone={failed}
-            text={failed === "offline" ? t("offline.nothingSaved") : t("error.generic")}
-            action={<Button variant="secondary" label={t("error.retry")} onPress={day.reload} />}
+          <AnswerProblem
+            answer={day}
+            problem={failed}
+            onLoaded={onLoaded}
+            serverWords={t("error.generic")}
           />
         </View>
       ) : null}
-      {shown && day.offline ? (
+      {shown && day.copy ? (
         <View style={{ paddingHorizontal: inset, paddingTop: space.close }}>
-          <Notice tone="offline" text={t("offline.showingSaved")} testID="day-offline" />
+          <SavedCopy answer={day} testID="day-offline" />
         </View>
       ) : null}
     </>

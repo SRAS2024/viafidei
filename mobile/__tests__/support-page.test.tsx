@@ -10,7 +10,7 @@ import { signedInForTests } from "@/onboarding/gate";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
 
-import { listen, openAt, press, pressOf, quiet, said, settle, type } from "./support/app";
+import { landedOn, listen, openAt, press, pressOf, quiet, said, settle, type } from "./support/app";
 
 const mockToken = jest.fn<Promise<string | null>, []>();
 jest.mock("@/api/index", () => {
@@ -119,16 +119,30 @@ it("a name left empty: the email address stands for it, as on Profile", async ()
 it.each([
   ["a number", 41],
   ["text, as servers from before 1.4 send it", "41"],
-])("the request's number as %s is said and written", async (_how, number) => {
-  answer = async () => ({ status: 201, body: { ok: true, outcome: "filed", number } });
+])(
+  "sent: the form goes, and the cursor is on what stands there, its number (%s) too",
+  async (_how, number) => {
+    answer = async () => ({ status: 201, body: { ok: true, outcome: "filed", number } });
+    await writeARequest();
+    await press("support-submit");
+    await settle();
+    expect(said()).toEqual(["Sending your request…"]);
+    expect(landedOn()).toBe("support-done");
+    expect(screen.getByTestId("support-done").props.accessibilityLabel).toBe(
+      "Thank you. Your request has reached our support team. We will reply by email. Your request number is 41.",
+    );
+    expect(screen.getByText("Your request number is 41.")).toBeTruthy();
+  },
+);
+
+it("another one: the form is there again, empty, and the page is named again", async () => {
   await writeARequest();
   await press("support-submit");
   await settle();
-  expect(said()).toEqual([
-    "Sending your request…",
-    "Thank you. Your request has reached our support team. We will reply by email. Your request number is 41.",
-  ]);
-  expect(screen.getByText("Your request number is 41.")).toBeTruthy();
+  await press("support-another");
+  await settle();
+  expect(landedOn()).toBe("screen-title");
+  expect(screen.getByTestId("support-message")).toHaveDisplayValue("");
 });
 
 it("pressed twice before the page draws again, one request is sent", async () => {
@@ -173,6 +187,8 @@ it("the login ends while it is on its way: the page stays a member's until the l
   await act(async () => useAccount.setState({ user: null }));
   expect(screen.queryByTestId("support-name")).toBeNull();
   await act(async () => go());
-  await settle();
+  // The landing is drawn, and then it is named: what became of the request comes after that.
+  for (let i = 0; i < 5; i++) await settle();
+  expect(landedOn()).toBe("landing-heading");
   expect(said().at(-1)).toMatch(/Your request has reached our support team/);
 });

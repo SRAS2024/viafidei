@@ -20,6 +20,7 @@
  * Pure and tested (__tests__/polish-14-day.test.ts) against every name, title and note the
  * website's calendars give over the coming years.
  */
+import type { LiturgicalDay } from "@/api/types";
 import type { MessageKey, Translate } from "@/i18n";
 import { ENGLISH_DAYS, type Said } from "@/i18n/content";
 import {
@@ -31,6 +32,7 @@ import {
 } from "@/i18n/format";
 import { passageList, referenceWords, verseWords } from "@/i18n/scripture";
 import { NO_BREAK } from "@/i18n/typography";
+import { normalizeLiturgicalColor } from "@/theme/tokens";
 
 /** The days with a name of their own, as the website's calendar writes them. */
 const NAMES: Readonly<Record<string, MessageKey>> = {
@@ -192,9 +194,12 @@ export function celebrationWords(t: Translate, name: string, lang?: string): Sai
 const OBLIGATIONS: Readonly<Record<string, MessageKey>> = {
   "Holy day of obligation": "day.obligation",
   "Holy day of obligation (except in the Diocese of Honolulu)": "day.obligationExceptHonolulu",
+  "Holy day of obligation in England and Wales": "day.obligationEnglandWales",
+  "Not a holy day of obligation this year": "day.obligationNotThisYear",
+  "Not a holy day of obligation in the Diocese of Honolulu": "day.obligationNotHonolulu",
 };
 
-/** "Día de precepto", "의무 축일": what the website says of a holy day. */
+/** "Día de precepto", "의무 축일": the website's words about a holy day, in the reader's language. */
 export function obligationWords(t: Translate, label: string, lang?: string): Said {
   if (t.locale === "en" || (lang && lang !== "en")) return asSent(label, lang);
   const key = Object.prototype.hasOwnProperty.call(OBLIGATIONS, label)
@@ -202,6 +207,35 @@ export function obligationWords(t: Translate, label: string, lang?: string): Sai
     : undefined;
   return key ? { text: t(key) } : asSent(label, lang);
 }
+
+/**
+ * Every colour the day may have, in one phrase, as the website has it: "Rose or violet", "Violet,
+ * white or black". The swatches show the first.
+ */
+export function colourWords(
+  t: Translate,
+  day: Pick<LiturgicalDay, "color" | "colorOptions">,
+): string | null {
+  const may = day.colorOptions?.length ? day.colorOptions : day.color ? [day.color] : [];
+  const names = may.map((colour, i) => {
+    const name = t(`liturgical.${normalizeLiturgicalColor(colour)}`);
+    // Only the first one begins the phrase; a colour is a noun in German.
+    return i === 0 || t.locale === "de" ? name : name.toLowerCase();
+  });
+  const last = names.pop();
+  if (!last || !names.length) return last ?? null;
+  return t("liturgical.choice", { first: names.join(t.locale === "zh" ? "、" : ", "), last });
+}
+
+/**
+ * What the website says beside the day's rank: that it is a holy day of obligation, and where, or
+ * that it is none this year. Its words decide, not `holyDayOfObligation`: for a reader in Britain
+ * that is null (Scotland and Northern Ireland keep other days), and the words say where it is one.
+ */
+export const dayObligation = (
+  t: Translate,
+  day: Pick<LiturgicalDay, "obligationLabel" | "lang">,
+): Said | null => (day.obligationLabel ? obligationWords(t, day.obligationLabel, day.lang) : null);
 
 /** "42 and 43" → "42–43": a psalm the two countings cut differently is two psalms in a row. */
 const psalms = (numbers: string) => numbers.replace(/ and /g, "–");

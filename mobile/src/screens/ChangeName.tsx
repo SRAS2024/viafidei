@@ -115,7 +115,7 @@ export function ChangeName({ place }: { place: "stack" | "modal" }) {
           onSubmitEditing={() => void save()}
         />
         {/* What stops the save as a whole stands directly above the button. */}
-        {error ? <Notice live tone="error" text={error} testID="name-error" /> : null}
+        {error ? <Notice live="anywhere" tone="error" text={error} testID="name-error" /> : null}
         <Button
           label={t("site:common.save")}
           busy={busy}

@@ -141,7 +141,8 @@ export type LiturgicalDay = {
   weekdayCycle?: string | null;
   weekOfSeason?: number | null;
   isSunday?: boolean;
-  holyDayOfObligation?: boolean;
+  /** Null where the country sets it and is not known well enough; the label says what is known. */
+  holyDayOfObligation?: boolean | null;
   obligationLabel?: string | null;
   lang?: string;
 };

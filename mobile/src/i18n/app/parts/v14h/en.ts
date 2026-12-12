@@ -14,6 +14,17 @@ export const v14hen = {
     "This device cannot keep the changes to your reminders right now. Its storage may be full. Free some space so they are not lost.",
   /** Ends the last notice of a reminder the phone has been given (it takes only so many at once). */
   "reminders.last": "Open Via Fidei to keep this reminder coming.",
+  /** Back from the phone's Settings, where the member has turned notifications on. */
+  "reminders.allowedNow": "Notifications are on. Your reminders will come.",
+  /** Beside the day's rank, for a reader in Britain whose nation is not known. */
+  "day.obligationEnglandWales": "Holy day of obligation in England and Wales",
+  /** United States: a holy day that falls on a Saturday or a Monday. */
+  "day.obligationNotThisYear": "Not a holy day of obligation this year",
+  "day.obligationNotHonolulu": "Not a holy day of obligation in the Diocese of Honolulu",
+  /** Save was pressed with no prayer chosen: over the list of prayers. */
+  "reminders.notChosen": "Choose the prayer first.",
+  /** A day that may have either colour: "Rose or violet", "Violet, white or black". */
+  "liturgical.choice": "{first} or {last}",
 } as const;
 export type V14HKey = keyof typeof v14hen;
 export type V14HDict = Record<V14HKey, string>;

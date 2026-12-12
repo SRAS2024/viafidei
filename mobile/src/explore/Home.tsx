@@ -24,7 +24,7 @@ import { formatNumber } from "@/i18n/format";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { massOf } from "@/screens/DayView";
-import { celebrationWords, obligationWords } from "@/screens/dayWords";
+import { celebrationWords, dayObligation } from "@/screens/dayWords";
 import { massLabel } from "@/screens/liturgyWords";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
@@ -299,10 +299,7 @@ function ReadingsPart({
   const nav = useNav();
   const facts = day ? dayFacts(day, t) : [];
   const name = day ? celebrationWords(t, day.celebration, day.lang) : null;
-  const obligation =
-    day?.holyDayOfObligation && day.obligationLabel
-      ? obligationWords(t, day.obligationLabel, day.lang)
-      : null;
+  const obligation = day ? dayObligation(t, day) : null;
   const others = day ? otherMasses(readings) : [];
   const about = (
     <>
@@ -595,6 +592,7 @@ export function HomeTodaySection({
   loading,
   failed,
   notices,
+  headingRef,
   columns,
   dateOneLine = false,
 }: {
@@ -604,6 +602,8 @@ export function HomeTodaySection({
   failed: boolean;
   /** The day's notices (offline, the calendar not served, a failure with Retry). */
   notices?: ReactNode;
+  /** The day's heading: the screen reader's place once trying again has worked. */
+  headingRef?: RefObject<ViewRef | null>;
   columns: number;
   /** The date on one line (dateOnOneLine): else the weekday takes its own, as on a phone. */
   dateOneLine?: boolean;
@@ -638,6 +638,7 @@ export function HomeTodaySection({
         n={2}
         title={heading.whole}
         lines={dateOneLine ? [heading.oneLine] : [heading.first, heading.second]}
+        headingRef={headingRef}
         testID="home-date"
       />
       {notices}

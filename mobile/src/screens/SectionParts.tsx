@@ -3,13 +3,17 @@
  * filter (FilterChips), the notices over a list, pull to refresh and the list's end ("2 of 31",
  * Show more). Used by the section lists (/explore/<section>) and the parishes page.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { Keyboard, Platform, RefreshControl, useWindowDimensions, View } from "react-native";
 
-import { announceAfterClosing, type ViewRef } from "@/a11y";
+import { announce, announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
+import { problemIn } from "@/api/errors";
+import type { Reload } from "@/api/hooks";
+import type { PagedState } from "@/api/paged";
 import type { HistoryEvent, ItemSummary, SectionKey } from "@/api/types";
 import {
   Accordion,
+  AnswerProblem,
   Button,
   Card,
   ChipGroup,
@@ -19,6 +23,8 @@ import {
   ListRow,
   Notice,
   PageHero,
+  problemWords,
+  SavedCopy,
   Sheet,
   Skeleton,
   Text,
@@ -28,8 +34,9 @@ import { type MessageKey, type Translate, useT } from "@/i18n";
 import { filterWords, historyLinkWords, historyWords } from "@/i18n/content";
 import { formatNumber } from "@/i18n/format";
 import { comma } from "@/i18n/typography";
-import { openExternal, pathForItem, routeForIncoming } from "@/routes/links";
+import { openExternal, pageForLink, pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
+import { useWhenShown } from "@/routes/whenShown";
 import { OPEN_ACTION, sectionCardLines, sectionHero } from "@/screens/sections";
 import { useTheme } from "@/theme";
 import { site, siteRadius, space } from "@/theme/tokens";
@@ -198,68 +205,99 @@ export function refreshLabel(text: string, os: string = Platform.OS): string | u
   return os === "ios" ? text : undefined;
 }
 
+/** No pull to refresh spins for longer than this. */
+const REFRESH_MAX_MS = 10_000;
+
 /**
- * Pull to refresh on a list (DESIGN-1.1 §4): the light tick when it triggers; the spinner
- * stays until the list has its answer (at most ten seconds).
+ * Pull to refresh (DESIGN-1.1 §4): the light tick when it triggers; the spinner stays until the
+ * page has its answer. What stands in the way is said, in the words of the page's own notice (which
+ * is not new then, and does not speak): `words` as problemWords takes them.
  */
-export function usePullToRefresh(items: unknown, error: unknown, reload: () => void) {
+export function usePullToRefresh(reload: Reload, words: Parameters<typeof problemWords>[2]) {
   const t = useT();
   const { colors } = useTheme();
-  const [pending, setPending] = useState<{ items: unknown } | null>(null);
-  const refreshing = pending !== null && pending.items === items && !error;
-  useEffect(() => {
-    if (!pending) return;
-    const id = setTimeout(() => setPending(null), 10_000);
-    return () => clearTimeout(id);
-  }, [pending]);
+  const shown = useWhenShown();
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    haptics.light();
+    setRefreshing(true);
+    const id = setTimeout(() => setRefreshing(false), REFRESH_MAX_MS);
+    const failure = await reload();
+    clearTimeout(id);
+    setRefreshing(false);
+    const problem = failure && problemIn(failure);
+    if (problem && shown.current) announce(problemWords(t, problem, words));
+  };
   return (
     <RefreshControl
       refreshing={refreshing}
       tintColor={colors.accent}
       colors={[colors.accent]}
       accessibilityLabel={refreshLabel(t("today.refresh"))}
-      onRefresh={() => {
-        haptics.light();
-        setPending({ items });
-        reload();
-      }}
+      onRefresh={() => void onRefresh()}
     />
   );
 }
 
-/** The end of a list: how many are shown of how many, then Show more across the column. */
+/**
+ * The end of a list: how many are shown of how many, then Show more across the column. The screen
+ * reader goes on with the first row that came (useShowMore). When none came, though the website
+ * had counted more, the count is the answer, and has the cursor where the button goes.
+ */
 export function MoreFooter({
-  hasMore,
-  loadingMore,
-  moreFailed,
-  onMore,
-  shown,
-  total,
+  list,
+  showMore,
 }: {
-  hasMore: boolean;
-  loadingMore: boolean;
-  moreFailed: boolean;
-  onMore: () => void;
-  shown: number;
-  total: number;
+  list: Pick<
+    PagedState<unknown, unknown>,
+    "items" | "page" | "hasMore" | "loadingMore" | "moreError"
+  >;
+  showMore: () => void;
 }) {
   const t = useT();
+  const page = useWhenShown();
+  const countRef = useRef<ViewRef>(null);
+  const { hasMore, loadingMore, moreError } = list;
+  const shown = list.items.length;
+  const total = list.page?.total ?? 0;
+  const count = t("list.shownOf", {
+    shown: formatNumber(shown, t.locale),
+    total: formatNumber(total, t.locale),
+  });
+  /** How many there were when Show more was pressed. */
+  const from = useRef<number | null>(null);
+  useEffect(() => {
+    if (from.current === null || loadingMore) return;
+    const answered = shown > from.current || moreError !== null;
+    from.current = null;
+    if (answered || !page.current) return;
+    if (hasMore) announce(count);
+    else focusScreenReaderOn(countRef, 250);
+  }, [shown, loadingMore, hasMore, moreError, count, page]);
   if (!total) return null;
   return (
     <View style={{ padding: space.gutter, paddingTop: site.heroBottom, gap: space.close }}>
-      <Text variant="meta" tone="faint" testID="list-count" style={{ textAlign: "center" }}>
-        {t("list.shownOf", {
-          shown: formatNumber(shown, t.locale),
-          total: formatNumber(total, t.locale),
-        })}
-      </Text>
-      {moreFailed ? <Notice tone="error" live text={t("list.moreFailed")} /> : null}
+      <View ref={countRef} accessible accessibilityLabel={count} testID="list-count">
+        <Text variant="meta" tone="faint" style={{ textAlign: "center" }}>
+          {count}
+        </Text>
+      </View>
+      {moreError ? (
+        <Notice
+          live
+          tone="error"
+          text={t(problemIn(moreError) === "offline" ? "account.offline" : "list.moreFailed")}
+        />
+      ) : null}
       {hasMore ? (
         <Button
           variant="secondary"
           label={t("list.showMore")}
           busy={loadingMore}
-          onPress={onMore}
+          onPress={() => {
+            from.current = shown;
+            showMore();
+          }}
           testID="show-more"
         />
       ) : null}
@@ -288,45 +326,33 @@ export function useSectionHero(section: SectionKey) {
   };
 }
 
+/** Above a list: that it is this phone's copy, is on its way, could not be had, or is empty. */
 export function ListNotices({
-  status,
-  error,
-  offline,
-  count,
+  list,
   title,
   cards,
-  reload,
 }: {
-  status: string;
-  error: { code: string } | null | undefined;
-  offline: boolean;
-  count: number;
+  list: Pick<PagedState<unknown, unknown>, "items" | "status" | "error" | "copy" | "reload">;
   title: string;
   cards: boolean;
-  reload: () => void;
 }) {
   const t = useT();
   return (
     <>
-      {offline && count ? (
+      {list.copy ? (
         <View style={{ padding: space.gutter }}>
-          <Notice tone="offline" text={t("offline.showingSaved")} />
+          <SavedCopy answer={list} testID="list-offline" />
         </View>
       ) : null}
-      {status === "loading" ? (
+      {list.status === "loading" ? (
         <Skeleton what={title} layout={cards ? "cards" : "list"} rows={8} testID="list-skeleton" />
       ) : null}
-      {status === "error" && error ? (
+      {list.status === "error" ? (
         <View style={{ padding: space.gutter }}>
-          <Notice
-            live
-            tone={error.code === "offline" ? "offline" : "error"}
-            text={error.code === "offline" ? t("offline.nothingSaved") : t("error.generic")}
-            action={<Button variant="secondary" label={t("error.retry")} onPress={reload} />}
-          />
+          <AnswerProblem answer={list} />
         </View>
       ) : null}
-      {status === "ready" && !count ? (
+      {list.status === "ready" && !list.items.length ? (
         <EmptyState text={t("list.empty")} testID="list-empty" />
       ) : null}
     </>
@@ -338,7 +364,7 @@ export function ListNotices({
  * events themselves are written in English only; their date, kind and era are said in the
  * reader's language, and so are the links that are the website's own words.
  */
-export function HistoryRow({ e }: { e: HistoryEvent }) {
+export function HistoryRow({ ref, e }: { ref?: Ref<ViewRef>; e: HistoryEvent }) {
   const t = useT();
   const router = useNav();
   const said = historyWords(t, e);
@@ -346,16 +372,16 @@ export function HistoryRow({ e }: { e: HistoryEvent }) {
   // The document has its own link ("Read the document: …"): the API's second one to the same
   // page is left out.
   const links = (e.links ?? []).filter((l) => l.url !== e.document?.url);
-  const open = (url: string, external: boolean) => {
-    if (external) {
-      openExternal(url);
-      return;
-    }
-    const route = routeForIncoming(url);
-    if (route !== "/") router.push(route as never);
+  const pageOf = (l: { url: string; external?: boolean }) =>
+    l.external ? null : pageForLink(l.url);
+  const open = (l: { url: string; external?: boolean }) => {
+    const page = pageOf(l);
+    if (page) router.push(page as never);
+    else openExternal(l.url);
   };
   return (
     <Accordion
+      ref={ref}
       look="row"
       title={t("explore.fact", { label: said.date, value: e.title })}
       testID={`event-${e.slug}`}
@@ -383,7 +409,8 @@ export function HistoryRow({ e }: { e: HistoryEvent }) {
           <Focusable
             accessibilityRole="link"
             accessibilityLabel={t("history.readDocument", { title: e.title })}
-            onPress={() => open(e.document!.url, false)}
+            accessibilityHint={pageOf(e.document) ? undefined : t("common.opensBrowser")}
+            onPress={() => open(e.document!)}
             style={{ minHeight: 44, justifyContent: "center" }}
           >
             <Text variant="note" tone="link" style={{ textDecorationLine: "underline" }}>
@@ -399,8 +426,8 @@ export function HistoryRow({ e }: { e: HistoryEvent }) {
               accessibilityRole="link"
               accessibilityLabel={name.text}
               accessibilityLanguage={name.lang}
-              accessibilityHint={l.external ? t("common.opensBrowser") : undefined}
-              onPress={() => open(l.url, l.external)}
+              accessibilityHint={pageOf(l) ? undefined : t("common.opensBrowser")}
+              onPress={() => open(l)}
               style={{ minHeight: 44, justifyContent: "center" }}
             >
               <Text
@@ -425,10 +452,12 @@ export function HistoryRow({ e }: { e: HistoryEvent }) {
  * subtitle passed through.
  */
 export function SectionCard({
+  ref,
   item,
   section,
   fill,
 }: {
+  ref?: Ref<ViewRef>;
   item: ItemSummary;
   section: SectionKey;
   fill?: boolean;
@@ -437,6 +466,7 @@ export function SectionCard({
   const router = useNav();
   return (
     <Card
+      ref={ref}
       title={item.title}
       meta={sectionCardLines(section, item, t)}
       excerpt={item.excerpt}

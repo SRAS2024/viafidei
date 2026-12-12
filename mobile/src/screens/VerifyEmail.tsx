@@ -220,7 +220,7 @@ export function VerifyEmail({
           onSubmitEditing={() => void submit()}
         />
         {error && !ofTheCode ? (
-          <Notice live tone="error" text={error} testID="verify-error" />
+          <Notice live="anywhere" tone="error" text={error} testID="verify-error" />
         ) : null}
         <Button
           label={t("site:auth.verify.code.submit")}

@@ -8,6 +8,8 @@ import path from "node:path";
 import { AccessibilityInfo, Alert, AppState, Dimensions, Linking, Platform } from "react-native";
 import type { AlertButton, AppStateStatus } from "react-native";
 
+import { forgetTheVoice } from "@/a11y/voice";
+
 export const APP = path.join(__dirname, "..", "..", "app");
 
 let heard: string[] = [];
@@ -18,6 +20,15 @@ let heard: string[] = [];
 let saying: { text: string; at: number } | null = null;
 const SAYING_MS = 600;
 let cut: string[] = [];
+/** How often the screen reader was moved; the control pressed last, and whether it went then. */
+let moves = 0;
+let pressed: { testID: string; moves: number; gone: boolean } | null = null;
+let lost: string[] = [];
+/** By the time the member does something else, or the test ends, they are somewhere. */
+function judge(): void {
+  if (pressed?.gone && moves === pressed.moves) lost.push(pressed.testID);
+  pressed = null;
+}
 let front: ((state: AppStateStatus) => void)[] = [];
 let browser: jest.SpyInstance;
 
@@ -26,11 +37,15 @@ export function listen(): void {
   heard = [];
   saying = null;
   cut = [];
+  pressed = null;
+  lost = [];
   front = [];
+  forgetTheVoice();
   jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
   jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation((node, type) => {
     const id = (node as unknown as { props?: { testID?: string } })?.props?.testID;
     if (type !== "focus") return;
+    moves++;
     heard.push(`focus:${id ?? "?"}`);
     if (saying && Date.now() - saying.at < SAYING_MS) cut.push(`${saying.text} (${id})`);
   });
@@ -55,8 +70,15 @@ const of = (kind: string) =>
 export const said = (): string[] => of("said");
 /** The test id of what the screen reader was put on last. */
 export const landedOn = (): string | undefined => of("focus").at(-1);
-/** What was not heard whole: the screen reader was moved while it was being said. */
-export const cutOff = (): string[] => cut;
+/**
+ * Whatever a test is about, all that the app says is heard whole (the screen reader is never moved
+ * while it is being said), and nobody is left nowhere: a control that goes when it is pressed hands
+ * the screen reader on.
+ */
+afterEach(() => {
+  judge();
+  expect({ cut, lost }).toEqual({ cut: [], lost: [] });
+});
 /** Forgets what was heard so far. */
 export function quiet(): void {
   heard = [];
@@ -65,8 +87,16 @@ export function quiet(): void {
 /** The app never opened the website. */
 export const stayedInTheApp = (): void => expect(browser).not.toHaveBeenCalled();
 
+/** What is said at once has been said (the voice waits a tick for a move that comes with it). */
+export const spoken = () => act(async () => jest.advanceTimersByTimeAsync(1));
 /** Lets time pass: a page's focus move (450 ms), what is said after a page closes (750 ms). */
-export const settle = (ms = 1000) => act(async () => jest.advanceTimersByTimeAsync(ms));
+export const settle = async (ms = 1000): Promise<void> => {
+  await act(async () => jest.advanceTimersByTimeAsync(ms));
+  await spoken();
+  if (!pressed || ms < 1000) return;
+  const there = screen.queryAllByTestId(pressed.testID, { includeHiddenElements: true });
+  pressed.gone = !there.length;
+};
 
 /** The app goes to the back. */
 export const goAway = () =>
@@ -87,7 +117,6 @@ export async function openAt(url: string) {
   const app = await renderRouter(APP, { initialUrl: "/" });
   await settle();
   quiet();
-  cut = [];
   await act(async () => router.navigate(url));
   await settle();
   return app;
@@ -95,7 +124,10 @@ export async function openAt(url: string) {
 
 export const press = async (testID: string): Promise<void> => {
   saying = null;
+  judge();
+  pressed = { testID, moves, gone: false };
   await fireEvent.press(screen.getByTestId(testID));
+  await spoken();
 };
 export const type = async (testID: string, text: string): Promise<void> => {
   saying = null;
@@ -135,6 +167,7 @@ export async function answer(label: string): Promise<void> {
   if (!button) throw new Error(`The question has no “${label}”.`);
   saying = null;
   await act(async () => button.onPress?.());
+  await spoken();
 }
 
 /**

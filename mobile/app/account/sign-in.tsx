@@ -154,7 +154,7 @@ export default function SignInScreen() {
             />
           }
         />
-        {error ? <Notice live tone="error" text={error} testID="sign-in-error" /> : null}
+        {error ? <Notice live="anywhere" tone="error" text={error} testID="sign-in-error" /> : null}
         <Button
           label={t("site:auth.submitLogin")}
           busy={busy}

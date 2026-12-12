@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { Animated, Easing, LayoutAnimation, Platform, View } from "react-native";
 
-import { spoken, useReduceMotion } from "@/a11y";
+import { spoken, useReduceMotion, type ViewRef } from "@/a11y";
 import { useT, type Translate } from "@/i18n";
 import { useTheme } from "@/theme";
 import { motion, siteRadius, size, space } from "@/theme/tokens";
@@ -51,6 +51,7 @@ function glide(reduceMotion: boolean) {
  * `footer` stays under the title in the card, open or closed (a novena day's link).
  */
 export function Accordion({
+  ref,
   title,
   eyebrow,
   note,
@@ -63,6 +64,8 @@ export function Accordion({
   lang,
   testID,
 }: {
+  /** The row that opens it, for the screen reader to be put on. */
+  ref?: Ref<ViewRef>;
   title: string;
   /** Drawn over the title and said before it ("Day 1: All mankind…"). */
   eyebrow?: string | null;
@@ -122,6 +125,7 @@ export function Accordion({
       }
     >
       <Focusable
+        ref={ref}
         testID={testID}
         accessibilityRole={role}
         accessibilityLabel={note ? spoken(`${name}. ${note}`) : name}

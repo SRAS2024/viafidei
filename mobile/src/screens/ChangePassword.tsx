@@ -167,7 +167,9 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
           returnKeyType="go"
           onSubmitEditing={() => void submit()}
         />
-        {error ? <Notice live tone="error" text={error} testID="password-error" /> : null}
+        {error ? (
+          <Notice live="anywhere" tone="error" text={error} testID="password-error" />
+        ) : null}
         <Button
           label={t("site:account.password.submit")}
           busy={busy}

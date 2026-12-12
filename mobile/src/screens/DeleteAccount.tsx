@@ -125,7 +125,9 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
             onSubmitEditing={() => void run()}
           />
           {/* What stops it for another reason stands directly above the button. */}
-          {error ? <Notice live tone="error" text={error} testID="delete-error" /> : null}
+          {error ? (
+            <Notice live="anywhere" tone="error" text={error} testID="delete-error" />
+          ) : null}
           {/* Red: the website's colour for what deletes. */}
           <Button
             variant="danger"

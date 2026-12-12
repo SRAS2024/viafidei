@@ -410,7 +410,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       await tapTheEmailsLink();
       await pass(12_000);
       expect([r.getPathname(), asking()]).toEqual(["/verify-email", null]);
-      wasHeard("on: Verify email", "on: Your email is verified. Thank you!", WELCOME);
+      wasHeard("on: Your email is verified. Thank you!", WELCOME);
       await press("verify-link-continue");
       await pass(2000);
       await answerTheQuestions(r);
