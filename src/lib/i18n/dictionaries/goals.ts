@@ -17,6 +17,8 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
   en: {
     "profile.change.noAnswer":
       "No answer came back, so this change may not be saved. Check your connection, then try again.",
+    "profile.change.tooLong":
+      "This is {count} characters long and the limit is {max}. Shorten it, then try again.",
     "profile.change.rateLimited":
       "Too many changes in a short time, so nothing was changed. Wait a minute, then try again.",
     "profile.change.signedOut":
@@ -91,6 +93,8 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
   es: {
     "profile.change.noAnswer":
       "No ha llegado ninguna respuesta, así que puede que este cambio no se haya guardado. Comprueba tu conexión e inténtalo de nuevo.",
+    "profile.change.tooLong":
+      "Este texto tiene {count} caracteres y el límite es {max}. Acórtalo e inténtalo de nuevo.",
     "profile.change.rateLimited":
       "Demasiados cambios en poco tiempo, así que no se ha cambiado nada. Espera un minuto e inténtalo de nuevo.",
     "profile.change.signedOut":
@@ -166,6 +170,8 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
   fr: {
     "profile.change.noAnswer":
       "Aucune réponse n’est arrivée : cette modification n’est peut-être pas enregistrée. Vérifiez votre connexion, puis réessayez.",
+    "profile.change.tooLong":
+      "Ce texte compte {count} caractères et la limite est de {max}. Raccourcissez-le, puis réessayez.",
     "profile.change.rateLimited":
       "Trop de modifications en peu de temps : rien n’a été changé. Attendez une minute, puis réessayez.",
     "profile.change.signedOut":
@@ -243,6 +249,8 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
   it: {
     "profile.change.noAnswer":
       "Non è arrivata alcuna risposta, quindi questa modifica potrebbe non essere salvata. Controlla la connessione, poi riprova.",
+    "profile.change.tooLong":
+      "Questo testo ha {count} caratteri e il limite è {max}. Accorcialo e riprova.",
     "profile.change.rateLimited":
       "Troppe modifiche in poco tempo, quindi non è cambiato nulla. Attendi un minuto, poi riprova.",
     "profile.change.signedOut":
@@ -320,6 +328,8 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
   de: {
     "profile.change.noAnswer":
       "Es kam keine Antwort, deshalb ist diese Änderung vielleicht nicht gespeichert. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "profile.change.tooLong":
+      "Dieser Text hat {count} Zeichen, erlaubt sind {max}. Kürzen Sie ihn und versuchen Sie es erneut.",
     "profile.change.rateLimited":
       "Zu viele Änderungen in kurzer Zeit, deshalb wurde nichts geändert. Warten Sie eine Minute und versuchen Sie es erneut.",
     "profile.change.signedOut":
@@ -404,6 +414,8 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
   pt: {
     "profile.change.noAnswer":
       "Nenhuma resposta chegou, por isso esta alteração pode não ter sido salva. Verifique sua conexão e tente novamente.",
+    "profile.change.tooLong":
+      "Este texto tem {count} caracteres e o limite é {max}. Encurte-o e tente novamente.",
     "profile.change.rateLimited":
       "Foram muitas alterações em pouco tempo, por isso nada foi alterado. Aguarde um minuto e tente novamente.",
     "profile.change.signedOut":
@@ -478,6 +490,8 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
   pl: {
     "profile.change.noAnswer":
       "Nie nadeszła żadna odpowiedź, więc ta zmiana mogła się nie zapisać. Sprawdź połączenie i spróbuj ponownie.",
+    "profile.change.tooLong":
+      "Ten tekst przekracza limit {max} znaków (ma ich {count}). Skróć go i spróbuj ponownie.",
     "profile.change.rateLimited":
       "Zbyt wiele zmian w krótkim czasie, więc nic się nie zmieniło. Poczekaj minutę i spróbuj ponownie.",
     "profile.change.signedOut":
@@ -555,6 +569,8 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
   la: {
     "profile.change.noAnswer":
       "Nullum responsum venit; fortasse haec mutatio servata non est. Conexum tuum inspice, deinde iterum conare.",
+    "profile.change.tooLong":
+      "Hic textus {count} litteras habet; modus est {max}. Eum breviorem fac et iterum conare.",
     "profile.change.rateLimited":
       "Nimis multa brevi tempore mutavisti, quare nihil mutatum est. Unum minutum exspecta, deinde iterum conare.",
     "profile.change.signedOut":
@@ -630,6 +646,8 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
   tl: {
     "profile.change.noAnswer":
       "Walang dumating na sagot, kaya maaaring hindi na-save ang pagbabagong ito. Suriin ang iyong koneksyon, saka subukang muli.",
+    "profile.change.tooLong":
+      "May {count} character ito at {max} ang limitasyon. Paikliin ito, saka subukang muli.",
     "profile.change.rateLimited":
       "Masyadong maraming pagbabago sa maikling panahon, kaya walang nabago. Maghintay ng isang minuto, saka subukang muli.",
     "profile.change.signedOut":
@@ -706,6 +724,8 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
   vi: {
     "profile.change.noAnswer":
       "Không nhận được phản hồi nên thay đổi này có thể chưa được lưu. Hãy kiểm tra kết nối rồi thử lại.",
+    "profile.change.tooLong":
+      "Nội dung này có {count} ký tự và giới hạn là {max}. Hãy rút ngắn rồi thử lại.",
     "profile.change.rateLimited":
       "Quá nhiều thay đổi trong thời gian ngắn nên chưa có gì được thay đổi. Hãy đợi một phút rồi thử lại.",
     "profile.change.signedOut":
@@ -780,6 +800,8 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
   ko: {
     "profile.change.noAnswer":
       "응답이 없어 이 변경이 저장되지 않았을 수 있습니다. 연결을 확인한 후 다시 시도해 주세요.",
+    "profile.change.tooLong":
+      "이 글은 {count}자이며 제한은 {max}자입니다. 줄인 후 다시 시도해 주세요.",
     "profile.change.rateLimited":
       "짧은 시간에 너무 많이 변경하여 아무것도 바뀌지 않았습니다. 1분 후 다시 시도해 주세요.",
     "profile.change.signedOut":
@@ -854,6 +876,7 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
   },
   zh: {
     "profile.change.noAnswer": "没有收到回应，此更改可能尚未保存。请检查网络连接后重试。",
+    "profile.change.tooLong": "此内容有 {count} 个字符，上限为 {max} 个。请缩短后重试。",
     "profile.change.rateLimited": "短时间内更改过多，因此没有作出任何更改。请等待一分钟后重试。",
     "profile.change.signedOut":
       "您已退出登录，因此没有作出任何更改。请在新标签页中登录，然后返回此处重试。",

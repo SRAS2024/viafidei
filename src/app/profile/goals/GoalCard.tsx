@@ -13,6 +13,7 @@ import {
   type ChangeProblem,
 } from "../member-change";
 import { stillAt } from "../still-at";
+import { allFit, useLimit } from "../useLimit";
 import { changedElsewhere, EditGoalForm } from "./GoalForms";
 import { GoalJournalPanel, goalDraftKey } from "./GoalJournalPanel";
 import { isOverdue, type GoalStep, type GoalView } from "./goal-view";
@@ -76,7 +77,8 @@ export function GoalCard({
   const headingRef = useRef<HTMLHeadingElement>(null);
   const editButtonRef = useRef<HTMLButtonElement>(null);
   const addStepRef = useRef<HTMLFormElement>(null);
-  const newStepRef = useRef<HTMLInputElement>(null);
+  const stepLimit = useLimit<HTMLInputElement>(newStep, GOAL_STEP_MAX, labels.change);
+  const newStepRef = stepLimit.ref;
   const refocusEdit = useRef(false);
   const stepAttempt = useAttemptId();
   const uid = useId();
@@ -211,7 +213,8 @@ export function GoalCard({
 
   function addStep() {
     const label = newStep.trim();
-    if (!label) return;
+    if (!label || busy) return;
+    if (!allFit(stepLimit)) return startAfresh();
     void oneAtATime("step", async () => {
       const sent = await sendChange<{ item: GoalStep }>(`${url}/checklist`, "POST", {
         id: stepAttempt.idFor(label),
@@ -357,8 +360,8 @@ export function GoalCard({
             className="vf-input"
             placeholder={labels.addStep}
             value={newStep}
-            maxLength={GOAL_STEP_MAX}
             onChange={(e) => setNewStep(e.target.value)}
+            {...stepLimit.aria}
           />
           <button
             type="submit"
@@ -371,6 +374,7 @@ export function GoalCard({
           </button>
         </form>
       ) : null}
+      {putAway ? null : stepLimit.problem}
       {/* On the page before there is anything to say, so its text is announced. */}
       <p role="status" className="sr-only">
         {note}

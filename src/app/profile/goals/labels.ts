@@ -76,7 +76,7 @@ export const goalLabels = (t: Translator, locale: string) => ({
   stepSaveFailed: t("profile.goals.stepSaveFailed"),
   stepAddFailed: t("profile.goals.stepAddFailed"),
   stepRemoveFailed: t("profile.goals.stepRemoveFailed"),
-  change: changeLabels(t),
+  change: changeLabels(t, locale),
   journal: goalJournalLabels(t, locale),
   locale,
 });
@@ -95,7 +95,7 @@ export const completedGoalLabels = (t: Translator, locale: string) => ({
   deleteBody: t("profile.goals.deleteCompletedBody"),
   deleteFailed: t("profile.goals.deleteFailed"),
   deleted: t("profile.goals.deleted"),
-  change: changeLabels(t),
+  change: changeLabels(t, locale),
   locale,
 });
 

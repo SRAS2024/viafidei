@@ -10,6 +10,7 @@ import {
   type ChangeProblem,
 } from "../member-change";
 import { stillAt, type FormAnswered } from "../still-at";
+import { allFit, useLimit } from "../useLimit";
 import type { GoalView } from "./goal-view";
 import type { GoalLabels } from "./labels";
 import { GOAL_DESCRIPTION_MAX, GOAL_TITLE_MAX } from "./limits";
@@ -94,17 +95,24 @@ function DueDateField({
   );
 }
 
+function useGoalLimits({ title, description }: Fields, { change }: GoalLabels) {
+  return {
+    title: useLimit<HTMLInputElement>(title, GOAL_TITLE_MAX, change),
+    description: useLimit<HTMLTextAreaElement>(description, GOAL_DESCRIPTION_MAX, change),
+  };
+}
+
 /** A goal's title, description and due date, which starting one and editing one both ask for. */
 function GoalFields({
   fields,
   onChange,
   labels,
-  titleRef,
+  limits,
 }: {
   fields: Fields;
   onChange: (fields: Fields) => void;
   labels: GoalLabels;
-  titleRef: RefObject<HTMLInputElement>;
+  limits: ReturnType<typeof useGoalLimits>;
 }) {
   const uid = useId();
   return (
@@ -114,27 +122,30 @@ function GoalFields({
           {labels.title}
         </label>
         <input
-          ref={titleRef}
+          ref={limits.title.ref}
           id={`${uid}-title`}
           className="vf-input"
           required
-          maxLength={GOAL_TITLE_MAX}
           value={fields.title}
           onChange={(e) => onChange({ ...fields, title: e.target.value })}
+          {...limits.title.aria}
         />
+        {limits.title.problem}
       </div>
       <div>
         <label className="vf-label" htmlFor={`${uid}-description`}>
           {labels.description}
         </label>
         <textarea
+          ref={limits.description.ref}
           id={`${uid}-description`}
           rows={3}
           className="vf-input"
-          maxLength={GOAL_DESCRIPTION_MAX}
           value={fields.description}
           onChange={(e) => onChange({ ...fields, description: e.target.value })}
+          {...limits.description.aria}
         />
+        {limits.description.problem}
       </div>
       <DueDateField
         value={fields.due}
@@ -146,12 +157,10 @@ function GoalFields({
 }
 
 /** Opening a form is asking to fill it in, so focus starts in its first field. */
-function useFocusOnOpen(open: boolean) {
-  const ref = useRef<HTMLInputElement>(null);
+function useFocusOnOpen(open: boolean, ref: RefObject<HTMLInputElement>) {
   useEffect(() => {
     if (open) ref.current?.focus();
-  }, [open]);
-  return ref;
+  }, [open, ref]);
 }
 
 /** What is typed here outlives the form's closing, until it is created or cancelled. */
@@ -172,13 +181,15 @@ export function CreateGoalForm({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ChangeProblem | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const titleRef = useFocusOnOpen(open);
+  const limits = useGoalLimits(fields, labels);
+  useFocusOnOpen(open, limits.title.ref);
   const attempt = useAttemptId();
 
   async function create(completed: boolean) {
     // The browser says, in its own words, which field needs attention.
     if (busy || !formRef.current?.reportValidity()) return;
     setProblem(null);
+    if (!allFit(limits.title, limits.description)) return;
     setBusy(true);
     const goal = asSent(fields);
     const id = attempt.idFor(JSON.stringify(goal));
@@ -211,7 +222,7 @@ export function CreateGoalForm({
         void create(false);
       }}
     >
-      <GoalFields fields={fields} onChange={setFields} labels={labels} titleRef={titleRef} />
+      <GoalFields fields={fields} onChange={setFields} labels={labels} limits={limits} />
       <ChangeAlert problem={problem} labels={labels.change} next="/profile/goals" />
       <div className="flex flex-wrap gap-2">
         <button
@@ -284,12 +295,14 @@ export function EditGoalForm({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ChangeProblem | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const titleRef = useFocusOnOpen(true);
+  const limits = useGoalLimits(fields, labels);
+  useFocusOnOpen(true, limits.title.ref);
 
   async function save(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
     setProblem(null);
+    if (!allFit(limits.title, limits.description)) return;
     const changes = changesTo(before, fields);
     if (Object.keys(changes).length === 0) {
       onClose();
@@ -316,7 +329,7 @@ export function EditGoalForm({
 
   return (
     <form ref={formRef} className="vf-form" onSubmit={(e) => void save(e)}>
-      <GoalFields fields={fields} onChange={setFields} labels={labels} titleRef={titleRef} />
+      <GoalFields fields={fields} onChange={setFields} labels={labels} limits={limits} />
       <ChangeAlert problem={problem} labels={labels.change} next="/profile/goals" />
       <div className="flex flex-wrap gap-2">
         <button

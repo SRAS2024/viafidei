@@ -26,7 +26,7 @@ export default async function MilestonesPage() {
   }
   if (!user) redirect("/login?next=/profile/milestones");
   await requireAgreementForPage(user.id, "/profile/milestones");
-  const { t } = await getTranslator();
+  const { t, locale } = await getTranslator();
   let milestones: Awaited<ReturnType<typeof listMilestonesForUser>> | null = null;
   try {
     milestones = await listMilestonesForUser(user.id);
@@ -59,7 +59,7 @@ export default async function MilestonesPage() {
           description,
         })) ?? null,
   }));
-  const labels = milestoneLabels(t);
+  const labels = milestoneLabels(t, locale);
 
   return (
     <div className="vf-column vf-fit-words">

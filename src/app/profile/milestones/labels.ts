@@ -3,7 +3,7 @@ import { MILESTONE_PRESETS, type PresetTier } from "@/lib/data/milestone-presets
 import { changeLabels } from "../change-labels";
 
 /** The words of a section of milestones, which its parts in the browser cannot look up. */
-export const milestoneLabels = (t: Translator) => ({
+export const milestoneLabels = (t: Translator, locale: string) => ({
   record: t("profile.milestones.record"),
   alreadyRecorded: t("profile.milestones.alreadyRecorded"),
   addCustom: t("profile.milestones.addCustom"),
@@ -19,7 +19,7 @@ export const milestoneLabels = (t: Translator) => ({
   deleteBody: t("profile.milestones.deleteBody"),
   removed: t("profile.milestones.removed"),
   removeFailed: t("profile.milestones.removeFailed"),
-  change: changeLabels(t),
+  change: changeLabels(t, locale),
 });
 
 export type MilestoneLabels = ReturnType<typeof milestoneLabels>;

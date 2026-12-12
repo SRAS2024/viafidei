@@ -17,6 +17,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh, push: vi.fn() }
 import { GoalManager } from "@/app/profile/goals/GoalManager";
 import type { GoalStep, GoalView } from "@/app/profile/goals/goal-view";
 import { goalLabels } from "@/app/profile/goals/labels";
+import { GOAL_DESCRIPTION_MAX, GOAL_STEP_MAX, GOAL_TITLE_MAX } from "@/app/profile/goals/limits";
 import { forgetJournalDraft, keepJournalDraft } from "@/app/profile/journal/journal-save";
 import { CLIENT_ID } from "@/lib/content-shared/client-id";
 import type { Locale } from "@/lib/i18n/locales";
@@ -657,6 +658,104 @@ describe("a new goal", () => {
     fireEvent.click(button("New goal"));
     expect(titleField()).toHaveValue(" Read the Gospels ");
     expect(titleField()).toHaveFocus();
+  });
+});
+
+describe("more words than a field takes", () => {
+  const field = (name: string) => screen.getByRole("textbox", { name });
+  const type = (name: string, value: string) =>
+    fireEvent.change(field(name), { target: { value } });
+
+  it("are never cut: no field has a maxLength", () => {
+    show();
+    fireEvent.click(button("New goal"));
+    fireEvent.click(button("Edit: Pray daily"));
+    // Title and description in both forms, and the goal's next step.
+    const fields = screen.getAllByRole("textbox");
+    expect(fields).toHaveLength(5);
+    for (const one of fields) expect(one).not.toHaveAttribute("maxlength");
+  });
+
+  it("stay, are told under their field, and can be shortened and sent", async () => {
+    const calls = server(() => ({ body: { goal: { ...OTHER, id: "g9", title: "Pray" } } }));
+    const { container } = show([]);
+    fireEvent.click(button("New goal"));
+    const description = "Description (optional)";
+    const words = "d".repeat(GOAL_DESCRIPTION_MAX + 1);
+    type("Title", "Pray");
+    type(description, ` ${words} `);
+    for (const press of ["Start Goal", "Already Completed"]) {
+      fireEvent.click(button(press));
+      expect(field(description)).toHaveFocus();
+      field("Title").focus();
+    }
+    expect(calls).toEqual([]);
+    expect(field(description)).toHaveValue(` ${words} `);
+    expect(field(description)).toBeInvalid();
+    expect(field(description)).toHaveAccessibleDescription(
+      "This is 4,001 characters long and the limit is 4,000. Shorten it, then try again.",
+    );
+    expect(field("Title")).not.toHaveAttribute("aria-invalid");
+    expect((await axe(container)).violations).toEqual([]);
+
+    // Told once for each press, and not at every key on the way to the limit.
+    const told = screen.getByRole("alert");
+    type(description, `${words}d`);
+    expect(screen.getByRole("alert")).toBe(told);
+    expect(told).toHaveTextContent("4,001");
+    fireEvent.click(button("Start Goal"));
+    expect(screen.getByRole("alert")).toHaveTextContent("4,002");
+    const toldAgain = screen.getByRole("alert");
+    fireEvent.click(button("Start Goal"));
+    expect(screen.getByRole("alert")).toHaveTextContent("4,002");
+    expect(screen.getByRole("alert")).not.toBe(toldAgain);
+
+    type(description, words.slice(1));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(field(description)).not.toHaveAttribute("aria-invalid");
+    fireEvent.click(button("Start Goal"));
+    await waitFor(() => expect(heading("Pray")).toHaveFocus());
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.body!.description).toHaveLength(GOAL_DESCRIPTION_MAX);
+  });
+
+  it("are told of every field at once, with focus in the first", () => {
+    const calls = server(() => changed({}));
+    show([GOAL], 0, "de");
+    fireEvent.click(button("Bearbeiten: Pray daily"));
+    type("Titel", "t".repeat(GOAL_TITLE_MAX + 1));
+    type("Beschreibung (optional)", "d".repeat(GOAL_DESCRIPTION_MAX + 1));
+    fireEvent.click(button("Speichern"));
+    expect(field("Titel")).toHaveFocus();
+    expect(field("Titel")).toHaveAccessibleDescription(/201 Zeichen, erlaubt sind 200\./);
+    expect(field("Beschreibung (optional)")).toHaveAccessibleDescription(
+      /4\.001 Zeichen, erlaubt sind 4\.000\./,
+    );
+    expect(calls).toEqual([]);
+  });
+
+  it("stay in a step too, and take the place of what was said before", async () => {
+    const step = "s".repeat(GOAL_STEP_MAX);
+    const calls = server((_call, index) =>
+      index === 0 ? null : { body: { item: { ...GOAL.checklist[0]!, id: "s9", label: step } } },
+    );
+    const { container } = show();
+    type("Add step", step);
+    fireEvent.click(button("Add step"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/No answer came back/);
+    type("Add step", `${step}s`);
+    fireEvent.click(button("Add step"));
+    expect(screen.getByRole("alert")).toHaveTextContent(/201 characters long/);
+    expect(field("Add step")).toHaveFocus();
+    expect(field("Add step")).toHaveValue(`${step}s`);
+    expect(field("Add step")).toHaveAccessibleDescription(/201 characters long/);
+    expect((await axe(container)).violations).toEqual([]);
+    expect(calls).toHaveLength(1);
+    type("Add step", step);
+    fireEvent.click(button("Add step"));
+    await waitFor(() => expect(said()).toEqual([`Step added: ${step}`]));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(calls[1]!.body!.label).toBe(step);
   });
 });
 

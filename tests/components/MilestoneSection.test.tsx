@@ -9,13 +9,14 @@
  * when the pressed control has left the page.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
+import { GOAL_DESCRIPTION_MAX, GOAL_TITLE_MAX } from "@/app/profile/goals/limits";
 import { milestoneLabels, namedPresets } from "@/app/profile/milestones/labels";
 import { MilestoneSection, type MilestoneView } from "@/app/profile/milestones/MilestoneSection";
 import { SUPPORTED_LOCALES, type Locale } from "@/lib/i18n/locales";
@@ -37,7 +38,7 @@ function section(
   const t = createTranslator(locale);
   const presets = tier === "SACRAMENT" ? namedPresets(t, "sacrament") : [];
   const heading = t(`profile.milestones.${tier === "SACRAMENT" ? "sacraments" : "personal"}`);
-  const labels = milestoneLabels(t);
+  const labels = milestoneLabels(t, locale);
   return <MilestoneSection {...{ tier, heading, presets, read, labels }} />;
 }
 
@@ -231,6 +232,40 @@ describe("a personal milestone", () => {
     await userEvent.click(button("Save"));
     expect(calls[1]!.body!.title).toBe("First retreat in silence");
     expect(calls[1]!.body!.slug).not.toBe(calls[0]!.body!.slug);
+  });
+
+  it("keeps more words than it takes, and says so under the field", async () => {
+    const calls = server(null, 200);
+    const { container } = render(section("PERSONAL", []));
+    await fillIn("First retreat", "");
+    const title = screen.getByLabelText("Title");
+    const description = screen.getByLabelText(/Description/);
+    const type = (field: HTMLElement, value: string) =>
+      fireEvent.change(field, { target: { value } });
+    await userEvent.click(button("Save"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/No answer came back/);
+
+    type(title, "t".repeat(GOAL_TITLE_MAX + 1));
+    type(description, "d".repeat(GOAL_DESCRIPTION_MAX + 1));
+    await userEvent.click(button("Save"));
+    expect(title).toHaveFocus();
+    expect(title).toHaveAccessibleDescription(
+      "This is 201 characters long and the limit is 200. Shorten it, then try again.",
+    );
+    expect(description).toHaveAccessibleDescription(/4,001 characters long/);
+    // What was said before is no longer so.
+    expect(screen.getAllByRole("alert")).toHaveLength(2);
+    expect((await axe(container)).violations).toEqual([]);
+    expect(calls).toHaveLength(1);
+
+    type(title, "t".repeat(GOAL_TITLE_MAX));
+    await userEvent.click(button("Save"));
+    expect(description).toHaveFocus();
+    expect(title).not.toHaveAttribute("aria-invalid");
+    type(description, "d".repeat(GOAL_DESCRIPTION_MAX));
+    await userEvent.click(button("Save"));
+    expect(await screen.findByText(/has been recorded/)).toHaveFocus();
+    expect(calls[1]!.body!.description).toHaveLength(GOAL_DESCRIPTION_MAX);
   });
 
   it("goes back to the button when the form is cancelled, and sends nothing", async () => {

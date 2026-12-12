@@ -7,6 +7,7 @@ import { GOAL_DESCRIPTION_MAX, GOAL_TITLE_MAX } from "../goals/limits";
 import type { Notice } from "../LandingNotice";
 import { ChangeAlert, sendChange, useAttemptId, type ChangeProblem } from "../member-change";
 import { stillAt } from "../still-at";
+import { allFit, useLimit } from "../useLimit";
 import type { MilestoneLabels, NamedPreset } from "./labels";
 
 export type Tier = "SACRAMENT" | "SPIRITUAL" | "PERSONAL";
@@ -44,7 +45,9 @@ export function MilestoneCreator({
   const [problem, setProblem] = useState<ChangeProblem | null>(null);
   const router = useRouter();
   const addRef = useRef<HTMLButtonElement>(null);
-  const titleRef = useRef<HTMLInputElement>(null);
+  const titleLimit = useLimit<HTMLInputElement>(customTitle, GOAL_TITLE_MAX, labels.change);
+  const titleRef = titleLimit.ref;
+  const descLimit = useLimit<HTMLTextAreaElement>(customDesc, GOAL_DESCRIPTION_MAX, labels.change);
   const formRef = useRef<HTMLFormElement>(null);
   const refocusAdd = useRef(false);
   const attempt = useAttemptId();
@@ -56,7 +59,7 @@ export function MilestoneCreator({
       refocusAdd.current = false;
       addRef.current?.focus();
     }
-  }, [customOpen]);
+  }, [customOpen, titleRef]);
 
   /** Whether the milestone is recorded, by this press or before it. */
   async function record(milestone: {
@@ -88,6 +91,8 @@ export function MilestoneCreator({
   async function saveCustom() {
     const title = customTitle.trim();
     if (!title || saving.size > 0) return;
+    setProblem(null);
+    if (!allFit(titleLimit, descLimit)) return;
     const description = customDesc.trim() || null;
     const id = attempt.idFor(words);
     if (!(await record({ slug: `personal-${id}`, title, description }))) return;
@@ -163,23 +168,26 @@ export function MilestoneCreator({
           id="custom-title"
           className="vf-input"
           required
-          maxLength={GOAL_TITLE_MAX}
           value={customTitle}
           onChange={(e) => setCustomTitle(e.target.value)}
+          {...titleLimit.aria}
         />
+        {titleLimit.problem}
       </div>
       <div>
         <label className="vf-label" htmlFor="custom-desc">
           {labels.customDesc}
         </label>
         <textarea
+          ref={descLimit.ref}
           id="custom-desc"
           rows={2}
           className="vf-input"
-          maxLength={GOAL_DESCRIPTION_MAX}
           value={customDesc}
           onChange={(e) => setCustomDesc(e.target.value)}
+          {...descLimit.aria}
         />
+        {descLimit.problem}
       </div>
       {alert("")}
       <div className="flex flex-wrap gap-2">
