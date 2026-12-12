@@ -511,6 +511,24 @@ describe("search", () => {
     expect(JSON.stringify(body)).not.toContain("641-1414");
   });
 
+  it("counts a page of the directory as a search, at both of its addresses", async () => {
+    listParishPage.mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      pageSize: 30,
+      pageCount: 1,
+    });
+    await parishesGet(req("/api/v1/parishes"));
+    await sectionGet(req("/api/v1/sections/parishes/items"), params({ section: "parishes" }));
+    await sectionGet(req("/api/v1/sections/prayers/items"), params({ section: "prayers" }));
+    expect(rateLimit.mock.calls.map(([key]) => String(key).split(":")[1])).toEqual([
+      "apiSearch",
+      "apiSearch",
+      "apiRead",
+    ]);
+  });
+
   it("refuses an empty query and an unknown type", async () => {
     expect((await searchGet(req("/api/v1/search?q="))).status).toBe(400);
     expect((await searchGet(req("/api/v1/search?q=x&types=nope"))).status).toBe(400);

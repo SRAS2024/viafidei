@@ -3,11 +3,23 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 
 import { mailboxOf } from "./mailbox";
+import { takeRead } from "./read-limit";
 
 export type RatePolicy = {
   windowMs: number;
   max: number;
+  /**
+   * For reads only: how many a caller may ask for at once, before `max` a window holds them.
+   * Such a limit guards nothing but this server's work, so it is counted in its memory
+   * (./read-limit.ts); every other limit is counted in the database.
+   */
+  burst?: number;
 };
+
+/** A limit on reads: `burst` at once, then `max` a window. */
+export type ReadPolicy = RatePolicy & { burst: number };
+
+const isReadPolicy = (policy: RatePolicy): policy is ReadPolicy => policy.burst !== undefined;
 
 export const RATE_POLICIES = {
   publicRead: { windowMs: 60_000, max: 120 },
@@ -158,16 +170,31 @@ export const RATE_POLICIES = {
   // at most this many reach the administrator's inbox an hour; the rest are recorded.
   clientSecurityAlerts: { windowMs: 60 * 60_000, max: 5 },
   ingestionTrigger: { windowMs: 60 * 60_000, max: 12 },
-  // Pray-along playlists: the player asks once per press and every few seconds while
-  // a clip it waits for is being made, so a minute holds a long wait comfortably.
-  prayAlong: { windowMs: 60_000, max: 90 },
-  // The app API (/api/v1, docs/api-v1.md §1.6), per client IP while signed out. Reads
-  // are cheap and an app opening a section asks for a few at once; search, near-me and
-  // offline bundles cost more and are held tighter.
-  apiRead: { windowMs: 60_000, max: 600 },
-  apiSearch: { windowMs: 60_000, max: 60 },
-  apiNear: { windowMs: 60_000, max: 30 },
-  apiBundle: { windowMs: 60_000, max: 60 },
+  // Reads (docs/api-v1.md §1.6), by connection while signed out. The apps ask for everything
+  // public without a login, and one address can hold hundreds of people who open the app in the
+  // same minute: a parish hall's Wi-Fi, a phone carrier. So each lets that many ask at once
+  // (`burst`), and then holds a program that goes on and on to `max` a minute.
+  //
+  // What an opening asks for is the same for everybody, so nearly all of it is kept a moment for
+  // the next (src/lib/cache/shared.ts) and costs about a millisecond. What has to be made afresh
+  // costs from 2 to 40, and one connection's are made a few at a time
+  // (src/lib/security/in-turn.ts), so one that uses its whole burst at once does not hold up the
+  // others. What was measured stands in docs/api-v1.md §1.6.
+  //
+  // 700 people who open the app within a minute (an opening is up to 16 reads: today, the pages
+  // of prayers, the catalog, the login renewed, a photo).
+  apiRead: { windowMs: 60_000, max: 600, burst: 12_000 },
+  // Searches, and the parish directory, whose every page is looked up among all the parishes: 500
+  // people who each type one name (a request for each pause in the typing).
+  apiSearch: { windowMs: 60_000, max: 60, burst: 3_000 },
+  // 500 people who press "near me" together, and each see three pages.
+  apiNear: { windowMs: 60_000, max: 30, burst: 1_500 },
+  // What a phone keeps for later: 500 people who each keep three things, or one who signs in on a
+  // new phone and has hundreds of favorites fetched.
+  apiBundle: { windowMs: 60_000, max: 60, burst: 1_500 },
+  // Pray-along playlists: the player asks once for each press, and every 2.5 seconds while a clip
+  // it waits for is being made: 500 people who wait half a minute for the same prayer.
+  prayAlong: { windowMs: 60_000, max: 120, burst: 6_000 },
   // Support requests (@/lib/support/limits). The desk may write to the address a request
   // gives, so these bound what a bot could make it send: a few an hour from one
   // connection and to one address, a few dozen a day from the whole site (many times
@@ -217,7 +244,7 @@ export function rateLimitHeaders(
   policy: RatePolicy,
 ): Record<string, string> {
   const headers: Record<string, string> = {
-    "X-RateLimit-Limit": String(policy.max),
+    "X-RateLimit-Limit": String(policy.burst ?? policy.max),
     "X-RateLimit-Remaining": String(Math.max(0, result.remaining)),
     "X-RateLimit-Reset": String(Math.ceil(result.resetAt / 1000)),
   };
@@ -245,11 +272,18 @@ function policyNameOf(policy: RatePolicy): string {
 // the source of truth across restarts and instances.
 type MemoryBucket = { count: number; resetAt: number };
 const memoryBuckets = new Map<string, MemoryBucket>();
+let pruneMemoryAt = 1_000;
 
 function memoryRateLimit(key: string, policy: RatePolicy): RateLimitResult {
   const now = Date.now();
   let bucket = memoryBuckets.get(key);
   if (!bucket || bucket.resetAt < now) {
+    if (memoryBuckets.size >= pruneMemoryAt) {
+      for (const [other, { resetAt }] of memoryBuckets) {
+        if (resetAt < now) memoryBuckets.delete(other);
+      }
+      pruneMemoryAt = Math.max(1_000, memoryBuckets.size * 2);
+    }
     bucket = { count: 0, resetAt: now + policy.windowMs };
     memoryBuckets.set(key, bucket);
   }
@@ -294,6 +328,8 @@ export async function rateLimit(
   policy: RatePolicy,
   context: RateLimitContext = {},
 ): Promise<RateLimitResult> {
+  if (isReadPolicy(policy)) return takeRead(key, policy);
+
   const now = new Date();
   const newResetAt = new Date(now.getTime() + policy.windowMs);
   const policyName = policyNameOf(policy);

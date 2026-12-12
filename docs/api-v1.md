@@ -102,6 +102,11 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
 | a member's profile photo (`/photos/{key}`)      | `private, max-age=31536000, immutable` (§7.7)                    |
 | everything signed in (part 2)                   | `private, no-store`                                              |
 
+The server itself keeps a public answer (one asked for without an `Authorization` header) for a
+moment and gives the same to the next who asks for the same address in the same language: 60
+seconds, search 30, the pray-along playlist 2; parishes near and changes not at all. What is
+published, changed or withdrawn empties it at once.
+
 ### 1.5 Errors
 
 Every error has the same body and a real HTTP status (the website's "soft 404" never
@@ -130,36 +135,75 @@ applies to the API):
 
 ### 1.6 Rate limits
 
-Fixed windows, keyed per client IP for anonymous calls and per account once signed in (a
+Counted per client IP for anonymous calls (an IPv6 /64 is one) and per account once signed in (a
 valid bearer token; a signed-in call is never keyed by IP, so many members behind one
-carrier NAT do not share a budget). The limits are the same either way. Every response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining`,
-`X-RateLimit-Reset` (epoch seconds); a 429 also carries `Retry-After`.
+carrier NAT do not share a budget). The limits are the same either way. Every response carries
+`X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset` (epoch seconds); a 429 always
+carries `Retry-After` too, in whole seconds, and the same number as `error.retryAfter`.
 
-| Policy                 | Limit                           | Keyed by         | Endpoints                                                                                                                                                                |
-| ---------------------- | ------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `apiRead`              | 600 / min                       | IP, or account   | catalog, lists, items, history, today, readings, changes, parishes text search and detail; `/me`, `/me/settings`, `/me/sessions`, all `GET /me/…` reads, refresh, logout |
-| `apiSearch`            | 60 / min                        | IP, or account   | search                                                                                                                                                                   |
-| `apiNear`              | 30 / min                        | IP, or account   | parishes near                                                                                                                                                            |
-| `apiBundle`            | 60 / min                        | IP, or account   | offline bundles                                                                                                                                                          |
-| `prayAlong`            | 90 / min                        | IP, or account   | pray-along playlist                                                                                                                                                      |
-| `login`                | 5 / 15 min                      | IP + address     | `POST /auth/login`                                                                                                                                                       |
-| `loginAccount`         | 30 wrong passwords / 15 min     | address (any IP) | `POST /auth/login`                                                                                                                                                       |
-| `appRegistrationToken` | 900 / hour                      | IP               | `POST /auth/registration-token`                                                                                                                                          |
-| `appRegister`          | 60 / hour                       | IP               | `POST /auth/register`: tries that made no account (one that makes an account gives its own back; a request refused for its answers takes none, §7.2)                     |
-| `appRegisterDaily`     | 300 accounts / day              | IP               | `POST /auth/register`: past it 429 `daily_limit`                                                                                                                         |
-| `appRegisterSiteDaily` | 20,000 accounts / day           | the apps         | `POST /auth/register`: past it 429 `daily_limit`                                                                                                                         |
-| `appWelcomeDaily`      | 60 emails / day                 | IP               | `POST /auth/register`: past it the account is made without its email (`verificationEmailSent: false`, §7.6)                                                              |
-| `appWelcomeSiteDaily`  | 300 emails / day                | the apps         | `POST /auth/register`: the same, for every app together                                                                                                                  |
-| `passwordReset`        | 20 / hour                       | IP               | `POST /auth/forgot-password`                                                                                                                                             |
-| `accountSecurity`      | 10 / 15 min                     | account          | `POST /me/password`, `DELETE /me`                                                                                                                                        |
-| `savedItem`            | 60 / min                        | account          | `PUT` / `DELETE` of `/me/favorites/{type}/{slug}` and `/me/readings/{date}`; `PATCH /me/prayer-days` (one count for all three)                                           |
-| `mediaUpload`          | 10 / min                        | account          | `PUT` / `DELETE /me/photo`, with the website's own photo changes (one count per account); each also counts against `apiRead`                                             |
-| `userWrite`            | 30 / min                        | account          | `POST`, `PATCH` and `DELETE` under `/me/journal`, with the website's own journal changes (one count per account)                                                         |
-| `goalWrite`            | 60 / min                        | account          | `POST`, `PATCH` and `DELETE` under `/me/goals`, and apart from them under `/me/milestones`, each with the website's own changes (one count per account)                  |
-| clip audio             | not limited (immutable, cached) |                  | `/api/pray-along/clip/*`                                                                                                                                                 |
+- **Reads** (`api…` and `prayAlong`) read "N at once, then M / min": a caller may ask for N in
+  one go and gets M of them back each minute, evenly, until it has N again.
+  `X-RateLimit-Limit` is N. One that is refused is told a moment of its own, at most 30 seconds
+  away, so a crowd that has to wait comes back one after the other and not all together.
+- **Everything else** is a fixed window that begins with the first one counted: N in the window,
+  and `Retry-After` is its end.
+
+| Policy                 | Limit                           | Keyed by         | Endpoints                                                                                                                                               |
+| ---------------------- | ------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apiRead`              | 12,000 at once, then 600 / min  | IP, or account   | catalog, lists, items, history, today, readings, changes, a parish; `/me`, `/me/settings`, `/me/sessions`, all `GET /me/…` reads, refresh, logout       |
+| `apiSearch`            | 3,000 at once, then 60 / min    | IP, or account   | search; the parish directory (`/parishes`, `/sections/parishes/items`), every page of which is looked up among all the parishes                         |
+| `apiNear`              | 1,500 at once, then 30 / min    | IP, or account   | parishes near                                                                                                                                           |
+| `apiBundle`            | 1,500 at once, then 60 / min    | IP, or account   | offline bundles                                                                                                                                         |
+| `prayAlong`            | 6,000 at once, then 120 / min   | IP, or account   | pray-along playlist                                                                                                                                     |
+| `login`                | 5 / 15 min                      | IP + address     | `POST /auth/login`                                                                                                                                      |
+| `loginAccount`         | 30 wrong passwords / 15 min     | address (any IP) | `POST /auth/login`                                                                                                                                      |
+| `appRegistrationToken` | 900 / hour                      | IP               | `POST /auth/registration-token`                                                                                                                         |
+| `appRegister`          | 60 / hour                       | IP               | `POST /auth/register`: tries that made no account (one that makes an account gives its own back; a request refused for its answers takes none, §7.2)    |
+| `appRegisterDaily`     | 300 accounts / day              | IP               | `POST /auth/register`: past it 429 `daily_limit`                                                                                                        |
+| `appRegisterSiteDaily` | 20,000 accounts / day           | the apps         | `POST /auth/register`: past it 429 `daily_limit`                                                                                                        |
+| `appWelcomeDaily`      | 60 emails / day                 | IP               | `POST /auth/register`: past it the account is made without its email (`verificationEmailSent: false`, §7.6)                                             |
+| `appWelcomeSiteDaily`  | 300 emails / day                | the apps         | `POST /auth/register`: the same, for every app together                                                                                                 |
+| `passwordReset`        | 20 / hour                       | IP               | `POST /auth/forgot-password`                                                                                                                            |
+| `accountSecurity`      | 10 / 15 min                     | account          | `POST /me/password`, `DELETE /me`                                                                                                                       |
+| `savedItem`            | 60 / min                        | account          | `PUT` / `DELETE` of `/me/favorites/{type}/{slug}` and `/me/readings/{date}`; `PATCH /me/prayer-days` (one count for all three)                          |
+| `mediaUpload`          | 10 / min                        | account          | `PUT` / `DELETE /me/photo`, with the website's own photo changes (one count per account); each also counts against `apiRead`                            |
+| `userWrite`            | 30 / min                        | account          | `POST`, `PATCH` and `DELETE` under `/me/journal`, with the website's own journal changes (one count per account)                                        |
+| `goalWrite`            | 60 / min                        | account          | `POST`, `PATCH` and `DELETE` under `/me/goals`, and apart from them under `/me/milestones`, each with the website's own changes (one count per account) |
+| clip audio             | not limited (immutable, cached) |                  | `/api/pray-along/clip/*`                                                                                                                                |
 
 The email-verification endpoints' own limits (the code, Resend, the link) are in §7.6, and
 those of the reset emails at the end of this section.
+
+**Why the reads are this wide.** One address can be a parish hall whose people open the app
+together, or a phone carrier's. There is no cache in front of the server, so every read of theirs
+arrives here. "At once" is room for them, "a minute" is what a program is held to that goes on and
+on:
+
+| Policy      | At once, it holds                                                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apiRead`   | 700 people who open the app in the same minute (up to 16 reads each: today, 11 pages of prayers, the catalog, a prayer, the login, a photo) |
+| `apiSearch` | 500 people who each type one name (a request for each pause in the typing)                                                                  |
+| `apiNear`   | 500 people who press "near me" together and look at three pages                                                                             |
+| `apiBundle` | 500 people who each keep three things for offline, or one new phone that fetches hundreds of favorites                                      |
+| `prayAlong` | 500 people who wait half a minute for the same prayer's clips (the player asks every 2.5 seconds)                                           |
+
+These limits guard the server's time and nothing else, so they are counted in its memory and start
+anew when it is deployed. Two things keep them affordable: what is the same for everybody is made
+once and kept a moment (§1.4), and one caller's answers are made a few at a time (at most six),
+with everybody else served in between. Measured on 12 December 2026: a production build and its
+database on one Mac (M5 Pro); production's processor is taken to be about three times slower.
+
+| What                                                                                 | Before 1.4                                                    | From 1.4                                              |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------- | ----------------------------------------------------- |
+| Counting one read                                                                    | a write to the disk, 3 ms; one address's reads waited in line | in memory, no wait                                    |
+| One prayer, 50 people of one address asking at once                                  | 310 answers a second                                          | 2,400 answers a second                                |
+| A page of 100 prayers in Spanish, asked for by many at once                          | 75 answers a second                                           | 2,600 answers a second                                |
+| 700 people of one address open the app within a minute, then search, pray and listen | refused from the 43rd person on                               | 15,500 requests, all answered, 95 in 100 within 13 ms |
+| Four other people's wait (median) while one address sends 100 requests at a time     | 294 ms                                                        | 75 ms                                                 |
+| A program that asks for something new as fast as it can                              | 600 answers a minute                                          | 12,000 in the first half minute, then 600 a minute    |
+
+While that program used up its 12,000, and while it asked for 50 heavy pages at once, four other
+people waited 25 ms at most (median).
 
 The sign-up rows (`app…`) are wide on purpose: the apps open only with an account, and one
 address can hold many people (a parish that announces the app is one Wi-Fi, and a phone carrier
@@ -2120,6 +2164,8 @@ The answer has a shape of its own, not §1.5's:
 | 429    | `{ ok: false, outcome: "rate" }`           | 5 an hour from one account (a visitor: one connection), and 5 an hour for one address                           |
 | 429    | `{ ok: false, outcome: "busy" }`           | the whole site's 200 for today are used                                                                         |
 | 503    | `{ ok: false, outcome: "server" }`         | nothing was kept: send it again later                                                                           |
+
+Both 429s say in `Retry-After` when the limit that refused starts again.
 
 ## 8. Versioning
 

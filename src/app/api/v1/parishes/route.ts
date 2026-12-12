@@ -13,7 +13,7 @@ const QUERY = z.object({
 });
 
 /** The parish directory searched by name, town or region (docs/api-v1.md §4.8). */
-export const GET = v1Route({ policy: "apiRead", cache: "content" }, async ({ url, locale }) => {
+export const GET = v1Route({ policy: "apiSearch", cache: "content" }, async ({ url, locale }) => {
   const query = parseWith(QUERY, queryObject(url));
   const result = await listParishes({
     filter: query.filter ?? null,
