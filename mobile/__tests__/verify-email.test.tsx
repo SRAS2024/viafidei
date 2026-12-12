@@ -440,6 +440,7 @@ describe("the code screen", () => {
       fireEvent.press(screen.getByRole("button", { name: "Resend verification email" })),
     );
     expect(mockApi.resendVerification).toHaveBeenCalledTimes(1);
+    await wait(20);
     expect(said()).toContain("We have sent a new verification email to emma.dawson@example.com.");
     expect(screen.getByTestId("verify-lead")).toHaveTextContent(
       /^We have sent a verification email to emma\.dawson@example\.com\./,

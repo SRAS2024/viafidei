@@ -702,6 +702,7 @@ describe("Delete account", () => {
     await type("wrong one");
     const release = server.hold(DELETE);
     await submit();
+    await settle(20);
     await fireEvent.press(
       within(screen.getByTestId("screen-delete-account")).getByTestId("header-back"),
     );
