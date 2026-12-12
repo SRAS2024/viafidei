@@ -211,9 +211,10 @@ export function forgetFavorites(): void {
 }
 
 /**
- * What only this phone knows of a member's favorites, for their shelf (src/account/shelf.ts):
- * the changes their account has not heard of, with the favorites that these would add, and what
- * the account had when this phone last looked (one that it has lost since was removed elsewhere).
+ * A member's favorites, for their shelf (src/account/shelf.ts). When their login ends: the
+ * changes their account has not heard of, with the favorites that these would add, and what the
+ * account had when this phone last looked (one that it has lost since was removed elsewhere).
+ * When another member comes: the favorites themselves.
  */
 export type FavoritesPart = Pick<FavoritesState, "pending" | "items" | "synced">;
 
@@ -234,14 +235,14 @@ export function forgetUnsentFavorites(): void {
 
 /** Puts such a part in again. What was changed here since stands, and twice does no more. */
 export function giveBackFavorites(part: unknown): void {
-  const [ops, added, synced] = [cleanOps(part), cleanFavorites(part), cleanSynced(part)];
+  const [ops, theirs, synced] = [cleanOps(part), cleanFavorites(part), cleanSynced(part)];
   useFavorites.setState((s) => {
     const since = new Set(s.pending.map(keyOf));
     const back = ops.filter((o) => !since.has(keyOf(o)));
     const says = new Map(back.map((o) => [keyOf(o), o.op]));
     const left = s.items.filter((f) => says.get(keyOf(f)) !== "delete");
-    const here = new Set(left.map(keyOf));
-    const more = added.filter((f) => says.get(keyOf(f)) === "put" && !here.has(keyOf(f)));
+    const here = new Set([...since, ...left.map(keyOf)]);
+    const more = theirs.filter((f) => says.get(keyOf(f)) !== "delete" && !here.has(keyOf(f)));
     return {
       items: more.length
         ? [...left, ...more].sort((a, b) => b.savedAt.localeCompare(a.savedAt))
@@ -252,14 +253,19 @@ export function giveBackFavorites(part: unknown): void {
   });
 }
 
-/** Another member is here: the favorites named by `keys` leave the phone, and all that waited. */
-export function removeFavorites(keys: readonly string[]): void {
+/**
+ * Another member is here: takes the favorites named by `keys`, which leave the phone with all that
+ * waited (null when there are none).
+ */
+export function takeFavorites(keys: readonly string[]): FavoritesPart | null {
   const gone = new Set(keys);
-  changeKept(useFavorites, ({ items = [] }) => ({
-    items: items.filter((f) => !gone.has(keyOf(f))),
+  const items = useFavorites.getState().items.filter((f) => gone.has(keyOf(f)));
+  changeKept(useFavorites, ({ items: kept = [] }) => ({
+    items: kept.filter((f) => !gone.has(keyOf(f))),
     pending: [],
     synced: [],
   }));
+  return items.length ? { pending: [], items, synced: [] } : null;
 }
 
 export function useIsFavorite(type: string | undefined, slug: string | undefined): boolean {

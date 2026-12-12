@@ -56,7 +56,7 @@ export function promptAgreement(why: AgreementPromptReason, now = Date.now()): b
   return true;
 }
 
-/** Tests and sign-out: the next ask is answered at once. */
+/** Tests: the next ask is answered at once. */
 export function resetAgreementPrompt(): void {
   lastAt = Number.NEGATIVE_INFINITY;
 }

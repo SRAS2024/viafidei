@@ -238,7 +238,7 @@ export async function signUp(input: {
   const api = getAccountApi();
   const res = await api.register({ ...input, email: input.email.trim(), language: locale() });
   const another = await comeIn(res.user.id);
-  useAccount.getState().setUser(res.user, null);
+  useAccount.getState().setUser(res.user, res.agreement);
   useTerms.getState().learn(res.user.id, res.agreement);
   // The new account starts from this phone: its settings are saved to it, not replaced by
   // the new account's defaults.

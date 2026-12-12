@@ -89,7 +89,8 @@ function AccountGate({ done }: { done: boolean }) {
   const router = useNav();
   const held = useAccount((a) => Boolean(a.user) && a.agreementRequired);
   const version = useTerms((s) => (s.standing?.required ? s.standing.version : null));
-  // What the page was last opened for in this login: a version, or "" while none was named.
+  // What the page was last opened for over the tabs in this login: a version, or "" while none was
+  // named. (The one on the way in is the sign-in's: whoever leaves it there is asked here once.)
   const asked = useRef<string | null>(null);
   const calm = useCalmMoment(done);
   useEffect(() => {

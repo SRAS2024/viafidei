@@ -281,6 +281,39 @@ describe("another member", () => {
     expect(accountOf(emma)).toEqual(accountWithAll(emma));
   });
 
+  it("her favorites are there again before her account has answered", async () => {
+    const app = await phone.open();
+    await logIn(app, emma);
+    does(app, emma);
+    await pass(5000);
+    await logOut(app);
+    await logIn(app, marcus);
+    nothingOf(app, emma);
+    await logOut(app);
+    phone.answer(/ \/me\/favorites/, { status: 500, body: {} }, Infinity);
+    await logIn(app, emma);
+    nothingOf(app, marcus);
+    expect(shows(app).favorites).toEqual(allOf(emma).favorites);
+  });
+
+  it("what she had saved before she logged in, and her account was never given", async () => {
+    const app = await phone.open();
+    app.useFavorites.getState().toggle({
+      ...{ id: "i-early", type: "prayer", slug: "emma-early", title: "Emma's early prayer" },
+    });
+    phone.answer(/ \/me\/favorites/, { status: 500, body: {} }, Infinity);
+    await logIn(app, emma);
+    await logOut(app);
+    phone.made = [];
+    await logIn(app, marcus);
+    nothingOf(app, emma);
+    await logOut(app);
+    await logIn(app, emma);
+    const hers = ["emma-early", "emma-kept", "emma-unwanted"];
+    expect(shows(app).favorites).toEqual(hers);
+    expect(accountOf(emma).favorites).toEqual(hers);
+  });
+
   it("the last one was still the one saved here: the phone had taken nothing more", async () => {
     let app = await phone.open();
     await logIn(app, emma);
@@ -517,6 +550,16 @@ describe("a new account", () => {
     expect(shows(app)).toMatchObject({
       ...{ favorites: ["angelus"], settings: { voice: "male", church: "coptic" } },
     });
+  });
+
+  it("the website says with it that newer Terms wait already: so the app knows it too", async () => {
+    const app = await phone.open();
+    website.terms.unshift({
+      ...{ version: "2026-12-12", effectiveDate: "2026-12-12", material: true },
+      changeSummary: "Section 4 is new.",
+    });
+    await join(app, "Clara", "clara@example.com");
+    expect(app.useAccount.getState().agreementRequired).toBe(true);
   });
 });
 

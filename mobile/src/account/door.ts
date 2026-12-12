@@ -29,7 +29,7 @@ import {
   favoriteKey,
   forgetFavorites,
   forgetUnsentFavorites,
-  removeFavorites,
+  takeFavorites,
   takeUnsentFavorites,
   useFavorites,
 } from "@/store/favorites";
@@ -324,8 +324,8 @@ function putAwayTheRest({ id, favorites, parishId }: PreviousAccount, orNobodys 
   const ifTheirs = <T>(store: NamedStore, take: () => T) => (theirs(store) ? take() : null);
   void moveToShelf(id, OF_THE_PHONE, () => {
     useLists.setState({ lists: {} });
-    ifTheirs(useFavorites, () => removeFavorites(favorites));
     return part({
+      favorites: ifTheirs(useFavorites, () => takeFavorites(favorites)),
       // First: as they go, the bell's list takes what had rung until now (src/inbox/feed.ts).
       reminders: ifTheirs(useReminders, takeAllReminders),
       inbox: ifTheirs(useInbox, takeInbox),

@@ -3,8 +3,9 @@
  * nothing of one member is ever shown to, sent for or counted for another.
  *
  * Each member has a shelf of their own on this phone. What exists only here is put on it when
- * their login ends, whoever ended it, and when another member comes in (./door.ts says when), and
- * it is theirs alone: it lies there until they log in here again, or their account is deleted.
+ * their login ends, whoever ended it, and whatever else is theirs when another member comes in
+ * (./door.ts says which). It is theirs alone, and lies there until they log in here again, or
+ * their account is deleted.
  *
  * - What is put away is on the phone before the stores that held it are emptied there, and what
  *   is given back is in its stores on the phone before it leaves the shelf. The app may be closed
