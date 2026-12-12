@@ -332,6 +332,60 @@ describe("/login", () => {
     expect(screen.getByLabelText(EN["auth.email"]!)).toHaveValue("");
   });
 
+  // Words that are on the page when it loads: a live region says nothing about those, so
+  // focus goes to them and a screen reader reads them out.
+  it.each([
+    [
+      "every device was logged out",
+      { notice: "logged_out_everywhere" },
+      "You were logged out of every device. Log in again wherever you want to use your account.",
+    ],
+    [
+      "the login here had ended, so the other devices were not logged out",
+      { notice: "login_ended", next: "/profile/settings" },
+      "You were no longer logged in here, so this did not log out your other devices. Log in, then choose “Log out of every device” again.",
+    ],
+    ["the password was reset", { notice: "password_reset" }, EN["auth.login.passwordReset"]!],
+    ["the account was made", { registered: "1" }, EN["auth.login.registered"]!],
+  ])(
+    "says that %s, with focus on the words and the form after them",
+    async (_what, params, words) => {
+      await showLogin(params as Record<string, string>);
+      const notice = screen.getByText(words);
+      expect(notice).toHaveFocus();
+      expect(notice).toHaveAttribute("tabindex", "-1");
+      const email = screen.getByLabelText(EN["auth.email"]!);
+      expect(notice.compareDocumentPosition(email)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(email).not.toHaveAttribute("aria-invalid");
+    },
+  );
+
+  it("takes the reader back to Settings after a login that had ended", async () => {
+    await showLogin({ notice: "login_ended", next: "/profile/settings" });
+    expect(hiddenNext()).toBe("/profile/settings");
+  });
+
+  it("leaves a reader who is already in a field where they are", async () => {
+    const field = document.createElement("input");
+    document.body.appendChild(field);
+    field.focus();
+    try {
+      await showLogin({ notice: "logged_out_everywhere" });
+      expect(field).toHaveFocus();
+    } finally {
+      field.remove();
+    }
+  });
+
+  it.each([{}, { notice: "constructor" }, { notice: "anything" }, { registered: "2" }])(
+    "says nothing, and moves nothing, for %j",
+    async (params) => {
+      await showLogin(params as Record<string, string>);
+      expect(document.querySelector(".vf-notice")).toBeNull();
+      expect(document.body).toHaveFocus();
+    },
+  );
+
   // A connection held after many wrong passwords from it (someone else's, on a shared
   // Wi-Fi or phone network) was told "Too many requests. Please wait a moment" until
   // 2026-12-05, for a hold of up to 15 minutes, with no word of the ways in that work now.

@@ -12,9 +12,9 @@ import { hashPassword, verifyPassword } from "./password";
 
 /**
  * What a member can do to their own account, from the website and the apps alike:
- * change the password, and delete the account (Apple App Review 5.1.1(v); Google
- * Play's account-deletion policy). Routes check the session and the request; these
- * functions do the work.
+ * change the password, log out of every device, and delete the account (Apple App Review
+ * 5.1.1(v); Google Play's account-deletion policy). Routes check the session and the
+ * request; these functions do the work.
  */
 
 export type ChangePasswordOutcome = { ok: true } | { ok: false; reason: "wrong_password" };
@@ -58,6 +58,23 @@ export async function changePassword(input: {
     }),
   ]);
   return { ok: true };
+}
+
+/**
+ * Log out of every device: every website sign-in of the account ends (cookies from before
+ * server-side sessions too, through a new credential version) and every app sign-in, the
+ * one that asks included. All of them or none, so what the member is told is true of every
+ * device. An account deleted a moment before has no sign-ins left, which is no failure.
+ */
+export async function endEverySignIn(userId: string): Promise<void> {
+  await prisma.$transaction([
+    prisma.user.updateMany({
+      where: { id: userId },
+      data: { credentialVersion: crypto.randomBytes(32).toString("base64url") },
+    }),
+    prisma.session.deleteMany({ where: { userId } }),
+    prisma.appSession.deleteMany({ where: { userId } }),
+  ]);
 }
 
 /**

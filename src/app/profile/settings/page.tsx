@@ -20,6 +20,7 @@ import { RitePicker } from "./RitePicker";
 import { AudioVoicePicker } from "./AudioVoicePicker";
 import { ChangePasswordForm } from "./ChangePasswordForm";
 import { DeleteAccountForm } from "./DeleteAccountForm";
+import { LogOutEverywhere } from "./LogOutEverywhere";
 import { getProfileForUser } from "@/lib/data/profile";
 import { voiceOrDefault } from "@/lib/pray-along/voice-choice";
 import { UnverifiedEmailNotice } from "@/components/profile/UnverifiedEmailNotice";
@@ -156,7 +157,8 @@ export default async function SettingsPage() {
           </div>
         </section>
 
-        {/* Account: change password, delete account (Apple 5.1.1(v), Google Play) */}
+        {/* Account: change password, log out of every device, delete account (Apple 5.1.1(v),
+            Google Play) */}
         <section className="vf-panel" aria-labelledby="account-heading">
           <h2 id="account-heading" className="vf-subhead">
             {t("account.section")}
@@ -175,6 +177,21 @@ export default async function SettingsPage() {
               mismatch: t("auth.mismatch"),
               rateLimited: t("account.rateLimited"),
               error: t("auth.forgot.error"),
+            }}
+          />
+          <hr className="vf-rule my-6" />
+          <LogOutEverywhere
+            account={user.id}
+            labels={{
+              heading: t("account.logoutAll.heading"),
+              body: t("account.logoutAll.body"),
+              confirmTitle: t("account.logoutAll.confirmTitle"),
+              confirmBody: t("account.logoutAll.confirmBody"),
+              cancel: t("common.cancel"),
+              busy: t("account.logoutAll.busy"),
+              rateLimited: t("account.rateLimited"),
+              noAnswer: t("account.logoutAll.noAnswer"),
+              failed: t("account.logoutAll.failed"),
             }}
           />
           <hr className="vf-rule my-6" />
