@@ -132,8 +132,8 @@ Crash Data, Performance Data, Environment Scanning, Hands, Head, Other Data Type
 - Reminders, offline downloads, sign-in tokens, page copies, which prayers were marked as prayed and the
   list of past notifications stay on the device (Agreement 31(n)). Of the prayed marks, only the dates
   in "The days prayed" above ever leave it.
-- Goals and milestones work without the internet too: what is ticked or written offline waits on the
-  device and is sent to the account later (Other User Content).
+- Journals, goals and milestones work without the internet too: what is ticked or written offline waits
+  on the device and is sent to the account later (Other User Content).
 
 Note on Sensitive Info (from the legal lane, unchanged): Apple's "Sensitive Info" includes religious or
 philosophical beliefs. Via Fidei never asks for religious belief as a field. What members save, and the
