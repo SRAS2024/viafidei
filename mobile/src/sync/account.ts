@@ -15,7 +15,8 @@
  * - "Your parish is no longer listed" (`myParishWithdrawn`) comes from the account and stays
  *   until the member chooses a parish or dismisses it (`PATCH myParishWithdrawn: null`).
  * - A favorite withdrawn with nothing in its place stays, marked, until the member removes it.
- * - The steps of a goal ticked here (1.4) wait in the goals' store and go after the rest.
+ * - The goals, journals and milestones written here (1.4) wait in their own stores, which send
+ *   them (sendWaitingGoals and the like). The steps of a goal ticked here go after the rest.
  * - What waits here also goes as soon as the internet is back, and before the login on this
  *   phone ends (1.4, sendWhatWaits). What cannot go then waits for the same member's next login.
  * - A 403 `agreement_required` pauses all of this until the Agreement is accepted.
@@ -48,7 +49,9 @@ import {
   type UnsentSettings,
 } from "@/store/account";
 import { useFavorites, favoriteKey, type Favorite, type FavoriteOp } from "@/store/favorites";
-import { findGoal, goalGone, useGoals } from "@/store/goals";
+import { findGoal, goalGone, sendWaitingGoals, takeUnsentGoals, useGoals } from "@/store/goals";
+import { sendWaitingJournals, takeUnsentJournals } from "@/store/journals";
+import { sendWaitingMilestones, takeUnsentMilestones } from "@/store/milestones";
 import { fromPhone } from "@/store/phone";
 import { prayerDaysWaiting, usePrayerDays } from "@/store/prayerDays";
 import {
@@ -717,6 +720,16 @@ export function resetSync(): void {
   applyingServer = false;
 }
 
+/** The words waiting here: goals first, because an entry of the journal may be about a new one. */
+async function sendWords(): Promise<void> {
+  if (takeUnsentGoals()) await sendWaitingGoals();
+  if (takeUnsentJournals()) await sendWaitingJournals();
+  if (takeUnsentMilestones()) await sendWaitingMilestones();
+}
+
+const wordsWait = () =>
+  [takeUnsentGoals, takeUnsentJournals, takeUnsentMilestones].some((take) => take() !== null);
+
 /**
  * Everything in step with the account, one after the other: at launch, on each return to the app,
  * and after signing in, creating an account or accepting the Agreement.
@@ -726,6 +739,7 @@ export function syncNow(): void {
     .then(syncFavorites)
     .then(syncSavedReadings)
     .then(syncPrayerDays)
+    .then(sendWords)
     .then(syncGoalTicks);
 }
 
@@ -741,6 +755,7 @@ export function sendWhatWaits(): Promise<unknown> | null {
     !held && useFavorites.getState().pending.length ? syncFavorites() : null,
     !held && useSavedReadings.getState().pending.length ? syncSavedReadings() : null,
     prayerDaysWaiting(held) ? syncPrayerDays() : null,
+    !held && wordsWait() ? sendWords() : null,
     !held && useGoals.getState().ticks.length ? syncGoalTicks() : null,
   ].filter((g) => g !== null);
   return going.length ? Promise.allSettled(going) : null;

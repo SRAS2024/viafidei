@@ -126,7 +126,14 @@ const FILL: Record<string, () => void> = {
           ...{ createdAt: AT, updatedAt: AT, isFavorite: true },
         },
       ],
-      drafts: { new: { title: "draft-words", body: "unsaved-words", date: TODAY, failed: true } },
+      drafts: { new: { title: "draft-words", body: "unsaved-words", date: TODAY, opened: null } },
+      waiting: [
+        {
+          ...{ id: "j2", base: null, at: AT, sent: [], why: "server", goalId: null },
+          fields: { title: "offline-words", body: "retreat-words", date: TODAY },
+        },
+      ],
+      gone: ["j3-words"],
     }),
   "viafidei-goals": () =>
     useGoals.setState({
@@ -141,9 +148,26 @@ const FILL: Record<string, () => void> = {
       completed: [],
       fetched: { current: true, completed: true },
       drafts: {
-        g1: { fields: { title: "changed-words" }, id: null, completed: false, failed: false },
+        g1: {
+          fields: { title: "changed-words", description: "", dueDate: null },
+          opened: { title: "goal-words", description: "", dueDate: null },
+        },
       },
-      steps: { g1: { id: null, label: "new-step-words" } },
+      steps: { g1: "new-step-words" },
+      waiting: [
+        {
+          ...{ id: "g2", base: null, at: AT, sent: [], why: null },
+          ...{ completed: false, finishing: false },
+          fields: { title: "new-goal-words", description: null, dueDate: null },
+        },
+      ],
+      waitingSteps: [
+        {
+          ...{ id: "s2", goalId: "g1", goalTitle: "goal-words", label: "offline-step-words" },
+          ...{ isCompleted: false, at: AT, sent: false, why: null },
+        },
+      ],
+      gone: [{ id: "g3-words", goalId: null, completed: false }],
       ticks: [{ goalId: "g1-words", stepId: "s1", isCompleted: true }],
     }),
   "viafidei-milestones": () =>
@@ -156,7 +180,14 @@ const FILL: Record<string, () => void> = {
           ...{ description: "told-words", createdAt: AT },
         } as never,
       ],
-      draft: { slug: "personal-2", title: "unsaved-words", description: "" },
+      drafts: { new: { title: "unsaved-words", description: "" } },
+      waiting: [
+        {
+          ...{ id: "personal-2", tier: "personal", title: "recorded-words", description: null },
+          ...{ at: AT, sent: false, why: null },
+        },
+      ],
+      gone: ["personal-3-words"],
     }),
   "viafidei-saved-readings": () =>
     useSavedReadings.setState({
@@ -319,7 +350,7 @@ describe.each([
       owner: waits ? EMMA.id : null,
       ticks: waits ? [{ goalId: "g1-words", stepId: "s1", isCompleted: true }] : [],
       ...{ current: [], completed: [], fetched: { current: false, completed: false } },
-      ...{ drafts: {}, steps: {} },
+      ...{ drafts: {}, steps: {}, waiting: [], waitingSteps: [], gone: [] },
     });
     expect(state("viafidei-saved-readings")).toEqual({
       owner: waits ? EMMA.id : null,

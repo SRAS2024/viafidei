@@ -1,21 +1,29 @@
 /**
  * What was made here and has still to reach the account (src/sync/account.ts, sendWhatWaits): a
- * favorite, a saved reading, a setting, a day of prayer and a goal's step, made without internet.
- * They go as soon as the internet is back, with the app left open, and before the login on this
- * phone ends; nothing is asked when nothing waits.
+ * favorite, a saved reading, a setting, a day of prayer, a goal with an entry of the journal, a
+ * milestone and a goal's step, made without internet. They go as soon as the internet is back,
+ * with the app left open, at launch and on each return to it, and before the login on this phone
+ * ends; nothing is asked when nothing waits.
  */
 import { act } from "@testing-library/react-native";
 
 import type { AccountApi, PrayerDaysChange, SettingsPatch } from "@/api/account";
-import { refreshGoals, tickStep } from "@/goals/actions";
+import { refreshGoals, saveGoal, tickStep } from "@/goals/actions";
+import { NO_FIELDS } from "@/goals/model";
+import { saveJournal } from "@/journal/actions";
+import { recordPreset, resetMilestonesForTests } from "@/milestones/actions";
+import { MILESTONE_PRESETS } from "@/milestones/model";
 import { useAccount } from "@/store/account";
 import { forgetFavorites, useFavorites } from "@/store/favorites";
-import { forgetGoals, useGoals } from "@/store/goals";
+import { forgetGoals, goalsHere, useGoals } from "@/store/goals";
+import { forgetJournals, newDraftKey, useJournals } from "@/store/journals";
+import { forgetMilestones, useMilestones } from "@/store/milestones";
 import { forgetPrayerDays, usePrayerDays } from "@/store/prayerDays";
 import { forgetSavedReadings, useSavedReadings } from "@/store/savedReadings";
 import { DEFAULT_SETTINGS, useSettings } from "@/store/settings";
-import { resetSync, setAccountApi, startAccountSync } from "@/sync/account";
+import { resetSync, setAccountApi, startAccountSync, syncNow } from "@/sync/account";
 
+import { MilestonesServer } from "./milestonesServer";
 import { GoalsServer, OFFLINE } from "./support/goals-server";
 import { internet } from "./support/network";
 
@@ -29,6 +37,7 @@ const EMMA = {
 const TODAY = "2026-12-12";
 
 let mockGoals: GoalsServer;
+let mockMilestones: MilestonesServer;
 /** Everything the account was asked, in order; the internet, there or not. */
 let mockAsked: string[];
 let online: boolean;
@@ -73,7 +82,8 @@ jest.mock("@/api/index", () => ({
   getApiClient: () => ({
     send: async (method: string, url: string, body?: unknown) => {
       if (method !== "GET") mockAsked.push(`${method} ${url}`);
-      return mockGoals.send(method, url, body);
+      const server = url.startsWith("/me/milestones") ? mockMilestones : mockGoals;
+      return server.send(method, url, body);
     },
   }),
   getAccountApi: () => mockAccount,
@@ -92,6 +102,7 @@ beforeEach(async () => {
   mockAsked = [];
   online = true;
   days.clear();
+  mockMilestones = new MilestonesServer();
   mockGoals = new GoalsServer();
   mockGoals.add({
     id: "g1",
@@ -103,6 +114,9 @@ beforeEach(async () => {
   forgetSavedReadings();
   forgetPrayerDays();
   forgetGoals();
+  forgetJournals();
+  forgetMilestones();
+  resetMilestonesForTests();
   resetSync();
   setAccountApi(mockAccount);
   useAccount.setState({
@@ -126,7 +140,7 @@ afterEach(() => {
 /** The internet goes, and one of everything is made here; each was tried, and waits. */
 async function makeEverythingOffline() {
   online = false;
-  mockGoals.down = OFFLINE;
+  mockGoals.down = mockMilestones.down = OFFLINE;
   await internet(false);
   await act(async () => {
     useSettings.getState().setAppearance("dark");
@@ -150,11 +164,20 @@ async function makeEverythingOffline() {
       zone: "America/New_York",
     });
     tickStep("g1", "s1", true);
+    await recordPreset(MILESTONE_PRESETS.sacrament[0]!);
+    const fields = { ...NO_FIELDS, title: "Pray the Rosary" };
+    await saveGoal({ fields, opened: NO_FIELDS, goal: null, id: null, completed: false });
+    const { id: goalId } = goalsHere(useGoals.getState()).current[0]!;
+    const opened = { title: "", body: "", date: TODAY };
+    await saveJournal({
+      ...{ fields: { ...opened, title: "Day one" }, opened, entry: null, id: null },
+      ...{ goalId, key: newDraftKey(goalId) },
+    });
   });
   await settle();
-  expect(waiting()).toEqual([1, 1, 1, 1]);
+  expect(waiting()).toEqual(ONE_OF_EACH);
   online = true;
-  mockGoals.down = null;
+  mockGoals.down = mockMilestones.down = null;
   mockAsked = [];
 }
 const waiting = () => [
@@ -162,11 +185,19 @@ const waiting = () => [
   useSavedReadings.getState().pending.length,
   Object.keys(usePrayerDays.getState().pending).length,
   useGoals.getState().ticks.length,
+  useGoals.getState().waiting.length,
+  useJournals.getState().waiting.length,
+  useMilestones.getState().waiting.length,
 ];
+const ONE_OF_EACH = [1, 1, 1, 1, 1, 1, 1];
+const NOTHING = [0, 0, 0, 0, 0, 0, 0];
 /** What was told to the account (its questions left out). */
 const told = () => mockAsked.filter((a) => a.includes(" ")).sort();
+/** What was written, in the order it goes: an entry is about a goal that is there already. */
+const WORDS = ["POST /me/goals", "POST /me/journal", "POST /me/milestones"];
 const EVERYTHING = [
   "PATCH /me/goals/g1/checklist/s1",
+  ...WORDS.toSorted(),
   `days {"add":["${TODAY}"]}`,
   "favorite put hail-mary",
   `reading put ${TODAY}`,
@@ -179,7 +210,10 @@ describe("the internet is back, with the app left open", () => {
     await internet(true);
     await settle();
     expect(told()).toEqual(EVERYTHING);
-    expect(waiting()).toEqual([0, 0, 0, 0]);
+    expect(waiting()).toEqual(NOTHING);
+    expect(mockAsked.filter((a) => WORDS.includes(a))).toEqual(WORDS);
+    expect(mockGoals.entries).toMatchObject([{ title: "Day one", goalId: mockGoals.rows[1]!.id }]);
+    expect(mockMilestones.items).toMatchObject([{ slug: "baptism" }]);
     expect(useFavorites.getState().items.map((f) => f.slug)).toEqual(["hail-mary"]);
     expect(mockGoals.goal("g1")!.checklist[0]!.isCompleted).toBe(true);
   });
@@ -209,7 +243,19 @@ describe("the internet is back, with the app left open", () => {
     await internet(true);
     await settle();
     expect(told()).toEqual([]);
-    expect(waiting()).toEqual([1, 1, 1, 1]);
+    expect(waiting()).toEqual(ONE_OF_EACH);
+  });
+
+  it("at launch, and on each return to the app, what was written goes in the same order", async () => {
+    await makeEverythingOffline();
+    await act(async () => syncNow());
+    await settle();
+    expect(mockAsked.filter((a) => WORDS.includes(a))).toEqual(WORDS);
+    expect(waiting()).toEqual(NOTHING);
+    mockAsked = [];
+    await act(async () => syncNow());
+    await settle();
+    expect(told()).toEqual([]);
   });
 });
 
