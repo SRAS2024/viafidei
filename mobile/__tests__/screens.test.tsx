@@ -1611,6 +1611,7 @@ describe("Item pages", () => {
 
   it("once a novena's nine days are over, its box is off again and begins nine new days (F47)", async () => {
     const today = todayHere();
+    const said = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
     await act(async () =>
       useReminders.setState({
         items: [
@@ -1633,8 +1634,6 @@ describe("Item pages", () => {
     await renderRouter(APP, { initialUrl: "/novenas/divine-mercy-novena" });
     const box = await screen.findByRole("togglebutton", { name: "Pray this novena" });
     expect(box.props.accessibilityState).toMatchObject({ checked: false });
-    const said = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
-    said.mockClear();
     await fireEvent.press(box);
     await waitFor(() =>
       expect(useReminders.getState().items.find((r) => r.id === "rem-novena")).toEqual(
