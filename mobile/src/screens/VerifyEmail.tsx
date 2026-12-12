@@ -74,11 +74,19 @@ export function VerifyEmail({
   const sending = useRef(false);
   const pageNow = usePageNow();
 
-  // The form leaves; the screen reader is put on what replaced it.
+  const verified = done ?? (user?.emailVerified ? "already" : null);
+  // The form leaves, also when the phone learns it from elsewhere (the email's link, left while it
+  // was being checked): the screen reader is put on what replaced it. A page that opens with
+  // nothing to ask is named as any other.
+  const asked = useRef(false);
   useEffect(() => {
-    if (!done || pageNow() !== "open") return undefined;
+    if (!verified) {
+      asked.current = true;
+      return undefined;
+    }
+    if (!asked.current || pageNow() !== "open") return undefined;
     return focusScreenReaderOn(doneRef, 350);
-  }, [done, pageNow]);
+  }, [verified, pageNow]);
   const doneText = (how: "now" | "already") =>
     t(how === "now" ? "site:auth.verify.success" : "site:auth.verify.alreadyVerified");
   const finish = (how: "now" | "already") => {
@@ -148,7 +156,6 @@ export function VerifyEmail({
     );
   }
 
-  const verified = done ?? (user.emailVerified ? "already" : null);
   if (verified) {
     const text = doneText(verified);
     return (
@@ -209,7 +216,6 @@ export function VerifyEmail({
           inputMode="numeric"
           textContentType="oneTimeCode"
           autoComplete={Platform.OS === "android" ? "sms-otp" : "one-time-code"}
-          maxLength={20}
           returnKeyType="go"
           onSubmitEditing={() => void submit()}
         />

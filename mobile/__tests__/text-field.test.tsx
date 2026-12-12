@@ -52,13 +52,14 @@ describe("what the keyboard does with a field", () => {
   });
 });
 
-it("no form for getting in, nor the name's, the password's and the deletion's, cuts what is typed", () => {
+it("no form for getting in, nor the code's, the name's, the password's and the deletion's, cuts what is typed", () => {
   const app = join(__dirname, "..");
   const pages = [
     ...readdirSync(join(app, "app/account")).map((file) => `app/account/${file}`),
     "src/screens/ChangeName.tsx",
     "src/screens/ChangePassword.tsx",
     "src/screens/DeleteAccount.tsx",
+    "src/screens/VerifyEmail.tsx",
   ].filter((file) => file.endsWith(".tsx"));
   expect(pages.length).toBeGreaterThan(8);
   expect(

@@ -86,7 +86,8 @@ const t = (locale: Locale) => {
   return f;
 };
 
-async function show(ui: React.ReactElement) {
+/** Opens the page and lets it be named. */
+async function open(ui: React.ReactElement) {
   await render(
     <SafeAreaProvider
       initialMetrics={{
@@ -97,8 +98,11 @@ async function show(ui: React.ReactElement) {
       {ui}
     </SafeAreaProvider>,
   );
-  // The page has been named, and the member begins.
   await wait(1000);
+}
+/** Opens the page; it has been named, and the member begins. */
+async function show(ui: React.ReactElement) {
+  await open(ui);
   jest.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
 }
 
@@ -226,6 +230,19 @@ describe("the code screen", () => {
     },
   );
 
+  it("a code pasted with the space of the email around it is taken whole: the field cuts nothing", async () => {
+    mockApi.verifyEmail.mockResolvedValueOnce({ user: { ...EMMA, emailVerified: true } });
+    await show(<VerifyEmailScreen />);
+    expect(field().props.maxLength).toBeUndefined();
+    const pasted = `${" ".repeat(24)}123 456\n`;
+    await typeCode(pasted);
+    expect(field().props.value).toBe(pasted);
+    await pressVerify();
+    await wait(400);
+    expect(mockApi.verifyEmail).toHaveBeenCalledWith("123456");
+    expect(focused()).toEqual(["verify-done"]);
+  });
+
   it("a wrong code with two tries left: the field has the cursor and says so; the code stays", async () => {
     mockApi.verifyEmail.mockRejectedValueOnce(
       new ApiError("invalid_request", 400, { reason: "invalid_code", triesLeft: 2 }),
@@ -301,6 +318,35 @@ describe("the code screen", () => {
     expect(field().props.accessibilityLabel).toContain(
       translate("en", "site:auth.verify.code.wrong"),
     );
+  });
+
+  it("verified by the email's link, left while it was being checked: the form goes, and what replaced it has the cursor", async () => {
+    await show(<VerifyEmailScreen />);
+    await act(async () => useAccount.setState({ user: { ...EMMA, emailVerified: true } }));
+    expect(screen.queryByTestId("verify-code")).toBeNull();
+    await wait(400);
+    expect(focused()).toEqual(["verify-done"]);
+    // It says itself; nothing is announced besides.
+    expect(said()).toEqual([]);
+  });
+
+  it("verified by the email's link while its page stands over this one: that page has the cursor", async () => {
+    await show(<VerifyEmailScreen />);
+    mockInFront = false;
+    await act(async () => useAccount.setState({ user: { ...EMMA, emailVerified: true } }));
+    await wait(1000);
+    expect(screen.getByTestId("verify-done")).toBeTruthy();
+    expect(focused()).toEqual([]);
+    expect(said()).toEqual([]);
+  });
+
+  it("opened by a member whose address is verified: named as any page, with nothing pulled ahead", async () => {
+    useAccount.setState({ user: { ...EMMA, emailVerified: true } });
+    await open(<VerifyEmailScreen />);
+    expect(screen.getByTestId("verify-done").props.accessibilityLabel).toBe(
+      translate("en", "site:auth.verify.alreadyVerified"),
+    );
+    expect(focused()).not.toContain("verify-done");
   });
 
   it("verified under another page: said there, and the cursor stays where the person is", async () => {
@@ -417,6 +463,32 @@ describe("the code screen", () => {
     await resend();
     expect(screen.getByTestId("verify-resend-error")).toHaveTextContent(/^Email delivery failed/);
   });
+
+  it.each<[string, ApiError | null, MessageKey]>([
+    ["sent", null, "site:auth.verify.code.resent"],
+    ["refused", new ApiError("rate_limited", 429), "site:auth.verify.resendRateLimited"],
+  ])(
+    "Not now while Resend was on its way, and it is %s: said, once the page in front has been named",
+    async (_name, error, key) => {
+      let answer: () => void = () => undefined;
+      mockApi.resendVerification.mockImplementationOnce(
+        () =>
+          new Promise((resolve, reject) => {
+            answer = () => (error ? reject(error) : resolve({ email: EMMA.email }));
+          }),
+      );
+      await show(<VerifyEmailScreen />);
+      await act(async () =>
+        fireEvent.press(screen.getByRole("button", { name: "Resend verification email" })),
+      );
+      await screen.unmount();
+      await act(async () => answer());
+      await wait(500);
+      expect(said()).toEqual([]);
+      await wait(500);
+      expect(said()).toEqual([translate("en", key, { email: EMMA.email })]);
+    },
+  );
 
   it("verified meanwhile (Resend answers 409): the phone learns it and says so", async () => {
     mockApi.resendVerification.mockRejectedValueOnce(

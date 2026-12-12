@@ -1,12 +1,13 @@
 import { useRef, useState, type ReactNode } from "react";
 import { View } from "react-native";
 
-import { announce } from "@/a11y";
+import { announce, announceAfterClosing } from "@/a11y";
 import { resendVerificationEmail } from "@/account";
 import { resendRefusalOf, resendRefusalText, type ResendRefusal } from "@/account/verify";
 import { Button, Text } from "@/components";
 import { useT } from "@/i18n";
 import { tabsShowing } from "@/onboarding/gate";
+import { usePageNow } from "@/routes/usePageNow";
 import { saidElsewhere } from "@/sync/account";
 import { space } from "@/theme/tokens";
 
@@ -46,6 +47,12 @@ export function VerifyResend({
   const [state, setState] = useState<ResendState>({ kind: "idle" });
   // One email for a press, however quickly it is repeated: the server allows five an hour.
   const sending = useRef(false);
+  const pageNow = usePageNow();
+  /** Once the person has gone on to another page, it is said when that one has been named. */
+  const say = (text: string) => {
+    if (pageNow() === "open") announce(text);
+    else announceAfterClosing(text);
+  };
 
   const send = async () => {
     if (sending.current) return;
@@ -55,7 +62,7 @@ export function VerifyResend({
     try {
       const email = (await resendVerificationEmail()) ?? "";
       setState({ kind: "sent", email });
-      announce(t("site:auth.verify.code.resent", { email }));
+      say(t("site:auth.verify.code.resent", { email }));
       onSent?.(email);
     } catch (e) {
       const kind = resendRefusalOf(e);
@@ -69,7 +76,7 @@ export function VerifyResend({
         return;
       }
       setState({ kind });
-      announce(resendRefusalText(t, kind));
+      say(resendRefusalText(t, kind));
     } finally {
       sending.current = false;
     }
