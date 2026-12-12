@@ -330,6 +330,29 @@ describe("a placeholder's label and row of buttons", () => {
   });
 });
 
+describe("the Agreement's pages on a phone, at 400% zoom and in larger text", () => {
+  // At 200% text on a phone the long words of the contents list pushed the page sideways
+  // ("Nutzungsbedingungen"), and the tables' last column was off the screen.
+  // e2e/agreement.spec.ts measures both pages in every language.
+  it("breaks a long word rather than push the page sideways", () => {
+    const text = firstRule(".vf-agreement");
+    expect(text).toMatch(/container: vf-agreement \/ inline-size;/);
+    expect(text).toMatch(/overflow-wrap: break-word;/);
+  });
+
+  it("stands each row of a table by itself, its column names still in the page", () => {
+    const at = css.indexOf("@container vf-agreement-table (max-width: 26rem) {");
+    expect(at).toBeGreaterThan(-1);
+    const block = css.slice(at, css.indexOf("\n  }\n", at));
+    expect(block).toMatch(
+      /\.vf-agreement-table :is\(table, tbody, tr, th, td\) \{\s*display: block;/,
+    );
+    const names = /\.vf-agreement-table thead \{([^}]*)\}/.exec(block)?.[1] ?? "";
+    expect(names).toMatch(/clip-path: inset\(50%\);/);
+    expect(names).not.toMatch(/display: none|visibility/);
+  });
+});
+
 describe("the footer's links on a phone (the owner, 2026-12-05)", () => {
   // On an iPhone the fourth link had dropped to a second line: 20px apart in 14px type the
   // five needed 385px, and a 320px screen has 288px. The gap is the widest that still holds

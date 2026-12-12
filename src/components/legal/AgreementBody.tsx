@@ -47,13 +47,16 @@ function Block({ block }: { block: AgreementBlock }) {
       </ul>
     );
   }
+  // Where the page is narrow for its text, globals.css stands each row by itself. Elements
+  // whose display is no longer a table's lose their part in it for a screen reader, so the
+  // table, its rows and their cells each say their role.
   return (
     <div className="vf-agreement-table">
-      <table>
+      <table role="table">
         <thead>
-          <tr>
+          <tr role="row">
             {block.head.map((cell, i) => (
-              <th key={i} scope="col">
+              <th key={i} scope="col" role="columnheader">
                 <Runs runs={cell} />
               </th>
             ))}
@@ -61,14 +64,14 @@ function Block({ block }: { block: AgreementBlock }) {
         </thead>
         <tbody>
           {block.rows.map((row, r) => (
-            <tr key={r}>
+            <tr key={r} role="row">
               {row.map((cell, c) =>
                 c === 0 ? (
-                  <th key={c} scope="row">
+                  <th key={c} scope="row" role="rowheader">
                     <Runs runs={cell} />
                   </th>
                 ) : (
-                  <td key={c}>
+                  <td key={c} role="cell">
                     <Runs runs={cell} />
                   </td>
                 ),

@@ -476,33 +476,86 @@ test("a member who agreed to an earlier version is told what changed since", asy
   await context.close();
 });
 
-test("the text's tables fit a narrow page in every language: nothing scrolls sideways", async ({
+test("at 400% zoom and in 200% text nothing scrolls sideways, in any language", async ({
   browser,
   baseURL,
 }) => {
-  // 320 px is what 400% zoom leaves of a 1280 px window (WCAG 1.4.10).
+  test.setTimeout(120_000); // two pages in twelve languages
   const context = await browser.newContext({
     baseURL: baseURL ?? "http://127.0.0.1",
     ignoreHTTPSErrors: true,
-    viewport: { width: 320, height: 640 },
   });
   const page = await context.newPage();
   for (const locale of SUPPORTED_LOCALES) {
     await context.addCookies([{ name: "vf_locale", value: locale, url: baseURL! }]);
-    await page.goto("/privacy");
-    await expect(page.locator("html")).toHaveAttribute("lang", locale);
-    const tables = page.locator(".vf-agreement-table");
-    expect(await tables.count(), locale).toBeGreaterThan(0);
-    const beyond = await tables.evaluateAll((all) =>
-      all.filter((one) => one.scrollWidth > one.clientWidth).map((one) => one.textContent),
-    );
-    expect(beyond, locale).toEqual([]);
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      ),
-      locale,
-    ).toBe(0);
+    for (const path of ["/terms", "/privacy"]) {
+      await page.goto(path);
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      // 320 px is what 400% zoom leaves of a 1280 px window (WCAG 1.4.10); then a phone with
+      // its text twice the size (1.4.4).
+      for (const [width, text] of [
+        [320, 100],
+        [375, 200],
+      ] as const) {
+        await page.setViewportSize({ width, height: 640 });
+        const beyond = await page.evaluate((size) => {
+          document.documentElement.style.fontSize = `${size}%`;
+          return {
+            page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            tables: [...document.querySelectorAll(".vf-agreement-table")].filter(
+              (one) => one.scrollWidth > one.clientWidth,
+            ).length,
+          };
+        }, text);
+        expect(beyond, `${path} in ${locale}, ${width} px, ${text}% text`).toEqual({
+          page: 0,
+          tables: 0,
+        });
+      }
+    }
   }
   await context.close();
+});
+
+test("a table whose rows stand by themselves on a phone is still a table to a screen reader", async ({
+  page,
+  browserName,
+}) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await page.goto("/privacy");
+  const row = page.getByRole("row", { name: /^vf_session/ });
+  // Its name and what it says, one under the other.
+  const tops = await row
+    .locator("th, td")
+    .evaluateAll((cells) => cells.map((cell) => Math.round(cell.getBoundingClientRect().top)));
+  expect(tops.length).toBe(3);
+  expect([...tops].sort((a, b) => a - b)).toEqual(tops);
+  expect(new Set(tops).size).toBe(3);
+  await expect(page.getByRole("table").first()).toMatchAriaSnapshot(`
+    - table:
+      - rowgroup:
+        - row:
+          - columnheader "Name"
+          - columnheader "What it does"
+          - columnheader "How long"
+      - rowgroup:
+        - row /^vf_session/:
+          - rowheader "vf_session"
+          - cell "Keeps you signed in."
+          - cell
+  `);
+  test.skip(browserName !== "chromium", "the engine's own tree is read through Chromium's tools");
+  const tools = await page.context().newCDPSession(page);
+  const { nodes } = await tools.send("Accessibility.getFullAXTree");
+  const parts = new Map<string, number>();
+  for (const node of nodes) {
+    const role = String(node.role?.value);
+    if (!node.ignored) parts.set(role, (parts.get(role) ?? 0) + 1);
+  }
+  const count = (selector: string) => page.locator(`main ${selector}`).count();
+  expect(parts.get("table")).toBe(await count("table"));
+  expect(parts.get("row")).toBe(await count("tr"));
+  expect(parts.get("columnheader")).toBe(await count("thead th"));
+  expect(parts.get("rowheader")).toBe(await count("tbody th"));
+  expect(parts.get("cell")).toBe(await count("td"));
 });

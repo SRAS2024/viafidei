@@ -176,6 +176,27 @@ describe("the governing English text, for a reader of another language", () => {
   });
 });
 
+describe("the Privacy Policy's tables", () => {
+  // On a phone each row stands by itself (display: block, globals.css), and an element whose
+  // display is no longer a table's has no part in a table for a screen reader unless its
+  // role says so.
+  it("say the role of the table, its rows and every cell, whatever their display", async () => {
+    const { container } = await open(PrivacyPolicyPage as Page, "en");
+    const tables = [...container.querySelectorAll("table")];
+    expect(tables.length).toBeGreaterThan(0);
+    const roles = (found: Iterable<Element>) =>
+      new Set([...found].map((el) => el.getAttribute("role")));
+    expect(roles(tables)).toEqual(new Set(["table"]));
+    expect(roles(container.querySelectorAll("tr"))).toEqual(new Set(["row"]));
+    expect(roles(container.querySelectorAll("thead th"))).toEqual(new Set(["columnheader"]));
+    expect(roles(container.querySelectorAll("tbody th"))).toEqual(new Set(["rowheader"]));
+    expect(roles(container.querySelectorAll("td"))).toEqual(new Set(["cell"]));
+    const row = screen.getByRole("row", { name: /^vf_session/ });
+    expect(within(row).getByRole("rowheader")).toHaveTextContent("vf_session");
+    expect(within(row).getAllByRole("cell").length).toBe(2);
+  });
+});
+
 describe("the addresses that were there before", () => {
   const anchors = (container: HTMLElement) =>
     new Set([...container.querySelectorAll("[id]")].map((el) => el.id));

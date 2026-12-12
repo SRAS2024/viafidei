@@ -7170,6 +7170,20 @@
     gap: 0.5rem 0.75rem;
     margin-top: 0.75rem;
   }
+  /* Larger text on a phone: a heading's or a contents link's long word breaks, at a hyphen
+     where it can, rather than push the page sideways. */
+  .vf-agreement {
+    container: vf-agreement / inline-size;
+    overflow-wrap: break-word;
+  }
+  @container vf-agreement (max-width: 16rem) {
+    .vf-agreement-contents a,
+    .vf-agreement h2,
+    .vf-agreement h3 {
+      -webkit-hyphens: auto;
+      hyphens: auto;
+    }
+  }
   .vf-agreement-contents ul {
     margin: 0.5rem 0 0;
     padding-left: 1.25rem;
@@ -7201,6 +7215,7 @@
     scroll-margin-top: 6rem;
   }
   .vf-agreement-table {
+    container: vf-agreement-table / inline-size;
     overflow-x: auto;
   }
   .vf-agreement-table table {
@@ -7215,14 +7230,30 @@
     padding: 0.5rem 0.75rem 0.5rem 0;
     border-bottom: 1px solid var(--rule);
   }
-  /* A narrow page (400% zoom, or larger text on a phone): a long word breaks at a hyphen, so
-     the table fits and no one has to scroll it sideways. Never a row's name, which can be a
-     cookie's. */
-  @media (max-width: 24em) {
-    .vf-agreement-table thead th,
-    .vf-agreement-table td {
-      -webkit-hyphens: auto;
-      hyphens: auto;
+  /* A phone, 400% zoom or larger text, where a column would be a few letters wide and the
+     rest off the screen: each row stands by itself, its name and then what it says, one
+     under the other. The roles in the markup keep it a table, and its column names are
+     still there for a screen reader. */
+  @container vf-agreement-table (max-width: 26rem) {
+    .vf-agreement-table :is(table, tbody, tr, th, td) {
+      display: block;
+    }
+    .vf-agreement-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .vf-agreement-table tbody tr {
+      padding-block: 0.5rem;
+      border-bottom: 1px solid var(--rule);
+    }
+    .vf-agreement-table tbody :is(th, td) {
+      padding: 0;
+      border-bottom: 0;
+      overflow-wrap: anywhere;
     }
   }
   .vf-agreement-back {
