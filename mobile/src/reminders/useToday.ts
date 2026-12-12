@@ -52,6 +52,11 @@ export function useToday(): string {
   return useSyncExternalStore(follow, () => todayHere());
 }
 
+/** The phone's zone, kept current in the same way: what came at noon came at nine in another. */
+export function useZone(): string {
+  return useSyncExternalStore(follow, deviceTimeZone);
+}
+
 /** How long after midnight a page that was opened before it stays on its day (ms). */
 const NIGHT_MS = 3 * 3_600_000;
 

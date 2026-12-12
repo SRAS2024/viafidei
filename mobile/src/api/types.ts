@@ -352,9 +352,16 @@ export type ParishBody = {
 
 /** §6.2 `website`: `secure` is false for an http-only site (it opens in the browser). */
 export type ParishWebsite = { url: string; host: string; secure: boolean };
+/**
+ * §4.8: the parishes nearest a point. From 1.4 on, `total` is how many there are within `radiusKm`
+ * (null: anywhere), these rows begin at `offset`, and `hasMore` says that more come after them. A
+ * website from before has neither of the two: its `total` is the number of rows it sent.
+ */
 export type NearPage = {
   items: ParishSummary[];
   total: number;
+  offset?: number;
+  hasMore?: boolean;
   requestedRadiusKm?: number;
   radiusKm: number | null;
   widened: boolean;

@@ -240,9 +240,10 @@ export function usePullToRefresh(reload: Reload, words: Parameters<typeof proble
 }
 
 /**
- * The end of a list: how many are shown of how many, then Show more across the column. The screen
- * reader goes on with the first row that came (useShowMore). When none came, though the website
- * had counted more, the count is the answer, and has the cursor where the button goes.
+ * The end of a list: how many are shown of how many (a `total` of null: nobody knows, and then
+ * nothing is said of it), then Show more across the column. The screen reader goes on with the
+ * first row that came (useShowMore). When none came, though the website had counted more, the
+ * count is the answer, and has the cursor where the button goes.
  */
 export function MoreFooter({
   list,
@@ -250,8 +251,8 @@ export function MoreFooter({
 }: {
   list: Pick<
     PagedState<unknown, unknown>,
-    "key" | "items" | "page" | "hasMore" | "loadingMore" | "moreError"
-  >;
+    "key" | "items" | "hasMore" | "loadingMore" | "moreError"
+  > & { page: { total: number | null } | null };
   showMore: () => void;
 }) {
   const t = useT();
@@ -259,11 +260,14 @@ export function MoreFooter({
   const countRef = useRef<ViewRef>(null);
   const { key, hasMore, loadingMore, moreError } = list;
   const shown = list.items.length;
-  const total = list.page?.total ?? 0;
-  const count = t("list.shownOf", {
-    shown: formatNumber(shown, t.locale),
-    total: formatNumber(total, t.locale),
-  });
+  const total = list.page ? list.page.total : 0;
+  const count =
+    total === null
+      ? null
+      : t("list.shownOf", {
+          shown: formatNumber(shown, t.locale),
+          total: formatNumber(total, t.locale),
+        });
   /** The list that Show more was pressed under, and how many there were then. */
   const from = useRef<{ key: string; shown: number } | null>(null);
   const problem = moreError && problemIn(moreError);
@@ -273,18 +277,20 @@ export function MoreFooter({
     from.current = null;
     // Another list by now, or this one read anew: nobody waits for that answer any more.
     const answered = before.key !== key || shown > before.shown || moreError !== null;
-    if (answered || !page.current) return;
+    if (answered || count === null || !page.current) return;
     if (hasMore) announce(count);
     else focusScreenReaderOn(countRef, 250);
   }, [key, shown, loadingMore, hasMore, moreError, count, page]);
-  if (!total) return null;
+  if (total === 0 || (total === null && !hasMore)) return null;
   return (
     <View style={{ padding: space.gutter, paddingTop: site.heroBottom, gap: space.close }}>
-      <View ref={countRef} accessible accessibilityLabel={count} testID="list-count">
-        <Text variant="meta" tone="faint" style={{ textAlign: "center" }}>
-          {count}
-        </Text>
-      </View>
+      {count === null ? null : (
+        <View ref={countRef} accessible accessibilityLabel={count} testID="list-count">
+          <Text variant="meta" tone="faint" style={{ textAlign: "center" }}>
+            {count}
+          </Text>
+        </View>
+      )}
       {moreError ? (
         <Notice
           live

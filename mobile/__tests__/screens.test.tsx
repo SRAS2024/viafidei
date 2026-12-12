@@ -1611,9 +1611,8 @@ describe("Item pages", () => {
     const sheet = await screen.findByTestId("pray-along-sheet");
     expect(within(sheet).getByTestId("pray-along-speed")).toBeTruthy();
     expect(within(sheet).getByTestId("pray-along-voice")).toBeTruthy();
-    expect(calls.find((c) => c.path.startsWith("/items/guide"))?.query.weekday).toBe(
-      new Date().getDay(),
-    );
+    // The day's own set is the app's to say: no day is asked for, and one copy serves every day.
+    expect(calls.find((c) => c.path.startsWith("/items/guide"))?.query).toEqual({});
   });
 
   it("Pray this novena adds its nine days to Saved › Prayers & Devotions; its reminder opens the novena's page (F47)", async () => {
@@ -2459,10 +2458,9 @@ describe("pure helpers", () => {
     ).toBe("In the name");
   });
 
-  it("only https pages open outside the app", () => {
+  it("only web pages open outside the app", () => {
     expect(openExternal("javascript:alert(1)")).toBe(false);
     expect(openExternal("tel:123")).toBe(false);
-    expect(openExternal("http://example.com")).toBe(false);
   });
 });
 
@@ -2479,8 +2477,7 @@ describe("Reminders and the Hours", () => {
   });
 
   it("1.1's Reminders page is the Saved tab now: an old link opens it, Prayers & Devotions one tap away (F50)", async () => {
-    const r = await renderRouter(APP, { initialUrl: "/" });
-    await act(async () => router.push("/reminders"));
+    const r = await renderRouter(APP, { initialUrl: "/reminders" });
     await waitFor(() => expect(r.getPathname()).toBe("/my-content"));
     await fireEvent.press(await screen.findByRole("link", { name: "Prayers & Devotions" }));
     await waitFor(() => expect(r.getPathname()).toBe("/saved/prayers-devotions"));

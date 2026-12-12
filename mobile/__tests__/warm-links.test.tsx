@@ -10,37 +10,17 @@
  *
  * The whole app is drawn, and the links arrive as the system's do, through expo-linking.
  */
-import { router, type ErrorBoundaryProps } from "expo-router";
+import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
-import path from "node:path";
-import type { ComponentType } from "react";
 import { Platform } from "react-native";
 
 import { signedInForTests } from "@/onboarding/gate";
 import { openFromOutside } from "@/routes/nav";
 import { useSettings } from "@/store/settings";
+import { incomingLinks } from "./support/outside";
+import { rootOf, routesOn, stackOf, type Rendered } from "./support/routes";
 
-/**
- * The links' listeners, as expo-router registers them. Its test renderer has its own
- * expo-linking, so the listener is put on that one, before anything is drawn.
- */
-let listeners: ((event: { url: string }) => void)[] = [];
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-(require("expo-linking") as { addEventListener: unknown }).addEventListener = (
-  _type: string,
-  listener: (event: { url: string }) => void,
-) => {
-  listeners.push(listener);
-  return {
-    remove: () => {
-      listeners = listeners.filter((l) => l !== listener);
-    },
-  };
-};
-const arrive = (url: string) =>
-  act(async () => {
-    listeners.forEach((listener) => listener({ url }));
-  });
+const arrive = incomingLinks();
 
 jest.mock("@/api/index", () => {
   const { ApiError } = jest.requireActual("@/api/errors");
@@ -64,46 +44,6 @@ jest.mock("@/api/index", () => {
   };
 });
 
-const APP = path.join(__dirname, "..", "app");
-
-/** The app's routes as Android has them: the test renderer picks every .ios.tsx file itself. */
-function androidRoutes() {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const context = require("expo-router/build/testing-library/require-context-ponyfill").default(
-    APP,
-  ) as { (key: string): never; keys: () => string[] };
-  const routes: Record<
-    string,
-    ComponentType & { ErrorBoundary?: ComponentType<ErrorBoundaryProps> }
-  > = {};
-  for (const key of context.keys()) {
-    if (!/\.ios\.tsx$/.test(key)) {
-      routes[key.replace(/^\.\//, "").replace(/\.tsx?$/, "")] = context(key);
-    }
-  }
-  return routes;
-}
-
-type NavState = { index?: number; routes: { name: string; state?: NavState }[] };
-type Rendered = { getRouterState: () => unknown; getPathname: () => string };
-/** The pages in a tab's stack, its first page first; null while the tab has not been opened. */
-function stackOf(r: Rendered, tab: string): string[] | null {
-  const find = (s: NavState | undefined): string[] | null => {
-    for (const route of s?.routes ?? []) {
-      if (route.name === tab) return route.state ? route.state.routes.map((x) => x.name) : null;
-      const hit = find(route.state);
-      if (hit) return hit;
-    }
-    return null;
-  };
-  return find(r.getRouterState() as NavState);
-}
-/** The pages in the root stack (the tabs, and whatever stands over them). */
-function rootOf(r: Rendered): string[] {
-  const root = r.getRouterState() as NavState;
-  return (root.routes[0]?.state?.routes ?? []).map((x) => x.name);
-}
-
 jest.setTimeout(30_000);
 const was = Platform.OS;
 const settle = (ms = 1000) => act(async () => jest.advanceTimersByTime(ms));
@@ -119,7 +59,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
   });
 
   async function open(): Promise<Rendered> {
-    const r = await renderRouter(os === "android" ? androidRoutes() : APP, { initialUrl: "/" });
+    const r = await renderRouter(routesOn(os), { initialUrl: "/" });
     await settle();
     expect(r.getPathname()).toBe("/");
     expect(rootOf(r)).toEqual(["(tabs)"]);

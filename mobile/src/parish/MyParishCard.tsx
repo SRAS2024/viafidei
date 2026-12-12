@@ -9,6 +9,7 @@ import { openExternal } from "@/routes/links";
 import type { MyParish } from "@/store/settings";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
+import { useOpenOutside } from "./openOutside";
 
 /** Pure: the Maps link for this platform (Apple Maps on iOS, Google Maps on Android). */
 export function mapsLink(
@@ -56,6 +57,8 @@ export function MyParishCard({
 }) {
   const t = useT();
   const { colors } = useTheme();
+  // The parish's website opens as it does from the tab itself.
+  const openOutside = useOpenOutside();
   const maps = mapsLink(body?.directions);
   const kind = body?.designationLabel ?? parish.designationLabel ?? null;
   const address = body?.addressLines?.length ? body.addressLines : null;
@@ -74,7 +77,7 @@ export function MyParishCard({
     else if (key === "directions" && maps) openExternal(maps);
     else if (key === "choose") onChoose();
     else if (key === "remove") onRemove();
-    else if (key === "website" && websiteUrl) openExternal(websiteUrl);
+    else if (key === "website" && websiteUrl) openOutside(websiteUrl);
   };
 
   return (
@@ -192,7 +195,7 @@ export function MyParishCard({
               label={t("parish.menu.openWebsite")}
               hint={t("common.opensBrowser")}
               testID="card-website"
-              onPress={() => openExternal(websiteUrl)}
+              onPress={() => openOutside(websiteUrl)}
             />
           </View>
         ) : null}

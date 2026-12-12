@@ -1,4 +1,4 @@
-import { civil, weekFrom } from "@/reminders/model";
+import { addDays, civil, weekFrom } from "@/reminders/model";
 import { parseWeek, refreshReadingsWeek } from "@/reminders/readings";
 import { deviceTimeZone } from "@/screens/time";
 import { useReminders } from "@/store/reminders";
@@ -230,6 +230,66 @@ describe("downloading the week for the daily reading reminder", () => {
     const asked = mockCalls.filter((c) => c.op === "get" && c.path === "/readings/week");
     expect(asked.map((c) => c.query.church)).toEqual(["roman", "byzantine"]);
     expect(useReminders.getState().readings.church).toBe("byzantine");
+  });
+
+  describe("opened day after day", () => {
+    /** The member's Church, with these days of the week from today saved. */
+    const saved = (church: string, offsets: number[]) => {
+      useSettings.setState({ church } as never);
+      const days = offsets.map((i) => ({ date: addDays(today, i), celebration: "Saved" }));
+      useReminders.setState({ readings: { enabled: true, days, church, unavailable: false } });
+    };
+    const weekOf = (church: string, start: string) => ({
+      ...liveWeek(start),
+      calendar: { ...ROMAN, church },
+    });
+    const asked = () => mockCalls.filter((c) => c.path === "/readings/week").length;
+    const kept = () => useReminders.getState().readings.days.map((d) => d.date);
+
+    it("the week is whole again at the first opening, and asked for once", async () => {
+      mockAnswers["/readings/week"] = (q) => weekOf("melkite", String(q.start));
+      saved("melkite", [-1, 0, 1, 2, 3, 4, 5]); // yesterday's week
+      expect(await refreshReadingsWeek()).toBe("saved");
+      expect(kept()).toEqual(weekFrom(today));
+      expect(await refreshReadingsWeek()).toBe("skipped");
+      expect(asked()).toBe(1);
+    });
+
+    it("a week that came with a day missing is not asked for again at each return", async () => {
+      mockAnswers["/readings/week"] = (q) => {
+        const week = weekOf("ruthenian", String(q.start));
+        return { ...week, days: week.days.slice(0, 5) };
+      };
+      saved("ruthenian", [0]);
+      expect(await refreshReadingsWeek()).toBe("saved");
+      expect(kept()).toHaveLength(5);
+      expect(await refreshReadingsWeek()).toBe("skipped");
+      expect(asked()).toBe(1);
+      // Few days are few: those are asked for again.
+      saved("ruthenian", [0, 1]);
+      expect(await refreshReadingsWeek()).toBe("saved");
+    });
+
+    it("nor is a Church that has none today", async () => {
+      mockAnswers["/readings/week"] = (q) => ({
+        ...weekOf("armenian", String(q.start)),
+        calendar: { ...ROMAN, church: "armenian", available: false },
+        days: null,
+      });
+      saved("armenian", []);
+      expect(await refreshReadingsWeek()).toBe("unavailable");
+      expect(await refreshReadingsWeek()).toBe("skipped");
+      expect(asked()).toBe(1);
+    });
+
+    it("without the internet it is asked for again at the next return", async () => {
+      saved("syriac", [0, 1, 2, 3]);
+      expect(await refreshReadingsWeek()).toBe("failed");
+      expect(kept()).toHaveLength(4);
+      mockAnswers["/readings/week"] = (q) => weekOf("syriac", String(q.start));
+      expect(await refreshReadingsWeek()).toBe("saved");
+      expect(kept()).toHaveLength(7);
+    });
   });
 
   it("offline with nothing new: what was saved stays", async () => {

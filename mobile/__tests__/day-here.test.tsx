@@ -2,7 +2,7 @@
  * 1.4: today after a flight, and over midnight with the page open. The engine keeps the zone the
  * app started in, so its day can be yesterday or tomorrow where the phone is; every page asks for
  * the day in the phone's zone (src/reminders/useToday.ts), and puts dates and times into words
- * without any zone (src/i18n/civil.ts and format.ts).
+ * without any zone (src/i18n/civil.ts and format.ts). The Rosary's: rosary-today.test.tsx.
  */
 import { Linter } from "eslint";
 import { act, renderHook, screen, within } from "expo-router/testing-library";
@@ -67,10 +67,6 @@ jest.mock("@/api/index", () => {
         if (p.startsWith("/hours/")) {
           const body = [{ kind: "paragraph", runs: [{ text: `For ${query.date}` }] }];
           return from({ title: "x", date: query.date, parts: [{ heading: "Psalmody", body }] });
-        }
-        if (p.startsWith("/items/guide/")) {
-          const title = `Mysteries of day ${query.weekday}`;
-          return from({ id: "g", type: "guide", slug: "how-to-pray-the-rosary", title, body: {} });
         }
         throw new ApiError("not_found", 404);
       },
@@ -242,11 +238,6 @@ describe.each(PLACES)("with the phone in %s", (zone, today, inWords) => {
     expect(last("/hours/morning")).toMatchObject({ date: today, tz: zone });
   });
 
-  it("the Rosary's mysteries are the day's", async () => {
-    await openAt("/guides/how-to-pray-the-rosary");
-    expect(last("/items/guide/how-to-pray-the-rosary")).toEqual({ weekday: weekdayOf(today) });
-  });
-
   it("a weekly reminder is offered on this weekday, one every two weeks begins today", async () => {
     await openAt("/reminders/edit");
     await press("kind-rosary");
@@ -374,16 +365,6 @@ describe("over midnight, with the page open", () => {
     expect(new Set(dates("/hours/night"))).toEqual(new Set([BEFORE]));
     await awayFor(8 * HOUR);
     expect(dates("/hours/night").at(-1)).toBe(AFTER);
-  });
-
-  it("the Rosary keeps its mysteries while it is prayed, and has the new day's in the morning", async () => {
-    const weekdays = () =>
-      asked.filter((a) => a.path.startsWith("/items/guide/")).map((a) => a.query.weekday);
-    await openAt("/guides/how-to-pray-the-rosary");
-    await settle(40 * 60_000);
-    expect(new Set(weekdays())).toEqual(new Set([weekdayOf(BEFORE)]));
-    await awayFor(8 * HOUR);
-    expect(weekdays().at(-1)).toBe(weekdayOf(AFTER));
   });
 });
 

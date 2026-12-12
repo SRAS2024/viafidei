@@ -276,11 +276,12 @@ export function asTheAppOpens(url: string): string {
 }
 
 /**
- * Opens a web page outside the app (an official text, Maps, a licence). Only https, so a
- * stored or received address can never start another app's scheme or a script.
+ * Opens a web page outside the app (an official text, Maps, a licence). Only https and http (a
+ * few official texts have no other address), so a stored or received address can never start
+ * another app's scheme or a script.
  */
 export function openExternal(url: string | null | undefined): boolean {
-  if (!url || !/^https:\/\/[^\s/?#]+(?:[/?#][^\s]*)?$/i.test(url)) return false;
+  if (!url || !/^https?:\/\/[^\s/?#]+(?:[/?#][^\s]*)?$/i.test(url)) return false;
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { Linking } = require("react-native") as typeof import("react-native");
   void Linking.openURL(asTheAppOpens(url)).catch(() => undefined);

@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 
-import { router, Stack } from "expo-router";
+import { router, Stack, type Href } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 import { Pressable, Text } from "react-native";
@@ -28,8 +28,10 @@ import {
 } from "@/routes/hub";
 import {
   currentTab,
+  firstPageOf,
   inOwningTab,
   inTab,
+  isFirstPage,
   isTabRoot,
   owningTab,
   TAB_GROUPS,
@@ -112,7 +114,7 @@ describe("links and notifications open in the tab that owns the content", () => 
     ["/hours/evening", "(explore)"],
     ["/calendar", "(explore)"],
     ["/favorites", "(content)"],
-    ["/reminders", "(content)"],
+    ["/reminders/edit", "(content)"],
     ["/sources", "(profile)"],
   ])("%s → %s", (route, tab) => {
     expect(owningTab(route)).toBe(tab);
@@ -225,6 +227,27 @@ describe("1.2: a reminder's page, the tabs' first pages", () => {
     [["account", "sign-in"], false],
   ])("%j is a tab's first page: %s", (segments, root) => {
     expect(isTabRoot(segments)).toBe(root);
+  });
+
+  it.each([
+    ["/", true],
+    ["/parish", true],
+    ["/parish?choose=1", true],
+    ["/my-content", true],
+    ["/profile/", true],
+    [{ pathname: "/my-content", params: { x: "1" } }, true],
+    ["/parishes", false],
+    ["/profile/settings", false],
+    ["/saved/journals", false],
+    ["/(tabs)/(content)/favorites", false],
+    ["/account/agreement", false],
+  ] as const)("the path %j is a tab's first page: %s", (href, first) => {
+    expect(isFirstPage(href as Href)).toBe(first);
+  });
+
+  it("each tab's first page by its path", () => {
+    expect(TAB_GROUPS.map(firstPageOf)).toEqual(["/", "/parish", "/my-content", "/profile"]);
+    expect(firstPageOf(null)).toBe("/");
   });
 });
 

@@ -21,7 +21,7 @@ import {
 import { deviceLocaleTags, pluralMessage, useT, type Translate } from "@/i18n";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
-import { distanceLabel, parishDistance, usesMiles, widenedLine } from "@/screens/distance";
+import { distanceLabel, parishDistance, usesMiles } from "@/screens/distance";
 import { MoreFooter } from "@/screens/SectionParts";
 import { useShowMore } from "@/screens/showMore";
 import { parishNoticeText } from "@/screens/withdrawn";
@@ -30,7 +30,7 @@ import { webPanel } from "@/profile/look";
 import { dismissParishNotice } from "@/sync/account";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
-import { useParishesNear } from "./near";
+import { nearLine, useParishesNear } from "./near";
 import { LOCATOR, NearNotice } from "./NearNotice";
 
 /**
@@ -169,7 +169,7 @@ function ParishEntry({
 
 /**
  * Choosing a parish (DESIGN-1.1 §6.1 state A): Parishes near me first (it runs only when
- * tapped, then says how many it found), then the directory by name, town or postal code.
+ * tapped, then says what it found: useParishesNear), then the directory by name, town or postal code.
  * A row opens the parish's page, whose Make this my parish brings it here.
  */
 export function ParishChooser({
@@ -186,6 +186,7 @@ export function ParishChooser({
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
   const near = useParishesNear();
+  const moreNear = useShowMore(near.rows);
   useEffect(() => {
     const id = setTimeout(() => setQ(text.trim().slice(0, 100)), 400);
     return () => clearTimeout(id);
@@ -212,7 +213,7 @@ export function ParishChooser({
           label={t("parish.nearMe")}
           busy={near.asking}
           block
-          onPress={() => void near.locate()}
+          onPress={() => void near.look()}
         />
         {near.asking ? (
           <Text variant="meta" tone="faint">
@@ -221,26 +222,26 @@ export function ParishChooser({
         ) : null}
         {near.problem ? <NearNotice problem={near.problem} locate={near.locate} /> : null}
       </View>
-      {near.page ? (
+      {near.list ? (
         <View testID="near-results">
           <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.tight }}>
             <Eyebrow accessibilityRole="header">{t("parish.near")}</Eyebrow>
-            {near.page.widened ? (
-              <Text variant="meta" tone="faint" style={{ marginTop: space.hair }}>
-                {widenedLine(t, near.page, miles)}
-              </Text>
-            ) : null}
+            <Text variant="meta" tone="faint" style={{ marginTop: space.hair }} testID="near-line">
+              {nearLine(t, near.list, miles)}
+            </Text>
           </View>
           <View style={{ gap: space.close }}>
-            {near.page.items.map((p) => (
+            {near.list.items.map((p) => (
               <ParishEntry
                 key={`near-${p.id}`}
+                ref={moreNear.rowRef(p)}
                 parish={p}
                 lines={parishLines(p, t, miles)}
                 onPress={() => open(p)}
               />
             ))}
           </View>
+          <MoreFooter list={near.rows} showMore={moreNear.showMore} />
         </View>
       ) : null}
 

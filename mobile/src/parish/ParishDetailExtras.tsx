@@ -1,4 +1,3 @@
-import { useSegments } from "expo-router";
 import type { ReactElement } from "react";
 import { View } from "react-native";
 
@@ -8,7 +7,7 @@ import { askFirst, Box, Focusable, ItemActions, Text } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { openExternal } from "@/routes/links";
-import { currentTab, useNav } from "@/routes/nav";
+import { useNav } from "@/routes/nav";
 import { myParishFrom } from "@/screens/myParish";
 import { useSettings, type MyParish } from "@/store/settings";
 import { useTheme } from "@/theme";
@@ -21,16 +20,15 @@ import { noteNowYours } from "./nowYours";
  * boxes right after Favorite (the owner likened it to the website's Favorite box) and on each
  * card of the parish list (there `named`: "Set {name} as my parish" is said,
  * so each card's box says which parish it sets). A toggle button that is on for the parish
- * this phone keeps as its own, drawn and named "My Parish" then. Setting it goes to the My Parish tab,
- * where the parish's card and website now show (back to the tab's first page when the page
- * was opened in that tab, or over to it from another; that tab's pages stay as they were).
+ * this phone keeps as its own, drawn and named "My Parish" then. Setting it goes to the first
+ * page of the My Parish tab, where the parish's card and website now show, from whatever tab it
+ * was pressed in (what was open in another tab stays as it was).
  * Its name is focused there first, then "{name} is now your parish" is said. Taking it away
  * asks first.
  */
 export function SetParishBox({ parish, named = false }: { parish: MyParish; named?: boolean }) {
   const t = useT();
   const router = useNav();
-  const segments = useSegments() as readonly string[];
   const myParish = useSettings((s) => s.myParish);
   const setMyParish = useSettings((s) => s.setMyParish);
   const pinned = myParish?.id === parish.id || myParish?.slug === parish.slug;
@@ -38,8 +36,7 @@ export function SetParishBox({ parish, named = false }: { parish: MyParish; name
     setMyParish(parish);
     haptics.success();
     noteNowYours(parish.id, parish.title);
-    if (currentTab(segments) === "(parish)") router.dismissTo("/parish");
-    else router.navigate("/parish");
+    router.navigate("/parish");
   };
   return (
     <Box

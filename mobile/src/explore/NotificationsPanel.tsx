@@ -22,7 +22,7 @@ import { comma } from "@/i18n/typography";
 import { inboxHref } from "@/inbox/open";
 import { useInbox, type InboxEntry } from "@/inbox/store";
 import { civil, clockAt } from "@/reminders/model";
-import { useToday } from "@/reminders/useToday";
+import { useToday, useZone } from "@/reminders/useToday";
 import { addDays, deviceTimeZone, formatDate } from "@/screens/time";
 import { useTheme } from "@/theme";
 import { motion, space } from "@/theme/tokens";
@@ -31,14 +31,18 @@ import { motion, space } from "@/theme/tokens";
 export const PANEL_MS = motion.normal + 60;
 
 /**
- * Pure and tested: when an entry fired, as the panel says it on the day `today`, by the phone's
- * clock where it is now: "Today, 7:00 AM", "Yesterday, 9:30 PM", else the date and time ("Tue,
- * Dec 1, 7:00 AM").
+ * Pure and tested: when an entry fired, as the panel says it on the day `today`, by the clock in
+ * the zone `tz` (the phone's): "Today, 7:00 AM", "Yesterday, 9:30 PM", else the date and time
+ * ("Tue, Dec 1, 7:00 AM").
  */
-export function whenLabel(firedAt: string, today: string, t: Translate): string {
+export function whenLabel(
+  firedAt: string,
+  today: string,
+  t: Translate,
+  tz = deviceTimeZone(),
+): string {
   const at = new Date(firedAt);
   if (Number.isNaN(at.getTime())) return "";
-  const tz = deviceTimeZone();
   const { hour, minute } = clockAt(at, tz);
   const time = formatTime(hour, minute, t.locale);
   const day = civil(at, tz);
@@ -226,7 +230,7 @@ export function NotificationsPanel({
   );
 }
 
-/** The notifications themselves, each with when it came as it is said on this day. */
+/** The notifications themselves, each with when it came as it is said now and here. */
 function Entries({
   maxHeight,
   onOpenEntry,
@@ -238,6 +242,7 @@ function Entries({
   const { colors } = useTheme();
   const entries = useInbox((s) => s.entries);
   const today = useToday();
+  const zone = useZone();
   return (
     <FlatList
       style={{ flexGrow: 0, maxHeight }}
@@ -263,7 +268,7 @@ function Entries({
         </View>
       }
       renderItem={({ item: entry, index: i }) => {
-        const when = whenLabel(entry.firedAt, today, t);
+        const when = whenLabel(entry.firedAt, today, t, zone);
         const unread = !entry.readAt;
         // An entry with no page of its own is no link (no chevron); a tap closes.
         const opens = inboxHref(entry) !== null;
