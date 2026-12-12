@@ -3,6 +3,8 @@
  * so every screen gets them at once. Each test fails on the code before the pass.
  */
 import { render, screen } from "@testing-library/react-native";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { Dimensions, StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -19,6 +21,7 @@ import {
   lineHeightFor,
   ListRow,
   Notice,
+  Paper,
   Screen,
   SegmentedControl,
   Sheet,
@@ -379,6 +382,33 @@ describe("empty pages and forms", () => {
     expect(styleOf(screen.getByTestId("n")).borderLeftColor).toBe(light.link);
     expect(contrastRatio(dark.link, dark.paperWarm)).toBeGreaterThanOrEqual(3);
     expect(flat(screen.getByText("Saved.").props.style).fontSize).toBe(type.meta.size);
+  });
+});
+
+describe("the paper", () => {
+  it("is drawn anew for the page as it is: a turned iPad's shading ends where the page does", async () => {
+    await render(<Paper />);
+    // Stretched over whatever the page is by now.
+    const drawing = JSON.stringify(screen.toJSON());
+    expect(drawing).toMatch(/"align":"none"[^}]*"vbHeight":100|"vbHeight":100[^}]*"align":"none"/);
+    expect(drawing).toMatch(/"width":"?100"?[,}]/);
+  });
+
+  it("no drawn shape has a size in per cent: it would keep the size of its first drawing", () => {
+    const root = path.join(__dirname, "..");
+    const files = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((f) => {
+        const file = path.join(dir, f.name);
+        if (f.isDirectory()) return files(file);
+        return f.name.endsWith(".tsx") ? [file] : [];
+      });
+    const inPerCent = [...files(path.join(root, "src")), ...files(path.join(root, "app"))].filter(
+      (file) =>
+        /<(?:Rect|Circle|Ellipse|Line|Use|Path|Polygon|Polyline|G)\b[^>]*=(?:"|\{["'`])[\d.]+%/.test(
+          readFileSync(file, "utf8"),
+        ),
+    );
+    expect(inPerCent).toEqual([]);
   });
 });
 
