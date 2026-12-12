@@ -55,8 +55,8 @@ function ResultRow({ item }: { item: Result }) {
   const t = useT();
   const router = useNav();
   // The API names a result's kind, and its line until that is translated, in English.
-  const kind = item.typeLabel ? typeWords(t, item.typeLabel) : null;
-  const line = lineWords(t, item.subtitle || item.place || "");
+  const kind = item.typeLabel ? typeWords(t, item.typeLabel, item.slug) : null;
+  const line = lineWords(t, item.subtitle || item.place || "", item.slug);
   // A kind that opens the line as well is said once ("Novena · Novena · Comienza…").
   const detail = [line.split(" · ")[0] === kind ? null : kind, line].filter(Boolean).join(" · ");
   return (

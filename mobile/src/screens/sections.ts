@@ -234,7 +234,11 @@ function subtitleParts(subtitle: string | undefined): string[] {
  * then "Feast day: …", read from the API's one-line subtitle ("Virgin, patron of the Americas
  * · Feast January 1"). A subtitle in another shape is kept as it is.
  */
-export function saintCardLines(subtitle: string | undefined, t: Translate): string[] {
+export function saintCardLines(
+  subtitle: string | undefined,
+  t: Translate,
+  slug?: string,
+): string[] {
   const lines: string[] = [];
   for (const part of subtitleParts(subtitle)) {
     const feast = /^feast\s+(.+)$/i.exec(part);
@@ -246,7 +250,7 @@ export function saintCardLines(subtitle: string | undefined, t: Translate): stri
     if (patron) lines.push(patronWords(t, patron[1]!.trim()));
   }
   // No date and no patronage: the line as it came, its English said in the reader's language.
-  const rest = lines.length ? "" : lineWords(t, subtitle ?? "").trim();
+  const rest = lines.length ? "" : lineWords(t, subtitle ?? "", slug).trim();
   return rest ? [rest] : lines;
 }
 
@@ -265,10 +269,10 @@ export function saintCardLines(subtitle: string | undefined, t: Translate): stri
  */
 export function sectionCardLines(
   section: SectionKey,
-  item: { subtitle?: string; meta?: readonly string[] },
+  item: { subtitle?: string; meta?: readonly string[]; slug?: string },
   t: Translate,
 ): string[] {
-  const said = (line: string) => lineWords(t, line).trim();
+  const said = (line: string) => lineWords(t, line, item.slug).trim();
   const meta = (item.meta ?? []).map(said).filter(Boolean);
   const parts = subtitleParts(item.subtitle);
   switch (section) {
@@ -281,7 +285,7 @@ export function sectionCardLines(
     case "rites":
       return meta;
     case "saints":
-      return saintCardLines(item.subtitle, t);
+      return saintCardLines(item.subtitle, t, item.slug);
     case "doctors": {
       const epithet = /—\s*(.+)$/.exec(parts.find((p) => p.includes("—")) ?? "")?.[1]?.trim();
       return epithet && !/^doctor of the church$/i.test(epithet) ? [epithet] : [];

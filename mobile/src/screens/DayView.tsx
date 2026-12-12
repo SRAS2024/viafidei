@@ -122,7 +122,7 @@ export function DaySaints({ data }: { data: Today }) {
         <Card
           key={s.id}
           title={s.title}
-          subtitle={lineWords(t, s.subtitle ?? "") || undefined}
+          subtitle={lineWords(t, s.subtitle ?? "", s.slug) || undefined}
           onPress={() => {
             const p = pathForItem(s);
             if (p) router.push(p);

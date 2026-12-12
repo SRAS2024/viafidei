@@ -23,7 +23,7 @@ import { useHours } from "@/hours/availability";
 import { useCompletions } from "@/inbox/completions";
 import { useLocale, useT, type MessageKey } from "@/i18n";
 import { DangerLink } from "@/mycontent/EntryCard";
-import { favoriteGroup, lineRepeatsTitle } from "@/mycontent/kinds";
+import { kindWords, lineRepeatsTitle } from "@/mycontent/kinds";
 import { downloadItem } from "@/offline/downloads";
 import {
   CHAPLET_GUIDE,
@@ -297,7 +297,7 @@ export default function EditReminderScreen() {
           <GroupLabel>{t("reminders.choosePrayer")}</GroupLabel>
           {favoritePrayers.map((f) => {
             // A novena or a devotion says what it is, unless its name already does.
-            const kind = f.type === "prayer" ? null : t(favoriteGroup(f.type).one);
+            const kind = f.type === "prayer" ? null : kindWords(t, f);
             return (
               <ListRow
                 key={`${f.type}:${f.slug}`}

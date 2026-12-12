@@ -149,7 +149,8 @@ describe("a saint's line (flaws 2 and 3)", () => {
     const es = translatorFor("es");
     expect(lineWords(es, "Martyr · Feast November 28")).toBe(`Fiesta: 28${NB}de${NB}noviembre`);
     expect(lineWords(es, "Saint")).toBe("");
-    expect(typeWords(es, "Saint")).toBe(translate("es", "site:search.type.saint"));
+    // A search result's kind is the name of the saints' section: "Santo" stood under "Santa Inés".
+    expect(typeWords(es, "Saint")).toBe("Santos");
   });
 });
 
@@ -359,7 +360,11 @@ describe("a list's filters and a search result's kind", () => {
     for (const kind of ["Prayer", "Pope", "Parish", "Church Document", "Spiritual Life"]) {
       expect(typeWords(t, kind)).not.toBe(kind);
     }
-    expect(typeWords(t, "Saint")).toBe(translate(locale, "site:search.type.saint"));
+    // One word for a man and a woman, or else the name of the section they are in.
+    const oneWord = ["vi", "ko", "zh"].includes(locale);
+    expect(typeWords(t, "Saint")).toBe(
+      translate(locale, oneWord ? "site:search.type.saint" : "site:nav.saintsTab"),
+    );
     expect(typeWords(t, "Something new")).toBe("Something new");
   });
 });
