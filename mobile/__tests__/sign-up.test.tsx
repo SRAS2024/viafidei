@@ -359,6 +359,24 @@ describe("one page", () => {
     expect(hidden()).toEqual([true, true]);
   });
 
+  it("a name's words start with a capital letter, as in Profile settings; nothing else here does", async () => {
+    await open();
+    const ids: FieldId[] = [
+      "sign-up-first",
+      "sign-up-last",
+      "sign-up-email",
+      "sign-up-password",
+      "sign-up-password2",
+    ];
+    expect(ids.map((id) => screen.getByTestId(id).props.autoCapitalize)).toEqual([
+      "words",
+      "words",
+      "none",
+      "none",
+      "none",
+    ]);
+  });
+
   it("Next on the keyboard goes from field to field", async () => {
     await open();
     const ids = [

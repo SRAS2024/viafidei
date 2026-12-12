@@ -428,6 +428,7 @@ export default function SignUpScreen() {
           liveError={false}
           autoComplete="given-name"
           textContentType="givenName"
+          autoCapitalize="words"
           returnKeyType="next"
           onSubmitEditing={() => lastRef.current?.focus()}
         />
@@ -441,6 +442,7 @@ export default function SignUpScreen() {
           liveError={false}
           autoComplete="family-name"
           textContentType="familyName"
+          autoCapitalize="words"
           returnKeyType="next"
           onSubmitEditing={() => emailRef.current?.focus()}
         />
