@@ -48,6 +48,11 @@ const nextConfig = {
       test: /[\\/]next[\\/]dist[\\/]compiled[\\/]react-dom(-experimental)?[\\/]cjs[\\/]react-dom-(client|profiling)\.[a-z]+\.js$/,
       use: path.join(__dirname, "scripts/webpack/react-lost-ping-loader.js"),
     });
+    // It can also lose its place in a page that is still loading, and draw it all again; ditto.
+    config.module.rules.push({
+      test: /[\\/]next[\\/]dist[\\/]compiled[\\/]react-dom(-experimental)?[\\/]cjs[\\/]react-dom-(client|profiling)\.[a-z]+\.js$/,
+      use: path.join(__dirname, "scripts/webpack/react-hydration-replay-loader.js"),
+    });
     return config;
   },
   async redirects() {
