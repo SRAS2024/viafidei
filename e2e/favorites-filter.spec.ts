@@ -81,7 +81,7 @@ test("Back from a favorite comes back to the filter chosen on the page", async (
   browser,
   baseURL,
 }) => {
-  // A sign-up, two favorites and six page loads: a cold development server compiles each.
+  // A sign-up, two favorites and seven page loads: a cold development server compiles each.
   test.setTimeout(90_000);
   const page = await signUp(browser, baseURL);
   const prayer = await firstOf(page, "/prayers");
@@ -131,5 +131,20 @@ test("Back from a favorite comes back to the filter chosen on the page", async (
     "true",
   );
   await expect(card(page, prayer)).toHaveCount(0);
+
+  // Removed on its own page. Back brings the favorites, and Forward that page, as each was
+  // last read, when it was still one: both say what was pressed since.
+  await card(page, saint).click();
+  await page.waitForURL((url) => url.pathname === saint);
+  const button = page.getByRole("button", { name: /^Favorite/ }).first();
+  await button.click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/profile\/favorites\?type=SAINT$/);
+  await expect(card(page, saint)).toHaveCount(0);
+  await page.goForward();
+  await page.waitForURL((url) => url.pathname === saint);
+  await expect(button).toHaveAttribute("aria-pressed", "false");
   await page.context().close();
 });

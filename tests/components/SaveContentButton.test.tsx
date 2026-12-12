@@ -33,6 +33,7 @@ vi.mock("@/lib/i18n/server", async () => {
   return { getTranslator: async () => ({ t: createTranslator(reader.locale) }) };
 });
 
+import { noteSaved } from "@/components/profile/saved-here";
 import { SaveButton } from "@/components/profile/SaveButton";
 import { SAVEABLE_CONTENT, SaveContentButton } from "@/components/profile/SaveContentButton";
 import type { Locale } from "@/lib/i18n/locales";
@@ -270,6 +271,62 @@ describe("a signed-in tap on a parish Favorite", () => {
     } finally {
       Object.defineProperty(window, "location", { configurable: true, value: original });
     }
+  });
+});
+
+describe("the Favorite control after Back, which brings a page as it was last read", () => {
+  const button = (name: string) => screen.getByRole("button", { name });
+  /** What the server says now; kept, it is what Back brings again. */
+  const read = async (slug: string, saved: boolean) => {
+    server.user = { id: "user-1" };
+    server.saved = saved;
+    return SaveContentButton({ contentType: "PARISH", slug });
+  };
+  const show = (page: Awaited<ReturnType<typeof read>>) => {
+    cleanup();
+    render(page);
+  };
+  beforeEach(() => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ ok: true })),
+    );
+  });
+
+  it("says what was pressed since, and not what the page was read with", async () => {
+    const page = await read("st-mary", false);
+    show(page);
+    fireEvent.click(button("Favorite"));
+    await waitFor(() => expect(button("Favorited")).toHaveAttribute("aria-pressed", "true"));
+    show(page);
+    expect(button("Favorited")).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(button("Favorited"));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(button("Favorite")).toHaveAttribute("aria-pressed", "false"));
+    show(page);
+    expect(button("Favorite")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("leaves the last word to a page that was read after the press", async () => {
+    show(await read("st-john", false));
+    fireEvent.click(button("Favorite"));
+    await waitFor(() => expect(button("Favorited")).toBeInTheDocument());
+    // Removed on another device, and the page then opened anew.
+    show(await read("st-john", false));
+    expect(button("Favorite")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("knows what was removed in Profile > Favorites", async () => {
+    const page = await read("st-luke", true);
+    const other = await read("st-mark", true);
+    show(page);
+    show(other);
+    noteSaved("parishes", "st-luke", false);
+    show(page);
+    expect(button("Favorite")).toHaveAttribute("aria-pressed", "false");
+    show(other);
+    expect(button("Favorited")).toHaveAttribute("aria-pressed", "true");
   });
 });
 

@@ -18,6 +18,7 @@ vi.mock("next/navigation", () => ({
 import { sendJournalEntry } from "@/app/profile/journal/journal-save";
 import { sendChange } from "@/app/profile/member-change";
 import { noteChange, ReadAgain } from "@/app/profile/ReadAgain";
+import { noteSaved } from "@/components/profile/saved-here";
 
 /** The profile's layout: what moves between its pages, and what a refresh sends again. */
 function openProfile() {
@@ -86,6 +87,12 @@ it("leaves the page as it is while there is no connection, and reads the next on
   expect(refresh).not.toHaveBeenCalled();
   onLine.mockReturnValue(true);
   profile.goTo("/profile/goals");
+  expect(refresh).toHaveBeenCalledTimes(1);
+});
+
+it("reads the profile again after a favorite was saved on the item's own page", () => {
+  noteSaved("prayers", "hail-mary", true);
+  openProfile();
   expect(refresh).toHaveBeenCalledTimes(1);
 });
 

@@ -15,9 +15,9 @@ import { ContentCard } from "@/components/ui/ContentCard";
 import { FilterChips } from "@/components/ui/FilterChips";
 import { ListControls } from "@/components/ui/ListSearch";
 import { PaginatedGrid } from "@/components/ui/PaginatedGrid";
+import { noteSaved } from "@/components/profile/saved-here";
 import { fill } from "@/lib/i18n/fill";
 import { pluralCategory } from "@/lib/i18n/plural";
-import { noteChange } from "../ReadAgain";
 import { useDeleted } from "../useLastRead";
 
 export type FavoriteItem = {
@@ -180,8 +180,8 @@ export function FavoritesBrowser({
         if (res.ok) {
           focusAfterRemoval.current = Math.max(index, 0);
           markDeleted(item.id);
-          // So that the pages Back leads to are read again: its own still says "Favorited".
-          noteChange();
+          // For the pages Back leads to: the item's own still says "Favorited".
+          noteSaved(item.kind, item.slug, false);
           refresh();
         } else {
           setFailed(true);
