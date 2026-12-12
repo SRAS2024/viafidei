@@ -122,7 +122,8 @@ export function EmptyState({
 /**
  * Text actions under a form ("Forgot password?" and "Create account"), as the website sets
  * them: two at the two ends of one line, one centred; with large text, or where the two do not
- * fit side by side in this language on this window, centred one under the other.
+ * fit side by side in this language on this window (the page of new Terms on a phone), centred
+ * one under the other.
  */
 export function TextActions({ children, testID }: { children: ReactNode; testID?: string }) {
   const { fontScale } = useWindowDimensions();

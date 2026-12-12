@@ -258,6 +258,39 @@ describe("a setting changed here", () => {
     expect(patches.at(-1)).toEqual({ audioVoice: "male", audioRate: 1.25 });
   });
 
+  it("the phone's own language, changed under 'Same as device': the account learns it", async () => {
+    // The phone speaks English now; it spoke French when this account was last looked at.
+    settingsOf["u-emma"] = { ...of(), language: "fr" };
+    useAccount.setState({ phoneLanguage: "fr" });
+    patches = [];
+    await started();
+    expect(patches).toEqual([{ language: "en" }]);
+    expect(useSettings.getState().locale).toBeNull();
+    expect(useAccount.getState().phoneLanguage).toBe("en");
+    // Said once; and a language chosen in the app is never touched by the phone's.
+    patches = [];
+    await act(async () => useSettings.setState({ locale: "de" }));
+    await pass(1000);
+    while (calls.length) await answer();
+    patches = [];
+    useAccount.setState({ phoneLanguage: "fr" });
+    settingsOf["u-emma"] = { ...of(), language: "de" };
+    await act(async () => void syncSettings());
+    while (calls.length) await answer();
+    expect(patches).toEqual([]);
+    expect(useSettings.getState().locale).toBe("de");
+  });
+
+  it("the first look after the update only notes what the phone speaks", async () => {
+    settingsOf["u-emma"] = { ...of(), language: "fr" };
+    useAccount.setState({ phoneLanguage: null });
+    patches = [];
+    await started();
+    expect(patches).toEqual([]);
+    expect(useSettings.getState().locale).toBe("fr");
+    expect(useAccount.getState().phoneLanguage).toBe("en");
+  });
+
   it("what the phone kept, read later than the sync began, is not a change of the member's", async () => {
     await started();
     const kept = { state: { ...DEFAULT_SETTINGS, voice: "male" }, version: 1 };

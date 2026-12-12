@@ -642,8 +642,24 @@ async function pushSettings(a: AccountApi, userId: string): Promise<void> {
   }
 }
 
+/**
+ * "Same as device", and the phone speaks another language than when its member's settings were
+ * last looked at: their change, as if chosen here. The account names a language, so without this
+ * it would hand the old one back, and "Same as device" would end as a choice nobody made.
+ */
+function notePhoneLanguage(firstMerge: boolean): void {
+  const before = useAccount.getState().phoneLanguage;
+  const now = resolveLocale(null, deviceLocaleTags());
+  if (now === before) return;
+  useAccount.setState({ phoneLanguage: now });
+  if (before !== null && !firstMerge && useSettings.getState().locale === null) {
+    changedHere({ settings: ["locale"] });
+  }
+}
+
 export const syncSettings = oneAtATime(settingsWait, async (a, userId) => {
   const firstMerge = useAccount.getState().settingsUserId !== userId;
+  notePhoneLanguage(firstMerge);
   if (settingsWait() && !firstMerge) return pushSettings(a, userId);
   // Asked again once what they had changed here is back (src/account/door.ts).
   if (useAccount.getState().settingsAwaited === userId) return;

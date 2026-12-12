@@ -180,10 +180,15 @@ describe.each(["ios", "android"] as const)("%s", (os) => {
         }),
       );
       await openAt("/favorites");
-      const lineOf = (name: string) => screen.getByRole("link", { name }).props.accessibilityValue;
-      expect(lineOf("Baptism")).toEqual({ text: "Sacrament of Christian Initiation" });
-      expect(lineOf("Francis")).toEqual({ text: "Pope from 2013 to 2025" });
-      expect(lineOf("The Three Hail Marys")).toEqual({ text: "Devotion. Marian devotion" });
+      // The name and its value as they are spoken: on Android the app writes both as one name.
+      const said = screen
+        .getAllByRole("link")
+        .map(({ props }) =>
+          [props.accessibilityLabel, props.accessibilityValue?.text].filter(Boolean).join(", "),
+        );
+      expect(said).toContain("Baptism, Sacrament of Christian Initiation");
+      expect(said).toContain("Francis, Pope from 2013 to 2025");
+      expect(said).toContain("The Three Hail Marys, Devotion. Marian devotion");
     }));
 });
 

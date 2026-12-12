@@ -415,8 +415,31 @@ describe("what a control is told, part by part", () => {
       await show(<Accordion title="Day 1">{null}</Accordion>);
       expect(screen.getByRole("button", { name: "Day 1" })).toBeCollapsed();
       expect(named("Day 1")?.accessibilityValue?.text).toBeUndefined();
+    });
+  });
+
+  it("on Android what was true a moment ago is not in the name: React Native would keep it there", async () => {
+    // It writes the name again for a word that comes, never for one that goes: so the words that
+    // it would add are in the name the app gives, and it has none of its own.
+    const told = (said: Parameters<typeof stateInWords>[0]) => stateInWords(said, t, "android");
+    const row = { accessibilityRole: "button", accessibilityLabel: "Baptism" } as const;
+    expect(told({ ...row, accessibilityState: { disabled: true, busy: true } })).toMatchObject({
+      accessibilityLabel: "Baptism, busy",
+      accessibilityState: { disabled: true },
+    });
+    expect(told({ ...row, accessibilityValue: { text: "Already recorded" } })).toMatchObject({
+      accessibilityLabel: "Baptism, Already recorded",
+      accessibilityValue: { text: undefined },
+    });
+    expect(told(row)).toBeNull();
+    expect(told({ ...row, accessibilityRole: "adjustable", "aria-busy": false })).toBeNull();
+    await on("android", async () => {
       await show(<Button label="Save" busy onPress={noop} />);
-      expect(screen.getByRole("button", { name: "Save" })).toBeBusy();
+      const busy = named("Save, busy");
+      expect(busy?.accessibilityState?.busy).toBeUndefined();
+      expect(screen.getByRole("button", { name: "Save, busy" })).toBeDisabled();
+      await show(<Button label="Save" busy={false} onPress={noop} />);
+      expect(named("Save")?.accessibilityState?.busy).toBeUndefined();
     });
   });
 });

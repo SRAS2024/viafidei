@@ -7,7 +7,7 @@
 import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
 import { act, fireEvent, screen } from "expo-router/testing-library";
-import { Linking } from "react-native";
+import { Linking, ScrollView, View } from "react-native";
 
 import { translate } from "@/i18n";
 import { useHours } from "@/hours/availability";
@@ -107,6 +107,30 @@ describe("what is missing", () => {
     expect(items()).toEqual([expect.objectContaining({ kind: "prayer" })]);
     expect(app.getPathname()).toBe("/favorites");
     expect(said()).toEqual([en("reminders.savedPrayer")]);
+  });
+
+  it("the page goes to those words at every press: Save stands far under them", async () => {
+    // Where the words stand in the page, and where the page is asked to go.
+    const { measureLayout } = View.prototype as unknown as { measureLayout: jest.Mock };
+    const { scrollTo } = ScrollView.prototype as unknown as { scrollTo: jest.Mock };
+    measureLayout.mockImplementation((_page: unknown, at: (x: number, y: number) => void) =>
+      at(0, 700),
+    );
+    try {
+      await openForm();
+      await press("kind-prayer");
+      for (let time = 0; time < 2; time++) {
+        scrollTo.mockClear();
+        await press("reminder-save");
+        await settle();
+        expect(scrollTo).toHaveBeenCalledTimes(1);
+        const { y } = scrollTo.mock.calls[0][0] as { y: number };
+        expect(y).toBeGreaterThan(600);
+        expect(y).toBeLessThanOrEqual(700);
+      }
+    } finally {
+      measureLayout.mockReset();
+    }
   });
 
   it("another kind chosen instead needs no prayer, and says nothing of one", async () => {

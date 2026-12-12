@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { Platform } from "react-native";
+import { useMemo, useSyncExternalStore } from "react";
+import { AppState, Platform } from "react-native";
 
 import { ANDROID_WORDS } from "./android";
 import { APP_DICTIONARIES, type AppKey } from "./app";
@@ -134,24 +134,51 @@ export function counted(t: Translate, base: CountedKey, count: number, vars: Var
 
 let deviceTagsCache: string[] | null = null;
 
-/** The phone's preferred languages, read once (iOS relaunches the app when they change). */
-export function deviceLocaleTags(): string[] {
-  if (deviceTagsCache) return deviceTagsCache;
+function readDeviceTags(): string[] {
   try {
     // Required lazily so pure modules and tests never load the native module.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const Localization = require("expo-localization") as typeof import("expo-localization");
-    deviceTagsCache = Localization.getLocales().map((l) => l.languageTag);
+    return Localization.getLocales().map((l) => l.languageTag);
   } catch {
-    deviceTagsCache = [];
+    return [];
   }
-  return deviceTagsCache;
+}
+
+/** The phone's preferred languages, as last read (useLocale keeps them the phone's on Android). */
+export function deviceLocaleTags(): string[] {
+  return (deviceTagsCache ??= readDeviceTags());
+}
+
+/** Whoever draws words: told when the phone's languages are others than before. */
+const readers = new Set<() => void>();
+let watching = false;
+
+/**
+ * iOS starts the app again when the phone's language changes; Android keeps it running, and it
+ * stayed in the old language until it was closed. So on Android the languages are read again
+ * each time the app comes back to the front (one listener for the whole app).
+ */
+function onDeviceTags(changed: () => void): () => void {
+  if (Platform.OS !== "android") return () => undefined;
+  readers.add(changed);
+  if (!watching) {
+    watching = true;
+    AppState.addEventListener("change", (state) => {
+      if (state !== "active") return;
+      const now = readDeviceTags();
+      if (now.length === 0 || now.join() === deviceLocaleTags().join()) return;
+      deviceTagsCache = now;
+      readers.forEach((tell) => tell());
+    });
+  }
+  return () => void readers.delete(changed);
 }
 
 /** The interface language now in force (explicit choice, else the phone's, else English). */
 export function useLocale(): Locale {
   const chosen = useSettings((s) => s.locale);
-  return resolveLocale(chosen, deviceLocaleTags());
+  return resolveLocale(chosen, useSyncExternalStore(onDeviceTags, deviceLocaleTags));
 }
 
 export type Translate = ((key: MessageKey, vars?: Vars) => string) & { locale: Locale };
