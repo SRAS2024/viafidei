@@ -502,6 +502,15 @@ describe("Log out of every device", () => {
     expect(server.logins.has(other)).toBe(true);
   });
 
+  it("refused as if the login were over, though it was just renewed: a refusal, and still logged in", async () => {
+    await openApp(["profile-settings"]);
+    server.fail(LOGOUT_ALL, { status: 401, reason: "invalid_token" }, 2);
+    await press();
+    await refusedWith(t("account.everywhere.failed"));
+    expect(server.count(/^POST \/auth\/refresh$/)).toBe(1);
+    expect(server.logins.size).toBe(1);
+  });
+
   it("works while a new version of the terms waits", async () => {
     const { r } = await openApp(["profile-settings"]);
     await act(async () => useAccount.getState().setAgreementRequired(true));
@@ -608,6 +617,21 @@ describe("Delete account", () => {
     expect(server.deleted).toBe(false);
     expect(felt).toEqual(["error"]);
     expect(useFavorites.getState().items).toHaveLength(1);
+  });
+
+  it("refused as if the login were over, though it was just renewed: nothing is deleted here", async () => {
+    const { r } = await openDelete();
+    await type("Aa1!aaaaaaaa");
+    server.fail(DELETE, { status: 401, reason: "invalid_token" }, 2);
+    await submit();
+    expect(await screen.findByTestId("delete-error")).toBeTruthy();
+    expect(said()).toEqual(["Deleting…", t("site:auth.error.generic")]);
+    expect(r.getPathname()).toBe("/profile/account/delete");
+    expect(useAccount.getState().user?.id).toBe("u1");
+    expect(mockKeychain.has("vf.tokens")).toBe(true);
+    expect(useFavorites.getState().items).toHaveLength(1);
+    await submit();
+    await landingSays(r, "account.deleted");
   });
 
   it("too many tries, and a wrong password: said once, still here, and it can be tried again", async () => {

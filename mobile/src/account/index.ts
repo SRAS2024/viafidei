@@ -275,9 +275,15 @@ export function signOut(line: MessageKey | null = null): Promise<void> {
   });
 }
 
-/** The server said that this login is over (not a 401 about something else, a password). */
-function loginIsOver(e: unknown): boolean {
-  return e instanceof ApiError && e.status === 401 && e.reason !== "wrong_password";
+/**
+ * The login in which the member `id` asked is over: the server refused it (a 401 that is not
+ * about the password they typed), and this phone has none any more, or another member's. While
+ * the phone still has it, a 401 is a refusal like any other.
+ */
+async function loginIsOver(e: unknown, id: string | null): Promise<boolean> {
+  if (!(e instanceof ApiError) || e.status !== 401 || e.reason === "wrong_password") return false;
+  if ((useAccount.getState().user?.id ?? null) !== id) return true;
+  return !(await getSession().signedIn());
 }
 
 /**
@@ -353,7 +359,7 @@ export async function signOutEverywhere(): Promise<boolean> {
       await getAccountApi().logoutAll();
     } catch (e) {
       if (mayHaveWorked(e)) unanswered.logoutAll = id;
-      if (!loginIsOver(e)) throw e;
+      if (!(await loginIsOver(e, id))) throw e;
       if (someoneElseIsHere(id) || (await deletedAfterAll(id))) return triedBefore;
       forgetAccountHere();
       if (!triedBefore) setFarewell("account.everywhere.ended");
@@ -416,7 +422,7 @@ export async function deleteAccount(password: string): Promise<boolean> {
       await getAccountApi().deleteAccount(password);
     } catch (e) {
       if (mayHaveWorked(e)) unanswered.deletion = id;
-      if (!loginIsOver(e)) throw e;
+      if (!(await loginIsOver(e, id))) throw e;
       if (someoneElseIsHere(id)) return false;
       if (await deletedAfterAll(id)) return true;
       forgetAccountHere();
