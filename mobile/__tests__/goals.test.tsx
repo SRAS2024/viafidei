@@ -48,7 +48,7 @@ import { GoalsServer, OFFLINE } from "./support/goals-server";
 import { holdThePage, letGo } from "./support/nav";
 import { internet } from "./support/network";
 
-import { stands } from "./support/reader";
+import { boxesIn, stands } from "./support/reader";
 
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
 jest.mock("@/routes/nav", () => jest.requireActual("./support/nav").withHeldBack);
@@ -816,10 +816,10 @@ describe("the checklist", () => {
     ]);
     expect(screen.getByTestId("step-new")).toHaveDisplayValue("");
     const { id } = useGoals.getState().waitingSteps[0]!;
-    expect(screen.getByTestId(`step-${id}`).props).toMatchObject({
-      accessibilityRole: "checkbox",
-      accessibilityLabel: "Salt. Not in your account yet",
-    });
+    const step = screen.getByTestId(`step-${id}`);
+    expect(boxesIn(screen)).toContain(step);
+    expect(stands(step)).toMatchObject({ checked: false });
+    expect(step.props.accessibilityLabel).toBe("Salt. Not in your account yet");
     // For the eye too.
     expect(screen.getByTestId(`step-${id}`)).toHaveTextContent("SaltNot in your account yet");
     expect(screen.getByRole("header", { name: "Checklist, 0 of 4 steps done" })).toBeTruthy();
@@ -851,7 +851,7 @@ describe("the checklist", () => {
     expect(landedOn()).toBe(`step-${ash!.id}`);
     expect(screen.queryByTestId(`step-${oil!.id}`)).toBeNull();
     await press(`step-${salt!.id}`);
-    expect(screen.getByTestId(`step-${salt!.id}`)).toBeChecked();
+    expect(stands(screen.getByTestId(`step-${salt!.id}`))).toMatchObject({ checked: true });
     server.down = null;
     await internet(true);
     await settle(2000);

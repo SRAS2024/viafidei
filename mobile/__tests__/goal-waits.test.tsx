@@ -37,6 +37,7 @@ import {
   stayedInTheApp,
   type,
 } from "./support/app";
+import { boxesIn } from "./support/reader";
 import { GoalsServer, OFFLINE, TOO_MANY } from "./support/goals-server";
 import { internet } from "./support/network";
 import { back, CHANGES_HERE, onFullPhone, ONLY_HERE, SAVED, TODAY } from "./support/waits";
@@ -167,9 +168,9 @@ async function addStep(label: string) {
 }
 /** The checkbox of the step that says `label`. */
 const box = (label: string) =>
-  within(screen.getByTestId("goal-checklist"))
-    .getAllByRole("checkbox")
-    .find((b) => String(b.props.accessibilityLabel).startsWith(label))!;
+  boxesIn(within(screen.getByTestId("goal-checklist"))).find((b) =>
+    String(b.props.accessibilityLabel).startsWith(label),
+  )!;
 const online = async (ms = 2000) => {
   server.down = null;
   await internet(true);
@@ -349,7 +350,7 @@ describe("New goal without internet", () => {
     expect(server.rows).toMatchObject([
       { title: "Fast", status: "completed", checklist: [{ label: "Fish" }] },
     ]);
-    expect(said()).toEqual(["“Fast” is finished. It is under Completed and in your milestones."]);
+    expect(said()).toEqual(["“Fast” is finished. It is under “Completed” and in your milestones."]);
   });
 
   it("a server that has no goals yet: it says so, keeps what was written, and takes it later", async () => {

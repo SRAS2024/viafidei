@@ -541,7 +541,7 @@ describe("the Terms & Conditions waiting to be accepted (403 agreement_required)
     await at(r, FORM);
     await settle(2000);
     expect(heard).toEqual(["focus:milestone-save", ACCEPTED]);
-    expect(screen.getByTestId("milestone-save")).toBeBusy();
+    expect(stands(screen.getByTestId("milestone-save"))).toMatchObject({ busy: true });
     const before = posts();
     await pressSave();
     await arrive();

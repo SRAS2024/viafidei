@@ -24,6 +24,7 @@ import { useAccount } from "@/store/account";
 import { forgetFavorites, useFavorites } from "@/store/favorites";
 import { useJournals } from "@/store/journals";
 import { useSettings } from "@/store/settings";
+import { stands } from "./support/reader";
 
 const mockKeychain = new Map<string, string>();
 jest.mock("expo-secure-store", () => ({
@@ -261,7 +262,7 @@ async function openApp(rows: string[], member: Partial<typeof EMMA> = {}) {
     useJournals.getState().claim(EMMA.id);
     useJournals
       .getState()
-      .setDraft("new", { title: "Advent", body: "Private", date: "2026-12-12", failed: true });
+      .setDraft("new", { title: "Advent", body: "Private", date: "2026-12-12", opened: null });
     useGate.setState({ resolved: false, entered: false, tabsMounted: false });
     resetBootForTests();
     resetRefreshMe();
@@ -293,8 +294,13 @@ async function landingSays(
   await waitFor(() => expect(r.getPathname()).toBe("/landing"));
   expect(rootStack(r)).toEqual(["landing"]);
   expect((await screen.findByTestId("landing-farewell")).props.children).toBe(t(key));
+  // Her unsaved entry waits on the phone's shelf for her, and the landing says so, but not once the
+  // account is deleted: then nothing of it is left (src/account/shelf.ts).
+  const stays = !key.startsWith("account.deleted");
+  expect(screen.queryByTestId("landing-farewell-stays") !== null).toBe(stays);
+  const whole = stays ? `${t(key)} ${t("account.staysHere")}` : t(key);
   await settle(1500);
-  expect(said().filter((s) => s === t(key))).toHaveLength(1);
+  expect(said().filter((s) => s.startsWith(t(key)))).toEqual([whole]);
   expect(useAccount.getState().user).toBeNull();
   expect(mockKeychain.has("vf.tokens")).toBe(false);
   // The member's private words went with the login.
@@ -324,7 +330,7 @@ describe("Log out of every device", () => {
     expect(said().filter((s) => s === text)).toHaveLength(1);
     expect(felt.at(-1)).toBe("error");
     expect(row()).toBeEnabled();
-    expect(row()).not.toBeBusy();
+    expect(stands(row()).busy).toBeFalsy();
     expect(useAccount.getState().user?.id).toBe("u1");
     expect(mockKeychain.has("vf.tokens")).toBe(true);
   }
@@ -364,7 +370,7 @@ describe("Log out of every device", () => {
     await answerYes();
     // Asked at once; the words wait until the screen reader is back on the row.
     expect(server.count(LOGOUT_ALL)).toBe(1);
-    expect(row()).toBeBusy();
+    expect(stands(row())).toMatchObject({ busy: true });
     expect(row()).toBeDisabled();
     expect(
       screen.getByTestId("log-out-everywhere-row-busy", { includeHiddenElements: true }),
@@ -822,7 +828,7 @@ describe("the email address is not verified yet", () => {
     server.logins.clear();
     await send();
     await landingSays(r, "account.loginEnded");
-    expect(said()).toEqual([t("account.loginEnded")]);
+    expect(said()).toEqual([`${t("account.loginEnded")} ${t("account.staysHere")}`]);
   });
 });
 
@@ -1048,7 +1054,7 @@ describe("Name and Change password", () => {
     server.logins.clear();
     await fireEvent.press(screen.getByTestId("name-save"));
     await landingSays(r, "account.loginEnded");
-    expect(said()).toEqual([t("account.loginEnded")]);
+    expect(said()).toEqual([`${t("account.loginEnded")} ${t("account.staysHere")}`]);
   });
 
   it("pressed twice, a password is changed once: the second would be refused for the old one", async () => {
