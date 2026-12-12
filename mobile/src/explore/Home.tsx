@@ -50,6 +50,7 @@ import {
   SAINTS_SHOWN,
   todayHeadingParts,
 } from "./homeWords";
+import { goToTab, usePageNavigation } from "./navigation";
 
 /**
  * The Explore main page's sections (E1), in the website home page's order and look
@@ -89,6 +90,7 @@ export function FactName({ text }: { text: string }) {
 export function HomeHero({ headingRef }: { headingRef: RefObject<ViewRef | null> }) {
   const t = useT();
   const nav = useNav();
+  const navigation = usePageNavigation();
   const { colors } = useTheme();
   return (
     <View style={{ alignItems: "center", paddingTop: 4 }} testID="home-hero">
@@ -153,7 +155,10 @@ export function HomeHero({ headingRef }: { headingRef: RefObject<ViewRef | null>
             variant="secondary"
             block
             testID="home-profile"
-            onPress={() => nav.navigate("/profile")}
+            // Profile itself, also when one of its pages is open in its tab.
+            onPress={() => {
+              if (!goToTab(navigation, "(profile)")) nav.navigate("/profile");
+            }}
           />
         </View>
       </View>

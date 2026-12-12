@@ -26,7 +26,15 @@ import {
   sectionTitle,
   soleSection,
 } from "@/routes/hub";
-import { currentTab, inOwningTab, inTab, isTabRoot, owningTab, useNav } from "@/routes/nav";
+import {
+  currentTab,
+  inOwningTab,
+  inTab,
+  isTabRoot,
+  owningTab,
+  TAB_GROUPS,
+  useNav,
+} from "@/routes/nav";
 import { useAccount } from "@/store/account";
 
 describe("a plain path opens inside the current tab", () => {
@@ -40,6 +48,20 @@ describe("a plain path opens inside the current tab", () => {
     ["/reminders/edit?id=r1", "(profile)", "/(tabs)/(profile)/reminders/edit?id=r1"],
   ] as const)("%s in %s → %s", (href, group, placed) => {
     expect(inTab(href, group)).toBe(placed);
+  });
+
+  it.each([
+    ["/profile/settings", "(profile)"],
+    ["/profile/settings/name", "(profile)"],
+    ["/profile/account/privacy", "(profile)"],
+    ["/profile/goals?list=completed", "(profile)"],
+    ["/profile/goals/g1/edit", "(profile)"],
+    ["/saved/journals", "(content)"],
+    ["/saved/journals/j1", "(content)"],
+  ] as const)("1.4: %s is a page of one tab: it opens in %s from every tab", (href, tab) => {
+    for (const group of TAB_GROUPS) expect(inTab(href, group)).toBe(`/(tabs)/${tab}${href}`);
+    expect(owningTab(href)).toBe(tab);
+    expect(inOwningTab(href)).toBe(`/(tabs)/${tab}${href}`);
   });
 
   it.each([

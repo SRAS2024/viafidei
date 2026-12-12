@@ -8,6 +8,7 @@
 import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import path from "node:path";
+import type { ReactElement } from "react";
 import {
   AccessibilityInfo,
   Alert,
@@ -19,7 +20,7 @@ import {
   type AlertButton,
 } from "react-native";
 
-import { signOut } from "@/account";
+import { clearAccountDataHere, signOut } from "@/account";
 import { signedInForTests } from "@/onboarding/gate";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
@@ -191,6 +192,8 @@ type Page = {
   heading: string;
   /** Its stack, Profile first. */
   stack: string[];
+  /** What the member must be for the row to open it. */
+  member?: Partial<typeof EMMA>;
 };
 const PAGES: Page[] = [
   {
@@ -249,10 +252,21 @@ const PAGES: Page[] = [
     heading: "Terms & Conditions",
     stack: ["profile", "profile/account/index", "profile/account/terms"],
   },
+  {
+    rows: ["profile-settings", "email-row"],
+    path: "/profile/settings/email",
+    testID: "screen-verify-email",
+    heading: "Verify email",
+    stack: ["profile", "profile/settings/index", "profile/settings/email"],
+    member: { emailVerified: false },
+  },
 ];
 
 /** Presses the rows that lead to a page, as a member does, one page at a time. */
 async function openPage(r: { getPathname: () => string }, page: Page) {
+  if (page.member) {
+    await act(async () => useAccount.getState().setUser({ ...EMMA, ...page.member }));
+  }
   for (const row of page.rows) {
     await fireEvent.press(await screen.findByTestId(row));
     await settle();
@@ -419,10 +433,15 @@ describe("Account management (D4)", () => {
       await fireEvent.press(screen.getByTestId("account-delete"));
       expect(alert.mock.calls[0]![0]).toBe("Delete your account?");
       const [cancel, confirm] = alert.mock.calls[0]![2] as AlertButton[];
-      // Cancel: nothing happens.
+      // Pressed twice, it is asked once.
+      await fireEvent.press(screen.getByTestId("account-delete"));
+      expect(alert).toHaveBeenCalledTimes(1);
+      // Cancel: nothing happens, and it can be asked again.
       expect(cancel!.style).toBe("cancel");
-      expect(cancel!.onPress).toBeUndefined();
+      await act(async () => cancel!.onPress?.());
       expect(r.getPathname()).toBe("/profile/account");
+      await fireEvent.press(screen.getByTestId("account-delete"));
+      expect(alert).toHaveBeenCalledTimes(2);
       // Read slowly, then Delete.
       await settle(20_000);
       heard = [];
@@ -545,6 +564,59 @@ describe("signed out while one of these pages is open", () => {
       expect(useAccount.getState().user).toBeNull();
     },
   );
+
+  /**
+   * What a page draws, part by part. Drawn here without the sign-in wall, a page stays after
+   * the login has ended: this is what the eye and the screen reader meet in the moment before
+   * the landing has taken over.
+   */
+  const DRAWN = ["profile", ...PAGES.map((p) => p.stack.at(-1)!), "profile/account/delete"];
+  type Drawn = { type: string; props: Record<string, unknown>; children: unknown[] | null };
+  const parts = (node: unknown): string[] => {
+    if (Array.isArray(node)) return node.flatMap(parts);
+    if (typeof node === "string") return [node];
+    if (!node) return [];
+    const { type, props, children } = node as Drawn;
+    const { testID, accessibilityRole, accessibilityLabel, accessibilityState, value } = props;
+    return [
+      `${type} ${JSON.stringify({ testID, accessibilityRole, accessibilityLabel, accessibilityState, value })}`,
+      ...parts(children),
+    ];
+  };
+  const drawn = () => parts(screen.toJSON());
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const routes = require("expo-router/build/testing-library/require-context-ponyfill").default(
+    APP,
+  ) as (key: string) => { default: () => ReactElement };
+
+  it.each(
+    DRAWN.flatMap((page) => [
+      [page, "Log out, or the server ended the login", () => signOut()] as const,
+      [page, "the account was deleted", () => clearAccountDataHere()] as const,
+    ]),
+  )("%s, when %s: nothing on it changes before the landing is there", async (file, _how, leave) => {
+    await act(async () =>
+      useAccount.setState({
+        user: { ...EMMA, emailVerified: file !== "profile/settings/email" },
+        agreementRequired: file === "profile/settings/index",
+      }),
+    );
+    await renderRouter(
+      { page: routes(`./(tabs)/(profile)/${file}.tsx`).default },
+      { initialUrl: "/page" },
+    );
+    await settle(1000);
+    const before = drawn();
+    expect(before.length).toBeGreaterThan(10);
+    await act(async () => {
+      await leave();
+    });
+    expect(useAccount.getState().user).toBeNull();
+    expect(drawn()).toEqual(before);
+    await settle(1000);
+    expect(drawn()).toEqual(before);
+    await act(async () => useAccount.setState({ agreementRequired: false }));
+  });
 });
 
 describe("tablets and large text", () => {

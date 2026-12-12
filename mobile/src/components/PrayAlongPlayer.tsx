@@ -43,7 +43,7 @@ const ERROR_KEY: Record<PlayerError, MessageKey> = {
 
 /**
  * The Voice and speed choices (DESIGN-1.1 §4.7), in a sheet so the page keeps one clear action:
- * the same settings as Profile → Settings, kept on this device (and with the account).
+ * the same settings as Profile settings' Audio, kept on this device (and with the account).
  */
 export function VoiceAndSpeedSheet({
   visible,

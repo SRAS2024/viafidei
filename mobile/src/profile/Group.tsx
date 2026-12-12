@@ -1,10 +1,8 @@
 import { Children, Fragment, type ReactNode } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, useWindowDimensions, View } from "react-native";
 
 import { spoken } from "@/a11y";
 import { Focusable, Text } from "@/components";
-import { useT } from "@/i18n";
-import { Glyph } from "@/parish/glyphs";
 import { useTheme, valueUnderTitle } from "@/theme";
 import { space } from "@/theme/tokens";
 import { webPanel } from "./look";
@@ -87,8 +85,8 @@ export function GroupItem({ children, testID }: { children: ReactNode; testID?: 
 
 /**
  * One row of a panel, as the website's (.vf-dash-link): the name in the serif, a count or a
- * value at the right in the small sans (under the name with large text, or when it is long),
- * and ↗ when it opens the browser. One stop for the screen reader: "Saved content, 12, link".
+ * value at the right in the small sans (under the name with large text, or when it is long).
+ * One stop for the screen reader: "Downloads for offline, 12, link".
  */
 export function GroupRow({
   title,
@@ -97,8 +95,8 @@ export function GroupRow({
   onPress,
   role = "link",
   hint,
-  external = false,
   destructive = false,
+  busy = false,
   testID,
 }: {
   title: string;
@@ -107,13 +105,15 @@ export function GroupRow({
   onPress?: () => void;
   role?: "link" | "button";
   hint?: string;
-  /** Opens the browser: the ↗ glyph, and "Opens in your browser." as the hint. */
-  external?: boolean;
-  /** What deletes (Delete account): red words, as the website's .vf-link-danger. */
+  /** What deletes (Erase prayer streak): red words, as the website's .vf-link-danger. */
   destructive?: boolean;
+  /**
+   * What the press started is under way: a spinner at the right, the row dimmed, spoken as
+   * busy, and pressed again it does nothing.
+   */
+  busy?: boolean;
   testID?: string;
 }) {
-  const t = useT();
   const { colors, minTarget } = useTheme();
   // The value under the name with large text or when it is long: the name is never starved
   // into letter fragments ("Język modli / twy") by a value that keeps its own width.
@@ -151,7 +151,11 @@ export function GroupRow({
           {value}
         </Text>
       ) : null}
-      {onPress && external ? <Glyph name="external" size={18} color={colors.inkFaint} /> : null}
+      {busy ? (
+        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <ActivityIndicator color={colors.link} testID={testID ? `${testID}-busy` : undefined} />
+        </View>
+      ) : null}
     </>
   );
   // The pressed ground reaches a little past the words, as the website's rows hold their place.
@@ -174,11 +178,17 @@ export function GroupRow({
   return (
     <Focusable
       testID={testID}
-      accessibilityRole={external ? "link" : role}
+      accessibilityRole={role}
       accessibilityLabel={label}
-      accessibilityHint={external ? (hint ?? t("common.opensBrowser")) : hint}
+      accessibilityHint={hint}
+      accessibilityState={busy ? { busy: true, disabled: true } : undefined}
+      disabled={busy ? true : undefined}
       onPress={onPress}
-      style={({ pressed }) => [rowStyle, pressed && { backgroundColor: colors.surfacePressed }]}
+      style={({ pressed }) => [
+        rowStyle,
+        pressed && { backgroundColor: colors.surfacePressed },
+        busy && { opacity: 0.55 },
+      ]}
     >
       {content}
     </Focusable>

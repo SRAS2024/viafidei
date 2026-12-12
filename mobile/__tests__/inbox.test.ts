@@ -163,6 +163,11 @@ describe("where a reminder opens (C2: in My Content, as a session)", () => {
     );
     expect(sessionHref("/prayers/hail-mary", "../evil")).toBe(MY_CONTENT_PATH);
     expect(sessionHref(MY_CONTENT_PATH, "rem-1")).toBe(MY_CONTENT_PATH);
+    // A page the Saved tab does not have opens as itself, in its own tab (1.4).
+    expect(sessionHref("/profile/goals/g1", "rem-1")).toBe("/(tabs)/(profile)/profile/goals/g1");
+    expect(sessionHref("/profile/settings", "rem-1", "Settings")).toBe(
+      "/(tabs)/(profile)/profile/settings",
+    );
     expect(sessionHrefFor(base({ id: "g", kind: "general" }))).toBeNull();
     expect(sessionHrefFor(base({ id: "r1" }))).toBe(`/(tabs)/(content)${ROSARY_PATH}?session=r1`);
   });

@@ -1,10 +1,6 @@
 import type { S2Dict } from "./en";
 
 export const s2tl: S2Dict = {
-  "profile.yourFaith": "Ang iyong pananampalataya",
-  "profile.onWebsite": "Sa etviafidei.com",
-  "profile.onWebsiteNote":
-    "Binubuksan ng mga ito ang etviafidei.com sa iyong browser. Mag-log in doon gamit ang parehong account.",
   "profile.accountManagement": "Pamamahala ng account",
   "profile.helpAbout": "Tulong at impormasyon",
   "profile.photo": "Larawan sa profile",
@@ -27,15 +23,10 @@ export const s2tl: S2Dict = {
   "parish.choose.title": "Piliin ang iyong parokya",
   "parish.choose.lede": "Ang pahina at website ng iyong parokya, dito mismo.",
   "parish.nearMe": "Mga parokyang malapit sa akin",
-  "parish.changeParish": "Palitan ang parokya",
   "parish.cancelChange": "Panatilihin ang parokya ko",
   "parish.nowYours": "Ang {name} na ang iyong parokya.",
-  "parish.options": "Mga opsyon para sa parokyang {name}",
   "parish.page": "Pahina ng parokya",
-  "parish.otherParishes": "Iba pang parokya",
-  "parish.emptyRight": "Pumili ng parokya para makita rito ang pahina at website nito.",
   "parish.menu.openWebsite": "Buksan ang website sa browser",
-  "parish.web.hostLine": "Website ng {name} · {host}",
   "parish.web.loaded": "Na-load ang pahina: {title}",
   "parish.web.loadedNoTitle": "Na-load ang website",
   "parish.web.back": "Nakaraang pahina",
@@ -43,7 +34,6 @@ export const s2tl: S2Dict = {
   "parish.web.reload": "I-reload",
   "parish.web.stop": "Itigil ang pag-load",
   "parish.web.openBrowser": "Buksan sa browser",
-  "parish.web.openBrowserHint": "Binubuksan ang {host} sa labas ng Via Fidei.",
   "parish.web.none": "Wala pang nakalistang website para sa parokyang ito.",
   "parish.web.cantShow": "Hindi maipapakita sa app ang website ng parokyang ito.",
   "parish.web.elsewhere": "Nasa {host} ang website ng parokyang ito, na bubukas sa iyong browser.",
@@ -51,6 +41,5 @@ export const s2tl: S2Dict = {
   "parish.web.tryAgain": "Subukang muli",
   "parish.web.downloading": "Binubuksan ang file sa iyong browser…",
   "parish.web.lackPermission": "Bubukas ang file sa iyong browser.",
-  "parish.web.toolbar": "Mga kontrol ng website",
   "parish.mapCredit": "Datos ng mapa © mga kontribyutor ng OpenStreetMap",
 };

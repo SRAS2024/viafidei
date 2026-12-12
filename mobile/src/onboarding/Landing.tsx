@@ -42,8 +42,9 @@ import { measuredHeaderLockup, tabsChrome } from "@/shell/lockupFrame";
 import { useAccount } from "@/store/account";
 import { useTheme } from "@/theme";
 import { useWindowClass } from "@/theme/layout";
-import { tracking } from "@/theme/tokens";
+import { space, tracking } from "@/theme/tokens";
 import { CATHEDRAL_ASPECT, CathedralStage, NightShade } from "./Cathedral";
+import { sayFarewell, useFarewell } from "./farewell";
 import { enterApp, usePhase } from "./gate";
 import {
   appIsActive,
@@ -174,7 +175,8 @@ function timeline(
  * Account'"). The app's only page while signed out: the crucifix and VIA FIDEI at the top
  * (the screen's heading, "Via Fidei"), the owner's cathedral drawn in the theme's ink (1.3:
  * a line drawing made from his picture), Log in across the bottom and Create account under it.
- * Nothing else.
+ * Nothing else, but for one line above Log in after somebody logged out or deleted the account,
+ * until somebody signs in (farewell.ts).
  *
  * Each time it opens it plays the opening (landingMotion.ts); after every sign-in or new
  * account it plays the entering and lets the person in. Both are skipped by a tap anywhere.
@@ -429,6 +431,14 @@ export function Landing() {
     }, 450);
     return () => clearTimeout(id);
   }, [stage, focused, user]);
+
+  // What happened to the login that was here: drawn above Log in, and said once, after the
+  // heading has been named.
+  const farewell = useFarewell((f) => f.line);
+  useEffect(() => {
+    if (!farewell || stage !== "ready" || !focused || user) return undefined;
+    return sayFarewell(t(farewell));
+  }, [farewell, stage, focused, user, t]);
 
   // --- The entering ---------------------------------------------------------------------
 
@@ -1007,6 +1017,18 @@ export function Landing() {
                 transform: [{ translateY: entering ? 0 : between(v.buttons, 8, 0) }],
               }}
             >
+              {farewell ? (
+                <Text
+                  variant="note"
+                  tone="soft"
+                  style={{ textAlign: "center", marginBottom: space.hair }}
+                  textBreakStrategy="balanced"
+                  lineBreakStrategyIOS="push-out"
+                  testID="landing-farewell"
+                >
+                  {t(farewell)}
+                </Text>
+              ) : null}
               <OnboardingButton
                 testID="landing-login"
                 label={t("site:auth.signIn")}

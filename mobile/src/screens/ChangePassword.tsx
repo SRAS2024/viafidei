@@ -1,8 +1,8 @@
 import { useRef, useState, type ComponentRef } from "react";
 import { TextInput } from "react-native";
 
-import { announceAfterClosing } from "@/a11y";
-import { changePassword } from "@/account";
+import { announce, announceAfterClosing } from "@/a11y";
+import { changePassword, passwordMayHaveChanged } from "@/account";
 import { FieldError, fieldA11y, focusField, strongPassword } from "@/account/forms";
 import { accountErrorText } from "@/account/messages";
 import { ApiError } from "@/api/errors";
@@ -10,7 +10,8 @@ import { Button, FormPanel, Notice, Screen, Text, TextField } from "@/components
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { useNav } from "@/routes/nav";
-import { heldForAgreement } from "@/sync/account";
+import { usePageNow } from "@/routes/usePageNow";
+import { saidElsewhere } from "@/sync/account";
 
 type Field = "current" | "next" | "again";
 
@@ -33,6 +34,9 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
   const currentRef = useRef<ComponentRef<typeof TextInput>>(null);
   const nextRef = useRef<ComponentRef<typeof TextInput>>(null);
   const againRef = useRef<ComponentRef<typeof TextInput>>(null);
+  // One change at a time: sent twice, the second would be refused for the old password.
+  const sending = useRef(false);
+  const pageNow = usePageNow();
 
   const refuse = (which: Field, text: string) => {
     haptics.error();
@@ -41,12 +45,13 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
   };
 
   const submit = async () => {
-    if (busy) return;
+    if (sending.current) return;
     setError(null);
     setField(null);
     if (!current) return refuse("current", t("account.passwordMissing"));
     if (!strongPassword(next)) return refuse("next", t("site:auth.weakPassword"));
     if (again !== next) return refuse("again", t("site:auth.mismatch"));
+    sending.current = true;
     setBusy(true);
     try {
       await changePassword(current, next);
@@ -54,22 +59,33 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
       setNext("");
       setAgain("");
       haptics.success();
-      router.back();
+      if (pageNow() === "open") router.back();
       announceAfterClosing(t("site:account.password.changed"));
     } catch (e) {
-      if (e instanceof ApiError && e.reason === "wrong_password") {
-        setCurrent("");
-        refuse("current", t("site:account.password.wrongCurrent"));
-      } else if (e instanceof ApiError && e.reason === "weak_password") {
-        refuse("next", t("site:auth.weakPassword"));
-      } else if (e instanceof ApiError && e.status === 429) {
-        haptics.error();
-        setError(t("site:account.rateLimited"));
-      } else if (!heldForAgreement(e)) {
-        haptics.error();
-        setError(accountErrorText(t, e));
-      }
+      if (saidElsewhere(e)) return;
+      const reason = e instanceof ApiError ? e.reason : undefined;
+      const text =
+        reason === "wrong_password"
+          ? // Refused for the old password after an answer was lost: the new one may be in force.
+            t(
+              passwordMayHaveChanged()
+                ? "account.passwordMaybeChanged"
+                : "site:account.password.wrongCurrent",
+            )
+          : reason === "weak_password"
+            ? t("site:auth.weakPassword")
+            : e instanceof ApiError && e.status === 429
+              ? t("site:account.rateLimited")
+              : accountErrorText(t, e);
+      const now = pageNow();
+      if (now === "gone") return announce(text);
+      if (reason === "wrong_password") setCurrent("");
+      if (reason === "wrong_password" && now === "open") return refuse("current", text);
+      if (reason === "weak_password" && now === "open") return refuse("next", text);
+      haptics.error();
+      setError(text);
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   };

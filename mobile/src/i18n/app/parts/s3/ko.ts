@@ -18,7 +18,6 @@ export const s3ko: S3Dict = {
   "player.praying": "기도 중",
   "player.paused": "일시정지됨",
   "player.preparing": "준비 중",
-  "hub.searchField": "기도문, 성인 등 검색",
   "liturgy.rank.solemnity": "대축일",
   "liturgy.rank.feast": "축일",
   "liturgy.rank.memorial": "기념일",

@@ -1824,7 +1824,7 @@ describe("Profile", () => {
     );
     expect(await screen.findByRole("header", { name: "Profile settings" })).toBeTruthy();
     expect(screen.queryByTestId("profile-notices")).toBeNull();
-    expect(screen.queryByTestId("group-account")).toBeNull();
+    expect(screen.queryByTestId("group-details")).toBeNull();
     expect(await screen.findByRole("radio", { name: "Light" })).toBeChecked();
     expect(screen.getByRole("button", { name: /^Prayer language/ })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Female" })).toBeChecked();
@@ -1862,7 +1862,7 @@ describe("Profile", () => {
     spy.mockRestore();
   });
 
-  it("Profile settings: every setting that stood on Profile, in the same order, over the app's name and version", async () => {
+  it("Profile settings (D3): the panels in the design's order, over the app's name and version", async () => {
     await signIn();
     await openSettings();
     const ids = [
@@ -1872,13 +1872,13 @@ describe("Profile", () => {
       "prayer-language-row",
       "group-settings",
       "group-audio",
-      "group-account",
-      "name-row",
-      "password-row",
-      "email-row",
-      "delete-row",
       "group-church",
       "church-row",
+      "group-details",
+      "name-row",
+      "email-row",
+      "password-row",
+      "log-out-everywhere-row",
       "group-downloads",
       "downloads-row",
       "group-help",
@@ -1896,14 +1896,25 @@ describe("Profile", () => {
       "Language",
       "Appearance",
       "Audio",
-      "Account management",
       "Your Church",
+      "Your details",
       "Downloads",
       "Help & about",
     ]);
     // Downloads for offline, with their count.
     expect(page.getByRole("link", { name: "Downloads for offline, 0" })).toBeTruthy();
-    expect(page.getByTestId("email-row").props.accessibilityLabel).toBe("Email, Verified");
+    // The member's own details: the email with its state (nothing to do once it is verified),
+    // and every login at once, which asks first. Deleting is under Account management.
+    expect(page.getByTestId("name-row").props.accessibilityLabel).toBe("Name, Emma Dawson");
+    expect(page.getByTestId("email-row").props.accessibilityLabel).toBe(
+      "Email, emma.dawson@example.com, Verified",
+    );
+    expect(page.queryByRole("link", { name: /^Email/ })).toBeNull();
+    expect(page.getByRole("link", { name: "Change password" })).toBeTruthy();
+    expect(page.getByRole("button", { name: "Log out of every device" })).toBeTruthy();
+    expect(page.queryByTestId("agreement-row")).toBeNull();
+    expect(page.queryByTestId("delete-row")).toBeNull();
+    expect(page.queryByText("Delete account")).toBeNull();
     // 1.3 (R1): what the member saved, and the prayers' reminders, are in the Saved tab.
     for (const name of [/^Saved content/, /^Journal/, /^Favorite/, /^Reminders/]) {
       expect(page.queryByRole("link", { name })).toBeNull();
@@ -1940,7 +1951,9 @@ describe("Profile", () => {
         "Your email is not yet verified. Check your inbox for a verification link.",
       ),
     ).toBeTruthy();
-    expect(screen.getByTestId("email-row").props.accessibilityLabel).toBe("Email, Not verified");
+    expect(screen.getByTestId("email-row").props.accessibilityLabel).toBe(
+      "Email, emma.dawson@example.com, Not verified",
+    );
     // The page is named first; the notice is the next thing the screen reader meets.
     await act(async () => {
       jest.advanceTimersByTime(1000);
@@ -1954,9 +1967,16 @@ describe("Profile", () => {
     );
     expect(log).toContain("said:We have sent a new verification email to emma.dawson@example.com.");
     restore();
-    // The code page is a tap away.
-    await fireEvent.press(screen.getByRole("button", { name: "Enter the 6-digit code" }));
-    await waitFor(() => expect(r.getPathname()).toBe("/account/verify-email"));
+    // The code page is a tap away, from the notice and from the Email row: a page of the tab,
+    // with Back.
+    for (const open of ["account-verify-email", "email-row"]) {
+      await fireEvent.press(screen.getByTestId(open));
+      await waitFor(() => expect(r.getPathname()).toBe("/profile/settings/email"));
+      await fireEvent.press(
+        within(await screen.findByTestId("screen-verify-email")).getByTestId("header-back"),
+      );
+      await waitFor(() => expect(r.getPathname()).toBe("/profile/settings"));
+    }
   });
 
   it("the screen reader starts at the name; a verified email has no notice in Profile settings either", async () => {
@@ -2088,7 +2108,7 @@ describe("Profile", () => {
     alert.mockRestore();
   });
 
-  it("Delete account with the right password: the landing takes over, then 'deleted' is said", async () => {
+  it("Delete account with the right password: the landing takes over, and says it", async () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     await signIn();
     const r = await openAccount();
@@ -2103,6 +2123,9 @@ describe("Profile", () => {
     await waitFor(() => expect(r.getPathname()).toBe("/landing"));
     expect(screen.queryByTestId("screen-profile")).toBeNull();
     expect(useAccount.getState().user).toBeNull();
+    expect(await screen.findByTestId("landing-farewell", {}, { timeout: 5000 })).toHaveTextContent(
+      /^Your account was deleted\./,
+    );
     await waitFor(
       () =>
         expect(log).toContain(
@@ -2114,7 +2137,7 @@ describe("Profile", () => {
     alert.mockRestore();
   });
 
-  it("Log out: the landing takes over, then 'You're signed out' is said", async () => {
+  it("Log out: the landing takes over, and says it", async () => {
     await signIn();
     const r = await renderRouter(APP, { initialUrl: "/profile" });
     // The last of Profile's rows, and the only Log out.
@@ -2127,8 +2150,11 @@ describe("Profile", () => {
     await waitFor(() => expect(r.getPathname()).toBe("/landing"));
     expect(screen.queryByTestId("screen-profile")).toBeNull();
     expect(mockAccountApi.logout).toHaveBeenCalled();
+    expect(await screen.findByTestId("landing-farewell", {}, { timeout: 5000 })).toHaveTextContent(
+      "You're logged out. Your favorites stay on this device.",
+    );
     await waitFor(
-      () => expect(log).toContain("said:You're signed out. Your favorites stay on this device."),
+      () => expect(log).toContain("said:You're logged out. Your favorites stay on this device."),
       { timeout: 3000 },
     );
     restore();

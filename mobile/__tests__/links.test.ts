@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+
 import { sourceLabel } from "@/components/Sources";
 import { pathForItem, routeForIncoming } from "@/routes/links";
 import { inOwningTab } from "@/routes/nav";
@@ -48,7 +51,6 @@ describe("1.2: the website's sections open the app's pages; a reminder keeps its
     ["https://etviafidei.com/parishes", "/parishes"],
     ["https://etviafidei.com/liturgical-calendar", "/calendar"],
     ["https://etviafidei.com/liturgy/readings?date=2026-12-06", "/calendar"],
-    ["https://etviafidei.com/profile/settings", "/profile"],
     // A notification's own path names the reminder it is for: the page shows Complete.
     ["/prayers/hail-mary?session=r1", "/prayers/hail-mary?session=r1"],
     ["/hours/morning?session=abc_1", "/hours/morning?session=abc_1"],
@@ -69,6 +71,86 @@ describe("1.2: the website's sections open the app's pages; a reminder keeps its
     ["/calendar?session=readings", "/calendar?session=readings"],
     ["/prayers/angelus?session=r1", "/prayers/angelus?session=r1"],
     ["/hours/morning?session=h-morning", "/hours/morning?session=h-morning"],
+  ])("%s → %s", (input, route) => {
+    expect(routeForIncoming(input)).toBe(route);
+  });
+});
+
+describe("1.4: Profile's pages, under the website's addresses and the app's own", () => {
+  it.each([
+    "/profile",
+    "/profile/settings",
+    "/profile/settings/name",
+    "/profile/settings/password",
+    "/profile/settings/email",
+    "/profile/account",
+    "/profile/account/delete",
+    "/profile/account/privacy",
+    "/profile/account/terms",
+    "/profile/goals",
+    "/profile/goals/new",
+    "/profile/goals/cmb1f0c2e0001",
+    "/profile/goals/cmb1f0c2e0001/edit",
+    "/profile/milestones",
+    "/profile/milestones/new",
+  ])("%s opens as itself, by a web address, the app's own and a notification's path", (page) => {
+    expect(routeForIncoming(`https://etviafidei.com${page}`)).toBe(page);
+    expect(routeForIncoming(`viafidei:/${page}`)).toBe(page);
+    // Nothing is prayed there: a reminder's session is never put on it.
+    expect(routeForIncoming(`${page}?session=r1&x=1#top`)).toBe(page);
+    // Its own tab has it, whatever tab is open.
+    expect(inOwningTab(page)).toBe(page === "/profile" ? page : `/(tabs)/(profile)${page}`);
+  });
+
+  it("every one of them is a page the app has", () => {
+    for (const file of [
+      "settings/index",
+      "settings/name",
+      "settings/password",
+      "settings/email",
+      "account/index",
+      "account/delete",
+      "account/privacy",
+      "account/terms",
+      "goals/index",
+      "goals/new",
+      "goals/[id]/index",
+      "goals/[id]/edit",
+      "milestones/index",
+      "milestones/new",
+    ]) {
+      expect(
+        existsSync(join(__dirname, "..", "app", "(tabs)", "(profile)", "profile", `${file}.tsx`)),
+      ).toBe(true);
+    }
+  });
+
+  it.each([
+    // The website's pages that are somewhere else in the app.
+    ["https://etviafidei.com/profile/goals/completed", "/profile/goals?list=completed"],
+    ["https://etviafidei.com/profile/favorites", "/favorites"],
+    ["https://etviafidei.com/profile/journal", "/saved/journals"],
+    ["https://etviafidei.com/terms", "/profile/account/terms"],
+    ["https://etviafidei.com/agreement", "/profile/account/terms"],
+    ["https://etviafidei.com/privacy#part-2", "/profile/account/privacy"],
+    ["https://etviafidei.com/account-deletion", "/profile/account"],
+    // The account pages' addresses up to 1.3.
+    ["viafidei://account", "/profile"],
+    ["viafidei://account/name", "/profile/settings/name"],
+    ["viafidei://account/password", "/profile/settings/password"],
+    ["viafidei://account/verify-email", "/profile/settings/email"],
+    ["viafidei://account/delete", "/profile/account/delete"],
+    ["viafidei://account/agreement-text", "/profile/account/terms"],
+    // A page Profile does not have is Profile; nothing a web link may open is.
+    ["https://etviafidei.com/profile/edit", "/profile"],
+    ["https://etviafidei.com/profile/goals/new/edit", "/profile"],
+    ["https://etviafidei.com/profile/goals/completed/edit", "/profile"],
+    ["https://etviafidei.com/profile/goals/%3Cscript%3E", "/profile"],
+    ["https://etviafidei.com/profile/settings/../../admin", "/profile"],
+    ["viafidei://account/sign-in", "/"],
+    ["viafidei://account/agreement", "/"],
+    ["https://etviafidei.com/constructor/x", "/"],
+    ["https://evil.example/profile/settings", "/"],
   ])("%s → %s", (input, route) => {
     expect(routeForIncoming(input)).toBe(route);
   });

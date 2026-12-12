@@ -6,7 +6,6 @@ export const v12ait: V12ADict = {
   // whole at its largest text (TAB_TITLES_MAX, 42 characters); "La mia parrocchia" and
   // "I miei contenuti" make 47. Sentences name them in quotes («Mia parrocchia»).
   "tabs.myParish": "Mia parrocchia",
-  "tabs.myContent": "Miei contenuti",
   "explore.lockup": "Via Fidei, Home",
   "explore.searchIn": "Cerca in {section}",
   "explore.fact": "{label}: {value}",

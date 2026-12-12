@@ -100,8 +100,8 @@ function AccountGate({ done }: { done: boolean }) {
 
 /**
  * The account screens' group (DESIGN-1.1 §2.6). Signed out they are pages of the landing: Log
- * in and Create account slide in from the right, with Back (and the iOS edge swipe); inside
- * the app (Profile's account management) they stay one modal stack: a sheet on iOS, a
+ * in and Create account slide in from the right, with Back (and the iOS edge swipe); over the
+ * tabs (the Agreement, and what it opens) they stay one modal stack: a sheet on iOS, a
  * slide-up on Android.
  */
 function isAccountRoute(name: string): boolean {

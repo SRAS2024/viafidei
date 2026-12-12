@@ -153,9 +153,9 @@ export default function AgreementScreen() {
     if (working.current) return;
     working.current = true;
     setBusy("leave");
-    // This phone forgets the account whatever the server answers.
-    await signOut().catch(() => undefined);
-    leave(t("account.agreementHeldSignedOut"));
+    // This phone forgets the account whatever the server answers, and the landing says why.
+    await signOut("account.agreementHeldSignedOut").catch(() => undefined);
+    leave();
   };
 
   /** The text could not be loaded: asked for again, the button staying where it is. */

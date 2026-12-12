@@ -1,7 +1,7 @@
 import { useRef, useState, type ComponentRef, type RefObject } from "react";
 import { TextInput, View } from "react-native";
 
-import { announce, announceAfterClosing, type ViewRef } from "@/a11y";
+import { announce, type ViewRef } from "@/a11y";
 import { deleteAccount } from "@/account";
 import { FieldError, fieldA11y, focusField } from "@/account/forms";
 import { accountErrorText } from "@/account/messages";
@@ -9,8 +9,9 @@ import { ApiError } from "@/api/errors";
 import { Button, FormPanel, Notice, Screen, Text, TextField } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
-import { tabsShowing } from "@/onboarding/gate";
 import { useNav } from "@/routes/nav";
+import { usePageNow } from "@/routes/usePageNow";
+import { useAccount } from "@/store/account";
 import { space } from "@/theme/tokens";
 
 /**
@@ -28,7 +29,9 @@ export type DeleteAccountPlace = "tab" | "landing" | "modal";
  *
  * A wrong password announces nothing: the field is cleared and takes the focus, and speaks
  * the error with its name. After the deletion this device keeps nothing of the member's
- * (favorites, My parish, reminders and their notifications, the prayer and audio settings).
+ * (favorites, My parish, reminders and their notifications, the prayer and audio settings),
+ * and the landing takes over and says so (src/account/index.ts, src/onboarding/farewell.ts);
+ * until it has, this page stays as it is, busy.
  */
 export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
   const t = useT();
@@ -38,6 +41,9 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
+  // Asked once at a time: sent again after it worked, it would be refused.
+  const sending = useRef(false);
+  const pageNow = usePageNow();
 
   const refuse = (text: string) => {
     haptics.error();
@@ -46,37 +52,36 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
   };
 
   const run = async () => {
-    if (busy) return;
+    if (sending.current) return;
     setError(null);
     setFieldError(null);
     if (!password) return refuse(t("account.passwordMissing"));
+    sending.current = true;
     setBusy(true);
     announce(t("account.deleting"));
     try {
-      await deleteAccount(password);
+      const deleted = await deleteAccount(password);
       setPassword("");
-      haptics.success();
-      // 1.2: signed out, the landing takes over: from inside (a page of the tab, or the modal)
-      // the gate's exit takes the tabs and whatever stood over them away; from the landing's
-      // Agreement, back to the landing here. While the tabs still show, back to Profile as
-      // before. Either way the outcome is said once the page has settled.
-      if (tabsShowing()) router.dismissTo("/profile");
-      else if (place === "landing") router.dismissTo("/landing");
-      announceAfterClosing(t("account.deleted"));
+      if (deleted) haptics.success();
+      else haptics.error();
+      // From inside (a page of the tab, or the modal) the sign-in wall takes the tabs and
+      // whatever stood over them away by itself (useSignOutExit), once; a page of the landing
+      // (from its Agreement) goes back to it here.
+      if (place === "landing" && !useAccount.getState().user) router.dismissTo("/landing");
     } catch (e) {
-      if (e instanceof ApiError && e.reason === "wrong_password") {
-        setPassword("");
-        refuse(t("site:account.delete.wrongPassword"));
-      } else {
-        haptics.error();
-        setError(
-          e instanceof ApiError && e.status === 429
-            ? t("site:account.rateLimited")
-            : accountErrorText(t, e),
-        );
-      }
-    } finally {
+      sending.current = false;
       setBusy(false);
+      const text =
+        e instanceof ApiError && e.status === 429
+          ? t("site:account.rateLimited")
+          : accountErrorText(t, e);
+      const now = pageNow();
+      if (now === "gone") return announce(text);
+      const wrong = e instanceof ApiError && e.reason === "wrong_password";
+      if (wrong) setPassword("");
+      if (wrong && now === "open") return refuse(text);
+      haptics.error();
+      setError(text);
     }
   };
 
@@ -121,9 +126,12 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
             testID="delete-submit"
             onPress={() => void run()}
           />
+          {/* Once asked, it can no longer be kept from here. */}
           <Button
             variant="secondary"
             label={t("account.keepAccount")}
+            disabled={busy}
+            disabledHint={t("account.deleting")}
             testID="delete-keep"
             onPress={() => router.back()}
           />

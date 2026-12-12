@@ -1,9 +1,6 @@
 import type { S2Dict } from "./en";
 
 export const s2zh: S2Dict = {
-  "profile.yourFaith": "您的信仰",
-  "profile.onWebsite": "在 etviafidei.com 上",
-  "profile.onWebsiteNote": "以下各项会在浏览器中打开 etviafidei.com。请用同一账户在那里登录。",
   "profile.accountManagement": "账户管理",
   "profile.helpAbout": "帮助与关于",
   "profile.photo": "个人头像",
@@ -25,15 +22,10 @@ export const s2zh: S2Dict = {
   "parish.choose.title": "选择您的堂区",
   "parish.choose.lede": "您堂区的页面和网站，就在这里。",
   "parish.nearMe": "我附近的堂区",
-  "parish.changeParish": "更换堂区",
   "parish.cancelChange": "保留我的堂区",
   "parish.nowYours": "{name}现在是您的堂区。",
-  "parish.options": "{name}的堂区选项",
   "parish.page": "堂区页面",
-  "parish.otherParishes": "其他堂区",
-  "parish.emptyRight": "选择一个堂区，即可在这里查看它的页面和网站。",
   "parish.menu.openWebsite": "在浏览器中打开网站",
-  "parish.web.hostLine": "{name}的网站 · {host}",
   "parish.web.loaded": "页面已加载：{title}",
   "parish.web.loadedNoTitle": "网站已加载",
   "parish.web.back": "上一页",
@@ -41,7 +33,6 @@ export const s2zh: S2Dict = {
   "parish.web.reload": "重新载入",
   "parish.web.stop": "停止载入",
   "parish.web.openBrowser": "在浏览器中打开",
-  "parish.web.openBrowserHint": "在 Via Fidei 之外打开 {host}。",
   "parish.web.none": "此堂区尚未列出网站。",
   "parish.web.cantShow": "此堂区的网站无法在应用中显示。",
   "parish.web.elsewhere": "此堂区的网站位于 {host}，会在浏览器中打开。",
@@ -49,6 +40,5 @@ export const s2zh: S2Dict = {
   "parish.web.tryAgain": "重试",
   "parish.web.downloading": "正在浏览器中打开文件…",
   "parish.web.lackPermission": "文件会在浏览器中打开。",
-  "parish.web.toolbar": "网站控制",
   "parish.mapCredit": "地图数据 © OpenStreetMap 贡献者",
 };

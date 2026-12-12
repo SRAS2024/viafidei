@@ -9,9 +9,6 @@ export const v12een = {
   "myParish.backHint": "Asks whether to change or remove this as your parish.",
   "myParish.manage": "Change or remove parish",
   "myParish.removed": "{name} is no longer your parish.",
-  "profilePage.settingsHint": "Goes to Settings, further down this page.",
-  "profilePage.remindersDownloads": "Reminders and downloads",
-  "profilePage.remindersHint": "Opens My Content.",
   "profilePage.version": "Version {version}",
   "profilePage.appName": "Via Fidei - The Way of Faith",
 } as const;

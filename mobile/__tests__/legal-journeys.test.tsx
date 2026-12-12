@@ -214,6 +214,11 @@ describe("inside the app", () => {
     await at(r, "/landing");
     expect(useAccount.getState().user).toBeNull();
     expect(screen.queryByTestId("screen-agreement")).toBeNull();
+    expect(
+      await screen.findByText(
+        "You're logged out. Agree to the Terms & Conditions when you log in to use your account.",
+      ),
+    ).toBeTruthy();
   });
 
   it("a later version that needs no new agreement is told over the tabs, once, and Read opens it", async () => {

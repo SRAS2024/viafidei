@@ -1,7 +1,7 @@
 import { useRef, useState, type ComponentRef } from "react";
 import { TextInput } from "react-native";
 
-import { announceAfterClosing } from "@/a11y";
+import { announce, announceAfterClosing } from "@/a11y";
 import { saveName } from "@/account";
 import { FieldError, fieldA11y, focusField } from "@/account/forms";
 import { accountErrorText } from "@/account/messages";
@@ -10,8 +10,9 @@ import { Button, FormPanel, Notice, Screen, TextField } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { useNav } from "@/routes/nav";
+import { usePageNow } from "@/routes/usePageNow";
 import { useAccount } from "@/store/account";
-import { heldForAgreement } from "@/sync/account";
+import { saidElsewhere } from "@/sync/account";
 
 /**
  * Profile settings → Name (PATCH /me): the first and last name the website's profile shows too.
@@ -29,6 +30,9 @@ export function ChangeName({ place }: { place: "stack" | "modal" }) {
   const [field, setField] = useState<{ which: "first" | "last"; text: string } | null>(null);
   const firstRef = useRef<ComponentRef<typeof TextInput>>(null);
   const lastRef = useRef<ComponentRef<typeof TextInput>>(null);
+  // One save at a time: a second press before the page is drawn again sends nothing more.
+  const saving = useRef(false);
+  const pageNow = usePageNow();
 
   const refuse = (which: "first" | "last", text: string) => {
     haptics.error();
@@ -37,25 +41,29 @@ export function ChangeName({ place }: { place: "stack" | "modal" }) {
   };
 
   const save = async () => {
-    if (busy) return;
+    if (saving.current) return;
     setError(null);
     setField(null);
     if (!first.trim()) return refuse("first", t("account.name.required"));
     if (!last.trim()) return refuse("last", t("account.name.required"));
+    saving.current = true;
     setBusy(true);
     try {
       await saveName(first, last);
       haptics.success();
-      router.back();
+      if (pageNow() === "open") router.back();
       announceAfterClosing(t("account.saved"));
     } catch (e) {
-      if (e instanceof ApiError && e.reason === "placeholder_name") {
-        refuse("first", t("account.error.placeholderName"));
-      } else if (!heldForAgreement(e)) {
-        haptics.error();
-        setError(accountErrorText(t, e));
-      }
+      if (saidElsewhere(e)) return;
+      const placeholder = e instanceof ApiError && e.reason === "placeholder_name";
+      const text = placeholder ? t("account.error.placeholderName") : accountErrorText(t, e);
+      const now = pageNow();
+      if (now === "gone") return announce(text);
+      if (placeholder && now === "open") return refuse("first", text);
+      haptics.error();
+      setError(text);
     } finally {
+      saving.current = false;
       setBusy(false);
     }
   };

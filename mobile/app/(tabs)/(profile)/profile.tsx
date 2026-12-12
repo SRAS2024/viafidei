@@ -2,8 +2,9 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { announceAfterClosing, type ViewRef } from "@/a11y";
+import type { ViewRef } from "@/a11y";
 import { refreshMe, signOut } from "@/account";
+import { useMember, type Member } from "@/account/useMember";
 import { Button, Screen, Text } from "@/components";
 import { MenuRows } from "@/explore/MenuRows";
 import { haptics } from "@/feedback/haptics";
@@ -11,15 +12,12 @@ import { useT } from "@/i18n";
 import { Avatar } from "@/profile/Avatar";
 import { PrayerStreak } from "@/profile/PrayerStreak";
 import { useNav } from "@/routes/nav";
-import { useAccount, type AccountState } from "@/store/account";
 import { space } from "@/theme/tokens";
 
 /** The website's photo on its profile page (5.5rem). */
 const AVATAR = 88;
 /** Log in and Create account keep a comfortable width on a tablet. */
 const BUTTON_MAX = 400;
-
-type Member = NonNullable<AccountState["user"]>;
 
 /**
  * Profile (1.4, the owner; design D1): the member's photo (change or remove), their name, the
@@ -29,18 +27,17 @@ type Member = NonNullable<AccountState["user"]>;
  * (app/(tabs)/(profile)/profile/…), where Back brings the screen reader to the row pressed.
  *
  * The screen reader starts on the name, the page's heading. Log out is a button: it signs out
- * at once, and the landing takes over.
+ * at once, and the landing takes over and says so (src/onboarding/farewell.ts). Until it has,
+ * the page stays as it is, its Log out busy.
  */
 export default function ProfileScreen() {
-  const user = useAccount((a) => a.user);
+  const user = useMember();
   useFocusEffect(
     useCallback(() => {
       void refreshMe();
     }, []),
   );
-  // Two different screens, so signing out (or deleting the account) redraws a new one and
-  // the screen reader lands on its heading.
-  return user ? <SignedIn key="in" user={user} /> : <SignedOut key="out" />;
+  return user ? <SignedIn user={user} /> : <SignedOut />;
 }
 
 function SignedIn({ user }: { user: Member }) {
@@ -54,11 +51,7 @@ function SignedIn({ user }: { user: Member }) {
     if (leaving) return;
     setLeaving(true);
     haptics.light();
-    void signOut().then(() => {
-      // What follows is drawn and its heading takes the screen reader (450 ms); then the
-      // outcome is said.
-      announceAfterClosing(t("account.signedOut"));
-    });
+    void signOut("account.signedOut");
   };
 
   return (
@@ -132,8 +125,9 @@ function SignedIn({ user }: { user: Member }) {
 }
 
 /**
- * Signed out (a moment after Log out or Delete account, before the landing takes over): no
- * cathedral (that welcome is the landing's), Log in and Create account.
+ * Nobody signed in when the page opened (the sign-in wall lets nobody here without an account,
+ * so this is only for a login that ended in that very moment): no cathedral, which is the
+ * landing's welcome; Log in and Create account.
  */
 function SignedOut() {
   const t = useT();

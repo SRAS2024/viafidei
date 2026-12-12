@@ -18,7 +18,6 @@ export const s3tl: S3Dict = {
   "player.praying": "Nagdarasal",
   "player.paused": "Nakahinto sandali",
   "player.preparing": "Inihahanda",
-  "hub.searchField": "Maghanap ng mga panalangin, santo at iba pa",
   "liturgy.rank.solemnity": "Dakilang Kapistahan",
   "liturgy.rank.feast": "Kapistahan",
   "liturgy.rank.memorial": "Paggunita",

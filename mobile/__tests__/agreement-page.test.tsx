@@ -19,6 +19,7 @@ import type {
 } from "@/api/account";
 import { ApiError } from "@/api/errors";
 import { translate, type MessageKey } from "@/i18n";
+import { useFarewell } from "@/onboarding/farewell";
 import { resetGate, useGate } from "@/onboarding/gate";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
@@ -222,6 +223,7 @@ beforeEach(async () => {
   resetGate();
   useAccount.setState({ user: EMMA, agreementRequired: true, previous: null });
   useTerms.setState({ standing: null, told: [] });
+  useFarewell.setState({ line: null, said: false });
   standing(null);
   said = jest
     .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
@@ -625,10 +627,10 @@ describe("the text cannot be loaded", () => {
 });
 
 describe("Not now, and Delete my account instead", () => {
-  const LEFT =
-    "You're logged out. Agree to the Terms & Conditions when you log in to use your account.";
+  /** The landing draws the sentence and says it, once (farewell.ts): the page itself says nothing. */
+  const LEFT = { line: "account.agreementHeldSignedOut", said: false };
 
-  it("Not now logs this phone out once, whatever the server answers, and says what that means", async () => {
+  it("Not now logs this phone out once, whatever the server answers, and the landing says what that means", async () => {
     mockApi.logout.mockImplementationOnce(async () => {
       throw offline();
     });
@@ -638,9 +640,9 @@ describe("Not now, and Delete my account instead", () => {
     expect(useAccount.getState().user).toBeNull();
     // Opened on the landing: back to it.
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
-    expect(heard()).toEqual([]);
+    expect(useFarewell.getState()).toEqual(LEFT);
     await pass(750);
-    expect(heard()).toEqual([LEFT]);
+    expect(heard()).toEqual([]);
     expect(mockServer.accepted).toEqual([]);
   });
 
@@ -650,8 +652,9 @@ describe("Not now, and Delete my account instead", () => {
     await press("agreement-not-now");
     expect(useAccount.getState().user).toBeNull();
     expect(mockRouter.back).not.toHaveBeenCalled();
+    expect(useFarewell.getState()).toEqual(LEFT);
     await pass(750);
-    expect(heard()).toEqual([LEFT]);
+    expect(heard()).toEqual([]);
   });
 
   it("Delete asks first, then opens the password page over this one", async () => {

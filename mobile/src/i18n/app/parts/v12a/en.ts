@@ -7,7 +7,6 @@
 export const v12aen = {
   "tabs.explore": "Explore",
   "tabs.myParish": "My Parish",
-  "tabs.myContent": "My Content",
   "explore.lockup": "Via Fidei, Home",
   "explore.searchIn": "Search {section}",
   "explore.fact": "{label}: {value}",

@@ -86,6 +86,16 @@ export function heldForAgreement(e: unknown): boolean {
   return true;
 }
 
+/**
+ * A refused account write whose reason is said by the page that takes over, so the screen that
+ * asked says nothing of its own: the Agreement, as above, or the landing, when the server had
+ * ended the login (src/onboarding/farewell.ts).
+ */
+export function saidElsewhere(e: unknown): boolean {
+  if (heldForAgreement(e)) return true;
+  return e instanceof ApiError && e.status === 401 && useAccount.getState().user === null;
+}
+
 /** Pure and tested: the favorites after merging the account's list with this phone's. */
 export function mergeFavorites(
   local: Favorite[],

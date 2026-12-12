@@ -26,7 +26,7 @@ jest.mock("@/account", () => ({
   setProfilePhoto: (b64: string) => mockSet(b64),
   removeProfilePhoto: () => mockRemove(),
 }));
-jest.mock("@/sync/account", () => ({ heldForAgreement: () => false }));
+jest.mock("@/sync/account", () => ({ saidElsewhere: () => false }));
 jest.mock("expo-network", () => ({
   addNetworkStateListener: () => ({ remove: () => undefined }),
   getNetworkStateAsync: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),

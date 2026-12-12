@@ -18,7 +18,6 @@ export const s3vi: S3Dict = {
   "player.praying": "Đang đọc kinh",
   "player.paused": "Đã tạm dừng",
   "player.preparing": "Đang chuẩn bị",
-  "hub.searchField": "Tìm kinh nguyện, các thánh và hơn nữa",
   "liturgy.rank.solemnity": "Lễ trọng",
   "liturgy.rank.feast": "Lễ kính",
   "liturgy.rank.memorial": "Lễ nhớ",

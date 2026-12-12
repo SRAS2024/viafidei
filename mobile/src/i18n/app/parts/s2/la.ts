@@ -1,10 +1,6 @@
 import type { S2Dict } from "./en";
 
 export const s2la: S2Dict = {
-  "profile.yourFaith": "Fides tua",
-  "profile.onWebsite": "In etviafidei.com",
-  "profile.onWebsiteNote":
-    "Haec etviafidei.com in navigatro aperiunt. Ibi eadem ratione ingredere.",
   "profile.accountManagement": "Rationis administratio",
   "profile.helpAbout": "Auxilium et notitia",
   "profile.photo": "Imago tua",
@@ -27,15 +23,10 @@ export const s2la: S2Dict = {
   "parish.choose.title": "Paroeciam tuam elige",
   "parish.choose.lede": "Pagina et situs paroeciae tuae, hic ipse.",
   "parish.nearMe": "Paroeciae prope me",
-  "parish.changeParish": "Paroeciam muta",
   "parish.cancelChange": "Paroeciam meam serva",
   "parish.nowYours": "{name} nunc paroecia tua est.",
-  "parish.options": "Optiones paroeciae {name}",
   "parish.page": "Pagina paroeciae",
-  "parish.otherParishes": "Aliae paroeciae",
-  "parish.emptyRight": "Paroeciam elige ut hic eius paginam et situm videas.",
   "parish.menu.openWebsite": "Situm in navigatro aperi",
-  "parish.web.hostLine": "Situs: {name} · {host}",
   "parish.web.loaded": "Pagina onerata: {title}",
   "parish.web.loadedNoTitle": "Situs oneratus",
   "parish.web.back": "Pagina prior",
@@ -43,7 +34,6 @@ export const s2la: S2Dict = {
   "parish.web.reload": "Iterum onera",
   "parish.web.stop": "Onerare desine",
   "parish.web.openBrowser": "In navigatro aperi",
-  "parish.web.openBrowserHint": "{host} extra Via Fidei aperit.",
   "parish.web.none": "Nullus adhuc situs huic paroeciae indicatur.",
   "parish.web.cantShow": "Situs huius paroeciae in applicatione ostendi non potest.",
   "parish.web.elsewhere": "Situs huius paroeciae in {host} est, qui in navigatro aperitur.",
@@ -51,6 +41,5 @@ export const s2la: S2Dict = {
   "parish.web.tryAgain": "Iterum conare",
   "parish.web.downloading": "Fasciculus in navigatro aperitur…",
   "parish.web.lackPermission": "Fasciculus in navigatro aperitur.",
-  "parish.web.toolbar": "Moderamina situs",
   "parish.mapCredit": "Data tabulae geographicae © collaboratores OpenStreetMap",
 };

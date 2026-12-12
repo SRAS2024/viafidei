@@ -8,11 +8,23 @@ export class ApiError extends Error {
   readonly retryAfter?: number;
   /** A wrong email code: the tries the account's live codes still allow (§7.6). */
   readonly triesLeft?: number;
+  /**
+   * The server certainly did not do what was asked: the member's login could not be renewed
+   * first, so the request never went out. Without this, a request that got no answer may have
+   * been done all the same.
+   */
+  readonly notSent: boolean;
 
   constructor(
     code: ApiErrorCode,
     status: number,
-    opts: { reason?: string; retryAfter?: number; message?: string; triesLeft?: number } = {},
+    opts: {
+      reason?: string;
+      retryAfter?: number;
+      message?: string;
+      triesLeft?: number;
+      notSent?: boolean;
+    } = {},
   ) {
     super(opts.message ?? code);
     this.name = "ApiError";
@@ -21,6 +33,7 @@ export class ApiError extends Error {
     this.reason = opts.reason;
     this.retryAfter = opts.retryAfter;
     this.triesLeft = opts.triesLeft;
+    this.notSent = opts.notSent ?? false;
   }
 }
 

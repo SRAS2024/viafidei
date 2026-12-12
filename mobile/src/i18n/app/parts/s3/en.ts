@@ -22,7 +22,6 @@ export const s3en = {
   "player.praying": "Praying",
   "player.paused": "Paused",
   "player.preparing": "Preparing",
-  "hub.searchField": "Search prayers, saints and more",
   "liturgy.rank.solemnity": "Solemnity",
   "liturgy.rank.feast": "Feast",
   "liturgy.rank.memorial": "Memorial",

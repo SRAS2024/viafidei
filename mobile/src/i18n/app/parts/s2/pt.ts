@@ -1,9 +1,6 @@
 import type { S2Dict } from "./en";
 
 export const s2pt: S2Dict = {
-  "profile.yourFaith": "Sua fé",
-  "profile.onWebsite": "No etviafidei.com",
-  "profile.onWebsiteNote": "Estes abrem o etviafidei.com no navegador. Entre lá com a mesma conta.",
   "profile.accountManagement": "Gerenciamento da conta",
   "profile.helpAbout": "Ajuda e informações",
   "profile.photo": "Foto do perfil",
@@ -26,15 +23,10 @@ export const s2pt: S2Dict = {
   "parish.choose.title": "Escolha sua paróquia",
   "parish.choose.lede": "A página e o site da sua paróquia, aqui mesmo.",
   "parish.nearMe": "Paróquias perto de mim",
-  "parish.changeParish": "Trocar de paróquia",
   "parish.cancelChange": "Manter minha paróquia",
   "parish.nowYours": "{name} agora é a sua paróquia.",
-  "parish.options": "Opções da paróquia {name}",
   "parish.page": "Página da paróquia",
-  "parish.otherParishes": "Outras paróquias",
-  "parish.emptyRight": "Escolha uma paróquia para ver aqui a página e o site dela.",
   "parish.menu.openWebsite": "Abrir o site no navegador",
-  "parish.web.hostLine": "Site de {name} · {host}",
   "parish.web.loaded": "Página carregada: {title}",
   "parish.web.loadedNoTitle": "Site carregado",
   "parish.web.back": "Página anterior",
@@ -42,7 +34,6 @@ export const s2pt: S2Dict = {
   "parish.web.reload": "Recarregar",
   "parish.web.stop": "Parar de carregar",
   "parish.web.openBrowser": "Abrir no navegador",
-  "parish.web.openBrowserHint": "Abre {host} fora do Via Fidei.",
   "parish.web.none": "Ainda não há um site para esta paróquia.",
   "parish.web.cantShow": "O site desta paróquia não pode ser mostrado no app.",
   "parish.web.elsewhere": "O site desta paróquia está em {host}, que abre no navegador.",
@@ -50,6 +41,5 @@ export const s2pt: S2Dict = {
   "parish.web.tryAgain": "Tentar novamente",
   "parish.web.downloading": "Abrindo o arquivo no navegador…",
   "parish.web.lackPermission": "O arquivo abre no navegador.",
-  "parish.web.toolbar": "Controles do site",
   "parish.mapCredit": "Dados do mapa © colaboradores do OpenStreetMap",
 };

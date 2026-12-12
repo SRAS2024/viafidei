@@ -994,8 +994,25 @@ describe("the sign-in wall, on the app", () => {
     expect(useAccount.getState().user).toBeNull();
   });
 
+  /**
+   * 1.4: the landing itself says what happened to the login, above Log in, and the screen
+   * reader says it once (farewell.test.tsx has the details).
+   */
+  async function landingSays(key: "account.deleted" | "account.signedOut", earlier: number) {
+    const text = translate("en", key);
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect(screen.getByTestId("landing-farewell").props.children).toBe(text);
+    await waitFor(() => expect(said().slice(earlier)).toContain(text), { timeout: 3000 });
+    expect(
+      said()
+        .slice(earlier)
+        .filter((s) => s === text),
+    ).toHaveLength(1);
+  }
+
   it("Delete account used as a member would (password, Delete): the landing alone; the outcome said", async () => {
     await device({ saved: mockEmma, kept: true, firstEntryDone: true, still: false });
+    const earlier = said().length;
     const r = await renderRouter(APP, { initialUrl: "/" });
     await waitFor(() => expect(tabsShowing()).toBe(true));
     await act(async () => {
@@ -1010,14 +1027,13 @@ describe("the sign-in wall, on the app", () => {
     await waitFor(() => expect(r.getPathname()).toBe("/landing"));
     expect(rootStack(r)).toEqual(["landing"]);
     expect(useAccount.getState().user).toBeNull();
-    expect(screen.getByTestId("landing-skip", { includeHiddenElements: true })).toBeTruthy();
-    await waitFor(() => expect(said()).toContain(translate("en", "account.deleted")), {
-      timeout: 3000,
-    });
+    await fireEvent.press(screen.getByTestId("landing-skip", { includeHiddenElements: true }));
+    await landingSays("account.deleted", earlier);
   });
 
   it("Delete account from the landing's Agreement (signed in, before the doors): back to the landing", async () => {
     await device({ location: DENIED, notifications: DENIED });
+    const earlier = said().length;
     const r = await renderRouter(APP, { initialUrl: "/" });
     await fireEvent.press(await screen.findByRole("button", { name: "Log in" }));
     await waitFor(() => expect(r.getPathname()).toBe("/account/sign-in"));
@@ -1038,9 +1054,7 @@ describe("the sign-in wall, on the app", () => {
     expect(rootStack(r)).toEqual(["landing"]);
     expect(useAccount.getState().user).toBeNull();
     expect(await screen.findByRole("button", { name: "Log in" })).toBeTruthy();
-    await waitFor(() => expect(said()).toContain(translate("en", "account.deleted")), {
-      timeout: 3000,
-    });
+    await landingSays("account.deleted", earlier);
   });
 
   it("after Create account: the doors and the welcome first, then the code page as Profile's modal", async () => {
@@ -1066,6 +1080,7 @@ describe("the sign-in wall, on the app", () => {
 
   it("Log out pressed in Profile: the landing alone; the outcome said", async () => {
     await device({ saved: mockEmma, kept: true, firstEntryDone: true, still: false });
+    const earlier = said().length;
     const r = await renderRouter(APP, { initialUrl: "/" });
     await waitFor(() => expect(tabsShowing()).toBe(true));
     await act(async () => {
@@ -1076,10 +1091,8 @@ describe("the sign-in wall, on the app", () => {
     await waitFor(() => expect(r.getPathname()).toBe("/landing"));
     expect(rootStack(r)).toEqual(["landing"]);
     expect(useAccount.getState().user).toBeNull();
-    expect(screen.getByTestId("landing-skip", { includeHiddenElements: true })).toBeTruthy();
-    await waitFor(() => expect(said()).toContain(translate("en", "account.signedOut")), {
-      timeout: 3000,
-    });
+    await fireEvent.press(screen.getByTestId("landing-skip", { includeHiddenElements: true }));
+    await landingSays("account.signedOut", earlier);
   });
 
   it("other suites can open the app signed in, on the tabs (signedInForTests)", async () => {
@@ -1128,7 +1141,7 @@ describe("the sign-in wall, on the app", () => {
     let showing: boolean | null = null;
     await act(async () => {
       await deleteAccount("a-password");
-      // What the page asks before it goes back to Profile (stream E): the tabs are going.
+      // The tabs are going from that moment: a link that arrives now waits for the next ones.
       showing = tabsShowing();
     });
     expect(showing).toBe(false);
