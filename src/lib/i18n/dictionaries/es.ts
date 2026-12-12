@@ -796,6 +796,7 @@ export const es: Dict = {
   "profile.journal.deleteConfirm": "¿Eliminar esta entrada? No se puede deshacer.",
   "profile.journal.deleteTitle": "Eliminar entrada",
   "profile.journal.deleteBody": "¿Eliminar «{name}»? No se puede deshacer.",
+  "profile.avatar.name": "Foto de perfil",
   "profile.avatar.editTooltip": "Cambiar foto",
   "profile.avatar.saving": "Guardando foto…",
   "profile.avatar.saved": "Foto guardada",

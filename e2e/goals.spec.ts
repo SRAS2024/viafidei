@@ -281,7 +281,7 @@ test("at 200% text on a narrow phone every word stays in its button, in German",
     return page.evaluate(() => {
       const found: string[] = [];
       for (const button of document.querySelectorAll(
-        "main :is(.vf-btn, .vf-chip, .vf-link-danger)",
+        "main :is(.vf-btn, .vf-chip, .vf-link-danger, .vf-dash-link)",
       )) {
         const edge = button.getBoundingClientRect();
         const words = document.createRange();
@@ -302,5 +302,12 @@ test("at 200% text on a narrow phone every word stays in its button, in German",
 
   await page.goto("/profile/milestones");
   await expect(page.getByRole("button", { name: "Taufe" })).toBeVisible();
+  expect(await outside()).toEqual({ found: [], sideways: 0 });
+
+  // The profile leads here, and asks for the address to be verified: a longer button still.
+  await page.goto("/profile");
+  await expect(
+    page.getByRole("button", { name: "Bestätigungs-E-Mail erneut senden" }),
+  ).toBeVisible();
   expect(await outside()).toEqual({ found: [], sideways: 0 });
 });

@@ -167,6 +167,7 @@ export default async function ProfilePage() {
           editable
           tooltip={t("profile.avatar.editTooltip")}
           labels={{
+            name: t("profile.avatar.name"),
             saving: t("profile.avatar.saving"),
             saved: t("profile.avatar.saved"),
             error: t("profile.avatar.error"),
@@ -205,7 +206,7 @@ export default async function ProfilePage() {
         </div>
       </section>
 
-      <div className="vf-dash-frame">
+      <div className="vf-dash-frame vf-fit-words">
         <div className="vf-dash">
           {sections.map((section) => (
             <section key={section.key} className="vf-panel">

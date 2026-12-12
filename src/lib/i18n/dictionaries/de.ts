@@ -793,6 +793,7 @@ export const de: Dict = {
     "Diesen Eintrag löschen? Das kann nicht rückgängig gemacht werden.",
   "profile.journal.deleteTitle": "Eintrag löschen",
   "profile.journal.deleteBody": "„{name}“ löschen? Das kann nicht rückgängig gemacht werden.",
+  "profile.avatar.name": "Profilbild",
   "profile.avatar.editTooltip": "Foto ändern",
   "profile.avatar.saving": "Foto wird gespeichert…",
   "profile.avatar.saved": "Foto gespeichert",

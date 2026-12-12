@@ -743,6 +743,7 @@ export const zh: Dict = {
   "profile.journal.deleteConfirm": "删除这条记录？此操作无法撤销。",
   "profile.journal.deleteTitle": "删除记录",
   "profile.journal.deleteBody": "删除“{name}”？此操作无法撤销。",
+  "profile.avatar.name": "头像",
   "profile.avatar.editTooltip": "更换照片",
   "profile.avatar.saving": "正在保存照片…",
   "profile.avatar.saved": "照片已保存",

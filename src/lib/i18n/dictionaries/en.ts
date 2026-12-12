@@ -476,6 +476,7 @@ const profile: Dict = {
   "profile.journal.draftBack": "Your unsaved writing is back, as you left it. It is not saved yet.",
   "profile.journal.leaveWarning":
     "What you are writing is not saved yet. If you leave, it is kept in this tab and comes back when you return to this page. Leave now?",
+  "profile.avatar.name": "Profile photo",
   "profile.avatar.editTooltip": "Change photo",
   "profile.avatar.saving": "Saving photo…",
   "profile.avatar.saved": "Photo saved",

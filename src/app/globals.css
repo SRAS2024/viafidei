@@ -3977,6 +3977,13 @@
     border-inline-start-color: var(--error-ink);
   }
 
+  /* Enlarged text on a phone, as for a message's button below: the longest word of a label
+     ("weryfikacyjny") stays inside its button, and a longer one is divided. */
+  .vf-notice .vf-btn {
+    font-size: min(0.875rem, 6.5vw);
+    overflow-wrap: break-word;
+  }
+
   /* /verify-email: where the email went, the code field, and Resend under a rule. */
   .vf-verify-lead {
     margin-bottom: 1rem;
@@ -4519,6 +4526,33 @@
     bottom: -2%;
   }
 
+  /* The round control is small on the photo's edge; what answers a finger is 44px. */
+  .vf-avatar-edit::before {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc(50% - 22px));
+    border-radius: 9999px;
+  }
+
+  /* Its words end where the control does and wrap over the photo. Centred on the control,
+     on one line, they reached past a phone's edge at enlarged text and the page went
+     sideways, seen or not. */
+  .vf-avatar-edit.vf-tooltip[data-tooltip]::after {
+    right: 0;
+    left: auto;
+    width: max-content;
+    max-width: min(14rem, 60vw);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+    transform: translateY(2px);
+  }
+
+  .vf-avatar-edit.vf-tooltip:hover::after,
+  .vf-avatar-edit.vf-tooltip:focus-visible::after {
+    transform: translateY(0);
+  }
+
   /* A touch screen has no hover, so the control has to show by itself. */
   @media (hover: none) {
     .vf-avatar-edit {
@@ -4641,14 +4675,18 @@
     border-radius: var(--radius-control);
   }
 
-  /* Goals and milestones at enlarged text: a word wider than its card is divided there,
-     rather than leave its button or push the page sideways. German divides it with a
-     hyphen, and only a long one: "Wiederher-stellen", at 200% on a 320 screen. */
+  /* The profile, goals and milestones at enlarged text: a word wider than its card is
+     divided there, rather than leave its button or push the page sideways. German divides it
+     with a hyphen, and only a long one: "Wiederher-stellen", at 200% on a 320 screen. */
   .vf-fit-words {
     overflow-wrap: anywhere;
   }
 
-  .vf-fit-words :is(.vf-btn, .vf-label, .vf-eyebrow, .vf-fineprint):is(:lang(de), :lang(la)) {
+  .vf-fit-words
+    :is(.vf-btn, .vf-label, .vf-eyebrow, .vf-fineprint, .vf-dash-link, .vf-subhead):is(
+      :lang(de),
+      :lang(la)
+    ) {
     overflow-wrap: anywhere;
     hyphens: auto;
     hyphenate-limit-chars: 10 5 5;

@@ -791,6 +791,7 @@ export const pl: Dict = {
   "profile.journal.deleteConfirm": "Usunąć ten wpis? Tego nie można cofnąć.",
   "profile.journal.deleteTitle": "Usuń wpis",
   "profile.journal.deleteBody": "Usunąć „{name}”? Tego nie można cofnąć.",
+  "profile.avatar.name": "Zdjęcie profilowe",
   "profile.avatar.editTooltip": "Zmień zdjęcie",
   "profile.avatar.saving": "Zapisywanie zdjęcia…",
   "profile.avatar.saved": "Zdjęcie zapisane",

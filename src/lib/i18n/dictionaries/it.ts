@@ -787,6 +787,7 @@ export const it: Dict = {
   "profile.journal.deleteConfirm": "Eliminare questa voce? L’operazione non si può annullare.",
   "profile.journal.deleteTitle": "Elimina la voce",
   "profile.journal.deleteBody": "Eliminare «{name}»? L’operazione non si può annullare.",
+  "profile.avatar.name": "Foto del profilo",
   "profile.avatar.editTooltip": "Cambia foto",
   "profile.avatar.saving": "Salvataggio della foto…",
   "profile.avatar.saved": "Foto salvata",

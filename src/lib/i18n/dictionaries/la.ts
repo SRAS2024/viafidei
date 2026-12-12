@@ -782,6 +782,7 @@ export const la: Dict = {
   "profile.journal.deleteConfirm": "Visne hoc scriptum delere? Id revocari non potest.",
   "profile.journal.deleteTitle": "Scriptum dele",
   "profile.journal.deleteBody": "Visne «{name}» delere? Hoc revocari non potest.",
+  "profile.avatar.name": "Imago tua",
   "profile.avatar.editTooltip": "Imaginem muta",
   "profile.avatar.saving": "Imago servatur…",
   "profile.avatar.saved": "Imago servata",

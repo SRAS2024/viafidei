@@ -772,6 +772,7 @@ export const vi: Dict = {
   "profile.journal.deleteConfirm": "Xóa bài viết này? Không thể hoàn tác.",
   "profile.journal.deleteTitle": "Xóa bài viết",
   "profile.journal.deleteBody": "Xóa “{name}”? Không thể hoàn tác.",
+  "profile.avatar.name": "Ảnh hồ sơ",
   "profile.avatar.editTooltip": "Đổi ảnh",
   "profile.avatar.saving": "Đang lưu ảnh…",
   "profile.avatar.saved": "Đã lưu ảnh",

@@ -785,6 +785,7 @@ export const pt: Dict = {
   "profile.journal.deleteConfirm": "Excluir esta anotação? Não é possível desfazer.",
   "profile.journal.deleteTitle": "Excluir anotação",
   "profile.journal.deleteBody": "Excluir “{name}”? Não é possível desfazer.",
+  "profile.avatar.name": "Foto de perfil",
   "profile.avatar.editTooltip": "Trocar foto",
   "profile.avatar.saving": "Salvando a foto…",
   "profile.avatar.saved": "Foto salva",

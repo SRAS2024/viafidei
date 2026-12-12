@@ -800,6 +800,7 @@ export const fr: Dict = {
   "profile.journal.deleteConfirm": "Supprimer cette entrée ? Cette action est irréversible.",
   "profile.journal.deleteTitle": "Supprimer l’entrée",
   "profile.journal.deleteBody": "Supprimer « {name} » ? Cette action est irréversible.",
+  "profile.avatar.name": "Photo de profil",
   "profile.avatar.editTooltip": "Changer de photo",
   "profile.avatar.saving": "Enregistrement de la photo…",
   "profile.avatar.saved": "Photo enregistrée",

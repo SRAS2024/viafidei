@@ -794,6 +794,7 @@ export const tl: Dict = {
   "profile.journal.deleteConfirm": "Burahin ang talang ito? Hindi na ito maibabalik.",
   "profile.journal.deleteTitle": "Burahin ang tala",
   "profile.journal.deleteBody": "Burahin ang “{name}”? Hindi na ito maibabalik.",
+  "profile.avatar.name": "Larawan sa profile",
   "profile.avatar.editTooltip": "Palitan ang larawan",
   "profile.avatar.saving": "Sine-save ang larawan…",
   "profile.avatar.saved": "Na-save ang larawan",

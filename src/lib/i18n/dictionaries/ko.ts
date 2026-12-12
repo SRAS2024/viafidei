@@ -761,6 +761,7 @@ export const ko: Dict = {
   "profile.journal.deleteConfirm": "이 글을 삭제할까요? 되돌릴 수 없습니다.",
   "profile.journal.deleteTitle": "글 삭제",
   "profile.journal.deleteBody": "“{name}”을(를) 삭제할까요? 되돌릴 수 없습니다.",
+  "profile.avatar.name": "프로필 사진",
   "profile.avatar.editTooltip": "사진 변경",
   "profile.avatar.saving": "사진 저장 중…",
   "profile.avatar.saved": "사진을 저장했습니다",
