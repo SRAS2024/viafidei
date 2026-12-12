@@ -11,7 +11,7 @@ export const s3vi: S3Dict = {
   "calendar.weekOf": "Tuần từ {date}",
   "calendar.date": "Ngày",
   "calendar.dayAdjustHint": "Vuốt lên hoặc xuống để đổi ngày.",
-  "player.voiceAndSpeed": "Giọng và tốc độ",
+  "player.voiceAndSpeed": "Giọng đọc và tốc độ",
   "player.nowPraying": "Đang cầu nguyện",
   "player.openPrayer": "Mở kinh nguyện",
   "player.praying": "Đang đọc kinh",

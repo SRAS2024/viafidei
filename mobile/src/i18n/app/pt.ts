@@ -187,7 +187,7 @@ const base: BaseDict = {
     "Você está offline e o áudio desta oração não foi baixado. Baixe-o em Perfil, Downloads, para rezar offline.",
   "profile.audioNoteLive": "A voz e a velocidade são usadas sempre que você reza junto.",
   "reminders.denied":
-    "As notificações do Via Fidei estão desativadas. Ative-as nas configurações do dispositivo para receber lembretes.",
+    "As notificações do Via Fidei estão desativadas. Ative-as nos Ajustes do dispositivo para receber lembretes.",
   "reminders.readings.detail":
     "Todos os dias às {time}, com as leituras do dia da sua Igreja. Enquanto estiver ativo, baixa uma semana por vez.",
   "reminders.readings.saved": "Leituras salvas neste dispositivo para {count} dias.",

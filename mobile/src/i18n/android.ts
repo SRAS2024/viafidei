@@ -40,6 +40,9 @@ export const ANDROID_WORDS: Partial<Record<Locale, Partial<Record<AppKey, string
     "parishes.mapsSearchHint": "Sucht diesen Ort in Google Maps.",
   },
   pt: {
+    "onboarding.changeLater": "Você pode mudar isso depois nas configurações do dispositivo.",
+    "reminders.denied":
+      "As notificações do Via Fidei estão desativadas. Ative-as nas configurações do dispositivo para receber lembretes.",
     "parish.openSettings": "Abrir configurações",
     "parish.directionsHint": "Abre o Google Maps.",
     "parishes.mapsSearch": "Buscar no Google Maps",

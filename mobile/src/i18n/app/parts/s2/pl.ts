@@ -34,7 +34,7 @@ export const s2pl: S2Dict = {
   "parish.web.reload": "Odśwież",
   "parish.web.stop": "Zatrzymaj wczytywanie",
   "parish.web.openBrowser": "Otwórz w przeglądarce",
-  "parish.web.none": "Dla tej parafii nie podano jeszcze strony internetowej.",
+  "parish.web.none": "Dla tej parafii nie podano jeszcze witryny.",
   "parish.web.cantShow": "Witryny tej parafii nie można pokazać w aplikacji.",
   "parish.web.elsewhere":
     "Witryna tej parafii jest w serwisie {host}, który otwiera się w przeglądarce.",

@@ -187,7 +187,7 @@ const base: BaseDict = {
     "Nawala ang koneksyon. Magpapatuloy ang pagdarasal kapag bumalik ito.",
   "prayAlong.offlineNotDownloaded":
     "Offline ka at hindi pa na-download ang audio ng dasal na ito. I-download ito sa Profile, Mga Download, para makapagdasal offline.",
-  "profile.audioNoteLive": "Ginagamit ang boses at bilis tuwing sasabay ka sa pagdarasal.",
+  "profile.audioNoteLive": "Ginagamit ang tinig at bilis tuwing sasabay ka sa pagdarasal.",
   "reminders.denied":
     "Naka-off ang mga abiso ng Via Fidei. I-on ang mga ito sa Settings para makatanggap ng mga paalala.",
   "reminders.readings.detail":
@@ -247,7 +247,7 @@ const base: BaseDict = {
   "downloads.airplane":
     "Nabubuksan ang mga na-download na pahina at makakasabay ka sa pagdarasal kahit naka-airplane mode. Sinusuri ng Via Fidei ang mga pagbabago halos minsan bawat linggo.",
   "prayAlong.otherVoiceOffline":
-    "Offline ka, kaya ang dasal na ito ay tumutugtog sa boses kung saan ito na-download. Ida-download itong muli sa napili mong boses kapag online ka na ulit.",
+    "Offline ka, kaya ang dasal na ito ay tumutugtog sa tinig kung saan ito na-download. Ida-download itong muli sa napili mong tinig kapag online ka na ulit.",
   "account.agreementUnreachable":
     "Hindi ma-load ang Kasunduan ng Via Fidei, kaya wala pang account na nagawa. Suriin ang iyong koneksyon at subukang muli.",
   "reminders.exact.note":

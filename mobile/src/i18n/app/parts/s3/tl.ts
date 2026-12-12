@@ -11,7 +11,7 @@ export const s3tl: S3Dict = {
   "calendar.weekOf": "Linggong nagsisimula sa {date}",
   "calendar.date": "Petsa",
   "calendar.dayAdjustHint": "Mag-swipe pataas o pababa para palitan ang araw.",
-  "player.voiceAndSpeed": "Boses at bilis",
+  "player.voiceAndSpeed": "Tinig at bilis",
   "player.nowPraying": "Nagdarasal ngayon",
   "player.openPrayer": "Buksan ang panalangin",
   "player.praying": "Nagdarasal",
