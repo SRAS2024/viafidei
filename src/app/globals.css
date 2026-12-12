@@ -5069,12 +5069,13 @@
   }
 
   /* The chevron is the only sign the field opens. An image cannot take the text's
-     colour, so the dark theme has its own: --ink-faint, written out. Its place is given
-     again too: every dark dropdown's own (right 0.875rem) outranks the calendar's, and
+     colour, so the dark theme has its own: --ink-faint, written out. Its place and size are
+     given again too: every dark dropdown's own (right 0.875rem) outrank the calendar's, and
      at 320 put this chevron 14px in where the light theme's is 9.6px. */
   html[data-theme="dark"] .vf-calendar-controls select.vf-input {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' stroke='%23b9b4a8' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
     background-position: right min(0.875rem, 3vw) center;
+    background-size: 0.75rem;
   }
 
   .vf-calendar-date-hint:not(:empty) {
@@ -7467,7 +7468,7 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' stroke='%23666' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right min(0.875rem, 4.4vw) center;
-    background-size: min(0.75rem, 3.75vw);
+    background-size: min(0.75rem, 5.5vw);
     cursor: pointer;
   }
 
@@ -7478,7 +7479,7 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' stroke='%23b9b4a8' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right min(0.875rem, 4.4vw) center;
-    background-size: min(0.75rem, 3.75vw);
+    background-size: min(0.75rem, 5.5vw);
   }
 
   /* "Link copied" (or why not) under the Share button, over the page: said in the
