@@ -1121,19 +1121,21 @@ describe("the reminder editor and a novena's nine days (F47)", () => {
       );
       await screen.findByTestId("screen-reminder-edit");
       await act(async () => fireEvent.press(screen.getByTestId("kind-prayer")));
-      await act(async () => fireEvent.press(screen.getByRole("radio", { name: prayer })));
+      const page = within(screen.getByTestId("screen-reminder-edit"));
+      await act(async () => fireEvent.press(page.getByLabelText(prayer)));
       if (!remind) await act(async () => fireEvent.press(screen.getByTestId("reminder-notify")));
       await act(async () => fireEvent.press(screen.getByTestId("reminder-save")));
       await waitFor(() => expect(screen.queryByTestId("screen-reminder-edit")).toBeNull());
       await settle();
     };
     const change = async (remind: boolean) => {
-      const { id } = useReminders.getState().items.find((r) => r.prayer?.slug === "memorare")!;
+      const { id, notify } = useReminders
+        .getState()
+        .items.find((r) => r.prayer?.slug === "memorare")!;
       await act(async () => router.push({ pathname: "/reminders/edit", params: { id } }));
       await screen.findByTestId("screen-reminder-edit");
-      const toggle = screen.getByTestId("reminder-notify");
-      if (toggle.props.accessibilityState?.checked !== remind) {
-        await act(async () => fireEvent.press(toggle));
+      if ((notify !== false) !== remind) {
+        await act(async () => fireEvent.press(screen.getByTestId("reminder-notify")));
       }
       await act(async () => fireEvent.press(screen.getByTestId("reminder-save")));
       await waitFor(() => expect(screen.queryByTestId("screen-reminder-edit")).toBeNull());
