@@ -79,15 +79,16 @@ describe("what the strip says", () => {
 });
 
 describe("the strip", () => {
-  const start = "2027-02-07";
-  const colors = { "2027-02-07": "green" as const, "2027-02-13": "violet" as const };
+  // A week that is past: on its own days one of these would also be called Today.
+  const start = "2021-02-07";
+  const colors = { "2021-02-07": "green" as const, "2021-02-13": "violet" as const };
 
   it("is a radio group of seven days, the chosen one selected; a press chooses (with a tick)", async () => {
     const onSelect = jest.fn();
     await render(
       <WeekStrip
         start={start}
-        value="2027-02-13"
+        value="2021-02-13"
         colors={colors}
         onSelect={onSelect}
         onWeek={jest.fn()}
@@ -101,7 +102,7 @@ describe("the strip", () => {
     expect(screen.getByRole("radio", { name: "Saturday, February 13, Violet" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "Monday, February 8" })).not.toBeChecked();
     await fireEvent.press(screen.getByRole("radio", { name: "Monday, February 8" }));
-    expect(onSelect).toHaveBeenCalledWith("2027-02-08");
+    expect(onSelect).toHaveBeenCalledWith("2021-02-08");
     expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
   });
 
@@ -124,7 +125,7 @@ describe("the strip", () => {
     await render(
       <WeekStrip
         start={start}
-        value="2027-02-13"
+        value="2021-02-13"
         colors={colors}
         onSelect={jest.fn()}
         onWeek={onWeek}
@@ -140,7 +141,7 @@ describe("the strip", () => {
     await render(
       <WeekStrip
         start={start}
-        value="2027-02-13"
+        value="2021-02-13"
         colors={colors}
         onSelect={jest.fn()}
         onWeek={jest.fn()}

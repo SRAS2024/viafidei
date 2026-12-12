@@ -97,8 +97,9 @@ describe("one adjustable element (tablets)", () => {
 
 describe("a button per day (the Choose a date sheet)", () => {
   it("each day says its full date; the chosen one is selected", async () => {
-    await render(<MonthGrid month={{ y: 2027, m: 1 }} value="2027-02-13" onSelect={jest.fn()} />);
-    const chosen = screen.getByRole("button", { name: "Saturday, February 13, 2027" });
+    // A month that is past: on its own day the chosen one would also be called Today.
+    await render(<MonthGrid month={{ y: 2021, m: 1 }} value="2021-02-13" onSelect={jest.fn()} />);
+    const chosen = screen.getByRole("button", { name: "Saturday, February 13, 2021" });
     expect(chosen.props.accessibilityState).toMatchObject({ selected: true });
     expect(screen.getAllByRole("button")).toHaveLength(28);
   });
