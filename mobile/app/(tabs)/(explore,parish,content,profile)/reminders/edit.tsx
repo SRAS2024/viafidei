@@ -233,10 +233,12 @@ export default function EditReminderScreen() {
       }).catch(() => undefined);
     }
     router.back();
+    // A reminder is spoken of only when there is one: with "Remind me" off, nobody should wait
+    // for a notification that never comes.
     announceAfterClosing(
       existing
-        ? t("reminders.saved")
-        : kept.kind === "prayer"
+        ? t(notify ? "reminders.saved" : "account.saved")
+        : notify && kept.kind === "prayer"
           ? t("reminders.savedPrayer")
           : t("saved.said.added", { title: reminderTitle(kept, t) }),
     );
