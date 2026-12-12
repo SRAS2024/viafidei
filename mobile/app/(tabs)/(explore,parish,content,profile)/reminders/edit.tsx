@@ -26,14 +26,15 @@ import { DangerLink } from "@/mycontent/EntryCard";
 import { favoriteGroup, lineRepeatsTitle } from "@/mycontent/kinds";
 import { downloadItem } from "@/offline/downloads";
 import {
+  addDays,
   CHAPLET_GUIDE,
-  civil,
   HOURS,
   isDailyItemType,
   novenaEnd,
   prayedItemType,
   READINGS_HOUR,
   ROSARY_GUIDE,
+  weekdayOf,
   withoutEnd,
   type HourKey,
   type Reminder,
@@ -57,10 +58,8 @@ const WEEKDAYS: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
 type Choice = ReminderKind | "readings";
 
 /** The next date (from today) that falls on `weekday`, as the every-two-weeks anchor. */
-export function nextOn(weekday: Weekday, from = new Date()): string {
-  const d = new Date(from);
-  d.setDate(d.getDate() + ((weekday - d.getDay() + 7) % 7));
-  return civil(d);
+export function nextOn(weekday: Weekday, from = todayHere()): string {
+  return addDays(from, (weekday - weekdayOf(from) + 7) % 7);
 }
 
 /** A list's drawn name over its rows (the group itself carries the name for the screen reader). */
@@ -150,8 +149,7 @@ export default function EditReminderScreen() {
   const [error, setError] = useState<string | null>(null);
   const isHour = choice === "hour";
   const isReadings = choice === "readings";
-  const weekday: Weekday =
-    r.repeat.kind === "daily" ? (new Date().getDay() as Weekday) : r.repeat.weekday;
+  const weekday: Weekday = r.repeat.kind === "daily" ? weekdayOf(todayHere()) : r.repeat.weekday;
 
   const choose = (c: Choice) => {
     setChoice(c);

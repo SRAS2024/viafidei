@@ -10,6 +10,7 @@
  *
  * Pure and tested (__tests__/polish-14-words.test.ts).
  */
+import { addDays, dateOf, noonOf } from "./civil";
 
 /** The tag Intl knows a language of the app's by. */
 export function intlTag(locale: string): string {
@@ -88,7 +89,7 @@ export type DateParts = Pick<Intl.DateTimeFormatOptions, "weekday" | "day" | "mo
 
 /** "Feria sexta, 11 Decembris 2026", "December 2026", "Fer. VI, 11 Dec.", "VI". */
 function latinDate(date: Date, parts: DateParts): string {
-  const weekday = parts.weekday ? LATIN_WEEKDAYS[parts.weekday][date.getDay()]! : null;
+  const weekday = parts.weekday ? LATIN_WEEKDAYS[parts.weekday][date.getUTCDay()]! : null;
   const names =
     parts.month === "long"
       ? parts.day
@@ -96,9 +97,9 @@ function latinDate(date: Date, parts: DateParts): string {
         : LATIN_MONTHS.alone
       : LATIN_MONTHS.short;
   const rest = [
-    parts.day ? String(date.getDate()) : null,
-    parts.month ? names[date.getMonth()]! : null,
-    parts.year ? String(date.getFullYear()) : null,
+    parts.day ? String(date.getUTCDate()) : null,
+    parts.month ? names[date.getUTCMonth()]! : null,
+    parts.year ? String(date.getUTCFullYear()) : null,
   ]
     .filter((p): p is string => p !== null)
     .join(" ");
@@ -111,13 +112,41 @@ function latinDate(date: Date, parts: DateParts): string {
  */
 const FIRST_OF_THE_MONTH: Readonly<Record<string, string>> = { fr: "1er", it: "1º", pt: "1º" };
 
-/** A day of the phone's own calendar, in the reader's language (its parts as Intl names them). */
-export function formatLocalDate(date: Date, locale: string, parts: DateParts): string {
-  if (locale === "la") return latinDate(date, parts);
-  const text = new Intl.DateTimeFormat(intlTag(locale), parts).format(date);
+const formats = new Map<string, Intl.DateTimeFormat>();
+/** Tests only: one that stands in for Intl begins and ends with no format made. */
+export function forgetFormats(): void {
+  formats.clear();
+}
+
+/**
+ * A moment in UTC, in the reader's language: how a civil date (its noon, noonOf) and a time of day
+ * are put into words, whatever zone the phone and the engine are in. Each format is made once
+ * (Android looks the zone's name up in its whole list every time one is made).
+ */
+export function wordsInUtc(
+  moment: Date,
+  locale: string,
+  options: DateParts | { hour: "numeric"; minute: "2-digit" },
+): string {
+  const tag = intlTag(locale);
+  const key = `${tag} ${JSON.stringify(options)}`;
+  let format = formats.get(key);
+  if (!format) {
+    // eslint-disable-next-line no-restricted-syntax -- in UTC: no zone of the phone is asked for.
+    format = new Intl.DateTimeFormat(tag, { ...options, timeZone: "UTC" });
+    formats.set(key, format);
+  }
+  return format.format(moment);
+}
+
+/** A civil date (YYYY-MM-DD) in the reader's language (its parts as Intl names them). */
+export function formatCivil(date: string, locale: string, parts: DateParts): string {
+  const noon = noonOf(date);
+  if (locale === "la") return latinDate(noon, parts);
+  const text = wordsInUtc(noon, locale, parts);
   const first = FIRST_OF_THE_MONTH[locale];
   const named = parts.month === "long" || parts.month === "short";
-  return first && named && parts.day && date.getDate() === 1
+  return first && named && parts.day && noon.getUTCDate() === 1
     ? text.replace(/(^|[^\d])0?1(?= )/u, `$1${first}`)
     : text;
 }
@@ -129,7 +158,7 @@ export function weekdayLabel(
   width: "long" | "short" | "narrow" = "long",
 ): string {
   // 4 January 2026 is a Sunday.
-  return formatLocalDate(new Date(2026, 0, 4 + weekday, 12), locale, { weekday: width });
+  return formatCivil(addDays("2026-01-04", weekday), locale, { weekday: width });
 }
 
 /** The year the engine is asked about, whatever the real one (a leap year: it has 29 February). */
@@ -144,8 +173,7 @@ export function formatDayOfYear(
   day: { month: number; day: number; year?: number },
   locale: string,
 ): string {
-  const date = new Date(ASKED_YEAR, day.month - 1, day.day, 12);
-  const text = formatLocalDate(date, locale, {
+  const text = formatCivil(dateOf(ASKED_YEAR, day.month, day.day), locale, {
     month: "long",
     day: "numeric",
     ...(day.year === undefined ? null : { year: "numeric" }),
@@ -183,7 +211,7 @@ export function parseEnglishDate(
   const month = name ? ENGLISH_MONTHS.indexOf(name.toLowerCase()) + 1 : 0;
   if (!month || !Number.isInteger(day) || day < 1) return null;
   // The month really has that day (29 February counts).
-  if (new Date(ASKED_YEAR, month - 1, day, 12).getMonth() !== month - 1) return null;
+  if (noonOf(dateOf(ASKED_YEAR, month, day)).getUTCMonth() !== month - 1) return null;
   return { month, day, ...(year ? { year: Number(year) } : null) };
 }
 

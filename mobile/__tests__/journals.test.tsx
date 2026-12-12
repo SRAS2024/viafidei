@@ -20,8 +20,9 @@ import {
 import { ApiError } from "@/api/errors";
 import { clearAccountDataHere, handOver, signOut } from "@/account";
 import { refreshJournals, saveJournal } from "@/journal/actions";
-import { todayDate, type JournalEntry } from "@/journal/model";
+import type { JournalEntry } from "@/journal/model";
 import { signedInForTests } from "@/onboarding/gate";
+import { todayHere } from "@/reminders/useToday";
 import { useAccount } from "@/store/account";
 import { forgetJournals, useJournals } from "@/store/journals";
 import { useSettings } from "@/store/settings";
@@ -497,7 +498,7 @@ describe("writing a journal", () => {
           id: expect.stringMatching(/^[a-z][a-z0-9]{19,39}$/),
           title: "Gratitude",
           body: "Thank you, Lord.",
-          date: todayDate(),
+          date: todayHere(),
         },
         { auth: true },
       ),
