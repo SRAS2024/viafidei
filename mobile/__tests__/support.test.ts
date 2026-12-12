@@ -1,5 +1,5 @@
 /** The support desk's request (docs/api-v1.md §7.13): what may be sent, under which id, and what an answer means. */
-import { useSupport, forgetSupport } from "@/store/support";
+import { forgetSupport, giveBackSupport, takeUnsentSupport, useSupport } from "@/store/support";
 import {
   MEMBERS_FIELDS,
   SUPPORT_FIELDS,
@@ -115,5 +115,46 @@ describe("the id a request goes under", () => {
     arrived(first);
     expect(useSupport.getState().typed.message).toBe("They ring at noon.");
     expect(send("u1", words({ message: "They ring at noon." }))).toBe(second);
+  });
+});
+
+describe("a request that was not sent, when the login ends", () => {
+  beforeEach(() => forgetSupport());
+  const { write, send } = useSupport.getState();
+  const kept = () => {
+    const { owner, typed, sent } = useSupport.getState();
+    return { owner, typed, sent };
+  };
+
+  it("is taken as it was and given back, and goes under the id it was sent with", () => {
+    write("u1", { subject: "The bells", message: "They ring at night." });
+    const id = send("u1", words());
+    const before = kept();
+    // As the phone keeps it.
+    const part: unknown = JSON.parse(JSON.stringify(takeUnsentSupport()));
+    forgetSupport();
+    expect(kept().typed.message).toBe("");
+    giveBackSupport("u1", part);
+    giveBackSupport("u1", part);
+    expect(kept()).toEqual(before);
+    expect(send("u1", words())).toBe(id);
+  });
+
+  it("there is nothing to take where nothing is written", () => {
+    expect(takeUnsentSupport()).toBeNull();
+    write("u1", { subject: "The bells" });
+    write("u1", { subject: "" });
+    expect(takeUnsentSupport()).toBeNull();
+  });
+
+  it("what they have begun here meanwhile stands; what is somebody else's does not", () => {
+    write("u1", { subject: "The bells", message: "They ring at night." });
+    const part = takeUnsentSupport();
+    write("u1", { subject: "The organ", message: "It is out of tune." });
+    giveBackSupport("u1", part);
+    expect(kept().typed.subject).toBe("The organ");
+    write("u2", { subject: "The choir" });
+    giveBackSupport("u1", part);
+    expect(kept()).toMatchObject({ owner: "u1", typed: { subject: "The bells" } });
   });
 });

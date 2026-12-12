@@ -2,6 +2,7 @@ import { create } from "zustand";
 
 import { newId } from "@/api/ids";
 import {
+  hasWords,
   NO_WORDS,
   storableSupportText,
   SUPPORT_FIELDS,
@@ -49,6 +50,15 @@ function cleanWords(v: unknown): SupportWords {
   };
 }
 
+function cleanRequest(v: unknown): Pick<SupportState, "typed" | "sent"> {
+  const { typed, sent } = (v ?? {}) as Record<string, unknown>;
+  const last = sent as { id?: unknown; words?: unknown } | null | undefined;
+  return {
+    typed: cleanWords(typed),
+    sent: last && isText(last.id) ? { id: last.id, words: cleanWords(last.words) } : null,
+  };
+}
+
 export const useSupport = create<SupportState>()(
   persist(
     (set, get) => ({
@@ -78,14 +88,8 @@ export const useSupport = create<SupportState>()(
       version: 1,
       partialize: (s) => ({ owner: s.owner, typed: s.typed, sent: s.sent }),
       merge: (persisted, current) => {
-        const p = (persisted ?? {}) as Record<string, unknown>;
-        const sent = p.sent as { id?: unknown; words?: unknown } | null | undefined;
-        return {
-          ...current,
-          owner: isText(p.owner) ? p.owner : null,
-          typed: cleanWords(p.typed),
-          sent: sent && isText(sent.id) ? { id: sent.id, words: cleanWords(sent.words) } : null,
-        };
+        const { owner } = (persisted ?? {}) as { owner?: unknown };
+        return { ...current, ...cleanRequest(persisted), owner: isText(owner) ? owner : null };
       },
     },
   ),
@@ -94,4 +98,21 @@ export const useSupport = create<SupportState>()(
 /** Logged out, deleted, another account: what was written leaves this phone. */
 export function forgetSupport(): void {
   changeKept(useSupport, () => EMPTY);
+}
+
+/** What is written and not sent, as plain JSON for the member's shelf; null when there is none. */
+export function takeUnsentSupport(): unknown {
+  const { typed, sent } = useSupport.getState();
+  return hasWords(typed) ? { typed, sent } : null;
+}
+
+/**
+ * Puts such a part in again for `owner`, with the id it was sent under; a request that they have
+ * begun here meanwhile stands.
+ */
+export function giveBackSupport(owner: string, part: unknown): void {
+  const back = cleanRequest(part);
+  useSupport.setState((s) =>
+    s.owner === owner && hasWords(s.typed) ? {} : { owner, typed: back.typed, sent: back.sent },
+  );
 }
