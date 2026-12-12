@@ -8,6 +8,7 @@ import { listPageTitleFor } from "@/lib/content-shared/list-page";
 import { listJournalEntriesByDate } from "@/lib/data/journal";
 import { journalDateOf } from "@/lib/data/journal-date";
 import { ProfileBackLink } from "@/components/profile/ProfileBackLink";
+import { ArrivalNotice } from "@/components/ui/ArrivalNotice";
 import { FilterChips } from "@/components/ui/FilterChips";
 import { PageHero } from "@/components/ui/PageHero";
 import { LIST_PAGE_SIZE, Pagination, parsePageParam } from "@/components/ui/Pagination";
@@ -79,12 +80,13 @@ export default async function JournalPage({ searchParams }: { searchParams: Sear
           post, which only a client without script can send: all that is left to do for
           it is to say what happened. */}
       {error === "not_saved" ? (
-        <p role="alert" className="vf-notice vf-notice-error mb-4">
-          {t("profile.journal.notSaved", {
+        <ArrivalNotice
+          failed
+          text={t("profile.journal.notSaved", {
             titleMax: formatJournalCount(JOURNAL_TITLE_MAX, locale),
             bodyMax: formatJournalCount(JOURNAL_BODY_MAX, locale),
           })}
-        </p>
+        />
       ) : null}
       <JournalEntries
         draftKey={`new:${user.id}`}

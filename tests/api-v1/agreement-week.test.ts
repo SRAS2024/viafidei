@@ -15,10 +15,18 @@ vi.mock("@/lib/auth/app-session", async (importOriginal) => {
 const acceptanceFindMany = vi.fn();
 const acceptanceCreate = vi.fn();
 const versionFindMany = vi.fn();
-vi.mock("@/lib/db/client", () => ({
-  prisma: {
+/** The member's row, taken first by whatever changes their records; none once deleted. */
+const memberRow = vi.fn();
+vi.mock("@/lib/db/client", () => {
+  const prisma = {
+    $transaction: (run: (tx: unknown) => unknown) => run(prisma),
+    $queryRaw: () => memberRow(),
     agreementAcceptance: {
       findMany: (...a: unknown[]) => acceptanceFindMany(...a),
+      findFirst: async ({ where }: { where: Record<string, unknown> }) =>
+        ((await acceptanceFindMany({ where })) as Record<string, unknown>[]).find((row) =>
+          ["version", "sha256", "platform"].every((field) => row[field] === where[field]),
+        ) ?? null,
       create: (...a: unknown[]) => acceptanceCreate(...a),
     },
     agreementVersion: {
@@ -26,8 +34,9 @@ vi.mock("@/lib/db/client", () => ({
       findMany: (...a: unknown[]) => versionFindMany(...a),
       create: async (args: { data: { sha256: string } }) => ({ sha256: args.data.sha256 }),
     },
-  },
-}));
+  };
+  return { prisma };
+});
 
 const saveContent = vi.fn();
 vi.mock("@/lib/data/saved", () => ({
@@ -95,6 +104,7 @@ beforeEach(() => {
   resetAgreementStoreForTests();
   rateLimit.mockResolvedValue({ ok: true, remaining: 599, resetAt: Date.now() + 60_000 });
   authenticateAccessToken.mockResolvedValue({ user: USER, session: SESSION });
+  memberRow.mockResolvedValue([{ id: "u1" }]);
   acceptanceFindMany.mockResolvedValue([]);
   versionFindMany.mockResolvedValue([]);
   acceptanceCreate.mockImplementation(async () => ({ id: "a1", acceptedAt: new Date() }));
@@ -501,13 +511,15 @@ describe("POST /api/v1/agreement/accept", () => {
     expect(acceptanceCreate.mock.calls[0]![0].data.version).toBe(AGREEMENT_VERSION);
   });
 
-  it("records it all the same when the member's standing cannot be read first", async () => {
-    recordsFromNow();
-    versionFindMany.mockRejectedValueOnce(new Error("db hiccup"));
+  it("says the sign-in has ended when the account was deleted on the way, and records nothing", async () => {
+    memberRow.mockResolvedValue([]);
     const res = await acceptPost(req("/api/v1/agreement/accept", { body, headers: BEARER }));
-    // Read at the start (refused by the database here), and again for the answer.
-    expect(acceptanceCreate).toHaveBeenCalledTimes(1);
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(401);
+    expect((await res.json()).error).toMatchObject({
+      code: "unauthorized",
+      reason: "invalid_token",
+    });
+    expect(acceptanceCreate).not.toHaveBeenCalled();
   });
 
   it("refuses a stale version with 409 agreement_outdated and the current one", async () => {

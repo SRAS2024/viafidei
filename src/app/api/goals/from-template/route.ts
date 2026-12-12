@@ -4,6 +4,8 @@ import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
 import { goalRefused } from "@/lib/http/goal-routes";
+import { memberRoute } from "@/lib/http/member-route";
+import { calendarDateTime } from "@/lib/data/calendar-date";
 import { goalTitle } from "@/lib/data/goal-fields";
 import { createGoal } from "@/lib/data/goals";
 import { getGoalTemplate } from "@/lib/data/goal-templates";
@@ -11,11 +13,11 @@ import { agreementWriteRefusal } from "@/lib/legal/web-gate";
 
 const schema = z.object({
   templateSlug: z.string().min(1).max(120),
-  dueDate: z.string().datetime().nullish(),
+  dueDate: calendarDateTime.nullish(),
   titleOverride: goalTitle.nullish(),
 });
 
-export async function POST(req: NextRequest) {
+export const POST = memberRoute(async (req: NextRequest) => {
   const user = await requireUser();
   if (!user) return jsonError("unauthorized");
 
@@ -32,11 +34,11 @@ export async function POST(req: NextRequest) {
   const template = getGoalTemplate(parsed.data.templateSlug);
   if (!template) return jsonError("not_found");
 
-  const dueDate = parsed.data.dueDate
-    ? new Date(parsed.data.dueDate)
-    : template.defaultDurationDays
+  const dueDate =
+    parsed.data.dueDate ??
+    (template.defaultDurationDays
       ? new Date(Date.now() + template.defaultDurationDays * 24 * 60 * 60 * 1000)
-      : null;
+      : null);
 
   const made = await createGoal({
     userId: user.id,
@@ -48,4 +50,4 @@ export async function POST(req: NextRequest) {
   });
   if (!made.ok) return goalRefused(made.reason);
   return jsonOk({ goal: made.goal });
-}
+});

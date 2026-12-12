@@ -1,4 +1,5 @@
 import { prisma } from "../db/client";
+import { accountGone } from "../db/member";
 
 /** The identity of a saved reading: the day, the Church, and the Mass / variant ("" for none). */
 export interface SavedReadingKey {
@@ -21,11 +22,13 @@ const keyWhere = (key: SavedReadingKey) => ({
 
 /** Save a reading, or bring the title of the one already saved up to date. */
 export function saveReading(key: SavedReadingKey, title: string) {
-  return prisma.userSavedReading.upsert({
-    where: keyWhere(key),
-    create: { ...key, title },
-    update: { title },
-  });
+  return prisma.userSavedReading
+    .upsert({
+      where: keyWhere(key),
+      create: { ...key, title },
+      update: { title },
+    })
+    .catch(accountGone);
 }
 
 /** Remove a saved reading; nothing happens when it was not saved. */

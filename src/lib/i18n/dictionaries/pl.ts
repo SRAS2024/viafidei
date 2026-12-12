@@ -211,7 +211,7 @@ export const pl: Dict = {
   "admin.signOut": "Wyloguj",
   "admin.welcomeLine": "Zalogowano jako administrator.",
   "auth.error.retry":
-    "Twoje konto nie zostało utworzone. Wpisz ponownie hasło w obu polach hasła, a następnie wybierz {button}.",
+    "Twoje konto nie zostało utworzone. Podaj ponownie hasło w obu polach hasła oraz miesiąc i rok urodzenia, zaakceptuj Regulamin, a następnie wybierz „{button}”.",
   "auth.error.dailyLimit": "Dziś nie można już utworzyć więcej kont. Spróbuj ponownie jutro.",
   "auth.leaveEmpty": "Pozostaw to pole puste.",
   "auth.register.needsScript":

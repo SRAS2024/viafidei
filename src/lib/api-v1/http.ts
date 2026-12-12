@@ -23,6 +23,7 @@ import {
 } from "@/lib/security/rate-limit";
 import { getClientIpOrNull } from "@/lib/security/request";
 import { authenticateAccessToken } from "@/lib/auth/app-session";
+import { AccountGoneError } from "@/lib/db/member";
 import type { AppSession, User } from "@prisma/client";
 
 export type V1ErrorCode =
@@ -142,14 +143,18 @@ export function bearerOf(req: Pick<NextRequest, "headers">): string | null {
   return match ? match[1]! : "";
 }
 
+/** The access token names nobody who is signed in: expired, ended, or its account is gone. */
+const invalidToken = () =>
+  new V1Error("unauthorized", "The access token is not valid or has expired.", {
+    reason: "invalid_token",
+  });
+
 /** The signed-in member, or a 401 the app answers by refreshing or signing in. */
 export function requireAuth(ctx: V1Context): V1Auth {
   if (ctx.auth) return ctx.auth;
-  throw new V1Error(
-    "unauthorized",
-    ctx.bearerSent ? "The access token is not valid or has expired." : "Sign in first.",
-    { reason: ctx.bearerSent ? "invalid_token" : "missing_token" },
-  );
+  throw ctx.bearerSent
+    ? invalidToken()
+    : new V1Error("unauthorized", "Sign in first.", { reason: "missing_token" });
 }
 
 /** At most this many bytes of JSON are read from a request body. */
@@ -366,6 +371,8 @@ function v1Core<P>(options: V1RouteOptions, handler: Handler<P>) {
       });
     } catch (err) {
       if (err instanceof V1Error) return errorResponse(err, limitHeaders);
+      // Deleted by the member's other request while this one was on its way.
+      if (err instanceof AccountGoneError) return errorResponse(invalidToken(), limitHeaders);
       if (err instanceof V1Moved) {
         const segments = url.pathname.split("/");
         const at = segments.lastIndexOf(encodeURIComponent(err.fromSlug));

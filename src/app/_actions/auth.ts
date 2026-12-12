@@ -1,33 +1,12 @@
 "use server";
 
-import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { revokeCurrentAdminSession } from "@/lib/auth/admin-session";
 import { revokeWebSession } from "@/lib/auth/web-session";
 import { writeAudit } from "@/lib/audit";
-import { LOCALE_COOKIE_NAME } from "@/lib/i18n/cookie";
-import { COUNTRY_COOKIE_NAME, RITE_COOKIE_NAME } from "@/lib/i18n/rite-cookie";
-import { THEME_COOKIE_NAME } from "@/lib/i18n/theme-cookie";
-
-/**
- * Cookies that hold the signed-in user's UI preferences (theme, rite,
- * locale). They live on the browser, not in the session, so without
- * explicit cleanup they would persist after sign-out — meaning the
- * next visitor in the same browser inherits the previous user's
- * dark mode / Catholic rite / language. That's the symptom the
- * operator reported. Clearing all three on sign-out resets the
- * browser to a clean default for whoever logs in next (or for the
- * anonymous post-logout view).
- */
-async function clearUserPreferenceCookies(): Promise<void> {
-  const c = await cookies();
-  c.delete(THEME_COOKIE_NAME);
-  c.delete(RITE_COOKIE_NAME);
-  c.delete(COUNTRY_COOKIE_NAME);
-  c.delete(LOCALE_COOKIE_NAME);
-}
+import { clearPreferenceCookies } from "@/lib/i18n/preference-cookies";
 
 /**
  * Sign-out as a Server Action.
@@ -59,7 +38,7 @@ export async function logoutAction() {
   // Ends the reader's sign-in on the server, so a copy of the cookie stops working too.
   await revokeWebSession(session).catch(() => undefined);
   session.destroy();
-  await clearUserPreferenceCookies();
+  await clearPreferenceCookies();
   revalidatePath("/", "layout");
   redirect("/");
 }
@@ -83,7 +62,7 @@ export async function adminLogoutAction() {
       actorUsername: username,
     });
   }
-  await clearUserPreferenceCookies();
+  await clearPreferenceCookies();
   revalidatePath("/", "layout");
   redirect("/admin/login");
 }

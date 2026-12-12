@@ -454,21 +454,26 @@ function toListItem(row: {
   };
 }
 
+/**
+ * The id comes last in every order: rows alike in the rest keep one order from page to page,
+ * so no page repeats one and leaves out another.
+ */
 function orderByFor(order: PublishedOrder): Prisma.PublishedContentOrderByWithRelationInput[] {
   switch (order) {
     case "chronological":
     case "saints": // Which Prisma cannot express: its rows are read in raw SQL.
       // Undated rows sort last rather than first — Postgres orders NULLs last
       // for ASC by default, but we say so explicitly so the plan is stable.
-      return [{ sortYear: { sort: "asc", nulls: "last" } }, { title: "asc" }];
+      return [{ sortYear: { sort: "asc", nulls: "last" } }, { title: "asc" }, { id: "asc" }];
     case "feast":
       return [
         { feastMonth: { sort: "asc", nulls: "last" } },
         { feastDayOfMonth: { sort: "asc", nulls: "last" } },
         { title: "asc" },
+        { id: "asc" },
       ];
     default:
-      return [{ title: "asc" }];
+      return [{ title: "asc" }, { id: "asc" }];
   }
 }
 
@@ -530,9 +535,9 @@ export async function listPublishedPage(
 function orderSqlFor(order: PublishedOrder): Prisma.Sql {
   switch (order) {
     case "chronological":
-      return Prisma.sql`"sortYear" ASC NULLS LAST, "title" ASC`;
+      return Prisma.sql`"sortYear" ASC NULLS LAST, "title" ASC, "id" ASC`;
     case "feast":
-      return Prisma.sql`"feastMonth" ASC NULLS LAST, "feastDayOfMonth" ASC NULLS LAST, "title" ASC`;
+      return Prisma.sql`"feastMonth" ASC NULLS LAST, "feastDayOfMonth" ASC NULLS LAST, "title" ASC, "id" ASC`;
     case "saints":
       // Those the list names, in its order; then everyone else by year, the
       // undated last; then the Old Testament, named ones first. Needs
@@ -548,7 +553,7 @@ function orderSqlFor(order: PublishedOrder): Prisma.Sql {
         "title" ASC,
         "slug" ASC`;
     default:
-      return Prisma.sql`"title" ASC`;
+      return Prisma.sql`"title" ASC, "id" ASC`;
   }
 }
 
@@ -1689,7 +1694,7 @@ export async function listParishesNear(opts: {
     Prisma.sql`SELECT ${PARISH_COLUMNS}, ${distance} AS "distance_miles"
                FROM "PublishedContent"
                WHERE ${where}
-               ORDER BY "distance_miles" ASC
+               ORDER BY "distance_miles" ASC, "id" ASC
                LIMIT ${take}`,
   );
   // The bounding box is a square, so its corners exceed the radius; the

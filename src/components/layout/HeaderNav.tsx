@@ -85,6 +85,7 @@ export function HeaderNav({ t }: Props) {
           href: entry.href,
           key: entry.key,
           label: t(entry.key),
+          menuLabel: t("nav.submenu", { name: t(entry.key) }),
           items: entry.items.map((item) => ({ href: item.href, label: t(item.key) })),
         },
   );

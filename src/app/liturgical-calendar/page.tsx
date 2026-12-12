@@ -1,5 +1,6 @@
 import { FRAME_FAST_KEYS, FRAME_SEASON_KEYS } from "@/lib/content-shared/calendar/frame";
 import { CALENDAR_NAME_KEYS } from "@/lib/content-shared/calendar/names";
+import { keptInBrowserLabels } from "@/components/profile/logged-out-labels";
 import { PageHero } from "@/components/ui";
 import {
   CHURCH_GROUPS,
@@ -107,6 +108,7 @@ export default async function LiturgicalCalendarPage({
           feastAscension: t("calendar.feast.ascension"),
           feastCorpusChristi: t("calendar.feast.corpusChristi"),
           saveFailed: t("profile.settings.audio.failed"),
+          loggedOut: keptInBrowserLabels(t),
         }}
         loadingLabel={t("common.loadingCalendar")}
         outOfRangeLabel={t("calendar.outOfRange")}

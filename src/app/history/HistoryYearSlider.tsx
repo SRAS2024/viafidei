@@ -9,6 +9,8 @@ import {
   type KeyboardEvent,
 } from "react";
 
+import { useFieldAsLeft } from "@/components/ui/useFieldAsLeft";
+
 import { useHistoryNav } from "./HistoryShell";
 import {
   HISTORY_PATH,
@@ -94,6 +96,7 @@ export function HistoryYearSlider({ min, max, value, valueEraLabel, eras, keep, 
   const [year, setYear] = useState(value);
   const [docked, setDocked] = useState(false);
   const box = useRef<HTMLElement>(null);
+  const slider = useRef<HTMLInputElement>(null);
   const held = useRef(false);
   const lastKeyAt = useRef(0);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -187,6 +190,14 @@ export function HistoryYearSlider({ min, max, value, valueEraLabel, eras, keep, 
     }, delay);
   };
 
+  // Moved before this script arrived: the list follows it now.
+  useFieldAsLeft(slider, (moved) => {
+    const asked = Number(moved.value);
+    if (asked === value) return;
+    setYear(asked);
+    commitSoon(asked, ASSISTED_SETTLE_MS);
+  });
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
       event.preventDefault();
@@ -241,7 +252,9 @@ export function HistoryYearSlider({ min, max, value, valueEraLabel, eras, keep, 
         </p>
         <div className="vf-history-slider-wrap" style={placed(year)}>
           <input
+            ref={slider}
             type="range"
+            autoComplete="off"
             min={min}
             max={max}
             value={year}

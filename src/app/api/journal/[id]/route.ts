@@ -3,21 +3,14 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getJournalEntry, updateJournalEntry } from "@/lib/data/journal";
+import { journalText, journalTitle } from "@/lib/data/journal-fields";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
 import { logger } from "@/lib/observability";
-import {
-  JOURNAL_BODY_MAX,
-  JOURNAL_JSON_LIMIT_BYTES,
-  JOURNAL_TITLE_MAX,
-  storableJournalText,
-} from "@/app/profile/journal/limits";
+import { JOURNAL_JSON_LIMIT_BYTES } from "@/app/profile/journal/limits";
 import { agreementWriteRefusal } from "@/lib/legal/web-gate";
 
 const patchSchema = z
-  .object({
-    title: z.preprocess(storableJournalText, z.string().min(1).max(JOURNAL_TITLE_MAX)).optional(),
-    body: z.preprocess(storableJournalText, z.string().min(1).max(JOURNAL_BODY_MAX)).optional(),
-  })
+  .object({ title: journalTitle.optional(), body: journalText.optional() })
   .refine((v) => v.title !== undefined || v.body !== undefined, {
     message: "no-fields",
   });

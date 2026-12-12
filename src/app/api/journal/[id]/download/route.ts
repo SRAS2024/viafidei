@@ -1,11 +1,17 @@
 import { type NextRequest } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { getJournalEntry } from "@/lib/data/journal";
 import { journalDateOf } from "@/lib/data/journal-date";
-import { prisma } from "@/lib/db/client";
 import { dayInWords } from "@/lib/i18n/months";
 import { getTranslator } from "@/lib/i18n/server";
 import { redirectTo } from "@/lib/security/request";
 import { escapeHtml, renderJournalBody } from "./render-entry";
+
+const PRIVATE_PAGE = {
+  "Content-Type": "text/html; charset=utf-8",
+  // No shared cache keeps it, and no browser cache outlives the sign-in.
+  "Cache-Control": "private, no-store",
+};
 
 /**
  * "Download as PDF" endpoint for a journal entry.
@@ -21,8 +27,7 @@ import { escapeHtml, renderJournalBody } from "./render-entry";
  * the reader got a bare page with no dialog. The same file gives the page's button its
  * click, for a reader who dismissed the dialog or whose browser did not show it.
  *
- * This route is admin-gated (requireUser) and only ever serves the
- * authenticated user's own journal entries.
+ * It only ever serves the signed-in member's own entries.
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -31,11 +36,29 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     // The button opens this in a new tab, where a plain "Unauthorized" would be a dead end.
     return redirectTo(req, "/login?next=/profile/journal");
   }
-  const entry = await prisma.journalEntry.findUnique({ where: { id: id } });
-  if (!entry || entry.userId !== user.id) {
-    return new Response("Not found", { status: 404 });
-  }
   const { t, locale } = await getTranslator();
+  const found = await getJournalEntry(id, user.id);
+  if (!found.ok) {
+    // Deleted in another window, say. In its new tab this has to be a page of its own.
+    const title = escapeHtml(t("notFound.page.title"));
+    const page = `<!doctype html>
+<html lang="${locale}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${title}</title>
+</head>
+<body>
+  <main>
+    <h1>${title}</h1>
+    <p>${escapeHtml(t("notFound.body"))}</p>
+    <p><a href="/profile/journal">${escapeHtml(t("profile.tab.journal"))}</a></p>
+  </main>
+</body>
+</html>`;
+    return new Response(page, { status: 404, headers: PRIVATE_PAGE });
+  }
+  const { entry } = found;
   const safeTitle = escapeHtml(entry.title);
   const safeBody = renderJournalBody(entry.body);
 
@@ -83,10 +106,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 </html>`;
   return new Response(html, {
     headers: {
-      "Content-Type": "text/html; charset=utf-8",
+      ...PRIVATE_PAGE,
       "Content-Disposition": `inline; filename="journal-${dateLabel}-${entry.id.slice(0, 8)}.html"`,
-      // A private page: no shared cache keeps it, and no browser cache outlives the sign-in.
-      "Cache-Control": "private, no-store",
     },
   });
 }

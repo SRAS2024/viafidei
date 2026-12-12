@@ -541,6 +541,58 @@ describe("finishing, putting away, bringing back and deleting", () => {
     expect(screen.getByRole("alert")).toContainElement(link);
   });
 
+  // "Your writing is still here … save again" was said after a press that writes nothing.
+  it.each([
+    ["Archive", false, () => fireEvent.click(button("Archive: Pray daily"))],
+    [
+      "a step ticked",
+      false,
+      () => fireEvent.click(screen.getByRole("checkbox", { name: "Find the rosary" })),
+    ],
+    [
+      "a step typed",
+      true,
+      () => {
+        fireEvent.change(screen.getByRole("textbox", { name: "Add step" }), {
+          target: { value: "Light a candle" },
+        });
+        fireEvent.click(button("Add step"));
+      },
+    ],
+    [
+      "a goal edited",
+      true,
+      () => {
+        fireEvent.click(button("Edit: Pray daily"));
+        fireEvent.change(screen.getByRole("textbox", { name: "Title" }), {
+          target: { value: "Pray at noon" },
+        });
+        fireEvent.click(button("Save"));
+      },
+    ],
+    [
+      "a goal begun",
+      true,
+      () => {
+        fireEvent.click(button("New goal"));
+        fireEvent.change(screen.getByRole("textbox", { name: "Title" }), {
+          target: { value: "Read the Gospels" },
+        });
+        fireEvent.click(button("Start Goal"));
+      },
+    ],
+  ] as const)("speaks of writing kept only where there is some: %s", async (_, typed, act) => {
+    server(() => ({ status: 403, body: { error: "agreement_required" } }));
+    show();
+    act();
+    const { typedAgreementNeeded, agreementNeeded, acceptNewTab } = labels.change;
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      `${typed ? typedAgreementNeeded : agreementNeeded} ${acceptNewTab}`,
+    );
+    expect(/writing/.test(alert.textContent!)).toBe(typed);
+  });
+
   it.each(["Mark complete", "Delete"])(
     "does not %s a goal with a journal entry begun and not saved, and shows it",
     async (name) => {

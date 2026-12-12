@@ -14,6 +14,7 @@ import {
   type SupportOutcome,
 } from "@/lib/support/fields";
 import { signupFormProof } from "@/lib/auth/signup-guard-fields";
+import { visibleText } from "@/lib/content-shared/plain-text";
 
 /** A little past the server's minimum, so its clock never sees a press as early. */
 const HOLD_UNTIL_MS = SUPPORT_FORM_MIN_FILL_MS + 500;
@@ -79,7 +80,7 @@ function messageFor(labels: SupportFormLabels, outcome: SupportOutcome, field?: 
 /** The first field that is not ready to send, by the server's own limits. */
 function firstProblem(form: HTMLFormElement): SupportField | null {
   const value = (name: SupportField) =>
-    String((form.elements.namedItem(name) as HTMLInputElement | null)?.value ?? "").trim();
+    visibleText((form.elements.namedItem(name) as HTMLInputElement | null)?.value ?? "");
   if (!value("name") || value("name").length > SUPPORT_LIMITS.name) return "name";
   const email = value("email");
   if (!EMAIL_PATTERN.test(email) || email.length > SUPPORT_LIMITS.email) return "email";

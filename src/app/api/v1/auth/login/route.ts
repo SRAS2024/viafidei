@@ -6,6 +6,7 @@ import { photoOrigin, photoUrlFor } from "@/lib/api-v1/photo";
 import { authenticate } from "@/lib/auth";
 import { createAppSession } from "@/lib/auth/app-session";
 import { agreementForMe } from "@/lib/api-v1/agreement";
+import { AccountGoneError } from "@/lib/db/member";
 import {
   recordSignInFailure,
   recordSignInSuccess,
@@ -63,15 +64,20 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
     await releaseSignInSlot(ip);
     throw error;
   }
-  if (!user) {
-    await recordSignInFailure(body.email, ip);
-    throw new V1Error("unauthorized", "The email or password is not right.", {
+  const notRight = () =>
+    new V1Error("unauthorized", "The email or password is not right.", {
       reason: "invalid_credentials",
     });
+  if (!user) {
+    await recordSignInFailure(body.email, ip);
+    throw notRight();
   }
   await releaseSignInSlot(ip);
   await recordSignInSuccess(user.id, device);
-  const { tokens, session } = await createAppSession(user.id, body.device);
+  const { tokens, session } = await createAppSession(user.id, body.device).catch((error) => {
+    // Deleted since the password was read: the address is nobody's now.
+    throw error instanceof AccountGoneError ? notRight() : error;
+  });
   // The app shows the Agreement screen when `agreement.required` (once per platform).
   const agreement = await agreementForMe(user, session).catch(() => null);
   const photoUrl = await photoUrlFor(user.id, photoOrigin(ctx.req));

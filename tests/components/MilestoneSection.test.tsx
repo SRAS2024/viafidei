@@ -268,6 +268,24 @@ describe("a personal milestone", () => {
     expect(calls[1]!.body!.description).toHaveLength(GOAL_DESCRIPTION_MAX);
   });
 
+  // A chip is one press: "your writing is still here" is said of the form only.
+  it("says that its words are kept when the new Terms come first, and a chip does not", async () => {
+    vi.stubGlobal("fetch", async () =>
+      Response.json({ ok: false, error: "agreement_required" }, { status: 403 }),
+    );
+    const { change } = milestoneLabels(createTranslator("en"), "en");
+    render(section("PERSONAL", []));
+    await fillIn("First retreat", "");
+    await userEvent.click(button("Save"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(change.typedAgreementNeeded);
+    expect(screen.getByLabelText("Title")).toHaveValue("First retreat");
+    cleanup();
+    render(section("SACRAMENT", []));
+    await userEvent.click(button("Baptism"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(change.agreementNeeded);
+    expect(screen.getByRole("alert")).not.toHaveTextContent(/writing/);
+  });
+
   it("goes back to the button when the form is cancelled, and sends nothing", async () => {
     const calls = server();
     render(section("PERSONAL", []));

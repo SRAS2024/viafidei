@@ -9,6 +9,7 @@
  * 0025_drop_legacy_system).
  */
 
+import { Prisma } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { prismaMock, resetPrismaMock } from "../helpers/prisma-mock";
 
@@ -57,6 +58,57 @@ describe("saveItem — refuses to save unpublished content", () => {
       ok: false,
       reason: "not_found",
     });
+  });
+});
+
+describe("an item saved and removed at the same moment", () => {
+  const taken = () =>
+    new Prisma.PrismaClientKnownRequestError("taken", { code: "P2002", clientVersion: "test" });
+
+  beforeEach(() => {
+    prismaMock.publishedContent.findFirst.mockResolvedValue({
+      id: "p1",
+      contentType: "PRAYER",
+      slug: "memorare",
+    });
+  });
+
+  it("is saved: the other press had it first, and has taken it away again since", async () => {
+    prismaMock.userSavedContent.findFirst.mockResolvedValue(null);
+    prismaMock.userSavedContent.create
+      .mockRejectedValueOnce(taken())
+      .mockResolvedValueOnce({ id: "s2", createdAt: new Date("2026-12-12T09:00:00Z") });
+    expect(await saveItem("prayer", "user-A", "memorare")).toMatchObject({
+      ok: true,
+      created: true,
+      favoriteId: "s2",
+    });
+  });
+
+  it("is the one the other press saved, when that is still there", async () => {
+    prismaMock.userSavedContent.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({
+      id: "s1",
+      contentId: "p1",
+      contentSlug: "memorare",
+      createdAt: new Date("2026-12-12T09:00:00Z"),
+    });
+    prismaMock.userSavedContent.create.mockRejectedValueOnce(taken());
+    expect(await saveItem("prayer", "user-A", "memorare")).toMatchObject({
+      ok: true,
+      created: false,
+      favoriteId: "s1",
+    });
+    expect(prismaMock.userSavedContent.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not go on for ever, nor again after any other fault", async () => {
+    prismaMock.userSavedContent.findFirst.mockResolvedValue(null);
+    prismaMock.userSavedContent.create.mockRejectedValue(taken());
+    await expect(saveItem("prayer", "user-A", "memorare")).rejects.toThrow("taken");
+    expect(prismaMock.userSavedContent.create).toHaveBeenCalledTimes(3);
+    prismaMock.userSavedContent.create.mockClear().mockRejectedValue(new Error("connection lost"));
+    await expect(saveItem("prayer", "user-A", "memorare")).rejects.toThrow("connection lost");
+    expect(prismaMock.userSavedContent.create).toHaveBeenCalledTimes(1);
   });
 });
 

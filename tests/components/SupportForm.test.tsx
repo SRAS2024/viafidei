@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -124,6 +124,15 @@ describe("SupportForm", () => {
     await user.click(screen.getByRole("button", { name: "Send request" }));
     expect((await screen.findByRole("alert")).textContent).toBe(LABELS.errors.name);
     expect(document.activeElement).toBe(screen.getByLabelText("Your name"));
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it("takes a field in which nothing shows for an empty one", async () => {
+    const user = userEvent.setup();
+    render(<SupportForm labels={LABELS} formToken="v1.x" member={null} initial={null} />);
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "\u2800\u200b" } });
+    await user.click(screen.getByRole("button", { name: "Send request" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(LABELS.errors.name);
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 

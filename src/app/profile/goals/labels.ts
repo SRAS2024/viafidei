@@ -1,3 +1,4 @@
+import { loggedOutLabels } from "@/components/profile/logged-out-labels";
 import type { Translator } from "@/lib/i18n/translator";
 import { changeLabels } from "../change-labels";
 
@@ -10,6 +11,8 @@ export const goalJournalLabels = (t: Translator, locale: string) => ({
   saveEntry: t("profile.goals.journal.saveEntry"),
   noEntries: t("profile.goals.journal.none"),
   loadFailed: t("profile.goals.journal.loadFailed"),
+  /** Said when the entries cannot be read because the reader is logged in here no more. */
+  loggedOut: loggedOutLabels(t),
   titleTooLong: t("profile.journal.titleTooLong"),
   bodyTooLong: t("profile.journal.bodyTooLong"),
   signedOut: t("profile.journal.signedOut"),

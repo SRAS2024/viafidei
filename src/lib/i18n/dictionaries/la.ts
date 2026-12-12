@@ -204,7 +204,7 @@ export const la: Dict = {
   "admin.signOut": "Exire",
   "admin.welcomeLine": "Administrator intrasti.",
   "auth.error.retry":
-    "Ratio tua creata non est. Tesseram tuam iterum in utrumque campum tesserae inscribe, deinde {button} elige.",
+    "Ratio tua creata non est. Tesseram tuam in utrumque campum tesserae et mensem annumque nativitatis iterum inscribe, legibus et condicionibus assentire, deinde «{button}» elige.",
   "auth.error.dailyLimit": "Hodie nullae aliae rationes creari possunt. Cras iterum conare.",
   "auth.leaveEmpty": "Hunc campum vacuum relinque.",
   "auth.register.needsScript":

@@ -1,5 +1,6 @@
 import { prisma } from "../db/client";
-import { isReferenceGone, isRowGone, isUniqueViolation } from "../db/errors";
+import { isRowGone, isUniqueViolation } from "../db/errors";
+import { withMember } from "../db/member";
 import { couldBeId } from "../db/row-id";
 import type { JournalEntry, Prisma } from "@prisma/client";
 
@@ -24,17 +25,18 @@ export type ListJournalOptions = {
   goalId?: string;
 };
 
+/** The id comes last, so that entries of the same moment keep their order from page to page. */
 function orderByForSort(sort: JournalSort): Prisma.JournalEntryOrderByWithRelationInput[] {
   switch (sort) {
     case "newest":
-      return [{ createdAt: "desc" }];
+      return [{ createdAt: "desc" }, { id: "desc" }];
     case "oldest":
-      return [{ createdAt: "asc" }];
+      return [{ createdAt: "asc" }, { id: "asc" }];
     case "favorite":
-      return [{ isFavorite: "desc" }, { updatedAt: "desc" }];
+      return [{ isFavorite: "desc" }, { updatedAt: "desc" }, { id: "desc" }];
     case "updated":
     default:
-      return [{ updatedAt: "desc" }];
+      return [{ updatedAt: "desc" }, { id: "desc" }];
   }
 }
 
@@ -99,18 +101,6 @@ export function listJournalEntries(userId: string, options: ListJournalOptions =
   });
 }
 
-/**
- * Convenience helper: fetch every journal entry attached to a single goal,
- * ordered by most recent first. Used by the goal detail view and the
- * completed-goals section on the profile.
- */
-export function listJournalEntriesForGoal(userId: string, goalId: string) {
-  return prisma.journalEntry.findMany({
-    where: { userId, goalId },
-    orderBy: [{ createdAt: "desc" }],
-  });
-}
-
 export function countJournalEntries(userId: string) {
   return prisma.journalEntry.count({ where: { userId } });
 }
@@ -126,32 +116,32 @@ export type NewJournalEntry = {
   id?: string;
 };
 
-export async function createJournalEntry(input: NewJournalEntry) {
-  // An entry is attached only to one of its author's own goals (discovery S8: any goal id
-  // was stored, so text could appear on another member's completed-goals page).
-  const ownGoal =
-    input.goalId && couldBeId(input.goalId)
-      ? await prisma.goal.findFirst({
-          where: { id: input.goalId, userId: input.userId },
-          select: { id: true },
-        })
-      : null;
-  const data = {
-    ...(input.id ? { id: input.id } : {}),
-    userId: input.userId,
-    title: input.title,
-    body: input.body,
-    goalId: ownGoal?.id ?? null,
-    entryDate: input.entryDate ?? null,
-  };
-  try {
-    return await prisma.journalEntry.create({ data });
-  } catch (error) {
-    if (!ownGoal || !isReferenceGone(error)) throw error;
-    // The goal was deleted in that moment. The entry is kept without it, as are the entries
-    // a goal already had when it was deleted.
-    return prisma.journalEntry.create({ data: { ...data, goalId: null } });
-  }
+/**
+ * Save a new entry. It is attached only to one of its author's own goals (discovery S8: any
+ * goal id was stored, so text could appear on another member's completed-goals page). The
+ * goal is held while the entry is saved: one deleted at that moment either has the entry,
+ * and leaves it behind like the others it had, or is already gone, and the entry is kept
+ * without it.
+ */
+export function createJournalEntry(input: NewJournalEntry) {
+  return withMember(input.userId, async (tx) => {
+    const ownGoal =
+      input.goalId && couldBeId(input.goalId)
+        ? await tx.$queryRaw<{ id: string }[]>`
+            SELECT "id" FROM "Goal" WHERE "id" = ${input.goalId} AND "userId" = ${input.userId}
+            FOR KEY SHARE`
+        : [];
+    return tx.journalEntry.create({
+      data: {
+        ...(input.id ? { id: input.id } : {}),
+        userId: input.userId,
+        title: input.title,
+        body: input.body,
+        goalId: ownGoal[0]?.id ?? null,
+        entryDate: input.entryDate ?? null,
+      },
+    });
+  });
 }
 
 /**

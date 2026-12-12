@@ -54,6 +54,10 @@ const { state, prismaStub } = vi.hoisted(() => {
     };
   };
   const stub = {
+    // The member's row, taken before their profile is changed (src/lib/db/member.ts).
+    $queryRaw: vi.fn(async (_sql: TemplateStringsArray, id: string) =>
+      state.users.has(id) ? [{ id }] : [],
+    ),
     profile: {
       findUnique: vi.fn(async ({ where }: { where: { userId: string } }) =>
         state.avatarByUser.has(where.userId) ? profileRow(where.userId) : null,

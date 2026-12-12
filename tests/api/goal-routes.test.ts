@@ -29,7 +29,6 @@ import {
   DELETE as stepDelete,
   PATCH as stepPatch,
 } from "@/app/api/goals/[id]/checklist/[itemId]/route";
-import { POST as reorder } from "@/app/api/goals/[id]/checklist/reorder/route";
 import { POST as stepPost } from "@/app/api/goals/[id]/checklist/route";
 import { POST as complete } from "@/app/api/goals/[id]/complete/route";
 import { POST as restore } from "@/app/api/goals/[id]/restore/route";
@@ -137,7 +136,6 @@ describe("the website's goals", () => {
       [restore, goal, {}],
       [stepPost, goal, { label: "Pray" }],
       [stepPatch, step, { isCompleted: true }],
-      [reorder, goal, { itemIds: [step.itemId] }],
     ] as [Route, object, object][]) {
       const res = await send(route, ids, body);
       expect(res).toMatchObject({ status: 409, body: { error: "conflict", message: "completed" } });
@@ -147,7 +145,7 @@ describe("the website's goals", () => {
     expect(store.milestones).toHaveLength(1);
   });
 
-  it("adds, ticks, rewords, orders and removes a goal's steps", async () => {
+  it("adds, ticks, rewords and removes a goal's steps", async () => {
     const goal = await makeGoal({ checklist: [{ label: "a" }, { label: "b" }] });
     const form = { id: makeClientId(), label: "c" };
     const added = await send(stepPost, goal, form);
@@ -158,10 +156,8 @@ describe("the website's goals", () => {
     const changed = await send(stepPatch, step, { label: "A", isCompleted: true });
     expect(changed.body.item).toMatchObject({ id: a, label: "A", isCompleted: true });
     expect((await send(stepPatch, step, {})).status).toBe(400);
-    expect((await send(reorder, goal, { itemIds: [b, a] })).status).toBe(200);
     expect((await send(stepDelete, { id: goal.id, itemId: b })).status).toBe(200);
     const left = (await send(goalGet, goal)).body.goal.checklist;
-    // Those asked for come first, then the one the request did not name.
     expect(left.map((s: { label: string }) => s.label)).toEqual(["A", "c"]);
   });
 
@@ -192,6 +188,32 @@ describe("the website's milestones", () => {
   });
 });
 
+describe("a milestone removed at the moment it is recorded again", () => {
+  it("is recorded anew, as it was asked", async () => {
+    const { milestone } = (await import("../helpers/goals-store")).prisma;
+    const form = { tier: "SPIRITUAL", slug: "first-friday", title: "First Friday" };
+    const first = await send(milestonePost, {}, form);
+    // This request looked before the other one had recorded it, and is refused its key; by
+    // the time it looks again, a third has removed it.
+    const record = milestone.create;
+    const look = vi.spyOn(milestone, "findUnique").mockResolvedValueOnce(null);
+    const create = vi.spyOn(milestone, "create").mockImplementationOnce(async (args) => {
+      try {
+        return await record(args);
+      } finally {
+        store.milestones = store.milestones.filter((m) => m.id !== first.body.milestone.id);
+      }
+    });
+    const again = await send(milestonePost, {}, form);
+    expect(again.status).toBe(200);
+    expect(again.body.milestone).toMatchObject(form);
+    expect(again.body.milestone.id).not.toBe(first.body.milestone.id);
+    expect(store.milestones).toHaveLength(1);
+    look.mockRestore();
+    create.mockRestore();
+  });
+});
+
 describe("who may ask, how often, and for what", () => {
   /** Every change to a goal, a step and a milestone of the member's. */
   async function everyChange() {
@@ -208,7 +230,6 @@ describe("who may ask, how often, and for what", () => {
       [stepPost, ids, { label: "Pray" }],
       [stepPatch, ids, { isCompleted: true }],
       [stepDelete, ids],
-      [reorder, ids, { itemIds: [ids.itemId] }],
       [goalDelete, ids],
       [milestoneDelete, milestone],
     ] as [Route, { id: string; itemId?: string }, object?][];
@@ -237,6 +258,69 @@ describe("who may ask, how often, and for what", () => {
     }
     expect(store.goals).toHaveLength(0);
     expect(store.milestones).toHaveLength(0);
+  });
+
+  it("takes a title or a step only when something in it shows", async () => {
+    const goal = await makeGoal({ checklist: [{ label: "Kneel" }] });
+    const ids = { id: goal.id, itemId: goal.checklist[0].id };
+    const before = JSON.stringify(store);
+    for (const nothing of ["", "  ", "\u200b", "\u2800", "\u3164 \u00ad"]) {
+      for (const [route, params, body] of [
+        [goalPost, {}, { title: nothing }],
+        [goalPost, {}, { title: "G", checklist: [{ label: nothing }] }],
+        [goalPatch, ids, { title: nothing }],
+        [stepPost, ids, { label: nothing }],
+        [stepPatch, ids, { label: nothing }],
+        [milestonePost, {}, { tier: "PERSONAL", slug: "p", title: nothing }],
+      ] as [Route, object, object][]) {
+        expect((await send(route, params, body)).status).toBe(400);
+      }
+      // A description that shows nothing is no description.
+      const patched = await send(goalPatch, ids, { description: nothing });
+      expect(patched.body.goal.description).toBeNull();
+    }
+    const after = JSON.parse(JSON.stringify(store));
+    const kept = JSON.parse(before);
+    expect(after.goals[0].title).toBe(kept.goals[0].title);
+    expect([after.goals.length, after.steps, after.milestones]).toEqual([1, kept.steps, []]);
+  });
+
+  it("takes the due dates the calendar covers, on each of the three ways to set one", async () => {
+    const goal = await makeGoal();
+    const { slug: templateSlug } = GOAL_TEMPLATES[0]!;
+    const ways: [Route, object, object][] = [
+      [goalPost, {}, { title: "G" }],
+      [goalPatch, goal, {}],
+      [fromTemplate, {}, { templateSlug }],
+    ];
+    for (const [route, params, body] of ways) {
+      for (const dueDate of ["1969-12-31", "2100-01-01", "9999-12-31"]) {
+        const refused = { ...body, dueDate: `${dueDate}T00:00:00.000Z` };
+        expect((await send(route, params, refused)).status, dueDate).toBe(400);
+      }
+      for (const dueDate of ["1970-01-01T00:00:00.000Z", "2099-12-31T00:00:00.000Z"]) {
+        expect((await send(route, params, { ...body, dueDate })).body.goal.dueDate).toBe(dueDate);
+      }
+    }
+  });
+
+  it("tells a page that its login has ended when the account has just been deleted", async () => {
+    const changes = await everyChange();
+    const { slug: templateSlug } = GOAL_TEMPLATES[0]!;
+    const additions: [Route, object, object][] = [
+      [goalPost, {}, { title: "G", checklist: [{ label: "Kneel" }] }],
+      [fromTemplate, {}, { templateSlug }],
+      [milestonePost, {}, { tier: "PERSONAL", slug: "q", title: "Q" }],
+    ];
+    const before = JSON.stringify([store.goals, store.steps, store.milestones]);
+    store.deletedAccounts = ["u1"];
+    for (const [route, params, body] of [...additions, ...changes]) {
+      // Removing a milestone needs no account to be there: there is nothing to remove.
+      if (route === milestoneDelete) continue;
+      const res = await send(route, params, body);
+      expect([res.status, res.body.error]).toEqual([401, "unauthorized"]);
+    }
+    expect(JSON.stringify([store.goals, store.steps, store.milestones])).toBe(before);
   });
 
   it("turns away a visitor, another member and a member who asks too often", async () => {

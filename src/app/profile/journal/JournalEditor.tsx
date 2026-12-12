@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { localIsoDate } from "@/components/ui/useLocalToday";
+import { visibleText } from "@/lib/content-shared/plain-text";
 import { useAttemptId } from "../member-change";
 import { stillAt } from "../still-at";
 import {
@@ -138,6 +140,14 @@ export function JournalEditor({
     setFailure(null);
     setSaved(false);
     const { title, body } = written();
+    // Spaces alone would pass for words. Emptied, the field is one the browser asks to fill in.
+    const empty = [titleRef, bodyRef].find(({ current }) => !visibleText(current?.value ?? ""));
+    if (empty?.current) {
+      empty.current.value = "";
+      onFieldChange();
+      empty.current.reportValidity();
+      return;
+    }
     const tooLong = problems.check(title, body);
     if (tooLong) {
       (tooLong === "title" ? titleRef : bodyRef).current?.focus();
@@ -148,6 +158,7 @@ export function JournalEditor({
       id: attempt.idFor(JSON.stringify([title, body])),
       title,
       body,
+      date: localIsoDate(),
     });
     setSaving(false);
     if (failed) {
