@@ -43,16 +43,11 @@ const NO_PAGE = /if \(typeof flightData === 'string'\) \{/g;
 /** Each arrival at a page has a tree of its own, so this asks once for each. */
 const NOT_ASKED_YET = "if (lazyData === null || cacheNode.askedFor !== fullTree) {";
 
-/** The page a tree shows: its segments, without the marks the router leaves beside them. */
-const PAGE_OF = `
-function pageOf(tree) {
-    return JSON.stringify([
-        tree[0],
-        Object.keys(tree[1]).sort().map((slot)=>[
-                slot,
-                pageOf(tree[1][slot])
-            ])
-    ]);
+/** Two trees show the same page when their segments agree, whatever marks stand beside them. */
+const SAME_PAGE = `
+function samePage(a, b) {
+    const slots = Object.keys(a[1]);
+    return JSON.stringify(a[0]) === JSON.stringify(b[0]) && slots.length === Object.keys(b[1]).length && slots.every((slot)=>b[1][slot] && samePage(a[1][slot], b[1][slot]));
 }
 `;
 
@@ -71,7 +66,7 @@ const once = (source, ...patterns) =>
   patterns.every((pattern) => source.match(pattern)?.length === 1);
 
 function letsAPageGo(source) {
-  if (source.includes(PAGE_OF) || source.includes(ASK_AGAIN)) return source;
+  if (source.includes(SAME_PAGE) || source.includes(ASK_AGAIN)) return source;
   if (once(source, MISSING, ASKS)) {
     return (
       source.replace(MISSING, NOT_ASKED_YET).replace(
@@ -90,8 +85,8 @@ function letsAPageGo(source) {
       source.replace(
         PLACES,
         (found) => `${found}
-    if (pageOf(action.previousTree) !== pageOf(state.tree)) return state;`,
-      ) + PAGE_OF
+    if (!samePage(action.previousTree, state.tree)) return state;`,
+      ) + SAME_PAGE
     );
   }
   if (once(source, AWAITS, NO_PAGE)) {
