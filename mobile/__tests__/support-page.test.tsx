@@ -226,15 +226,11 @@ it("an answer that never comes: the form is free again after its time, and says 
   await writeARequest();
   await press("support-submit");
   await settle(10_000);
-  expect(screen.getByTestId("support-submit").props.accessibilityState).toMatchObject({
-    busy: true,
-  });
+  expect(screen.getByTestId("support-submit")).toBeDisabled();
   expect(message().props.editable).toBe(false);
   await settle(10_000);
   expect(screen.getByTestId("support-error")).toHaveTextContent(OFFLINE);
-  expect(screen.getByTestId("support-submit").props.accessibilityState).toMatchObject({
-    busy: false,
-  });
+  expect(screen.getByTestId("support-submit")).toBeEnabled();
   expect(message().props.editable).toBe(true);
   expect(message()).toHaveDisplayValue(" They ring at night. ");
 });
@@ -395,6 +391,34 @@ describe("what is written stays on the phone", () => {
     await reopen();
     expect(message()).toHaveDisplayValue("");
     expect(screen.queryByTestId("support-draft")).toBeNull();
+  });
+
+  it.each<[string, () => Promise<{ status: number; body: unknown }>, string]>([
+    ["sent", async () => FILED, THANKS],
+    ["not sent", noLine, OFFLINE],
+    [
+      "refused for one field",
+      async () => ({ status: 400, body: { ok: false, outcome: "invalid", field: "subject" } }),
+      "Please type a subject.",
+    ],
+  ])("%s just as the page is left: heard whole, over the page that comes", async (...row) => {
+    const [, outcome, words] = row;
+    let go!: () => void;
+    const gate = new Promise<void>((resolve) => (go = resolve));
+    answer = () => gate.then(outcome);
+    await writeARequest();
+    await press("support-submit");
+    await settle();
+    quiet();
+    await act(async () => {
+      router.back();
+      go();
+    });
+    await settle();
+    await settle();
+    expect(said()).toEqual([words]);
+    expect(landedOn()).toBeDefined();
+    expect(cutOff()).toEqual([]);
   });
 
   it("sent, they are gone, also when the page was left while they were on their way", async () => {

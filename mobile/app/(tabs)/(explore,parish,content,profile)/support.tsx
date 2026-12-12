@@ -1,7 +1,7 @@
 import { createRef, useEffect, useRef, useState, type ComponentRef } from "react";
 import { Keyboard, Linking, TextInput, View } from "react-native";
 
-import { announce, focusScreenReaderOn, type ViewRef } from "@/a11y";
+import { announce, announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
 import { focusField } from "@/account/forms";
 import { nameOf, useMember, useWhileSignedIn } from "@/account/useMember";
 import {
@@ -145,26 +145,28 @@ export default function SupportScreen() {
     sending.current = false;
     setBusy(false);
     const inFront = pageNow() === "open" && stillHere(me);
+    // Over another page: that one is named first.
+    const tell = inFront ? announce : announceAfterClosing;
     if (outcome.kind === "error") {
       haptics.error();
       const field = asked.find((f) => f === outcome.field);
       if (field) {
         setRefused(field);
         if (inFront) setCursor({ in: field });
-        else announce(t(outcome.key));
+        else tell(t(outcome.key));
         return;
       }
       // A name or an address of the account's that the website refuses has no field here.
       const text = t(outcome.field ? "site:support.error.server" : outcome.key);
       setFailure(text);
-      announce(text);
+      tell(text);
       return;
     }
     haptics.success();
     setChecked(false);
     setRestored(false);
     setDone(outcome);
-    if (!inFront) announce(thankYou(t, outcome));
+    if (!inFront) tell(thankYou(t, outcome));
   };
 
   const discard = () => {
