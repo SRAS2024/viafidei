@@ -87,6 +87,15 @@ export function colon(locale: string | undefined): string {
   return locale === "zh" ? FULL_WIDTH[":"]! : ": ";
 }
 
+/**
+ * French's space before : ; ! ? and inside « » as one a line never breaks at, and nothing else
+ * changed: for a text that is shown as it was agreed to, the Agreement. No other language of
+ * the site has a space there.
+ */
+export function holdMarks(text: string): string {
+  return text.replace(/ (?=[:;!?»])/gu, NO_BREAK).replace(/« /gu, `«${NO_BREAK}`);
+}
+
 /** Every text of a dictionary set that way, by its key. */
 export function typesetAll<Key extends string>(
   locale: Locale,
