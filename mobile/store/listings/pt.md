@@ -69,7 +69,7 @@ PARA TODOS
 • Pensado para VoiceOver, com texto grande, modo escuro e movimento reduzido
 • Pesquisa em todo o conteúdo, com as correspondências exatas primeiro
 • Em 12 idiomas: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 e 中文. As páginas são escritas em inglês; quando aparece uma tradução automática, ela vem claramente indicada.
-• Uma conta gratuita, que se cria ou em que se entra ao abrir o Via Fidei pela primeira vez, leva os favoritos, as metas, os marcos, a sequência de oração, os diários, as leituras salvas, as configurações e Minha paróquia a todos os dispositivos. A conta pode ser apagada a qualquer momento, no próprio Via Fidei.
+• É necessário ter uma conta, e ela é gratuita. Cria-se a conta, ou entra-se nela, ao abrir o Via Fidei pela primeira vez, e ela leva os favoritos, as metas, os marcos, a sequência de oração, os diários, as leituras salvas, as configurações e Minha paróquia a todos os dispositivos. A conta pode ser apagada a qualquer momento, no próprio Via Fidei.
 
 GRATUITO, SEM ANÚNCIOS
 O Via Fidei é gratuito: sem anúncios, sem assinaturas, sem compras e sem rastreamento.
@@ -150,7 +150,7 @@ PARA TODOS
 • Pensado para TalkBack, com texto grande, modo escuro e movimento reduzido
 • Pesquisa em todo o conteúdo, com as correspondências exatas primeiro
 • Em 12 idiomas: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 e 中文. As páginas são escritas em inglês; quando aparece uma tradução automática, ela vem claramente indicada.
-• Uma conta gratuita, que se cria ou em que se entra ao abrir o Via Fidei pela primeira vez, leva os favoritos, as metas, os marcos, a sequência de oração, os diários, as leituras salvas, as configurações e Minha paróquia a todos os dispositivos. A conta pode ser apagada a qualquer momento, no próprio Via Fidei.
+• É necessário ter uma conta, e ela é gratuita. Cria-se a conta, ou entra-se nela, ao abrir o Via Fidei pela primeira vez, e ela leva os favoritos, as metas, os marcos, a sequência de oração, os diários, as leituras salvas, as configurações e Minha paróquia a todos os dispositivos. A conta pode ser apagada a qualquer momento, no próprio Via Fidei.
 
 GRATUITO, SEM ANÚNCIOS
 O Via Fidei é gratuito: sem anúncios, sem assinaturas, sem compras e sem rastreamento.

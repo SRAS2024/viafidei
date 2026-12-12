@@ -70,7 +70,7 @@ POUR TOUS
 • Conçue pour VoiceOver, avec grands caractères, mode sombre et animations réduites
 • Recherchez dans tout le contenu, les correspondances exactes en premier
 • En 12 langues : English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 et 中文. Les pages sont rédigées en anglais ; lorsqu’une traduction automatique est affichée, elle est clairement signalée.
-• Un compte gratuit, que vous créez ou auquel vous vous connectez à la première ouverture de Via Fidei, conserve vos favoris, vos objectifs, vos étapes, votre série de prières, vos journaux, vos lectures enregistrées, vos paramètres et Ma paroisse sur tous vos appareils. Vous pouvez supprimer votre compte dans l’app à tout moment.
+• Un compte est obligatoire, et il est gratuit. Vous le créez ou vous vous connectez à la première ouverture de Via Fidei, et il conserve vos favoris, vos objectifs, vos étapes, votre série de prières, vos journaux, vos lectures enregistrées, vos paramètres et Ma paroisse sur tous vos appareils. Vous pouvez supprimer votre compte dans l’app à tout moment.
 
 GRATUITE, SANS PUBLICITÉ
 L’app Via Fidei est gratuite. Elle n’a ni publicité, ni abonnement, ni achat intégré, ni pistage.
@@ -151,7 +151,7 @@ POUR TOUS
 • Conçue pour TalkBack, avec grands caractères, mode sombre et animations réduites
 • Recherchez dans tout le contenu, les correspondances exactes en premier
 • En 12 langues : English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 et 中文. Les pages sont rédigées en anglais ; lorsqu’une traduction automatique est affichée, elle est clairement signalée.
-• Un compte gratuit, que vous créez ou auquel vous vous connectez à la première ouverture de Via Fidei, conserve vos favoris, vos objectifs, vos étapes, votre série de prières, vos journaux, vos lectures enregistrées, vos paramètres et Ma paroisse sur tous vos appareils. Vous pouvez supprimer votre compte dans l’app à tout moment.
+• Un compte est obligatoire, et il est gratuit. Vous le créez ou vous vous connectez à la première ouverture de Via Fidei, et il conserve vos favoris, vos objectifs, vos étapes, votre série de prières, vos journaux, vos lectures enregistrées, vos paramètres et Ma paroisse sur tous vos appareils. Vous pouvez supprimer votre compte dans l’app à tout moment.
 
 GRATUITE, SANS PUBLICITÉ
 L’app Via Fidei est gratuite. Elle n’a ni publicité, ni abonnement, ni achat intégré, ni pistage.

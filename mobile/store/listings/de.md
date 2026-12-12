@@ -68,7 +68,7 @@ FÜR ALLE
 • Gestaltet für VoiceOver, mit großer Schrift, dunklem Modus und reduzierter Bewegung
 • Suche in allen Inhalten, genaue Treffer zuerst
 • In 12 Sprachen: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 und 中文. Die Seiten sind auf Englisch verfasst; wo eine maschinelle Übersetzung erscheint, ist sie deutlich gekennzeichnet.
-• Ein kostenloses Konto, das Sie beim ersten Öffnen von Via Fidei anlegen oder mit dem Sie sich anmelden, bringt Ihre Favoriten, Ziele, Meilensteine, Gebetsserie, Tagebücher, gespeicherten Lesungen, Einstellungen und Meine Pfarrei auf all Ihre Geräte. Sie können Ihr Konto jederzeit in der App löschen.
+• Ein Konto ist erforderlich und kostenlos. Sie legen es beim ersten Öffnen von Via Fidei an oder melden sich an, und es bringt Ihre Favoriten, Ziele, Meilensteine, Gebetsserie, Tagebücher, gespeicherten Lesungen, Einstellungen und Meine Pfarrei auf all Ihre Geräte. Sie können Ihr Konto jederzeit in der App löschen.
 
 KOSTENLOS, OHNE WERBUNG
 Via Fidei ist kostenlos. Es gibt keine Werbung, keine Abos, keine In-App-Käufe und kein Tracking.
@@ -149,7 +149,7 @@ FÜR ALLE
 • Gestaltet für TalkBack, mit großer Schrift, dunklem Modus und reduzierter Bewegung
 • Suche in allen Inhalten, genaue Treffer zuerst
 • In 12 Sprachen: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 und 中文. Die Seiten sind auf Englisch verfasst; wo eine maschinelle Übersetzung erscheint, ist sie deutlich gekennzeichnet.
-• Ein kostenloses Konto, das Sie beim ersten Öffnen von Via Fidei anlegen oder mit dem Sie sich anmelden, bringt Ihre Favoriten, Ziele, Meilensteine, Gebetsserie, Tagebücher, gespeicherten Lesungen, Einstellungen und Meine Pfarrei auf all Ihre Geräte. Sie können Ihr Konto jederzeit in der App löschen.
+• Ein Konto ist erforderlich und kostenlos. Sie legen es beim ersten Öffnen von Via Fidei an oder melden sich an, und es bringt Ihre Favoriten, Ziele, Meilensteine, Gebetsserie, Tagebücher, gespeicherten Lesungen, Einstellungen und Meine Pfarrei auf all Ihre Geräte. Sie können Ihr Konto jederzeit in der App löschen.
 
 KOSTENLOS, OHNE WERBUNG
 Via Fidei ist kostenlos. Es gibt keine Werbung, keine Abos, keine In-App-Käufe und kein Tracking.

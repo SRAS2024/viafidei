@@ -69,7 +69,7 @@ DLA WSZYSTKICH
 • Zaprojektowana z myślą o VoiceOver, z dużym tekstem, trybem ciemnym i ograniczeniem ruchu
 • Wyszukiwanie we wszystkich treściach, z dokładnymi trafieniami na początku
 • W 12 językach: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 i 中文. Strony są pisane po angielsku; tłumaczenie maszynowe, gdy się pojawia, jest wyraźnie oznaczone.
-• Bezpłatne konto, które zakładasz lub na które się logujesz przy pierwszym otwarciu Via Fidei, przenosi Twoje ulubione, cele, kamienie milowe, dzienniki, zapisane czytania i ustawienia oraz serię modlitwy i Moją parafię na wszystkie Twoje urządzenia. Konto możesz w każdej chwili usunąć w aplikacji.
+• Konto jest wymagane i bezpłatne. Zakładasz je lub logujesz się przy pierwszym otwarciu Via Fidei, a ono przenosi Twoje ulubione, cele, kamienie milowe, dzienniki, zapisane czytania i ustawienia oraz serię modlitwy i Moją parafię na wszystkie Twoje urządzenia. Konto możesz w każdej chwili usunąć w aplikacji.
 
 BEZPŁATNA, BEZ REKLAM
 Via Fidei jest bezpłatna. Nie ma reklam, subskrypcji, zakupów w aplikacji ani śledzenia.
@@ -150,7 +150,7 @@ DLA WSZYSTKICH
 • Zaprojektowana z myślą o TalkBack, z dużym tekstem, trybem ciemnym i ograniczeniem ruchu
 • Wyszukiwanie we wszystkich treściach, z dokładnymi trafieniami na początku
 • W 12 językach: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 i 中文. Strony są pisane po angielsku; tłumaczenie maszynowe, gdy się pojawia, jest wyraźnie oznaczone.
-• Bezpłatne konto, które zakładasz lub na które się logujesz przy pierwszym otwarciu Via Fidei, przenosi Twoje ulubione, cele, kamienie milowe, dzienniki, zapisane czytania i ustawienia oraz serię modlitwy i Moją parafię na wszystkie Twoje urządzenia. Konto możesz w każdej chwili usunąć w aplikacji.
+• Konto jest wymagane i bezpłatne. Zakładasz je lub logujesz się przy pierwszym otwarciu Via Fidei, a ono przenosi Twoje ulubione, cele, kamienie milowe, dzienniki, zapisane czytania i ustawienia oraz serię modlitwy i Moją parafię na wszystkie Twoje urządzenia. Konto możesz w każdej chwili usunąć w aplikacji.
 
 BEZPŁATNA, BEZ REKLAM
 Via Fidei jest bezpłatna. Nie ma reklam, subskrypcji, zakupów w aplikacji ani śledzenia.

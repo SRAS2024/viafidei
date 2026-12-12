@@ -68,7 +68,7 @@ PER TUTTI
 • Pensata per VoiceOver, con testo grande, modalità scura e movimento ridotto
 • Cerca in tutto, con le corrispondenze esatte per prime
 • In 12 lingue: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 e 中文. Le pagine sono scritte in inglese; quando compare una traduzione automatica, è indicata chiaramente.
-• Un account gratuito, che crei o con cui accedi la prima volta che apri Via Fidei, porta preferiti, obiettivi, tappe, serie di preghiera, diari, letture salvate, impostazioni e Mia parrocchia su tutti i tuoi dispositivi. Puoi eliminare il tuo account dall’app in qualsiasi momento.
+• È necessario un account, ed è gratuito. Lo crei o accedi la prima volta che apri Via Fidei, e porta preferiti, obiettivi, tappe, serie di preghiera, diari, letture salvate, impostazioni e Mia parrocchia su tutti i tuoi dispositivi. Puoi eliminare il tuo account dall’app in qualsiasi momento.
 
 GRATUITA, SENZA PUBBLICITÀ
 Via Fidei è gratuita. Non ha pubblicità, abbonamenti, acquisti in-app né tracciamento.
@@ -149,7 +149,7 @@ PER TUTTI
 • Pensata per TalkBack, con testo grande, modalità scura e movimento ridotto
 • Cerca in tutto, con le corrispondenze esatte per prime
 • In 12 lingue: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 e 中文. Le pagine sono scritte in inglese; quando compare una traduzione automatica, è indicata chiaramente.
-• Un account gratuito, che crei o con cui accedi la prima volta che apri Via Fidei, porta preferiti, obiettivi, tappe, serie di preghiera, diari, letture salvate, impostazioni e Mia parrocchia su tutti i tuoi dispositivi. Puoi eliminare il tuo account dall’app in qualsiasi momento.
+• È necessario un account, ed è gratuito. Lo crei o accedi la prima volta che apri Via Fidei, e porta preferiti, obiettivi, tappe, serie di preghiera, diari, letture salvate, impostazioni e Mia parrocchia su tutti i tuoi dispositivi. Puoi eliminare il tuo account dall’app in qualsiasi momento.
 
 GRATUITA, SENZA PUBBLICITÀ
 Via Fidei è gratuita. Non ha pubblicità, abbonamenti, acquisti in-app né tracciamento.

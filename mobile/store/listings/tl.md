@@ -64,7 +64,7 @@ PARA SA LAHAT
 • Idinisenyo para sa TalkBack, may malalaking titik, dark mode at reduced motion
 • Maghanap sa lahat, una ang mga eksaktong tugma
 • Sa 12 wika: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 at 中文. Nakasulat sa Ingles ang mga pahina; kapag may machine translation, malinaw itong may marka.
-• Isang libreng account, na gagawin mo o gagamitin mo sa pag-log in sa unang pagbukas ng Via Fidei, ang nagdadala ng iyong mga paborito, layunin, milestone, sunod-sunod na panalangin, talaarawan, naka-save na pagbasa, setting at Parokya Ko sa lahat ng iyong device. Maaari mong burahin ang iyong account sa app anumang oras.
+• Kailangan ng account para magamit ang app, at libre ito. Gagawin mo ito o magla-log in ka sa unang pagbukas ng Via Fidei, at dinadala nito ang iyong mga paborito, layunin, milestone, sunod-sunod na panalangin, talaarawan, naka-save na pagbasa, setting at Parokya Ko sa lahat ng iyong device. Maaari mong burahin ang iyong account sa app anumang oras.
 
 LIBRE, WALANG ADS
 Libre ang Via Fidei. Walang ads, subscription, in-app purchase o tracking.

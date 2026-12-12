@@ -75,7 +75,7 @@ FOR EVERYONE
 • Designed for VoiceOver, with large text, dark mode and Reduce Motion
 • Search everything, with exact matches first
 • In 12 languages: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 and 中文. Pages are written in English; where a machine translation is shown, it is clearly marked.
-• A free account, which you create or log in to when you first open Via Fidei, keeps your favorites, goals, milestones, prayer streak, journals, saved readings, settings and My Parish on all your devices. You can delete your account in the app at any time.
+• An account is required, and it is free. You create it or log in when you first open Via Fidei, and it keeps your favorites, goals, milestones, prayer streak, journals, saved readings, settings and My Parish on all your devices. You can delete your account in the app at any time.
 
 FREE, WITH NO ADS
 Via Fidei is free. It has no ads, no subscriptions, no in-app purchases and no tracking.
@@ -156,7 +156,7 @@ FOR EVERYONE
 • Designed for TalkBack, with large text, dark mode and reduced motion
 • Search everything, with exact matches first
 • In 12 languages: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 and 中文. Pages are written in English; where a machine translation is shown, it is clearly marked.
-• A free account, which you create or log in to when you first open Via Fidei, keeps your favorites, goals, milestones, prayer streak, journals, saved readings, settings and My Parish on all your devices. You can delete your account in the app at any time.
+• An account is required, and it is free. You create it or log in when you first open Via Fidei, and it keeps your favorites, goals, milestones, prayer streak, journals, saved readings, settings and My Parish on all your devices. You can delete your account in the app at any time.
 
 FREE, WITH NO ADS
 Via Fidei is free. It has no ads, no subscriptions, no in-app purchases and no tracking.

@@ -69,7 +69,7 @@ CHO MỌI NGƯỜI
 • Thiết kế cho VoiceOver, có chữ lớn, chế độ tối và giảm chuyển động
 • Tìm kiếm trong mọi nội dung, kết quả khớp chính xác hiện trước
 • Bằng 12 ngôn ngữ: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 và 中文. Các trang được viết bằng tiếng Anh; khi hiển thị bản dịch máy, bản dịch đó được đánh dấu rõ ràng.
-• Một tài khoản miễn phí, mà bạn tạo hoặc đăng nhập khi mở Via Fidei lần đầu, mang mục yêu thích, mục tiêu, cột mốc, chuỗi cầu nguyện, nhật ký, bài đọc đã lưu, cài đặt và Giáo xứ tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
+• Cần có tài khoản để dùng ứng dụng, và tài khoản là miễn phí. Bạn tạo hoặc đăng nhập khi mở Via Fidei lần đầu, và tài khoản mang mục yêu thích, mục tiêu, cột mốc, chuỗi cầu nguyện, nhật ký, bài đọc đã lưu, cài đặt và Giáo xứ tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
 
 MIỄN PHÍ, KHÔNG QUẢNG CÁO
 Via Fidei miễn phí. Không quảng cáo, không gói đăng ký, không mua hàng trong ứng dụng và không theo dõi.
@@ -150,7 +150,7 @@ CHO MỌI NGƯỜI
 • Thiết kế cho TalkBack, có chữ lớn, chế độ tối và giảm chuyển động
 • Tìm kiếm trong mọi nội dung, kết quả khớp chính xác hiện trước
 • Bằng 12 ngôn ngữ: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 và 中文. Các trang được viết bằng tiếng Anh; khi hiển thị bản dịch máy, bản dịch đó được đánh dấu rõ ràng.
-• Một tài khoản miễn phí, mà bạn tạo hoặc đăng nhập khi mở Via Fidei lần đầu, mang mục yêu thích, mục tiêu, cột mốc, chuỗi cầu nguyện, nhật ký, bài đọc đã lưu, cài đặt và Giáo xứ tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
+• Cần có tài khoản để dùng ứng dụng, và tài khoản là miễn phí. Bạn tạo hoặc đăng nhập khi mở Via Fidei lần đầu, và tài khoản mang mục yêu thích, mục tiêu, cột mốc, chuỗi cầu nguyện, nhật ký, bài đọc đã lưu, cài đặt và Giáo xứ tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
 
 MIỄN PHÍ, KHÔNG QUẢNG CÁO
 Via Fidei miễn phí. Không quảng cáo, không gói đăng ký, không mua hàng trong ứng dụng và không theo dõi.

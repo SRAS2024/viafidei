@@ -69,7 +69,7 @@ PARA TODOS
 • Diseñada para VoiceOver, con texto grande, modo oscuro y movimiento reducido
 • Busca en todo, con las coincidencias exactas primero
 • En 12 idiomas: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 y 中文. Las páginas están escritas en inglés; cuando se muestra una traducción automática, está señalada con claridad.
-• Una cuenta gratuita, que creas o con la que inicias sesión al abrir Via Fidei por primera vez, mantiene tus favoritos, tus metas, tus hitos, tu racha de oración, tus diarios, tus lecturas guardadas, tus ajustes y Mi parroquia en todos tus dispositivos. Puedes eliminar tu cuenta desde la app en cualquier momento.
+• Se necesita una cuenta, y es gratuita. La creas o inicias sesión al abrir Via Fidei por primera vez, y mantiene tus favoritos, tus metas, tus hitos, tu racha de oración, tus diarios, tus lecturas guardadas, tus ajustes y Mi parroquia en todos tus dispositivos. Puedes eliminar tu cuenta desde la app en cualquier momento.
 
 GRATIS Y SIN ANUNCIOS
 Via Fidei es gratis. No tiene anuncios, suscripciones, compras dentro de la app ni rastreo.
@@ -150,7 +150,7 @@ PARA TODOS
 • Diseñada para TalkBack, con texto grande, modo oscuro y movimiento reducido
 • Busca en todo, con las coincidencias exactas primero
 • En 12 idiomas: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 y 中文. Las páginas están escritas en inglés; cuando se muestra una traducción automática, está señalada con claridad.
-• Una cuenta gratuita, que creas o con la que inicias sesión al abrir Via Fidei por primera vez, mantiene tus favoritos, tus metas, tus hitos, tu racha de oración, tus diarios, tus lecturas guardadas, tus ajustes y Mi parroquia en todos tus dispositivos. Puedes eliminar tu cuenta desde la app en cualquier momento.
+• Se necesita una cuenta, y es gratuita. La creas o inicias sesión al abrir Via Fidei por primera vez, y mantiene tus favoritos, tus metas, tus hitos, tu racha de oración, tus diarios, tus lecturas guardadas, tus ajustes y Mi parroquia en todos tus dispositivos. Puedes eliminar tu cuenta desde la app en cualquier momento.
 
 GRATIS Y SIN ANUNCIOS
 Via Fidei es gratis. No tiene anuncios, suscripciones, compras dentro de la app ni rastreo.
