@@ -25,6 +25,7 @@ import { JournalEditButton } from "@/app/profile/journal/JournalEditButton";
 import { JournalEditor } from "@/app/profile/journal/JournalEditor";
 import { forgetJournalDraft } from "@/app/profile/journal/journal-save";
 import { JOURNAL_BODY_MAX, JOURNAL_TITLE_MAX } from "@/app/profile/journal/limits";
+import { CLIENT_ID } from "@/lib/content-shared/client-id";
 
 const saveLabels = {
   titleTooLong: "Title is {count} of {max}.",
@@ -85,6 +86,13 @@ function typeInto(field: HTMLElement, value: string) {
   fireEvent.input(field, { target: { value } });
 }
 
+/** Every request made: its address, its method and what it carried. */
+const sent = () =>
+  fetchMock.mock.calls.map(([url, init]) => [url, init.method, JSON.parse(init.body)]);
+
+/** What most of these tests write. */
+const WORDS = { title: "A title", body: "Some words." };
+
 async function openWith(title: string, body: string) {
   const user = userEvent.setup();
   render(<JournalEditor draftKey="new:u1" labels={labels} />);
@@ -108,13 +116,9 @@ describe("JournalEditor", () => {
     answer(200);
     const user = await openWith("A title", "Some words.");
     await save(user);
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/journal",
-      expect.objectContaining({
-        method: "POST",
-        body: JSON.stringify({ title: "A title", body: "Some words." }),
-      }),
-    );
+    expect(sent()).toEqual([
+      ["/api/journal", "POST", { id: expect.stringMatching(CLIENT_ID), ...WORDS }],
+    ]);
     const newEntry = await screen.findByRole("button", { name: "New entry" });
     expect(newEntry).toHaveFocus();
     expect(screen.queryByLabelText("Body")).not.toBeInTheDocument();
@@ -210,7 +214,8 @@ describe("JournalEditor", () => {
     expect(screen.getByLabelText("Body")).toHaveValue("Some words.");
   });
 
-  it("saves the same words on the next try, and clears the failure", async () => {
+  it("sends the same words again under the same id, so that they are saved once", async () => {
+    // The first try may have been saved: only its answer is known to be lost.
     fetchMock.mockRejectedValueOnce(new TypeError("Load failed"));
     const user = await openWith("A title", "Some words.");
     await save(user);
@@ -218,10 +223,28 @@ describe("JournalEditor", () => {
     answer(200);
     await save(user);
     expect(await screen.findByRole("button", { name: "New entry" })).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenLastCalledWith(
-      "/api/journal",
-      expect.objectContaining({ body: JSON.stringify({ title: "A title", body: "Some words." }) }),
-    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    const [first, second] = sent();
+    expect(second).toEqual(first);
+    expect(second![2]).toEqual({ id: expect.stringMatching(CLIENT_ID), ...WORDS });
+  });
+
+  it("gives other words, and the same words once saved, an id of their own", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("Load failed"));
+    const user = await openWith("A title", "Some words.");
+    await save(user);
+    await screen.findByRole("alert");
+    typeInto(screen.getByLabelText("Body"), "Other words.");
+    for (const body of ["Other words.", "Other words."]) {
+      answer(200);
+      typeInto(screen.getByLabelText("Title"), "A title");
+      typeInto(screen.getByLabelText("Body"), body);
+      await save(user);
+      await user.click(await screen.findByRole("button", { name: "New entry" }));
+    }
+    const ids = sent().map(([, , entry]) => entry.id);
+    expect(ids).toHaveLength(3);
+    expect(new Set(ids).size).toBe(3);
   });
 
   it("offers a signed-out reader a log in that does not take them from their words", async () => {

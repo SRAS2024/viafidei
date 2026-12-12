@@ -1,61 +1,49 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { sendToAgreementIfRequired } from "@/lib/legal/agreement-client";
+import { fill } from "@/lib/i18n/fill";
+import { GOAL_DESCRIPTION_MAX, GOAL_TITLE_MAX } from "../goals/limits";
+import { ChangeAlert, sendChange, useAttemptId, type ChangeProblem } from "../member-change";
+import type { MilestoneLabels, NamedPreset } from "./labels";
 
-type Tier = "SACRAMENT" | "SPIRITUAL" | "PERSONAL";
-
-type Preset = { slug: string; title: string };
-
-const SACRAMENTS: Preset[] = [
-  { slug: "baptism", title: "Baptism" },
-  { slug: "confirmation", title: "Confirmation" },
-  { slug: "first-communion", title: "First Holy Communion" },
-  { slug: "reconciliation", title: "First Reconciliation" },
-  { slug: "anointing", title: "Anointing of the Sick" },
-  { slug: "holy-orders", title: "Holy Orders" },
-  { slug: "matrimony", title: "Matrimony" },
-];
-
-const SPIRITUAL_PRESETS: Preset[] = [
-  { slug: "pilgrimage", title: "Pilgrimage" },
-  { slug: "consecration-mary", title: "Consecration to Our Lady" },
-  { slug: "retreat", title: "Spiritual Retreat" },
-  { slug: "rosary-daily", title: "Daily Rosary habit" },
-  { slug: "scripture-reading", title: "Completed Scripture reading" },
-  { slug: "divine-mercy", title: "Divine Mercy Novena" },
-];
+export type Tier = "SACRAMENT" | "SPIRITUAL" | "PERSONAL";
 
 type Props = {
   /** Which kind of milestone this control records. */
   tier: Tier;
   /** That kind's name, for the group of presets. */
   heading: string;
+  /** What can be recorded with one press. Personal milestones have none, and a form. */
+  presets: NamedPreset[];
   existingSlugs: string[];
-  labels: {
-    record: string;
-    alreadyRecorded: string;
-    addCustom: string;
-    customTitle: string;
-    customDesc: string;
-    save: string;
-    cancel: string;
-  };
+  labels: MilestoneLabels;
+  /** Shows a notice and moves focus to it, or with null takes away the one there is. */
+  onNotice: (text: string | null) => void;
 };
 
-export function MilestoneCreator({ tier, heading, existingSlugs, labels }: Props) {
+export function MilestoneCreator({
+  tier,
+  heading,
+  presets,
+  existingSlugs,
+  labels,
+  onNotice,
+}: Props) {
   const [customOpen, setCustomOpen] = useState(false);
   const [customTitle, setCustomTitle] = useState("");
   const [customDesc, setCustomDesc] = useState("");
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  // Said aloud once a milestone is saved: the new row appears out of the reader's way.
+  /** The slugs on their way: each chip waits only for its own. */
+  const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
+  const [problem, setProblem] = useState<ChangeProblem | null>(null);
+  // Said aloud once a chip has recorded its milestone: focus stays on the chip, and the new
+  // row appears out of the reader's way.
   const [recordedNote, setRecordedNote] = useState("");
   const router = useRouter();
   const addRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const refocusAdd = useRef(false);
+  const attempt = useAttemptId();
 
   useEffect(() => {
     if (customOpen) {
@@ -66,119 +54,96 @@ export function MilestoneCreator({ tier, heading, existingSlugs, labels }: Props
     }
   }, [customOpen]);
 
-  function recordPreset(preset: Preset) {
-    if (pending) return;
-    setError(null);
-    startTransition(async () => {
-      const res = await fetch("/api/milestones", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ tier, slug: preset.slug, title: preset.title }),
-      });
-      if (await sendToAgreementIfRequired(res)) return;
-      if (res.ok) setRecordedNote(`${preset.title}: ${labels.alreadyRecorded}`);
-      else setError("Failed to save milestone.");
-      router.refresh();
-    });
+  /** Whether the milestone is recorded, by this press or before it. */
+  async function record(milestone: {
+    slug: string;
+    title: string;
+    description?: string | null;
+  }): Promise<boolean> {
+    setProblem(null);
+    setRecordedNote("");
+    onNotice(null);
+    setSaving((slugs) => new Set(slugs).add(milestone.slug));
+    const { failure } = await sendChange("/api/milestones", "POST", { tier, ...milestone });
+    setSaving((slugs) => new Set([...slugs].filter((slug) => slug !== milestone.slug)));
+    // A conflict is this milestone, recorded already: by an earlier try whose answer was
+    // lost, in the app or in another window.
+    if (failure && failure !== "conflict") {
+      setProblem({ failure, message: labels.saveFailed });
+      return false;
+    }
+    router.refresh();
+    return true;
   }
 
-  function saveCustom() {
-    if (!customTitle.trim() || pending) return;
-    const slug = `personal-${Date.now()}`;
-    setError(null);
-    startTransition(async () => {
-      const res = await fetch("/api/milestones", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          tier: "PERSONAL" as Tier,
-          slug,
-          title: customTitle.trim(),
-          description: customDesc.trim() || null,
-        }),
-      });
-      if (await sendToAgreementIfRequired(res)) return;
-      if (!res.ok) {
-        setError("Failed to save milestone.");
-        return;
-      }
-      setRecordedNote(`${customTitle.trim()}: ${labels.alreadyRecorded}`);
-      setCustomTitle("");
-      setCustomDesc("");
-      refocusAdd.current = true;
-      setCustomOpen(false);
-      router.refresh();
-    });
+  async function recordPreset({ slug, title, name }: NamedPreset) {
+    if (await record({ slug, title })) setRecordedNote(fill(labels.recorded, { name }));
   }
 
-  const presets = tier === "SACRAMENT" ? SACRAMENTS : tier === "SPIRITUAL" ? SPIRITUAL_PRESETS : [];
+  async function saveCustom() {
+    const title = customTitle.trim();
+    if (!title || saving.size > 0) return;
+    const description = customDesc.trim() || null;
+    const id = attempt.idFor(JSON.stringify([title, description]));
+    if (!(await record({ slug: `personal-${id}`, title, description }))) return;
+    attempt.done();
+    setCustomTitle("");
+    setCustomDesc("");
+    setCustomOpen(false);
+    // The form has gone, and its Save button with it.
+    onNotice(fill(labels.recorded, { name: title }));
+  }
 
-  const errorNote = error ? (
-    <p role="alert" className="vf-notice vf-notice-error mt-3">
-      {error}
-    </p>
-  ) : null;
-
-  // On the page before there is anything to say, so its text is announced.
-  const recordedStatus = (
-    <p role="status" aria-live="polite" className="sr-only">
-      {recordedNote}
-    </p>
+  const alert = (className: string) => (
+    <ChangeAlert
+      problem={problem}
+      labels={labels.change}
+      next="/profile/milestones"
+      className={className}
+    />
   );
 
   if (tier !== "PERSONAL") {
     return (
       <>
         <div role="group" aria-label={`${labels.record}: ${heading}`} className="vf-chip-row">
-          {presets.map((s) => {
-            const recorded = existingSlugs.includes(s.slug);
+          {presets.map((preset) => {
+            const recorded = existingSlugs.includes(preset.slug);
+            const busy = saving.has(preset.slug);
             // Not `disabled`: focus would fall off a chip the moment it records.
             return (
               <button
-                key={s.slug}
+                key={preset.slug}
                 type="button"
-                aria-disabled={recorded}
-                aria-label={recorded ? `${s.title}: ${labels.alreadyRecorded}` : undefined}
+                aria-disabled={recorded || busy}
+                aria-busy={busy}
+                aria-label={recorded ? `${preset.name}: ${labels.alreadyRecorded}` : undefined}
                 onClick={() => {
-                  if (!recorded) recordPreset(s);
+                  if (!recorded && !busy) void recordPreset(preset);
                 }}
                 className={`vf-chip ${recorded ? "vf-filter-active" : ""}`}
               >
                 {recorded ? <span aria-hidden="true">✓</span> : null}
-                <span>{s.title}</span>
+                <span>{preset.name}</span>
               </button>
             );
           })}
         </div>
-        {errorNote}
-        {recordedStatus}
+        {alert("mt-3")}
+        {/* On the page before there is anything to say, so its text is announced. */}
+        <p role="status" className="sr-only">
+          {recordedNote}
+        </p>
       </>
     );
   }
 
-  if (!customOpen) {
-    return (
-      <>
-        <button
-          ref={addRef}
-          type="button"
-          className="vf-btn vf-btn-ghost"
-          onClick={() => setCustomOpen(true)}
-        >
-          <span aria-hidden="true">+</span> {labels.addCustom}
-        </button>
-        {errorNote}
-        {recordedStatus}
-      </>
-    );
-  }
-
-  return (
+  return customOpen ? (
     <form
       className="vf-panel vf-form"
       onSubmit={(e) => {
         e.preventDefault();
-        saveCustom();
+        void saveCustom();
       }}
     >
       <div>
@@ -190,7 +155,7 @@ export function MilestoneCreator({ tier, heading, existingSlugs, labels }: Props
           id="custom-title"
           className="vf-input"
           required
-          maxLength={200}
+          maxLength={GOAL_TITLE_MAX}
           value={customTitle}
           onChange={(e) => setCustomTitle(e.target.value)}
         />
@@ -203,23 +168,19 @@ export function MilestoneCreator({ tier, heading, existingSlugs, labels }: Props
           id="custom-desc"
           rows={2}
           className="vf-input"
-          maxLength={4000}
+          maxLength={GOAL_DESCRIPTION_MAX}
           value={customDesc}
           onChange={(e) => setCustomDesc(e.target.value)}
         />
       </div>
-      {error ? (
-        <p role="alert" className="vf-notice vf-notice-error">
-          {error}
-        </p>
-      ) : null}
+      {alert("")}
       <div className="flex flex-wrap gap-2">
         <button
           type="submit"
           className="vf-btn vf-btn-primary"
           disabled={!customTitle.trim()}
-          aria-disabled={pending}
-          aria-busy={pending}
+          aria-disabled={saving.size > 0}
+          aria-busy={saving.size > 0}
         >
           {labels.save}
         </button>
@@ -231,11 +192,24 @@ export function MilestoneCreator({ tier, heading, existingSlugs, labels }: Props
             setCustomOpen(false);
             setCustomTitle("");
             setCustomDesc("");
+            setProblem(null);
           }}
         >
           {labels.cancel}
         </button>
       </div>
     </form>
+  ) : (
+    <button
+      ref={addRef}
+      type="button"
+      className="vf-btn vf-btn-ghost"
+      onClick={() => {
+        setProblem(null);
+        setCustomOpen(true);
+      }}
+    >
+      <span aria-hidden="true">+</span> {labels.addCustom}
+    </button>
   );
 }

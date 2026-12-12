@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useAttemptId } from "../member-change";
 import {
   JournalDraftNotice,
   JournalSaveAlert,
@@ -72,6 +73,7 @@ export function JournalEditor({
   const [problems, setProblems] = useState<JournalFieldProblems>({ title: null, body: null });
   const [restored, setRestored] = useState<JournalDraft | null>(null);
   const router = useRouter();
+  const attempt = useAttemptId();
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
@@ -139,15 +141,19 @@ export function JournalEditor({
       return;
     }
     setSaving(true);
+    const title = titleRef.current?.value ?? "";
+    const body = bodyRef.current?.value ?? "";
     const { failure: failed } = await sendJournalEntry("/api/journal", "POST", {
-      title: titleRef.current?.value ?? "",
-      body: bodyRef.current?.value ?? "",
+      id: attempt.idFor(JSON.stringify([title, body])),
+      title,
+      body,
     });
     setSaving(false);
     if (failed) {
       setFailure(failed);
       return;
     }
+    attempt.done();
     closeForm();
     setSaved(true);
     router.refresh();

@@ -1,0 +1,18 @@
+import type { Translator } from "@/lib/i18n/translator";
+
+/**
+ * Why the member's goals or milestones could not be read, or a change to them was not made,
+ * in the reader's language. The page looks these up; member-change.tsx, in the browser, says
+ * them.
+ */
+export const changeLabels = (t: Translator) => ({
+  signedOut: t("profile.change.signedOut"),
+  logInNewTab: t("profile.journal.logInNewTab"),
+  agreementNeeded: t("agreement.interstitialLead"),
+  acceptNewTab: t("agreement.acceptNewTab"),
+  rateLimited: t("profile.change.rateLimited"),
+  noAnswer: t("profile.change.noAnswer"),
+  loadFailed: t("profile.change.loadFailed"),
+});
+
+export type ChangeLabels = ReturnType<typeof changeLabels>;

@@ -17,10 +17,14 @@ vi.mock("next/navigation", () => ({
 
 import { GoalJournalPanel } from "@/app/profile/goals/GoalJournalPanel";
 import { GoalManager } from "@/app/profile/goals/GoalManager";
+import { goalJournalLabels, goalLabels } from "@/app/profile/goals/labels";
 import { forgetJournalDraft } from "@/app/profile/journal/journal-save";
 import { JOURNAL_BODY_MAX, JOURNAL_TITLE_MAX } from "@/app/profile/journal/limits";
+import { CLIENT_ID } from "@/lib/content-shared/client-id";
+import { createTranslator } from "@/lib/i18n/translator";
 
 const labels = {
+  ...goalJournalLabels(createTranslator("en"), "en"),
   titleTooLong: "Title is {count} of {max}.",
   bodyTooLong: "Entry is {count} of {max}.",
   signedOut: "Signed out.",
@@ -88,6 +92,9 @@ async function fillIn(title = "A title", body = "Some words.") {
 const save = (user: ReturnType<typeof userEvent.setup>) =>
   user.click(screen.getByRole("button", { name: "Save entry" }));
 
+/** What each save carried. */
+const sent = () => fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body));
+
 describe("GoalJournalPanel", () => {
   it("adds the saved entry and empties the form", async () => {
     fetchMock.mockResolvedValueOnce(savedAnswer());
@@ -103,13 +110,30 @@ describe("GoalJournalPanel", () => {
     const user = await fillIn();
     await save(user);
     await screen.findByRole("heading", { name: "A title" });
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/journal",
-      expect.objectContaining({
-        method: "POST",
-        body: JSON.stringify({ title: "A title", body: "Some words.", goalId: "g1" }),
-      }),
-    );
+    expect(sent()).toEqual([
+      { id: expect.stringMatching(CLIENT_ID), title: "A title", body: "Some words.", goalId: "g1" },
+    ]);
+    expect(fetchMock.mock.calls[0]).toMatchObject(["/api/journal", { method: "POST" }]);
+  });
+
+  it("sends the words again under the same id, so that they are saved once", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("Load failed"));
+    fetchMock.mockImplementation(async () => savedAnswer());
+    const user = await fillIn();
+    await save(user);
+    await screen.findByRole("alert");
+    await save(user);
+    expect(await screen.findAllByRole("heading", { name: "A title" })).toHaveLength(1);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    const [first, second] = sent();
+    expect(second).toEqual(first);
+
+    // The same words once more, after they were saved, are another entry.
+    fireEvent.change(titleField(), { target: { value: "A title" } });
+    fireEvent.change(bodyField(), { target: { value: "Some words." } });
+    await save(user);
+    await vi.waitFor(() => expect(sent()).toHaveLength(3));
+    expect(sent()[2]!.id).not.toBe(first!.id);
   });
 
   it.each([
@@ -165,6 +189,60 @@ describe("GoalJournalPanel", () => {
     expect(browserWouldAsk()).toBe(false);
     // The list is fetched again, so the entry shows.
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe("GoalJournalPanel, opening", () => {
+  const panel = (open: boolean) => <GoalJournalPanel goalId="g1" open={open} labels={labels} />;
+  const listed = (...entries: object[]) =>
+    new Response(JSON.stringify({ entries }), { status: 200 });
+
+  it("shows the goal's entries, each with its own day", async () => {
+    // Late in the evening where the reader is, which is the next day in some places.
+    const evening = (day: number) => new Date(2026, 10, day, 22).toISOString();
+    fetchMock.mockResolvedValueOnce(
+      listed(
+        // Dated in an app, and written some days later.
+        {
+          id: "e2",
+          title: "Dated",
+          body: "Two.",
+          createdAt: evening(20),
+          entryDate: "2026-11-07T00:00:00.000Z",
+        },
+        { id: "e1", title: "Undated", body: "One.", createdAt: evening(5) },
+      ),
+    );
+    render(panel(true));
+    expect(await screen.findByRole("heading", { name: "Dated" })).toBeInTheDocument();
+    expect(fetchMock.mock.calls[0]![0]).toContain("/api/journal?goalId=g1&sort=newest");
+    expect(screen.getByText("Nov 7, 2026")).toBeInTheDocument();
+    expect(screen.getByText("Nov 5, 2026")).toBeInTheDocument();
+    expect(screen.queryByText("Nov 20, 2026")).not.toBeInTheDocument();
+  });
+
+  it("says there are none only once it knows", async () => {
+    let answer: (res: Response) => void = () => {};
+    fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (answer = resolve)));
+    render(panel(true));
+    expect(screen.queryByText(labels.noEntries)).not.toBeInTheDocument();
+    answer(listed());
+    expect(await screen.findByText(labels.noEntries)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["the server fails", () => Promise.resolve(new Response("{}", { status: 500 }))],
+    ["no answer comes", () => Promise.reject(new TypeError("Load failed"))],
+  ])("says so when %s, and asks again the next time it is opened", async (_, answer) => {
+    fetchMock.mockImplementationOnce(answer);
+    const { rerender } = render(panel(true));
+    expect(await screen.findByRole("alert")).toHaveTextContent(labels.loadFailed);
+    expect(screen.queryByText(labels.noEntries)).not.toBeInTheDocument();
+    rerender(panel(false));
+    fetchMock.mockResolvedValueOnce(listed());
+    rerender(panel(true));
+    expect(await screen.findByText(labels.noEntries)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
 
@@ -291,23 +369,14 @@ describe("GoalJournalPanel, when the reader leaves", () => {
     };
     render(
       <GoalManager
-        initialGoals={[goal]}
-        labels={
-          {
-            journalSave: labels,
-            newGoal: "New goal",
-            edit: "Edit",
-            complete: "Complete",
-            archive: "Archive",
-            delete: "Delete",
-          } as never
-        }
+        read={{ goals: [goal], completedCount: 0 }}
+        labels={{ ...goalLabels(createTranslator("en"), "en"), journal: labels }}
       />,
     );
     const notice = await screen.findByText(labels.draftBack);
     await vi.waitFor(() => expect(notice).toHaveFocus());
     expect(bodyField()).toHaveValue("Some words.");
-    expect(screen.getByRole("button", { name: "Hide journal" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Hide journal: Pray daily" })).toHaveAttribute(
       "aria-expanded",
       "true",
     );

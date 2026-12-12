@@ -45,7 +45,7 @@ export type JournalSendResult =
 export async function sendJournalEntry(
   url: string,
   method: "POST" | "PATCH",
-  entry: { title: string; body: string; goalId?: string },
+  entry: { id?: string; title: string; body: string; goalId?: string },
 ): Promise<JournalSendResult> {
   try {
     const response = await fetch(url, {

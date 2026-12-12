@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { useLocalTimeZone } from "@/components/ui/useLocalToday";
+import { dayInWords } from "@/lib/i18n/months";
 import {
   JournalDraftNotice,
   JournalSaveAlert,
@@ -12,15 +14,30 @@ import {
   useJournalLeaveGuard,
   type JournalFieldProblems,
   type JournalSaveFailure,
-  type JournalSaveLabels,
 } from "../journal/journal-save";
+import { useAttemptId } from "../member-change";
+import type { GoalJournalLabels } from "./labels";
 
 export type GoalJournalEntry = {
   id: string;
   title: string;
   body: string;
   createdAt: string;
+  /** The date given to it in an app; an entry written here has none. */
+  entryDate?: string | null;
 };
+
+/** An entry's day: the date it was given, else the one it was written on, where the reader is. */
+export function entryDay(
+  entry: Pick<GoalJournalEntry, "createdAt" | "entryDate">,
+  locale: string,
+  timeZone: string,
+  style: "long" | "medium",
+): string {
+  return entry.entryDate
+    ? dayInWords(new Date(entry.entryDate), locale, { style, timeZone: "UTC" })
+    : dayInWords(new Date(entry.createdAt), locale, { style, timeZone });
+}
 
 type Props = {
   goalId: string;
@@ -29,7 +46,7 @@ type Props = {
   /** When true, the panel is open and lazily fetches the user's
    *  journal entries scoped to this goal. */
   open: boolean;
-  labels: JournalSaveLabels;
+  labels: GoalJournalLabels;
 };
 
 /** Where a goal's panel keeps its unsaved words. The goal's own card reads it too. */
@@ -56,6 +73,8 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
   const [pending, setPending] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const attempt = useAttemptId();
+  const timeZone = useLocalTimeZone();
   const uid = useId();
   const titleErrorId = `${uid}-title-error`;
   const bodyErrorId = `${uid}-body-error`;
@@ -66,25 +85,27 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
   useEffect(() => {
     if (!open || loaded) return;
     let cancelled = false;
+    setError(null);
     (async () => {
       try {
         const res = await fetch(
           `/api/journal?goalId=${encodeURIComponent(goalId)}&sort=newest&take=200`,
         );
-        if (!res.ok) return;
+        if (!res.ok) throw new Error(`journal answered ${res.status}`);
         const data = (await res.json()) as { entries: GoalJournalEntry[] };
         if (!cancelled) {
           setEntries(data.entries ?? []);
           setLoaded(true);
         }
       } catch {
-        if (!cancelled) setError("Could not load journal entries.");
+        // Opening the panel again asks again.
+        if (!cancelled) setError(labels.loadFailed);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [goalId, open, loaded]);
+  }, [goalId, open, loaded, labels.loadFailed]);
 
   // Words left unsaved when the reader went elsewhere are waiting when they come back. The
   // goal's card opens the panel for them.
@@ -119,12 +140,18 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
       return;
     }
     setPending(true);
-    const sent = await sendJournalEntry("/api/journal", "POST", { title: t, body: b, goalId });
+    const sent = await sendJournalEntry("/api/journal", "POST", {
+      id: attempt.idFor(JSON.stringify([t, b])),
+      title: t,
+      body: b,
+      goalId,
+    });
     setPending(false);
     if (sent.failure) {
       setFailure(sent.failure);
       return;
     }
+    attempt.done();
     // It is saved, whatever becomes of this answer. If it cannot be read, the list is
     // fetched again.
     const data = (await sent.response.json().catch(() => null)) as {
@@ -132,7 +159,7 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
     } | null;
     if (data?.entry) {
       const entry = data.entry;
-      setEntries((prev) => [entry, ...prev]);
+      setEntries((prev) => [entry, ...prev.filter((e) => e.id !== entry.id)]);
     } else {
       setLoaded(false);
     }
@@ -149,12 +176,9 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
     <div className="vf-panel-inset">
       {/* The count is live so a saved entry is announced where it is made. */}
       <p className="vf-eyebrow" aria-live="polite">
-        Journal · {entries.length}
+        {labels.journal} · {entries.length}
       </p>
-      <p className="vf-fineprint mt-1">
-        Record reflections, progress, struggles, graces, and completion notes — kept with this goal
-        in your spiritual history.
-      </p>
+      <p className="vf-fineprint mt-1">{labels.intro}</p>
 
       <form
         className="vf-form mt-3"
@@ -166,7 +190,7 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
         {restored ? <JournalDraftNotice text={labels.draftBack} /> : null}
         <div>
           <label className="vf-label" htmlFor={`${uid}-title`}>
-            Entry title
+            {labels.entryTitle}
           </label>
           {/* No maxLength here or below: a browser cuts pasted text at it without a word,
               so the limits are checked at Save, as on the journal page. */}
@@ -190,7 +214,7 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
         </div>
         <div>
           <label className="vf-label" htmlFor={`${uid}-body`}>
-            What did God do in you today through this goal?
+            {labels.entryBody}
           </label>
           <textarea
             ref={bodyRef}
@@ -225,32 +249,23 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
             aria-disabled={pending}
             aria-busy={pending}
           >
-            Save entry
+            {labels.saveEntry}
           </button>
         </div>
       </form>
 
       {entries.length > 0 ? (
         <ul className="vf-rows mt-4 border-t border-[color:var(--rule)]">
-          {entries.map((entry) => {
-            const created = new Date(entry.createdAt);
-            return (
-              <li key={entry.id} className="py-3">
-                <h3 className="vf-row-title">{entry.title}</h3>
-                <p className="vf-entry-meta">
-                  {created.toLocaleDateString(labels.locale, {
-                    year: "numeric",
-                    month: "short",
-                    day: "numeric",
-                  })}
-                </p>
-                <p className="vf-panel-text whitespace-pre-wrap">{entry.body}</p>
-              </li>
-            );
-          })}
+          {entries.map((entry) => (
+            <li key={entry.id} className="py-3">
+              <h3 className="vf-row-title">{entry.title}</h3>
+              <p className="vf-entry-meta">{entryDay(entry, labels.locale, timeZone, "medium")}</p>
+              <p className="vf-panel-text whitespace-pre-wrap">{entry.body}</p>
+            </li>
+          ))}
         </ul>
       ) : loaded ? (
-        <p className="vf-fineprint mt-3">No journal entries yet for this goal.</p>
+        <p className="vf-fineprint mt-3">{labels.noEntries}</p>
       ) : null}
     </div>
   );

@@ -1,0 +1,140 @@
+"use client";
+
+import { useRef } from "react";
+import { makeClientId } from "@/lib/content-shared/client-id";
+import { agreementAcceptPath } from "@/lib/legal/accept-path";
+import { isAgreementRequired } from "@/lib/legal/agreement-client";
+import type { ChangeLabels } from "./change-labels";
+
+/** Why a change to the member's goals or milestones was not made. */
+export type ChangeFailure =
+  | "signed_out"
+  | "agreement_required"
+  | "rate_limited"
+  /** What was to be changed has been deleted. */
+  | "gone"
+  /** It is there, but no longer in a state that allows the change. */
+  | "conflict"
+  | "server_error"
+  /** No answer came back, so the change may have been made all the same. */
+  | "no_answer";
+
+export type ChangeResult<T> =
+  | { failure: ChangeFailure; data?: undefined }
+  | { failure: null; data: T };
+
+async function failureOf(res: Response): Promise<ChangeFailure> {
+  if (await isAgreementRequired(res)) return "agreement_required";
+  switch (res.status) {
+    case 401:
+    // Another member's: someone else has signed in here since the page was opened.
+    case 403:
+      return "signed_out";
+    case 404:
+      return "gone";
+    case 409:
+      return "conflict";
+    case 429:
+      return "rate_limited";
+    default:
+      return "server_error";
+  }
+}
+
+/**
+ * Send a change, or with GET ask for what is there now, and say how it went. It never
+ * throws, so no failure goes unsaid.
+ */
+export async function sendChange<T>(
+  url: string,
+  method: "GET" | "POST" | "PATCH" | "DELETE",
+  body?: object,
+): Promise<ChangeResult<T>> {
+  try {
+    const res = await fetch(url, {
+      method,
+      ...(body
+        ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
+        : {}),
+    });
+    if (!res.ok) return { failure: await failureOf(res) };
+    return { failure: null, data: (await res.json()) as T };
+  } catch {
+    return { failure: "no_answer" };
+  }
+}
+
+/**
+ * The id of what a form is about to create. The same words sent again (the answer to the
+ * first try may have been lost) carry the same id, so the server finds what it made and
+ * makes nothing twice. Other words are something else to create, under an id of their own.
+ */
+export function useAttemptId() {
+  const attempt = useRef<{ id: string; words: string } | null>(null);
+  return {
+    idFor(words: string): string {
+      if (attempt.current?.words !== words) attempt.current = { id: makeClientId(), words };
+      return attempt.current.id;
+    },
+    /** Once it is created, the same words again are a second one, asked for on purpose. */
+    done() {
+      attempt.current = null;
+    },
+  };
+}
+
+/**
+ * A change that was not made, and what to say when its reason is none of the shared ones, or
+ * when it was never sent (`failure` null).
+ */
+export type ChangeProblem = { failure: ChangeFailure | null; message: string };
+
+/**
+ * Why a change was not made. Inserted when it happens, so a screen reader speaks it. What
+ * the reader typed stays in front of them, which is why logging in and accepting the
+ * Agreement open in a new tab.
+ */
+export function ChangeAlert({
+  problem,
+  labels,
+  next,
+  className = "",
+}: {
+  problem: ChangeProblem | null;
+  labels: ChangeLabels;
+  /** The page to come back to after logging in or accepting the Agreement. */
+  next: string;
+  className?: string;
+}) {
+  if (!problem) return null;
+  const { failure, message } = problem;
+  const link =
+    failure === "signed_out"
+      ? { href: `/login?next=${next}`, text: labels.logInNewTab }
+      : failure === "agreement_required"
+        ? { href: agreementAcceptPath(next), text: labels.acceptNewTab }
+        : null;
+  const text =
+    failure === "signed_out"
+      ? labels.signedOut
+      : failure === "agreement_required"
+        ? labels.agreementNeeded
+        : failure === "rate_limited"
+          ? labels.rateLimited
+          : failure === "no_answer"
+            ? labels.noAnswer
+            : message;
+  return (
+    <p role="alert" className={`vf-notice vf-notice-error ${className}`}>
+      {text}
+      {link ? (
+        <>
+          {" "}
+          <a href={link.href} target="_blank" rel="noopener noreferrer" className="vf-link">
+            {link.text}
+          </a>
+        </>
+      ) : null}
+    </p>
+  );
+}
