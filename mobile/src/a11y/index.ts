@@ -23,13 +23,14 @@ export function announce(text: string): void {
 }
 
 /**
- * Says `text` after a screen closes, so the screen reader names the new screen first. Returns a
+ * Says `text`, what came of what the member did, after a screen closes, so the screen reader names
+ * the new screen first; what that one says of itself (useAnnounced) comes after it. Returns a
  * cancel.
  */
 export function announceAfterClosing(text: string, delayMs = 750): () => void {
   let cancel: () => void;
   const id = setTimeout(() => {
-    cancel = say(text);
+    cancel = say(text, undefined, true);
   }, delayMs);
   cancel = () => clearTimeout(id);
   return () => cancel();

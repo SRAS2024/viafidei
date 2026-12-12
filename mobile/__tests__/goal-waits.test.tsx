@@ -358,7 +358,7 @@ describe("New goal without internet", () => {
     server.down = new ApiError("not_found", 404);
     await write("Fast");
     expect(screen.getByTestId("goal-form-failure")).toHaveTextContent(none);
-    expect(said()).toContain(none);
+    expect(said()).toEqual([none]);
     await back();
     expect(screen.getByTestId("goals-unavailable")).toHaveTextContent(none);
     expect(rows()).toEqual(["Fast. Not in your account yet"]);
@@ -524,6 +524,33 @@ describe("a goal that the account has", () => {
     },
   );
 
+  it("the form left before the Terms & Conditions are asked for: they open there, and accepted it is saved", async () => {
+    const app = await openList();
+    server.held = true;
+    let go!: () => void;
+    await edit("Fast", "Fast well");
+    server.gate = new Promise<void>((resolve) => (go = resolve));
+    await press("goal-save");
+    await settle();
+    await back();
+    expect(app.getPathname()).toBe(`${LIST}/${G}`);
+    quiet();
+    await act(async () => go());
+    server.gate = null;
+    await settle();
+    expect(app.getPathname()).toBe("/account/agreement");
+    expect(said()).toEqual([expect.stringMatching(/^This is not saved yet\. Accept the current/)]);
+    quiet();
+    await acceptTheAgreement();
+    // Accepted, then sent, then said.
+    await settle(2000);
+    await settle(2000);
+    expect(app.getPathname()).toBe(`${LIST}/${G}`);
+    expect(said()).toEqual(["You agreed to the Terms & Conditions.", "Goal saved."]);
+    expect(server.goal(G)!.title).toBe("Fast well");
+    expect(goals()).toMatchObject({ drafts: {}, waiting: [] });
+  });
+
   it("the Terms & Conditions, put off: the list says to look, and the page shows them again", async () => {
     const app = await openList();
     await edit("Fast", "Fast well");
@@ -545,11 +572,12 @@ describe("a goal that the account has", () => {
     await press("goal-words-retry");
     await settle();
     expect(app.getPathname()).toBe("/account/agreement");
+    quiet();
     await acceptTheAgreement();
     await settle(2000);
     expect(server.goal(G)!.title).toBe("Fast well");
     expect(screen.queryByTestId("goal-words-failure")).toBeNull();
-    expect(said()).toContain("Goal saved.");
+    expect(said()).toEqual(["You agreed to the Terms & Conditions.", "Goal saved."]);
   });
 });
 
@@ -581,6 +609,48 @@ describe("a goal that was changed elsewhere too", () => {
     expect(app.getPathname()).toBe(`${LIST}/${G}`);
     expect(server.goal(G)).toMatchObject({ title: "Fast well", description: "Bread and water." });
     expect(goals().waiting).toEqual([]);
+  });
+
+  it("Keep my version, and the server is in trouble then: why, and Try again, from the heading", async () => {
+    await clash();
+    const { send } = server;
+    const trouble = async (method: string, ...rest: unknown[]) => {
+      if (method === "PATCH") throw new ApiError("server_error", 500);
+      return send(method, ...(rest as [string, unknown]));
+    };
+    mockSend.mockImplementation(trouble);
+    // In the form: the buttons of the choice have gone, and the screen reader is not left nowhere.
+    await press("goal-form-keep-mine");
+    await settle();
+    expect(landedOn()).toBe("screen-title");
+    expect(said()).toEqual([expect.stringMatching(SERVER)]);
+    expect(screen.queryByTestId("goal-form-keep-mine")).toBeNull();
+    expect(screen.getByTestId("goal-form-retry")).toBeTruthy();
+    // On the goal's page: what was chosen stands, and it goes over the newer words.
+    await back();
+    quiet();
+    await press("goal-words-retry");
+    await settle();
+    expect(landedOn()).toBeUndefined();
+    expect(said()).toEqual([expect.stringMatching(SERVER)]);
+    server.reword(G, { title: "Fast on Fridays" });
+    mockSend.mockImplementation(send);
+    quiet();
+    await press("goal-words-retry");
+    await settle();
+    expect(landedOn()).toBe("screen-title");
+    expect(said()).toEqual([CHANGED]);
+    expect(screen.queryByTestId("goal-words-retry")).toBeNull();
+    mockSend.mockImplementation(trouble);
+    quiet();
+    await press("goal-words-keep-mine");
+    await settle();
+    expect(landedOn()).toBe("screen-title");
+    expect(said()).toEqual([expect.stringMatching(SERVER)]);
+    mockSend.mockImplementation(send);
+    await press("goal-words-retry");
+    await settle();
+    expect(server.goal(G)).toMatchObject({ title: "Fast well", description: "Bread and water." });
   });
 
   it("Open the newer version: it is read; then mine, or the newer one", async () => {

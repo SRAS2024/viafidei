@@ -1,5 +1,4 @@
-import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { announce, announceAfterClosing, type ViewRef } from "@/a11y";
 import { useOnePress } from "@/components/onePress";
@@ -10,6 +9,7 @@ import { useNotKept, type NamedStore } from "@/store/phone";
 import { whyNow, type Waits } from "./model";
 import { isUnkept, type Saved } from "./send";
 import { useOnceAccepted } from "./useOnceAccepted";
+import { useWatched } from "./watched";
 import { toldReason } from "./words";
 
 /** Why something is not in the account, as its page says it. */
@@ -35,6 +35,7 @@ export type Asked<T> = {
  * its notice. When it goes to the account by itself while the page is open, that is said too.
  */
 export function useWaits({
+  id,
   waits: here,
   stillWaits,
   store,
@@ -45,7 +46,9 @@ export function useWaits({
   shown,
   busy: elsewhere = false,
 }: {
-  /** How the thing stands, as the page draws it; undefined: it is all in the account. */
+  /** The thing that the page is about. */
+  id: string;
+  /** How it stands, as the page draws it; undefined: it is all in the account. */
   waits: Waits | undefined;
   /** Whether it waits at this moment. */
   stillWaits: () => boolean;
@@ -63,6 +66,7 @@ export function useWaits({
 }) {
   const newPress = useOnePress();
   const onceAccepted = useOnceAccepted();
+  useWatched(id);
   const held = useAccount((s) => s.agreementRequired);
   const unkept = useNotKept(store);
   // What is asked for is under way: the notice stays as it was, with the button that was pressed.
@@ -71,7 +75,6 @@ export function useWaits({
   const why = waits && whyNow(waits.why, held);
   const because = toldReason(why, waits !== null && unkept);
   const text = because ? reason(because) : waits && calm(waits);
-  useSaidOnce(because && text);
 
   const busy = useRef(false);
   /** The page has said, or is about to say, what became of it. */
@@ -105,14 +108,15 @@ export function useWaits({
       announce(words);
       return;
     }
-    // The button has gone, or only says something else now; a new reason says itself.
-    if (shown.current && (result.ok || !still)) page.focusHeading(250);
+    // The button has gone with its notice; where that stays, it hands the screen reader on
+    // itself, and a new reason says itself too.
+    if (shown.current && !still) page.focusHeading(250);
     if (result.ok || !still || words === text) announceAfterClosing(words);
     if (!result.ok && result.failure === "agreement") {
       // Shown now; once they are accepted, what waits goes on.
-      const { id } = result;
+      const { id: savedAs } = result;
       page.keepPress(asked.control);
-      onceAccepted(id, () => void go(of, { ...asked, run: () => asked.again(id) }));
+      onceAccepted(savedAs, () => void go(of, { ...asked, run: () => asked.again(savedAs) }));
     }
   };
 
@@ -121,6 +125,8 @@ export function useWaits({
     waits,
     why,
     text: text ?? "",
+    /** Why it is not there is said as it comes to stand on the page. */
+    live: because !== null,
     /** The button whose answer is on its way. */
     doing: doing?.of ?? null,
     go,
@@ -138,28 +144,6 @@ export function useWaits({
       announceAfterClosing(words);
     },
   };
-}
-
-/** How long a page that opens takes until its name has been said. */
-const NAMED_MS = 750;
-
-/**
- * Says `text` (null: nothing) once, as soon as the page is the one in front: what comes to stand
- * on it while a form is open over it is said when the member is back.
- */
-function useSaidOnce(text: string | null): void {
-  const said = useRef<string | null>(null);
-  useFocusEffect(
-    useCallback(() => {
-      if (!text) said.current = null;
-      if (!text || said.current === text) return undefined;
-      const id = setTimeout(() => {
-        said.current = text;
-        announce(text);
-      }, NAMED_MS);
-      return () => clearTimeout(id);
-    }, [text]),
-  );
 }
 
 /** What useWaits gives: for the parts of a page. */

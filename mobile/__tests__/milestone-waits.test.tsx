@@ -253,7 +253,7 @@ describe("recorded without internet", () => {
     expect(question().title).toBe("Remove milestone");
     const next = cardOf("My jubilee");
     await answer("Remove");
-    await settle();
+    await settle(1100);
     expect(said()).toEqual(["“My wedding” has been removed from your milestones."]);
     expect(landedOn()).toBe(`${next}-open`);
     expect(cards()).toEqual([`My jubilee, ${NOT_THERE}`]);
@@ -369,7 +369,8 @@ describe("a phone that cannot keep it", () => {
       quiet();
       await press("milestone-save");
       await settle(4000);
-      expect(new Set(said())).toEqual(new Set([NOT_KEPT]));
+      await settle();
+      expect(said()).toEqual([NOT_KEPT]);
       expect(screen.getByTestId("draft-not-kept")).toHaveTextContent(NOT_KEPT);
       expect(screen.getByTestId("milestone-title").props.value).toBe("My wedding");
       // The list under the form has it, and says the same.

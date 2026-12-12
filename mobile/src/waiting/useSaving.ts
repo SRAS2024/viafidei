@@ -14,6 +14,7 @@ import { whyNow, type Why } from "./model";
 import { isUnkept, type Saved } from "./send";
 import { useOnceAccepted } from "./useOnceAccepted";
 import type { NotThere } from "./useWaits";
+import { isWatched } from "./watched";
 import { toldReason } from "./words";
 
 /** A store in which things wait (src/waiting/model.ts). */
@@ -147,7 +148,7 @@ export function useSaving<F extends object, T>({
       const onForm = () => void latest.current(of, run);
       onceAccepted(result.id, onForm, async () => {
         const sent = await again(result.id);
-        if (sent.ok) tell(sent.value);
+        if (sent.ok && !isWatched(result.id)) tell(sent.value);
       });
     }
   };

@@ -1197,6 +1197,22 @@ describe("Archive, Restore and Delete", () => {
     expect(screen.getByTestId("goals-archived").props.accessibilityLabel).toBe("Archived (1)");
   });
 
+  it("finished elsewhere before Try again: it says so, and the screen reader is on the heading", async () => {
+    await openGoal("g1");
+    server.down = OFFLINE;
+    await press("goal-archive");
+    await settle();
+    server.down = null;
+    server.finish("g1");
+    quiet();
+    await press("goal-retry");
+    await settle();
+    expect(said()).toEqual([expect.stringMatching(/already completed/)]);
+    // Nothing is to be tried again: the button has gone.
+    expect(screen.queryByTestId("goal-retry")).toBeNull();
+    expect(landedOn()).toBe("screen-title");
+  });
+
   it("offline Archive says why; Try again does it and returns to the button", async () => {
     await openGoal("g1");
     server.down = OFFLINE;

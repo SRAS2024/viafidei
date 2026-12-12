@@ -414,24 +414,57 @@ describe("a save that the account refuses", () => {
     server.held = true;
     await write("Gratitude");
     expect(app.getPathname()).toBe("/account/agreement");
-    expect(said()).toEqual([
-      "This is not saved yet. Accept the current Terms & Conditions to save it. Your writing is still here.",
-    ]);
+    const why =
+      "This is not saved yet. Accept the current Terms & Conditions to save it. Your writing is still here.";
+    expect(said()).toEqual([why]);
     // Put off: the list says that it has to be looked at, and why is on its page.
+    quiet();
     await press("header-close");
     await settle();
+    expect(landedOn()).toBe("journal-save");
     await back();
     expect(rows()).toEqual([`Gratitude. ${TODAY}. Not in your account. Open it to see why.`]);
+    expect(said()).toEqual([]);
     await open("Gratitude");
+    expect(said()).toEqual([why]);
     expect(screen.getByTestId("journal-retry").props.accessibilityLabel).toBe("Terms & Conditions");
+    quiet();
     await press("journal-retry");
     await settle();
     expect(app.getPathname()).toBe("/account/agreement");
+    expect(said()).toEqual([why]);
+    quiet();
     await acceptTheAgreement();
     await settle();
     expect(server.entries).toMatchObject([{ title: "Gratitude" }]);
     expect(screen.queryByTestId("journal-failure")).toBeNull();
-    expect(said()).toContain("Journal saved.");
+    expect(said()).toEqual(["You agreed to the Terms & Conditions.", "Journal saved."]);
+  });
+
+  it("the form left before the Terms & Conditions are asked for: they open there, and accepted it is saved", async () => {
+    const app = await openList();
+    server.held = true;
+    let go!: () => void;
+    server.gate = new Promise<void>((resolve) => (go = resolve));
+    await write("Gratitude");
+    await back();
+    expect(app.getPathname()).toBe("/saved/journals");
+    expect(rows()).toEqual([expect.stringMatching(/^Gratitude\./)]);
+    quiet();
+    await act(async () => go());
+    server.gate = null;
+    await settle();
+    expect(app.getPathname()).toBe("/account/agreement");
+    expect(said()).toEqual([expect.stringMatching(/^This is not saved yet\. Accept the current/)]);
+    quiet();
+    await acceptTheAgreement();
+    // Accepted, then sent, then said.
+    await settle(2000);
+    await settle(2000);
+    expect(app.getPathname()).toBe("/saved/journals");
+    expect(said()).toEqual(["You agreed to the Terms & Conditions.", "Journal saved."]);
+    expect(server.entries).toMatchObject([{ title: "Gratitude" }]);
+    expect(journals()).toMatchObject({ drafts: {}, waiting: [] });
   });
 
   it("the form closes by itself when its words have gone meanwhile, and not over new ones", async () => {
@@ -442,6 +475,7 @@ describe("a save that the account refuses", () => {
     quiet();
     server.down = null;
     await settle(61_000);
+    await settle();
     expect(server.entries).toHaveLength(1);
     expect(app.getPathname()).toBe("/saved/journals");
     expect(said()).toEqual(["Journal saved."]);
@@ -451,6 +485,7 @@ describe("a save that the account refuses", () => {
     await type("journal-body", "One more word");
     server.down = null;
     await settle(61_000);
+    await settle();
     // It is there, and what was written since is not lost: Save changes the same one.
     expect(server.entries).toHaveLength(2);
     expect(app.getPathname()).toBe("/saved/journals/new");
@@ -499,6 +534,33 @@ describe("a journal that was changed elsewhere too", () => {
       ]);
     },
   );
+
+  it("kept as a new one, which is refused: why, and Try again, from the heading", async () => {
+    const app = await openList();
+    await edit("Retreat", "Silent retreat");
+    server.revise("j1", { title: "Retreat in Advent" });
+    await press("journal-save");
+    await settle();
+    server.down = TOO_MANY;
+    quiet();
+    await press("journal-keep-as-new");
+    await settle();
+    // The buttons of the choice have gone: the screen reader is not left nowhere.
+    expect(landedOn()).toBe("screen-title");
+    expect(said()).toEqual([expect.stringMatching(/^This is not in your account yet, because/)]);
+    expect(screen.queryByTestId("journal-keep-as-new")).toBeNull();
+    server.down = null;
+    quiet();
+    await press("journal-retry");
+    await settle();
+    expect(said()).toEqual(["Journal saved."]);
+    expect(app.getPathname()).toBe("/saved/journals/j1");
+    expect(titles().sort()).toEqual(["Retreat in Advent", "Silent retreat"]);
+    expect(server.entries).toMatchObject([
+      { id: "j1", title: "Retreat in Advent" },
+      { title: "Silent retreat", body: "Quiet days." },
+    ]);
+  });
 
   it("the newer one is opened and read; mine stays until the member lets go of it", async () => {
     const app = await openList();

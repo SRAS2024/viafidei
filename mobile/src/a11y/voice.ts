@@ -19,7 +19,8 @@ let moves: Move[] = [];
 /** The name of where it was put last has not begun yet (cancels the wait for it). */
 let naming: (() => void) | null = null;
 
-type Words = { text: string; said?: () => void };
+/** `answer`: it tells what came of what the member did. */
+type Words = { text: string; said?: () => void; answer: boolean };
 let waiting: Words[] = [];
 
 const timers = new Set<ReturnType<typeof setTimeout>>();
@@ -60,7 +61,8 @@ function arrive(): void {
 
 function speak(): void {
   if (moves.length || naming) return;
-  const words = waiting;
+  // What came of what the member did is heard before what the page says of itself.
+  const words = [...waiting.filter((w) => w.answer), ...waiting.filter((w) => !w.answer)];
   waiting = [];
   for (const { text, said } of words) {
     if (Platform.OS === "ios" && "announceForAccessibilityWithOptions" in AccessibilityInfo) {
@@ -95,12 +97,12 @@ export function moveCursor(to: Move["to"], delayMs: number): () => void {
 
 /**
  * Says `text` when the screen reader stands still: what comes with the words, a moment before or
- * after them, may ask for a move. `said` is told when it is said. Returns a cancel, for words that
- * are no longer true before they were.
+ * after them, may ask for a move. `said` is told when it is said; an `answer` goes before what
+ * else waits then. Returns a cancel, for words that are no longer true before they were.
  */
-export function say(text: string, said?: () => void): () => void {
+export function say(text: string, said?: () => void, answer = false): () => void {
   if (!text) return () => undefined;
-  const words: Words = { text, said };
+  const words: Words = { text, said, answer };
   waiting.push(words);
   later(speak, 0);
   return () => {

@@ -34,6 +34,7 @@ export function useGoalWaits(
   const t = useT();
   const ofWords = goal?.waits !== undefined;
   return useWaits({
+    id,
     waits: goal && waitsOf(goal),
     stillWaits: () => {
       const now = findGoal(useGoals.getState(), id);
@@ -65,7 +66,7 @@ function leftOver(t: ReturnType<typeof useT>, goal: GoalHere) {
  */
 export function GoalWaits({
   goal,
-  words: { waits, why, text, doing, pressed, letGo },
+  words: { waits, why, text, live, doing, pressed, letGo },
   disabled,
 }: {
   goal: GoalHere;
@@ -137,6 +138,7 @@ export function GoalWaits({
       testID="goal-words"
       why={why}
       text={text}
+      live={live}
       written={left && [left.title, left.body].filter(Boolean).join("\n\n")}
       ways={why ? ways[why] : undefined}
       doing={doing}
