@@ -29,12 +29,6 @@ import { giveBackReadings, useSavedReadings, type ReadingsPart } from "@/store/s
 import { giveBackReminders, useReminders, type RemindersPart } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
 import { isText } from "@/store/stored";
-import {
-  claimSupport,
-  giveBackSupport,
-  takeUnsentSupport,
-  useSupport,
-} from "@/store/support";
 import { claimSupport, giveBackSupport, takeUnsentSupport, useSupport } from "@/store/support";
 import { aFormIsOpen } from "./lastWords";
 import { giveBackSettings, type SettingsPart } from "./settingsPart";

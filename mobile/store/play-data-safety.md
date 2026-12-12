@@ -19,7 +19,7 @@ deletable. The texts below that name what is kept and what deletion removes are 
 
 **Updated 2026-12-05 for 1.1.0** (versionCode 3; branch `claude/vf-apps-1.1-s2`): the app can set and
 remove the account's profile photo, so **Photos and videos: Photos** is collected (optional, not
-shared, deletable, App functionality and Account management). The Parish tab shows the chosen parish's
+shared, deletable, App functionality and Account management). The My Parish tab shows the chosen parish's
 own website; that site's own collection is the parish's (see "Not collected"). The deletion path in the
 app is Profile › Account management › Delete account (in 1.4, Account management is a page of its own).
 
@@ -29,7 +29,7 @@ adjusted to the app build. The reconciliation with the legal lane's file is at t
 
 Google's definitions decide the answers: anything sent off the device is "collected"; processing only
 in memory for the request is "ephemeral"; service providers that process data for the developer
-(Railway, Resend) are not "sharing" (https://support.google.com/googleplay/android-developer/answer/10787469).
+(Railway, Resend, Google Workspace) are not "sharing" (https://support.google.com/googleplay/android-developer/answer/10787469).
 The hosting provider's request logs keep each request's web address for up to 90 days (Agreement 31(g),
 37), so nothing below is ephemeral except the month and year of birth, which travel only in a request's
 body and are kept nowhere.
@@ -44,7 +44,8 @@ body and are kept nowhere.
 
 ## Data shared with third parties
 
-**None.** Railway (hosting, database, request logs) and Resend (email delivery) are service providers
+**None.** Railway (hosting, database, request logs), Resend (email delivery) and Google Workspace (the support
+mailbox) are service providers
 acting on Averentium's instructions (Agreement 35(a)). Directions open Apple Maps or Google Maps with the
 parish's address, which the person chooses to do; that is not user data being shared.
 
@@ -57,7 +58,7 @@ otherwise.
 | ------------------------------------------ | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Location: Approximate location             | Optional                                                                | App functionality                                                                 | "Parishes near me" (My Parish) and "Use my location" (the parish directory) send the location rounded to about 1 km, only to answer that request; it reaches the request logs (31(l))                                                                                                                              |
 | Personal info: Name                        | **Required** since 1.2 (the account's; a support request's is optional) | App functionality, Account management                                             | Account first and last name; the name on a support request (31(a), 31(h))                                                                                                                                                                                                                                          |
-| Personal info: Email address               | **Required** since 1.2 (as above)                                       | App functionality, Account management, Developer communications                   | Sign-in, password reset, account and security emails, support replies, a rare announcement about Via Fidei (31(a), 31(h), 31(j))                                                                                                                                                                                   |
+| Personal info: Email address               | **Required** since 1.2 (as above)                                       | App functionality, Account management, Developer communications                   | Sign-in, password reset, account emails, support replies, a rare announcement about Via Fidei (31(a), 31(h), 31(j))                                                                                                                                                                                                |
 | Personal info: User IDs                    | **Required** since 1.2                                                  | App functionality, Account management, Fraud prevention, security, and compliance | Account identifier, sign-ins, records of accepting the Agreement (31(e), 31(k))                                                                                                                                                                                                                                    |
 | Personal info: Other info                  | **Required** since 1.2 (at sign-up)                                     | Account management, Fraud prevention, security, and compliance                    | **Processed ephemerally: yes.** Month and year of birth (and, from 13 to 17, that a parent or guardian agrees), sent once at sign-up only to check the age (Agreement 4); never kept. 1.4 asks for both in one field with a scroll wheel. Part 2 of the Agreement names it since the version of 2026-12-12 (31(a)) |
 | Messages: Other in-app messages            | Optional                                                                | App functionality                                                                 | Support requests sent from the app's Support screen (31(h))                                                                                                                                                                                                                                                        |
@@ -79,7 +80,7 @@ browsing history; Crash logs; Other app performance data.
 - Photos (1.1): only the profile photo above. The camera is never used, and `CAMERA`, `RECORD_AUDIO`
   and every `READ_MEDIA_*` permission are blocked (Play's Photo and Video Permissions policy: a
   one-time choice goes through the system picker).
-- Web browsing history: the Parish tab shows the chosen parish's own website, locked to that site, in a
+- Web browsing history: the My Parish tab shows the chosen parish's own website, locked to that site, in a
   web view where the parish site's cookies stay with that site and Via Fidei does not read them
   (third-party cookies off). Via Fidei receives nothing from it; what the parish's site collects is
   under the parish's own policy. Other sites, giving pages, downloads, email and phone links open

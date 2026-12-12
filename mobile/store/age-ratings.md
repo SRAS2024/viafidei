@@ -15,7 +15,7 @@ private to the account, and there is no new picture, purchase or contact between
 birth is now one field with a scroll wheel, and the age rules are the same. This file said until 1.4 that the
 app shows no pictures; since 1.3 it does, so those reasons are corrected here.
 
-**Updated 2026-12-05 for 1.1.0** (branch `claude/vf-apps-1.1-s2`): the Parish tab now shows the chosen
+**Updated 2026-12-05 for 1.1.0** (branch `claude/vf-apps-1.1-s2`): the My Parish tab now shows the chosen
 parish's own website inside the app, locked to that site. The answers stay the same (Unrestricted Web
 Access: No; web browser: No), but their reasons change, so both are rewritten below, and Google needs the
 questionnaire answered again with the 1.1 submission.

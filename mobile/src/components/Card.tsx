@@ -155,7 +155,9 @@ export function Card({
   const lines = cardLines(title, subtitle, meta, keepSubtitle);
   const themeLine = theme && !lineRepeatsTitle(title, theme) ? theme : undefined;
   const where = address?.length ? address.join(", ") : undefined;
-  const label = spoken([title, ...lines, waits, themeLine, where, excerpt].filter(Boolean).join(". "));
+  const label = spoken(
+    [title, ...lines, waits, themeLine, where, excerpt].filter(Boolean).join(". "),
+  );
   const language = useVoiceFor()(
     mainLanguage([
       ...[title, themeLine, excerpt].map((text) => ({ text, lang })),

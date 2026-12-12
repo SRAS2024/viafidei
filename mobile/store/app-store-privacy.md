@@ -16,7 +16,7 @@ waits for the owner's yes, and it must be done before 1.4.0 (9) is submitted.
 
 **Updated 2026-12-05 for 1.1.0** (iOS build 3, Android versionCode 3; branch `claude/vf-apps-1.1-s2`):
 the app can now set and remove the account's profile photo, so **Photos or Videos** is collected
-(linked, App Functionality). The Parish tab shows the chosen parish's own website; that site's own
+(linked, App Functionality). The My Parish tab shows the chosen parish's own website; that site's own
 collection is the parish's, not Via Fidei's (see "Not collected"). Nothing else changes; enter these
 answers with the 1.1 submission (done).
 
@@ -118,7 +118,7 @@ Financial Info, Precise Location, Sensitive Info (see the note), Contacts, Email
 Audio Data, Gameplay Content, Browsing History, Purchases, Product Interaction, Advertising Data,
 Crash Data, Performance Data, Environment Scanning, Hands, Head, Other Data Types.
 
-- Browsing History: the Parish tab (1.1) shows the chosen parish's own website, locked to that site,
+- Browsing History: the My Parish tab (1.1) shows the chosen parish's own website, locked to that site,
   in a web view where the parish site's cookies stay with that site and Via Fidei does not read them
   (`sharedCookiesEnabled` and third-party cookies off). Via Fidei receives nothing from it: no page
   addresses, nothing typed there.

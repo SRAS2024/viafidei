@@ -25,8 +25,6 @@ import { forgetFavorites, useFavorites } from "@/store/favorites";
 import { useJournals } from "@/store/journals";
 import { useSettings } from "@/store/settings";
 
-import { stands } from "./support/reader";
-
 const mockKeychain = new Map<string, string>();
 jest.mock("expo-secure-store", () => ({
   AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 0,
@@ -263,7 +261,7 @@ async function openApp(rows: string[], member: Partial<typeof EMMA> = {}) {
     useJournals.getState().claim(EMMA.id);
     useJournals
       .getState()
-      .setDraft("new", { title: "Advent", body: "Private", date: "2026-12-12", opened: null });
+      .setDraft("new", { title: "Advent", body: "Private", date: "2026-12-12", failed: true });
     useGate.setState({ resolved: false, entered: false, tabsMounted: false });
     resetBootForTests();
     resetRefreshMe();
@@ -273,8 +271,7 @@ async function openApp(rows: string[], member: Partial<typeof EMMA> = {}) {
   await settle();
   for (const row of rows) {
     await fireEvent.press(await screen.findByTestId(row));
-    // The page is named before anything is pressed on it.
-    await settle(1000);
+    await settle();
   }
   heard = [];
   felt = [];
@@ -288,25 +285,16 @@ async function answerYes() {
   await act(async () => buttons[1]!.onPress?.());
 }
 
-/**
- * The landing alone, with its line drawn, and said once. The entry she was writing is not in her
- * account: it stays here for her next login, and the landing says that too, unless the account
- * is deleted (`stays` false).
- */
+/** The landing alone, with its line drawn, and said once. */
 async function landingSays(
   r: { getPathname: () => string; getRouterState: () => unknown },
   key: Parameters<typeof translate>[1],
-  stays = true,
 ) {
   await waitFor(() => expect(r.getPathname()).toBe("/landing"));
   expect(rootStack(r)).toEqual(["landing"]);
   expect((await screen.findByTestId("landing-farewell")).props.children).toBe(t(key));
-  const more = screen.queryByTestId("landing-farewell-stays");
-  expect(more?.props.children).toBe(stays ? t("account.staysHere") : undefined);
   await settle(1500);
-  expect(said().filter((s) => s.startsWith(t(key)))).toEqual([
-    stays ? `${t(key)} ${t("account.staysHere")}` : t(key),
-  ]);
+  expect(said().filter((s) => s === t(key))).toHaveLength(1);
   expect(useAccount.getState().user).toBeNull();
   expect(mockKeychain.has("vf.tokens")).toBe(false);
   // The member's private words went with the login.
@@ -376,7 +364,7 @@ describe("Log out of every device", () => {
     await answerYes();
     // Asked at once; the words wait until the screen reader is back on the row.
     expect(server.count(LOGOUT_ALL)).toBe(1);
-    expect(stands(row())).toMatchObject({ busy: true });
+    expect(row()).toBeBusy();
     expect(row()).toBeDisabled();
     expect(
       screen.getByTestId("log-out-everywhere-row-busy", { includeHiddenElements: true }),
@@ -584,7 +572,7 @@ describe("Delete account", () => {
     await fireEvent.press(await screen.findByTestId(rows[1]!));
     await answerYes();
     await waitFor(() => expect(opened.r.getPathname()).toBe("/profile/account/delete"));
-    await settle(1000);
+    await settle();
     heard = [];
     felt = [];
     return opened;
@@ -610,7 +598,7 @@ describe("Delete account", () => {
     await fireEvent.press(screen.getByTestId("delete-keep"));
     expect(r.getPathname()).toBe("/profile/account/delete");
     await release();
-    await landingSays(r, "account.deleted", false);
+    await landingSays(r, "account.deleted");
     expect(felt).toEqual(["success"]);
     expect(useFavorites.getState().items).toEqual([]);
     expect(useAccount.getState().previous).toBeNull();
@@ -645,7 +633,7 @@ describe("Delete account", () => {
     expect(useAccount.getState().user?.id).toBe("u1");
     expect(useFavorites.getState().items).toHaveLength(1);
     await submit();
-    await landingSays(r, "account.deletedLikely", false);
+    await landingSays(r, "account.deletedLikely");
     expect(felt.at(-1)).toBe("success");
     // What the page said goes, goes.
     expect(useFavorites.getState().items).toEqual([]);
@@ -661,7 +649,7 @@ describe("Delete account", () => {
       await fireEvent.press(within(screen.getByTestId(page)).getByTestId("header-back"));
       await settle();
     }
-    await landingSays(r, "account.deletedLikely", false);
+    await landingSays(r, "account.deletedLikely");
     expect(useFavorites.getState().items).toEqual([]);
   });
 
@@ -689,7 +677,7 @@ describe("Delete account", () => {
     expect(mockKeychain.has("vf.tokens")).toBe(true);
     expect(useFavorites.getState().items).toHaveLength(1);
     await submit();
-    await landingSays(r, "account.deleted", false);
+    await landingSays(r, "account.deleted");
   });
 
   it("too many tries, and a wrong password: said once, still here, and it can be tried again", async () => {
@@ -718,7 +706,7 @@ describe("Delete account", () => {
     expect(landedOn()).toBe("focus:delete-password");
     await type("Aa1!aaaaaaaa");
     await submit();
-    await landingSays(r, "account.deleted", false);
+    await landingSays(r, "account.deleted");
   });
 
   it("Back was pressed while it was on its way, and it was refused: said, and nothing else moves", async () => {
@@ -834,7 +822,7 @@ describe("the email address is not verified yet", () => {
     server.logins.clear();
     await send();
     await landingSays(r, "account.loginEnded");
-    expect(said()).toHaveLength(1);
+    expect(said()).toEqual([t("account.loginEnded")]);
   });
 });
 
@@ -1013,8 +1001,7 @@ describe("Name and Change password", () => {
     await fireEvent.press(screen.getByTestId("name-save"));
     await act(async () => router.navigate("/" as never));
     await waitFor(() => expect(r.getPathname()).toBe("/"));
-    // That page has been named, and has said what it has to say itself.
-    await settle(1000);
+    await settle();
     heard = [];
     await release();
     await settle(900);
@@ -1034,8 +1021,7 @@ describe("Name and Change password", () => {
     await fireEvent.press(screen.getByTestId("name-save"));
     await act(async () => router.navigate("/" as never));
     await waitFor(() => expect(r.getPathname()).toBe("/"));
-    // That page has been named, and has said what it has to say itself.
-    await settle(1000);
+    await settle();
     heard = [];
     await release();
     await settle(900);
@@ -1062,7 +1048,7 @@ describe("Name and Change password", () => {
     server.logins.clear();
     await fireEvent.press(screen.getByTestId("name-save"));
     await landingSays(r, "account.loginEnded");
-    expect(said()).toHaveLength(1);
+    expect(said()).toEqual([t("account.loginEnded")]);
   });
 
   it("pressed twice, a password is changed once: the second would be refused for the old one", async () => {
@@ -1191,6 +1177,8 @@ describe("the answer to a form", () => {
         return opened;
       },
       at: "/profile/settings/name",
+      page: "screen-name",
+      row: "name-row",
       when: /^PATCH \/me$/,
       send: "name-save",
       field: "name-last",
@@ -1202,6 +1190,8 @@ describe("the answer to a form", () => {
       what: "the password there is",
       open: () => openPassword("not this one"),
       at: "/profile/settings/password",
+      page: "screen-password",
+      row: "password-row",
       when: /^POST \/me\/password$/,
       send: "password-submit",
       field: "password-current",
@@ -1217,6 +1207,8 @@ describe("the answer to a form", () => {
         return opened;
       },
       at: "/profile/settings/password",
+      page: "screen-password",
+      row: "password-row",
       when: /^POST \/me\/password$/,
       send: "password-submit",
       field: "password-new",
@@ -1236,6 +1228,8 @@ describe("the answer to a form", () => {
         return opened;
       },
       at: "/profile/account/delete",
+      page: "screen-delete-account",
+      row: "account-delete",
       when: /^DELETE \/me$/,
       send: "delete-submit",
       field: "delete-password",
@@ -1244,26 +1238,44 @@ describe("the answer to a form", () => {
       says: "site:account.delete.wrongPassword",
     },
   ] as const;
+  const CODE = {
+    what: "the code of the email",
+    open: async () => {
+      const opened = await openApp(["profile-settings", "account-verify-email"], {
+        emailVerified: false,
+      });
+      await type("verify-code", "123456");
+      return opened;
+    },
+    at: "/profile/settings/email",
+    page: "screen-verify-email",
+    row: "account-verify-email",
+    when: /^POST \/auth\/verify-email$/,
+    send: "verify-submit",
+    field: "verify-code",
+    whole: "verify-error",
+  } as const;
   const label = (id: string) => screen.getByTestId(id).props.accessibilityLabel as string;
 
-  it.each([
-    ...[FORMS[2], FORMS[3]],
-    {
-      what: "the code of the email",
-      open: async () => {
-        const opened = await openApp(["profile-settings", "account-verify-email"], {
-          emailVerified: false,
-        });
-        await type("verify-code", "123456");
-        return opened;
-      },
-      at: "/profile/settings/email",
-      when: /^POST \/auth\/verify-email$/,
-      send: "verify-submit",
-      field: "verify-code",
-      whole: "verify-error",
+  it.each([FORMS[0], FORMS[2], FORMS[3], CODE])(
+    "$what, not sent, and Back was pressed meanwhile: said, once the page in front has the cursor",
+    async ({ open, page, row, when, send }) => {
+      await open();
+      server.trouble = [];
+      server.fail(when, "unreachable");
+      const release = server.hold(when);
+      await fireEvent.press(screen.getByTestId(send));
+      await settle(20);
+      heard = [];
+      await fireEvent.press(within(screen.getByTestId(page)).getByTestId("header-back"));
+      await release();
+      await settle(1500);
+      expect(screen.queryByTestId(page)).toBeNull();
+      expect(heard).toEqual([`focus:${row}`, `said:${t("account.offline")}`]);
     },
-  ])(
+  );
+
+  it.each([FORMS[2], FORMS[3], CODE])(
     "$what, not sent while another tab is open: said there once, and it stands above the button",
     async ({ open, at, when, send, field, whole }) => {
       const { r } = await open();
