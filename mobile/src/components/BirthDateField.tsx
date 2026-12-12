@@ -1,7 +1,7 @@
 import { useImperativeHandle, useRef, useState, type Ref } from "react";
-import { Keyboard, Platform, View } from "react-native";
+import { Keyboard, View } from "react-native";
 
-import { focusScreenReaderOn, spoken, type ViewRef } from "@/a11y";
+import { focusAfterSheet, spoken, type ViewRef } from "@/a11y";
 import { useT } from "@/i18n";
 import { dateOf } from "@/i18n/civil";
 import { capitalised, formatCivil } from "@/i18n/format";
@@ -146,9 +146,7 @@ export function BirthDateField({
     turned.current = null;
     setOpen(false);
     if (choice && (choice.month !== value?.month || choice.year !== value?.year)) onChange(choice);
-    // TalkBack goes back to the field by itself as the sheet's window closes; asked to as well,
-    // it cuts short what it says there.
-    if (Platform.OS === "ios") focusScreenReaderOn(field, 650);
+    focusAfterSheet(field);
   };
 
   const label = t("site:auth.birthDate.legend");

@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Keyboard, Platform, RefreshControl, useWindowDimensions, View } from "react-native";
 
-import { announceAfterClosing, type ViewRef } from "@/a11y";
+import { focusAfterSheet, type ViewRef } from "@/a11y";
 import type { HistoryEvent, ItemSummary, SectionKey } from "@/api/types";
 import {
   Accordion,
@@ -95,6 +95,7 @@ export function FilterControl({
   const { colors, minTarget } = useTheme();
   const { fontScale } = useWindowDimensions();
   const [open, setOpen] = useState(false);
+  const trigger = useRef<ViewRef>(null);
   if (!filters.length) return null;
   const options: FilterOption[] = allowAll
     ? [{ key: ALL, label: allLabel ?? t("site:ourLady.filter.all") }, ...filters]
@@ -112,9 +113,15 @@ export function FilterControl({
   const spokenOption = (o: FilterOption) =>
     o.count != null ? `${o.label}${comma(t.locale)}${figure(o.count)}` : o.label;
   const spokenChoice = active ? spokenOption(active) : t("list.filter");
+  // The sheet closes back onto the control, which says what is chosen.
+  const close = () => {
+    setOpen(false);
+    focusAfterSheet(trigger);
+  };
   return (
     <View style={{ flexDirection: "row", justifyContent: "center", flexGrow: fill ? 1 : 0 }}>
       <Focusable
+        ref={trigger}
         testID="filter-trigger"
         accessibilityRole="button"
         // The website's label may already end with its colon ("…by theme:").
@@ -166,7 +173,7 @@ export function FilterControl({
           color={filtered ? colors.onAccent : colors.ink}
         />
       </Focusable>
-      <Sheet visible={open} title={label} onClose={() => setOpen(false)} testID="filter-sheet">
+      <Sheet visible={open} title={label} onClose={close} testID="filter-sheet">
         <View accessibilityRole="radiogroup" accessibilityLabel={label}>
           {options.map((o) => (
             <ListRow
@@ -178,8 +185,7 @@ export function FilterControl({
               selected={o.key === chosen}
               onPress={() => {
                 pick(o.key);
-                setOpen(false);
-                announceAfterClosing(spokenOption(o));
+                close();
               }}
             />
           ))}

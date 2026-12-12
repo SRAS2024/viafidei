@@ -2,7 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { RefreshControl, View } from "react-native";
 
-import { announce, type ViewRef } from "@/a11y";
+import { announce, focusAfterSheet, useScreenReaderOn, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import type { Today } from "@/api/types";
 import {
@@ -15,7 +15,6 @@ import {
   PageHero,
   Screen,
   Sheet,
-  stepMonth,
   Text,
   WeekStrip,
 } from "@/components";
@@ -36,6 +35,7 @@ import { DayAside, dayResult } from "@/screens/DayView";
 import { refreshLabel } from "@/screens/SectionParts";
 import {
   addDays,
+  addMonths,
   calendarDateParam,
   deviceTimeZone,
   formatDate,
@@ -60,12 +60,17 @@ const churchName = (key: Church): MessageKey => `church.${key}` as MessageKey;
  * colour and Go to today inside the panel; the chips to the day's parts; under the panel the
  * saints, the prayer of the day with Pray along and, today, the Hours. Expanded windows: the
  * month on the left (one adjustable control for the screen reader) and the panel on the right.
+ * The arrows over the month only turn its pages; with a screen reader, to which the month is the
+ * day it stands on, they move that day by a month.
  * The country is the phone's own (the website's "Automatic"): see DECISIONS.
  */
 export default function CalendarScreen() {
   const t = useT();
   const { colors } = useTheme();
   const heroRef = useRef<ViewRef>(null);
+  const dateField = useRef<ViewRef>(null);
+  const churchField = useRef<ViewRef>(null);
+  const screenReader = useScreenReaderOn();
   const settingsChurch = useSettings((s) => s.church);
   const setChurch = useSettings((s) => s.setChurch);
   const weekStart = useWeekStart();
@@ -149,12 +154,16 @@ export default function CalendarScreen() {
     return out;
   }, [week.data, church]);
 
-  /** Moves to a day; said once unless the control already says it (the adjustable grid). */
+  /**
+   * Moves to a day, and says it, unless the control does: the adjustable grid says its new value,
+   * and "Choose a date" has the cursor back as its sheet closes.
+   */
   const go = (next: string, say = true) => {
-    if (!inRange(next)) return;
-    setDate(next);
-    setGridMonth(monthOf(next));
-    if (say) announce(formatDate(next, t.locale));
+    // Past the last day there is, the one that stays says that it does.
+    const to = inRange(next) ? next : date;
+    setDate(to);
+    setGridMonth(monthOf(to));
+    if (say) announce(formatDate(to, t.locale));
   };
 
   const { shown } = dayResult(day, date, church);
@@ -189,6 +198,7 @@ export default function CalendarScreen() {
   const controls = (
     <CalendarControls>
       <CalendarField
+        ref={dateField}
         label={t("calendar.chooseDate")}
         value={formatDate(date, t.locale)}
         icon="calendar"
@@ -196,6 +206,7 @@ export default function CalendarScreen() {
         testID="choose-date"
       />
       <CalendarField
+        ref={churchField}
         label={t("calendar.church")}
         value={t(churchName(church))}
         icon="chevronDown"
@@ -205,6 +216,10 @@ export default function CalendarScreen() {
       />
     </CalendarControls>
   );
+  const closeChurch = () => {
+    setChoosingChurch(false);
+    focusAfterSheet(churchField);
+  };
   // Always mounted, so pressing it never leaves the screen reader on nothing.
   const toToday = (
     <Button
@@ -276,10 +291,8 @@ export default function CalendarScreen() {
                     <MonthHeader
                       shown={gridMonth}
                       testIDPrefix="grid-"
-                      onStep={(n) => {
-                        const next = stepMonth(gridMonth, n);
-                        if (next) setGridMonth(next);
-                      }}
+                      onShow={setGridMonth}
+                      onStep={screenReader ? (n) => go(addMonths(date, n)) : undefined}
                     />
                     <MonthGrid
                       testID="month-grid"
@@ -340,13 +353,17 @@ export default function CalendarScreen() {
         key={date}
         visible={picking}
         value={date}
-        onChange={(d) => go(d)}
-        onClose={() => setPicking(false)}
+        todayCloses
+        onChange={(d) => go(d, false)}
+        onClose={() => {
+          setPicking(false);
+          focusAfterSheet(dateField);
+        }}
       />
       <Sheet
         visible={choosingChurch}
         title={t("calendar.church")}
-        onClose={() => setChoosingChurch(false)}
+        onClose={closeChurch}
         testID="church-sheet"
       >
         <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
@@ -365,7 +382,7 @@ export default function CalendarScreen() {
               onPress={() => {
                 setChurch(c);
                 setLinkChurch(null);
-                setChoosingChurch(false);
+                closeChurch();
               }}
             />
           ))}

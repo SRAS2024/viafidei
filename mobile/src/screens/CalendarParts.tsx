@@ -7,10 +7,10 @@
  * own extras sit inside it (the week strip, Go to today, the chips to the day's parts) or under
  * it (the saints, the prayer of the day with Pray along, the Hours).
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode, type Ref } from "react";
 import { useWindowDimensions, View } from "react-native";
 
-import { spoken } from "@/a11y";
+import { spoken, type ViewRef } from "@/a11y";
 import { useApiResource, type ResourceState } from "@/api/hooks";
 import type { Fact, LiturgicalDay, Readings, ReadingsResponse, Today } from "@/api/types";
 import {
@@ -91,6 +91,7 @@ export function CalendarControls({ children }: { children: ReactNode }) {
  * row of settings is: "Church, Roman (Latin), button".
  */
 export function CalendarField({
+  ref,
   label,
   value,
   hint,
@@ -98,6 +99,7 @@ export function CalendarField({
   onPress,
   testID,
 }: {
+  ref?: Ref<ViewRef>;
   label: string;
   value: string;
   hint?: string;
@@ -119,6 +121,7 @@ export function CalendarField({
     >
       <FieldLabel>{label}</FieldLabel>
       <Focusable
+        ref={ref}
         testID={testID}
         accessibilityRole="button"
         accessibilityLabel={spoken(`${label}, ${value}`)}

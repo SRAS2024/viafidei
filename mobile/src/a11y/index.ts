@@ -1,5 +1,5 @@
 import { use, useEffect, useState, type ComponentRef, type RefObject } from "react";
-import { AccessibilityInfo, type View } from "react-native";
+import { AccessibilityInfo, Platform, type View } from "react-native";
 
 import { sayOnceNamed } from "./naming";
 import { ScreenFocusContext } from "./returnFocus";
@@ -54,6 +54,19 @@ export function focusScreenReaderOn(ref: RefObject<ViewRef | null>, delayMs = 40
     if (node) AccessibilityInfo.sendAccessibilityEvent(node, "focus");
   }, delayMs);
   return () => clearTimeout(id);
+}
+
+/** A sheet has faded away by then, and VoiceOver has looked about on the page behind it. */
+const SHEET_CLOSED_MS = 650;
+
+/**
+ * Puts the screen reader back on the field that opened a sheet, as the sheet closes: the field
+ * says what was chosen, so nothing is announced besides. On iOS only: TalkBack goes back by itself
+ * as the sheet's window closes, and asked to as well, it cuts its own sentence short and says it
+ * a second time. Returns a cancel.
+ */
+export function focusAfterSheet(field: RefObject<ViewRef | null>): () => void {
+  return Platform.OS === "ios" ? focusScreenReaderOn(field, SHEET_CLOSED_MS) : () => undefined;
 }
 
 function useAccessibilityFlag(
