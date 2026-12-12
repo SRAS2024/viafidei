@@ -72,8 +72,8 @@ not tied to an account.
 ## The days prayed (1.4)
 
 - What is sent: `PATCH /api/v1/me/prayer-days`, with the dates alone. The app notes a date when the
-  member marks a prayer as prayed, when Pray along reaches the end, or when a prayer stays open long
-  enough to pray it. No time, no prayer, no time zone.
+  member marks a prayer as prayed, when Pray along reaches the end, or when a prayer (or the day's
+  readings) stays open long enough to pray it. No time, no prayer, no time zone.
 - What is kept: one row per member and date, while it counts toward the current streak and for 60 days
   after a streak ends (37). **Erase prayer streak** (Profile › Profile settings) and Delete account
   remove every day at once (38).
