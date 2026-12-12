@@ -489,7 +489,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.notReady":
       "Haec pagina nondum tota aperta erat, itaque nihil mutatum est. Iterum conare.",
     "account.rateLimited":
-      "Nimis saepe temptatum est. Paucis minutis exspecta, deinde iterum tempta.",
+      "Nimis saepe temptatum est. Paucis minutis exspecta, deinde iterum conare.",
     "account.logoutAll.heading": "Exi ex omnibus instrumentis",
     "account.logoutAll.body":
       "Statim ubique ex ratione tua exis: in hoc navigatro, in omni alio navigatro et in applicatione Via Fidei in iPhone, iPad et Android. Nihil eorum quae servavisti deletur.",

@@ -149,7 +149,7 @@ export const la: Dict = {
   "search.placeholder": "Orationes, sancti, paroeciae…",
   "search.prompt":
     "Orationes, sanctos, enchiridia, devotiones, paroecias et documenta Ecclesiae quaere.",
-  "search.unavailable": "Inquisitio nunc praesto non est. Mox iterum tempta.",
+  "search.unavailable": "Inquisitio nunc praesto non est. Mox iterum conare.",
   "search.type.prayer": "Oratio",
   "search.type.litany": "Litaniae",
   "search.type.saint": "Sancti",

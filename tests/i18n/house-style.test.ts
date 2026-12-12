@@ -323,6 +323,7 @@ describe("one word for one thing", () => {
       "tabell\\p{L}*",
       "conexion\\p{L}*",
       "noven(?:a|ae|as|arum|is)",
+      "iterum tempta",
     ),
     pl: words("nagrani\\p{L}*", "prędkość", "spis\\p{L}* parafii"),
     pt: words("(?:a|à|da|na|pela) Via Fidei", "ao serviço"),
@@ -338,7 +339,7 @@ describe("one word for one thing", () => {
       "abstinensya",
       "bersyon",
     ),
-    vi: words("Lòng Thương Xót", "dâng hiến", "lần hiện ra"),
+    vi: words("Lòng Thương Xót", "dâng hiến", "lần hiện ra", "(?<!Tiến sĩ )Hội Thánh"),
     ko: /달력|순례지|성무일도|미사 독서집|이 날/,
     zh: /日历|时辰礼仪|重设|神修辅导/,
   };
