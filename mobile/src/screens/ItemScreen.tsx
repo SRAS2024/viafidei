@@ -55,10 +55,10 @@ import { comma } from "@/i18n/typography";
 import { ParishDetailExtras } from "@/parish/ParishDetailExtras";
 import { openExternal, pathForItem, SEGMENT_TYPES, TITLE_MAX } from "@/routes/links";
 import { useNav } from "@/routes/nav";
-import { CHAPLET_PATH, isDailyItemType, ROSARY_PATH, weekdayOf } from "@/reminders/model";
-import { usePrayingDay } from "@/reminders/useToday";
+import { CHAPLET_PATH, isDailyItemType, ROSARY_PATH } from "@/reminders/model";
 import { followMovedItem, noteWithdrawn } from "@/screens/myParish";
 import { sectionForItem } from "@/screens/sections";
+import { useMysteries } from "@/screens/useMysteries";
 import { withdrawnReason } from "@/screens/withdrawn";
 import { useFavorites } from "@/store/favorites";
 import { useSettings } from "@/store/settings";
@@ -123,20 +123,18 @@ function Mysteries({
   guide: { title: string; prayAlong?: ItemDetail["prayAlong"]; path: string };
 }) {
   const t = useT();
-  const [key, setKey] = useState(todaySet);
-  const set = sets.find((s) => s.key === key) ?? sets[0];
+  const { set, target, todays, choose } = useMysteries(sets, todaySet, guide.prayAlong);
   if (!set) return null;
-  const own = set.prayAlong ?? (guide.prayAlong ? { ...guide.prayAlong, set: set.key } : null);
   return (
     <View style={{ paddingHorizontal: space.gutter, paddingTop: space.related, gap: space.close }}>
       <AnchorHeading id="guide-mysteries" title={title} />
-      {own ? (
+      {target ? (
         // The website's button beside the mysteries' heading, praying the set on show;
         // choosing another set re-targets it. The "Pray along" jump link lands on it.
         <PrayAlongPlayer
           heading={false}
           anchorId="pray-along"
-          target={{ kind: own.kind as PrayAlongTarget["kind"], slug: own.slug, set: own.set }}
+          target={target}
           title={`${guide.title}${comma(t.locale)}${rosarySetName(t, set)}`}
           path={guide.path}
         />
@@ -147,11 +145,11 @@ function Mysteries({
           const label = rosarySetName(t, s);
           return {
             key: s.key,
-            label: s.key === todaySet ? t("site:rosary.todayChip", { label }) : label,
+            label: s.key === todays ? t("site:rosary.todayChip", { label }) : label,
           };
         })}
         value={set.key}
-        onChange={setKey}
+        onChange={choose}
       />
       <Text variant="meta" tone="faint" accessibilityLiveRegion="polite">
         {rosaryDaysSentence(t, set)}
@@ -445,11 +443,9 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
   const types = SEGMENT_TYPES[segment];
   const [typeIndex, setTypeIndex] = useState(0);
   const type = types[Math.min(typeIndex, types.length - 1)];
-  // A guide's mysteries are the day's, and stay while they are prayed, also over midnight.
-  const weekday = weekdayOf(usePrayingDay());
   const item = useApiResource<ItemDetail>(
     slug ? `/items/${type}/${encodeURIComponent(slug)}` : null,
-    { keep: true, query: type === "guide" ? { weekday } : undefined },
+    { keep: true },
   );
 
   const tryNext =

@@ -642,6 +642,19 @@ const isRosarySet = (key: string): key is RosarySetKey =>
 
 type RosarySetWords = { key: string; name: string; days: string };
 
+/**
+ * Pure and tested: the key of the set prayed on a day of the week (Sunday 0), by the days each
+ * set carries (or the Church's own, where those are not said by name).
+ */
+export function rosarySetOn(
+  weekday: number,
+  sets: readonly Pick<RosarySetWords, "key" | "days">[],
+): string | undefined {
+  const daysOf = (set: Pick<RosarySetWords, "key" | "days">): readonly number[] =>
+    englishWeekdays(set.days) ?? (isRosarySet(set.key) ? ROSARY_DAYS[set.key] : []);
+  return sets.find((set) => daysOf(set).includes(weekday))?.key;
+}
+
 /** "Misterios dolorosos": a set by its key; a set the app does not know keeps its own name. */
 export function rosarySetName(t: Translate, set: Pick<RosarySetWords, "key" | "name">): string {
   return isRosarySet(set.key) && t.locale !== "en" ? t(`rosary.set.${set.key}`) : set.name;

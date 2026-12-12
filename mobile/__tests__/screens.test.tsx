@@ -1567,9 +1567,8 @@ describe("Item pages", () => {
     const sheet = await screen.findByTestId("pray-along-sheet");
     expect(within(sheet).getByTestId("pray-along-speed")).toBeTruthy();
     expect(within(sheet).getByTestId("pray-along-voice")).toBeTruthy();
-    expect(calls.find((c) => c.path.startsWith("/items/guide"))?.query.weekday).toBe(
-      new Date().getDay(),
-    );
+    // The day's own set is the app's to say: no day is asked for, and one copy serves every day.
+    expect(calls.find((c) => c.path.startsWith("/items/guide"))?.query).toEqual({});
   });
 
   it("Pray this novena adds its nine days to Saved › Prayers & Devotions; its reminder opens the novena's page (F47)", async () => {
