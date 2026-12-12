@@ -75,7 +75,10 @@ function detail(item: PublishedItem, t = createTranslator("la")) {
       item={item}
       showSubtitle={false}
       lede={false}
-      factItems={[{ label: t("saints.feastDay"), value: "October 12" }]}
+      factItems={[
+        { label: t("saints.feastDay"), value: "October 12" },
+        { label: t("saints.patronages"), value: "Young people" },
+      ]}
       primaryFields={["biography"]}
       headings={{ biography: null }}
     />,
@@ -122,17 +125,23 @@ describe("a fact's value under a label in the reader's language", () => {
 });
 
 describe("a detail page in another language", () => {
-  it("marks the title, the facts' values and the biography as English on the Latin site", () => {
+  it("marks the title, the facts' English values and the biography as English on the Latin site", () => {
     const { container } = detail(saint());
     expect(screen.getByRole("heading", { level: 1 })).toHaveAttribute("lang", "en");
     expect(screen.getByText(/Italian Catholic teenager/).closest("[lang]")).toHaveAttribute(
       "lang",
       "en",
     );
-    const value = screen.getByText("October 12");
+    const value = screen.getByText("Young people");
     expect(value.closest("dd")).toHaveAttribute("lang", "en");
     // The label is the reader's own word.
     expect(container.querySelector("dt")).not.toHaveAttribute("lang");
+  });
+
+  it("writes a fact that is a day of the year in the reader's language, with no mark", () => {
+    detail(saint());
+    expect(screen.queryByText("October 12")).toBeNull();
+    expect(screen.getByText("12 Octobris").closest("[lang]")).toBeNull();
   });
 
   it("marks nothing on the English site", () => {

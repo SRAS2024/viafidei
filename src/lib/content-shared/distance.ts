@@ -304,15 +304,41 @@ function counted(value: number, one: string, many: string): string {
   return `${value.toLocaleString("en-US")} ${value === 1 ? one : many}`;
 }
 
+/** A round distance in a language other than English: "80 km", "80公里". */
+function roundDistance(value: number, unit: DistanceUnit, locale: string): string {
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: "unit",
+      unit,
+      unitDisplay: "short",
+      maximumFractionDigits: 0,
+    }).format(value);
+  } catch {
+    return `${Math.round(value)} ${UNIT_SYMBOLS[unit]}`;
+  }
+}
+
 /**
- * A SEARCH RADIUS in words for the locator's English explanation: "50 miles",
+ * A SEARCH RADIUS in words for the locator's explanation: "50 miles",
  * "80 kilometres". Deliberately not `formatDistance`: a radius is a round
  * number we chose, so "50.0 miles" would read like a measurement of something
  * rather than the size of the search.
+ *
+ * In every other language the unit is written short ("80 km"), in the locale given: a
+ * word would have to take the form its sentence asks for ("im Umkreis von 80 Kilometern",
+ * "w promieniu 80 kilometrów"), and a screen reader says the short one in full.
  */
-export function formatRadius(miles: unknown, system: MeasurementSystem): string | null {
+export function formatRadius(
+  miles: unknown,
+  system: MeasurementSystem,
+  locale: string = "en",
+): string | null {
   if (typeof miles !== "number" || !Number.isFinite(miles)) return null;
   const safe = Math.max(0, miles);
+  if (parseTag(locale)?.language !== "en") {
+    const { large, largePerMile } = SCALES[system];
+    return roundDistance(safe * largePerMile, large, locale);
+  }
   return system === "imperial"
     ? counted(Math.round(safe), "mile", "miles")
     : counted(Math.round(safe * KM_PER_MILE), "kilometre", "kilometres");

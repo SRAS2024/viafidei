@@ -11,6 +11,7 @@ import {
 } from "@/components/ui";
 import { countPublishedBySubtype, listParishPage } from "@/lib/data/published";
 import { localizeParishes } from "@/lib/translation/localize";
+import { filterLabel } from "@/lib/content-shared/filter-labels";
 import { listPageTitleFor } from "@/lib/content-shared/list-page";
 import { listHref, parseSearchQuery } from "@/lib/content-shared/list-search";
 import {
@@ -73,7 +74,7 @@ export async function generateMetadata({
     title: await listPageTitleFor(
       {
         name: t("nav.parishes"),
-        filter: active === "all" ? null : PARISH_FILTERS.find((f) => f.key === active)?.label,
+        filter: active === "all" ? null : filterLabel(t, "parishes", active),
         query,
         t,
         locale,
@@ -107,7 +108,7 @@ export default async function ParishesPage({ searchParams }: { searchParams: Sea
 
   return (
     <div>
-      <ParishesHero />
+      <ParishesHero t={t} />
 
       {/* The locator renders even when this page of the directory is empty:
           "Use my location" must stay one tap away whatever the list shows. */}
@@ -133,7 +134,7 @@ export default async function ParishesPage({ searchParams }: { searchParams: Sea
             activeKey={active}
             items={PARISH_FILTERS.filter((f) => f.key === "all" || hasContent(f.key)).map((f) => ({
               key: f.key,
-              label: f.label,
+              label: filterLabel(t, "parishes", f.key),
               href: listHref("/parishes", {
                 class: f.key === "all" ? undefined : f.key,
                 q: query,
@@ -154,9 +155,7 @@ export default async function ParishesPage({ searchParams }: { searchParams: Sea
             <ListSearchNoResults action="/parishes" query={query} keep={keep} t={t} />
           ) : (
             <div className="vf-card rounded-sm p-10 text-center font-serif text-ink-faint">
-              {active === "all"
-                ? "The parish directory will appear here as records are approved and published through the checklist-first worker."
-                : `No ${active} records are published yet.`}
+              {t("list.empty")}
             </div>
           )
         }

@@ -2,6 +2,25 @@
 
 import { useCallback } from "react";
 
+import { fill } from "@/lib/i18n/fill";
+
+/** The button's words, in the page's language; the named ones carry a {name}. */
+export interface MapsButtonLabels {
+  directions: string;
+  /** "Get directions to {name}" */
+  directionsTo: string;
+  lookUp: string;
+  /** "Look it up in Maps: {name}" */
+  lookUpNamed: string;
+}
+
+const ENGLISH: MapsButtonLabels = {
+  directions: "Get directions",
+  directionsTo: "Get directions to {name}",
+  lookUp: "Look it up in Maps",
+  lookUpNamed: "Look it up in Maps: {name}",
+};
+
 type Props = {
   /** Human-readable address (shown as the link text in inline mode). */
   address: string;
@@ -14,8 +33,8 @@ type Props = {
    */
   variant?: "inline" | "block";
   className?: string;
-  /** Button label for the block variant. */
-  label?: string;
+  /** The block variant's words. */
+  labels?: MapsButtonLabels;
   /**
    * The place's name, heard in the button's name ("Get directions to St. Mary"):
    * a directory has one of these buttons per card, and a screen reader's list of
@@ -76,7 +95,7 @@ export function MapsAddressLink({
   longitude,
   variant = "inline",
   className,
-  label,
+  labels = ENGLISH,
   destination,
   search = false,
 }: Props) {
@@ -93,22 +112,21 @@ export function MapsAddressLink({
   if (!address || !address.trim()) return null;
 
   if (variant === "block") {
-    const text = label ?? (search ? "Look it up in Maps" : "Get directions");
+    // The name heard begins with the words seen, so "Click Get directions" finds the button.
     const named = search
-      ? `Look up ${destination ?? address} in Maps`
+      ? fill(labels.lookUpNamed, { name: destination ?? address })
       : destination
-        ? `${text} to ${destination}`
+        ? fill(labels.directionsTo, { name: destination })
         : undefined;
     return (
       <button
         type="button"
         onClick={open}
         className={className ?? "vf-btn vf-btn-sm vf-btn-ghost"}
-        title={search ? "Search for this place in Maps" : "Open in Maps for directions"}
-        aria-label={label && search ? undefined : named}
+        aria-label={named}
       >
         <PinIcon className="shrink-0" />
-        {text}
+        {search ? labels.lookUp : labels.directions}
       </button>
     );
   }
@@ -125,7 +143,6 @@ export function MapsAddressLink({
         className ??
         "mt-3 inline-flex items-start gap-1.5 font-serif leading-relaxed text-liturgical-blue underline-offset-2 hover:underline"
       }
-      title="Open in Maps for directions"
     >
       <PinIcon className="mt-1 shrink-0" />
       {address}

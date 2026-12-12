@@ -1,16 +1,17 @@
 import { PageHero } from "@/components/ui/PageHero";
+import type { Translator } from "@/lib/i18n/translator";
 
 /**
  * The directory's opening, on the finished page and on its loading placeholder
  * alike, so the search row and the cards arrive exactly where the placeholder
  * held room for them.
  */
-export function ParishesHero() {
+export function ParishesHero({ t }: { t: Translator }) {
   return (
     <PageHero
-      eyebrow="Find a parish"
-      title="Parishes"
-      subtitle="Catholic parishes, chapels, shrines, cathedrals, and basilicas — use your location to find the nearest."
+      eyebrow={t("home.ql.parish")}
+      title={t("nav.parishes")}
+      subtitle={t("parishes.subtitle")}
     />
   );
 }

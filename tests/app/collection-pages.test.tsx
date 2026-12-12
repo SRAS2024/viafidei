@@ -451,7 +451,7 @@ describe("Our Lady's filters", () => {
   it("say so in the site's empty-state card when nothing is published", async () => {
     listPublished.mockResolvedValue([]);
     await show(OurLadyPage);
-    const empty = screen.getByText(/No Marian titles are published yet/);
+    const empty = screen.getByText("Nothing has been published here yet.");
     expect(empty).toHaveClass("vf-card");
     expect(empty.className).not.toMatch(/slate/);
   });

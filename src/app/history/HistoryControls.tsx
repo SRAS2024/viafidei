@@ -297,6 +297,7 @@ export function HistoryControls({
           hint: t("history.sliderHint", { years: SLIDER_KEY_STEP }),
           slider: t("history.slider.label"),
           input: t("history.slider.input"),
+          year: t("facts.year"),
           go: t("history.slider.go"),
         }}
       />

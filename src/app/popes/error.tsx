@@ -6,5 +6,5 @@ export default function PopesError(props: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  return <RouteError {...props} title="Popes unavailable" />;
+  return <RouteError {...props} />;
 }

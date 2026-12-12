@@ -14,6 +14,8 @@ import {
   pageSlice,
   parsePageParam,
 } from "@/components/ui";
+import { translateDetailLabel } from "@/lib/content-shared/detail-labels";
+import { filterLabel } from "@/lib/content-shared/filter-labels";
 import {
   GUIDE_FILTERS,
   GUIDE_FILTER_SUBTYPES,
@@ -66,7 +68,7 @@ export async function generateMetadata({
     title: await listPageTitleFor(
       {
         name: t("nav.guides"),
-        filter: selected.key === "all" ? null : selected.label,
+        filter: selected.key === "all" ? null : filterLabel(t, "guides", selected.key),
         query,
         t,
         locale,
@@ -123,7 +125,7 @@ export default async function GuidesPage({ searchParams }: { searchParams: Searc
           activeKey={selected.key}
           items={GUIDE_FILTERS.filter((f) => f.key === "all" || hasContent(f.key)).map((f) => ({
             key: f.key,
-            label: f.label,
+            label: filterLabel(t, "guides", f.key),
             href: listHref("/guides", { filter: f.key === "all" ? undefined : f.key, q: query }),
           }))}
         />
@@ -133,20 +135,21 @@ export default async function GuidesPage({ searchParams }: { searchParams: Searc
           <ListSearchNoResults action="/guides" query={query} keep={keep} t={t} />
         ) : (
           <div className="vf-card rounded-sm px-6 py-8 text-center font-serif text-ink-soft">
-            No guides in this category yet.
+            {t("list.empty")}
           </div>
         )
       ) : (
         <>
-          {/* The line under the title is the human label for the guide's kind —
-              never the stored enum (`lent_preparation`, `rcia`, `general`) — and
-              on this page "Guide" says nothing, so a plain guide has no line. */}
+          {/* The line under the title is the word the guide's own page has over its
+              title, in the reader's language, never the stored enum
+              (`lent_preparation`, `rcia`, `general`). On this page "Guide" says
+              nothing, so a plain guide has no line. */}
           <PublishedList
             items={await localizeItems(page.items, { depth: "card" })}
             baseHref="/guides"
             eyebrowFor={(item) => {
               const label = guideEyebrow(entryPayload(item));
-              return label === "Guide" ? undefined : label;
+              return label === "Guide" ? undefined : (translateDetailLabel(label, t) ?? undefined);
             }}
             action={t("common.open")}
           />

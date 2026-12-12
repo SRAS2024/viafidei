@@ -14,6 +14,8 @@ import {
 } from "@/lib/content-shared/parish-confirmed";
 import { localizeParishes } from "@/lib/translation/localize";
 
+import { parishCardLabels } from "../locator-labels";
+
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -64,7 +66,7 @@ export default async function ParishDetailPage({ params }: Props) {
   // a Maps search.
   const shownDetails = publicParishDetails(payload);
 
-  const { t } = await getTranslator();
+  const { t, locale } = await getTranslator();
   // The OpenStreetMap credit its licence asks for is in the card, shown only when the record
   // came from OpenStreetMap; any other notice a source asks for stands under the card.
   const notices = itemNotices(item);
@@ -83,6 +85,8 @@ export default async function ParishDetailPage({ params }: Props) {
         latitude={shownDetails.latitude}
         longitude={shownDetails.longitude}
         openStreetMapCredit={parishFromOpenStreetMap(payload)}
+        locale={locale}
+        mapsLabels={parishCardLabels(t)}
         // Controls, not parish information: saving and sharing stay available.
         action={
           <>

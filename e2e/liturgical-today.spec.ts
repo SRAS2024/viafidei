@@ -586,7 +586,7 @@ test.describe("a line of facts", () => {
     await page.goto("/liturgy/readings?date=2026-11-07");
     const line = page.locator(".vf-reading-meta").first();
     await expect(line).toMatchAriaSnapshot(
-      "- paragraph: Ordinary Time, Sunday Cycle A, Weekday Cycle 2",
+      "- paragraph: Ordinary Time, Sunday cycle A, Weekday cycle 2",
     );
     const voices = line.locator(".vf-sr-inline");
     await expect(voices).toHaveCount(3);
@@ -611,7 +611,7 @@ test.describe("a line of facts", () => {
       return selection.toString();
     });
     // A no-break space holds each dot to the fact before it, so no line starts with one.
-    expect(copied).toBe("Ordinary Time\u00a0· Sunday Cycle A\u00a0· Weekday Cycle II");
+    expect(copied).toBe("Ordinary Time\u00a0· Sunday cycle A\u00a0· Weekday cycle II");
   });
 });
 

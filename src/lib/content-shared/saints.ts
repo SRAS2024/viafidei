@@ -11,7 +11,11 @@
  * shows no label.
  */
 
+import { dayOfYear, isDayOfYear } from "@/lib/i18n/day-of-year";
 import type { Translator } from "@/lib/i18n/translator";
+import { markEnglish } from "@/lib/translation/page-language";
+
+import type { CardLine } from "./card-line";
 
 /**
  * The head of the saint list, by slug, most prominent first. Everyone named here
@@ -660,6 +664,19 @@ export function formatFeastDay(value: unknown): string | undefined {
   return `${MONTHS[month - 1]} ${day}`;
 }
 
+/** "June 29", as formatFeastDay writes a stored month and day. */
+const PLAIN_DATE = new RegExp(`^(${MONTHS.join("|")})\\s(\\d{1,2})$`);
+
+/**
+ * That date as a page in another language writes it ("29 de junio", "6월 29일"), or null for
+ * a feast told in prose ("The Tuesday after Pentecost"), which stays in its English.
+ */
+export function feastDayIn(locale: string, feast: string): string | null {
+  const [, monthName = "", day = ""] = PLAIN_DATE.exec(feast) ?? [];
+  const month = MONTHS.indexOf(monthName) + 1;
+  return isDayOfYear(month, Number(day)) ? dayOfYear(month, Number(day), locale).day : null;
+}
+
 /** Catalog eyebrow for a saint: "Doctor of the Church · Feast July 25". */
 export function saintEyebrow(payload: Record<string, unknown>): string | undefined {
   const label = saintTitleLabel(payload);
@@ -1024,17 +1041,35 @@ export function patronageIsAgainst(phrase: string): boolean {
   return /^(?:against|invoked|prayed to|co-patron(?:ess)?|protect(?:or|ress))\b/i.test(phrase);
 }
 
-/** The card's line for a patronage phrase. */
-function patronageLine(phrase: string, t: Translator): string {
-  if (!patronageIsAgainst(phrase)) return t("saints.card.patronOf", { patronages: phrase });
-  return /^against\b/i.test(phrase)
+/** A line whose fact is in English, which a page in another language says of it. */
+function aroundEnglish(text: string, fact: string, t: Translator): CardLine {
+  const lang = markEnglish(t.locale);
+  return lang ? { text, part: fact, lang } : text;
+}
+
+/** The card's line for a patronage phrase, which is stored in English. */
+function patronageLine(phrase: string, t: Translator): CardLine {
+  if (!patronageIsAgainst(phrase)) {
+    return aroundEnglish(t("saints.card.patronOf", { patronages: phrase }), phrase, t);
+  }
+  const line = /^against\b/i.test(phrase)
     ? `Patron ${phrase}`
     : phrase.charAt(0).toUpperCase() + phrase.slice(1);
+  return aroundEnglish(line, line, t);
 }
 
 /** "September 18" with a no-break space, so a line never ends on the month. */
 export function keepDateTogether(date: string): string {
   return date.replace(/^(\p{L}+) (\d{1,2})$/u, "$1\u00a0$2");
+}
+
+/** The card's line for the feast: its date in the page's language, a movable one in English. */
+function feastLine(feast: string, t: Translator): CardLine {
+  const label = t("saints.feastDay");
+  // A date keeps its month and day on one line, however narrow the card.
+  const date = feastDayIn(t.locale ?? "en", feast)?.replace(/ /g, "\u00a0");
+  if (date) return `${label}: ${date}`;
+  return aroundEnglish(`${label}: ${feast}`, feast, t);
 }
 
 /**
@@ -1045,12 +1080,11 @@ export function keepDateTogether(date: string): string {
 export function saintCardDetailLines(
   details: SaintCardDetails | undefined,
   t: Translator,
-): string[] {
+): CardLine[] {
   if (!details) return [];
-  const lines: string[] = [];
+  const lines: CardLine[] = [];
   const patronage = saintPatronage(details.patronages);
   if (patronage) lines.push(patronageLine(patronage, t));
-  // A date keeps its month and day on one line, however narrow the card.
-  if (details.feast) lines.push(`${t("saints.feastDay")}: ${keepDateTogether(details.feast)}`);
+  if (details.feast) lines.push(feastLine(details.feast, t));
   return lines;
 }

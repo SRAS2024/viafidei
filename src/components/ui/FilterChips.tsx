@@ -34,6 +34,8 @@ type Props = {
   activeKey: string;
   /** Accessible label for the chip group. */
   ariaLabel: string;
+  /** The language of the chips' names where it is not the page's ("en"). */
+  lang?: string;
   /**
    * Client-mode handler. When provided, chips render as toggle buttons; when
    * omitted, chips render as links using each item's `href`.
@@ -98,6 +100,7 @@ export function FilterChips({
   items,
   activeKey,
   ariaLabel,
+  lang,
   onSelect,
   className,
   resetKey = "all",
@@ -123,6 +126,7 @@ export function FilterChips({
     <div
       role="group"
       aria-label={ariaLabel}
+      lang={lang}
       className={`flex flex-wrap justify-center gap-1.5 ${className ?? ""}`}
     >
       {items.map((item) => {

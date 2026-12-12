@@ -21,6 +21,7 @@ import { displayItem } from "@/lib/translation/display";
 import { englishWhereUntranslated, pageIsNotEnglish } from "@/lib/translation/shown-language";
 import { documentDatePrecision } from "@/lib/content-shared/church-history/timeline";
 import { formatHistoryDate } from "@/lib/content-shared/church-history/types";
+import { feastDayIn } from "@/lib/content-shared/saints";
 import { itemNotices } from "@/lib/content-shared/sources/item-notices";
 import { splitParagraphs, toDisclosureItems } from "@/lib/content-shared/structured-content";
 import {
@@ -306,7 +307,14 @@ export function PublishedDetail({
   // that joins them with "·" came back from the machine translator garbled ("Religiosos ?
   // Doctor de la Iglesia? Doctor angelical"), with marks a screen reader reads aloud, and
   // in words wrong for its subject, so it no longer takes their place.
-  const shownFacts = factItems;
+  // A feast's date is written as the saint's card writes it, in the page's language.
+  const shownFacts = factItems?.map((fact) => {
+    const date =
+      english && fact?.valueLang === undefined && typeof fact?.value === "string"
+        ? feastDayIn(locale!, fact.value)
+        : null;
+    return fact && date ? { ...fact, value: date, valueLang: null } : fact;
+  });
   // The eyebrow is a word, not an enum: "MARIAN_TITLE" used to print here.
   // `subtype` refines it (a PRAYER whose prayerType is "litany" reads "Litany").
   // The data layer's word is English, for what else reads it; a reader hears their own,

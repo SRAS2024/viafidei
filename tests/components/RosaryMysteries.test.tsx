@@ -93,6 +93,38 @@ describe("RosaryMysteries", () => {
     expect(screen.getByRole("button", { name: "Joyful" })).toBeInTheDocument();
   });
 
+  it("says of its English that it is English, on a page in another language", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-06-04T09:00:00"));
+    const { container } = render(
+      <RosaryMysteries locale="de" todayChip="{label} (heute)" prayAlongSlug="rosary" />,
+    );
+    const own = (element: Element | null | undefined) =>
+      element?.closest("[lang]")?.getAttribute("lang") ?? null;
+    for (const text of [
+      "The Mysteries of the Rosary",
+      "Luminous Mysteries",
+      "Prayed on Thursday",
+      "The Baptism of Jesus in the Jordan",
+    ]) {
+      expect(own(screen.getByText(text)), text).toBe("en");
+    }
+    expect(own(screen.getByText(/^Today \(Thursday\)/))).toBe("en");
+    expect(own(container.querySelector(".vf-mystery-facts"))).toBe("en");
+    expect(own(screen.getByRole("group", { name: "Mystery set" }))).toBe("en");
+    // What comes up after a press is told in the same voice.
+    fireEvent.click(screen.getByRole("button", { name: "Joyful" }));
+    expect(own(screen.getByText("The Annunciation"))).toBe("en");
+    // The room held until the day is known, too.
+    const host = document.createElement("div");
+    host.innerHTML = renderToStaticMarkup(<RosaryMysteries locale="de" />);
+    expect(own(host.querySelector('[data-testid="mysteries-placeholder"]'))).toBe("en");
+
+    cleanup();
+    const english = render(<RosaryMysteries locale="en" />);
+    expect(english.container.querySelector("[lang]")).toBeNull();
+  });
+
   it("announces the set that has come up", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-06-04T09:00:00"));

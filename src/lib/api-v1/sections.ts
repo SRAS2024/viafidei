@@ -20,6 +20,7 @@ import {
   sortPopesForDisplay,
   sortPrayersForDisplay,
 } from "@/lib/content-shared/display-order";
+import { filterLabel, type FilteredSection } from "@/lib/content-shared/filter-labels";
 import { GUIDE_FILTERS, guideEyebrow } from "@/lib/content-shared/guide-categories";
 import { LITURGICAL_FILTERS } from "@/lib/content-shared/liturgical-categories";
 import { sortLiturgyForDisplay } from "@/lib/content-shared/liturgy-order";
@@ -111,13 +112,22 @@ function slice<T>(items: readonly T[], page: number, pageSize: number): T[] {
   return items.slice((page - 1) * pageSize, page * pageSize);
 }
 
-/** Filter chips over payload filters ("All" first, as on the website, is left out). */
-function payloadFilterCounts(filters: readonly PayloadFilter[], items: readonly PublishedItem[]) {
+/**
+ * Filter chips over payload filters ("All" first, as on the website, is left out), each in
+ * the reader's language, as the website's chips name it.
+ */
+function payloadFilterCounts(
+  section: FilteredSection,
+  filters: readonly PayloadFilter[],
+  items: readonly PublishedItem[],
+  locale: Locale,
+) {
+  const t = createTranslator(locale);
   return filters
     .filter((f) => f.key !== "all")
     .map((f) => ({
       key: f.key,
-      label: f.label,
+      label: filterLabel(t, section, f.key),
       count: items.filter((i) => f.matches(i.payload)).length,
     }))
     .filter((f) => f.count > 0);
@@ -129,16 +139,19 @@ function pickFilter(filters: readonly PayloadFilter[], key: string | null): Payl
 }
 
 /** A section over one small type, read whole, filtered, ordered and searched in memory. */
-function smallSection(def: {
-  key: SectionKey;
-  titleKey: string;
-  path: string;
-  type: ChecklistContentType;
-  filters?: readonly PayloadFilter[];
-  order?: (items: PublishedItem[]) => PublishedItem[];
-  extra?: (item: PublishedItem) => Array<string | null | undefined>;
-  meta?: (item: SummarySource) => Array<string | null | undefined>;
-}): SectionDef {
+function smallSection(
+  def: {
+    titleKey: string;
+    path: string;
+    type: ChecklistContentType;
+    order?: (items: PublishedItem[]) => PublishedItem[];
+    extra?: (item: PublishedItem) => Array<string | null | undefined>;
+    meta?: (item: SummarySource) => Array<string | null | undefined>;
+  } & (
+    | { key: SectionKey; filters?: undefined }
+    | { key: SectionKey & FilteredSection; filters: readonly PayloadFilter[] }
+  ),
+): SectionDef {
   const load = async () => {
     const all = await listPublished(def.type);
     return def.order ? def.order(all) : all;
@@ -149,8 +162,8 @@ function smallSection(def: {
     path: def.path,
     types: [def.type],
     defaultFilter: null,
-    async filters() {
-      return def.filters ? payloadFilterCounts(def.filters, await load()) : [];
+    async filters(locale) {
+      return def.filters ? payloadFilterCounts(def.key, def.filters, await load(), locale) : [];
     },
     async count() {
       return (await load()).length;
@@ -281,12 +294,13 @@ const saints: SectionDef = {
   path: "/saints",
   types: ["SAINT"],
   defaultFilter: null,
-  async filters() {
+  async filters(locale) {
     const counts = await countPublishedBySubtype("SAINT");
+    const t = createTranslator(locale);
     return SAINT_FILTERS.filter((f) => f.key !== "all")
       .map((f) => ({
         key: f.key,
-        label: f.label,
+        label: filterLabel(t, "saints", f.key),
         count: (SAINT_FILTER_SUBTYPES[f.key] ?? []).reduce((n, s) => n + (counts[s] ?? 0), 0),
       }))
       .filter((f) => f.count > 0);
@@ -401,12 +415,13 @@ const parishes: SectionDef = {
   path: "/parishes",
   types: ["PARISH"],
   defaultFilter: null,
-  async filters() {
+  async filters(locale) {
     const counts = await countPublishedBySubtype("PARISH");
+    const t = createTranslator(locale);
     return PARISH_FILTERS.filter((f) => f.key !== "all")
       .map((f) => ({
         key: f.key,
-        label: f.label,
+        label: filterLabel(t, "parishes", f.key),
         count: (parishSubtypes[f.key] ?? []).reduce((n, s) => n + (counts[s] ?? 0), 0),
       }))
       .filter((f) => f.count > 0);
@@ -434,10 +449,15 @@ const churchDocuments: SectionDef = {
   path: "/church-documents",
   types: ["CHURCH_DOCUMENT"],
   defaultFilter: null,
-  async filters() {
+  async filters(locale) {
     const all = await listPublished("CHURCH_DOCUMENT");
+    const t = createTranslator(locale);
     return DOCUMENT_CATEGORIES.filter((c) => c.key !== "all")
-      .map((c) => ({ key: c.key, label: c.label, count: filterDocuments(all, c.key).length }))
+      .map((c) => ({
+        key: c.key,
+        label: filterLabel(t, "church-documents", c.key),
+        count: filterDocuments(all, c.key).length,
+      }))
       .filter((c) => c.count > 0);
   },
   async count() {
