@@ -106,7 +106,7 @@ export default function VerifyLinkScreen() {
   const resendHere = !ok && linkNeedsNewEmail(state.kind) && signedIn;
   const text = ok ? t("site:auth.verify.success") : linkRefusalText(t, state.kind, resendHere);
   const goOn = () => {
-    // Pressed again while the page is on its way out: it has been left, and only once.
+    // Pressed again on its way out, the page has been left already.
     if (left.current) return;
     left.current = true;
     // The code page this link was opened over has nothing left to ask: both go at once.

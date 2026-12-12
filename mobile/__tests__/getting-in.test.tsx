@@ -400,7 +400,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       await answerTheQuestions(r);
     }));
 
-  it("the email's link in another tab, over the code page, Continue pressed more than once at once: back in that tab", () =>
+  it("the email's link over the code page in another tab, Continue pressed three times: back in that tab, and no further", () =>
     phone(async () => {
       server.made = true;
       useSettings.setState({ onboardingDone: true });
