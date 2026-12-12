@@ -8,7 +8,6 @@ import {
 } from "@/lib/legal/acceptance";
 import { REGISTER_BODY } from "@/lib/api-v1/auth-schemas";
 import { ok, readBody, V1Error, v1Route } from "@/lib/api-v1/http";
-import { takeOrRefuse } from "@/lib/api-v1/limits";
 import { createUser, findUserByEmail, issueEmailVerificationToken } from "@/lib/auth";
 import { ADULT_AGE, checkAge, MIN_ACCOUNT_AGE, type AgeGateError } from "@/lib/auth/age-gate";
 import { verifyAppAttestation } from "@/lib/auth/app-attestation";
@@ -16,10 +15,11 @@ import {
   checkAppRegistrationToken,
   spendAppRegistrationToken,
   takeAppSignupAllowance,
+  takeAppSignupTry,
   takeAppWelcomeAllowance,
 } from "@/lib/auth/app-registration";
 import { createAppSession } from "@/lib/auth/app-session";
-import { recordSignInSuccess, signInNetwork } from "@/lib/auth/login-guard";
+import { recordSignInSuccess } from "@/lib/auth/login-guard";
 import { countNewAccount } from "@/lib/auth/new-accounts";
 import { checkPasswordStrength, isPlaceholderName } from "@/lib/auth/schemas";
 import { sendWelcomeEmail } from "@/lib/email";
@@ -51,14 +51,19 @@ async function sendVerificationWelcome(
   user: Awaited<ReturnType<typeof createUser>>,
   ip: string,
 ): Promise<boolean> {
-  const allowance = await takeAppWelcomeAllowance(ip);
+  const allowance = await takeAppWelcomeAllowance(ip, user.email);
   if (!allowance.ok) {
     // The apps' whole day holds back everybody's email, so it is logged as an error for the
-    // operator to see; one connection's is only a warning.
+    // operator to see; one connection's, or one mailbox's, is only a warning.
     const everybody = allowance.refusedBy === "appWelcomeSiteDaily";
+    const mailbox = allowance.refusedBy === "emailVerificationMailboxDaily";
     (everybody ? logger.error : logger.warn)("auth.welcome.withheld", {
       userId: user.id,
-      reason: everybody ? "site_daily_emails" : "ip_daily_emails",
+      reason: everybody
+        ? "site_daily_emails"
+        : mailbox
+          ? "mailbox_daily_emails"
+          : "ip_daily_emails",
     });
     return false;
   }
@@ -96,11 +101,11 @@ async function sendVerificationWelcome(
  * no younger than three seconds and used once, then the apps' own limits
  * (src/lib/auth/app-registration.ts), wide enough for a whole parish on one Wi-Fi.
  *
- * The order is what keeps one person's mistakes from costing the others on the same
- * connection: what the request alone can tell (the age, the Agreement, the note, the name,
- * the password) is refused first and takes nothing; an address that already has an account
- * takes one of the hour's tries; and a place of the day is taken only for an account that is
- * about to be made, and given back when it is not.
+ * The order is what keeps one person from costing the others on the same connection: what
+ * the request alone can tell (the age, the Agreement, the note, the name, the password) is
+ * refused first and takes nothing; a try that makes no account (the address has one already)
+ * takes one of the hour's, and one that does gives it back; and a place of the day is taken
+ * only for an account that is about to be made, and given back when it is not.
  */
 export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
   const body = await readBody(ctx, REGISTER_BODY);
@@ -144,10 +149,16 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
     });
   }
 
-  // From here the database is asked, so from here a try counts: an address book cannot be
-  // checked against the accounts faster than this, and each try costs a note as well.
+  // From here the accounts are asked, so from here a try counts: an address book cannot be
+  // checked against them faster than this, and each try costs a note as well.
   const ip = getEdgeClientIp(ctx.req);
-  await takeOrRefuse(`app-register:${signInNetwork(ip)}`, "appRegister", { ip });
+  const hourly = await takeAppSignupTry(ip);
+  if (!hourly.ok) {
+    logger.warn("auth.app_register.refused", { reason: "ip_hourly_tries" });
+    throw new V1Error("rate_limited", "Too many requests; wait and try again.", {
+      retryAfter: hourly.retryAfterSeconds,
+    });
+  }
   if (!(await spendAppRegistrationToken(note.nonce, ip))) {
     throw new V1Error("forbidden", "Ask for a new registration token and try again.", {
       reason: "registration_token_used",
@@ -228,6 +239,9 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
     throw error;
   }
 
+  // An account came of it, so the day counts it and the hour does not: the next person on the
+  // same Wi-Fi finds as many tries left as this one did.
+  await hourly.giveBack();
   // The administrator hears of a day with many new accounts (new-accounts.ts).
   await countNewAccount();
   // The app then shows "We have sent a verification email to …" with the code field, or,

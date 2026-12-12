@@ -49,13 +49,18 @@ export const RATE_POLICIES = {
   // neither can use up the other's day. A connection is the address the edge saw, an IPv6
   // /64 counted as one (login-guard.ts signInNetwork).
   //
-  // Tries an hour from one connection. Only a request that could make an account counts:
-  // a mistake on the screen (the age, the password, an old Agreement) takes nothing. It
-  // also holds how fast one connection can ask which addresses have an account.
+  // Tries an hour from one connection that made no account (the address has one already, the
+  // note was used before). A try takes its place before the accounts are asked, so a burst
+  // cannot slip past, and gives it back when it makes an account: the people of one hall
+  // never stand in each other's way, and the day's accounts hold a script instead. A mistake
+  // on the screen (the age, the password, an old Agreement) takes nothing. So this holds how
+  // fast one connection can ask which addresses have an account.
   appRegister: { windowMs: 60 * 60_000, max: 60 },
-  // Registration notes an hour for one connection. The sign-up screen asks for one when it
-  // opens and again after a refusal, so there is room for twice the tries.
-  appRegistrationToken: { windowMs: 60 * 60_000, max: 120 },
+  // Registration notes an hour for one connection. The sign-up screen asks for one each time
+  // it opens and again after a refusal: room for three for each of the day's accounts. A note
+  // is worth nothing to a script without a try, so this only bounds the load, and it must
+  // never be what stops a person: refused one, the apps before 1.4 say the phone is offline.
+  appRegistrationToken: { windowMs: 60 * 60_000, max: 300 },
   // Accounts a day: from one connection, and in the apps together.
   appRegisterDaily: { windowMs: 24 * 60 * 60_000, max: 100 },
   appRegisterSiteDaily: { windowMs: 24 * 60 * 60_000, max: 3_000 },
@@ -105,6 +110,11 @@ export const RATE_POLICIES = {
   // an account can buy by asking for emails.
   emailVerification: { windowMs: 60 * 60_000, max: 5 },
   emailVerificationDaily: { windowMs: 24 * 60 * 60_000, max: 10 },
+  // Verification emails to one mailbox a day, the apps' automatic ones and Resend's together,
+  // for however many accounts: an account that is deleted and made again starts its own
+  // counts afresh, and maria+1@, maria+2@ … are one person's inbox. Room for one account's
+  // whole day and for a helper who signs up a few people with one mailbox.
+  emailVerificationMailboxDaily: { windowMs: 24 * 60 * 60_000, max: 30 },
   // "Resend" from one connection (getEdgeClientIp; an IPv6 /64 counts as one), to any
   // accounts, an hour: room for a parish hall's members, also when their connection has
   // used up its day's automatic emails (`appWelcomeDaily`) and each has to ask, while one
@@ -116,17 +126,20 @@ export const RATE_POLICIES = {
   emailVerificationSiteDaily: { windowMs: 24 * 60 * 60_000, max: 500 },
   // Verification links opened, per connection: the website's /verify-email page and the
   // apps' POST /api/v1/auth/verify-email-link. A link carries 256 random bits, so this
-  // only bounds the load; room for everybody who can sign up behind one address in an hour
-  // (`appRegister`) to open theirs from there too, twice over.
-  emailVerificationLink: { windowMs: 60 * 60_000, max: 120 },
+  // only bounds the load; room for everybody who can sign up behind one address
+  // (`appRegisterDaily`) to open theirs from there too, twice over, within the hour.
+  emailVerificationLink: { windowMs: 60 * 60_000, max: 200 },
   // Tries at the six-digit code sent with the link (src/lib/auth/email-code.ts), per account
   // from the website and the apps together: a quarter-hour's and a day's. Only real tries
   // count here (six digits, with a live code to compare them with), each taken before the
   // comparison so a burst cannot slip past. Each code also stops after five tries of its own.
   emailCodeAccount: { windowMs: 15 * 60_000, max: 10 },
   emailCodeAccountDaily: { windowMs: 24 * 60 * 60_000, max: 20 },
-  // Every code request from one connection, whatever it holds.
-  emailCodeNetwork: { windowMs: 15 * 60_000, max: 60 },
+  // Every code request from one connection, whatever it holds. The guesses are held by each
+  // code's five tries and by the account's two limits above; this bounds the load, with room
+  // for everybody who can sign up behind one address (`appRegisterDaily`) to mistype the code
+  // once and enter it again within the same quarter-hour, as people in one hall do.
+  emailCodeNetwork: { windowMs: 15 * 60_000, max: 200 },
   adminLogin: { windowMs: 15 * 60_000, max: 10 },
   userWrite: { windowMs: 60_000, max: 30 },
   savedItem: { windowMs: 60_000, max: 60 },

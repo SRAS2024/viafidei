@@ -2,12 +2,13 @@
 // of 1.4) against a real Postgres, through the routes the apps and the website call: a parish
 // on one Wi-Fi, two sign-ups crossing at the last place of a day, the 301st automatic email
 // (the account is made without one, and Resend brings it), what a person's mistakes cost the
-// others, the administrator's one warning at a day's hundredth new account, and the website's
-// form keeping its own limits beside all of it.
+// others, how many emails a script can send one stranger or many (welcomes, Resends and
+// password resets), the administrator's one warning at a day's hundredth new account, and the
+// website's form keeping its own limits beside all of it.
 //
 // Excluded from the default `npm test` run; runs under VITEST_INTEGRATION=1 against an
-// isolated test database (see tests/setup.integration.ts). No email leaves: the three senders
-// are stood in for below and keep what they were given.
+// isolated test database (see tests/setup.integration.ts). No email leaves: the senders are
+// stood in for below and keep what they were given.
 
 import { randomBytes } from "node:crypto";
 
@@ -33,7 +34,10 @@ const stage = vi.hoisted(() => {
     quickHash: false,
     welcomes: [] as Array<{ user: { id: string }; token: string; code: string }>,
     resends: [] as Array<{ user: { id: string }; token: string; code: string }>,
+    resets: [] as Array<{ user: { id: string; email: string } }>,
     alerts: [] as Array<{ kind: string; summary: string; recommendedAction?: string }>,
+    /** The administrator's emails the email service refuses, next ones first. */
+    alertsRefused: 0,
   };
 });
 
@@ -59,7 +63,15 @@ vi.mock("@/lib/email", async (importOriginal) => {
       stage.resends.push(email);
       return sent;
     },
+    sendPasswordResetEmail: async (email: (typeof stage.resets)[number]) => {
+      stage.resets.push(email);
+      return sent;
+    },
     sendSuspiciousActivityAlert: async (alert: (typeof stage.alerts)[number]) => {
+      if (stage.alertsRefused > 0) {
+        stage.alertsRefused -= 1;
+        return { ok: false, reason: "delivery_failed" };
+      }
       stage.alerts.push(alert);
       return sent;
     },
@@ -70,7 +82,8 @@ vi.mock("@/lib/email", async (importOriginal) => {
 vi.mock("next/headers", () => ({ cookies: async () => createCookieJar() }));
 
 import { prisma } from "@/lib/db/client";
-import { issueAppRegistrationToken } from "@/lib/auth/app-registration";
+import { issueAppRegistrationToken, verificationMailbox } from "@/lib/auth/app-registration";
+import { warnIfNotYetTold } from "@/lib/auth/new-accounts";
 import { issueSignupFormToken } from "@/lib/auth/signup-guard";
 import { signupFormProof } from "@/lib/auth/signup-guard-fields";
 import { AGREEMENT_VERSION, englishAgreement } from "@/lib/legal/agreement";
@@ -78,12 +91,13 @@ import { rateLimit, RATE_POLICIES, type RatePolicyName } from "@/lib/security/ra
 import { _resetSecurityEventDedupForTests } from "@/lib/security/security-events";
 
 import { POST as webRegisterPost } from "@/app/api/auth/register/route";
+import { POST as forgotPost } from "@/app/api/v1/auth/forgot-password/route";
 import { POST as registerPost } from "@/app/api/v1/auth/register/route";
 import { POST as tokenPost } from "@/app/api/v1/auth/registration-token/route";
 import { POST as resendPost } from "@/app/api/v1/auth/resend-verification/route";
 import { POST as verifyPost } from "@/app/api/v1/auth/verify-email/route";
 import { POST as verifyLinkPost } from "@/app/api/v1/auth/verify-email-link/route";
-import { GET as meGet } from "@/app/api/v1/me/route";
+import { DELETE as meDelete, GET as meGet } from "@/app/api/v1/me/route";
 
 const PREFIX = `int-signups-${randomBytes(3).toString("hex")}`;
 const PASSWORD = `Vf-${randomBytes(9).toString("base64url")}a1!`;
@@ -92,9 +106,10 @@ const PASSWORD = `Vf-${randomBytes(9).toString("base64url")}a1!`;
 const COUNTS = [
   "app-register",
   "app-welcome",
-  "verify-email-issue",
+  "verify-email",
   "verify-link",
   "email-code",
+  "forgot",
   "register",
   "signup-form",
   "new-accounts-day",
@@ -111,12 +126,15 @@ function connection(): string {
   return `198.18.${Math.floor(connections / 250)}.${(connections % 250) + 1}`;
 }
 
-function call(path: string, init: { body?: unknown; ip: string; token?: string }): NextRequest {
+function call(
+  path: string,
+  init: { body?: unknown; ip: string; token?: string; method?: string },
+): NextRequest {
   const headers: Record<string, string> = { "x-forwarded-for": init.ip };
   if (init.body !== undefined) headers["content-type"] = "application/json";
   if (init.token) headers.authorization = `Bearer ${init.token}`;
   return new NextRequest(`https://etviafidei.com${path}`, {
-    method: path === "/api/v1/me" ? "GET" : "POST",
+    method: init.method ?? (path === "/api/v1/me" ? "GET" : "POST"),
     headers,
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
   });
@@ -182,6 +200,10 @@ async function signUpOnTheWebsite(ip: string): Promise<URL> {
 
 const resend = (ip: string, token: string) =>
   resendPost(call("/api/v1/auth/resend-verification", { ip, token }));
+const enterCode = (ip: string, token: string, code: string) =>
+  verifyPost(call("/api/v1/auth/verify-email", { ip, token, body: { code } }));
+const wrongOf = (code: string) => (code === "111111" ? "222222" : "111111");
+const verified = () => people({ emailVerifiedAt: { not: null } });
 
 /** Work through many presses, some of them together, as a busy server meets them. */
 async function inWaves<T>(count: number, together: number, press: (n: number) => Promise<T>) {
@@ -228,7 +250,9 @@ beforeEach(async () => {
   stage.quickHash = false;
   stage.welcomes.length = 0;
   stage.resends.length = 0;
+  stage.resets.length = 0;
   stage.alerts.length = 0;
+  stage.alertsRefused = 0;
   _resetSecurityEventDedupForTests();
   logged = [];
   vi.spyOn(console, "log").mockImplementation(() => {});
@@ -244,7 +268,7 @@ afterAll(async () => {
 });
 
 describe("the apps' sign-up on one connection (real DB)", () => {
-  it("makes sixty accounts for sixty people who press together on a parish's Wi-Fi", async () => {
+  it("makes a hundred accounts in one hour on a parish's Wi-Fi, sixty of them pressed together", async () => {
     const hall = connection();
     const answers = await Promise.all(Array.from({ length: 60 }, () => signUp(hall)));
     expect(answers.map((res) => res.status)).toEqual(Array(60).fill(201));
@@ -255,13 +279,85 @@ describe("the apps' sign-up on one connection (real DB)", () => {
     expect(stage.welcomes).toHaveLength(60);
     expect(await count(`app-register-day:${hall}`)).toBe(60);
 
-    // The sixty-first in the same hour is asked to wait; the next door is not.
+    // Nobody after them is refused because they signed up: forty more within the same hour,
+    // who ask for their email with Resend.
+    stage.quickHash = true;
+    const later = await inWaves(40, 8, () => signUp(hall));
+    expect(later.map((res) => res.status)).toEqual(Array(40).fill(201));
+    const laterBodies = await Promise.all(later.map((res) => res.json()));
+    expect(laterBodies.every((body) => body.verificationEmailSent === false)).toBe(true);
+    expect(await count(`app-register:${hall}`)).toBe(0);
+
+    // The day's hundred are made. The next door is not held by it.
     const next = await signUp(hall);
     expect(next.status).toBe(429);
-    const wait = Number(next.headers.get("retry-after"));
-    expect(wait).toBeGreaterThan(3000);
-    expect(wait).toBeLessThanOrEqual(3600);
+    expect((await next.json()).error.reason).toBe("daily_limit");
+    expect(Number(next.headers.get("retry-after"))).toBeGreaterThan(23 * 3600);
     expect((await signUp(connection())).status).toBe(201);
+  }, 60_000);
+
+  // The apps already in the stores ask for a note when the sign-up page opens and for another
+  // after every refusal, and say "You're offline" when they get none. Before the hour gave a
+  // successful try back, sixty of these eighty-one got in.
+  it("takes eighty-one people in one hall from Create account to a verified address, the last with two mistakes", async () => {
+    stage.quickHash = true;
+    const hall = connection();
+    const taken = nextEmail();
+    expect((await signUp(connection(), { email: taken })).status).toBe(201);
+    const answers: Record<string, number[]> = { notes: [], signUps: [], resends: [], codes: [] };
+    const keep = async (kind: string, answer: Promise<Response>) => {
+      const res = await answer;
+      answers[kind]!.push(res.status);
+      return res;
+    };
+    const askForNote = () =>
+      keep("notes", tokenPost(call("/api/v1/auth/registration-token", { ip: hall })));
+
+    async function onePerson(mistakes: Array<Record<string, unknown>> = []) {
+      await askForNote();
+      for (const mistake of mistakes) {
+        await keep("signUps", signUp(hall, mistake));
+        await askForNote();
+      }
+      const body = await (await keep("signUps", signUp(hall))).json();
+      const token = body.tokens.accessToken as string;
+      if (!body.verificationEmailSent) await keep("resends", resend(hall, token));
+      const email = [...stage.welcomes, ...stage.resends].find((e) => e.user.id === body.user.id)!;
+      // Everybody mistypes the code once.
+      await keep("codes", enterCode(hall, token, wrongOf(email.code)));
+      await keep("codes", enterCode(hall, token, email.code));
+    }
+    await inWaves(80, 8, () => onePerson());
+    await onePerson([{ firstName: "Test", lastName: "User" }, { email: taken }]);
+
+    expect(answers.notes).toEqual(Array(83).fill(201));
+    expect(answers.signUps.slice(-3)).toEqual([422, 409, 201]);
+    expect(answers.signUps.filter((status) => status === 201)).toHaveLength(81);
+    expect(answers.resends).toEqual(Array(21).fill(202));
+    expect(answers.codes.filter((status) => status === 400)).toHaveLength(81);
+    expect(answers.codes.filter((status) => status === 200)).toHaveLength(81);
+    expect(await verified()).toBe(81);
+    expect(lines("auth.app_register.refused")).toEqual([]);
+  }, 120_000);
+
+  it("holds a script that reads an address book to sixty names an hour", async () => {
+    stage.quickHash = true;
+    const home = connection();
+    const taken = nextEmail();
+    expect((await signUp(home, { email: taken })).status).toBe(201);
+    const answers = await inWaves(90, 30, () => signUp(home, { email: taken }));
+    expect(answers.filter((res) => res.status === 409)).toHaveLength(60);
+    const refused = answers.filter((res) => res.status === 429);
+    expect(refused).toHaveLength(30);
+    const wait = Number(refused[0]!.headers.get("retry-after"));
+    expect(wait).toBeGreaterThan(3500);
+    expect(wait).toBeLessThanOrEqual(3600);
+    expect(lines("auth.app_register.refused")[0]).toMatchObject({
+      level: "warn",
+      reason: "ip_hourly_tries",
+    });
+    // The hour's end is the end: what was refused is not counted on top of it.
+    expect(await count(`app-register:${home}`)).toBe(60);
   });
 
   it("gives the last place of the connection's day to one of two that cross", async () => {
@@ -310,7 +406,7 @@ describe("the apps' sign-up on one connection (real DB)", () => {
     expect(statuses).toEqual([400, 422, 422, 400, 403, 409, 409]);
     // Only the two that asked about an address took one of the hour's tries; the day holds
     // the one account that was made.
-    expect(await count(`app-register:${home}`)).toBe(3);
+    expect(await count(`app-register:${home}`)).toBe(2);
     expect(await count(`app-register-day:${home}`)).toBe(1);
     expect(await count("app-register-site-day")).toBe(1);
     expect(await count("new-accounts-day")).toBe(1);
@@ -381,15 +477,9 @@ describe("the emails new accounts send by themselves (real DB)", () => {
     expect(asked.status).toBe(202);
     expect(await asked.json()).toEqual({ sent: true, email: member.user.email });
     expect(stage.resends).toHaveLength(1);
-    const verified = await verifyPost(
-      call("/api/v1/auth/verify-email", {
-        ip: homes[0]!,
-        token,
-        body: { code: stage.resends[0]!.code },
-      }),
-    );
-    expect(verified.status).toBe(200);
-    expect((await verified.json()).user.emailVerified).toBe(true);
+    const entered = await enterCode(homes[0]!, token, stage.resends[0]!.code);
+    expect(entered.status).toBe(200);
+    expect((await entered.json()).user.emailVerified).toBe(true);
 
     // On the way past a hundred accounts the administrator was told, once.
     expect(await count("new-accounts-day")).toBe(301);
@@ -417,45 +507,165 @@ describe("the emails new accounts send by themselves (real DB)", () => {
 });
 
 describe("verifying from the Wi-Fi where everybody signed up (real DB)", () => {
-  async function sixtyMembers(hall: string) {
+  /** The day's hundred of one connection: sixty have their email by itself, forty by Resend. */
+  async function hundredMembers(hall: string) {
     stage.quickHash = true;
-    const answers = await inWaves(60, 20, () => signUp(hall));
-    expect(answers.map((res) => res.status)).toEqual(Array(60).fill(201));
+    const answers = await inWaves(100, 20, () => signUp(hall));
+    expect(answers.map((res) => res.status)).toEqual(Array(100).fill(201));
     const bodies = await Promise.all(answers.map((res) => res.json()));
     const access = new Map<string, string>(
       bodies.map((body) => [body.user.id, body.tokens.accessToken]),
     );
-    return stage.welcomes.map((email) => ({ ...email, access: access.get(email.user.id)! }));
-  }
-  const verified = () => people({ emailVerifiedAt: { not: null } });
-
-  it("lets each of the sixty open the link in their email within the same hour", async () => {
-    const hall = connection();
-    const members = await sixtyMembers(hall);
-    const answers = await inWaves(60, 10, (n) =>
-      verifyLinkPost(
-        call("/api/v1/auth/verify-email-link", { ip: hall, body: { token: members[n]!.token } }),
-      ),
+    const without = bodies.filter((body) => !body.verificationEmailSent);
+    const asked = await inWaves(without.length, 10, (n) =>
+      resend(hall, without[n]!.tokens.accessToken),
     );
-    expect(answers.map((res) => res.status)).toEqual(Array(60).fill(200));
-    expect(await verified()).toBe(60);
-  });
+    expect(asked.map((res) => res.status)).toEqual(Array(40).fill(202));
+    const emails = [...stage.welcomes, ...stage.resends];
+    return emails.map((email) => ({ ...email, access: access.get(email.user.id)! }));
+  }
 
-  it("lets each of the sixty enter the code from their email within the same quarter-hour", async () => {
+  it("lets each of the hundred open the link in their email, twice, within the same hour", async () => {
     const hall = connection();
-    const members = await sixtyMembers(hall);
-    const answers = await inWaves(60, 10, (n) =>
-      verifyPost(
-        call("/api/v1/auth/verify-email", {
+    const members = await hundredMembers(hall);
+    const answers = await inWaves(200, 10, (n) =>
+      verifyLinkPost(
+        call("/api/v1/auth/verify-email-link", {
           ip: hall,
-          token: members[n]!.access,
-          body: { code: members[n]!.code },
+          body: { token: members[n % 100]!.token },
         }),
       ),
     );
-    expect(answers.map((res) => res.status)).toEqual(Array(60).fill(200));
-    expect(await verified()).toBe(60);
-  });
+    expect(answers.map((res) => res.status)).toEqual(Array(200).fill(200));
+    expect(await verified()).toBe(100);
+  }, 60_000);
+
+  it("lets each of the hundred mistype the code and enter it again within the same quarter-hour", async () => {
+    const hall = connection();
+    const members = await hundredMembers(hall);
+    const wrong = await inWaves(100, 10, (n) =>
+      enterCode(hall, members[n]!.access, wrongOf(members[n]!.code)),
+    );
+    expect(wrong.map((res) => res.status)).toEqual(Array(100).fill(400));
+    const right = await inWaves(100, 10, (n) =>
+      enterCode(hall, members[n]!.access, members[n]!.code),
+    );
+    expect(right.map((res) => res.status)).toEqual(Array(100).fill(200));
+    expect(await verified()).toBe(100);
+  }, 60_000);
+});
+
+describe("what a script can send to strangers (real DB)", () => {
+  const INSTALL = "a-scripts-own-install-01";
+  const strangersAccount = (ip: string, email: string) =>
+    signUp(ip, { email, device: { platform: "ios", installId: INSTALL } });
+
+  /**
+   * Asks for new passwords, and waits until each request has either sent its email or been
+   * held: the answer is 202 for all of them, and the work goes on after it.
+   */
+  async function forgot(asked: Array<{ ip: string; email: string; installId?: string }>) {
+    const ended = () =>
+      stage.resets.length +
+      lines("auth.password_reset.unverified_limited").length +
+      lines("auth.password_reset.address_limited").length;
+    const [sentBefore, endedBefore] = [stage.resets.length, ended()];
+    const answers = await inWaves(asked.length, 10, (n) => {
+      const { ip, email, installId } = asked[n]!;
+      return forgotPost(
+        call("/api/v1/auth/forgot-password", {
+          ip,
+          body: { email, ...(installId ? { device: { installId } } : {}) },
+        }),
+      );
+    });
+    expect(new Set(answers.map((res) => res.status))).toEqual(new Set([202]));
+    await vi.waitFor(() => expect(ended()).toBe(endedBefore + asked.length), { timeout: 10_000 });
+    return stage.resets.length - sentBefore;
+  }
+
+  /** An hour goes by: the links sent have run out, and so have the hour's counts. */
+  async function anHourLater(ip: string) {
+    await prisma.rateLimitBucket.deleteMany({
+      where: {
+        OR: [{ bucketKey: `forgot:${ip}` }, { bucketKey: { startsWith: "forgot-address:" } }],
+      },
+    });
+    await prisma.passwordResetToken.updateMany({
+      where: { user: { email: { startsWith: PREFIX } } },
+      data: { expiresAt: new Date(Date.now() - 1_000) },
+    });
+  }
+
+  // Before this, the install that made an account was never held, so one machine sent one
+  // stranger 480 reset emails in a day.
+  it("one stranger: ten reset emails in a day from one machine, and the address's owner still has a way in", async () => {
+    const [machine, home] = [connection(), connection()];
+    const stranger = nextEmail();
+    expect((await strangersAccount(machine, stranger)).status).toBe(201);
+    let sent = 0;
+    for (let hour = 0; hour < 24; hour += 1) {
+      const asOwn = Array(10).fill({ ip: machine, email: stranger, installId: INSTALL });
+      const asAnybody = Array(10).fill({ ip: machine, email: stranger });
+      sent += await forgot([...asOwn, ...asAnybody]);
+      await anHourLater(machine);
+    }
+    expect(sent).toBe(10);
+    // From anywhere else the same address still gets its link.
+    expect(await forgot([{ ip: home, email: stranger }])).toBe(1);
+  }, 120_000);
+
+  it("many strangers: two hundred reset emails in a day, however many accounts and machines", async () => {
+    stage.quickHash = true;
+    const strangers = Array.from({ length: 260 }, nextEmail);
+    const made = await inWaves(260, 20, (n) => strangersAccount(connection(), strangers[n]!));
+    expect(made.map((res) => res.status)).toEqual(Array(260).fill(201));
+    const sent = await forgot(
+      strangers.map((email) => ({ ip: connection(), email, installId: INSTALL })),
+    );
+    expect(sent).toBe(200);
+    expect(await count("forgot-unverified-site-day")).toBe(200);
+    expect(lines("auth.password_reset.unverified_limited")[0]).toMatchObject({
+      level: "error",
+      scope: "service",
+    });
+    // A member who has verified is not held by it, and Resend has a day of its own.
+    await prisma.user.update({
+      where: { email: strangers[259]! },
+      data: { emailVerifiedAt: new Date() },
+    });
+    expect(await forgot([{ ip: connection(), email: strangers[259]! }])).toBe(1);
+    expect(await count("verify-email-issue-site-day")).toBe(0);
+  }, 120_000);
+
+  // An account that is deleted and made again has an id of its own each time, so the limits
+  // of an account never held this: one connection sent one stranger sixty welcomes a day, and
+  // many connections hundreds of emails.
+  it("one mailbox: thirty verification emails in a day, however the account is made again", async () => {
+    const stranger = `${PREFIX}-stranger@integration.test`;
+    const mailbox = verificationMailbox(stranger).key;
+    for (let n = 0; n < 40; n += 1) {
+      const ip = connection();
+      // The same address again and again (its owner's password deletes the account, so it has
+      // to be a real one), then the same inbox by other names.
+      const again = n < 20;
+      stage.quickHash = !again;
+      const res = await signUp(ip, { email: again ? stranger : stranger.replace("@", `+${n}@`) });
+      expect(res.status).toBe(201);
+      if (!again) continue;
+      const token = (await res.json()).tokens.accessToken as string;
+      const gone = await meDelete(
+        call("/api/v1/me", { method: "DELETE", ip, token, body: { currentPassword: PASSWORD } }),
+      );
+      expect(gone.status).toBe(204);
+    }
+    expect(stage.welcomes).toHaveLength(30);
+    expect(await count(mailbox)).toBe(30);
+    expect(lines("auth.welcome.withheld")).toHaveLength(10);
+    expect(lines("auth.welcome.withheld")[0]).toMatchObject({ reason: "mailbox_daily_emails" });
+    // The apps' day lost nothing to the ten that were held.
+    expect(await count("app-welcome-site-day")).toBe(30);
+  }, 60_000);
 });
 
 describe("Resend for the whole service (real DB)", () => {
@@ -537,7 +747,36 @@ describe("the administrator's warning (real DB)", () => {
     expect(
       await prisma.securityEvent.count({ where: { eventType: "many_new_accounts_in_a_day" } }),
     ).toBe(1);
+
+    // The server's hourly look finds that the email went out, and sends nothing more.
+    _resetSecurityEventDedupForTests();
+    await warnIfNotYetTold();
+    expect(stage.alerts).toHaveLength(1);
   }, 120_000);
+
+  // The hundredth account of the day can be its hundredth email too, where an email service's
+  // own daily limit refuses the next one. The day's one warning was then spent, and nobody told.
+  it("is sent by the server's hourly look when it could not go out at the time, once", async () => {
+    stage.quickHash = true;
+    stage.alertsRefused = 2;
+    await fill("new-accounts-day", "newAccountsAlarm", 98);
+    for (let n = 0; n < 5; n += 1) expect((await signUp(connection())).status).toBe(201);
+    await vi.waitFor(() => expect(stage.alertsRefused).toBe(1));
+    const events = () =>
+      prisma.securityEvent.findMany({
+        where: { eventType: "many_new_accounts_in_a_day" },
+        orderBy: { createdAt: "asc" },
+      });
+    const told = async () => (await events()).map((event) => event.emailSent);
+    // Each look an hour after the last; the second finds the email service working again.
+    for (const sent of [0, 1, 1, 1]) {
+      _resetSecurityEventDedupForTests();
+      await warnIfNotYetTold();
+      expect(stage.alerts).toHaveLength(sent);
+    }
+    expect(await told()).toEqual([false, false, true]);
+    expect(stage.alerts[0]!.summary).toContain("At least 100 new accounts");
+  }, 60_000);
 });
 
 describe("the website's form beside the apps (real DB)", () => {

@@ -12,7 +12,8 @@
  *  - the code: every request per connection; per account (a quarter-hour's and a day's)
  *    only real tries, on top of each code's own five tries (tokens.ts verifyEmailCode);
  *  - the link: per connection;
- *  - "Resend": per account (five an hour, ten a day, website and apps together), per
+ *  - "Resend": per account (five an hour, ten a day, website and apps together), per mailbox
+ *    (a day's, with the apps' automatic emails, however many accounts name it), per
  *    connection (an hour's) and for the whole service (a day's). A press that one of them
  *    refuses uses up nothing, so nobody who keeps pressing spends what others need.
  *
@@ -40,6 +41,7 @@ import {
 } from "@/lib/security/rate-limit";
 import { takePlaces } from "@/lib/security/rate-limit-group";
 
+import { verificationMailbox } from "./app-registration";
 import { signInNetwork } from "./login-guard";
 
 /** Takes one from each bucket (all of them, so none is left untouched by a refusal). */
@@ -135,18 +137,19 @@ export type ResendOutcome =
 const RESEND_SERVICE_KEY = "verify-email-issue-site-day";
 
 /** Whose limit refused a Resend, for the operator's log. */
-function resendScope(refusedBy: RatePolicyName): "account" | "connection" | "service" {
+function resendScope(refusedBy: RatePolicyName): "account" | "mailbox" | "connection" | "service" {
   if (refusedBy === "emailVerificationSiteDaily") return "service";
+  if (refusedBy === "emailVerificationMailboxDaily") return "mailbox";
   return refusedBy === "emailVerificationNetwork" ? "connection" : "account";
 }
 
 /**
  * A new verification email (a new link and code; the earlier ones keep working for their
  * own 24 hours) for the signed-in member, in the language saved on the account: five an
- * hour and ten a day per account, then the connection's hour, then the whole service's day.
- * Only a press that all of them let through counts, and one whose email did not go out
- * leaves its place in the service's day to somebody else (the account and the connection
- * keep theirs, so a failing send cannot be asked for without end).
+ * hour and ten a day per account and the mailbox's day, then the connection's hour, then the
+ * whole service's day. Only a press that all of them let through counts, and one whose email
+ * did not go out leaves its place in the service's day to somebody else (the others keep
+ * theirs, so a failing send cannot be asked for without end).
  */
 export async function resendVerificationEmail(
   userId: string,
@@ -171,6 +174,7 @@ export async function resendVerificationEmail(
     [
       { key: `verify-email-issue:${userId}`, policy: "emailVerification", context: who },
       { key: `verify-email-issue-day:${userId}`, policy: "emailVerificationDaily", context: who },
+      verificationMailbox(user.email),
     ],
     [
       {
@@ -184,7 +188,7 @@ export async function resendVerificationEmail(
   if (!places.ok) {
     const scope = resendScope(places.refusedBy);
     // The service's day holds back everybody, so it is logged as an error for the operator
-    // to see; a member's or a connection's own limit is only a warning.
+    // to see; a member's, a mailbox's or a connection's own limit is only a warning.
     (scope === "service" ? logger.error : logger.warn)("auth.email_verification.rate_limited", {
       userId,
       requestId: context.requestId,

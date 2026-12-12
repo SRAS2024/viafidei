@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 
 import { getPurposeKey } from "@/lib/security/keys";
-import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
-import { takePlaces, type PlacesTaken } from "@/lib/security/rate-limit-group";
+import { privateMailboxKeyPart, rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
+import { takePlaces, type Place, type PlacesTaken } from "@/lib/security/rate-limit-group";
 
 import { signInNetwork } from "./login-guard";
 
@@ -103,6 +103,23 @@ export async function spendAppRegistrationToken(
 }
 
 /**
+ * One of this connection's tries of the hour, taken before the accounts are asked about the
+ * address, so a burst cannot slip past. Given back when it makes an account: what stays
+ * counted is the tries that made none, so nobody is refused because others signed up here.
+ */
+export function takeAppSignupTry(ip: string): Promise<PlacesTaken> {
+  return takePlaces([
+    [
+      {
+        key: `app-register:${signInNetwork(ip)}`,
+        policy: "appRegister",
+        context: { ipAddress: ip },
+      },
+    ],
+  ]);
+}
+
+/**
  * One more account today: for this connection, and in the apps together. Taken just before
  * the account is made, and given back when none is.
  */
@@ -120,11 +137,11 @@ export function takeAppSignupAllowance(ip: string): Promise<PlacesTaken> {
 }
 
 /**
- * One more email sent by itself to a new account today: for this connection, and in the
- * apps together. Taken once the account is made, and given back when the email does not go
- * out.
+ * One more email sent by itself to a new account today: for this connection, to this mailbox
+ * (counted with Resend's, ./email-verification.ts), and in the apps together. Taken once the
+ * account is made, and given back when the email does not go out.
  */
-export function takeAppWelcomeAllowance(ip: string): Promise<PlacesTaken> {
+export function takeAppWelcomeAllowance(ip: string, email: string): Promise<PlacesTaken> {
   return takePlaces([
     [
       {
@@ -132,7 +149,20 @@ export function takeAppWelcomeAllowance(ip: string): Promise<PlacesTaken> {
         policy: "appWelcomeDaily",
         context: { ipAddress: ip },
       },
+      verificationMailbox(email),
     ],
     [{ key: "app-welcome-site-day", policy: "appWelcomeSiteDaily" }],
   ]);
+}
+
+/**
+ * The day's verification emails to one mailbox, whoever asks and for however many accounts:
+ * an account deleted and made again, or one person's maria+1@, maria+2@ …, must not let one
+ * connection fill somebody's inbox.
+ */
+export function verificationMailbox(email: string): Place {
+  return {
+    key: `verify-email-mailbox-day:${privateMailboxKeyPart(email)}`,
+    policy: "emailVerificationMailboxDaily",
+  };
 }

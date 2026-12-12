@@ -35,6 +35,7 @@ vi.mock("@/lib/db", () => ({
   prisma: { user: { findUnique: (...a: unknown[]) => findUnique(...a) } },
 }));
 
+import { verificationMailbox } from "@/lib/auth/app-registration";
 import {
   openVerificationLink,
   resendVerificationEmail,
@@ -166,14 +167,17 @@ describe("openVerificationLink", () => {
     expect(consumeEmailVerificationToken).toHaveBeenCalledWith(token);
   });
 
-  // Sixty people may sign up behind one address in an hour (design D11 of 1.4); at thirty
-  // links an hour the second half of them were told to wait when they opened theirs.
-  it("has room for everybody who signed up there within the hour, twice over", () => {
-    const { appRegister, emailVerificationLink, emailCodeNetwork } = RATE_POLICIES;
-    expect(emailVerificationLink).toEqual({ windowMs: appRegister.windowMs, max: 120 });
-    expect(emailVerificationLink.max).toBeGreaterThanOrEqual(2 * appRegister.max);
-    // The other way to verify, the code: all of them within one quarter-hour.
-    expect(emailCodeNetwork.max).toBeGreaterThanOrEqual(appRegister.max);
+  // A hundred people may sign up behind one address in a day, all of them in one hour (design
+  // D11 of 1.4); at thirty links an hour most of them were told to wait when they opened
+  // theirs.
+  it("has room for everybody who can sign up there in one day, twice over", () => {
+    const { appRegisterDaily, emailVerificationLink, emailCodeNetwork } = RATE_POLICIES;
+    expect(emailVerificationLink).toEqual({ windowMs: 60 * 60_000, max: 200 });
+    expect(emailVerificationLink.max).toBeGreaterThanOrEqual(2 * appRegisterDaily.max);
+    // The other way to verify, the code: each may mistype it once and enter it again within
+    // the same quarter-hour. At sixty, a hall where each did so had room for thirty.
+    expect(emailCodeNetwork).toEqual({ windowMs: 15 * 60_000, max: 200 });
+    expect(emailCodeNetwork.max).toBeGreaterThanOrEqual(2 * appRegisterDaily.max);
   });
 
   it("refuses when the connection's limit is full", async () => {
@@ -189,6 +193,7 @@ describe("openVerificationLink", () => {
 describe("resendVerificationEmail", () => {
   const ACCOUNT_HOUR = "verify-email-issue:u1";
   const ACCOUNT_DAY = "verify-email-issue-day:u1";
+  const MAILBOX = verificationMailbox(MEMBER.email).key;
   const CONNECTION = `verify-email-issue-net:${IP}`;
   const SERVICE = "verify-email-issue-site-day";
 
@@ -225,7 +230,7 @@ describe("resendVerificationEmail", () => {
       .map((text) => JSON.parse(text) as Record<string, unknown>);
   }
 
-  it("sends a new link and its code in the member's language, from the account's, the connection's and the service's allowance", async () => {
+  it("sends a new link and its code in the member's language, from the account's, the mailbox's, the connection's and the service's allowance", async () => {
     const expiresAt = new Date(Date.now() + 86_400_000);
     issueEmailVerificationToken.mockResolvedValue({ token: "raw", code: "042917", expiresAt });
     sendEmailVerificationEmail.mockResolvedValue({ ok: true, delivery: "sent" });
@@ -236,6 +241,7 @@ describe("resendVerificationEmail", () => {
     expect(taken()).toEqual([
       ["verify-email-issue:u1", RATE_POLICIES.emailVerification],
       ["verify-email-issue-day:u1", RATE_POLICIES.emailVerificationDaily],
+      [MAILBOX, RATE_POLICIES.emailVerificationMailboxDaily],
       [`verify-email-issue-net:${IP}`, RATE_POLICIES.emailVerificationNetwork],
       ["verify-email-issue-site-day", RATE_POLICIES.emailVerificationSiteDaily],
     ]);
@@ -381,6 +387,35 @@ describe("resendVerificationEmail", () => {
     // The next day the same member, who used up nothing by asking, has the email.
     countsFrom();
     expect((await resendVerificationEmail("u1", { ip: IP })).ok).toBe(true);
+  });
+
+  // Deleting an account and making it again starts the account's own counts afresh; without a
+  // count of the mailbox one connection could send one stranger sixty emails a day, and many
+  // connections hundreds.
+  it("stops at a mailbox's day, whichever of its accounts asks, and takes nothing from the rest", async () => {
+    emailGoesOut();
+    const count = countsFrom({ [MAILBOX]: 30 }, { [MAILBOX]: 7_200_000 });
+    findUnique.mockImplementation(async ({ where }: { where: { id: string } }) => ({
+      ...MEMBER,
+      id: where.id,
+      email: where.id === "u3" ? "lucia@example.com" : `Emma+${where.id}@example.com`,
+    }));
+    for (const id of ["u1", "u2"]) {
+      expect(await resendVerificationEmail(id, { ip: IP })).toEqual({
+        ok: false,
+        reason: "rate_limited",
+        retryAfterSeconds: 7200,
+      });
+      expect(count(`verify-email-issue:${id}`)).toBe(0);
+    }
+    expect([CONNECTION, SERVICE].map((key) => count(key))).toEqual([0, 0]);
+    expect(issueEmailVerificationToken).not.toHaveBeenCalled();
+    expect(logged("auth.email_verification.rate_limited").at(-1)).toMatchObject({
+      level: "warn",
+      scope: "mailbox",
+    });
+    // Somebody else's is another mailbox.
+    expect((await resendVerificationEmail("u3", { ip: IP })).ok).toBe(true);
   });
 
   it("sends one of two that cross at the service's last place of the day", async () => {

@@ -57,7 +57,7 @@ describe("the limits in docs/api-v1.md", () => {
     }
   });
 
-  it("include every one an app's sign-up and its email can meet", () => {
+  it("include every one an app's sign-up, its email and a new password can meet", () => {
     const named = new Set(told.map((limit) => limit.policy));
     for (const policy of [
       "appRegistrationToken",
@@ -68,8 +68,19 @@ describe("the limits in docs/api-v1.md", () => {
       "appWelcomeSiteDaily",
       "emailVerification",
       "emailVerificationDaily",
+      "emailVerificationMailboxDaily",
       "emailVerificationNetwork",
       "emailVerificationSiteDaily",
+      "emailVerificationLink",
+      "emailCodeAccount",
+      "emailCodeAccountDaily",
+      "emailCodeNetwork",
+      "passwordReset",
+      "passwordResetAddress",
+      "passwordResetUnverified",
+      "passwordResetUnverifiedMailbox",
+      "passwordResetUnverifiedNetwork",
+      "passwordResetUnverifiedSiteDaily",
     ]) {
       expect(named, policy).toContain(policy);
     }

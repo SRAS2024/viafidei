@@ -64,7 +64,7 @@ import { NextRequest } from "next/server";
 
 import { POST as registerPost } from "@/app/api/v1/auth/register/route";
 import { POST as tokenPost } from "@/app/api/v1/auth/registration-token/route";
-import { issueAppRegistrationToken } from "@/lib/auth/app-registration";
+import { issueAppRegistrationToken, verificationMailbox } from "@/lib/auth/app-registration";
 import { AGREEMENT_VERSION, englishAgreement } from "@/lib/legal/agreement";
 import { RATE_POLICIES } from "@/lib/security/rate-limit";
 
@@ -160,22 +160,56 @@ afterEach(() => {
 });
 
 describe("many people on one connection", () => {
-  it("makes sixty accounts in an hour on one Wi-Fi, each with its email, and asks the next to wait", async () => {
-    const table = rateLimitTable(prismaMock, {}, { [TRY]: 1_200_000 });
-    for (let n = 1; n <= 60; n += 1) {
+  // Before the hour gave a successful try back, the 61st person in a parish hall was told to
+  // come back in an hour: refused because other people had signed up.
+  it("makes a hundred accounts in one hour on one Wi-Fi, the first sixty with their email", async () => {
+    const table = rateLimitTable(prismaMock);
+    for (let n = 1; n <= 100; n += 1) {
       const res = await post(body());
       expect(res.status, `person ${n}`).toBe(201);
-      expect((await res.json()).verificationEmailSent, `person ${n}`).toBe(true);
+      expect((await res.json()).verificationEmailSent, `person ${n}`).toBe(n <= 60);
     }
-    expect(createUser).toHaveBeenCalledTimes(60);
-    expect(table.count(DAY)).toBe(60);
+    expect(createUser).toHaveBeenCalledTimes(100);
+    expect(table.count(DAY)).toBe(100);
+    // Nobody's success has used up a try of the next one's.
+    expect(table.count(TRY)).toBe(0);
+    expect(table.taken.filter((key) => key === TRY)).toHaveLength(100);
+  });
 
+  it("asks for a wait after sixty tries that made no account, however many did", async () => {
+    const table = rateLimitTable(prismaMock, {}, { [TRY]: 1_200_000 });
+    findUserByEmail.mockResolvedValue({ id: "u_old" });
+    for (let n = 1; n <= 60; n += 1) {
+      expect((await post(body())).status, `try ${n}`).toBe(409);
+      if (n % 20 !== 0) continue;
+      findUserByEmail.mockResolvedValueOnce(null);
+      if (n < 60) expect((await post(body())).status).toBe(201);
+    }
+    // The address book's next name is not looked up, and the log says which limit it was.
+    findUserByEmail.mockClear();
     const next = await post(body());
     expect(next.status).toBe(429);
+    expect((await next.json()).error).toMatchObject({ code: "rate_limited", retryAfter: 1200 });
     expect(next.headers.get("retry-after")).toBe("1200");
-    expect(createUser).toHaveBeenCalledTimes(60);
+    expect(findUserByEmail).not.toHaveBeenCalled();
+    expect(line("auth.app_register.refused")).toMatchObject({
+      level: "warn",
+      reason: "ip_hourly_tries",
+    });
+    expect(table.count(TRY)).toBe(60);
     // Somebody on another connection is not held by it.
+    findUserByEmail.mockReset().mockResolvedValue(null);
     expect((await post(body(), "198.51.100.20")).status).toBe(201);
+  });
+
+  it("holds a burst sent all at once to the same sixty", async () => {
+    const table = rateLimitTable(prismaMock);
+    findUserByEmail.mockResolvedValue({ id: "u_old" });
+    const burst = await Promise.all(Array.from({ length: 100 }, () => post(body())));
+    expect(burst.filter((res) => res.status === 409)).toHaveLength(60);
+    expect(burst.filter((res) => res.status === 429)).toHaveLength(40);
+    expect(findUserByEmail).toHaveBeenCalledTimes(60);
+    expect(table.count(TRY)).toBe(60);
   });
 
   it("makes a hundred in a day, then says when the day is over", async () => {
@@ -200,11 +234,19 @@ describe("many people on one connection", () => {
     expect(findUserByEmail).toHaveBeenCalledTimes(2);
   });
 
-  it("gives out notes for twice the tries", async () => {
+  // The sign-up page asks for a note each time it opens, and the apps before 1.4 say "You're
+  // offline" to a person whose note was refused. At a hundred and twenty an hour, eighty people
+  // who each opened the page twice had used them up.
+  it("gives out three notes for each of the day's accounts, and says in the log when they end", async () => {
     const table = rateLimitTable(prismaMock);
-    for (let n = 1; n <= 120; n += 1) expect((await askForNote()).status).toBe(201);
+    for (let n = 1; n <= 300; n += 1) expect((await askForNote()).status, `note ${n}`).toBe(201);
+    expect(line("auth.app_register.refused")).toBeUndefined();
     expect((await askForNote()).status).toBe(429);
-    expect(table.count(`app-register-token:${IP}`)).toBe(121);
+    expect(table.count(`app-register-token:${IP}`)).toBe(301);
+    expect(line("auth.app_register.refused")).toMatchObject({
+      level: "warn",
+      reason: "ip_hourly_notes",
+    });
   });
 });
 
@@ -347,6 +389,26 @@ describe("the emails a new account sends by itself", () => {
     expect(table.count(SITE_EMAILS)).toBe(all);
   });
 
+  it("stop at one mailbox's day, however many accounts name it and from wherever", async () => {
+    const mailbox = verificationMailbox("maria@example.com").key;
+    const thirty = RATE_POLICIES.emailVerificationMailboxDaily.max;
+    const table = rateLimitTable(prismaMock, { [mailbox]: thirty - 1 });
+    const last = await post(body({ email: "maria+1@example.com" }), "198.51.100.50");
+    expect((await last.json()).verificationEmailSent).toBe(true);
+    const next = await post(body({ email: "Maria+2@example.com" }), "198.51.100.51");
+    expect(next.status).toBe(201);
+    expect((await next.json()).verificationEmailSent).toBe(false);
+    expect(line("auth.welcome.withheld")).toMatchObject({
+      level: "warn",
+      reason: "mailbox_daily_emails",
+    });
+    expect(sendWelcomeEmail).toHaveBeenCalledTimes(1);
+    // It took nothing from the connection or from the apps' day, and nobody else is held.
+    expect(table.count("app-welcome-day:198.51.100.51")).toBe(0);
+    expect(table.count(SITE_EMAILS)).toBe(1);
+    expect((await (await post(body(), "198.51.100.51")).json()).verificationEmailSent).toBe(true);
+  });
+
   it("leave their place to the next person when one does not go out", async () => {
     const table = rateLimitTable(prismaMock);
     sendWelcomeEmail.mockResolvedValueOnce({ ok: false, reason: "delivery_failed" });
@@ -380,7 +442,7 @@ describe("whose connection it is", () => {
     await post(body(), "2001:db8:1:2:aaaa:bbbb:cccc:dddd");
     await post(body(), "2001:db8:1:2:1111:2222:3333:4444");
     await askForNote("2001:db8:1:2::9");
-    expect(table.count("app-register:2001:db8:1:2::/64")).toBe(2);
+    expect(table.taken.filter((key) => key === "app-register:2001:db8:1:2::/64")).toHaveLength(2);
     expect(table.count("app-register-day:2001:db8:1:2::/64")).toBe(2);
     expect(table.count("app-welcome-day:2001:db8:1:2::/64")).toBe(2);
     expect(table.count("app-register-token:2001:db8:1:2::/64")).toBe(1);
@@ -420,8 +482,16 @@ describe("while the database cannot be reached", () => {
   it("still holds a connection to its limits, counted in memory", async () => {
     rateLimitTableDown(prismaMock);
     const ip = "198.51.100.41";
-    for (let n = 1; n <= RATE_POLICIES.appRegister.max; n += 1) {
+    for (let n = 1; n <= RATE_POLICIES.appRegisterDaily.max; n += 1) {
       expect((await post(body(), ip)).status, `person ${n}`).toBe(201);
+    }
+    const refused = await post(body(), ip);
+    expect(refused.status).toBe(429);
+    expect((await refused.json()).error.reason).toBe("daily_limit");
+    // And to its tries: the refused one above was the first that made no account.
+    findUserByEmail.mockResolvedValue({ id: "u_old" });
+    for (let n = 2; n <= RATE_POLICIES.appRegister.max; n += 1) {
+      expect((await post(body(), ip)).status, `try ${n}`).toBe(409);
     }
     expect((await post(body(), ip)).status).toBe(429);
   });
