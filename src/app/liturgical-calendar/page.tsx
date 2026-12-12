@@ -17,7 +17,10 @@ import { CALENDAR_HERO } from "./hero";
 import { LiturgicalCalendarBrowser } from "./LiturgicalCalendarBrowser";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Liturgical Calendar" };
+export async function generateMetadata() {
+  const { t } = await getTranslator();
+  return { title: t("nav.liturgicalCalendar") };
+}
 
 export default async function LiturgicalCalendarPage({
   searchParams,

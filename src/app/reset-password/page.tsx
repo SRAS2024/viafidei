@@ -3,7 +3,10 @@ import { AccountPage } from "@/components/profile/AccountPage";
 import { getTranslator } from "@/lib/i18n/server";
 import { ResetPasswordForm } from "./ResetPasswordForm";
 
-export const metadata = { title: "Reset password" };
+export async function generateMetadata() {
+  const { t } = await getTranslator();
+  return { title: t("auth.reset.title") };
+}
 
 /**
  * What to say when a plain post of the form comes back refused. A Map because the code

@@ -4,7 +4,10 @@ import { readKeptFields } from "@/lib/auth/form-flash";
 import { getTranslator } from "@/lib/i18n/server";
 import { ForgotPasswordForm, type ForgotPasswordOutcome } from "./ForgotPasswordForm";
 
-export const metadata = { title: "Forgot password" };
+export async function generateMetadata() {
+  const { t } = await getTranslator();
+  return { title: t("auth.forgot.title") };
+}
 
 export default async function ForgotPasswordPage({
   searchParams,

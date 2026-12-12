@@ -9,7 +9,10 @@ import type { Translator } from "@/lib/i18n/translator";
 import { ArrivalNotice } from "./ArrivalNotice";
 import { LoginForm } from "./LoginForm";
 
-export const metadata = { title: "Log in" };
+export async function generateMetadata() {
+  const { t } = await getTranslator();
+  return { title: t("auth.signIn") };
+}
 
 /** The words for what just brought the reader here, when there is something to say. */
 function arrivalNotice(sp: { notice?: string; registered?: string }): string | null {
