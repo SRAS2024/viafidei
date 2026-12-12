@@ -36,6 +36,11 @@ const { store, prismaStub } = vi.hoisted(() => {
     next: 1,
   };
   const now = () => new Date(Date.UTC(2026, 11, 6, 12, 0, 0) + store.clock++ * 1000);
+  /** Postgres does not even look for a text with a NUL in it. */
+  const asked = (id: string) => {
+    if (id.includes("\0")) throw new Error("invalid byte sequence: 0x00");
+    return id;
+  };
   const sameKey = (r: Reading, w: Record<string, unknown>) =>
     r.userId === w.userId &&
     r.date.getTime() === (w.date as Date).getTime() &&
@@ -49,7 +54,7 @@ const { store, prismaStub } = vi.hoisted(() => {
           (r) =>
             r.userId === where.userId &&
             (where.isFavorite === undefined || r.isFavorite === where.isFavorite) &&
-            (where.goalId === undefined || r.goalId === where.goalId) &&
+            (where.goalId === undefined || r.goalId === asked(where.goalId)) &&
             (!where.id?.in || where.id.in.includes(r.id)),
         );
         // Rows come back in an order that is not the answer's, as a database's may.
@@ -59,7 +64,7 @@ const { store, prismaStub } = vi.hoisted(() => {
       }),
       findUnique: vi.fn(
         async ({ where }: { where: { id: string } }) =>
-          store.journal.find((r) => r.id === where.id) ?? null,
+          store.journal.find((r) => r.id === asked(where.id)) ?? null,
       ),
       create: vi.fn(async ({ data }: { data: any }) => {
         const at = now();
@@ -90,11 +95,11 @@ const { store, prismaStub } = vi.hoisted(() => {
     goal: {
       findUnique: vi.fn(
         async ({ where }: { where: { id: string } }) =>
-          store.goals.find((g) => g.id === where.id) ?? null,
+          store.goals.find((g) => g.id === asked(where.id)) ?? null,
       ),
       findFirst: vi.fn(
         async ({ where }: { where: { id: string; userId: string } }) =>
-          store.goals.find((g) => g.id === where.id && g.userId === where.userId) ?? null,
+          store.goals.find((g) => g.id === asked(where.id) && g.userId === where.userId) ?? null,
       ),
     },
     userSavedReading: {
@@ -575,7 +580,7 @@ describe("GET /api/v1/me/journal/{id}", () => {
       date: "2026-03-03",
     });
 
-    for (const other of [theirs.id, "nothing", "x".repeat(500)]) {
+    for (const other of [theirs.id, "nothing", "x".repeat(500), "a\0b"]) {
       const res = await journalGetOne(req("GET", `/api/v1/me/journal/${other}`), id(other));
       expect(res.status).toBe(404);
       expect((await json(res)).error.code).toBe("not_found");
@@ -658,7 +663,7 @@ describe("PATCH /api/v1/me/journal/{id}", () => {
 
   it("answers 404 for an unknown id and for another member's, and changes nothing", async () => {
     const theirs = await makeEntry({ title: "Theirs" }, "vfa_marcus");
-    for (const other of [theirs.id, "nothing"]) {
+    for (const other of [theirs.id, "nothing", "x".repeat(500), "a\0b"]) {
       const res = await journalPatch(
         req("PATCH", `/api/v1/me/journal/${other}`, { body: { title: "Mine now" } }),
         id(other),
@@ -689,8 +694,14 @@ describe("DELETE /api/v1/me/journal/{id}", () => {
     }
     expect(store.journal.map((r) => r.title)).toEqual(["Theirs"]);
 
-    const unknown = await journalDelete(req("DELETE", "/api/v1/me/journal/zzz"), id("zzz"));
-    expect(unknown.status).toBe(204);
+    for (const nobodys of ["zzz", "x".repeat(500), "a\0b"]) {
+      const unknown = await journalDelete(
+        req("DELETE", `/api/v1/me/journal/${nobodys}`),
+        id(nobodys),
+      );
+      expect(unknown.status).toBe(204);
+    }
+    expect(store.journal.map((r) => r.title)).toEqual(["Theirs"]);
   });
 });
 

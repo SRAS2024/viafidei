@@ -1,5 +1,6 @@
 import { prisma } from "../db/client";
 import { isReferenceGone, isRowGone, isUniqueViolation } from "../db/errors";
+import { couldBeId } from "../db/row-id";
 import type { JournalEntry, Prisma } from "@prisma/client";
 
 import { getGoal } from "./goals";
@@ -37,6 +38,18 @@ function orderByForSort(sort: JournalSort): Prisma.JournalEntryOrderByWithRelati
   }
 }
 
+/** The member's entries: every one, or only the favorites, or only those of one goal. */
+function entriesOf(
+  userId: string,
+  { favoritesOnly, goalId }: Pick<ListJournalOptions, "favoritesOnly" | "goalId">,
+): Prisma.JournalEntryWhereInput {
+  return {
+    userId,
+    ...(favoritesOnly ? { isFavorite: true } : {}),
+    ...(goalId === undefined ? {} : couldBeId(goalId) ? { goalId } : { id: { in: [] } }),
+  };
+}
+
 /**
  * A page of entries by their date (journal-date.ts), newest first. The date is
  * `entryDate ?? date of createdAt`, which the database cannot order by through Prisma, so
@@ -53,11 +66,7 @@ export async function listJournalEntriesByDate(
   );
   const skip = Math.max(options.skip ?? 0, 0);
   const keys = await prisma.journalEntry.findMany({
-    where: {
-      userId,
-      ...(options.favoritesOnly ? { isFavorite: true } : {}),
-      ...(options.goalId ? { goalId: options.goalId } : {}),
-    },
+    where: entriesOf(userId, options),
     select: { id: true, entryDate: true, createdAt: true },
   });
   const ids = keys.sort(compareJournalByDate).slice(skip, skip + take);
@@ -83,11 +92,7 @@ export function listJournalEntries(userId: string, options: ListJournalOptions =
   const skip = Math.max(options.skip ?? 0, 0);
   const sort = options.sort ?? "updated";
   return prisma.journalEntry.findMany({
-    where: {
-      userId,
-      ...(options.favoritesOnly ? { isFavorite: true } : {}),
-      ...(options.goalId ? { goalId: options.goalId } : {}),
-    },
+    where: entriesOf(userId, options),
     orderBy: orderByForSort(sort),
     take,
     skip,
@@ -124,12 +129,13 @@ export type NewJournalEntry = {
 export async function createJournalEntry(input: NewJournalEntry) {
   // An entry is attached only to one of its author's own goals (discovery S8: any goal id
   // was stored, so text could appear on another member's completed-goals page).
-  const ownGoal = input.goalId
-    ? await prisma.goal.findFirst({
-        where: { id: input.goalId, userId: input.userId },
-        select: { id: true },
-      })
-    : null;
+  const ownGoal =
+    input.goalId && couldBeId(input.goalId)
+      ? await prisma.goal.findFirst({
+          where: { id: input.goalId, userId: input.userId },
+          select: { id: true },
+        })
+      : null;
   const data = {
     ...(input.id ? { id: input.id } : {}),
     userId: input.userId,
@@ -187,10 +193,12 @@ export async function deleteJournalEntry(
   entryId: string,
   userId: string,
 ): Promise<DeleteJournalResult> {
-  const entry = await prisma.journalEntry.findUnique({
-    where: { id: entryId },
-    select: { id: true, userId: true },
-  });
+  const entry = couldBeId(entryId)
+    ? await prisma.journalEntry.findUnique({
+        where: { id: entryId },
+        select: { id: true, userId: true },
+      })
+    : null;
   if (!entry) return { ok: false, reason: "not_found" };
   if (entry.userId !== userId) return { ok: false, reason: "forbidden" };
   // deleteMany: two deletes of the same entry at once must not throw (the second finds nothing).
@@ -206,7 +214,9 @@ export async function getJournalEntry(
   entryId: string,
   userId: string,
 ): Promise<JournalLookupResult<JournalEntry>> {
-  const entry = await prisma.journalEntry.findUnique({ where: { id: entryId } });
+  const entry = couldBeId(entryId)
+    ? await prisma.journalEntry.findUnique({ where: { id: entryId } })
+    : null;
   if (!entry) return { ok: false, reason: "not_found" };
   if (entry.userId !== userId) return { ok: false, reason: "forbidden" };
   return { ok: true, entry };

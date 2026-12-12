@@ -1,11 +1,6 @@
 import { requireAgreedAuth } from "@/lib/api-v1/agreement";
 import { notFound, ok, requireAuth, v1RouteWith } from "@/lib/api-v1/http";
-import {
-  JOURNAL_ID_MAX,
-  JOURNAL_PATCH,
-  presentJournalEntry,
-  readJsonCapped,
-} from "@/lib/api-v1/journal";
+import { JOURNAL_PATCH, presentJournalEntry, readJsonCapped } from "@/lib/api-v1/journal";
 import { takeOrRefuse } from "@/lib/api-v1/limits";
 import { deleteJournalEntry, getJournalEntry, updateJournalEntry } from "@/lib/data/journal";
 
@@ -21,9 +16,8 @@ export const GET = v1RouteWith<Params>(
   { policy: "apiRead", cache: "none" },
   async (ctx, params) => {
     const { user } = requireAuth(ctx);
-    if (params.id.length > JOURNAL_ID_MAX) throw notFound(NOT_FOUND);
     const found = await getJournalEntry(params.id, user.id);
-    if (!found.ok || !found.entry) throw notFound(NOT_FOUND);
+    if (!found.ok) throw notFound(NOT_FOUND);
     return ok({ entry: presentJournalEntry(found.entry) });
   },
 );
@@ -33,7 +27,6 @@ export const PATCH = v1RouteWith<Params>({ policy: null, cache: "none" }, async 
   const { user } = await requireAgreedAuth(ctx);
   await takeOrRefuse(`journal:${user.id}`, "userWrite", { ip: ctx.ip, userId: user.id });
   const input = await readJsonCapped(ctx, JOURNAL_PATCH);
-  if (params.id.length > JOURNAL_ID_MAX) throw notFound(NOT_FOUND);
   const result = await updateJournalEntry(params.id, user.id, {
     ...(input.title !== undefined ? { title: input.title } : {}),
     ...(input.body !== undefined ? { body: input.body } : {}),
@@ -47,8 +40,6 @@ export const PATCH = v1RouteWith<Params>({ policy: null, cache: "none" }, async 
 export const DELETE = v1RouteWith<Params>({ policy: null, cache: "none" }, async (ctx, params) => {
   const { user } = requireAuth(ctx);
   await takeOrRefuse(`journal:${user.id}`, "userWrite", { ip: ctx.ip, userId: user.id });
-  if (params.id.length <= JOURNAL_ID_MAX) {
-    await deleteJournalEntry(params.id, user.id);
-  }
+  await deleteJournalEntry(params.id, user.id);
   return ok(null, { status: 204 });
 });

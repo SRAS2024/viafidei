@@ -2,6 +2,7 @@ import type { MilestoneTier, Prisma } from "@prisma/client";
 
 import { prisma } from "../db/client";
 import { isUniqueViolation } from "../db/errors";
+import { couldBeId } from "../db/row-id";
 
 /** A member's milestones: sacraments, spiritual, then personal, the newest of each first. */
 export const MILESTONE_ORDER = [
@@ -68,7 +69,9 @@ export async function createMilestone(input: CreateMilestoneInput) {
 }
 
 export async function deleteMilestone(userId: string, milestoneId: string) {
-  const milestone = await prisma.milestone.findUnique({ where: { id: milestoneId } });
+  const milestone = couldBeId(milestoneId)
+    ? await prisma.milestone.findUnique({ where: { id: milestoneId } })
+    : null;
   if (!milestone) return { ok: false as const, reason: "not_found" as const };
   if (milestone.userId !== userId) return { ok: false as const, reason: "forbidden" as const };
   // deleteMany: of two deletes at once, the second finds nothing and is as done as the first.

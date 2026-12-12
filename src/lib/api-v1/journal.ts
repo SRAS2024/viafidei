@@ -77,9 +77,6 @@ export const JOURNAL_PATCH = z
     message: "Send at least one of title, body and date.",
   });
 
-/** An id too long to be one of ours is nobody's entry. */
-export const JOURNAL_ID_MAX = 100;
-
 /**
  * The request's JSON body, read up to `limitBytes` (128 KB by default: any entry within its
  * limits fits, as on the website) and parsed by `schema`. Over the limit is a 413 whether

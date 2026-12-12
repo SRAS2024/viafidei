@@ -2,6 +2,7 @@ import type { GoalStatus, Prisma } from "@prisma/client";
 
 import { prisma } from "../db/client";
 import { isUniqueViolation } from "../db/errors";
+import { couldBeId } from "../db/row-id";
 import { getGoalTemplate } from "./goal-templates";
 
 const GOAL_INCLUDE = { checklist: { orderBy: { sortOrder: "asc" as const } } };
@@ -69,10 +70,9 @@ export async function pageOfGoals(
 }
 
 export async function getGoal(userId: string, goalId: string) {
-  const goal = await prisma.goal.findUnique({
-    where: { id: goalId },
-    include: GOAL_INCLUDE,
-  });
+  const goal = couldBeId(goalId)
+    ? await prisma.goal.findUnique({ where: { id: goalId }, include: GOAL_INCLUDE })
+    : null;
   if (!goal) return { ok: false as const, reason: "not_found" as const };
   if (goal.userId !== userId) return { ok: false as const, reason: "forbidden" as const };
   return { ok: true as const, goal };

@@ -12,7 +12,7 @@ import {
   zPage,
   zPageSize,
 } from "@/lib/api-v1/http";
-import { couldBeId, idTaken } from "@/lib/api-v1/ids";
+import { idTaken } from "@/lib/api-v1/ids";
 import { JOURNAL_CREATE, presentJournalEntry, readJsonCapped } from "@/lib/api-v1/journal";
 import { takeOrRefuse } from "@/lib/api-v1/limits";
 import { createJournalEntryOnce, listJournalEntriesByDate } from "@/lib/data/journal";
@@ -34,15 +34,11 @@ const QUERY = z.object({
 export const GET = v1Route({ policy: "apiRead", cache: "none" }, async (ctx) => {
   const { user } = requireAuth(ctx);
   const query = parseWith(QUERY, queryObject(ctx.url));
-  const { goalId } = query;
-  const { entries, total } =
-    goalId === undefined || couldBeId(goalId)
-      ? await listJournalEntriesByDate(user.id, {
-          take: query.pageSize,
-          skip: (query.page - 1) * query.pageSize,
-          goalId,
-        })
-      : { entries: [], total: 0 };
+  const { entries, total } = await listJournalEntriesByDate(user.id, {
+    take: query.pageSize,
+    skip: (query.page - 1) * query.pageSize,
+    goalId: query.goalId,
+  });
   return ok({
     items: entries.map(presentJournalEntry),
     page: {
@@ -63,7 +59,6 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
   const { user } = await requireAgreedAuth(ctx);
   await takeOrRefuse(`journal:${user.id}`, "userWrite", { ip: ctx.ip, userId: user.id });
   const input = await readJsonCapped(ctx, JOURNAL_CREATE);
-  if (input.goalId && !couldBeId(input.goalId)) throw notFound(NO_GOAL);
   const made = await createJournalEntryOnce(
     {
       userId: user.id,

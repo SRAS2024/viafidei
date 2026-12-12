@@ -15,6 +15,11 @@ import {
   PATCH as goalPatch,
 } from "@/app/api/v1/me/goals/[id]/route";
 import { GET as goalsList, POST as goalPost } from "@/app/api/v1/me/goals/route";
+import {
+  DELETE as journalDelete,
+  GET as journalGet,
+  PATCH as journalPatch,
+} from "@/app/api/v1/me/journal/[id]/route";
 import { GET as journalList, POST as journalPost } from "@/app/api/v1/me/journal/route";
 import { DELETE as milestoneDelete } from "@/app/api/v1/me/milestones/[id]/route";
 import { GET as milestonesList, POST as milestonePost } from "@/app/api/v1/me/milestones/route";
@@ -39,6 +44,9 @@ const ROUTES: Record<string, (req: NextRequest, params: Params) => Promise<Respo
   "DELETE milestones *": milestoneDelete,
   "GET journal": journalList,
   "POST journal": journalPost,
+  "GET journal *": journalGet,
+  "PATCH journal *": journalPatch,
+  "DELETE journal *": journalDelete,
 };
 
 export type Ask = {

@@ -1,5 +1,4 @@
 import { ok, requireAuth, v1RouteWith } from "@/lib/api-v1/http";
-import { couldBeId } from "@/lib/api-v1/ids";
 import { takeOrRefuse } from "@/lib/api-v1/limits";
 import { deleteMilestone } from "@/lib/data/milestones";
 
@@ -15,7 +14,7 @@ export const DELETE = v1RouteWith<{ id: string }>(
   async (ctx, { id }) => {
     const { user } = requireAuth(ctx);
     await takeOrRefuse(`milestones:${user.id}`, "goalWrite", { ip: ctx.ip, userId: user.id });
-    if (couldBeId(id)) await deleteMilestone(user.id, id);
+    await deleteMilestone(user.id, id);
     return ok(null, { status: 204 });
   },
 );

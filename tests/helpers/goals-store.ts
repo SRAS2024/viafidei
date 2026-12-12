@@ -34,6 +34,8 @@ const refuse = (code: "P2002" | "P2025") => {
 const matches = (row: Row, where: Where = {}): boolean =>
   Object.entries(where).every(([field, wanted]) => {
     if (wanted === undefined) return true;
+    // Postgres does not even look for a text with a NUL in it.
+    if (String(wanted).includes("\0")) throw new Error("invalid byte sequence: 0x00");
     if (field === "userId_slug") return matches(row, wanted as Where);
     const among = (wanted as { in?: unknown[] } | null)?.in;
     return among ? among.includes(row[field]) : row[field] === wanted;

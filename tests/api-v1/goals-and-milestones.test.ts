@@ -152,7 +152,11 @@ describe("sign-in, the Agreement and the limits", () => {
     const { reads, changes, deletes } = await everyRequest();
     const before = snapshot();
     rateLimit.mockClear();
-    rateLimit.mockResolvedValue({ ok: false, remaining: 0, resetAt: Date.now() + 30_000 });
+    rateLimit.mockImplementation(async () => ({
+      ok: false,
+      remaining: 0,
+      resetAt: Date.now() + 30_000,
+    }));
     for (const [method, path, body] of [...changes, ...deletes]) {
       const res = await ask(method, path, { body });
       expect(res.status, `${method} ${path}`).toBe(429);
@@ -422,6 +426,7 @@ describe("GET /me/goals", () => {
     expect(current.body.counts).toEqual(counts);
     expect(current.body.page).toEqual({ number: 1, size: 50, total: 3, count: 1 });
 
+    store.goals.find((g) => g.title === "d")!.completedAt = new Date("2026-12-01T09:00:00Z");
     await ask("POST", `goals/${c.id}/complete`);
     const completed = await ask("GET", "goals?list=completed");
     expect(titles(completed)).toEqual(["c", "d"]);

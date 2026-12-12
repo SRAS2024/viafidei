@@ -19,6 +19,7 @@ import {
   deleteGoal,
   reorderChecklist,
 } from "@/lib/data/goals";
+import { createJournalEntry, listJournalEntries } from "@/lib/data/journal";
 import { deleteMilestone, listMilestones } from "@/lib/data/milestones";
 import { listCompletedGoalsForUser, listGoalsForUser } from "@/lib/data/profile";
 import { prisma } from "@/lib/db/client";
@@ -416,6 +417,48 @@ describe("what is left, and in what order", () => {
       milestone: null,
     });
     expect(await prisma.milestone.count({ where: { userId: who.id } })).toBe(0);
+  });
+
+  it("answers for an id the database refuses as for one that is nobody's", async () => {
+    const who = await member();
+    const { token } = who;
+    const goal = await newGoal(who, { checklist: [{ label: "Kneel" }] });
+    const made = await ask("POST", "journal", { token, body: { title: "T" } });
+    expect(made.status).toBe(201);
+    for (const id of ["%00", "a%00b", "nothing"]) {
+      for (const [method, path, body] of [
+        ["GET", `goals/${id}`],
+        ["PATCH", `goals/${id}`, { title: "New" }],
+        ["POST", `goals/${id}/complete`],
+        ["POST", `goals/${id}/archive`],
+        ["POST", `goals/${id}/restore`],
+        ["POST", `goals/${id}/checklist`, { label: "Pray" }],
+        ["PATCH", `goals/${goal.id}/checklist/${id}`, { isCompleted: true }],
+        ["GET", `journal/${id}`],
+        ["PATCH", `journal/${id}`, { title: "New" }],
+        ["POST", "journal", { title: "New", goalId: decodeURIComponent(id) }],
+      ] as [string, string, object?][]) {
+        const res = await ask(method, path, { token, body });
+        expect([res.status, res.body.error.code], `${method} ${path}`).toEqual([404, "not_found"]);
+      }
+      for (const path of [
+        `goals/${id}`,
+        `goals/${goal.id}/checklist/${id}`,
+        `milestones/${id}`,
+        `journal/${id}`,
+      ]) {
+        expect((await ask("DELETE", path, { token })).status, `DELETE ${path}`).toBe(204);
+      }
+      // The lists of one goal's entries, and an entry the website's form sends with a goal.
+      expect((await ask("GET", `journal?goalId=${id}`, { token })).body.items).toEqual([]);
+      const goalId = decodeURIComponent(id);
+      expect(await listJournalEntries(who.id, { goalId })).toEqual([]);
+      const entry = await createJournalEntry({ userId: who.id, title: "T", body: "", goalId });
+      expect(entry.goalId).toBeNull();
+      await prisma.journalEntry.delete({ where: { id: entry.id } });
+    }
+    expect((await ask("GET", `goals/${goal.id}`, { token })).body.goal).toEqual(goal);
+    expect((await ask("GET", "journal", { token })).body.items).toEqual([made.body.entry]);
   });
 
   it("lists goals and milestones the same way to the apps as to the website's pages", async () => {

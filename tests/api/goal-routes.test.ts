@@ -192,15 +192,15 @@ describe("the website's milestones", () => {
   });
 });
 
-describe("who may ask, and how often", () => {
-  it("turns away a visitor, another member and a member who asks too often", async () => {
+describe("who may ask, how often, and for what", () => {
+  /** Every change to a goal, a step and a milestone of the member's. */
+  async function everyChange() {
     const goal = await makeGoal({ checklist: [{ label: "Kneel" }] });
     const ids = { id: goal.id, itemId: goal.checklist[0].id };
     const { milestone } = (
       await send(milestonePost, {}, { tier: "PERSONAL", slug: "p", title: "P" })
     ).body;
-    const before = JSON.stringify(store);
-    const writes: [Route, object, object?][] = [
+    return [
       [goalPatch, ids, { title: "New" }],
       [complete, ids, {}],
       [archive, ids, {}],
@@ -211,7 +211,26 @@ describe("who may ask, and how often", () => {
       [reorder, ids, { itemIds: [ids.itemId] }],
       [goalDelete, ids],
       [milestoneDelete, milestone],
-    ];
+    ] as [Route, { id: string; itemId?: string }, object?][];
+  }
+
+  it("says not found for an id that is nobody's, even one the database refuses", async () => {
+    const changes = await everyChange();
+    const read: (typeof changes)[number] = [goalGet, changes[0]![1]];
+    const before = JSON.stringify(store);
+    for (const id of ["nothing", "x".repeat(101), "a\0b"]) {
+      for (const [route, ids, body] of [read, ...changes]) {
+        expect((await send(route, { ...ids, id }, body)).status).toBe(404);
+        if (route !== stepPatch && route !== stepDelete) continue;
+        expect((await send(route, { ...ids, itemId: id }, body)).status).toBe(404);
+      }
+    }
+    expect(JSON.stringify(store)).toBe(before);
+  });
+
+  it("turns away a visitor, another member and a member who asks too often", async () => {
+    const writes = await everyChange();
+    const before = JSON.stringify(store);
     for (const [who, limited, status] of [
       [null, false, 401],
       [{ id: "u2" }, false, 403],
