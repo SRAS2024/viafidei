@@ -1,16 +1,15 @@
-import { useRef, useState } from "react";
 import { Linking, useWindowDimensions, View } from "react-native";
 
 import { announce } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import { usePagedList } from "@/api/paged";
-import type { Catalog, NearPage, ParishSummary } from "@/api/types";
+import type { Catalog, ParishSummary } from "@/api/types";
 import { Box, BoxRow, Focusable, Notice, Screen, Text } from "@/components";
 import { counted, deviceLocaleTags, useT } from "@/i18n";
 import { openExternal } from "@/routes/links";
-import { usesMiles, widenedLine } from "@/screens/distance";
+import { usesMiles } from "@/screens/distance";
 import { ParishListCard } from "@/screens/ParishListCard";
-import { findParishesNear, type NearProblem } from "@/screens/parishes";
+import { nearLine, nearProblemText } from "@/screens/parishes";
 import {
   FilterControl,
   filterLabel,
@@ -19,23 +18,18 @@ import {
   usePullToRefresh,
   useSectionHero,
 } from "@/screens/SectionParts";
+import { useNear } from "@/screens/useNear";
 import { useListState } from "@/store/lists";
 import { gridColumnsFor, useWindowClass } from "@/theme";
 import { site, space } from "@/theme/tokens";
 
 const OSM_COPYRIGHT = "https://www.openstreetmap.org/copyright";
 
-type Near =
-  | { state: "idle" }
-  | { state: "asking" }
-  | { state: "done"; page: NearPage }
-  | { state: "problem"; problem: NearProblem };
-
 /**
  * Parishes (1.2, the website's /parishes; listed under Sacraments in the menu): the page's
  * opening, then the locator (the kind of church and Use my location with its pin, side by side
  * as the website's, filling the line on a phone; Use my location asks only when tapped and
- * then lists the nearest with how far each is), the directory's size under them, then the
+ * then lists the nearest with how far each is: useNear), the directory's size under them, then the
  * directory as the website's cards with Show more, and the OpenStreetMap credit its licence
  * asks for. The search is the Explore header's, which looks among the parishes (keeping the
  * kind of church chosen here).
@@ -52,12 +46,11 @@ export default function ParishesScreen() {
     pageSize: 30,
   });
   const miles = usesMiles(t.locale, deviceLocaleTags());
-  const [near, setNear] = useState<Near>({ state: "idle" });
-  const asked = useRef(0);
+  const { near, locate, showMore, close, rowRef } = useNear(miles);
   const refreshControl = usePullToRefresh(list.items, list.error, list.reload);
   const { windowClass, multiColumn } = useWindowClass();
   const numColumns = gridColumnsFor(windowClass, multiColumn);
-  const located = near.state === "done" ? near.page : null;
+  const located = near.state === "done" ? near.list : null;
   const shown = located ? located.items : list.items;
   const filters = meta?.filters ?? [];
   // The website's locator row: on a phone the filter and the button fill the line together.
@@ -69,24 +62,6 @@ export default function ParishesScreen() {
     near.state === "idle" && (list.page?.count ?? 1) > 1
       ? counted(t, "parishes.directoryCount", total)
       : null;
-
-  // As the website's: never disabled and never renamed, so a second tap simply asks again
-  // and the name the screen reader said is the one that stays focused.
-  const locate = () => {
-    const mine = ++asked.current;
-    setNear({ state: "asking" });
-    void findParishesNear().then((r) => {
-      if (mine !== asked.current) return;
-      if (typeof r === "string") {
-        setNear({ state: "problem", problem: r });
-        return;
-      }
-      setNear({ state: "done", page: r });
-      announce(
-        r.items.length ? counted(t, "parish.nearFound", r.items.length) : t("parish.nearNone"),
-      );
-    });
-  };
 
   const head = (
     <>
@@ -124,7 +99,8 @@ export default function ParishesScreen() {
               />
             </View>
           ) : null}
-          {/* Never disabled and never renamed (the website's). */}
+          {/* As the website's: never disabled and never renamed, so a second tap simply asks
+              again and the name the screen reader said is the one that stays focused. */}
           <View style={{ flexGrow: fillLine ? 1 : 0 }}>
             <Box
               icon="pin"
@@ -144,33 +120,18 @@ export default function ParishesScreen() {
             {directoryLine}
           </Text>
         ) : null}
-        {/* Always on the page, so each new answer is said. */}
-        <View accessibilityLiveRegion="polite" style={{ alignItems: "center", gap: space.hair }}>
-          {near.state === "asking" ? (
-            <Text variant="meta" tone="faint" style={{ textAlign: "center" }}>
-              {t("site:parishes.locate.locating")}
-            </Text>
-          ) : null}
-          {located ? (
-            <Text variant="meta" tone="faint" style={{ textAlign: "center" }} testID="near-line">
-              {[
-                located.items.length
-                  ? counted(t, "parish.nearFound", located.items.length)
-                  : t("parish.nearNone"),
-                widenedLine(t, located, miles),
-              ]
-                .filter(Boolean)
-                .join(" ")}
-            </Text>
-          ) : null}
-        </View>
+        {/* That it looks, and what it found: `locate` says each as it comes. */}
+        {near.state === "asking" || located ? (
+          <Text variant="meta" tone="faint" style={{ textAlign: "center" }} testID="near-line">
+            {located ? nearLine(t, located, miles) : t("site:parishes.locate.locating")}
+          </Text>
+        ) : null}
         {located ? (
           <BoxRow align="center">
             <Box
               label={t("parishes.showDirectory")}
               onPress={() => {
-                asked.current++;
-                setNear({ state: "idle" });
+                close();
                 // No new page is announced when the directory comes back: its size is the word.
                 if ((list.page?.count ?? 1) > 1) {
                   announce(counted(t, "parishes.directoryCount", total));
@@ -183,12 +144,8 @@ export default function ParishesScreen() {
         {near.state === "problem" ? (
           <Notice
             live
-            tone={near.problem === "failed" ? "error" : undefined}
-            text={
-              near.problem === "failed"
-                ? t("site:parishes.locate.lookupFailed")
-                : t("parish.locationDenied")
-            }
+            tone={near.problem === "failed" || near.problem === "busy" ? "error" : undefined}
+            text={nearProblemText(t, near.problem)}
             action={
               <BoxRow>
                 <Box
@@ -198,7 +155,7 @@ export default function ParishesScreen() {
                       : t("site:parishes.locate.tryAgain")
                   }
                   onPress={() =>
-                    near.problem === "denied-final" ? void Linking.openSettings() : locate()
+                    void (near.problem === "denied-final" ? Linking.openSettings() : locate())
                   }
                   testID="locate-again"
                 />
@@ -238,12 +195,21 @@ export default function ParishesScreen() {
         numColumns,
         renderItem: (p) => (
           <View style={numColumns > 1 ? { flex: 1 } : { paddingHorizontal: space.gutter }}>
-            <ParishListCard p={p} miles={miles} fill={numColumns > 1} />
+            <ParishListCard ref={rowRef(p.id)} p={p} miles={miles} fill={numColumns > 1} />
           </View>
         ),
         footer: (
           <>
-            {located ? null : (
+            {near.state === "done" ? (
+              <MoreFooter
+                hasMore={near.list.hasMore}
+                loadingMore={near.loadingMore}
+                moreFailed={Boolean(near.moreError)}
+                onMore={showMore}
+                shown={near.list.items.length}
+                total={near.list.total}
+              />
+            ) : (
               <MoreFooter
                 hasMore={list.hasMore}
                 loadingMore={list.loadingMore}

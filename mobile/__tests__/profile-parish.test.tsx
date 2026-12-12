@@ -932,7 +932,9 @@ describe("Parish tab", () => {
     await renderRouter(APP, { initialUrl: "/parish" });
     await fireEvent.press(await screen.findByRole("button", { name: "Parishes near me" }));
     expect(
-      await screen.findByText("None were close by, so the search widened to 150 mi."),
+      await screen.findByText(
+        "1 parish near you. None were close by, so the search widened to 150 mi.",
+      ),
     ).toBeTruthy();
     expect(within(screen.getByTestId("near-results")).getByText(/125\smi away/)).toBeTruthy();
     delete FIXTURES["/parishes/near"];

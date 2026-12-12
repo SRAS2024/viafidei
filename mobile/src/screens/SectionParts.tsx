@@ -227,7 +227,10 @@ export function usePullToRefresh(items: unknown, error: unknown, reload: () => v
   );
 }
 
-/** The end of a list: how many are shown of how many, then Show more across the column. */
+/**
+ * The end of a list: how many are shown of how many (`total`; null where nobody knows, and then
+ * nothing is said of it), then Show more across the column.
+ */
 export function MoreFooter({
   hasMore,
   loadingMore,
@@ -241,18 +244,20 @@ export function MoreFooter({
   moreFailed: boolean;
   onMore: () => void;
   shown: number;
-  total: number;
+  total: number | null;
 }) {
   const t = useT();
-  if (!total) return null;
+  if (total === 0 || (total === null && !hasMore)) return null;
   return (
     <View style={{ padding: space.gutter, paddingTop: site.heroBottom, gap: space.close }}>
-      <Text variant="meta" tone="faint" testID="list-count" style={{ textAlign: "center" }}>
-        {t("list.shownOf", {
-          shown: formatNumber(shown, t.locale),
-          total: formatNumber(total, t.locale),
-        })}
-      </Text>
+      {total === null ? null : (
+        <Text variant="meta" tone="faint" testID="list-count" style={{ textAlign: "center" }}>
+          {t("list.shownOf", {
+            shown: formatNumber(shown, t.locale),
+            total: formatNumber(total, t.locale),
+          })}
+        </Text>
+      )}
       {moreFailed ? <Notice tone="error" live text={t("list.moreFailed")} /> : null}
       {hasMore ? (
         <Button

@@ -1,12 +1,9 @@
-import * as Location from "expo-location";
-import { useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type ComponentRef, type Ref, type RefObject } from "react";
 import { Linking, TextInput, View } from "react-native";
 
 import { announce, spoken, type ViewRef } from "@/a11y";
-import { getApiClient } from "@/api";
-import { ApiError } from "@/api/errors";
 import { usePagedList } from "@/api/paged";
-import type { NearPage, ParishSummary } from "@/api/types";
+import type { ParishSummary } from "@/api/types";
 import {
   Button,
   ButtonRow,
@@ -18,10 +15,13 @@ import {
   TextField,
   useAnchors,
 } from "@/components";
-import { counted, deviceLocaleTags, pluralMessage, useT, type Translate } from "@/i18n";
+import { deviceLocaleTags, pluralMessage, useT, type Translate } from "@/i18n";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
-import { distanceLabel, parishDistance, usesMiles, widenedLine } from "@/screens/distance";
+import { distanceLabel, parishDistance, usesMiles } from "@/screens/distance";
+import { nearLine, nearProblemText } from "@/screens/parishes";
+import { MoreFooter } from "@/screens/SectionParts";
+import { useNear } from "@/screens/useNear";
 import { parishNoticeText } from "@/screens/withdrawn";
 import type { ParishNotice } from "@/store/settings";
 import { webPanel } from "@/profile/look";
@@ -121,10 +121,12 @@ export function parishLines(p: ParishSummary, t: Translate, miles: boolean): str
  * (to the parish's page, where it can be made My parish), one stop for the screen reader.
  */
 function ParishEntry({
+  ref,
   parish,
   lines,
   onPress,
 }: {
+  ref?: Ref<ViewRef>;
   parish: ParishSummary;
   lines: string[];
   onPress: () => void;
@@ -132,6 +134,7 @@ function ParishEntry({
   const { colors } = useTheme();
   return (
     <Focusable
+      ref={ref}
       testID={`parish-entry-${parish.slug}`}
       accessibilityRole="link"
       accessibilityLabel={spoken([parish.title, ...lines].join(", "))}
@@ -157,40 +160,9 @@ function ParishEntry({
   );
 }
 
-type Near =
-  | { state: "idle" }
-  | { state: "asking" }
-  | { state: "denied"; canAsk: boolean }
-  | { state: "failed" }
-  | { state: "done"; page: NearPage };
-
-/**
- * Coarse location only (about a kilometre), rounded again before it leaves the device, and
- * only when Parishes near me is tapped, as the location purpose string says (it names the
- * parish directory's Use my location beside it: findParishesNear, @/screens/parishes).
- */
-async function findNear(): Promise<NearPage | "denied" | "denied-final"> {
-  const perm = await Location.requestForegroundPermissionsAsync();
-  if (perm.status !== "granted") return perm.canAskAgain ? "denied" : "denied-final";
-  const position = await Promise.race([
-    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }),
-    new Promise<null>((resolve) => setTimeout(() => resolve(null), 15_000)),
-  ]).then(async (p) => p ?? (await Location.getLastKnownPositionAsync()));
-  if (!position) throw new Error("no position");
-  const round = (n: number) => Math.round(n * 100) / 100;
-  const res = await getApiClient().get<NearPage>("/parishes/near", {
-    query: {
-      lat: round(position.coords.latitude),
-      lon: round(position.coords.longitude),
-      limit: 25,
-    },
-  });
-  return res.data;
-}
-
 /**
  * Choosing a parish (DESIGN-1.1 §6.1 state A): Parishes near me first (it runs only when
- * tapped, then says how many it found), then the directory by name, town or postal code.
+ * tapped, then says what it found: useNear), then the directory by name, town or postal code.
  * A row opens the parish's page, whose Make this my parish brings it here.
  */
 export function ParishChooser({
@@ -203,7 +175,7 @@ export function ParishChooser({
   const miles = usesMiles(t.locale, deviceLocaleTags());
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
-  const [near, setNear] = useState<Near>({ state: "idle" });
+  const { near, locate, showMore, rowRef } = useNear(miles);
   useEffect(() => {
     const id = setTimeout(() => setQ(text.trim().slice(0, 100)), 400);
     return () => clearTimeout(id);
@@ -224,25 +196,6 @@ export function ParishChooser({
   const open = (p: { slug: string; title: string }) =>
     router.push(pathForItem({ type: "parish", slug: p.slug, title: p.title }) ?? "/parish");
 
-  const locate = () => {
-    setNear({ state: "asking" });
-    findNear()
-      .then((r) => {
-        if (r === "denied" || r === "denied-final") {
-          setNear({ state: "denied", canAsk: r === "denied" });
-          return;
-        }
-        setNear({ state: "done", page: r });
-        announce(
-          r.items.length ? counted(t, "parish.nearFound", r.items.length) : t("parish.nearNone"),
-        );
-      })
-      .catch((e: unknown) => {
-        setNear({ state: "failed" });
-        if (!(e instanceof ApiError)) announce(t("site:parishes.locate.unavailable"));
-      });
-  };
-
   return (
     <View testID="parish-chooser">
       <View style={{ padding: space.gutter, gap: space.close }}>
@@ -256,33 +209,26 @@ export function ParishChooser({
           onPress={locate}
         />
         {near.state === "asking" ? (
-          <Text variant="meta" tone="faint" accessibilityLiveRegion="polite">
+          <Text variant="meta" tone="faint">
             {t("site:parishes.locate.locating")}
           </Text>
         ) : null}
-        {near.state === "denied" ? (
+        {near.state === "problem" ? (
           <Notice
             live
-            text={t("parish.locationDenied")}
+            tone={near.problem === "failed" || near.problem === "busy" ? "error" : undefined}
+            text={nearProblemText(t, near.problem)}
             action={
               <Button
                 variant="secondary"
-                label={near.canAsk ? t("site:parishes.locate.tryAgain") : t("parish.openSettings")}
-                onPress={() => (near.canAsk ? locate() : void Linking.openSettings())}
-              />
-            }
-          />
-        ) : null}
-        {near.state === "failed" ? (
-          <Notice
-            live
-            tone="error"
-            text={t("site:parishes.locate.lookupFailed")}
-            action={
-              <Button
-                variant="secondary"
-                label={t("site:parishes.locate.tryAgain")}
-                onPress={locate}
+                label={
+                  near.problem === "denied-final"
+                    ? t("parish.openSettings")
+                    : t("site:parishes.locate.tryAgain")
+                }
+                onPress={() =>
+                  void (near.problem === "denied-final" ? Linking.openSettings() : locate())
+                }
               />
             }
           />
@@ -292,22 +238,29 @@ export function ParishChooser({
         <View testID="near-results">
           <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.tight }}>
             <Eyebrow accessibilityRole="header">{t("parish.near")}</Eyebrow>
-            {near.page.widened ? (
-              <Text variant="meta" tone="faint" style={{ marginTop: space.hair }}>
-                {widenedLine(t, near.page, miles)}
-              </Text>
-            ) : null}
+            <Text variant="meta" tone="faint" style={{ marginTop: space.hair }} testID="near-line">
+              {nearLine(t, near.list, miles)}
+            </Text>
           </View>
           <View style={{ gap: space.close }}>
-            {near.page.items.map((p) => (
+            {near.list.items.map((p) => (
               <ParishEntry
                 key={`near-${p.id}`}
+                ref={rowRef(p.id)}
                 parish={p}
                 lines={parishLines(p, t, miles)}
                 onPress={() => open(p)}
               />
             ))}
           </View>
+          <MoreFooter
+            hasMore={near.list.hasMore}
+            loadingMore={near.loadingMore}
+            moreFailed={Boolean(near.moreError)}
+            onMore={showMore}
+            shown={near.list.items.length}
+            total={near.list.total}
+          />
         </View>
       ) : null}
 

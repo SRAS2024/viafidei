@@ -21,6 +21,7 @@ import { v14dpt } from "./parts/v14d/pt";
 import { v14ept } from "./parts/v14e/pt";
 import { v14fpt } from "./parts/v14f/pt";
 import { v14gpt } from "./parts/v14g/pt";
+import { v14pathspt } from "./parts/v14paths/pt";
 import { v14hpt } from "./parts/v14h/pt";
 
 const base: BaseDict = {
@@ -322,5 +323,6 @@ export const pt: AppDict = {
   ...v14ept,
   ...v14fpt,
   ...v14gpt,
+  ...v14pathspt,
   ...v14hpt,
 };

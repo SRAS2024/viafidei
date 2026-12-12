@@ -1,14 +1,15 @@
 /**
  * The parishes page (1.2, /parishes): the website's locator and directory cards. Pure helpers
- * (tested) and the one call that asks where the phone is.
+ * (tested) and the lookup of the parishes near the phone (useNear.ts draws on it).
  */
 import * as Location from "expo-location";
 import { Platform } from "react-native";
 
 import { getApiClient } from "@/api";
+import { ApiError } from "@/api/errors";
 import type { NearPage, ParishSummary } from "@/api/types";
-import type { Translate } from "@/i18n";
-import { distanceLabel, parishDistance } from "@/screens/distance";
+import { counted, type Translate } from "@/i18n";
+import { distanceLabel, parishDistance, widenedLine } from "@/screens/distance";
 
 /** A directory card's lines, as the website's ParishCard "list": the kind, how far, where. */
 export function parishCardLines(
@@ -57,32 +58,116 @@ export function parishMapsSearchUrl(
     : `https://www.google.com/maps/search/?api=1&query=${q}`;
 }
 
-/** Why the parishes near the phone could not be listed. */
-export type NearProblem = "denied" | "denied-final" | "failed";
+/** The parishes nearest the phone, as far as they are listed: the nearest first. */
+export type NearList = Pick<NearPage, "items" | "radiusKm" | "widened"> & {
+  /** How many there are in the circle; null: not known, or there is no circle. */
+  total: number | null;
+  hasMore: boolean;
+  /** Where the next ones begin on the website. */
+  next: number;
+};
+
+/** How many are asked for first, and how many more with each Show more (the most it sends). */
+const NEAR_FIRST = 25;
+const NEAR_MORE = 50;
 
 /**
- * The parishes nearest the phone: asked only when the reader taps Use my location, the
- * position rounded to about a kilometre before it leaves the phone (as the Parish tab's).
+ * Pure and tested: the list with the rows that came next (`asked`: how many were asked for at
+ * most). A website from before 1.4 sends the nearest 50 at the most, always from the first one on:
+ * after them there are no more to be had, and whether there are others it does not say.
  */
-export async function findParishesNear(): Promise<NearPage | NearProblem> {
-  const perm = await Location.requestForegroundPermissionsAsync();
-  if (perm.status !== "granted") return perm.canAskAgain ? "denied" : "denied-final";
-  try {
-    const position = await Promise.race([
-      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), 15_000)),
-    ]).then(async (p) => p ?? (await Location.getLastKnownPositionAsync()));
-    if (!position) return "failed";
-    const round = (n: number) => Math.round(n * 100) / 100;
-    const res = await getApiClient().get<NearPage>("/parishes/near", {
-      query: {
-        lat: round(position.coords.latitude),
-        lon: round(position.coords.longitude),
-        limit: 25,
-      },
-    });
-    return res.data;
-  } catch {
-    return "failed";
+export function nearList(list: NearList | null, page: NearPage, asked: number): NearList {
+  const shown = new Set(list?.items.map((p) => p.id));
+  const items = [...(list?.items ?? []), ...page.items.filter((p) => !shown.has(p.id))];
+  const full = page.items.length >= asked;
+  const hasMore =
+    page.hasMore === undefined ? full && !list : page.hasMore && page.items.length > 0;
+  const known = page.hasMore !== undefined || !full;
+  return {
+    items,
+    total: known && page.radiusKm !== null ? (hasMore ? page.total : items.length) : null,
+    hasMore,
+    next: (page.offset ?? 0) + page.items.length,
+    radiusKm: page.radiusKm,
+    widened: page.widened,
+  };
+}
+
+/**
+ * Pure and tested: what the list is, shown over it and said as it comes: how many parishes are
+ * near, or that these are the nearest, then how far it had to look.
+ */
+export function nearLine(t: Translate, list: NearList, miles: boolean): string {
+  const found = !list.items.length
+    ? t("parish.nearNone")
+    : list.total === null
+      ? counted(t, "parish.nearest", list.items.length)
+      : counted(t, "parish.nearFound", list.total);
+  return [found, widenedLine(t, list, miles)].filter(Boolean).join(" ");
+}
+
+/**
+ * Why the parishes near the phone could not be listed: not allowed to ask where it is (for good,
+ * until Settings), the phone does not know where it is, too many ask the website at once, or they
+ * could not be loaded.
+ */
+export type NearProblem = "denied" | "denied-final" | "unlocated" | "busy" | "failed";
+
+/** Pure and tested: the same, as the reader is told it. */
+export function nearProblemText(t: Translate, problem: NearProblem): string {
+  switch (problem) {
+    case "failed":
+      return t("site:parishes.locate.lookupFailed");
+    case "busy":
+      return t("site:auth.error.rateLimited");
+    case "unlocated":
+      return t("site:parishes.locate.unavailable");
+    default:
+      return t("parish.locationDenied");
   }
+}
+
+/** Where the phone is, rounded to about a kilometre: nothing nearer leaves it. */
+export type NearPlace = { lat: number; lon: number };
+
+/** The phone's position, about right (or, after 15 seconds, the last one it knew). */
+async function whereThePhoneIs(): Promise<NearPlace | null> {
+  const now = await Promise.race([
+    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }).catch(() => null),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), 15_000)),
+  ]);
+  const at = now ?? (await Location.getLastKnownPositionAsync().catch(() => null));
+  if (!at) return null;
+  const round = (n: number) => Math.round(n * 100) / 100;
+  return { lat: round(at.coords.latitude), lon: round(at.coords.longitude) };
+}
+
+const askNear = async (query: NearPlace & { limit: number; offset?: number }) =>
+  (await getApiClient().get<NearPage>("/parishes/near", { query })).data;
+
+/**
+ * The parishes nearest the phone (Parishes near me on the My Parish tab, and the directory's Use
+ * my location): asked for only when the reader taps it, as the location purpose string says, which
+ * names both.
+ */
+export async function findParishesNear(): Promise<
+  { place: NearPlace; list: NearList } | NearProblem
+> {
+  const perm = await Location.requestForegroundPermissionsAsync().catch(() => null);
+  if (!perm) return "unlocated";
+  if (perm.status !== "granted") return perm.canAskAgain ? "denied" : "denied-final";
+  const place = await whereThePhoneIs();
+  if (!place) return "unlocated";
+  try {
+    const page = await askNear({ ...place, limit: NEAR_FIRST });
+    return { place, list: nearList(null, page, NEAR_FIRST) };
+  } catch (e) {
+    return e instanceof ApiError && e.code === "rate_limited" ? "busy" : "failed";
+  }
+}
+
+/** The list with the next ones after it. */
+export async function moreParishesNear(place: NearPlace, list: NearList): Promise<NearList> {
+  const page = await askNear({ ...place, limit: NEAR_MORE, offset: list.next });
+  return nearList(list, page, NEAR_MORE);
 }
