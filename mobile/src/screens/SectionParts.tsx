@@ -250,31 +250,33 @@ export function MoreFooter({
 }: {
   list: Pick<
     PagedState<unknown, unknown>,
-    "items" | "page" | "hasMore" | "loadingMore" | "moreError"
+    "key" | "items" | "page" | "hasMore" | "loadingMore" | "moreError"
   >;
   showMore: () => void;
 }) {
   const t = useT();
   const page = useWhenShown();
   const countRef = useRef<ViewRef>(null);
-  const { hasMore, loadingMore, moreError } = list;
+  const { key, hasMore, loadingMore, moreError } = list;
   const shown = list.items.length;
   const total = list.page?.total ?? 0;
   const count = t("list.shownOf", {
     shown: formatNumber(shown, t.locale),
     total: formatNumber(total, t.locale),
   });
-  /** How many there were when Show more was pressed. */
-  const from = useRef<number | null>(null);
+  /** The list that Show more was pressed under, and how many there were then. */
+  const from = useRef<{ key: string; shown: number } | null>(null);
   const problem = moreError && problemIn(moreError);
   useEffect(() => {
     if (from.current === null || loadingMore) return;
-    const answered = shown > from.current || moreError !== null;
+    const before = from.current;
     from.current = null;
+    // Another list by now, or this one read anew: nobody waits for that answer any more.
+    const answered = before.key !== key || shown > before.shown || moreError !== null;
     if (answered || !page.current) return;
     if (hasMore) announce(count);
     else focusScreenReaderOn(countRef, 250);
-  }, [shown, loadingMore, hasMore, moreError, count, page]);
+  }, [key, shown, loadingMore, hasMore, moreError, count, page]);
   if (!total) return null;
   return (
     <View style={{ padding: space.gutter, paddingTop: site.heroBottom, gap: space.close }}>
@@ -303,7 +305,7 @@ export function MoreFooter({
           label={t("list.showMore")}
           busy={loadingMore}
           onPress={() => {
-            from.current = shown;
+            from.current = { key, shown };
             showMore();
           }}
           testID="show-more"

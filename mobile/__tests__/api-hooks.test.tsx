@@ -11,13 +11,14 @@ import { ApiClient } from "@/api/client";
 import { ApiError, codeForStatus, type Problem } from "@/api/errors";
 import { useApiResource } from "@/api/hooks";
 import { usePagedList } from "@/api/paged";
+import { useSettings } from "@/store/settings";
 
 const mockClient: { now: ApiClient | null } = { now: null };
 jest.mock("@/api/index", () => ({ getApiClient: () => mockClient.now! }));
 
 type Answer = { status: number; body?: unknown; retryAfter?: number } | "no line";
 let asked: string[];
-let website: (path: string) => Answer;
+let website: (path: string) => Answer | Promise<Answer>;
 let cache: MemoryCache;
 
 beforeEach(() => {
@@ -33,7 +34,7 @@ beforeEach(() => {
     fetch: async (url) => {
       const path = url.replace("https://etviafidei.com/api/v1", "").replace(/[?&]lang=en/, "");
       asked.push(path);
-      const answer = website(path);
+      const answer = await website(path);
       if (answer === "no line") throw new TypeError("Network request failed");
       const { status, body, retryAfter } = answer;
       return new Response(JSON.stringify(body ?? { error: { code: "x" } }), {
@@ -255,6 +256,75 @@ describe("a list (usePagedList)", () => {
     const { result } = await renderHook(() => usePagedList<string>("/parishes", { pageSize: 1 }));
     await pass(5000);
     expect(result.current).toMatchObject({ items: ["row 1"], copy: "server" });
+  });
+
+  describe("what Show more brought, and how it ended, is of the list it was pressed under", () => {
+    const list = (filter: string) =>
+      renderHook(
+        (query: { filter: string }) => usePagedList<string>("/parishes", { ...query, pageSize: 1 }),
+        { initialProps: { filter } },
+      );
+    const refuse = (path: string) => (pageOf(path) > 1 ? tooMany(30) : rows(pageOf(path)));
+
+    it("another filter: nothing is said of the refusal there", async () => {
+      website = refuse;
+      const { result, rerender } = await list("cathedral");
+      await pass(0);
+      await act(async () => result.current.loadMore());
+      await pass(0);
+      expect(result.current.moreError).toMatchObject({ code: "rate_limited" });
+      await rerender({ filter: "basilica" });
+      await pass(0);
+      expect(result.current).toMatchObject({ items: ["row 1"], moreError: null, hasMore: true });
+    });
+
+    it("read anew: nor is it there any more", async () => {
+      website = refuse;
+      const { result } = await list("cathedral");
+      await pass(0);
+      await act(async () => result.current.loadMore());
+      await pass(0);
+      await act(async () => void result.current.reload());
+      await pass(0);
+      expect(result.current).toMatchObject({ items: ["row 1"], moreError: null, hasMore: true });
+    });
+
+    it("read anew while more rows were on their way: none is missing afterwards", async () => {
+      website = (path) => rows(pageOf(path));
+      const { result } = await list("cathedral");
+      await pass(0);
+      await act(async () => result.current.loadMore());
+      await pass(0);
+      let third = (_: Answer) => {};
+      website = (path) =>
+        pageOf(path) === 3 ? new Promise((resolve) => (third = resolve)) : rows(pageOf(path));
+      await act(async () => result.current.loadMore());
+      expect(result.current.loadingMore).toBe(true);
+      await act(async () => void result.current.reload());
+      await pass(0);
+      await act(async () => third(rows(3)));
+      await pass(0);
+      expect(result.current).toMatchObject({ items: ["row 1"], loadingMore: false, hasMore: true });
+      website = (path) => rows(pageOf(path));
+      for (let i = 0; i < 2; i++) {
+        await act(async () => result.current.loadMore());
+        await pass(0);
+      }
+      expect(result.current.items).toEqual(["row 1", "row 2", "row 3"]);
+    });
+
+    it("another language: no row stays in the one before", async () => {
+      website = (path) => rows(pageOf(path));
+      const { result } = await list("cathedral");
+      await pass(0);
+      await act(async () => result.current.loadMore());
+      await pass(0);
+      expect(result.current.items).toEqual(["row 1", "row 2"]);
+      await act(async () => useSettings.setState({ locale: "es" }));
+      await pass(0);
+      expect(result.current).toMatchObject({ items: ["row 1"], hasMore: true });
+      await act(async () => useSettings.setState({ locale: "en" }));
+    });
   });
 });
 
