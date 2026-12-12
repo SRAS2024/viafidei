@@ -3,7 +3,7 @@
  * finds nothing of the other, and whoever comes back finds all of their own, once
  * (src/account/door.ts, shelf.ts). See shelf.test.ts for the same without a stop.
  */
-import { does } from "./support/deeds";
+import { accountOf, accountWithAll, allOf, does, shows } from "./support/deeds";
 import { pass, PHONE_TIME } from "./support/phones";
 import {
   emmaIn,
@@ -52,6 +52,40 @@ describe("Log in, stopped anywhere", () => {
       },
     );
     expect(stops).toBeGreaterThan(12);
+  });
+
+  it("just before the shelf is emptied: what she has taken away since does not come back", async () => {
+    const { emma, website } = new World();
+    const phone = (await phoneAfter(emmaLeft)).copy(website);
+    const shelf = `viafidei-shelf.${emma.id}`;
+    // The phone takes its time with what it keeps; the website does not.
+    phone.slow = 3000;
+    let app = await phone.open();
+    void app.account.signIn(emma.email, emma.password);
+    await pass(1000);
+    expect(shows(app)).toEqual(allOf(emma));
+    expect(accountOf(emma)).toEqual(accountWithAll(emma));
+    app.useJournals.getState().setDraft("new", null);
+    // Closed as soon as the phone has noted that all of it was given back.
+    const noted = () => /"returned":\["/.test(phone.storage.get("viafidei-account") ?? "");
+    for (let s = 0; s < 60 && !noted(); s++) await pass(500);
+    expect([noted(), phone.storage.has(shelf)]).toEqual([true, true]);
+    phone.close();
+    // On another device she takes away what this one had sent.
+    emma.favorites = emma.favorites.filter((f) => f.slug !== "emma-new");
+    emma.readings = [];
+    phone.slow = 0;
+    app = await phone.open();
+    await pass(5000);
+    const { typed, ...rest } = allOf(emma);
+    const left = { favorites: ["emma-kept"], readings: [] };
+    expect(shows(app)).toEqual({
+      ...{ ...rest, ...left },
+      typed: typed.filter((t) => t !== "Emma's journal"),
+    });
+    expect(accountOf(emma)).toEqual({ ...accountWithAll(emma), ...left });
+    expect(phone.storage.has(shelf)).toBe(false);
+    phone.close();
   });
 
   it("the same member, whose login has ended by the next launch, and another one comes first", async () => {
