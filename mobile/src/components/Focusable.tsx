@@ -9,7 +9,8 @@ import {
   type ViewStyle,
 } from "react-native";
 
-import { ScreenFocusContext, type ViewRef } from "@/a11y";
+import { ScreenFocusContext, stateInWords, type ViewRef } from "@/a11y";
+import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
 import { border } from "@/theme/tokens";
 
@@ -19,8 +20,12 @@ import { border } from "@/theme/tokens";
  *
  * 1.1: a press is noted with the screen that holds it (DESIGN-1.1 §9.1-4), so when the press
  * opens another page, Back brings the screen reader back to this element, not to the top.
+ *
+ * 1.4: every control is one of these, so here its role and its state become what VoiceOver says in
+ * the app's language (stateInWords). Give them as on Android: role "checkbox" and `checked`,
+ * `expanded`, `busy`. (`role`, the web's name for accessibilityRole, is not taken: one way only.)
  */
-export type FocusableProps = Omit<PressableProps, "style"> & {
+export type FocusableProps = Omit<PressableProps, "style" | "role"> & {
   ref?: Ref<ComponentRef<typeof View>>;
   style?: StyleProp<ViewStyle> | ((state: PressableStateCallbackType) => StyleProp<ViewStyle>);
 };
@@ -33,6 +38,7 @@ function assign<T>(ref: Ref<T> | undefined, node: T | null) {
 
 export function Focusable({ style, onFocus, onBlur, onPress, ref, ...rest }: FocusableProps) {
   const { colors } = useTheme();
+  const t = useT();
   const [focused, setFocused] = useState(false);
   const screen = use(ScreenFocusContext);
   const own = useRef<ViewRef>(null);
@@ -67,6 +73,7 @@ export function Focusable({ style, onFocus, onBlur, onPress, ref, ...rest }: Foc
         focused && { borderColor: colors.focusRing, borderWidth: border.focusRing },
       ]}
       {...rest}
+      {...stateInWords(rest, t)}
     />
   );
 }

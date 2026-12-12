@@ -35,6 +35,8 @@ import FavoritesScreen from "../app/(tabs)/(explore,parish,content,profile)/favo
 import ProfileScreen from "../app/(tabs)/(profile)/profile";
 import ProfileSettingsScreen from "../app/(tabs)/(profile)/profile/settings";
 
+import { stands } from "./support/reader";
+
 jest.mock("expo-network", () => ({
   addNetworkStateListener: () => ({ remove: () => undefined }),
   getNetworkStateAsync: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),
@@ -825,9 +827,9 @@ describe("parishes that were withdrawn or moved", () => {
       ["pa2", "saint-anne-and-saint-joachim", "Saint Anne and Saint Joachim"],
     ]);
     // Set as my parish already says it is (1.2: a toggle button, on, named My Parish).
-    expect(
-      screen.getByRole("togglebutton", { name: "My Parish" }).props.accessibilityState,
-    ).toMatchObject({ checked: true });
+    expect(stands(screen.getByRole("togglebutton", { name: "My Parish" }))).toMatchObject({
+      checked: true,
+    });
   });
 
   it("the Parish tab says the account's notice with its reason; Choose goes to the search; Dismiss hides it", async () => {
@@ -1852,12 +1854,12 @@ describe("Profile", () => {
     expect(await screen.findByRole("header", { name: "Profile settings" })).toBeTruthy();
     expect(screen.queryByTestId("profile-notices")).toBeNull();
     expect(screen.queryByTestId("group-details")).toBeNull();
-    expect(await screen.findByRole("radio", { name: "Light" })).toBeChecked();
+    expect(await screen.findByRole("button", { name: "Light" })).toBeSelected();
     expect(screen.getByRole("button", { name: /^Prayer language/ })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Female" })).toBeChecked();
-    await fireEvent.press(screen.getByRole("radio", { name: "1.25×" }));
+    expect(screen.getByRole("button", { name: "Female" })).toBeSelected();
+    await fireEvent.press(screen.getByRole("button", { name: "1.25×" }));
     expect(useSettings.getState().rate).toBe(1.25);
-    await fireEvent.press(screen.getByRole("radio", { name: "Male" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Male" }));
     expect(useSettings.getState().voice).toBe("male");
     const ids = [
       "group-language",
@@ -2087,7 +2089,7 @@ describe("Profile", () => {
         /^The main page and the Calendar follow the Church you choose\./,
       ),
     ).toBeTruthy();
-    await fireEvent.press(await screen.findByRole("radio", { name: "Byzantine" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Byzantine" }));
     expect(useSettings.getState().church).toBe("byzantine");
     expect(await screen.findByRole("button", { name: "Church, Byzantine" })).toBeTruthy();
     // The prayers and their reminders are in Saved › Prayers & Devotions now (R1).
@@ -2197,7 +2199,7 @@ describe("Profile", () => {
     await openSettings();
     await fireEvent.press(await screen.findByRole("button", { name: /^Prayer language/ }));
     await fireEvent.press(
-      within(await screen.findByTestId("prayer-language-sheet")).getByRole("radio", {
+      within(await screen.findByTestId("prayer-language-sheet")).getByRole("button", {
         name: "Latin",
       }),
     );
@@ -2281,7 +2283,7 @@ describe("Profile", () => {
 it("Profile settings changes the look and the language at once, and Profile's rows with it", async () => {
   await renderRouter(APP, { initialUrl: "/profile" });
   await fireEvent.press(await screen.findByRole("link", { name: "Profile settings" }));
-  await fireEvent.press(await screen.findByRole("radio", { name: "Dark" }));
+  await fireEvent.press(await screen.findByRole("button", { name: "Dark" }));
   expect(useSettings.getState().appearance).toBe("dark");
   await act(async () => useSettings.getState().setLocale("es"));
   // The page's heading and its tab change where they stand; so do the rows under it.

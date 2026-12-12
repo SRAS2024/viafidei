@@ -25,6 +25,8 @@ import { signedInForTests } from "@/onboarding/gate";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
 
+import { stands } from "./support/reader";
+
 const EMMA = {
   id: "u1",
   email: "emma.dawson@example.com",
@@ -485,9 +487,7 @@ describe("Account management (D4)", () => {
     expect(await within(terms).findByText("The opening.")).toBeTruthy();
     expect(within(terms).getByText("The terms.")).toBeTruthy();
     expect(within(terms).queryByText("What is kept.")).toBeNull();
-    expect(within(terms).getByTestId("agreement-part-giving").props.accessibilityState).toEqual(
-      expect.objectContaining({ expanded: false }),
-    );
+    expect(stands(within(terms).getByTestId("agreement-part-giving"))).toEqual({ expanded: false });
     expect(within(terms).queryByText("A gift is a voluntary payment.")).toBeNull();
   });
 });

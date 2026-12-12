@@ -95,11 +95,11 @@ describe("the strip", () => {
     const strip = screen.getByTestId("week-strip");
     expect(strip.props.accessibilityRole).toBe("radiogroup");
     expect(strip.props.accessibilityLabel).toBe("Week of February 7");
-    const days = within(strip).getAllByRole("radio");
+    const days = within(strip).getAllByRole("button");
     expect(days.map((d) => d.props.testID)).toEqual(weekDates(start).map((d) => `week-day-${d}`));
-    expect(screen.getByRole("radio", { name: "Saturday, February 13, Violet" })).toBeChecked();
-    expect(screen.getByRole("radio", { name: "Monday, February 8" })).not.toBeChecked();
-    await fireEvent.press(screen.getByRole("radio", { name: "Monday, February 8" }));
+    expect(screen.getByRole("button", { name: "Saturday, February 13, Violet" })).toBeSelected();
+    expect(screen.getByRole("button", { name: "Monday, February 8" })).not.toBeSelected();
+    await fireEvent.press(screen.getByRole("button", { name: "Monday, February 8" }));
     expect(onSelect).toHaveBeenCalledWith("2027-02-08");
     expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
   });
@@ -149,7 +149,7 @@ describe("the strip", () => {
     expect(scroller).toHaveLength(1);
     expect(scroller[0]!.props.horizontal).toBe(true);
     expect(screen.queryByText("S", { includeHiddenElements: true })).toBeNull();
-    expect(screen.getByRole("radio", { name: "Sunday, February 7, Green" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sunday, February 7, Green" })).toBeTruthy();
   });
 });
 

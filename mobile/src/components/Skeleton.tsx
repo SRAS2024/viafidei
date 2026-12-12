@@ -1,5 +1,6 @@
 import { useWindowDimensions, View } from "react-native";
 
+import { loadingA11y } from "@/a11y";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
 import { radius, siteRadius, size, space, type, type TypeRole } from "@/theme/tokens";
@@ -52,13 +53,7 @@ export function Skeleton({
     );
   };
   return (
-    <View
-      testID={testID}
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={t("loading.what", { what })}
-      aria-busy
-    >
+    <View testID={testID} {...loadingA11y(t("loading.what", { what }))}>
       {layout === "prayer" ? (
         // A prayer's page: the language choices, then the prayer's lines.
         <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>

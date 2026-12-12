@@ -198,7 +198,7 @@ export function prayerLanguages(prayer: PrayerText): {
 /**
  * A prayer as the website sets it (PrayerLanguageToggle): its language boxes close above the
  * text, then the text in its own language (VoiceOver switches voice). Each box is a toggle
- * ("Latin, toggle button, on"): pressing one shows that language and pressing it again goes
+ * ("Latin, on"): pressing one shows that language and pressing it again goes
  * back to the vernacular. The choice is the reader's prayer language (Profile settings), so
  * it carries to every prayer that has that language, as the website keeps it for the
  * session and on a member's profile. A machine translation says so, discreetly.

@@ -1,6 +1,7 @@
 import type { ComponentRef, Ref } from "react";
 import { Platform, View, type StyleProp, type ViewStyle } from "react-native";
 
+import { spokenTogether } from "@/a11y";
 import { useTheme } from "@/theme";
 import { border, siteRadius, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
@@ -9,15 +10,15 @@ import { Text } from "./Text";
 
 /**
  * Pure and tested: how a checkbox with an error is spoken. VoiceOver hears the error after
- * the state ("…, checkbox, unchecked, Check this box to continue."), as its value; TalkBack
- * with the label, because on Android a value that later goes away would also take the
- * label's spoken text with it.
+ * the state ("…, checkbox, not checked, Check this box to continue."), as its value (Focusable
+ * puts the state before it); TalkBack with the label, as its next sentence, because on Android a
+ * value that later goes away would also take the label's spoken text with it.
  */
 export function checkboxA11y(label: string, error: string | null | undefined, os = Platform.OS) {
   if (os === "ios") {
     return { accessibilityLabel: label, accessibilityValue: error ? { text: error } : undefined };
   }
-  return { accessibilityLabel: error ? `${label}. ${error}` : label };
+  return { accessibilityLabel: spokenTogether(label, error) };
 }
 
 /** The drawn box's side, in points. */
@@ -69,7 +70,8 @@ export function CheckMark({
 
 /**
  * A native checkbox (role checkbox, state checked): the whole row is one stop that reads
- * the full sentence, then "checkbox, checked" / "not checked". The mark is drawn with a
+ * the full sentence, then "checkbox, checked" / "not checked", in the app's language on iPhone
+ * and iPad too (Focusable). The mark is drawn with a
  * tick as well as a fill, so the state never depends on colour alone. `error` is drawn
  * right under the sentence (and the box's edge turns red) and is spoken with the box.
  * `disabled` is a box that can only be read (the steps of a finished goal): its words and its

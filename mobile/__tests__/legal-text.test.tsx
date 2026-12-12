@@ -18,6 +18,8 @@ import TermsScreen from "../app/account/terms";
 import ProfilePrivacyScreen from "../app/(tabs)/(profile)/profile/account/privacy";
 import ProfileTermsScreen from "../app/(tabs)/(profile)/profile/account/terms";
 
+import { stands } from "./support/reader";
+
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 jest.mock("expo-router", () => ({
   useSegments: () => [],
@@ -185,7 +187,7 @@ describe("the pages", () => {
     expect(screen.getByText("The opening.")).toBeTruthy();
     expect(screen.queryByText("What is kept.")).toBeNull();
     const giving = screen.getByTestId("agreement-part-giving");
-    expect(giving.props.accessibilityState).toEqual(expect.objectContaining({ expanded: false }));
+    expect(stands(giving)).toEqual(expect.objectContaining({ expanded: false }));
     expect(screen.getByText("Applies only to gifts made on the website")).toBeTruthy();
     await fireEvent.press(giving);
     expect(screen.getByText("A gift is a voluntary payment.")).toBeTruthy();
@@ -339,7 +341,7 @@ describe("signed out, offline, and when the server cannot answer", () => {
     await act(async () => undefined);
     await fireEvent.press(screen.getByTestId("agreement-try-again"));
     expect(mockCheck).toHaveBeenCalledTimes(2);
-    expect(screen.getByTestId("agreement-try-again").props.accessibilityState).toMatchObject({
+    expect(stands(screen.getByTestId("agreement-try-again"))).toMatchObject({
       busy: true,
       disabled: true,
     });

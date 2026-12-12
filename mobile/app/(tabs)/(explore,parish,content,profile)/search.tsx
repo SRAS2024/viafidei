@@ -2,7 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { announce, type ViewRef } from "@/a11y";
+import { announce, spokenTogether, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import { usePagedList } from "@/api/paged";
 import type {
@@ -40,7 +40,6 @@ import {
   searchPath,
   searchQuery,
   searchScope,
-  spokenTogether,
   TYPES,
 } from "@/screens/search";
 import { filterLabel, HistoryRow, SectionCard } from "@/screens/SectionParts";

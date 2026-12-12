@@ -11,6 +11,8 @@ import type { ViewRef } from "@/a11y";
 import { MenuRows, type MenuRow } from "@/explore/MenuRows";
 import { light } from "@/theme/tokens";
 
+import { stands } from "./support/reader";
+
 const flat = (s: unknown) => (StyleSheet.flatten(s as never) ?? {}) as Record<string, unknown>;
 const hidden = { includeHiddenElements: true } as const;
 /** A row's own style at rest (Focusable's style is a function of the press). */
@@ -82,7 +84,7 @@ it("busy: spoken as busy and dimmed, a spinner the screen reader skips, and no s
   expect(onPress).toHaveBeenCalledTimes(1);
   await rerender(<MenuRows testIDPrefix="row" rows={[{ ...row, busy: true }]} />);
   const busy = screen.getByRole("button", { name: "Log out" });
-  expect(busy).toBeBusy();
+  expect(stands(busy)).toMatchObject({ busy: true });
   expect(busy).toBeDisabled();
   expect(rowStyle(busy).opacity).toBe(0.55);
   // The word stays whole beside the spinner, and wraps at large text.
@@ -94,7 +96,7 @@ it("busy: spoken as busy and dimmed, a spinner the screen reader skips, and no s
   expect(onPress).toHaveBeenCalledTimes(1);
   // Over (it failed, say): an ordinary row again.
   await rerender(<MenuRows testIDPrefix="row" rows={[row]} />);
-  expect(screen.getByTestId("row-out")).not.toBeBusy();
+  expect(stands(screen.getByTestId("row-out")).busy).toBeFalsy();
   expect(screen.getByTestId("row-out")).toBeEnabled();
   expect(screen.queryByTestId("row-out-busy", hidden)).toBeNull();
 });

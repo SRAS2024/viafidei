@@ -1,6 +1,7 @@
 import { useState, type ComponentRef, type ReactNode, type Ref } from "react";
 import { TextInput, useWindowDimensions, View, type TextInputProps } from "react-native";
 
+import { spokenTogether } from "@/a11y";
 import { useTheme } from "@/theme";
 import { border, fonts, siteRadius, space, type } from "@/theme/tokens";
 import { FieldLabel } from "./Eyebrow";
@@ -41,7 +42,7 @@ export function fieldA11y(
   }
   return {
     label,
-    hint: [error, hint].filter(Boolean).join(". ") || undefined,
+    hint: error ? spokenTogether(error, hint) : hint || undefined,
     errorLive: Boolean(error),
     errorHidden: false,
   };

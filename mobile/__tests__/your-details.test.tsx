@@ -25,6 +25,8 @@ import { forgetFavorites, useFavorites } from "@/store/favorites";
 import { useJournals } from "@/store/journals";
 import { useSettings } from "@/store/settings";
 
+import { stands } from "./support/reader";
+
 const mockKeychain = new Map<string, string>();
 jest.mock("expo-secure-store", () => ({
   AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 0,
@@ -351,7 +353,7 @@ describe("Log out of every device", () => {
     await answerYes();
     // Asked at once; the words wait until the screen reader is back on the row.
     expect(server.count(LOGOUT_ALL)).toBe(1);
-    expect(row()).toBeBusy();
+    expect(stands(row())).toMatchObject({ busy: true });
     expect(row()).toBeDisabled();
     expect(
       screen.getByTestId("log-out-everywhere-row-busy", { includeHiddenElements: true }),

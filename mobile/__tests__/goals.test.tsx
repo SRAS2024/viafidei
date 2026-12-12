@@ -48,6 +48,8 @@ import { GoalsServer, OFFLINE } from "./support/goals-server";
 import { holdThePage, letGo } from "./support/nav";
 import { internet } from "./support/network";
 
+import { stands } from "./support/reader";
+
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
 jest.mock("@/routes/nav", () => jest.requireActual("./support/nav").withHeldBack);
 const mockSend = jest.fn();
@@ -173,7 +175,7 @@ describe("the list", () => {
       accessibilityRole: "radiogroup",
       accessibilityLabel: "Goals to show",
     });
-    const [left, right] = within(toggle).getAllByRole("radio");
+    const [left, right] = within(toggle).getAllByRole("button");
     expect(left!.props).toMatchObject({
       testID: "goals-list-current",
       accessibilityLabel: "In progress",
@@ -252,10 +254,8 @@ describe("the list", () => {
     server.add({ id: "g3", title: "Walk", status: "archived" });
     await openAt(LIST);
     const fold = screen.getByTestId("goals-archived");
-    expect(fold.props).toMatchObject({
-      accessibilityLabel: "Archived (2)",
-      accessibilityState: { expanded: false },
-    });
+    expect(fold.props.accessibilityLabel).toBe("Archived (2)");
+    expect(stands(fold)).toEqual({ expanded: false });
     expect(screen.queryByTestId("goal-g2")).toBeNull();
     const all = inOrder("screen-goals");
     expect(all.indexOf("goals-archived")).toBeGreaterThan(all.indexOf("goal-g1"));
@@ -575,11 +575,10 @@ describe("one goal", () => {
     // The checklist's heading says how far it is, as one stop.
     expect(page.getByRole("header", { name: "Checklist, 1 of 2 steps done" })).toBeTruthy();
     expect(page.getByTestId("step-s1").props).toMatchObject({
-      accessibilityRole: "checkbox",
       accessibilityLabel: "Fish",
-      accessibilityState: { checked: true },
+      accessibilityValue: { text: "checkbox, checked" },
     });
-    expect(page.getByTestId("step-s2").props.accessibilityState).toMatchObject({ checked: false });
+    expect(stands(page.getByTestId("step-s2"))).toMatchObject({ checked: false });
     expect(page.getByTestId("step-remove-s1").props).toMatchObject({
       accessibilityRole: "button",
       accessibilityLabel: "Remove: Fish",
@@ -712,7 +711,7 @@ describe("the checklist", () => {
   it("a step is ticked at once, and sent", async () => {
     await openGoal("g1");
     await press("step-s2");
-    expect(screen.getByTestId("step-s2").props.accessibilityState).toMatchObject({ checked: true });
+    expect(stands(screen.getByTestId("step-s2"))).toMatchObject({ checked: true });
     expect(screen.getByRole("header", { name: "Checklist, 1 of 3 steps done" })).toBeTruthy();
     await settle();
     expect(ticked()).toEqual([false, true, false]);
@@ -726,7 +725,7 @@ describe("the checklist", () => {
     server.down = OFFLINE;
     await press("step-s1");
     await settle();
-    expect(screen.getByTestId("step-s1").props.accessibilityState).toMatchObject({ checked: true });
+    expect(stands(screen.getByTestId("step-s1"))).toMatchObject({ checked: true });
     expect(screen.getByTestId("ticks-waiting")).toHaveTextContent(
       "What you checked is kept on this device until it can be sent.",
     );
@@ -1017,7 +1016,7 @@ describe("Mark complete", () => {
     quiet();
     await press("goal-retry");
     expect(screen.getByTestId("screen-title")).toHaveTextContent("Fast on Fridays");
-    expect(screen.getByTestId("step-s1").props.accessibilityState).toMatchObject({ checked: true });
+    expect(stands(screen.getByTestId("step-s1"))).toMatchObject({ checked: true });
     await act(async () => go());
     await settle();
     expect(app.getPathname()).toBe(LIST);
@@ -1033,7 +1032,7 @@ describe("Mark complete", () => {
     await answer("Mark complete");
     await settle();
     await press("step-s1");
-    expect(screen.getByTestId("step-s1").props.accessibilityState).toEqual({ checked: true });
+    expect(stands(screen.getByTestId("step-s1"))).toEqual({ checked: true });
   });
 
   it("done while another page is in front: back on the goal's page, it is a finished goal", async () => {
@@ -1234,7 +1233,7 @@ describe("Archive, Restore and Delete", () => {
       server.gate = new Promise<void>((resolve) => (go = resolve));
       await press(id);
       await answer(yes);
-      expect(screen.getByTestId(id).props.accessibilityState).toMatchObject({ busy: true });
+      expect(stands(screen.getByTestId(id))).toMatchObject({ busy: true });
       // Nothing is ticked any more on a goal that is about to go.
       expect(screen.getByTestId("step-s1").props.accessibilityState).toMatchObject({
         disabled: true,
@@ -1272,10 +1271,10 @@ describe("a completed goal", () => {
     const page = within(screen.getByTestId("screen-goal"));
     expect(page.getByTestId("goal-when")).toHaveTextContent(/^Completed December/);
     expect(page.getByTestId("step-s1").props).toMatchObject({
-      accessibilityRole: "checkbox",
-      accessibilityState: { checked: true, disabled: true },
+      accessibilityValue: { text: "checkbox, checked" },
+      accessibilityState: { disabled: true },
     });
-    expect(page.getByTestId("step-s2").props.accessibilityState).toMatchObject({
+    expect(stands(page.getByTestId("step-s2"))).toMatchObject({
       checked: false,
       disabled: true,
     });
@@ -1728,7 +1727,7 @@ describe("the Agreement waits", () => {
       await press(control);
       await settle(5000);
       // Pressed again meanwhile, nothing more is asked.
-      expect(screen.getByTestId(control)).toBeBusy();
+      expect(stands(screen.getByTestId(control))).toMatchObject({ busy: true });
       await press(control);
       expect(server.asked("POST")).toHaveLength(1);
       await act(async () => go());

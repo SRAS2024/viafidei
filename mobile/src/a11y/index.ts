@@ -79,7 +79,20 @@ export function spoken(text: string): string {
     .trim();
 }
 
+/**
+ * Pure and tested: two things said one after the other, each its own sentence. A full stop comes
+ * between them only where the first has no mark of its own at its end (a screen reader says a
+ * second one: "dot").
+ */
+export function spokenTogether(first: string, second: string | null | undefined): string {
+  if (!second) return first;
+  if (/[。！？][”’」』）]*$/u.test(first)) return `${first}${second}`;
+  if (/[.!?…:][\s»”’"')\]]*$/u.test(first)) return `${first} ${second}`;
+  return /\p{Script=Han}$/u.test(first) ? `${first}。${second}` : `${first}. ${second}`;
+}
+
 export { useA11yFlag, useA11yFlags, startA11yFlags, resetA11yFlags, type A11yFlags } from "./flags";
+export { loadingA11y, stateInWords } from "./state";
 export {
   ScreenFocusContext,
   RETURN_WINDOW_MS,

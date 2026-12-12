@@ -12,6 +12,8 @@ import { translate, type Locale, type MessageKey, type Translate } from "@/i18n"
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { useSettings } from "@/store/settings";
 
+import { boxesIn, stands } from "./support/reader";
+
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
 jest.mock("expo-router", () => ({
   useSegments: () => [],
@@ -40,9 +42,9 @@ beforeEach(async () => {
 describe("the one agreement control", () => {
   it("starts empty: one box with the owner's words as its name, and the link beside it", async () => {
     await render(<Held />);
-    const box = screen.getByRole("checkbox", { name: "I Agree with Terms & Conditions" });
-    expect(box.props.accessibilityState).toMatchObject({ checked: false });
-    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    const box = screen.getByLabelText("I Agree with Terms & Conditions");
+    expect(stands(box)).toMatchObject({ checked: false });
+    expect(boxesIn(screen)).toHaveLength(1);
     const link = screen.getByRole("link", { name: "Terms & Conditions" });
     expect(screen.getAllByRole("link")).toHaveLength(1);
     // Two stops side by side: a link inside the box would be pressed instead of it.
@@ -56,18 +58,18 @@ describe("the one agreement control", () => {
   it("pressing the box ticks it and unticks it; the link only opens the app's page", async () => {
     await render(<Held />);
     await fireEvent.press(screen.getByTestId("check-agreement"));
-    expect(screen.getByTestId("check-agreement").props.accessibilityState).toMatchObject({
+    expect(stands(screen.getByTestId("check-agreement"))).toMatchObject({
       checked: true,
     });
     expect(mockRouter.push).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId("terms-link"));
     expect(mockRouter.push).toHaveBeenCalledTimes(1);
     expect(mockRouter.push).toHaveBeenCalledWith("/account/terms");
-    expect(screen.getByTestId("check-agreement").props.accessibilityState).toMatchObject({
+    expect(stands(screen.getByTestId("check-agreement"))).toMatchObject({
       checked: true,
     });
     await fireEvent.press(screen.getByTestId("check-agreement"));
-    expect(screen.getByTestId("check-agreement").props.accessibilityState).toMatchObject({
+    expect(stands(screen.getByTestId("check-agreement"))).toMatchObject({
       checked: false,
     });
   });
@@ -83,7 +85,7 @@ describe("the one agreement control", () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(mockRouter.push).not.toHaveBeenCalled();
     // Still checked, and still said to be.
-    expect(screen.getByTestId("check-agreement").props.accessibilityState).toMatchObject({
+    expect(stands(screen.getByTestId("check-agreement"))).toMatchObject({
       checked: true,
     });
     await rerender(<TermsCheck checked onChange={onChange} />);
@@ -103,7 +105,9 @@ describe("the one agreement control", () => {
     await render(<Held error={MISSING} />);
     const box = screen.getByTestId("check-agreement");
     expect(box.props.accessibilityLabel).toBe("I Agree with Terms & Conditions");
-    expect(box.props.accessibilityValue).toMatchObject({ text: MISSING });
+    expect(box.props.accessibilityValue).toMatchObject({
+      text: `checkbox, not checked, ${MISSING}`,
+    });
     const drawn = screen.getByTestId("check-agreement-error", { includeHiddenElements: true });
     expect(drawn).toHaveTextContent(MISSING);
     // Seen, and never a second stop that says the same.
@@ -113,7 +117,9 @@ describe("the one agreement control", () => {
     expect(
       screen.queryByTestId("check-agreement-error", { includeHiddenElements: true }),
     ).toBeNull();
-    expect(screen.getByTestId("check-agreement").props.accessibilityValue?.text).toBeUndefined();
+    expect(screen.getByTestId("check-agreement").props.accessibilityValue?.text).toBe(
+      "checkbox, checked",
+    );
   });
 
   it("on Android the reason is part of the box's name", async () => {
@@ -163,7 +169,7 @@ describe("the sentence in every language", () => {
     const end = screen.getByText("zu", { includeHiddenElements: true });
     expect(screen.queryByText("zu")).toBeNull();
     await fireEvent.press(end);
-    expect(screen.getByTestId("check-agreement").props.accessibilityState).toMatchObject({
+    expect(stands(screen.getByTestId("check-agreement"))).toMatchObject({
       checked: true,
     });
   });

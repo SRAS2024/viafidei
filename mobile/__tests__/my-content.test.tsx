@@ -816,7 +816,7 @@ describe("Saved › Prayers & Devotions", () => {
       fireEvent.press(within(empty).getByRole("button", { name: "Add a prayer" })),
     );
     expect(await screen.findByTestId("screen-reminder-edit")).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "The Rosary" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "The Rosary" })).toBeTruthy();
     expect(
       screen.getByRole("switch", {
         name: "Remind me, A notification at this time. Off, the prayer stays in Prayers & Devotions.",
@@ -1075,7 +1075,7 @@ describe("the reminder editor and a novena's nine days (F47)", () => {
     await screen.findByTestId("screen-reminder-edit");
     await act(async () => fireEvent.press(screen.getByTestId("kind-prayer")));
     await act(async () =>
-      fireEvent.press(screen.getByRole("radio", { name: "Divine Mercy Novena" })),
+      fireEvent.press(screen.getByRole("button", { name: "Divine Mercy Novena" })),
     );
     await act(async () => fireEvent.press(screen.getByTestId("reminder-save")));
     const today = todayHere();

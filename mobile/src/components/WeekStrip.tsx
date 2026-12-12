@@ -72,8 +72,8 @@ export function stripOffsetFor(index: number, viewWidth: number, cell: number, g
  * number and a dot in the day's liturgical colour (a ring for white); today ringed in blue,
  * the chosen day a blue square. ‹ and › move a week, as a horizontal swipe on the strip does.
  *
- * For the screen reader the strip is a radio group, "Week of November 29", and each day a
- * radio, "Saturday, December 5, Violet, Today, selected"; the swipe is not offered to it (it
+ * For the screen reader the strip is a radio group, "Week of November 29", and each day one of
+ * its choices, "Saturday, December 5, Violet, Today, selected"; the swipe is not offered to it (it
  * has the buttons). With large text the cells grow to 56 pt and the strip scrolls; the
  * letters are then only in the names, and the strip keeps the chosen day in view (centred
  * where it can be), so a reader who sees the strip sees which day is chosen.

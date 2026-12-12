@@ -29,10 +29,13 @@ import {
   Toggle,
   serifFamilyFor,
 } from "@/components";
+import { loadingA11y, stateInWords } from "@/a11y";
 import { breaksInsideWord, wordsOf } from "@/components/wholeWords";
 import { translate, type Locale, type MessageKey, type Translate } from "@/i18n";
 import { useSettings } from "@/store/settings";
 import { fonts, normalizeLiturgicalColor } from "@/theme/tokens";
+
+import { stands } from "./support/reader";
 
 const tIn = (locale: Locale): Translate =>
   Object.assign(
@@ -79,7 +82,7 @@ describe("Button", () => {
   it("presses and reports busy", async () => {
     const onPress = jest.fn();
     await render(<Button label="Save" onPress={onPress} busy />);
-    expect(screen.getByRole("button", { name: "Save" })).toBeBusy();
+    expect(stands(screen.getByRole("button", { name: "Save" }))).toMatchObject({ busy: true });
   });
 
   it("draws its label uppercase in Inter, as the website's buttons", async () => {
@@ -106,9 +109,9 @@ describe("choice controls", () => {
     );
     // The group is not one stop (its chips are); it names itself for the screen reader.
     expect(screen.getByLabelText("Filters").props.accessibilityRole).toBe("radiogroup");
-    expect(screen.getByRole("radio", { name: "Marian" })).toBeChecked();
-    const daily = screen.getByRole("radio", { name: "Daily, 12" });
-    expect(daily).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Marian" })).toBeSelected();
+    const daily = screen.getByRole("button", { name: "Daily, 12" });
+    expect(daily).not.toBeSelected();
     await fireEvent.press(daily);
     expect(onChange).toHaveBeenCalledWith("daily");
   });
@@ -127,10 +130,11 @@ describe("choice controls", () => {
         ]}
       />,
     );
-    expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
-    await fireEvent.press(screen.getByRole("radio", { name: "Same as phone" }));
+    expect(screen.getByRole("button", { name: "Light" })).toBeSelected();
+    await fireEvent.press(screen.getByRole("button", { name: "Same as phone" }));
     expect(onChange).toHaveBeenCalledWith("system");
-    for (const r of screen.getAllByRole("radio")) expect(minHeightOf(r)).toBeGreaterThanOrEqual(44);
+    for (const r of screen.getAllByRole("button"))
+      expect(minHeightOf(r)).toBeGreaterThanOrEqual(44);
   });
 
   it("the toggle is a switch that says on or off", async () => {
@@ -151,27 +155,27 @@ describe("disclosure", () => {
       </Accordion>,
     );
     const header = screen.getByRole("button", { name: "The Sorrowful Mysteries" });
-    expect(header).toBeCollapsed();
+    expect(stands(header)).toEqual({ expanded: false });
     expect(screen.queryByText("The Agony in the Garden")).toBeNull();
     await fireEvent.press(header);
-    expect(header).toBeExpanded();
+    expect(stands(header)).toEqual({ expanded: true });
     expect(screen.getByText("The Agony in the Garden")).toBeTruthy();
   });
 
-  it("VoiceOver hears 'collapsed' while it is closed, and what a double tap does", async () => {
+  it("VoiceOver hears 'collapsed' and 'expanded' as its value, and what a double tap does", async () => {
     await render(
       <Accordion title="Day 1">
         <RNText>Inside</RNText>
       </Accordion>,
     );
     const row = screen.getByRole("button", { name: "Day 1" });
-    // React Native's iOS side says "expanded" for an open one and nothing for a closed one.
-    expect(row.props.accessibilityState).toMatchObject({ expanded: false });
+    // The state itself is not given on iOS: React Native would say it there, in English.
+    expect(row.props.accessibilityState?.expanded).toBeUndefined();
     expect(row.props.accessibilityValue).toMatchObject({ text: "collapsed" });
     expect(row.props.accessibilityHint).toBe("Opens here, on this page.");
     await act(async () => fireEvent.press(row));
-    expect(row.props.accessibilityState).toMatchObject({ expanded: true });
-    expect(row.props.accessibilityValue?.text).toBeUndefined();
+    expect(row.props.accessibilityState?.expanded).toBeUndefined();
+    expect(row.props.accessibilityValue).toMatchObject({ text: "expanded" });
     expect(row.props.accessibilityHint).toBe("Closes it again.");
   });
 
@@ -187,25 +191,32 @@ describe("disclosure", () => {
   });
 
   it("in the reader's language on iOS; TalkBack takes the state alone (it says collapsed itself)", () => {
-    expect(disclosureA11y(false, tIn("es"), "ios")).toEqual({
-      accessibilityState: { expanded: false },
+    const told = (open: boolean, l: Locale, os: string) => {
+      const given = disclosureA11y(open, tIn(l));
+      return { ...given, ...stateInWords(given, tIn(l), os) };
+    };
+    expect(told(false, "es", "ios")).toMatchObject({
+      accessibilityState: {},
       accessibilityHint: "Se abre aquí, en esta página.",
       accessibilityValue: { text: "contraído" },
     });
-    expect(disclosureA11y(true, tIn("es"), "ios")).toEqual({
-      accessibilityState: { expanded: true },
+    expect(told(true, "es", "ios")).toMatchObject({
+      accessibilityState: {},
       accessibilityHint: "Lo vuelve a cerrar.",
+      accessibilityValue: { text: "expandido" },
     });
-    expect(disclosureA11y(false, tIn("en"), "android")).toEqual({
+    expect(told(false, "en", "android")).toEqual({
       accessibilityState: { expanded: false },
       accessibilityHint: "Opens here, on this page.",
     });
-    // Every language has its own words for all three.
+    // Every language has its own words for all four.
     for (const l of ["fr", "it", "de", "pt", "pl", "la", "tl", "vi", "ko", "zh"] as Locale[]) {
-      const closed = disclosureA11y(false, tIn(l), "ios");
+      const closed = told(false, l, "ios");
+      const open = told(true, l, "ios");
       expect(closed.accessibilityValue?.text).not.toBe("collapsed");
+      expect(open.accessibilityValue?.text).not.toBe("expanded");
       expect(closed.accessibilityHint).not.toBe("Opens here, on this page.");
-      expect(disclosureA11y(true, tIn(l), "ios").accessibilityHint).not.toBe("Closes it again.");
+      expect(open.accessibilityHint).not.toBe("Closes it again.");
     }
   });
 
@@ -233,8 +244,12 @@ describe("a checkbox with an error", () => {
       accessibilityLabel: "I agree.",
       accessibilityValue: undefined,
     });
+    // Its next sentence: no second full stop after a sentence that has one (TalkBack says "dot").
     expect(checkboxA11y("I agree.", "Check this box to continue.", "android")).toEqual({
-      accessibilityLabel: "I agree.. Check this box to continue.",
+      accessibilityLabel: "I agree. Check this box to continue.",
+    });
+    expect(checkboxA11y("I agree", "Check this box to continue.", "android")).toEqual({
+      accessibilityLabel: "I agree. Check this box to continue.",
     });
     expect(checkboxA11y("I agree.", null, "android")).toEqual({ accessibilityLabel: "I agree." });
   });
@@ -342,8 +357,8 @@ describe("rows and cards", () => {
     await render(
       <ListRow title="Latina" role="radio" selected onPress={() => undefined} lang="la" />,
     );
-    const row = screen.getByRole("radio", { name: "Latina" });
-    expect(row).toBeChecked();
+    const row = screen.getByRole("button", { name: "Latina" });
+    expect(row).toBeSelected();
     expect(minHeightOf(row)).toBeGreaterThanOrEqual(44);
   });
 });
@@ -358,11 +373,15 @@ describe("feedback", () => {
     spy.mockRestore();
   });
 
-  it("the skeleton is one busy stop named after what is coming", async () => {
+  it("the skeleton is one stop whose name says what is coming", async () => {
     await render(<Skeleton what="Prayers" testID="sk" />);
     const sk = screen.getByTestId("sk");
     expect(sk.props.accessibilityLabel).toBe("Loading Prayers");
-    expect(sk).toBeBusy();
+    expect(sk.props.accessible).toBe(true);
+    expect(sk.props.accessibilityRole).toBe("progressbar");
+    // Its name says that it is loading: the state besides would be English on iOS.
+    expect(sk.props.accessibilityState).toBeUndefined();
+    expect(loadingA11y("Loading Prayers", "android").accessibilityState).toEqual({ busy: true });
   });
 
   it("the field is labelled, and an error makes it invalid and is spoken", async () => {
@@ -485,11 +504,11 @@ describe("1.2: the website's boxes", () => {
     }
     await render(<Latin />);
     const off = screen.getByRole("togglebutton", { name: "Latin" });
-    expect(off.props.accessibilityState).toMatchObject({ checked: false });
+    expect(stands(off)).toMatchObject({ checked: false });
     const offFill = StyleSheet.flatten(off.props.style).backgroundColor;
     await fireEvent.press(off);
     const on = screen.getByRole("togglebutton", { name: "Latin" });
-    expect(on.props.accessibilityState).toMatchObject({ checked: true });
+    expect(stands(on)).toMatchObject({ checked: true });
     expect(StyleSheet.flatten(on.props.style).backgroundColor).not.toBe(offFill);
   });
 
@@ -497,7 +516,7 @@ describe("1.2: the website's boxes", () => {
     const press = jest.fn();
     await render(<Box label="Download for offline" busy onPress={press} />);
     const b = screen.getByRole("button", { name: "Download for offline" });
-    expect(b.props.accessibilityState).toMatchObject({ busy: true, disabled: true });
+    expect(stands(b)).toMatchObject({ busy: true, disabled: true });
     await fireEvent.press(b);
     expect(press).not.toHaveBeenCalled();
   });
@@ -635,7 +654,7 @@ describe("1.2: the website's boxes", () => {
       expect(screen.getByText("ulubionych").props.numberOfLines).toBe(1);
       // Still one control with its whole name and state.
       const off = screen.getByRole("togglebutton", { name: "Do ulubionych" });
-      expect(off.props.accessibilityState).toMatchObject({ checked: false });
+      expect(stands(off)).toMatchObject({ checked: false });
       // New words are drawn as one text again until their own lines are seen.
       await fireEvent.press(off);
       expect(screen.getByText("W ulubionych")).toBeTruthy();
@@ -715,8 +734,8 @@ describe("1.2: the website's boxes", () => {
       await fireEvent(screen.getByText("Personnelles"), "textLayout", laidOut("Personnell", "es"));
       expect(direction()).toBe("column");
       // Full width each, the same choices, and each can still be chosen.
-      expect(screen.getByRole("radio", { name: "Sacrements" })).toBeChecked();
-      await fireEvent.press(screen.getByRole("radio", { name: "Personnelles" }));
+      expect(screen.getByRole("button", { name: "Sacrements" })).toBeSelected();
+      await fireEvent.press(screen.getByRole("button", { name: "Personnelles" }));
       expect(onChange).toHaveBeenCalledWith("three");
       const wide = { width: 874, height: 402, scale: 3, fontScale: 1.1 };
       await act(async () => Dimensions.set({ window: wide, screen: wide }));
@@ -744,7 +763,7 @@ describe("1.2: the website's boxes", () => {
       expect(word.props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true });
       // The other one fits at the reader's size, and both keep their names.
       expect(screen.getByText("Personales").props.numberOfLines).toBeUndefined();
-      expect(screen.getByRole("radio", { name: "Sacramentos" })).toBeChecked();
+      expect(screen.getByRole("button", { name: "Sacramentos" })).toBeSelected();
     });
 
     it("never a hyphen inserted inside a word (Android): the label watches its own lines", async () => {

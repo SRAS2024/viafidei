@@ -24,6 +24,8 @@ import SignUpScreen, {
   verifyAfterEntry,
 } from "../app/account/sign-up";
 
+import { boxesIn, stands } from "./support/reader";
+
 type Registration = {
   email: string;
   password: string;
@@ -223,8 +225,7 @@ function nothingLost() {
 }
 const submit = () => screen.getByTestId("sign-up-submit");
 const box = () => screen.getByTestId("check-agreement");
-const isChecked = (id: string) =>
-  (screen.getByTestId(id).props.accessibilityState as { checked: boolean }).checked;
+const isChecked = (id: string) => stands(screen.getByTestId(id)).checked;
 const idOf = (node: unknown) => (node as { props: { testID?: string } } | null)?.props.testID;
 
 let said: jest.SpyInstance;
@@ -303,8 +304,8 @@ describe("one page", () => {
   it("the agreement is one empty box with its sentence, and its words open the terms over the form", async () => {
     await open();
     await type("sign-up-first", "Emma");
-    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
-    expect(screen.getByRole("checkbox", { name: "I Agree with Terms & Conditions" })).toBe(box());
+    expect(boxesIn(screen)).toHaveLength(1);
+    expect(screen.getByLabelText("I Agree with Terms & Conditions")).toBe(box());
     expect(isChecked("check-agreement")).toBe(false);
     await fireEvent.press(screen.getByRole("link", { name: "Terms & Conditions" }));
     expect(mockRouter.push).toHaveBeenCalledWith("/account/terms");
@@ -421,7 +422,7 @@ describe("the account is made", () => {
     // 2.9 s after the page opened and asked for it.
     await pass(2200);
     expect(mockServer.registrations).toHaveLength(0);
-    expect(submit().props.accessibilityState).toMatchObject({ busy: true, disabled: true });
+    expect(stands(submit())).toMatchObject({ busy: true, disabled: true });
     await pass(600);
     expect(mockServer.registrations).toHaveLength(1);
   });
@@ -448,7 +449,7 @@ describe("the account is made", () => {
     await pass(0);
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
     // Nor does a press on the page while it goes: the account is made.
-    expect(submit().props.accessibilityState).toMatchObject({ busy: true, disabled: true });
+    expect(stands(submit())).toMatchObject({ busy: true, disabled: true });
     await create();
     expect(mockServer.registrations).toHaveLength(1);
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
@@ -493,7 +494,7 @@ describe("an answer that is missing or wrong takes the cursor and says why with 
       en("account.error.placeholderName"),
     );
     expect(screen.getByTestId("sign-up-last").props.accessibilityLabel).toBe("Last name");
-    expect(box().props.accessibilityValue?.text).toBeUndefined();
+    expect(box().props.accessibilityValue?.text).toBe("checkbox, not checked");
   });
 
   it("month and year of birth not chosen", async () => {
@@ -518,7 +519,9 @@ describe("an answer that is missing or wrong takes the cursor and says why with 
     await fill({ agree: false });
     moved.mockClear();
     await press("sign-up-submit");
-    expect(box().props.accessibilityValue).toMatchObject({ text: "Check this box to continue." });
+    expect(box().props.accessibilityValue).toMatchObject({
+      text: "checkbox, not checked, Check this box to continue.",
+    });
     expect(
       screen.getByTestId("check-agreement-error", { includeHiddenElements: true }),
     ).toHaveTextContent("Check this box to continue.");
@@ -574,7 +577,9 @@ describe("the Terms & Conditions behind the box", () => {
     const words =
       "The Terms & Conditions were updated while this page was open. Please agree to them again.";
     expect(isChecked("check-agreement")).toBe(false);
-    expect(box().props.accessibilityValue).toMatchObject({ text: words });
+    expect(box().props.accessibilityValue).toMatchObject({
+      text: `checkbox, not checked, ${words}`,
+    });
     expect(focused()).toEqual(["check-agreement"]);
     expect(heard()).toEqual([]);
     nothingLost();
@@ -618,7 +623,9 @@ describe("the Terms & Conditions behind the box", () => {
     await create();
     expect(mockServer.registrations).toHaveLength(1);
     expect(isChecked("check-agreement")).toBe(false);
-    expect(box().props.accessibilityValue).toMatchObject({ text: en("account.agreementChanged") });
+    expect(box().props.accessibilityValue).toMatchObject({
+      text: `checkbox, not checked, ${en("account.agreementChanged")}`,
+    });
     expect(screen.queryByTestId("sign-up-error")).toBeNull();
     nothingLost();
     await press("check-agreement");
@@ -688,7 +695,7 @@ describe("what the server refuses", () => {
     expect(heard()).toEqual([en(key)]);
     nothingLost();
     expect(isChecked("check-agreement")).toBe(true);
-    expect(submit().props.accessibilityState).toMatchObject({ busy: false, disabled: false });
+    expect(stands(submit())).toEqual({ disabled: false });
     await create();
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
@@ -868,7 +875,7 @@ describe("the age question (nothing about it is stored)", () => {
     moved.mockClear();
     await create();
     expect(screen.getByTestId("check-guardian").props.accessibilityValue).toMatchObject({
-      text: MISSING,
+      text: `checkbox, not checked, ${MISSING}`,
     });
     expect(screen.getByTestId("check-guardian-error")).toHaveTextContent(MISSING);
     expect(focused()).toEqual(["check-guardian"]);
@@ -922,7 +929,7 @@ describe("the age question (nothing about it is stored)", () => {
     await create();
     expect(screen.getByTestId("guardian-note")).toHaveTextContent(PARENT);
     expect(screen.getByTestId("check-guardian").props.accessibilityValue).toMatchObject({
-      text: MISSING,
+      text: `checkbox, not checked, ${MISSING}`,
     });
     expect(focused()).toEqual(["check-guardian"]);
     nothingLost();

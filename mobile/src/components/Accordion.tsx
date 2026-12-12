@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Easing, LayoutAnimation, Platform, View } from "react-native";
+import { Animated, Easing, LayoutAnimation, View } from "react-native";
 
-import { spoken, useReduceMotion } from "@/a11y";
+import { spoken, spokenTogether, useReduceMotion } from "@/a11y";
 import { useT, type Translate } from "@/i18n";
 import { useTheme } from "@/theme";
 import { motion, siteRadius, size, space } from "@/theme/tokens";
@@ -11,18 +11,15 @@ import { Icon } from "./Icon";
 import { Text } from "./Text";
 
 /**
- * Pure and tested: what a fold-out tells the screen reader. Both platforms get the expanded
- * state: TalkBack says "collapsed" / "expanded" from it (and offers Expand / Collapse), and
- * VoiceOver hears "expanded" from React Native, which says nothing while it is closed, so
- * on iOS a closed one carries "collapsed" as its value, in the app's language. The hint says
- * what a double tap does, so a fold-out that is a heading (no button trait) still says it
- * opens.
+ * Pure and tested: what a fold-out tells the screen reader. Its state is said as "collapsed" or
+ * "expanded": by TalkBack itself (which also offers Expand / Collapse), and to VoiceOver in the
+ * app's words (Focusable). The hint says what a double tap does, so a fold-out that is a heading
+ * (no button trait) still says it opens.
  */
-export function disclosureA11y(open: boolean, t: Translate, os: string = Platform.OS) {
+export function disclosureA11y(open: boolean, t: Translate) {
   return {
     accessibilityState: { expanded: open },
     accessibilityHint: open ? t("a11y.closeHint") : t("a11y.openHint"),
-    ...(os === "ios" && !open ? { accessibilityValue: { text: t("a11y.collapsed") } } : {}),
   };
 }
 
@@ -124,7 +121,7 @@ export function Accordion({
       <Focusable
         testID={testID}
         accessibilityRole={role}
-        accessibilityLabel={note ? spoken(`${name}. ${note}`) : name}
+        accessibilityLabel={note ? spoken(spokenTogether(name, note)) : name}
         accessibilityLanguage={lang}
         {...disclosureA11y(open, t)}
         onPress={() => {

@@ -81,13 +81,6 @@ export function searchQuery(
   return { q, filter: filter ?? undefined, pageSize };
 }
 
-/** Pure and tested: two things said as one announcement, each its own sentence. */
-export function spokenTogether(first: string, second: string | null): string {
-  if (!second) return first;
-  if (/[。！？]$/u.test(first)) return `${first}${second}`;
-  return /[.!?…]$/u.test(first) ? `${first} ${second}` : `${first}. ${second}`;
-}
-
 /**
  * Pure and tested: the keyboard comes up when the search was opened to type (the Explore
  * header's search bar sends focus=1, as does a plain "/search"); a link that already carries

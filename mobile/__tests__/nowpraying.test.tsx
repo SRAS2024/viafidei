@@ -267,7 +267,7 @@ describe("the in-page player", () => {
     const sheet = screen.getByTestId("pray-along-sheet");
     expect(screen.getByLabelText("Speed").props.accessibilityRole).toBe("radiogroup");
     expect(screen.getByLabelText("Voice").props.accessibilityRole).toBe("radiogroup");
-    expect(screen.getByRole("radio", { name: "1×" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "1×" })).toBeSelected();
     await act(async () => sheet.props.onAccessibilityEscape());
     expect(screen.queryByTestId("pray-along-sheet")).toBeNull();
   });

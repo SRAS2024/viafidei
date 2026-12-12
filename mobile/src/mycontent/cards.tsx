@@ -1,4 +1,4 @@
-import { announce } from "@/a11y";
+import { announce, spokenTogether } from "@/a11y";
 import type { ItemType } from "@/api/types";
 import { askFirst, Button } from "@/components";
 import { translate, useLocale, useT, type Locale } from "@/i18n";
@@ -55,7 +55,7 @@ export function FavoriteCard({ f }: { f: Favorite }) {
         testID={`favorite-withdrawn-${f.type}-${f.slug}`}
         focusRef={removal.ref}
         title={f.title}
-        spokenLabel={`${f.title}. ${line}`}
+        spokenLabel={spokenTogether(f.title, line)}
         spokenValue=""
         lines={[line]}
         actions={[{ name: "remove", label: t("site:profile.saved.remove"), onPress: remove }]}

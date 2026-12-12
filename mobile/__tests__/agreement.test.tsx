@@ -9,6 +9,8 @@ import {
 } from "@/account/agreementPrompt";
 import { LegalText } from "@/screens/LegalText";
 
+import { stands } from "./support/reader";
+
 const BODY = [
   "# Via Fidei Agreement",
   "",
@@ -108,19 +110,19 @@ describe("the full Agreement in the apps", () => {
     expect(giving.props.accessibilityLabel).toBe(
       "Part 3. Giving. Applies only to gifts made on the website",
     );
-    expect(giving.props.accessibilityState).toMatchObject({ expanded: false });
+    expect(stands(giving)).toMatchObject({ expanded: false });
     // VoiceOver: "…, collapsed, heading. Opens here, on this page." (finding F1).
     expect(giving.props.accessibilityValue).toMatchObject({ text: "collapsed" });
     expect(giving.props.accessibilityHint).toBe("Opens here, on this page.");
     expect(screen.queryByText("A gift is a voluntary payment.")).toBeNull();
     await act(async () => fireEvent.press(giving));
     expect(screen.getByText("A gift is a voluntary payment.")).toBeTruthy();
-    expect(screen.getByTestId("agreement-part-giving").props.accessibilityState).toMatchObject({
+    expect(stands(screen.getByTestId("agreement-part-giving"))).toMatchObject({
       expanded: true,
     });
-    expect(
-      screen.getByTestId("agreement-part-giving").props.accessibilityValue?.text,
-    ).toBeUndefined();
+    expect(screen.getByTestId("agreement-part-giving").props.accessibilityValue?.text).toBe(
+      "expanded",
+    );
     expect(screen.getByTestId("agreement-part-giving").props.accessibilityHint).toBe(
       "Closes it again.",
     );

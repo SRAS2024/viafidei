@@ -39,6 +39,8 @@ import { heldForAgreement } from "@/sync/account";
 
 import { pressOf } from "./support/app";
 
+import { stands } from "./support/reader";
+
 jest.mock("expo-router", () => {
   const React = jest.requireActual("react");
   return {
@@ -216,7 +218,7 @@ describe("a checkbox that can only be read", () => {
         <Checkbox testID="open" label="Water" checked onChange={onChange} />
       </>,
     );
-    expect(screen.getByTestId("read").props.accessibilityState).toMatchObject({
+    expect(stands(screen.getByTestId("read"))).toMatchObject({
       checked: true,
       disabled: true,
     });

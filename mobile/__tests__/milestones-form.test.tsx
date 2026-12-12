@@ -19,6 +19,7 @@ import { useAccount } from "@/store/account";
 import { forgetMilestones, useMilestones } from "@/store/milestones";
 import { useSettings } from "@/store/settings";
 import { BROKEN, MilestonesServer, OFFLINE, OLDER, TOO_MANY } from "./milestonesServer";
+import { stands } from "./support/reader";
 
 let mockServer: MilestonesServer;
 jest.mock("@/api/index", () => jest.requireActual("./milestonesServer").apiOf(() => mockServer));
@@ -198,7 +199,7 @@ describe("Save", () => {
     await settle(2000);
     expect(heard).toEqual(["focus:milestone-add", "said:“My wedding” has been recorded."]);
     // Still on Personal, with the new one there.
-    expect(screen.getByTestId("milestones-kind-personal")).toBeChecked();
+    expect(screen.getByTestId("milestones-kind-personal")).toBeSelected();
     expect(cards()).toEqual(["My wedding, At Saint Rita,\nin May."]);
     expect(mockServer.items).toMatchObject([
       { tier: "personal", title: "My wedding", description: "At Saint Rita,\nin May." },
@@ -294,7 +295,7 @@ describe("Save", () => {
       press();
     });
     expect(posts()).toBe(1);
-    expect(screen.getByTestId("milestone-save")).toBeBusy();
+    expect(stands(screen.getByTestId("milestone-save"))).toMatchObject({ busy: true });
     expect(field("title").props.editable).toBe(false);
     expect(field("description").props.editable).toBe(false);
     await arrive();
@@ -338,7 +339,7 @@ describe("Save", () => {
     await type("My wedding");
     await pressSave();
     await at(r, LIST);
-    expect(screen.getByTestId("milestones-kind-personal")).toBeChecked();
+    expect(screen.getByTestId("milestones-kind-personal")).toBeSelected();
     expect(cards()).toEqual(["My wedding"]);
     expect(screen.queryByTestId("screen-milestone-new")).toBeNull();
     // Back from there is Profile, as always.

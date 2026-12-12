@@ -29,6 +29,7 @@ import { useAccount } from "@/store/account";
 import { forgetMilestones, useMilestones } from "@/store/milestones";
 import { useSettings } from "@/store/settings";
 import { BROKEN, MilestonesServer, OFFLINE, OLDER, TOO_MANY } from "./milestonesServer";
+import { choicesIn, stands } from "./support/reader";
 
 let mockServer: MilestonesServer;
 jest.mock("@/api/index", () => jest.requireActual("./milestonesServer").apiOf(() => mockServer));
@@ -202,9 +203,9 @@ describe("the page", () => {
       accessibilityRole: "radiogroup",
       accessibilityLabel: "Milestones to show",
     });
-    expect(within(toggle).getByRole("radio", { name: "Sacraments" })).toBeChecked();
+    expect(within(toggle).getByRole("button", { name: "Sacraments" })).toBeSelected();
     expect(StyleSheet.flatten(toggle.props.style).flexDirection).toBe("row");
-    for (const radio of within(toggle).getAllByRole("radio")) {
+    for (const radio of within(toggle).getAllByRole("button")) {
       expect(StyleSheet.flatten(radio.props.style)).toMatchObject({ flexGrow: 1, flexBasis: 0 });
       expect(StyleSheet.flatten(radio.props.style).minHeight).toBeGreaterThanOrEqual(44);
     }
@@ -221,7 +222,7 @@ describe("the page", () => {
     await open();
     heard = [];
     await choose("spiritual");
-    expect(screen.getByRole("radio", { name: "Spiritual" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Spiritual" })).toBeSelected();
     expect(rows()).toEqual(SPIRITUAL);
     await choose("personal");
     expect(rows()).toEqual([]);
@@ -310,7 +311,7 @@ describe("recording with one press", () => {
     const arrive = slow();
     await fireEvent.press(row("baptism"));
     // Under way: the row says so and takes no second press.
-    expect(row("baptism")).toBeBusy();
+    expect(stands(row("baptism"))).toMatchObject({ busy: true });
     expect(row("baptism")).toBeDisabled();
     expect(screen.getByTestId("preset-baptism-busy", { includeHiddenElements: true })).toBeTruthy();
     expect(rows()).toEqual(SACRAMENTS);
@@ -398,8 +399,8 @@ describe("recording with one press", () => {
     let arrive = slow();
     await fireEvent.press(screen.getByTestId("preset-baptism-retry"));
     // Under way: the button is busy where it stands, and so is the row.
-    expect(screen.getByTestId("preset-baptism-retry")).toBeBusy();
-    expect(row("baptism")).toBeBusy();
+    expect(stands(screen.getByTestId("preset-baptism-retry"))).toMatchObject({ busy: true });
+    expect(stands(row("baptism"))).toMatchObject({ busy: true });
     await arrive();
     await settle(2000);
     expect(heard).toEqual([`said:${words}`]);
@@ -771,7 +772,7 @@ describe("Remove", () => {
     heard = [];
     const arrive = slow();
     await fireEvent.press(screen.getByTestId("milestone-m1-retry"));
-    expect(screen.getByTestId("milestone-m1-retry")).toBeBusy();
+    expect(stands(screen.getByTestId("milestone-m1-retry"))).toMatchObject({ busy: true });
     await arrive();
     await settle(2000);
     expect(alert).toHaveBeenCalledTimes(1);
@@ -968,8 +969,8 @@ describe("large text, long words, tablets", () => {
     await fireEvent(choice, "textLayout", lines(word.slice(0, 9), word.slice(9)));
     expect(direction()).toBe("column");
     // Still the same three choices, the same one chosen.
-    expect(screen.getAllByRole("radio")).toHaveLength(3);
-    expect(screen.getByTestId("milestones-kind-sacrament")).toBeChecked();
+    expect(choicesIn(screen)).toHaveLength(3);
+    expect(screen.getByTestId("milestones-kind-sacrament")).toBeSelected();
   });
 
   it.each([

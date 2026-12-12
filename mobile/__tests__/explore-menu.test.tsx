@@ -26,6 +26,8 @@ import ExploreLayout, * as exploreLayout from "../app/(tabs)/(explore)/_layout";
 import ExploreMenu from "../app/(tabs)/(explore)/menu";
 import MenuTypePage from "../app/(tabs)/(explore)/menu/[group]";
 
+import { stands } from "./support/reader";
+
 const StackLayout = () => <Stack screenOptions={{ headerShown: false }} />;
 
 /** Explore's main page and the pages a menu opens, with Explore's header (stand-ins). */
@@ -296,7 +298,7 @@ describe("a content type's page (M2.2)", () => {
     expect(screen.queryByRole("button", { name: "Open menu" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Close menu" })).toBeNull();
     // The magnifier alone until it is pressed (Q1).
-    expect(screen.getByTestId("header-search").props.accessibilityState).toEqual({
+    expect(stands(screen.getByTestId("header-search"))).toEqual({
       expanded: false,
     });
     expect(screen.queryByTestId("header-search-input")).toBeNull();

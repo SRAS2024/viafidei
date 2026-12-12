@@ -266,7 +266,7 @@ describe("the Rosary's page", () => {
     expect(screen.queryByText("Steps")).toBeNull();
     expect(screen.getByText(`1 paso · Unos 20${NB}minutos`)).toBeTruthy();
     // The other set: its name on the chip, its sentence, and the pray-along that prays it.
-    await fireEvent.press(screen.getByRole("radio", { name: "Misterios gloriosos" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Misterios gloriosos" }));
     expect(
       screen.getByText("Los misterios gloriosos se rezan los domingos y los miércoles."),
     ).toBeTruthy();
@@ -293,7 +293,7 @@ describe("the Rosary's page", () => {
     expect(
       await screen.findByText("The Joyful Mysteries are prayed on Mondays and Saturdays."),
     ).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Joyful Mysteries (today)" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Joyful Mysteries (today)" })).toBeSelected();
     expect(screen.getByText("1 step · About 20 minutes")).toBeTruthy();
     expect(screen.getByText("The Annunciation").props.accessibilityLanguage).toBeUndefined();
   });
@@ -326,7 +326,7 @@ describe("the saints in Korean", () => {
     expect(filter.props.accessibilityLabel).not.toMatch(/Martyrs|Apostles|All/);
     await fireEvent.press(filter);
     const martyrs = translate("ko", "filter.saints.martyrs");
-    expect(await screen.findByRole("radio", { name: new RegExp(martyrs) })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: new RegExp(martyrs) })).toBeTruthy();
     expect(screen.queryByText("Martyrs")).toBeNull();
     expect(screen.getByText("1,200")).toBeTruthy();
   });

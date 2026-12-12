@@ -1,5 +1,6 @@
 import { useWindowDimensions, View } from "react-native";
 
+import { loadingA11y } from "@/a11y";
 import { useApiResource, type ResourceState } from "@/api/hooks";
 import type { ItemDetail, ItemSummary, Today } from "@/api/types";
 import type { PrayAlongTarget } from "@/audio";
@@ -260,10 +261,7 @@ export function DayBodySkeleton({ what, inset = space.gutter }: { what: string; 
   return (
     <View
       testID="day-skeleton"
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={t("loading.what", { what })}
-      aria-busy
+      {...loadingA11y(t("loading.what", { what }))}
       style={{ paddingHorizontal: inset, paddingTop: space.wide, gap: space.close }}
     >
       <View style={{ paddingBottom: space.tight }}>{line("24%", "label")}</View>
