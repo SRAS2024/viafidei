@@ -143,13 +143,50 @@ export function skipBootForTests(): void {
 export async function bootAccount(): Promise<void> {
   if (booted) return;
   booted = true;
-  const api = getAccountApi();
-  setAccountApi(api);
+  setAccountApi(getAccountApi());
   setOnSignedOut(loginEnded);
-  if (!(await getSession().signedIn())) {
-    if (useAccount.getState().user) forgetAccountHere();
+  const here = await loginHere();
+  if (here) {
+    await learnWhoIsHere();
+    startAccountSync();
     return;
   }
+  if (!useAccount.getState().user) return;
+  if (here === false) return forgetAccountHere();
+  // Not known yet, as offline: the saved name is drawn, and what is changed here waits.
+  startAccountSync();
+  void lookAgain();
+}
+
+/** Whether the Keychain has a login; null while it cannot be read. */
+const loginHere = () =>
+  getSession()
+    .signedIn()
+    .catch(() => null);
+
+const LOOK_AGAIN_MS = [3000, 10_000, 30_000, 60_000];
+
+/**
+ * A launch that could not read the Keychain goes on from there once it can. Nothing is forgotten
+ * until then, however long it takes: each call of the member's reads it again, and Log out and
+ * Log in work all the same.
+ */
+async function lookAgain(): Promise<void> {
+  for (const ms of LOOK_AGAIN_MS) {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    if (!useAccount.getState().user) return;
+    const here = await loginHere();
+    if (here === null) continue;
+    // Nobody: the session has said so, and the phone has forgotten the account (loginEnded).
+    if (!here) return;
+    await learnWhoIsHere();
+    syncNow();
+    return;
+  }
+}
+
+async function learnWhoIsHere(): Promise<void> {
+  const api = getAccountApi();
   try {
     const me = await api.me();
     if (me?.user) {
@@ -161,7 +198,6 @@ export async function bootAccount(): Promise<void> {
     // Offline: the saved name is drawn; a refused token already signed the phone out.
     if (e instanceof ApiError && e.status === 401) forgetAccountHere();
   }
-  startAccountSync();
 }
 
 /** Somebody signs in here: what was the last member's, or about the last login, goes first. */
@@ -264,7 +300,7 @@ function markVerifiedHere(): void {
  */
 export async function verifyEmailLink(token: string): Promise<void> {
   const api = getAccountApi();
-  const signedIn = Boolean(useAccount.getState().user) && (await getSession().signedIn());
+  const signedIn = Boolean(useAccount.getState().user && (await loginHere()));
   let res: { user: VerifiedUser | null };
   try {
     res = await api.verifyEmailLink(token, signedIn);
@@ -341,7 +377,7 @@ export function signOut(line: MessageKey | null = null): Promise<void> {
 async function loginIsOver(e: unknown, id: string | null): Promise<boolean> {
   if (!(e instanceof ApiError) || e.status !== 401 || e.reason === "wrong_password") return false;
   if ((useAccount.getState().user?.id ?? null) !== id) return true;
-  return !(await getSession().signedIn());
+  return (await loginHere()) === false;
 }
 
 /**

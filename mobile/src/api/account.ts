@@ -444,7 +444,8 @@ export class AccountApi {
    * same, and a request that is on its way goes on by itself, in the name of this login only.
    */
   async logout(): Promise<void> {
-    if (await this.session.signedIn()) {
+    // While that cannot be read, the server is asked all the same.
+    if (await this.session.signedIn().catch(() => true)) {
       // Offline or already ended: the phone forgets the tokens either way.
       const asked = this.client.send("POST", "/auth/logout", undefined, { auth: true });
       await atMost(LOGOUT_WAITS_MS, asked);
