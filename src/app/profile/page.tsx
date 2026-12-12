@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { changesToTell, termsNoticeAccount } from "@/lib/legal/changes";
 import { requireAgreementForPage } from "@/lib/legal/web-gate";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
@@ -12,6 +13,7 @@ import {
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { ProfileBadgeStrip } from "@/components/profile/ProfileBadgeStrip";
 import { UnverifiedEmailNotice } from "@/components/profile/UnverifiedEmailNotice";
+import { TermsUpdateNotice } from "@/components/legal/TermsUpdateNotice";
 import { prisma } from "@/lib/db/client";
 import { logPageError } from "@/lib/observability/page-errors";
 import { logoutAction } from "@/app/_actions/auth";
@@ -23,6 +25,9 @@ export async function generateMetadata() {
   const { t } = await getTranslator();
   return { title: t("profile.title") };
 }
+
+/** The page's heading, where focus goes when the notice above it closes. */
+const NAME_ID = "profile-name";
 
 const EMPTY_COUNTS: ProfileCounts = {
   journalCount: 0,
@@ -49,8 +54,11 @@ export default async function ProfilePage() {
     logPageError({ route: "/profile", entityType: "User", error: err });
   }
   if (!user) redirect("/login?next=/profile");
-  await requireAgreementForPage(user.id, "/profile");
-  const { t } = await getTranslator();
+  const standing = await requireAgreementForPage(user.id, "/profile");
+  const { t, locale } = await getTranslator();
+  // Versions of the Terms & Conditions published since the one this member agreed to, none
+  // of which asks them to agree again: told once, in a notice (Agreement section 23).
+  const termsChanges = await changesToTell(standing, locale);
 
   let counts: ProfileCounts = EMPTY_COUNTS;
   let favoriteJournalCount = 0;
@@ -139,6 +147,19 @@ export default async function ProfilePage() {
           />
         </div>
       ) : null}
+      {termsChanges.length > 0 ? (
+        <TermsUpdateNotice
+          account={termsNoticeAccount(user.id)}
+          changes={termsChanges}
+          locale={locale}
+          focusId={NAME_ID}
+          labels={{
+            title: t("terms.updatedTitle"),
+            read: t("terms.notice.read"),
+            ok: t("terms.notice.ok"),
+          }}
+        />
+      ) : null}
       <section className="vf-profile-hero">
         <ProfileAvatar
           initials={initials || "VF"}
@@ -153,7 +174,9 @@ export default async function ProfilePage() {
             tooLarge: t("profile.avatar.tooLarge"),
           }}
         />
-        <h1 className="vf-page-hero-title">{`${user.firstName} ${user.lastName}`}</h1>
+        <h1 id={NAME_ID} tabIndex={-1} data-focus-landing="" className="vf-page-hero-title">
+          {`${user.firstName} ${user.lastName}`}
+        </h1>
         <p className="vf-profile-email">{user.email}</p>
         <ProfileBadgeStrip
           badges={badges.map((b) => ({
