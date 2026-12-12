@@ -30,7 +30,7 @@ Priez chaque jour avec l'Église : les lectures de la messe et les saints du jou
 Via Fidei, « la voie de la foi », est un compagnon paisible pour prier et découvrir la foi catholique. Tout y est présenté simplement, sans bruit ni distraction, pour prier, apprendre et revenir chaque jour.
 
 QUATRE ONGLETS
-• Explorer : la page d'accueil du site, avec toutes les parties de Via Fidei dans son menu
+• Explorer : la célébration, les lectures et les saints du jour, avec toutes les parties de Via Fidei dans son menu
 • Ma paroisse : le site de votre paroisse, dans l'app
 • Enregistrés : vos prières et dévotions avec leurs rappels, lectures enregistrées, saints, sacrements et journaux
 • Profil : vos objectifs, vos étapes et votre série de prières, avec vos paramètres et votre compte
@@ -111,7 +111,7 @@ Prières catholiques, saints, lectures de la messe, neuvaines et paroisses.
 Via Fidei, « la voie de la foi », est un compagnon paisible pour prier et découvrir la foi catholique. Tout y est présenté simplement, sans bruit ni distraction, pour prier, apprendre et revenir chaque jour.
 
 QUATRE ONGLETS
-• Explorer : la page d'accueil du site, avec toutes les parties de Via Fidei dans son menu
+• Explorer : la célébration, les lectures et les saints du jour, avec toutes les parties de Via Fidei dans son menu
 • Ma paroisse : le site de votre paroisse, dans l'app
 • Enregistrés : vos prières et dévotions avec leurs rappels, lectures enregistrées, saints, sacrements et journaux
 • Profil : vos objectifs, vos étapes et votre série de prières, avec vos paramètres et votre compte

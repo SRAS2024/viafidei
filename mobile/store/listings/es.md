@@ -31,7 +31,7 @@ Reza con la Iglesia cada día: las lecturas de la Misa y los santos del día, m�
 Via Fidei, «el camino de la fe», es un compañero sereno para rezar y conocer la fe católica. Todo está presentado con claridad, sin ruido ni distracciones, para que puedas rezar, aprender y volver cada día.
 
 CUATRO PESTAÑAS
-• Explorar: la página de inicio del sitio web, con todas las partes de Via Fidei en su menú
+• Explorar: la celebración, las lecturas y los santos del día, con todas las partes de Via Fidei en su menú
 • Mi parroquia: el propio sitio web de tu parroquia, dentro de la app
 • Guardados: tus oraciones y devociones con sus recordatorios, lecturas guardadas, santos, sacramentos y diarios
 • Perfil: tus metas, tus hitos y tu racha de oración, con tus ajustes y tu cuenta
@@ -112,7 +112,7 @@ Oraciones católicas, santos, lecturas de la Misa, novenas y parroquias.
 Via Fidei, «el camino de la fe», es un compañero sereno para rezar y conocer la fe católica. Todo está presentado con claridad, sin ruido ni distracciones, para que puedas rezar, aprender y volver cada día.
 
 CUATRO PESTAÑAS
-• Explorar: la página de inicio del sitio web, con todas las partes de Via Fidei en su menú
+• Explorar: la celebración, las lecturas y los santos del día, con todas las partes de Via Fidei en su menú
 • Mi parroquia: el propio sitio web de tu parroquia, dentro de la app
 • Guardados: tus oraciones y devociones con sus recordatorios, lecturas guardadas, santos, sacramentos y diarios
 • Perfil: tus metas, tus hitos y tu racha de oración, con tus ajustes y tu cuenta

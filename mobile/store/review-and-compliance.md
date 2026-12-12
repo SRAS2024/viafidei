@@ -89,12 +89,12 @@ either store, so everything of 1.3.1 is new in 1.4.0.
   owner's recording on an iPhone 17 (TestFlight, 1.3.1 (8)) and the short part from 1.4.0 in the iOS Simulator.
   Nothing on it may call the recording 1.4. If only one part is attached, change that paragraph.
 - **1.4 notes.** Notes for the reviewer (paste; replace nothing, the credentials go in their own fields). At
-  most 4,000 bytes; this text is 3,952:
+  most 4,000 bytes; this text is 3,925:
 
 ```text
-Via Fidei is a free Catholic companion: the day's liturgical celebration and Mass readings, more than 1,000 prayers, saints, guides, novenas, a worldwide parish directory, reminders, offline downloads and pray-along audio. It has four tabs: Explore (the etviafidei.com home page, with every section in its menu), My Parish (the chosen parish's own website), Saved (prayers and devotions with their reminders, saved readings, saints, sacraments and journals) and Profile (photo, name and prayer streak, then Goals, Milestones, Profile settings, Account management and Log out).
+Via Fidei is a free Catholic companion: the day's liturgical celebration and Mass readings, more than 1,000 prayers, saints, guides, novenas, a worldwide parish directory, reminders, offline downloads and pray-along audio. It has four tabs: Explore (the day, with every section in its menu), My Parish (the chosen parish's own website), Saved (prayers and devotions with their reminders, saved readings, saints, sacraments and journals) and Profile (photo, name and prayer streak, then Goals, Milestones, Profile settings, Account management and Log out). Every page is native except the parish's website.
 
-Sign-in is required: the app opens on Log in and Create account. Please use the demo account in the sign-in fields. The account is free and is what the app is built around: it keeps the person's goals, milestones, prayer streak, favorites, journals, saved readings, My Parish and settings on all their devices; goals, milestones, favorites, journals and settings are also on the website, etviafidei.com. If a Terms & Conditions page appears after Log in, check I Agree with Terms & Conditions, then Continue; it is asked once.
+Sign-in is required: the app opens on Log in and Create account. Please use the demo account in the sign-in fields. The account is free and is what the app is built around: it keeps the person's goals, milestones, favorites, journals and settings the same on all their devices and on the website, etviafidei.com, and their prayer streak, saved readings and My Parish on all their devices. If a Terms & Conditions page appears after Log in, check I Agree with Terms & Conditions, then Continue; it is asked once.
 
 First entry, after Log in: the app explains, then asks for approximate location and for notifications (reminders on the device). Refusing either changes nothing else and is never asked again.
 
@@ -106,7 +106,7 @@ Attached video: an account deleted and made again on an iPhone 17 with TestFligh
 
 Prayer streak: it shows under the name from the second day in a row the person prays, so a new account does not show it. Log out of every device: Profile > Profile settings.
 
-My Parish shows only the chosen parish's own website, locked to that site. Every other site, every giving page and every download opens in the browser, and email and phone links in their own apps, always outside Via Fidei. To see it: the My Parish tab > Parishes near me > choose a parish > Set as my parish.
+My Parish shows only the chosen parish's own website, locked to that site. Any other site, giving page or download opens in the browser, and email and phone links in their own apps. To see it: the My Parish tab > Parishes near me > choose a parish > Set as my parish.
 
 Location: approximate (about 1 km), used only when the person taps Parishes near me or, in the parish directory, Use my location. No background location.
 

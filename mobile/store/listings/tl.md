@@ -26,7 +26,7 @@ Mga panalanging Katoliko, santo, pagbasa sa Misa, nobena at parokya.
 Ang Via Fidei, "ang landas ng pananampalataya", ay isang tahimik na kasama sa pagdarasal at sa pagkilala sa pananampalatayang Katoliko. Malinaw ang lahat, walang ingay o abala, para makapagdasal, matuto at bumalik ka araw-araw.
 
 APAT NA TAB
-• Galugarin: ang home page ng website, kasama ang bawat bahagi ng Via Fidei sa menu nito
+• Galugarin: ang pagdiriwang, ang mga pagbasa at ang mga santo ng araw, kasama ang bawat bahagi ng Via Fidei sa menu nito
 • Parokya Ko: ang sariling website ng iyong parokya, sa loob mismo ng app
 • Naka-save: ang iyong mga dasal at debosyon kasama ang mga paalala, mga naka-save na pagbasa, mga santo, mga sakramento at mga journal
 • Profile: ang iyong mga layunin, milestone at sunod-sunod na panalangin, kasama ang iyong mga setting at account

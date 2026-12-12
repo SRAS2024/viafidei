@@ -30,7 +30,7 @@ Beten Sie jeden Tag mit der Kirche: die Lesungen der Messe und die Heiligen des 
 Via Fidei, „der Weg des Glaubens“, ist ein ruhiger Begleiter für das Gebet und den katholischen Glauben. Alles ist klar dargestellt, ohne Lärm und Ablenkung, damit Sie jeden Tag beten, lernen und wiederkommen können.
 
 VIER TABS
-• Entdecken: die Startseite der Website, mit allen Teilen von Via Fidei in ihrem Menü
+• Entdecken: die Feier, die Lesungen und die Heiligen des Tages, mit allen Teilen von Via Fidei im Menü
 • Meine Pfarrei: die eigene Website Ihrer Pfarrei, direkt in der App
 • Gespeichert: Ihre Gebete und Andachten mit ihren Erinnerungen, gespeicherte Lesungen, Heilige, Sakramente und Tagebücher
 • Profil: Ihre Ziele, Meilensteine und Gebetsserie, dazu Ihre Einstellungen und Ihr Konto
@@ -111,7 +111,7 @@ Katholische Gebete, Heilige, Tageslesungen, Novenen und Pfarreien.
 Via Fidei, „der Weg des Glaubens“, ist ein ruhiger Begleiter für das Gebet und den katholischen Glauben. Alles ist klar dargestellt, ohne Lärm und Ablenkung, damit Sie jeden Tag beten, lernen und wiederkommen können.
 
 VIER TABS
-• Entdecken: die Startseite der Website, mit allen Teilen von Via Fidei in ihrem Menü
+• Entdecken: die Feier, die Lesungen und die Heiligen des Tages, mit allen Teilen von Via Fidei im Menü
 • Meine Pfarrei: die eigene Website Ihrer Pfarrei, direkt in der App
 • Gespeichert: Ihre Gebete und Andachten mit ihren Erinnerungen, gespeicherte Lesungen, Heilige, Sakramente und Tagebücher
 • Profil: Ihre Ziele, Meilensteine und Gebetsserie, dazu Ihre Einstellungen und Ihr Konto

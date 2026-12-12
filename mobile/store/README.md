@@ -80,6 +80,9 @@ The listings on this branch are 1.4.0's. Against 1.3's, in every language:
 - The Profile line: goals, milestones and a prayer streak, on their own pages. The account line says what the
   free account keeps (goals, milestones, the prayer streak, favorites, journals, saved readings, My Parish and
   settings); the account is required, so nothing says "optional".
+- The Explore line says what that page shows: the day's celebration, readings and saints. It said "the website's
+  home page", which reads like a website in a frame (App Review's Guideline 4.2); every page of the app is native
+  except the parish's website.
 - The parish's website opens in the My Parish tab.
 - The last two lines are the Terms & Conditions (https://etviafidei.com/terms) and the Privacy Policy
   (https://etviafidei.com/privacy), with the names the app uses (`LEGAL` in the checker). They replace "Terms and

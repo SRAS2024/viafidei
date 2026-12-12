@@ -37,7 +37,7 @@ Pray with the Church each day: the Mass readings and saints of the day, more tha
 Via Fidei, "the way of faith", is a quiet companion for Catholic prayer and learning. Everything is set out plainly, with nothing noisy or distracting, so you can pray, learn and return each day.
 
 FOUR TABS
-• Explore: the website's home page, with every part of Via Fidei in its menu
+• Explore: the day's celebration, readings and saints, with every part of Via Fidei in its menu
 • My Parish: your parish's own website, right in the app
 • Saved: your prayers and devotions with their reminders, saved readings, saints, sacraments and journals
 • Profile: your goals, milestones and prayer streak, with your settings and account
@@ -118,7 +118,7 @@ Catholic prayers, saints, daily Mass readings, novenas and parishes.
 Via Fidei, "the way of faith", is a quiet companion for Catholic prayer and learning. Everything is set out plainly, with nothing noisy or distracting, so you can pray, learn and return each day.
 
 FOUR TABS
-• Explore: the website's home page, with every part of Via Fidei in its menu
+• Explore: the day's celebration, readings and saints, with every part of Via Fidei in its menu
 • My Parish: your parish's own website, right in the app
 • Saved: your prayers and devotions with their reminders, saved readings, saints, sacraments and journals
 • Profile: your goals, milestones and prayer streak, with your settings and account

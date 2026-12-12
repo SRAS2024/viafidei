@@ -30,7 +30,7 @@ Prega ogni giorno con la Chiesa: le letture della Messa e i santi del giorno, pi
 Via Fidei, «la via della fede», è una compagna serena per pregare e conoscere la fede cattolica. Tutto è presentato con chiarezza, senza rumore né distrazioni, per pregare, imparare e tornare ogni giorno.
 
 QUATTRO SCHEDE
-• Esplora: la home page del sito, con tutte le parti di Via Fidei nel suo menu
+• Esplora: la celebrazione, le letture e i santi del giorno, con tutte le parti di Via Fidei nel suo menu
 • Mia parrocchia: il sito della tua parrocchia, dentro l'app
 • Salvati: le tue preghiere e devozioni con i loro promemoria, letture salvate, santi, sacramenti e diari
 • Profilo: i tuoi obiettivi, le tue tappe e la tua serie di preghiera, con le impostazioni e l'account
@@ -111,7 +111,7 @@ Preghiere cattoliche, santi, letture della Messa, novene e parrocchie.
 Via Fidei, «la via della fede», è una compagna serena per pregare e conoscere la fede cattolica. Tutto è presentato con chiarezza, senza rumore né distrazioni, per pregare, imparare e tornare ogni giorno.
 
 QUATTRO SCHEDE
-• Esplora: la home page del sito, con tutte le parti di Via Fidei nel suo menu
+• Esplora: la celebrazione, le letture e i santi del giorno, con tutte le parti di Via Fidei nel suo menu
 • Mia parrocchia: il sito della tua parrocchia, dentro l'app
 • Salvati: le tue preghiere e devozioni con i loro promemoria, letture salvate, santi, sacramenti e diari
 • Profilo: i tuoi obiettivi, le tue tappe e la tua serie di preghiera, con le impostazioni e l'account

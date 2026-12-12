@@ -31,7 +31,7 @@ Cầu nguyện cùng Giáo Hội mỗi ngày: các bài đọc Thánh Lễ và c
 Via Fidei, "con đường đức tin", là người bạn đồng hành nhẹ nhàng để cầu nguyện và tìm hiểu đức tin Công giáo. Mọi thứ được trình bày rõ ràng, không ồn ào hay xao lãng, để bạn có thể cầu nguyện, học hỏi và trở lại mỗi ngày.
 
 BỐN THẺ
-• Khám phá: trang chủ của website, với mọi phần của Via Fidei trong menu
+• Khám phá: lễ, bài đọc và các thánh trong ngày, với mọi phần của Via Fidei trong menu
 • Giáo xứ tôi: website riêng của giáo xứ bạn, ngay trong ứng dụng
 • Đã lưu: kinh nguyện và việc sùng kính cùng lời nhắc, bài đọc đã lưu, các thánh, các bí tích và nhật ký
 • Hồ sơ: mục tiêu, cột mốc và chuỗi cầu nguyện của bạn, cùng cài đặt và tài khoản
@@ -112,7 +112,7 @@ Kinh nguyện Công giáo, các thánh, bài đọc Thánh Lễ, tuần cửu nh
 Via Fidei, "con đường đức tin", là người bạn đồng hành nhẹ nhàng để cầu nguyện và tìm hiểu đức tin Công giáo. Mọi thứ được trình bày rõ ràng, không ồn ào hay xao lãng, để bạn có thể cầu nguyện, học hỏi và trở lại mỗi ngày.
 
 BỐN THẺ
-• Khám phá: trang chủ của website, với mọi phần của Via Fidei trong menu
+• Khám phá: lễ, bài đọc và các thánh trong ngày, với mọi phần của Via Fidei trong menu
 • Giáo xứ tôi: website riêng của giáo xứ bạn, ngay trong ứng dụng
 • Đã lưu: kinh nguyện và việc sùng kính cùng lời nhắc, bài đọc đã lưu, các thánh, các bí tích và nhật ký
 • Hồ sơ: mục tiêu, cột mốc và chuỗi cầu nguyện của bạn, cùng cài đặt và tài khoản

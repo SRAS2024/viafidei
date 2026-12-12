@@ -31,7 +31,7 @@ Módl się codziennie z Kościołem: czytania mszalne i święci dnia, ponad tys
 Via Fidei, „droga wiary”, to spokojny towarzysz modlitwy i poznawania wiary katolickiej. Wszystko jest przedstawione przejrzyście, bez hałasu i rozpraszaczy, aby każdego dnia modlić się, uczyć i wracać.
 
 CZTERY KARTY
-• Odkrywaj: strona główna serwisu, ze wszystkimi częściami Via Fidei w menu
+• Odkrywaj: obchód dnia, czytania i święci, ze wszystkimi częściami Via Fidei w menu
 • Moja parafia: własna strona internetowa Twojej parafii, w aplikacji
 • Zapisane: modlitwy i nabożeństwa z przypomnieniami, zapisane czytania, święci, sakramenty i dzienniki
 • Profil: Twoje cele, kamienie milowe i seria modlitwy, a także ustawienia i konto
@@ -112,7 +112,7 @@ Katolickie modlitwy, święci, czytania mszalne, nowenny i parafie.
 Via Fidei, „droga wiary”, to spokojny towarzysz modlitwy i poznawania wiary katolickiej. Wszystko jest przedstawione przejrzyście, bez hałasu i rozpraszaczy, aby każdego dnia modlić się, uczyć i wracać.
 
 CZTERY KARTY
-• Odkrywaj: strona główna serwisu, ze wszystkimi częściami Via Fidei w menu
+• Odkrywaj: obchód dnia, czytania i święci, ze wszystkimi częściami Via Fidei w menu
 • Moja parafia: własna strona internetowa Twojej parafii, w aplikacji
 • Zapisane: modlitwy i nabożeństwa z przypomnieniami, zapisane czytania, święci, sakramenty i dzienniki
 • Profil: Twoje cele, kamienie milowe i seria modlitwy, a także ustawienia i konto

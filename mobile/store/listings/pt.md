@@ -31,7 +31,7 @@ Reze com a Igreja todos os dias: as leituras da Missa e os santos do dia, mais d
 O Via Fidei, «o caminho da fé», é um companheiro sereno para rezar e conhecer a fé católica. Tudo é apresentado com clareza, sem ruído nem distrações, para rezar, aprender e voltar todos os dias.
 
 QUATRO ABAS
-• Explorar: a página inicial do site, com todas as partes do Via Fidei no menu
+• Explorar: a celebração, as leituras e os santos do dia, com todas as partes do Via Fidei no menu
 • Minha paróquia: o próprio site da sua paróquia, dentro do app
 • Salvos: as orações e devoções com os lembretes, as leituras salvas, santos, sacramentos e diários
 • Perfil: as metas, os marcos e a sequência de oração, com as configurações e a conta
@@ -112,7 +112,7 @@ Orações católicas, santos, leituras da Missa, novenas e paróquias.
 O Via Fidei, «o caminho da fé», é um companheiro sereno para rezar e conhecer a fé católica. Tudo é apresentado com clareza, sem ruído nem distrações, para rezar, aprender e voltar todos os dias.
 
 QUATRO ABAS
-• Explorar: a página inicial do site, com todas as partes do Via Fidei no menu
+• Explorar: a celebração, as leituras e os santos do dia, com todas as partes do Via Fidei no menu
 • Minha paróquia: o próprio site da sua paróquia, dentro do app
 • Salvos: as orações e devoções com os lembretes, as leituras salvas, santos, sacramentos e diários
 • Perfil: as metas, os marcos e a sequência de oração, com as configurações e a conta
