@@ -19,6 +19,7 @@ describe("ProfileBadgeStrip", () => {
     render(
       <ProfileBadgeStrip
         label="Meilensteine"
+        locale="de"
         badges={[
           { id: "m2", title: "Taufe", templateSlug: "sacrament-baptism" },
           OWN,
@@ -33,7 +34,9 @@ describe("ProfileBadgeStrip", () => {
   });
 
   it("promises nothing to a member who has none", () => {
-    const { container } = render(<ProfileBadgeStrip label="Meilensteine" badges={[OWN]} />);
+    const { container } = render(
+      <ProfileBadgeStrip label="Meilensteine" locale="de" badges={[OWN]} />,
+    );
     expect(container).toBeEmptyDOMElement();
   });
 });

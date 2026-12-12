@@ -179,6 +179,7 @@ const CONTROLS: Record<string, Control> = {
         entryId="e1"
         isFavorite={false}
         favoriteLabel="Favorita"
+        locale="es"
         failedLabel={FAILED}
         loggedOut={loggedOut}
       />

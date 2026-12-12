@@ -7,6 +7,7 @@ import { ReadingSections, type ReadingSectionWords } from "@/app/liturgy/reading
 import type { ReadingsMassOption, ReadingsView } from "@/app/liturgy/readings/readings-view";
 import { MetaSeparator } from "@/components/ui/MetaSeparator";
 import { fill } from "@/lib/i18n/fill";
+import { colon } from "@/lib/i18n/typography";
 import { markEnglish } from "@/lib/translation/page-language";
 
 /** The words around the readings, in the page's language. */
@@ -182,7 +183,7 @@ export function CalendarReadings({
           {shown.masses.length > 1 ? (
             <MassToggle
               label={words.mass}
-              groupLabel={`${words.massesOnDate}: ${dateLine}`}
+              groupLabel={`${words.massesOnDate}${colon(locale)}${dateLine}`}
               options={shown.masses}
               optionLang={english}
               pressed={pressedIn(shown.masses)}
@@ -204,7 +205,7 @@ export function CalendarReadings({
       {/* After a press, which Mass's readings now stand below. A change of date is told
           by the calendar's own announcement. */}
       <p className="sr-only" role="status" lang={english}>
-        {picked && view ? `${picked.label}: ${view.title}.` : ""}
+        {picked && view ? `${picked.label}${colon("en")}${view.title}.` : ""}
       </p>
 
       {view ? (

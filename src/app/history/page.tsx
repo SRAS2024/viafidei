@@ -106,7 +106,7 @@ export default async function HistoryPage({ searchParams }: Props) {
           {view.target && view.year !== null ? (
             <a
               href={`#${HISTORY_EVENT_ID_PREFIX}${view.target.slug}`}
-              aria-label={`${t("history.goToEvent")}: ${view.target.title}`}
+              aria-label={`${t("history.goToEvent")}${colon(locale)}${view.target.title}`}
               className="vf-link-action"
             >
               {t("history.goToEvent")}

@@ -19,6 +19,7 @@ import { isLoggedOut, LoggedOut } from "@/components/profile/logged-out";
 import { noteSaved } from "@/components/profile/saved-here";
 import { fill } from "@/lib/i18n/fill";
 import { pluralCategory } from "@/lib/i18n/plural";
+import { colon } from "@/lib/i18n/typography";
 import { useDeleted } from "../useLastRead";
 
 export type FavoriteItem = {
@@ -255,7 +256,7 @@ export function FavoritesBrowser({
                   }}
                   aria-disabled={pendingId === item.id}
                   aria-busy={pendingId === item.id}
-                  aria-label={`${labels.remove}: ${item.title}`}
+                  aria-label={`${labels.remove}${colon(labels.locale)}${item.title}`}
                   className="vf-link-danger"
                 >
                   {labels.remove}

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { visibleText } from "@/lib/content-shared/plain-text";
+import { colon } from "@/lib/i18n/typography";
 import { stillAt } from "../still-at";
 import {
   JournalDraftNotice,
@@ -28,6 +29,8 @@ type Props = {
     save: string;
     cancel: string;
     saved: string;
+    /** The page's language. */
+    locale: string;
   } & JournalSaveLabels;
 };
 
@@ -131,7 +134,7 @@ export function JournalEditButton({ entryId, initialTitle, initialBody, labels }
           ref={editRef}
           type="button"
           className="vf-btn vf-btn-sm vf-btn-ghost"
-          aria-label={`${labels.edit}: ${initialTitle}`}
+          aria-label={`${labels.edit}${colon(labels.locale)}${initialTitle}`}
           onClick={() => {
             setSaved(false);
             setOpen(true);

@@ -83,6 +83,7 @@ export function JournalEntries({
                   entryTitle={e.title}
                   isFavorite={e.isFavorite}
                   favoriteLabel={labels.favorite}
+                  locale={labels.locale}
                   failedLabel={labels.favoriteFailed}
                   loggedOut={labels.change}
                 />

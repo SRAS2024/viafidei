@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { visibleText } from "@/lib/content-shared/plain-text";
 import { fill } from "@/lib/i18n/fill";
+import { colon } from "@/lib/i18n/typography";
 import { GOAL_DESCRIPTION_MAX, GOAL_TITLE_MAX } from "../goals/limits";
 import type { Notice } from "../LandingNotice";
 import { ChangeAlert, sendChange, useAttemptId, type ChangeProblem } from "../member-change";
@@ -122,9 +123,10 @@ export function MilestoneCreator({
   );
 
   if (tier !== "PERSONAL") {
+    const sep = colon(labels.change.locale);
     return (
       <>
-        <div role="group" aria-label={`${labels.record}: ${heading}`} className="vf-chip-row">
+        <div role="group" aria-label={`${labels.record}${sep}${heading}`} className="vf-chip-row">
           {presets.map((preset) => {
             const recorded = existingSlugs.includes(preset.slug);
             const busy = saving.has(preset.slug);
@@ -135,7 +137,7 @@ export function MilestoneCreator({
                 type="button"
                 aria-disabled={recorded || busy}
                 aria-busy={busy}
-                aria-label={recorded ? `${preset.name}: ${labels.alreadyRecorded}` : undefined}
+                aria-label={recorded ? `${preset.name}${sep}${labels.alreadyRecorded}` : undefined}
                 onClick={() => {
                   if (!recorded && !busy) void recordPreset(preset);
                 }}

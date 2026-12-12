@@ -8,6 +8,7 @@ import { SentenceWithLink } from "@/components/ui/SentenceWithLink";
 import { useLocalTimeZone } from "@/components/ui/useLocalToday";
 import { fill } from "@/lib/i18n/fill";
 import { dayInWords } from "@/lib/i18n/months";
+import { colon } from "@/lib/i18n/typography";
 import { LandingNotice, type Notice } from "../../LandingNotice";
 import { ChangeAlert, sendChange, type ChangeProblem } from "../../member-change";
 import { stillAt } from "../../still-at";
@@ -116,7 +117,7 @@ function CompletedGoal({
           className="vf-link-danger"
           aria-disabled={busy}
           aria-busy={busy}
-          aria-label={`${labels.delete}: ${goal.title}`}
+          aria-label={`${labels.delete}${colon(labels.locale)}${goal.title}`}
           onClick={() => {
             if (!busy) setConfirming(true);
           }}

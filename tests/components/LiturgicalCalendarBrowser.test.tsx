@@ -666,6 +666,13 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
     pick("2026-11-28");
     const source = screen.getByRole("link", { name: /Church calendar of the UGCC for 2026/ });
     expect(source.previousSibling?.textContent).toBe(`Checked against${colon}`);
+    // And in the sentence that says the day after a change.
+    const said = screen
+      .getAllByRole("status")
+      .map((status) => status.textContent)
+      .find((text) => text?.includes("2026"))!;
+    expect(said).toMatch(new RegExp(`2026\\S*${colon}`));
+    expect(said).toContain(`Season${colon}`);
   });
 
   it("gives the Sunday's tone and Matins Gospel in the Metropolia of Pittsburgh", () => {

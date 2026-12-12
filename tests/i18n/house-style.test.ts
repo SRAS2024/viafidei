@@ -43,6 +43,53 @@ const matching = (texts: readonly Text[], wrong: RegExp): string[] =>
 const words = (...patterns: string[]): RegExp =>
   new RegExp(`(?<!\\p{L})(?:${patterns.join("|")})(?!\\p{L})`, "iu");
 
+/** Where the site writes what its readers see, besides the dictionaries. */
+const READERS_CODE = [
+  "src/app",
+  "src/components",
+  "src/lib/api-v1",
+  "src/lib/calendar",
+  "src/lib/content-shared",
+  "src/lib/give",
+  "src/lib/navigation",
+  "src/lib/support",
+];
+
+/**
+ * What `look` finds in those files, with the place of each: `where` picks the files to read.
+ * A comment is no node of the tree, so only what the code says is looked at.
+ */
+function inReadersCode(
+  where: (name: string, source: string) => boolean,
+  look: (node: ts.Node) => string | null,
+): string[] {
+  const root = process.cwd();
+  const files = READERS_CODE.flatMap((dir) =>
+    readdirSync(join(root, dir), { recursive: true, encoding: "utf8" })
+      .filter((name) => /\.tsx?$/.test(name))
+      .map((name) => join(root, dir, name)),
+  );
+  expect(files.length).toBeGreaterThan(400);
+  return files.flatMap((file) => {
+    const name = relative(root, file);
+    const source = readFileSync(file, "utf8");
+    if (!where(name, source)) return [];
+    const kind = file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+    const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, kind);
+    const found: string[] = [];
+    const visit = (node: ts.Node): void => {
+      const text = look(node);
+      if (text !== null) {
+        const { line } = tree.getLineAndCharacterOfPosition(node.getStart(tree));
+        found.push(`${name}:${line + 1}: ${text}`);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(tree);
+    return found;
+  });
+}
+
 const LONG_DASH = /[‒-―]/u;
 /** The dash of a range between two figures ("Acts 27" to "28"), or two years to fill in. */
 const RANGE = /(?<=[\d}])–(?=[\d{])/gu;
@@ -58,18 +105,7 @@ describe("long dashes", () => {
     expect(matching(texts, LONG_DASH)).toEqual([]);
   });
 
-  /** Where the site writes what its readers see, besides the dictionaries. */
-  const READERS_CODE = [
-    "src/app",
-    "src/components",
-    "src/lib/api-v1",
-    "src/lib/calendar",
-    "src/lib/content-shared",
-    "src/lib/give",
-    "src/lib/navigation",
-    "src/lib/support",
-  ];
-  /** Files there in which a long dash is no part of a sentence that a reader is shown. */
+  /** Files of it in which a long dash is no part of a sentence that a reader is shown. */
   const NOT_A_SENTENCE: readonly RegExp[] = [
     // The administrator's pages, and the server's answers and letters to the administrator.
     /^src\/app\/admin\//,
@@ -95,35 +131,17 @@ describe("long dashes", () => {
   ];
 
   it("stand in no text written in the pages, their components and what the apps are answered", () => {
-    const root = process.cwd();
-    const files = READERS_CODE.flatMap((dir) =>
-      readdirSync(join(root, dir), { recursive: true, encoding: "utf8" })
-        .filter((name) => /\.tsx?$/.test(name))
-        .map((name) => join(root, dir, name)),
-    );
-    const found: string[] = [];
-    for (const file of files) {
-      const name = relative(root, file);
-      const source = readFileSync(file, "utf8");
-      if (!LONG_DASH.test(source) || NOT_A_SENTENCE.some((skip) => skip.test(name))) continue;
-      const kind = file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-      const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, kind);
-      // A comment is no node of the tree, so only what the code says is looked at.
-      const visit = (node: ts.Node): void => {
+    const found = inReadersCode(
+      (name, source) => LONG_DASH.test(source) && !NOT_A_SENTENCE.some((skip) => skip.test(name)),
+      (node) => {
         const isText =
           ts.isStringLiteralLike(node) ||
           ts.isJsxText(node) ||
           ts.isTemplateHead(node) ||
           ts.isTemplateMiddleOrTemplateTail(node);
-        if (isText && LONG_DASH.test(node.text.replace(RANGE, ""))) {
-          const { line } = tree.getLineAndCharacterOfPosition(node.getStart(tree));
-          found.push(`${name}:${line + 1}: ${node.text.trim()}`);
-        }
-        ts.forEachChild(node, visit);
-      };
-      visit(tree);
-    }
-    expect(files.length).toBeGreaterThan(400);
+        return isText && LONG_DASH.test(node.text.replace(RANGE, "")) ? node.text.trim() : null;
+      },
+    );
     expect(found).toEqual([]);
   });
 });
@@ -186,6 +204,22 @@ describe("each language's own marks", () => {
     expect(
       matching(textsOf("fr"), /(?<!\p{L})(?:de|que|le|la|je|ne|se) \{(?:title|name|feast)\}/iu),
     ).toEqual([]);
+  });
+
+  it("are the colon that the code sets between two words: colon(locale), not one typed there", () => {
+    // Files in which the words on both sides are English in every language: what the timeline
+    // says without a translator, the description a search engine reads, and the mysteries.
+    const ENGLISH = [
+      "src/app/history/historyView.ts",
+      "src/app/liturgy/readings/page.tsx",
+      "src/components/ui/RosaryMysteries.tsx",
+    ];
+    const found = inReadersCode(
+      (name) => !ENGLISH.includes(name) && !/^src\/app\/(?:admin|api)\//.test(name),
+      (node) =>
+        ts.isTemplateSpan(node) && /^: /.test(node.literal.text) ? node.parent.getText() : null,
+    );
+    expect(found).toEqual([]);
   });
 
   it("are put in by typeset, and nothing else is changed", () => {

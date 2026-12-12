@@ -15,6 +15,7 @@ import { translateFacts } from "@/lib/content-shared/detail-labels";
 import { getPublishedBySlug, buildPublishedMetadata } from "@/lib/data/published";
 import { requestLocale } from "@/lib/i18n/request-locale";
 import { getTranslator } from "@/lib/i18n/server";
+import { colon } from "@/lib/i18n/typography";
 import { loadPrayersForText } from "@/lib/data/prayer-sets";
 import { displayItem } from "@/lib/translation/display";
 import { localizeItem, localizePrayers } from "@/lib/translation/localize";
@@ -138,7 +139,9 @@ export default async function NovenaDetailPage({ params }: Props) {
                     action={
                       <PrayAlongButton
                         target={{ kind: "novena", slug, day: i + 1 }}
-                        title={day.eyebrow ? `${day.eyebrow}: ${day.title}` : day.title}
+                        title={
+                          day.eyebrow ? `${day.eyebrow}${colon(t.locale)}${day.title}` : day.title
+                        }
                       />
                     }
                   >

@@ -21,6 +21,7 @@ import {
 import { completedGoalLabels } from "@/app/profile/goals/labels";
 import { SUPPORTED_LOCALES, type Locale } from "@/lib/i18n/locales";
 import { createTranslator } from "@/lib/i18n/translator";
+import { colon } from "@/lib/i18n/typography";
 
 const GOAL: CompletedGoalView = {
   id: "g1",
@@ -223,7 +224,7 @@ describe("the list", () => {
       const t = createTranslator(locale);
       const { container } = render(list([GOAL], locale));
       expect(container.textContent).toContain("2026");
-      await userEvent.click(button(`${t("profile.goals.delete")}: ${GOAL.title}`));
+      await userEvent.click(button(`${t("profile.goals.delete")}${colon(locale)}${GOAL.title}`));
       const dialog = screen.getByRole("dialog");
       expect(dialog).toHaveTextContent(GOAL.title);
       await userEvent.click(

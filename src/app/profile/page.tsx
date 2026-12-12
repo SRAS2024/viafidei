@@ -189,6 +189,7 @@ export default async function ProfilePage() {
             templateSlug: b.templateSlug,
           }))}
           label={t("profile.tab.milestones")}
+          locale={locale}
         />
         <div className="vf-profile-actions">
           <Link href="/profile/settings" className="vf-btn vf-btn-sm vf-btn-ghost">

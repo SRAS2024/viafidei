@@ -12,7 +12,9 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
+import { colon } from "@/lib/i18n/typography";
 import { focusLeftMenu } from "./menuFocus";
+import { usePrayerLanguageSetup } from "./PrayerLanguageChips";
 
 /**
  * One filter chip. A chip with `href` navigates (URL-driven filtering on a
@@ -334,6 +336,7 @@ function CollapsedFilter({
       ? (resetItem?.href ?? item.href ?? "#")
       : (item.href ?? "#");
   const currentLabel = activeItem?.label ?? triggerLabel;
+  const { readerLanguage } = usePrayerLanguageSetup();
 
   return (
     <div className={`flex justify-center ${className ?? ""}`}>
@@ -343,7 +346,7 @@ function CollapsedFilter({
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
-          aria-label={`${ariaLabel}: ${currentLabel}`}
+          aria-label={`${ariaLabel}${colon(readerLanguage)}${currentLabel}`}
           onClick={() => setOpen((o) => !o)}
           className={`${chipClass(isFiltered)} min-h-[var(--control-h)]`}
         >
