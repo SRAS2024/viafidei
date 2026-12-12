@@ -336,13 +336,41 @@ describe("the sign-up form, the acceptance page and the notice of an update, in 
   it("breaks a word too long for its line, at a hyphen where the line is narrow", () => {
     expect(firstRule(".vf-account")).toMatch(/overflow-wrap: break-word;/);
     expect(firstRule(".vf-terms-notice-actions .vf-btn")).toMatch(/overflow-wrap: anywhere;/);
-    const at = css.indexOf("@container vf-terms-words (max-width: 14rem) {");
+    const at = css.indexOf("@container vf-terms-words (min-width: 5rem) and (max-width: 14rem) {");
     expect(at).toBeGreaterThan(-1);
     const block = css.slice(at, css.indexOf("\n  }\n", at));
     expect(block).toMatch(/\n {6}hyphens: auto;/);
-    for (const part of [".vf-account-lede", ".vf-consent-terms", ".vf-terms-notice > .vf-notice"]) {
+    for (const part of [
+      ".vf-account-lede",
+      ".vf-consent-box > :last-child",
+      ".vf-terms-updated > *",
+      ".vf-terms-notice > .vf-notice > *",
+    ]) {
       expect(block).toContain(part);
     }
+  });
+
+  // WebKit does not fall back on overflow-wrap when the first part it may leave before a
+  // hyphen is wider than the line: the word runs past the edge. With four letters asked for
+  // before the hyphen, "Geschäfts-" was that part, and the sign-up page went sideways.
+  it("asks WebKit for no letters before a hyphen, and for no hyphens in a very short line", () => {
+    expect(css).not.toContain("-webkit-hyphenate-limit-before");
+    const hyphenated = css.match(
+      /@container vf-(?:terms-words|agreement) \([^{]*max-width[^{]*\{/g,
+    );
+    const narrow = hyphenated?.filter((query) => !query.includes("(max-width: 8rem)"));
+    expect(narrow).toEqual([
+      "@container vf-terms-words (min-width: 5rem) and (max-width: 14rem) {",
+      "@container vf-agreement (min-width: 5.9rem) and (max-width: 16rem) {",
+    ]);
+  });
+
+  // Beside its box the control had 3em of line on a 320px phone at 300% text.
+  it("puts the words of a box under it where the line is too short for both", () => {
+    expect(firstRule(".vf-consent-box")).toMatch(/flex-wrap: wrap;/);
+    const words = firstRule(".vf-consent-box > :last-child");
+    expect(words).toMatch(/flex: 1 1 5\.5rem;/);
+    expect(words).toMatch(/min-width: 0;/);
   });
 
   // "Geschäftsbedingungen" is 8.7em, and a phone's margins leave it 90vw, less a scroll bar.

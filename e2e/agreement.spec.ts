@@ -508,7 +508,7 @@ test("from 400% zoom to a computer, and in larger text, nothing is cut or scroll
   browser,
   baseURL,
 }) => {
-  test.setTimeout(180_000); // three pages in twelve languages, at five sizes
+  test.setTimeout(180_000); // three pages in twelve languages, at six sizes
   const context = await browser.newContext({
     baseURL: baseURL ?? "http://127.0.0.1",
     ignoreHTTPSErrors: true,
@@ -519,14 +519,21 @@ test("from 400% zoom to a computer, and in larger text, nothing is cut or scroll
     for (const path of ["/terms", "/privacy", "/register"]) {
       await page.goto(path);
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      if (path === "/register") {
+        // Fourteen years old: the form asks for a parent's agreement too, its longest words.
+        await page.locator("[name=birthMonth]").selectOption({ index: 1 });
+        await page.locator("[name=birthYear]").fill(String(new Date().getFullYear() - 14));
+        await expect(page.locator("[name=parentConsent]")).toBeVisible();
+      }
       // 320 px is what 400% zoom leaves of a 1280 px window (WCAG 1.4.10); then a phone with
-      // its text twice the size (1.4.4), and three times.
+      // its text twice the size (1.4.4), and three times, the smallest phone last.
       for (const [width, text] of [
         [1280, 100],
         [375, 100],
         [320, 100],
         [375, 200],
         [375, 300],
+        [320, 300],
       ] as const) {
         await page.setViewportSize({ width, height: 640 });
         const beyond = await page.evaluate((size) => {
@@ -557,14 +564,18 @@ test("in larger text on a phone, what a member is asked and told stays inside it
     const member = await makeMember({ agreed, locale: "de" });
     const context = await freshContext(browser, baseURL);
     const page = await context.newPage();
-    await page.setViewportSize({ width: 375, height: 700 });
     await signIn(page, member);
     await expect(page.locator("html")).toHaveAttribute("lang", "de");
     // The acceptance page, or the notice on Profile of a version that asks no one again.
     const told = agreed && !CURRENT.material;
     const box = page.locator(told ? ".vf-terms-notice > section" : ".vf-account");
     await expect(box).toContainText("Geschäftsbedingungen");
-    for (const size of [200, 300]) {
+    for (const [width, size] of [
+      [375, 200],
+      [375, 300],
+      [320, 300],
+    ] as const) {
+      await page.setViewportSize({ width, height: 700 });
       const beyond = await box.evaluate((root, percent) => {
         document.documentElement.style.fontSize = `${percent}%`;
         const edge = root.getBoundingClientRect().right + 0.5;
@@ -580,7 +591,8 @@ test("in larger text on a phone, what a member is asked and told stays inside it
         }
         return found;
       }, size);
-      expect(beyond, `${told ? "the notice" : "the acceptance page"}, ${size}% text`).toEqual([]);
+      const where = `${told ? "the notice" : "the acceptance page"}, ${width} px, ${size}% text`;
+      expect(beyond, where).toEqual([]);
       if (!told) expect(await brokenTitleWords(page)).toEqual([]);
     }
     await context.close();
