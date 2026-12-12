@@ -58,9 +58,11 @@ function CompletedGoal({
       <h2 className="vf-entry-title">{goal.title}</h2>
       {goal.completedAt ? (
         <p className="vf-entry-meta" suppressHydrationWarning>
-          {fill(labels.completedOn, {
-            date: dayInWords(new Date(goal.completedAt), labels.locale, { timeZone }),
-          })}
+          {fill(
+            labels.completedOn,
+            { date: dayInWords(new Date(goal.completedAt), labels.locale, { timeZone }) },
+            labels.locale,
+          )}
         </p>
       ) : null}
       {goal.description ? <p className="vf-panel-text">{goal.description}</p> : null}

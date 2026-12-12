@@ -1,6 +1,7 @@
 import type { Locale } from "./locales";
 import { DEFAULT_LOCALE, FALLBACK_LOCALE } from "./locales";
 import { DICTIONARIES, type Dict } from "./dictionaries";
+import { fill } from "./fill";
 
 export type { Dict } from "./dictionaries";
 
@@ -21,11 +22,7 @@ export function createTranslator(locale: Locale): Translator {
   const fallback = DICTIONARIES[DEFAULT_LOCALE];
   const t = function t(key: string, replacements?: Record<string, string | number>) {
     const raw = dict[key] ?? fallback[key] ?? key;
-    if (!replacements) return raw;
-    return Object.entries(replacements).reduce(
-      (acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)),
-      raw,
-    );
+    return replacements ? fill(raw, replacements, locale) : raw;
   };
   return Object.assign(t, { locale });
 }

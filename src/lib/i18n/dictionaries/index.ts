@@ -1,4 +1,5 @@
 import type { Locale } from "../locales";
+import { typesetAll } from "../typography";
 import type { Dict } from "./types";
 import { en } from "./en";
 import { es } from "./es";
@@ -32,21 +33,23 @@ export type { Dict };
  * (./agreement), the sign-up form's age question (./signup-age), verifying the email
  * address (./verify-email), the Terms & Conditions and Privacy Policy pages, with the one
  * control that agrees to them (./terms), goals and milestones (./goals), and the journal's
- * and the favorites' later words (./journal).
+ * and the favorites' later words (./journal). Whichever file a word comes from, it is set
+ * in its language's own punctuation (../typography).
  */
-const withExtras = (locale: Locale, dict: Dict): Dict => ({
-  ...dict,
-  ...ACCOUNT_STRINGS[locale],
-  ...SUPPORT_DICTIONARIES[locale],
-  ...GIVE_DICTIONARIES[locale],
-  ...SOURCES_DICTIONARIES[locale],
-  ...AGREEMENT_DICTIONARIES[locale],
-  ...SIGNUP_AGE_STRINGS[locale],
-  ...VERIFY_EMAIL_STRINGS[locale],
-  ...TERMS_DICTIONARIES[locale],
-  ...GOAL_STRINGS[locale],
-  ...JOURNAL_STRINGS[locale],
-});
+const withExtras = (locale: Locale, dict: Dict): Dict =>
+  typesetAll(locale, {
+    ...dict,
+    ...ACCOUNT_STRINGS[locale],
+    ...SUPPORT_DICTIONARIES[locale],
+    ...GIVE_DICTIONARIES[locale],
+    ...SOURCES_DICTIONARIES[locale],
+    ...AGREEMENT_DICTIONARIES[locale],
+    ...SIGNUP_AGE_STRINGS[locale],
+    ...VERIFY_EMAIL_STRINGS[locale],
+    ...TERMS_DICTIONARIES[locale],
+    ...GOAL_STRINGS[locale],
+    ...JOURNAL_STRINGS[locale],
+  });
 
 export const DICTIONARIES: Record<Locale, Dict> = {
   en: withExtras("en", en),
