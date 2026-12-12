@@ -239,6 +239,42 @@ test("an answer that comes late leaves a reader who has gone on where they are",
   await expect(step).toHaveValue("Chapter one");
 });
 
+// After a change the page is read again. Safari stops that the moment the reader sets off for
+// another address, which was taken for a lost connection: the page was loaded anew, and they
+// were back on it.
+test("a page still being read again does not bring back a reader who leaves it", async () => {
+  await page.goto("/profile/goals");
+  const read = /\/profile\/goals\?_rsc=/;
+  await page.route(read, () => new Promise(() => {}));
+  const asked = page.waitForRequest(read);
+  await startGoal("Visit the sick");
+  await asked;
+  await page.goto("/terms");
+  await page.waitForTimeout(1500);
+  await expect(page).toHaveURL(/\/terms$/);
+});
+
+test("on a weak line the page stays, and is read again until it shows the change", async () => {
+  await page.goto("/profile/milestones");
+  await page.evaluate(() => Object.assign(window, { stillHere: true }));
+  const sacraments = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { level: 2, name: "Sacraments" }) });
+  let times = 0;
+  await page.route(/\/profile\/milestones\?_rsc=/, (route) => {
+    times += 1;
+    return times > 2 ? route.continue() : route.abort("connectionreset");
+  });
+
+  await sacraments.getByRole("button", { name: "Baptism" }).click();
+  await expect(said(sacraments)).toHaveText("“Baptism” has been recorded.");
+  await sacraments.getByRole("button", { name: "Confirmation" }).focus();
+  await expect(sacraments.getByRole("button", { name: "Remove: Baptism" })).toBeVisible();
+  await expect(sacraments.getByRole("button", { name: "Confirmation" })).toBeFocused();
+  expect(times).toBe(3);
+  expect(await page.evaluate(() => "stillHere" in window)).toBe(true);
+});
+
 test("milestones say what was recorded and what was removed", async () => {
   await page.goto("/profile/milestones");
   const sacraments = page

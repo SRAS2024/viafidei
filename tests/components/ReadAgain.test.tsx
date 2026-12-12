@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({
 
 import { sendJournalEntry } from "@/app/profile/journal/journal-save";
 import { sendChange } from "@/app/profile/member-change";
-import { noteChange, ReadAgain } from "@/app/profile/ReadAgain";
+import { noteChange, ReadAgain, REFRESH_LOST } from "@/app/profile/ReadAgain";
 import { noteSaved } from "@/components/profile/saved-here";
 
 /** The profile's layout: what moves between its pages, and what a refresh sends again. */
@@ -88,6 +88,75 @@ it("leaves the page as it is while there is no connection, and reads the next on
   onLine.mockReturnValue(true);
   profile.goTo("/profile/goals");
   expect(refresh).toHaveBeenCalledTimes(1);
+});
+
+describe("a refresh that was lost on its way", () => {
+  const lost = () => window.dispatchEvent(new Event(REFRESH_LOST));
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("is asked for again, each time a little later, until one is back", () => {
+    const profile = openProfile();
+    noteChange();
+    for (const seconds of [1, 2, 4, 8, 16, 30, 30]) {
+      refresh.mockReset();
+      lost();
+      vi.advanceTimersByTime(seconds * 1000 - 1);
+      expect(refresh).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(refresh).toHaveBeenCalledTimes(1);
+    }
+    profile.refreshArrives();
+    refresh.mockReset();
+    vi.advanceTimersByTime(60_000);
+    expect(refresh).not.toHaveBeenCalled();
+    // The next one that is lost is asked for soon again.
+    noteChange();
+    lost();
+    vi.advanceTimersByTime(1000);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not asked for again when another has come in the meantime", () => {
+    const profile = openProfile();
+    noteChange();
+    lost();
+    profile.refreshArrives();
+    vi.advanceTimersByTime(60_000);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("waits for the connection, and is asked for as soon as it is there", () => {
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    openProfile();
+    noteChange();
+    lost();
+    vi.advanceTimersByTime(60_000);
+    expect(refresh).not.toHaveBeenCalled();
+    onLine.mockReturnValue(true);
+    window.dispatchEvent(new Event("online"));
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("is let go when the reader leaves the profile", () => {
+    openProfile();
+    noteChange();
+    lost();
+    cleanup();
+    vi.advanceTimersByTime(60_000);
+    lost();
+    window.dispatchEvent(new Event("online"));
+    vi.advanceTimersByTime(60_000);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("does not bring a page to be read that nothing was changed on", () => {
+    openProfile();
+    lost();
+    window.dispatchEvent(new Event("online"));
+    vi.advanceTimersByTime(60_000);
+    expect(refresh).not.toHaveBeenCalled();
+  });
 });
 
 it("reads the profile again after a favorite was saved on the item's own page", () => {
