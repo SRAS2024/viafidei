@@ -2,8 +2,7 @@ import { stillSignedIn, useAccount } from "@/store/account";
 
 /**
  * What goals, journals and milestones share: each is the member's alone, kept in a store that
- * knows whose it is (`owner`) and is emptied when the account leaves the phone
- * (src/account/index.ts).
+ * knows whose it is (`owner`) and is emptied when their login ends (src/account/door.ts).
  */
 
 /**
