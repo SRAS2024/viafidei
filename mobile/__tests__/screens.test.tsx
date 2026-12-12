@@ -1619,6 +1619,8 @@ describe("Item pages", () => {
             id: "rem-novena",
             kind: "prayer",
             enabled: true,
+            // Its nine days were prayed without a reminder.
+            notify: false,
             hour: 7,
             minute: 30,
             repeat: { kind: "daily" },
@@ -1631,6 +1633,8 @@ describe("Item pages", () => {
     await renderRouter(APP, { initialUrl: "/novenas/divine-mercy-novena" });
     const box = await screen.findByRole("togglebutton", { name: "Pray this novena" });
     expect(box.props.accessibilityState).toMatchObject({ checked: false });
+    const said = jest.spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions");
+    said.mockClear();
     await fireEvent.press(box);
     await waitFor(() =>
       expect(useReminders.getState().items.find((r) => r.id === "rem-novena")).toEqual(
@@ -1638,6 +1642,12 @@ describe("Item pages", () => {
       ),
     );
     expect(useReminders.getState().items.filter((r) => r.kind === "prayer")).toHaveLength(1);
+    // A reminder each day is what it says, and what there is.
+    expect(useReminders.getState().items.find((r) => r.id === "rem-novena")?.notify).not.toBe(
+      false,
+    );
+    expect(said.mock.calls.at(-1)?.[0]).toMatch(/\breminder\b.* at 7:30\sAM\b/);
+    said.mockRestore();
     await act(async () => useReminders.setState({ items: hourReminders() }));
   });
 
@@ -2572,9 +2582,10 @@ describe("Sources", () => {
     });
     expect(cat.props.accessibilityHint).toBe("Opens in your browser.");
     // The licence is its own stop, a link where the licence has a page.
-    expect(screen.getByRole("link", { name: "Licence: Public domain" })).toBeTruthy();
+    const licence = (name: string) => translate("en", "site:sources.licence", { licence: name });
+    expect(screen.getByRole("link", { name: licence("Public domain") })).toBeTruthy();
     expect(
-      screen.getByText("Licence: Copyright of its publisher; linked, not reproduced"),
+      screen.getByText(licence("Copyright of its publisher; linked, not reproduced")),
     ).toBeTruthy();
     // No letter index, no "Page x of y": only the numbers, the shown one selected.
     expect(screen.queryByText(/Page 1 of/)).toBeNull();
@@ -2603,7 +2614,11 @@ describe("Sources", () => {
     // A Wikipedia text: its article and its history are one tap away (CC BY-SA 4.0).
     expect(screen.getByRole("link", { name: "Article: Hail Mary" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Article history and authors" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Licence: CC BY-SA 4.0" })).toBeTruthy();
+    expect(
+      screen.getByRole("link", {
+        name: translate("en", "site:sources.licence", { licence: "CC BY-SA 4.0" }),
+      }),
+    ).toBeTruthy();
     expect(screen.getByRole("link", { name: "All sources" })).toBeTruthy();
   });
 });
@@ -2692,7 +2707,9 @@ describe("Credit lines at the foot of an item page (1.3 X1)", () => {
       ],
     });
     await renderRouter(APP, { initialUrl: "/saints/saint-catherine-laboure" });
-    const licence = await screen.findByRole("link", { name: "Licence: CC BY-SA 4.0" });
+    const licence = await screen.findByRole("link", {
+      name: translate("en", "site:sources.licence", { licence: "CC BY-SA 4.0" }),
+    });
     expect(screen.getAllByTestId("credit-licence")).toHaveLength(1);
     await act(async () => fireEvent.press(licence));
     expect(open).toHaveBeenCalledWith("https://creativecommons.org/licenses/by-sa/4.0/");

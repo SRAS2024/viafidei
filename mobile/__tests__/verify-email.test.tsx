@@ -151,7 +151,7 @@ describe("the code screen", () => {
     await show(<VerifyEmailScreen />);
     expect(screen.getByRole("header", { name: "Verify email" })).toBeTruthy();
     expect(screen.getByTestId("verify-lead")).toHaveTextContent(
-      "We have sent a verification email to emma.dawson@example.com. Open it and select Verify email, or enter the 6-digit code below.",
+      translate("en", "site:auth.verify.code.sent", { email: "emma.dawson@example.com" }),
     );
     const field = screen.getByLabelText("6-digit code");
     expect(field.props.keyboardType).toBe("number-pad");
@@ -248,7 +248,9 @@ describe("the code screen", () => {
       "Please wait before requesting another verification email.",
     );
     await resend();
-    expect(screen.getByTestId("verify-resend-error")).toHaveTextContent(/^Email delivery failed/);
+    expect(screen.getByTestId("verify-resend-error")).toHaveTextContent(
+      translate("en", "site:auth.verify.resendDeliveryFailed"),
+    );
   });
 
   it("verified meanwhile (Resend answers 409): the phone learns it and says so", async () => {
@@ -269,7 +271,7 @@ describe("the code screen", () => {
     mockParams = { sent: "0" };
     await show(<VerifyEmailScreen />);
     expect(screen.getByTestId("verify-lead-notice")).toHaveTextContent(
-      "We could not send the verification email just now. Select Resend verification email to try again.",
+      translate("en", "site:auth.verify.code.notSent"),
     );
   });
 
