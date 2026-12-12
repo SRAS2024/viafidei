@@ -196,7 +196,7 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
       "Vous n’avez encore atteint aucun objectif. Ceux que vous terminerez dans {link} apparaîtront ici.",
     "profile.goals.completedOn": "Atteint le {date}",
     "profile.goals.deleteCompletedBody":
-      "Voulez-vous vraiment supprimer « {name} » ? Cette action est irréversible. Son étape et les entrées de son journal sont conservées.",
+      "Voulez-vous vraiment supprimer « {name} » ? Cette action est irréversible. Son étape personnelle et les entrées de son journal sont conservées.",
     "profile.goals.journalCount.one": "Journal · {count} entrée",
     "profile.goals.journalCount.other": "Journal · {count} entrées",
     "profile.goals.journal.intro":
@@ -305,7 +305,7 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
     "profile.change.signedOut":
       "Sie wurden abgemeldet, deshalb wurde nichts geändert. Melden Sie sich in einem neuen Tab an, kommen Sie hierher zurück und versuchen Sie es erneut.",
     "profile.change.loadFailed":
-      "Diese Seite konnte wegen eines Problems auf unserer Seite nicht geladen werden. Es ist nichts verloren gegangen. Bitte versuchen Sie es gleich noch einmal.",
+      "Diese Seite konnte wegen eines Problems bei uns nicht geladen werden. Es ist nichts verloren gegangen. Bitte versuchen Sie es gleich noch einmal.",
     "profile.goals.restore": "Wiederherstellen",
     "profile.goals.removeDueDate": "Fälligkeitsdatum entfernen",
     "profile.goals.status.active": "Aktiv",
@@ -559,7 +559,7 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
       "Nondum ullum propositum perfecisti. Quae in pagina {link} perfeceris, hic apparebunt.",
     "profile.goals.completedOn": "Perfectum die {date}",
     "profile.goals.deleteCompletedBody":
-      "Visne vere «{name}» delere? Hoc revocari non potest. Gradus eius et scripta de eo in commentariis manent.",
+      "Visne vere «{name}» delere? Hoc revocari non potest. Gradus proprius eius et scripta de eo in commentariis manent.",
     "profile.goals.journalCount.one": "Commentarii · {count} scriptum",
     "profile.goals.journalCount.other": "Commentarii · {count} scripta",
     "profile.goals.journal.intro":
