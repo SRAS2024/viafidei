@@ -181,6 +181,7 @@ export function mergeFavorites(
 ): { items: Favorite[]; toPut: FavoriteOp[]; synced: string[] } {
   const wasSynced = new Set(firstMerge ? [] : synced);
   const here = new Map(waiting.map((w) => [favoriteKey(w.type, w.slug), w.op]));
+  const ours = new Map(local.map((l) => [favoriteKey(l.type, l.slug), l]));
   const items: Favorite[] = [];
   const toPut: FavoriteOp[] = [];
   const seen = new Set<string>();
@@ -189,7 +190,7 @@ export function mergeFavorites(
     if (seen.has(k)) continue;
     seen.add(k);
     if (here.get(k) === "delete") continue;
-    const mine = local.find((l) => favoriteKey(l.type, l.slug) === k);
+    const mine = ours.get(k);
     items.push({
       id: s.item.id,
       type: s.item.type as ItemType,
@@ -213,7 +214,7 @@ export function mergeFavorites(
     items.push(l);
     if (!put) toPut.push({ op: "put", type: l.type, slug: l.slug });
   }
-  items.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  items.sort((a, b) => (a.savedAt < b.savedAt ? 1 : a.savedAt > b.savedAt ? -1 : 0));
   return { items, toPut, synced: onServer };
 }
 
@@ -280,32 +281,27 @@ export function mergeSavedReadings(
   local: readonly SavedReading[],
   waiting: readonly SavedReadingOp[],
 ): SavedReading[] {
-  const out: SavedReading[] = [];
-  const seen = new Set<string>();
+  const now = new Date().toISOString();
+  const theirs = new Map<string, SavedReading>();
   for (const s of server) {
     const ref = readingRef(s);
-    if (!ref || seen.has(readingKey(ref))) continue;
-    seen.add(readingKey(ref));
-    out.push({
-      ...ref,
-      title: typeof s.title === "string" ? s.title : "",
-      savedAt: s.savedAt || new Date().toISOString(),
-    });
+    if (!ref || theirs.has(readingKey(ref))) continue;
+    const title = typeof s.title === "string" ? s.title : "";
+    theirs.set(readingKey(ref), { ...ref, title, savedAt: s.savedAt || now });
   }
+  const ours = new Map(local.map((l) => [readingKey(l), l]));
+  /** Saved here and not there yet, the newest last. */
+  const added = new Map<string, SavedReading>();
   for (const op of waiting) {
-    const at = out.findIndex((i) => readingKey(i) === op.key);
+    const list = theirs.has(op.key) ? theirs : added;
     if (op.op === "delete") {
-      if (at >= 0) out.splice(at, 1);
+      list.delete(op.key);
       continue;
     }
-    const savedAt =
-      (at >= 0 ? out[at]!.savedAt : local.find((l) => readingKey(l) === op.key)?.savedAt) ??
-      new Date().toISOString();
-    const kept: SavedReading = { ...op.ref, title: op.title, savedAt };
-    if (at >= 0) out[at] = kept;
-    else out.unshift(kept);
+    const savedAt = (list.get(op.key) ?? ours.get(op.key))?.savedAt ?? now;
+    list.set(op.key, { ...op.ref, title: op.title, savedAt });
   }
-  return out;
+  return [...[...added.values()].reverse(), ...theirs.values()];
 }
 
 /**
