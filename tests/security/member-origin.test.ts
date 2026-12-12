@@ -25,6 +25,7 @@ describe("cookie-authenticated writes must come from the site's own pages", () =
       "/api/auth/login",
       "/api/auth/logout",
       "/api/account/delete",
+      "/api/account/logout-all",
       "/api/profile",
       "/api/saved/guides",
       "/api/journal/abc/delete",
@@ -76,5 +77,18 @@ describe("cookie-authenticated writes must come from the site's own pages", () =
     expect(await res.json()).toMatchObject({ error: "csrf", reason: "cross_origin" });
     const ok = middleware(req("/api/saved/prayers", { origin: "https://etviafidei.com" }));
     expect(ok.status).toBe(200);
+  });
+
+  // It needs no password, so this check is what stands between a hostile page and every
+  // device of a member who visits it.
+  it("no other site can log a member out of every device", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    for (const from of [{ origin: "https://evil.example" }, { origin: "null" }, {}]) {
+      const res = middleware(req("/api/account/logout-all", from));
+      expect(res.status).toBe(403);
+      expect(await res.json()).toMatchObject({ ok: false, error: "csrf" });
+    }
+    const own = middleware(req("/api/account/logout-all", { origin: "https://etviafidei.com" }));
+    expect(own.status).toBe(200);
   });
 });

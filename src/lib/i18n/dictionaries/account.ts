@@ -2,9 +2,9 @@ import type { Locale } from "../locales";
 import type { Dict } from "./types";
 
 /**
- * Account settings (change password, delete account), the public account-deletion page
- * and the sign-in page's holds (an account, or a network, after many wrong passwords), in
- * all twelve site languages. Kept in one file and merged over each locale in
+ * Account settings (change password, log out of every device, delete account), the public
+ * account-deletion page and the sign-in page's holds (an account, or a network, after many
+ * wrong passwords), in all twelve site languages. Kept in one file and merged over each locale in
  * ./index.ts, so other lanes' edits to the locale files never conflict with these.
  *
  * "auth.error.networkHeld" takes {duration}, which is
@@ -12,8 +12,10 @@ import type { Dict } from "./types";
  * each language has exactly the categories its grammar uses, and the phrase carries its
  * own preposition, so the number agrees with it ("na 1 minutę", "na 5 minut").
  *
- * The apps' path to deletion is named here ("Settings, Account, Delete account"); the
- * apps must use the same words for those screens.
+ * The apps' path to deletion is named here (Profile, Account management, Delete account);
+ * the apps must use the same words for those screens. What deletion erases is listed in
+ * two places, "account.delete.body" and "account.deletion.what": a new kind of record a
+ * member keeps (eraseAccountRecords) is added to both, in every language.
  */
 export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   en: {
@@ -31,9 +33,24 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Your password was changed. You are still logged in here, and every other device has been logged out.",
     "account.password.wrongCurrent": "Your current password is not right. Please type it again.",
     "account.rateLimited": "Too many attempts. Please wait a few minutes, then try again.",
+    "account.logoutAll.heading": "Log out of every device",
+    "account.logoutAll.body":
+      "This ends every login to your account at once: in this browser, in every other browser, and in the Via Fidei app on iPhone, iPad and Android. Nothing you saved is deleted.",
+    "account.logoutAll.confirmTitle": "Log out of every device?",
+    "account.logoutAll.confirmBody":
+      "You will be logged out in this browser too. To log in again, you will need your email address and password.",
+    "account.logoutAll.busy": "Logging you out of every device…",
+    "account.logoutAll.noAnswer":
+      "No answer came back, so your devices may still be logged in. Check your connection, then try again.",
+    "account.logoutAll.failed":
+      "There was a problem on our side, so your devices may still be logged in. Wait a moment, then try again.",
+    "account.logoutAll.done":
+      "You were logged out of every device. Log in again wherever you want to use your account.",
+    "account.logoutAll.loginEnded":
+      "You were no longer logged in here, so this did not log out your other devices. Log in, then choose “Log out of every device” again.",
     "account.delete.heading": "Delete account",
     "account.delete.body":
-      "Deleting your account erases your journal, goals, milestones, favorites, settings and support conversations at once, and logs you out everywhere. It cannot be undone.",
+      "Deleting your account erases your journal, goals, milestones, prayer streak, favorites, saved readings, settings and support conversations at once, and logs you out everywhere. It cannot be undone.",
     "account.delete.password": "Type your password to confirm",
     "account.delete.submit": "Delete my account",
     "account.delete.confirmTitle": "Delete your account?",
@@ -55,7 +72,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Log in to delete your account",
     "account.deletion.whatHeading": "What is deleted",
     "account.deletion.what":
-      "Your account with your name and email address, your journal entries, goals and milestones, favorites, settings and profile photo, every device you are logged in on, and your Via Fidei support conversations.",
+      "Your account with your name and email address, your journal entries, goals and milestones, prayer streak, favorites, saved readings, settings and profile photo, every device you are logged in on, and your Via Fidei support conversations.",
     "account.deletion.kept":
       "What remains is only what the Via Fidei Agreement (section 37) keeps for a set time: a record, without your name or email address, that an account was deleted; your records of accepting the Agreement, for 5 years; gift records, for 7 years; security records and logs until they expire; and backup copies until they are replaced, within 90 days.",
     "account.deletion.when": "Everything is deleted at once, as soon as you confirm.",
@@ -79,9 +96,24 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Tu contraseña actual no es correcta. Escríbela de nuevo, por favor.",
     "account.rateLimited":
       "Demasiados intentos. Espera unos minutos y vuelve a intentarlo, por favor.",
+    "account.logoutAll.heading": "Cerrar sesión en todos los dispositivos",
+    "account.logoutAll.body":
+      "Cierra de inmediato todas las sesiones de tu cuenta: en este navegador, en cualquier otro navegador y en la aplicación Via Fidei para iPhone, iPad y Android. No se borra nada de lo que has guardado.",
+    "account.logoutAll.confirmTitle": "¿Cerrar sesión en todos los dispositivos?",
+    "account.logoutAll.confirmBody":
+      "También se cerrará la sesión en este navegador. Para volver a iniciarla necesitarás tu dirección de correo electrónico y tu contraseña.",
+    "account.logoutAll.busy": "Cerrando la sesión en todos los dispositivos…",
+    "account.logoutAll.noAnswer":
+      "No ha llegado ninguna respuesta, así que la sesión puede seguir abierta en tus dispositivos. Comprueba tu conexión y vuelve a intentarlo.",
+    "account.logoutAll.failed":
+      "Ha habido un problema de nuestra parte, así que la sesión puede seguir abierta en tus dispositivos. Espera un momento y vuelve a intentarlo.",
+    "account.logoutAll.done":
+      "Se ha cerrado tu sesión en todos los dispositivos. Vuelve a iniciar sesión donde quieras usar tu cuenta.",
+    "account.logoutAll.loginEnded":
+      "Ya no tenías la sesión iniciada aquí, así que no se ha cerrado en tus otros dispositivos. Inicia sesión y vuelve a elegir «Cerrar sesión en todos los dispositivos».",
     "account.delete.heading": "Eliminar la cuenta",
     "account.delete.body":
-      "Al eliminar tu cuenta se borran de inmediato tu diario, tus metas, tus hitos, tus favoritos, tus ajustes y tus conversaciones con el servicio de ayuda, y se cierra tu sesión en todas partes. No se puede deshacer.",
+      "Al eliminar tu cuenta se borran de inmediato tu diario, tus metas, tus hitos, tu racha de oración, tus favoritos, tus lecturas guardadas, tus ajustes y tus conversaciones con el servicio de ayuda, y se cierra tu sesión en todas partes. No se puede deshacer.",
     "account.delete.password": "Escribe tu contraseña para confirmar",
     "account.delete.submit": "Eliminar mi cuenta",
     "account.delete.confirmTitle": "¿Eliminar tu cuenta?",
@@ -103,7 +135,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Inicia sesión para eliminar tu cuenta",
     "account.deletion.whatHeading": "Qué se elimina",
     "account.deletion.what":
-      "Tu cuenta con tu nombre y tu dirección de correo electrónico, las entradas de tu diario, tus metas e hitos, tus favoritos, tus ajustes y tu foto de perfil, todos los dispositivos en los que tienes la sesión iniciada y tus conversaciones con el servicio de ayuda de Via Fidei.",
+      "Tu cuenta con tu nombre y tu dirección de correo electrónico, las entradas de tu diario, tus metas e hitos, tu racha de oración, tus favoritos, tus lecturas guardadas, tus ajustes y tu foto de perfil, todos los dispositivos en los que tienes la sesión iniciada y tus conversaciones con el servicio de ayuda de Via Fidei.",
     "account.deletion.kept":
       "Solo queda lo que el Acuerdo de Via Fidei (sección 37) conserva durante un tiempo fijo: un registro, sin tu nombre ni tu correo electrónico, de que se eliminó una cuenta; tus registros de aceptación del Acuerdo, durante 5 años; los registros de donativos, durante 7 años; los registros de seguridad y los registros técnicos hasta que caducan; y las copias de seguridad hasta que se sustituyen, en un plazo de 90 días.",
     "account.deletion.when": "Todo se elimina de inmediato, en cuanto lo confirmas.",
@@ -127,9 +159,24 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Votre mot de passe actuel n’est pas le bon. Veuillez le saisir à nouveau.",
     "account.rateLimited":
       "Trop de tentatives. Veuillez patienter quelques minutes, puis réessayer.",
+    "account.logoutAll.heading": "Se déconnecter de tous les appareils",
+    "account.logoutAll.body":
+      "Toutes les connexions à votre compte prennent fin aussitôt : dans ce navigateur, dans tous les autres et dans l’application Via Fidei sur iPhone, iPad et Android. Rien de ce que vous avez enregistré n’est supprimé.",
+    "account.logoutAll.confirmTitle": "Se déconnecter de tous les appareils ?",
+    "account.logoutAll.confirmBody":
+      "Vous serez aussi déconnecté dans ce navigateur. Pour vous reconnecter, il vous faudra votre adresse e-mail et votre mot de passe.",
+    "account.logoutAll.busy": "Déconnexion de tous les appareils…",
+    "account.logoutAll.noAnswer":
+      "Aucune réponse n’est arrivée ; vos appareils sont peut-être encore connectés. Vérifiez votre connexion, puis réessayez.",
+    "account.logoutAll.failed":
+      "Un problème est survenu de notre côté ; vos appareils sont peut-être encore connectés. Patientez un instant, puis réessayez.",
+    "account.logoutAll.done":
+      "Vous avez été déconnecté de tous les appareils. Reconnectez-vous là où vous voulez utiliser votre compte.",
+    "account.logoutAll.loginEnded":
+      "Vous n’étiez plus connecté ici ; vos autres appareils n’ont donc pas été déconnectés. Connectez-vous, puis choisissez de nouveau « Se déconnecter de tous les appareils ».",
     "account.delete.heading": "Supprimer le compte",
     "account.delete.body":
-      "Supprimer votre compte efface aussitôt votre journal, vos objectifs, vos étapes, vos favoris, vos paramètres et vos échanges avec l’assistance, et vous déconnecte partout. Cette action est irréversible.",
+      "Supprimer votre compte efface aussitôt votre journal, vos objectifs, vos étapes, votre série de prières, vos favoris, vos lectures enregistrées, vos paramètres et vos échanges avec l’assistance, et vous déconnecte partout. Cette action est irréversible.",
     "account.delete.password": "Saisissez votre mot de passe pour confirmer",
     "account.delete.submit": "Supprimer mon compte",
     "account.delete.confirmTitle": "Supprimer votre compte ?",
@@ -152,7 +199,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Se connecter pour supprimer le compte",
     "account.deletion.whatHeading": "Ce qui est supprimé",
     "account.deletion.what":
-      "Votre compte avec votre nom et votre adresse e-mail, les entrées de votre journal, vos objectifs et vos étapes, vos favoris, vos paramètres et votre photo de profil, tous les appareils sur lesquels vous êtes connecté, et vos échanges avec l’assistance de Via Fidei.",
+      "Votre compte avec votre nom et votre adresse e-mail, les entrées de votre journal, vos objectifs et vos étapes, votre série de prières, vos favoris, vos lectures enregistrées, vos paramètres et votre photo de profil, tous les appareils sur lesquels vous êtes connecté, et vos échanges avec l’assistance de Via Fidei.",
     "account.deletion.kept":
       "Il ne reste que ce que l’Accord Via Fidei (section 37) conserve pour une durée fixée : une mention, sans votre nom ni votre adresse e-mail, qu’un compte a été supprimé ; vos preuves d’acceptation de l’Accord, pendant 5 ans ; les traces des dons, pendant 7 ans ; les journaux et traces de sécurité jusqu’à leur expiration ; et les copies de sauvegarde jusqu’à leur remplacement, sous 90 jours.",
     "account.deletion.when": "Tout est supprimé aussitôt, dès que vous confirmez.",
@@ -175,9 +222,24 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.password.wrongCurrent":
       "La password attuale non è corretta. Scrivila di nuovo, per favore.",
     "account.rateLimited": "Troppi tentativi. Attendi qualche minuto, poi riprova.",
+    "account.logoutAll.heading": "Esci da tutti i dispositivi",
+    "account.logoutAll.body":
+      "Termina subito ogni accesso al tuo account: in questo browser, in ogni altro browser e nell’app Via Fidei su iPhone, iPad e Android. Nulla di ciò che hai salvato viene eliminato.",
+    "account.logoutAll.confirmTitle": "Uscire da tutti i dispositivi?",
+    "account.logoutAll.confirmBody":
+      "Uscirai anche da questo browser. Per accedere di nuovo ti serviranno l’indirizzo email e la password.",
+    "account.logoutAll.busy": "Uscita da tutti i dispositivi in corso…",
+    "account.logoutAll.noAnswer":
+      "Non è arrivata alcuna risposta, quindi i tuoi dispositivi potrebbero essere ancora connessi. Controlla la connessione, poi riprova.",
+    "account.logoutAll.failed":
+      "C’è stato un problema da parte nostra, quindi i tuoi dispositivi potrebbero essere ancora connessi. Attendi un momento, poi riprova.",
+    "account.logoutAll.done":
+      "Tutti i dispositivi sono stati disconnessi dal tuo account. Accedi di nuovo dove vuoi usarlo.",
+    "account.logoutAll.loginEnded":
+      "Qui il tuo accesso era già terminato, quindi gli altri dispositivi non sono stati disconnessi. Accedi, poi scegli di nuovo «Esci da tutti i dispositivi».",
     "account.delete.heading": "Elimina l’account",
     "account.delete.body":
-      "Eliminando l’account si cancellano subito il diario, gli obiettivi, i traguardi, i preferiti, le impostazioni e le conversazioni con l’assistenza, e vieni disconnesso ovunque. Non si può annullare.",
+      "Eliminando l’account si cancellano subito il diario, gli obiettivi, i traguardi, la serie di preghiera, i preferiti, le letture salvate, le impostazioni e le conversazioni con l’assistenza, e vieni disconnesso ovunque. Non si può annullare.",
     "account.delete.password": "Scrivi la password per confermare",
     "account.delete.submit": "Elimina il mio account",
     "account.delete.confirmTitle": "Eliminare l’account?",
@@ -200,7 +262,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Accedi per eliminare l’account",
     "account.deletion.whatHeading": "Che cosa viene eliminato",
     "account.deletion.what":
-      "Il tuo account con il nome e l’indirizzo email, le pagine del diario, gli obiettivi e i traguardi, i preferiti, le impostazioni e la foto del profilo, tutti i dispositivi su cui hai effettuato l’accesso e le conversazioni con l’assistenza di Via Fidei.",
+      "Il tuo account con il nome e l’indirizzo email, le pagine del diario, gli obiettivi e i traguardi, la serie di preghiera, i preferiti, le letture salvate, le impostazioni e la foto del profilo, tutti i dispositivi su cui hai effettuato l’accesso e le conversazioni con l’assistenza di Via Fidei.",
     "account.deletion.kept":
       "Resta solo ciò che l’Accordo Via Fidei (sezione 37) conserva per un tempo stabilito: una nota, senza il tuo nome né il tuo indirizzo email, che un account è stato eliminato; le registrazioni della tua accettazione dell’Accordo, per 5 anni; le registrazioni delle offerte, per 7 anni; i registri di sicurezza e i log fino alla loro scadenza; e le copie di backup finché non vengono sostituite, entro 90 giorni.",
     "account.deletion.when": "Tutto viene eliminato subito, appena confermi.",
@@ -224,9 +286,24 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Ihr aktuelles Passwort stimmt nicht. Bitte geben Sie es noch einmal ein.",
     "account.rateLimited":
       "Zu viele Versuche. Bitte warten Sie einige Minuten und versuchen Sie es dann erneut.",
+    "account.logoutAll.heading": "Auf allen Geräten abmelden",
+    "account.logoutAll.body":
+      "Alle Anmeldungen bei Ihrem Konto enden sofort: in diesem Browser, in jedem anderen Browser und in der Via-Fidei-App auf iPhone, iPad und Android. Nichts von dem, was Sie gespeichert haben, wird gelöscht.",
+    "account.logoutAll.confirmTitle": "Auf allen Geräten abmelden?",
+    "account.logoutAll.confirmBody":
+      "Auch in diesem Browser werden Sie abgemeldet. Um sich wieder anzumelden, brauchen Sie Ihre E-Mail-Adresse und Ihr Passwort.",
+    "account.logoutAll.busy": "Sie werden auf allen Geräten abgemeldet …",
+    "account.logoutAll.noAnswer":
+      "Es kam keine Antwort. Ihre Geräte sind vielleicht noch angemeldet. Prüfen Sie Ihre Verbindung und versuchen Sie es dann erneut.",
+    "account.logoutAll.failed":
+      "Auf unserer Seite gab es ein Problem. Ihre Geräte sind vielleicht noch angemeldet. Warten Sie einen Moment und versuchen Sie es dann erneut.",
+    "account.logoutAll.done":
+      "Sie wurden auf allen Geräten abgemeldet. Melden Sie sich dort wieder an, wo Sie Ihr Konto nutzen möchten.",
+    "account.logoutAll.loginEnded":
+      "Sie waren hier nicht mehr angemeldet, deshalb wurden Ihre anderen Geräte nicht abgemeldet. Melden Sie sich an und wählen Sie dann noch einmal „Auf allen Geräten abmelden“.",
     "account.delete.heading": "Konto löschen",
     "account.delete.body":
-      "Wenn Sie Ihr Konto löschen, werden Ihr Tagebuch, Ihre Ziele, Meilensteine, Favoriten, Einstellungen und Ihre Gespräche mit dem Support sofort gelöscht, und Sie werden überall abgemeldet. Das lässt sich nicht rückgängig machen.",
+      "Wenn Sie Ihr Konto löschen, werden Ihr Tagebuch, Ihre Ziele und Meilensteine, Ihre Gebetsserie, Ihre Favoriten, gespeicherten Lesungen und Einstellungen sowie Ihre Gespräche mit dem Support sofort gelöscht, und Sie werden überall abgemeldet. Das lässt sich nicht rückgängig machen.",
     "account.delete.password": "Geben Sie zur Bestätigung Ihr Passwort ein",
     "account.delete.submit": "Mein Konto löschen",
     "account.delete.confirmTitle": "Konto löschen?",
@@ -248,7 +325,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Anmelden, um das Konto zu löschen",
     "account.deletion.whatHeading": "Was gelöscht wird",
     "account.deletion.what":
-      "Ihr Konto mit Ihrem Namen und Ihrer E-Mail-Adresse, Ihre Tagebucheinträge, Ziele und Meilensteine, Favoriten, Einstellungen und Ihr Profilbild, alle Geräte, auf denen Sie angemeldet sind, und Ihre Gespräche mit dem Support von Via Fidei.",
+      "Ihr Konto mit Ihrem Namen und Ihrer E-Mail-Adresse, Ihre Tagebucheinträge, Ziele und Meilensteine, Ihre Gebetsserie, Ihre Favoriten, gespeicherten Lesungen und Einstellungen, Ihr Profilbild, alle Geräte, auf denen Sie angemeldet sind, und Ihre Gespräche mit dem Support von Via Fidei.",
     "account.deletion.kept":
       "Es bleibt nur, was die Via-Fidei-Vereinbarung (Abschnitt 37) für eine bestimmte Zeit aufbewahrt: ein Vermerk ohne Ihren Namen und Ihre E-Mail-Adresse, dass ein Konto gelöscht wurde; Ihre Nachweise der Zustimmung zur Vereinbarung, 5 Jahre lang; Spendenaufzeichnungen, 7 Jahre lang; Sicherheitsaufzeichnungen und Protokolle bis zu ihrem Ablauf; und Sicherungskopien, bis sie ersetzt werden, innerhalb von 90 Tagen.",
     "account.deletion.when": "Alles wird sofort gelöscht, sobald Sie bestätigen.",
@@ -273,9 +350,24 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Sua senha atual não está correta. Digite-a novamente, por favor.",
     "account.rateLimited":
       "Tentativas demais. Aguarde alguns minutos e tente novamente, por favor.",
+    "account.logoutAll.heading": "Sair de todos os dispositivos",
+    "account.logoutAll.body":
+      "Encerra de imediato todas as sessões da sua conta: neste navegador, em qualquer outro navegador e no aplicativo Via Fidei para iPhone, iPad e Android. Nada do que você salvou é apagado.",
+    "account.logoutAll.confirmTitle": "Sair de todos os dispositivos?",
+    "account.logoutAll.confirmBody":
+      "A sessão neste navegador também será encerrada. Para entrar de novo, você precisará do seu endereço de e-mail e da sua senha.",
+    "account.logoutAll.busy": "Saindo de todos os dispositivos…",
+    "account.logoutAll.noAnswer":
+      "Não chegou nenhuma resposta, por isso seus dispositivos talvez ainda estejam conectados. Verifique sua conexão e tente novamente.",
+    "account.logoutAll.failed":
+      "Houve um problema da nossa parte, por isso seus dispositivos talvez ainda estejam conectados. Aguarde um momento e tente novamente.",
+    "account.logoutAll.done":
+      "Sua conta foi desconectada de todos os dispositivos. Entre novamente onde quiser usá-la.",
+    "account.logoutAll.loginEnded":
+      "Sua sessão aqui já tinha terminado, por isso seus outros dispositivos não foram desconectados. Entre na sua conta e escolha de novo “Sair de todos os dispositivos”.",
     "account.delete.heading": "Excluir a conta",
     "account.delete.body":
-      "Ao excluir sua conta, seu diário, suas metas, seus marcos, seus favoritos, suas configurações e suas conversas com o suporte são apagados imediatamente, e você é desconectado em todos os lugares. Não é possível desfazer.",
+      "Ao excluir sua conta, seu diário, suas metas, seus marcos, sua sequência de oração, seus favoritos, suas leituras salvas, suas configurações e suas conversas com o suporte são apagados imediatamente, e você é desconectado em todos os lugares. Não é possível desfazer.",
     "account.delete.password": "Digite sua senha para confirmar",
     "account.delete.submit": "Excluir minha conta",
     "account.delete.confirmTitle": "Excluir sua conta?",
@@ -297,7 +389,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Entre para excluir sua conta",
     "account.deletion.whatHeading": "O que é excluído",
     "account.deletion.what":
-      "Sua conta com seu nome e seu endereço de e-mail, as anotações do seu diário, suas metas e marcos, seus favoritos, suas configurações e sua foto de perfil, todos os dispositivos em que você está conectado e suas conversas com o suporte do Via Fidei.",
+      "Sua conta com seu nome e seu endereço de e-mail, as anotações do seu diário, suas metas e marcos, sua sequência de oração, seus favoritos, suas leituras salvas, suas configurações e sua foto de perfil, todos os dispositivos em que você está conectado e suas conversas com o suporte do Via Fidei.",
     "account.deletion.kept":
       "Resta apenas o que o Acordo Via Fidei (seção 37) guarda por um prazo definido: um registro, sem seu nome nem seu e-mail, de que uma conta foi excluída; seus registros de aceitação do Acordo, por 5 anos; os registros de doações, por 7 anos; os registros de segurança e os logs até expirarem; e as cópias de segurança até serem substituídas, em até 90 dias.",
     "account.deletion.when": "Tudo é excluído imediatamente, assim que você confirma.",
@@ -320,9 +412,24 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Hasło zostało zmienione. Tutaj nadal jesteś zalogowany, a na wszystkich innych urządzeniach nastąpiło wylogowanie.",
     "account.password.wrongCurrent": "Obecne hasło jest nieprawidłowe. Wpisz je ponownie.",
     "account.rateLimited": "Zbyt wiele prób. Odczekaj kilka minut i spróbuj ponownie.",
+    "account.logoutAll.heading": "Wyloguj się ze wszystkich urządzeń",
+    "account.logoutAll.body":
+      "Od razu kończy wszystkie sesje Twojego konta: w tej przeglądarce, w każdej innej i w aplikacji Via Fidei na iPhonie, iPadzie i Androidzie. Nic z tego, co masz zapisane, nie zostanie usunięte.",
+    "account.logoutAll.confirmTitle": "Wylogować się ze wszystkich urządzeń?",
+    "account.logoutAll.confirmBody":
+      "W tej przeglądarce też nastąpi wylogowanie. Aby zalogować się ponownie, trzeba będzie podać adres e-mail i hasło.",
+    "account.logoutAll.busy": "Trwa wylogowywanie ze wszystkich urządzeń…",
+    "account.logoutAll.noAnswer":
+      "Nie nadeszła odpowiedź, więc Twoje urządzenia mogą być nadal zalogowane. Sprawdź połączenie i spróbuj ponownie.",
+    "account.logoutAll.failed":
+      "Wystąpił problem po naszej stronie, więc Twoje urządzenia mogą być nadal zalogowane. Poczekaj chwilę i spróbuj ponownie.",
+    "account.logoutAll.done":
+      "Nastąpiło wylogowanie ze wszystkich urządzeń. Zaloguj się ponownie tam, gdzie chcesz korzystać z konta.",
+    "account.logoutAll.loginEnded":
+      "Sesja w tej przeglądarce już się zakończyła, więc inne urządzenia nie zostały wylogowane. Zaloguj się, a potem ponownie wybierz „Wyloguj się ze wszystkich urządzeń”.",
     "account.delete.heading": "Usuń konto",
     "account.delete.body":
-      "Usunięcie konta od razu kasuje Twój dziennik, cele, kamienie milowe, ulubione, ustawienia i rozmowy z pomocą techniczną oraz wylogowuje Cię wszędzie. Tego nie można cofnąć.",
+      "Usunięcie konta od razu kasuje Twój dziennik, cele, kamienie milowe, serię modlitwy, ulubione, zapisane czytania, ustawienia i rozmowy z pomocą techniczną oraz wylogowuje Cię wszędzie. Tego nie można cofnąć.",
     "account.delete.password": "Wpisz hasło, aby potwierdzić",
     "account.delete.submit": "Usuń moje konto",
     "account.delete.confirmTitle": "Usunąć konto?",
@@ -344,7 +451,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Zaloguj się, aby usunąć konto",
     "account.deletion.whatHeading": "Co zostaje usunięte",
     "account.deletion.what":
-      "Twoje konto z imieniem, nazwiskiem i adresem e-mail, wpisy w dzienniku, cele i kamienie milowe, ulubione, ustawienia i zdjęcie profilowe, wszystkie urządzenia, na których jesteś zalogowany, oraz rozmowy z pomocą techniczną Via Fidei.",
+      "Twoje konto z imieniem, nazwiskiem i adresem e-mail, wpisy w dzienniku, cele i kamienie milowe, seria modlitwy, ulubione, zapisane czytania, ustawienia i zdjęcie profilowe, wszystkie urządzenia, na których jesteś zalogowany, oraz rozmowy z pomocą techniczną Via Fidei.",
     "account.deletion.kept":
       "Pozostaje tylko to, co Umowa Via Fidei (punkt 37) przechowuje przez określony czas: zapis, bez Twojego imienia i adresu e-mail, że usunięto konto; zapisy akceptacji Umowy przez 5 lat; zapisy darowizn przez 7 lat; zapisy bezpieczeństwa i logi do czasu ich wygaśnięcia; oraz kopie zapasowe do czasu ich zastąpienia, w ciągu 90 dni.",
     "account.deletion.when": "Wszystko zostaje usunięte od razu, gdy tylko potwierdzisz.",
@@ -367,9 +474,24 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.password.wrongCurrent": "Tessera tua praesens recta non est. Iterum scribe, quaeso.",
     "account.rateLimited":
       "Nimis saepe temptatum est. Paucis minutis exspecta, deinde iterum tempta.",
+    "account.logoutAll.heading": "Exi ex omnibus instrumentis",
+    "account.logoutAll.body":
+      "Statim ubique ex ratione tua exis: in hoc navigatro, in omni alio navigatro et in applicatione Via Fidei in iPhone, iPad et Android. Nihil eorum quae servavisti deletur.",
+    "account.logoutAll.confirmTitle": "Visne ex omnibus instrumentis exire?",
+    "account.logoutAll.confirmBody":
+      "Ex hoc navigatro quoque exibis. Ut iterum ingrediaris, inscriptione electronica et tessera tua opus erit.",
+    "account.logoutAll.busy": "Ex omnibus instrumentis exis…",
+    "account.logoutAll.noAnswer":
+      "Nullum responsum venit; fortasse in instrumentis tuis adhuc intus es. Conexum tuum inspice, deinde iterum conare.",
+    "account.logoutAll.failed":
+      "Difficultas ex parte nostra orta est; fortasse in instrumentis tuis adhuc intus es. Paulisper exspecta, deinde iterum conare.",
+    "account.logoutAll.done":
+      "Ex omnibus instrumentis exiisti. Iterum ingredere ubicumque ratione tua uti vis.",
+    "account.logoutAll.loginEnded":
+      "Hic iam intus non eras, itaque ex ceteris instrumentis non exiisti. Ingredere, deinde iterum elige «Exi ex omnibus instrumentis».",
     "account.delete.heading": "Rationem dele",
     "account.delete.body":
-      "Ratione deleta, commentarii, proposita, gradus, praedilecta, optiones et colloquia cum auxilio statim delentur, et ubique exis. Hoc revocari non potest.",
+      "Ratione deleta, commentarii, proposita, gradus, series orationum, praedilecta, lectiones servatae, optiones et colloquia cum auxilio statim delentur, et ubique exis. Hoc revocari non potest.",
     "account.delete.password": "Tesseram tuam scribe ut confirmes",
     "account.delete.submit": "Rationem meam dele",
     "account.delete.confirmTitle": "Rationemne tuam delere vis?",
@@ -391,7 +513,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Intra ut rationem deleas",
     "account.deletion.whatHeading": "Quae delentur",
     "account.deletion.what":
-      "Ratio tua cum nomine et inscriptione electronica, commentarii, proposita et gradus, praedilecta, optiones et imago tua, omnia instrumenta in quibus intus es, et colloquia tua cum auxilio Via Fidei.",
+      "Ratio tua cum nomine et inscriptione electronica, commentarii, proposita et gradus, series orationum, praedilecta, lectiones servatae, optiones et imago tua, omnia instrumenta in quibus intus es, et colloquia tua cum auxilio Via Fidei.",
     "account.deletion.kept":
       "Manet tantum quod Pactum Via Fidei (sectio 37) ad tempus definitum servat: nota, sine nomine et inscriptione tua, rationem deletam esse; testimonia assensus tui Pacto, per quinque annos; testimonia donorum, per septem annos; testimonia securitatis et acta donec exspirent; et exempla tutelae donec intra nonaginta dies substituantur.",
     "account.deletion.when": "Omnia statim delentur, simul ac confirmas.",
@@ -413,9 +535,24 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.password.wrongCurrent":
       "Hindi tama ang iyong kasalukuyang password. Pakitype itong muli.",
     "account.rateLimited": "Napakaraming pagsubok. Maghintay ng ilang minuto, saka subukang muli.",
+    "account.logoutAll.heading": "Mag-log out sa lahat ng device",
+    "account.logoutAll.body":
+      "Agad nitong tinatapos ang bawat pag-log in sa iyong account: sa browser na ito, sa bawat iba pang browser, at sa Via Fidei app sa iPhone, iPad at Android. Walang mabubura sa mga na-save mo.",
+    "account.logoutAll.confirmTitle": "Mag-log out sa lahat ng device?",
+    "account.logoutAll.confirmBody":
+      "Mala-log out ka rin sa browser na ito. Para makapag-log in muli, kakailanganin mo ang iyong email address at password.",
+    "account.logoutAll.busy": "Nagla-log out sa lahat ng device…",
+    "account.logoutAll.noAnswer":
+      "Walang dumating na sagot, kaya maaaring naka-log in pa ang iyong mga device. Suriin ang iyong koneksyon, saka subukang muli.",
+    "account.logoutAll.failed":
+      "Nagkaproblema sa aming panig, kaya maaaring naka-log in pa ang iyong mga device. Maghintay sandali, saka subukang muli.",
+    "account.logoutAll.done":
+      "Na-log out ka na sa lahat ng device. Mag-log in muli kung saan mo gustong gamitin ang iyong account.",
+    "account.logoutAll.loginEnded":
+      "Hindi ka na naka-log in dito, kaya hindi na-log out ang iba mong device. Mag-log in, saka piliin muli ang “Mag-log out sa lahat ng device”.",
     "account.delete.heading": "Burahin ang account",
     "account.delete.body":
-      "Kapag binura mo ang iyong account, agad na mabubura ang iyong journal, mga layunin, mga milestone, mga paborito, mga setting at mga pag-uusap sa suporta, at mala-log out ka saanman. Hindi na ito maibabalik.",
+      "Kapag binura mo ang iyong account, agad na mabubura ang iyong journal, mga layunin, mga milestone, rekord ng sunod-sunod na panalangin, mga paborito, mga naka-save na pagbasa, mga setting at mga pag-uusap sa suporta, at mala-log out ka saanman. Hindi na ito maibabalik.",
     "account.delete.password": "I-type ang iyong password para kumpirmahin",
     "account.delete.submit": "Burahin ang aking account",
     "account.delete.confirmTitle": "Burahin ang iyong account?",
@@ -438,7 +575,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Mag-log in para burahin ang iyong account",
     "account.deletion.whatHeading": "Ano ang mabubura",
     "account.deletion.what":
-      "Ang iyong account kasama ang iyong pangalan at email address, ang mga entry sa iyong journal, mga layunin at milestone, mga paborito, mga setting at larawan sa profile, lahat ng device kung saan ka naka-log in, at ang iyong mga pag-uusap sa suporta ng Via Fidei.",
+      "Ang iyong account kasama ang iyong pangalan at email address, ang mga entry sa iyong journal, mga layunin at milestone, rekord ng sunod-sunod na panalangin, mga paborito, mga naka-save na pagbasa, mga setting at larawan sa profile, lahat ng device kung saan ka naka-log in, at ang iyong mga pag-uusap sa suporta ng Via Fidei.",
     "account.deletion.kept":
       "Ang natitira lamang ay ang itinatago ng Kasunduan ng Via Fidei (seksiyon 37) sa takdang panahon: isang tala, na walang pangalan o email address mo, na may account na binura; ang mga tala ng pagtanggap mo sa Kasunduan, sa loob ng 5 taon; ang mga tala ng handog, sa loob ng 7 taon; ang mga tala sa seguridad at log hanggang mag-expire; at ang mga backup na kopya hanggang mapalitan, sa loob ng 90 araw.",
     "account.deletion.when": "Agad na mabubura ang lahat, sa sandaling kumpirmahin mo.",
@@ -459,9 +596,24 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Mật khẩu của bạn đã được đổi. Bạn vẫn đăng nhập ở đây, còn mọi thiết bị khác đã được đăng xuất.",
     "account.password.wrongCurrent": "Mật khẩu hiện tại không đúng. Vui lòng nhập lại.",
     "account.rateLimited": "Bạn đã thử quá nhiều lần. Vui lòng đợi vài phút rồi thử lại.",
+    "account.logoutAll.heading": "Đăng xuất khỏi mọi thiết bị",
+    "account.logoutAll.body":
+      "Thao tác này kết thúc ngay mọi lần đăng nhập vào tài khoản của bạn: trong trình duyệt này, trong mọi trình duyệt khác và trong ứng dụng Via Fidei trên iPhone, iPad và Android. Không có gì bạn đã lưu bị xóa.",
+    "account.logoutAll.confirmTitle": "Đăng xuất khỏi mọi thiết bị?",
+    "account.logoutAll.confirmBody":
+      "Bạn cũng sẽ bị đăng xuất khỏi trình duyệt này. Để đăng nhập lại, bạn sẽ cần địa chỉ email và mật khẩu.",
+    "account.logoutAll.busy": "Đang đăng xuất khỏi mọi thiết bị…",
+    "account.logoutAll.noAnswer":
+      "Không nhận được phản hồi nên các thiết bị của bạn có thể vẫn còn đăng nhập. Hãy kiểm tra kết nối rồi thử lại.",
+    "account.logoutAll.failed":
+      "Đã xảy ra sự cố từ phía chúng tôi nên các thiết bị của bạn có thể vẫn còn đăng nhập. Hãy đợi một lát rồi thử lại.",
+    "account.logoutAll.done":
+      "Bạn đã được đăng xuất khỏi mọi thiết bị. Hãy đăng nhập lại ở nơi bạn muốn dùng tài khoản.",
+    "account.logoutAll.loginEnded":
+      "Bạn không còn đăng nhập ở đây nên các thiết bị khác của bạn chưa được đăng xuất. Hãy đăng nhập, rồi chọn lại “Đăng xuất khỏi mọi thiết bị”.",
     "account.delete.heading": "Xóa tài khoản",
     "account.delete.body":
-      "Xóa tài khoản sẽ xóa ngay nhật ký, mục tiêu, cột mốc, mục yêu thích, cài đặt và các cuộc trao đổi với bộ phận hỗ trợ của bạn, đồng thời đăng xuất bạn ở mọi nơi. Không thể hoàn tác.",
+      "Xóa tài khoản sẽ xóa ngay nhật ký, mục tiêu, cột mốc, chuỗi cầu nguyện, mục yêu thích, bài đọc đã lưu, cài đặt và các cuộc trao đổi với bộ phận hỗ trợ của bạn, đồng thời đăng xuất bạn ở mọi nơi. Không thể hoàn tác.",
     "account.delete.password": "Nhập mật khẩu để xác nhận",
     "account.delete.submit": "Xóa tài khoản của tôi",
     "account.delete.confirmTitle": "Xóa tài khoản của bạn?",
@@ -483,7 +635,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Đăng nhập để xóa tài khoản",
     "account.deletion.whatHeading": "Những gì bị xóa",
     "account.deletion.what":
-      "Tài khoản của bạn cùng tên và địa chỉ email, các trang nhật ký, mục tiêu và cột mốc, mục yêu thích, cài đặt và ảnh hồ sơ, mọi thiết bị bạn đang đăng nhập, và các cuộc trao đổi của bạn với bộ phận hỗ trợ của Via Fidei.",
+      "Tài khoản của bạn cùng tên và địa chỉ email, các trang nhật ký, mục tiêu và cột mốc, chuỗi cầu nguyện, mục yêu thích, bài đọc đã lưu, cài đặt và ảnh hồ sơ, mọi thiết bị bạn đang đăng nhập, và các cuộc trao đổi của bạn với bộ phận hỗ trợ của Via Fidei.",
     "account.deletion.kept":
       "Chỉ còn lại những gì Thỏa thuận Via Fidei (mục 37) lưu giữ trong một thời hạn nhất định: một ghi nhận, không kèm tên hay địa chỉ email của bạn, rằng một tài khoản đã bị xóa; hồ sơ bạn chấp nhận Thỏa thuận, trong 5 năm; hồ sơ dâng tặng, trong 7 năm; hồ sơ bảo mật và nhật ký cho đến khi hết hạn; và các bản sao lưu cho đến khi được thay thế, trong vòng 90 ngày.",
     "account.deletion.when": "Mọi thứ bị xóa ngay khi bạn xác nhận.",
@@ -504,9 +656,24 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "비밀번호가 변경되었습니다. 이 기기에서는 계속 로그인되어 있으며, 다른 모든 기기에서는 로그아웃되었습니다.",
     "account.password.wrongCurrent": "현재 비밀번호가 올바르지 않습니다. 다시 입력해 주세요.",
     "account.rateLimited": "시도 횟수가 너무 많습니다. 몇 분 기다린 후 다시 시도해 주세요.",
+    "account.logoutAll.heading": "모든 기기에서 로그아웃",
+    "account.logoutAll.body":
+      "이 브라우저와 다른 모든 브라우저, 그리고 iPhone, iPad, Android의 Via Fidei 앱에서 즉시 로그아웃됩니다. 저장한 내용은 삭제되지 않습니다.",
+    "account.logoutAll.confirmTitle": "모든 기기에서 로그아웃하시겠습니까?",
+    "account.logoutAll.confirmBody":
+      "이 브라우저에서도 로그아웃됩니다. 다시 로그인하려면 이메일 주소와 비밀번호가 필요합니다.",
+    "account.logoutAll.busy": "모든 기기에서 로그아웃하는 중…",
+    "account.logoutAll.noAnswer":
+      "응답을 받지 못해 기기가 아직 로그인되어 있을 수 있습니다. 연결을 확인한 후 다시 시도하세요.",
+    "account.logoutAll.failed":
+      "저희 쪽 문제로 기기가 아직 로그인되어 있을 수 있습니다. 잠시 후 다시 시도하세요.",
+    "account.logoutAll.done":
+      "모든 기기에서 로그아웃되었습니다. 계정을 사용하려는 기기에서 다시 로그인하세요.",
+    "account.logoutAll.loginEnded":
+      "여기에서는 이미 로그아웃된 상태여서 다른 기기는 로그아웃되지 않았습니다. 로그인한 다음 ‘모든 기기에서 로그아웃’을 다시 선택하세요.",
     "account.delete.heading": "계정 삭제",
     "account.delete.body":
-      "계정을 삭제하면 일기, 목표, 이정표, 즐겨찾기, 설정, 고객 지원 대화가 즉시 지워지고 모든 곳에서 로그아웃됩니다. 되돌릴 수 없습니다.",
+      "계정을 삭제하면 일기, 목표, 이정표, 연속 기도 기록, 즐겨찾기, 저장한 독서, 설정, 고객 지원 대화가 즉시 지워지고 모든 곳에서 로그아웃됩니다. 되돌릴 수 없습니다.",
     "account.delete.password": "확인을 위해 비밀번호를 입력하세요",
     "account.delete.submit": "내 계정 삭제",
     "account.delete.confirmTitle": "계정을 삭제하시겠습니까?",
@@ -526,7 +693,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "로그인하여 계정 삭제",
     "account.deletion.whatHeading": "삭제되는 항목",
     "account.deletion.what":
-      "이름과 이메일 주소가 담긴 계정, 일기 항목, 목표와 이정표, 즐겨찾기, 설정과 프로필 사진, 로그인되어 있는 모든 기기, 그리고 Via Fidei 고객 지원과의 대화입니다.",
+      "이름과 이메일 주소가 담긴 계정, 일기 항목, 목표와 이정표, 연속 기도 기록, 즐겨찾기, 저장한 독서, 설정과 프로필 사진, 로그인되어 있는 모든 기기, 그리고 Via Fidei 고객 지원과의 대화입니다.",
     "account.deletion.kept":
       "Via Fidei 약관(제37조)이 정한 기간 동안 보관하는 것만 남습니다. 이름이나 이메일 주소 없이 계정이 삭제되었다는 기록, 약관 동의 기록(5년), 후원 기록(7년), 보안 기록과 로그(기한이 지날 때까지), 백업 사본(90일 안에 교체될 때까지)입니다.",
     "account.deletion.when": "확인하는 즉시 모든 것이 삭제됩니다.",
@@ -545,9 +712,23 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.password.changed": "您的密码已更改。您在此处仍保持登录，其他所有设备均已退出登录。",
     "account.password.wrongCurrent": "当前密码不正确，请重新输入。",
     "account.rateLimited": "尝试次数过多，请等待几分钟后再试。",
+    "account.logoutAll.heading": "在所有设备上退出登录",
+    "account.logoutAll.body":
+      "立即结束您账户的所有登录：此浏览器、其他所有浏览器，以及 iPhone、iPad 和 Android 上的 Via Fidei 应用。您保存的内容不会被删除。",
+    "account.logoutAll.confirmTitle": "要在所有设备上退出登录吗？",
+    "account.logoutAll.confirmBody":
+      "您在此浏览器中也会退出登录。再次登录时，您需要电子邮件地址和密码。",
+    "account.logoutAll.busy": "正在所有设备上退出登录…",
+    "account.logoutAll.noAnswer":
+      "没有收到回应，您的设备可能仍处于登录状态。请检查网络连接，然后重试。",
+    "account.logoutAll.failed":
+      "我们这边出了问题，您的设备可能仍处于登录状态。请稍候片刻，然后重试。",
+    "account.logoutAll.done": "您已在所有设备上退出登录。请在您想使用账户的设备上重新登录。",
+    "account.logoutAll.loginEnded":
+      "您在此处已不再处于登录状态，因此其他设备并未退出登录。请登录，然后再次选择“在所有设备上退出登录”。",
     "account.delete.heading": "删除账户",
     "account.delete.body":
-      "删除账户后，您的日记、目标、里程碑、收藏、设置以及与客服的对话将立即清除，并在所有地方退出登录。此操作无法撤销。",
+      "删除账户后，您的日记、目标、里程碑、连续祈祷记录、收藏、已保存的读经、设置以及与客服的对话将立即清除，并在所有地方退出登录。此操作无法撤销。",
     "account.delete.password": "请输入密码以确认",
     "account.delete.submit": "删除我的账户",
     "account.delete.confirmTitle": "要删除您的账户吗？",
@@ -566,7 +747,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "登录以删除账户",
     "account.deletion.whatHeading": "将删除的内容",
     "account.deletion.what":
-      "包含您姓名和电子邮件地址的账户、您的日记、目标和里程碑、收藏、设置和头像、您登录的所有设备，以及您与 Via Fidei 客服的对话。",
+      "包含您姓名和电子邮件地址的账户、您的日记、目标和里程碑、连续祈祷记录、收藏、已保存的读经、设置和头像、您登录的所有设备，以及您与 Via Fidei 客服的对话。",
     "account.deletion.kept":
       "只保留 Via Fidei 协议（第 37 条）规定在一定期限内保存的内容：一条不含您姓名和电子邮件地址、记录某个账户已被删除的记录；您接受协议的记录，保存 5 年；奉献记录，保存 7 年；安全记录和日志，保存至到期；以及备份副本，保存至被替换（90 天内）。",
     "account.deletion.when": "您一确认，所有内容即被立即删除。",

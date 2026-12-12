@@ -209,13 +209,6 @@ export async function revokeAppSession(userId: string, sessionId: string): Promi
   return result.count > 0;
 }
 
-export async function revokeAllAppSessions(userId: string, exceptId?: string): Promise<number> {
-  const result = await prisma.appSession.deleteMany({
-    where: { userId, ...(exceptId ? { id: { not: exceptId } } : {}) },
-  });
-  return result.count;
-}
-
 export async function listAppSessions(userId: string, now: Date = new Date()) {
   return prisma.appSession.findMany({
     where: { userId, refreshExpiresAt: { gt: now } },

@@ -1,8 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { devices, expect, test, type APIRequestContext } from "@playwright/test";
 
 // The Support page, the download page and the footer's links on the real server, read
 // the way VoiceOver reads them: through the accessibility tree. Run in Chromium and, by
 // name, in WebKit (E2E_WEBKIT=1 ... --project=webkit).
+
+const GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=com.averentium.viafidei";
+const ANDROID_PHONE = devices["Pixel 5"].userAgent;
 
 test.describe("Support", () => {
   test("names every field and control in the accessibility tree", async ({ page }) => {
@@ -125,6 +128,9 @@ test.describe("Footer", () => {
 });
 
 test.describe("Download", () => {
+  // As a desktop, in every project: the mobile one is an Android phone, which is sent on.
+  test.use({ userAgent: devices["Desktop Chrome"].userAgent });
+
   test("unfurls as the app icon and 'Download Via Fidei'", async ({ page }) => {
     await page.goto("/download");
     await expect(page).toHaveTitle("Download Via Fidei");
@@ -136,28 +142,54 @@ test.describe("Download", () => {
     expect(await meta('meta[property="og:image:width"]')).toBe("1024");
   });
 
-  test("says the apps are coming soon, with no store link, while no listing exists", async ({
-    page,
-  }) => {
+  test("offers Google Play, and says the iPhone and iPad app is coming soon", async ({ page }) => {
     await page.goto("/download");
     await expect(page.locator("main")).toMatchAriaSnapshot(`
       - heading "Download Via Fidei" [level=1]
-      - paragraph: /coming soon/
-      - link "Go to Via Fidei"
+      - paragraph: /now on Google Play.*iPhone and iPad is coming soon/
+      - link "Get Via Fidei on Google Play":
+        - /url: ${GOOGLE_PLAY}
+      - link "Go to Via Fidei":
+        - /url: /
     `);
-    await expect(page.getByRole("link", { name: /App Store|Google Play/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /App Store/ })).toHaveCount(0);
   });
 });
 
 test.describe("Download on a phone", () => {
-  test.use({
-    userAgent:
-      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+  // Asked for without following the answer, so no test leaves for the store itself.
+  const ask = (request: APIRequestContext, userAgent: string) =>
+    request.get("/download", { headers: { "user-agent": userAgent }, maxRedirects: 0 });
+
+  test("an Android phone goes straight to Google Play", async ({ request }) => {
+    const answer = await ask(request, ANDROID_PHONE);
+    expect(answer.status()).toBe(302);
+    expect(answer.headers()["location"]).toBe(GOOGLE_PLAY);
+    expect(answer.headers()["cache-control"]).toBe("private, no-store");
+    expect(answer.headers()["vary"]).toBe("User-Agent");
   });
 
-  test("an iPhone gets the page too until the App Store listing exists", async ({ page }) => {
-    const response = await page.goto("/download");
-    expect(response?.status()).toBe(200);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Download Via Fidei");
+  test("a link preview gets the page, even one that calls itself an Android phone", async ({
+    request,
+  }) => {
+    for (const agent of [`${ANDROID_PHONE} (compatible; Googlebot/2.1)`, "WhatsApp/2.24 A"]) {
+      const answer = await ask(request, agent);
+      expect(answer.status()).toBe(200);
+      expect(await answer.text()).toContain('property="og:title" content="Download Via Fidei"');
+    }
+  });
+
+  test.describe("iPhone", () => {
+    test.use({
+      userAgent:
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+    });
+
+    test("an iPhone gets the page until the App Store listing exists", async ({ page }) => {
+      const response = await page.goto("/download");
+      expect(response?.status()).toBe(200);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Download Via Fidei");
+      await expect(page.locator("main")).toContainText("iPhone and iPad is coming soon");
+    });
   });
 });

@@ -115,6 +115,7 @@ model User {
   knownSignInDevices      KnownSignInDevice[]
   journalEntries          JournalEntry[]
   savedReadings           UserSavedReading[]
+  prayerDays              UserPrayerDay[]
   savedContent            UserSavedContent[]
   goals                   Goal[]
   milestones              Milestone[]
@@ -300,6 +301,19 @@ model UserSavedReading {
 
   @@unique([userId, date, church, mass, variant])
   @@index([userId, createdAt])
+}
+
+/// A day on which a member prayed in the apps, for their prayer streak (migration 0197).
+/// Nothing but the date is kept: no time, no time zone, not which prayer, not when the
+/// row was written. The app works out how many days in a row it makes. The daily sweep
+/// deletes the days of a streak whose last day is more than 60 days ago
+/// (src/lib/data/prayer-days.ts).
+model UserPrayerDay {
+  userId String
+  date   DateTime @db.Date
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, date])
 }
 
 model Goal {

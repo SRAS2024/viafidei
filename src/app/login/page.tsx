@@ -6,9 +6,25 @@ import { safeNextPath } from "@/lib/auth/safe-next";
 import { tPlural } from "@/lib/i18n/plural";
 import { getTranslator } from "@/lib/i18n/server";
 import type { Translator } from "@/lib/i18n/translator";
+import { ArrivalNotice } from "./ArrivalNotice";
 import { LoginForm } from "./LoginForm";
 
 export const metadata = { title: "Log in" };
+
+/** The words for what just brought the reader here, when there is something to say. */
+function arrivalNotice(sp: { notice?: string; registered?: string }): string | null {
+  switch (sp.notice) {
+    case "password_reset":
+      return "auth.login.passwordReset";
+    // Settings > Log out of every device.
+    case "logged_out_everywhere":
+      return "account.logoutAll.done";
+    case "login_ended":
+      return "account.logoutAll.loginEnded";
+    default:
+      return sp.registered === "1" ? "auth.login.registered" : null;
+  }
+}
 
 /**
  * A held connection (many wrong passwords from it at any accounts): for how many
@@ -41,6 +57,7 @@ export default async function LoginPage({
     sp.error === "account_locked" ||
     sp.error === NETWORK_HELD_ERROR;
   const kept = failed ? await readKeptFields() : {};
+  const notice = arrivalNotice(sp);
   return (
     <AccountPage
       title={t("auth.signIn")}
@@ -62,16 +79,7 @@ export default async function LoginPage({
       }
       note={t("auth.adminNotice")}
     >
-      {sp.notice === "password_reset" ? (
-        <p role="status" className="vf-notice mb-4">
-          {t("auth.login.passwordReset")}
-        </p>
-      ) : null}
-      {sp.registered === "1" ? (
-        <p role="status" className="vf-notice mb-4">
-          {t("auth.login.registered")}
-        </p>
-      ) : null}
+      {notice ? <ArrivalNotice text={t(notice)} /> : null}
       <LoginForm
         labels={{
           email: t("auth.email"),

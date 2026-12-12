@@ -128,17 +128,3 @@ export async function revokeAllWebSessions(userId: string, keepRawId?: string): 
   });
   return result.count;
 }
-
-/**
- * Ends every website sign-in of an account, cookies from before server-side sessions
- * included (a new credential version): "sign out everywhere".
- */
-export async function endEveryWebSignIn(userId: string): Promise<void> {
-  await prisma.$transaction([
-    prisma.session.deleteMany({ where: { userId } }),
-    prisma.user.update({
-      where: { id: userId },
-      data: { credentialVersion: issueOpaqueToken("webSession").slice(4) },
-    }),
-  ]);
-}
