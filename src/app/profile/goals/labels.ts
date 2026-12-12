@@ -95,6 +95,8 @@ export const completedGoalLabels = (t: Translator, locale: string) => ({
   checklist: t("profile.goals.checklist"),
   empty: t("profile.goals.completedEmpty"),
   goals: t("profile.tab.goals"),
+  showMore: t("common.showMore"),
+  journalLoadFailed: t("profile.goals.journal.loadFailed"),
   cancel: t("common.cancel"),
   delete: t("profile.goals.delete"),
   deleteTitle: t("profile.goals.deleteTitle"),

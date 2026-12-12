@@ -6,7 +6,8 @@ import type { Dict } from "./types";
  * reader: the line above the main heading and the line under it on the list pages, what an
  * empty list says, the parish finder's answers and the error page. With them, what the site
  * says where the reader has been logged out or the Terms & Conditions were updated meanwhile,
- * where a page has just done something, and where the Agreement's earlier versions stand.
+ * where a page has just done something, where a list goes on, and where the Agreement's
+ * earlier versions stand.
  *
  * The main headings themselves are the menu's words ("nav.popes", "nav.novenas" …), so a
  * page, its tab and the link to it have one name.
@@ -44,6 +45,9 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "parishes.near.anywhere":
       "No parishes within {distance} yet. Here are the nearest ones we have.",
     "parishes.near.none": "We don't have any parishes in the directory yet. Check back soon.",
+    "parishes.near.shown": "Showing {shown} of {total} parishes.",
+    "parishes.near.moreFailed": "The next parishes could not be loaded. Please try again.",
+    "common.showMore": "Show more",
     "novenas.eyebrow": "Nine days of prayer",
     "novenas.subtitle":
       "A novena is a prayer made over nine days, most often in a row, to ask a particular grace or to prepare for a feast. It follows the nine days the Apostles spent in prayer with Mary between the Ascension and Pentecost.",
@@ -99,6 +103,10 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
       "Aún no hay parroquias a menos de {distance}. Estas son las más cercanas que tenemos.",
     "parishes.near.none":
       "Todavía no hay parroquias en el directorio. Vuelve a consultarlo pronto.",
+    "parishes.near.shown": "Se muestran {shown} de {total} parroquias.",
+    "parishes.near.moreFailed":
+      "No se pudieron cargar las parroquias siguientes. Inténtalo de nuevo.",
+    "common.showMore": "Mostrar más",
     "novenas.eyebrow": "Nueve días de oración",
     "novenas.subtitle":
       "Una novena es una oración que se hace durante nueve días, casi siempre seguidos, para pedir una gracia particular o prepararse para una fiesta. Sigue los nueve días que los Apóstoles pasaron en oración con María entre la Ascensión y Pentecostés.",
@@ -153,6 +161,10 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "parishes.near.anywhere":
       "Pas encore de paroisse à moins de {distance}. Voici les plus proches que nous ayons.",
     "parishes.near.none": "L’annuaire ne contient pas encore de paroisse. Revenez bientôt.",
+    "parishes.near.shown": "{shown} paroisses affichées sur {total}.",
+    "parishes.near.moreFailed":
+      "Impossible de charger les paroisses suivantes. Veuillez réessayer.",
+    "common.showMore": "Afficher plus",
     "novenas.eyebrow": "Neuf jours de prière",
     "novenas.subtitle":
       "Une neuvaine est une prière faite pendant neuf jours, le plus souvent de suite, pour demander une grâce particulière ou se préparer à une fête. Elle suit les neuf jours que les Apôtres passèrent en prière avec Marie entre l’Ascension et la Pentecôte.",
@@ -208,6 +220,9 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "parishes.near.anywhere":
       "Ancora nessuna parrocchia entro {distance}. Ecco le più vicine che abbiamo.",
     "parishes.near.none": "Nell’elenco non c’è ancora nessuna parrocchia. Torna a trovarci presto.",
+    "parishes.near.shown": "Sono mostrate {shown} parrocchie su {total}.",
+    "parishes.near.moreFailed": "Impossibile caricare le parrocchie successive. Riprova.",
+    "common.showMore": "Mostra altro",
     "novenas.eyebrow": "Nove giorni di preghiera",
     "novenas.subtitle":
       "Una novena è una preghiera fatta per nove giorni, di solito di seguito, per chiedere una grazia particolare o prepararsi a una festa. Segue i nove giorni che gli Apostoli trascorsero in preghiera con Maria tra l’Ascensione e la Pentecoste.",
@@ -264,6 +279,10 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
       "Im Umkreis von {distance} gibt es noch keine Pfarreien. Hier sind die nächstgelegenen, die wir haben.",
     "parishes.near.none":
       "Im Verzeichnis stehen noch keine Pfarreien. Schauen Sie bald wieder vorbei.",
+    "parishes.near.shown": "{shown} von {total} Pfarreien werden angezeigt.",
+    "parishes.near.moreFailed":
+      "Die nächsten Pfarreien konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
+    "common.showMore": "Mehr anzeigen",
     "novenas.eyebrow": "Neun Tage des Gebets",
     "novenas.subtitle":
       "Eine Novene ist ein Gebet an neun, meist aufeinanderfolgenden Tagen, um eine besondere Gnade zu erbitten oder sich auf ein Fest vorzubereiten. Sie folgt den neun Tagen, die die Apostel zwischen Christi Himmelfahrt und Pfingsten mit Maria im Gebet verbrachten.",
@@ -319,6 +338,9 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "parishes.near.anywhere":
       "Ainda não há paróquias a até {distance}. Estas são as mais próximas que temos.",
     "parishes.near.none": "Ainda não há paróquias no diretório. Volte em breve.",
+    "parishes.near.shown": "Mostrando {shown} de {total} paróquias.",
+    "parishes.near.moreFailed": "Não foi possível carregar as próximas paróquias. Tente novamente.",
+    "common.showMore": "Mostrar mais",
     "novenas.eyebrow": "Nove dias de oração",
     "novenas.subtitle":
       "Uma novena é uma oração feita durante nove dias, quase sempre seguidos, para pedir uma graça particular ou se preparar para uma festa. Ela segue os nove dias que os Apóstolos passaram em oração com Maria entre a Ascensão e Pentecostes.",
@@ -375,6 +397,9 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "parishes.near.anywhere":
       "W promieniu {distance} nie ma jeszcze parafii. Oto najbliższe, jakie mamy.",
     "parishes.near.none": "W katalogu nie ma jeszcze żadnych parafii. Zajrzyj tu wkrótce.",
+    "parishes.near.shown": "Pokazano {shown} z {total} parafii.",
+    "parishes.near.moreFailed": "Nie udało się wczytać kolejnych parafii. Spróbuj ponownie.",
+    "common.showMore": "Pokaż więcej",
     "novenas.eyebrow": "Dziewięć dni modlitwy",
     "novenas.subtitle":
       "Nowenna to modlitwa odmawiana przez dziewięć dni, najczęściej kolejnych, aby prosić o szczególną łaskę lub przygotować się do święta. Nawiązuje do dziewięciu dni, które Apostołowie spędzili na modlitwie z Maryją między Wniebowstąpieniem a Zesłaniem Ducha Świętego.",
@@ -429,6 +454,9 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "parishes.near.anywhere":
       "Nullae adhuc paroeciae intra {distance}. Ecce proximae quas habemus.",
     "parishes.near.none": "Nullae adhuc paroeciae in indice sunt. Mox redi.",
+    "parishes.near.shown": "Ostenduntur paroeciae {shown} ex {total}.",
+    "parishes.near.moreFailed": "Paroeciae sequentes onerari non potuerunt. Iterum conare.",
+    "common.showMore": "Plura ostende",
     "novenas.eyebrow": "Novem dies orationis",
     "novenas.subtitle":
       "Novendiale est oratio per novem dies, plerumque continuos, facta, ut gratia peculiaris petatur vel festum praeparetur. Novem dies sequitur quos Apostoli inter Ascensionem et Pentecosten cum Maria orantes egerunt.",
@@ -483,6 +511,9 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "parishes.near.anywhere":
       "Wala pang parokya sa loob ng {distance}. Narito ang mga pinakamalapit na mayroon kami.",
     "parishes.near.none": "Wala pang parokya sa direktoryo. Bumalik ka sa lalong madaling panahon.",
+    "parishes.near.shown": "Ipinapakita ang {shown} sa {total} parokya.",
+    "parishes.near.moreFailed": "Hindi ma-load ang mga susunod na parokya. Pakisubukang muli.",
+    "common.showMore": "Magpakita pa",
     "novenas.eyebrow": "Siyam na araw ng panalangin",
     "novenas.subtitle":
       "Ang nobena ay panalanging ginagawa sa loob ng siyam na araw, kadalasa’y magkakasunod, upang humingi ng isang natatanging biyaya o maghanda sa isang kapistahan. Sinusundan nito ang siyam na araw na ginugol ng mga Apostol sa pananalangin kasama ni Maria sa pagitan ng Pag-akyat sa Langit at ng Pentekostes.",
@@ -537,6 +568,9 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "parishes.near.anywhere":
       "Chưa có giáo xứ nào trong phạm vi {distance}. Đây là những giáo xứ gần nhất mà chúng tôi có.",
     "parishes.near.none": "Danh bạ chưa có giáo xứ nào. Hãy quay lại sau.",
+    "parishes.near.shown": "Đang hiện {shown} trong số {total} giáo xứ.",
+    "parishes.near.moreFailed": "Không tải được các giáo xứ tiếp theo. Vui lòng thử lại.",
+    "common.showMore": "Hiện thêm",
     "novenas.eyebrow": "Chín ngày cầu nguyện",
     "novenas.subtitle":
       "Tuần cửu nhật là lời cầu nguyện trong chín ngày, thường là liên tiếp, để xin một ơn riêng hoặc chuẩn bị cho một ngày lễ. Việc này noi theo chín ngày các Tông đồ cầu nguyện cùng Đức Maria giữa lễ Chúa Thăng Thiên và lễ Chúa Thánh Thần Hiện Xuống.",
@@ -591,6 +625,9 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "parishes.near.anywhere":
       "{distance} 안에는 아직 본당이 없습니다. 등록된 본당 가운데 가장 가까운 곳은 다음과 같습니다.",
     "parishes.near.none": "목록에 아직 본당이 없습니다. 나중에 다시 확인해 주세요.",
+    "parishes.near.shown": "본당 {total}곳 가운데 {shown}곳을 표시합니다.",
+    "parishes.near.moreFailed": "다음 본당을 불러오지 못했습니다. 다시 시도해 주세요.",
+    "common.showMore": "더 보기",
     "novenas.eyebrow": "아홉 날의 기도",
     "novenas.subtitle":
       "9일 기도는 특별한 은총을 청하거나 축일을 준비하며 아홉 날 동안, 대개는 연이어 바치는 기도입니다. 주님 승천과 성령 강림 사이의 아홉 날을 사도들이 성모 마리아와 함께 기도하며 보낸 일을 따릅니다.",
@@ -640,6 +677,9 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "parishes.near.widened": "{distance}以内还没有堂区。以下是{wider}以内离您最近的堂区。",
     "parishes.near.anywhere": "{distance}以内还没有堂区。以下是目录中离您最近的堂区。",
     "parishes.near.none": "目录中还没有堂区。请稍后再来查看。",
+    "parishes.near.shown": "已显示 {total} 个堂区中的 {shown} 个。",
+    "parishes.near.moreFailed": "无法加载后面的堂区，请重试。",
+    "common.showMore": "显示更多",
     "novenas.eyebrow": "九天的祈祷",
     "novenas.subtitle":
       "九日敬礼是为期九天的祈祷，通常连续进行，为祈求某项特别的恩宠或准备一个庆日。它效法宗徒们在耶稣升天节与圣神降临节之间，与玛利亚一同祈祷的九天。",

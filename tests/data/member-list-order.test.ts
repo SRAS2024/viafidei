@@ -27,7 +27,11 @@ import { listAppSessions } from "@/lib/auth/app-session";
 import { listAdminUsers } from "@/lib/data/admin-users";
 import { listAuditLogs, listRecentAuditLogs } from "@/lib/data/audit-log";
 import { listGoals, pageOfGoals } from "@/lib/data/goals";
-import { listJournalEntries, listJournalEntriesByDate } from "@/lib/data/journal";
+import {
+  listJournalEntries,
+  listJournalEntriesByDate,
+  listJournalOfGoals,
+} from "@/lib/data/journal";
 import { listMilestones, pageOfMilestones } from "@/lib/data/milestones";
 import { listBadgesForUser, listCompletedGoalsForUser } from "@/lib/data/profile";
 import { listSavedContent } from "@/lib/data/saved";
@@ -169,6 +173,30 @@ describe("a list's order has no ties", () => {
       // Or the last page there is, for one that has just gone.
       const last = await listJournalEntriesByDate("u1", { page: 9, lastIfPast: true });
       expect([last.page, last.entries.map((entry) => entry.id)]).toEqual([4, ["ja"]]);
+    });
+
+    // The page of finished goals shows every goal's journal, and is one answer too.
+    it("beside each goal, the newest of all of them, and where each goal's others begin", async () => {
+      const [long, short] = [{ bytes: 400 * 1024 }, { bytes: 1000 }];
+      holds([
+        { ...short, goalId: "g1" }, // ja: it would fit, but one before it did not
+        { ...short, goalId: "g2" }, // jb: there is still room for this one
+        { ...long, goalId: "g1" }, // jc: the third of 400 KB, and one answer holds 1 MB
+        { ...short, goalId: "g1" }, // jd
+        { ...long, goalId: "g1" }, // je
+        { ...long, goalId: "g2" }, // jf
+      ]);
+      const journals = await listJournalOfGoals("u1", ["g1", "none", "g2"]);
+      expect(
+        journals.map(({ total, nextSkip, entries }) => [total, nextSkip, entries.map((e) => e.id)]),
+      ).toEqual([
+        [4, 2, ["je", "jd"]],
+        [0, null, []],
+        [2, null, ["jf", "jb"]],
+      ]);
+      prismaMock.$queryRaw.mockClear();
+      expect(await listJournalOfGoals("u1", [])).toEqual([]);
+      expect(prismaMock.$queryRaw).not.toHaveBeenCalled();
     });
   });
 });

@@ -48,21 +48,33 @@ export function entryDay(
 /** As many entries as are asked for at once. Where they are long, fewer come. */
 const ENTRIES_AT_ONCE = 200;
 
+/** Where the goal's entries are, newest first, from the one at `skip` on: an EntriesRead. */
+export const entriesUrl = (goalId: string, skip: number) =>
+  `/api/journal?goalId=${encodeURIComponent(goalId)}&sort=newest&take=${ENTRIES_AT_ONCE}&skip=${skip}`;
+
+/** Some of them, and where the rest begin. */
+export type EntriesRead = { entries: GoalJournalEntry[]; nextSkip: number | null };
+
+/**
+ * Entries read one part after another, each of them once: one written between two requests
+ * moves the last of the first part into the second.
+ */
+export const eachOnce = (entries: GoalJournalEntry[]): GoalJournalEntry[] => [
+  ...new Map(entries.map((entry) => [entry.id, entry])).values(),
+];
+
 /** Every entry of the goal, newest first, unless the reader is logged in here no more. */
 async function readEntries(goalId: string): Promise<GoalJournalEntry[] | "logged_out"> {
-  // By id: one written between two requests moves the last of the first into the second.
-  const entries = new Map<string, GoalJournalEntry>();
+  const entries: GoalJournalEntry[] = [];
   for (let skip: number | null = 0; skip !== null; ) {
-    const res: Response = await fetch(
-      `/api/journal?goalId=${encodeURIComponent(goalId)}&sort=newest&take=${ENTRIES_AT_ONCE}&skip=${skip}`,
-    );
+    const res: Response = await fetch(entriesUrl(goalId, skip));
     if (isLoggedOut(res)) return "logged_out";
     if (!res.ok) throw new Error(`journal answered ${res.status}`);
-    const more = (await res.json()) as { entries: GoalJournalEntry[]; nextSkip?: number | null };
-    for (const entry of more.entries) entries.set(entry.id, entry);
-    skip = more.nextSkip ?? null;
+    const more = (await res.json()) as EntriesRead;
+    entries.push(...more.entries);
+    skip = more.nextSkip;
   }
-  return [...entries.values()];
+  return eachOnce(entries);
 }
 
 type Props = {

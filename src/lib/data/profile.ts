@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 
 import { COMPLETED_GOALS, CURRENT_GOALS } from "./goals";
+import { listJournalOfGoals } from "./journal";
 import { listMilestones } from "./milestones";
 import { setWithdrawnParishId } from "./withdrawn-parish";
 import { prisma } from "../db/client";
@@ -236,21 +237,23 @@ export function listGoalsForUser(userId: string) {
  * Completed goals as they appear on the profile's "Completed goals"
  * section. Each row carries the checklist (so the user can revisit what
  * they actually did) and the journal entries they wrote inside the
- * goal, ordered by most recent first.
+ * goal, ordered by most recent first: as many as one page holds
+ * (listJournalOfGoals).
  *
  * Completed goals are kept indefinitely — they form the user's
  * spiritual history alongside the milestones they earned.
  */
-export function listCompletedGoalsForUser(userId: string) {
-  return prisma.goal.findMany({
+export async function listCompletedGoalsForUser(userId: string) {
+  const goals = await prisma.goal.findMany({
     where: { userId, ...COMPLETED_GOALS.where },
     orderBy: COMPLETED_GOALS.orderBy,
-    include: {
-      checklist: { orderBy: { sortOrder: "asc" } },
-      // Only the member's own entries, whatever another account once attached (S8).
-      journalEntries: { where: { userId }, orderBy: { createdAt: "desc" } },
-    },
+    include: { checklist: { orderBy: { sortOrder: "asc" } } },
   });
+  const journals = await listJournalOfGoals(
+    userId,
+    goals.map((goal) => goal.id),
+  );
+  return goals.map((goal, at) => ({ ...goal, journal: journals[at]! }));
 }
 
 export function countCompletedGoalsForUser(userId: string) {

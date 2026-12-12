@@ -12,6 +12,7 @@ import { Prisma } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createAppSession } from "@/lib/auth/app-session";
+import { JOURNAL_BODY_MAX } from "@/app/profile/journal/limits";
 import { makeClientId } from "@/lib/content-shared/client-id";
 import { addChecklistItem, completeGoal, createGoal, deleteGoal } from "@/lib/data/goals";
 import { createJournalEntry, listJournalEntries } from "@/lib/data/journal";
@@ -431,7 +432,10 @@ describe("what is left, and in what order", () => {
     const done = await ask("POST", `goals/${goal.id}/complete`, { token });
     // The website's completed page shows the same goal, with its steps and its journal.
     const [record] = await listCompletedGoalsForUser(who.id);
-    expect(record).toMatchObject({ id: goal.id, journalEntries: [{ title: "On the way" }] });
+    expect(record).toMatchObject({
+      id: goal.id,
+      journal: { total: 1, nextSkip: null, entries: [{ title: "On the way" }] },
+    });
     expect(record!.dueDate).toEqual(new Date("2026-12-25T00:00:00.000Z"));
 
     expect((await ask("DELETE", `goals/${goal.id}`, { token })).status).toBe(204);
@@ -441,6 +445,45 @@ describe("what is left, and in what order", () => {
     const { items } = (await ask("GET", "journal", { token })).body;
     expect(items).toEqual([{ ...entry.body.entry, goalId: null }]);
     expect((await ask("GET", of, { token })).body.items).toEqual([]);
+  });
+
+  it("puts no more on the page of finished goals than one answer holds, and says where the rest is", async () => {
+    const who = await member();
+    const body = "기도".repeat(JOURNAL_BODY_MAX / 2);
+    const goals = [];
+    for (const title of ["First", "Second"]) {
+      const goal = await newGoal(who, { title });
+      for (let n = 1; n <= 3; n++) {
+        await createJournalEntry({ userId: who.id, goalId: goal.id, title: `${title} ${n}`, body });
+      }
+      expect((await ask("POST", `goals/${goal.id}/complete`, { token: who.token })).status).toBe(
+        200,
+      );
+      goals.push(goal);
+    }
+    // Somebody else's entry is on nobody's page but their own, whatever goal it names.
+    const other = await member();
+    await prisma.journalEntry.create({
+      data: { userId: other.id, goalId: goals[1]!.id, title: "Not hers", body: "Words" },
+    });
+
+    const shown = await listCompletedGoalsForUser(who.id);
+    const titles = (entries: { title: string }[]) => entries.map((entry) => entry.title);
+    // Three entries of 300 KB are the most that fit in an answer of 1 MB.
+    expect(
+      shown.map(({ journal }) => [journal.total, journal.nextSkip, titles(journal.entries)]),
+    ).toEqual([
+      [3, null, ["Second 3", "Second 2", "Second 1"]],
+      [3, 0, []],
+    ]);
+    expect(shown[0]!.journal.entries[0]!.body).toBe(body);
+    const rest = await listJournalEntries(who.id, {
+      goalId: shown[1]!.id,
+      sort: "newest",
+      skip: shown[1]!.journal.nextSkip!,
+    });
+    expect(titles(rest.entries)).toEqual(["First 3", "First 2", "First 1"]);
+    expect(rest.nextSkip).toBeNull();
   });
 
   it("never brings back a milestone the member removed, on either surface", async () => {

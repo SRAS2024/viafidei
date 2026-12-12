@@ -22,11 +22,11 @@ export const JOURNAL_PAGE_BYTES = 1024 * 1024;
 
 export type JournalSort = "newest" | "oldest" | "updated" | "favorite";
 
-/** The member's entries: every one, or only the favorites, or only those kept with one goal. */
-type JournalFilter = { favoritesOnly?: boolean; goalId?: string };
+/** The member's entries: every one, or only the favorites, or only those kept with these goals. */
+type JournalFilter = { favoritesOnly?: boolean; goalId?: string | string[] };
 
 /** What an entry is put in its place by, and how much text it has. */
-type JournalKey = Pick<JournalEntry, "id" | "entryDate" | "createdAt" | "updatedAt"> & {
+type JournalKey = Pick<JournalEntry, "id" | "goalId" | "entryDate" | "createdAt" | "updatedAt"> & {
   isFavorite: boolean;
   bytes: number;
 };
@@ -53,14 +53,15 @@ async function keysInOrder(
   { favoritesOnly, goalId }: JournalFilter,
   sort: JournalSort,
 ): Promise<JournalKey[]> {
-  if (goalId !== undefined && !couldBeId(goalId)) return [];
+  const goals = goalId === undefined ? null : [goalId].flat().filter(couldBeId);
+  if (goals?.length === 0) return [];
   const keys = await prisma.$queryRaw<JournalKey[]>`
-    SELECT "id", "entryDate", "createdAt", "updatedAt", "isFavorite",
+    SELECT "id", "goalId", "entryDate", "createdAt", "updatedAt", "isFavorite",
            octet_length("title") + octet_length("body") AS "bytes"
     FROM "JournalEntry"
     WHERE "userId" = ${userId}
       ${favoritesOnly ? Prisma.sql`AND "isFavorite"` : Prisma.empty}
-      ${goalId === undefined ? Prisma.empty : Prisma.sql`AND "goalId" = ${goalId}`}`;
+      ${goals ? Prisma.sql`AND "goalId" IN (${Prisma.join(goals)})` : Prisma.empty}`;
   return keys.sort(ORDER[sort]);
 }
 
@@ -138,6 +139,43 @@ export async function listJournalEntries(
     entries: await readKeys(userId, keys.slice(from, end)),
     nextSkip: end < keys.length ? end : null,
   };
+}
+
+/**
+ * The entries kept with each of these goals, newest first, for the page that shows them all:
+ * about as much text as one answer holds, the newest of it. `total` counts all of a goal's,
+ * and `nextSkip` is where those that are not here begin in its list (listJournalEntries,
+ * newest first); null when there are none.
+ */
+export async function listJournalOfGoals(userId: string, goalIds: string[]) {
+  const goals = goalIds.map((id) => ({
+    id,
+    total: 0,
+    nextSkip: null as number | null,
+    keys: [] as JournalKey[],
+  }));
+  const byGoal = new Map(goals.map((goal) => [goal.id, goal]));
+  let room = JOURNAL_PAGE_BYTES;
+  for (const key of await keysInOrder(userId, { goalId: goalIds }, "newest")) {
+    const goal = byGoal.get(key.goalId!)!;
+    goal.total += 1;
+    if (goal.nextSkip !== null) continue;
+    if (key.bytes > room) {
+      goal.nextSkip = goal.keys.length;
+      continue;
+    }
+    room -= key.bytes;
+    goal.keys.push(key);
+  }
+  const entries = await readKeys(
+    userId,
+    goals.flatMap(({ keys }) => keys),
+  );
+  return goals.map(({ id, total, nextSkip }) => ({
+    total,
+    nextSkip,
+    entries: entries.filter((entry) => entry.goalId === id),
+  }));
 }
 
 export function countJournalEntries(userId: string) {
