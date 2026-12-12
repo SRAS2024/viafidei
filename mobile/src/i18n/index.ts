@@ -1,5 +1,7 @@
 import { useMemo } from "react";
+import { Platform } from "react-native";
 
+import { ANDROID_WORDS } from "./android";
 import { APP_DICTIONARIES, type AppKey } from "./app";
 import {
   DEFAULT_LOCALE,
@@ -56,7 +58,10 @@ function wordsFor(locale: Locale, key: MessageKey): { in: Locale; text: string }
   const site = key.startsWith("site:");
   const of = (l: Locale): string | undefined =>
     site ? SITE[l][key.slice(5)] : APP_DICTIONARIES[l][key as AppKey];
-  const own = of(locale);
+  // What an Android phone calls by another name than an iPhone (./android.ts).
+  const android =
+    Platform.OS === "android" && !site ? ANDROID_WORDS[locale]?.[key as AppKey] : undefined;
+  const own = android ?? of(locale);
   if (own !== undefined) return { in: locale, text: own };
   const english = of(DEFAULT_LOCALE);
   return english === undefined ? null : { in: DEFAULT_LOCALE, text: english };
