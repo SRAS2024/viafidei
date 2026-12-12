@@ -331,13 +331,14 @@ describe("a placeholder's label and row of buttons", () => {
 });
 
 describe("the footer's links on a phone (the owner, 2026-12-05)", () => {
-  // On an iPhone "Agreement" dropped to a second line: 20px apart in 14px type, Give,
-  // Support, Sources, Agreement and Privacy needed 385px, and a 320px screen has 288px.
+  // On an iPhone the fourth link had dropped to a second line: 20px apart in 14px type the
+  // five needed 385px, and a 320px screen has 288px. The gap is the widest that still holds
+  // the Polish row ("Wesprzyj … Regulamin, Prywatność") on one line at 375px.
   // e2e/footer.spec.ts measures the row in a browser at each phone width.
   it("narrows the space between the links, their padding and their type with the screen", () => {
     const row = firstRule(".vf-footer-links");
     expect(row).toMatch(/flex-wrap: wrap;/);
-    expect(row).toMatch(/gap: 0 clamp\(0\.25rem, 10vw - 1\.75rem, 1\.25rem\);/);
+    expect(row).toMatch(/gap: 0 clamp\(0\.125rem, 8\.4vw - 1\.56rem, 1\.25rem\);/);
     const link = firstRule(".vf-footer-link");
     expect(link).toMatch(/padding-inline: clamp\(0\.125rem, 3\.2vw - 0\.5rem, 0\.25rem\);/);
     // 12px at 320px, 14px from 430px; the bounds are in rem, so enlarged text still grows.

@@ -452,9 +452,9 @@ test("a member who agreed to an earlier version is told what changed since", asy
     await agreeBox(page).check();
     await page.getByRole("button", { name: "Continue" }).click();
     await page.waitForURL("**/profile");
-    // Agreed: nothing more to tell.
+    // Agreed: Profile has nothing more to tell.
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.locator(".vf-terms-notice")).toBeEmpty();
+    await expect(page.locator(".vf-terms-notice")).toHaveCount(0);
   } else {
     // Not asked: a notice at the top of Profile, in a status region that says it.
     await expect(page).toHaveURL(/\/profile$/);
