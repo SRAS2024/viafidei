@@ -10,4 +10,5 @@ export const v14hfr: V14HDict = {
   "day.obligationEnglandWales": "Fête d’obligation en Angleterre et au pays de Galles",
   "day.obligationNotThisYear": "Pas une fête d’obligation cette année",
   "day.obligationNotHonolulu": "Pas une fête d’obligation dans le diocèse d’Honolulu",
+  "reminders.notChosen": "Choisissez d’abord la prière.",
 };

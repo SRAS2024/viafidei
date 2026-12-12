@@ -10,4 +10,5 @@ export const v14hvi: V14HDict = {
   "day.obligationEnglandWales": "Lễ buộc tại Anh và Xứ Wales",
   "day.obligationNotThisYear": "Năm nay không phải là lễ buộc",
   "day.obligationNotHonolulu": "Không phải là lễ buộc tại Giáo phận Honolulu",
+  "reminders.notChosen": "Hãy chọn kinh trước.",
 };

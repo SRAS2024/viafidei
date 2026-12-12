@@ -10,4 +10,5 @@ export const v14hit: V14HDict = {
   "day.obligationEnglandWales": "Festa di precetto in Inghilterra e Galles",
   "day.obligationNotThisYear": "Quest’anno non è festa di precetto",
   "day.obligationNotHonolulu": "Non è festa di precetto nella diocesi di Honolulu",
+  "reminders.notChosen": "Scegli prima la preghiera.",
 };

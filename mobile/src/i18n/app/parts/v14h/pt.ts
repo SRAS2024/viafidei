@@ -10,4 +10,5 @@ export const v14hpt: V14HDict = {
   "day.obligationEnglandWales": "Dia de preceito na Inglaterra e no País de Gales",
   "day.obligationNotThisYear": "Este ano não é dia de preceito",
   "day.obligationNotHonolulu": "Não é dia de preceito na Diocese de Honolulu",
+  "reminders.notChosen": "Escolha primeiro a oração.",
 };
