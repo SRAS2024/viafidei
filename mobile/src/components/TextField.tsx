@@ -29,6 +29,37 @@ export type TextFieldProps = Omit<TextInputProps, "style" | "ref"> & {
   minHeight?: number;
 };
 
+/** The fields whose text is taken letter for letter: an address, a password, a code. */
+const EXACT = new Set([
+  "username",
+  "email",
+  "emailAddress",
+  "password",
+  "current-password",
+  "new-password",
+  "newPassword",
+  "one-time-code",
+  "oneTimeCode",
+  "sms-otp",
+]);
+
+/**
+ * Pure and tested: what the keyboard does with a field, unless the field says otherwise.
+ * - In an address, a password or a code it corrects, capitalizes and marks nothing, also while
+ *   the password is shown: "jose" stays "jose".
+ * - Next moves on to the following field with the keyboard up (the field's `onSubmitEditing`
+ *   says which), where React Native would close it first.
+ */
+export function typingDefaults(
+  props: Pick<TextInputProps, "autoComplete" | "textContentType" | "returnKeyType">,
+): Pick<TextInputProps, "autoCapitalize" | "autoCorrect" | "spellCheck" | "submitBehavior"> {
+  const exact = EXACT.has(props.autoComplete ?? "") || EXACT.has(props.textContentType ?? "");
+  return {
+    ...(exact ? { autoCapitalize: "none", autoCorrect: false, spellCheck: false } : null),
+    ...(props.returnKeyType === "next" ? { submitBehavior: "submit" } : null),
+  };
+}
+
 /** Pure and tested: what the field says for its name, error and help text. */
 export function fieldA11y(
   label: string,
@@ -100,6 +131,7 @@ export function TextField({
         // The error colour for text: the edge keeps 3:1 against dark paper too.
         borderColor: error ? colors.errorText : focused ? colors.focusRing : colors.ruleControl,
       }}
+      {...typingDefaults(rest)}
       {...rest}
     />
   );
