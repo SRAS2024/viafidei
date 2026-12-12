@@ -55,7 +55,7 @@ export default async function GoalsPage() {
   }
 
   return (
-    <div className="vf-column">
+    <div className="vf-column vf-fit-words">
       <ProfileBackLink label={t("common.back")} />
       <PageHero eyebrow={t("profile.title")} title={t("profile.tab.goals")} />
       <GoalManager read={read} labels={goalLabels(t, locale)} />

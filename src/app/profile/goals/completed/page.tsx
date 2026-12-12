@@ -63,7 +63,7 @@ export default async function CompletedGoalsPage() {
   }
 
   return (
-    <div className="vf-column">
+    <div className="vf-column vf-fit-words">
       <ProfileBackLink label={t("profile.tab.goals")} href="/profile/goals" />
       <PageHero
         eyebrow={t("profile.title")}

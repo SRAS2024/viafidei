@@ -62,7 +62,7 @@ export default async function MilestonesPage() {
   const labels = milestoneLabels(t);
 
   return (
-    <div className="vf-column">
+    <div className="vf-column vf-fit-words">
       <ProfileBackLink label={t("common.back")} />
       <PageHero eyebrow={t("profile.title")} title={t("profile.tab.milestones")} />
 
