@@ -17,6 +17,12 @@ export function intlTag(locale: string): string {
   return locale === "la" ? "it" : locale;
 }
 
+/** A name begins with a capital, where its first word is written small inside a sentence ("mayo"). */
+export function capitalised(text: string, locale: string): string {
+  const [first = ""] = text;
+  return `${first.toLocaleUpperCase(intlTag(locale))}${text.slice(first.length)}`;
+}
+
 /** The days' names in Latin, Sunday first: in full, short ("Fer. VI") and as a column's head. */
 const LATIN_WEEKDAYS = {
   long: [

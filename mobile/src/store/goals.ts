@@ -14,6 +14,7 @@ import {
   type GoalTick,
 } from "@/goals/model";
 import { useJournals } from "./journals";
+import { isText } from "./stored";
 
 /**
  * The member's goals on this phone (1.4, design D5): the two lists as the server last gave
@@ -142,7 +143,6 @@ export function settleWaiting(waiting: Waiting, goals: readonly Goal[]): Waiting
   return { drafts, steps, ticks };
 }
 
-const str = (v: unknown): v is string => typeof v === "string";
 const entriesOf = (v: unknown): [string, Record<string, unknown>][] =>
   v && typeof v === "object"
     ? Object.entries(v as Record<string, unknown>).filter(
@@ -169,11 +169,11 @@ function cleanDrafts(v: unknown): Record<string, GoalDraft> {
         key,
         {
           fields: {
-            ...(str(f.title) ? { title: f.title } : {}),
-            ...(str(f.description) ? { description: f.description } : {}),
-            ...(str(f.dueDate) || f.dueDate === null ? { dueDate: f.dueDate } : {}),
+            ...(isText(f.title) ? { title: f.title } : {}),
+            ...(isText(f.description) ? { description: f.description } : {}),
+            ...(isText(f.dueDate) || f.dueDate === null ? { dueDate: f.dueDate } : {}),
           },
-          id: str(d.id) ? d.id : null,
+          id: isText(d.id) ? d.id : null,
           completed: d.completed === true,
           failed: d.failed === true,
         },
@@ -185,8 +185,8 @@ function cleanDrafts(v: unknown): Record<string, GoalDraft> {
 function cleanSteps(v: unknown): Record<string, StepDraft> {
   return Object.fromEntries(
     entriesOf(v).flatMap(([goalId, d]) =>
-      str(d.label) && d.label
-        ? [[goalId, { id: str(d.id) ? d.id : null, label: d.label }] as const]
+      isText(d.label) && d.label
+        ? [[goalId, { id: isText(d.id) ? d.id : null, label: d.label }] as const]
         : [],
     ),
   );
@@ -195,7 +195,7 @@ function cleanSteps(v: unknown): Record<string, StepDraft> {
 function cleanTicks(v: unknown): GoalTick[] {
   if (!Array.isArray(v)) return [];
   return (v as Record<string, unknown>[]).flatMap((k) =>
-    k && str(k.goalId) && str(k.stepId)
+    k && isText(k.goalId) && isText(k.stepId)
       ? [{ goalId: k.goalId, stepId: k.stepId, isCompleted: k.isCompleted === true }]
       : [],
   );
@@ -307,7 +307,7 @@ export const useGoals = create<GoalsState>()(
         const fetched = (p.fetched ?? {}) as Record<string, unknown>;
         return {
           ...current,
-          owner: str(p.owner) ? p.owner : null,
+          owner: isText(p.owner) ? p.owner : null,
           current: cleanGoals(p.current, "current"),
           completed: cleanGoals(p.completed, "completed"),
           fetched: { current: fetched.current === true, completed: fetched.completed === true },

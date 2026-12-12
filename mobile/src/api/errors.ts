@@ -62,6 +62,41 @@ export function isAgreementHold(e: unknown): boolean {
   return e instanceof ApiError && e.status === 403 && e.reason === "agreement_required";
 }
 
+/** Why something asked for the member did not work, in the few ways the pages tell apart. */
+export type CallFailure =
+  /** No answer came: no internet, or an answer lost on the way (the server may have done it). */
+  | "offline"
+  /** An older server: it has nothing of the kind for the app yet. */
+  | "unavailable"
+  /** What was asked about is no longer there. */
+  | "missing"
+  | "rate_limited"
+  | "invalid"
+  /** The current Terms & Conditions are waiting to be accepted. */
+  | "agreement"
+  | "server";
+
+/** Pure and tested: the failure of a call; `notFound` is what a 404 means at that address. */
+export function failureOf<N extends "unavailable" | "missing">(
+  e: unknown,
+  notFound: N,
+): Exclude<CallFailure, "unavailable" | "missing"> | N {
+  if (!(e instanceof ApiError)) return "server";
+  if (e.code === "offline") return "offline";
+  if (isAgreementHold(e)) return "agreement";
+  switch (e.status) {
+    case 404:
+      return notFound;
+    case 429:
+      return "rate_limited";
+    case 400:
+    case 413:
+      return "invalid";
+    default:
+      return "server";
+  }
+}
+
 /** The translation key the app shows for an error (messages from the server are for logs only). */
 export function errorMessageKey(
   code: ApiErrorCode,

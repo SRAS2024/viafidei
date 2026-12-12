@@ -367,7 +367,7 @@ describe("left while it is being saved", () => {
     // Nothing is left to save.
     expect(draft()).toBeNull();
     await openForm(r);
-    expect(screen.queryByTestId("milestone-draft-notice")).toBeNull();
+    expect(screen.queryByTestId("milestone-draft")).toBeNull();
   });
 
   it("back on Profile: the result is said there, and the reader stays", async () => {
@@ -440,7 +440,7 @@ describe("left while it is being saved", () => {
     await at(r, LIST);
     expect(cards()).toEqual(["My wedding, In May"]);
     await openForm(r);
-    expect(screen.queryByTestId("milestone-draft-notice")).toBeNull();
+    expect(screen.queryByTestId("milestone-draft")).toBeNull();
     expect(field("title").props.value).toBe("");
   });
 });
@@ -636,11 +636,11 @@ describe("words that are not saved yet", () => {
     expect(heard).toEqual(["focus:screen-title", `said:${words}`]);
     expect(field("title").props.value).toBe("My wedding");
     expect(field("description").props.value).toBe("In May");
-    expect(screen.getByTestId("milestone-draft-notice")).toHaveTextContent(/Discard/);
+    expect(screen.getByTestId("milestone-draft")).toHaveTextContent(/Discard/);
 
     heard = [];
     await fireEvent.press(screen.getByTestId("milestone-discard"));
-    expect(screen.queryByTestId("milestone-draft-notice")).toBeNull();
+    expect(screen.queryByTestId("milestone-draft")).toBeNull();
     expect(field("title").props.value).toBe("");
     expect(field("description").props.value).toBe("");
     await settle(2000);
@@ -725,7 +725,7 @@ describe("words that are not saved yet", () => {
     await renderRouter(APP, { initialUrl: "/" });
     await act(async () => router.navigate(FORM as never));
     expect((await screen.findByTestId("milestone-title")).props.value).toBe("");
-    expect(screen.queryByTestId("milestone-draft-notice")).toBeNull();
+    expect(screen.queryByTestId("milestone-draft")).toBeNull();
     await type("Mine");
     await settle();
     expect(useMilestones.getState()).toMatchObject({ owner: ME, draft: { title: "Mine" } });

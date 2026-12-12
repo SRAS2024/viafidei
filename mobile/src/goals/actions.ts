@@ -1,7 +1,7 @@
+import { claimBy, claimFor, SIGNED_OUT, stillTheirs, type Ended } from "@/account/theirOwn";
 import { getGoalsApi, goalFailure, type GoalFailure, type NewGoal } from "@/api/goals";
 import { newId } from "@/api/ids";
 import { milestonesChanged } from "@/milestones/changed";
-import { useAccount } from "@/store/account";
 import { findGoal, goalGone, NEW_GOAL, useGoals, type GoalDraft } from "@/store/goals";
 import { sendGoalTicks } from "@/sync/account";
 import { inTurn } from "./inTurn";
@@ -15,14 +15,7 @@ import {
   type GoalList,
 } from "./model";
 
-/**
- * How something asked of the server ended. "signed_out": nobody is signed in, or the member who
- * asked has gone meanwhile: nothing is kept, and there is nobody to tell.
- */
-export type Outcome<T = unknown> =
-  { ok: true; value: T } | { ok: false; failure: GoalFailure | "signed_out" };
-
-const SIGNED_OUT = { ok: false, failure: "signed_out" } as const;
+export type Outcome<T = unknown> = Ended<T, GoalFailure>;
 
 /** Sends one change, in its turn (inTurn.ts). */
 type Change = <T>(request: () => Promise<T>) => Promise<T>;
@@ -30,8 +23,8 @@ type Change = <T>(request: () => Promise<T>) => Promise<T>;
 /**
  * Asks the server for the signed-in member, whose goals the phone's copy is claimed for first.
  * `keep` takes the answer; `failed` hears why there was none, and is waited for. Neither runs
- * once the member has gone: the phone forgot their goals when they left, and nothing may bring
- * them back for the next person. `route`: what is asked is the goals' own address (goalFailure).
+ * once the member has gone (stillTheirs). `route`: what is asked is the goals' own address
+ * (goalFailure).
  */
 async function asMember<T>(
   ask: (change: Change) => Promise<T>,
@@ -39,11 +32,9 @@ async function asMember<T>(
   failed: (failure: GoalFailure) => unknown,
   route = false,
 ): Promise<Outcome<T>> {
-  const user = useAccount.getState().user;
-  if (!user) return SIGNED_OUT;
-  useGoals.getState().claim(user.id);
-  const mine = () =>
-    useAccount.getState().user?.id === user.id && useGoals.getState().owner === user.id;
+  const me = claimFor(useGoals);
+  if (!me) return SIGNED_OUT;
+  const mine = () => stillTheirs(useGoals, me);
   try {
     const answer = await ask((request) => inTurn(mine, request));
     if (!mine()) return SIGNED_OUT;
@@ -104,13 +95,11 @@ export function loadGoal(id: string): Promise<Outcome> {
 
 /**
  * Keeps what a form has that is not saved (nothing in it: none to keep) for the member who
- * opened the form only: one that closes because its account signed out writes nothing as it
- * goes. The id and the outcome of a save that was tried stay with the words. A goal that has
- * gone, or was finished meanwhile, takes no more changes.
+ * opened the form only. The id and the outcome of a save that was tried stay with the words. A
+ * goal that has gone, or was finished meanwhile, takes no more changes.
  */
 export function keepGoalDraft(me: string | null, key: string, words: Partial<GoalFields>): void {
-  if (me === null || useAccount.getState().user?.id !== me) return;
-  useGoals.getState().claim(me);
+  if (!claimBy(useGoals, me)) return;
   const goals = useGoals.getState();
   if (!Object.keys(words).length) {
     goals.setDraft(key, null);
@@ -249,17 +238,12 @@ export function deleteGoal(id: string): Promise<Outcome> {
 
 /** A step ticked or unticked: drawn at once, and sent as soon as it can be (src/sync/account.ts). */
 export function tickStep(goalId: string, stepId: string, isCompleted: boolean): void {
-  const user = useAccount.getState().user;
-  if (!user) return;
-  useGoals.getState().claim(user.id);
-  useGoals.getState().tick({ goalId, stepId, isCompleted });
+  if (claimFor(useGoals)) useGoals.getState().tick({ goalId, stepId, isCompleted });
 }
 
 /** Keeps what is typed in a goal's New step ("" for nothing), with the id of an earlier try. */
 export function writeStep(goalId: string, label: string): void {
-  const user = useAccount.getState().user;
-  if (!user) return;
-  useGoals.getState().claim(user.id);
+  if (!claimFor(useGoals)) return;
   const { steps, setStep } = useGoals.getState();
   setStep(goalId, label ? { id: steps[goalId]?.id ?? null, label } : null);
 }

@@ -1,10 +1,8 @@
 import type { JournalEntry, JournalFields } from "@/journal/model";
+import { allPages } from "./allPages";
 import { getApiClient } from "./index";
-import { ApiError, isAgreementHold } from "./errors";
+import { ApiError, failureOf, type CallFailure } from "./errors";
 import type { ApiClient } from "./client";
-
-/** Reading ends here (10,000 entries), should the server never say which page is the last. */
-const MOST_PAGES = 100;
 
 /**
  * A new entry as it is sent. `id` is the app's own (src/api/ids.ts): sent again because its
@@ -20,27 +18,10 @@ export type NewJournal = JournalFields & { id: string; goalId?: string };
 export class JournalApi {
   constructor(private readonly client: Pick<ApiClient, "send">) {}
 
-  /**
-   * Every entry, newest date first (with `goalId`, the ones written for that goal): pages of 100
-   * (the most the server gives), read until the page count the server's envelope gives
-   * (`page.count`, as the favorites and saved readings).
-   */
+  /** Every entry, newest date first (with `goalId`, the ones written for that goal). */
   async list(goalId?: string): Promise<JournalEntry[]> {
-    const of = goalId ? `&goalId=${encodeURIComponent(goalId)}` : "";
-    const all: JournalEntry[] = [];
-    for (let page = 1; page <= MOST_PAGES; page++) {
-      const res = await this.client.send<{
-        items: JournalEntry[];
-        page?: { number?: number; count?: number; totalPages?: number; hasMore?: boolean };
-      }>("GET", `/me/journal?page=${page}&pageSize=100${of}`, undefined, { auth: true });
-      const items = (res?.items ?? []).filter(isEntry);
-      all.push(...items);
-      const p = res?.page;
-      const pages = p?.count ?? p?.totalPages;
-      const more = p?.hasMore ?? (pages != null ? page < pages : items.length >= 100);
-      if (!more) break;
-    }
-    return all;
+    const of = goalId ? `?goalId=${encodeURIComponent(goalId)}` : "";
+    return (await allPages(this.client, `/me/journal${of}`)).filter(isEntry);
   }
 
   async get(id: string): Promise<JournalEntry> {
@@ -95,9 +76,8 @@ export function getJournalApi(): JournalApi {
   return api;
 }
 
-/** Why a journal call failed, in the few ways the screens tell apart. */
-export type JournalFailure =
-  "offline" | "unavailable" | "missing" | "rate_limited" | "invalid" | "agreement" | "server";
+/** Why a journal call did not work ("missing": this entry is no longer there). */
+export type JournalFailure = CallFailure;
 
 /**
  * Pure and tested: the failure as the screens say it. `route` is true for the calls to the
@@ -105,11 +85,5 @@ export type JournalFailure =
  * journals yet; a 404 for one entry's address means that entry is gone.
  */
 export function journalFailure(e: unknown, route: boolean): JournalFailure {
-  if (!(e instanceof ApiError)) return "server";
-  if (e.code === "offline") return "offline";
-  if (e.status === 404) return route ? "unavailable" : "missing";
-  if (e.code === "rate_limited") return "rate_limited";
-  if (e.status === 413 || e.status === 400) return "invalid";
-  if (isAgreementHold(e)) return "agreement";
-  return "server";
+  return failureOf(e, route ? "unavailable" : "missing");
 }

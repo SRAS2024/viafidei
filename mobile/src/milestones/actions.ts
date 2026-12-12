@@ -1,10 +1,10 @@
+import { claimBy, claimFor, SIGNED_OUT, stillTheirs, type Ended } from "@/account/theirOwn";
 import {
   getMilestonesApi,
   milestoneFailure,
   type MilestoneFailure,
   type MilestonesApi,
 } from "@/api/milestones";
-import { useAccount } from "@/store/account";
 import { useMilestones, type MilestoneDraft } from "@/store/milestones";
 import {
   saysTheSame,
@@ -14,31 +14,10 @@ import {
   type MilestoneWords,
 } from "./model";
 
-/**
- * How something asked of the server ended. "signed_out": nobody is signed in, or the member who
- * asked has gone meanwhile: nothing is kept, and there is nobody to tell.
- */
-export type Outcome<T = undefined> =
-  { ok: true; value: T } | { ok: false; failure: MilestoneFailure | "signed_out" };
+export type Outcome<T = undefined> = Ended<T, MilestoneFailure>;
 
-const SIGNED_OUT = { ok: false, failure: "signed_out" } as const;
-
-/** The signed-in member's id (the phone's milestones are claimed for them first), or null. */
-function claim(): string | null {
-  const user = useAccount.getState().user;
-  if (!user) return null;
-  useMilestones.getState().claim(user.id);
-  return user.id;
-}
-
-/**
- * The member who asked is still the one here, and the milestones are still theirs. An answer
- * that arrives after they signed out (or their account was deleted) is not written: the phone
- * forgot their milestones when they left, and nothing may bring them back for the next person.
- */
-function stillMine(userId: string): boolean {
-  return useAccount.getState().user?.id === userId && useMilestones.getState().owner === userId;
-}
+const claim = () => claimFor(useMilestones);
+const stillMine = (me: string) => stillTheirs(useMilestones, me);
 
 /**
  * Counts the changes the server has answered (and those made on the Goals pages). A list that
@@ -132,14 +111,9 @@ export async function recordPreset(preset: MilestonePreset): Promise<Outcome<Mil
   }
 }
 
-/**
- * Keeps unsaved words on the phone (null: none to keep) for the member who opened the page only:
- * a form that closes because its account signed out writes nothing as it goes.
- */
+/** Keeps unsaved words on the phone (null: none), for the member who opened the page only. */
 export function keepDraft(userId: string | null, draft: MilestoneDraft | null): void {
-  if (userId === null || useAccount.getState().user?.id !== userId) return;
-  useMilestones.getState().claim(userId);
-  useMilestones.getState().setDraft(draft);
+  if (claimBy(useMilestones, userId)) useMilestones.getState().setDraft(draft);
 }
 
 /**

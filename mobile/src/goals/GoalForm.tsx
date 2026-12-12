@@ -1,18 +1,19 @@
-import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import { Keyboard, TextInput } from "react-native";
 
-import { announceAfterClosing, useAnnounced } from "@/a11y";
+import { announceAfterClosing } from "@/a11y";
 import { useAfterAgreement } from "@/account/afterAgreement";
 import { focusField } from "@/account/forms";
 import type { GoalFailure } from "@/api/goals";
 import {
   Button,
   DateField,
+  DraftNotice,
   FailureNotice,
   FormPanel,
-  Notice,
   Screen,
   TextField,
+  useKeptWords,
   useOnePress,
   useScreenHandle,
 } from "@/components";
@@ -41,9 +42,6 @@ import { dayWords, saveFailure } from "./words";
 
 const NO_PROBLEMS: GoalProblems = { title: null, description: null };
 
-/** How long typing rests before it is kept on the phone (as a journal's). */
-const DRAFT_DELAY_MS = 600;
-
 /**
  * A goal to write (1.4, design D5): New goal (`goal` null) with Start Goal and, for one that is
  * already done, Already Completed, which asks first; or Edit, with Save. A title is required;
@@ -65,7 +63,6 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
   // Left from last time: a save that failed, or a form that was closed without saving.
   const [draft] = useState(() => useGoals.getState().drafts[key] ?? null);
   const [restored, setRestored] = useState(draft !== null);
-  useAnnounced(restored ? t("site:profile.journal.draftBack") : null);
   const [fields, setFields] = useState<GoalFields>({ ...opened, ...draft?.fields });
   const [problems, setProblems] = useState(NO_PROBLEMS);
   const [failure, setFailure] = useState<GoalFailure | null>(draft?.failed ? "offline" : null);
@@ -77,23 +74,9 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
 
   const newPress = useOnePress();
   const finished = useRef(false);
-  const latest = useRef(fields);
-  useEffect(() => {
-    latest.current = fields;
-  });
-  useEffect(() => {
-    const keep = () => {
-      if (!finished.current) keepGoalDraft(me, key, draftFields(opened, latest.current));
-    };
-    const id = setTimeout(keep, DRAFT_DELAY_MS);
-    return () => clearTimeout(id);
-  }, [fields, me, key, opened]);
-  useEffect(
-    () => () => {
-      if (!finished.current) keepGoalDraft(me, key, draftFields(opened, latest.current));
-    },
-    [me, key, opened],
-  );
+  useKeptWords(() => {
+    if (!finished.current) keepGoalDraft(me, key, draftFields(opened, fields));
+  }, [fields]);
 
   /** A change to the form; a field that was refused is looked at again as it is corrected. */
   const write = (change: Partial<GoalFields>) => {
@@ -162,9 +145,6 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
     setProblems(NO_PROBLEMS);
     setFailure(null);
     setRestored(false);
-    // Discard goes with its notice.
-    page.focusHeading(250);
-    announceAfterClosing(t("journals.discarded"));
   };
 
   const tooLong = (text: string, max: number) =>
@@ -178,20 +158,7 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
     >
       <FormPanel>
         {restored ? (
-          <Notice
-            testID="goal-form-draft"
-            text={t("site:profile.journal.draftBack")}
-            action={
-              <Button
-                testID="goal-form-discard"
-                variant="quiet"
-                label={t("journals.discard")}
-                hint={t("journals.discard.hint")}
-                disabled={busy}
-                onPress={discard}
-              />
-            }
-          />
+          <DraftNotice testID="goal-form" page={page} disabled={busy} onDiscard={discard} />
         ) : null}
         <TextField
           ref={title}

@@ -1,14 +1,13 @@
-import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import { Keyboard, Platform, TextInput, View } from "react-native";
 
-import { announce, announceAfterClosing, useAnnounced } from "@/a11y";
+import { announce, announceAfterClosing } from "@/a11y";
 import { useAfterAgreement } from "@/account/afterAgreement";
 import { focusField } from "@/account/forms";
 import type { JournalFailure } from "@/api/journal";
-import { Button } from "@/components/Button";
 import { DateField } from "@/components/DateField";
+import { DraftNotice, useKeptWords } from "@/components/Draft";
 import { FailureNotice } from "@/components/FailureNotice";
-import { Notice } from "@/components/Notice";
 import { useOnePress } from "@/components/onePress";
 import { Screen, useScreenHandle } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
@@ -39,9 +38,6 @@ import {
 import type { JournalPlace } from "./paths";
 
 const NO_PROBLEMS: JournalProblems = { title: null, body: null };
-
-/** How long typing rests before the draft is written to the phone. */
-const DRAFT_DELAY_MS = 600;
 
 /**
  * The journal's page to write on (1.3, J1), for a new entry (`entry` null) and for a change:
@@ -75,7 +71,6 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
     return draftToOpen(useJournals.getState().drafts, own, goalTakes) ?? { key: own, draft: null };
   });
   const [restored, setRestored] = useState(Boolean(draft));
-  useAnnounced(restored ? t("site:profile.journal.draftBack") : null);
   const [title, setTitle] = useState(draft?.title ?? base.title);
   const [body, setBody] = useState(draft?.body ?? base.body);
   const [date, setDate] = useState(draft?.date ?? base.date);
@@ -90,32 +85,18 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
   const [selection, setSelection] = useState<Selection>({ start: body.length, end: body.length });
   const [forced, setForced] = useState<Selection | undefined>(undefined);
 
-  // Keep the writing as a draft (resting 0.6 s after the last key), and when the page closes:
-  // for the member who opened it only (a page closed by signing out keeps nothing).
   const [me] = useState(() => useAccount.getState().user?.id ?? null);
-  const latest = useRef({ title, body, date });
-  useEffect(() => {
-    latest.current = { title, body, date };
-  });
   const newPress = useOnePress();
   const finished = useRef(false);
-  const keep = () => {
+  useKeptWords(() => {
     if (finished.current) return;
-    const f = latest.current;
     const dirty = entry
-      ? f.title !== base.title || f.body !== base.body || f.date !== base.date
-      : Boolean(f.title.trim() || f.body.trim());
+      ? title !== base.title || body !== base.body || date !== base.date
+      : Boolean(title.trim() || body.trim());
     // What a save left with the draft stays: that it failed, and a new entry's id.
     const { id, failed = false } = useJournals.getState().drafts[key] ?? {};
-    keepDraft(me, key, dirty ? { ...f, failed, ...(id ? { id } : {}) } : null);
-  };
-  useEffect(() => {
-    const id = setTimeout(keep, DRAFT_DELAY_MS);
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    keepDraft(me, key, dirty ? { title, body, date, failed, ...(id ? { id } : {}) } : null);
   }, [title, body, date]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => keep, []);
 
   const check = (f: Pick<JournalFields, "title" | "body">) => {
     const found = journalProblems(f);
@@ -206,9 +187,6 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
     setChecked(false);
     setFailure(null);
     setRestored(false);
-    // Discard goes with its notice.
-    page.focusHeading(250);
-    announceAfterClosing(t("journals.discarded"));
   };
 
   const message = failure ? failureMessage(failure) : null;
@@ -233,20 +211,7 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
       >
         <View style={{ paddingHorizontal: space.gutter, gap: space.gutter }}>
           {restored ? (
-            <Notice
-              testID="journal-draft-notice"
-              text={t("site:profile.journal.draftBack")}
-              action={
-                <Button
-                  variant="quiet"
-                  label={t("journals.discard")}
-                  hint={t("journals.discard.hint")}
-                  disabled={saving}
-                  onPress={discard}
-                  testID="journal-discard"
-                />
-              }
-            />
+            <DraftNotice testID="journal" page={page} disabled={saving} onDiscard={discard} />
           ) : null}
           {failure && message ? (
             <FailureNotice

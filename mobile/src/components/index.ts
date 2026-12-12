@@ -18,6 +18,7 @@ export { Icon, type IconName } from "./Icon";
 export { LiturgicalColorBar, normalizeLiturgicalColor } from "./LiturgicalColorBar";
 export { ListRow } from "./ListRow";
 export { LoadProblem, NotHere, problemOf, useLoading, type Problem } from "./LoadProblem";
+export { DraftNotice, useKeptWords } from "./Draft";
 export { FailureNotice } from "./FailureNotice";
 export { Notice } from "./Notice";
 export { Paper } from "./Paper";

@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { Stack } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
-import { fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 import { Pressable, Text } from "react-native";
 
 import { redirectSystemPath } from "../app/+native-intent";
@@ -411,6 +411,23 @@ describe("useNav with expo-router", () => {
     );
     // Back from the page goes to the tab's first page.
     expect(focusedStack(r.getRouterState() as NavState)).toEqual(["index", "prayers/[slug]"]);
+  });
+
+  it("a row pressed twice at once opens its page once; pressed again later, again", async () => {
+    const r = await renderRouter(FILES as never, { initialUrl: "/" });
+    const row = await screen.findByRole("button", { name: "Go" });
+    const stack = () => focusedStack(r.getRouterState() as NavState);
+    await fireEvent.press(row);
+    await act(async () => jest.advanceTimersByTime(250));
+    await fireEvent.press(row);
+    await waitFor(() => expect(stack()).toEqual(["index", "prayers/[slug]"]));
+    await act(async () => jest.advanceTimersByTime(2000));
+    await fireEvent.press(row);
+    await waitFor(() => expect(stack()).toEqual(["index", "prayers/[slug]", "prayers/[slug]"]));
+    // The phone's clock was set back meanwhile: a press is still answered.
+    jest.setSystemTime(Date.now() - 3_600_000);
+    await fireEvent.press(row);
+    await waitFor(() => expect(stack()).toHaveLength(4));
   });
 });
 

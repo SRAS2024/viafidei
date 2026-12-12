@@ -1,5 +1,5 @@
 import { useRouter, useSegments, type Href, type ImperativeRouter } from "expo-router";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 /**
  * Navigation inside the tabs (DESIGN-1.1 §2.2; four tabs in 1.2). Every tab has its own stack, and the pages
@@ -179,13 +179,43 @@ export function openFromOutside(nav: Pick<Nav, "navigate">, route: string): void
   nav.navigate(route as Href, options);
 }
 
+/** The same page asked for this soon again is one press that came twice: it opens once. */
+const SAME_PRESS_MS = 600;
+
+/** Tells a press that came twice from one that asks for the same page again. */
+function onePageAPress() {
+  let route = "";
+  let last: { page: string; from: string; at: number } | null = null;
+  return {
+    /** Whether this page is to be opened: not when the same press has just opened it. */
+    opens: (href: Href): boolean => {
+      const page = typeof href === "string" ? href : JSON.stringify(href);
+      const now = Date.now();
+      const since = last?.page === page ? now - last.at : -1;
+      if (since >= 0 && since < SAME_PRESS_MS) return false;
+      last = { page, from: route, at: now };
+      return true;
+    },
+    /** The route that is open now. Back where a page was opened from, the next press is new. */
+    nowAt: (open: string): void => {
+      route = open;
+      if (last?.from === open) last = null;
+    },
+  };
+}
+
 /**
- * The same API as expo-router's `useRouter()`; plain paths go into the current tab. Use it
- * everywhere in app/ and src/ (eslint refuses `useRouter` from expo-router there).
+ * The same API as expo-router's `useRouter()`; plain paths go into the current tab, and a row
+ * pressed twice at once opens its page once. Use it everywhere in app/ and src/ (eslint refuses
+ * `useRouter` from expo-router there).
  */
 export function useNav(): Nav {
   const router = useRouter();
-  const group = currentTab(useSegments() as readonly string[]);
+  const segments = useSegments() as readonly string[];
+  const group = currentTab(segments);
+  const route = segments.join("/");
+  const [presses] = useState(onePageAPress);
+  useEffect(() => presses.nowAt(route), [presses, route]);
   return useMemo<Nav>(() => {
     // A page placed in a tab whose stack has not opened yet gets the tab's first page under
     // it (withAnchor), so Back always lands in the tab. Anything left as it is goes through
@@ -197,13 +227,16 @@ export function useNav(): Nav {
         if (placed !== href) return fn(placed, { withAnchor: true, ...options });
         return options === undefined ? fn(href) : fn(href, options);
       };
+    const push = go((...a) => router.push(...a));
     return {
-      push: go((...a) => router.push(...a)),
+      push: (...a) => {
+        if (presses.opens(a[0])) push(...a);
+      },
       navigate: go((...a) => router.navigate(...a)),
       replace: go((...a) => router.replace(...a)),
       dismissTo: go((...a) => router.dismissTo(...a)),
       back: (...args) => router.back(...args),
       canGoBack: () => router.canGoBack(),
     };
-  }, [router, group]);
+  }, [router, group, presses]);
 }

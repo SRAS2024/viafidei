@@ -15,8 +15,9 @@
  * - "Your parish is no longer listed" (`myParishWithdrawn`) comes from the account and stays
  *   until the member chooses a parish or dismisses it (`PATCH myParishWithdrawn: null`).
  * - A favorite withdrawn with nothing in its place stays, marked, until the member removes it.
- * - The steps of a goal ticked here (1.4) wait in the goals' store and go after the rest, and
- *   as soon as the internet is back.
+ * - The steps of a goal ticked here (1.4) wait in the goals' store and go after the rest.
+ * - What waits here also goes as soon as the internet is back, and before the login on this
+ *   phone ends (1.4, sendWhatWaits).
  * - A 403 `agreement_required` pauses all of this until the Agreement is accepted.
  * - The days of prayer (1.4) have a file of their own: ./prayerDays.ts.
  */
@@ -39,10 +40,10 @@ import type { GoalTick } from "@/goals/model";
 import { deviceLocaleTags } from "@/i18n";
 import { isLocale, resolveLocale } from "@/i18n/locales";
 import { isOnline } from "@/parish/online";
-import { useAccount } from "@/store/account";
+import { stillSignedIn, useAccount } from "@/store/account";
 import { useFavorites, favoriteKey, type Favorite, type FavoriteOp } from "@/store/favorites";
 import { goalGone, useGoals } from "@/store/goals";
-import { usePrayerDays } from "@/store/prayerDays";
+import { prayerDaysWaiting, usePrayerDays } from "@/store/prayerDays";
 import {
   forgetSavedReadings,
   readingKey,
@@ -65,11 +66,6 @@ import { syncPrayerDaysWith } from "./prayerDays";
 let api: AccountApi | null = null;
 export function setAccountApi(a: AccountApi): void {
   api = a;
-}
-
-/** The same account is still signed in as when a sync started (its answer may be used). */
-function stillSignedIn(userId: string | null): boolean {
-  return userId !== null && useAccount.getState().user?.id === userId;
 }
 
 /**
@@ -646,7 +642,8 @@ let started = false;
 function schedulePush(): void {
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
-    if (api && !useAccount.getState().agreementRequired) void pushSettings(api);
+    const { user, agreementRequired } = useAccount.getState();
+    if (api && user && !agreementRequired) void pushSettings(api);
   }, 800);
 }
 
@@ -692,20 +689,42 @@ export function resetSettingsSync(): void {
   applyingServer = false;
 }
 
+/**
+ * Everything in step with the account, one after the other: at launch, on each return to the app,
+ * and after signing in, creating an account or accepting the Agreement.
+ */
+export function syncNow(): void {
+  void syncSettings()
+    .then(syncFavorites)
+    .then(syncSavedReadings)
+    .then(syncPrayerDays)
+    .then(syncGoalTicks);
+}
+
+/**
+ * What was made here and has still to reach the account, sent now; null when nothing waits that
+ * the account would take (nothing is asked then).
+ */
+export function sendWhatWaits(): Promise<unknown> | null {
+  const { user, agreementRequired: held } = useAccount.getState();
+  if (!user) return null;
+  const going = [
+    !held && settingsDirty ? syncSettings() : null,
+    !held && useFavorites.getState().pending.length ? syncFavorites() : null,
+    !held && useSavedReadings.getState().pending.length ? syncSavedReadings() : null,
+    prayerDaysWaiting(held) ? syncPrayerDays() : null,
+    !held && useGoals.getState().ticks.length ? syncGoalTicks() : null,
+  ].filter((g) => g !== null);
+  return going.length ? Promise.allSettled(going) : null;
+}
+
 /** Once per run: syncs on launch and each return to the app, and sends changes as made. */
 export function startAccountSync(): () => void {
   if (started) return () => undefined;
   started = true;
-  const run = () => {
-    void syncSettings()
-      .then(syncFavorites)
-      .then(syncSavedReadings)
-      .then(syncPrayerDays)
-      .then(syncGoalTicks);
-  };
-  run();
+  syncNow();
   const app = AppState.addEventListener("change", (st) => {
-    if (st === "active") run();
+    if (st === "active") syncNow();
   });
   const unsubSettings = useSettings.subscribe((s, prev) => {
     if (applyingServer || !useAccount.getState().user) return;
@@ -745,8 +764,12 @@ export function startAccountSync(): () => void {
       setTimeout(() => void syncGoalTicks(), 300);
     }
   });
+  // Android tells of every change of the signal: only the internet's coming back counts.
+  let online: boolean | null = null;
   const network = Network.addNetworkStateListener((now) => {
-    if (isOnline(now)) void syncGoalTicks();
+    const back = isOnline(now) && online !== true;
+    online = isOnline(now);
+    if (back) void sendWhatWaits();
   });
   return () => {
     started = false;
@@ -759,13 +782,4 @@ export function startAccountSync(): () => void {
     network.remove();
     clearTimeout(ticksLater);
   };
-}
-
-/** After signing in, creating an account or accepting the Agreement. */
-export function syncNow(): void {
-  void syncSettings()
-    .then(syncFavorites)
-    .then(syncSavedReadings)
-    .then(syncPrayerDays)
-    .then(syncGoalTicks);
 }

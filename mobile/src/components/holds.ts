@@ -1,5 +1,6 @@
 import { VIETNAMESE_PAIRS } from "@/i18n/pairs.vi";
 import type { Locale } from "@/i18n/locales";
+import { NO_BREAK } from "@/i18n/typography";
 
 /**
  * 1.4: where a line may end, language by language. The store pictures showed lines ending
@@ -31,7 +32,6 @@ import type { Locale } from "@/i18n/locales";
 /** A laid-out line as the text engine reports it (onTextLayout's lines). */
 export type LaidOutLine = { text: string };
 
-const NO_BREAK_SPACE = "\u00a0";
 const NO_BREAK_HYPHEN = "\u2011";
 /** Draws nothing; no line ends on either side of it. */
 const JOINER = "\ufeff";
@@ -178,7 +178,7 @@ export function holdWords(
       const kept = heldWithin(run, room, uppercase);
       const group = kept.slice(kept.search(/[^\s-]*[\ue000\ue001]/u));
       if (/[\ue000\ue001]/u.test(kept)) widest = Math.max(widest, roughWidth(group, uppercase));
-      return kept.replaceAll(HELD_SPACE, NO_BREAK_SPACE).replaceAll(HELD_HYPHEN, NO_BREAK_HYPHEN);
+      return kept.replaceAll(HELD_SPACE, NO_BREAK).replaceAll(HELD_HYPHEN, NO_BREAK_HYPHEN);
     });
   }
   if (locale === "ko" && os === "android" && !nested) held = joinKorean(held);

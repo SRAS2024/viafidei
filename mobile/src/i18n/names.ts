@@ -106,7 +106,10 @@ const PARTICLES: Readonly<Record<string, readonly [string, string]>> = {
   "은(는)": ["은", "는"],
   "이(가)": ["이", "가"],
   "과(와)": ["과", "와"],
+  "(으)로": ["으로", "로"],
 };
+/** The place of ㄹ among the closing consonants: after it, too, it is 로 ("서울로"). */
+const RIEUL = 8;
 
 /** Pure: the Korean particle a name asks for ("기도" + 을(를) → 를), or null when it cannot tell. */
 export function particleAfter(name: string, pair: string): string | null {
@@ -115,7 +118,8 @@ export function particleAfter(name: string, pair: string): string | null {
   const last = name.replace(/[\s\p{P}]+$/u, "").slice(-1);
   const code = last ? last.charCodeAt(0) : 0;
   if (!forms || code < 0xac00 || code > 0xd7a3) return null;
-  return (code - 0xac00) % 28 === 0 ? forms[1] : forms[0];
+  const closing = (code - 0xac00) % 28;
+  return closing === 0 || (closing === RIEUL && pair === "(으)로") ? forms[1] : forms[0];
 }
 
 /**
@@ -126,7 +130,8 @@ export function particleAfter(name: string, pair: string): string | null {
 const AMOUNTS: ReadonlySet<string> = new Set(["count", "max", "min", "done"]);
 
 const BEFORE_NAME = /(^|[^\p{L}\p{N}])(\p{L}+) \{(\w+)\}/gu;
-const WITH_PARTICLE = /\{(\w+)\}((?:을\(를\)|은\(는\)|이\(가\)|과\(와\)))/gu;
+/** A name and its particle, also with the name in quotation marks ("“{title}”을(를)"). */
+const WITH_PARTICLE = /\{(\w+)\}(\p{P}?)(을\(를\)|은\(는\)|이\(가\)|과\(와\)|\(으\)로)/gu;
 
 /** A dictionary's words with their names and numbers put in ("{title}"), joined as above. */
 export function fillIn(
@@ -145,10 +150,10 @@ export function fillIn(
   const filled: string[] = [];
   const mark = (s: string) => `\u0000${filled.push(s) - 1}\u0000`;
   if (locale === "ko") {
-    out = out.replace(WITH_PARTICLE, (whole, name: string, pair: string) => {
+    out = out.replace(WITH_PARTICLE, (whole, name: string, close: string, pair: string) => {
       const v = value(name);
       const particle = v === undefined ? null : particleAfter(v, pair);
-      return v === undefined || particle === null ? whole : mark(`${v}${particle}`);
+      return v === undefined || particle === null ? whole : mark(`${v}${close}${particle}`);
     });
   } else if (locale === "de" || JOINS[locale]) {
     out = out.replace(BEFORE_NAME, (whole, lead: string, word: string, name: string) => {

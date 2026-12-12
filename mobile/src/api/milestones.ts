@@ -1,10 +1,8 @@
 import { milestoneFrom, type Milestone, type MilestoneTier } from "@/milestones/model";
+import { allPages } from "./allPages";
 import { getApiClient } from "./index";
-import { ApiError, isAgreementHold } from "./errors";
+import { ApiError, failureOf, type CallFailure } from "./errors";
 import type { ApiClient } from "./client";
-
-/** Far more than anyone records: a page count that is not true never keeps the app asking. */
-const MAX_PAGES = 50;
 
 /**
  * The member's milestones (docs/api-v1.md §7.12): the same ones the website keeps. Bearer calls,
@@ -15,25 +13,9 @@ const MAX_PAGES = 50;
 export class MilestonesApi {
   constructor(private readonly client: Pick<ApiClient, "send">) {}
 
-  /**
-   * Every milestone, in the server's order: pages of 100 (the most it gives), up to the page
-   * count its envelope gives.
-   */
+  /** Every milestone, in the server's order. */
   async list(): Promise<Milestone[]> {
-    const all: Milestone[] = [];
-    for (let page = 1, count = 1; page <= Math.min(count, MAX_PAGES); page++) {
-      const res = await this.client.send<{ items?: unknown; page?: { count?: number } }>(
-        "GET",
-        `/me/milestones?page=${page}&pageSize=100`,
-        undefined,
-        { auth: true },
-      );
-      // Not the list: the phone's copy must not be emptied by it.
-      if (!Array.isArray(res?.items)) throw new ApiError("server_error", 500);
-      all.push(...(res.items as unknown[]).flatMap((x) => milestoneFrom(x) ?? []));
-      count = res.page?.count ?? 1;
-    }
-    return all;
+    return (await allPages(this.client, "/me/milestones")).flatMap((x) => milestoneFrom(x) ?? []);
   }
 
   /** Records one of the website's presets, named by its slug: the server gives it its title. */
@@ -78,34 +60,13 @@ export function getMilestonesApi(): MilestonesApi {
   return api;
 }
 
-/** Why a milestones call did not work, in the few ways the pages tell apart. */
-export type MilestoneFailure =
-  /** No answer came: no internet, or an answer lost on the way (the server may have done it). */
-  | "offline"
-  /** The server has no milestones for the app yet (an older one). */
-  | "unavailable"
-  | "rate_limited"
-  | "invalid"
-  /** The current Terms & Conditions are waiting to be accepted. */
-  | "agreement"
-  | "server";
+/** Why a milestones call did not work. */
+export type MilestoneFailure = Exclude<CallFailure, "missing">;
 
-/** Pure and tested: the failure as the pages say it. */
+/**
+ * Pure and tested: the failure as the pages say it. Removing one that is gone is no failure, so
+ * a 404 always means that the server has no milestones yet.
+ */
 export function milestoneFailure(e: unknown): MilestoneFailure {
-  if (!(e instanceof ApiError)) return "server";
-  if (e.code === "offline") return "offline";
-  switch (e.status) {
-    case 404:
-      // Removing one that is gone is no failure, so only the addresses themselves can be missing.
-      return "unavailable";
-    case 429:
-      return "rate_limited";
-    case 400:
-    case 413:
-      return "invalid";
-    case 403:
-      return isAgreementHold(e) ? "agreement" : "server";
-    default:
-      return "server";
-  }
+  return failureOf(e, "unavailable");
 }

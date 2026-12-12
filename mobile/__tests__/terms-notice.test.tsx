@@ -105,6 +105,7 @@ jest.mock("@/api", () => ({
 jest.mock("@/sync/account", () => ({
   adoptPhoneSettings: jest.fn(),
   resetSettingsSync: jest.fn(),
+  sendWhatWaits: () => null,
   setAccountApi: jest.fn(),
   startAccountSync: jest.fn(),
   syncNow: jest.fn(),

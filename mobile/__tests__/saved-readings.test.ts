@@ -407,11 +407,13 @@ describe("the sync (signed in)", () => {
     expect(s().items).toEqual([kept(VIGIL, "Mine", "2026-12-02T08:00:00Z")]);
   });
 
-  it("signed out: nothing is sent, and signing out takes the account's readings off the phone", async () => {
+  it("signing out sends what waits, takes the account's readings off the phone, and nothing is sent after", async () => {
     const account = fakeAccount();
     act(() => s().save({ ...ADVENT, title: "Advent" }, "u1"));
     await act(async () => signOut());
+    expect(account.calls[0]).toMatch(/^PUT /);
     expect(s()).toMatchObject({ owner: null, items: [], pending: [] });
+    account.calls.length = 0;
     await act(async () => syncSavedReadings());
     expect(account.calls).toEqual([]);
   });

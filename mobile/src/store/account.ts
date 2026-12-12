@@ -130,3 +130,11 @@ export const useAccount = create<AccountState>()(
     },
   ),
 );
+
+/**
+ * Whether this member (null: nobody) is still the one signed in here, for an answer that was
+ * asked for in their name.
+ */
+export function stillSignedIn(userId: string | null): boolean {
+  return userId !== null && useAccount.getState().user?.id === userId;
+}

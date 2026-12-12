@@ -1,3 +1,4 @@
+import { claimBy, claimFor, SIGNED_OUT, stillTheirs, type Ended } from "@/account/theirOwn";
 import { ApiError } from "@/api/errors";
 import { newId } from "@/api/ids";
 import {
@@ -7,45 +8,17 @@ import {
   type JournalFailure,
   type NewJournal,
 } from "@/api/journal";
-import { useAccount } from "@/store/account";
 import { newDraftKey, useJournals, type JournalDraft } from "@/store/journals";
 import { storableJournalText, type JournalEntry, type JournalFields } from "./model";
 
-/**
- * How a journal call ended. "signed_out": nobody is signed in, or the member who asked has gone
- * meanwhile: there is nobody to tell.
- */
-export type Outcome<T = undefined> =
-  { ok: true; value: T } | { ok: false; failure: JournalFailure | "signed_out" };
+export type Outcome<T = undefined> = Ended<T, JournalFailure>;
 
-/** Nobody is signed in, or the member who asked has gone: nothing is asked or kept. */
-const GONE = { ok: false, failure: "signed_out" } as const;
+const claim = () => claimFor(useJournals);
+const stillMine = (me: string) => stillTheirs(useJournals, me);
 
-/** The signed-in member's id (the phone's journals are claimed for them first), or null. */
-function claim(): string | null {
-  const user = useAccount.getState().user;
-  if (!user) return null;
-  useJournals.getState().claim(user.id);
-  return user.id;
-}
-
-/**
- * The member who asked is still the one here, and the journals are still theirs. An answer
- * that arrives after they signed out (or their account was deleted) is not written: the phone
- * forgot their words when they left, and nothing may bring them back for the next person.
- */
-function stillMine(userId: string): boolean {
-  return useAccount.getState().user?.id === userId && useJournals.getState().owner === userId;
-}
-
-/**
- * Keeps unsaved writing on the phone (null: none to keep) for the member who opened the page
- * only: an editor that closes because its account signed out writes nothing as it goes.
- */
+/** Keeps unsaved writing on the phone (null: none), for the member who opened the page only. */
 export function keepDraft(userId: string | null, key: string, draft: JournalDraft | null): void {
-  if (userId === null || useAccount.getState().user?.id !== userId) return;
-  useJournals.getState().claim(userId);
-  useJournals.getState().setDraft(key, draft);
+  if (claimBy(useJournals, userId)) useJournals.getState().setDraft(key, draft);
 }
 
 /**
@@ -54,16 +27,16 @@ export function keepDraft(userId: string | null, key: string, draft: JournalDraf
  */
 export async function refreshJournals(): Promise<Outcome<JournalEntry[]>> {
   const me = claim();
-  if (!me) return GONE;
+  if (!me) return SIGNED_OUT;
   try {
     const entries = await getJournalApi().list();
-    if (!stillMine(me)) return GONE;
+    if (!stillMine(me)) return SIGNED_OUT;
     const store = useJournals.getState();
     store.setList(entries);
     store.setUnavailable(false);
     return { ok: true, value: useJournals.getState().entries };
   } catch (e) {
-    if (!stillMine(me)) return GONE;
+    if (!stillMine(me)) return SIGNED_OUT;
     const failure = journalFailure(e, true);
     if (failure === "unavailable") useJournals.getState().setUnavailable(true);
     return { ok: false, failure };
@@ -73,28 +46,28 @@ export async function refreshJournals(): Promise<Outcome<JournalEntry[]>> {
 /** One goal's entries, fresh from the server (1.4); the phone's copy stays when it fails. */
 export async function refreshGoalJournals(goalId: string): Promise<Outcome> {
   const me = claim();
-  if (!me) return GONE;
+  if (!me) return SIGNED_OUT;
   try {
     const entries = await getJournalApi().list(goalId);
-    if (!stillMine(me)) return GONE;
+    if (!stillMine(me)) return SIGNED_OUT;
     useJournals.getState().setGoalList(goalId, entries);
     return { ok: true, value: undefined };
   } catch (e) {
-    return stillMine(me) ? { ok: false, failure: journalFailure(e, true) } : GONE;
+    return stillMine(me) ? { ok: false, failure: journalFailure(e, true) } : SIGNED_OUT;
   }
 }
 
 /** One entry, fresh from the server (the copy on the phone stays when it cannot be reached). */
 export async function loadJournal(id: string): Promise<Outcome<JournalEntry>> {
   const me = claim();
-  if (!me) return GONE;
+  if (!me) return SIGNED_OUT;
   try {
     const entry = await getJournalApi().get(id);
-    if (!stillMine(me)) return GONE;
+    if (!stillMine(me)) return SIGNED_OUT;
     useJournals.getState().upsert(entry);
     return { ok: true, value: entry };
   } catch (e) {
-    if (!stillMine(me)) return GONE;
+    if (!stillMine(me)) return SIGNED_OUT;
     const failure = journalFailure(e, false);
     // Gone from the server (deleted on the website): gone here too.
     if (failure === "missing") useJournals.getState().remove(id);
@@ -132,7 +105,7 @@ export async function saveJournal(
   key: string = id ?? newDraftKey(goalId),
 ): Promise<Outcome<JournalEntry>> {
   const me = claim();
-  if (!me) return GONE;
+  if (!me) return SIGNED_OUT;
   const clean: JournalFields = {
     title: storableJournalText(fields.title).trim(),
     body: storableJournalText(fields.body),
@@ -151,14 +124,14 @@ export async function saveJournal(
           { ...clean, id: made.id!, ...(goalId ? { goalId } : {}) },
           before !== undefined,
         );
-    if (!stillMine(me)) return GONE;
+    if (!stillMine(me)) return SIGNED_OUT;
     const after = useJournals.getState();
     after.upsert(entry);
     after.setDraft(key, null);
     after.setUnavailable(false);
     return { ok: true, value: entry };
   } catch (e) {
-    if (!stillMine(me)) return GONE;
+    if (!stillMine(me)) return SIGNED_OUT;
     const failure = journalFailure(e, id === null);
     const after = useJournals.getState();
     if (failure === "unavailable") after.setUnavailable(true);
@@ -176,13 +149,13 @@ export async function saveJournal(
 /** Deletes an entry (the server answers the same when it is already gone). */
 export async function deleteJournal(id: string): Promise<Outcome> {
   const me = claim();
-  if (!me) return GONE;
+  if (!me) return SIGNED_OUT;
   try {
     await getJournalApi().remove(id);
-    if (!stillMine(me)) return GONE;
+    if (!stillMine(me)) return SIGNED_OUT;
     useJournals.getState().remove(id);
     return { ok: true, value: undefined };
   } catch (e) {
-    return stillMine(me) ? { ok: false, failure: journalFailure(e, false) } : GONE;
+    return stillMine(me) ? { ok: false, failure: journalFailure(e, false) } : SIGNED_OUT;
   }
 }

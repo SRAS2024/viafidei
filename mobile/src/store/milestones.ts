@@ -10,6 +10,7 @@ import {
   type Milestone,
   type MilestoneWords,
 } from "@/milestones/model";
+import { isText } from "./stored";
 
 /**
  * The member's milestones on this phone (1.4, design D5): the list as the server last gave it,
@@ -71,14 +72,12 @@ export function settleDraft(
   return saysTheSame(recorded, draft) ? null : { ...draft, slug: newPersonalSlug() };
 }
 
-const str = (v: unknown): v is string => typeof v === "string";
-
 function cleanDraft(v: unknown): MilestoneDraft | null {
   if (!v || typeof v !== "object") return null;
   const d = v as Record<string, unknown>;
-  if (!str(d.title) || !str(d.description)) return null;
+  if (!isText(d.title) || !isText(d.description)) return null;
   return {
-    slug: str(d.slug) && d.slug.startsWith("personal-") ? d.slug : newPersonalSlug(),
+    slug: isText(d.slug) && d.slug.startsWith("personal-") ? d.slug : newPersonalSlug(),
     title: d.title,
     description: d.description,
   };
@@ -126,7 +125,7 @@ export const useMilestones = create<MilestonesState>()(
         const p = (persisted ?? {}) as Record<string, unknown>;
         return {
           ...current,
-          owner: str(p.owner) ? p.owner : null,
+          owner: isText(p.owner) ? p.owner : null,
           items: Array.isArray(p.items)
             ? sortMilestones(p.items.flatMap((x) => milestoneFrom(x) ?? []))
             : [],

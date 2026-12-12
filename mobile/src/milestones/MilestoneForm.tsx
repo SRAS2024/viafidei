@@ -1,17 +1,18 @@
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Keyboard, TextInput } from "react-native";
 
-import { announceAfterClosing, useAnnounced } from "@/a11y";
+import { announceAfterClosing } from "@/a11y";
 import { noLongerWaits, whenAccepted } from "@/account/afterAgreement";
 import { focusField } from "@/account/forms";
 import type { MilestoneFailure } from "@/api/milestones";
 import {
   Button,
+  DraftNotice,
   FailureNotice,
   FormPanel,
-  Notice,
   Screen,
   TextField,
+  useKeptWords,
   useScreenHandle,
 } from "@/components";
 import { haptics } from "@/feedback/haptics";
@@ -34,9 +35,6 @@ import {
 import { failureKey } from "./words";
 
 const NO_PROBLEMS: MilestoneProblems = { title: null, description: null };
-
-/** How long typing rests before the words are written to the phone (as a goal's). */
-const DRAFT_DELAY_MS = 600;
 
 /** Where a saved one is: the list the form was opened from, whatever opened it. */
 const PERSONAL_PATH = "/profile/milestones?kind=personal";
@@ -71,7 +69,6 @@ export function MilestoneForm() {
   const [title, setTitle] = useState(draft?.title ?? "");
   const [description, setDescription] = useState(draft?.description ?? "");
   const [restored, setRestored] = useState(draft !== null);
-  useAnnounced(restored ? t("site:profile.journal.draftBack") : null);
   const [checked, setChecked] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<MilestoneFailure | null>(null);
@@ -84,32 +81,24 @@ export function MilestoneForm() {
   /** The words Save was last pressed on. */
   const pressed = useRef<MilestoneWords | null>(null);
 
-  // The words as they are now, for what runs later (the draft, a save that waited).
-  const latest = useRef({ slug, title, description });
-  useEffect(() => {
-    latest.current = { slug, title, description };
-  });
-  const keep = useCallback(() => {
+  useKeptWords(() => {
     if (saved.current) return;
-    const now = latest.current;
-    keepDraft(me, now.title.trim() || now.description.trim() ? now : null);
-  }, [me]);
-  // Kept once typing rests, and when the page closes.
+    keepDraft(me, title.trim() || description.trim() ? { slug, title, description } : null);
+  }, [slug, title, description]);
+  const latest = useRef<MilestoneWords>({ title, description });
   useEffect(() => {
-    const id = setTimeout(keep, DRAFT_DELAY_MS);
-    return () => clearTimeout(id);
-  }, [keep, slug, title, description]);
+    latest.current = { title, description };
+  });
   useEffect(() => {
     // Words that waited for the Terms & Conditions are in this form again: Save is the member's.
     noLongerWaits(WRITING);
     return () => {
-      keep();
       // Changed since Save was pressed, they are a draft, and nothing sends them by itself.
       const { title, description } = latest.current;
       const sent = pressed.current;
       if (title !== sent?.title || description !== sent.description) noLongerWaits(WRITING);
     };
-  }, [keep]);
+  }, []);
 
   const problems = checked ? milestoneProblems({ title, description }) : NO_PROBLEMS;
   const written = storableWords({ title, description });
@@ -168,9 +157,6 @@ export function MilestoneForm() {
     setFailure(null);
     setRestored(false);
     noLongerWaits(WRITING);
-    // Discard goes with its notice.
-    page.focusHeading(250);
-    announceAfterClosing(t("journals.discarded"));
   };
 
   return (
@@ -182,20 +168,7 @@ export function MilestoneForm() {
     >
       <FormPanel>
         {restored ? (
-          <Notice
-            testID="milestone-draft-notice"
-            text={t("site:profile.journal.draftBack")}
-            action={
-              <Button
-                testID="milestone-discard"
-                variant="quiet"
-                label={t("journals.discard")}
-                hint={t("journals.discard.hint")}
-                disabled={saving}
-                onPress={discard}
-              />
-            }
-          />
+          <DraftNotice testID="milestone" page={page} disabled={saving} onDiscard={discard} />
         ) : null}
         <TextField
           ref={titleRef}

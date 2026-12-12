@@ -21,8 +21,14 @@
  * website's calendars give over the coming years.
  */
 import type { MessageKey, Translate } from "@/i18n";
-import type { Said } from "@/i18n/content";
-import { formatDayOfYear, ordinalLabel, parseEnglishDate, weekdayLabel } from "@/i18n/format";
+import { ENGLISH_DAYS, type Said } from "@/i18n/content";
+import {
+  capitalised,
+  formatDayOfYear,
+  ordinalLabel,
+  parseEnglishDate,
+  weekdayLabel,
+} from "@/i18n/format";
 import { passageList, referenceWords, verseWords } from "@/i18n/scripture";
 import { NO_BREAK } from "@/i18n/typography";
 
@@ -99,7 +105,6 @@ const WEEKDAYS_BY: readonly (readonly [string, MessageKey])[] = [
   ["after Epiphany", "day.afterEpiphany"],
 ];
 
-const ENGLISH_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const IN_WORDS = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh"];
 
 const WEEKDAY = `(${ENGLISH_DAYS.join("|")})`;
@@ -113,12 +118,6 @@ const AN_OCTAVE_DAY = new RegExp(
 
 const isSeason = (words: string): words is keyof typeof COUNTED =>
   Object.prototype.hasOwnProperty.call(COUNTED, words);
-
-/** A name begins with a capital, where the weekday it opens with is written small. */
-function capital(text: string, locale: string): string {
-  const [first = ""] = text;
-  return `${first.toLocaleUpperCase(locale)}${text.slice(first.length)}`;
-}
 
 /** The number beside its noun: in French and Portuguese a week is feminine, a Sunday or day not. */
 function numbered(n: number, t: Translate, noun: "day" | "week" | "Sunday"): string {
@@ -144,7 +143,7 @@ function nameOfDay(t: Translate, name: string): string | null {
       weekday: weekdayLabel(ENGLISH_DAYS.indexOf(weekday[1]!), t.locale),
       nth,
     });
-    return capital(holdNumber(said, nth, t.locale), t.locale);
+    return capitalised(holdNumber(said, nth, t.locale), t.locale);
   }
   const sunday = A_SUNDAY.exec(name);
   if (sunday && isSeason(sunday[2]!)) {
@@ -155,7 +154,7 @@ function nameOfDay(t: Translate, name: string): string | null {
   const key = by ? WEEKDAYS_BY.find(([words]) => words === by[2])?.[1] : undefined;
   if (by && key) {
     const day = weekdayLabel(ENGLISH_DAYS.indexOf(by[1]!), t.locale);
-    return capital(t(key, { weekday: day }), t.locale);
+    return capitalised(t(key, { weekday: day }), t.locale);
   }
   const octave = AN_OCTAVE_DAY.exec(name);
   if (octave) {

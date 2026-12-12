@@ -295,11 +295,11 @@ describe("the requests", () => {
     expect((await moving.list("completed")).map((g) => g.id)).toEqual(["a", "b", "c"]);
   });
 
-  it("an answer without a goal is a failure, not a blank goal", async () => {
+  it("an answer without a goal is a failure, not a blank goal, nor an empty list", async () => {
     const odd = new GoalsApi({ send: async () => ({}) } as never);
     await expect(odd.get("g1")).rejects.toMatchObject({ status: 500 });
     await expect(odd.complete("g1")).rejects.toMatchObject({ status: 500 });
-    expect(await odd.list("current")).toEqual([]);
+    await expect(odd.list("current")).rejects.toMatchObject({ status: 500 });
   });
 });
 

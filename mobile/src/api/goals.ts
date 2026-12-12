@@ -1,10 +1,8 @@
 import { goalFrom, type Goal, type GoalList } from "@/goals/model";
+import { allPages } from "./allPages";
 import { getApiClient } from "./index";
-import { ApiError, isAgreementHold } from "./errors";
+import { ApiError, failureOf, type CallFailure } from "./errors";
 import type { ApiClient } from "./client";
-
-/** Reading a list ends here (10,000 goals), should the server never say which page is the last. */
-const MOST_PAGES = 100;
 
 /** A new goal as it is sent: `id` is the app's own (src/api/ids.ts), so a repeat finds the first. */
 export type NewGoal = { id: string } & Pick<Goal, "title" | "description" | "dueDate">;
@@ -26,21 +24,8 @@ export class GoalsApi {
    * latest change first; "completed" is latest finished first.
    */
   async list(list: GoalList): Promise<Goal[]> {
-    const all = new Map<string, Goal>();
-    for (let page = 1; page <= MOST_PAGES; page++) {
-      const res = await this.client.send<{ items?: unknown[]; page?: { count?: number } }>(
-        "GET",
-        `/me/goals?list=${list}&page=${page}&pageSize=100`,
-        undefined,
-        { auth: true },
-      );
-      const items = Array.isArray(res?.items) ? res.items : [];
-      // A goal made or finished while the pages are read moves the rest along: each is kept once.
-      for (const goal of items.map(goalFrom)) if (goal && !all.has(goal.id)) all.set(goal.id, goal);
-      const pages = res?.page?.count;
-      if (!(pages != null ? page < pages : items.length >= 100)) break;
-    }
-    return [...all.values()];
+    const rows = await allPages(this.client, `/me/goals?list=${list}`);
+    return rows.flatMap((x) => goalFrom(x) ?? []);
   }
 
   async get(id: string): Promise<Goal> {
@@ -140,21 +125,13 @@ export function getGoalsApi(): GoalsApi {
   return api;
 }
 
-/** Why a goals call did not work, in the few ways the pages tell apart. */
+/** Why a goals call did not work ("missing": this goal, or this step, is no longer there). */
 export type GoalFailure =
-  | "offline"
-  /** The server has no goals for the app yet (an older one). */
-  | "unavailable"
-  /** This goal, or this step, is no longer there. */
-  | "missing"
+  | CallFailure
   /** The goal was finished elsewhere: it cannot be changed. */
   | "completed"
   /** The id the app made is another row's: a new one is made. */
-  | "id_taken"
-  | "rate_limited"
-  | "invalid"
-  | "agreement"
-  | "server";
+  | "id_taken";
 
 /**
  * Pure and tested: the failure as the pages say it. `route` is true for the calls to the goals
@@ -162,21 +139,8 @@ export type GoalFailure =
  * one goal's address means that goal, or its step, is gone.
  */
 export function goalFailure(e: unknown, route: boolean): GoalFailure {
-  if (!(e instanceof ApiError)) return "server";
-  if (e.code === "offline") return "offline";
-  switch (e.status) {
-    case 404:
-      return route ? "unavailable" : "missing";
-    case 409:
-      return e.reason === "completed" || e.reason === "id_taken" ? e.reason : "server";
-    case 429:
-      return "rate_limited";
-    case 400:
-    case 413:
-      return "invalid";
-    case 403:
-      return isAgreementHold(e) ? "agreement" : "server";
-    default:
-      return "server";
+  if (e instanceof ApiError && e.status === 409) {
+    if (e.reason === "completed" || e.reason === "id_taken") return e.reason;
   }
+  return failureOf(e, route ? "unavailable" : "missing");
 }

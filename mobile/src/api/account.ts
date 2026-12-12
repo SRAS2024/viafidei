@@ -11,6 +11,7 @@ import * as Crypto from "expo-crypto";
 import { Platform } from "react-native";
 
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
+import { allPages } from "./allPages";
 import type { ParishSummary } from "./types";
 import { ApiError } from "./errors";
 import type { ApiClient } from "./client";
@@ -534,20 +535,7 @@ export class AccountApi {
   }
 
   async favorites(): Promise<ServerFavorite[]> {
-    const all: ServerFavorite[] = [];
-    for (let page = 1; page <= 10; page++) {
-      const res = await this.client.send<{
-        items: ServerFavorite[];
-        page?: { page?: number; totalPages?: number; hasMore?: boolean };
-      }>("GET", `/me/favorites?page=${page}&pageSize=100`, undefined, { auth: true });
-      const items = res?.items ?? [];
-      all.push(...items);
-      const p = res?.page;
-      const more =
-        p?.hasMore ?? (p?.totalPages != null ? page < p.totalPages : items.length >= 100);
-      if (!more) break;
-    }
-    return all;
+    return (await allPages(this.client, "/me/favorites")) as ServerFavorite[];
   }
 
   putFavorite(type: string, slug: string): Promise<unknown> {
@@ -570,22 +558,9 @@ export class AccountApi {
     );
   }
 
-  /** §7.9: the readings the member saved, newest saved first (every page, at most 1,000). */
+  /** §7.9: the readings the member saved, newest saved first. */
   async savedReadings(): Promise<ServerSavedReading[]> {
-    const all: ServerSavedReading[] = [];
-    for (let page = 1; page <= 10; page++) {
-      const res = await this.client.send<{
-        items: ServerSavedReading[];
-        page?: { number?: number; count?: number; totalPages?: number; hasMore?: boolean };
-      }>("GET", `/me/readings?page=${page}&pageSize=100`, undefined, { auth: true });
-      const items = res?.items ?? [];
-      all.push(...items);
-      const p = res?.page;
-      const pages = p?.count ?? p?.totalPages;
-      const more = p?.hasMore ?? (pages != null ? page < pages : items.length >= 100);
-      if (!more) break;
-    }
-    return all;
+    return (await allPages(this.client, "/me/readings")) as ServerSavedReading[];
   }
 
   /** §7.9: saves a day's readings (again: its title is updated). */

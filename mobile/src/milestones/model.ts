@@ -7,6 +7,7 @@
 import { newId } from "@/api/ids";
 import type { MessageKey, Translate } from "@/i18n";
 import { storableJournalText } from "@/journal/model";
+import { isText } from "@/store/stored";
 
 /** The website's three kinds, in its order. */
 export const MILESTONE_TIERS = ["sacrament", "spiritual", "personal"] as const;
@@ -89,22 +90,20 @@ export function milestoneName(
   return known ? t(known.name) : title;
 }
 
-const str = (v: unknown): v is string => typeof v === "string";
-
 /** Pure and tested: a milestone from an answer or the phone's storage, null when it is not one. */
 export function milestoneFrom(x: unknown): Milestone | null {
   if (!x || typeof x !== "object") return null;
   const m = x as Record<string, unknown>;
   const tier = MILESTONE_TIERS.find((k) => k === m.tier);
-  if (!tier || !str(m.id) || !m.id || !str(m.slug) || !str(m.title)) return null;
+  if (!tier || !isText(m.id) || !m.id || !isText(m.slug) || !isText(m.title)) return null;
   return {
     id: m.id,
     tier,
     slug: m.slug,
     title: m.title,
-    description: str(m.description) && m.description ? m.description : null,
-    goalId: str(m.goalId) && m.goalId ? m.goalId : null,
-    createdAt: str(m.createdAt) ? m.createdAt : "",
+    description: isText(m.description) && m.description ? m.description : null,
+    goalId: isText(m.goalId) && m.goalId ? m.goalId : null,
+    createdAt: isText(m.createdAt) ? m.createdAt : "",
   };
 }
 

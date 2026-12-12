@@ -16,7 +16,7 @@
 import type { AccountApi, PrayerDaysChange } from "@/api/account";
 import { isAgreementHold } from "@/api/errors";
 import { todayHere } from "@/reminders/useToday";
-import { useAccount } from "@/store/account";
+import { stillSignedIn, useAccount } from "@/store/account";
 import {
   keepPrayerDaysOf,
   prayerDaysWaiting,
@@ -28,8 +28,6 @@ import { datesNow } from "@/streak/now";
 
 /** More calls than any queue needs (each takes 400 days): a bound, never reached in practice. */
 const MAX_CALLS = 30;
-
-const stillSignedIn = (userId: string) => useAccount.getState().user?.id === userId;
 
 /** Pure and tested: a change as the account takes it (an empty list is left out). */
 export function prayerDaysBody(c: Change): PrayerDaysChange {

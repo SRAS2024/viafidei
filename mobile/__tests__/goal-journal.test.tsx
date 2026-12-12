@@ -164,7 +164,7 @@ describe("on the goal's page", () => {
     expect(page.queryByTestId("goal-journal-empty")).toBeNull();
     expect(mockSend).toHaveBeenCalledWith(
       "GET",
-      "/me/journal?page=1&pageSize=100&goalId=g1",
+      "/me/journal?goalId=g1&page=1&pageSize=100",
       undefined,
       { auth: true },
     );
@@ -624,7 +624,7 @@ describe("the journal in Saved", () => {
     await press("journal-new");
     await settle();
     expect(screen.getByTestId("journal-title")).toHaveDisplayValue("Day three");
-    expect(screen.getByTestId("journal-draft-notice")).toBeTruthy();
+    expect(screen.getByTestId("journal-draft")).toBeTruthy();
     await press("journal-save");
     await settle();
     expect(server.entries).toMatchObject([{ title: "Day three", goalId: null }]);

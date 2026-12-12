@@ -5,6 +5,7 @@
  */
 import { storableJournalText, validJournalDate } from "@/journal/model";
 import { todayHere } from "@/reminders/useToday";
+import { isText } from "@/store/stored";
 
 /** The website's limits (the server refuses more). */
 export const GOAL_TITLE_MAX = 200;
@@ -39,8 +40,6 @@ export const NO_FIELDS: GoalFields = { title: "", description: "", dueDate: null
 /** A step ticked or unticked here that the server does not have yet. */
 export type GoalTick = { goalId: string; stepId: string; isCompleted: boolean };
 
-const str = (v: unknown): v is string => typeof v === "string";
-
 /**
  * Pure and tested: a goal from an answer or from the phone's storage, or null when it is not
  * one. A step or a date that cannot be read is left out; the goal stays.
@@ -48,22 +47,22 @@ const str = (v: unknown): v is string => typeof v === "string";
 export function goalFrom(x: unknown): Goal | null {
   if (!x || typeof x !== "object") return null;
   const g = x as Record<string, unknown>;
-  if (!str(g.id) || !g.id || !str(g.title)) return null;
+  if (!isText(g.id) || !g.id || !isText(g.title)) return null;
   const steps = Array.isArray(g.checklist) ? (g.checklist as unknown[]) : [];
   return {
     id: g.id,
     title: g.title,
-    description: str(g.description) && g.description ? g.description : null,
+    description: isText(g.description) && g.description ? g.description : null,
     status: g.status === "completed" || g.status === "archived" ? g.status : "active",
     dueDate: validJournalDate(g.dueDate) ? g.dueDate : null,
-    completedAt: str(g.completedAt) ? g.completedAt : null,
+    completedAt: isText(g.completedAt) ? g.completedAt : null,
     checklist: steps.flatMap((s): GoalStep[] => {
       const step = (s ?? {}) as Record<string, unknown>;
-      if (!str(step.id) || !str(step.label)) return [];
+      if (!isText(step.id) || !isText(step.label)) return [];
       return [{ id: step.id, label: step.label, isCompleted: step.isCompleted === true }];
     }),
-    createdAt: str(g.createdAt) ? g.createdAt : "",
-    updatedAt: str(g.updatedAt) ? g.updatedAt : "",
+    createdAt: isText(g.createdAt) ? g.createdAt : "",
+    updatedAt: isText(g.updatedAt) ? g.updatedAt : "",
   };
 }
 

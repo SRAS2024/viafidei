@@ -191,12 +191,9 @@ describe("the calls", () => {
     ]);
   });
 
-  it("takes nothing for a list that is not one, and never asks without end", async () => {
+  it("takes nothing for a list that is not one", async () => {
     await expect(calls([null]).api.list()).rejects.toMatchObject({ status: 500 });
     await expect(calls([{ items: "none" }]).api.list()).rejects.toMatchObject({ status: 500 });
-    const send = jest.fn(async () => ({ items: [], page: { count: 1_000_000 } }));
-    await expect(new MilestonesApi({ send: send as never }).list()).resolves.toEqual([]);
-    expect(send).toHaveBeenCalledTimes(50);
   });
 
   it("records a preset by its slug alone, and a personal one with the member's words", async () => {

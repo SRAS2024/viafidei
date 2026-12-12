@@ -337,6 +337,17 @@ describe("a name joined to its sentence", () => {
     expect(particleAfter("Angelus", "을(를)")).toBeNull();
     expect(fillIn("ko", "{title}을(를) 삭제", { title: "주님의 기도" })).toBe("주님의 기도를 삭제");
     expect(fillIn("ko", "{title}을(를) 삭제", { title: "Angelus" })).toBe("Angelus을(를) 삭제");
+    // In quotation marks, too: the sentence asks for the name, not for the mark.
+    expect(translate("ko", "journals.deleteTitle", { title: "감사 일기" })).toBe(
+      "“감사 일기”를 삭제할까요?",
+    );
+    expect(fillIn("ko", "“{title}”과(와) 그 알림", { title: "성모송" })).toBe("“성모송”과 그 알림");
+    // "To": 로 after an open syllable and after ㄹ.
+    expect(particleAfter("본당", "(으)로")).toBe("으로");
+    expect(particleAfter("서울", "(으)로")).toBe("로");
+    expect(translate("ko", "parish.moved", { old: "성 요셉 본당", new: "성모 마리아 성지" })).toBe(
+      "성 요셉 본당은 이제 성모 마리아 성지로 등록되어 있습니다.",
+    );
   });
 
   it("a name is put in whole, whatever it holds", () => {

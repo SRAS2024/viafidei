@@ -1,0 +1,74 @@
+import { useEffect, useRef } from "react";
+
+import { announceAfterClosing, useAnnounced } from "@/a11y";
+import { useT } from "@/i18n";
+import { Button } from "./Button";
+import { Notice } from "./Notice";
+import type { ScreenHandle } from "./Screen";
+
+/** How long typing rests before what is written is kept on the phone. */
+const RESTS_MS = 600;
+
+/**
+ * For a form whose words stay on the phone until the server has them (a goal, a journal, a
+ * milestone): `keep` runs once typing rests after one of `words` has changed, and when the page
+ * closes.
+ */
+export function useKeptWords(keep: () => void, words: readonly unknown[]): void {
+  const latest = useRef(keep);
+  useEffect(() => {
+    latest.current = keep;
+  });
+  useEffect(() => {
+    const id = setTimeout(() => latest.current(), RESTS_MS);
+    return () => clearTimeout(id);
+    // The form's own list of what is written in it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, words);
+  useEffect(() => () => latest.current(), []);
+}
+
+/**
+ * The words left from last time are in the form again (a save that did not work, or a form closed
+ * without saving): it says so, aloud too as the page opens, and Discard puts the form back as it
+ * was before them.
+ */
+export function DraftNotice({
+  testID,
+  page,
+  disabled,
+  onDiscard,
+}: {
+  /** `<testID>-draft` is the notice, `<testID>-discard` its button. */
+  testID: string;
+  /** The page it stands on (useScreenHandle). */
+  page: ScreenHandle;
+  disabled: boolean;
+  /** Puts the form back; the notice goes with the words. */
+  onDiscard: () => void;
+}) {
+  const t = useT();
+  const text = t("site:profile.journal.draftBack");
+  useAnnounced(text);
+  return (
+    <Notice
+      testID={`${testID}-draft`}
+      text={text}
+      action={
+        <Button
+          testID={`${testID}-discard`}
+          variant="quiet"
+          label={t("journals.discard")}
+          hint={t("journals.discard.hint")}
+          disabled={disabled}
+          onPress={() => {
+            onDiscard();
+            // The button goes with its notice.
+            page.focusHeading(250);
+            announceAfterClosing(t("journals.discarded"));
+          }}
+        />
+      }
+    />
+  );
+}

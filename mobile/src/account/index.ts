@@ -14,16 +14,11 @@ import { useInbox } from "@/inbox/store";
 import { setFarewell } from "@/onboarding/farewell";
 import { useAccount } from "@/store/account";
 import { favoriteKey, useFavorites } from "@/store/favorites";
-import { forgetGoals, useGoals } from "@/store/goals";
+import { forgetGoals } from "@/store/goals";
 import { forgetJournals } from "@/store/journals";
 import { useLists } from "@/store/lists";
 import { forgetMilestones } from "@/store/milestones";
-import {
-  forgetPrayerDays,
-  keepPrayerDaysOf,
-  leavePrayerDays,
-  prayerDaysWaiting,
-} from "@/store/prayerDays";
+import { forgetPrayerDays, keepPrayerDaysOf, leavePrayerDays } from "@/store/prayerDays";
 import { forgetSavedReadings } from "@/store/savedReadings";
 import { hourReminders, useReminders } from "@/store/reminders";
 import { DEFAULT_SETTINGS, useSettings } from "@/store/settings";
@@ -31,11 +26,10 @@ import { useTerms } from "@/store/terms";
 import {
   adoptPhoneSettings,
   resetSettingsSync,
+  sendWhatWaits,
   setAccountApi,
   startAccountSync,
-  syncGoalTicks,
   syncNow,
-  syncPrayerDays,
 } from "@/sync/account";
 import { atMost } from "@/sync/atMost";
 
@@ -311,15 +305,12 @@ const LAST_SEND_MS = 2000;
 
 /**
  * Before this phone's session ends: what still waits here goes to the account now, if that is a
- * matter of a moment (1.4): the days of prayer, and the steps of goals ticked here. A day that
- * cannot go stays here for the same member; the goals leave the phone with the login.
+ * matter of a moment (1.4). A day of prayer that cannot go stays here for the same member, and so
+ * do the favorites; saved readings and the steps ticked leave the phone with the login.
  */
 export async function sendWaiting(): Promise<void> {
-  const waits = [
-    prayerDaysWaiting(useAccount.getState().agreementRequired) ? syncPrayerDays() : null,
-    useGoals.getState().ticks.length ? syncGoalTicks() : null,
-  ].filter((w) => w !== null);
-  if (waits.length) await atMost(LAST_SEND_MS, Promise.allSettled(waits));
+  const going = sendWhatWaits();
+  if (going) await atMost(LAST_SEND_MS, going);
 }
 
 /**

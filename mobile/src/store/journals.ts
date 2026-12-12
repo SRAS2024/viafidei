@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { sortJournals, type JournalEntry, type JournalFields } from "@/journal/model";
+import { isText } from "./stored";
 
 /**
  * The member's journals on this phone (1.3, J1): the list as the server last gave it, so
@@ -65,24 +66,22 @@ const EMPTY = {
   unavailable: false,
 };
 
-const str = (v: unknown): v is string => typeof v === "string";
-
 function cleanEntries(v: unknown): JournalEntry[] {
   if (!Array.isArray(v)) return [];
   return v.flatMap((x): JournalEntry[] => {
     if (!x || typeof x !== "object") return [];
     const e = x as Record<string, unknown>;
-    if (!str(e.id) || !str(e.title) || !str(e.body) || !str(e.date)) return [];
+    if (!isText(e.id) || !isText(e.title) || !isText(e.body) || !isText(e.date)) return [];
     return [
       {
         id: e.id,
         title: e.title,
         body: e.body,
         date: e.date,
-        createdAt: str(e.createdAt) ? e.createdAt : "",
-        updatedAt: str(e.updatedAt) ? e.updatedAt : "",
+        createdAt: isText(e.createdAt) ? e.createdAt : "",
+        updatedAt: isText(e.updatedAt) ? e.updatedAt : "",
         isFavorite: e.isFavorite === true,
-        goalId: str(e.goalId) ? e.goalId : null,
+        goalId: isText(e.goalId) ? e.goalId : null,
       },
     ];
   });
@@ -94,13 +93,13 @@ function cleanDrafts(v: unknown): Record<string, JournalDraft> {
   for (const [key, x] of Object.entries(v as Record<string, unknown>)) {
     if (!x || typeof x !== "object") continue;
     const d = x as Record<string, unknown>;
-    if (!str(d.title) || !str(d.body) || !str(d.date)) continue;
+    if (!isText(d.title) || !isText(d.body) || !isText(d.date)) continue;
     out[key] = {
       title: d.title,
       body: d.body,
       date: d.date,
       failed: d.failed === true,
-      ...(str(d.id) ? { id: d.id } : {}),
+      ...(isText(d.id) ? { id: d.id } : {}),
     };
   }
   return out;
@@ -161,7 +160,7 @@ export const useJournals = create<JournalsState>()(
         const p = (persisted ?? {}) as Record<string, unknown>;
         return {
           ...current,
-          owner: str(p.owner) ? p.owner : null,
+          owner: isText(p.owner) ? p.owner : null,
           entries: sortJournals(cleanEntries(p.entries)),
           fetched: p.fetched === true,
           drafts: cleanDrafts(p.drafts),

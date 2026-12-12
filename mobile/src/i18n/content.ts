@@ -609,8 +609,8 @@ export function filterWords(t: Translate, section: SectionKey, key: string, labe
   return said === own ? label : said;
 }
 
-/** The days of the week by their English names, Sunday 0. */
-const ENGLISH_DAYS = [
+/** The days of the week by their English names, as the website sends them, Sunday first. */
+export const ENGLISH_DAYS: readonly string[] = [
   "Sunday",
   "Monday",
   "Tuesday",
@@ -618,12 +618,12 @@ const ENGLISH_DAYS = [
   "Thursday",
   "Friday",
   "Saturday",
-] as const;
+];
 
 /** Pure and tested: "Tuesday & Friday" → [2, 5]; null when anything else is in it. */
 export function englishWeekdays(days: string): number[] | null {
   const names = days.split(/\s*(?:,|&|\band\b)\s*/).filter(Boolean);
-  const found = names.map((name) => (ENGLISH_DAYS as readonly string[]).indexOf(name));
+  const found = names.map((name) => ENGLISH_DAYS.indexOf(name));
   return found.length && !found.includes(-1) ? [...new Set(found)].sort((a, b) => a - b) : null;
 }
 

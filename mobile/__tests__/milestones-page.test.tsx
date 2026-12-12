@@ -651,7 +651,8 @@ describe("Remove", () => {
     await fireEvent.press(remove);
     const { title, body, buttons, options } = question();
     expect(title).toBe("Remove milestone");
-    expect(body).toBe('Remove "Baptism" from your milestones?');
+    expect(body).toBe(translate("en", "site:profile.milestones.deleteBody", { name: "Baptism" }));
+    expect(body).toContain("Baptism");
     expect(buttons.map((b) => [b.text, b.style])).toEqual([
       ["Cancel", "cancel"],
       ["Remove", "destructive"],
