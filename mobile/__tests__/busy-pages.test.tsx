@@ -530,6 +530,7 @@ describe("Pray along, in a hall that prays together", () => {
     await press("pray-along-main");
     await settle();
     await act(async () => getPlayer().stop());
+    await settle();
     tooMany(/^\/pray-along/);
     quiet();
     await press("pray-along-main");

@@ -430,6 +430,7 @@ describe("what is written stays on the phone", () => {
     };
     await writeARequest();
     await press("support-submit");
+    quiet();
     await act(async () => router.back());
     await settle();
     quiet();
