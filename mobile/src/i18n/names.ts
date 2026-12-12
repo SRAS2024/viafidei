@@ -1,3 +1,4 @@
+import { formatNumber } from "./format";
 import type { Locale } from "./locales";
 
 /**
@@ -117,6 +118,13 @@ export function particleAfter(name: string, pair: string): string | null {
   return (code - 0xac00) % 28 === 0 ? forms[1] : forms[0];
 }
 
+/**
+ * What the dictionaries call an amount ("{count} characters … the limit is {max}"): given as a
+ * number it is written in the reader's own figures ("20,000", "20.000", "20 000"). A number by
+ * any other name (a request's number, a year) is no amount and stays as it is.
+ */
+const AMOUNTS: ReadonlySet<string> = new Set(["count", "max", "min", "done"]);
+
 const BEFORE_NAME = /(^|[^\p{L}\p{N}])(\p{L}+) \{(\w+)\}/gu;
 const WITH_PARTICLE = /\{(\w+)\}((?:을\(를\)|은\(는\)|이\(가\)|과\(와\)))/gu;
 
@@ -126,7 +134,11 @@ export function fillIn(
   text: string,
   vars: Readonly<Record<string, string | number>>,
 ): string {
-  const value = (name: string) => (name in vars ? String(vars[name]) : undefined);
+  const value = (name: string) => {
+    const v = vars[name];
+    if (v === undefined) return undefined;
+    return typeof v === "number" && AMOUNTS.has(name) ? formatNumber(v, locale) : String(v);
+  };
   let out = text;
   // The names are marked first and put in together at the end, so one that itself holds
   // "{…}" is never taken for a place to fill.

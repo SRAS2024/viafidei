@@ -220,6 +220,23 @@ describe("figures and counted words", () => {
     }
   });
 
+  it("an amount put into a sentence is in the reader's figures; a request's number is no amount", () => {
+    const tooLong = (locale: Locale) =>
+      plain(translate(locale, "site:profile.journal.bodyTooLong", { count: 20_137, max: 20_000 }));
+    expect(tooLong("en")).toContain(
+      "This entry is 20,137 characters long and the limit is 20,000.",
+    );
+    expect(tooLong("de")).toContain("20.137");
+    expect(tooLong("fr")).toContain("20 137 caractères et la limite est de 20 000.");
+    for (const locale of SUPPORTED_LOCALES) {
+      expect(tooLong(locale)).toContain(plain(formatNumber(20_137, locale)));
+      expect(tooLong(locale)).toContain(plain(formatNumber(20_000, locale)));
+      // Small ones look as they always did.
+      expect(translate(locale, "saved.all", { count: 12 })).toContain("12");
+      expect(translate(locale, "site:support.sent.number", { number: 1042 })).toContain("1042");
+    }
+  });
+
   it("the pray-along's speeds: a decimal comma where the language writes one", () => {
     const speeds = (locale: Locale) =>
       ([1, 1.25, 1.5] as const).map((rate) => plain(speedLabel(translatorFor(locale), rate)));
