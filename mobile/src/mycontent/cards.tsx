@@ -2,7 +2,7 @@ import { announce, spokenTogether } from "@/a11y";
 import type { ItemType } from "@/api/types";
 import { askFirst, Button } from "@/components";
 import { translate, useLocale, useT, type Locale } from "@/i18n";
-import { lineWords } from "@/i18n/content";
+import { lineWords, saysItsKind } from "@/i18n/content";
 import { formatNumber } from "@/i18n/format";
 import {
   downloadItem,
@@ -77,7 +77,7 @@ export function FavoriteCard({ f }: { f: Favorite }) {
   const kind = t(favoriteGroup(f.type).one);
   // The line was kept in the words the website had when it was saved, often English.
   const line = lineWords(t, f.subtitle ?? "") || null;
-  const lines = [lineRepeatsTitle(f.title, kind) || line === kind ? null : kind, line];
+  const lines = [lineRepeatsTitle(f.title, kind) || saysItsKind(line, kind) ? null : kind, line];
   const path = pathForItem(f);
   // The website asks before a favorite goes (its ConfirmDialog, in its own words).
   const confirm = () =>

@@ -28,7 +28,7 @@ import {
   TextField,
 } from "@/components";
 import { deviceLocaleTags, pluralMessage, useT } from "@/i18n";
-import { lineWords, typeWords } from "@/i18n/content";
+import { lineWords, saysItsKind, typeWords } from "@/i18n/content";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { usesMiles } from "@/screens/distance";
@@ -56,8 +56,8 @@ function ResultRow({ item }: { item: Result }) {
   // The API names a result's kind, and its line until that is translated, in English.
   const kind = item.typeLabel ? typeWords(t, item.typeLabel) : null;
   const line = lineWords(t, item.subtitle || item.place || "");
-  // A kind that opens the line as well is said once ("Novena · Novena · Comienza…").
-  const detail = [line.split(" · ")[0] === kind ? null : kind, line].filter(Boolean).join(" · ");
+  // A kind that the line says too is said once ("Novena · Comienza…", "Saint, patron of …").
+  const detail = [kind && saysItsKind(line, kind) ? null : kind, line].filter(Boolean).join(" · ");
   return (
     <ListRow
       title={item.title}

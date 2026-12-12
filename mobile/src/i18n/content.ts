@@ -497,6 +497,22 @@ export function typeWords(t: Translate, label: string): string {
   return phraseWords(t, label) || label;
 }
 
+const plain = (text: string) => text.replace(/\s+/gu, " ").trim().toLowerCase();
+
+/**
+ * Whether a line says itself what kind of page it stands under: one of its parts begins with the
+ * kind, as whole words ("Saint, patron of converts", "Sacrament of Healing", "Bishop · Doctor of
+ * the Church"). The kind is then not put before it as well. Both as the reader sees them.
+ */
+export function saysItsKind(line: string | null | undefined, kind: string): boolean {
+  const named = plain(kind);
+  if (!line || !named) return false;
+  return line.split("·").some((part) => {
+    const said = plain(part);
+    return said.startsWith(named) && !/^[\p{L}\p{M}\p{N}'’-]/u.test(said.slice(named.length));
+  });
+}
+
 /** A fact's value: "1 janvier", "Depuis 2025"; what stays in English is marked as English. */
 export function factWords(t: Translate, fact: { value: string; valueLang?: string }): Said {
   const asSent: Said = fact.valueLang
