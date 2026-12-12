@@ -193,7 +193,7 @@ export const ko: Dict = {
   "admin.signOut": "로그아웃",
   "admin.welcomeLine": "관리자로 로그인되었습니다.",
   "auth.error.retry":
-    "계정이 만들어지지 않았습니다. 두 비밀번호 칸에 비밀번호를 다시 입력한 후 {button} 버튼을 선택하세요.",
+    "계정이 만들어지지 않았습니다. 두 비밀번호 칸에 비밀번호를 다시 입력한 후 ‘{button}’ 버튼을 선택하세요.",
   "auth.error.dailyLimit": "오늘은 더 이상 계정을 만들 수 없습니다. 내일 다시 시도하세요.",
   "auth.leaveEmpty": "이 칸은 비워 두세요.",
   "auth.register.needsScript":
@@ -229,7 +229,7 @@ export const ko: Dict = {
   "common.loading": "로드 중",
   "common.loadingContent": "최근 게시된 콘텐츠를 불러오는 중…",
   "common.loadingReadings": "오늘의 독서를 불러오는 중…",
-  "common.loadingCalendar": "달력을 불러오는 중…",
+  "common.loadingCalendar": "전례력을 불러오는 중…",
   "common.loadingLiturgy": "오늘의 전례를 불러오는 중…",
   "common.opensInNewTab": "(새 탭에서 열림)",
   "saints.feastDay": "축일",
@@ -302,7 +302,7 @@ export const ko: Dict = {
   "profile.favorites.removeFailed": "그 즐겨찾기를 삭제할 수 없습니다. 다시 시도해 주세요.",
   "profile.milestones.removeFailed": "그 이정표를 삭제할 수 없습니다. 다시 시도해 주세요.",
   "profile.goals.due": "기한 {date}",
-  "calendar.outOfRange": "이 달력은 {first}년부터 {last}년까지 다룹니다.",
+  "calendar.outOfRange": "이 전례력은 {first}년부터 {last}년까지 다룹니다.",
   "readings.mass": "미사",
   "readings.massesOnDate": "이 날의 미사",
   "readings.readings": "독서",
@@ -413,7 +413,7 @@ export const ko: Dict = {
   "label.guide.advent": "대림 시기",
   "label.guide.ocia": "예비 신자 교리",
   "label.guide.mass": "미사",
-  "label.guide.liturgyOfTheHours": "성무일도",
+  "label.guide.liturgyOfTheHours": "시간 전례",
   "label.guide.sacraments": "성사",
   "label.guide.funerals": "장례",
   "label.guide.marriage": "혼인",
@@ -486,9 +486,9 @@ export const ko: Dict = {
     "오스트레일리아 데이와 안작 데이 등 오스트레일리아의 일부 고유 축일은 아직 포함되지 않았습니다.",
   // The calendars of the Churches (src/lib/content-shared/calendar).
   "api.calendar.chooseChurch":
-    "비잔틴은 여러 교회로 이루어진 한 가족입니다. 달력을 보려면 비잔틴 가톨릭 교회를 선택하세요.",
+    "비잔틴은 여러 교회로 이루어진 한 가족입니다. 전례력을 보려면 비잔틴 가톨릭 교회를 선택하세요.",
   "api.calendar.orthodoxEasterRegion":
-    "이 나라에서는 가톨릭 교회가 일부 또는 모든 지역에서 정교회 날짜에 부활절을 지냅니다. 이 교회의 달력은 아직 Via Fidei에 없습니다.",
+    "이 나라에서는 가톨릭 교회가 일부 또는 모든 지역에서 정교회 날짜에 부활절을 지냅니다. 이 교회의 전례력은 아직 Via Fidei에 없습니다.",
   "calendar.church": "교회",
   "calendar.country": "국가",
   "calendar.countryAutomatic": "자동 ({country})",
@@ -540,7 +540,7 @@ export const ko: Dict = {
   "calendar.frame.voluntary": "자발적으로 지키며 의무는 아님",
   "calendar.frame.obligation": "의무 축일",
   "calendar.frame.fast.friday-abstinence": "금육 금요일",
-  "calendar.officialCalendar": "이 교회의 고유 달력",
+  "calendar.officialCalendar": "이 교회의 고유 전례력",
   "calendar.region.gbEng": "영국: 잉글랜드",
   "calendar.region.gbWls": "영국: 웨일스",
   "calendar.region.gbSct": "영국: 스코틀랜드",
@@ -667,7 +667,7 @@ export const ko: Dict = {
   "litanies.title": "호칭 기도",
   "litanies.subtitle":
     "교회의 호칭 기도, 끊임없이 이어지는 부름과 응답입니다. 성인 호칭 기도부터 성모 호칭 기도와 예수 성심 호칭 기도까지 담았습니다.",
-  "litanies.empty": "호칭 기도는 Admin Worker를 통해 승인되고 게시되는 대로 여기에 나타납니다.",
+  "litanies.empty": "호칭 기도가 게시되면 여기에 표시됩니다.",
   "prayers.save": "내 기도문에 저장",
   "prayers.saved": "저장됨",
   "prayers.print": "인쇄",
@@ -707,7 +707,7 @@ export const ko: Dict = {
   "auth.forgot.rateLimited":
     "비밀번호 재설정 시도 횟수가 너무 많습니다. {minutes}분 후에 다시 시도하세요.",
   "auth.forgot.deliveryFailed":
-    "재설정 이메일을 보내지 못했습니다. 이메일 서비스가 올바르게 설정되지 않았을 수 있습니다. 고객 지원에 문의하거나 관리자 진단 페이지를 확인하세요.",
+    "재설정 이메일을 보내지 못했습니다. 나중에 다시 시도하거나 고객 지원에 문의하세요.",
   "auth.forgot.backToLogin": "로그인으로 돌아가기",
   "auth.reset.title": "비밀번호 재설정",
   "auth.reset.subtitle": "계정에 사용할 새 비밀번호를 정하세요.",
@@ -946,7 +946,11 @@ export const ko: Dict = {
   // The prayer library's fourteen categories and the history timeline's themes, by
   // value, as the website's filters and cards and the apps' chips show them.
   "prayers.category.marian": "성모",
+  "prayers.category.christ": "그리스도",
   "prayers.category.angelic": "천사",
+  "prayers.category.sacramental": "성사",
+  "prayers.category.seasonal": "전례 시기",
+  "prayers.category.daily": "매일",
   "prayers.category.eucharistic": "성체",
   "prayers.category.trinitarian": "삼위일체",
   "prayers.category.act": "덕행 기도",

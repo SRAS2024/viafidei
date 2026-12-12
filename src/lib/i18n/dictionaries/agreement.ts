@@ -18,7 +18,7 @@ import type { Dict } from "./types";
 
 const en: Dict = {
   "give.agreement.before": "By giving, you agree to the ",
-  "give.agreement.link": "Via Fidei Agreement (opens in a new tab)",
+  "give.agreement.link": "Terms & Conditions (opens in a new tab)",
   "give.agreement.after":
     ", including Part 3 (Giving) and the arbitration agreement in section 21.",
   "agreement.title": "Via Fidei Agreement",
@@ -68,10 +68,10 @@ const en: Dict = {
 };
 
 const es: Dict = {
-  "give.agreement.before": "Al dar, aceptas el ",
-  "give.agreement.link": "Acuerdo de Via Fidei (se abre en una pestaña nueva)",
+  "give.agreement.before": "Al dar, aceptas los ",
+  "give.agreement.link": "Términos y condiciones (se abre en una pestaña nueva)",
   "give.agreement.after":
-    ", incluidas la Parte 3 (Donativos) y el acuerdo de arbitraje de la sección 21.",
+    ", incluidos la Parte 3 (Donativos) y el acuerdo de arbitraje de la sección 21.",
   "agreement.title": "Acuerdo de Via Fidei",
   "agreement.metaDescription":
     "El Acuerdo de Via Fidei: las Condiciones de uso, la Política de privacidad y las condiciones de los donativos.",
@@ -118,8 +118,8 @@ const es: Dict = {
 };
 
 const fr: Dict = {
-  "give.agreement.before": "En donnant, vous acceptez l’",
-  "give.agreement.link": "Accord Via Fidei (s’ouvre dans un nouvel onglet)",
+  "give.agreement.before": "En donnant, vous acceptez les ",
+  "give.agreement.link": "Conditions générales (s’ouvre dans un nouvel onglet)",
   "give.agreement.after":
     ", y compris la Partie 3 (Dons) et la convention d’arbitrage de la section 21.",
   "agreement.title": "Accord Via Fidei",
@@ -168,8 +168,8 @@ const fr: Dict = {
 };
 
 const it: Dict = {
-  "give.agreement.before": "Donando, accetti l’",
-  "give.agreement.link": "Accordo Via Fidei (si apre in una nuova scheda)",
+  "give.agreement.before": "Donando, accetti i ",
+  "give.agreement.link": "Termini e condizioni (si apre in una nuova scheda)",
   "give.agreement.after":
     ", compresi la Parte 3 (Offerte) e l’accordo di arbitrato della sezione 21.",
   "agreement.title": "Accordo Via Fidei",
@@ -218,8 +218,8 @@ const it: Dict = {
 };
 
 const de: Dict = {
-  "give.agreement.before": "Mit Ihrer Spende stimmen Sie der ",
-  "give.agreement.link": "Via-Fidei-Vereinbarung (öffnet sich in einem neuen Tab)",
+  "give.agreement.before": "Mit Ihrer Spende stimmen Sie den ",
+  "give.agreement.link": "Allgemeinen Geschäftsbedingungen (öffnet sich in einem neuen Tab)",
   "give.agreement.after":
     " zu, einschließlich Teil 3 (Spenden) und der Schiedsvereinbarung in Abschnitt 21.",
   "agreement.title": "Via-Fidei-Vereinbarung",
@@ -270,8 +270,8 @@ const de: Dict = {
 };
 
 const pt: Dict = {
-  "give.agreement.before": "Ao doar, você concorda com o ",
-  "give.agreement.link": "Acordo Via Fidei (abre em uma nova aba)",
+  "give.agreement.before": "Ao doar, você concorda com os ",
+  "give.agreement.link": "Termos e Condições (abre em uma nova aba)",
   "give.agreement.after":
     ", incluindo a Parte 3 (Doações) e a convenção de arbitragem da seção 21.",
   "agreement.title": "Acordo Via Fidei",
@@ -320,7 +320,7 @@ const pt: Dict = {
 
 const pl: Dict = {
   "give.agreement.before": "Przekazując darowiznę, akceptujesz ",
-  "give.agreement.link": "Umowę Via Fidei (otwiera się w nowej karcie)",
+  "give.agreement.link": "Regulamin (otwiera się w nowej karcie)",
   "give.agreement.after": ", w tym Część 3 (Darowizny) i zapis na sąd polubowny z punktu 21.",
   "agreement.title": "Umowa Via Fidei",
   "agreement.metaDescription":
@@ -369,7 +369,7 @@ const pl: Dict = {
 
 const la: Dict = {
   "give.agreement.before": "Dando, assentiris ",
-  "give.agreement.link": "Pacto Via Fidei (in nova tabula aperitur)",
+  "give.agreement.link": "Legibus et condicionibus (in nova tabula aperitur)",
   "give.agreement.after": ", una cum Parte 3 (Dona) et pacto arbitrii in sectione 21.",
   "agreement.title": "Pactum Via Fidei",
   "agreement.metaDescription":
@@ -417,7 +417,7 @@ const la: Dict = {
 
 const tl: Dict = {
   "give.agreement.before": "Sa pagbibigay, sumasang-ayon ka sa ",
-  "give.agreement.link": "Kasunduan ng Via Fidei (bubukas sa bagong tab)",
+  "give.agreement.link": "Mga Tuntunin at Kundisyon (bubukas sa bagong tab)",
   "give.agreement.after":
     ", kasama ang Bahagi 3 (Pagbibigay) at ang kasunduan sa arbitrasyon sa seksiyon 21.",
   "agreement.title": "Kasunduan ng Via Fidei",
@@ -467,7 +467,7 @@ const tl: Dict = {
 
 const vi: Dict = {
   "give.agreement.before": "Khi dâng tặng, bạn đồng ý với ",
-  "give.agreement.link": "Thỏa thuận Via Fidei (mở trong thẻ mới)",
+  "give.agreement.link": "Điều khoản và Điều kiện (mở trong thẻ mới)",
   "give.agreement.after": ", bao gồm Phần 3 (Dâng tặng) và thỏa thuận trọng tài ở mục 21.",
   "agreement.title": "Thỏa thuận Via Fidei",
   "agreement.metaDescription":
@@ -516,7 +516,7 @@ const vi: Dict = {
 
 const ko: Dict = {
   "give.agreement.before": "후원하면 ",
-  "give.agreement.link": "Via Fidei 약관(새 탭에서 열림)",
+  "give.agreement.link": "약관(새 탭에서 열림)",
   "give.agreement.after":
     "에 동의하게 되며, 여기에는 제3부(후원)와 제21조의 중재 합의가 포함됩니다.",
   "agreement.title": "Via Fidei 약관",
@@ -563,7 +563,7 @@ const ko: Dict = {
 
 const zh: Dict = {
   "give.agreement.before": "进行奉献即表示您同意",
-  "give.agreement.link": "Via Fidei 协议（在新标签页中打开）",
+  "give.agreement.link": "条款和条件（在新标签页中打开）",
   "give.agreement.after": "，包括第 3 部分（奉献）和第 21 条中的仲裁协议。",
   "agreement.title": "Via Fidei 协议",
   "agreement.metaDescription": "Via Fidei 协议：使用条款、隐私政策和奉献条款。",

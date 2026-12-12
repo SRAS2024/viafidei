@@ -142,7 +142,7 @@ describe("the sacraments", () => {
   it.each([
     [500, "Could not save that milestone. Please try again."],
     [429, /Too many changes/],
-    [401, /signed out/],
+    [401, /logged out/],
     [null, /No answer came back/],
   ])("say why one was not recorded (%s), and can be pressed again", async (status, message) => {
     server(status, 200);

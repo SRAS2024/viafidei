@@ -334,7 +334,7 @@ describe("the Favorite control and its popup, in the reader's language", () => {
   it.each([
     ["de", "Favorit", "Für diese Aktion brauchen Sie ein Konto.", "Anmelden", "Konto erstellen"],
     ["pl", "Do ulubionych", "Do tej czynności potrzebujesz konta.", "Zaloguj się", "Utwórz konto"],
-    ["tl", "Paborito", "Kailangan mo ng account para rito.", "Mag-sign in", "Gumawa ng account"],
+    ["tl", "Paborito", "Kailangan mo ng account para rito.", "Mag-log in", "Gumawa ng account"],
   ] as const)(
     "speaks %s, with no English left",
     async (locale, favorite, needed, logIn, create) => {
@@ -344,7 +344,8 @@ describe("the Favorite control and its popup, in the reader's language", () => {
       const dialog = await screen.findByRole("dialog", { name: needed });
       expect(within(dialog).getByRole("button", { name: logIn })).toBeInTheDocument();
       expect(within(dialog).getByRole("button", { name: create })).toBeInTheDocument();
-      expect(dialog).not.toHaveTextContent(/log in|create account|account is required/i);
+      // Filipino says "Mag-log in"; a bare "Log in" would be the English button.
+      expect(dialog).not.toHaveTextContent(/(?<!Mag-)log in|create account|account is required/i);
       expect(
         within(dialog).getByRole("button", { name: /schließen|zamknij|isara/i }),
       ).toBeVisible();

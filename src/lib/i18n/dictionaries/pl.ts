@@ -14,7 +14,7 @@ export const pl: Dict = {
   "home.ctaProfile": "Przejdź do swojego profilu",
   "home.title": "Ciche miejsce, by się modlić, uczyć i wracać.",
   "home.lede":
-    "Via Fidei gromadzi modlitwy, świętych, sakramenty i liturgię Kościoła katolickiego oraz spis parafii.",
+    "Via Fidei gromadzi modlitwy, świętych, sakramenty i liturgię Kościoła katolickiego oraz katalog parafii.",
   "home.quickLinks.title": "Zacznij tutaj",
   "home.newcomer.title": "Dopiero poznajesz wiarę?",
   "home.newcomer.body":
@@ -22,7 +22,7 @@ export const pl: Dict = {
   "home.featured.title": "Wybrane modlitwy",
   "home.mission.title": "Nasza misja",
   "home.mission.body":
-    "Sprawiamy, że piękno i precyzja tradycji katolickiej stają się czytelne zarówno dla tych, którzy dopiero ją poznają, jak i dla wiernych od zawsze. Nic hałaśliwego, nic rozpraszającego – tylko to, co ma swoje miejsce na stronie.",
+    "Sprawiamy, że piękno i precyzja tradycji katolickiej stają się czytelne zarówno dla tych, którzy dopiero ją poznają, jak i dla wiernych od zawsze. Nic hałaśliwego, nic rozpraszającego: tylko to, co ma swoje miejsce na stronie.",
   "home.catholic.title": "Czym jest katolicyzm?",
   "home.catholic.body":
     "Kościół katolicki jest wspólnotą uczniów zgromadzonych wokół Jezusa Chrystusa, prowadzoną przez Pismo Święte, Świętą Tradycję i Magisterium powierzone Piotrowi i apostołom.",
@@ -211,7 +211,7 @@ export const pl: Dict = {
   "admin.signOut": "Wyloguj",
   "admin.welcomeLine": "Zalogowano jako administrator.",
   "auth.error.retry":
-    "Twoje konto nie zostało utworzone. Wpisz ponownie hasło w obu polach hasła, a następnie wybierz {button}.",
+    "Twoje konto nie zostało utworzone. Wpisz ponownie hasło w obu polach hasła, a następnie wybierz „{button}”.",
   "auth.error.dailyLimit": "Dziś nie można już utworzyć więcej kont. Spróbuj ponownie jutro.",
   "auth.leaveEmpty": "Pozostaw to pole puste.",
   "auth.register.needsScript":
@@ -229,14 +229,14 @@ export const pl: Dict = {
     "Ten wpis ma {count} znaków, a limit to {max}. Skróć go i zapisz ponownie. Nic nie zostało utracone.",
   "profile.journal.signedOut":
     "Nastąpiło wylogowanie, więc to nie zostało zapisane. Twój tekst nadal tu jest. Zaloguj się w nowej karcie, wróć i zapisz ponownie.",
-  "profile.journal.logInNewTab": "Zaloguj się (otwiera nową kartę)",
+  "profile.journal.logInNewTab": "Zaloguj się (otwiera się w nowej karcie)",
   "profile.journal.rateLimited":
     "Zbyt wiele zapisów w krótkim czasie, więc to nie zostało zapisane. Twój tekst nadal tu jest. Poczekaj minutę i zapisz ponownie.",
   "profile.journal.saveFailed":
     "Nie udało się zapisać. Twój tekst nadal tu jest. Sprawdź połączenie i zapisz ponownie.",
   "profile.journal.notSaved":
     "Ten wpis nie został zapisany. Tytuł może mieć do {titleMax} znaków, a wpis do {bodyMax}. Jeśli Twój mieścił się w tych limitach, poczekaj minutę i spróbuj ponownie.",
-  "profile.journal.pdfLabel": "Wydrukuj lub zapisz {title} jako PDF (otwiera nową kartę)",
+  "profile.journal.pdfLabel": "Wydrukuj lub zapisz {title} jako PDF (otwiera się w nowej karcie)",
   "profile.journal.printButton": "Wydrukuj lub zapisz jako PDF",
   "profile.journal.serverFailed":
     "Nie udało się zapisać z powodu problemu po naszej stronie. Twój tekst nadal tu jest. Poczekaj chwilę i zapisz ponownie.",
@@ -473,22 +473,22 @@ export const pl: Dict = {
   "prayAlong.pause": "Wstrzymaj modlitwę: {title}",
   "prayAlong.resume": "Wznów modlitwę: {title}",
   "prayAlong.stop": "Zatrzymaj modlitwę: {title}",
-  "prayAlong.speed": "Prędkość {rate}",
-  "prayAlong.preparing": "Przygotowywanie nagrania: {title}",
-  "prayAlong.status.loading": "Przygotowywanie nagrania…",
+  "prayAlong.speed": "Szybkość {rate}",
+  "prayAlong.preparing": "Przygotowywanie audio: {title}",
+  "prayAlong.status.loading": "Przygotowywanie audio…",
   "prayAlong.status.playing": "Trwa modlitwa.",
   "prayAlong.status.paused": "Wstrzymano.",
   "prayAlong.status.waiting": "Trwa przygotowywanie dalszej części…",
   "prayAlong.status.stopped": "Zatrzymano.",
   "prayAlong.status.finished": "Zakończono.",
   "prayAlong.status.unavailable":
-    "Nagranie tej modlitwy nie jest jeszcze gotowe. Spróbuj ponownie za chwilę.",
+    "Audio tej modlitwy nie jest jeszcze gotowe. Spróbuj ponownie za chwilę.",
   "prayAlong.status.missing":
-    "Tej modlitwy nie można odmówić na głos, ponieważ nie udało się przygotować części jej nagrania.",
-  "prayAlong.status.error": "Nie udało się odtworzyć nagrania.",
+    "Tej modlitwy nie można odmówić na głos, ponieważ nie udało się przygotować części jej audio.",
+  "prayAlong.status.error": "Nie udało się odtworzyć audio.",
   "prayAlong.status.retry": "Naciśnij „Wznów modlitwę”, aby kontynuować tam, gdzie się zatrzymała.",
   "prayAlong.status.retryShown": "Naciśnij megafon, aby kontynuować tam, gdzie się zatrzymała.",
-  "profile.settings.section.audio": "Dźwięk",
+  "profile.settings.section.audio": "Audio",
   "profile.settings.section.audio.body": "Głos, który modli się razem z Tobą.",
   "profile.settings.audio.voice": "Głos",
   "profile.settings.audio.female": "Żeński",
@@ -696,8 +696,7 @@ export const pl: Dict = {
   "litanies.title": "Litanie",
   "litanies.subtitle":
     "Litanie Kościoła, wytrwałe wezwania i odpowiedzi: od Litanii do Wszystkich Świętych po Litanię loretańską i Litanię do Najświętszego Serca Pana Jezusa.",
-  "litanies.empty":
-    "Litanie pojawią się tutaj, gdy zostaną zatwierdzone i opublikowane przez Admin Worker.",
+  "litanies.empty": "Litanie pojawią się tutaj po opublikowaniu.",
   "prayers.save": "Zapisz w moich modlitwach",
   "prayers.saved": "Zapisana",
   "prayers.print": "Drukuj",
@@ -734,11 +733,11 @@ export const pl: Dict = {
   "search.group.spiritualLife": "Życie duchowe",
   "auth.adminNotice":
     "To logowanie jest tylko dla członków Via Fidei. Administratorzy logują się w osobnym portalu administracyjnym.",
-  "auth.forgot.notFound": "Nie znaleziono kont.",
+  "auth.forgot.notFound": "Nie znaleziono konta.",
   "auth.forgot.rateLimited":
     "Zbyt wiele prób zresetowania hasła. Spróbuj ponownie za {minutes} min.",
   "auth.forgot.deliveryFailed":
-    "Nie udało się wysłać e-maila do zresetowania hasła. Usługa poczty może być źle skonfigurowana. Skontaktuj się z pomocą lub sprawdź stronę diagnostyki administracji.",
+    "Nie udało się wysłać e-maila do zresetowania hasła. Spróbuj ponownie później lub skontaktuj się z pomocą techniczną.",
   "auth.forgot.backToLogin": "Wróć do logowania",
   "auth.reset.title": "Zresetuj hasło",
   "auth.reset.subtitle": "Wybierz nowe hasło do swojego konta.",
@@ -981,7 +980,11 @@ export const pl: Dict = {
   // The prayer library's fourteen categories and the history timeline's themes, by
   // value, as the website's filters and cards and the apps' chips show them.
   "prayers.category.marian": "Maryjna",
+  "prayers.category.christ": "Do Chrystusa",
   "prayers.category.angelic": "Do aniołów",
+  "prayers.category.sacramental": "Sakramentalna",
+  "prayers.category.seasonal": "Na okresy liturgiczne",
+  "prayers.category.daily": "Codzienna",
   "prayers.category.eucharistic": "Eucharystyczna",
   "prayers.category.trinitarian": "Do Trójcy Świętej",
   "prayers.category.act": "Akty",

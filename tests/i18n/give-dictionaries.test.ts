@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DICTIONARIES } from "@/lib/i18n/dictionaries";
 import { GIVE_DICTIONARIES } from "@/lib/i18n/dictionaries/give";
+import type { Locale } from "@/lib/i18n/locales";
+import { typeset } from "@/lib/i18n/typography";
 
 // The Give page in all 12 languages: every key, translated, each {placeholder} kept, and
 // the owner's message word for word in English.
@@ -22,7 +24,7 @@ describe("Give page words", () => {
         expect(dict[key]?.trim(), `${locale} ${key}`).toBeTruthy();
         expect(placeholders(dict[key]!), `${locale} ${key}`).toEqual(placeholders(ENGLISH[key]!));
         expect((DICTIONARIES as Record<string, Record<string, string>>)[locale]![key]).toBe(
-          dict[key],
+          typeset(locale as Locale, dict[key]!),
         );
       }
     }

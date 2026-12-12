@@ -537,7 +537,7 @@ describe("today and readings", () => {
     const body = await res.json();
     expect(body.calendar).toMatchObject({ church: "byzantine", available: false, id: null });
     expect(body.calendar.message).toBe(
-      "Bizantina es una familia de Iglesias. Elija su Iglesia católica bizantina para ver su calendario.",
+      "La tradición bizantina es una familia de Iglesias. Elige tu Iglesia católica bizantina para ver su calendario.",
     );
     expect(body.day).toBeNull();
     expect(body.readings).toBeNull();

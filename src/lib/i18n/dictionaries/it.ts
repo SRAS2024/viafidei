@@ -208,9 +208,9 @@ export const it: Dict = {
   "admin.login.submit": "Entra",
   "admin.dashboard.title": "Pannello amministrazione",
   "admin.signOut": "Disconnetti",
-  "admin.welcomeLine": "Sei entrato come amministratore.",
+  "admin.welcomeLine": "Accesso effettuato come amministratore.",
   "auth.error.retry":
-    "Il tuo account non è stato creato. Scrivi di nuovo la password in entrambi i campi della password, poi seleziona {button}.",
+    "Il tuo account non è stato creato. Scrivi di nuovo la password in entrambi i campi della password, poi seleziona «{button}».",
   "auth.error.dailyLimit": "Oggi non è possibile creare altri account. Riprova domani.",
   "auth.leaveEmpty": "Lascia vuoto questo campo.",
   "auth.register.needsScript":
@@ -514,11 +514,11 @@ export const it: Dict = {
   "api.calendar.chooseChurch":
     "Bizantino indica una famiglia di Chiese. Scegli la tua Chiesa cattolica bizantina per vederne il calendario.",
   "api.calendar.orthodoxEasterRegion":
-    "In questo paese la Chiesa cattolica celebra la Pasqua, in alcuni luoghi o in tutti, alla data ortodossa. Il suo calendario non è ancora in Via Fidei.",
+    "In questo Paese la Chiesa cattolica celebra la Pasqua, in alcuni luoghi o in tutti, alla data ortodossa. Il suo calendario non è ancora in Via Fidei.",
   "calendar.church": "Chiesa",
   "calendar.country": "Paese",
   "calendar.countryAutomatic": "Automatico ({country})",
-  "calendar.countryAutomaticUnknown": "Automatico (scegli il tuo paese)",
+  "calendar.countryAutomaticUnknown": "Automatico (scegli il tuo Paese)",
   "calendar.pascha": "Pasqua {year}",
   "calendar.paschaSource": "Data confermata da",
   "api.calendar.frameOnly":
@@ -691,8 +691,7 @@ export const it: Dict = {
   "litanies.title": "Litanie",
   "litanies.subtitle":
     "Le litanie della Chiesa, invocazioni e risposte prolungate: dalle Litanie dei Santi alle Litanie lauretane e a quelle del Sacro Cuore.",
-  "litanies.empty":
-    "Le litanie appariranno qui man mano che verranno approvate e pubblicate tramite l'Admin Worker.",
+  "litanies.empty": "Le litanie appariranno qui quando saranno pubblicate.",
   "prayers.save": "Salva nelle mie preghiere",
   "prayers.saved": "Salvata",
   "prayers.print": "Stampa",
@@ -732,9 +731,9 @@ export const it: Dict = {
     "Questo accesso è riservato ai membri di Via Fidei. Gli amministratori devono usare il portale di amministrazione dedicato.",
   "auth.forgot.notFound": "Nessun account trovato.",
   "auth.forgot.rateLimited":
-    "Troppi tentativi di reimpostare la password. Riprova tra {minutes} minuto/i.",
+    "Troppi tentativi di reimpostare la password. Riprova tra {minutes} min.",
   "auth.forgot.deliveryFailed":
-    "Non è stato possibile inviare l'email di reimpostazione. Il servizio email potrebbe non essere configurato correttamente. Contatta l'assistenza o controlla la pagina di diagnostica dell'amministrazione.",
+    "Non è stato possibile inviare l’email di reimpostazione. Riprova più tardi o contatta l’assistenza.",
   "auth.forgot.backToLogin": "Torna all'accesso",
   "auth.reset.title": "Reimposta la password",
   "auth.reset.subtitle": "Scegli una nuova password per il tuo account.",
@@ -978,7 +977,11 @@ export const it: Dict = {
   // The prayer library's fourteen categories and the history timeline's themes, by
   // value, as the website's filters and cards and the apps' chips show them.
   "prayers.category.marian": "Mariana",
+  "prayers.category.christ": "Centrata su Cristo",
   "prayers.category.angelic": "Angelica",
+  "prayers.category.sacramental": "Sacramentale",
+  "prayers.category.seasonal": "Dei tempi liturgici",
+  "prayers.category.daily": "Quotidiana",
   "prayers.category.eucharistic": "Eucaristica",
   "prayers.category.trinitarian": "Trinitaria",
   "prayers.category.act": "Atti",

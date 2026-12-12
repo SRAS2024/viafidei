@@ -99,7 +99,7 @@ test.describe("pray along: the prayer as the page shows it", () => {
     await megaphone.focus();
     await page.keyboard.press("Enter");
     await expect(status(page)).toHaveText(
-      "The audio could not be played. Press Resume to go on from where it stopped.",
+      "The audio could not be played. Press “Resume praying along” to go on from where it stopped.",
       { timeout: 30_000 },
     );
     // Shown for the eye, hidden from VoiceOver (which heard it in the status region);

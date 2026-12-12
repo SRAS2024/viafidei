@@ -3,7 +3,7 @@
  */
 /**
  * The step after sign-up (owner, 2026-12-05): "We have sent a verification email to <address>.
- * Open it and select Verify email, or enter the 6-digit code below." One labelled field, a
+ * Open it and select “Verify email”, or enter the 6-digit code below." One labelled field, a
  * refusal tied to it and announced, success that takes focus, and Resend that reports in a
  * status region present from the start. The owner uses VoiceOver: every state is checked
  * through the accessibility tree and axe.
@@ -240,7 +240,7 @@ describe("VerifyCodeForm", () => {
     setup({ lead: "expired" });
     expect(
       screen.getByText(
-        "Your verification email has expired or could not be sent. Select Resend verification email to get a new link and code.",
+        "Your verification email has expired or could not be sent. Select “Resend verification email” to get a new link and code.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/We have sent/)).toBeNull();

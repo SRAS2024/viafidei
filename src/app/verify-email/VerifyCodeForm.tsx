@@ -7,7 +7,7 @@ import { normalizeEmailCode } from "@/lib/auth/email-code-format";
 import { pluralCategory } from "@/lib/i18n/plural";
 
 export type VerifyCodeLabels = {
-  /** "We have sent a verification email to {email}. Open it and select Verify email, …" */
+  /** "We have sent a verification email to {email}. Open it and select “Verify email”, …" */
   sent: string;
   /** Shown instead when the sign-up email (or the last Resend) could not be sent. */
   notSent: string;

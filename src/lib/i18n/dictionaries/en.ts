@@ -55,7 +55,7 @@ const home: Dict = {
   "home.ctaProfile": "Go to your profile",
   "home.mission.title": "Our mission",
   "home.mission.body":
-    "We make the beauty and precision of the Catholic tradition legible to both newcomers and lifelong faithful. Nothing noisy, nothing distracting — only what belongs on the page.",
+    "We make the beauty and precision of the Catholic tradition legible to both newcomers and lifelong faithful. Nothing noisy, nothing distracting: only what belongs on the page.",
   "home.catholic.title": "What is Catholicism?",
   "home.catholic.body":
     "The Catholic Church is the community of disciples gathered around Jesus Christ, guided by Scripture, Sacred Tradition, and the magisterial teaching entrusted to Peter and the apostles.",
@@ -76,9 +76,8 @@ const prayers: Dict = {
   "litanies.eyebrow": "Prayers",
   "litanies.title": "Litanies",
   "litanies.subtitle":
-    "The Church's litanies — sustained invocations and responses, from the Litany of the Saints to the Litany of Loreto and the Sacred Heart.",
-  "litanies.empty":
-    "Litanies will appear here as they are approved and published through the Admin Worker.",
+    "The Church's litanies: sustained invocations and responses, from the Litany of the Saints to the Litany of Loreto and the Sacred Heart.",
+  "litanies.empty": "Litanies will appear here once they are published.",
   "prayers.category.marian": "Marian",
   "prayers.category.christ": "Christ-centered",
   "prayers.category.angelic": "Angelic",
@@ -182,18 +181,18 @@ const parishes: Dict = {
   "parishes.locate.lookupFailed":
     "We couldn't load parishes near you. The directory below still works.",
   "parishes.locate.steps.iosSafariSettings":
-    "Open Settings › Privacy & Security › Location Services, make sure it's on, then tap Safari Websites and choose While Using the App.",
+    "Open Settings › Privacy & Security › Location Services, make sure it's on, then tap “Safari Websites” and choose “While Using the App”.",
   "parishes.locate.steps.iosSafariSite":
-    "In Safari, tap aA in the address bar › Website Settings › Location, and choose Ask or Allow.",
+    "In Safari, tap “aA” in the address bar › Website Settings › Location, and choose “Ask” or “Allow”.",
   "parishes.locate.steps.iosOtherSettings":
-    "Open Settings › Privacy & Security › Location Services, make sure it's on, then tap the browser or app you're using and choose While Using the App.",
+    "Open Settings › Privacy & Security › Location Services, make sure it's on, then tap the browser or app you're using and choose “While Using the App”.",
   "parishes.locate.steps.androidSite":
-    "Tap the icon to the left of the web address › Permissions › Location, and choose Allow.",
+    "Tap the icon to the left of the web address › Permissions › Location, and choose “Allow”.",
   "parishes.locate.steps.androidDevice":
     "Make sure Location is turned on in your phone's quick settings.",
   // Safari on a Mac has no address-bar icon for a site's permissions.
   "parishes.locate.steps.macSafariSite":
-    "In Safari, choose Safari › Settings › Websites › Location, and set this site to Ask or Allow.",
+    "In Safari, choose Safari › Settings › Websites › Location, and set this site to “Ask” or “Allow”.",
   "parishes.locate.steps.desktopSite":
     "Click the location or lock icon in the address bar and allow location for this site.",
   "parishes.locate.steps.desktopDevice":
@@ -223,7 +222,7 @@ const saints: Dict = {
   "saints.today.title": "Today's Feast Day Saints",
   "sacraments.title": "The Seven Sacraments",
   "sacraments.subtitle":
-    "The seven sacraments of the Catholic Church — channels of grace instituted by Christ.",
+    "The seven sacraments of the Catholic Church: channels of grace instituted by Christ.",
 };
 
 const search: Dict = {
@@ -240,7 +239,7 @@ const search: Dict = {
   "search.exact.other": "Exact matches",
   "search.placeholder": "Search prayers, saints, parishes…",
   "search.noResults": "Nothing matches yet.",
-  "search.resultsCount": '{count} results for "{query}".',
+  "search.resultsCount": "{count} results for “{query}”.",
   "search.group.apparitions": "Marian apparitions",
   "search.group.parishes": "Parishes",
   "search.group.devotions": "Devotions",
@@ -347,7 +346,7 @@ const auth: Dict = {
   "auth.toRegister": "Create account",
   "auth.toLogin": "Already have an account? Log in.",
   "auth.adminNotice":
-    "This log-in is for Via Fidei members only. Administrators must use the dedicated admin portal.",
+    "This login is for Via Fidei members only. Administrators must use the dedicated admin portal.",
   "auth.invalid": "Email or password is incorrect.",
   "auth.mismatch": "Passwords do not match.",
   "auth.weakPassword":
@@ -363,11 +362,10 @@ const auth: Dict = {
   "auth.forgot.invalidAddress":
     "That does not look like a complete email address. Check it and try again.",
   "auth.forgot.notFound": "No accounts found.",
-  "auth.forgot.rateLimited":
-    "Too many password-reset attempts. Please try again in {minutes} minute(s).",
+  "auth.forgot.rateLimited": "Too many password-reset attempts. Please try again in {minutes} min.",
   "auth.forgot.rateLimitedFallback": "Too many password-reset attempts. Please try again later.",
   "auth.forgot.deliveryFailed":
-    "We couldn't send the reset email. The email service may not be configured correctly. Please contact support or check the admin diagnostic page.",
+    "We couldn't send the reset email. Please try again later, or contact support.",
   "auth.forgot.error": "Something went wrong. Please try again.",
   "auth.forgot.backToLogin": "Back to log in",
   "auth.reset.title": "Reset password",
@@ -377,7 +375,7 @@ const auth: Dict = {
   "auth.reset.submit": "Update Password",
   "auth.reset.successHeading": "Password changed successfully",
   "auth.reset.backToLogin": "Back to log in",
-  "auth.reset.missingToken": "This reset link is missing a token. Request a new one.",
+  "auth.reset.missingToken": "This reset link is incomplete. Request a new one.",
   "auth.reset.invalidToken": "This reset link is invalid. Request a new one.",
   "auth.reset.expiredToken": "This reset link has expired. Request a new one.",
   "auth.reset.usedToken": "This reset link has already been used. Request a new one.",
@@ -387,18 +385,18 @@ const auth: Dict = {
   "auth.verify.title": "Verify email",
   "auth.verify.checking": "Verifying your email…",
   "auth.verify.success": "Your email is verified. Thank you!",
-  "auth.verify.missingToken": "This verification link is missing a token.",
+  "auth.verify.missingToken": "This verification link is incomplete.",
   "auth.verify.invalidToken": "This verification link is invalid.",
   "auth.verify.expiredToken":
     "This verification link has expired. Request a new one from your profile.",
   "auth.verify.usedToken": "This verification link has already been used.",
   "auth.verify.unverifiedNotice":
-    "Your email is not yet verified. Check your inbox for a verification link. If it is not there, select Resend verification email.",
+    "Your email is not yet verified. Check your inbox for a verification link. If it is not there, select “Resend verification email”.",
   "auth.verify.resend": "Resend verification email",
   "auth.verify.resendSent": "Verification email sent. Check your inbox.",
   "auth.verify.resendRateLimited": "Please wait before requesting another verification email.",
   "auth.verify.resendDeliveryFailed":
-    "Email delivery failed. The email service may not be configured. Please contact support.",
+    "The verification email could not be sent. Please try again later, or contact support.",
   "auth.verify.resendError": "Could not send the verification email. Please try again later.",
   "auth.verify.alreadyVerified": "Your email is already verified.",
   "auth.privacyNotice.before": "By selecting create account, you agree to our ",
@@ -411,7 +409,7 @@ const auth: Dict = {
   "auth.error.exists": "An account already exists for that email.",
   "auth.error.generic": "Something went wrong. Please try again.",
   "auth.error.retry":
-    "Your account was not created. Please type your password into both password fields again, then select {button}.",
+    "Your account was not created. Please type your password into both password fields again, then select “{button}”.",
   "auth.error.dailyLimit": "No more accounts can be created today. Please try again tomorrow.",
   "auth.leaveEmpty": "Leave this field empty.",
   "auth.register.needsScript":
@@ -463,15 +461,15 @@ const profile: Dict = {
   "profile.journal.bodyTooLong":
     "This entry is {count} characters long and the limit is {max}. Shorten it, then save again. Nothing has been lost.",
   "profile.journal.signedOut":
-    "You have been signed out, so this was not saved. Your writing is still here. Log in in a new tab, then come back and save again.",
-  "profile.journal.logInNewTab": "Log in (opens a new tab)",
+    "You have been logged out, so this was not saved. Your writing is still here. Log in again in a new tab, then come back and save again.",
+  "profile.journal.logInNewTab": "Log in (opens in a new tab)",
   "profile.journal.rateLimited":
     "That was too many saves in a short time, so this was not saved. Your writing is still here. Wait a minute, then save again.",
   "profile.journal.saveFailed":
     "This could not be saved. Your writing is still here. Check your connection, then save again.",
   "profile.journal.notSaved":
     "That entry was not saved. A title can be up to {titleMax} characters and an entry up to {bodyMax}. If yours was within those limits, wait a minute and try again.",
-  "profile.journal.pdfLabel": "Print or save {title} as a PDF (opens a new tab)",
+  "profile.journal.pdfLabel": "Print or save {title} as a PDF (opens in a new tab)",
   "profile.journal.printButton": "Print or save as PDF",
   "profile.journal.serverFailed":
     "This could not be saved because of a problem on our side. Your writing is still here. Wait a moment, then save again.",
@@ -512,7 +510,7 @@ const profile: Dict = {
   "profile.goals.checklist": "Checklist",
   "profile.saved.remove": "Remove",
   "profile.saved.removeTitle": "Remove saved item",
-  "profile.saved.removeBody": 'Remove "{name}" from your saved items?',
+  "profile.saved.removeBody": "Remove “{name}” from your saved items?",
   "profile.settings.language": "Language override",
   "profile.settings.languageHint": "By default, Via Fidei follows your device language.",
   "profile.settings.theme": "Theme",
@@ -528,7 +526,7 @@ const profile: Dict = {
   "profile.settings.section.appearance.body":
     "Choose how Via Fidei appears for you on this device.",
   "profile.settings.openProfile": "Open profile page",
-  "profile.settings.signedInOnly": "Settings are only available to signed-in members.",
+  "profile.settings.signedInOnly": "Settings are only available to logged-in members.",
   "profile.settings.appearance.light": "Light mode",
   "profile.settings.appearance.dark": "Dark mode",
 };
@@ -559,20 +557,20 @@ const admin: Dict = {
   "admin.reject": "Reject",
   "admin.delete": "Delete",
   "admin.deleteTitle": "Delete item",
-  "admin.deleteBody": 'Delete "{name}"? This cannot be undone.',
+  "admin.deleteBody": "Delete “{name}”? This cannot be undone.",
   "admin.status": "Status",
   "admin.updated": "Updated",
   "admin.actions": "Actions",
   "admin.noItems": "No items yet.",
   "admin.loading.greeting": "Welcome!",
-  "admin.login.title": "Administrator log-in",
+  "admin.login.title": "Administrator login",
   "admin.login.subtitle":
     "This portal is for authorized Via Fidei administrators only. All actions are audited.",
   "admin.login.username": "Administrator username",
   "admin.login.password": "Administrator password",
   "admin.login.submit": "Enter admin",
   "admin.login.invalid": "Those credentials do not match.",
-  "admin.login.userRedirect": "Looking for the member log-in? Go to the standard site.",
+  "admin.login.userRedirect": "Looking for the member login? Go to the standard site.",
   "admin.dashboard.title": "Administrator dashboard",
   "admin.dashboard.subtitle":
     "Manage content, translations, ingestion, media, and the live homepage.",
@@ -581,7 +579,7 @@ const admin: Dict = {
     "Pause, resume, run a pass, see content goals + publish/QA/deletion rates.",
   "admin.card.adminWorkerLogs": "Admin Worker logs",
   "admin.card.adminWorkerLogs.desc":
-    "Read-only worker logs, filterable by severity, step and pass — including which runtime ran each operation.",
+    "Read-only worker logs, filterable by severity, step and pass, including which runtime ran each operation.",
   "admin.card.adminWorkerRules": "Admin Worker rules",
   "admin.card.adminWorkerRules.desc":
     "Versioned, testable rules the worker evaluates for every major decision.",
@@ -635,7 +633,7 @@ const admin: Dict = {
 };
 
 const footer: Dict = {
-  "footer.copy": "Via Fidei — a reverent, private Catholic companion.",
+  "footer.copy": "Via Fidei, a reverent, private Catholic companion.",
   "footer.canonical": "etviafidei.com",
   "footer.copyright": "© {year} Via Fidei. All rights reserved.",
   "footer.privacy": "Privacy policy",
@@ -807,7 +805,7 @@ const common: Dict = {
   "prayAlong.status.missing":
     "This prayer cannot be prayed aloud, because part of its audio could not be made.",
   "prayAlong.status.error": "The audio could not be played.",
-  "prayAlong.status.retry": "Press Resume to go on from where it stopped.",
+  "prayAlong.status.retry": "Press “Resume praying along” to go on from where it stopped.",
   "prayAlong.status.retryShown": "Press the megaphone to go on from where it stopped.",
   "profile.settings.section.audio": "Audio",
   "profile.settings.section.audio.body": "The voice that prays along with you.",
@@ -851,7 +849,7 @@ const common: Dict = {
   "home.today.label": "Today",
   "home.today.sundayCycle": "Sunday cycle",
   "home.today.weekdayCycle": "Weekday cycle",
-  "home.today.colour": "Liturgical colour",
+  "home.today.colour": "Liturgical color",
   "home.today.jubileeYear": "Jubilee Year",
   // The block's three parts: their headings and links (LiturgicalToday,
   // HomePrayerOfTheDay, HomeToday). The saints' heading is saints.today.title.

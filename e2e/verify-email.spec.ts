@@ -18,7 +18,7 @@ test.use({ ignoreHTTPSErrors: true });
 process.env.SESSION_SECRET ??= "e2e-only-session-secret-must-be-32-chars-minimum";
 
 const LEAD = (email: string) =>
-  `We have sent a verification email to ${email}. Open it and select Verify email, or enter the 6-digit code below.`;
+  `We have sent a verification email to ${email}. Open it and select “Verify email”, or enter the 6-digit code below.`;
 const VERIFIED = "Your email is verified. Thank you!";
 
 const newPassword = () => `Vf${randomBytes(12).toString("base64url")}a1!`;
@@ -210,7 +210,7 @@ test("five wrong tries stop the code, and the email's Verify email link still ve
   await field.fill("000000");
   await verify.click();
   await expect(field).toHaveAccessibleDescription(
-    "This code can no longer be used after too many tries. In the email, select Verify email, or select Resend verification email to get a new code.",
+    "This code can no longer be used after too many tries. In the email, select “Verify email”, or select “Resend verification email” to get a new code.",
   );
   await field.fill("135790");
   await verify.click();
@@ -243,7 +243,7 @@ test("back after every email has run out, the page leads with Resend, not 'We ha
   }
   await page.goto("/verify-email?next=%2Fprofile");
   await expect(card(page).locator(".vf-notice").first()).toHaveText(
-    "Your verification email has expired or could not be sent. Select Resend verification email to get a new link and code.",
+    "Your verification email has expired or could not be sent. Select “Resend verification email” to get a new link and code.",
   );
   await expect(page.getByText(/We have sent a verification email/)).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "6-digit code" })).toBeVisible();
@@ -268,7 +268,7 @@ test("the notice on Profile leads to the code page, and Resend says honestly wha
   // This test server has no email service: the page must not claim an email was sent.
   await page.getByRole("button", { name: "Resend verification email" }).click();
   await expect(card(page).getByRole("alert")).toHaveText(
-    "Email delivery failed. The email service may not be configured. Please contact support.",
+    "The verification email could not be sent. Please try again later, or contact support.",
   );
   await expect(card(page).getByRole("status")).toHaveText("");
   await context.close();
@@ -334,7 +334,7 @@ test("in Spanish, the whole step is in Spanish", async ({ browser, baseURL }) =>
   const { email, page } = await signUp(context);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Verificar correo");
   await expect(page.locator(".vf-verify-lead")).toHaveText(
-    `Te hemos enviado un correo de verificación a ${email}. Ábrelo y selecciona Verificar correo, o escribe abajo el código de 6 dígitos.`,
+    `Te hemos enviado un correo de verificación a ${email}. Ábrelo y selecciona «Verificar correo», o escribe abajo el código de 6 dígitos.`,
   );
   await expect(page.getByRole("textbox", { name: "Código de 6 dígitos" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Reenviar correo de verificación" })).toBeVisible();

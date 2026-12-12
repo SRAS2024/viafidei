@@ -65,7 +65,7 @@ function arrivalFrom(query: Query): VerifyCodeArrival | null {
  *  - the email's "Verify email" link (?token=…): verified in the browser, no sign-in needed
  *    (when the Via Fidei app is installed, the link opens the app instead: src/lib/app-links.ts);
  *  - right after sign-up, and from the "not verified" notice: "We have sent a verification
- *    email to <address>. Open it and select Verify email, or enter the 6-digit code below.",
+ *    email to <address>. Open it and select “Verify email”, or enter the 6-digit code below.",
  *    the code field, Verify, Resend, and "Not now";
  *  - signed out with no link: a word on logging in first.
  */

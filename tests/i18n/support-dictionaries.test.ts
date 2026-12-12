@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { DICTIONARIES } from "@/lib/i18n/dictionaries";
 import { SUPPORT_DICTIONARIES } from "@/lib/i18n/dictionaries/support";
+import type { Locale } from "@/lib/i18n/locales";
+import { typeset } from "@/lib/i18n/typography";
 
 /**
  * The Support page, the download page and the footer's links in all 12 languages: every
@@ -26,7 +28,7 @@ describe("support, download and footer words", () => {
       for (const key of KEYS) {
         expect(dict[key]?.trim(), `${locale} ${key}`).toBeTruthy();
         expect((DICTIONARIES as Record<string, Record<string, string>>)[locale]![key]).toBe(
-          dict[key],
+          typeset(locale as Locale, dict[key]!),
         );
       }
     }

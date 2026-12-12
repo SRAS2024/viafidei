@@ -114,7 +114,7 @@ describe("a goal's card", () => {
   it("prints a due date as the calendar day it is, wherever the reader is", () => {
     show([{ ...GOAL, dueDate: "2099-03-05T00:00:00.000Z" }]);
     expect(screen.getByText(/Due Mar 5, 2099/)).toBeInTheDocument();
-    expect(screen.getByText("Active")).toBeInTheDocument();
+    expect(screen.getByText("In progress")).toBeInTheDocument();
   });
 
   it("calls a goal overdue only once its due day has passed where the reader is", () => {
@@ -132,7 +132,7 @@ describe("a goal's card", () => {
 
   it("goes by the date, not by a status once stored as overdue", () => {
     show([{ ...GOAL, status: "OVERDUE", dueDate: "2099-03-05T00:00:00.000Z" }]);
-    expect(screen.getByText("Active")).toBeInTheDocument();
+    expect(screen.getByText("In progress")).toBeInTheDocument();
     expect(button("Mark complete: Pray daily")).toBeInTheDocument();
   });
 
@@ -146,7 +146,7 @@ describe("a goal's card", () => {
     expect(meta).toHaveTextContent(due);
     expect(meta).toHaveTextContent(date);
     const words = document.body.textContent;
-    for (const english of ["Due ", "Active", "Open journal", "View completed", "Checklist "]) {
+    for (const english of ["Due ", "In progress", "Open journal", "View completed", "Checklist "]) {
       expect(words).not.toContain(english);
     }
   });
@@ -237,14 +237,14 @@ describe("editing a goal", () => {
     server(() => ({ status: 401 }));
     show();
     fireEvent.click(button("Archive: Pray daily"));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/You have been signed out/);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/You have been logged out/);
     open();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     fireEvent.change(screen.getByRole("textbox", { name: "Title" }), {
       target: { value: "Pray morning and night" },
     });
     fireEvent.click(button("Save"));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/You have been signed out/);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/You have been logged out/);
   });
 });
 
@@ -523,8 +523,13 @@ describe("finishing, putting away, bringing back and deleting", () => {
   });
 
   it.each([
-    ["signed out", { status: 401 }, "Log in (opens a new tab)", "/login?next=/profile/goals"],
-    ["another member", { status: 403 }, "Log in (opens a new tab)", "/login?next=/profile/goals"],
+    ["signed out", { status: 401 }, "Log in (opens in a new tab)", "/login?next=/profile/goals"],
+    [
+      "another member",
+      { status: 403 },
+      "Log in (opens in a new tab)",
+      "/login?next=/profile/goals",
+    ],
     [
       "the Agreement waiting",
       { status: 403, body: { error: "agreement_required" } },
@@ -1011,7 +1016,7 @@ describe("an answer that comes when the reader has gone on", () => {
 describe("the list as a whole", () => {
   it("says when there are no goals, with a way to the finished ones if there are any", () => {
     show([], 0);
-    expect(screen.getByText("No active goals. Create one above.")).toBeInTheDocument();
+    expect(screen.getByText("No goals in progress. Create one above.")).toBeInTheDocument();
     cleanup();
     show([], 4);
     expect(screen.getByRole("link", { name: "completed goals" })).toHaveAttribute(
@@ -1023,7 +1028,7 @@ describe("the list as a whole", () => {
         (_, element) =>
           element?.tagName === "P" &&
           element.textContent ===
-            "No active goals. Create one above or revisit your completed goals.",
+            "No goals in progress. Create one above or revisit your completed goals.",
       ),
     ).toBeInTheDocument();
   });
@@ -1031,7 +1036,7 @@ describe("the list as a whole", () => {
   it("says it could not be read, and never that there is nothing", () => {
     render(<GoalManager read={null} labels={labels} />);
     expect(screen.getByRole("alert")).toHaveTextContent(/This page could not be loaded/);
-    expect(screen.queryByText(/No active goals/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/No goals in progress/)).not.toBeInTheDocument();
   });
 
   it("stays as it is when a refresh cannot read it, half-typed text and all", () => {

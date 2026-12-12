@@ -69,7 +69,7 @@ const ENGLISH: PrayAlongLabels = {
   unavailable: "The audio for this prayer is not ready yet. Please try again in a little while.",
   missing: "This prayer cannot be prayed aloud, because part of its audio could not be made.",
   error: "The audio could not be played.",
-  retry: "Press Resume to go on from where it stopped.",
+  retry: "Press “Resume praying along” to go on from where it stopped.",
   retryShown: "Press the megaphone to go on from where it stopped.",
   speed: "Speed {rate}",
   locale: "en",

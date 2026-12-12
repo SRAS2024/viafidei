@@ -112,7 +112,7 @@ describe("deleting a journal entry", () => {
   it.each([
     [500, "Could not delete this entry. Please try again."],
     [null, "No answer came back, so this change may not be saved."],
-    [401, "You have been signed out, so nothing was changed."],
+    [401, "You have been logged out, so nothing was changed."],
   ])("keeps it and says why, on a %s", async (answer, reason) => {
     server(answer);
     const user = userEvent.setup();

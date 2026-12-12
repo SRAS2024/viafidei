@@ -13,7 +13,7 @@ export const vi: Dict = {
   "home.ctaProfile": "Đến hồ sơ của bạn",
   "home.title": "Một nơi yên tĩnh để cầu nguyện, học hỏi và trở về.",
   "home.lede":
-    "Via Fidei quy tụ các kinh nguyện, các thánh, các bí tích và phụng vụ của Giáo Hội Công Giáo, cùng danh bạ các giáo xứ.",
+    "Via Fidei quy tụ các kinh nguyện, các thánh, các bí tích và phụng vụ của Giáo hội Công giáo, cùng danh bạ các giáo xứ.",
   "home.quickLinks.title": "Bắt đầu từ đây",
   "home.newcomer.title": "Bạn mới tìm hiểu đức tin?",
   "home.newcomer.body":
@@ -21,20 +21,20 @@ export const vi: Dict = {
   "home.featured.title": "Kinh nguyện nổi bật",
   "home.mission.title": "Sứ mạng của chúng tôi",
   "home.mission.body":
-    "Chúng tôi giúp vẻ đẹp và sự chính xác của truyền thống Công Giáo trở nên dễ đọc cho cả người mới tìm hiểu lẫn những tín hữu lâu năm. Không ồn ào, không gây xao nhãng — chỉ những gì thuộc về trang này.",
-  "home.catholic.title": "Công Giáo là gì?",
+    "Chúng tôi giúp vẻ đẹp và sự chính xác của truyền thống Công giáo trở nên dễ đọc cho cả người mới tìm hiểu lẫn những tín hữu lâu năm. Không ồn ào, không gây xao nhãng, chỉ những gì thuộc về trang này.",
+  "home.catholic.title": "Công giáo là gì?",
   "home.catholic.body":
-    "Giáo Hội Công Giáo là cộng đoàn các môn đệ quy tụ quanh Đức Giêsu Kitô, được hướng dẫn bởi Kinh Thánh, Thánh Truyền và giáo huấn của Huấn Quyền được trao phó cho Thánh Phêrô và các Tông Đồ.",
+    "Giáo hội Công giáo là cộng đoàn các môn đệ quy tụ quanh Đức Giêsu Kitô, được hướng dẫn bởi Kinh Thánh, Thánh Truyền và giáo huấn của Huấn Quyền được trao phó cho Thánh Phêrô và các Tông Đồ.",
   "devotions.title": "Lòng sùng kính",
   "devotions.subtitle":
-    "Những lòng sùng kính truyền thống của Công Giáo, như Kinh Mân Côi, Lòng Thương Xót Chúa và Kinh Truyền Tin.",
+    "Những lòng sùng kính truyền thống của Công giáo, như Kinh Mân Côi, Lòng Chúa Thương Xót và Kinh Truyền Tin.",
   "spiritualLife.title": "Đời sống thiêng liêng",
   "spiritualLife.subtitle":
-    "Những việc thực hành cầu nguyện, sám hối và bác ái giúp người Công Giáo lớn lên trong sự thánh thiện.",
+    "Những việc thực hành cầu nguyện, sám hối và bác ái giúp người Công giáo lớn lên trong sự thánh thiện.",
   "guides.eyebrow": "Cách cầu nguyện và thực hành",
   "guides.title": "Hướng dẫn",
   "guides.subtitle":
-    "Hướng dẫn từng bước về Kinh Mân Côi, Chuỗi Lòng Thương Xót, việc xưng tội và đời sống thiêng liêng.",
+    "Hướng dẫn từng bước về Kinh Mân Côi, Chuỗi Lòng Chúa Thương Xót, việc xưng tội và đời sống thiêng liêng.",
   "prayerLanguage.group": "Ngôn ngữ kinh nguyện",
   "prayerLanguage.groupFor": "{title}: ngôn ngữ",
   "prayerLanguage.en": "Tiếng Anh",
@@ -68,17 +68,17 @@ export const vi: Dict = {
   "parishes.locate.lookupFailed":
     "Chúng tôi không tải được các giáo xứ gần bạn. Danh bạ bên dưới vẫn hoạt động.",
   "parishes.locate.steps.iosSafariSettings":
-    "Mở Cài đặt › Quyền riêng tư & Bảo mật › Dịch vụ định vị, đảm bảo dịch vụ đang bật, rồi chạm vào Trang web Safari và chọn Khi dùng ứng dụng.",
+    "Mở Cài đặt › Quyền riêng tư & Bảo mật › Dịch vụ định vị, đảm bảo dịch vụ đang bật, rồi chạm vào “Trang web Safari” và chọn “Khi dùng ứng dụng”.",
   "parishes.locate.steps.iosSafariSite":
-    "Trong Safari, chạm vào aA trên thanh địa chỉ › Cài đặt trang web › Vị trí, rồi chọn Hỏi hoặc Cho phép.",
+    "Trong Safari, chạm vào “aA” trên thanh địa chỉ › Cài đặt trang web › Vị trí, rồi chọn “Hỏi” hoặc “Cho phép”.",
   "parishes.locate.steps.iosOtherSettings":
-    "Mở Cài đặt › Quyền riêng tư & Bảo mật › Dịch vụ định vị, đảm bảo dịch vụ đang bật, rồi chạm vào trình duyệt hoặc ứng dụng bạn đang dùng và chọn Khi dùng ứng dụng.",
+    "Mở Cài đặt › Quyền riêng tư & Bảo mật › Dịch vụ định vị, đảm bảo dịch vụ đang bật, rồi chạm vào trình duyệt hoặc ứng dụng bạn đang dùng và chọn “Khi dùng ứng dụng”.",
   "parishes.locate.steps.androidSite":
-    "Chạm vào biểu tượng bên trái địa chỉ web › Quyền › Vị trí, rồi chọn Cho phép.",
+    "Chạm vào biểu tượng bên trái địa chỉ web › Quyền › Vị trí, rồi chọn “Cho phép”.",
   "parishes.locate.steps.androidDevice":
     "Đảm bảo Vị trí đang bật trong phần cài đặt nhanh của điện thoại.",
   "parishes.locate.steps.macSafariSite":
-    "Trong Safari, mở Safari › Cài đặt › Trang web › Vị trí, rồi chọn Hỏi hoặc Cho phép cho trang này.",
+    "Trong Safari, mở Safari › Cài đặt › Trang web › Vị trí, rồi chọn “Hỏi” hoặc “Cho phép” cho trang này.",
   "parishes.locate.steps.desktopSite":
     "Nhấp vào biểu tượng vị trí hoặc ổ khóa trên thanh địa chỉ và cho phép trang này dùng vị trí.",
   "parishes.locate.steps.desktopDevice":
@@ -199,7 +199,7 @@ export const vi: Dict = {
   "admin.signOut": "Đăng xuất",
   "admin.welcomeLine": "Bạn đã đăng nhập với tư cách quản trị viên.",
   "auth.error.retry":
-    "Tài khoản của bạn chưa được tạo. Hãy nhập lại mật khẩu vào cả hai ô mật khẩu, rồi chọn {button}.",
+    "Tài khoản của bạn chưa được tạo. Hãy nhập lại mật khẩu vào cả hai ô mật khẩu, rồi chọn “{button}”.",
   "auth.error.dailyLimit": "Hôm nay không thể tạo thêm tài khoản. Hãy thử lại vào ngày mai.",
   "auth.leaveEmpty": "Hãy để trống ô này.",
   "auth.register.needsScript":
@@ -504,7 +504,7 @@ export const vi: Dict = {
   "calendar.pascha": "Lễ Phục Sinh {year}",
   "calendar.paschaSource": "Ngày được xác nhận bởi",
   "api.calendar.frameOnly":
-    "Ở đây có các đại lễ của Giáo Hội này, chu kỳ di động quanh lễ Phục Sinh và các mùa chay. Các thánh của mỗi ngày và các bài đọc chưa có trong Via Fidei.",
+    "Ở đây có các đại lễ của Giáo hội này, chu kỳ di động quanh lễ Phục Sinh và các mùa chay. Các thánh của mỗi ngày và các bài đọc chưa có trong Via Fidei.",
   "calendar.frame.season": "Mùa",
   "calendar.frame.fast": "Mùa chay",
   "calendar.frame.tone": "Giọng của tuần",
@@ -525,8 +525,8 @@ export const vi: Dict = {
   "calendar.frame.season.apostles": "Mùa Các Tông Đồ (Šleehe)",
   "calendar.frame.season.kaitha": "Mùa Kaitha (mùa hè)",
   "calendar.frame.season.elijah-cross-moses": "Mùa Êlia, Thánh Giá và Môsê",
-  "calendar.frame.season.dedication": "Mùa Cung Hiến Giáo Hội",
-  "calendar.frame.season.church": "Các Chúa Nhật của Giáo Hội",
+  "calendar.frame.season.dedication": "Mùa Cung Hiến Giáo hội",
+  "calendar.frame.season.church": "Các Chúa Nhật của Giáo hội",
   "calendar.frame.season.announcement-birth": "Mùa Truyền Tin và Giáng Sinh của Chúa",
   "calendar.frame.season.epiphany": "Mùa Hiển Linh",
   "calendar.frame.season.great-lent": "Mùa Chay Cả",
@@ -665,7 +665,7 @@ export const vi: Dict = {
   "nav.appearance": "Giao diện",
   "nav.appearance.light": "Chế độ sáng",
   "nav.appearance.dark": "Chế độ tối",
-  "home.eyebrow": "Thành lập MMXXVI · Chính thống",
+  "home.eyebrow": "Thành lập MMXXVI · Hợp giáo luật",
   "home.ql.sacraments": "Bảy bí tích",
   "home.ql.ocia": "Dự tòng người lớn",
   "home.ql.rosary": "Lần hạt Mân Côi",
@@ -676,7 +676,7 @@ export const vi: Dict = {
   "litanies.title": "Kinh cầu",
   "litanies.subtitle":
     "Các kinh cầu của Giáo hội, những lời khẩn cầu và đáp lại liên lỉ: từ Kinh Cầu Các Thánh đến Kinh Cầu Đức Bà và Kinh Cầu Thánh Tâm.",
-  "litanies.empty": "Các kinh cầu sẽ xuất hiện ở đây khi được phê duyệt và đăng qua Admin Worker.",
+  "litanies.empty": "Các kinh cầu sẽ xuất hiện ở đây khi được đăng.",
   "prayers.save": "Lưu vào kinh nguyện của tôi",
   "prayers.saved": "Đã lưu",
   "prayers.print": "In",
@@ -687,7 +687,7 @@ export const vi: Dict = {
   "spiritualLife.vocations": "Ơn gọi",
   "spiritualLife.addGoal": "Thêm làm mục tiêu",
   "guidance.title": "Linh hướng",
-  "guidance.subtitle": "Tìm giáo xứ, nhóm dự tòng hoặc cộng đoàn Công Giáo gần bạn.",
+  "guidance.subtitle": "Tìm giáo xứ, nhóm dự tòng hoặc cộng đoàn Công giáo gần bạn.",
   "guidance.searchPlaceholder": "Thành phố, vùng hoặc mã bưu chính",
   "liturgy.title": "Phụng vụ & Lịch sử",
   "liturgy.subtitle":
@@ -706,7 +706,7 @@ export const vi: Dict = {
   "saints.today.eyebrow": "Hôm nay",
   "sacraments.title": "Bảy bí tích",
   "sacraments.subtitle":
-    "Bảy bí tích của Giáo hội Công Giáo, những kênh ân sủng do Chúa Kitô thiết lập.",
+    "Bảy bí tích của Giáo hội Công giáo, những kênh ân sủng do Chúa Kitô thiết lập.",
   "search.group.apparitions": "Đức Mẹ hiện ra",
   "search.group.parishes": "Giáo xứ",
   "search.group.devotions": "Lòng sùng kính",
@@ -718,7 +718,7 @@ export const vi: Dict = {
   "auth.forgot.rateLimited":
     "Bạn đã thử đặt lại mật khẩu quá nhiều lần. Vui lòng thử lại sau {minutes} phút.",
   "auth.forgot.deliveryFailed":
-    "Chúng tôi không thể gửi email đặt lại mật khẩu. Có thể dịch vụ email chưa được cấu hình đúng. Vui lòng liên hệ bộ phận hỗ trợ hoặc xem trang chẩn đoán quản trị.",
+    "Chúng tôi không thể gửi email đặt lại mật khẩu. Vui lòng thử lại sau hoặc liên hệ bộ phận hỗ trợ.",
   "auth.forgot.backToLogin": "Quay lại đăng nhập",
   "auth.reset.title": "Đặt lại mật khẩu",
   "auth.reset.subtitle": "Chọn mật khẩu mới cho tài khoản của bạn.",
@@ -755,12 +755,12 @@ export const vi: Dict = {
   "profile.tab.journalFavorites": "Bài viết yêu thích",
   "profile.tab.savedPrayers": "Kinh nguyện đã lưu",
   "profile.tab.savedLiturgy": "Nội dung phụng vụ đã lưu",
-  "profile.tab.savedLearning": "Hướng dẫn học hỏi Công Giáo đã lưu",
+  "profile.tab.savedLearning": "Hướng dẫn học hỏi Công giáo đã lưu",
   "profile.section.goals": "Mục tiêu",
   "profile.section.journals": "Nhật ký",
   "profile.section.savedPrayers": "Kinh nguyện đã lưu",
   "profile.section.savedLiturgy": "Nội dung phụng vụ đã lưu",
-  "profile.section.savedLearning": "Hướng dẫn học hỏi Công Giáo đã lưu",
+  "profile.section.savedLearning": "Hướng dẫn học hỏi Công giáo đã lưu",
   "profile.journal.newEntry": "Bài viết mới",
   "profile.journal.editEntry": "Sửa bài viết",
   "profile.journal.title": "Tiêu đề",
@@ -962,7 +962,11 @@ export const vi: Dict = {
   // The prayer library's fourteen categories and the history timeline's themes, by
   // value, as the website's filters and cards and the apps' chips show them.
   "prayers.category.marian": "Đức Mẹ",
+  "prayers.category.christ": "Chúa Kitô",
   "prayers.category.angelic": "Thiên thần",
+  "prayers.category.sacramental": "Bí tích",
+  "prayers.category.seasonal": "Theo mùa phụng vụ",
+  "prayers.category.daily": "Hằng ngày",
   "prayers.category.eucharistic": "Thánh Thể",
   "prayers.category.trinitarian": "Chúa Ba Ngôi",
   "prayers.category.act": "Kinh nhân đức",

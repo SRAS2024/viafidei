@@ -65,9 +65,9 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "You can delete your Via Fidei account, and everything in it, at any time.",
     "account.deletion.howHeading": "How to delete it",
     "account.deletion.appSteps":
-      "In the Via Fidei app on iPhone, iPad or Android: open Profile, go to Account management, choose Delete account, confirm, and type your password.",
+      "In the Via Fidei app on iPhone, iPad or Android: open “Profile”, go to “Account management”, choose “Delete account”, confirm, and type your password.",
     "account.deletion.webSteps":
-      "On this website: log in, open Settings from your profile, and under Delete account type your password to confirm.",
+      "On this website: log in, open “Settings” from your profile, and under “Delete account” type your password to confirm.",
     "account.deletion.cantSignIn":
       "If you cannot log in, first reset your password from the login page, then delete the account.",
     "account.deletion.signedInCta": "Go to Settings",
@@ -76,7 +76,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.what":
       "Your account with your name and email address, your journal entries, goals and milestones, prayer streak, favorites, saved readings, settings and profile photo, every device you are logged in on, and your Via Fidei support conversations.",
     "account.deletion.kept":
-      "What remains is only what the Via Fidei Agreement (section 37) keeps for a set time: a record, without your name or email address, that an account was deleted; your records of accepting the Agreement, for 5 years; gift records, for 7 years; security records and logs until they expire; and backup copies until they are replaced, within 90 days.",
+      "What remains is only what the Privacy Policy (section 37) keeps for a set time: a record, without your name or email address, that an account was deleted; your records of accepting the Terms & Conditions, for 5 years; gift records, for 7 years; security records and logs until they expire; and backup copies until they are replaced, within 90 days.",
     "account.deletion.when": "Everything is deleted at once, as soon as you confirm.",
     "account.deletion.done": "Your account has been deleted. Thank you for praying with Via Fidei.",
   },
@@ -130,9 +130,9 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Puedes eliminar tu cuenta de Via Fidei, con todo lo que contiene, en cualquier momento.",
     "account.deletion.howHeading": "Cómo eliminarla",
     "account.deletion.appSteps":
-      "En la aplicación Via Fidei para iPhone, iPad o Android: abre Perfil, ve a Gestión de la cuenta, elige Eliminar la cuenta, confirma y escribe tu contraseña.",
+      "En la aplicación Via Fidei para iPhone, iPad o Android: abre «Perfil», ve a «Gestión de la cuenta», elige «Eliminar la cuenta», confirma y escribe tu contraseña.",
     "account.deletion.webSteps":
-      "En este sitio web: inicia sesión, abre Ajustes desde tu perfil y, en Eliminar la cuenta, escribe tu contraseña para confirmar.",
+      "En este sitio web: inicia sesión, abre «Ajustes» desde tu perfil y, en «Eliminar la cuenta», escribe tu contraseña para confirmar.",
     "account.deletion.cantSignIn":
       "Si no puedes iniciar sesión, restablece primero tu contraseña desde la página de inicio de sesión y después elimina la cuenta.",
     "account.deletion.signedInCta": "Ir a Ajustes",
@@ -141,7 +141,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.what":
       "Tu cuenta con tu nombre y tu dirección de correo electrónico, las entradas de tu diario, tus metas e hitos, tu racha de oración, tus favoritos, tus lecturas guardadas, tus ajustes y tu foto de perfil, todos los dispositivos en los que tienes la sesión iniciada y tus conversaciones con el servicio de ayuda de Via Fidei.",
     "account.deletion.kept":
-      "Solo queda lo que el Acuerdo de Via Fidei (sección 37) conserva durante un tiempo fijo: un registro, sin tu nombre ni tu correo electrónico, de que se eliminó una cuenta; tus registros de aceptación del Acuerdo, durante 5 años; los registros de donativos, durante 7 años; los registros de seguridad y los registros técnicos hasta que caducan; y las copias de seguridad hasta que se sustituyen, en un plazo de 90 días.",
+      "Solo queda lo que la Política de privacidad (sección 37) conserva durante un tiempo fijo: un registro, sin tu nombre ni tu correo electrónico, de que se eliminó una cuenta; tus registros de aceptación de los Términos y condiciones, durante 5 años; los registros de donativos, durante 7 años; los registros de seguridad y los registros técnicos hasta que caducan; y las copias de seguridad hasta que se sustituyen, en un plazo de 90 días.",
     "account.deletion.when": "Todo se elimina de inmediato, en cuanto lo confirmas.",
     "account.deletion.done": "Tu cuenta se ha eliminado. Gracias por orar con Via Fidei.",
   },
@@ -170,14 +170,14 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Toutes les connexions à votre compte prennent fin aussitôt : dans ce navigateur, dans tous les autres et dans l’application Via Fidei sur iPhone, iPad et Android. Rien de ce que vous avez enregistré n’est supprimé.",
     "account.logoutAll.confirmTitle": "Se déconnecter de tous les appareils ?",
     "account.logoutAll.confirmBody":
-      "Vous serez aussi déconnecté dans ce navigateur. Pour vous reconnecter, il vous faudra votre adresse e-mail et votre mot de passe.",
+      "Votre session prendra fin aussi dans ce navigateur. Pour vous reconnecter, il vous faudra votre adresse e-mail et votre mot de passe.",
     "account.logoutAll.busy": "Déconnexion de tous les appareils…",
     "account.logoutAll.noAnswer":
       "Aucune réponse n’est arrivée ; vos appareils sont peut-être encore connectés. Vérifiez votre connexion, puis réessayez.",
     "account.logoutAll.failed":
       "Un problème est survenu de notre côté ; vos appareils sont peut-être encore connectés. Patientez un instant, puis réessayez.",
     "account.logoutAll.done":
-      "Vous avez été déconnecté de tous les appareils. Reconnectez-vous là où vous voulez utiliser votre compte.",
+      "Toutes vos sessions ont pris fin. Reconnectez-vous là où vous voulez utiliser votre compte.",
     "account.logoutAll.loginEnded":
       "Vous n’étiez plus connecté ici ; vos autres appareils n’ont donc pas été déconnectés. Connectez-vous, puis choisissez de nouveau « Se déconnecter de tous les appareils ».",
     "account.delete.heading": "Supprimer le compte",
@@ -196,18 +196,18 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Vous pouvez supprimer votre compte Via Fidei, avec tout ce qu’il contient, à tout moment.",
     "account.deletion.howHeading": "Comment le supprimer",
     "account.deletion.appSteps":
-      "Dans l’application Via Fidei sur iPhone, iPad ou Android : ouvrez Profil, allez dans Gestion du compte, choisissez Supprimer le compte, confirmez, puis saisissez votre mot de passe.",
+      "Dans l’application Via Fidei sur iPhone, iPad ou Android : ouvrez « Profil », allez dans « Gestion du compte », choisissez « Supprimer le compte », confirmez, puis saisissez votre mot de passe.",
     "account.deletion.webSteps":
-      "Sur ce site : connectez-vous, ouvrez Paramètres depuis votre profil et, sous Supprimer le compte, saisissez votre mot de passe pour confirmer.",
+      "Sur ce site : connectez-vous, ouvrez « Paramètres » depuis votre profil et, sous « Supprimer le compte », saisissez votre mot de passe pour confirmer.",
     "account.deletion.cantSignIn":
       "Si vous ne pouvez pas vous connecter, réinitialisez d’abord votre mot de passe depuis la page de connexion, puis supprimez le compte.",
     "account.deletion.signedInCta": "Aller aux Paramètres",
     "account.deletion.signInCta": "Se connecter pour supprimer le compte",
     "account.deletion.whatHeading": "Ce qui est supprimé",
     "account.deletion.what":
-      "Votre compte avec votre nom et votre adresse e-mail, les entrées de votre journal, vos objectifs et vos étapes, votre série de prières, vos favoris, vos lectures enregistrées, vos paramètres et votre photo de profil, tous les appareils sur lesquels vous êtes connecté, et vos échanges avec l’assistance de Via Fidei.",
+      "Votre compte avec votre nom et votre adresse e-mail, les entrées de votre journal, vos objectifs et vos étapes, votre série de prières, vos favoris, vos lectures enregistrées, vos paramètres et votre photo de profil, tous les appareils où votre session est ouverte, et vos échanges avec l’assistance de Via Fidei.",
     "account.deletion.kept":
-      "Il ne reste que ce que l’Accord Via Fidei (section 37) conserve pour une durée fixée : une mention, sans votre nom ni votre adresse e-mail, qu’un compte a été supprimé ; vos preuves d’acceptation de l’Accord, pendant 5 ans ; les traces des dons, pendant 7 ans ; les journaux et traces de sécurité jusqu’à leur expiration ; et les copies de sauvegarde jusqu’à leur remplacement, sous 90 jours.",
+      "Il ne reste que ce que la Politique de confidentialité (section 37) conserve pour une durée fixée : une mention, sans votre nom ni votre adresse e-mail, qu’un compte a été supprimé ; vos preuves d’acceptation des Conditions générales, pendant 5 ans ; les traces des dons, pendant 7 ans ; les journaux et traces de sécurité jusqu’à leur expiration ; et les copies de sauvegarde jusqu’à leur remplacement, sous 90 jours.",
     "account.deletion.when": "Tout est supprimé aussitôt, dès que vous confirmez.",
     "account.deletion.done": "Votre compte a été supprimé. Merci d’avoir prié avec Via Fidei.",
   },
@@ -224,7 +224,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.password.current": "Password attuale",
     "account.password.submit": "Cambia la password",
     "account.password.changed":
-      "La password è stata cambiata. Qui resti connesso, e da tutti gli altri dispositivi sei stato disconnesso.",
+      "La password è stata cambiata. Qui il tuo accesso resta attivo; su tutti gli altri dispositivi è terminato.",
     "account.password.wrongCurrent":
       "La password attuale non è corretta. Scrivila di nuovo, per favore.",
     "account.notReady":
@@ -247,7 +247,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Qui il tuo accesso era già terminato, quindi gli altri dispositivi non sono stati disconnessi. Accedi, poi scegli di nuovo «Esci da tutti i dispositivi».",
     "account.delete.heading": "Elimina l’account",
     "account.delete.body":
-      "Eliminando l’account si cancellano subito il diario, gli obiettivi, le tappe, la serie di preghiera, i preferiti, le letture salvate, le impostazioni e le conversazioni con l’assistenza, e vieni disconnesso ovunque. Non si può annullare.",
+      "Eliminando l’account si cancellano subito il diario, gli obiettivi, le tappe, la serie di preghiera, i preferiti, le letture salvate, le impostazioni e le conversazioni con l’assistenza, e l’accesso termina su tutti i dispositivi. Non si può annullare.",
     "account.delete.password": "Scrivi la password per confermare",
     "account.delete.submit": "Elimina il mio account",
     "account.delete.confirmTitle": "Eliminare l’account?",
@@ -261,9 +261,9 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Puoi eliminare in qualsiasi momento il tuo account Via Fidei, con tutto ciò che contiene.",
     "account.deletion.howHeading": "Come eliminarlo",
     "account.deletion.appSteps":
-      "Nell’app Via Fidei su iPhone, iPad o Android: apri Profilo, vai a Gestione dell’account, scegli Elimina l’account, conferma e scrivi la password.",
+      "Nell’app Via Fidei su iPhone, iPad o Android: apri «Profilo», vai a «Gestione dell’account», scegli «Elimina l’account», conferma e scrivi la password.",
     "account.deletion.webSteps":
-      "Su questo sito: accedi, apri Impostazioni dal tuo profilo e, in Elimina l’account, scrivi la password per confermare.",
+      "Su questo sito: accedi, apri «Impostazioni» dal tuo profilo e, in «Elimina l’account», scrivi la password per confermare.",
     "account.deletion.cantSignIn":
       "Se non riesci ad accedere, reimposta prima la password dalla pagina di accesso, poi elimina l’account.",
     "account.deletion.signedInCta": "Vai alle Impostazioni",
@@ -272,7 +272,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.what":
       "Il tuo account con il nome e l’indirizzo email, le pagine del diario, gli obiettivi e le tappe, la serie di preghiera, i preferiti, le letture salvate, le impostazioni e la foto del profilo, tutti i dispositivi su cui hai effettuato l’accesso e le conversazioni con l’assistenza di Via Fidei.",
     "account.deletion.kept":
-      "Resta solo ciò che l’Accordo Via Fidei (sezione 37) conserva per un tempo stabilito: una nota, senza il tuo nome né il tuo indirizzo email, che un account è stato eliminato; le registrazioni della tua accettazione dell’Accordo, per 5 anni; le registrazioni delle offerte, per 7 anni; i registri di sicurezza e i log fino alla loro scadenza; e le copie di backup finché non vengono sostituite, entro 90 giorni.",
+      "Resta solo ciò che l’Informativa sulla privacy (sezione 37) conserva per un tempo stabilito: una nota, senza il tuo nome né il tuo indirizzo email, che un account è stato eliminato; le registrazioni della tua accettazione dei Termini e condizioni, per 5 anni; le registrazioni delle offerte, per 7 anni; i registri di sicurezza e i log fino alla loro scadenza; e le copie di backup finché non vengono sostituite, entro 90 giorni.",
     "account.deletion.when": "Tutto viene eliminato subito, appena confermi.",
     "account.deletion.done":
       "Il tuo account è stato eliminato. Grazie di aver pregato con Via Fidei.",
@@ -326,9 +326,9 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Sie können Ihr Via-Fidei-Konto mit allem, was darin ist, jederzeit löschen.",
     "account.deletion.howHeading": "So löschen Sie es",
     "account.deletion.appSteps":
-      "In der Via-Fidei-App auf iPhone, iPad oder Android: Öffnen Sie Profil, gehen Sie zu Kontoverwaltung, wählen Sie Konto löschen, bestätigen Sie und geben Sie Ihr Passwort ein.",
+      "In der Via-Fidei-App auf iPhone, iPad oder Android: Öffnen Sie „Profil“, gehen Sie zu „Kontoverwaltung“, wählen Sie „Konto löschen“, bestätigen Sie und geben Sie Ihr Passwort ein.",
     "account.deletion.webSteps":
-      "Auf dieser Website: Melden Sie sich an, öffnen Sie in Ihrem Profil die Einstellungen und geben Sie unter Konto löschen zur Bestätigung Ihr Passwort ein.",
+      "Auf dieser Website: Melden Sie sich an, öffnen Sie in Ihrem Profil „Einstellungen“ und geben Sie unter „Konto löschen“ zur Bestätigung Ihr Passwort ein.",
     "account.deletion.cantSignIn":
       "Wenn Sie sich nicht anmelden können, setzen Sie zuerst auf der Anmeldeseite Ihr Passwort zurück und löschen Sie dann das Konto.",
     "account.deletion.signedInCta": "Zu den Einstellungen",
@@ -337,7 +337,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.what":
       "Ihr Konto mit Ihrem Namen und Ihrer E-Mail-Adresse, Ihre Tagebucheinträge, Ziele und Meilensteine, Ihre Gebetsserie, Ihre Favoriten, gespeicherten Lesungen und Einstellungen, Ihr Profilbild, alle Geräte, auf denen Sie angemeldet sind, und Ihre Gespräche mit dem Support von Via Fidei.",
     "account.deletion.kept":
-      "Es bleibt nur, was die Via-Fidei-Vereinbarung (Abschnitt 37) für eine bestimmte Zeit aufbewahrt: ein Vermerk ohne Ihren Namen und Ihre E-Mail-Adresse, dass ein Konto gelöscht wurde; Ihre Nachweise der Zustimmung zur Vereinbarung, 5 Jahre lang; Spendenaufzeichnungen, 7 Jahre lang; Sicherheitsaufzeichnungen und Protokolle bis zu ihrem Ablauf; und Sicherungskopien, bis sie ersetzt werden, innerhalb von 90 Tagen.",
+      "Es bleibt nur, was nach der Datenschutzerklärung (Abschnitt 37) für eine bestimmte Zeit aufbewahrt wird: ein Vermerk ohne Ihren Namen und Ihre E-Mail-Adresse, dass ein Konto gelöscht wurde; Ihre Nachweise der Zustimmung zu den Allgemeinen Geschäftsbedingungen, 5 Jahre lang; Spendenaufzeichnungen, 7 Jahre lang; Sicherheitsaufzeichnungen und Protokolle bis zu ihrem Ablauf; und Sicherungskopien, bis sie ersetzt werden, innerhalb von 90 Tagen.",
     "account.deletion.when": "Alles wird sofort gelöscht, sobald Sie bestätigen.",
     "account.deletion.done":
       "Ihr Konto wurde gelöscht. Danke, dass Sie mit Via Fidei gebetet haben.",
@@ -355,7 +355,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.password.current": "Senha atual",
     "account.password.submit": "Alterar a senha",
     "account.password.changed":
-      "Sua senha foi alterada. Você continua conectado aqui, e todos os outros dispositivos foram desconectados.",
+      "Sua senha foi alterada. Sua sessão continua aberta aqui e foi encerrada em todos os outros dispositivos.",
     "account.password.wrongCurrent":
       "Sua senha atual não está correta. Digite-a novamente, por favor.",
     "account.notReady":
@@ -379,7 +379,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Sua sessão aqui já tinha terminado, por isso seus outros dispositivos não foram desconectados. Entre na sua conta e escolha de novo “Sair de todos os dispositivos”.",
     "account.delete.heading": "Excluir a conta",
     "account.delete.body":
-      "Ao excluir sua conta, seu diário, suas metas, seus marcos, sua sequência de oração, seus favoritos, suas leituras salvas, suas configurações e suas conversas com o suporte são apagados imediatamente, e você é desconectado em todos os lugares. Não é possível desfazer.",
+      "Ao excluir sua conta, seu diário, suas metas, seus marcos, sua sequência de oração, seus favoritos, suas leituras salvas, suas configurações e suas conversas com o suporte são apagados imediatamente, e sua sessão é encerrada em todos os dispositivos. Não é possível desfazer.",
     "account.delete.password": "Digite sua senha para confirmar",
     "account.delete.submit": "Excluir minha conta",
     "account.delete.confirmTitle": "Excluir sua conta?",
@@ -392,18 +392,18 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Você pode excluir sua conta do Via Fidei, com tudo o que ela contém, a qualquer momento.",
     "account.deletion.howHeading": "Como excluí-la",
     "account.deletion.appSteps":
-      "No aplicativo Via Fidei para iPhone, iPad ou Android: abra Perfil, vá até Gerenciamento da conta, escolha Excluir a conta, confirme e digite sua senha.",
+      "No aplicativo Via Fidei para iPhone, iPad ou Android: abra “Perfil”, vá até “Gerenciamento da conta”, escolha “Excluir a conta”, confirme e digite sua senha.",
     "account.deletion.webSteps":
-      "Neste site: entre, abra Configurações a partir do seu perfil e, em Excluir a conta, digite sua senha para confirmar.",
+      "Neste site: entre, abra “Configurações” a partir do seu perfil e, em “Excluir a conta”, digite sua senha para confirmar.",
     "account.deletion.cantSignIn":
       "Se você não consegue entrar, redefina primeiro sua senha na página de entrada e depois exclua a conta.",
     "account.deletion.signedInCta": "Ir para Configurações",
     "account.deletion.signInCta": "Entre para excluir sua conta",
     "account.deletion.whatHeading": "O que é excluído",
     "account.deletion.what":
-      "Sua conta com seu nome e seu endereço de e-mail, as anotações do seu diário, suas metas e marcos, sua sequência de oração, seus favoritos, suas leituras salvas, suas configurações e sua foto de perfil, todos os dispositivos em que você está conectado e suas conversas com o suporte do Via Fidei.",
+      "Sua conta com seu nome e seu endereço de e-mail, as anotações do seu diário, suas metas e marcos, sua sequência de oração, seus favoritos, suas leituras salvas, suas configurações e sua foto de perfil, todos os dispositivos em que sua sessão está aberta e suas conversas com o suporte do Via Fidei.",
     "account.deletion.kept":
-      "Resta apenas o que o Acordo Via Fidei (seção 37) guarda por um prazo definido: um registro, sem seu nome nem seu e-mail, de que uma conta foi excluída; seus registros de aceitação do Acordo, por 5 anos; os registros de doações, por 7 anos; os registros de segurança e os logs até expirarem; e as cópias de segurança até serem substituídas, em até 90 dias.",
+      "Resta apenas o que a Política de Privacidade (seção 37) guarda por um prazo definido: um registro, sem seu nome nem seu e-mail, de que uma conta foi excluída; seus registros de aceitação dos Termos e Condições, por 5 anos; os registros de doações, por 7 anos; os registros de segurança e os logs até expirarem; e as cópias de segurança até serem substituídas, em até 90 dias.",
     "account.deletion.when": "Tudo é excluído imediatamente, assim que você confirma.",
     "account.deletion.done": "Sua conta foi excluída. Obrigado por rezar com o Via Fidei.",
   },
@@ -421,7 +421,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.password.current": "Obecne hasło",
     "account.password.submit": "Zmień hasło",
     "account.password.changed":
-      "Hasło zostało zmienione. Tutaj nadal jesteś zalogowany, a na wszystkich innych urządzeniach nastąpiło wylogowanie.",
+      "Hasło zostało zmienione. Tutaj Twoja sesja trwa nadal, a na wszystkich innych urządzeniach nastąpiło wylogowanie.",
     "account.password.wrongCurrent": "Obecne hasło jest nieprawidłowe. Wpisz je ponownie.",
     "account.notReady":
       "Ta strona nie zdążyła się w pełni wczytać, więc nic nie zostało zmienione. Spróbuj ponownie.",
@@ -456,18 +456,18 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "W każdej chwili możesz usunąć swoje konto Via Fidei wraz z całą jego zawartością.",
     "account.deletion.howHeading": "Jak je usunąć",
     "account.deletion.appSteps":
-      "W aplikacji Via Fidei na iPhonie, iPadzie lub Androidzie: otwórz Profil, przejdź do sekcji Zarządzanie kontem, wybierz Usuń konto, potwierdź i wpisz hasło.",
+      "W aplikacji Via Fidei na iPhonie, iPadzie lub Androidzie: otwórz „Profil”, przejdź do sekcji „Zarządzanie kontem”, wybierz „Usuń konto”, potwierdź i wpisz hasło.",
     "account.deletion.webSteps":
-      "Na tej stronie: zaloguj się, otwórz Ustawienia w swoim profilu i w sekcji Usuń konto wpisz hasło, aby potwierdzić.",
+      "Na tej stronie: zaloguj się, otwórz „Ustawienia” w swoim profilu i w sekcji „Usuń konto” wpisz hasło, aby potwierdzić.",
     "account.deletion.cantSignIn":
       "Jeśli nie możesz się zalogować, najpierw zresetuj hasło na stronie logowania, a potem usuń konto.",
     "account.deletion.signedInCta": "Przejdź do Ustawień",
     "account.deletion.signInCta": "Zaloguj się, aby usunąć konto",
     "account.deletion.whatHeading": "Co zostaje usunięte",
     "account.deletion.what":
-      "Twoje konto z imieniem, nazwiskiem i adresem e-mail, wpisy w dzienniku, cele i kamienie milowe, seria modlitwy, ulubione, zapisane czytania, ustawienia i zdjęcie profilowe, wszystkie urządzenia, na których jesteś zalogowany, oraz rozmowy z pomocą techniczną Via Fidei.",
+      "Twoje konto z imieniem, nazwiskiem i adresem e-mail, wpisy w dzienniku, cele i kamienie milowe, seria modlitwy, ulubione, zapisane czytania, ustawienia i zdjęcie profilowe, wszystkie urządzenia, na których trwa Twoja sesja, oraz rozmowy z pomocą techniczną Via Fidei.",
     "account.deletion.kept":
-      "Pozostaje tylko to, co Umowa Via Fidei (punkt 37) przechowuje przez określony czas: zapis, bez Twojego imienia i adresu e-mail, że usunięto konto; zapisy akceptacji Umowy przez 5 lat; zapisy darowizn przez 7 lat; zapisy bezpieczeństwa i logi do czasu ich wygaśnięcia; oraz kopie zapasowe do czasu ich zastąpienia, w ciągu 90 dni.",
+      "Pozostaje tylko to, co zgodnie z Polityką prywatności (punkt 37) jest przechowywane przez określony czas: zapis, bez Twojego imienia i adresu e-mail, że usunięto konto; zapisy akceptacji Regulaminu przez 5 lat; zapisy darowizn przez 7 lat; zapisy bezpieczeństwa i logi do czasu ich wygaśnięcia; oraz kopie zapasowe do czasu ich zastąpienia, w ciągu 90 dni.",
     "account.deletion.when": "Wszystko zostaje usunięte od razu, gdy tylko potwierdzisz.",
     "account.deletion.done":
       "Twoje konto zostało usunięte. Dziękujemy za wspólną modlitwę z Via Fidei.",
@@ -476,7 +476,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "auth.error.accountLocked":
       "Post multas tesseras falsas haec ratio usque ad quindecim minuta tenetur. Postea iterum conare, aut tesseram tuam renova ut nunc intres.",
     "auth.error.networkHeld":
-      "Ex hoc rete nimis multae tesserae falsae missae sunt, itaque {duration} ex eo intrare non licet. Ratio tua non tenetur. Ut nunc intres, tesseram tuam in hoc navigatro renova, aut ex alio rete iterum conare, ut ex rete telephoni mobilis.",
+      "Ex hoc rete nimis multae tesserae falsae missae sunt, itaque {duration} ex eo ingredi non licet. Ratio tua non tenetur. Ut nunc ingrediaris, tesseram tuam in hoc navigatro renova, aut ex alio rete iterum conare, ut ex rete telephoni mobilis.",
     "auth.error.networkHeld.duration.one": "per {count} minutum",
     "auth.error.networkHeld.duration.other": "per {count} minuta",
     "account.section": "Ratio",
@@ -507,7 +507,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Hic iam intus non eras, itaque ex ceteris instrumentis non exiisti. Ingredere, deinde iterum elige «Exi ex omnibus instrumentis».",
     "account.delete.heading": "Rationem dele",
     "account.delete.body":
-      "Ratione deleta, commentarii, proposita, gradus, series orationum, praedilecta, lectiones servatae, optiones et colloquia cum auxilio statim delentur, et ubique exis. Hoc revocari non potest.",
+      "Ratione deleta, commentarii, proposita, miliaria, series orationum, dilecta, lectiones servatae, optiones et colloquia cum auxilio statim delentur, et ubique exis. Hoc revocari non potest.",
     "account.delete.password": "Tesseram tuam scribe ut confirmes",
     "account.delete.submit": "Rationem meam dele",
     "account.delete.confirmTitle": "Rationemne tuam delere vis?",
@@ -520,18 +520,18 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Rationem tuam Via Fidei, cum omnibus quae continet, quovis tempore delere potes.",
     "account.deletion.howHeading": "Quomodo deleatur",
     "account.deletion.appSteps":
-      "In applicatione Via Fidei in iPhone, iPad vel Android: Paginam tuam aperi, ad Rationis administrationem i, Rationem dele elige, confirma, et tesseram tuam scribe.",
+      "In applicatione Via Fidei in iPhone, iPad vel Android: aperi «Pagina tua», i ad «Rationis administratio», elige «Rationem dele», confirma, et tesseram tuam scribe.",
     "account.deletion.webSteps":
-      "In hoc situ: intra, Optiones ex pagina tua aperi, et sub Rationem dele tesseram tuam scribe ut confirmes.",
+      "In hoc situ: ingredere, ex pagina tua «Optiones» aperi, et sub «Rationem dele» tesseram tuam scribe ut confirmes.",
     "account.deletion.cantSignIn":
-      "Si intrare non potes, primum tesseram tuam in pagina introitus renova, deinde rationem dele.",
+      "Si ingredi non potes, primum tesseram tuam in pagina introitus renova, deinde rationem dele.",
     "account.deletion.signedInCta": "Ad Optiones",
-    "account.deletion.signInCta": "Intra ut rationem deleas",
+    "account.deletion.signInCta": "Ingredere ut rationem deleas",
     "account.deletion.whatHeading": "Quae delentur",
     "account.deletion.what":
-      "Ratio tua cum nomine et inscriptione electronica, commentarii, proposita et gradus, series orationum, praedilecta, lectiones servatae, optiones et imago tua, omnia instrumenta in quibus intus es, et colloquia tua cum auxilio Via Fidei.",
+      "Ratio tua cum nomine et inscriptione electronica, commentarii, proposita et miliaria, series orationum, dilecta, lectiones servatae, optiones et imago tua, omnia instrumenta in quibus intus es, et colloquia tua cum auxilio Via Fidei.",
     "account.deletion.kept":
-      "Manet tantum quod Pactum Via Fidei (sectio 37) ad tempus definitum servat: nota, sine nomine et inscriptione tua, rationem deletam esse; testimonia assensus tui Pacto, per quinque annos; testimonia donorum, per septem annos; testimonia securitatis et acta donec exspirent; et exempla tutelae donec intra nonaginta dies substituantur.",
+      "Manet tantum quod Ratio secreti tuendi (sectio 37) ad tempus definitum servat: nota, sine nomine et inscriptione tua, rationem deletam esse; testimonia assensus tui Legibus et condicionibus, per quinque annos; testimonia donorum, per septem annos; testimonia securitatis et acta donec exspirent; et exempla tutelae donec intra nonaginta dies substituantur.",
     "account.deletion.when": "Omnia statim delentur, simul ac confirmas.",
     "account.deletion.done": "Ratio tua deleta est. Gratias tibi, quod cum Via Fidei orasti.",
   },
@@ -584,9 +584,9 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Maaari mong burahin anumang oras ang iyong Via Fidei account, kasama ang lahat ng laman nito.",
     "account.deletion.howHeading": "Paano ito buburahin",
     "account.deletion.appSteps":
-      "Sa Via Fidei app sa iPhone, iPad o Android: buksan ang Profile, pumunta sa Pamamahala ng account, piliin ang Burahin ang account, kumpirmahin, at i-type ang iyong password.",
+      "Sa Via Fidei app sa iPhone, iPad o Android: buksan ang “Profile”, pumunta sa “Pamamahala ng account”, piliin ang “Burahin ang account”, kumpirmahin, at i-type ang iyong password.",
     "account.deletion.webSteps":
-      "Sa website na ito: mag-log in, buksan ang Settings mula sa iyong profile, at sa ilalim ng Burahin ang account, i-type ang iyong password para kumpirmahin.",
+      "Sa website na ito: mag-log in, buksan ang “Settings” mula sa iyong profile, at sa ilalim ng “Burahin ang account”, i-type ang iyong password para kumpirmahin.",
     "account.deletion.cantSignIn":
       "Kung hindi ka makapag-log in, i-reset muna ang iyong password mula sa pahina ng pag-log in, saka burahin ang account.",
     "account.deletion.signedInCta": "Pumunta sa Settings",
@@ -595,7 +595,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.what":
       "Ang iyong account kasama ang iyong pangalan at email address, ang mga entry sa iyong talaarawan, mga layunin at milestone, rekord ng sunod-sunod na panalangin, mga paborito, mga naka-save na pagbasa, mga setting at larawan sa profile, lahat ng device kung saan ka naka-log in, at ang iyong mga pag-uusap sa suporta ng Via Fidei.",
     "account.deletion.kept":
-      "Ang natitira lamang ay ang itinatago ng Kasunduan ng Via Fidei (seksiyon 37) sa takdang panahon: isang tala, na walang pangalan o email address mo, na may account na binura; ang mga tala ng pagtanggap mo sa Kasunduan, sa loob ng 5 taon; ang mga tala ng handog, sa loob ng 7 taon; ang mga tala sa seguridad at log hanggang mag-expire; at ang mga backup na kopya hanggang mapalitan, sa loob ng 90 araw.",
+      "Ang natitira lamang ay ang itinatago sa takdang panahon ayon sa Patakaran sa Privacy (seksiyon 37): isang tala, na walang pangalan o email address mo, na may account na binura; ang mga tala ng pagtanggap mo sa Mga Tuntunin at Kundisyon, sa loob ng 5 taon; ang mga tala ng handog, sa loob ng 7 taon; ang mga tala sa seguridad at log hanggang mag-expire; at ang mga backup na kopya hanggang mapalitan, sa loob ng 90 araw.",
     "account.deletion.when": "Agad na mabubura ang lahat, sa sandaling kumpirmahin mo.",
     "account.deletion.done":
       "Nabura na ang iyong account. Salamat sa pagdarasal kasama ang Via Fidei.",
@@ -645,9 +645,9 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Bạn có thể xóa tài khoản Via Fidei cùng mọi thứ trong đó bất cứ lúc nào.",
     "account.deletion.howHeading": "Cách xóa",
     "account.deletion.appSteps":
-      "Trong ứng dụng Via Fidei trên iPhone, iPad hoặc Android: mở Hồ sơ, vào Quản lý tài khoản, chọn Xóa tài khoản, xác nhận, rồi nhập mật khẩu.",
+      "Trong ứng dụng Via Fidei trên iPhone, iPad hoặc Android: mở “Hồ sơ”, vào “Quản lý tài khoản”, chọn “Xóa tài khoản”, xác nhận, rồi nhập mật khẩu.",
     "account.deletion.webSteps":
-      "Trên trang web này: đăng nhập, mở Cài đặt từ hồ sơ của bạn, và tại mục Xóa tài khoản, nhập mật khẩu để xác nhận.",
+      "Trên trang web này: đăng nhập, mở “Cài đặt” từ hồ sơ của bạn, và tại mục “Xóa tài khoản”, nhập mật khẩu để xác nhận.",
     "account.deletion.cantSignIn":
       "Nếu bạn không đăng nhập được, trước hết hãy đặt lại mật khẩu từ trang đăng nhập, rồi xóa tài khoản.",
     "account.deletion.signedInCta": "Đến Cài đặt",
@@ -656,7 +656,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.what":
       "Tài khoản của bạn cùng tên và địa chỉ email, các trang nhật ký, mục tiêu và cột mốc, chuỗi cầu nguyện, mục yêu thích, bài đọc đã lưu, cài đặt và ảnh hồ sơ, mọi thiết bị bạn đang đăng nhập, và các cuộc trao đổi của bạn với bộ phận hỗ trợ của Via Fidei.",
     "account.deletion.kept":
-      "Chỉ còn lại những gì Thỏa thuận Via Fidei (mục 37) lưu giữ trong một thời hạn nhất định: một ghi nhận, không kèm tên hay địa chỉ email của bạn, rằng một tài khoản đã bị xóa; hồ sơ bạn chấp nhận Thỏa thuận, trong 5 năm; hồ sơ dâng tặng, trong 7 năm; hồ sơ bảo mật và nhật ký cho đến khi hết hạn; và các bản sao lưu cho đến khi được thay thế, trong vòng 90 ngày.",
+      "Chỉ còn lại những gì Chính sách quyền riêng tư (mục 37) lưu giữ trong một thời hạn nhất định: một ghi nhận, không kèm tên hay địa chỉ email của bạn, rằng một tài khoản đã bị xóa; hồ sơ bạn chấp nhận Điều khoản và Điều kiện, trong 5 năm; hồ sơ dâng tặng, trong 7 năm; hồ sơ bảo mật và nhật ký cho đến khi hết hạn; và các bản sao lưu cho đến khi được thay thế, trong vòng 90 ngày.",
     "account.deletion.when": "Mọi thứ bị xóa ngay khi bạn xác nhận.",
     "account.deletion.done":
       "Tài khoản của bạn đã được xóa. Cảm ơn bạn đã cầu nguyện cùng Via Fidei.",
@@ -705,9 +705,9 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.lede": "언제든지 Via Fidei 계정과 그 안의 모든 것을 삭제할 수 있습니다.",
     "account.deletion.howHeading": "삭제 방법",
     "account.deletion.appSteps":
-      "iPhone, iPad 또는 Android의 Via Fidei 앱에서: 프로필을 열고 계정 관리로 가서 계정 삭제를 선택하고, 확인한 다음 비밀번호를 입력하세요.",
+      "iPhone, iPad 또는 Android의 Via Fidei 앱에서: ‘프로필’을 열고 ‘계정 관리’로 가서 ‘계정 삭제’를 선택하고, 확인한 다음 비밀번호를 입력하세요.",
     "account.deletion.webSteps":
-      "이 웹사이트에서: 로그인한 뒤 프로필에서 설정을 열고, 계정 삭제 아래에 확인을 위해 비밀번호를 입력하세요.",
+      "이 웹사이트에서: 로그인한 뒤 프로필에서 ‘설정’을 열고, ‘계정 삭제’ 아래에 확인을 위해 비밀번호를 입력하세요.",
     "account.deletion.cantSignIn":
       "로그인할 수 없다면 먼저 로그인 페이지에서 비밀번호를 재설정한 다음 계정을 삭제하세요.",
     "account.deletion.signedInCta": "설정으로 이동",
@@ -716,7 +716,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.what":
       "이름과 이메일 주소가 담긴 계정, 일기 항목, 목표와 이정표, 연속 기도 기록, 즐겨찾기, 저장한 독서, 설정과 프로필 사진, 로그인되어 있는 모든 기기, 그리고 Via Fidei 고객 지원과의 대화입니다.",
     "account.deletion.kept":
-      "Via Fidei 약관(제37조)이 정한 기간 동안 보관하는 것만 남습니다. 이름이나 이메일 주소 없이 계정이 삭제되었다는 기록, 약관 동의 기록(5년), 후원 기록(7년), 보안 기록과 로그(기한이 지날 때까지), 백업 사본(90일 안에 교체될 때까지)입니다.",
+      "개인정보 처리방침(제37조)이 정한 기간 동안 보관하는 것만 남습니다. 이름이나 이메일 주소 없이 계정이 삭제되었다는 기록, 약관 동의 기록(5년), 후원 기록(7년), 보안 기록과 로그(기한이 지날 때까지), 백업 사본(90일 안에 교체될 때까지)입니다.",
     "account.deletion.when": "확인하는 즉시 모든 것이 삭제됩니다.",
     "account.deletion.done": "계정이 삭제되었습니다. Via Fidei와 함께 기도해 주셔서 감사합니다.",
   },
@@ -764,14 +764,14 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "在 iPhone、iPad 或 Android 上的 Via Fidei 应用中：打开“个人资料”，进入“账户管理”，选择“删除账户”，确认后输入密码。",
     "account.deletion.webSteps":
       "在本网站上：登录后，从您的个人资料中打开“设置”，在“删除账户”下输入密码以确认。",
-    "account.deletion.cantSignIn": "如果您无法登录，请先在登录页面重设密码，然后再删除账户。",
+    "account.deletion.cantSignIn": "如果您无法登录，请先在登录页面重置密码，然后再删除账户。",
     "account.deletion.signedInCta": "前往设置",
     "account.deletion.signInCta": "登录以删除账户",
     "account.deletion.whatHeading": "将删除的内容",
     "account.deletion.what":
       "包含您姓名和电子邮件地址的账户、您的日记、目标和里程碑、连续祈祷记录、收藏、已保存的读经、设置和头像、您登录的所有设备，以及您与 Via Fidei 客服的对话。",
     "account.deletion.kept":
-      "只保留 Via Fidei 协议（第 37 条）规定在一定期限内保存的内容：一条不含您姓名和电子邮件地址、记录某个账户已被删除的记录；您接受协议的记录，保存 5 年；奉献记录，保存 7 年；安全记录和日志，保存至到期；以及备份副本，保存至被替换（90 天内）。",
+      "只保留隐私政策（第 37 条）规定在一定期限内保存的内容：一条不含您姓名和电子邮件地址、记录某个账户已被删除的记录；您接受条款和条件的记录，保存 5 年；奉献记录，保存 7 年；安全记录和日志，保存至到期；以及备份副本，保存至被替换（90 天内）。",
     "account.deletion.when": "您一确认，所有内容即被立即删除。",
     "account.deletion.done": "您的账户已删除。感谢您与 Via Fidei 一同祈祷。",
   },

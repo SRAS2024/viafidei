@@ -23,7 +23,7 @@ const en: Dict = {
   "sources.previous": "Previous page",
   "sources.next": "Next page",
   "sources.empty": "No sources begin with this letter.",
-  "sources.licence": "Licence: {licence}",
+  "sources.licence": "License: {licence}",
   "sources.licence.public-domain": "Public domain",
   "sources.licence.cc0": "CC0 1.0, no rights reserved",
   "sources.licence.cc-by-sa-4": "CC BY-SA 4.0",
@@ -295,7 +295,7 @@ const la: Dict = {
   "sources.for.back": "Redi ad: {title}",
   "sources.role.quoted": "Textus ex hoc fonte citatus.",
   "sources.role.adapted":
-    "Textus ex hoc fonte aptatus, a redactoribus Viae Fidei aliis verbis scriptus.",
+    "Textus ex hoc fonte aptatus, a redactoribus Via Fidei aliis verbis scriptus.",
   "sources.role.facts": "Res et indicia.",
   "sources.role.location": "Data loci et inscriptionis.",
   "sources.article": "Articulus: {title}",
@@ -350,9 +350,9 @@ const tl: Dict = {
 const vi: Dict = {
   "sources.title": "Nguồn tài liệu",
   "sources.metaDescription":
-    "Mọi sách, tuyển tập văn kiện của Giáo Hội, trang web và bộ dữ liệu mà Via Fidei dựa vào.",
+    "Mọi sách, tuyển tập văn kiện của Giáo hội, trang web và bộ dữ liệu mà Via Fidei dựa vào.",
   "sources.lede":
-    "Mọi sách, tuyển tập văn kiện của Giáo Hội, trang web và bộ dữ liệu mà Via Fidei dựa vào, theo thứ tự chữ cái.",
+    "Mọi sách, tuyển tập văn kiện của Giáo hội, trang web và bộ dữ liệu mà Via Fidei dựa vào, theo thứ tự chữ cái.",
   "sources.pages": "Các trang",
   "sources.previous": "Trang trước",
   "sources.next": "Trang sau",

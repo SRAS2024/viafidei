@@ -58,12 +58,12 @@ export const fr: Dict = {
   "nav.novenas": "Neuvaines",
   "auth.signIn": "Connexion",
   "auth.register": "Créer un compte",
-  "auth.email": "Courriel",
+  "auth.email": "Adresse e-mail",
   "auth.password": "Mot de passe",
   "auth.passwordConfirm": "Confirmer le mot de passe",
   "auth.firstName": "Prénom",
   "auth.lastName": "Nom",
-  "auth.invalid": "Courriel ou mot de passe incorrect.",
+  "auth.invalid": "Adresse e-mail ou mot de passe incorrect.",
   "auth.adminNotice":
     "Cette connexion est réservée aux membres. Les administrateurs doivent utiliser le portail dédié.",
   "parishes.distanceAway": "À {distance}",
@@ -229,7 +229,7 @@ export const fr: Dict = {
   "admin.signOut": "Déconnexion",
   "admin.welcomeLine": "Vous êtes connecté en tant qu'administrateur.",
   "auth.error.retry":
-    "Votre compte n'a pas été créé. Saisissez de nouveau votre mot de passe dans les deux champs de mot de passe, puis sélectionnez {button}.",
+    "Votre compte n'a pas été créé. Saisissez de nouveau votre mot de passe dans les deux champs de mot de passe, puis sélectionnez « {button} ».",
   "auth.error.dailyLimit":
     "Aucun autre compte ne peut être créé aujourd'hui. Veuillez réessayer demain.",
   "auth.leaveEmpty": "Laissez ce champ vide.",
@@ -247,7 +247,7 @@ export const fr: Dict = {
   "profile.journal.bodyTooLong":
     "Cette entrée compte {count} caractères et la limite est de {max}. Raccourcissez-la, puis enregistrez de nouveau. Rien n’a été perdu.",
   "profile.journal.signedOut":
-    "Vous avez été déconnecté, donc ceci n’a pas été enregistré. Votre texte est toujours ici. Connectez-vous dans un nouvel onglet, puis revenez enregistrer.",
+    "Votre session a pris fin : ceci n’a pas été enregistré. Votre texte est toujours ici. Connectez-vous dans un nouvel onglet, puis revenez enregistrer.",
   "profile.journal.logInNewTab": "Se connecter (s’ouvre dans un nouvel onglet)",
   "profile.journal.rateLimited":
     "Trop d’enregistrements en peu de temps, donc ceci n’a pas été enregistré. Votre texte est toujours ici. Attendez une minute, puis enregistrez de nouveau.",
@@ -704,8 +704,7 @@ export const fr: Dict = {
   "litanies.title": "Litanies",
   "litanies.subtitle":
     "Les litanies de l'Église, invocations et réponses soutenues : des litanies des saints aux litanies de Lorette et du Sacré-Cœur.",
-  "litanies.empty":
-    "Les litanies apparaîtront ici au fur et à mesure de leur approbation et de leur publication par l'Admin Worker.",
+  "litanies.empty": "Les litanies apparaîtront ici dès leur publication.",
   "prayers.save": "Enregistrer dans mes prières",
   "prayers.saved": "Enregistrée",
   "prayers.print": "Imprimer",
@@ -743,9 +742,9 @@ export const fr: Dict = {
   "search.group.spiritualLife": "Vie spirituelle",
   "auth.forgot.notFound": "Aucun compte trouvé.",
   "auth.forgot.rateLimited":
-    "Trop de tentatives de réinitialisation du mot de passe. Veuillez réessayer dans {minutes} minute(s).",
+    "Trop de tentatives de réinitialisation du mot de passe. Veuillez réessayer dans {minutes} min.",
   "auth.forgot.deliveryFailed":
-    "Nous n'avons pas pu envoyer l'e-mail de réinitialisation. Le service d'e-mail n'est peut-être pas correctement configuré. Veuillez contacter l'assistance ou consulter la page de diagnostic de l'administration.",
+    "Nous n’avons pas pu envoyer l’e-mail de réinitialisation. Réessayez plus tard ou contactez l’assistance.",
   "auth.forgot.backToLogin": "Retour à la connexion",
   "auth.reset.title": "Réinitialiser le mot de passe",
   "auth.reset.subtitle": "Choisissez un nouveau mot de passe pour votre compte.",
@@ -985,7 +984,11 @@ export const fr: Dict = {
   // The prayer library's fourteen categories and the history timeline's themes, by
   // value, as the website's filters and cards and the apps' chips show them.
   "prayers.category.marian": "Mariale",
+  "prayers.category.christ": "Centrée sur le Christ",
   "prayers.category.angelic": "Angélique",
+  "prayers.category.sacramental": "Sacramentelle",
+  "prayers.category.seasonal": "Temps liturgiques",
+  "prayers.category.daily": "Quotidienne",
   "prayers.category.eucharistic": "Eucharistique",
   "prayers.category.trinitarian": "Trinitaire",
   "prayers.category.act": "Actes",

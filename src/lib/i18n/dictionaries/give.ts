@@ -96,7 +96,8 @@ const es: Dict = {
     "Se han intentado demasiados donativos desde aquí. Inténtalo de nuevo más tarde.",
   "give.error.paused": "Los donativos están en pausa por un rato. Inténtalo de nuevo más tarde.",
   "give.error.unavailable": "Algo salió mal. Vuelve a cargar la página e inténtalo de nuevo.",
-  "give.error.offline": "No se pudo enviar tu donativo. Revisa tu conexión e inténtalo de nuevo.",
+  "give.error.offline":
+    "No se pudo enviar tu donativo. Comprueba tu conexión e inténtalo de nuevo.",
   "give.error.form": "Completa los datos del pago.",
   "give.thanks.title": "Gracias",
   "give.thanks.body":
@@ -159,7 +160,7 @@ const fr: Dict = {
   "give.thanks.processing":
     "Votre don de {amount} est en cours de traitement. Si vous avez indiqué une adresse e-mail, Stripe vous y enverra votre reçu une fois terminé.",
   "give.thanks.unknown":
-    "Ce don n’a pas pu être confirmé. Si vous avez été débité, votre reçu arrivera par e-mail ; sinon, veuillez réessayer.",
+    "Ce don n’a pas pu être confirmé. Si votre carte a été débitée, votre reçu arrivera par e-mail ; sinon, veuillez réessayer.",
   "give.thanks.again": "Retour à la page des dons",
   "give.thanks.home": "Aller à la page d’accueil",
 };
@@ -240,8 +241,8 @@ const de: Dict = {
   "give.card.brands":
     "Akzeptierte Karten: Visa, Mastercard, American Express, Discover, Diners Club, JCB und UnionPay",
   "give.submit": "{total} spenden",
-  "give.processing": "Ihre Spende wird verarbeitet…",
-  "give.loading": "Das sichere Zahlungsformular wird geladen…",
+  "give.processing": "Ihre Spende wird verarbeitet …",
+  "give.loading": "Das sichere Zahlungsformular wird geladen …",
   "give.notDeductible": "Spenden sind nicht steuerlich absetzbar.",
   "give.needsScript":
     "Zum Spenden wird JavaScript benötigt, das in diesem Browser ausgeschaltet ist. Bitte schalten Sie es ein und laden Sie diese Seite neu.",
@@ -275,23 +276,23 @@ const de: Dict = {
 
 const pt: Dict = {
   "give.title": "Doar",
-  "give.metaDescription": "Apoie a Via Fidei, um recurso gratuito mantido apenas por doações.",
+  "give.metaDescription": "Apoie o Via Fidei, um recurso gratuito mantido apenas por doações.",
   "give.heading": "Apoie a nossa missão",
   "give.message":
-    "Agradecemos por você considerar apoiar a nossa missão. A Via Fidei é um recurso gratuito para todos e, por isso, é mantida apenas por doações.",
+    "Agradecemos por você considerar apoiar a nossa missão. O Via Fidei é um recurso gratuito para todos e, por isso, é mantido apenas por doações.",
   "give.amount.legend": "Escolha um valor em dólares americanos",
   "give.amount.other": "Outro valor",
   "give.amount.otherLabel": "Outro valor, em dólares americanos",
   "give.amount.hint": "Qualquer valor de {min} a {max}.",
-  "give.fee.label": "Adicionar {fee} para que a Via Fidei receba os seus {gift} completos",
+  "give.fee.label": "Adicionar {fee} para que o Via Fidei receba os seus {gift} completos",
   "give.fee.labelPending":
-    "Adicionar a taxa do cartão para que a Via Fidei receba a sua doação completa",
+    "Adicionar a taxa do cartão para que o Via Fidei receba a sua doação completa",
   "give.fee.notice":
-    "As taxas de processamento do cartão são adicionadas automaticamente à sua doação para que a Via Fidei receba o valor completo.",
+    "As taxas de processamento do cartão são adicionadas automaticamente à sua doação para que o Via Fidei receba o valor completo.",
   "give.fee.remove": "Remover",
   "give.total": "Total: {total}",
   "give.email.label": "E-mail para o seu recibo (opcional)",
-  "give.email.hint": "A Stripe envia o recibo para este endereço. A Via Fidei não o guarda.",
+  "give.email.hint": "A Stripe envia o recibo para este endereço. O Via Fidei não o guarda.",
   "give.wallets.label": "Apple Pay ou Google Pay",
   "give.card.heading": "Ou pague com cartão",
   "give.card.brands":
@@ -315,12 +316,12 @@ const pt: Dict = {
   "give.error.form": "Preencha os dados do pagamento.",
   "give.thanks.title": "Obrigado",
   "give.thanks.body":
-    "Recebemos a sua doação de {amount} para a Via Fidei. Obrigado por apoiar a nossa missão.",
+    "Recebemos a sua doação de {amount} para o Via Fidei. Agradecemos o seu apoio à nossa missão.",
   "give.thanks.receipt": "Se você informou um e-mail, a Stripe enviará o recibo para ele.",
   "give.thanks.processing":
     "A sua doação de {amount} está sendo processada. Se você informou um e-mail, a Stripe enviará o recibo para ele quando terminar.",
   "give.thanks.unknown":
-    "Não foi possível confirmar esta doação. Se você foi cobrado, o recibo chegará por e-mail; caso contrário, tente novamente.",
+    "Não foi possível confirmar esta doação. Se houve cobrança, o recibo chegará por e-mail; caso contrário, tente novamente.",
   "give.thanks.again": "Voltar à página de doações",
   "give.thanks.home": "Ir para a página inicial",
 };
@@ -409,7 +410,7 @@ const la: Dict = {
   "give.error.rate": "Nimis multa dona hinc temptata sunt. Postea iterum conare.",
   "give.error.paused": "Dona paulisper suspensa sunt. Postea iterum conare.",
   "give.error.unavailable": "Aliquid perperam evenit. Paginam renova et iterum conare.",
-  "give.error.offline": "Donum tuum mitti non potuit. Conexionem inspice et iterum conare.",
+  "give.error.offline": "Donum tuum mitti non potuit. Conexum tuum inspice et iterum conare.",
   "give.error.form": "Data solutionis comple.",
   "give.thanks.title": "Gratias tibi",
   "give.thanks.body":
@@ -476,7 +477,7 @@ const tl: Dict = {
   "give.thanks.unknown":
     "Hindi makumpirma ang donasyong ito. Kung nasingil ka, darating ang resibo sa email; kung hindi, pakisubukang muli.",
   "give.thanks.again": "Bumalik sa pahina ng pagbibigay",
-  "give.thanks.home": "Pumunta sa home page",
+  "give.thanks.home": "Pumunta sa pangunahing pahina",
 };
 
 const vi: Dict = {

@@ -624,22 +624,22 @@ describe("ParishLocator — asking the device", () => {
       "iPhone Safari",
       UA.iphoneSafari,
       [
-        "Open Settings › Privacy & Security › Location Services, make sure it's on, then tap Safari Websites and choose While Using the App.",
-        "In Safari, tap aA in the address bar › Website Settings › Location, and choose Ask or Allow.",
+        "Open Settings › Privacy & Security › Location Services, make sure it's on, then tap “Safari Websites” and choose “While Using the App”.",
+        "In Safari, tap “aA” in the address bar › Website Settings › Location, and choose “Ask” or “Allow”.",
       ],
     ],
     [
       "iPhone Chrome",
       UA.iphoneChrome,
       [
-        "Open Settings › Privacy & Security › Location Services, make sure it's on, then tap the browser or app you're using and choose While Using the App.",
+        "Open Settings › Privacy & Security › Location Services, make sure it's on, then tap the browser or app you're using and choose “While Using the App”.",
       ],
     ],
     [
       "Android",
       UA.android,
       [
-        "Tap the icon to the left of the web address › Permissions › Location, and choose Allow.",
+        "Tap the icon to the left of the web address › Permissions › Location, and choose “Allow”.",
         "Make sure Location is turned on in your phone's quick settings.",
       ],
     ],
@@ -656,7 +656,7 @@ describe("ParishLocator — asking the device", () => {
       "Safari on a Mac",
       UA.macSafari,
       [
-        "In Safari, choose Safari › Settings › Websites › Location, and set this site to Ask or Allow.",
+        "In Safari, choose Safari › Settings › Websites › Location, and set this site to “Ask” or “Allow”.",
         expect.stringContaining("System Settings › Privacy & Security › Location Services"),
       ],
     ],

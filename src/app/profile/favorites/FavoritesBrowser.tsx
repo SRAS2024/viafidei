@@ -56,7 +56,7 @@ const DEFAULT_LABELS = {
   remove: "Remove",
   cancel: "Cancel",
   removeTitle: "Remove saved item",
-  removeBody: 'Remove "{name}" from your saved items?',
+  removeBody: "Remove “{name}” from your saved items?",
   removeFailed: "Could not remove that favorite. Please try again.",
   /** "{count} favorites", in each plural form the reader's language has. */
   counts: { one: "{count} favorite", other: "{count} favorites" } as Record<string, string>,
@@ -64,7 +64,7 @@ const DEFAULT_LABELS = {
   /** Every type with a Favorite control is named, parishes and novenas included: left out,
       they would read as things that cannot be favorited. */
   empty:
-    "You have not favorited anything yet. Press Favorite on any prayer, saint, devotion, apparition, novena or parish to keep it here.",
+    "You have not favorited anything yet. Press “Favorite” on any prayer, saint, devotion, apparition, novena or parish to keep it here.",
   emptyFilter: "No favorites of this type.",
 };
 

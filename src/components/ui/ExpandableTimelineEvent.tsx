@@ -18,7 +18,7 @@ type Props = {
   current?: boolean;
   /** DOM id, so a link can land on this event. */
   id?: string;
-  /** What a screen reader hears after a link that opens a new tab, in the page's language. */
+  /** What a screen reader hears after a link that opens in a new tab, in the page's language. */
   newTabLabel?: string;
 };
 
