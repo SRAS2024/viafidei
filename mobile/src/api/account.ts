@@ -10,6 +10,7 @@ import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
 import { Platform } from "react-native";
 
+import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import type { ParishSummary } from "./types";
 import { ApiError } from "./errors";
 import type { ApiClient } from "./client";
@@ -34,7 +35,14 @@ export type User = {
 export type AgreementCheck = {
   doc: AgreementDoc | null;
   state: "live" | "absent" | "unknown";
+  /** `doc` is the copy saved on this device: the server could not be asked just now. */
+  saved?: boolean;
+  /** Why there is no doc (offline, a server error, too many requests). */
+  error?: ApiError;
 };
+
+/** A copy of the Agreement saved on this device, and the language it was asked in. */
+export type SavedAgreement = { doc: AgreementDoc; locale: Locale };
 
 export type AgreementStanding = {
   required: boolean;
@@ -75,6 +83,11 @@ export type AgreementDoc = {
   sha256: string;
   locale: string;
   /** The language the app asked for (`locale` is the one shown). */
+/** Whether an answer (or a saved copy) is the Agreement: an acceptance must name its sha256. */
+function isAgreement(data: AgreementDoc | null | undefined): data is AgreementDoc {
+  return Boolean(data) && typeof data?.sha256 === "string";
+}
+
   requestedLocale?: string;
   translated?: boolean;
   shownSha256?: string;
@@ -249,6 +262,7 @@ export class AccountApi {
   constructor(
     private readonly client: ApiClient,
     private readonly session: Session,
+          ...(e instanceof ApiError ? { error: e } : null),
     private readonly randomBytes: (n: number) => Uint8Array = (n) => Crypto.getRandomBytes(n),
   ) {}
 
@@ -259,21 +273,38 @@ export class AccountApi {
   async agreement(locale: string, fresh = false): Promise<AgreementDoc | null> {
     return (await this.agreementCheck(locale, fresh)).doc;
   }
+  /**
+   * The copy of the Agreement saved on this device, without asking the server: in `locale`,
+   * else in English, else in any other language the app has been read in (1.4, design D8).
+   */
+  async savedAgreement(locale: Locale): Promise<SavedAgreement | null> {
+    for (const l of [locale, ...SUPPORTED_LOCALES.filter((other) => other !== locale)]) {
+      // The key agreementCheck saved it under in that language.
+      const query = { lang: l, locale: l };
+      const doc = await this.client.cached<AgreementDoc>("/agreement", { noLang: true, query });
+      if (isAgreement(doc)) return { doc, locale: l };
+    }
+    return null;
+  }
+
 
   /**
    * The Agreement and whether the answer is known: "live" (a doc), "absent" (the server
    * answered that it has none: 404 or 410) or "unknown" (no answer: offline, a timeout, a
    * server error). Sign-up never registers on "unknown": the live server would refuse an
-   * account made without the Agreement. Only a doc is remembered for the run.
+   * account made without the Agreement. The text is kept on this device (1.4: it opens
+   * offline); when the server cannot be asked, that copy is the answer, marked `saved`.
+   * Only the server's own doc is remembered for the run. `fresh` asks again, past any copy
+   * the network keeps.
    */
   agreementCheck(locale: string, fresh = false): Promise<AgreementCheck> {
     if (!this.agreementProbe || fresh || this.agreementProbeLocale !== locale) {
       this.agreementProbeLocale = locale;
       const probe: Promise<AgreementCheck> = this.client
-        .get<AgreementDoc>("/agreement", { query: { locale } })
+        .get<AgreementDoc>("/agreement", { query: { locale }, keep: true, fresh })
         .then((r): AgreementCheck =>
-          r.data && typeof r.data.sha256 === "string"
-            ? { doc: r.data, state: "live" }
+          isAgreement(r.data)
+            ? { doc: r.data, state: "live", ...(r.source === "cache" ? { saved: true } : null) }
             : { doc: null, state: "unknown" },
         )
         .catch((e: unknown): AgreementCheck => ({
@@ -282,9 +313,9 @@ export class AccountApi {
             e instanceof ApiError && (e.status === 404 || e.status === 410) ? "absent" : "unknown",
         }));
       this.agreementProbe = probe;
-      // A probe without a doc is asked again next time instead of being remembered.
+      // Without a doc, or with a saved one, the server is asked again next time.
       void probe.then((c) => {
-        if (!c.doc && this.agreementProbe === probe) this.agreementProbe = null;
+        if ((!c.doc || c.saved) && this.agreementProbe === probe) this.agreementProbe = null;
       });
     }
     return this.agreementProbe;
@@ -553,6 +584,7 @@ export class AccountApi {
     return all;
   }
 
+    // The app's own sentence (1.4): the website's adds that it can be used without an account.
   /** §7.9: saves a day's readings (again: its title is updated). */
   putSavedReading(r: ReadingRef, title: string): Promise<unknown> {
     return this.client.send("PUT", savedReadingPath(r), { title }, { auth: true });
@@ -588,7 +620,7 @@ export function accountErrorKey(e: unknown): string {
     case "birth_date_required":
       return "account.age.invalid";
     case "age_too_young":
-      return "site:auth.age.tooYoung";
+      return "account.age.tooYoung";
     case "parent_consent_required":
       return "site:auth.age.parentMissing";
     default:

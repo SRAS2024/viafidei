@@ -11,9 +11,7 @@ import { useDownloads } from "@/offline/downloads";
 import { Group, GroupRow } from "@/profile/Group";
 import { ErasePrayerStreakRow } from "@/profile/PrayerStreak";
 import { AppearancePanel, AudioPanel, ChurchPanel, LanguagePanel } from "@/profile/Settings";
-import { AGREEMENT_URL, openExternal } from "@/routes/links";
 import { useNav } from "@/routes/nav";
-import { useAgreementDoc } from "@/screens/AgreementBlock";
 import { VerifyResend } from "@/screens/VerifyResend";
 import { useAccount, type AccountState } from "@/store/account";
 import { layout, space } from "@/theme/tokens";
@@ -34,8 +32,8 @@ type Member = NonNullable<AccountState["user"]>;
 /**
  * Profile settings (1.4, design D3): the settings that stood at the bottom of Profile, on their
  * own page, slid in from the right with the Back arrow. From the top: any notice (an unverified
- * email, with Enter the 6-digit code and Resend; an Agreement to accept), then the website's
- * settings page in its order (Language and Prayer language, Appearance, Audio, Account
+ * email, with Enter the 6-digit code and Resend; a new version of the terms to agree to), then the
+ * website's settings page in its order (Language and Prayer language, Appearance, Audio, Account
  * management, Your Church) with the app's own (Downloads for offline, Help & about, the prayer
  * streak's erase row), over the app's name and version. Signed out (the moment before the
  * landing takes over) it shows what works without an account.
@@ -59,7 +57,7 @@ export default function ProfileSettingsScreen() {
         {user ? <AccountManagement user={user} /> : null}
         <ChurchPanel />
         <Downloads />
-        <HelpAndAbout signedIn={user !== null} />
+        <HelpAndAbout />
         <ErasePrayerStreakRow />
       </View>
       <About />
@@ -77,10 +75,8 @@ function AccountNotices({ user }: { user: Member }) {
   const t = useT();
   const router = useNav();
   const held = useAccount((a) => a.agreementRequired);
-  const { doc } = useAgreementDoc();
-  const heldDoc = held ? doc : null;
   const unverified = !user.emailVerified;
-  if (!unverified && !heldDoc) return null;
+  if (!unverified && !held) return null;
   return (
     <View
       style={[SETTINGS_COLUMN, { gap: space.close, paddingBottom: space.card }]}
@@ -108,12 +104,13 @@ function AccountNotices({ user }: { user: Member }) {
           }
         />
       ) : null}
-      {heldDoc ? (
+      {held ? (
         <Notice
           text={t("account.agreementHeld")}
+          testID="account-agreement-notice"
           action={
             <Button
-              label={heldDoc.screen.title}
+              label={t("terms.title")}
               onPress={() => router.push("/account/agreement")}
               testID="account-agreement-held"
             />
@@ -124,22 +121,7 @@ function AccountNotices({ user }: { user: Member }) {
   );
 }
 
-/** The Agreement: in the app once loaded; until then (offline) the website's page. */
-function AgreementRow() {
-  const t = useT();
-  const router = useNav();
-  const { doc } = useAgreementDoc();
-  return (
-    <GroupRow
-      testID="agreement-row"
-      title={t("profile.agreement")}
-      external={!doc}
-      onPress={() => (doc ? router.push("/account/agreement-text") : openExternal(AGREEMENT_URL))}
-    />
-  );
-}
-
-/** The website's Account panel (name, password, email, the Agreement, Delete account last). */
+/** The website's Account panel (name, password, email, Delete account last). */
 function AccountManagement({ user }: { user: Member }) {
   const t = useT();
   const router = useNav();
@@ -165,7 +147,6 @@ function AccountManagement({ user }: { user: Member }) {
         value={user.emailVerified ? t("profile.email.verified") : t("profile.email.notVerified")}
         onPress={user.emailVerified ? undefined : () => router.push("/account/verify-email")}
       />
-      <AgreementRow />
       <GroupRow
         testID="delete-row"
         title={t("site:account.delete.heading")}
@@ -197,7 +178,7 @@ function Downloads() {
   );
 }
 
-function HelpAndAbout({ signedIn }: { signedIn: boolean }) {
+function HelpAndAbout() {
   const t = useT();
   const router = useNav();
   return (
@@ -220,8 +201,6 @@ function HelpAndAbout({ signedIn }: { signedIn: boolean }) {
           })
         }
       />
-      {/* Signed in, the Agreement sits under Account management; signed out, here. */}
-      {signedIn ? null : <AgreementRow />}
       <GroupRow
         testID="sources-row"
         title={t("site:sources.title")}

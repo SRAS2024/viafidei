@@ -63,6 +63,22 @@ it("revalidates with the ETag and reuses the saved copy on 304", async () => {
   expect(second).toEqual({ data: { v: 1 }, source: "revalidated", stale: false });
 });
 
+it("asked fresh: past the copies the network keeps, the saved one still offered for a 304", async () => {
+  const { client, calls } = setup([
+    response(200, { v: 1 }, { ETag: '"v1"' }),
+    response(304),
+    response(200, { v: 2 }, { ETag: '"v2"' }),
+  ]);
+  await client.get("/agreement");
+  expect(headerOf(calls[0], "Cache-Control")).toBeUndefined();
+  const same = await client.get<{ v: number }>("/agreement", { fresh: true });
+  expect(headerOf(calls[1], "Cache-Control")).toBe("no-cache");
+  expect(headerOf(calls[1], "If-None-Match")).toBe('"v1"');
+  expect(same.data.v).toBe(1);
+  const newer = await client.get<{ v: number }>("/agreement", { fresh: true });
+  expect(newer).toEqual({ data: { v: 2 }, source: "network", stale: false });
+});
+
 it("serves the saved copy, marked stale, when the network is gone", async () => {
   const { client } = setup([
     response(200, { v: 1 }),

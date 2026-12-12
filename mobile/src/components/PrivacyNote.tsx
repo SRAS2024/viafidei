@@ -1,15 +1,14 @@
 import { Focusable } from "@/components/Focusable";
 import { Text } from "@/components/Text";
-import { useT } from "@/i18n";
-import { openExternal, PRIVACY_URL } from "@/routes/links";
+import { useNav } from "@/routes/nav";
 import { useTheme } from "@/theme";
 
 /**
- * The website's privacy line under a form (`.vf-form-note` with its link to /privacy, on the
- * register and support forms), drawn as the website draws it: a faint sentence whose last
- * words are the link. One stop for the screen reader, named by the whole sentence (the drawn
- * words, so Voice Control finds it), that opens the privacy policy in the browser. On Create
- * account it is the way to the privacy policy before any account exists (App Review 5.1.1).
+ * The website's privacy line under its support form (`.vf-form-note` with its link to
+ * /privacy), drawn as the website draws it: a faint sentence whose last words are the link. One
+ * stop for the screen reader, named by the whole sentence (the drawn words, so Voice Control
+ * finds it), that opens the app's own Privacy Policy over the form (1.4): what was typed stays,
+ * and the cursor comes back to the line.
  */
 export function PrivacyNote({
   before,
@@ -22,15 +21,14 @@ export function PrivacyNote({
   after: string;
   testID?: string;
 }) {
-  const t = useT();
+  const router = useNav();
   const { minTarget } = useTheme();
   return (
     <Focusable
       testID={testID}
       accessibilityRole="link"
       accessibilityLabel={`${before}${link}${after}`.trim()}
-      accessibilityHint={t("common.opensBrowser")}
-      onPress={() => openExternal(PRIVACY_URL)}
+      onPress={() => router.push("/account/privacy")}
       style={{ minHeight: minTarget, justifyContent: "center" }}
     >
       <Text variant="meta" tone="faint">
