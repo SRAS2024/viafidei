@@ -107,13 +107,13 @@ export type DeleteAccountOutcome =
 
 /**
  * Delete a member's account and everything that is theirs, at once: the profile and
- * its settings, journal entries, goals and their checklists, milestones, favorites,
- * every website and app sign-in, reset and verification links (all `onDelete:
- * Cascade` from User), a profile photo nobody else uses, the member's name, address
- * and connection details in the audit log, and their Via Fidei support conversations
- * (queued with the deletion, then sent). A record that an account was deleted, by its id alone,
- * is kept, and so are the account's Agreement records, marked deleted so they are
- * purged 5 years later (Agreement section 37).
+ * its settings, journal entries, goals and their checklists, milestones, the days they
+ * prayed (their prayer streak), favorites, saved readings, every website and app sign-in,
+ * reset and verification links (all `onDelete: Cascade` from User), a profile photo nobody
+ * else uses, the member's name, address and connection details in the audit log, and their
+ * Via Fidei support conversations (queued with the deletion, then sent). A record that an
+ * account was deleted, by its id alone, is kept, and so are the account's Agreement
+ * records, marked deleted so they are purged 5 years later (Agreement section 37).
  */
 export async function deleteAccount(input: {
   userId: string;

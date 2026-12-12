@@ -126,7 +126,7 @@ test("delete account: a dialog that opens on Cancel, then the account is gone", 
   await expect(form).toMatchAriaSnapshot(`
     - form "Delete account":
       - heading "Delete account" [level=3]
-      - paragraph: /erases your journal, goals, milestones, favorites, settings and support conversations/
+      - paragraph: /erases your journal, goals, milestones, prayer streak, favorites, saved readings, settings and support conversations/
       - text: Type your password to confirm
       - textbox "Type your password to confirm"
       - button "Delete my account"
@@ -172,7 +172,7 @@ test("the public account-deletion page explains how, what and when", async ({ pa
         - link "Forgot password?":
           - /url: /forgot-password
         - heading "What is deleted" [level=2]
-        - paragraph: /journal entries, goals and milestones/
+        - paragraph: /journal entries, goals and milestones, prayer streak, favorites, saved readings/
         - paragraph: /What remains is only what the Via Fidei Agreement/
         - paragraph: /at once/
   `);

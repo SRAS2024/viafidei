@@ -1132,6 +1132,9 @@ describe("the apps' account API (real DB)", () => {
         title: "Second Sunday of Advent",
       },
     });
+    await prisma.userPrayerDay.create({
+      data: { userId, date: new Date("2026-12-11T00:00:00Z") },
+    });
     const wrong = await meDelete(
       call("/api/v1/me", { method: "DELETE", token: access, body: { currentPassword: PASSWORD } }),
     );
@@ -1150,6 +1153,7 @@ describe("the apps' account API (real DB)", () => {
     for (const count of [
       prisma.journalEntry.count({ where: { userId } }),
       prisma.userSavedReading.count({ where: { userId } }),
+      prisma.userPrayerDay.count({ where: { userId } }),
       prisma.goal.count({ where: { userId } }),
       prisma.userSavedContent.count({ where: { userId } }),
       prisma.appSession.count({ where: { userId } }),

@@ -1438,11 +1438,12 @@ it silently.
 
 `DELETE /me` (and the website's Settings → Account → Delete account) erases at once: the
 account with the name and email address, journal entries, goals and their checklists,
-milestones, favorites, saved readings, settings and profile photo, set on the website or in an app (unless
-another account uses the same image), every app and website session, outstanding reset and
-verification links, the member's name, address and connection details in the audit log, and
-the member's Via Fidei support conversations (on the Averentium support desk). Only a record
-that an account was deleted, by its id, is kept. The public explanation, required by Google
+milestones, the days prayed (the prayer streak, §7.10), favorites, saved readings, settings and
+profile photo, set on the website or in an app (unless another account uses the same image),
+every app and website session, outstanding reset and verification links, the member's name,
+address and connection details in the audit log, and the member's Via Fidei support
+conversations (on the Averentium support desk). Only a record that an account was deleted, by
+its id, is kept. The public explanation, required by Google
 Play, is `https://etviafidei.com/account-deletion`; apps lead there as that page and the
 Agreement (sections 16(a) and 38) say: Profile, Account management, Delete account, confirm,
 password.

@@ -12,8 +12,10 @@ import type { Dict } from "./types";
  * each language has exactly the categories its grammar uses, and the phrase carries its
  * own preposition, so the number agrees with it ("na 1 minutę", "na 5 minut").
  *
- * The apps' path to deletion is named here ("Settings, Account, Delete account"); the
- * apps must use the same words for those screens.
+ * The apps' path to deletion is named here (Profile, Account management, Delete account);
+ * the apps must use the same words for those screens. What deletion erases is listed in
+ * two places, "account.delete.body" and "account.deletion.what": a new kind of record a
+ * member keeps (eraseAccountRecords) is added to both, in every language.
  */
 export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
   en: {
@@ -33,7 +35,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.rateLimited": "Too many attempts. Please wait a few minutes, then try again.",
     "account.delete.heading": "Delete account",
     "account.delete.body":
-      "Deleting your account erases your journal, goals, milestones, favorites, settings and support conversations at once, and logs you out everywhere. It cannot be undone.",
+      "Deleting your account erases your journal, goals, milestones, prayer streak, favorites, saved readings, settings and support conversations at once, and logs you out everywhere. It cannot be undone.",
     "account.delete.password": "Type your password to confirm",
     "account.delete.submit": "Delete my account",
     "account.delete.confirmTitle": "Delete your account?",
@@ -55,7 +57,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Log in to delete your account",
     "account.deletion.whatHeading": "What is deleted",
     "account.deletion.what":
-      "Your account with your name and email address, your journal entries, goals and milestones, favorites, settings and profile photo, every device you are logged in on, and your Via Fidei support conversations.",
+      "Your account with your name and email address, your journal entries, goals and milestones, prayer streak, favorites, saved readings, settings and profile photo, every device you are logged in on, and your Via Fidei support conversations.",
     "account.deletion.kept":
       "What remains is only what the Via Fidei Agreement (section 37) keeps for a set time: a record, without your name or email address, that an account was deleted; your records of accepting the Agreement, for 5 years; gift records, for 7 years; security records and logs until they expire; and backup copies until they are replaced, within 90 days.",
     "account.deletion.when": "Everything is deleted at once, as soon as you confirm.",
@@ -81,7 +83,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Demasiados intentos. Espera unos minutos y vuelve a intentarlo, por favor.",
     "account.delete.heading": "Eliminar la cuenta",
     "account.delete.body":
-      "Al eliminar tu cuenta se borran de inmediato tu diario, tus metas, tus hitos, tus favoritos, tus ajustes y tus conversaciones con el servicio de ayuda, y se cierra tu sesión en todas partes. No se puede deshacer.",
+      "Al eliminar tu cuenta se borran de inmediato tu diario, tus metas, tus hitos, tu racha de oración, tus favoritos, tus lecturas guardadas, tus ajustes y tus conversaciones con el servicio de ayuda, y se cierra tu sesión en todas partes. No se puede deshacer.",
     "account.delete.password": "Escribe tu contraseña para confirmar",
     "account.delete.submit": "Eliminar mi cuenta",
     "account.delete.confirmTitle": "¿Eliminar tu cuenta?",
@@ -103,7 +105,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Inicia sesión para eliminar tu cuenta",
     "account.deletion.whatHeading": "Qué se elimina",
     "account.deletion.what":
-      "Tu cuenta con tu nombre y tu dirección de correo electrónico, las entradas de tu diario, tus metas e hitos, tus favoritos, tus ajustes y tu foto de perfil, todos los dispositivos en los que tienes la sesión iniciada y tus conversaciones con el servicio de ayuda de Via Fidei.",
+      "Tu cuenta con tu nombre y tu dirección de correo electrónico, las entradas de tu diario, tus metas e hitos, tu racha de oración, tus favoritos, tus lecturas guardadas, tus ajustes y tu foto de perfil, todos los dispositivos en los que tienes la sesión iniciada y tus conversaciones con el servicio de ayuda de Via Fidei.",
     "account.deletion.kept":
       "Solo queda lo que el Acuerdo de Via Fidei (sección 37) conserva durante un tiempo fijo: un registro, sin tu nombre ni tu correo electrónico, de que se eliminó una cuenta; tus registros de aceptación del Acuerdo, durante 5 años; los registros de donativos, durante 7 años; los registros de seguridad y los registros técnicos hasta que caducan; y las copias de seguridad hasta que se sustituyen, en un plazo de 90 días.",
     "account.deletion.when": "Todo se elimina de inmediato, en cuanto lo confirmas.",
@@ -129,7 +131,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Trop de tentatives. Veuillez patienter quelques minutes, puis réessayer.",
     "account.delete.heading": "Supprimer le compte",
     "account.delete.body":
-      "Supprimer votre compte efface aussitôt votre journal, vos objectifs, vos étapes, vos favoris, vos paramètres et vos échanges avec l’assistance, et vous déconnecte partout. Cette action est irréversible.",
+      "Supprimer votre compte efface aussitôt votre journal, vos objectifs, vos étapes, votre série de prières, vos favoris, vos lectures enregistrées, vos paramètres et vos échanges avec l’assistance, et vous déconnecte partout. Cette action est irréversible.",
     "account.delete.password": "Saisissez votre mot de passe pour confirmer",
     "account.delete.submit": "Supprimer mon compte",
     "account.delete.confirmTitle": "Supprimer votre compte ?",
@@ -152,7 +154,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Se connecter pour supprimer le compte",
     "account.deletion.whatHeading": "Ce qui est supprimé",
     "account.deletion.what":
-      "Votre compte avec votre nom et votre adresse e-mail, les entrées de votre journal, vos objectifs et vos étapes, vos favoris, vos paramètres et votre photo de profil, tous les appareils sur lesquels vous êtes connecté, et vos échanges avec l’assistance de Via Fidei.",
+      "Votre compte avec votre nom et votre adresse e-mail, les entrées de votre journal, vos objectifs et vos étapes, votre série de prières, vos favoris, vos lectures enregistrées, vos paramètres et votre photo de profil, tous les appareils sur lesquels vous êtes connecté, et vos échanges avec l’assistance de Via Fidei.",
     "account.deletion.kept":
       "Il ne reste que ce que l’Accord Via Fidei (section 37) conserve pour une durée fixée : une mention, sans votre nom ni votre adresse e-mail, qu’un compte a été supprimé ; vos preuves d’acceptation de l’Accord, pendant 5 ans ; les traces des dons, pendant 7 ans ; les journaux et traces de sécurité jusqu’à leur expiration ; et les copies de sauvegarde jusqu’à leur remplacement, sous 90 jours.",
     "account.deletion.when": "Tout est supprimé aussitôt, dès que vous confirmez.",
@@ -177,7 +179,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.rateLimited": "Troppi tentativi. Attendi qualche minuto, poi riprova.",
     "account.delete.heading": "Elimina l’account",
     "account.delete.body":
-      "Eliminando l’account si cancellano subito il diario, gli obiettivi, i traguardi, i preferiti, le impostazioni e le conversazioni con l’assistenza, e vieni disconnesso ovunque. Non si può annullare.",
+      "Eliminando l’account si cancellano subito il diario, gli obiettivi, i traguardi, la serie di preghiera, i preferiti, le letture salvate, le impostazioni e le conversazioni con l’assistenza, e vieni disconnesso ovunque. Non si può annullare.",
     "account.delete.password": "Scrivi la password per confermare",
     "account.delete.submit": "Elimina il mio account",
     "account.delete.confirmTitle": "Eliminare l’account?",
@@ -200,7 +202,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Accedi per eliminare l’account",
     "account.deletion.whatHeading": "Che cosa viene eliminato",
     "account.deletion.what":
-      "Il tuo account con il nome e l’indirizzo email, le pagine del diario, gli obiettivi e i traguardi, i preferiti, le impostazioni e la foto del profilo, tutti i dispositivi su cui hai effettuato l’accesso e le conversazioni con l’assistenza di Via Fidei.",
+      "Il tuo account con il nome e l’indirizzo email, le pagine del diario, gli obiettivi e i traguardi, la serie di preghiera, i preferiti, le letture salvate, le impostazioni e la foto del profilo, tutti i dispositivi su cui hai effettuato l’accesso e le conversazioni con l’assistenza di Via Fidei.",
     "account.deletion.kept":
       "Resta solo ciò che l’Accordo Via Fidei (sezione 37) conserva per un tempo stabilito: una nota, senza il tuo nome né il tuo indirizzo email, che un account è stato eliminato; le registrazioni della tua accettazione dell’Accordo, per 5 anni; le registrazioni delle offerte, per 7 anni; i registri di sicurezza e i log fino alla loro scadenza; e le copie di backup finché non vengono sostituite, entro 90 giorni.",
     "account.deletion.when": "Tutto viene eliminato subito, appena confermi.",
@@ -226,7 +228,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Zu viele Versuche. Bitte warten Sie einige Minuten und versuchen Sie es dann erneut.",
     "account.delete.heading": "Konto löschen",
     "account.delete.body":
-      "Wenn Sie Ihr Konto löschen, werden Ihr Tagebuch, Ihre Ziele, Meilensteine, Favoriten, Einstellungen und Ihre Gespräche mit dem Support sofort gelöscht, und Sie werden überall abgemeldet. Das lässt sich nicht rückgängig machen.",
+      "Wenn Sie Ihr Konto löschen, werden Ihr Tagebuch, Ihre Ziele und Meilensteine, Ihre Gebetsserie, Ihre Favoriten, gespeicherten Lesungen und Einstellungen sowie Ihre Gespräche mit dem Support sofort gelöscht, und Sie werden überall abgemeldet. Das lässt sich nicht rückgängig machen.",
     "account.delete.password": "Geben Sie zur Bestätigung Ihr Passwort ein",
     "account.delete.submit": "Mein Konto löschen",
     "account.delete.confirmTitle": "Konto löschen?",
@@ -248,7 +250,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Anmelden, um das Konto zu löschen",
     "account.deletion.whatHeading": "Was gelöscht wird",
     "account.deletion.what":
-      "Ihr Konto mit Ihrem Namen und Ihrer E-Mail-Adresse, Ihre Tagebucheinträge, Ziele und Meilensteine, Favoriten, Einstellungen und Ihr Profilbild, alle Geräte, auf denen Sie angemeldet sind, und Ihre Gespräche mit dem Support von Via Fidei.",
+      "Ihr Konto mit Ihrem Namen und Ihrer E-Mail-Adresse, Ihre Tagebucheinträge, Ziele und Meilensteine, Ihre Gebetsserie, Ihre Favoriten, gespeicherten Lesungen und Einstellungen, Ihr Profilbild, alle Geräte, auf denen Sie angemeldet sind, und Ihre Gespräche mit dem Support von Via Fidei.",
     "account.deletion.kept":
       "Es bleibt nur, was die Via-Fidei-Vereinbarung (Abschnitt 37) für eine bestimmte Zeit aufbewahrt: ein Vermerk ohne Ihren Namen und Ihre E-Mail-Adresse, dass ein Konto gelöscht wurde; Ihre Nachweise der Zustimmung zur Vereinbarung, 5 Jahre lang; Spendenaufzeichnungen, 7 Jahre lang; Sicherheitsaufzeichnungen und Protokolle bis zu ihrem Ablauf; und Sicherungskopien, bis sie ersetzt werden, innerhalb von 90 Tagen.",
     "account.deletion.when": "Alles wird sofort gelöscht, sobald Sie bestätigen.",
@@ -275,7 +277,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Tentativas demais. Aguarde alguns minutos e tente novamente, por favor.",
     "account.delete.heading": "Excluir a conta",
     "account.delete.body":
-      "Ao excluir sua conta, seu diário, suas metas, seus marcos, seus favoritos, suas configurações e suas conversas com o suporte são apagados imediatamente, e você é desconectado em todos os lugares. Não é possível desfazer.",
+      "Ao excluir sua conta, seu diário, suas metas, seus marcos, sua sequência de oração, seus favoritos, suas leituras salvas, suas configurações e suas conversas com o suporte são apagados imediatamente, e você é desconectado em todos os lugares. Não é possível desfazer.",
     "account.delete.password": "Digite sua senha para confirmar",
     "account.delete.submit": "Excluir minha conta",
     "account.delete.confirmTitle": "Excluir sua conta?",
@@ -297,7 +299,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Entre para excluir sua conta",
     "account.deletion.whatHeading": "O que é excluído",
     "account.deletion.what":
-      "Sua conta com seu nome e seu endereço de e-mail, as anotações do seu diário, suas metas e marcos, seus favoritos, suas configurações e sua foto de perfil, todos os dispositivos em que você está conectado e suas conversas com o suporte do Via Fidei.",
+      "Sua conta com seu nome e seu endereço de e-mail, as anotações do seu diário, suas metas e marcos, sua sequência de oração, seus favoritos, suas leituras salvas, suas configurações e sua foto de perfil, todos os dispositivos em que você está conectado e suas conversas com o suporte do Via Fidei.",
     "account.deletion.kept":
       "Resta apenas o que o Acordo Via Fidei (seção 37) guarda por um prazo definido: um registro, sem seu nome nem seu e-mail, de que uma conta foi excluída; seus registros de aceitação do Acordo, por 5 anos; os registros de doações, por 7 anos; os registros de segurança e os logs até expirarem; e as cópias de segurança até serem substituídas, em até 90 dias.",
     "account.deletion.when": "Tudo é excluído imediatamente, assim que você confirma.",
@@ -322,7 +324,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.rateLimited": "Zbyt wiele prób. Odczekaj kilka minut i spróbuj ponownie.",
     "account.delete.heading": "Usuń konto",
     "account.delete.body":
-      "Usunięcie konta od razu kasuje Twój dziennik, cele, kamienie milowe, ulubione, ustawienia i rozmowy z pomocą techniczną oraz wylogowuje Cię wszędzie. Tego nie można cofnąć.",
+      "Usunięcie konta od razu kasuje Twój dziennik, cele, kamienie milowe, serię modlitwy, ulubione, zapisane czytania, ustawienia i rozmowy z pomocą techniczną oraz wylogowuje Cię wszędzie. Tego nie można cofnąć.",
     "account.delete.password": "Wpisz hasło, aby potwierdzić",
     "account.delete.submit": "Usuń moje konto",
     "account.delete.confirmTitle": "Usunąć konto?",
@@ -344,7 +346,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Zaloguj się, aby usunąć konto",
     "account.deletion.whatHeading": "Co zostaje usunięte",
     "account.deletion.what":
-      "Twoje konto z imieniem, nazwiskiem i adresem e-mail, wpisy w dzienniku, cele i kamienie milowe, ulubione, ustawienia i zdjęcie profilowe, wszystkie urządzenia, na których jesteś zalogowany, oraz rozmowy z pomocą techniczną Via Fidei.",
+      "Twoje konto z imieniem, nazwiskiem i adresem e-mail, wpisy w dzienniku, cele i kamienie milowe, seria modlitwy, ulubione, zapisane czytania, ustawienia i zdjęcie profilowe, wszystkie urządzenia, na których jesteś zalogowany, oraz rozmowy z pomocą techniczną Via Fidei.",
     "account.deletion.kept":
       "Pozostaje tylko to, co Umowa Via Fidei (punkt 37) przechowuje przez określony czas: zapis, bez Twojego imienia i adresu e-mail, że usunięto konto; zapisy akceptacji Umowy przez 5 lat; zapisy darowizn przez 7 lat; zapisy bezpieczeństwa i logi do czasu ich wygaśnięcia; oraz kopie zapasowe do czasu ich zastąpienia, w ciągu 90 dni.",
     "account.deletion.when": "Wszystko zostaje usunięte od razu, gdy tylko potwierdzisz.",
@@ -369,7 +371,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Nimis saepe temptatum est. Paucis minutis exspecta, deinde iterum tempta.",
     "account.delete.heading": "Rationem dele",
     "account.delete.body":
-      "Ratione deleta, commentarii, proposita, gradus, praedilecta, optiones et colloquia cum auxilio statim delentur, et ubique exis. Hoc revocari non potest.",
+      "Ratione deleta, commentarii, proposita, gradus, series orationum, praedilecta, lectiones servatae, optiones et colloquia cum auxilio statim delentur, et ubique exis. Hoc revocari non potest.",
     "account.delete.password": "Tesseram tuam scribe ut confirmes",
     "account.delete.submit": "Rationem meam dele",
     "account.delete.confirmTitle": "Rationemne tuam delere vis?",
@@ -391,7 +393,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Intra ut rationem deleas",
     "account.deletion.whatHeading": "Quae delentur",
     "account.deletion.what":
-      "Ratio tua cum nomine et inscriptione electronica, commentarii, proposita et gradus, praedilecta, optiones et imago tua, omnia instrumenta in quibus intus es, et colloquia tua cum auxilio Via Fidei.",
+      "Ratio tua cum nomine et inscriptione electronica, commentarii, proposita et gradus, series orationum, praedilecta, lectiones servatae, optiones et imago tua, omnia instrumenta in quibus intus es, et colloquia tua cum auxilio Via Fidei.",
     "account.deletion.kept":
       "Manet tantum quod Pactum Via Fidei (sectio 37) ad tempus definitum servat: nota, sine nomine et inscriptione tua, rationem deletam esse; testimonia assensus tui Pacto, per quinque annos; testimonia donorum, per septem annos; testimonia securitatis et acta donec exspirent; et exempla tutelae donec intra nonaginta dies substituantur.",
     "account.deletion.when": "Omnia statim delentur, simul ac confirmas.",
@@ -415,7 +417,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.rateLimited": "Napakaraming pagsubok. Maghintay ng ilang minuto, saka subukang muli.",
     "account.delete.heading": "Burahin ang account",
     "account.delete.body":
-      "Kapag binura mo ang iyong account, agad na mabubura ang iyong journal, mga layunin, mga milestone, mga paborito, mga setting at mga pag-uusap sa suporta, at mala-log out ka saanman. Hindi na ito maibabalik.",
+      "Kapag binura mo ang iyong account, agad na mabubura ang iyong journal, mga layunin, mga milestone, rekord ng sunod-sunod na panalangin, mga paborito, mga naka-save na pagbasa, mga setting at mga pag-uusap sa suporta, at mala-log out ka saanman. Hindi na ito maibabalik.",
     "account.delete.password": "I-type ang iyong password para kumpirmahin",
     "account.delete.submit": "Burahin ang aking account",
     "account.delete.confirmTitle": "Burahin ang iyong account?",
@@ -438,7 +440,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Mag-log in para burahin ang iyong account",
     "account.deletion.whatHeading": "Ano ang mabubura",
     "account.deletion.what":
-      "Ang iyong account kasama ang iyong pangalan at email address, ang mga entry sa iyong journal, mga layunin at milestone, mga paborito, mga setting at larawan sa profile, lahat ng device kung saan ka naka-log in, at ang iyong mga pag-uusap sa suporta ng Via Fidei.",
+      "Ang iyong account kasama ang iyong pangalan at email address, ang mga entry sa iyong journal, mga layunin at milestone, rekord ng sunod-sunod na panalangin, mga paborito, mga naka-save na pagbasa, mga setting at larawan sa profile, lahat ng device kung saan ka naka-log in, at ang iyong mga pag-uusap sa suporta ng Via Fidei.",
     "account.deletion.kept":
       "Ang natitira lamang ay ang itinatago ng Kasunduan ng Via Fidei (seksiyon 37) sa takdang panahon: isang tala, na walang pangalan o email address mo, na may account na binura; ang mga tala ng pagtanggap mo sa Kasunduan, sa loob ng 5 taon; ang mga tala ng handog, sa loob ng 7 taon; ang mga tala sa seguridad at log hanggang mag-expire; at ang mga backup na kopya hanggang mapalitan, sa loob ng 90 araw.",
     "account.deletion.when": "Agad na mabubura ang lahat, sa sandaling kumpirmahin mo.",
@@ -461,7 +463,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.rateLimited": "Bạn đã thử quá nhiều lần. Vui lòng đợi vài phút rồi thử lại.",
     "account.delete.heading": "Xóa tài khoản",
     "account.delete.body":
-      "Xóa tài khoản sẽ xóa ngay nhật ký, mục tiêu, cột mốc, mục yêu thích, cài đặt và các cuộc trao đổi với bộ phận hỗ trợ của bạn, đồng thời đăng xuất bạn ở mọi nơi. Không thể hoàn tác.",
+      "Xóa tài khoản sẽ xóa ngay nhật ký, mục tiêu, cột mốc, chuỗi cầu nguyện, mục yêu thích, bài đọc đã lưu, cài đặt và các cuộc trao đổi với bộ phận hỗ trợ của bạn, đồng thời đăng xuất bạn ở mọi nơi. Không thể hoàn tác.",
     "account.delete.password": "Nhập mật khẩu để xác nhận",
     "account.delete.submit": "Xóa tài khoản của tôi",
     "account.delete.confirmTitle": "Xóa tài khoản của bạn?",
@@ -483,7 +485,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "Đăng nhập để xóa tài khoản",
     "account.deletion.whatHeading": "Những gì bị xóa",
     "account.deletion.what":
-      "Tài khoản của bạn cùng tên và địa chỉ email, các trang nhật ký, mục tiêu và cột mốc, mục yêu thích, cài đặt và ảnh hồ sơ, mọi thiết bị bạn đang đăng nhập, và các cuộc trao đổi của bạn với bộ phận hỗ trợ của Via Fidei.",
+      "Tài khoản của bạn cùng tên và địa chỉ email, các trang nhật ký, mục tiêu và cột mốc, chuỗi cầu nguyện, mục yêu thích, bài đọc đã lưu, cài đặt và ảnh hồ sơ, mọi thiết bị bạn đang đăng nhập, và các cuộc trao đổi của bạn với bộ phận hỗ trợ của Via Fidei.",
     "account.deletion.kept":
       "Chỉ còn lại những gì Thỏa thuận Via Fidei (mục 37) lưu giữ trong một thời hạn nhất định: một ghi nhận, không kèm tên hay địa chỉ email của bạn, rằng một tài khoản đã bị xóa; hồ sơ bạn chấp nhận Thỏa thuận, trong 5 năm; hồ sơ dâng tặng, trong 7 năm; hồ sơ bảo mật và nhật ký cho đến khi hết hạn; và các bản sao lưu cho đến khi được thay thế, trong vòng 90 ngày.",
     "account.deletion.when": "Mọi thứ bị xóa ngay khi bạn xác nhận.",
@@ -506,7 +508,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.rateLimited": "시도 횟수가 너무 많습니다. 몇 분 기다린 후 다시 시도해 주세요.",
     "account.delete.heading": "계정 삭제",
     "account.delete.body":
-      "계정을 삭제하면 일기, 목표, 이정표, 즐겨찾기, 설정, 고객 지원 대화가 즉시 지워지고 모든 곳에서 로그아웃됩니다. 되돌릴 수 없습니다.",
+      "계정을 삭제하면 일기, 목표, 이정표, 연속 기도 기록, 즐겨찾기, 저장한 독서, 설정, 고객 지원 대화가 즉시 지워지고 모든 곳에서 로그아웃됩니다. 되돌릴 수 없습니다.",
     "account.delete.password": "확인을 위해 비밀번호를 입력하세요",
     "account.delete.submit": "내 계정 삭제",
     "account.delete.confirmTitle": "계정을 삭제하시겠습니까?",
@@ -526,7 +528,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "로그인하여 계정 삭제",
     "account.deletion.whatHeading": "삭제되는 항목",
     "account.deletion.what":
-      "이름과 이메일 주소가 담긴 계정, 일기 항목, 목표와 이정표, 즐겨찾기, 설정과 프로필 사진, 로그인되어 있는 모든 기기, 그리고 Via Fidei 고객 지원과의 대화입니다.",
+      "이름과 이메일 주소가 담긴 계정, 일기 항목, 목표와 이정표, 연속 기도 기록, 즐겨찾기, 저장한 독서, 설정과 프로필 사진, 로그인되어 있는 모든 기기, 그리고 Via Fidei 고객 지원과의 대화입니다.",
     "account.deletion.kept":
       "Via Fidei 약관(제37조)이 정한 기간 동안 보관하는 것만 남습니다. 이름이나 이메일 주소 없이 계정이 삭제되었다는 기록, 약관 동의 기록(5년), 후원 기록(7년), 보안 기록과 로그(기한이 지날 때까지), 백업 사본(90일 안에 교체될 때까지)입니다.",
     "account.deletion.when": "확인하는 즉시 모든 것이 삭제됩니다.",
@@ -547,7 +549,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.rateLimited": "尝试次数过多，请等待几分钟后再试。",
     "account.delete.heading": "删除账户",
     "account.delete.body":
-      "删除账户后，您的日记、目标、里程碑、收藏、设置以及与客服的对话将立即清除，并在所有地方退出登录。此操作无法撤销。",
+      "删除账户后，您的日记、目标、里程碑、连续祈祷记录、收藏、已保存的读经、设置以及与客服的对话将立即清除，并在所有地方退出登录。此操作无法撤销。",
     "account.delete.password": "请输入密码以确认",
     "account.delete.submit": "删除我的账户",
     "account.delete.confirmTitle": "要删除您的账户吗？",
@@ -566,7 +568,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.deletion.signInCta": "登录以删除账户",
     "account.deletion.whatHeading": "将删除的内容",
     "account.deletion.what":
-      "包含您姓名和电子邮件地址的账户、您的日记、目标和里程碑、收藏、设置和头像、您登录的所有设备，以及您与 Via Fidei 客服的对话。",
+      "包含您姓名和电子邮件地址的账户、您的日记、目标和里程碑、连续祈祷记录、收藏、已保存的读经、设置和头像、您登录的所有设备，以及您与 Via Fidei 客服的对话。",
     "account.deletion.kept":
       "只保留 Via Fidei 协议（第 37 条）规定在一定期限内保存的内容：一条不含您姓名和电子邮件地址、记录某个账户已被删除的记录；您接受协议的记录，保存 5 年；奉献记录，保存 7 年；安全记录和日志，保存至到期；以及备份副本，保存至被替换（90 天内）。",
     "account.deletion.when": "您一确认，所有内容即被立即删除。",
