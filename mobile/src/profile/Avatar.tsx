@@ -9,7 +9,6 @@ import {
   View,
   type AccessibilityActionEvent,
 } from "react-native";
-import * as Network from "expo-network";
 
 import { announce } from "@/a11y";
 import { removeProfilePhoto, setProfilePhoto } from "@/account";
@@ -17,7 +16,8 @@ import { Focusable, ListRow, Notice, Sheet, Text } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { Glyph } from "@/parish/glyphs";
-import { heldForAgreement } from "@/sync/account";
+import { onlineNow } from "@/parish/online";
+import { saidElsewhere } from "@/sync/account";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 import { initialsOf, photoErrorKey, pickSquarePhoto } from "./photo";
@@ -29,20 +29,10 @@ type Member = {
   photoUrl?: string | null;
 };
 
-/** A photo can be set only while the device is online (refused with the offline notice). */
-async function online(): Promise<boolean> {
-  try {
-    const state = await Network.getNetworkStateAsync();
-    return state.isConnected !== false && state.isInternetReachable !== false;
-  } catch {
-    return true;
-  }
-}
-
 /**
- * Choosing and removing the photo (DESIGN-1.1 §5.3): busy while it saves, "Saving photo…"
- * then "Photo saved" said at once (nothing moved), a Notice for a refusal (the old photo
- * stays), the Agreement shown when the account is held.
+ * Choosing and removing the photo (DESIGN-1.1 §5.3): only while the device is online; busy
+ * while it saves, "Saving photo…" then "Photo saved" said at once (nothing moved), a Notice for
+ * a refusal (the old photo stays), the Agreement shown when the account is held.
  */
 export function usePhotoActions() {
   const t = useT();
@@ -52,7 +42,7 @@ export function usePhotoActions() {
 
   const run = async (work: () => Promise<void>, done: string) => {
     if (busyRef.current) return;
-    if (!(await online())) {
+    if (!(await onlineNow())) {
       haptics.error();
       setError(t("account.offline"));
       return;
@@ -65,7 +55,7 @@ export function usePhotoActions() {
       haptics.success();
       announce(done);
     } catch (e) {
-      if (!heldForAgreement(e)) {
+      if (!saidElsewhere(e)) {
         haptics.error();
         setError(t(photoErrorKey(e)));
       }
@@ -77,7 +67,7 @@ export function usePhotoActions() {
 
   const choose = async () => {
     if (busyRef.current) return;
-    if (!(await online())) {
+    if (!(await onlineNow())) {
       haptics.error();
       setError(t("account.offline"));
       return;

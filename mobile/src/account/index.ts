@@ -7,8 +7,9 @@ import * as Notifications from "expo-notifications";
 import { getAccountApi, getSession, setOnSignedOut } from "@/api";
 import type { AgreementConsent, AgreementDoc, BirthAnswer, User } from "@/api/account";
 import { ApiError } from "@/api/errors";
-import { deviceLocaleTags } from "@/i18n";
+import { deviceLocaleTags, type MessageKey } from "@/i18n";
 import { resolveLocale } from "@/i18n/locales";
+import { setFarewell } from "@/onboarding/farewell";
 import { useAccount } from "@/store/account";
 import { favoriteKey, useFavorites } from "@/store/favorites";
 import { forgetJournals } from "@/store/journals";
@@ -27,12 +28,32 @@ import {
 export const locale = () => resolveLocale(useSettings.getState().locale, deviceLocaleTags());
 
 /**
+ * What the landing says when this phone forgets the account (src/onboarding/farewell.ts): the
+ * line of what the member asked for, null when the page that asked says it itself. While it
+ * is undefined nobody here asked: the server ended the login (the member logged out of every
+ * device or changed the password on another one, or it ran out), and the landing says that.
+ */
+let parting: MessageKey | null | undefined;
+
+/** Runs something that may end with this phone forgetting the account, and with what words. */
+async function partingWith<T>(line: MessageKey | null, work: () => Promise<T>): Promise<T> {
+  parting = line;
+  try {
+    return await work();
+  } finally {
+    parting = undefined;
+  }
+}
+
+/**
  * Signed out (by the member, or by the server ending the session). The account's favorites
  * and parish stay on the phone, as signing out says, and the phone remembers whose they
  * are, so that a different account signing in here never receives them (handOver).
  */
 function forgetAccountHere(): void {
   const user = useAccount.getState().user;
+  // Before the account goes, so the landing has it from its first frame.
+  if (user) setFarewell(parting === undefined ? "account.loginEnded" : parting);
   useAccount.getState().clear();
   // Saved readings are the account's only: they leave the phone with it (1.3).
   forgetSavedReadings();
@@ -94,7 +115,7 @@ export async function bootAccount(): Promise<void> {
   booted = true;
   const api = getAccountApi();
   setAccountApi(api);
-  setOnSignedOut(forgetAccountHere);
+  setOnSignedOut(loginEnded);
   if (!(await getSession().signedIn())) {
     if (useAccount.getState().user) forgetAccountHere();
     return;
@@ -112,6 +133,13 @@ export async function bootAccount(): Promise<void> {
   startAccountSync();
 }
 
+/** Somebody signs in here: what was the last member's, or about the last login, goes first. */
+function newLogin(userId: string): void {
+  loginStands();
+  unanswered.password = null;
+  handOver(userId);
+}
+
 export type SignInResult = { agreement: AgreementDoc | null };
 
 /** Signs in; `agreement` is the doc to show when the account must accept it in the app. */
@@ -120,7 +148,7 @@ export async function signIn(email: string, password: string): Promise<SignInRes
   const doc = await api.agreement(locale());
   const res = await api.login(email.trim(), password, Boolean(doc));
   const required = Boolean(doc) && (res.agreement ? res.agreement.required : true);
-  handOver(res.user.id);
+  newLogin(res.user.id);
   useAccount.getState().setUser(res.user, { required });
   if (!required) syncNow();
   startAccountSync();
@@ -139,7 +167,7 @@ export async function signUp(input: {
 }): Promise<{ verificationEmailSent: boolean | null }> {
   const api = getAccountApi();
   const res = await api.register({ ...input, email: input.email.trim(), language: locale() });
-  handOver(res.user.id);
+  newLogin(res.user.id);
   useAccount.getState().setUser(res.user, null);
   // The new account starts from this phone: its settings are saved to it, not replaced by
   // the new account's defaults.
@@ -234,14 +262,106 @@ export function consentFor(doc: AgreementDoc): AgreementConsent {
 
 /**
  * Signs out. The phone forgets the account whatever the server answers, so the sign-in wall
- * (src/onboarding/gate.ts) brings the landing back at once.
+ * (src/onboarding/gate.ts) brings the landing back at once. `line`: what the landing then says;
+ * without one, the page that asked says it.
  */
-export async function signOut(): Promise<void> {
-  try {
-    await getAccountApi().logout();
-  } finally {
-    forgetAccountHere();
+export function signOut(line: MessageKey | null = null): Promise<void> {
+  return partingWith(line, async () => {
+    try {
+      await getAccountApi().logout();
+    } finally {
+      forgetAccountHere();
+    }
+  });
+}
+
+/** The server said that this login is over (not a 401 about something else, a password). */
+function loginIsOver(e: unknown): boolean {
+  return e instanceof ApiError && e.status === 401 && e.reason !== "wrong_password";
+}
+
+/**
+ * Requests of which no answer came back, by the member they were for: the server may have done
+ * what they asked all the same. Trying again is right; what the server then says (the login is
+ * over, the old password is wrong) was made so by the first try. In memory only.
+ */
+const unanswered = {
+  logoutAll: null as string | null,
+  deletion: null as string | null,
+  password: null as string | null,
+};
+
+/** A login of this account begins, or answers: neither of these had ended it. */
+function loginStands(): void {
+  unanswered.logoutAll = unanswered.deletion = null;
+}
+
+function mayHaveWorked(e: unknown): boolean {
+  if (!(e instanceof ApiError)) return true;
+  return !e.notSent && (e.code === "offline" || e.status >= 500);
+}
+
+/** Someone else has signed in here since the member `id` asked: the answer changes nothing here. */
+function someoneElseIsHere(id: string | null): boolean {
+  const now = useAccount.getState().user?.id ?? null;
+  return now !== null && now !== id;
+}
+
+/**
+ * A login found ended after a deletion whose answer was lost: a deletion ends every login, so
+ * it most likely worked. What was the member's on this phone goes, as the page said, and the
+ * landing says how to make sure. False: no deletion is in question.
+ */
+async function deletedAfterAll(id: string | null): Promise<boolean> {
+  if (id === null || unanswered.deletion !== id) return false;
+  const cleared = clearAccountDataHere();
+  setFarewell("account.deletedLikely");
+  await cleared;
+  return true;
+}
+
+/**
+ * The login here is over: the server refused it, or one of the actions below ended it. Found
+ * refused while something else was asked, it is explained by an earlier try whose answer was
+ * lost, if there was one; one of the actions below says itself what it means.
+ */
+function loginEnded(): void {
+  const id = useAccount.getState().user?.id ?? null;
+  if (parting !== undefined || id === null) return forgetAccountHere();
+  if (unanswered.deletion === id) {
+    void deletedAfterAll(id);
+    return;
   }
+  forgetAccountHere();
+  if (unanswered.logoutAll === id) setFarewell("account.everywhere.done");
+}
+
+/**
+ * Logs out of every device (§7.1): the server ends every login of the account, in the apps and
+ * on the website, this phone's too, and only then does this phone forget the account. A
+ * refusal, or no answer, is thrown and changes nothing here.
+ *
+ * A login the server had ended already is over here as well (401). An earlier try whose answer
+ * was lost shows this way that it worked; otherwise the login ended some other way, and the
+ * landing says that the other devices were not logged out (the answer here is then false).
+ */
+export async function signOutEverywhere(): Promise<boolean> {
+  const id = useAccount.getState().user?.id ?? null;
+  const triedBefore = id !== null && unanswered.logoutAll === id;
+  return partingWith("account.everywhere.done", async () => {
+    try {
+      await getAccountApi().logoutAll();
+    } catch (e) {
+      if (mayHaveWorked(e)) unanswered.logoutAll = id;
+      if (!loginIsOver(e)) throw e;
+      if (someoneElseIsHere(id) || (await deletedAfterAll(id))) return triedBefore;
+      forgetAccountHere();
+      if (!triedBefore) setFarewell("account.everywhere.ended");
+      return triedBefore;
+    }
+    if (!someoneElseIsHere(id)) forgetAccountHere();
+    return true;
+  });
 }
 
 /**
@@ -281,13 +401,36 @@ export async function clearAccountDataHere(): Promise<void> {
   ]);
 }
 
-export async function deleteAccount(password: string): Promise<void> {
-  await getAccountApi().deleteAccount(password);
-  await clearAccountDataHere();
+/**
+ * Deletes the account on the server, then everything of it here; the landing says so. A wrong
+ * password, a refusal, or no answer is thrown and changes nothing here.
+ *
+ * A login found ended (401) was ended by an earlier try whose answer was lost, if there was one
+ * (deletedAfterAll). Without one it ended some other way, and the landing says that the account
+ * was not deleted (the answer here is then false).
+ */
+export async function deleteAccount(password: string): Promise<boolean> {
+  const id = useAccount.getState().user?.id ?? null;
+  return partingWith("account.deleted", async () => {
+    try {
+      await getAccountApi().deleteAccount(password);
+    } catch (e) {
+      if (mayHaveWorked(e)) unanswered.deletion = id;
+      if (!loginIsOver(e)) throw e;
+      if (someoneElseIsHere(id)) return false;
+      if (await deletedAfterAll(id)) return true;
+      forgetAccountHere();
+      setFarewell("account.notDeleted");
+      return false;
+    }
+    if (!someoneElseIsHere(id)) await clearAccountDataHere();
+    return true;
+  });
 }
 
 /** The member as the server answered a change (name, photo): kept, the Agreement's state too. */
 function keepChanged(user: User): void {
+  loginStands();
   const current = useAccount.getState().user;
   if (current && current.id === user.id) useAccount.getState().setUser(user);
 }
@@ -300,7 +443,24 @@ export async function saveName(firstName: string, lastName: string): Promise<voi
 
 /** §7.2: a new password; every other device and browser is signed out, this one stays. */
 export async function changePassword(current: string, next: string): Promise<void> {
-  await getAccountApi().changePassword(current, next);
+  const id = useAccount.getState().user?.id ?? null;
+  try {
+    await getAccountApi().changePassword(current, next);
+  } catch (e) {
+    if (mayHaveWorked(e)) unanswered.password = id;
+    throw e;
+  }
+  unanswered.password = null;
+  loginStands();
+}
+
+/**
+ * An earlier change of this member's password got no answer: the new one may be in force, and
+ * the old one refused for that reason.
+ */
+export function passwordMayHaveChanged(): boolean {
+  const id = useAccount.getState().user?.id ?? null;
+  return id !== null && unanswered.password === id;
 }
 
 /** §7.7: the profile photo (a JPEG the app made); the new address is kept at once. */

@@ -1,7 +1,7 @@
 /**
  * What the account screens say when the server refuses (its own messages are for logs only),
  * with the numbers some of them carry: the ages of the sign-up's age question, and how long
- * a network is held after many wrong passwords.
+ * a network is held after many wrong passwords. And when it did not answer at all.
  */
 import { accountErrorKey } from "@/api/account";
 import { ApiError } from "@/api/errors";
@@ -32,6 +32,20 @@ export function networkHeldText(t: Translate, retryAfterSeconds: number | undefi
           count: minutes,
         });
   return t("account.error.networkHeld", { duration });
+}
+
+/**
+ * Pure and tested: why "Log out of every device" did not (src/account/index.ts
+ * signOutEverywhere). Only what never went out certainly changed nothing.
+ */
+export function everywhereErrorText(t: Translate, e: unknown): string {
+  if (e instanceof ApiError) {
+    if (e.code === "offline") {
+      return t(e.notSent ? "account.everywhere.offline" : "account.everywhere.noAnswer");
+    }
+    if (e.status === 429) return t("site:account.rateLimited");
+  }
+  return t("account.everywhere.failed");
 }
 
 /** The words for a refused account call, numbers filled in. */

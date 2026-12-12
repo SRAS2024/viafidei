@@ -10,6 +10,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import type { AccountApi, ServerSettings } from "@/api/account";
 import { ApiError } from "@/api/errors";
+import { translate } from "@/i18n";
+import { useFarewell } from "@/onboarding/farewell";
 import { useAccount } from "@/store/account";
 import { useFavorites } from "@/store/favorites";
 import { useLists } from "@/store/lists";
@@ -316,7 +318,7 @@ describe("deleting the account clears the member's data on this phone", () => {
     expect(Notifications.cancelAllScheduledNotificationsAsync).not.toHaveBeenCalled();
   });
 
-  it("the delete screen says so before, and the phone says it after", async () => {
+  it("the delete screen says so before, and leaves the landing to say it after", async () => {
     seed();
     useSettings.setState({ locale: null });
     jest.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
@@ -340,14 +342,17 @@ describe("deleting the account clears the member's data on this phone", () => {
     // "Are you sure?" was asked before this screen opened (Profile's alert): one press deletes.
     await act(async () => fireEvent.press(screen.getByTestId("delete-submit")));
     expect(mockDelete).toHaveBeenCalledWith("correct horse");
-    // 1.2: signed out now, so the sign-in wall takes the page away to the landing (stream B's
-    // useSignOutExit, tested through this page in onboarding.test); it no longer goes to Profile.
-    expect(mockRouter.dismissTo).not.toHaveBeenCalledWith("/profile");
-    await wait(800);
-    expect(said).toHaveBeenCalledWith(
+    // 1.4: a page of the landing goes back to it, once (over the tabs the sign-in wall does:
+    // useSignOutExit, tested through this page in onboarding.test.tsx), and the landing says
+    // what happened (farewell.test.tsx); the page itself says it nowhere.
+    expect(mockRouter.dismissTo.mock.calls).toEqual([["/landing"]]);
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    expect(useFarewell.getState()).toEqual({ line: "account.deleted", said: false });
+    expect(translate("en", "account.deleted")).toBe(
       "Your account was deleted. Its favorites, parish and reminders were removed from this device too.",
-      expect.anything(),
     );
+    await wait(1200);
+    expect(said.mock.calls.map(([text]) => text)).toEqual(["Deleting…"]);
     expect(useFavorites.getState().items).toEqual([]);
   });
 });

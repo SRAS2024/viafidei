@@ -4,6 +4,10 @@
  * journals and the saved readings kept on the device; only the server's own refusal signs the
  * device out. Real client, session and account store; the Keychain and the network are fakes.
  */
+import { bootAccount, resetBootForTests } from "@/account";
+import { useAccount } from "@/store/account";
+import { useJournals } from "@/store/journals";
+
 const mockKeychain = new Map<string, string>();
 jest.mock("expo-secure-store", () => ({
   AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 0,
@@ -11,10 +15,6 @@ jest.mock("expo-secure-store", () => ({
   setItemAsync: async (k: string, v: string) => void mockKeychain.set(k, v),
   deleteItemAsync: async (k: string) => void mockKeychain.delete(k),
 }));
-
-import { bootAccount, resetBootForTests } from "@/account";
-import { useAccount } from "@/store/account";
-import { useJournals } from "@/store/journals";
 
 const EMMA = { id: "u1", email: "emma@example.com", firstName: "Emma", lastName: "Dawson" };
 

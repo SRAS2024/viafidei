@@ -241,6 +241,9 @@ export const APP_VERSION_LABEL = (): string => {
 
 const platform = (): "ios" | "android" => (Platform.OS === "android" ? "android" : "ios");
 
+/** Logging out waits at most this long for the server's answer. */
+export const LOGOUT_WAITS_MS = 4000;
+
 export class AccountApi {
   /** Cached answer of the Agreement check for this run (a doc when live). */
   private agreementProbe: Promise<AgreementCheck> | null = null;
@@ -427,21 +430,47 @@ export class AccountApi {
     );
   }
 
-  /** Ends this phone's session on the server (best effort) and forgets the tokens. */
+  /**
+   * Ends this phone's session on the server (best effort) and forgets the tokens. A slow network
+   * never holds somebody who is leaving: after a few seconds the phone forgets them all the
+   * same, and a request that is on its way goes on by itself, in the name of this login only.
+   */
   async logout(): Promise<void> {
-    try {
-      if (await this.session.signedIn()) {
-        await this.client.send("POST", "/auth/logout", undefined, { auth: true });
-      }
-    } catch {
+    if (await this.session.signedIn()) {
       // Offline or already ended: the phone forgets the tokens either way.
+      const asked = this.client
+        .send("POST", "/auth/logout", undefined, { auth: true })
+        .catch(() => undefined);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const longEnough = new Promise<void>((done) => {
+        timer = setTimeout(done, LOGOUT_WAITS_MS);
+      });
+      await Promise.race([asked, longEnough]);
+      clearTimeout(timer);
     }
     await this.session.signOut();
   }
 
+  /**
+   * Ends every login of the account (POST /auth/logout-all, 204): the apps', the website's and
+   * this one. This device forgets its tokens once the server has said so; a refusal, or no
+   * answer, is thrown and leaves them as they are.
+   */
+  async logoutAll(): Promise<void> {
+    const login = this.session.login();
+    await this.client.send("POST", "/auth/logout-all", undefined, { auth: true });
+    await this.endHere(login);
+  }
+
   async deleteAccount(currentPassword: string): Promise<void> {
+    const login = this.session.login();
     await this.client.send("DELETE", "/me", { currentPassword }, { auth: true });
-    await this.session.signOut();
+    await this.endHere(login);
+  }
+
+  /** Forgets the tokens, unless that login ended meanwhile: another member's may be here now. */
+  private async endHere(login: number): Promise<void> {
+    if (this.session.login() === login) await this.session.signOut();
   }
 
   /** §7.2 PATCH /me: the member's name (the website's profile shows the same). */
