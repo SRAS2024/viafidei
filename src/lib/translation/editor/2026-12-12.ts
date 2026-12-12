@@ -120,7 +120,7 @@ export const PRAYER_NAMES: EditorTranslations = {
   "Hail Holy Queen (Salve Regina)": {
     es: "La Salve (Salve Regina)",
     fr: "Salut, ô Reine (Salve Regina)",
-    it: "Salve, Regina (Salve Regina)",
+    it: "Salve Regina",
     de: "Sei gegrüßt, o Königin (Salve Regina)",
     pt: "Salve-Rainha (Salve Regina)",
     pl: "Witaj, Królowo (Salve Regina)",
@@ -148,7 +148,7 @@ export const PRAYER_NAMES: EditorTranslations = {
     de: "Akt der Reue",
     pt: "Ato de contrição",
     pl: "Akt żalu",
-    tl: "Pagsisisi (Act of Contrition)",
+    tl: "Panalangin ng Pagsisisi",
     vi: "Kinh Ăn Năn Tội",
     ko: "통회 기도",
     zh: "痛悔经",
@@ -262,16 +262,16 @@ export const PRAYER_NAMES: EditorTranslations = {
     zh: "早晨奉献祷文",
   },
   "Come, Holy Ghost (Come, Holy Spirit)": {
-    es: "Ven, Espíritu Santo (Ven, Espíritu Creador)",
-    fr: "Viens, Esprit Saint (Viens, Esprit Créateur)",
-    it: "Vieni, Santo Spirito (Vieni, o Spirito)",
-    de: "Komm, Heiliger Geist (Komm, o Geist)",
-    pt: "Vinde, Espírito Santo (Vinde, ó Espírito)",
-    pl: "Przyjdź, Duchu Święty (O Duchu, przyjdź)",
-    tl: "Halina, Espiritu Santo (Halina, Banal na Espiritu)",
-    vi: "Lạy Chúa Thánh Thần, xin ngự đến (Xin ngự đến)",
-    ko: "오소서, 성령님 (임하소서, 성령님)",
-    zh: "圣神，请你降临（圣神降临）",
+    es: "Ven, Espíritu Santo, llena los corazones",
+    fr: "Viens, Esprit Saint, emplis le cœur de tes fidèles",
+    it: "Vieni, Santo Spirito, riempi i cuori",
+    de: "Komm, Heiliger Geist, erfülle die Herzen",
+    pt: "Vinde, Espírito Santo, enchei os corações",
+    pl: "Przyjdź, Duchu Święty, napełnij serca",
+    tl: "Halina, Espiritu Santo, punuin mo ang mga puso",
+    vi: "Lạy Chúa Thánh Thần, xin ngự đến",
+    ko: "오소서, 성령님 (일을 시작하며 바치는 기도)",
+    zh: "圣神，请你降临",
   },
   "Come, Holy Spirit": {
     es: "Ven, Espíritu Santo",
@@ -436,7 +436,7 @@ export const PRAYER_NAMES: EditorTranslations = {
     de: "Akt des Glaubens",
     pt: "Ato de fé",
     pl: "Akt wiary",
-    tl: "Gawa ng Pananampalataya",
+    tl: "Panalangin ng Pananampalataya",
     vi: "Kinh Tin",
     ko: "신덕송",
     zh: "信德经",
@@ -448,7 +448,7 @@ export const PRAYER_NAMES: EditorTranslations = {
     de: "Akt der Hoffnung",
     pt: "Ato de esperança",
     pl: "Akt nadziei",
-    tl: "Gawa ng Pag-asa",
+    tl: "Panalangin ng Pag-asa",
     vi: "Kinh Cậy",
     ko: "망덕송",
     zh: "望德经",
@@ -460,7 +460,7 @@ export const PRAYER_NAMES: EditorTranslations = {
     de: "Akt der Liebe",
     pt: "Ato de caridade",
     pl: "Akt miłości",
-    tl: "Gawa ng Pag-ibig",
+    tl: "Panalangin ng Pag-ibig",
     vi: "Kinh Kính Mến",
     ko: "애덕송",
     zh: "爱德经",
@@ -521,7 +521,7 @@ export const PRAYER_NAMES: EditorTranslations = {
     pt: "Oração a São Judas Tadeu",
     pl: "Modlitwa do świętego Judy Tadeusza",
     tl: "Panalangin kay San Judas Tadeo",
-    vi: "Kinh Thánh Giuđa Tađêô",
+    vi: "Kinh kính Thánh Giuđa Tađêô",
     ko: "성 유다 타대오께 드리는 기도",
     zh: "向圣犹达祷文",
   },
@@ -581,7 +581,7 @@ export const PRAYER_NAMES: EditorTranslations = {
     pt: "Oração a Santo Antônio de Pádua (Ó admirável Santo Antônio)",
     pl: "Modlitwa do świętego Antoniego z Padwy (O cudowny święty Antoni)",
     tl: "Panalangin kay San Antonio de Padua (O Kahanga-hangang San Antonio)",
-    vi: "Kinh Thánh Antôn Pađôva (Ôi Thánh Antôn kỳ diệu)",
+    vi: "Kinh kính Thánh Antôn Pađôva (Ôi Thánh Antôn kỳ diệu)",
     ko: "파도바의 성 안토니오께 드리는 기도 (오 놀라우신 성 안토니오)",
     zh: "向帕多瓦的圣安多尼祷文（奇妙的圣安多尼）",
   },
@@ -604,7 +604,7 @@ export const PRAYER_NAMES: EditorTranslations = {
     de: "Akt der Reue (überlieferte Form)",
     pt: "Ato de contrição (forma tradicional)",
     pl: "Akt żalu (forma tradycyjna)",
-    tl: "Pagsisisi (tradisyonal na anyo)",
+    tl: "Panalangin ng Pagsisisi (tradisyonal na anyo)",
     vi: "Kinh Ăn Năn Tội (bản truyền thống)",
     ko: "통회 기도 (전통 양식)",
     zh: "痛悔经（传统经文）",
@@ -616,7 +616,7 @@ export const PRAYER_NAMES: EditorTranslations = {
     de: "Akte des Glaubens, der Hoffnung und der Liebe (Ich glaube ganz fest)",
     pt: "Atos de fé, esperança e caridade (Creio firmissimamente)",
     pl: "Akty wiary, nadziei i miłości (Wierzę mocno)",
-    tl: "Mga Gawa ng Pananampalataya, Pag-asa at Pag-ibig (Matibay akong sumasampalataya)",
+    tl: "Mga Panalangin ng Pananampalataya, Pag-asa at Pag-ibig (Matibay akong sumasampalataya)",
     vi: "Kinh Tin, Cậy, Mến (Con tin vững vàng)",
     ko: "삼덕송 (굳게 믿나이다)",
     zh: "信望爱三德经（我坚决相信）",
@@ -859,7 +859,7 @@ export const LITANY_NAMES: EditorTranslations = {
     de: "Litanei vom göttlichen Kinde Jesus",
     pt: "Ladainha do Menino Jesus",
     pl: "Litania do Dzieciątka Jezus",
-    tl: "Litanya ng Banal na Sanggol na si Hesus",
+    tl: "Litanya ng Santo Niño Hesus",
     vi: "Kinh Cầu Chúa Giêsu Hài Đồng",
     ko: "아기 예수님 호칭 기도",
     zh: "耶稣圣婴祷文",
@@ -1660,7 +1660,7 @@ export const NOVENA_NAMES: EditorTranslations = {
     de: "Novene zum Prager Jesuskind",
     pt: "Novena ao Menino Jesus de Praga",
     pl: "Nowenna do Praskiego Dzieciątka Jezus",
-    tl: "Nobena sa Sanggol na Hesus ng Praga",
+    tl: "Nobena sa Santo Niño de Praga",
     vi: "Tuần Cửu Nhật Chúa Giêsu Hài Đồng Praha",
     ko: "프라하의 아기 예수님 9일 기도",
     zh: "布拉格耶稣圣婴九日敬礼",
@@ -1725,7 +1725,7 @@ export const KINDS: EditorTranslations = {
     pl: "Modlitwa katolicka",
     tl: "Panalanging Katoliko",
     vi: "Kinh nguyện Công Giáo",
-    ko: "가톨릭 기도문",
+    ko: "가톨릭 기도",
     zh: "天主教祷文",
   },
   "Catholic prayer · Latin text": {
@@ -1737,7 +1737,7 @@ export const KINDS: EditorTranslations = {
     pl: "Modlitwa katolicka · tekst łaciński",
     tl: "Panalanging Katoliko · tekstong Latin",
     vi: "Kinh nguyện Công Giáo · bản Latinh",
-    ko: "가톨릭 기도문 · 라틴어 본문",
+    ko: "가톨릭 기도 · 라틴어 본문",
     zh: "天主教祷文 · 附拉丁文本",
   },
   "Prayer of intercession": {
@@ -1869,7 +1869,7 @@ export const KINDS: EditorTranslations = {
     pl: "Modlitwa różańcowa",
     tl: "Panalangin ng Rosaryo",
     vi: "Kinh Mân Côi",
-    ko: "묵주 기도문",
+    ko: "묵주 기도",
     zh: "玫瑰经祷文",
   },
   "Rosary prayer · Latin text": {
@@ -1881,7 +1881,7 @@ export const KINDS: EditorTranslations = {
     pl: "Modlitwa różańcowa · tekst łaciński",
     tl: "Panalangin ng Rosaryo · tekstong Latin",
     vi: "Kinh Mân Côi · bản Latinh",
-    ko: "묵주 기도문 · 라틴어 본문",
+    ko: "묵주 기도 · 라틴어 본문",
     zh: "玫瑰经祷文 · 附拉丁文本",
   },
   "Hymn of the Church · Latin text": {
@@ -2395,7 +2395,7 @@ export const KINDS: EditorTranslations = {
     de: "Akt des Glaubens · lateinischer Text",
     pt: "Ato de fé · texto em latim",
     pl: "Akt wiary · tekst łaciński",
-    tl: "Gawa ng pananampalataya · tekstong Latin",
+    tl: "Panalangin ng pananampalataya · tekstong Latin",
     vi: "Kinh Tin · bản Latinh",
     ko: "신덕송 · 라틴어 본문",
     zh: "信德经 · 附拉丁文本",
@@ -2407,7 +2407,7 @@ export const KINDS: EditorTranslations = {
     de: "Akt der Hoffnung · lateinischer Text",
     pt: "Ato de esperança · texto em latim",
     pl: "Akt nadziei · tekst łaciński",
-    tl: "Gawa ng pag-asa · tekstong Latin",
+    tl: "Panalangin ng pag-asa · tekstong Latin",
     vi: "Kinh Cậy · bản Latinh",
     ko: "망덕송 · 라틴어 본문",
     zh: "望德经 · 附拉丁文本",
@@ -2419,7 +2419,7 @@ export const KINDS: EditorTranslations = {
     de: "Akt der Liebe · lateinischer Text",
     pt: "Ato de caridade · texto em latim",
     pl: "Akt miłości · tekst łaciński",
-    tl: "Gawa ng pag-ibig · tekstong Latin",
+    tl: "Panalangin ng pag-ibig · tekstong Latin",
     vi: "Kinh Kính Mến · bản Latinh",
     ko: "애덕송 · 라틴어 본문",
     zh: "爱德经 · 附拉丁文本",
@@ -2488,7 +2488,7 @@ export const KINDS: EditorTranslations = {
 
 export const PRAYER_TEXTS: Readonly<Record<string, PrayerText>> = {
   // es fr it de pt: the Compendium of the Catechism (vatican.va) and Vatican News; fr line 10 as the Church in France has said it since 2017.
-  // pl: adonai.pl and pl.wikipedia. ko: the Korean bishops' prayer book (cbck.or.kr). vi zh: Vatican News. tl: the text said at Mass in the Philippines, beside tl.wikipedia.
+  // pl: adonai.pl. ko: the Korean bishops' prayer book (cbck.or.kr). zh: Vatican News. vi: Vatican News, its line 10 as the dioceses of Vietnam print it. tl: the text said at Mass in the Philippines, beside tl.wikipedia.
   "our-father": {
     en: "Our Father, who art in heaven, / hallowed be thy name; / thy kingdom come; / thy will be done / on earth as it is in heaven. / Give us this day our daily bread, / and forgive us our trespasses, / as we forgive those who trespass against us; / and lead us not into temptation, / but deliver us from evil. / Amen.",
     es: "Padre nuestro que estás en el cielo, / santificado sea tu Nombre; / venga a nosotros tu Reino; / hágase tu voluntad / en la tierra como en el cielo. / Danos hoy nuestro pan de cada día; / perdona nuestras ofensas, / como también nosotros perdonamos a los que nos ofenden; / no nos dejes caer en la tentación, / y líbranos del mal. / Amén.",
@@ -2496,9 +2496,9 @@ export const PRAYER_TEXTS: Readonly<Record<string, PrayerText>> = {
     it: "Padre nostro che sei nei cieli, / sia santificato il tuo nome, / venga il tuo regno, / sia fatta la tua volontà / come in cielo così in terra. / Dacci oggi il nostro pane quotidiano, / e rimetti a noi i nostri debiti / come anche noi li rimettiamo ai nostri debitori, / e non abbandonarci alla tentazione, / ma liberaci dal male. / Amen.",
     de: "Vater unser im Himmel, / geheiligt werde dein Name. / Dein Reich komme. / Dein Wille geschehe, / wie im Himmel so auf Erden. / Unser tägliches Brot gib uns heute. / Und vergib uns unsere Schuld, / wie auch wir vergeben unsern Schuldigern. / Und führe uns nicht in Versuchung, / sondern erlöse uns von dem Bösen. / Amen.",
     pt: "Pai nosso que estais nos Céus, / santificado seja o vosso Nome, / venha a nós o vosso Reino, / seja feita a vossa vontade / assim na terra como no Céu. / O pão nosso de cada dia nos dai hoje, / perdoai-nos as nossas ofensas, / assim como nós perdoamos a quem nos tem ofendido, / e não nos deixeis cair em tentação, / mas livrai-nos do Mal. / Amém.",
-    pl: "Ojcze nasz, któryś jest w niebie, / święć się imię Twoje, / przyjdź królestwo Twoje, / bądź wola Twoja / jako w niebie, tak i na ziemi. / Chleba naszego powszedniego daj nam dzisiaj. / I odpuść nam nasze winy, / jako i my odpuszczamy naszym winowajcom. / I nie wódź nas na pokuszenie, / ale nas zbaw od złego. / Amen.",
+    pl: "Ojcze nasz, któryś jest w niebie, / święć się imię Twoje, / przyjdź królestwo Twoje, / bądź wola Twoja / jako w niebie, tak i na ziemi. / Chleba naszego powszedniego daj nam dzisiaj. / I odpuść nam nasze winy, / jako i my odpuszczamy naszym winowajcom. / I nie wódź nas na pokuszenie, / ale nas zbaw ode złego. / Amen.",
     tl: "Ama namin, sumasalangit ka, / sambahin ang ngalan mo. / Mapasaamin ang kaharian mo. / Sundin ang loob mo / dito sa lupa para nang sa langit. / Bigyan mo kami ngayon ng aming kakanin sa araw-araw, / at patawarin mo kami sa aming mga sala, / para nang pagpapatawad namin sa nagkakasala sa amin; / at huwag mo kaming ipahintulot sa tukso, / at iadya mo kami sa lahat ng masama. / Amen.",
-    vi: "Lạy Cha chúng con ở trên trời, / chúng con nguyện danh Cha cả sáng, / nước Cha trị đến, / ý Cha thể hiện / dưới đất cũng như trên trời. / Xin Cha cho chúng con hôm nay lương thực hằng ngày, / và tha nợ chúng con / như chúng con cũng tha kẻ có nợ chúng con. / Xin chớ để chúng con sa chước cám dỗ, / nhưng cứu chúng con cho khỏi mọi sự dữ. / Amen.",
+    vi: "Lạy Cha chúng con ở trên trời, / chúng con nguyện danh Cha cả sáng, / nước Cha trị đến, / ý Cha thể hiện / dưới đất cũng như trên trời. / Xin Cha cho chúng con hôm nay lương thực hằng ngày, / và tha nợ chúng con / như chúng con cũng tha kẻ có nợ chúng con. / Xin chớ để chúng con sa chước cám dỗ, / nhưng cứu chúng con cho khỏi sự dữ. / Amen.",
     ko: "하늘에 계신 우리 아버지, / 아버지의 이름이 거룩히 빛나시며 / 아버지의 나라가 오시며 / 아버지의 뜻이 하늘에서와 같이 / 땅에서도 이루어지소서! / 오늘 저희에게 일용할 양식을 주시고 / 저희에게 잘못한 이를 저희가 용서하오니 / 저희 죄를 용서하시고 / 저희를 유혹에 빠지지 않게 하시고 / 악에서 구하소서. / 아멘.",
     zh: "我们的天父， / 愿祢的名受显扬； / 愿祢的国来临； / 愿祢的旨意奉行在人间， / 如同在天上。 / 求祢今天赏给我们日用的食粮； / 求祢宽恕我们的罪过， / 如同我们宽恕别人一样； / 不要让我们陷于诱惑； / 但救我们免于凶恶。 / 阿们。",
   },
@@ -2592,15 +2592,15 @@ export const PRAYER_TEXTS: Readonly<Record<string, PrayerText>> = {
     zh: "吾主耶稣，请宽恕我们的罪过， / 助我们免地狱永火， / 求祢把众人的灵魂， / 特别是那些需要祢怜悯的灵魂，领到天国里去。 / 阿们。",
   },
   // es fr it de pt: the Compendium of the Catechism (vatican.va). ko: the Korean bishops' prayer book (cbck.or.kr). vi: conggiao.org. zh: Vatican News.
-  // pl tl: the received short act of contrition of the Polish and the Philippine catechism. Each runs in its own order; the six lines together are the whole prayer.
+  // pl: the rhyme of the Polish prayer books (modlitwa7.pl, duszki.pl). tl: the received Pagsisisi said in the Philippines. Each runs in its own order; the six lines together are the whole prayer.
   "act-of-contrition": {
     en: "O my God, I am heartily sorry for having offended Thee, / and I detest all my sins because of Thy just punishments, / but most of all because they offend Thee, my God, / who art all-good and deserving of all my love. / I firmly resolve, with the help of Thy grace, / to sin no more and to avoid the near occasion of sin. / Amen.",
     es: "Dios mío, me arrepiento de todo corazón / de todos mis pecados y los aborrezco, porque al pecar no solo merezco las penas establecidas por ti justamente, / sino principalmente porque te ofendí, / a ti, sumo Bien y digno de amor por encima de todas las cosas. / Por eso propongo firmemente, con ayuda de tu gracia, / no pecar más en adelante y huir de toda ocasión de pecado. / Amén.",
-    fr: "Mon Dieu, j'ai un très grand regret de t'avoir offensé / parce que tu es infiniment bon, / infiniment aimable, / et que le péché te déplaît. / Je prends la ferme résolution, avec le secours de ta sainte grâce, / de ne plus t'offenser et de faire pénitence. / Amen.",
+    fr: "Mon Dieu, j'ai un très grand regret de vous avoir offensé / parce que vous êtes infiniment bon / et que le péché vous déplaît. / Je prends la ferme résolution, / avec le secours de votre sainte grâce, / de ne plus vous offenser et de faire pénitence. / Amen.",
     it: "Mio Dio, mi pento e mi dolgo con tutto il cuore dei miei peccati, / perché peccando ho meritato i tuoi castighi, / e molto più perché ho offeso te, / infinitamente buono e degno di essere amato sopra ogni cosa. / Propongo con il tuo santo aiuto / di non offenderti mai più e di fuggire le occasioni prossime di peccato. Signore, misericordia, perdonami. / Amen.",
     de: "Mein Gott, aus ganzem Herzen bereue ich alle meine Sünden, / nicht nur wegen der gerechten Strafen, die ich dafür verdient habe, / sondern vor allem, weil ich dich beleidigt habe, / das höchste Gut, das würdig ist, über alles geliebt zu werden. / Darum nehme ich mir fest vor, mit Hilfe deiner Gnade / nicht mehr zu sündigen und die Gelegenheiten zur Sünde zu meiden. / Amen.",
     pt: "Meu Deus, porque sois infinitamente bom / e vos amo de todo o meu coração, / pesa-me de vos ter ofendido / e, com o auxílio da vossa divina graça, / proponho firmemente emendar-me e nunca mais vos tornar a ofender. / Peço e espero o perdão das minhas culpas pela vossa infinita misericórdia. / Amém.",
-    pl: "Ach, żałuję / za me złości / jedynie dla Twej miłości. / Bądź miłościw / mnie, grzesznemu, / całym sercem skruszonemu. / Amen.",
+    pl: "Ach, żałuję / za me złości / jedynie dla Twej miłości. / Bądź miłościw / mnie grzesznemu, / do poprawy dążącemu. / Amen.",
     tl: "Panginoon kong Hesukristo, Diyos na totoo at tao namang totoo, gumawa at sumakop sa akin, / pinagsisisihan kong masakit sa tanang loob ko ang dilang pagkakasala ko sa iyo, / na ikaw nga ang Diyos ko, Panginoon ko at Ama ko, / na iniibig ko nang lalo sa lahat; / nagtitika akong matibay na matibay na di na muling magkakasala sa iyo, / at nagtitika naman akong magkukumpisal ng dilang kasalanan ko. Umaasa akong patatawarin mo rin, alang-alang sa mahal na pasyon at pagkamatay mo sa krus dahil sa akin. / Amen.",
     vi: "Lạy Chúa con, Chúa là Đấng trọn tốt trọn lành vô cùng. / Chúa đã dựng nên con, và cho Con Chúa ra đời chịu nạn chịu chết vì con, / mà con đã cả lòng phản nghịch lỗi nghĩa cùng Chúa, / thì con lo buồn đau đớn, cùng chê ghét mọi tội con trên hết mọi sự; / con dốc lòng chừa cải, và nhờ ơn Chúa thì con sẽ lánh xa dịp tội / cùng làm việc đền tội cho xứng. / Amen.",
     ko: "하느님, 제가 죄를 지어 / 참으로 사랑받으셔야 할 하느님의 마음을 아프게 하였기에 / 악을 저지르고 선을 멀리한 모든 잘못을 / 진심으로 뉘우치나이다. / 하느님의 은총으로 속죄하고 다시는 죄를 짓지 않으며 죄지을 기회를 피하기로 굳게 다짐하오니 / 우리 구세주 예수 그리스도의 수난 공로를 보시고 저에게 자비를 베풀어 주소서. / 아멘.",
@@ -2634,7 +2634,7 @@ export const PRAYER_TEXTS: Readonly<Record<string, PrayerText>> = {
     zh: "主啊，求祢赐给他们永远的安息， / 并以永恒的光辉照耀他们。 / 愿他们得享安息。 / 阿们。 / 凡诸信者灵魂， / 赖天主仁慈，息止安所。",
   },
   // es fr it de pt: the Compendium of the Catechism (vatican.va). pl: pl.wikipedia. vi: conggiao.org. zh: Vatican News. tl: tl.wikipedia.
-  // ko: the received text of Saint Bernard's prayer said in Korea.
+  // ko: the received text of Saint Bernard's prayer, as Jeongneung-dong parish in Seoul gives it.
   memorare: {
     en: "Remember, O most gracious Virgin Mary, / that never was it known that anyone who fled to thy protection, / implored thy help, or sought thy intercession was left unaided. / Inspired by this confidence, I fly unto thee, / O Virgin of virgins, my Mother; / to thee do I come, before thee I stand, sinful and sorrowful. / O Mother of the Word Incarnate, despise not my petitions, / but in thy mercy hear and answer me. / Amen.",
     es: "Acordaos, oh piadosísima Virgen María, / que jamás se ha oído decir que ninguno de los que han acudido a tu protección, / implorando tu asistencia y reclamando tu socorro, haya sido abandonado de ti. / Animado con esta confianza, a ti también acudo, / oh Madre, Virgen de las vírgenes, / y aunque gimiendo bajo el peso de mis pecados, me atrevo a comparecer ante tu presencia soberana. / No deseches mis humildes súplicas, oh Madre del Verbo divino, / antes bien, escúchalas y acógelas benignamente. / Amén.",
@@ -2644,12 +2644,12 @@ export const PRAYER_TEXTS: Readonly<Record<string, PrayerText>> = {
     pt: "Lembrai-vos, ó puríssima Virgem Maria, / que nunca se ouviu dizer que algum daqueles que tenha recorrido à vossa proteção, / implorado a vossa assistência e reclamado o vosso socorro, fosse por vós desamparado. / Animado eu, pois, de igual confiança, / a vós, Virgem entre todas singular, como a Mãe recorro, / de vós me valho, e, gemendo sob o peso dos meus pecados, me prostro aos vossos pés. / Não desprezeis as minhas súplicas, ó Mãe do Filho de Deus humanado, / mas dignai-vos de as ouvir propícia e de me alcançar o que vos rogo. / Amém.",
     pl: "Pomnij, o Najświętsza Panno Maryjo, / że nigdy nie słyszano, abyś opuściła tego, kto się do Ciebie ucieka, / Twej pomocy wzywa, Ciebie o przyczynę prosi. / Tą ufnością ożywiony, do Ciebie, / o Panno nad pannami i Matko, / biegnę, do Ciebie przychodzę, przed Tobą jako grzesznik płaczący staję. / O Matko Słowa, racz nie gardzić słowami moimi, / ale usłysz je łaskawie i wysłuchaj. / Amen.",
     tl: "Alalahanin mo, O pinagpalang Birheng Maria, / na 'di kailanman nangyari sa sinumang dumulog sa iyong pagkalinga, / humingi ng iyong tulong, o nanalangin sa pamamagitan mo, na hindi pinakinggan. / Buo sa ganitong pagtitiwala, tumatakbo akong patungo sa iyo, / O Birhen ng mga birhen, aking Ina. / Lalapit sa iyo, tatayo sa harapan mo, akong makasalanan at puno ng pighati. / O Ina ng Salitang nagkatawang-tao, huwag mong hamakin ang aking pagsamo, / ngunit sa iyong awa, dinggin mo at tugunin ako. / Amen.",
-    vi: "Lạy Thánh Nữ Đồng Trinh Maria, là Mẹ rất nhân từ, / xin hãy nhớ xưa nay chưa từng nghe có người nào chạy đến cùng Đức Mẹ, / xin bầu chữa cứu giúp mà Đức Mẹ từ bỏ chẳng nhận lời. / Nhân vì sự ấy, con lấy lòng trông cậy than van, / chạy đến sấp mình xuống dưới chân Đức Mẹ là Nữ Đồng Trinh trên hết các kẻ đồng trinh, / xin Đức Mẹ đoái đến con là kẻ tội lỗi. / Lạy Mẹ là Mẹ Chúa Cứu Thế, xin chớ bỏ lời con kêu xin, / một dủ lòng thương mà nhận lời con cùng. / Amen.",
-    ko: "지극히 인자하신 동정 마리아님, 생각하소서. / 어머니 슬하에 달려들어 / 도움을 애원하고 전구를 청하고도 버림받았다 함을 일찍이 듣지 못하였나이다. / 저희도 굳게 신뢰하는 마음으로 어머니 슬하에 달려드오니, / 동정녀 중의 동정녀이신 어머니, / 저희도 죄인으로서 어머니 앞에 눈물을 흘리오니, / 강생하신 말씀의 어머니시여, 저희의 기도를 못 들은 체 마옵시고 / 인자로이 들어 허락하소서. / 아멘.",
+    vi: "Lạy Thánh Nữ Đồng Trinh Maria, là Mẹ rất nhân từ, / xin hãy nhớ xưa nay chưa từng nghe có người nào chạy đến cùng Đức Mẹ, / xin bầu chữa cứu giúp mà Đức Mẹ từ bỏ chẳng nhậm lời. / Nhân vì sự ấy, con lấy lòng trông cậy than van, / chạy đến sấp mình xuống dưới chân Đức Mẹ là Nữ Đồng Trinh trên hết các kẻ đồng trinh, / xin Đức Mẹ đoái đến con là kẻ tội lỗi. / Lạy Mẹ là Mẹ Chúa Cứu Thế, xin chớ bỏ lời con kêu xin, / một dủ lòng thương mà nhậm lời con cùng. / Amen.",
+    ko: "지극히 인자하신 동정 마리아님, 생각하소서. / 어머니 슬하에 달려들어 / 도움을 애원하고 전구를 청하고도 버림받았다 함을 일찍이 듣지 못하였나이다. / 저희도 굳게 신뢰하는 마음으로 어머니 슬하에 달려들어, / 어머니 앞에서 죄인의 눈물을 흘리오니, / 동정녀 중의 동정녀이신 천주의 성모님, / 저희의 기도를 못 들은 체 마옵시고 / 인자로이 들어주소서. / 아멘.",
     zh: "吁！至仁慈的童贞玛利亚，请垂念： / 从未有人向妳求保护、 / 求救援、求转达，而未得到所求的。 / 吁！童身之圣童身者， / 我们母亲，我怀着这依恃的心，投奔于妳。 / 我虽有罪，但我现在忏悔，俯伏于妳台前。 / 吁！降生的圣言之母，别拒绝我的请求， / 但求妳仁慈地俯听我。 / 阿们。",
   },
   // es fr it de pt: the Compendium of the Catechism (vatican.va). pl: adonai.pl. ko: the Korean bishops' prayer book (cbck.or.kr). vi: conggiao.org. tl: tl.wikipedia.
-  // zh: the versicles from Vatican News; the closing prayer in the received wording (the collect of the Annunciation).
+  // zh: the versicles from Vatican News; the closing prayer from zh.wikipedia.
   angelus: {
     en: "V. The Angel of the Lord declared unto Mary. / R. And she conceived of the Holy Spirit. / (Hail Mary) / V. Behold the handmaid of the Lord. / R. Be it done unto me according to thy word. / V. And the Word was made flesh. / R. And dwelt among us. / V. Pray for us, O Holy Mother of God. / R. That we may be made worthy of the promises of Christ. / Let us pray: / Pour forth, we beseech Thee, O Lord, Thy grace into our hearts; / that we, to whom the Incarnation of Christ Thy Son was made known / by the message of an Angel, may by His Passion and Cross / be brought to the glory of His Resurrection, / through the same Christ Our Lord. / Amen.",
     es: "V. El ángel del Señor anunció a María. / R. Y concibió por obra y gracia del Espíritu Santo. / (Ave María) / V. He aquí la esclava del Señor. / R. Hágase en mí según tu palabra. / V. Y el Verbo de Dios se hizo carne. / R. Y habitó entre nosotros. / V. Ruega por nosotros, Santa Madre de Dios, / R. para que seamos dignos de alcanzar las promesas de Jesucristo. / Oremos: / Infunde, Señor, tu gracia en nuestras almas, / para que los que hemos conocido, por el anuncio del Ángel, la Encarnación de tu Hijo Jesucristo, / lleguemos por los méritos de su Pasión y su Cruz / a la gloria de la Resurrección. / Por Jesucristo Nuestro Señor. / Amén.",
@@ -2661,10 +2661,10 @@ export const PRAYER_TEXTS: Readonly<Record<string, PrayerText>> = {
     tl: "V. Ang Anghel ng Panginoon ay nagbalita kay Santa Maria. / R. At siya'y naglihi lalang ng Espiritu Santo. / (Aba Ginoong Maria) / V. Narito ang alipin ng Panginoon. / R. Maganap nawa sa akin ang ayon sa wika mo. / V. At ang Salita ay nagkatawang-tao. / R. At nakipamuhay sa atin. / V. Ipanalangin mo kami, O Santang Ina ng Diyos, / R. nang kami'y maging karapat-dapat na makinabang sa mga pangako ni Kristo. / Manalangin tayo: / Panginoon naming Diyos, kasihan mo nawa ang aming mga kaluluwa ng iyong mahal na grasya, / at yayamang dahilan sa pamamalita ng anghel ay nakilala namin ang pagkakatawang-tao ni Hesukristong Anak mo, / pakundangan sa mahal na pasakit at pagkamatay niya sa krus / ay papakinabangan mo kami ng kanyang pagkabuhay na mag-uli sa kadakilaan sa langit. / Sa pamamagitan ni Hesukristong aming Panginoon. / Amen.",
     vi: "V. Đức Chúa Trời sai Thánh Thiên Thần truyền tin cho Rất Thánh Đức Bà Maria. / R. Và Rất Thánh Đức Bà chịu thai bởi phép Đức Chúa Thánh Thần. / (Kinh Kính Mừng) / V. Này tôi là tôi tá Đức Chúa Trời. / R. Tôi xin vâng như lời Thánh Thiên Thần truyền. / V. Chốc ấy Ngôi Thứ Hai xuống thế làm người. / R. Và ở cùng chúng con. / V. Lạy Rất Thánh Đức Mẹ Chúa Trời, xin cầu cho chúng con. / R. Đáng chịu lấy những sự Chúa Kitô đã hứa. / Chúng ta hãy cầu nguyện: / Lạy Chúa, chúng con xin Chúa ban ơn xuống trong linh hồn chúng con / là kẻ đã nhờ lời Thánh Thiên Thần truyền, mà biết thật Chúa Kitô là Con Chúa đã xuống thế làm người, / thì xin vì công ơn Chúa chịu nạn chịu chết trên cây Thánh Giá, / cho chúng con ngày sau khi sống lại được đến nơi vinh hiển, / cũng vì công nghiệp Chúa Kitô, Chúa chúng con. / Amen.",
     ko: "V. 주님의 천사가 마리아께 아뢰니 / R. 성령으로 잉태하셨나이다. / (성모송) / V. 주님의 종이오니 / R. 그대로 제게 이루어지소서! / V. 이에 말씀이 사람이 되시어 / R. 저희 가운데 계시나이다. / V. 천주의 성모님, 저희를 위하여 빌어 주시어 / R. 그리스도께서 약속하신 영원한 생명을 얻게 하소서. / 기도합시다. / 하느님, 천사의 아룀으로 / 성자께서 사람이 되심을 알았으니 / 성자의 수난과 십자가로 / 부활의 영광에 이르는 은총을 저희에게 내려 주소서. / 우리 주 그리스도를 통하여 비나이다. / 아멘.",
-    zh: "V. 上主的天使向玛利亚报喜。 / R. 她因圣神受孕。 / (圣母经) / V. 我是上主的婢女。 / R. 请照你的话在我身上成就。 / V. 天主圣子降生成人。 / R. 居住在我们中间。 / V. 天主圣母，请为我们祈求， / R. 使我们堪受基督的恩许。 / 请大家祈祷： / 上主，求祢将祢的圣宠倾注在我们心中； / 我们既因天使的预报，得知祢的圣子耶稣基督降生成人， / 求祢使我们藉着祂的苦难和十字架， / 得享复活的光荣。 / 因我们的主基督。 / 阿们。",
+    zh: "V. 上主的天使向玛利亚报喜。 / R. 她因圣神受孕。 / (圣母经) / V. 我是上主的婢女。 / R. 请照你的话在我身上成就。 / V. 天主圣子降生成人。 / R. 居住在我们中间。 / V. 天主圣母，请为我们祈求， / R. 使我们堪受基督的恩许。 / 请大家祈祷： / 天主，求祢把祢的圣宠注入我们心中； / 我们既因天使的预报，得知祢的圣子降生成人， / 亦愿赖着祂的苦难及祂的十字圣架， / 获享复活的光荣。 / 因我们的主基督。 / 阿们。",
   },
   // es fr it de pt: the Compendium of the Catechism (vatican.va). pl: adonai.pl. ko: the Korean bishops' prayer book (cbck.or.kr). vi: conggiao.org. tl: tl.wikipedia.
-  // zh: the anthem from Vatican News; the closing prayer in the received wording (the collect of Our Lady in the Easter season).
+  // zh: zh.wikipedia, with the closing prayer. The Polish closing prayer: pl.wikipedia.
   "regina-caeli": {
     en: "Queen of Heaven, rejoice, alleluia. / For He whom you did merit to bear, alleluia, / Has risen as He said, alleluia. / Pray for us to God, alleluia. / V. Rejoice and be glad, O Virgin Mary, alleluia. / R. For the Lord is truly risen, alleluia. / Let us pray: / O God, who through the resurrection of your Son, our Lord Jesus Christ, / did vouchsafe to give joy to the world; / grant, we beseech you, that through his Mother, the Virgin Mary, / we may obtain the joys of everlasting life, / through the same Christ our Lord. / Amen.",
     es: "Reina del cielo, alégrate, aleluya. / Porque el Señor, a quien has merecido llevar, aleluya, / ha resucitado según su palabra, aleluya. / Ruega al Señor por nosotros, aleluya. / V. Gózate y alégrate, Virgen María, aleluya. / R. Porque verdaderamente ha resucitado el Señor, aleluya. / Oremos: / Oh Dios, que por la resurrección de tu Hijo, nuestro Señor Jesucristo, / has llenado el mundo de alegría, / concédenos, por intercesión de su Madre, la Virgen María, / llegar a alcanzar los gozos eternos. / Por nuestro Señor Jesucristo. / Amén.",
@@ -2672,11 +2672,11 @@ export const PRAYER_TEXTS: Readonly<Record<string, PrayerText>> = {
     it: "Regina dei cieli, rallegrati, alleluia. / Cristo, che hai portato nel grembo, alleluia, / è risorto, come aveva promesso, alleluia. / Prega il Signore per noi, alleluia. / V. Rallegrati, Vergine Maria, alleluia. / R. Il Signore è veramente risorto, alleluia. / Preghiamo: / O Dio, che nella gloriosa risurrezione del tuo Figlio / hai ridato la gioia al mondo intero, / per intercessione di Maria Vergine, / concedi a noi di godere la gioia della vita senza fine. / Per Cristo nostro Signore. / Amen.",
     de: "O Himmelskönigin, frohlocke, Halleluja. / Denn er, den du zu tragen würdig warst, Halleluja, / ist erstanden, wie er sagte, Halleluja. / Bitt Gott für uns, Maria, Halleluja. / V. Freu dich und frohlocke, Jungfrau Maria, Halleluja. / R. Denn der Herr ist wahrhaft auferstanden, Halleluja. / Lasset uns beten: / Allmächtiger Gott, durch die Auferstehung deines Sohnes, unseres Herrn Jesus Christus, / hast du die Welt mit Jubel erfüllt. / Lass uns durch seine jungfräuliche Mutter Maria / zur unvergänglichen Osterfreude gelangen. / Darum bitten wir durch Christus, unsern Herrn. / Amen.",
     pt: "Rainha dos céus, alegrai-vos, aleluia. / Porque Aquele que merecestes trazer em vosso seio, aleluia, / ressuscitou como disse, aleluia. / Rogai por nós a Deus, aleluia. / V. Alegrai-vos e exultai, ó Virgem Maria, aleluia. / R. Porque o Senhor ressuscitou verdadeiramente, aleluia. / Oremos: / Ó Deus, que enchestes o mundo de alegria / com a ressurreição do vosso Filho, nosso Senhor Jesus Cristo, / concedei, nós vo-lo pedimos, que pela intercessão da Virgem Maria, sua Mãe, / alcancemos as alegrias da vida eterna. / Por Cristo, Senhor nosso. / Amém.",
-    pl: "Królowo nieba, wesel się, alleluja, / bo Ten, któregoś nosiła, alleluja, / zmartwychwstał, jak powiedział, alleluja, / módl się za nami do Boga, alleluja. / V. Raduj się i wesel, Panno Maryjo, alleluja. / R. Bo zmartwychwstał Pan prawdziwie, alleluja. / Módlmy się: / Boże, któryś raczył uweselić świat / przez zmartwychwstanie Syna Twego, Pana naszego Jezusa Chrystusa, / daj, prosimy, abyśmy przez Jego Rodzicielkę, Maryję Pannę, / dostąpili radości życia wiecznego. / Przez tegoż Chrystusa, Pana naszego. / Amen.",
+    pl: "Królowo nieba, wesel się, alleluja, / bo Ten, któregoś nosiła, alleluja, / zmartwychwstał, jak powiedział, alleluja, / módl się za nami do Boga, alleluja. / V. Raduj się i wesel, Panno Maryjo, alleluja. / R. Bo zmartwychwstał Pan prawdziwie, alleluja. / Módlmy się: / Boże, któryś przez zmartwychwstanie Syna Twego, Pana naszego Jezusa Chrystusa, / świat uweselić raczył, / daj nam, prosimy, abyśmy przez Matkę Jego, Najświętszą Maryję Pannę, / dostąpili radości życia wiecznego. / Przez tegoż Chrystusa, Pana naszego. / Amen.",
     tl: "O Reyna ng Langit, magalak ka, aleluya! / Sapagkat ang minarapat mong dalhin sa iyong sinapupunan, aleluya, / ay nabuhay na mag-uli na gaya ng kanyang sinabi, aleluya! / Ipanalangin mo kami sa Diyos, aleluya. / V. Matuwa ka at magalak, O Birheng Maria, aleluya! / R. Sapagkat tunay na muling nabuhay ang Panginoon, aleluya! / Manalangin tayo: / O Diyos, na sa pamamagitan ng muling pagkabuhay ng iyong Anak na si Hesukristong Panginoon namin / ay minarapat mong paligayahin ang mundo, / hinihiling namin sa iyo na alang-alang sa Birheng Maria na kanyang Ina / ay makamtan namin ang kaligayahan sa buhay na walang hanggan. / Sa pamamagitan din ni Kristong aming Panginoon. / Amen.",
     vi: "Lạy Nữ Vương Thiên Đàng, hãy vui mừng, alleluia. / Vì Đấng Mẹ đã đáng cưu mang trong lòng, alleluia. / Người đã sống lại thật như lời đã phán hứa, alleluia. / Xin cầu cùng Chúa cho chúng con, alleluia. / V. Lạy Nữ Đồng Trinh Maria, hãy hỉ hoan khoái lạc, alleluia. / R. Vì Chúa đã sống lại thật, alleluia. / Chúng ta hãy cầu nguyện: / Lạy Chúa, là Đấng đã làm cho thiên hạ vui mừng quá bội / bởi Đức Chúa Giêsu Kitô là Con Chúa cùng là Chúa chúng con đã sống lại; / xin vì Đức Nữ Đồng Trinh Maria là Thánh Mẫu Người nguyện cầu / cho chúng con được hưởng phúc vui vẻ hằng sống đời đời. / Vì công nghiệp Chúa Kitô là Chúa chúng con. / Amen.",
     ko: "하늘의 모후님, 기뻐하소서. 알렐루야. / 태중에 모시던 아드님께서, 알렐루야. / 말씀하신 대로 부활하셨나이다. 알렐루야. / 저희를 위하여 하느님께 빌어 주소서. 알렐루야. / V. 동정 마리아님, 기뻐하시며 즐거워하소서. 알렐루야. / R. 주님께서 참으로 부활하셨나이다. 알렐루야. / 기도합시다. / 하느님, 성자 우리 주 예수 그리스도의 부활로 / 온 세상을 기쁘게 하셨으니 / 성자의 어머니 동정 마리아의 도움으로 / 영생의 즐거움을 얻게 하소서. / 우리 주 그리스도를 통하여 비나이다. / 아멘.",
-    zh: "天上母后，欢乐吧！阿肋路亚。 / 因为妳亲生的爱子，阿肋路亚， / 正如祂所预言，已经复活了，阿肋路亚。 / 请为我们祈求天主，阿肋路亚。 / V. 童贞玛利亚，欢乐吧！阿肋路亚。 / R. 因为主确实复活了，阿肋路亚。 / 请大家祈祷： / 天主，祢因祢的圣子、我们的主耶稣基督的复活， / 使普世欢腾； / 求祢使我们藉着祂的母亲童贞玛利亚的转祷， / 获享永生的福乐。 / 因我们的主基督。 / 阿们。",
+    zh: "天上母后，欢乐吧！阿肋路亚。 / 因为妳亲生的爱子，阿肋路亚， / 正如祂所预言，已经复活了，阿肋路亚。 / 请为我们祈求天主，阿肋路亚。 / V. 童贞玛利亚，欢乐吧！阿肋路亚。 / R. 因为主确实复活了，阿肋路亚。 / 请大家祈祷： / 天主，祢因圣子、我们的主耶稣基督的复活， / 使全世界充满了喜乐； / 求祢因童贞圣母玛利亚的代祷， / 赐给我们永生的福乐。 / 因我们的主基督。 / 阿们。",
   },
 };
 
@@ -2855,7 +2855,7 @@ export const CHINESE_PAGES: Readonly<Record<string, Readonly<Record<string, stri
     "Wait your turn in prayer.": "在祈祷中等候。",
     "When you enter, kneel behind the screen or sit facing the priest.":
       "进去后，跪在帘幕后面，或坐在司铎对面。",
-    "Begin with the Sign of the Cross and the opening words": "以圣号和开始的话开始",
+    "Begin with the Sign of the Cross and the opening words": "划十字圣号，说开始的话",
     "Make the Sign of the Cross.": "划十字圣号。",
     "The priest may greet you and say: 'May God, who has enlightened every heart, help you to know your sins and trust in his mercy.'":
       "司铎可能会问候你，并说：“愿光照人心的天主，帮助你认识自己的罪过，并信赖祂的仁慈。”",
@@ -2897,7 +2897,7 @@ export const CHINESE_PAGES: Readonly<Record<string, Readonly<Record<string, stri
       "任何真诚的痛悔祈祷都可以；《忏悔礼典》提供了几种经文，如果你忘了词，司铎可以提示你。",
     "Receive absolution": "领受赦罪",
     "The priest extends his hands over you and prays the words of absolution: 'God, the Father of mercies, through the death and resurrection of his Son has reconciled the world to himself and sent the Holy Spirit among us for the forgiveness of sins; through the ministry of the Church may God give you pardon and peace, and I absolve you from your sins in the name of the Father, and of the Son, and of the Holy Spirit.'":
-      "司铎向你伸手覆手，诵念赦罪经：“天上的慈父，因祂圣子的死亡和复活，使世界与祂和好，又恩赐圣神赦免罪过；愿祂藉着教会的服务，宽恕你，赐给你平安。现在，我因父、及子、及圣神之名，赦免你的罪过。”",
+      "司铎向你覆手，诵念赦罪经：“天上的慈父，因祂圣子的死亡和复活，使世界与祂和好，又恩赐圣神赦免罪过；愿祂藉着教会的服务，宽恕你，赐给你平安。现在，我因父、及子、及圣神之名，赦免你的罪过。”",
     "Make the Sign of the Cross with him as he says the last words, and answer: 'Amen.'":
       "他说最后几句话时，你划十字圣号，并回答：“阿们。”",
     "At that moment every sin you have confessed, and every sin you have honestly forgotten, is forgiven.":
