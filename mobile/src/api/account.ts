@@ -14,7 +14,7 @@ import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 import { atMost } from "@/sync/atMost";
 import { allPages } from "./allPages";
 import type { ParishSummary } from "./types";
-import { ApiError } from "./errors";
+import { ApiError, refusedField } from "./errors";
 import type { ApiClient } from "./client";
 import type { Session, Tokens } from "./session";
 
@@ -408,7 +408,8 @@ export class AccountApi {
    * Asks for the reset email. The install's id goes with it (docs/api-v1.md §7.2, the security
    * contract): an install that has signed in to the account before is never held by the
    * account's cap on reset emails. A server from before that refuses the unknown field
-   * (400): then the address alone is sent, as before.
+   * (400): then the address alone is sent, as before. An address it refuses goes once: every
+   * try counts toward the limit.
    */
   async forgotPassword(email: string): Promise<unknown> {
     const installId = await this.session.installId(this.randomBytes);
@@ -418,7 +419,8 @@ export class AccountApi {
         device: { platform: platform(), installId },
       });
     } catch (e) {
-      if (e instanceof ApiError && e.status === 400) {
+      const badAddress = refusedField(e, { email: "email" }) !== null;
+      if (e instanceof ApiError && e.status === 400 && !badAddress) {
         return this.client.send("POST", "/auth/forgot-password", { email });
       }
       throw e;

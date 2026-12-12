@@ -9,12 +9,12 @@ import { MemoryCache } from "@/api/cache";
 import { ApiClient } from "@/api/client";
 import { ApiError } from "@/api/errors";
 import { Session, type SecretStore } from "@/api/session";
-import { strongPassword } from "@/account/forms";
+import { nameProblem, newPasswordProblem, passwordProblem, strongPassword } from "@/account/forms";
 import { accountErrorText, minutesFrom, networkHeldText } from "@/account/messages";
 import { agreementBlocks, agreementParts } from "@/screens/LegalText";
 import { FOLLOWING, type UnsentSettings } from "@/store/account";
 import { ageFrom } from "../app/account/sign-up";
-import { translate, type Locale, type MessageKey, type Translate } from "@/i18n";
+import { SUPPORTED_LOCALES, translate, type Locale, type MessageKey, type Translate } from "@/i18n";
 import { mergeFavorites, settingsFromServer, settingsPatchFor } from "@/sync/account";
 
 jest.mock("expo-router", () => ({
@@ -390,6 +390,33 @@ describe("sign-up checks", () => {
     expect(strongPassword("Aa1aPray")).toBe(false);
     // As on the website, a space is not the special character.
     expect(strongPassword("Aa1 Pray")).toBe(false);
+    expect(strongPassword("Aa1!".padEnd(256, "x"))).toBe(true);
+    expect(strongPassword("Aa1!".padEnd(257, "x"))).toBe(false);
+  });
+
+  it("the most the server takes is said with both numbers, in every language", () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const t = tIn(locale);
+      const tooLong = (text: string | null, count: number, max: number) => {
+        expect(text).toBe(translate(locale, "error.tooLong", { count, max }));
+        expect(text).toContain(String(count));
+        expect(text).toContain(String(max));
+      };
+      // A name: 80 letters, counted as it is sent (without outer spaces).
+      const name = (text: string) => nameProblem(t, text, "account.name.required");
+      expect(name("Emma")).toBeNull();
+      expect(name(` ${"e".repeat(80)} `)).toBeNull();
+      tooLong(name("e".repeat(81)), 81, 80);
+      expect(name("  ")).toBe(translate(locale, "account.name.required"));
+      // A password: 256, spaces and all.
+      expect(passwordProblem(t, "x")).toBeNull();
+      expect(passwordProblem(t, "x".repeat(256))).toBeNull();
+      tooLong(passwordProblem(t, "x".repeat(257)), 257, 256);
+      expect(passwordProblem(t, "")).toBe(translate(locale, "account.passwordMissing"));
+      expect(newPasswordProblem(t, "Aa1!".padEnd(256, "x"))).toBeNull();
+      tooLong(newPasswordProblem(t, "Aa1!".padEnd(257, "x")), 257, 256);
+      expect(newPasswordProblem(t, "weak")).toBe(translate(locale, "site:auth.weakPassword"));
+    }
   });
 });
 
@@ -555,7 +582,10 @@ describe("sign-in held for the network (429 network_held)", () => {
 });
 
 describe("Forgot password sends this install's id", () => {
-  const harnessFor = (accepts: (body: Record<string, unknown>) => boolean) => {
+  const harnessFor = (
+    accepts: (body: Record<string, unknown>) => boolean,
+    refusal: Record<string, unknown> = {},
+  ) => {
     const bodies: Record<string, unknown>[] = [];
     const client = new ApiClient({
       baseUrl: () => "https://etviafidei.com/api/v1",
@@ -565,7 +595,7 @@ describe("Forgot password sends this install's id", () => {
         bodies.push(body);
         return accepts(body)
           ? new Response(JSON.stringify({ sent: true }), { status: 202 })
-          : new Response(JSON.stringify({ error: { code: "invalid_request" } }), {
+          : new Response(JSON.stringify({ error: { code: "invalid_request", ...refusal } }), {
               status: 400,
             });
       },
@@ -592,6 +622,14 @@ describe("Forgot password sends this install's id", () => {
     await expect(api.forgotPassword("emma@example.org")).resolves.toEqual({ sent: true });
     expect(bodies).toHaveLength(2);
     expect(bodies[1]).toEqual({ email: "emma@example.org" });
+  });
+
+  it("an address the server refuses goes once: each try counts toward its limit", async () => {
+    const { api, bodies } = harnessFor(() => false, {
+      issues: [{ path: "email", message: "Invalid email address" }],
+    });
+    await expect(api.forgotPassword("emma@example.org.")).rejects.toMatchObject({ status: 400 });
+    expect(bodies).toHaveLength(1);
   });
 });
 
