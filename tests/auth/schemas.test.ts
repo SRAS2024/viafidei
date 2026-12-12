@@ -10,13 +10,13 @@ import {
   PASSWORD_RULE_MESSAGE,
 } from "@/lib/auth/schemas";
 
-describe("passwordSchema — 12 chars + upper + lower + digit + special", () => {
+describe("passwordSchema — 8 chars + upper + lower + digit + special", () => {
   it("accepts a strong password meeting every rule", () => {
     expect(passwordSchema.safeParse("Stigm4tica!Pad").success).toBe(true);
   });
 
-  it("rejects a password shorter than 12 characters", () => {
-    expect(passwordSchema.safeParse("Aa1!short").success).toBe(false);
+  it("rejects a password shorter than 8 characters", () => {
+    expect(passwordSchema.safeParse("Aa1!Pra").success).toBe(false);
   });
 
   it("rejects a password missing a number", () => {
@@ -35,8 +35,13 @@ describe("passwordSchema — 12 chars + upper + lower + digit + special", () => 
     expect(passwordSchema.safeParse("PadreAlb1noXYZ").success).toBe(false);
   });
 
-  it("PASSWORD_MIN_LENGTH is 12", () => {
-    expect(PASSWORD_MIN_LENGTH).toBe(12);
+  it("accepts a password of exactly 8 characters that meets every rule", () => {
+    expect(passwordSchema.safeParse("Aa1!Pray").success).toBe(true);
+    expect(checkPasswordStrength("Aa1!Pray")).toBeNull();
+  });
+
+  it("PASSWORD_MIN_LENGTH is 8", () => {
+    expect(PASSWORD_MIN_LENGTH).toBe(8);
   });
 });
 
@@ -46,7 +51,7 @@ describe("checkPasswordStrength", () => {
   });
 
   it("returns the rule message when too short", () => {
-    expect(checkPasswordStrength("Aa1!short")).toBe(PASSWORD_RULE_MESSAGE);
+    expect(checkPasswordStrength("Aa1!Pra")).toBe(PASSWORD_RULE_MESSAGE);
   });
 
   it("returns the rule message when missing a special character", () => {
@@ -66,7 +71,7 @@ describe("checkPasswordStrength", () => {
   });
 
   it("rule message contains every advertised constraint", () => {
-    expect(PASSWORD_RULE_MESSAGE).toMatch(/12 characters/);
+    expect(PASSWORD_RULE_MESSAGE).toMatch(/8 characters/);
     expect(PASSWORD_RULE_MESSAGE).toMatch(/uppercase letter/);
     expect(PASSWORD_RULE_MESSAGE).toMatch(/lowercase letter/);
     expect(PASSWORD_RULE_MESSAGE).toMatch(/number/);
@@ -95,11 +100,11 @@ describe("registerSchema", () => {
     }
   });
 
-  it("rejects passwords shorter than 12 characters", () => {
+  it("rejects passwords shorter than 8 characters", () => {
     const result = registerSchema.safeParse({
       ...valid,
-      password: "Aa1!short",
-      passwordConfirm: "Aa1!short",
+      password: "Aa1!Pra",
+      passwordConfirm: "Aa1!Pra",
     });
     expect(result.success).toBe(false);
   });
@@ -207,8 +212,8 @@ describe("resetPasswordSchema", () => {
   it("rejects weak password (too short)", () => {
     const r = resetPasswordSchema.safeParse({
       token: validToken,
-      password: "Aa1!short",
-      passwordConfirm: "Aa1!short",
+      password: "Aa1!Pra",
+      passwordConfirm: "Aa1!Pra",
     });
     expect(r.success).toBe(false);
   });

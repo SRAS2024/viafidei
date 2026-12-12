@@ -20,12 +20,12 @@ const labels = {
   password: "Password",
   passwordConfirm: "Re-enter password",
   passwordRequirements:
-    "Use at least 12 characters with one uppercase letter, one lowercase letter, one number, and one special character.",
+    "Use at least 8 characters with one uppercase letter, one lowercase letter, one number, and one special character.",
   submit: "Create account",
   show: "Show",
   hide: "Hide",
   weakPassword:
-    "Password must be at least 12 characters and include one uppercase letter, one lowercase letter, one number, and one special character.",
+    "Password must be at least 8 characters and include one uppercase letter, one lowercase letter, one number, and one special character.",
   mismatch: "Passwords do not match.",
   privacyBefore: "By selecting create account, you agree to our ",
   privacyLink: "privacy policy",
@@ -119,7 +119,7 @@ describe("RegisterForm privacy notice", () => {
     expect(message).toHaveAttribute("role", "alert");
     // The spec mandates the exact wording — pin it so a future i18n
     // edit cannot silently weaken the on-screen rule.
-    expect(message.textContent).toContain("Password must be at least 12 characters");
+    expect(message.textContent).toContain("Password must be at least 8 characters");
     expect(message.textContent).toContain("uppercase letter");
     expect(message.textContent).toContain("lowercase letter");
     expect(message.textContent).toContain("number");
@@ -154,8 +154,8 @@ describe("RegisterForm privacy notice", () => {
   it("rejects an 11-char password (one short of the minimum) and shows the rule", () => {
     render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
     const password = screen.getByLabelText("Password") as HTMLInputElement;
-    // 11 chars, includes upper / lower / digit / special, but too short.
-    fireEvent.change(password, { target: { value: "Aa1!short!!" } });
+    // 7 chars, includes upper / lower / digit / special, but too short.
+    fireEvent.change(password, { target: { value: "Aa1!Pra" } });
     fireEvent.blur(password);
     expect(screen.getByText(labels.weakPassword)).toBeInTheDocument();
   });

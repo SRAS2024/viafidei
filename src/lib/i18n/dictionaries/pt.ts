@@ -644,9 +644,9 @@ export const pt: Dict = {
   "auth.invalid": "E-mail ou senha incorretos.",
   "auth.mismatch": "As senhas não coincidem.",
   "auth.weakPassword":
-    "A senha deve ter pelo menos 12 caracteres e incluir uma letra maiúscula, uma letra minúscula, um número e um caractere especial.",
+    "A senha deve ter pelo menos 8 caracteres e incluir uma letra maiúscula, uma letra minúscula, um número e um caractere especial.",
   "auth.passwordRequirements":
-    "Use pelo menos 12 caracteres, com uma letra maiúscula, uma letra minúscula, um número e um caractere especial.",
+    "Use pelo menos 8 caracteres, com uma letra maiúscula, uma letra minúscula, um número e um caractere especial.",
   "auth.signOut": "Sair",
   "auth.forgot.title": "Esqueci minha senha",
   "auth.forgot.subtitle": "Digite seu e-mail e enviaremos um link para redefinir a senha.",

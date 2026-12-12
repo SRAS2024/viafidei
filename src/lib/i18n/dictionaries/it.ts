@@ -647,9 +647,9 @@ export const it: Dict = {
   "auth.invalid": "Indirizzo email o password non corretti.",
   "auth.mismatch": "Le password non coincidono.",
   "auth.weakPassword":
-    "La password deve avere almeno 12 caratteri e includere una lettera maiuscola, una lettera minuscola, un numero e un carattere speciale.",
+    "La password deve avere almeno 8 caratteri e includere una lettera maiuscola, una lettera minuscola, un numero e un carattere speciale.",
   "auth.passwordRequirements":
-    "Usa almeno 12 caratteri, con una lettera maiuscola, una lettera minuscola, un numero e un carattere speciale.",
+    "Usa almeno 8 caratteri, con una lettera maiuscola, una lettera minuscola, un numero e un carattere speciale.",
   "auth.signOut": "Esci",
   "auth.forgot.title": "Password dimenticata",
   "auth.forgot.subtitle":

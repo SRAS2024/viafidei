@@ -649,9 +649,9 @@ export const tl: Dict = {
   "auth.invalid": "Mali ang email o password.",
   "auth.mismatch": "Hindi magkatugma ang mga password.",
   "auth.weakPassword":
-    "Dapat may hindi bababa sa 12 character ang password, kasama ang isang malaking titik, isang maliit na titik, isang numero, at isang espesyal na character.",
+    "Dapat may hindi bababa sa 8 character ang password, kasama ang isang malaking titik, isang maliit na titik, isang numero, at isang espesyal na character.",
   "auth.passwordRequirements":
-    "Gumamit ng hindi bababa sa 12 character, kasama ang isang malaking titik, isang maliit na titik, isang numero, at isang espesyal na character.",
+    "Gumamit ng hindi bababa sa 8 character, kasama ang isang malaking titik, isang maliit na titik, isang numero, at isang espesyal na character.",
   "auth.signOut": "Mag-sign out",
   "auth.forgot.title": "Nakalimutang password",
   "auth.forgot.subtitle":

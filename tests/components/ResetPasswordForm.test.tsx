@@ -15,7 +15,7 @@ const labels = {
   backToLogin: "Back to log in",
   show: "Show password",
   hide: "Hide password",
-  weakPassword: "Password must be at least 12 characters.",
+  weakPassword: "Password must be at least 8 characters.",
   mismatch: "Passwords do not match.",
   invalidToken: "This reset link is invalid.",
   expiredToken: "This reset link has expired.",

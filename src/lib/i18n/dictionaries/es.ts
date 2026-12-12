@@ -74,7 +74,7 @@ export const es: Dict = {
   "auth.invalid": "El correo o la contraseña son incorrectos.",
   "auth.mismatch": "Las contraseñas no coinciden.",
   "auth.weakPassword":
-    "La contraseña debe tener al menos 12 caracteres e incluir una letra mayúscula, una letra minúscula, un número y un carácter especial.",
+    "La contraseña debe tener al menos 8 caracteres e incluir una letra mayúscula, una letra minúscula, un número y un carácter especial.",
   "parishes.distanceAway": "A {distance} de distancia",
   "parishes.locate.button": "Usar mi ubicación",
   "parishes.locate.locating": "Buscando parroquias cerca de ti…",
@@ -660,7 +660,7 @@ export const es: Dict = {
   "auth.showPassword": "Mostrar contraseña",
   "auth.hidePassword": "Ocultar contraseña",
   "auth.passwordRequirements":
-    "Usa al menos 12 caracteres, con una letra mayúscula, una letra minúscula, un número y un carácter especial.",
+    "Usa al menos 8 caracteres, con una letra mayúscula, una letra minúscula, un número y un carácter especial.",
   "auth.signOut": "Cerrar sesión",
   "auth.forgot.title": "Contraseña olvidada",
   "auth.forgot.subtitle":

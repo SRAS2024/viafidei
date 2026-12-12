@@ -110,7 +110,7 @@ describe("POST /api/auth/reset-password, as a plain form post", () => {
 
   it.each([
     ["a mismatch", { ...FIELDS, passwordConfirm: `${VALID_PASSWORD}X` }],
-    ["a weak one", { ...FIELDS, password: "Aa1!weak", passwordConfirm: "Aa1!weak" }],
+    ["a weak one", { ...FIELDS, password: "Aa1!Pra", passwordConfirm: "Aa1!Pra" }],
   ])("never puts a password in the URL, for %s", async (_label, fields) => {
     const res = await POST(buildFormPost(fields));
     const location = res.headers.get("location")!;
@@ -211,9 +211,9 @@ describe("POST /api/auth/reset-password", () => {
     expect(body.message).toBe("weak");
   });
 
-  it("rejects passwords shorter than 12 characters", async () => {
+  it("rejects passwords shorter than 8 characters", async () => {
     const res = await POST(
-      buildRequest({ token: VALID_TOKEN, password: "Aa1!short", passwordConfirm: "Aa1!short" }),
+      buildRequest({ token: VALID_TOKEN, password: "Aa1!Pra", passwordConfirm: "Aa1!Pra" }),
     );
     expect(res.status).toBe(400);
     const body = (await res.json()) as { error: string; message: string };

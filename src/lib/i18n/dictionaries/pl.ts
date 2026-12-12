@@ -650,9 +650,9 @@ export const pl: Dict = {
   "auth.invalid": "Nieprawidłowy adres e-mail lub hasło.",
   "auth.mismatch": "Hasła nie są zgodne.",
   "auth.weakPassword":
-    "Hasło musi mieć co najmniej 12 znaków i zawierać jedną wielką literę, jedną małą literę, jedną cyfrę i jeden znak specjalny.",
+    "Hasło musi mieć co najmniej 8 znaków i zawierać jedną wielką literę, jedną małą literę, jedną cyfrę i jeden znak specjalny.",
   "auth.passwordRequirements":
-    "Użyj co najmniej 12 znaków, w tym jednej wielkiej litery, jednej małej litery, jednej cyfry i jednego znaku specjalnego.",
+    "Użyj co najmniej 8 znaków, w tym jednej wielkiej litery, jednej małej litery, jednej cyfry i jednego znaku specjalnego.",
   "auth.signOut": "Wyloguj się",
   "auth.forgot.title": "Zapomniane hasło",
   "auth.forgot.subtitle": "Wpisz swój adres e-mail, a wyślemy Ci link do zresetowania hasła.",
