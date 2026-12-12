@@ -184,7 +184,7 @@ export const EVENTS_7: ChurchHistoryEvent[] = [
   },
   {
     slug: "siege-of-constantinople-626",
-    title: "Avar–Persian siege of Constantinople",
+    title: "Avar-Persian siege of Constantinople",
     year: 626,
     precision: "year",
     era: "early-medieval",
@@ -1478,7 +1478,7 @@ export const EVENTS_7: ChurchHistoryEvent[] = [
     context:
       "Gerbert of Aurillac, former archbishop of Reims and of Ravenna and the most celebrated scholar of his age, is elected pope with imperial backing.",
     significance:
-      "The first French pope, he helped bring the abacus and Hindu–Arabic numerals into Latin Christendom.",
+      "The first French pope, he helped bring the abacus and Hindu-Arabic numerals into Latin Christendom.",
     citation: `${W}Pope_Sylvester_II`,
     links: { popes: ["pope-sylvester-ii"] },
   },

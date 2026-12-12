@@ -10,7 +10,7 @@ export function ParishesHero() {
     <PageHero
       eyebrow="Find a parish"
       title="Parishes"
-      subtitle="Catholic parishes, chapels, shrines, cathedrals, and basilicas — use your location to find the nearest."
+      subtitle="Catholic parishes, chapels, shrines, cathedrals, and basilicas. Use your location to find the nearest."
     />
   );
 }

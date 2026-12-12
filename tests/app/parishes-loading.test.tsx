@@ -30,7 +30,7 @@ describe("/parishes loading", () => {
   it("opens with the page's own title, sentence and control row", async () => {
     render(await ParishesLoading());
     expect(screen.getByRole("heading", { level: 1, name: "Parishes" })).toBeInTheDocument();
-    expect(screen.getByText(/use your location to find the nearest/)).toBeInTheDocument();
+    expect(screen.getByText(/Use your location to find the nearest/)).toBeInTheDocument();
     expect(document.querySelector(".vf-locator .vf-list-controls")?.children).toHaveLength(2);
     expect(document.querySelector(".vf-locator-actions")?.children).toHaveLength(2);
   });

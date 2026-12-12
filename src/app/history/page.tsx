@@ -29,7 +29,7 @@ type Props = {
 
 const TITLE = "Church History";
 const DESCRIPTION =
-  "A timeline of the Catholic Church from Pentecost to today — councils, saints and martyrs, schisms and reform, the Magisterium, and Our Lady.";
+  "A timeline of the Catholic Church from Pentecost to today: councils, saints and martyrs, schisms and reform, the Magisterium, and Our Lady.";
 
 /**
  * Each era and each page of it is a page in its own right, so search engines

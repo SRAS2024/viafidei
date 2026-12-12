@@ -200,7 +200,7 @@ export const EVENTS_11: ChurchHistoryEvent[] = [
     tags: ["papacy"],
     location: "Rome",
     context:
-      "After Benedict XV's death on 22 January, Achille Ratti — scholar-librarian, former nuncio to Poland and Archbishop of Milan — is elected on the fourteenth ballot.",
+      "After Benedict XV's death on 22 January, Achille Ratti (scholar-librarian, former nuncio to Poland and Archbishop of Milan) is elected on the fourteenth ballot.",
     significance:
       "His first act is to bless the crowd from the outer balcony of St Peter's, a custom abandoned since the loss of Rome in 1870.",
     citation: `${W}Pope_Pius_XI`,
@@ -234,7 +234,7 @@ export const EVENTS_11: ChurchHistoryEvent[] = [
     context:
       "Archbishop Jan Cieplak, his vicar general Konstantin Budkevich, the Byzantine Catholic exarch Leonid Feodorov and other priests are tried by the Soviet state; Cieplak and Budkevich are sentenced to death.",
     significance:
-      "Cieplak's sentence is commuted after protests around the world, but Budkevich is shot on Easter Sunday — part of a campaign to root out organised Catholicism.",
+      "Cieplak's sentence is commuted after protests around the world, but Budkevich is shot on Easter Sunday, part of a campaign to root out organised Catholicism.",
     citation: `${W}Jan_Cieplak`,
   },
   {
@@ -542,7 +542,7 @@ export const EVENTS_11: ChurchHistoryEvent[] = [
     context:
       "Cardinal Secretary of State Eugenio Pacelli and Vice-Chancellor Franz von Papen sign a concordat between the Holy See and the new National Socialist government.",
     significance:
-      "Meant to protect the Church's freedom, it is violated by the regime almost as soon as it is signed — breaches Pius XI denounces in Mit brennender Sorge.",
+      "Meant to protect the Church's freedom, it is violated by the regime almost as soon as it is signed. Pius XI denounces the breaches in Mit brennender Sorge.",
     citation: `${W}Reichskonkordat`,
     links: { popes: ["pope-pius-xi", "pope-venerable-pius-xii"] },
   },
@@ -576,7 +576,7 @@ export const EVENTS_11: ChurchHistoryEvent[] = [
     kind: "saint",
     location: "Rome",
     context:
-      "On Easter Sunday, Pius XI — who had known him personally — canonises the founder of the Salesians.",
+      "On Easter Sunday, Pius XI, who had known him personally, canonises the founder of the Salesians.",
     significance:
       "Hailed as Father and Teacher of Youth, his preventive system of education inspires Salesian schools worldwide.",
     citation: `${W}John_Bosco`,
@@ -723,7 +723,7 @@ export const EVENTS_11: ChurchHistoryEvent[] = [
     context:
       "In a radio message to pilgrims at Fátima for the silver jubilee of the apparitions, Pius XII entrusts a world at war to the Immaculate Heart of Mary.",
     significance:
-      "He renews the act in St Peter's on 8 December 1942 — the first of several papal consecrations linked to Fátima.",
+      "He renews the act in St Peter's on 8 December 1942. It is the first of several papal consecrations linked to Fátima.",
     citation: `${W}Pope_Pius_XII_1942_consecration_to_the_Immaculate_Heart_of_Mary`,
     links: { apparitions: ["apparition-our-lady-of-fatima"], popes: ["pope-venerable-pius-xii"] },
   },
@@ -1112,7 +1112,7 @@ export const EVENTS_11: ChurchHistoryEvent[] = [
     tags: ["mission"],
     location: "Rome",
     context:
-      "John XXIII creates Laurean Rugambwa, a bishop in Tanganyika, a cardinal — the first Black African member of the College of Cardinals in modern times.",
+      "John XXIII creates Laurean Rugambwa, a bishop in Tanganyika, a cardinal: the first Black African member of the College of Cardinals in modern times.",
     significance:
       "A sign that the young churches of Africa are coming of age under their own shepherds.",
     citation: `${W}Laurean_Rugambwa`,
@@ -1243,7 +1243,7 @@ export const EVENTS_11: ChurchHistoryEvent[] = [
     tags: ["schism"],
     location: "Jerusalem",
     context:
-      "Paul VI flies to the Holy Land — the first papal journey by air, the first papal pilgrimage there, and the first time a pope has left Italy in more than a century.",
+      "Paul VI flies to the Holy Land: the first papal journey by air, the first papal pilgrimage there, and the first time a pope has left Italy in more than a century.",
     significance:
       "On the Mount of Olives he meets Ecumenical Patriarch Athenagoras I, opening a new chapter in relations between Rome and Constantinople.",
     citation: `${W}List_of_pastoral_trips_made_by_Pope_Paul_VI`,
@@ -1261,7 +1261,7 @@ export const EVENTS_11: ChurchHistoryEvent[] = [
     context:
       "Paul VI's first encyclical, written during the Council, calls the Church to deeper self-awareness, renewal and dialogue with the modern world.",
     significance:
-      "It pictures that dialogue in concentric circles — all humanity, believers in God, other Christians, and Catholics themselves.",
+      "It pictures that dialogue in concentric circles: all humanity, believers in God, other Christians, and Catholics themselves.",
     citation: `${V}paul-vi/en/encyclicals/documents/hf_p-vi_enc_06081964_ecclesiam.html`,
     links: { documentSlug: "ecclesiam-suam", popes: ["pope-saint-paul-vi"] },
   },
@@ -1392,7 +1392,7 @@ export const EVENTS_11: ChurchHistoryEvent[] = [
     context:
       "The Council declares that the Church rejects nothing that is true and holy in other religions and teaches that Christ's passion cannot be charged against all Jews, then or now.",
     significance:
-      "Decrying antisemitism directed against Jews at any time and by anyone, it opens a new era in Catholic–Jewish relations.",
+      "Decrying antisemitism directed against Jews at any time and by anyone, it opens a new era in Catholic-Jewish relations.",
     citation: `${VII}vat-ii_decl_19651028_nostra-aetate_en.html`,
     links: { documentSlug: "nostra-aetate", popes: ["pope-saint-paul-vi"] },
   },
@@ -1653,7 +1653,7 @@ export const EVENTS_11: ChurchHistoryEvent[] = [
     context:
       "John Paul II's first encyclical proclaims Christ the Redeemer of man the centre of the universe and of history.",
     significance:
-      "It makes the human person the primary route the Church must travel — a Christ-centred humanism that runs through his pontificate.",
+      "It makes the human person the primary route the Church must travel, a Christ-centred humanism that runs through his pontificate.",
     citation: `${V}john-paul-ii/en/encyclicals/documents/hf_jp-ii_enc_04031979_redemptor-hominis.html`,
     links: { documentSlug: "redemptor-hominis", popes: ["pope-saint-john-paul-ii"] },
   },
@@ -1862,7 +1862,7 @@ export const EVENTS_11: ChurchHistoryEvent[] = [
     tags: ["persecution"],
     location: "St Peter's Square",
     context:
-      "John Paul II canonises 117 martyrs who died in Vietnam between 1745 and 1862 — 96 Vietnamese, 11 Spanish Dominicans and 10 French missionaries.",
+      "John Paul II canonises 117 martyrs who died in Vietnam between 1745 and 1862: 96 Vietnamese, 11 Spanish Dominicans and 10 French missionaries.",
     significance:
       "They represent the many thousands of Vietnamese Catholics killed for the faith; their memorial falls on 24 November.",
     citation: `${W}Vietnamese_Martyrs`,
@@ -1894,7 +1894,7 @@ export const EVENTS_11: ChurchHistoryEvent[] = [
     kind: "event",
     location: "Vatican City",
     context:
-      "Weeks after the fall of the Berlin Wall, Mikhail Gorbachev visits John Paul II — the first meeting between a pope and the head of the Soviet Communist Party.",
+      "Weeks after the fall of the Berlin Wall, Mikhail Gorbachev visits John Paul II, the first meeting between a pope and the head of the Soviet Communist Party.",
     significance:
       "They agree to establish diplomatic relations, and Gorbachev pledges greater religious freedom in the Soviet Union.",
     citation: `${W}Holy_See–Soviet_Union_relations`,
@@ -1988,7 +1988,7 @@ export const EVENTS_11: ChurchHistoryEvent[] = [
   },
   {
     slug: "holy-see-israel-fundamental-agreement",
-    title: "Holy See–Israel Fundamental Agreement",
+    title: "Fundamental Agreement between the Holy See and Israel",
     year: 1993,
     date: "1993-12-30",
     precision: "day",
@@ -2236,7 +2236,7 @@ export const EVENTS_11: ChurchHistoryEvent[] = [
     kind: "event",
     location: "Damascus",
     context:
-      "John Paul II visits the Umayyad Mosque in Damascus, a former church that holds a shrine of St John the Baptist — the first pope to enter and pray in a mosque.",
+      "John Paul II visits the Umayyad Mosque in Damascus, a former church that holds a shrine of St John the Baptist. He is the first pope to enter and pray in a mosque.",
     significance:
       "There he calls on Muslims, Christians and Jews to live together in mutual respect.",
     citation: `${W}Pope_John_Paul_II`,
@@ -2332,7 +2332,7 @@ export const EVENTS_11: ChurchHistoryEvent[] = [
     context:
       "John Paul II canonises the Italian paediatrician who in 1962 refused an abortion and a hysterectomy to save her unborn fourth child, and died a week after the birth.",
     significance:
-      "Her husband and children are present — the first time a husband has witnessed his wife's canonisation.",
+      "Her husband and children are present. It is the first time a husband has witnessed his wife's canonisation.",
     citation: `${W}Gianna_Beretta_Molla`,
     links: { saints: ["saint-gianna-molla"] },
   },
@@ -2477,7 +2477,7 @@ export const EVENTS_11: ChurchHistoryEvent[] = [
     kind: "document",
     location: "Rome",
     context:
-      "Benedict XVI announces a Year of Faith from 11 October 2012 — the fiftieth anniversary of Vatican II's opening and the twentieth of the Catechism — to 24 November 2013.",
+      "Benedict XVI announces a Year of Faith from 11 October 2012, the fiftieth anniversary of Vatican II's opening and the twentieth of the Catechism, to 24 November 2013.",
     significance:
       "It calls Catholics to rediscover the content of the faith and the joy of believing.",
     citation: `${V}benedict-xvi/en/motu_proprio/documents/hf_ben-xvi_motu-proprio_20111011_porta-fidei.html`,
@@ -3095,7 +3095,7 @@ export const EVENTS_11: ChurchHistoryEvent[] = [
     context:
       "Leo XIV canonises seven saints, among them the Armenian Catholic martyr Ignatius Maloyan, Peter To Rot of Papua New Guinea, José Gregorio Hernández of Venezuela and Bartolo Longo.",
     significance:
-      "The new saints — martyrs, founders and lay witnesses — come from the Middle East, Oceania, Latin America and Italy.",
+      "The new saints (martyrs, founders and lay witnesses) come from the Middle East, Oceania, Latin America and Italy.",
     citation: `${V}leo-xiv/en/homilies/2025/documents/20251019-canonizzazioni.html`,
     links: { popes: ["pope-leo-xiv"] },
   },
@@ -3147,7 +3147,7 @@ export const EVENTS_11: ChurchHistoryEvent[] = [
     kind: "event",
     location: "St Peter's Basilica",
     context:
-      "On the Epiphany, Leo XIV closes the Holy Door of St Peter's — the last of Rome's Holy Doors to be closed — ending the Jubilee of hope opened by Pope Francis.",
+      "On the Epiphany, Leo XIV closes the Holy Door of St Peter's, the last of Rome's Holy Doors to be closed, ending the Jubilee of hope opened by Pope Francis.",
     significance: "Millions of pilgrims had passed through the Holy Doors during the Jubilee year.",
     citation: `${V}leo-xiv/en/homilies/2026/documents/20260106-epifania.html`,
     links: { popes: ["pope-leo-xiv", "pope-francis"] },

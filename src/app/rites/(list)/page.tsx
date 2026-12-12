@@ -89,7 +89,7 @@ export default async function RitesPage({ searchParams }: { searchParams: Search
       <PageHero
         eyebrow="The Catholic Church"
         title="Rites"
-        subtitle="The liturgical traditions of the one Catholic Church — the Latin (Roman) Rite and the Eastern Catholic rites — each with its own history."
+        subtitle="The liturgical traditions of the one Catholic Church: the Latin (Roman) Rite and the Eastern Catholic rites, each with its own history."
       />
 
       <ListControls>

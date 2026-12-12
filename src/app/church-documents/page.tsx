@@ -117,7 +117,7 @@ export default async function ChurchDocumentsPage({ searchParams }: Props) {
       <PageHero
         eyebrow="The Magisterium"
         title="Church Documents"
-        subtitle="Encyclicals, council documents, the Catechism, and Canon Law — each linked to its official source."
+        subtitle="Encyclicals, council documents, the Catechism, and Canon Law, each linked to its official source."
       />
 
       <ListControls>
