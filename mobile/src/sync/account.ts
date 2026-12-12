@@ -53,7 +53,13 @@ import {
   type Following,
   type UnsentSettings,
 } from "@/store/account";
-import { useFavorites, favoriteKey, type Favorite, type FavoriteOp } from "@/store/favorites";
+import {
+  useFavorites,
+  favoriteKey,
+  newestFirst,
+  type Favorite,
+  type FavoriteOp,
+} from "@/store/favorites";
 import { findGoal, goalGone, sendWaitingGoals, takeUnsentGoals, useGoals } from "@/store/goals";
 import { sendWaitingJournals, takeUnsentJournals } from "@/store/journals";
 import { sendWaitingMilestones, takeUnsentMilestones } from "@/store/milestones";
@@ -243,7 +249,7 @@ export function mergeFavorites(
     items.push(l);
     if (!put) toPut.push({ op: "put", type: l.type, slug: l.slug });
   }
-  items.sort((a, b) => (a.savedAt < b.savedAt ? 1 : a.savedAt > b.savedAt ? -1 : 0));
+  items.sort(newestFirst);
   return { items, toPut, synced: onServer };
 }
 
@@ -254,7 +260,7 @@ export function mergeFavorites(
  */
 async function sendFavorites(a: AccountApi, userId: string): Promise<boolean> {
   const before = useFavorites.getState().pending;
-  const gone: FavoriteOp[] = [];
+  const gone = new Set<FavoriteOp>();
   for (const op of before) {
     if (!stillSignedIn(userId)) return false;
     try {
@@ -269,16 +275,16 @@ async function sendFavorites(a: AccountApi, userId: string): Promise<boolean> {
         break;
       }
     }
-    gone.push(op);
+    gone.add(op);
   }
   if (!stillSignedIn(userId)) return false;
   // The account knows these now: one that it no longer has later was removed elsewhere.
-  const put = gone.filter((op) => op.op === "put").map((op) => favoriteKey(op.type, op.slug));
+  const put = [...gone].filter((op) => op.op === "put").map((op) => favoriteKey(op.type, op.slug));
   useFavorites.setState((s) => ({
-    pending: s.pending.filter((op) => !gone.includes(op)),
+    pending: s.pending.filter((op) => !gone.has(op)),
     synced: [...new Set([...s.synced, ...put])],
   }));
-  return gone.length === before.length;
+  return gone.size === before.length;
 }
 
 export const syncFavorites = oneAtATime(

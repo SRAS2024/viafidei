@@ -254,9 +254,16 @@ describe("however much waits", () => {
     expect(marcus.hearts()).toEqual([]);
     expect(app.memory()).not.toMatch(/emma/i);
     await logOut(app);
+    // On a phone each of these is a question to the system, and slow: times need no such thing.
+    const compared = jest.spyOn(String.prototype, "localeCompare");
     await logIn(app, emma);
+    const questions = compared.mock.calls.length;
+    compared.mockRestore();
+    expect(questions).toBe(0);
     expect(hearts(app)).toHaveLength(1202);
     expect(emma.hearts()).toHaveLength(1202);
+    const times = app.useFavorites.getState().items.map((f) => f.savedAt);
+    expect(times).toEqual([...times].sort().reverse());
   });
 });
 

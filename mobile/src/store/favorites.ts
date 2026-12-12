@@ -233,6 +233,10 @@ export function forgetUnsentFavorites(): void {
   changeKept(useFavorites, () => ({ pending: [], synced: [] }));
 }
 
+/** The newest first. The times are all written alike, and are compared as they are written. */
+export const newestFirst = (a: Favorite, b: Favorite): number =>
+  a.savedAt < b.savedAt ? 1 : a.savedAt > b.savedAt ? -1 : 0;
+
 /** Puts such a part in again. What was changed here since stands, and twice does no more. */
 export function giveBackFavorites(part: unknown): void {
   const [ops, theirs, synced] = [cleanOps(part), cleanFavorites(part), cleanSynced(part)];
@@ -244,9 +248,7 @@ export function giveBackFavorites(part: unknown): void {
     const here = new Set([...since, ...left.map(keyOf)]);
     const more = theirs.filter((f) => says.get(keyOf(f)) !== "delete" && !here.has(keyOf(f)));
     return {
-      items: more.length
-        ? [...left, ...more].sort((a, b) => b.savedAt.localeCompare(a.savedAt))
-        : left,
+      items: more.length ? [...left, ...more].sort(newestFirst) : left,
       pending: [...back, ...s.pending],
       synced: s.synced.length ? s.synced : synced,
     };
