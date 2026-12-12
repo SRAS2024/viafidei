@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 type Props = {
@@ -17,6 +18,8 @@ type Props = {
 export function JournalDeleteButton({ entryId, entryTitle, labels }: Props) {
   const [open, setOpen] = useState(false);
   const formRef = useRef<HTMLFormElement | null>(null);
+  /** Which page of which entries this one is on, where the reader comes back to. */
+  const query = useSearchParams().toString();
 
   return (
     <>
@@ -33,7 +36,9 @@ export function JournalDeleteButton({ entryId, entryTitle, labels }: Props) {
         method="post"
         action={`/api/journal/${entryId}/delete`}
         className="hidden"
-      />
+      >
+        <input type="hidden" name="next" value={`/profile/journal${query && `?${query}`}`} />
+      </form>
       <ConfirmDialog
         open={open}
         title={labels.confirmTitle}

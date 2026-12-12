@@ -4,8 +4,8 @@
  * rightly the same as English from one that was forgotten.
  *
  * Each language file starts as a copy of English (`{ ...en, … }`), and the feature files
- * (account, support, give, sources, signup-age, verify-email, terms) hold their own maps,
- * so a word nobody wrote for a language silently shows the English. For each of the eleven
+ * (account, support, give, sources, signup-age, verify-email, terms, goals) hold their own
+ * maps, so a word nobody wrote for a language silently shows the English. For each of the eleven
  * languages, every English key with a word in it is written out in that language's own
  * file or feature map, and reads differently from the English, unless it is listed in
  * SAME_AS_ENGLISH below with the reason. Translations keep English's {placeholders}, and
@@ -25,6 +25,7 @@ import { DICTIONARIES } from "@/lib/i18n/dictionaries";
 import { ACCOUNT_STRINGS } from "@/lib/i18n/dictionaries/account";
 import { AGREEMENT_DICTIONARIES } from "@/lib/i18n/dictionaries/agreement";
 import { GIVE_DICTIONARIES } from "@/lib/i18n/dictionaries/give";
+import { GOAL_STRINGS } from "@/lib/i18n/dictionaries/goals";
 import { SIGNUP_AGE_STRINGS } from "@/lib/i18n/dictionaries/signup-age";
 import { SOURCES_DICTIONARIES } from "@/lib/i18n/dictionaries/sources";
 import { SUPPORT_DICTIONARIES } from "@/lib/i18n/dictionaries/support";
@@ -50,6 +51,7 @@ const FEATURES: Record<string, Record<Locale, Dict>> = {
   "signup-age": SIGNUP_AGE_STRINGS,
   "verify-email": VERIFY_EMAIL_STRINGS,
   terms: TERMS_DICTIONARIES,
+  goals: GOAL_STRINGS,
 };
 
 /** The Agreement's words: legal text, translated only on the owner's review. */
@@ -121,6 +123,7 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
     "label.practice.mortification": "Mortification: the French word",
     "novena.day.intention": "Intention: the French word",
     "pagination.label": "Pagination: the French word",
+    "profile.milestones.preset.confirmation": "Confirmation: the French word",
     "profile.settings.section.audio": "Audio: the French word",
     "profile.tab.journal": "Journal: the French word",
     "search.suggest.count.one": "{count} suggestion.: the French words",

@@ -1,12 +1,34 @@
-import { prisma } from "../db/client";
-import { getGoalTemplate } from "./goal-templates";
-import type { GoalStatus, MilestoneTier } from "@prisma/client";
+import type { GoalStatus, Prisma } from "@prisma/client";
 
-export type GoalLookup<T> =
-  | { ok: true; goal: T }
-  | { ok: false; reason: "not_found" | "forbidden" };
+import { prisma } from "../db/client";
+import { isUniqueViolation } from "../db/errors";
+import { couldBeId } from "../db/row-id";
+import { getGoalTemplate } from "./goal-templates";
 
 const GOAL_INCLUDE = { checklist: { orderBy: { sortOrder: "asc" as const } } };
+
+export type GoalWithSteps = Prisma.GoalGetPayload<{ include: { checklist: true } }>;
+
+/** Why one goal could not be read. */
+type NoGoal = { ok: false; reason: "not_found" | "forbidden" };
+
+/** A finished goal is a record: it can be deleted, but not changed, archived or reopened. */
+const FINISHED = { ok: false as const, reason: "completed" as const };
+
+/** The id sent for a new row already names one that is not this member's, or not this goal's. */
+const ID_TAKEN = { ok: false as const, reason: "id_taken" as const };
+
+/** The goals a member is working on, with those put away: what was changed last comes first. */
+export const CURRENT_GOALS = {
+  where: { status: { in: ["ACTIVE", "OVERDUE", "ARCHIVED"] } },
+  orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+} satisfies { where: Prisma.GoalWhereInput; orderBy: Prisma.GoalOrderByWithRelationInput[] };
+
+/** The goals a member has finished, the latest first; one kept without its date comes last. */
+export const COMPLETED_GOALS = {
+  where: { status: "COMPLETED" },
+  orderBy: [{ completedAt: { sort: "desc", nulls: "last" } }, { id: "desc" }],
+} satisfies { where: Prisma.GoalWhereInput; orderBy: Prisma.GoalOrderByWithRelationInput[] };
 
 export function listGoals(userId: string, status?: GoalStatus) {
   return prisma.goal.findMany({
@@ -16,18 +38,83 @@ export function listGoals(userId: string, status?: GoalStatus) {
   });
 }
 
+/** One page of the current or the finished goals, and how many there are of each kind. */
+export async function pageOfGoals(
+  userId: string,
+  list: "current" | "completed",
+  page: { take: number; skip: number },
+) {
+  const { where, orderBy } = list === "completed" ? COMPLETED_GOALS : CURRENT_GOALS;
+  const [goals, groups] = await Promise.all([
+    prisma.goal.findMany({
+      where: { userId, ...where },
+      orderBy,
+      take: page.take,
+      skip: page.skip,
+      include: GOAL_INCLUDE,
+    }),
+    prisma.goal.groupBy({ by: ["status"], where: { userId }, _count: { _all: true } }),
+  ]);
+  const count = (...statuses: GoalStatus[]) =>
+    groups.reduce((sum, g) => sum + (statuses.includes(g.status) ? g._count._all : 0), 0);
+  const counts = {
+    active: count("ACTIVE", "OVERDUE"),
+    archived: count("ARCHIVED"),
+    completed: count("COMPLETED"),
+  };
+  return {
+    goals,
+    counts,
+    total: list === "completed" ? counts.completed : counts.active + counts.archived,
+  };
+}
+
 export async function getGoal(userId: string, goalId: string) {
-  const goal = await prisma.goal.findUnique({
-    where: { id: goalId },
-    include: GOAL_INCLUDE,
-  });
+  const goal = couldBeId(goalId)
+    ? await prisma.goal.findUnique({ where: { id: goalId }, include: GOAL_INCLUDE })
+    : null;
   if (!goal) return { ok: false as const, reason: "not_found" as const };
   if (goal.userId !== userId) return { ok: false as const, reason: "forbidden" as const };
   return { ok: true as const, goal };
 }
 
+/**
+ * Change one of the member's goals while no other request can. Those that cross (a double
+ * press, an app trying again after a lost answer, a phone and a browser open at once) wait
+ * their turn on the goal's row, and each reads what the one before it left: so a goal is
+ * finished once, two steps never take the same place, and a goal deleted a moment ago is
+ * simply not found.
+ */
+async function changeGoal<T>(
+  userId: string,
+  goalId: string,
+  change: (tx: Prisma.TransactionClient, goal: GoalWithSteps) => Promise<T>,
+): Promise<T | NoGoal> {
+  const lookup = await getGoal(userId, goalId);
+  if (!lookup.ok) return lookup;
+  return prisma.$transaction(async (tx) => {
+    // The member before the goal, the order in which deleting the account takes them: the
+    // other way round, a goal finished at that moment and the deletion would each wait for
+    // what the other holds, and the database would end one of them.
+    await tx.$queryRaw`SELECT 1 FROM "User" WHERE "id" = ${userId} FOR KEY SHARE`;
+    await tx.$queryRaw`SELECT 1 FROM "Goal" WHERE "id" = ${goalId} FOR UPDATE`;
+    const goal = await tx.goal.findFirst({
+      where: { id: goalId, userId },
+      include: GOAL_INCLUDE,
+    });
+    if (!goal) return { ok: false as const, reason: "not_found" as const };
+    return change(tx, goal);
+  });
+}
+
+/**
+ * A new goal. With an `id` made by whoever asks (once per form), a request sent again
+ * because its answer was lost makes nothing new: the answer is the goal as it stands, with
+ * `created` false.
+ */
 export async function createGoal(input: {
   userId: string;
+  id?: string;
   title: string;
   description?: string | null;
   dueDate?: Date | null;
@@ -56,92 +143,123 @@ export async function createGoal(input: {
     }
   }
 
-  return prisma.goal.create({
-    data: {
-      userId: input.userId,
-      title: input.title,
-      description,
-      dueDate,
-      templateSlug: input.templateSlug ?? null,
-      checklist:
-        checklist && checklist.length > 0
-          ? {
-              create: checklist.map((item, index) => ({
-                label: item.label,
-                sortOrder: index,
-              })),
-            }
-          : undefined,
-    },
-    include: GOAL_INCLUDE,
-  });
+  /** The goal this id already names, or null when it names none. */
+  const madeBefore = async (id: string) => {
+    const lookup = await getGoal(input.userId, id);
+    if (lookup.ok) return { ok: true as const, goal: lookup.goal, created: false };
+    return lookup.reason === "forbidden" ? ID_TAKEN : null;
+  };
+
+  if (input.id) {
+    const before = await madeBefore(input.id);
+    if (before) return before;
+  }
+  try {
+    const goal = await prisma.goal.create({
+      data: {
+        ...(input.id ? { id: input.id } : {}),
+        userId: input.userId,
+        title: input.title,
+        description,
+        dueDate,
+        templateSlug: input.templateSlug ?? null,
+        checklist:
+          checklist && checklist.length > 0
+            ? {
+                create: checklist.map((item, index) => ({
+                  label: item.label,
+                  sortOrder: index,
+                })),
+              }
+            : undefined,
+      },
+      include: GOAL_INCLUDE,
+    });
+    return { ok: true as const, goal, created: true };
+  } catch (error) {
+    if (!input.id || !isUniqueViolation(error)) throw error;
+    // The same request arrived twice at once, and the other one was first.
+    return (await madeBefore(input.id)) ?? ID_TAKEN;
+  }
 }
 
-export async function updateGoal(
+export function updateGoal(
   userId: string,
   goalId: string,
-  patch: {
-    title?: string;
-    description?: string | null;
-    dueDate?: Date | null;
-    status?: GoalStatus;
-  },
+  patch: { title?: string; description?: string | null; dueDate?: Date | null },
 ) {
-  const lookup = await getGoal(userId, goalId);
-  if (!lookup.ok) return lookup;
-  const updated = await prisma.goal.update({
-    where: { id: goalId },
-    data: patch,
-    include: GOAL_INCLUDE,
+  return changeGoal(userId, goalId, async (tx, goal) => {
+    if (goal.status === "COMPLETED") return FINISHED;
+    const updated = await tx.goal.update({
+      where: { id: goal.id },
+      data: patch,
+      include: GOAL_INCLUDE,
+    });
+    return { ok: true as const, goal: updated };
   });
-  return { ok: true as const, goal: updated };
 }
 
+/** Delete a goal and its steps. Its milestone and its journal entries stay. */
 export async function deleteGoal(userId: string, goalId: string) {
   const lookup = await getGoal(userId, goalId);
   if (!lookup.ok) return lookup;
-  await prisma.goal.delete({ where: { id: goalId } });
+  // deleteMany: of two deletes at once, the second finds nothing and is as done as the first.
+  await prisma.goal.deleteMany({ where: { id: goalId, userId } });
   return { ok: true as const };
 }
 
-export async function archiveGoal(userId: string, goalId: string) {
-  return updateGoal(userId, goalId, { status: "ARCHIVED" });
+/** Put a goal away, or bring it back. Doing either again changes nothing, not even its date. */
+function setArchived(userId: string, goalId: string, archived: boolean) {
+  return changeGoal(userId, goalId, async (tx, goal) => {
+    if (goal.status === "COMPLETED") return FINISHED;
+    if ((goal.status === "ARCHIVED") === archived) return { ok: true as const, goal };
+    const updated = await tx.goal.update({
+      where: { id: goal.id },
+      data: { status: archived ? "ARCHIVED" : "ACTIVE" },
+      include: GOAL_INCLUDE,
+    });
+    return { ok: true as const, goal: updated };
+  });
 }
+
+export const archiveGoal = (userId: string, goalId: string) => setArchived(userId, goalId, true);
+
+export const restoreGoal = (userId: string, goalId: string) => setArchived(userId, goalId, false);
 
 const MILESTONE_TITLE_FALLBACK = "Completed goal";
 
-export async function completeGoal(userId: string, goalId: string, promote = true) {
-  const lookup = await getGoal(userId, goalId);
-  if (!lookup.ok) return lookup;
+/** The one slug a finished goal's milestone can have, so that no goal earns two. */
+const milestoneSlug = (goalId: string) => `goal-${goalId}`;
 
-  const now = new Date();
-  return prisma.$transaction(async (tx) => {
+/**
+ * Finish a goal and record its milestone. Finishing it again changes nothing: it keeps the
+ * day it was finished, and a milestone the member has since removed stays removed.
+ */
+export function completeGoal(userId: string, goalId: string, promote = true) {
+  return changeGoal(userId, goalId, async (tx, goal) => {
+    const slug = milestoneSlug(goal.id);
+    const existing = promote
+      ? await tx.milestone.findUnique({ where: { userId_slug: { userId, slug } } })
+      : null;
+    if (goal.status === "COMPLETED") {
+      return { ok: true as const, goal, milestone: existing };
+    }
     const updated = await tx.goal.update({
-      where: { id: goalId },
-      data: { status: "COMPLETED", completedAt: now },
+      where: { id: goal.id },
+      data: { status: "COMPLETED", completedAt: new Date() },
       include: GOAL_INCLUDE,
     });
-    let milestone = null;
-    if (promote) {
-      const slug = `goal-${updated.id}`;
-      const existing = await tx.milestone.findUnique({
-        where: { userId_slug: { userId, slug } },
-      });
-      if (!existing) {
-        milestone = await tx.milestone.create({
-          data: {
-            userId,
-            goalId: updated.id,
-            tier: "PERSONAL" as MilestoneTier,
-            slug,
-            title: updated.title || MILESTONE_TITLE_FALLBACK,
-            description: updated.description ?? null,
-          },
-        });
-      } else {
-        milestone = existing;
-      }
-    }
+    if (!promote || existing) return { ok: true as const, goal: updated, milestone: existing };
+    const milestone = await tx.milestone.create({
+      data: {
+        userId,
+        goalId: updated.id,
+        tier: "PERSONAL",
+        slug,
+        title: updated.title || MILESTONE_TITLE_FALLBACK,
+        description: updated.description ?? null,
+      },
+    });
     return { ok: true as const, goal: updated, milestone };
   });
 }
@@ -157,72 +275,73 @@ export async function markOverdueGoals(now: Date = new Date()) {
   return result.count;
 }
 
-export async function addChecklistItem(userId: string, goalId: string, label: string) {
-  const lookup = await getGoal(userId, goalId);
-  if (!lookup.ok) return lookup;
-  const max = await prisma.goalChecklistItem.aggregate({
-    where: { goalId },
-    _max: { sortOrder: true },
-  });
-  const sortOrder = (max._max.sortOrder ?? -1) + 1;
-  const item = await prisma.goalChecklistItem.create({
-    data: { goalId, label, sortOrder },
-  });
-  return { ok: true as const, item };
+/** A new step, after the others. `id` as for createGoal: the same id again adds nothing. */
+export async function addChecklistItem(userId: string, goalId: string, label: string, id?: string) {
+  try {
+    return await changeGoal(userId, goalId, async (tx, goal) => {
+      const before = id ? goal.checklist.find((step) => step.id === id) : undefined;
+      if (before) return { ok: true as const, item: before, goal, created: false };
+      if (goal.status === "COMPLETED") return FINISHED;
+      const last = goal.checklist.at(-1);
+      const item = await tx.goalChecklistItem.create({
+        data: { ...(id ? { id } : {}), goalId, label, sortOrder: last ? last.sortOrder + 1 : 0 },
+      });
+      const checklist = [...goal.checklist, item];
+      return { ok: true as const, item, goal: { ...goal, checklist }, created: true };
+    });
+  } catch (error) {
+    // The goal's own steps were looked at while it was held, so the id is another goal's.
+    if (id && isUniqueViolation(error)) return ID_TAKEN;
+    throw error;
+  }
 }
 
-export async function updateChecklistItem(
+export function updateChecklistItem(
   userId: string,
   goalId: string,
   itemId: string,
   patch: { label?: string; isCompleted?: boolean },
 ) {
-  const lookup = await getGoal(userId, goalId);
-  if (!lookup.ok) return lookup;
-  const item = await prisma.goalChecklistItem.findUnique({ where: { id: itemId } });
-  if (!item || item.goalId !== goalId) {
-    return { ok: false as const, reason: "not_found" as const };
-  }
-  const updated = await prisma.goalChecklistItem.update({
-    where: { id: itemId },
-    data: patch,
+  return changeGoal(userId, goalId, async (tx, goal) => {
+    if (goal.status === "COMPLETED") return FINISHED;
+    if (!goal.checklist.some((step) => step.id === itemId)) {
+      return { ok: false as const, reason: "not_found" as const };
+    }
+    const item = await tx.goalChecklistItem.update({ where: { id: itemId }, data: patch });
+    const checklist = goal.checklist.map((step) => (step.id === itemId ? item : step));
+    return { ok: true as const, item, goal: { ...goal, checklist } };
   });
-  return { ok: true as const, item: updated };
 }
 
-export async function deleteChecklistItem(userId: string, goalId: string, itemId: string) {
-  const lookup = await getGoal(userId, goalId);
-  if (!lookup.ok) return lookup;
-  const item = await prisma.goalChecklistItem.findUnique({ where: { id: itemId } });
-  if (!item || item.goalId !== goalId) {
-    return { ok: false as const, reason: "not_found" as const };
-  }
-  await prisma.goalChecklistItem.delete({ where: { id: itemId } });
-  return { ok: true as const };
+/** Remove a step, from a finished goal too: taking away what one wrote is never refused. */
+export function deleteChecklistItem(userId: string, goalId: string, itemId: string) {
+  return changeGoal(userId, goalId, async (tx, goal) => {
+    if (!goal.checklist.some((step) => step.id === itemId)) {
+      return { ok: false as const, reason: "not_found" as const };
+    }
+    await tx.goalChecklistItem.delete({ where: { id: itemId } });
+    return { ok: true as const };
+  });
 }
 
-export async function reorderChecklist(userId: string, goalId: string, itemIds: string[]) {
-  const lookup = await getGoal(userId, goalId);
-  if (!lookup.ok) return lookup;
-  await prisma.$transaction(async (tx) => {
-    // Move existing items to high temporary sort orders so the unique
-    // (goalId, sortOrder) constraint is not violated mid-transaction.
-    await Promise.all(
-      itemIds.map((id, idx) =>
-        tx.goalChecklistItem.updateMany({
-          where: { id, goalId },
-          data: { sortOrder: 1_000_000 + idx },
-        }),
-      ),
-    );
-    await Promise.all(
-      itemIds.map((id, idx) =>
-        tx.goalChecklistItem.updateMany({
-          where: { id, goalId },
-          data: { sortOrder: idx },
-        }),
-      ),
-    );
+export function reorderChecklist(userId: string, goalId: string, itemIds: string[]) {
+  return changeGoal(userId, goalId, async (tx, goal) => {
+    if (goal.status === "COMPLETED") return FINISHED;
+    // The steps as asked, then any the request did not name (one may have been added since).
+    const named = new Set(itemIds);
+    const ownIds = new Set(goal.checklist.map((step) => step.id));
+    const order = [
+      ...[...named].filter((id) => ownIds.has(id)),
+      ...[...ownIds].filter((id) => !named.has(id)),
+    ];
+    // Out of the way first, then each to its place: no two steps may share one, even for a
+    // moment (unique on goalId and sortOrder).
+    const clear = (goal.checklist.at(-1)?.sortOrder ?? 0) + 1;
+    for (const start of [clear, 0]) {
+      for (const [index, id] of order.entries()) {
+        await tx.goalChecklistItem.update({ where: { id }, data: { sortOrder: start + index } });
+      }
+    }
+    return { ok: true as const };
   });
-  return { ok: true as const };
 }

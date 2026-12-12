@@ -8,55 +8,28 @@ export type ProfileBadge = {
 };
 
 type Props = {
-  /**
-   * Badges earned by the user — typically the result of
-   * `listBadgesForUser()`. Order is preserved; the caller decides
-   * whether sacraments or consecrations come first.
-   */
+  /** The member's milestones in the order to show them (listBadgesForUser). */
   badges: ProfileBadge[];
-  /**
-   * Optional empty-state copy. Defaults to a quiet line directing the
-   * user to the sacraments page. Pass `null` to suppress the empty
-   * state entirely.
-   */
-  emptyMessage?: string | null;
+  /** What the page with all of them is called, in the reader's language. */
+  label: string;
 };
 
 /**
- * The achievement strip rendered directly under the user's name and
- * avatar on /profile. Each badge is the canonical sacrament or
- * consecration icon from `getBadgeForGoalSlug`, hover-titled with the
- * goal title so a user can confirm which sacrament / consecration the
- * row represents. Tapping a badge jumps to /profile/milestones for the
- * full history. Badges persist for the lifetime of the user account —
- * `Milestone` rows are created in `completeGoal()` and only removed by
- * the admin.
+ * The badges under the member's name on /profile, one for each finished sacrament or
+ * consecration goal, and a link to their milestones. Only a goal made from a ready-made one
+ * earns a badge, and the site no longer offers those, so nothing stands here for a member
+ * who has none.
  */
-export function ProfileBadgeStrip({
-  badges,
-  emptyMessage = "Complete a sacrament or consecration goal to earn your first badge.",
-}: Props) {
+export function ProfileBadgeStrip({ badges, label }: Props) {
   const shown = badges.flatMap((b) => {
     const Badge = getBadgeForGoalSlug(b.templateSlug);
     return Badge ? [{ ...b, Badge }] : [];
   });
-  if (shown.length === 0) {
-    if (emptyMessage === null) return null;
-    return (
-      <p className="vf-fineprint mt-2">
-        {emptyMessage}{" "}
-        <Link href="/sacraments" className="vf-link">
-          Browse sacraments
-        </Link>
-      </p>
-    );
-  }
+  if (shown.length === 0) return null;
   return (
     <Link
       href="/profile/milestones"
-      aria-label={`View your sacrament and consecration badges: ${shown
-        .map((b) => b.title)
-        .join(", ")}`}
+      aria-label={`${label}: ${shown.map((b) => b.title).join(", ")}`}
       className="mt-2 inline-flex flex-wrap items-center justify-center gap-3 rounded-sm px-2 py-1 transition hover:bg-ink/5"
     >
       {shown.map(({ id, title, Badge }) => (

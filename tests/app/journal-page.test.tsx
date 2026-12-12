@@ -2,46 +2,63 @@
  * @vitest-environment jsdom
  */
 /**
- * The journal page's messages. A reader with entries who opened the favorites view was told
- * "Your entries will appear here", which is not what the view was showing them.
+ * The journal page's messages, and its pages. A reader with entries who opened the favorites
+ * view was told "Your entries will appear here", which is not what the view was showing them;
+ * and one with more than fifty entries was shown the newest fifty, and no word of the rest.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 
-const { listJournalEntries } = vi.hoisted(() => ({ listJournalEntries: vi.fn() }));
-// The page lists by date; the mock answers as `listJournalEntriesByDate` does.
+const { listJournalEntries, requireUser, address } = vi.hoisted(() => ({
+  listJournalEntries: vi.fn(),
+  requireUser: vi.fn(),
+  address: { query: new URLSearchParams() },
+}));
 
-vi.mock("@/lib/auth", () => ({
-  requireUser: async () => ({ id: "u1" }),
+// Only a server build of React has `cache`.
+vi.mock("react", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react")>()),
+  cache: <A extends unknown[], R>(fn: (...args: A) => R) => fn,
 }));
-vi.mock("@/lib/data/journal", () => ({
-  listJournalEntriesByDate: async (...args: unknown[]) => ({
-    entries: await listJournalEntries(...args),
-    total: 0,
-  }),
-}));
+vi.mock("@/lib/auth", () => ({ requireUser }));
+vi.mock("@/lib/data/journal", () => ({ listJournalEntriesByDate: listJournalEntries }));
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
   usePathname: () => "/profile/journal",
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => address.query,
 }));
 vi.mock("@/lib/i18n/server", async () => {
   const { createTranslator } = await import("@/lib/i18n/translator");
   return { getTranslator: async () => ({ t: createTranslator("en"), locale: "en" }) };
 });
 
-import JournalPage from "@/app/profile/journal/page";
+import JournalPage, { generateMetadata } from "@/app/profile/journal/page";
 import { DICTIONARIES } from "@/lib/i18n/dictionaries";
 
 const EN = DICTIONARIES.en!;
 
-async function show(params: { filter?: string; error?: string }) {
+async function show(params: { filter?: string; error?: string; page?: string }) {
+  address.query = new URLSearchParams(
+    Object.entries(params).filter(([, value]) => value !== undefined),
+  );
   render(await JournalPage({ searchParams: Promise.resolve(params) }));
 }
 
+/** What the database holds, answered a page at a time as `listJournalEntriesByDate` does. */
+function holds(entries: object[]) {
+  listJournalEntries.mockImplementation(
+    async (_userId: string, { take, skip }: { take: number; skip: number }) => ({
+      total: entries.length,
+      entries: entries.slice(skip, skip + take),
+    }),
+  );
+}
+
 beforeEach(() => {
-  listJournalEntries.mockReset().mockResolvedValue([]);
+  requireUser.mockReset().mockResolvedValue({ id: "u1" });
+  listJournalEntries.mockReset();
+  holds([]);
 });
 
 afterEach(() => cleanup());
@@ -50,14 +67,22 @@ describe("/profile/journal", () => {
   it("says the entries will appear, when there are none", async () => {
     await show({});
     expect(screen.getByText(EN["profile.journal.empty"]!)).toBeInTheDocument();
-    expect(listJournalEntries).toHaveBeenCalledWith("u1", { favoritesOnly: false });
+    expect(listJournalEntries).toHaveBeenCalledWith("u1", {
+      favoritesOnly: false,
+      take: 36,
+      skip: 0,
+    });
+    expect(screen.queryByRole("navigation", { name: "Pagination" })).not.toBeInTheDocument();
   });
 
   it("says none are favorited, in the favorites view", async () => {
     await show({ filter: "favorites" });
     expect(screen.getByText(EN["profile.journal.emptyFavorites"]!)).toBeInTheDocument();
     expect(screen.queryByText(EN["profile.journal.empty"]!)).not.toBeInTheDocument();
-    expect(listJournalEntries).toHaveBeenCalledWith("u1", { favoritesOnly: true });
+    expect(listJournalEntries).toHaveBeenCalledWith(
+      "u1",
+      expect.objectContaining({ favoritesOnly: true }),
+    );
   });
 
   it("says when a plain form post could not save, with the limits", async () => {
@@ -73,7 +98,7 @@ describe("/profile/journal", () => {
   });
 
   it("names each entry's PDF link, and says it opens a new tab", async () => {
-    listJournalEntries.mockResolvedValue([
+    holds([
       {
         id: "e1",
         title: "A title",
@@ -94,7 +119,7 @@ describe("/profile/journal", () => {
   });
 
   it("shows the date an app gave the entry, not the day it was edited", async () => {
-    listJournalEntries.mockResolvedValue([
+    holds([
       {
         id: "e1",
         title: "From the app",
@@ -122,5 +147,82 @@ describe("/profile/journal", () => {
       "2026-12-07",
     ]);
     expect(dates.map((time) => time.textContent)).toEqual(["March 1, 2026", "December 7, 2026"]);
+  });
+
+  describe("with more entries than one page holds", () => {
+    const entry = (n: number) => ({
+      id: `e${n}`,
+      title: `Day ${n}`,
+      body: "Words",
+      isFavorite: true,
+      entryDate: null,
+      createdAt: new Date("2026-11-07T12:00:00Z"),
+      updatedAt: new Date("2026-11-07T12:00:00Z"),
+    });
+    const DAYS = Array.from({ length: 80 }, (_, i) => entry(80 - i));
+    const titles = () =>
+      screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+    const pageLinks = () =>
+      within(screen.getByRole("navigation", { name: "Pagination" }))
+        .getAllByRole("link")
+        .map((link) => [link.getAttribute("aria-label"), link.getAttribute("href")]);
+
+    beforeEach(() => holds(DAYS));
+
+    it("shows them a page at a time, with a way to every one", async () => {
+      const seen: (string | null)[] = [];
+      for (const page of [undefined, "2", "3"]) {
+        await show({ page });
+        seen.push(...titles());
+        expect(pageLinks()).toEqual([
+          ["Page 1", "/profile/journal"],
+          ["Page 2", "/profile/journal?page=2"],
+          ["Page 3", "/profile/journal?page=3"],
+        ]);
+        cleanup();
+      }
+      expect(seen).toEqual(DAYS.map((day) => day.title));
+    });
+
+    it("keeps to the favorites while it turns their pages", async () => {
+      await show({ filter: "favorites", page: "2" });
+      expect(pageLinks()[2]).toEqual(["Page 3", "/profile/journal?filter=favorites&page=3"]);
+      expect(listJournalEntries).toHaveBeenCalledWith("u1", {
+        favoritesOnly: true,
+        take: 36,
+        skip: 36,
+      });
+    });
+
+    it("shows the last page for one past the end, where the last entry was just deleted", async () => {
+      holds(DAYS.slice(0, 72));
+      await show({ page: "3" });
+      expect(titles()).toEqual(DAYS.slice(36, 72).map((day) => day.title));
+      expect(screen.getByRole("link", { name: "Page 2" })).toHaveAttribute("aria-current", "page");
+    });
+
+    it("comes back to the same page when an entry on it is deleted", async () => {
+      const backTo = (id: string) =>
+        document.querySelector<HTMLInputElement>(
+          `form[action="/api/journal/${id}/delete"] input[name="next"]`,
+        )?.value;
+      await show({});
+      expect(backTo("e80")).toBe("/profile/journal");
+      cleanup();
+      await show({ filter: "favorites", page: "2" });
+      expect(backTo("e44")).toBe("/profile/journal?filter=favorites&page=2");
+    });
+
+    it("says which page it is in the tab's title, reading nothing for the first", async () => {
+      const title = async (params: { page?: string }) =>
+        (await generateMetadata({ searchParams: Promise.resolve(params) })).title;
+      expect(await title({})).toBe("Journal");
+      expect(requireUser).not.toHaveBeenCalled();
+      expect(listJournalEntries).not.toHaveBeenCalled();
+      expect(await title({ page: "2" })).toBe("Journal · page 2 of 3");
+      // Signed out, the page sends the reader to log in.
+      requireUser.mockResolvedValue(null);
+      expect(await title({ page: "2" })).toBe("Journal");
+    });
   });
 });

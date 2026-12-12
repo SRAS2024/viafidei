@@ -1,47 +1,35 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { ChangeAlert, sendChange, type ChangeProblem } from "../member-change";
+import { stillAt } from "../still-at";
+import type { MilestoneLabels } from "./labels";
 
 type Props = {
   milestoneId: string;
   milestoneTitle: string;
-  labels: {
-    delete: string;
-    cancel: string;
-    deleteTitle: string;
-    deleteBody: string;
-    /** What the alert says when the milestone could not be removed. */
-    removeFailed?: string;
-  };
+  labels: MilestoneLabels;
+  /** `here` is whether the reader is still on the button, which goes with its milestone. */
+  onRemoved: (here: boolean) => void;
 };
 
-export function MilestoneDeleteButton({ milestoneId, milestoneTitle, labels }: Props) {
+export function MilestoneDeleteButton({ milestoneId, milestoneTitle, labels, onRemoved }: Props) {
   const [open, setOpen] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [pending, startTransition] = useTransition();
-  const router = useRouter();
+  const [problem, setProblem] = useState<ChangeProblem | null>(null);
+  const [busy, setBusy] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  function handleConfirm() {
+  async function remove() {
     setOpen(false);
-    setFailed(false);
-    startTransition(async () => {
-      const res = await fetch(`/api/milestones/${milestoneId}`, { method: "DELETE" });
-      if (!res.ok) {
-        setFailed(true);
-        return;
-      }
-      // This button leaves with its row. Focus moves to the section's heading, so
-      // a keyboard or screen-reader user stays where they were working.
-      const heading = buttonRef.current?.closest("section")?.querySelector("h2");
-      if (heading) {
-        heading.tabIndex = -1;
-        heading.focus();
-      }
-      router.refresh();
-    });
+    if (busy) return;
+    setProblem(null);
+    setBusy(true);
+    const { failure } = await sendChange(`/api/milestones/${milestoneId}`, "DELETE");
+    setBusy(false);
+    // Removed already, in the app or another window, is what was asked for.
+    if (failure && failure !== "gone") setProblem({ failure, message: labels.removeFailed });
+    else onRemoved(stillAt(buttonRef.current));
   }
 
   return (
@@ -50,20 +38,21 @@ export function MilestoneDeleteButton({ milestoneId, milestoneTitle, labels }: P
         ref={buttonRef}
         type="button"
         className="vf-link-danger"
-        aria-disabled={pending}
-        aria-busy={pending}
+        aria-disabled={busy}
+        aria-busy={busy}
         aria-label={`${labels.delete}: ${milestoneTitle}`}
         onClick={() => {
-          if (!pending) setOpen(true);
+          if (!busy) setOpen(true);
         }}
       >
         {labels.delete}
       </button>
-      {failed ? (
-        <p role="alert" className="vf-field-error w-full">
-          {labels.removeFailed ?? "Could not remove that milestone. Please try again."}
-        </p>
-      ) : null}
+      <ChangeAlert
+        problem={problem}
+        labels={labels.change}
+        next="/profile/milestones"
+        className="w-full"
+      />
       <ConfirmDialog
         open={open}
         title={labels.deleteTitle}
@@ -73,7 +62,7 @@ export function MilestoneDeleteButton({ milestoneId, milestoneTitle, labels }: P
         confirmLabel={labels.delete}
         destructive
         onCancel={() => setOpen(false)}
-        onConfirm={handleConfirm}
+        onConfirm={() => void remove()}
       />
     </>
   );

@@ -20,6 +20,7 @@ import { AGREEMENT_DICTIONARIES } from "./agreement";
 import { SIGNUP_AGE_STRINGS } from "./signup-age";
 import { VERIFY_EMAIL_STRINGS } from "./verify-email";
 import { TERMS_DICTIONARIES } from "./terms";
+import { GOAL_STRINGS } from "./goals";
 
 export type { Dict };
 
@@ -28,8 +29,8 @@ export type { Dict };
  * words (./account), the Support, download and footer-link words (./support), the
  * Give page's words (./give), the Sources pages' words (./sources), the Agreement's
  * (./agreement), the sign-up form's age question (./signup-age), verifying the email
- * address (./verify-email) and the Terms & Conditions and Privacy Policy pages, with the
- * one control that agrees to them (./terms).
+ * address (./verify-email), the Terms & Conditions and Privacy Policy pages, with the one
+ * control that agrees to them (./terms), and goals and milestones (./goals).
  */
 const withExtras = (locale: Locale, dict: Dict): Dict => ({
   ...dict,
@@ -41,6 +42,7 @@ const withExtras = (locale: Locale, dict: Dict): Dict => ({
   ...SIGNUP_AGE_STRINGS[locale],
   ...VERIFY_EMAIL_STRINGS[locale],
   ...TERMS_DICTIONARIES[locale],
+  ...GOAL_STRINGS[locale],
 });
 
 export const DICTIONARIES: Record<Locale, Dict> = {

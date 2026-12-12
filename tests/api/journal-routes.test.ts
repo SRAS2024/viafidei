@@ -10,7 +10,11 @@ import type { NextRequest } from "next/server";
 const requireUserMock = vi.fn();
 const rateLimitMock = vi.fn();
 const createJournalEntryMock = vi.fn();
+const createJournalEntryOnceMock = vi.fn();
+const listJournalEntriesMock = vi.fn();
+const listJournalEntriesByDateMock = vi.fn();
 const updateJournalEntryMock = vi.fn();
+const deleteJournalEntryMock = vi.fn();
 
 vi.mock("@/lib/auth", () => ({
   requireUser: () => requireUserMock(),
@@ -23,15 +27,19 @@ vi.mock("@/lib/legal/acceptance", () => ({
   agreementStatusFor: async () => ({ required: false }),
 }));
 vi.mock("@/lib/data/journal", () => ({
-  countJournalEntries: vi.fn(),
-  listJournalEntries: vi.fn(),
+  countJournalEntries: vi.fn(async () => 2),
+  listJournalEntries: (...args: unknown[]) => listJournalEntriesMock(...args),
+  listJournalEntriesByDate: (...args: unknown[]) => listJournalEntriesByDateMock(...args),
   createJournalEntry: (...args: unknown[]) => createJournalEntryMock(...args),
+  createJournalEntryOnce: (...args: unknown[]) => createJournalEntryOnceMock(...args),
   getJournalEntry: vi.fn(),
   updateJournalEntry: (...args: unknown[]) => updateJournalEntryMock(...args),
+  deleteJournalEntry: (...args: unknown[]) => deleteJournalEntryMock(...args),
 }));
 
-import { POST } from "@/app/api/journal/route";
+import { GET, POST } from "@/app/api/journal/route";
 import { PATCH } from "@/app/api/journal/[id]/route";
+import { POST as DELETE_ENTRY } from "@/app/api/journal/[id]/delete/route";
 import { JOURNAL_BODY_MAX, JOURNAL_TITLE_MAX } from "@/app/profile/journal/limits";
 
 function jsonRequest(body: unknown): NextRequest {
@@ -64,26 +72,63 @@ beforeEach(() => {
   requireUserMock.mockReset().mockResolvedValue({ id: "u1" });
   rateLimitMock.mockReset().mockResolvedValue({ ok: true });
   createJournalEntryMock.mockReset().mockResolvedValue({ id: "e1" });
+  createJournalEntryOnceMock
+    .mockReset()
+    .mockResolvedValue({ ok: true, entry: { id: "e1" }, created: true });
   updateJournalEntryMock.mockReset().mockResolvedValue({ ok: true, entry: { id: "e1" } });
+});
+
+describe("GET /api/journal", () => {
+  const list = (query: string) =>
+    GET(new Request(`http://localhost/api/journal${query}`) as unknown as NextRequest);
+
+  it("lists the newest by the date an entry is shown with, and otherwise as it did", async () => {
+    listJournalEntriesByDateMock.mockResolvedValue({ entries: [{ id: "dated" }], total: 1 });
+    listJournalEntriesMock.mockResolvedValue([{ id: "updated" }]);
+    const newest = await list("?sort=newest&goalId=g1&take=200");
+    expect(await newest.json()).toMatchObject({ entries: [{ id: "dated" }], sort: "newest" });
+    const page = { take: 200, skip: 0, favoritesOnly: false, goalId: "g1" };
+    expect(listJournalEntriesByDateMock).toHaveBeenCalledExactlyOnceWith("u1", page);
+    const plain = await list("");
+    expect(await plain.json()).toMatchObject({ entries: [{ id: "updated" }], sort: "updated" });
+    expect(listJournalEntriesByDateMock).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("POST /api/journal, as the form sends it", () => {
   it("saves an entry", async () => {
     const res = await POST(jsonRequest({ title: "T", body: "B" }));
     expect(res.status).toBe(200);
-    expect(createJournalEntryMock).toHaveBeenCalledWith({ userId: "u1", title: "T", body: "B" });
+    expect(createJournalEntryOnceMock).toHaveBeenCalledWith({
+      userId: "u1",
+      title: "T",
+      body: "B",
+    });
+  });
+
+  it("passes on the id made for these words, so that a save sent again is saved once", async () => {
+    const id = "c0123456789abcdef0123456789abcdef";
+    const words = { title: "T", body: "B", goalId: "g1" };
+    const res = await POST(jsonRequest({ id, ...words }));
+    expect(await res.json()).toMatchObject({ ok: true, entry: { id: "e1" } });
+    expect(createJournalEntryOnceMock).toHaveBeenCalledWith({ userId: "u1", id, ...words });
+
+    createJournalEntryOnceMock.mockResolvedValue({ ok: false, reason: "id_taken" });
+    expect((await POST(jsonRequest({ id, ...words }))).status).toBe(409);
+    expect((await POST(jsonRequest({ id: "no id", ...words }))).status).toBe(400);
+    expect(createJournalEntryOnceMock).toHaveBeenCalledTimes(2);
   });
 
   it("tells a signed-out reader apart", async () => {
     requireUserMock.mockResolvedValue(null);
     expect((await POST(jsonRequest({ title: "T", body: "B" }))).status).toBe(401);
-    expect(createJournalEntryMock).not.toHaveBeenCalled();
+    expect(createJournalEntryOnceMock).not.toHaveBeenCalled();
   });
 
   it("tells a rate limit apart", async () => {
     rateLimitMock.mockResolvedValue({ ok: false });
     expect((await POST(jsonRequest({ title: "T", body: "B" }))).status).toBe(429);
-    expect(createJournalEntryMock).not.toHaveBeenCalled();
+    expect(createJournalEntryOnceMock).not.toHaveBeenCalled();
   });
 
   it("refuses an over-long field rather than cutting it", async () => {
@@ -95,11 +140,11 @@ describe("POST /api/journal, as the form sends it", () => {
       jsonRequest({ title: "t".repeat(JOURNAL_TITLE_MAX + 1), body: "B" }),
     );
     expect(longTitle.status).toBe(400);
-    expect(createJournalEntryMock).not.toHaveBeenCalled();
+    expect(createJournalEntryOnceMock).not.toHaveBeenCalled();
   });
 
   it("answers a failed write with an error the form can read", async () => {
-    createJournalEntryMock.mockRejectedValue(new Error("connection lost"));
+    createJournalEntryOnceMock.mockRejectedValue(new Error("connection lost"));
     const res = await POST(jsonRequest({ title: "T", body: "B" }));
     expect(res.status).toBe(500);
     expect(await res.json()).toMatchObject({ ok: false, error: "server_error" });
@@ -110,7 +155,7 @@ describe("POST /api/journal, as the form sends it", () => {
   it("saves an entry with a NUL in it, without the NUL", async () => {
     const res = await POST(jsonRequest({ title: "A\0 title", body: "Some\0 words" }));
     expect(res.status).toBe(200);
-    expect(createJournalEntryMock).toHaveBeenCalledWith({
+    expect(createJournalEntryOnceMock).toHaveBeenCalledWith({
       userId: "u1",
       title: "A title",
       body: "Some words",
@@ -120,7 +165,7 @@ describe("POST /api/journal, as the form sends it", () => {
   it("saves an entry with half of an emoji in it, marking where it was", async () => {
     const res = await POST(jsonRequest({ title: "A\ud83d title", body: "Some\ude00 😀 words" }));
     expect(res.status).toBe(200);
-    expect(createJournalEntryMock).toHaveBeenCalledWith({
+    expect(createJournalEntryOnceMock).toHaveBeenCalledWith({
       userId: "u1",
       title: "A\ufffd title",
       body: "Some\ufffd 😀 words",
@@ -136,7 +181,7 @@ describe("POST /api/journal, as the form sends it", () => {
   ])("takes an entry of exactly the limit made of %s", async (_label, body) => {
     const res = await POST(jsonRequest({ title: "祈".repeat(JOURNAL_TITLE_MAX), body }));
     expect(res.status).toBe(200);
-    expect(createJournalEntryMock).toHaveBeenCalledTimes(1);
+    expect(createJournalEntryOnceMock).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -215,5 +260,42 @@ describe("PATCH /api/journal/[id]", () => {
     const res = await PATCH(patchRequest({ body: "B" }), params);
     expect(res.status).toBe(500);
     expect(await res.json()).toMatchObject({ ok: false, error: "server_error" });
+  });
+});
+
+describe("POST /api/journal/[id]/delete", () => {
+  const goesTo = async (body?: URLSearchParams) => {
+    const res = await DELETE_ENTRY(
+      new Request("http://localhost/api/journal/e1/delete", {
+        method: "POST",
+        body,
+      }) as unknown as NextRequest,
+      params,
+    );
+    expect(res.status).toBe(303);
+    const { pathname, search, origin } = new URL(res.headers.get("location")!);
+    return { to: pathname + search, stays: origin === "http://localhost" };
+  };
+
+  beforeEach(() => void deleteJournalEntryMock.mockReset().mockResolvedValue({ ok: true }));
+
+  it("comes back to the page of entries that the entry was on", async () => {
+    const next = "/profile/journal?filter=favorites&page=2";
+    expect(await goesTo(new URLSearchParams({ next }))).toEqual({ to: next, stays: true });
+    expect(deleteJournalEntryMock).toHaveBeenCalledExactlyOnceWith("e1", "u1");
+  });
+
+  it.each([
+    ["no page is named", undefined],
+    ["another site is named", new URLSearchParams({ next: "//evil.example/profile/journal" })],
+  ])("comes back to the first page when %s", async (_label, body) => {
+    expect(await goesTo(body)).toEqual({ to: "/profile/journal", stays: true });
+    expect(deleteJournalEntryMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("deletes nothing for a signed-out reader", async () => {
+    requireUserMock.mockResolvedValue(null);
+    expect(await goesTo()).toEqual({ to: "/login", stays: true });
+    expect(deleteJournalEntryMock).not.toHaveBeenCalled();
   });
 });

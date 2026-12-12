@@ -1,26 +1,20 @@
 import { redirect } from "next/navigation";
 import { requireAgreementForPage } from "@/lib/legal/web-gate";
-import Link from "next/link";
 import { requireUser } from "@/lib/auth";
+import { tPlural } from "@/lib/i18n/plural";
 import { getTranslator } from "@/lib/i18n/server";
+import { compareJournalByDate } from "@/lib/data/journal-date";
 import { listCompletedGoalsForUser } from "@/lib/data/profile";
 import { ProfileBackLink } from "@/components/profile/ProfileBackLink";
 import { PageHero } from "@/components/ui/PageHero";
 import { logPageError } from "@/lib/observability/page-errors";
+import { completedGoalLabels } from "../labels";
+import { CompletedGoalList, type CompletedGoalView } from "./CompletedGoalList";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
   const { t } = await getTranslator();
   return { title: t("profile.tab.completedGoals") };
-}
-
-function formatDate(d: Date | null | undefined, locale: string): string {
-  if (!d) return "—";
-  return d.toLocaleDateString(locale, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
 }
 
 export default async function CompletedGoalsPage() {
@@ -38,9 +32,28 @@ export default async function CompletedGoalsPage() {
   await requireAgreementForPage(user.id, "/profile/goals/completed");
   const { t, locale } = await getTranslator();
 
-  let goals: Awaited<ReturnType<typeof listCompletedGoalsForUser>> = [];
+  let goals: CompletedGoalView[] | null = null;
   try {
-    goals = await listCompletedGoalsForUser(user.id);
+    const completed = await listCompletedGoalsForUser(user.id);
+    goals = completed.map((g) => ({
+      id: g.id,
+      title: g.title,
+      description: g.description,
+      completedAt: g.completedAt?.toISOString() ?? null,
+      checklist: g.checklist.map((c) => ({
+        id: c.id,
+        label: c.label,
+        isCompleted: c.isCompleted,
+      })),
+      journalHeading: tPlural(t, locale, "profile.goals.journalCount", g.journalEntries.length),
+      journal: [...g.journalEntries].sort(compareJournalByDate).map((j) => ({
+        id: j.id,
+        title: j.title,
+        body: j.body,
+        createdAt: j.createdAt.toISOString(),
+        entryDate: j.entryDate?.toISOString() ?? null,
+      })),
+    }));
   } catch (err) {
     logPageError({
       route: "/profile/goals/completed",
@@ -50,75 +63,14 @@ export default async function CompletedGoalsPage() {
   }
 
   return (
-    <div className="vf-column">
+    <div className="vf-column vf-fit-words">
       <ProfileBackLink label={t("profile.tab.goals")} href="/profile/goals" />
       <PageHero
         eyebrow={t("profile.title")}
         title={t("profile.tab.completedGoals")}
-        subtitle="Your completed spiritual goals — a record of what God's grace has worked through your prayer, practice, and resolve. Each entry keeps the original checklist and the journal you wrote as you walked it."
+        subtitle={t("profile.goals.completedIntro")}
       />
-
-      {goals.length === 0 ? (
-        <p className="vf-section-lede text-center">
-          You have not completed any goals yet. Goals you finish on{" "}
-          <Link href="/profile/goals" className="vf-link">
-            My Goals
-          </Link>{" "}
-          will appear here.
-        </p>
-      ) : (
-        <div className="vf-panel-list">
-          {goals.map((g) => {
-            const checklistDone = g.checklist.filter((c) => c.isCompleted).length;
-            return (
-              <article key={g.id} className="vf-panel">
-                <h2 className="vf-entry-title">{g.title}</h2>
-                <p className="vf-entry-meta">Completed {formatDate(g.completedAt, locale)}</p>
-                {g.description ? <p className="vf-panel-text">{g.description}</p> : null}
-
-                {g.checklist.length > 0 ? (
-                  <>
-                    <p className="vf-eyebrow mt-4">
-                      Checklist · {checklistDone}/{g.checklist.length}
-                    </p>
-                    {/* A record, not a form: each box says whether the step was
-                        done, to a screen reader as well as to the eye, and cannot
-                        be changed. */}
-                    <ul className="vf-checklist mt-1.5">
-                      {g.checklist.map((c) => (
-                        <li key={c.id}>
-                          <label className="vf-check">
-                            <input type="checkbox" checked={c.isCompleted} disabled readOnly />
-                            <span className="min-w-0">{c.label}</span>
-                          </label>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                ) : null}
-
-                {g.journalEntries.length > 0 ? (
-                  <div className="vf-panel-inset">
-                    <p className="vf-eyebrow">
-                      Journal · {g.journalEntries.length}{" "}
-                      {g.journalEntries.length === 1 ? "entry" : "entries"}
-                    </p>
-                    <ul className="vf-rows mt-1">
-                      {g.journalEntries.map((j) => (
-                        <li key={j.id} className="py-3 last:pb-0">
-                          <h3 className="vf-row-title">{j.title}</h3>
-                          <p className="vf-entry-meta">{formatDate(j.createdAt, locale)}</p>
-                          <p className="vf-panel-text whitespace-pre-wrap">{j.body}</p>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-              </article>
-            );
-          })}
-        </div>
-      )}
+      <CompletedGoalList read={goals} labels={completedGoalLabels(t, locale)} />
     </div>
   );
 }

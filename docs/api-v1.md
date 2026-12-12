@@ -17,9 +17,10 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
   (`2026-11-28` for civil dates, `2026-11-28T14:03:11.000Z` for instants).
 - All part-1 endpoints are `GET` (and `HEAD`) and need no account. Part-2 bodies are JSON
   (`Content-Type: application/json`, at most 16 KB); anything else is a 400. The exceptions
-  are the journal routes (§7.8: JSON up to 128 KB, over it 413), a saved reading and the prayer
-  days (§7.9, §7.10: over 16 KB is a 413) and the profile photo (`PUT /me/photo`, §7.7): an image
-  of up to 350 KB, sent as the body itself or as JSON `{ dataUrl }` (that body up to 720,896 bytes).
+  are the journal, goals and milestones routes (§7.8, §7.11, §7.12: JSON up to 128 KB, over it
+  413), a saved reading and the prayer days (§7.9, §7.10: over 16 KB is a 413) and the profile
+  photo (`PUT /me/photo`, §7.7): an image of up to 350 KB, sent as the body itself or as JSON
+  `{ dataUrl }` (that body up to 720,896 bytes).
 - The API never sets or reads cookies (the website's device cookie is not sent on `/api/v1`).
   A signed-in request carries `Authorization: Bearer <accessToken>` (§7); with that header a
   public endpoint's answer is `private` (never stored by a shared cache) and `Vary` names
@@ -109,20 +110,20 @@ applies to the API):
 { "error": { "code": "not_found", "message": "No published prayer has this slug." } }
 ```
 
-| Status | `code`            | When                                                                                                                                                                |
-| ------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 400    | `invalid_request` | a parameter failed validation; `error.issues: [{ path, message }]` lists which                                                                                      |
-| 308    | (none)            | an old slug: `Location` and `{ moved: { id, type, slug } }` (§1.3)                                                                                                  |
-| 401    | `unauthorized`    | no, expired or revoked token (`error.reason`: `missing_token`, `invalid_token`); `WWW-Authenticate: Bearer`                                                         |
-| 403    | `forbidden`       | refused on purpose, `error.reason` says why (registration, §7)                                                                                                      |
-| 404    | `not_found`       | unknown type, slug, id, section, or no audio exists for this text                                                                                                   |
-| 409    | `conflict`        | e.g. email already registered (`error.reason: "email_taken"`)                                                                                                       |
-| 410    | `withdrawn`       | the item existed and was withdrawn; `error.id` is its id. Delete offline copies. A parish may add `error.reason` (§4.4)                                             |
-| 413    | `too_large`       | the profile photo is over 350 KB (JSON body over 720,896 bytes), a journal request over 128 KB (§7.8), saved readings or prayer days over 16 KB; `error.limitBytes` |
-| 422    | `unprocessable`   | well-formed but refused; `error.reason` (`weak_password`, `placeholder_name`, `unsupported_type`, …)                                                                |
-| 429    | `rate_limited`    | `error.retryAfter` (seconds) and the `Retry-After` header                                                                                                           |
-| 500    | `server_error`    | unexpected; retry with backoff                                                                                                                                      |
-| 503    | `unavailable`     | a dependency is down; `Retry-After` when known                                                                                                                      |
+| Status | `code`            | When                                                                                                                                                                            |
+| ------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `invalid_request` | a parameter failed validation; `error.issues: [{ path, message }]` lists which                                                                                                  |
+| 308    | (none)            | an old slug: `Location` and `{ moved: { id, type, slug } }` (§1.3)                                                                                                              |
+| 401    | `unauthorized`    | no, expired or revoked token (`error.reason`: `missing_token`, `invalid_token`); `WWW-Authenticate: Bearer`                                                                     |
+| 403    | `forbidden`       | refused on purpose, `error.reason` says why (registration, §7)                                                                                                                  |
+| 404    | `not_found`       | unknown type, slug, id, section, or no audio exists for this text                                                                                                               |
+| 409    | `conflict`        | e.g. email already registered (`error.reason: "email_taken"`), a finished goal (`completed`, §7.11), an app-made id already in use (`id_taken`, §1.8)                           |
+| 410    | `withdrawn`       | the item existed and was withdrawn; `error.id` is its id. Delete offline copies. A parish may add `error.reason` (§4.4)                                                         |
+| 413    | `too_large`       | the profile photo is over 350 KB (JSON body over 720,896 bytes), a journal, goal or milestone request over 128 KB, saved readings or prayer days over 16 KB; `error.limitBytes` |
+| 422    | `unprocessable`   | well-formed but refused; `error.reason` (`weak_password`, `placeholder_name`, `unsupported_type`, …)                                                                            |
+| 429    | `rate_limited`    | `error.retryAfter` (seconds) and the `Retry-After` header                                                                                                                       |
+| 500    | `server_error`    | unexpected; retry with backoff                                                                                                                                                  |
+| 503    | `unavailable`     | a dependency is down; `Retry-After` when known                                                                                                                                  |
 
 `message` is English and for logs only. Apps show their own localized words for each `code`.
 
@@ -149,6 +150,8 @@ carrier NAT do not share a budget). The limits are the same either way. Every re
 | `accountSecurity`      | 10 / 15 min                     | account          | `POST /me/password`, `DELETE /me`                                                                                                                                        |
 | `savedItem`            | 60 / min                        | account          | `PUT` / `DELETE` of `/me/favorites/{type}/{slug}` and `/me/readings/{date}`; `PATCH /me/prayer-days` (one count for all three)                                           |
 | `mediaUpload`          | 10 / min                        | account          | `PUT` / `DELETE /me/photo`, with the website's own photo changes (one count per account); each also counts against `apiRead`                                             |
+| `userWrite`            | 30 / min                        | account          | `POST`, `PATCH` and `DELETE` under `/me/journal`, with the website's own journal changes (one count per account)                                                         |
+| `goalWrite`            | 60 / min                        | account          | `POST`, `PATCH` and `DELETE` under `/me/goals`, and apart from them under `/me/milestones`, each with the website's own changes (one count per account)                  |
 | clip audio             | not limited (immutable, cached) |                  | `/api/pray-along/clip/*`                                                                                                                                                 |
 
 The email-verification endpoints' own limits (the code, Resend, the link) are in §7.6.
@@ -167,6 +170,28 @@ answer:
 `count` is the number of pages. Order and filters are exactly the website's. Unlike the
 website, a page past the end answers an empty `items` array (so infinite scroll stops)
 rather than repeating the last page.
+
+### 1.8 Sending a request again
+
+On a bad connection an app cannot tell a request that never arrived from one whose answer was
+lost. So every change to goals, their steps, milestones and journal entries can be sent again,
+exactly as it was, and nothing is done twice.
+
+- **Creating.** The app makes the new row's `id` itself, once for each form and before the first
+  try: 20 to 40 lower-case letters and digits, starting with a letter (a `c`, then a UUID in
+  lower case without its hyphens, will do). `POST /me/goals`, `POST /me/goals/{id}/checklist` and
+  `POST /me/journal` take it. A try whose `id` is already the member's own makes nothing: it
+  answers **200** where the first answered 201, with the row **as it stands now**, whatever the
+  body says. If the member changed the form between two tries, compare the answer with it and send
+  the difference as a `PATCH`. An `id` that already belongs to anything else is `409 conflict`
+  with `error.reason: "id_taken"`: make another. Without an `id` the server makes one, and a
+  second try makes a second row. A milestone is told apart by its `slug` instead (§7.12).
+- **Changing** a goal, a step or an entry to the same thing, and finishing, archiving or restoring
+  a goal, answer the same the second time. A goal keeps the day it was first finished.
+- **Deleting** answers 204 whether or not the row was there, or was the member's.
+
+Two requests that cross (a double press, a phone and a browser) are taken one after the other;
+each answer shows what the ones before it left.
 
 ---
 
@@ -1328,9 +1353,9 @@ endpoints need no CSRF protection; the website's own cookie routes check `Origin
 | `GET /me/favorites` 🔒                  | `?type=&page=&pageSize=` (default 50, max 100)                                                                                                                                 | `{ items: [{ favoriteId, savedAt, item: Summary }], page }`, newest first                                              | 400                                                                                                                                                                                                                                                                                             |
 | `PUT /me/favorites/{type}/{slug}` 🔒    | —                                                                                                                                                                              | 200 `{ favoriteId, savedAt }` (idempotent; an old slug saves the item it now means)                                    | 404; 429                                                                                                                                                                                                                                                                                        |
 | `DELETE /me/favorites/{type}/{slug}` 🔒 | —                                                                                                                                                                              | 204 (idempotent)                                                                                                       | 429                                                                                                                                                                                                                                                                                             |
-| `GET /me/journal` 🔒                    | `?page=&pageSize=` (default 50, max 100)                                                                                                                                       | 200 `{ items: [JournalEntry], page }`, by `date` newest first, then newest created first (§7.8)                        | 400                                                                                                                                                                                                                                                                                             |
+| `GET /me/journal` 🔒                    | `?page=&pageSize=&goalId=` (default 50, max 100)                                                                                                                               | 200 `{ items: [JournalEntry], page }`, by `date` newest first, then newest created first (§7.8)                        | 400                                                                                                                                                                                                                                                                                             |
 | `GET /me/journal/{id}` 🔒               | —                                                                                                                                                                              | 200 `{ entry }`                                                                                                        | 404 `not_found` (unknown, or another member's)                                                                                                                                                                                                                                                  |
-| `POST /me/journal` 🔒                   | `{ title, body?, date? }` (§7.8)                                                                                                                                               | 201 `{ entry }`                                                                                                        | 400 `invalid_request` + `issues`; 403 `agreement_required`; 413 `too_large`; 429                                                                                                                                                                                                                |
+| `POST /me/journal` 🔒                   | `{ id?, title, body?, date?, goalId? }` (§7.8)                                                                                                                                 | 201 `{ entry }`; 200 when `id` was used before (§1.8)                                                                  | 400 `invalid_request` + `issues`; 403 `agreement_required`; 404 (`goalId`); 409 `id_taken`; 413 `too_large`; 429                                                                                                                                                                                |
 | `PATCH /me/journal/{id}` 🔒             | any of `{ title, body, date }` (§7.8)                                                                                                                                          | 200 `{ entry }`                                                                                                        | 400; 403 `agreement_required`; 404; 413; 429                                                                                                                                                                                                                                                    |
 | `DELETE /me/journal/{id}` 🔒            | —                                                                                                                                                                              | 204 (idempotent: an unknown or another member's id deletes nothing and also answers 204)                               | 429                                                                                                                                                                                                                                                                                             |
 | `GET /me/readings` 🔒                   | `?page=&pageSize=` (default 50, max 100)                                                                                                                                       | 200 `{ items: [{ savedId, savedAt, date, church, mass, variant, title }], page }`, newest saved first (§7.9)           | 400                                                                                                                                                                                                                                                                                             |
@@ -1338,6 +1363,8 @@ endpoints need no CSRF protection; the website's own cookie routes check `Origin
 | `DELETE /me/readings/{date}` 🔒         | `?church=&mass=&variant=`                                                                                                                                                      | 204 (idempotent)                                                                                                       | 400; 429                                                                                                                                                                                                                                                                                        |
 | `GET /me/prayer-days` 🔒                | —                                                                                                                                                                              | 200 `{ days: ["YYYY-MM-DD", …] }`: every day kept, newest first (§7.10)                                                |                                                                                                                                                                                                                                                                                                 |
 | `PATCH /me/prayer-days` 🔒              | `{ clear?, remove?, add? }` (§7.10)                                                                                                                                            | 200 `{ days }`: every day kept afterwards (idempotent)                                                                 | 400; 403 `agreement_required` (only with `add`); 413; 429                                                                                                                                                                                                                                       |
+| `/me/goals`, `/me/goals/{id}`, … 🔒     | the eleven goals endpoints, in §7.11                                                                                                                                           | a member's goals and their steps                                                                                       | §7.11                                                                                                                                                                                                                                                                                           |
+| `/me/milestones`, … 🔒                  | the three milestones endpoints, in §7.12                                                                                                                                       | a member's milestones                                                                                                  | §7.12                                                                                                                                                                                                                                                                                           |
 | `GET /me/settings` 🔒                   | —                                                                                                                                                                              | `Settings` (§7.3)                                                                                                      |                                                                                                                                                                                                                                                                                                 |
 | `PATCH /me/settings` 🔒                 | any subset of `Settings`, `myParish` as `{ id }` or `null`, `myParishWithdrawn` only as `null` (dismiss)                                                                       | 200 `Settings`                                                                                                         | 400 (unknown field or value); 422 (no published parish has that id)                                                                                                                                                                                                                             |
 | `PUT /me/photo` 🔒                      | the photo: its bytes as the body (`Content-Type: image/jpeg`, …), or `{ dataUrl }` (§7.7)                                                                                      | 200 `{ user }` with the new `photoUrl`; the photo it replaces is deleted                                               | 400 (`empty`, bad JSON or data URL); 403 `agreement_required`; 413 `too_large`; 422 `unsupported_type` / `heic_unsupported` / `too_many_pixels` / `invalid_image`; 429; 503 `busy` / `photo_unavailable`                                                                                        |
@@ -1567,10 +1594,10 @@ optional and kept on the record.
 
 Until `required` is false, account writes answer `403 { error: { code: "forbidden", reason: "agreement_required", version, sha256, url } }`:
 `PATCH /me`, `PATCH /me/settings`, `PUT /me/favorites/{type}/{slug}`, `PUT /me/photo`,
-`POST /me/journal`, `PATCH /me/journal/{id}`, `PUT /me/readings/{date}`, and
-`PATCH /me/prayer-days` when it adds a day. Reading, signing out, removing a favorite, the photo,
-a journal entry, a saved reading or prayer days, changing the password and deleting the account
-always work.
+`POST /me/journal`, `PATCH /me/journal/{id}`, `PUT /me/readings/{date}`, `PATCH /me/prayer-days`
+when it adds a day, and every `POST` and `PATCH` under `/me/goals` and `/me/milestones`. Reading,
+signing out, removing a favorite, the photo, a journal entry, a saved reading, prayer days, a
+goal, a step or a milestone, changing the password and deleting the account always work.
 
 ### 7.6 Verifying the email address
 
@@ -1770,7 +1797,7 @@ The member's journal, the same entries as the website's Profile > Journal (one a
 journal: an entry written in an app is on the website at once, and the other way round). All
 routes are 🔒; none is ever cached.
 
-`JournalEntry` = `{ id, title, body, date, createdAt, updatedAt, isFavorite }`.
+`JournalEntry` = `{ id, title, body, date, createdAt, updatedAt, isFavorite, goalId }`.
 
 - `title`, `body`: plain text. Formatting is Markdown-style marks typed into the text, exactly
   the marks the website's editor inserts (`**bold**`, `_italic_`, `## ` heading, `> ` quote,
@@ -1780,13 +1807,19 @@ routes are 🔒; none is ever cached.
   the website, and any sent without `date`), the UTC date of `createdAt`. The website's journal
   page shows and sorts by this same date.
 - `isFavorite` is the website's Favorite mark. The API shows it and never changes it.
+- `goalId` is the goal the entry was written with (§7.11), or `null`. It is given when the entry
+  is created and never changed; deleting the goal keeps the entry and makes it `null`.
 
 **List.** `GET /me/journal?page=&pageSize=` answers `{ items, page }` (`page` as §1.7) ordered by
-`date` newest first, then by `createdAt` newest first.
+`date` newest first, then by `createdAt` newest first. With `&goalId={id}` it lists one goal's
+entries only (none when that goal is not the member's own).
 
-**Create.** `POST /me/journal` with `{ title, body?, date? }`, answered `201 { entry }`.
-Writes need the Agreement (`403 agreement_required`) and share the website's journal limit: 30
-writes a minute per account (`userWrite`, key `journal:<id>`), then `429` with `Retry-After`.
+**Create.** `POST /me/journal` with `{ id?, title, body?, date?, goalId? }`, answered
+`201 { entry }`, or `200 { entry }` when the member's own entry has that `id` already (§1.8). A
+`goalId` that is not one of the member's own goals is `404 not_found`, and nothing is saved; a
+goal deleted in the very moment of saving leaves the entry saved without it. Writes need the
+Agreement (`403 agreement_required`) and share the website's journal limit: 30 writes a minute per
+account (`userWrite`, key `journal:<id>`), then `429` with `Retry-After`.
 
 **Change.** `PATCH /me/journal/{id}` with any of `{ title, body, date }` (at least one), answered
 `200 { entry }`. Fields not sent are left as they are; the last write wins. Another member's id
@@ -1864,6 +1897,133 @@ all together, once its last day is more than 60 days ago (the server's daily cle
 app kept to itself for that long, offline, can therefore reach a server that no longer has the
 days before them. Send every day of the running streak the phone knows, not only the new one,
 whenever the answer lacks any of them. Deleting the account (§7.4) deletes every day.
+
+### 7.11 Goals
+
+The member's goals, the same ones as the website's Profile > Goals (one account, one list: what
+is changed in an app is on the website at once, and the other way round). All routes are 🔒; none
+is ever cached.
+
+```jsonc
+// Goal
+{
+  "id": "c0f1e2d3…",
+  "title": "Pray the Rosary every day",
+  "description": "After dinner", // or null
+  "status": "active", // "active" | "archived" | "completed"
+  "dueDate": "2026-12-25", // a calendar date with no time zone, or null
+  "completedAt": null, // when it was finished, for a completed goal
+  "checklist": [{ "id": "c4b5a6…", "label": "Find the beads", "isCompleted": false }],
+  "createdAt": "2026-12-12T09:00:00.000Z",
+  "updatedAt": "2026-12-12T09:00:00.000Z", // the latest change to the goal or to a step it still has
+}
+```
+
+Whether an active goal is overdue is for the app to say, as the website's page does: it is once
+the whole of its due day has passed on the phone's own calendar, and not before.
+
+| Method + path                              | Body / query                                                                              | Success                                                                                 |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `GET /me/goals`                            | `?list=current\|completed&page=&pageSize=` (default `current`, 50 to a page, at most 100) | 200 `{ items: [Goal], page, counts: { active, archived, completed } }`                  |
+| `GET /me/goals/{id}`                       | —                                                                                         | 200 `{ goal }`                                                                          |
+| `POST /me/goals`                           | `{ id?, title, description?, dueDate?, checklist?: [{ label }], completed? }`             | 201 `{ goal, milestone }`; 200 when `id` was used before (§1.8)                         |
+| `PATCH /me/goals/{id}`                     | any of `{ title, description, dueDate }`; `null` clears the last two                      | 200 `{ goal }`                                                                          |
+| `POST /me/goals/{id}/complete`             | —                                                                                         | 200 `{ goal, milestone }`; `milestone` (§7.12) is `null` when the member has removed it |
+| `POST /me/goals/{id}/archive`              | —                                                                                         | 200 `{ goal }`                                                                          |
+| `POST /me/goals/{id}/restore`              | —                                                                                         | 200 `{ goal }`                                                                          |
+| `DELETE /me/goals/{id}`                    | —                                                                                         | 204                                                                                     |
+| `POST /me/goals/{id}/checklist`            | `{ id?, label }`                                                                          | 201 `{ item, goal }`; 200 when `id` was used before                                     |
+| `PATCH /me/goals/{id}/checklist/{itemId}`  | any of `{ label, isCompleted }`                                                           | 200 `{ item, goal }`                                                                    |
+| `DELETE /me/goals/{id}/checklist/{itemId}` | —                                                                                         | 204                                                                                     |
+
+Every answer with a `goal` carries all of it as the change left it, its steps included.
+
+**The two lists.** `current` is the active goals and the archived ones together, what was changed
+last first; `completed` is the finished ones, the latest finished first. A goal moves up when its
+own words, date or status change, not when a step does, though `updatedAt` then moves. `counts` is
+of all the member's goals, whichever list was asked for.
+
+**Creating.** `checklist` is the steps to begin with. With `completed: true` the goal is one the
+member had finished already: it is made and finished at once. `milestone` is the one a finished
+goal earned, and `null` for any other. Sent again (§1.8) with `completed: true`, the request also
+finishes a goal whose first try stopped half way.
+
+**Changing.** Only the fields sent are changed. Send only what the member changed, so that a change
+made meanwhile on the website is not undone. There is no status here: a goal is finished, archived
+and restored by the endpoints for it, and one that sends nothing else is a 400.
+
+**Finishing** gives the goal its `completedAt` and records its milestone (`tier: "personal"`,
+`slug: "goal-<goal id>"`, the goal's title and description). Done again it changes nothing: the
+same day and the same milestone, and one the member has since removed is not made anew. An archived
+goal can be finished too. A finished goal is a record: changing, archiving or restoring it, and
+adding, ticking or rewording a step of it, are `409 conflict` with `error.reason: "completed"`.
+Deleting it, or a step of it, always works.
+
+**Archiving** puts an active goal away, and **restoring** makes it active again. Either one done
+again answers the same.
+
+**Steps** keep the order of `checklist`; a new one goes last.
+
+**Deleting** a goal deletes its steps. Its milestone and its journal entries stay, with their
+`goalId` now `null`.
+
+| Field         | Rule (a `400 invalid_request` with `error.issues: [{ path, message }]` when broken) |
+| ------------- | ----------------------------------------------------------------------------------- |
+| `title`       | required to create; trimmed; 1 to 200 characters                                    |
+| `description` | trimmed; at most 4,000 characters; empty or `null` is none                          |
+| `dueDate`     | a real calendar date, `1970-01-01` to `2099-12-31`; `null` is none                  |
+| `checklist`   | at most 50 steps when a goal is created; steps added later are not counted          |
+| `label`       | a step's text; trimmed; 1 to 200 characters                                         |
+| `id`          | §1.8                                                                                |
+
+Text is cleaned as the journal's is (§7.8) before it is counted.
+
+A goal or step that is unknown, or another member's, is `404 not_found` either way. Writes are
+limited to 60 a minute per account, one count with the website's own (`goalWrite`, key
+`goals:<id>`), then `429` with `Retry-After`. A body over 128 KB is `413 too_large`. Every `POST`
+and `PATCH` needs the Agreement (`403 agreement_required`); reading and deleting do not. They are
+checked in that order: the token, the Agreement, the limit, the body, and last the goal.
+
+### 7.12 Milestones
+
+The sacraments and the other milestones a member has recorded, the same ones as the website's
+Profile > Milestones. All routes are 🔒; none is ever cached.
+
+`Milestone` = `{ id, tier, slug, title, description, goalId, createdAt }`.
+
+- `tier`: `"sacrament"`, `"spiritual"` or `"personal"`.
+- `slug`: which milestone it is; a member has each slug once. The presets are below. A finished
+  goal's is `goal-<goal id>` (§7.11), and one of the member's own is `personal-…`.
+- `title`: for a preset, the website's English name, whatever the language asked for; an app shows
+  its own name for the slug in the reader's language. For any other, the member's own words.
+- `description`: the member's own words, or `null`.
+- `goalId`: the finished goal that earned it, or `null` (also once that goal is deleted).
+
+| `tier`      | `slug` of each preset, in the website's order                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------- |
+| `sacrament` | `baptism`, `confirmation`, `first-communion`, `reconciliation`, `anointing`, `holy-orders`, `matrimony` |
+| `spiritual` | `pilgrimage`, `consecration-mary`, `retreat`, `rosary-daily`, `scripture-reading`, `divine-mercy`       |
+
+**List.** `GET /me/milestones?page=&pageSize=` (50 to a page, at most 100) answers
+`{ items: [Milestone], page }`: the sacraments, then the spiritual ones, then the personal ones,
+the latest recorded first in each.
+
+**Record.** `POST /me/milestones` answers `201 { milestone }`, or `200 { milestone }` with the one
+that is there when the member has recorded that `slug` before.
+
+- A preset: `{ tier: "sacrament" | "spiritual", slug }`, the slug being one of that tier's; anything
+  else sent is ignored.
+- The member's own: `{ tier: "personal", slug, title, description? }`. The `slug` is `personal-` and
+  then 1 to 100 letters, digits, `-` or `_` that the app makes once for each form, so that a request
+  sent again records one milestone (§1.8). `title` and `description` follow the rules of a goal's.
+
+A slug that begins with `goal-` is refused (400): those are recorded by finishing a goal.
+
+**Remove.** `DELETE /me/milestones/{id}` answers `204` whether or not it was there. The goal that
+earned it stays finished.
+
+The limits and the errors are a goal's, with a count of their own (`goalWrite`, key
+`milestones:<id>`).
 
 ## 8. Versioning
 

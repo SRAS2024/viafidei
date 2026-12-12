@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { agreementAcceptPath } from "@/lib/legal/accept-path";
 import { isAgreementRequired } from "@/lib/legal/agreement-client";
+import { noteChange } from "../ReadAgain";
 import { JOURNAL_BODY_MAX, JOURNAL_TITLE_MAX, formatJournalCount } from "./limits";
 
 export type JournalSaveLabels = {
@@ -45,7 +46,7 @@ export type JournalSendResult =
 export async function sendJournalEntry(
   url: string,
   method: "POST" | "PATCH",
-  entry: { title: string; body: string; goalId?: string },
+  entry: { id?: string; title: string; body: string; goalId?: string },
 ): Promise<JournalSendResult> {
   try {
     const response = await fetch(url, {
@@ -53,7 +54,10 @@ export async function sendJournalEntry(
       headers: { "content-type": "application/json" },
       body: JSON.stringify(entry),
     });
-    if (response.ok) return { failure: null, response };
+    if (response.ok) {
+      noteChange();
+      return { failure: null, response };
+    }
     if (response.status === 401) return { failure: "signed_out" };
     if (await isAgreementRequired(response)) return { failure: "agreement_required" };
     if (response.status === 429) return { failure: "rate_limited" };

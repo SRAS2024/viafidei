@@ -50,6 +50,20 @@ export function useLocalToday(): string | null {
   return useSyncExternalStore<string | null>(subscribe, localIsoDate, () => null);
 }
 
+const neverChanges = () => () => {};
+
+/**
+ * The device's time zone, which says what day a moment fell on ("Completed December 10").
+ * "UTC" on the server and during hydration, which do not know it.
+ */
+export function useLocalTimeZone(): string {
+  return useSyncExternalStore(
+    neverChanges,
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+    () => "UTC",
+  );
+}
+
 /** Less time away than this is a moment's interruption, not leaving. */
 const MOMENT_AWAY_MS = 30 * 60_000;
 

@@ -295,6 +295,31 @@ describe("turning a page", () => {
     expect(screen.getByRole("heading", { name: "Mass and rites" })).toHaveFocus();
   });
 
+  it("lands on the first item's heading when the items are printed in full", () => {
+    function Journal({ page }: { page: number }) {
+      return (
+        <main>
+          <h2>Another heading</h2>
+          <div className="vf-panel-list">
+            {["first", "second"].map((which) => (
+              <article key={which} className="vf-panel">
+                <h2>
+                  The {which} of page {page}
+                </h2>
+              </article>
+            ))}
+          </div>
+          <Pagination t={t} basePath="/profile/journal" page={page} totalPages={3} />
+        </main>
+      );
+    }
+    window.history.replaceState({}, "", "/profile/journal");
+    const { rerender } = render(<Journal page={1} />);
+    fireEvent.click(screen.getByRole("link", { name: "Page 2" }));
+    arrive(rerender, "/profile/journal?page=2", <Journal page={2} />);
+    expect(screen.getByRole("heading", { name: "The first of page 2" })).toHaveFocus();
+  });
+
   it("with two lists on a page, lands on the list whose pager was pressed", () => {
     function Two({ first, second }: { first: number; second: number }) {
       return (
