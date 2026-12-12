@@ -134,5 +134,7 @@ the legal lane added on 2026-12-04. The right answer in each, from the code:
 | 4. Other user-generated content    | Journal, goals, milestones, favorites               | Favorites and settings                  | **Favorites, the synced settings, since 1.3 journals and saved readings, and since 1.4 goals with their checklists and milestones.** The app sends favorites, journal entries and saved readings (user content synced with the account) and `PATCH /me/settings` (language, prayer language, theme, voice, speed, My parish and, since 845e2cb0, the calendar's Church; `settingsPatchFor` in `src/sync/account.ts`), and since 1.4 goals, their checklists and milestones (`/me/goals`, `/me/milestones`). |
 | 5. Personal info: Other info (age) | Collected, ephemeral, optional                      | Listed as not collected                 | **The legal lane's answer.** Google counts anything sent off the device, and its "Other info" names date of birth. The month and year go in the body of `POST /api/v1/auth/register`, are read only by `checkAge` and are stored and logged nowhere (`src/app/api/v1/auth/register/route.ts`), so: collected, ephemeral. Optional while the account was; required since 1.2.                                                                                                                                |
 
-The legal lane's file should take answers 1 to 4 for the apps, the days prayed included; this file now has
-answer 5.
+The legal lane's file took answers 1 to 4 on 2026-12-12 (branch `claude/vf-1.4-web-legaltext`, 5fdfb1cc), and the
+two tables were compared row by row that day. **Four rows still differ:** it says "Optional" for Name, Email address,
+User IDs and Other info, and above its tables "Google: no answer changes". Since 1.2 the four are required (the top
+of this file), so it should say so too.

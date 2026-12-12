@@ -191,10 +191,9 @@ Apple answers, and `config.test.ts` holds the two together.
 
 ## Open items (for the orchestrator or the owner)
 
-1. **Legal lane:** take the four answers in the reconciliation tables into
-   `docs/legal/store-privacy-answers.md` (Device ID and Search History for Apple; App interactions and
-   the installation fingerprint for Google), and since 1.4 Other Usage Data as linked to the account (the days
-   prayed) and goals and milestones as content of the apps.
+1. **Legal lane:** `docs/legal/store-privacy-answers.md` has the apps' answers since 2026-12-12 (branch
+   `claude/vf-1.4-web-legaltext`), but for four rows of Google's table: Name, Email address, User IDs and Other info
+   are "Required", since an account is (`play-data-safety.md`), so its "Google: no answer changes" is not right.
 2. **Names:** confirm in App Store Connect that each localized name is free (fallback above).
 3. **Website links opened from the app.** `openExternal` in `mobile/src/routes/links.ts` opens
    etviafidei.com addresses as they are, without `?app=1`, so such a page would show the website's
