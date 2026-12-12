@@ -6,6 +6,7 @@ import { comma } from "@/i18n/typography";
 /** The parts of a control's props that say what it is and how it stands. */
 type Said = Pick<
   AccessibilityProps,
+  | "accessibilityLabel"
   | "accessibilityRole"
   | "accessibilityState"
   | "accessibilityValue"
@@ -38,10 +39,12 @@ const isWordsOnly = (role: string | undefined): role is keyof typeof WORDS_ONLY 
  *   "busy", and after them what the control says besides (a row's value, why a box was refused).
  * A switch is left alone: iOS says on and off for it.
  *
- * Null where nothing has to change, and on Android, where TalkBack has all these words.
+ * On Android TalkBack has all these words, but "busy" and the value's words only as part of the
+ * name (nameOnAndroid). Null where nothing has to change.
  */
 export function stateInWords(props: Said, t: Translate, os: string = Platform.OS): Said | null {
   const role = props.accessibilityRole;
+  if (os === "android") return nameOnAndroid(props, t);
   if (os !== "ios" || role === "switch") return null;
   const given = props.accessibilityState;
   const checked = props["aria-checked"] ?? given?.checked;
@@ -74,6 +77,29 @@ export function stateInWords(props: Said, t: Translate, os: string = Platform.OS
     "aria-disabled": undefined,
     "aria-expanded": undefined,
     "aria-selected": undefined,
+  };
+}
+
+/**
+ * On Android React Native adds "busy" and the value's words to the control's name, and writes that
+ * name again only when such a word comes, not when it goes: a milestone recorded long ago was still
+ * "Baptism, busy, Already recorded", and one removed again "Already recorded". So the app writes
+ * the name itself, with the words of the moment, and React Native is given none to keep. (Without
+ * a name TalkBack reads what is inside; a slider's value is never taken away.)
+ */
+function nameOnAndroid(props: Said, t: Translate): Said | null {
+  const { accessibilityLabel: name, accessibilityState: given, accessibilityValue: value } = props;
+  const busy = props["aria-busy"] ?? given?.busy;
+  if (!name || props.accessibilityRole === "adjustable") return null;
+  if (busy === undefined && value?.text === undefined) return null;
+  const { busy: _said, ...state } = given ?? {};
+  return {
+    accessibilityLabel: [name, busy ? t("a11y.busy") : null, value?.text]
+      .filter(Boolean)
+      .join(comma(t.locale)),
+    accessibilityState: given && state,
+    accessibilityValue: value && { ...value, text: undefined },
+    "aria-busy": undefined,
   };
 }
 
