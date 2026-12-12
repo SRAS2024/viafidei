@@ -1,10 +1,10 @@
 import { useSegments } from "expo-router";
 import type { ReactElement } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 
 import { announce } from "@/a11y";
 import type { ItemDetail, ParishBody } from "@/api/types";
-import { Box, Focusable, ItemActions, Text } from "@/components";
+import { askFirst, Box, Focusable, ItemActions, Text } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { openExternal } from "@/routes/links";
@@ -56,17 +56,14 @@ export function SetParishBox({ parish, named = false }: { parish: MyParish; name
           makeMine();
           return;
         }
-        Alert.alert(t("box.removeParishConfirm"), undefined, [
-          { text: t("site:save.cancel"), style: "cancel" },
-          {
-            text: t("site:save.remove"),
-            style: "destructive",
-            onPress: () => {
-              setMyParish(null);
-              announce(t("box.parishRemoved", { name: parish.title }));
-            },
+        askFirst(t, {
+          title: t("box.removeParishConfirm"),
+          yes: t("site:save.remove"),
+          onYes: () => {
+            setMyParish(null);
+            announce(t("box.parishRemoved", { name: parish.title }));
           },
-        ]);
+        });
       }}
     />
   );

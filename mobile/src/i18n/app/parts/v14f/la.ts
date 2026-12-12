@@ -24,22 +24,8 @@ export const v14fla: V14FDict = {
   "milestones.removing": "Tollitur…",
   "milestones.goalStays": "Propositum ex quo ortus est perfectum manet.",
   "milestones.unavailable": "Gradus nondum praesto sunt.",
-  "milestones.notLoaded":
-    "Haec pagina propter difficultatem ex parte nostra afferri non potuit. Nihil amissum est. Paulo post iterum conare.",
-  "milestones.notUpdated":
-    "Gradus tui renovari non potuerunt propter difficultatem ex parte nostra. Quae in hoc instrumento servata sunt ostenduntur.",
-  "milestones.noAnswer":
-    "Nullum responsum venit; fortasse haec mutatio servata non est. Conexum tuum inspice, deinde iterum conare.",
-  "milestones.rateLimited":
-    "Nimis multa brevi tempore mutavisti, quare nihil mutatum est. Unum minutum exspecta, deinde iterum conare.",
   "milestones.recordFailed": "Hic gradus notari non potuit. Iterum conare.",
   "milestones.held":
     "Hic gradus nondum notatus est. Leges et condiciones nunc vigentes accipe, et notabitur.",
   "milestones.titleRequired": "Titulum adde ut hic gradus servetur.",
-  "milestones.descriptionTooLong":
-    "Haec descriptio {count} litteras habet; modus est {max}. Eam breviorem fac et iterum serva. Nihil amissum est.",
-  "milestones.form.noAnswer":
-    "Nullum responsum venit; fortasse hoc nondum servatum est. Quod scripsisti adhuc hic manet. Conexum tuum inspice, deinde iterum serva.",
-  "milestones.form.held":
-    "Hoc nondum servatum est. Quod scripsisti adhuc hic manet. Leges et condiciones nunc vigentes accipe, et servabitur.",
 };

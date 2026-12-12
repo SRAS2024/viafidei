@@ -24,22 +24,8 @@ export const v14fes: V14FDict = {
   "milestones.removing": "Quitando…",
   "milestones.goalStays": "La meta de la que procede sigue cumplida.",
   "milestones.unavailable": "Los hitos aún no están disponibles.",
-  "milestones.notLoaded":
-    "No se ha podido cargar esta página por un problema de nuestra parte. No se ha perdido nada. Inténtalo de nuevo en un momento.",
-  "milestones.notUpdated":
-    "No se han podido actualizar tus hitos por un problema de nuestra parte. Se muestra lo guardado en este dispositivo.",
-  "milestones.noAnswer":
-    "No ha llegado ninguna respuesta, así que puede que este cambio no se haya guardado. Comprueba tu conexión e inténtalo de nuevo.",
-  "milestones.rateLimited":
-    "Demasiados cambios en poco tiempo, así que no se ha cambiado nada. Espera un minuto e inténtalo de nuevo.",
   "milestones.recordFailed": "No se pudo registrar ese hito. Inténtalo de nuevo.",
   "milestones.held":
     "Este hito aún no se ha registrado. Acepta los Términos y condiciones vigentes y se registrará.",
   "milestones.titleRequired": "Añade un título para guardar este hito.",
-  "milestones.descriptionTooLong":
-    "Esta descripción tiene {count} caracteres y el límite es {max}. Acórtala y vuelve a guardar. No se ha perdido nada.",
-  "milestones.form.noAnswer":
-    "No ha llegado ninguna respuesta, así que puede que esto aún no se haya guardado. Lo que escribiste sigue aquí. Comprueba tu conexión y guarda de nuevo.",
-  "milestones.form.held":
-    "Esto aún no se ha guardado. Lo que escribiste sigue aquí. Acepta los Términos y condiciones vigentes y se guardará.",
 };

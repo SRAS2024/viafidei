@@ -4,8 +4,7 @@
  * one in their own words; a goal they finish becomes a personal one too. A milestone can be
  * removed, never changed.
  */
-import * as Crypto from "expo-crypto";
-
+import { newId } from "@/api/ids";
 import type { MessageKey, Translate } from "@/i18n";
 import { storableJournalText } from "@/journal/model";
 
@@ -165,6 +164,5 @@ export function milestoneProblems(words: MilestoneWords): MilestoneProblems {
  * milestone the first one made instead of making a second.
  */
 export function newPersonalSlug(): string {
-  const bytes = Crypto.getRandomBytes(16);
-  return `personal-${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+  return `personal-${newId()}`;
 }

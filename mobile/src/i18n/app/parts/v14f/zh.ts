@@ -24,17 +24,7 @@ export const v14fzh: V14FDict = {
   "milestones.removing": "正在移除…",
   "milestones.goalStays": "与它对应的目标仍为已完成。",
   "milestones.unavailable": "里程碑暂时还不能使用。",
-  "milestones.notLoaded": "由于我们这边出现问题，无法加载此页面。内容没有丢失。请稍候片刻后重试。",
-  "milestones.notUpdated":
-    "由于我们这边出现问题，无法更新您的里程碑。正在显示保存在此设备上的内容。",
-  "milestones.noAnswer": "没有收到回应，此更改可能尚未保存。请检查网络连接后重试。",
-  "milestones.rateLimited": "短时间内更改过多，因此没有作出任何更改。请等待一分钟后重试。",
   "milestones.recordFailed": "无法记录该里程碑，请重试。",
   "milestones.held": "此里程碑尚未记录。请接受当前的条款和条件，随后即会记录。",
   "milestones.titleRequired": "请添加标题以保存此里程碑。",
-  "milestones.descriptionTooLong":
-    "此说明有 {count} 个字符，上限为 {max} 个。请缩短后再次保存。内容没有丢失。",
-  "milestones.form.noAnswer":
-    "没有收到回应，因此可能尚未保存。您写的内容仍在此处。请检查网络连接后再次保存。",
-  "milestones.form.held": "尚未保存。您写的内容仍在此处。请接受当前的条款和条件，随后即会保存。",
 };

@@ -2,7 +2,6 @@ import { useRef, useState, type ComponentRef } from "react";
 import {
   ActionSheetIOS,
   ActivityIndicator,
-  Alert,
   findNodeHandle,
   Image,
   Platform,
@@ -12,7 +11,7 @@ import {
 
 import { announce } from "@/a11y";
 import { removeProfilePhoto, setProfilePhoto } from "@/account";
-import { Focusable, ListRow, Notice, Sheet, Text } from "@/components";
+import { askFirst, Focusable, ListRow, Notice, Sheet, Text } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { Glyph } from "@/parish/glyphs";
@@ -86,17 +85,12 @@ export function usePhotoActions() {
     await run(() => setProfilePhoto(chosen), t("site:profile.avatar.saved"));
   };
 
-  const remove = () => {
-    haptics.warning();
-    Alert.alert(t("profile.photo.removeConfirm"), undefined, [
-      { text: t("site:common.cancel"), style: "cancel" },
-      {
-        text: t("site:common.remove"),
-        style: "destructive",
-        onPress: () => void run(removeProfilePhoto, t("profile.photo.removed")),
-      },
-    ]);
-  };
+  const remove = () =>
+    askFirst(t, {
+      title: t("profile.photo.removeConfirm"),
+      yes: t("site:common.remove"),
+      onYes: () => void run(removeProfilePhoto, t("profile.photo.removed")),
+    });
 
   return { busy, error, choose, remove, clearError: () => setError(null) };
 }

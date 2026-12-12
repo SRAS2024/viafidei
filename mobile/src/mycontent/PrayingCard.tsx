@@ -1,7 +1,7 @@
-import { Alert, Platform, Switch } from "react-native";
+import { Platform, Switch } from "react-native";
 
 import { announce } from "@/a11y";
-import { Button, formatTime } from "@/components";
+import { askFirst, Button, formatTime } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { READINGS_SESSION, useCompletions, useDone } from "@/inbox/completions";
 import { completeSession, undoSession } from "@/inbox/session";
@@ -121,20 +121,18 @@ export function PrayingCard({
   };
   const edit = item.edit ? () => nav.push(item.edit!) : undefined;
   const remove = () =>
-    Alert.alert(t("saved.removeTitle"), t("saved.removeBody", { title }), [
-      { text: t("site:common.cancel"), style: "cancel" },
-      {
-        text: t("site:profile.saved.remove"),
-        style: "destructive",
-        onPress: () => {
-          if (readings) setReadings({ enabled: false, days: [], unavailable: false });
-          else stopPraying(item.id);
-          if (favorite) useFavorites.getState().remove(favorite.type, favorite.slug);
-          useCompletions.getState().forget(item.id);
-          removal.removed(t("saved.said.removed", { title }));
-        },
+    askFirst(t, {
+      title: t("saved.removeTitle"),
+      body: t("saved.removeBody", { title }),
+      yes: t("site:profile.saved.remove"),
+      onYes: () => {
+        if (readings) setReadings({ enabled: false, days: [], unavailable: false });
+        else stopPraying(item.id);
+        if (favorite) useFavorites.getState().remove(favorite.type, favorite.slug);
+        useCompletions.getState().forget(item.id);
+        removal.removed(t("saved.said.removed", { title }));
       },
-    ]);
+    });
 
   const actions: CardAction[] = [
     done

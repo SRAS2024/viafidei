@@ -1526,9 +1526,11 @@ describe("Parish tab", () => {
       ["Cancel", "cancel"],
       ["Confirm", undefined],
     ]);
-    expect(options).toEqual({ cancelable: true });
+    expect(options).toMatchObject({ cancelable: true });
     // Cancel: the site stays as it was.
-    await act(async () => (buttons as AlertButton[])[0]!.onPress?.());
+    const cancel = () =>
+      act(async () => (alert.mock.lastCall![2] as AlertButton[])[0]!.onPress?.());
+    await cancel();
     expect(screen.getByTestId("parish-webview")).toBeTruthy();
     expect(screen.queryByTestId("screen-parish-manage")).toBeNull();
     // The same question from the heading's actions, and from VoiceOver's escape on the site
@@ -1539,6 +1541,7 @@ describe("Parish tab", () => {
       }),
     );
     expect(alert).toHaveBeenCalledTimes(2);
+    await cancel();
     await act(async () =>
       fireEvent(screen.getByTestId("parish-webview-box"), "accessibilityEscape"),
     );
@@ -1616,6 +1619,7 @@ describe("Parish tab", () => {
     await fireEvent.press(bar.getByRole("button", { name: "Back" }));
     expect(alert).toHaveBeenCalledTimes(1);
     expect(alert.mock.calls[0]![0]).toBe("Do you want to change or remove this as your parish?");
+    await act(async () => (alert.mock.calls[0]![2] as AlertButton[])[0]!.onPress?.());
     expect(r.getPathname()).toBe("/parish");
     expect(screen.getByTestId("parish-webview")).toBeTruthy();
     alert.mockRestore();

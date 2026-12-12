@@ -24,22 +24,8 @@ export const v14fpt: V14FDict = {
   "milestones.removing": "Removendo…",
   "milestones.goalStays": "A meta que deu origem a ele continua cumprida.",
   "milestones.unavailable": "Os marcos ainda não estão disponíveis.",
-  "milestones.notLoaded":
-    "Não foi possível carregar esta página por causa de um problema da nossa parte. Nada foi perdido. Tente novamente em um momento.",
-  "milestones.notUpdated":
-    "Não foi possível atualizar os seus marcos por causa de um problema da nossa parte. Mostrando o que foi salvo neste dispositivo.",
-  "milestones.noAnswer":
-    "Nenhuma resposta chegou, por isso esta alteração pode não ter sido salva. Verifique sua conexão e tente novamente.",
-  "milestones.rateLimited":
-    "Foram muitas alterações em pouco tempo, por isso nada foi alterado. Aguarde um minuto e tente novamente.",
   "milestones.recordFailed": "Não foi possível registrar esse marco. Tente novamente.",
   "milestones.held":
     "Este marco ainda não foi registrado. Aceite os Termos e Condições atuais e ele será registrado.",
   "milestones.titleRequired": "Adicione um título para salvar este marco.",
-  "milestones.descriptionTooLong":
-    "Esta descrição tem {count} caracteres e o limite é {max}. Encurte-a e salve novamente. Nada foi perdido.",
-  "milestones.form.noAnswer":
-    "Nenhuma resposta chegou, por isso isto pode ainda não ter sido salvo. O que você escreveu continua aqui. Verifique sua conexão e salve novamente.",
-  "milestones.form.held":
-    "Isto ainda não foi salvo. O que você escreveu continua aqui. Aceite os Termos e Condições atuais e será salvo.",
 };

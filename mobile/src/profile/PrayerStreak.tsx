@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 
 import { focusScreenReaderOn, type ViewRef } from "@/a11y";
-import { Text } from "@/components";
+import { askFirst, Text } from "@/components";
 import { haptics } from "@/feedback/haptics";
-import { pluralCategory, useT } from "@/i18n";
+import { counted, useT } from "@/i18n";
 import { AFTER_REMOVAL_MS } from "@/mycontent/removal";
 import { todayHere } from "@/reminders/useToday";
 import { useAccount } from "@/store/account";
@@ -31,18 +31,17 @@ export function PrayerStreak(): ReactNode {
   const t = useT();
   const count = useStreak();
   if (count < STREAK_SHOWN_FROM) return null;
-  const form = pluralCategory(t.locale, count);
   return (
     <Text
       variant="lede"
-      accessibilityLabel={t(`streak.spoken.${form}`, { count })}
+      accessibilityLabel={counted(t, "streak.spoken", count)}
       style={{ textAlign: "center", marginTop: space.tight }}
       textBreakStrategy="balanced"
       lineBreakStrategyIOS="push-out"
       testID="prayer-streak"
     >
       {/* With large text it wraps before the flame, never inside "🔥 5 days". */}
-      {`${t("streak.title")} 🔥\u00a0${t(`streak.days.${form}`, { count })}`}
+      {`${t("streak.title")} 🔥\u00a0${counted(t, "streak.days", count)}`}
     </Text>
   );
 }
@@ -88,16 +87,12 @@ export function ErasePrayerStreakRow(): ReactNode {
   };
   const ask = () => {
     if (step === "erasing") return;
-    haptics.warning();
-    Alert.alert(
-      t("streak.erase.title"),
-      t("streak.erase.body"),
-      [
-        { text: t("site:common.cancel"), style: "cancel" },
-        { text: t("streak.erase.confirm"), style: "destructive", onPress: erase },
-      ],
-      { cancelable: true },
-    );
+    askFirst(t, {
+      title: t("streak.erase.title"),
+      body: t("streak.erase.body"),
+      yes: t("streak.erase.confirm"),
+      onYes: erase,
+    });
   };
 
   const row = hasDays || step === "erasing";

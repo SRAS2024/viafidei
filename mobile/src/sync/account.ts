@@ -31,7 +31,7 @@ import {
   type ServerSettings,
   type SettingsPatch,
 } from "@/api/account";
-import { ApiError } from "@/api/errors";
+import { ApiError, isAgreementHold } from "@/api/errors";
 import { getGoalsApi, goalFailure, type GoalFailure } from "@/api/goals";
 import type { ItemType } from "@/api/types";
 import { inTurn } from "@/goals/inTurn";
@@ -65,10 +65,6 @@ import { syncPrayerDaysWith } from "./prayerDays";
 let api: AccountApi | null = null;
 export function setAccountApi(a: AccountApi): void {
   api = a;
-}
-
-function isAgreementHold(e: unknown): boolean {
-  return e instanceof ApiError && e.status === 403 && e.reason === "agreement_required";
 }
 
 /** The same account is still signed in as when a sync started (its answer may be used). */

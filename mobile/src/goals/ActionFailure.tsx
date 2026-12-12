@@ -1,4 +1,4 @@
-import { Button, Notice } from "@/components";
+import { FailureNotice } from "@/components";
 import { useT } from "@/i18n";
 import type { GoalActions } from "./useGoalActions";
 import { actionFailure } from "./words";
@@ -15,24 +15,14 @@ export function ActionFailure({
   const t = useT();
   if (!failed) return null;
   const { action, failure } = failed;
-  const final = failure === "completed" || failure === "missing" || failure === "unavailable";
   return (
-    <Notice
-      testID="goal-failure"
-      tone={failure === "offline" ? "offline" : "error"}
+    <FailureNotice
+      testID="goal"
+      failure={failure}
       text={t(actionFailure(failure))}
-      action={
-        final ? undefined : (
-          <Button
-            testID="goal-retry"
-            variant="secondary"
-            label={t("error.retry")}
-            busy={doing === action.of}
-            disabled={doing !== null}
-            onPress={again}
-          />
-        )
-      }
+      busy={doing === action.of}
+      disabled={doing !== null}
+      again={again}
     />
   );
 }

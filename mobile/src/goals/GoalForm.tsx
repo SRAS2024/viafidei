@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { TextInput } from "react-native";
+import { Keyboard, TextInput } from "react-native";
 
 import { announceAfterClosing, useAnnounced } from "@/a11y";
 import { useAfterAgreement } from "@/account/afterAgreement";
@@ -8,6 +8,7 @@ import type { GoalFailure } from "@/api/goals";
 import {
   Button,
   DateField,
+  FailureNotice,
   FormPanel,
   Notice,
   Screen,
@@ -18,7 +19,7 @@ import {
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { useNav } from "@/routes/nav";
-import { useWhenShown } from "@/routes/whenShown";
+import { useClosing } from "@/routes/whenShown";
 import { useAccount } from "@/store/account";
 import { NEW_GOAL, useGoals } from "@/store/goals";
 import { createGoal, keepGoalDraft, saveGoal, type Outcome } from "./actions";
@@ -54,7 +55,7 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
   const t = useT();
   const nav = useNav();
   const page = useScreenHandle();
-  const shown = useWhenShown();
+  const { close } = useClosing();
   const afterAgreement = useAfterAgreement();
   const key = goal?.id ?? NEW_GOAL;
   const [me] = useState(() => useAccount.getState().user?.id ?? null);
@@ -112,6 +113,7 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
 
   const save = async (asCompleted: boolean) => {
     if (finished.current || !ready()) return;
+    Keyboard.dismiss();
     setBusy(true);
     setCompleted(asCompleted);
     const result: Outcome<Goal | null> = goal
@@ -137,12 +139,12 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
         ? t("goals.finished", { title: storableGoalText(fields.title) })
         : t("goals.started");
     announceAfterClosing(said);
-    // The page was left while this was on its way: what is in front stays.
-    if (!shown.current) return;
     const started = goal || asCompleted ? null : result.value;
-    if (started) nav.replace(goalPath(started.id));
-    else if (nav.canGoBack()) nav.back();
-    else nav.replace(goal ? goalPath(goal.id) : GOALS_PATH);
+    close(() => {
+      if (started) nav.replace(goalPath(started.id));
+      else if (nav.canGoBack()) nav.back();
+      else nav.replace(goal ? goalPath(goal.id) : GOALS_PATH);
+    });
   };
 
   /** One of the buttons that send the form. */
@@ -166,8 +168,7 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
   };
 
   const tooLong = (text: string, max: number) =>
-    t("goals.tooLong", { count: storableGoalText(text).length, max });
-  const final = failure === "completed" || failure === "missing" || failure === "unavailable";
+    t("error.tooLong", { count: storableGoalText(text).length, max });
   return (
     <Screen
       header="stack"
@@ -242,21 +243,12 @@ export function GoalForm({ goal }: { goal: Goal | null }) {
           disabled={busy}
         />
         {failure ? (
-          <Notice
-            testID="goal-form-failure"
-            tone={failure === "offline" ? "offline" : "error"}
+          <FailureNotice
+            testID="goal-form"
+            failure={failure}
             text={t(saveFailure(failure))}
-            action={
-              final ? undefined : (
-                <Button
-                  testID="goal-form-retry"
-                  variant="secondary"
-                  label={t("error.retry")}
-                  busy={busy}
-                  onPress={() => pressed(completed)}
-                />
-              )
-            }
+            busy={busy}
+            again={() => pressed(completed)}
           />
         ) : null}
         {goal ? (

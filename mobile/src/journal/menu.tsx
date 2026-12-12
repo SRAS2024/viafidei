@@ -1,19 +1,22 @@
 import { useRef, useState, type ReactNode, type RefObject } from "react";
-import { ActionSheetIOS, Alert, findNodeHandle, Platform, View } from "react-native";
+import { ActionSheetIOS, findNodeHandle, Platform, View } from "react-native";
 
 import type { ViewRef } from "@/a11y";
+import { askFirst } from "@/components/askFirst";
 import { Button } from "@/components/Button";
 import { useOnePress } from "@/components/onePress";
 import { Sheet } from "@/components/Sheet";
 import { useT, type Translate } from "@/i18n";
 import { space } from "@/theme/tokens";
 
-/** Delete's question: "Delete “Title”?" with Cancel and Delete (red), which runs `yes`. */
-export function confirmDelete(t: Translate, title: string, yes: () => void): void {
-  Alert.alert(t("journals.deleteTitle", { title }), t("journals.deleteBody"), [
-    { text: t("site:common.cancel"), style: "cancel" },
-    { text: t("site:common.delete"), style: "destructive", onPress: yes },
-  ]);
+/** Delete's question: "Delete “Title”?" with Cancel and Delete (red), which runs `onYes`. */
+export function confirmDelete(t: Translate, title: string, onYes: () => void): void {
+  askFirst(t, {
+    title: t("journals.deleteTitle", { title }),
+    body: t("journals.deleteBody"),
+    yes: t("site:common.delete"),
+    onYes,
+  });
 }
 
 /**

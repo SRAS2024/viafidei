@@ -199,7 +199,10 @@ describe("failures", () => {
     expect(journalFailure(new ApiError("offline", 0), true)).toBe("offline");
     expect(journalFailure(new ApiError("rate_limited", 429), false)).toBe("rate_limited");
     expect(journalFailure(new ApiError("invalid_request", 413), false)).toBe("invalid");
-    expect(journalFailure(new ApiError("forbidden", 403), false)).toBe("agreement");
+    const waits = new ApiError("forbidden", 403, { reason: "agreement_required" });
+    expect(journalFailure(waits, false)).toBe("agreement");
+    // Any other refusal has nothing to do with the Agreement, which would open in vain.
+    expect(journalFailure(new ApiError("forbidden", 403), false)).toBe("server");
     expect(journalFailure(new ApiError("server_error", 500), false)).toBe("server");
     expect(journalFailure(new Error("x"), false)).toBe("server");
   });

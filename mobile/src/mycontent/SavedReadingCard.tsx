@@ -1,5 +1,4 @@
-import { Alert } from "react-native";
-
+import { askFirst } from "@/components";
 import { useLocale, useT, type MessageKey } from "@/i18n";
 import { useNav } from "@/routes/nav";
 import { celebrationWords } from "@/screens/dayWords";
@@ -55,17 +54,15 @@ export function SavedReadingCard({ r }: { r: SavedReading }) {
     r.church === church ? null : t(`church.${r.church}` as MessageKey),
   ];
   const confirm = () =>
-    Alert.alert(t("savedReadings.removeAsk"), title, [
-      { text: t("site:save.cancel"), style: "cancel" },
-      {
-        text: t("site:save.remove"),
-        style: "destructive",
-        onPress: () => {
-          remove(r);
-          removal.removed(t("savedReadings.removed", { title }));
-        },
+    askFirst(t, {
+      title: t("savedReadings.removeAsk"),
+      body: title,
+      yes: t("site:save.remove"),
+      onYes: () => {
+        remove(r);
+        removal.removed(t("savedReadings.removed", { title }));
       },
-    ]);
+    });
   const testID = `saved-reading-${r.date}-${r.church}${r.mass ? `-${r.mass}` : ""}${r.variant ? `-${r.variant}` : ""}`;
   return (
     <EntryCard

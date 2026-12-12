@@ -30,6 +30,7 @@ const refused = (status: number, reason?: string, retryAfter?: number) => {
   return new ApiError(code, status, { reason, retryAfter });
 };
 export const OFFLINE = new ApiError("offline", 0);
+export const TOO_MANY = new ApiError("rate_limited", 429);
 
 export class GoalsServer {
   rows: Row[] = [];

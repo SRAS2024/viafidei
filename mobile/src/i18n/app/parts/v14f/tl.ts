@@ -24,22 +24,8 @@ export const v14ftl: V14FDict = {
   "milestones.removing": "Inaalis…",
   "milestones.goalStays": "Mananatiling tapos ang layuning pinagmulan nito.",
   "milestones.unavailable": "Hindi pa available ang mga milestone.",
-  "milestones.notLoaded":
-    "Hindi na-load ang pahinang ito dahil sa problema sa aming panig. Walang nawala. Pakisubukang muli sa ilang sandali.",
-  "milestones.notUpdated":
-    "Hindi na-update ang iyong mga milestone dahil sa problema sa aming panig. Ipinapakita ang naka-save sa device na ito.",
-  "milestones.noAnswer":
-    "Walang dumating na sagot, kaya maaaring hindi na-save ang pagbabagong ito. Suriin ang iyong koneksyon, saka subukang muli.",
-  "milestones.rateLimited":
-    "Masyadong maraming pagbabago sa maikling panahon, kaya walang nabago. Maghintay ng isang minuto, saka subukang muli.",
   "milestones.recordFailed": "Hindi naitala ang milestone na iyon. Pakisubukang muli.",
   "milestones.held":
     "Hindi pa naitatala ang milestone na ito. Tanggapin ang kasalukuyang Mga Tuntunin at Kundisyon, at maitatala ito.",
   "milestones.titleRequired": "Maglagay ng pamagat para ma-save ang milestone na ito.",
-  "milestones.descriptionTooLong":
-    "May {count} character ang paglalarawang ito at {max} ang limitasyon. Paikliin ito, saka i-save muli. Walang nawala.",
-  "milestones.form.noAnswer":
-    "Walang dumating na sagot, kaya maaaring hindi pa ito na-save. Narito pa rin ang isinulat mo. Suriin ang iyong koneksyon, saka i-save muli.",
-  "milestones.form.held":
-    "Hindi pa ito na-save. Narito pa rin ang isinulat mo. Tanggapin ang kasalukuyang Mga Tuntunin at Kundisyon, at mase-save ito.",
 };

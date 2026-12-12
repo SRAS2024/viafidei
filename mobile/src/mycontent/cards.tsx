@@ -1,8 +1,6 @@
-import { Alert } from "react-native";
-
 import { announce } from "@/a11y";
 import type { ItemType } from "@/api/types";
-import { Button } from "@/components";
+import { askFirst, Button } from "@/components";
 import { translate, useLocale, useT, type Locale } from "@/i18n";
 import { lineWords } from "@/i18n/content";
 import { formatNumber } from "@/i18n/format";
@@ -83,14 +81,12 @@ export function FavoriteCard({ f }: { f: Favorite }) {
   const path = pathForItem(f);
   // The website asks before a favorite goes (its ConfirmDialog, in its own words).
   const confirm = () =>
-    Alert.alert(
-      t("site:profile.saved.removeTitle"),
-      t("site:profile.saved.removeBody", { name: f.title }),
-      [
-        { text: t("site:common.cancel"), style: "cancel" },
-        { text: t("site:profile.saved.remove"), style: "destructive", onPress: remove },
-      ],
-    );
+    askFirst(t, {
+      title: t("site:profile.saved.removeTitle"),
+      body: t("site:profile.saved.removeBody", { name: f.title }),
+      yes: t("site:profile.saved.remove"),
+      onYes: remove,
+    });
   return (
     <EntryCard
       testID={testID}

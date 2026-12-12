@@ -1,6 +1,6 @@
 import { milestoneFrom, type Milestone, type MilestoneTier } from "@/milestones/model";
 import { getApiClient } from "./index";
-import { ApiError } from "./errors";
+import { ApiError, isAgreementHold } from "./errors";
 import type { ApiClient } from "./client";
 
 /** Far more than anyone records: a page count that is not true never keeps the app asking. */
@@ -104,7 +104,7 @@ export function milestoneFailure(e: unknown): MilestoneFailure {
     case 413:
       return "invalid";
     case 403:
-      return e.reason === "agreement_required" ? "agreement" : "server";
+      return isAgreementHold(e) ? "agreement" : "server";
     default:
       return "server";
   }

@@ -36,8 +36,6 @@ export const v14btl: V14BDict = {
   "goals.removeDue": "Alisin ang takdang petsa",
   "goals.dueRemoved": "Naalis ang takdang petsa.",
   "goals.titleRequired": "Maglagay ng pamagat para ma-save ang layuning ito.",
-  "goals.tooLong":
-    "May {count} character ito at {max} ang limitasyon. Paikliin ito, saka subukang muli.",
   "goals.restore": "Ibalik",
   "goals.completeTitle": "Markahang tapos ang “{title}”?",
   "goals.completeBody":
@@ -50,12 +48,8 @@ export const v14btl: V14BDict = {
   "goals.archivedSaid": "Na-archive ang layunin. Nasa Naka-archive ito sa pahinang Mga Layunin.",
   "goals.restored": "Naibalik ang layunin. Kasama na ulit ito sa Kasalukuyan.",
   "goals.deleted": "Nabura ang layunin.",
-  "goals.failed.rateLimited":
-    "Masyadong maraming pagbabago sa maikling panahon. Maghintay ng isang minuto, saka subukang muli.",
   "goals.failed.completed": "Natapos na ang layuning ito, kaya hindi na ito mababago.",
   "goals.failed.agreement":
     "Para mabago ang iyong mga layunin, tanggapin muna ang kasalukuyang Mga Tuntunin at Kundisyon.",
-  "agreement.notSaved":
-    "Hindi pa ito naka-save. Tanggapin ang kasalukuyang Mga Tuntunin at Kundisyon para ma-save ito. Narito pa rin ang isinulat mo.",
   "journals.savedWithoutGoal": "Na-save ang talaarawan. Wala na rito ang layunin nito.",
 };

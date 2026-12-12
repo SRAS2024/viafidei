@@ -36,8 +36,8 @@ it("these files alone ask the phone for dates and figures, each by a name it kno
 });
 
 it.each([
-  "goals.tooLong",
-  "milestones.descriptionTooLong",
+  "error.tooLong",
+  "site:profile.journal.titleTooLong",
   "site:profile.journal.bodyTooLong",
 ] as const satisfies readonly MessageKey[])(
   "%s: both amounts are in the reader's figures, in every language",

@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { announce, announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
+import {
+  announce,
+  announceAfterClosing,
+  focusScreenReaderOn,
+  useAnnounced,
+  type ViewRef,
+} from "@/a11y";
 import { useWhileSignedIn } from "@/account/useMember";
 import {
   Accordion,
@@ -14,7 +20,7 @@ import {
   Text,
   type Problem,
 } from "@/components";
-import { useT, type Translate } from "@/i18n";
+import { counted, useT, type Translate } from "@/i18n";
 import { useToday } from "@/reminders/useToday";
 import { useNav } from "@/routes/nav";
 import { useBackOnline, useWhenShown } from "@/routes/whenShown";
@@ -25,7 +31,7 @@ import { refreshGoals } from "./actions";
 import { withTicks, type Goal, type GoalList } from "./model";
 import { goalPath, NEW_GOAL_PATH } from "./paths";
 import { ReturnCard, useReturnCards } from "./ReturnCard";
-import { counted, stepsLine, whenLine } from "./words";
+import { stepsLine, whenLine } from "./words";
 
 /** The goals under one half of the toggle; the archived ones are folded under In progress. */
 function goalsOf(list: GoalList): Goal[] {
@@ -60,6 +66,7 @@ export function GoalsPage({ initial }: { initial: GoalList }) {
   const completed = useWhileSignedIn(useGoals((s) => s.completed));
   const fetched = useWhileSignedIn(useGoals((s) => s.fetched));
   const unavailable = useWhileSignedIn(useGoals((s) => s.unavailable));
+  useAnnounced(unavailable ? t("goals.unavailable") : null);
   const ticks = useWhileSignedIn(useGoals((s) => s.ticks));
   const [problems, setProblems] = useState<Record<GoalList, Problem | null>>({
     current: null,

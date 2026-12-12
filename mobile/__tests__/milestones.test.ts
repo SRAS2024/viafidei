@@ -167,7 +167,8 @@ describe("what a milestone is", () => {
 
   it("gets a slug of its own that the server takes", () => {
     const made = Array.from({ length: 50 }, newPersonalSlug);
-    for (const slug of made) expect(slug).toMatch(/^personal-[0-9a-f]{32}$/);
+    // The server's own rule for them (src/lib/api-v1/milestones.ts there).
+    for (const slug of made) expect(slug).toMatch(/^personal-[0-9A-Za-z_-]{1,100}$/);
     expect(new Set(made).size).toBe(50);
   });
 });
@@ -350,7 +351,7 @@ describe("asking for the list", () => {
 
   it("asks for nothing when nobody is signed in", async () => {
     useAccount.setState({ user: null });
-    expect(await refreshMilestones()).toEqual({ ok: false, failure: "gone" });
+    expect(await refreshMilestones()).toEqual({ ok: false, failure: "signed_out" });
     expect(server().asked).toEqual([]);
   });
 
@@ -509,7 +510,7 @@ describe("a personal milestone", () => {
   });
 
   it("is never recorded for another member than the one who wrote it", async () => {
-    const gone = { ok: false, failure: "gone" };
+    const gone = { ok: false, failure: "signed_out" };
     useAccount.setState({ user: MARCUS });
     expect(await savePersonal("emma", "personal-1", words)).toEqual(gone);
     expect(await savePersonal(null, "personal-1", words)).toEqual(gone);
@@ -628,7 +629,11 @@ describe("the member goes", () => {
         const answer = ask();
         await act(async () => go());
         arrive();
-        expect([how, what, await answer]).toEqual([how, what, { ok: false, failure: "gone" }]);
+        expect([how, what, await answer]).toEqual([
+          how,
+          what,
+          { ok: false, failure: "signed_out" },
+        ]);
         expect([how, what, store().items, store().draft]).toEqual([how, what, [], null]);
         expect(store().owner).toBe(how === "another member" ? "marcus" : null);
       }
@@ -646,7 +651,7 @@ describe("the member goes", () => {
     server().add("sacrament", "baptism", "Baptism");
     expect((await refreshMilestones()).ok).toBe(true);
     arrive();
-    expect(await emmas).toEqual({ ok: false, failure: "gone" });
+    expect(await emmas).toEqual({ ok: false, failure: "signed_out" });
     expect(store()).toMatchObject({ owner: "marcus", fetched: true });
     expect(posts()).toBe(0);
   });

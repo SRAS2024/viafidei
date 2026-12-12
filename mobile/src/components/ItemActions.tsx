@@ -26,6 +26,7 @@ import { useAccount } from "@/store/account";
 import { useFavorites, useIsFavorite } from "@/store/favorites";
 import { useReminders } from "@/store/reminders";
 import { site } from "@/theme/tokens";
+import { askFirst } from "./askFirst";
 import { Box, BoxRow } from "./Boxes";
 import { PrayAlongBox, PrayAlongNote, usePrayAlongUnderWay } from "./PrayAlongPlayer";
 import { formatTime } from "./TimeStepper";
@@ -95,10 +96,11 @@ export function FavoriteBox({ item }: { item: Item }) {
           flip();
           return;
         }
-        Alert.alert(t("site:save.confirmRemove"), undefined, [
-          { text: t("site:save.cancel"), style: "cancel" },
-          { text: t("site:save.remove"), style: "destructive", onPress: flip },
-        ]);
+        askFirst(t, {
+          title: t("site:save.confirmRemove"),
+          yes: t("site:save.remove"),
+          onYes: flip,
+        });
       }}
     />
   );

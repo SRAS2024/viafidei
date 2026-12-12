@@ -36,8 +36,6 @@ export const v14bes: V14BDict = {
   "goals.removeDue": "Quitar la fecha límite",
   "goals.dueRemoved": "Fecha límite quitada.",
   "goals.titleRequired": "Añade un título para guardar esta meta.",
-  "goals.tooLong":
-    "Este texto tiene {count} caracteres y el límite es {max}. Acórtalo e inténtalo de nuevo.",
   "goals.restore": "Restaurar",
   "goals.completeTitle": "¿Marcar la meta «{title}» como cumplida?",
   "goals.completeBody": "Pasará a Cumplidas y se convertirá en un hito. No se puede deshacer.",
@@ -50,12 +48,8 @@ export const v14bes: V14BDict = {
   "goals.archivedSaid": "Meta archivada. Está en Archivadas, en la página Metas.",
   "goals.restored": "Meta restaurada. Vuelve a estar en curso.",
   "goals.deleted": "Meta eliminada.",
-  "goals.failed.rateLimited":
-    "Demasiados cambios en poco tiempo. Espera un minuto e inténtalo de nuevo.",
   "goals.failed.completed": "Esta meta ya está cumplida, así que ya no se puede cambiar.",
   "goals.failed.agreement":
     "Para cambiar tus metas, acepta primero los Términos y condiciones vigentes.",
-  "agreement.notSaved":
-    "Esto aún no se ha guardado. Acepta los Términos y condiciones vigentes para guardarlo. Lo que escribiste sigue aquí.",
   "journals.savedWithoutGoal": "Diario guardado. Su meta ya no está aquí.",
 };

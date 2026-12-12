@@ -15,13 +15,13 @@ import {
 } from "./model";
 
 /**
- * How a milestones call ended. "gone": nobody is signed in, or the member who asked has left
- * meanwhile, so nothing is kept and there is nobody to tell.
+ * How something asked of the server ended. "signed_out": nobody is signed in, or the member who
+ * asked has gone meanwhile: nothing is kept, and there is nobody to tell.
  */
 export type Outcome<T = undefined> =
-  { ok: true; value: T } | { ok: false; failure: MilestoneFailure | "gone" };
+  { ok: true; value: T } | { ok: false; failure: MilestoneFailure | "signed_out" };
 
-const GONE = { ok: false, failure: "gone" } as const;
+const SIGNED_OUT = { ok: false, failure: "signed_out" } as const;
 
 /** The signed-in member's id (the phone's milestones are claimed for them first), or null. */
 function claim(): string | null {
@@ -56,7 +56,7 @@ let asking: { me: string; run: Promise<Outcome<Milestone[]>> } | null = null;
  */
 export function refreshMilestones(): Promise<Outcome<Milestone[]>> {
   const me = claim();
-  if (!me) return Promise.resolve(GONE);
+  if (!me) return Promise.resolve(SIGNED_OUT);
   if (asking?.me === me) return asking.run;
   const run = ask(me).finally(() => {
     if (asking?.run === run) asking = null;
@@ -70,7 +70,7 @@ async function ask(me: string): Promise<Outcome<Milestone[]>> {
     const before = changes;
     try {
       const items = await getMilestonesApi().list();
-      if (!stillMine(me)) return GONE;
+      if (!stillMine(me)) return SIGNED_OUT;
       if (changes !== before) continue;
       const store = useMilestones.getState();
       store.setList(items);
@@ -84,7 +84,7 @@ async function ask(me: string): Promise<Outcome<Milestone[]>> {
 
 /** A call that did not work: an older server is remembered, so the page says so calmly. */
 function failed(me: string, e: unknown): Extract<Outcome, { ok: false }> {
-  if (!stillMine(me)) return GONE;
+  if (!stillMine(me)) return SIGNED_OUT;
   const failure = milestoneFailure(e);
   if (failure === "unavailable") useMilestones.getState().setUnavailable(true);
   return { ok: false, failure };
@@ -121,10 +121,10 @@ export function noteChanged(milestone?: Milestone): void {
  */
 export async function recordPreset(preset: MilestonePreset): Promise<Outcome<Milestone>> {
   const me = claim();
-  if (!me) return GONE;
+  if (!me) return SIGNED_OUT;
   try {
     const milestone = await getMilestonesApi().recordPreset(preset.tier, preset.slug);
-    if (!stillMine(me)) return GONE;
+    if (!stillMine(me)) return SIGNED_OUT;
     keep(milestone);
     return { ok: true, value: milestone };
   } catch (e) {
@@ -152,11 +152,11 @@ export async function savePersonal(
   words: MilestoneWords,
 ): Promise<Outcome<Milestone>> {
   const me = claim();
-  if (!me || me !== userId) return GONE;
+  if (!me || me !== userId) return SIGNED_OUT;
   useMilestones.getState().setDraft({ slug, ...words });
   try {
     const milestone = await recordWords(me, getMilestonesApi(), slug, words);
-    if (!milestone) return GONE;
+    if (!milestone) return SIGNED_OUT;
     keep(milestone);
     useMilestones.getState().setDraft(null);
     return { ok: true, value: milestone };
@@ -195,10 +195,10 @@ async function recordWords(
  */
 export async function removeMilestone(id: string): Promise<Outcome> {
   const me = claim();
-  if (!me) return GONE;
+  if (!me) return SIGNED_OUT;
   try {
     await getMilestonesApi().remove(id);
-    if (!stillMine(me)) return GONE;
+    if (!stillMine(me)) return SIGNED_OUT;
     drop(id);
     return { ok: true, value: undefined };
   } catch (e) {

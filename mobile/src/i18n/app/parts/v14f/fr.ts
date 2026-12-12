@@ -24,22 +24,8 @@ export const v14ffr: V14FDict = {
   "milestones.removing": "Retrait en cours…",
   "milestones.goalStays": "L’objectif dont elle provient reste atteint.",
   "milestones.unavailable": "Les étapes ne sont pas encore disponibles.",
-  "milestones.notLoaded":
-    "Cette page n’a pas pu être chargée à cause d’un problème de notre côté. Rien n’a été perdu. Veuillez réessayer dans un instant.",
-  "milestones.notUpdated":
-    "Vos étapes n’ont pas pu être mises à jour à cause d’un problème de notre côté. Voici ce qui est enregistré sur cet appareil.",
-  "milestones.noAnswer":
-    "Aucune réponse n’est arrivée : cette modification n’est peut-être pas enregistrée. Vérifiez votre connexion, puis réessayez.",
-  "milestones.rateLimited":
-    "Trop de modifications en peu de temps : rien n’a été changé. Attendez une minute, puis réessayez.",
   "milestones.recordFailed": "Impossible de noter cette étape. Veuillez réessayer.",
   "milestones.held":
     "Cette étape n’est pas encore notée. Acceptez les Conditions générales en vigueur et elle sera notée.",
   "milestones.titleRequired": "Ajoutez un titre pour enregistrer cette étape.",
-  "milestones.descriptionTooLong":
-    "Cette description compte {count} caractères et la limite est de {max}. Raccourcissez-la, puis enregistrez de nouveau. Rien n’a été perdu.",
-  "milestones.form.noAnswer":
-    "Aucune réponse n’est arrivée : ceci n’est peut-être pas encore enregistré. Votre texte est toujours ici. Vérifiez votre connexion, puis enregistrez de nouveau.",
-  "milestones.form.held":
-    "Ceci n’est pas encore enregistré. Votre texte est toujours ici. Acceptez les Conditions générales en vigueur et il sera enregistré.",
 };

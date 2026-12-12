@@ -5,7 +5,7 @@
  */
 import { accountErrorKey } from "@/api/account";
 import { ApiError } from "@/api/errors";
-import { pluralCategory, type MessageKey, type Translate } from "@/i18n";
+import { counted, type MessageKey, type Translate } from "@/i18n";
 
 /** The shared age contract (the website's src/lib/auth/age-gate.ts): accounts from 13, a parent's agreement under 18. */
 export const AGE_MIN = 13;
@@ -28,9 +28,7 @@ export function networkHeldText(t: Translate, retryAfterSeconds: number | undefi
   const duration =
     minutes === null
       ? t("account.networkHeld.minutes.unknown")
-      : t(`account.networkHeld.minutes.${pluralCategory(t.locale, minutes)}` as MessageKey, {
-          count: minutes,
-        });
+      : counted(t, "account.networkHeld.minutes", minutes);
   return t("account.error.networkHeld", { duration });
 }
 

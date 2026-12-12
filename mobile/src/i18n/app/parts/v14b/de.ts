@@ -36,8 +36,6 @@ export const v14bde: V14BDict = {
   "goals.removeDue": "Fälligkeitsdatum entfernen",
   "goals.dueRemoved": "Fälligkeitsdatum entfernt.",
   "goals.titleRequired": "Fügen Sie einen Titel hinzu, um dieses Ziel zu speichern.",
-  "goals.tooLong":
-    "Dieser Text hat {count} Zeichen, erlaubt sind {max}. Kürzen Sie ihn und versuchen Sie es erneut.",
   "goals.restore": "Wiederherstellen",
   "goals.completeTitle": "Das Ziel „{title}“ als erreicht markieren?",
   "goals.completeBody":
@@ -51,12 +49,8 @@ export const v14bde: V14BDict = {
   "goals.archivedSaid": "Ziel archiviert. Sie finden es unter „Archiviert“ auf der Seite „Ziele“.",
   "goals.restored": "Ziel wiederhergestellt. Es läuft wieder.",
   "goals.deleted": "Ziel gelöscht.",
-  "goals.failed.rateLimited":
-    "Zu viele Änderungen in kurzer Zeit. Warten Sie eine Minute und versuchen Sie es erneut.",
   "goals.failed.completed": "Dieses Ziel ist bereits erreicht und kann nicht mehr geändert werden.",
   "goals.failed.agreement":
     "Um Ihre Ziele zu ändern, stimmen Sie zuerst den aktuellen Allgemeinen Geschäftsbedingungen zu.",
-  "agreement.notSaved":
-    "Das ist noch nicht gespeichert. Stimmen Sie den aktuellen Allgemeinen Geschäftsbedingungen zu, um es zu speichern. Ihr Text ist noch hier.",
   "journals.savedWithoutGoal": "Tagebuch gespeichert. Sein Ziel ist nicht mehr da.",
 };

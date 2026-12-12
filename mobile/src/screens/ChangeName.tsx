@@ -3,7 +3,7 @@ import { TextInput } from "react-native";
 
 import { announce, announceAfterClosing } from "@/a11y";
 import { saveName } from "@/account";
-import { FieldError, fieldA11y, focusField } from "@/account/forms";
+import { focusField } from "@/account/forms";
 import { accountErrorText } from "@/account/messages";
 import { ApiError } from "@/api/errors";
 import { Button, FormPanel, Notice, Screen, TextField } from "@/components";
@@ -78,7 +78,8 @@ export function ChangeName({ place }: { place: "stack" | "modal" }) {
           ref={firstRef}
           testID="name-first"
           label={t("site:auth.firstName")}
-          {...fieldA11y(t("site:auth.firstName"), firstError)}
+          error={firstError}
+          liveError={false}
           value={first}
           onChangeText={setFirst}
           autoComplete="given-name"
@@ -88,12 +89,12 @@ export function ChangeName({ place }: { place: "stack" | "modal" }) {
           onSubmitEditing={() => lastRef.current?.focus()}
           maxLength={80}
         />
-        <FieldError text={firstError} testID="name-first-error" />
         <TextField
           ref={lastRef}
           testID="name-last"
           label={t("site:auth.lastName")}
-          {...fieldA11y(t("site:auth.lastName"), lastError)}
+          error={lastError}
+          liveError={false}
           value={last}
           onChangeText={setLast}
           autoComplete="family-name"
@@ -103,7 +104,6 @@ export function ChangeName({ place }: { place: "stack" | "modal" }) {
           onSubmitEditing={() => void save()}
           maxLength={80}
         />
-        <FieldError text={lastError} testID="name-last-error" />
         <Button
           label={t("site:common.save")}
           busy={busy}

@@ -36,8 +36,6 @@ export const v14bfr: V14BDict = {
   "goals.removeDue": "Retirer l’échéance",
   "goals.dueRemoved": "Échéance retirée.",
   "goals.titleRequired": "Ajoutez un titre pour enregistrer cet objectif.",
-  "goals.tooLong":
-    "Ce texte compte {count} caractères et la limite est de {max}. Raccourcissez-le, puis réessayez.",
   "goals.restore": "Restaurer",
   "goals.completeTitle": "Marquer l’objectif « {title} » comme atteint ?",
   "goals.completeBody":
@@ -51,12 +49,8 @@ export const v14bfr: V14BDict = {
   "goals.archivedSaid": "Objectif archivé. Il se trouve dans Archivés, sur la page Objectifs.",
   "goals.restored": "Objectif restauré. Il est de nouveau en cours.",
   "goals.deleted": "Objectif supprimé.",
-  "goals.failed.rateLimited":
-    "Trop de modifications en peu de temps. Attendez une minute, puis réessayez.",
   "goals.failed.completed": "Cet objectif est déjà atteint, il ne peut donc plus être modifié.",
   "goals.failed.agreement":
     "Pour modifier vos objectifs, acceptez d’abord les Conditions générales en vigueur.",
-  "agreement.notSaved":
-    "Ce n’est pas encore enregistré. Acceptez les Conditions générales en vigueur pour l’enregistrer. Votre texte est toujours ici.",
   "journals.savedWithoutGoal": "Journal enregistré. Son objectif n’est plus là.",
 };

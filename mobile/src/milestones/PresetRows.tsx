@@ -3,19 +3,12 @@ import { ActivityIndicator, useWindowDimensions, View } from "react-native";
 
 import type { ViewRef } from "@/a11y";
 import type { MilestoneFailure } from "@/api/milestones";
-import { Button } from "@/components/Button";
-import { Focusable } from "@/components/Focusable";
-import { Icon } from "@/components/Icon";
-import { Notice } from "@/components/Notice";
-import { useScreenFocus } from "@/components/Screen";
-import { Text } from "@/components/Text";
+import { FailureNotice, Focusable, Icon, Text } from "@/components";
 import { useT } from "@/i18n";
-import { useNav } from "@/routes/nav";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
-import { AGREEMENT_PATH } from "./agreement";
 import type { MilestonePreset } from "./model";
-import type { Attempts } from "./useMilestoneWrites";
+import type { Attempts, Recording } from "./useMilestoneWrites";
 import { failureKey } from "./words";
 
 /**
@@ -34,7 +27,7 @@ export function PresetRows({
   presets: readonly MilestonePreset[];
   /** The slugs that are recorded. */
   recorded: ReadonlySet<string>;
-  onRecord: (preset: MilestonePreset, returnHere: () => void) => void;
+  onRecord: Recording["record"];
 }) {
   const { colors } = useTheme();
   return (
@@ -75,15 +68,12 @@ function PresetRow({
   recorded: boolean;
   busy: boolean;
   failure: MilestoneFailure | undefined;
-  onRecord: (preset: MilestonePreset, returnHere: () => void) => void;
+  onRecord: Recording["record"];
 }) {
   const t = useT();
-  const nav = useNav();
   const { colors, minTarget } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const screen = useScreenFocus();
   const ref = useRef<ViewRef>(null);
-  const returnHere = () => screen?.notePress(ref);
   const testID = `preset-${preset.slug}`;
   const name = t(preset.name);
   const already = t("site:profile.milestones.alreadyRecorded");
@@ -104,7 +94,7 @@ function PresetRow({
         accessibilityHint={still ? undefined : t("milestones.record.hint")}
         accessibilityState={still ? { disabled: true, ...(busy ? { busy } : null) } : undefined}
         disabled={still ? true : undefined}
-        onPress={() => onRecord(preset, returnHere)}
+        onPress={() => onRecord(preset, ref)}
         style={({ pressed }) => ({
           alignItems: "center",
           justifyContent: "center",
@@ -149,24 +139,12 @@ function PresetRow({
       </Focusable>
       {failure && !recorded ? (
         <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.gutter }}>
-          <Notice
-            testID={`${testID}-failure`}
-            tone="error"
+          <FailureNotice
+            testID={testID}
+            failure={failure}
             text={t(failureKey("record", failure))}
-            action={
-              failure === "agreement" ? (
-                <Button
-                  variant="secondary"
-                  label={t("terms.title")}
-                  testID={`${testID}-terms`}
-                  onPress={() => {
-                    // Accepted, this notice is gone: back to the row it stands under.
-                    returnHere();
-                    nav.push(AGREEMENT_PATH);
-                  }}
-                />
-              ) : undefined
-            }
+            busy={busy}
+            again={() => onRecord(preset, ref, true)}
           />
         </View>
       ) : null}

@@ -4,7 +4,7 @@
  * answer, which are the website's (`site:auth.verify.*`). Pure and tested.
  */
 import { ApiError } from "@/api/errors";
-import { pluralCategory, type Translate } from "@/i18n";
+import { pluralMessage, type Translate } from "@/i18n";
 
 /** Exactly six digits. */
 export const EMAIL_CODE_LENGTH = 6;
@@ -60,12 +60,8 @@ export function codeRefusalOf(e: unknown): CodeRefusal {
 }
 
 /** "That code is not right. You have 2 tries left." in the reader's own plural. */
-function wrongLeft(t: Translate, count: number): string {
-  const key = `site:auth.verify.code.wrongLeft.${pluralCategory(t.locale, count)}` as const;
-  const text = t(key, { count });
-  // A language without this category's own words: its `.other`.
-  return text === key.slice(5) ? t("site:auth.verify.code.wrongLeft.other", { count }) : text;
-}
+const wrongLeft = (t: Translate, count: number): string =>
+  pluralMessage(t.locale, "site:auth.verify.code.wrongLeft", count);
 
 export function codeRefusalText(
   t: Translate,

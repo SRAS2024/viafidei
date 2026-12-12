@@ -253,15 +253,11 @@ describe("Save", () => {
   });
 
   it.each([
-    [
-      "no answer",
-      OFFLINE,
-      "No answer came back, so this may not be saved yet. Your writing is still here. Check your connection, then save again.",
-    ],
+    ["no answer", OFFLINE, translate("en", "site:profile.journal.saveFailed")],
     ["too many requests", TOO_MANY, translate("en", "site:profile.journal.rateLimited")],
     ["a server error", BROKEN, translate("en", "site:profile.journal.serverFailed")],
   ] as [string, ApiError, string][])(
-    "%s: said once and shown, the words stay, and Save again records it once",
+    "%s: said once and shown with Try again, the words stay, and it is recorded once",
     async (_what, down, words) => {
       const r = await open();
       heard = [];
@@ -269,15 +265,20 @@ describe("Save", () => {
       mockServer.down = down;
       await pressSave();
       const notice = screen.getByTestId("milestone-failure");
-      expect(notice).toHaveTextContent(words);
+      expect(notice).toHaveTextContent(`${words}Try again`);
       expect(notice.props.accessibilityLiveRegion).toBe("none");
       await settle(2000);
       expect(heard).toEqual([`said:${words}`]);
       expect(field("title").props).toMatchObject({ value: "My wedding", editable: true });
       expect(field("description").props.value).toBe("In May");
       expect(screen.getByTestId("milestone-save")).toBeEnabled();
+      // The same again is said again, and the button keeps its place.
+      heard = [];
+      await fireEvent.press(screen.getByTestId("milestone-retry"));
+      await settle(2000);
+      expect(heard).toEqual([`said:${words}`]);
       mockServer.down = null;
-      await pressSave();
+      await fireEvent.press(screen.getByTestId("milestone-retry"));
       await at(r, LIST);
       expect(mockServer.items).toMatchObject([{ title: "My wedding", description: "In May" }]);
     },
@@ -306,7 +307,8 @@ describe("Save", () => {
     await type("My wedding");
     mockServer.loseAnswers = 1;
     await pressSave();
-    expect(said().at(-1)).toMatch(/^No answer came back/);
+    await settle();
+    expect(said().at(-1)).toBe(translate("en", "site:profile.journal.saveFailed"));
     expect(mockServer.items).toHaveLength(1);
     await type("Our wedding", "In May");
     await pressSave();
@@ -420,6 +422,7 @@ describe("left while it is being saved", () => {
     await settle(2000);
     heard = [];
     await arrive();
+    await settle(2000);
     expect(heard).toEqual([`said:${translate("en", "site:profile.journal.serverFailed")}`]);
     expect(mockServer.items).toEqual([]);
     await openForm(r);
@@ -443,14 +446,10 @@ describe("left while it is being saved", () => {
 });
 
 describe("the Terms & Conditions waiting to be accepted (403 agreement_required)", () => {
-  const HELD =
-    "This is not saved yet. Your writing is still here. Accept the current Terms & Conditions, and it will be saved.";
+  const HELD = translate("en", "agreement.notSaved");
   const TERMS = "/account/agreement";
   const accept = async () => {
     await fireEvent.press(await screen.findByTestId("check-agreement"));
-    // Until the page has the one box (design D7).
-    const faith = screen.queryByTestId("check-faith");
-    if (faith) await fireEvent.press(faith);
     await fireEvent.press(screen.getByTestId("agreement-submit"));
   };
   /** What that page says as it closes. */
@@ -508,7 +507,7 @@ describe("the Terms & Conditions waiting to be accepted (403 agreement_required)
     expect(heard).toEqual([
       "focus:milestone-save",
       ACCEPTED,
-      expect.stringMatching(/^said:No answer came back/),
+      `said:${translate("en", "site:profile.journal.saveFailed")}`,
     ]);
     expect(field("title").props.value).toBe("My wedding");
   });
@@ -771,6 +770,7 @@ describe("large text and tablets", () => {
         "Title",
         "Description (optional)",
         translate("en", "site:profile.journal.serverFailed"),
+        "Try again",
         "Save",
       ]);
       for (const n of texts)

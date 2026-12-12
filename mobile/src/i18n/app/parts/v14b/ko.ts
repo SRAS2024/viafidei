@@ -35,7 +35,6 @@ export const v14bko: V14BDict = {
   "goals.removeDue": "기한 삭제",
   "goals.dueRemoved": "기한을 삭제했습니다.",
   "goals.titleRequired": "이 목표를 저장하려면 제목을 입력하세요.",
-  "goals.tooLong": "이 글은 {count}자이며 제한은 {max}자입니다. 줄인 후 다시 시도하세요.",
   "goals.restore": "복원",
   "goals.completeTitle": "“{title}” 목표를 완료로 표시할까요?",
   "goals.completeBody": "완료 목록으로 옮겨지고 이정표가 됩니다. 되돌릴 수 없습니다.",
@@ -47,10 +46,7 @@ export const v14bko: V14BDict = {
   "goals.archivedSaid": "목표를 보관했습니다. 목표 페이지의 보관됨에 있습니다.",
   "goals.restored": "목표를 복원했습니다. 다시 진행 중입니다.",
   "goals.deleted": "목표를 삭제했습니다.",
-  "goals.failed.rateLimited": "짧은 시간에 변경이 너무 많았습니다. 1분 후 다시 시도하세요.",
   "goals.failed.completed": "이미 완료한 목표이므로 더 이상 변경할 수 없습니다.",
   "goals.failed.agreement": "목표를 변경하려면 먼저 현재 약관에 동의하세요.",
-  "agreement.notSaved":
-    "아직 저장되지 않았습니다. 저장하려면 현재 약관에 동의하세요. 작성한 내용은 그대로 있습니다.",
   "journals.savedWithoutGoal": "일기를 저장했습니다. 이 일기의 목표는 더 이상 없습니다.",
 };

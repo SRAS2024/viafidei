@@ -1,21 +1,11 @@
 import type { GoalFailure } from "@/api/goals";
-import { pluralCategory, type MessageKey, type Translate } from "@/i18n";
+import { counted, type MessageKey, type Translate } from "@/i18n";
 import { formatDate } from "@/screens/time";
 import { completedDay, isOverdue, stepsDone, type Goal } from "./model";
 
 /** A goal's day as it is written everywhere ("December 24, 2026"). */
 export function dayWords(t: Translate, date: string): string {
   return formatDate(date, t.locale, { month: "long", day: "numeric", year: "numeric" });
-}
-
-/** A sentence that counts, in the reader's own plural. */
-export function counted(
-  t: Translate,
-  base: "goals.stepsDone" | "goals.countCurrent" | "goals.countCompleted",
-  count: number,
-  vars: Record<string, number> = {},
-): string {
-  return t(`${base}.${pluralCategory(t.locale, count)}`, { ...vars, count });
 }
 
 /** Pure and tested: the day a goal was completed, or the day it is due (or was: overdue). */
@@ -40,7 +30,7 @@ export function stepsLine(t: Translate, goal: Pick<Goal, "checklist">): string |
 export function actionFailure(failure: GoalFailure): MessageKey {
   switch (failure) {
     case "offline":
-      return "account.offline";
+      return "error.noAnswer";
     case "unavailable":
       return "goals.unavailable";
     case "missing":
@@ -48,7 +38,7 @@ export function actionFailure(failure: GoalFailure): MessageKey {
     case "completed":
       return "goals.failed.completed";
     case "rate_limited":
-      return "goals.failed.rateLimited";
+      return "error.tooManyChanges";
     case "agreement":
       return "goals.failed.agreement";
     default:

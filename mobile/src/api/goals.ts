@@ -1,6 +1,6 @@
 import { goalFrom, type Goal, type GoalList } from "@/goals/model";
 import { getApiClient } from "./index";
-import { ApiError } from "./errors";
+import { ApiError, isAgreementHold } from "./errors";
 import type { ApiClient } from "./client";
 
 /** Reading a list ends here (10,000 goals), should the server never say which page is the last. */
@@ -175,7 +175,7 @@ export function goalFailure(e: unknown, route: boolean): GoalFailure {
     case 413:
       return "invalid";
     case 403:
-      return e.reason === "agreement_required" ? "agreement" : "server";
+      return isAgreementHold(e) ? "agreement" : "server";
     default:
       return "server";
   }

@@ -1499,7 +1499,12 @@ describe("Item pages", () => {
     );
     expect(screen.queryByRole("togglebutton", { name: "Set as my parish" })).toBeNull();
     await fireEvent.press(pin);
-    expect(alert).toHaveBeenCalledWith("Remove this as your parish?", undefined, expect.any(Array));
+    expect(alert).toHaveBeenCalledWith(
+      "Remove this as your parish?",
+      undefined,
+      expect.any(Array),
+      expect.objectContaining({ cancelable: true }),
+    );
     expect(useSettings.getState().myParish?.slug).toBe(PARISH_ROW.slug);
     const buttons = alert.mock.calls[0]![2] as { text: string; onPress?: () => void }[];
     await act(async () => buttons.find((b) => b.text === "Remove")!.onPress!());

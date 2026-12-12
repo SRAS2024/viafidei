@@ -73,7 +73,7 @@ export function GoalChecklist({
     const problem = !text
       ? t("goals.step.required")
       : text.length > GOAL_STEP_MAX
-        ? t("goals.tooLong", { count: text.length, max: GOAL_STEP_MAX })
+        ? t("error.tooLong", { count: text.length, max: GOAL_STEP_MAX })
         : null;
     setError(problem);
     return problem;

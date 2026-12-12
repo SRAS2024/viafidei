@@ -83,7 +83,7 @@ export function LoadProblem({
   onLoaded,
 }: {
   problem: Problem;
-  /** There is a copy on the phone, and it is shown. */
+  /** There is a copy on the phone, and it is what the page shows. */
   saved?: boolean;
   load: () => Promise<Problem | null>;
   onLoaded?: () => void;
@@ -100,7 +100,9 @@ export function LoadProblem({
         : "offline.nothingSaved"
       : problem === "busy"
         ? "site:auth.error.rateLimited"
-        : "error.generic",
+        : saved
+          ? "error.notUpdated"
+          : "error.notLoaded",
   );
   useAnnounced(text);
   const again = async () => {

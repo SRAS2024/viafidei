@@ -14,7 +14,7 @@
  * - A sync that ends after its account signed out changes nothing.
  */
 import type { AccountApi, PrayerDaysChange } from "@/api/account";
-import { ApiError } from "@/api/errors";
+import { isAgreementHold } from "@/api/errors";
 import { todayHere } from "@/reminders/useToday";
 import { useAccount } from "@/store/account";
 import {
@@ -30,9 +30,6 @@ import { datesNow } from "@/streak/now";
 const MAX_CALLS = 30;
 
 const stillSignedIn = (userId: string) => useAccount.getState().user?.id === userId;
-
-const isAgreementHold = (e: unknown) =>
-  e instanceof ApiError && e.status === 403 && e.reason === "agreement_required";
 
 /** Pure and tested: a change as the account takes it (an empty list is left out). */
 export function prayerDaysBody(c: Change): PrayerDaysChange {

@@ -1,31 +1,27 @@
-import { useFocusEffect } from "expo-router";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentRef,
-  type RefObject,
-} from "react";
-import { Keyboard, TextInput, View } from "react-native";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
+import { Keyboard, TextInput } from "react-native";
 
-import { announceAfterClosing, ScreenFocusContext, type ScreenFocus, type ViewRef } from "@/a11y";
+import { announceAfterClosing, useAnnounced } from "@/a11y";
+import { noLongerWaits, whenAccepted } from "@/account/afterAgreement";
 import { focusField } from "@/account/forms";
 import type { MilestoneFailure } from "@/api/milestones";
-import { Button } from "@/components/Button";
-import { FormPanel } from "@/components/Layout";
-import { Notice } from "@/components/Notice";
-import { useScreenFocus } from "@/components/Screen";
-import { TextField } from "@/components/TextField";
+import {
+  Button,
+  FailureNotice,
+  FormPanel,
+  Notice,
+  Screen,
+  TextField,
+  useScreenHandle,
+} from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { useNav } from "@/routes/nav";
+import { useClosing } from "@/routes/whenShown";
 import { useAccount } from "@/store/account";
 import { useMilestones, type MilestoneDraft } from "@/store/milestones";
-import { space } from "@/theme/tokens";
+import { showAgreement } from "@/sync/account";
 import { keepDraft, savePersonal } from "./actions";
-import { AGREEMENT_PATH, noLongerWaits, showAgreement, whenAccepted } from "./agreement";
 import {
   MILESTONE_DESCRIPTION_MAX,
   MILESTONE_TITLE_MAX,
@@ -35,18 +31,17 @@ import {
   type MilestoneProblems,
   type MilestoneWords,
 } from "./model";
-import { AFTER_RETURN_MS, say, usePageSay } from "./say";
 import { failureKey } from "./words";
 
 const NO_PROBLEMS: MilestoneProblems = { title: null, description: null };
 
-/** How long typing rests before the words are written to the phone. */
+/** How long typing rests before the words are written to the phone (as a goal's). */
 const DRAFT_DELAY_MS = 600;
 
 /** Where a saved one is: the list the form was opened from, whatever opened it. */
 const PERSONAL_PATH = "/profile/milestones?kind=personal";
 
-/** What waits for the Terms & Conditions here (./agreement.ts); a preset's slug is its own. */
+/** What waits for the Terms & Conditions here (whenAccepted); a preset's slug is its own. */
 const WRITING = "personal";
 
 /** The words left from last time, for the member they belong to. */
@@ -56,17 +51,18 @@ function draftOf(userId: string | null): MilestoneDraft | null {
 }
 
 /**
- * A personal milestone's own page (1.4, design D5): a title, which is required, and a
+ * Milestones › Add personal milestone (1.4, design D5): a title, which is required, and a
  * description. What is written is kept on the phone until the server has it: a save that does
- * not work says why and keeps every word, and sent again it never records the milestone twice.
- * Held for the Terms & Conditions, they open over the form; once they are accepted, it is saved
- * without another press. Saved, the page closes and the list it came from has the new one.
+ * not work says why, keeps every word and offers Try again, which never records the milestone
+ * twice. Held for the Terms & Conditions, they open over the form; once they are accepted, it is
+ * saved without another press, also when the form has been left meanwhile with the words as they
+ * were. Saved, the page closes and the list it came from has the new one.
  */
 export function MilestoneForm() {
   const t = useT();
   const nav = useNav();
-  const screen = useScreenFocus();
-  const tell = usePageSay();
+  const page = useScreenHandle();
+  const { shown, close } = useClosing();
 
   const [me] = useState(() => useAccount.getState().user?.id ?? null);
   const [draft] = useState(() => draftOf(me));
@@ -75,6 +71,7 @@ export function MilestoneForm() {
   const [title, setTitle] = useState(draft?.title ?? "");
   const [description, setDescription] = useState(draft?.description ?? "");
   const [restored, setRestored] = useState(draft !== null);
+  useAnnounced(restored ? t("site:profile.journal.draftBack") : null);
   const [checked, setChecked] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<MilestoneFailure | null>(null);
@@ -114,67 +111,25 @@ export function MilestoneForm() {
     };
   }, [keep]);
 
-  useEffect(() => {
-    if (restored) return tell(t("site:profile.journal.draftBack"));
-    return undefined;
-  }, [tell, t, restored]);
-
   const problems = checked ? milestoneProblems({ title, description }) : NO_PROBLEMS;
   const written = storableWords({ title, description });
-  const titleError =
-    problems.title === "required"
-      ? t("milestones.titleRequired")
-      : problems.title === "tooLong"
-        ? t("site:profile.journal.titleTooLong", {
-            count: written.title.length,
-            max: MILESTONE_TITLE_MAX,
-          })
-        : null;
-  const descriptionError = problems.description
-    ? t("milestones.descriptionTooLong", {
-        count: written.description?.length ?? 0,
-        max: MILESTONE_DESCRIPTION_MAX,
-      })
-    : null;
-
-  const leave = useCallback(() => nav.dismissTo(PERSONAL_PATH), [nav]);
-
-  // Save's own place on the page: the page remembers a press for a second only, and the answer
-  // that opens the Terms & Conditions over it may take longer.
-  const saveButton = useRef<RefObject<ViewRef | null> | null>(null);
-  const aroundSave = useMemo<ScreenFocus | null>(
-    () =>
-      screen && {
-        ...screen,
-        notePress: (ref) => {
-          saveButton.current = ref;
-          screen.notePress(ref);
-        },
-      },
-    [screen],
-  );
-  const returnToSave = () => {
-    if (saveButton.current) screen?.notePress(saveButton.current);
-  };
-
-  const showing = useRef(false);
+  const tooLong = (text: string | null, max: number) =>
+    t("error.tooLong", { count: text?.length ?? 0, max });
 
   const save = async () => {
     // One save at a time, and none once saved: the page as last drawn would let a second press
     // in before it draws again.
     if (sending.current || saved.current) return;
     noLongerWaits(WRITING);
-    setFailure(null);
     setChecked(true);
     const words = { title, description };
     const found = milestoneProblems(words);
     if (found.title || found.description) {
-      haptics.error();
       focusField(found.title ? titleRef : descriptionRef);
       return;
     }
     // Not on another page, where a save that waited may find the reader.
-    if (showing.current) Keyboard.dismiss();
+    if (shown.current) Keyboard.dismiss();
     pressed.current = words;
     sending.current = true;
     setSaving(true);
@@ -185,38 +140,23 @@ export function MilestoneForm() {
       saved.current = true;
       haptics.success();
       announceAfterClosing(t("milestones.said.recorded", { name: result.value.title }));
-      // Gone to another page meanwhile: the form closes when the reader is back on it.
-      if (showing.current) leave();
+      close(() => nav.dismissTo(PERSONAL_PATH));
       return;
     }
-    if (result.failure === "gone") return;
-    haptics.error();
+    if (result.failure === "signed_out") return;
     setFailure(result.failure);
-    const why = t(failureKey("save", result.failure));
+    haptics.error();
+    announceAfterClosing(t(failureKey("save", result.failure)));
     if (result.failure === "agreement") {
-      returnToSave();
+      page.keepPress();
       whenAccepted(WRITING, () => void saveNow.current());
-      if (showAgreement()) {
-        say(why, AFTER_RETURN_MS);
-        return;
-      }
+      showAgreement();
     }
-    tell(why);
   };
   const saveNow = useRef(save);
   useEffect(() => {
     saveNow.current = save;
   });
-
-  useFocusEffect(
-    useCallback(() => {
-      showing.current = true;
-      if (saved.current) leave();
-      return () => {
-        showing.current = false;
-      };
-    }, [leave]),
-  );
 
   const discard = () => {
     keepDraft(me, null);
@@ -228,41 +168,50 @@ export function MilestoneForm() {
     setFailure(null);
     setRestored(false);
     noLongerWaits(WRITING);
-    // Discard has left the page: back to its heading, then what happened.
-    screen?.focusHeading();
-    say(t("journals.discarded"), AFTER_RETURN_MS);
+    // Discard goes with its notice.
+    page.focusHeading(250);
+    announceAfterClosing(t("journals.discarded"));
   };
 
   return (
-    <View style={{ gap: space.gutter }}>
-      {restored ? (
-        <View style={{ paddingHorizontal: space.gutter }}>
+    <Screen
+      header="stack"
+      title={t("site:profile.milestones.addCustom")}
+      testID="screen-milestone-new"
+      handle={page}
+    >
+      <FormPanel>
+        {restored ? (
           <Notice
             testID="milestone-draft-notice"
             text={t("site:profile.journal.draftBack")}
             action={
               <Button
+                testID="milestone-discard"
                 variant="quiet"
                 label={t("journals.discard")}
                 hint={t("journals.discard.hint")}
                 disabled={saving}
                 onPress={discard}
-                testID="milestone-discard"
               />
             }
           />
-        </View>
-      ) : null}
-      <FormPanel>
+        ) : null}
         <TextField
           ref={titleRef}
           testID="milestone-title"
           label={t("site:profile.milestones.customTitle")}
           value={title}
           onChangeText={setTitle}
-          error={titleError}
-          liveError={false}
           editable={!saving}
+          error={
+            problems.title === "required"
+              ? t("milestones.titleRequired")
+              : problems.title
+                ? tooLong(written.title, MILESTONE_TITLE_MAX)
+                : null
+          }
+          liveError={false}
           autoCapitalize="sentences"
           returnKeyType="next"
           // The keyboard stays up on the way to the description.
@@ -275,43 +224,32 @@ export function MilestoneForm() {
           label={t("site:profile.milestones.customDesc")}
           value={description}
           onChangeText={setDescription}
-          error={descriptionError}
-          liveError={false}
           editable={!saving}
+          error={
+            problems.description ? tooLong(written.description, MILESTONE_DESCRIPTION_MAX) : null
+          }
+          liveError={false}
           multiline
           textAlignVertical="top"
           autoCapitalize="sentences"
         />
         {failure ? (
-          <Notice
-            testID="milestone-failure"
-            tone="error"
+          <FailureNotice
+            testID="milestone"
+            failure={failure}
             text={t(failureKey("save", failure))}
-            action={
-              failure === "agreement" ? (
-                <Button
-                  variant="secondary"
-                  label={t("terms.title")}
-                  testID="milestone-terms"
-                  onPress={() => {
-                    returnToSave();
-                    nav.push(AGREEMENT_PATH);
-                  }}
-                />
-              ) : undefined
-            }
+            busy={saving}
+            again={() => void save()}
           />
         ) : null}
-        <ScreenFocusContext value={aroundSave}>
-          <Button
-            block
-            label={t("site:common.save")}
-            busy={saving}
-            testID="milestone-save"
-            onPress={() => void save()}
-          />
-        </ScreenFocusContext>
+        <Button
+          testID="milestone-save"
+          block
+          label={t("site:common.save")}
+          busy={saving}
+          onPress={() => void save()}
+        />
       </FormPanel>
-    </View>
+    </Screen>
   );
 }

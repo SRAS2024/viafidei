@@ -3,10 +3,9 @@ import { View } from "react-native";
 
 import { announce } from "@/a11y";
 import { signOutEverywhere } from "@/account";
-import { askFirst } from "@/account/forms";
 import { everywhereErrorText } from "@/account/messages";
 import { ApiError } from "@/api/errors";
-import { Notice } from "@/components";
+import { askFirst, Notice } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { onlineNow } from "@/parish/online";

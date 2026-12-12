@@ -36,8 +36,6 @@ export const v14bpl: V14BDict = {
   "goals.removeDue": "Usuń termin",
   "goals.dueRemoved": "Termin usunięty.",
   "goals.titleRequired": "Dodaj tytuł, aby zapisać ten cel.",
-  "goals.tooLong":
-    "Ten tekst przekracza limit {max} znaków (ma ich {count}). Skróć go i spróbuj ponownie.",
   "goals.restore": "Przywróć",
   "goals.completeTitle": "Oznaczyć cel „{title}” jako osiągnięty?",
   "goals.completeBody":
@@ -51,11 +49,7 @@ export const v14bpl: V14BDict = {
   "goals.archivedSaid": "Cel zarchiwizowany. Jest w sekcji Zarchiwizowane na stronie Cele.",
   "goals.restored": "Cel przywrócony. Jest znowu w toku.",
   "goals.deleted": "Cel usunięty.",
-  "goals.failed.rateLimited":
-    "Zbyt wiele zmian w krótkim czasie. Poczekaj minutę i spróbuj ponownie.",
   "goals.failed.completed": "Ten cel został już osiągnięty, więc nie można go zmienić.",
   "goals.failed.agreement": "Aby zmieniać swoje cele, najpierw zaakceptuj obecny Regulamin.",
-  "agreement.notSaved":
-    "To nie zostało jeszcze zapisane. Zaakceptuj obecny Regulamin, aby to zapisać. Twój tekst nadal tu jest.",
   "journals.savedWithoutGoal": "Dziennik zapisany. Jego celu już tu nie ma.",
 };

@@ -1,7 +1,7 @@
-import { Alert } from "react-native";
 import { create } from "zustand";
 
 import { announceAfterClosing } from "@/a11y";
+import { askFirst } from "@/components/askFirst";
 import { haptics } from "@/feedback/haptics";
 import type { Translate } from "@/i18n";
 import { useSettings, type MyParish } from "@/store/settings";
@@ -31,15 +31,12 @@ export const MANAGE_PATH = "/parish-manage";
  */
 export function askChangeOrRemove(t: Translate, onConfirm: () => void): void {
   haptics.selection();
-  Alert.alert(
-    t("myParish.ask"),
-    undefined,
-    [
-      { text: t("site:common.cancel"), style: "cancel" },
-      { text: t("site:common.confirm"), onPress: onConfirm },
-    ],
-    { cancelable: true },
-  );
+  askFirst(t, {
+    title: t("myParish.ask"),
+    yes: t("site:common.confirm"),
+    onYes: onConfirm,
+    plain: true,
+  });
 }
 
 /** Remove as my parish: the tab goes back to choosing, and the screen reader is told. */

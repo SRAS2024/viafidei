@@ -3,7 +3,7 @@ import { TextInput, View } from "react-native";
 
 import { announce, type ViewRef } from "@/a11y";
 import { deleteAccount } from "@/account";
-import { FieldError, fieldA11y, focusField } from "@/account/forms";
+import { focusField } from "@/account/forms";
 import { accountErrorText } from "@/account/messages";
 import { ApiError } from "@/api/errors";
 import { Button, FormPanel, Notice, Screen, Text, TextField } from "@/components";
@@ -105,7 +105,8 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
             ref={passwordRef}
             testID="delete-password"
             label={t("site:account.delete.password")}
-            {...fieldA11y(t("site:account.delete.password"), fieldError)}
+            error={fieldError}
+            liveError={false}
             value={password}
             onChangeText={setPassword}
             secureTextEntry
@@ -117,7 +118,6 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
             onSubmitEditing={() => void run()}
             maxLength={200}
           />
-          <FieldError text={fieldError} testID="delete-password-error" />
           {/* Red: the website's colour for what deletes. */}
           <Button
             variant="danger"

@@ -1,6 +1,6 @@
 import type { JournalEntry, JournalFields } from "@/journal/model";
 import { getApiClient } from "./index";
-import { ApiError } from "./errors";
+import { ApiError, isAgreementHold } from "./errors";
 import type { ApiClient } from "./client";
 
 /** Reading ends here (10,000 entries), should the server never say which page is the last. */
@@ -110,6 +110,6 @@ export function journalFailure(e: unknown, route: boolean): JournalFailure {
   if (e.status === 404) return route ? "unavailable" : "missing";
   if (e.code === "rate_limited") return "rate_limited";
   if (e.status === 413 || e.status === 400) return "invalid";
-  if (e.status === 403) return "agreement";
+  if (isAgreementHold(e)) return "agreement";
   return "server";
 }

@@ -42,8 +42,6 @@ export const v14ben = {
   "goals.removeDue": "Remove due date",
   "goals.dueRemoved": "Due date removed.",
   "goals.titleRequired": "Add a title to save this goal.",
-  "goals.tooLong":
-    "This is {count} characters long and the limit is {max}. Shorten it, then try again.",
   // What is asked first, and what is said once it is done.
   "goals.restore": "Restore",
   "goals.completeTitle": "Mark “{title}” complete?",
@@ -57,13 +55,8 @@ export const v14ben = {
   "goals.restored": "Goal restored. It is in progress again.",
   "goals.deleted": "Goal deleted.",
   // What did not work, and what to do about it.
-  "goals.failed.rateLimited":
-    "That was too many changes in a short time. Wait a minute, then try again.",
   "goals.failed.completed": "This goal is already completed, so it can no longer be changed.",
   "goals.failed.agreement": "To change your goals, accept the current Terms & Conditions first.",
-  // A goal's or a journal's words that wait for the Terms & Conditions (the Agreement).
-  "agreement.notSaved":
-    "This is not saved yet. Accept the current Terms & Conditions to save it. Your writing is still here.",
   // A journal written for a goal that was deleted meanwhile.
   "journals.savedWithoutGoal": "Journal saved. Its goal is no longer here.",
 } as const;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Platform, TextInput, View } from "react-native";
+import { Keyboard, Platform, TextInput, View } from "react-native";
 
 import { announce, announceAfterClosing, useAnnounced } from "@/a11y";
 import { useAfterAgreement } from "@/account/afterAgreement";
@@ -7,13 +7,15 @@ import { focusField } from "@/account/forms";
 import type { JournalFailure } from "@/api/journal";
 import { Button } from "@/components/Button";
 import { DateField } from "@/components/DateField";
+import { FailureNotice } from "@/components/FailureNotice";
 import { Notice } from "@/components/Notice";
 import { useOnePress } from "@/components/onePress";
 import { Screen, useScreenHandle } from "@/components/Screen";
 import { TextField } from "@/components/TextField";
+import { haptics } from "@/feedback/haptics";
 import { useLocale, useT } from "@/i18n";
 import { useNav } from "@/routes/nav";
-import { useWhenShown } from "@/routes/whenShown";
+import { useClosing } from "@/routes/whenShown";
 import { formatDate } from "@/screens/time";
 import { useAccount } from "@/store/account";
 import { findGoal, useGoals } from "@/store/goals";
@@ -54,7 +56,7 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
   const locale = useLocale();
   const nav = useNav();
   const page = useScreenHandle();
-  const shown = useWhenShown();
+  const { close } = useClosing();
   const afterAgreement = useAfterAgreement();
 
   // The entry as it was when the page opened: what Discard returns to and what "changed" means.
@@ -146,6 +148,7 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
       focusField(found.title ? titleRef : bodyRef);
       return;
     }
+    Keyboard.dismiss();
     setSaving(true);
     const result = await saveJournal(entry?.id ?? null, { title, body, date }, place.goalId, key);
     setSaving(false);
@@ -153,6 +156,7 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
       if (result.failure === "signed_out") return;
       const why = failureMessage(result.failure);
       setFailure(result.failure);
+      haptics.error();
       announceAfterClosing(t(why.key, why.vars));
       // The Agreement waits: it is shown, and once it is accepted the journal is saved.
       if (result.failure === "agreement") {
@@ -162,14 +166,15 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
       return;
     }
     finished.current = true;
+    haptics.success();
     // Its goal was deleted while it was written: the entry is in the member's journals.
     const alone = !entry && place.goalId !== null && !result.value.goalId;
     const said = t(alone ? "journals.savedWithoutGoal" : "journals.saved");
     announceAfterClosing(said);
-    // The page was left while this was on its way: what is in front stays.
-    if (!shown.current) return;
-    if (nav.canGoBack()) nav.back();
-    else nav.replace(entry ? `${place.base}/${entry.id}` : place.home);
+    close(() => {
+      if (nav.canGoBack()) nav.back();
+      else nav.replace(entry ? `${place.base}/${entry.id}` : place.home);
+    });
   };
 
   /**
@@ -243,22 +248,13 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
               }
             />
           ) : null}
-          {message ? (
-            <Notice
-              testID="journal-failure"
-              tone="error"
+          {failure && message ? (
+            <FailureNotice
+              testID="journal"
+              failure={failure}
               text={t(message.key, message.vars)}
-              action={
-                failure === "unavailable" || failure === "missing" ? undefined : (
-                  <Button
-                    variant="secondary"
-                    label={t("error.retry")}
-                    onPress={pressed}
-                    busy={saving}
-                    testID="journal-retry"
-                  />
-                )
-              }
+              busy={saving}
+              again={pressed}
             />
           ) : null}
           <TextField
@@ -297,6 +293,7 @@ export function JournalForm({ entry, place }: { entry: JournalEntry | null; plac
             }}
             editable={!saving}
             error={bodyError}
+            liveError={false}
             multiline
             minHeight={260}
             textAlignVertical="top"

@@ -36,7 +36,6 @@ export const v14bit: V14BDict = {
   "goals.removeDue": "Rimuovi la scadenza",
   "goals.dueRemoved": "Scadenza rimossa.",
   "goals.titleRequired": "Aggiungi un titolo per salvare questo obiettivo.",
-  "goals.tooLong": "Questo testo ha {count} caratteri e il limite è {max}. Accorcialo e riprova.",
   "goals.restore": "Ripristina",
   "goals.completeTitle": "Segnare l’obiettivo «{title}» come raggiunto?",
   "goals.completeBody":
@@ -50,12 +49,9 @@ export const v14bit: V14BDict = {
   "goals.archivedSaid": "Obiettivo archiviato. Si trova in Archiviati, nella pagina Obiettivi.",
   "goals.restored": "Obiettivo ripristinato. È di nuovo in corso.",
   "goals.deleted": "Obiettivo eliminato.",
-  "goals.failed.rateLimited": "Troppe modifiche in poco tempo. Attendi un minuto e riprova.",
   "goals.failed.completed":
     "Questo obiettivo è già stato raggiunto, quindi non si può più modificare.",
   "goals.failed.agreement":
     "Per modificare i tuoi obiettivi, accetta prima i Termini e condizioni attuali.",
-  "agreement.notSaved":
-    "Questo testo non è ancora salvato. Accetta i Termini e condizioni attuali per salvarlo. Ciò che hai scritto è ancora qui.",
   "journals.savedWithoutGoal": "Diario salvato. Il suo obiettivo non è più qui.",
 };

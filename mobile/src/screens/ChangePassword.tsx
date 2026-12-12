@@ -3,7 +3,7 @@ import { TextInput } from "react-native";
 
 import { announce, announceAfterClosing } from "@/a11y";
 import { changePassword, passwordMayHaveChanged } from "@/account";
-import { FieldError, fieldA11y, focusField, strongPassword } from "@/account/forms";
+import { focusField, strongPassword } from "@/account/forms";
 import { accountErrorText } from "@/account/messages";
 import { ApiError } from "@/api/errors";
 import { Button, FormPanel, Notice, Screen, Text, TextField } from "@/components";
@@ -107,7 +107,8 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
           ref={currentRef}
           testID="password-current"
           label={t("site:account.password.current")}
-          {...fieldA11y(t("site:account.password.current"), errorOf("current"))}
+          error={errorOf("current")}
+          liveError={false}
           value={current}
           onChangeText={setCurrent}
           secureTextEntry={!show}
@@ -119,12 +120,12 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
           maxLength={200}
           labelAction={toggle}
         />
-        <FieldError text={errorOf("current")} testID="password-current-error" />
         <TextField
           ref={nextRef}
           testID="password-new"
           label={t("site:auth.reset.newPassword")}
-          {...fieldA11y(t("site:auth.reset.newPassword"), errorOf("next"))}
+          error={errorOf("next")}
+          liveError={false}
           value={next}
           onChangeText={setNext}
           secureTextEntry={!show}
@@ -136,9 +137,7 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
           onSubmitEditing={() => againRef.current?.focus()}
           maxLength={200}
         />
-        {errorOf("next") ? (
-          <FieldError text={errorOf("next")} testID="password-new-error" />
-        ) : (
+        {errorOf("next") ? null : (
           <Text variant="meta" tone="faint">
             {t("site:auth.passwordRequirements")}
           </Text>
@@ -147,7 +146,8 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
           ref={againRef}
           testID="password-again"
           label={t("site:auth.reset.confirmPassword")}
-          {...fieldA11y(t("site:auth.reset.confirmPassword"), errorOf("again"))}
+          error={errorOf("again")}
+          liveError={false}
           value={again}
           onChangeText={setAgain}
           secureTextEntry={!show}
@@ -158,7 +158,6 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
           onSubmitEditing={() => void submit()}
           maxLength={200}
         />
-        <FieldError text={errorOf("again")} testID="password-again-error" />
         <Button
           label={t("site:account.password.submit")}
           busy={busy}

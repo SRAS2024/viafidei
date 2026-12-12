@@ -36,7 +36,6 @@ export const v14bvi: V14BDict = {
   "goals.removeDue": "Bỏ hạn chót",
   "goals.dueRemoved": "Đã bỏ hạn chót.",
   "goals.titleRequired": "Hãy thêm tiêu đề để lưu mục tiêu này.",
-  "goals.tooLong": "Nội dung này có {count} ký tự và giới hạn là {max}. Hãy rút ngắn rồi thử lại.",
   "goals.restore": "Khôi phục",
   "goals.completeTitle": "Đánh dấu mục tiêu “{title}” là đã hoàn thành?",
   "goals.completeBody":
@@ -50,12 +49,8 @@ export const v14bvi: V14BDict = {
   "goals.archivedSaid": "Đã lưu trữ mục tiêu. Mục tiêu nằm trong phần Đã lưu trữ ở trang Mục tiêu.",
   "goals.restored": "Đã khôi phục mục tiêu. Mục tiêu lại đang được thực hiện.",
   "goals.deleted": "Đã xóa mục tiêu.",
-  "goals.failed.rateLimited":
-    "Quá nhiều thay đổi trong thời gian ngắn. Hãy đợi một phút rồi thử lại.",
   "goals.failed.completed": "Mục tiêu này đã hoàn thành nên không thể thay đổi nữa.",
   "goals.failed.agreement":
     "Để thay đổi mục tiêu, trước hết hãy chấp nhận Điều khoản và Điều kiện hiện hành.",
-  "agreement.notSaved":
-    "Nội dung này chưa được lưu. Hãy chấp nhận Điều khoản và Điều kiện hiện hành để lưu. Những gì bạn viết vẫn còn ở đây.",
   "journals.savedWithoutGoal": "Đã lưu nhật ký. Mục tiêu của nhật ký này không còn nữa.",
 };

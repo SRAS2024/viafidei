@@ -35,8 +35,6 @@ export const v14bla: V14BDict = {
   "goals.removeDue": "Diem praestitutum tolle",
   "goals.dueRemoved": "Dies praestitutus sublatus.",
   "goals.titleRequired": "Titulum adde ut hoc propositum servetur.",
-  "goals.tooLong":
-    "Hic textus {count} litteras habet; modus est {max}. Eum breviorem fac et iterum conare.",
   "goals.restore": "Restitue",
   "goals.completeTitle": "Visne propositum «{title}» ut perfectum notare?",
   "goals.completeBody":
@@ -51,12 +49,8 @@ export const v14bla: V14BDict = {
     "Propositum in tabularium repositum. Id sub titulo «In tabulario» in pagina «Proposita» invenies.",
   "goals.restored": "Propositum restitutum. Iterum in cursu est.",
   "goals.deleted": "Propositum deletum.",
-  "goals.failed.rateLimited":
-    "Nimis multae mutationes brevi tempore. Unum minutum exspecta, deinde iterum conare.",
   "goals.failed.completed": "Hoc propositum iam perfectum est, itaque mutari non iam potest.",
   "goals.failed.agreement":
     "Ut proposita tua mutes, prius Leges et condiciones nunc vigentes accipe.",
-  "agreement.notSaved":
-    "Hoc nondum servatum est. Leges et condiciones nunc vigentes accipe, ut servetur. Quod scripsisti adhuc hic manet.",
   "journals.savedWithoutGoal": "Commentarius servatus. Propositum eius iam non adest.",
 };

@@ -1,10 +1,14 @@
 import { useCallback, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 
 import { announceAfterClosing } from "@/a11y";
 import { useWhileSignedIn } from "@/account/useMember";
+import type { JournalFailure } from "@/api/journal";
+import { FailureNotice } from "@/components/FailureNotice";
 import { NotHere, useLoading } from "@/components/LoadProblem";
+import { useOnePress } from "@/components/onePress";
 import { Screen } from "@/components/Screen";
+import { haptics } from "@/feedback/haptics";
 import { useLocale, useT } from "@/i18n";
 import { useNav } from "@/routes/nav";
 import { formatDate } from "@/screens/time";
@@ -32,6 +36,9 @@ export function JournalPage({ id, place }: { id: string; place: JournalPlace }) 
   const entry = leaving ?? here;
   const ask = useCallback(() => loadJournal(id), [id]);
   const { problem, gone, load, shown } = useLoading(ask, entry !== null);
+  /** Why it was not deleted, when it was asked for last. */
+  const [failure, setFailure] = useState<JournalFailure | null>(null);
+  const newPress = useOnePress();
 
   /** Deleting asks the server; a failure says why, and the journal stays where it was. */
   const remove = async () => {
@@ -40,9 +47,13 @@ export function JournalPage({ id, place }: { id: string; place: JournalPlace }) 
     // Not done, or another page is in front by now: this one stays.
     if (!result.ok || !shown.current) setLeaving(null);
     if (!result.ok) {
-      if (result.failure !== "signed_out") Alert.alert(t(deleteFailure(result.failure)));
+      if (result.failure === "signed_out") return;
+      setFailure(result.failure);
+      haptics.error();
+      announceAfterClosing(t(deleteFailure(result.failure)));
       return;
     }
+    haptics.success();
     if (shown.current) {
       if (nav.canGoBack()) nav.back();
       else nav.replace(place.home);
@@ -95,7 +106,20 @@ export function JournalPage({ id, place }: { id: string; place: JournalPlace }) 
           busy: leaving !== null,
         }}
       >
-        <View style={{ paddingHorizontal: space.gutter, paddingTop: space.close }}>
+        <View
+          style={{ paddingHorizontal: space.gutter, paddingTop: space.close, gap: space.gutter }}
+        >
+          {failure ? (
+            <FailureNotice
+              testID="journal-delete"
+              failure={failure}
+              text={t(deleteFailure(failure))}
+              busy={leaving !== null}
+              again={() => {
+                if (newPress()) void remove();
+              }}
+            />
+          ) : null}
           <JournalBody body={entry.body} testID="journal-body-read" />
         </View>
       </Screen>

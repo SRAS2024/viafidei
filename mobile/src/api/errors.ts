@@ -54,6 +54,14 @@ export function codeForStatus(status: number): ApiErrorCode {
   return BY_STATUS[status] ?? (status >= 500 ? "server_error" : "invalid_request");
 }
 
+/**
+ * Pure and tested: the server holds this write until the member accepts the current Terms &
+ * Conditions (403 `agreement_required`, docs/api-v1.md §7.5).
+ */
+export function isAgreementHold(e: unknown): boolean {
+  return e instanceof ApiError && e.status === 403 && e.reason === "agreement_required";
+}
+
 /** The translation key the app shows for an error (messages from the server are for logs only). */
 export function errorMessageKey(
   code: ApiErrorCode,

@@ -32,25 +32,11 @@ export const v14fen = {
   "milestones.goalStays": "The goal it came from stays completed.",
   // What did not work, and what to do about it.
   "milestones.unavailable": "Milestones aren't available yet.",
-  "milestones.notLoaded":
-    "This page could not be loaded because of a problem on our side. Nothing has been lost. Please try again in a moment.",
-  "milestones.notUpdated":
-    "Your milestones could not be updated because of a problem on our side. Showing what was saved on this device.",
-  "milestones.noAnswer":
-    "No answer came back, so this change may not be saved. Check your connection, then try again.",
-  "milestones.rateLimited":
-    "Too many changes in a short time, so nothing was changed. Wait a minute, then try again.",
   "milestones.recordFailed": "Could not record that milestone. Please try again.",
   "milestones.held":
     "This milestone is not recorded yet. Accept the current Terms & Conditions, and it will be recorded.",
   // A personal milestone's own page.
   "milestones.titleRequired": "Add a title to save this milestone.",
-  "milestones.descriptionTooLong":
-    "This description is {count} characters long and the limit is {max}. Shorten it, then save again. Nothing has been lost.",
-  "milestones.form.noAnswer":
-    "No answer came back, so this may not be saved yet. Your writing is still here. Check your connection, then save again.",
-  "milestones.form.held":
-    "This is not saved yet. Your writing is still here. Accept the current Terms & Conditions, and it will be saved.",
 } as const;
 export type V14FKey = keyof typeof v14fen;
 export type V14FDict = Record<V14FKey, string>;

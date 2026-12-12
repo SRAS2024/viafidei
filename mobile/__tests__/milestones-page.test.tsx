@@ -360,31 +360,23 @@ describe("recording with one press", () => {
   });
 
   it.each([
-    [
-      "no answer",
-      OFFLINE,
-      "No answer came back, so this change may not be saved. Check your connection, then try again.",
-    ],
-    [
-      "too many requests",
-      TOO_MANY,
-      "Too many changes in a short time, so nothing was changed. Wait a minute, then try again.",
-    ],
+    ["no answer", OFFLINE, translate("en", "error.noAnswer")],
+    ["too many requests", TOO_MANY, translate("en", "error.tooManyChanges")],
     ["a server error", BROKEN, "Could not record that milestone. Please try again."],
   ] as [string, ApiError, string][])(
-    "%s: said once, shown under its row, and the next press records it",
+    "%s: said once, shown under its row with Try again, and the next press records it",
     async (_what, down, words) => {
       await open();
       heard = [];
       mockServer.down = down;
       await fireEvent.press(row("baptism"));
       const notice = screen.getByTestId("preset-baptism-failure");
-      expect(notice).toHaveTextContent(words);
-      // Drawn, not live: it has just been said.
+      expect(notice).toHaveTextContent(`${words}Try again`);
+      // Drawn, not live: it is said for itself.
       expect(notice.props.accessibilityLiveRegion).toBe("none");
       await settle(2000);
       expect(heard).toEqual([`said:${words}`]);
-      // The row can be pressed again, and the words go once it is.
+      // The row can be pressed again, and the words go once it is recorded.
       expect(row("baptism")).toBeEnabled();
       mockServer.down = null;
       await fireEvent.press(row("baptism"));
@@ -394,10 +386,40 @@ describe("recording with one press", () => {
     },
   );
 
+  it("Try again keeps its place while it does not work; once it does, the cursor is on the row", async () => {
+    await open();
+    mockServer.down = OFFLINE;
+    await fireEvent.press(row("baptism"));
+    await settle(2000);
+    heard = [];
+    const words = translate("en", "error.noAnswer");
+    mockServer.down = null;
+    mockServer.refusals = [OFFLINE];
+    let arrive = slow();
+    await fireEvent.press(screen.getByTestId("preset-baptism-retry"));
+    // Under way: the button is busy where it stands, and so is the row.
+    expect(screen.getByTestId("preset-baptism-retry")).toBeBusy();
+    expect(row("baptism")).toBeBusy();
+    await arrive();
+    await settle(2000);
+    expect(heard).toEqual([`said:${words}`]);
+    expect(screen.getByTestId("preset-baptism-retry")).toBeEnabled();
+    heard = [];
+    arrive = slow();
+    await fireEvent.press(screen.getByTestId("preset-baptism-retry"));
+    await arrive();
+    await settle(2000);
+    // The notice has gone with its button.
+    expect(screen.queryByTestId("preset-baptism-failure")).toBeNull();
+    expect(heard).toEqual(["focus:preset-baptism", "said:“Baptism” has been recorded."]);
+    expect(mockServer.items).toMatchObject([{ slug: "baptism" }]);
+  });
+
   it("an answer lost on the way: pressed again it is recorded once", async () => {
     await open();
     mockServer.loseAnswers = 1;
     await fireEvent.press(row("baptism"));
+    await settle();
     expect(said().at(-1)).toMatch(/^No answer came back/);
     await fireEvent.press(row("baptism"));
     expect(mockServer.items).toHaveLength(1);
@@ -450,9 +472,6 @@ describe("the Terms & Conditions waiting to be accepted (403 agreement_required)
     "This milestone is not recorded yet. Accept the current Terms & Conditions, and it will be recorded.";
   const accept = async () => {
     await fireEvent.press(await screen.findByTestId("check-agreement"));
-    // Until the page has the one box (design D7).
-    const faith = screen.queryByTestId("check-faith");
-    if (faith) await fireEvent.press(faith);
     await fireEvent.press(screen.getByTestId("agreement-submit"));
   };
   /** What that page says as it closes. */
@@ -511,6 +530,8 @@ describe("the Terms & Conditions waiting to be accepted (403 agreement_required)
     heard = [];
     await accept();
     await waitFor(() => expect(r.getPathname()).toBe("/profile/milestones"));
+    // Accepted, then sent, then said.
+    await settle(2000);
     await settle(2000);
     expect(mockServer.items).toMatchObject([{ slug: "baptism" }]);
     // The notice is gone with its button: the cursor is on the row it stood under.
@@ -538,6 +559,7 @@ describe("the Terms & Conditions waiting to be accepted (403 agreement_required)
     heard = [];
     await accept();
     await waitFor(() => expect(r.getPathname()).toBe("/profile"));
+    await settle(2000);
     await settle(2000);
     expect(heard.filter((h) => h.startsWith("said:"))).toEqual([
       ACCEPTED,
@@ -568,6 +590,7 @@ describe("the Terms & Conditions waiting to be accepted (403 agreement_required)
     mockServer.agreed = true;
     const before = mockServer.asked.length;
     await act(async () => useAccount.getState().setAgreementRequired(false));
+    await settle(2000);
     await settle(2000);
     expect(mockServer.asked.slice(before).filter((a) => a.startsWith("POST"))).toHaveLength(2);
     expect([...said()].sort()).toEqual([
@@ -633,9 +656,9 @@ describe("Remove", () => {
       ["Cancel", "cancel"],
       ["Remove", "destructive"],
     ]);
-    expect(buttons[0]!.onPress).toBeUndefined();
     // Android's Back closes the question.
     expect(options.cancelable).toBe(true);
+    await act(async () => buttons[0]!.onPress!());
     expect(mockServer.asked.some((a) => a.startsWith("DELETE"))).toBe(false);
     expect(cards()).toEqual(["Baptism"]);
   });
@@ -722,7 +745,7 @@ describe("Remove", () => {
     await fireEvent.press(screen.getByTestId("milestone-m1-remove"));
     await answerRemove();
     const words = "Could not remove that milestone. Please try again.";
-    expect(screen.getByTestId("milestone-m1-failure")).toHaveTextContent(words);
+    expect(screen.getByTestId("milestone-m1-failure")).toHaveTextContent(`${words}Try again`);
     expect(cards()).toEqual(["Baptism"]);
     await settle(2000);
     // After the question has closed; the cursor stays on the card.
@@ -731,6 +754,31 @@ describe("Remove", () => {
     await fireEvent.press(screen.getByTestId("milestone-m1-remove"));
     await answerRemove();
     expect(cards()).toEqual([]);
+  });
+
+  it("Try again under the card removes it, without asking a second time", async () => {
+    mockServer.add("sacrament", "baptism", "Baptism");
+    mockServer.add("sacrament", "confirmation", "Confirmation");
+    await open();
+    mockServer.down = OFFLINE;
+    await fireEvent.press(screen.getByTestId("milestone-m1-remove"));
+    await answerRemove();
+    await settle(2000);
+    const words = translate("en", "error.noAnswer");
+    expect(said().at(-1)).toBe(words);
+    mockServer.down = null;
+    heard = [];
+    const arrive = slow();
+    await fireEvent.press(screen.getByTestId("milestone-m1-retry"));
+    expect(screen.getByTestId("milestone-m1-retry")).toBeBusy();
+    await arrive();
+    await settle(2000);
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(cards()).toEqual(["Confirmation"]);
+    expect(heard).toEqual([
+      "focus:milestone-m2-open",
+      "said:“Baptism” has been removed from your milestones.",
+    ]);
   });
 
   it("goes on when the reader looks at another kind: said, and the cursor is left alone", async () => {
@@ -756,41 +804,45 @@ describe("offline, and when the server is in trouble", () => {
     await open();
     expect(cards()).toEqual(["Baptism"]);
     expect(rows()).toEqual(SACRAMENTS);
-    const notice = screen.getByTestId("milestones-problem");
-    expect(notice).toHaveTextContent(/^You're offline\. Showing what was saved/);
-    // The page reads the same; the notice waits for the reader.
-    expect(said()).toEqual([]);
-    expect(screen.queryByTestId("milestones-retry")).toBeNull();
+    const words = translate("en", "offline.showingSaved");
+    expect(screen.getByTestId("load-problem")).toHaveTextContent(`${words}Try again`);
+    // After the heading, which would cut it off.
+    expect(heard).toEqual(["focus:screen-title", `said:${words}`]);
     mockServer.add("sacrament", "confirmation", "Confirmation");
     await comeOnline();
     expect(cards()).toEqual(["Confirmation", "Baptism"]);
-    expect(screen.queryByTestId("milestones-problem")).toBeNull();
+    expect(screen.queryByTestId("load-problem")).toBeNull();
   });
 
   it("with nothing saved says why, each time Try again does not work, then what came", async () => {
     goOffline();
     await open();
     const words = translate("en", "offline.nothingSaved");
-    expect(screen.getByTestId("milestones-problem")).toHaveTextContent(words);
-    // After the heading, which would cut it off.
+    expect(screen.getByTestId("load-problem")).toHaveTextContent(`${words}Try again`);
     expect(heard).toEqual(["focus:screen-title", `said:${words}`]);
     expect(rows()).toEqual([]);
     expect(screen.queryByTestId("milestones-none")).toBeNull();
-    await fireEvent.press(screen.getByTestId("milestones-retry"));
+    await fireEvent.press(screen.getByTestId("load-retry"));
     expect(said()).toEqual([words, words]);
+    // Another kind is as unknown: the notice is the answer to the switch.
+    heard = [];
+    await choose("spiritual");
+    await settle(2000);
+    expect(heard).toEqual([`said:${words}`]);
     // The server answers again, but badly.
+    heard = [];
     mockServer.down = BROKEN;
-    await fireEvent.press(screen.getByTestId("milestones-retry"));
-    expect(said().at(-1)).toMatch(/because of a problem on our side\. Nothing has been lost\./);
-    expect(said()).toHaveLength(3);
+    await fireEvent.press(screen.getByTestId("load-retry"));
+    await settle(2000);
+    expect(heard).toEqual([`said:${translate("en", "error.notLoaded")}`]);
     heard = [];
     mockServer.down = null;
-    mockServer.add("sacrament", "baptism", "Baptism");
-    await fireEvent.press(screen.getByTestId("milestones-retry"));
-    expect(screen.queryByTestId("milestones-retry")).toBeNull();
+    mockServer.add("spiritual", "retreat", "Spiritual Retreat");
+    await fireEvent.press(screen.getByTestId("load-retry"));
+    expect(screen.queryByTestId("load-retry")).toBeNull();
     await settle(2000);
-    // Try again is gone: the heading, then how many there are.
-    expect(heard).toEqual(["focus:screen-title", "said:1 milestone recorded."]);
+    // Try again is gone: on to the toggle, then how many there are.
+    expect(heard).toEqual(["focus:milestones-kind-spiritual", "said:1 milestone recorded."]);
   });
 
   it("with a copy and a server in trouble keeps the copy, and Try again answers in words", async () => {
@@ -799,17 +851,19 @@ describe("offline, and when the server is in trouble", () => {
     mockServer.down = BROKEN;
     await open();
     expect(cards()).toEqual(["Baptism"]);
-    expect(screen.getByTestId("milestones-problem")).toHaveTextContent(
-      /^Your milestones could not be updated/,
+    expect(screen.getByTestId("load-problem")).toHaveTextContent(
+      /^This page could not be updated because of a problem on our side\./,
     );
-    expect(said()).toEqual([]);
+    expect(said()).toEqual([translate("en", "error.notUpdated")]);
     // Offline by now: said once, and Try again stays under the cursor.
+    heard = [];
     goOffline();
-    await fireEvent.press(screen.getByTestId("milestones-retry"));
-    expect(said()).toEqual([translate("en", "offline.showingSaved")]);
-    expect(screen.getByTestId("milestones-retry")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("load-retry"));
+    await settle(2000);
+    expect(heard).toEqual([`said:${translate("en", "offline.showingSaved")}`]);
+    expect(screen.getByTestId("load-retry")).toBeTruthy();
     await comeOnline();
-    expect(screen.queryByTestId("milestones-problem")).toBeNull();
+    expect(screen.queryByTestId("load-problem")).toBeNull();
   });
 
   it("an older server: no toggle and nothing to press, and it asks again when shown again", async () => {
@@ -821,7 +875,7 @@ describe("offline, and when the server is in trouble", () => {
         .getAllByRole(/^(button|radio|header)$/)
         .map((n) => n.props.accessibilityLabel),
     ).toEqual(["Back", "Milestones"]);
-    expect(within(page).getByLabelText("Milestones aren't available yet.")).toBeTruthy();
+    expect(within(page).getByText("Milestones aren't available yet.")).toBeTruthy();
     expect(heard).toEqual(["focus:screen-title", "said:Milestones aren't available yet."]);
     // Updated meanwhile: there the next time the page is shown.
     mockServer.down = null;

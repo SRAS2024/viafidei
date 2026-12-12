@@ -95,6 +95,8 @@ const inWords = (date: string) =>
     new Date(`${date}T12:00:00`),
   );
 const step = (id: string, label: string, isCompleted = false) => ({ id, label, isCompleted });
+/** What a change that got no answer is answered with. */
+const NO_ANSWER = translate("en", "error.noAnswer");
 
 let server: GoalsServer;
 let stopSync: () => void;
@@ -317,8 +319,9 @@ describe("the list", () => {
     server.down = new ApiError("server_error", 500);
     await press("load-retry");
     await settle();
-    expect(screen.getByTestId("load-problem")).toHaveTextContent(/^Something went wrong\./);
-    expect(said()).toEqual([expect.stringMatching(/^Something went wrong\./)]);
+    const words = translate("en", "error.notLoaded");
+    expect(screen.getByTestId("load-problem")).toHaveTextContent(words, { exact: false });
+    expect(said()).toEqual([words]);
     quiet();
     server.down = null;
     await press("load-retry");
@@ -392,6 +395,7 @@ describe("the list", () => {
     expect(screen.getByTestId("goals-unavailable")).toHaveTextContent(
       "Goals aren't available yet.",
     );
+    expect(said()).toEqual(["Goals aren't available yet."]);
     for (const id of ["goals-list", "goal-new", "load-problem", "goals-empty"]) {
       expect(screen.queryByTestId(id)).toBeNull();
     }
@@ -522,7 +526,7 @@ describe("a double press", () => {
     await settle(200);
     await press("goal-retry");
     await settle();
-    expect(said()).toEqual(["You're offline. Connect to the internet and try again."]);
+    expect(said()).toEqual([NO_ANSWER]);
   });
 
   it("on Remove due date does not start the goal, whose button comes up in its place", async () => {
@@ -807,7 +811,7 @@ describe("the checklist", () => {
     server.lose = 1;
     await press("step-add");
     await settle();
-    expect(said()).toEqual(["You're offline. Connect to the internet and try again."]);
+    expect(said()).toEqual([NO_ANSWER]);
     expect(screen.getByTestId("step-new")).toHaveDisplayValue("Salt");
     quiet();
     await press("goal-retry");
@@ -980,14 +984,14 @@ describe("Mark complete", () => {
     await answer("Mark complete");
     await settle();
     expect(app.getPathname()).toBe(`${LIST}/g1`);
-    expect(said()).toEqual(["You're offline. Connect to the internet and try again."]);
-    expect(screen.getByTestId("goal-failure")).toHaveTextContent(/You're offline/);
+    expect(said()).toEqual([NO_ANSWER]);
+    expect(screen.getByTestId("goal-failure")).toHaveTextContent(/^No answer came back/);
     // It failed again: said again, and the button keeps its place.
     server.down = OFFLINE;
     quiet();
     await press("goal-retry");
     await settle();
-    expect(said()).toEqual(["You're offline. Connect to the internet and try again."]);
+    expect(said()).toEqual([NO_ANSWER]);
     expect(screen.getByTestId("goal-retry")).toBeTruthy();
     server.down = null;
     await press("goal-retry");
@@ -1176,7 +1180,7 @@ describe("Archive, Restore and Delete", () => {
     server.down = OFFLINE;
     await press("goal-archive");
     await settle();
-    expect(said()).toEqual(["You're offline. Connect to the internet and try again."]);
+    expect(said()).toEqual([NO_ANSWER]);
     expect(server.goal("g1")!.status).toBe("active");
     server.down = null;
     quiet();
@@ -1497,6 +1501,26 @@ describe("New goal", () => {
     expect(useGoals.getState().drafts).toEqual({});
   });
 
+  it("in another tab when the answer comes: nothing moves there, and the form has closed when they are back", async () => {
+    const app = await openForm();
+    await type("goal-form-title", "Fast");
+    let go!: () => void;
+    server.gate = new Promise<void>((resolve) => (go = resolve));
+    await press("goal-start");
+    await press("tab-explore");
+    await settle();
+    quiet();
+    await act(async () => go());
+    await settle();
+    expect(said()).toEqual(["Goal started."]);
+    expect(screen.getByTestId("tab-explore")).toBeSelected();
+    await press("tab-profile");
+    await settle();
+    expect(app.getPathname()).toBe(`${LIST}/${server.rows[0]!.id}`);
+    expect(screen.queryByTestId("screen-goal-new")).toBeNull();
+    expect(server.rows).toHaveLength(1);
+  });
+
   it("what was typed is back when the form is opened again; Discard empties it", async () => {
     await openForm();
     await type("goal-form-title", "Fast");
@@ -1639,7 +1663,8 @@ describe("the Agreement waits", () => {
       /^To change your goals, accept the current Terms & Conditions first\./,
     );
     expect(server.goal("g1")!.status).toBe("active");
-    // Asked again: it is shown again, and never answered by nothing.
+    // Asked again: it is shown again, and never answered by nothing. The button says what opens.
+    expect(screen.getByTestId("goal-retry").props.accessibilityLabel).toBe("Terms & Conditions");
     await press("goal-retry");
     await settle();
     expect(app.getPathname()).toBe("/account/agreement");

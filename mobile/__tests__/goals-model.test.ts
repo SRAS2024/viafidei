@@ -26,8 +26,15 @@ import {
   type Goal,
 } from "@/goals/model";
 import { returnTarget, type ReturnCards } from "@/goals/ReturnCard";
-import { actionFailure, counted, dayWords, saveFailure, stepsLine, whenLine } from "@/goals/words";
-import { pluralCategory, SUPPORTED_LOCALES, translate, type Locale, type MessageKey } from "@/i18n";
+import { actionFailure, dayWords, saveFailure, stepsLine, whenLine } from "@/goals/words";
+import {
+  counted,
+  pluralCategory,
+  SUPPORTED_LOCALES,
+  translate,
+  type Locale,
+  type MessageKey,
+} from "@/i18n";
 import { deleteFailure } from "@/journal/failure";
 import { civilDate } from "@/screens/time";
 
@@ -333,8 +340,9 @@ describe("why something was not done", () => {
   });
 
   it("each is said in words that fit what was asked", () => {
+    // Offline, or the answer was lost on the way: it may have been done all the same.
     expect(en(actionFailure("offline"))).toBe(
-      "You're offline. Connect to the internet and try again.",
+      "No answer came back, so this change may not have been made. Check your connection, then try again.",
     );
     expect(en(actionFailure("agreement"))).toBe(
       "To change your goals, accept the current Terms & Conditions first.",

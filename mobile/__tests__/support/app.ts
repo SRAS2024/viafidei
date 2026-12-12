@@ -196,8 +196,5 @@ export const AGREEMENT = {
 /** Accepts the Agreement on its page. */
 export async function acceptTheAgreement(): Promise<void> {
   await fireEvent.press(await screen.findByTestId("check-agreement"));
-  // The page has one box or two, as the server's document asks.
-  const faith = screen.queryByTestId("check-faith");
-  if (faith) await fireEvent.press(faith);
   await fireEvent.press(screen.getByTestId("agreement-submit"));
 }

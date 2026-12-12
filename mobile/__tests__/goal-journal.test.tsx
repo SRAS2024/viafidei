@@ -13,6 +13,7 @@ import { resetAgreementPrompt } from "@/account/agreementPrompt";
 import { signOut } from "@/account";
 import { ApiError } from "@/api/errors";
 import { refreshGoals } from "@/goals/actions";
+import { translate } from "@/i18n";
 import { signedInForTests } from "@/onboarding/gate";
 import {
   deleteJournal,
@@ -51,7 +52,7 @@ import {
   stayedInTheApp,
   type,
 } from "./support/app";
-import { GoalsServer, OFFLINE } from "./support/goals-server";
+import { GoalsServer, OFFLINE, TOO_MANY } from "./support/goals-server";
 import { holdThePage, letGo } from "./support/nav";
 import { internet } from "./support/network";
 
@@ -439,6 +440,15 @@ describe("a save that does not work", () => {
     );
     expect(screen.getByTestId("journal-title")).toHaveDisplayValue("Day one");
     expect(server.entries).toEqual([]);
+    // Its button names what it opens; accepted there, the entry is saved.
+    expect(screen.getByTestId("journal-retry").props.accessibilityLabel).toBe("Terms & Conditions");
+    await press("journal-retry");
+    await settle();
+    expect(app.getPathname()).toBe("/account/agreement");
+    await acceptTheAgreement();
+    await settle();
+    expect(server.entries).toMatchObject([{ title: "Day one" }]);
+    expect(app.getPathname()).toBe(GOAL);
   });
 
   it("however slow the answer, Save is busy until it is there; the reader is back on it then", async () => {
@@ -486,6 +496,25 @@ describe("a save that does not work", () => {
     expect(journals().drafts).toEqual({});
   });
 
+  it("in another tab when the answer comes: nothing moves there, and the page has closed when they are back", async () => {
+    const app = await write();
+    let go!: () => void;
+    server.gate = new Promise<void>((resolve) => (go = resolve));
+    await press("journal-save");
+    await press("tab-explore");
+    await settle();
+    quiet();
+    await act(async () => go());
+    await settle();
+    expect(said()).toEqual(["Journal saved."]);
+    expect(screen.getByTestId("tab-explore")).toBeSelected();
+    await press("tab-profile");
+    await settle();
+    expect(app.getPathname()).toBe(GOAL);
+    expect(screen.queryByTestId("screen-journal-new")).toBeNull();
+    expect(server.entries).toHaveLength(1);
+  });
+
   it("Discard empties the page, and puts the reader on its heading", async () => {
     await act(async () => {
       journals().claim(ME);
@@ -529,7 +558,9 @@ describe("the journal in Saved", () => {
   it("a list that could not be read does not say that writing was not saved", async () => {
     server.down = new ApiError("server_error", 500);
     await openAt("/saved/journals");
-    expect(screen.getByTestId("load-problem")).toHaveTextContent(/^Something went wrong\./);
+    expect(screen.getByTestId("load-problem")).toHaveTextContent(
+      /^This page could not be loaded because of a problem on our side\. Nothing has been lost\./,
+    );
     server.down = null;
     server.write({ id: "j1", title: "Day one" });
     await press("load-retry");
@@ -539,25 +570,40 @@ describe("the journal in Saved", () => {
   });
 
   it.each([
-    ["offline", OFFLINE, "You're offline. Connect to the internet and try again."],
-    [
-      "a server error",
-      new ApiError("server_error", 500),
-      "Something went wrong. Please try again.",
-    ],
-  ] as const)("%s: deleting says so, not that it was not saved", async (_name, down, words) => {
-    server.write({ id: "j1", title: "Day one" });
-    await openAt("/saved/journals");
-    await press("journal-j1");
-    await settle();
-    await choose("Delete");
-    server.down = down;
-    await answer("Delete");
-    await settle();
-    expect(jest.mocked(Alert.alert).mock.lastCall).toEqual([words]);
-    expect(screen.getByRole("header", { name: "Day one" })).toBeTruthy();
-    expect(journals().entries).toHaveLength(1);
-  });
+    ["offline", OFFLINE, translate("en", "error.noAnswer")],
+    ["too many changes", TOO_MANY, translate("en", "error.tooManyChanges")],
+    ["a server error", new ApiError("server_error", 500), translate("en", "error.generic")],
+  ] as const)(
+    "%s: deleting says why on the page, not that it was not saved; Try again deletes it",
+    async (_name, down, words) => {
+      server.write({ id: "j1", title: "Day one" });
+      const app = await openAt("/saved/journals");
+      await press("journal-j1");
+      await settle();
+      await choose("Delete");
+      server.down = down;
+      quiet();
+      await answer("Delete");
+      await settle();
+      expect(said()).toEqual([words]);
+      expect(screen.getByTestId("journal-delete-failure")).toHaveTextContent(`${words}Try again`);
+      expect(screen.getByRole("header", { name: "Day one" })).toBeTruthy();
+      expect(journals().entries).toHaveLength(1);
+      // The same again is said again, and the button keeps its place.
+      quiet();
+      await press("journal-delete-retry");
+      await settle();
+      expect(said()).toEqual([words]);
+      expect(landedOn()).toBeUndefined();
+      server.down = null;
+      quiet();
+      await press("journal-delete-retry");
+      await settle();
+      expect(app.getPathname()).toBe("/saved/journals");
+      expect(said()).toEqual(["Journal deleted."]);
+      expect(server.entries).toEqual([]);
+    },
+  );
 
   it.each([
     ["has gone", "gone"],

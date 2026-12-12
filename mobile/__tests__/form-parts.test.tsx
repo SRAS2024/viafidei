@@ -283,12 +283,23 @@ describe("a page that could not be read", () => {
     answers = [{ ok: false, failure: "server" }];
     await show(<Page saved={false} here={false} />);
     await settle();
-    expect(screen.getByTestId("load-problem")).toHaveTextContent(/^Something went wrong\./);
+    expect(screen.getByTestId("load-problem")).toHaveTextContent(
+      /^This page could not be loaded because of a problem on our side\. Nothing has been lost\./,
+    );
     heard = [];
     await fireEvent.press(screen.getByTestId("load-retry"));
     await settle();
     expect(screen.queryByTestId("load-problem")).toBeNull();
     expect(heard).toEqual(["focus:screen-title"]);
+  });
+
+  it("a server in trouble, with a copy on the phone: it says whose copy is shown", async () => {
+    answers = [{ ok: false, failure: "server" }];
+    await show(<Page saved here />);
+    await settle();
+    expect(screen.getByTestId("load-problem")).toHaveTextContent(
+      /^This page could not be updated because of a problem on our side\. Showing what was saved on this device\./,
+    );
   });
 
   it("is known to be gone only once the server has said so, or when it was here until now", async () => {

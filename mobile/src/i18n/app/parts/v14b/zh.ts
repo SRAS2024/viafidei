@@ -35,7 +35,6 @@ export const v14bzh: V14BDict = {
   "goals.removeDue": "移除截止日期",
   "goals.dueRemoved": "已移除截止日期。",
   "goals.titleRequired": "请添加标题以保存这个目标。",
-  "goals.tooLong": "此内容有 {count} 个字符，上限为 {max} 个。请缩短后重试。",
   "goals.restore": "恢复",
   "goals.completeTitle": "将目标“{title}”标为完成？",
   "goals.completeBody": "它将移到“已完成”，并成为一个里程碑。此操作无法撤销。",
@@ -47,9 +46,7 @@ export const v14bzh: V14BDict = {
   "goals.archivedSaid": "目标已归档。它在“目标”页面的“已归档”中。",
   "goals.restored": "目标已恢复，重新进行中。",
   "goals.deleted": "目标已删除。",
-  "goals.failed.rateLimited": "短时间内更改过多。请等待一分钟后重试。",
   "goals.failed.completed": "这个目标已经完成，因此无法再更改。",
   "goals.failed.agreement": "如要更改目标，请先接受当前的条款和条件。",
-  "agreement.notSaved": "此内容尚未保存。请接受当前的条款和条件以保存。您写的内容仍在此处。",
   "journals.savedWithoutGoal": "日记已保存。它的目标已不在这里。",
 };

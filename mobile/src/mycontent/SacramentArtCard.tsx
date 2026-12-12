@@ -1,7 +1,7 @@
-import { Alert, Image, View, type AccessibilityActionEvent } from "react-native";
+import { Image, View, type AccessibilityActionEvent } from "react-native";
 
 import { useReduceMotion, useScreenReaderOn } from "@/a11y";
-import { Focusable, pressedLook, Text, useCardFrame } from "@/components";
+import { askFirst, Focusable, pressedLook, Text, useCardFrame } from "@/components";
 import { useT } from "@/i18n";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
@@ -41,10 +41,12 @@ export function SacramentArtCard({ sacrament, f }: { sacrament: SacramentKey; f:
     removed(t("favorites.removed", { title: name }));
   };
   const confirm = () =>
-    Alert.alert(t("site:profile.saved.removeTitle"), t("site:profile.saved.removeBody", { name }), [
-      { text: t("site:common.cancel"), style: "cancel" },
-      { text: t("site:profile.saved.remove"), style: "destructive", onPress: remove },
-    ]);
+    askFirst(t, {
+      title: t("site:profile.saved.removeTitle"),
+      body: t("site:profile.saved.removeBody", { name }),
+      yes: t("site:profile.saved.remove"),
+      onYes: remove,
+    });
   const onAction = (e: AccessibilityActionEvent) => {
     if (e.nativeEvent.actionName === "remove") confirm();
     else if (e.nativeEvent.actionName === "activate") open();

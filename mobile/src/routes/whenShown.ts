@@ -29,6 +29,31 @@ export function useWhenShown(load?: () => unknown): RefObject<boolean> {
 }
 
 /**
+ * For a form, which closes once its words are saved. `close` runs what it is given at once while
+ * the page is the one shown, and else as soon as it is shown again: the member may be in another
+ * tab by the time the answer comes, where nothing moves, and does not find a form that is
+ * finished with when they are back.
+ */
+export function useClosing(): { shown: RefObject<boolean>; close: (run: () => void) => void } {
+  const waiting = useRef<(() => void) | null>(null);
+  const shown = useWhenShown(
+    useCallback(() => {
+      const run = waiting.current;
+      waiting.current = null;
+      run?.();
+    }, []),
+  );
+  const close = useCallback(
+    (run: () => void) => {
+      if (shown.current) run();
+      else waiting.current = run;
+    },
+    [shown],
+  );
+  return { shown, close };
+}
+
+/**
  * While the page is shown and `waiting` for the internet (something could not be had, or sent),
  * `run` runs as soon as it is back: nobody has to press Try again for it.
  */

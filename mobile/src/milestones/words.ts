@@ -1,32 +1,32 @@
 import type { MilestoneFailure } from "@/api/milestones";
-import { pluralCategory, type MessageKey, type Translate } from "@/i18n";
+import { counted, type MessageKey, type Translate } from "@/i18n";
 
 /** What was being done: recording a preset, removing a milestone, saving the member's words. */
 export type MilestoneWrite = "record" | "remove" | "save";
 
 const FAILURE_WORDS: Record<MilestoneWrite, Record<MilestoneFailure, MessageKey>> = {
   record: {
-    offline: "milestones.noAnswer",
-    rate_limited: "milestones.rateLimited",
+    offline: "error.noAnswer",
+    rate_limited: "error.tooManyChanges",
     agreement: "milestones.held",
     unavailable: "milestones.unavailable",
     invalid: "milestones.recordFailed",
     server: "milestones.recordFailed",
   },
   remove: {
-    offline: "milestones.noAnswer",
-    rate_limited: "milestones.rateLimited",
+    offline: "error.noAnswer",
+    rate_limited: "error.tooManyChanges",
     // Removing never waits for the Agreement.
     agreement: "site:profile.milestones.removeFailed",
     unavailable: "milestones.unavailable",
     invalid: "site:profile.milestones.removeFailed",
     server: "site:profile.milestones.removeFailed",
   },
-  // Each of these says that what was written is still there.
+  // Each of these says that what was written is still there, as a goal's and a journal's do.
   save: {
-    offline: "milestones.form.noAnswer",
+    offline: "site:profile.journal.saveFailed",
     rate_limited: "site:profile.journal.rateLimited",
-    agreement: "milestones.form.held",
+    agreement: "agreement.notSaved",
     unavailable: "milestones.unavailable",
     invalid: "site:profile.journal.serverFailed",
     server: "site:profile.journal.serverFailed",
@@ -40,6 +40,5 @@ export function failureKey(write: MilestoneWrite, failure: MilestoneFailure): Me
 
 /** Pure and tested: how many are recorded, in the reader's plural ("None recorded yet."). */
 export function countWords(t: Translate, count: number): string {
-  if (count === 0) return t("milestones.none");
-  return t(`milestones.count.${pluralCategory(t.locale, count)}`, { count });
+  return count === 0 ? t("milestones.none") : counted(t, "milestones.count", count);
 }

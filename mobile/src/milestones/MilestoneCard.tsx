@@ -1,8 +1,7 @@
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 
 import type { MilestoneFailure } from "@/api/milestones";
-import { Notice } from "@/components/Notice";
-import { haptics } from "@/feedback/haptics";
+import { askFirst, FailureNotice } from "@/components";
 import { useT } from "@/i18n";
 import { CardFoot, DangerLink, EntryCard } from "@/mycontent/EntryCard";
 import { useRemovableCard } from "@/mycontent/removal";
@@ -32,18 +31,15 @@ export function MilestoneCard({
   const name = milestoneName(milestone, t);
   const remove = t("site:profile.milestones.delete");
   const testID = `milestone-${milestone.id}`;
+  const go = () => onRemove(milestone, removed);
   const ask = () => {
-    haptics.warning();
     const question = t("site:profile.milestones.deleteBody", { name });
-    Alert.alert(
-      t("site:profile.milestones.deleteTitle"),
-      milestone.goalId ? `${question}\n\n${t("milestones.goalStays")}` : question,
-      [
-        { text: t("site:common.cancel"), style: "cancel" },
-        { text: remove, style: "destructive", onPress: () => onRemove(milestone, removed) },
-      ],
-      { cancelable: true },
-    );
+    askFirst(t, {
+      title: t("site:profile.milestones.deleteTitle"),
+      body: milestone.goalId ? `${question}\n\n${t("milestones.goalStays")}` : question,
+      yes: remove,
+      onYes: go,
+    });
   };
   return (
     <View style={{ paddingHorizontal: space.gutter, gap: space.tight }}>
@@ -70,7 +66,13 @@ export function MilestoneCard({
         }
       />
       {failure ? (
-        <Notice testID={`${testID}-failure`} tone="error" text={t(failureKey("remove", failure))} />
+        <FailureNotice
+          testID={testID}
+          failure={failure}
+          text={t(failureKey("remove", failure))}
+          busy={removing}
+          again={go}
+        />
       ) : null}
     </View>
   );

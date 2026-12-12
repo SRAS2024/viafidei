@@ -1,9 +1,8 @@
 import { useMemo } from "react";
-import { Alert } from "react-native";
 
 import { announce } from "@/a11y";
 import { promptAgreement } from "@/account/agreementPrompt";
-import { Box, BoxRow } from "@/components";
+import { askFirst, Box, BoxRow } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useLocale, useT } from "@/i18n";
 import { celebrationWords } from "@/screens/dayWords";
@@ -50,17 +49,14 @@ export function SaveReadingsBox({
       if (useAccount.getState().agreementRequired) promptAgreement("favorite");
       return;
     }
-    Alert.alert(t("savedReadings.removeAsk"), undefined, [
-      { text: t("site:save.cancel"), style: "cancel" },
-      {
-        text: t("site:save.remove"),
-        style: "destructive",
-        onPress: () => {
-          remove(ref);
-          announce(t("savedReadings.removed", { title: said }));
-        },
+    askFirst(t, {
+      title: t("savedReadings.removeAsk"),
+      yes: t("site:save.remove"),
+      onYes: () => {
+        remove(ref);
+        announce(t("savedReadings.removed", { title: said }));
       },
-    ]);
+    });
   };
   return (
     <BoxRow>
