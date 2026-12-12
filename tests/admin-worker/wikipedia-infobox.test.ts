@@ -224,6 +224,27 @@ describe("a patronage list keeps its items apart", () => {
     ]);
   });
 
+  it("never divides what stands in a bracket, whichever way the list is separated", () => {
+    // Saint Mary of Egypt's.
+    expect(
+      patronage(
+        "[[Chastity]] (warfare against the flesh, deliverance from carnal passions), demons (deliverance from), fever",
+      ),
+    ).toEqual([
+      "Chastity (warfare against the flesh, deliverance from carnal passions)",
+      "demons (deliverance from)",
+      "fever",
+    ]);
+    expect(patronage("chastity (the flesh; the passions); Adjuntas, Puerto Rico")).toEqual([
+      "chastity (the flesh; the passions)",
+      "Adjuntas, Puerto Rico",
+    ]);
+    // A remark that makes a patronage too long to keep goes, and the patronage stays.
+    const remark =
+      "as the shepherds of the whole Greek countryside called him for centuries, and do";
+    expect(patronage(`shepherds (${remark}), fever`)).toEqual(["shepherds", "fever"]);
+  });
+
   it("splits a semicolon list only at its semicolons", () => {
     // Saint Willibrord's: the last item is one place, not "Netherlands" a second time.
     expect(

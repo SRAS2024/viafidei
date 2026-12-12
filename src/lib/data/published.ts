@@ -13,6 +13,7 @@ import type { ChecklistContentType } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/db/client";
+import { withoutCutBracket } from "@/lib/content-shared/brackets";
 import { generateContentSubtitle } from "@/lib/content-shared/content-subtitle";
 import {
   OLD_TESTAMENT_BEFORE_YEAR,
@@ -80,11 +81,22 @@ function readerTitle(row: { contentType: ChecklistContentType; title: string }):
   return row.contentType === "PARISH" ? parishDisplayName(row.title) : row.title;
 }
 
+/**
+ * The line kept with an entry, as it is read. One derived while a saint's patronages were still
+ * cut inside their brackets ("patron of Chastity (warfare against the flesh · Feast April 1")
+ * loses the half bracket here; the worker derives the line again in its own time.
+ */
+function storedLine(subtitle: string): string {
+  if (withoutCutBracket(subtitle) === subtitle) return subtitle;
+  return subtitle.split(" · ").map(withoutCutBracket).filter(Boolean).join(" · ");
+}
+
 function deserialize(
   row: Awaited<ReturnType<typeof prisma.publishedContent.findFirst>>,
 ): PublishedItem | null {
   if (!row) return null;
   const payload = (row.payload ?? {}) as Record<string, unknown>;
+  const { subtitle } = row as { subtitle?: string | null };
   return {
     id: row.id,
     checklistItemId: row.checklistItemId,
@@ -92,13 +104,14 @@ function deserialize(
     slug: row.slug,
     title: readerTitle(row),
     subtitle:
-      (row as { subtitle?: string | null }).subtitle ??
-      generateContentSubtitle({
-        contentType: row.contentType,
-        contentSubtype: (payload.contentSubtype as string | null) ?? null,
-        title: row.title,
-        fields: payload,
-      }),
+      subtitle != null
+        ? storedLine(subtitle)
+        : generateContentSubtitle({
+            contentType: row.contentType,
+            contentSubtype: (payload.contentSubtype as string | null) ?? null,
+            title: row.title,
+            fields: payload,
+          }),
     payload,
     authorityLevel: row.authorityLevel,
     version: row.version,
@@ -417,7 +430,7 @@ function projectedSubtitle(row: {
   subtitle: string | null;
   subtype: string | null;
 }): string {
-  if (row.subtitle && row.subtitle.trim()) return row.subtitle.trim();
+  if (row.subtitle && row.subtitle.trim()) return storedLine(row.subtitle.trim());
   return generateContentSubtitle({
     contentType: row.contentType,
     contentSubtype: row.subtype,

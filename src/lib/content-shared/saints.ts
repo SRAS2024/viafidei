@@ -13,6 +13,8 @@
 
 import type { Translator } from "@/lib/i18n/translator";
 
+import { splitOutsideBrackets, wholePhrases } from "./brackets";
+
 /**
  * The head of the saint list, by slug, most prominent first. Everyone named here
  * leads the list in this order; every other saint follows by year.
@@ -972,14 +974,16 @@ const TITLE_ENTRY = /^(?:the\s+)?(?:guardian|apostle|prince|queen|king|mother|fa
  * label already says "Patron of", so a stored "Patron saint of" or "Patroness of" does
  * not repeat it, on any entry, nor does the name of the saint ("Epipodius is the patron
  * saint of bachelors"). A stored run of several ("Convulsions; epilepsy") is split at its
- * semicolons. A title, a note that none is recorded and the heading "Patronage list" are
+ * semicolons. Where the source's list was cut inside a bracket (Mary of Egypt's "Chastity
+ * (warfare against the flesh", then "deliverance from carnal passions)"), the parts are one
+ * phrase again. A title, a note that none is recorded and the heading "Patronage list" are
  * not patronages, and a place named twice (Willibrord's "Netherlands", then
  * "Archdiocese of Utrecht, Netherlands" split at its comma) is named once.
  */
 export function saintPatronageList(patronages: readonly string[]): string[] {
   const seen = new Set<string>();
   const phrases: string[] = [];
-  for (const entry of patronages.flatMap((p) => p.split(";"))) {
+  for (const entry of wholePhrases(patronages.flatMap((p) => splitOutsideBrackets(p, /;/)))) {
     const phrase = entry
       .trim()
       .replace(/^\p{Lu}[\p{L}' -]* is (?=(?:the |a )?patron|invoked)/u, "")
