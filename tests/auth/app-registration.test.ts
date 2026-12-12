@@ -67,8 +67,8 @@ describe("the apps' own limits", () => {
   // carrier's shared address or one good day must not be refused.
   it("leave room for a parish on one Wi-Fi and for a good day", () => {
     expect(RATE_POLICIES.appRegister).toEqual({ windowMs: HOUR, max: 60 });
-    expect(RATE_POLICIES.appRegisterDaily).toEqual({ windowMs: DAY, max: 100 });
-    expect(RATE_POLICIES.appRegisterSiteDaily).toEqual({ windowMs: DAY, max: 3000 });
+    expect(RATE_POLICIES.appRegisterDaily).toEqual({ windowMs: DAY, max: 300 });
+    expect(RATE_POLICIES.appRegisterSiteDaily).toEqual({ windowMs: DAY, max: 20_000 });
     // The emails to addresses nobody has confirmed are what is held.
     expect(RATE_POLICIES.appWelcomeDaily).toEqual({ windowMs: DAY, max: 60 });
     expect(RATE_POLICIES.appWelcomeSiteDaily).toEqual({ windowMs: DAY, max: 300 });
@@ -76,7 +76,7 @@ describe("the apps' own limits", () => {
     // A note is asked for whenever the page opens, and a phone that is refused one says that it
     // is offline (the apps before 1.4): all of the day's people may open the page three times
     // within one hour.
-    expect(RATE_POLICIES.appRegistrationToken).toEqual({ windowMs: HOUR, max: 300 });
+    expect(RATE_POLICIES.appRegistrationToken).toEqual({ windowMs: HOUR, max: 900 });
     expect(RATE_POLICIES.appRegistrationToken.max).toBe(3 * RATE_POLICIES.appRegisterDaily.max);
   });
 

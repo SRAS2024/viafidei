@@ -167,16 +167,16 @@ describe("openVerificationLink", () => {
     expect(consumeEmailVerificationToken).toHaveBeenCalledWith(token);
   });
 
-  // A hundred people may sign up behind one address in a day, all of them in one hour (design
-  // D11 of 1.4); at thirty links an hour most of them were told to wait when they opened
-  // theirs.
+  // Three hundred people may sign up behind one address in a day, all of them in one hour
+  // (design D11 of 1.4); at thirty links an hour most of them were told to wait when they
+  // opened theirs.
   it("has room for everybody who can sign up there in one day, twice over", () => {
     const { appRegisterDaily, emailVerificationLink, emailCodeNetwork } = RATE_POLICIES;
-    expect(emailVerificationLink).toEqual({ windowMs: 60 * 60_000, max: 200 });
+    expect(emailVerificationLink).toEqual({ windowMs: 60 * 60_000, max: 600 });
     expect(emailVerificationLink.max).toBeGreaterThanOrEqual(2 * appRegisterDaily.max);
     // The other way to verify, the code: each may mistype it once and enter it again within
     // the same quarter-hour. At sixty, a hall where each did so had room for thirty.
-    expect(emailCodeNetwork).toEqual({ windowMs: 15 * 60_000, max: 200 });
+    expect(emailCodeNetwork).toEqual({ windowMs: 15 * 60_000, max: 600 });
     expect(emailCodeNetwork.max).toBeGreaterThanOrEqual(2 * appRegisterDaily.max);
   });
 

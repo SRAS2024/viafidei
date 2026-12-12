@@ -293,7 +293,11 @@ describe("the apps' sign-up on one connection (real DB)", () => {
     expect(laterBodies.every((body) => body.verificationEmailSent === false)).toBe(true);
     expect(await count(`app-register:${hall}`)).toBe(0);
 
-    // The day's hundred are made. The next door is not held by it.
+    // Not the hundred and first either, nor anybody until the day's three hundred are made.
+    // The next door is not held by it.
+    expect((await signUp(hall)).status).toBe(201);
+    expect(await count(`app-register-day:${hall}`)).toBe(101);
+    await fill(`app-register-day:${hall}`, "appRegisterDaily", 300);
     const next = await signUp(hall);
     expect(next.status).toBe(429);
     expect((await next.json()).error.reason).toBe("daily_limit");
@@ -367,28 +371,28 @@ describe("the apps' sign-up on one connection (real DB)", () => {
 
   it("gives the last place of the connection's day to one of two that cross", async () => {
     const home = connection();
-    await fill(`app-register-day:${home}`, "appRegisterDaily", 99);
+    await fill(`app-register-day:${home}`, "appRegisterDaily", 299);
     const answers = await Promise.all([signUp(home), signUp(home)]);
     expect(answers.map((res) => res.status).sort()).toEqual([201, 429]);
     const refused = answers.find((res) => res.status === 429)!;
     expect((await refused.json()).error.reason).toBe("daily_limit");
     expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(23 * 3600);
     expect(await people()).toBe(1);
-    expect(await count(`app-register-day:${home}`)).toBe(100);
+    expect(await count(`app-register-day:${home}`)).toBe(300);
     expect(await count("app-register-site-day")).toBe(1);
     // Pressing on and on changes nothing for anybody.
     await inWaves(10, 5, () => signUp(home));
-    expect(await count(`app-register-day:${home}`)).toBe(100);
+    expect(await count(`app-register-day:${home}`)).toBe(300);
     expect(await count("app-register-site-day")).toBe(1);
   });
 
   it("gives the last place of the apps' day to one of two that cross", async () => {
-    await fill("app-register-site-day", "appRegisterSiteDaily", 2999);
+    await fill("app-register-site-day", "appRegisterSiteDaily", 19_999);
     const [a, b] = [connection(), connection()];
     const answers = await Promise.all([signUp(a), signUp(b)]);
     expect(answers.map((res) => res.status).sort()).toEqual([201, 429]);
     expect(await people()).toBe(1);
-    expect(await count("app-register-site-day")).toBe(3000);
+    expect(await count("app-register-site-day")).toBe(20_000);
     // The refused one's connection has its place back.
     expect((await count(`app-register-day:${a}`)) + (await count(`app-register-day:${b}`))).toBe(1);
   });
@@ -512,7 +516,7 @@ describe("the emails new accounts send by themselves (real DB)", () => {
 });
 
 describe("verifying from the Wi-Fi where everybody signed up (real DB)", () => {
-  /** The day's hundred of one connection: sixty have their email by itself, forty by Resend. */
+  /** A hundred people on one connection: sixty have their email by itself, forty by Resend. */
   async function hundredMembers(hall: string) {
     stage.quickHash = true;
     const answers = await inWaves(100, 20, () => signUp(hall));

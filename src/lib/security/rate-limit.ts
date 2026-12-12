@@ -62,10 +62,14 @@ export const RATE_POLICIES = {
   // it opens and again after a refusal: room for three for each of the day's accounts. A note
   // is worth nothing to a script without a try, so this only bounds the load, and it must
   // never be what stops a person: refused one, the apps before 1.4 say the phone is offline.
-  appRegistrationToken: { windowMs: 60 * 60_000, max: 300 },
-  // Accounts a day: from one connection, and in the apps together.
-  appRegisterDaily: { windowMs: 24 * 60 * 60_000, max: 100 },
-  appRegisterSiteDaily: { windowMs: 24 * 60 * 60_000, max: 3_000 },
+  appRegistrationToken: { windowMs: 60 * 60_000, max: 900 },
+  // Accounts a day: from one connection, and in the apps together. A refusal here sends away
+  // somebody who wants to pray, on the app's best days: a Sunday when every Mass hears of it,
+  // a school, a conference, a post that many share. An account by itself costs next to
+  // nothing (its email is held below), so these only keep a script from running for days
+  // unseen, and the administrator hears of the day long before (`newAccountsAlarm`).
+  appRegisterDaily: { windowMs: 24 * 60 * 60_000, max: 300 },
+  appRegisterSiteDaily: { windowMs: 24 * 60 * 60_000, max: 20_000 },
   // What a bot would want from the apps' sign-up is the email it sends to a stranger, so
   // that is what is held tightly: the emails a new account sends by itself, a day, from one
   // connection and from the apps together. Past these the account is made all the same,
@@ -130,7 +134,7 @@ export const RATE_POLICIES = {
   // apps' POST /api/v1/auth/verify-email-link. A link carries 256 random bits, so this
   // only bounds the load; room for everybody who can sign up behind one address
   // (`appRegisterDaily`) to open theirs from there too, twice over, within the hour.
-  emailVerificationLink: { windowMs: 60 * 60_000, max: 200 },
+  emailVerificationLink: { windowMs: 60 * 60_000, max: 600 },
   // Tries at the six-digit code sent with the link (src/lib/auth/email-code.ts), per account
   // from the website and the apps together: a quarter-hour's and a day's. Only real tries
   // count here (six digits, with a live code to compare them with), each taken before the
@@ -141,7 +145,7 @@ export const RATE_POLICIES = {
   // code's five tries and by the account's two limits above; this bounds the load, with room
   // for everybody who can sign up behind one address (`appRegisterDaily`) to mistype the code
   // once and enter it again within the same quarter-hour, as people in one hall do.
-  emailCodeNetwork: { windowMs: 15 * 60_000, max: 200 },
+  emailCodeNetwork: { windowMs: 15 * 60_000, max: 600 },
   adminLogin: { windowMs: 15 * 60_000, max: 10 },
   userWrite: { windowMs: 60_000, max: 30 },
   savedItem: { windowMs: 60_000, max: 60 },

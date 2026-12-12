@@ -212,9 +212,10 @@ describe("many people on one connection", () => {
     expect(table.count(TRY)).toBe(60);
   });
 
-  it("makes a hundred in a day, then says when the day is over", async () => {
-    const hundred = RATE_POLICIES.appRegisterDaily.max;
-    const table = rateLimitTable(prismaMock, { [DAY]: hundred - 1 }, { [DAY]: 18_000_000 });
+  it("makes three hundred in a day, then says when the day is over", async () => {
+    const day = RATE_POLICIES.appRegisterDaily.max;
+    expect(day).toBe(300);
+    const table = rateLimitTable(prismaMock, { [DAY]: day - 1 }, { [DAY]: 18_000_000 });
     expect((await post(body())).status).toBe(201);
     const refused = await post(body());
     expect(refused.status).toBe(429);
@@ -230,7 +231,7 @@ describe("many people on one connection", () => {
     });
     // The refused one took nothing of the apps' day, and left its connection's full, no more.
     expect(table.count(SITE_DAY)).toBe(1);
-    expect(table.count(DAY)).toBe(hundred);
+    expect(table.count(DAY)).toBe(day);
     expect(findUserByEmail).toHaveBeenCalledTimes(2);
   });
 
@@ -239,10 +240,13 @@ describe("many people on one connection", () => {
   // who each opened the page twice had used them up.
   it("gives out three notes for each of the day's accounts, and says in the log when they end", async () => {
     const table = rateLimitTable(prismaMock);
-    for (let n = 1; n <= 300; n += 1) expect((await askForNote()).status, `note ${n}`).toBe(201);
+    const notes = 3 * RATE_POLICIES.appRegisterDaily.max;
+    for (let n = 1; n <= notes; n += 1) {
+      expect((await askForNote()).status, `note ${n}`).toBe(201);
+    }
     expect(line("auth.app_register.refused")).toBeUndefined();
     expect((await askForNote()).status).toBe(429);
-    expect(table.count(`app-register-token:${IP}`)).toBe(301);
+    expect(table.count(`app-register-token:${IP}`)).toBe(notes + 1);
     expect(line("auth.app_register.refused")).toMatchObject({
       level: "warn",
       reason: "ip_hourly_notes",
@@ -251,9 +255,9 @@ describe("many people on one connection", () => {
 });
 
 describe("the apps' whole day", () => {
-  it("has room for three thousand accounts; past it the connection keeps its own places", async () => {
+  it("has room for twenty thousand accounts; past it the connection keeps its own places", async () => {
     const all = RATE_POLICIES.appRegisterSiteDaily.max;
-    expect(all).toBe(3000);
+    expect(all).toBe(20_000);
     const table = rateLimitTable(prismaMock, { [SITE_DAY]: all - 1 }, { [SITE_DAY]: 7_200_000 });
     expect((await post(body())).status).toBe(201);
     const refused = await post(body());
