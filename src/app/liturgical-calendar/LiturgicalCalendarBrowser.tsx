@@ -35,7 +35,9 @@ import type { FrameDay } from "@/lib/content-shared/calendar/frame";
 import { calendarNoteKey } from "@/lib/content-shared/calendar/names";
 import { frameOf, paschaOf, resolveCalendarSpec } from "@/lib/content-shared/calendar/registry";
 import { prefersEveningMass } from "@/lib/content-shared/mass-default";
+import type { Locale } from "@/lib/i18n/locales";
 import { weekdayAndDay } from "@/lib/i18n/months";
+import { colon } from "@/lib/i18n/typography";
 
 import { CalendarPanelSkeleton } from "./CalendarPanelSkeleton";
 import { saveCalendarChoice, type ChoiceOutcome } from "./save-choice";
@@ -549,7 +551,13 @@ export function LiturgicalCalendarBrowser({
           </p>
         ) : null}
         {other ? (
-          <OtherChurchDay label={churchLabel} dateLine={dateLine} info={other} strings={strings} />
+          <OtherChurchDay
+            label={churchLabel}
+            dateLine={dateLine}
+            info={other}
+            strings={strings}
+            locale={locale}
+          />
         ) : (
           <>
             <div className="vf-calendar-season">
@@ -713,11 +721,13 @@ function OtherChurchDay({
   dateLine,
   info,
   strings,
+  locale,
 }: {
   label: string;
   dateLine: string;
   info: ReturnType<typeof otherChurchInfo>;
   strings: CalendarStrings;
+  locale: string;
 }) {
   const { spec, pascha, frame, message, paschaLabel, paschaLine } = info;
   const day = frame?.day ?? null;
@@ -767,7 +777,7 @@ function OtherChurchDay({
       <p className="vf-panel-text vf-calendar-church-note">{message}</p>
       {frame ? (
         <p className="vf-fineprint vf-calendar-note">
-          {strings.frame.checked}:{" "}
+          {`${strings.frame.checked}${colon(locale as Locale)}`}
           <a href={frame.source.url} rel="noopener" lang="en">
             {frame.source.publisher}, {frame.source.title}
           </a>
@@ -778,7 +788,7 @@ function OtherChurchDay({
           <FactList items={[{ label: paschaLabel, value: paschaLine }]} />
           {pascha.source && pascha.source.publisher !== frame?.source.publisher ? (
             <p className="vf-fineprint vf-calendar-note">
-              {strings.paschaSource}:{" "}
+              {`${strings.paschaSource}${colon(locale as Locale)}`}
               <a href={pascha.source.url} rel="noopener">
                 {pascha.source.publisher}, {pascha.source.title}
               </a>

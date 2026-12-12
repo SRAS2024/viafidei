@@ -21,6 +21,16 @@ describe("the line kept with an entry, on a page", () => {
     expect(shownLine("")).toBe("");
   });
 
+  it("has the colon of the language it is in", () => {
+    expect(shownLine("Docteur de l’Église — Docteur angélique", "fr")).toBe(
+      "Docteur de l’Église\u00a0: Docteur angélique",
+    );
+    expect(shownLine("教会圣师 — 天使博士", "zh")).toBe("教会圣师：天使博士");
+    expect(shownLine("Doktor Kościoła — Doktor Anielski", "pl")).toBe(
+      "Doktor Kościoła: Doktor Anielski",
+    );
+  });
+
   it("has no long dash for any entry of the library", () => {
     const stored = ALL_CURATED_ENTRIES.map((entry) =>
       generateContentSubtitle({
@@ -30,7 +40,7 @@ describe("the line kept with an entry, on a page", () => {
       }),
     );
     expect(stored.filter((line) => line.includes("—")).length).toBeGreaterThan(30);
-    expect(stored.map(shownLine).filter((line) => line.includes("—"))).toEqual([]);
+    expect(stored.map((line) => shownLine(line)).filter((line) => line.includes("—"))).toEqual([]);
   });
 
   it("is the preview of a shared link where the entry has no summary", () => {

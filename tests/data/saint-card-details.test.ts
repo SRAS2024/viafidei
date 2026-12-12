@@ -110,4 +110,19 @@ describe("saintCardDetailLines", () => {
     expect(saintCardDetailLines({ patronages: [], feast: null }, t)).toEqual([]);
     expect(saintCardDetailLines(undefined, t)).toEqual([]);
   });
+
+  it("has the same colon in both lines, the one of the page's language", () => {
+    const details = { patronages: ["Ireland"], feast: "March 17" };
+    const colons = (locale: "en" | "fr" | "zh" | "de") =>
+      saintCardDetailLines(details, createTranslator(locale)).map(
+        (line) => /\s*[:：]\s*/u.exec(line)?.[0] ?? null,
+      );
+    // English says "Patron of Ireland", without one.
+    expect(colons("en")).toEqual([null, ": "]);
+    expect(colons("fr")).toEqual(["\u00a0: ", "\u00a0: "]);
+    expect(colons("zh")).toEqual([null, "："]);
+    expect(saintCardDetailLines(details, createTranslator("fr"))[1]).toBe(
+      "Fête\u00a0: March\u00a017",
+    );
+  });
 });

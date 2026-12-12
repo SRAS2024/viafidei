@@ -12,6 +12,7 @@
  */
 
 import type { Translator } from "@/lib/i18n/translator";
+import { colon } from "@/lib/i18n/typography";
 
 /**
  * The head of the saint list, by slug, most prominent first. Everyone named here
@@ -1051,6 +1052,8 @@ export function saintCardDetailLines(
   const patronage = saintPatronage(details.patronages);
   if (patronage) lines.push(patronageLine(patronage, t));
   // A date keeps its month and day on one line, however narrow the card.
-  if (details.feast) lines.push(`${t("saints.feastDay")}: ${keepDateTogether(details.feast)}`);
+  if (details.feast) {
+    lines.push(`${t("saints.feastDay")}${colon(t.locale)}${keepDateTogether(details.feast)}`);
+  }
   return lines;
 }

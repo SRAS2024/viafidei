@@ -78,6 +78,15 @@ export function typeset(locale: Locale, text: string): string {
   }
 }
 
+/**
+ * The colon between a name and what it names, where a page joins the two ("Feast day: June 29",
+ * « Fête : 29 juin »).
+ */
+export function colon(locale: Locale | undefined): string {
+  if (locale === "fr") return `${NO_BREAK}: `;
+  return locale === "zh" ? FULL_WIDTH[":"]! : ": ";
+}
+
 /** Every text of a dictionary set that way, by its key. */
 export function typesetAll<Key extends string>(
   locale: Locale,

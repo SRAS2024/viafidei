@@ -20,7 +20,7 @@ import { describe, expect, it } from "vitest";
 import { translateEmail } from "@/lib/email/translations";
 import { DICTIONARIES } from "@/lib/i18n/dictionaries";
 import { SUPPORTED_LOCALES, type Locale } from "@/lib/i18n/locales";
-import { typeset } from "@/lib/i18n/typography";
+import { colon, typeset } from "@/lib/i18n/typography";
 
 type Text = readonly [where: string, text: string];
 
@@ -194,6 +194,9 @@ describe("each language's own marks", () => {
     expect(typeset("zh", "保存,然后返回")).toBe("保存，然后返回");
     expect(typeset("de", "{n} km in 5 min")).toBe("{n} km in 5 min");
     expect(typeset("en", "Don't worry: {name} says “yes”")).toBe("Don't worry: {name} says “yes”");
+    // Where a page sets the colon itself, it is the one the words have.
+    for (const locale of SUPPORTED_LOCALES)
+      expect(`${locale}: ${typeset(locale, "字: 字")}`).toBe(`${locale}: 字${colon(locale)}字`);
     // A text that is set already is left as it is.
     for (const locale of SUPPORTED_LOCALES) {
       for (const [where, text] of textsOf(locale)) {

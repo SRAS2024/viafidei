@@ -483,7 +483,7 @@ export function PublishedDetail({
         </h1>
         {showSubtitle && shown.subtitle ? (
           <p className="vf-detail-subtitle" lang={englishIf(shown.subtitle, item.subtitle)}>
-            {shownLine(shown.subtitle)}
+            {shownLine(shown.subtitle, englishIf(shown.subtitle, item.subtitle) ? "en" : locale)}
           </p>
         ) : null}
         {/* The labels are the reader's; the values are the record's English, unless one

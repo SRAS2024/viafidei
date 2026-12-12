@@ -629,6 +629,9 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
     expect(
       screen.getByRole("link", { name: /Church calendar of the UGCC for 2026/ }),
     ).toHaveAttribute("href", expect.stringContaining("ugcc.ua"));
+    expect(
+      screen.getByRole("link", { name: /Church calendar of the UGCC for 2026/ }).parentElement,
+    ).toHaveTextContent(/^Checked against: /);
     expect(dayStatus()).toHaveTextContent(/Fasting season: The Nativity Fast/);
     // In the live region too, the English names are marked so.
     expect(within(dayStatus() as HTMLElement).getByText("The Nativity Fast")).toHaveAttribute(
@@ -644,6 +647,25 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
     expect(items[0]).toMatch(/^Pascha: The Resurrection/);
     expect(items[0]).toMatch(/Great feast/);
     expect(screen.queryByText("Tone of the week")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["fr", "\u00a0: "],
+    ["zh", "："],
+    ["es", ": "],
+  ])("sets the colon before a source as the page's language does: %s", (locale, colon) => {
+    render(
+      <LiturgicalCalendarBrowser
+        churches={RITES}
+        initialChurch="ukrainian"
+        initialCountry="UA"
+        locale={locale}
+        loadingLabel="Loading the calendar…"
+      />,
+    );
+    pick("2026-11-28");
+    const source = screen.getByRole("link", { name: /Church calendar of the UGCC for 2026/ });
+    expect(source.previousSibling?.textContent).toBe(`Checked against${colon}`);
   });
 
   it("gives the Sunday's tone and Matins Gospel in the Metropolia of Pittsburgh", () => {
