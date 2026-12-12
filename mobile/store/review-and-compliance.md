@@ -90,7 +90,7 @@ Create account: month and year of birth (no account under 13; ages 13 to 17 tick
 
 Delete account (Guideline 5.1.1(v)): Profile tab > Account management > Delete account. The app asks "Delete your account?" and confirms first, then asks for the password, then deletes the account at once and returns to Log in and Create account. Also on the web: https://etviafidei.com/account-deletion
 
-My Parish: the My Parish tab shows only the chosen parish's own website, locked to that site, under the parish's name. Every other site, every giving page, downloads, email and phone links open outside the app, in the browser. To see it: Explore > the menu (three lines) > Sacraments > Parishes > search, or Parishes near me > choose a parish > Make this my parish.
+My Parish: the My Parish tab shows only the chosen parish's own website, locked to that site, under the parish's name. Every other site, every giving page, downloads, email and phone links open outside the app, in the browser. To see it: the My Parish tab > Parishes near me (or Explore > the menu (three lines) > Sacraments > Parishes > search) > choose a parish > Set as my parish.
 
 Location: approximate (about 1 km), used only when the person taps Parishes near me, to find nearby parishes. No background location.
 
