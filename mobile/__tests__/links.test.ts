@@ -1,8 +1,9 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { Linking } from "react-native";
 
 import { sourceLabel } from "@/components/Sources";
-import { pathForItem, routeForIncoming } from "@/routes/links";
+import { asTheAppOpens, openExternal, pathForItem, routeForIncoming } from "@/routes/links";
 import { inOwningTab } from "@/routes/nav";
 import { LINK_PATH_PREFIXES, VERIFY_EMAIL_PATH } from "../app.config";
 
@@ -229,5 +230,90 @@ describe("1.2: every link the app claims opens in Explore", () => {
     expect(inOwningTab(routeForIncoming(`https://etviafidei.com${VERIFY_EMAIL_PATH}`))).toBe(
       "/verify-email",
     );
+  });
+});
+
+describe("1.4: the ways out of the app", () => {
+  it.each([
+    ["https://etviafidei.com", "https://etviafidei.com/?app=1"],
+    ["https://etviafidei.com/download", "https://etviafidei.com/download?app=1"],
+    ["https://WWW.EtViaFidei.com/sources", "https://WWW.EtViaFidei.com/sources?app=1"],
+    [
+      "https://etviafidei.com/sources?letter=R&app=2#r",
+      "https://etviafidei.com/sources?app=1&letter=R&app=2#r",
+    ],
+    ["https://etviafidei.com/support?", "https://etviafidei.com/support?app=1"],
+  ])("a page of the website is opened as the app's: %s → %s", (url, opened) => {
+    expect(asTheAppOpens(url)).toBe(opened);
+    // The website reads its first `app` (its middleware's isAppContext).
+    expect(new URLSearchParams(opened.split("#")[0]!.split("?")[1]).get("app")).toBe("1");
+    expect(asTheAppOpens(opened)).toBe(opened);
+  });
+
+  it.each([
+    "https://example.org/prayers?letter=R#r",
+    "https://etviafidei.com.example/terms",
+    "https://notetviafidei.com/terms",
+    "https://example.org/?next=https://etviafidei.com/terms",
+    "http://etviafidei.com/terms",
+    "mailto:support@averentium.com",
+  ])("any other address goes as it is: %s", (url) => {
+    expect(asTheAppOpens(url)).toBe(url);
+  });
+
+  it("openExternal opens it so", () => {
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    expect(openExternal("https://etviafidei.com/terms")).toBe(true);
+    expect(openExternal("https://example.org/page")).toBe(true);
+    expect(open.mock.calls).toEqual([
+      ["https://etviafidei.com/terms?app=1"],
+      ["https://example.org/page"],
+    ]);
+    open.mockRestore();
+  });
+
+  const ROOT = join(__dirname, "..");
+  const files = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const file = join(dir, name);
+      if (statSync(file).isDirectory()) return files(file);
+      return /\.tsx?$/.test(name) ? [file] : [];
+    });
+  /** The app's files whose code (not their comments) has `what`, by their path in mobile/. */
+  const holding = (what: RegExp): string[] =>
+    [...files(join(ROOT, "app")), ...files(join(ROOT, "src"))]
+      .filter((file) =>
+        readFileSync(file, "utf8")
+          .split("\n")
+          .some((line) => !/^\s*(?:\*|\/\/|\/\*)/.test(line) && what.test(line)),
+      )
+      .map((file) => relative(ROOT, file))
+      .sort();
+
+  it("there are three, and none of them is for a page the app has itself", () => {
+    expect(holding(/\bopenURL\(/)).toEqual([
+      // Support's address, in the phone's email app.
+      "app/(tabs)/(explore,parish,content,profile)/support.tsx",
+      // A link on a parish's own website, and that website in the browser.
+      "src/parish/openOutside.ts",
+      // openExternal: an official text, a source and its licence, Maps, a parish's website.
+      "src/routes/links.ts",
+    ]);
+    // No browser inside the app; the one web view is the chosen parish's website.
+    expect(holding(/WebBrowser|openBrowserAsync|openAuthSession/)).toEqual([]);
+    expect(holding(/<WebView\b/)).toEqual(["src/parish/ParishWebView.tsx"]);
+  });
+
+  it("the website's address is written to be shared or to ask the API, never to be opened", () => {
+    expect(holding(/https:\/\/(?:www\.)?etviafidei\.com/)).toEqual([
+      // Share Via Fidei: the page that gives the app.
+      "app/(tabs)/(profile)/profile/settings/index.tsx",
+      // The API's own address.
+      "src/api/baseUrl.ts",
+      // Share, on a page: its public address, for somebody else.
+      "src/components/ItemActions.tsx",
+      // My Parish as the API describes a parish, its public address with it (nothing opens it).
+      "src/store/settings.ts",
+    ]);
   });
 });

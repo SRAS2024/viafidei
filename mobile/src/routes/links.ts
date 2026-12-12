@@ -250,6 +250,22 @@ function routeOf(input: string): string {
   return "/";
 }
 
+/** An address of the website's own: the site, then its path, query and fragment. */
+const OWN_PAGE = /^(https:\/\/(?:www\.)?etviafidei\.com)(\/[^?#]*)?(\?[^#]*)?(#.*)?$/i;
+
+/**
+ * Pure and tested: an address as the app hands it to the browser. A page of etviafidei.com takes
+ * `app=1`, by which the website leaves out what the apps never show (isAppContext in the
+ * website's src/middleware.ts); any other address goes as it is. No page of the app leads to the
+ * website: this is for an address that comes with the content, or from a parish's own site.
+ */
+export function asTheAppOpens(url: string): string {
+  const [, site, path = "/", query = "", fragment = ""] = OWN_PAGE.exec(url) ?? [];
+  if (!site || /^\?app=1(?:&|$)/.test(query)) return url;
+  // First in the query: the website reads the first `app` it finds.
+  return `${site}${path}?app=1${query.length > 1 ? `&${query.slice(1)}` : ""}${fragment}`;
+}
+
 /**
  * Opens a web page outside the app (an official text, Maps, a licence). Only https, so a
  * stored or received address can never start another app's scheme or a script.
@@ -258,7 +274,7 @@ export function openExternal(url: string | null | undefined): boolean {
   if (!url || !/^https:\/\/[^\s/?#]+(?:[/?#][^\s]*)?$/i.test(url)) return false;
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { Linking } = require("react-native") as typeof import("react-native");
-  void Linking.openURL(url).catch(() => undefined);
+  void Linking.openURL(asTheAppOpens(url)).catch(() => undefined);
   return true;
 }
 

@@ -3,6 +3,7 @@ import { AccessibilityInfo, Linking, Platform } from "react-native";
 
 import { announce } from "@/a11y";
 import { useT } from "@/i18n";
+import { asTheAppOpens } from "@/routes/links";
 import { SYSTEM_SCHEMES } from "./web/policy";
 import { parseUrl } from "./web/url";
 
@@ -125,7 +126,7 @@ export function useOpenOutside(): (url: string) => void {
       now: Date.now,
       screenReaderOn: () => AccessibilityInfo.isScreenReaderEnabled(),
       say: announce,
-      open: (url) => void Linking.openURL(url).catch(() => undefined),
+      open: (url) => void Linking.openURL(asTheAppOpens(url)).catch(() => undefined),
       canOpen: (url) => Linking.canOpenURL(url),
       afterSpoken: spokenWait,
     }),
