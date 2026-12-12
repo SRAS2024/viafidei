@@ -72,8 +72,9 @@ function arrivalFrom(query: Query): VerifyCodeArrival | null {
 /**
  * What the page leads with: "We have sent …" while an email with a code is live; the
  * email could not be sent (`?sent=0`, carried through the page's own plain posts); a live
- * email from before codes, with its link only; or nothing live any more (all past their 24
- * hours), when the way on is Resend.
+ * email from before codes, with its link only; or nothing live, when the way on is Resend:
+ * every email is past its 24 hours, or none was ever sent (an app's sign-up on a day when
+ * the automatic emails were used up). The two look the same here, so the words cover both.
  */
 async function leadFor(userId: string, notSent: boolean): Promise<VerifyLead> {
   if (notSent) return "notSent";

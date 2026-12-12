@@ -234,11 +234,13 @@ describe("VerifyCodeForm", () => {
     expect(view.container.querySelectorAll('input[name="sent"]')).toHaveLength(0);
   });
 
-  it("when no email is live any more, leads with Resend instead of 'We have sent'", () => {
+  // All past their 24 hours, or none ever sent (an app's sign-up on a day when the automatic
+  // emails were used up): the page cannot tell which, so the words are true of both.
+  it("when no email is live, leads with Resend instead of 'We have sent'", () => {
     setup({ lead: "expired" });
     expect(
       screen.getByText(
-        "Your verification email has expired. Select Resend verification email to get a new link and code.",
+        "Your verification email has expired or could not be sent. Select Resend verification email to get a new link and code.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/We have sent/)).toBeNull();
