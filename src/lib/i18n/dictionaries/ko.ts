@@ -183,6 +183,7 @@ export const ko: Dict = {
   "listSearch.novenas": "9일 기도 검색",
   "history.goToEvent": "이 사건으로 이동",
   "history.doctorOfTheChurch": "{name}, 교회 학자",
+  "history.doctorWomanOfTheChurch": "{name}, 교회 학자",
   "history.yearBox": "연도로 이동",
   "history.sliderHint":
     "화살표 키를 누르면 {years}년씩 이동합니다. Shift 키를 누른 채 누르면 1년씩 이동합니다. 목록은 선택한 연도로 이동하며, Enter 키를 누르면 그 연도의 사건으로 넘어갑니다.",

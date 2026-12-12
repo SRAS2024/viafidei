@@ -5,6 +5,7 @@ import { ProfileBackLink } from "@/components/profile/ProfileBackLink";
 import { PageHero } from "@/components/ui/PageHero";
 import { requireUser } from "@/lib/auth";
 import { publicRouteFor } from "@/lib/admin-worker/public-routes";
+import { itemTypeLabel } from "@/lib/content-shared/detail-labels";
 import { listSavedContent, savedKindOf, SAVED_ROUTE_SEGMENT } from "@/lib/data/saved";
 import { pluralForms } from "@/lib/i18n/plural";
 import { getTranslator } from "@/lib/i18n/server";
@@ -89,7 +90,9 @@ export default async function FavoritesPage(props: Props) {
       slug: row.slug,
       title: row.title,
       href: publicRouteFor(row.contentType, row.slug).slugPath,
-      typeLabel: t(group.one),
+      // A Doctor of the Church is said in the word for a woman or a man.
+      typeLabel:
+        group.key === "DOCTOR" ? itemTypeLabel("Doctor of the Church", t, row.slug) : t(group.one),
       savedAt: row.savedAt.toISOString(),
     };
   });

@@ -323,6 +323,7 @@ const listSearch: Dict = {
 const history: Dict = {
   "history.goToEvent": "Go to this event",
   "history.doctorOfTheChurch": "{name}, Doctor of the Church",
+  "history.doctorWomanOfTheChurch": "{name}, Doctor of the Church",
   "history.yearBox": "Go to a year",
   "history.sliderHint":
     "Arrow keys move {years} years; hold Shift for one year at a time. The list jumps to the year you choose; press Enter to go on to its event.",

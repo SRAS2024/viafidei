@@ -212,6 +212,7 @@ export const fr: Dict = {
   "listSearch.novenas": "Rechercher une neuvaine",
   "history.goToEvent": "Aller à cet événement",
   "history.doctorOfTheChurch": "{name}, Docteur de l'Église",
+  "history.doctorWomanOfTheChurch": "{name}, Docteur de l'Église",
   "history.yearBox": "Aller à une année",
   "history.sliderHint":
     "Les touches fléchées déplacent de {years} ans ; maintenez Maj pour vous déplacer d'un an à la fois. La liste saute à l'année choisie ; appuyez sur Entrée pour passer à son événement.",

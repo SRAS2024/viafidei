@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 // page dies at hydration with "sqltag is unable to run in this browser
 // environment". Caught by the e2e smoke suite.
 import { SearchHighlight, spokenLine } from "@/components/ui/SearchHighlight";
+import { WOMEN_DOCTORS } from "@/lib/content-shared/women-doctors";
 import { pluralCategory } from "@/lib/i18n/plural";
 import { SearchIcon } from "../icons/SearchIcon";
 
@@ -119,6 +120,8 @@ export type SuggestLabels = {
   locale: string;
   /** What each kind of content is called, by the server's English label for it. */
   types: Record<string, string>;
+  /** "Doctor of the Church" said of a woman, for a row that is one of the four. */
+  womanDoctor?: string;
   searching: string;
   unavailable: string;
   /** Holds {query}. */
@@ -642,7 +645,10 @@ export function HeaderSearchClient({ placeholder, ariaLabel, labels, variant = "
                             const flatIndex = flat.indexOf(s);
                             // What the row is: its group's heading says so, except over the
                             // exact matches, whose rows may be of any kind.
-                            const kind = kindOf(s).label;
+                            const kind =
+                              s.group === "doctors" && WOMEN_DOCTORS.has(s.slug)
+                                ? (labels.womanDoctor ?? kindOf(s).label)
+                                : kindOf(s).label;
                             return (
                               <button
                                 key={`${s.group}:${s.id}`}

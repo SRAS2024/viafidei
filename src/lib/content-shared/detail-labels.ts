@@ -17,6 +17,7 @@
 import type { Translator } from "@/lib/i18n/translator";
 
 import { translateTypeLabel } from "./content-type-labels";
+import { WOMEN_DOCTORS } from "./women-doctors";
 
 const DETAIL_LABEL_KEYS: Readonly<Record<string, string>> = {
   // A saint's stage of the cause, over a name that does not already say it.
@@ -128,23 +129,6 @@ export const DOCTOR_ORDAINED_KEY = "label.saint.doctorOrdained";
 export const DOCTOR_WOMAN_KEY = "label.saint.doctorWoman";
 
 /**
- * The four women among the Doctors of the Church, under their Doctor and saint records:
- * Teresa of Ávila, Catherine of Siena, Thérèse of Lisieux and Hildegard of Bingen. Every
- * other Doctor is a man, so the label is said of each in the word for them. A woman
- * named a Doctor in future joins this list.
- */
-export const WOMEN_DOCTORS: ReadonlySet<string> = new Set([
-  "doctor-teresa-of-avila",
-  "doctor-catherine-of-siena",
-  "doctor-therese-of-lisieux",
-  "doctor-hildegard-of-bingen",
-  "saint-teresa-of-avila",
-  "saint-catherine-of-siena",
-  "saint-therese-of-lisieux",
-  "saint-hildegard-of-bingen",
-]);
-
-/**
  * The labels of the facts under a detail page's title ("Feast day", "Declared
  * Doctor"), by the English word the facts are built with. Each word here has a key
  * in every dictionary; a word missing from the list stays English.
@@ -237,4 +221,14 @@ export function translateDetailLabel(
   const key = DETAIL_LABEL_KEYS[label];
   if (key) return t(key) || null;
   return translateTypeLabel(label, t);
+}
+
+/**
+ * What kind of page one name in a list leads to, in the reader's language ("Novena",
+ * "Parroquia"), for the line beside that name. A Doctor of the Church is said in the word
+ * for a woman or a man, as on the Doctor's own page.
+ */
+export function itemTypeLabel(label: string, t: Translator, slug: string): string {
+  const doctor = label === "Doctor of the Church" ? translateDetailLabel(label, t, { slug }) : null;
+  return doctor ?? translateTypeLabel(label, t);
 }

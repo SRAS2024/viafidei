@@ -198,6 +198,7 @@ export const pt: Dict = {
   "listSearch.novenas": "Buscar novenas",
   "history.goToEvent": "Ir para este acontecimento",
   "history.doctorOfTheChurch": "{name}, Doutor da Igreja",
+  "history.doctorWomanOfTheChurch": "{name}, Doutora da Igreja",
   "history.yearBox": "Ir para um ano",
   "history.sliderHint":
     "As teclas de seta movem {years} anos; mantenha Shift pressionado para mover um ano de cada vez. A lista salta para o ano escolhido; pressione Enter para ir ao seu acontecimento.",

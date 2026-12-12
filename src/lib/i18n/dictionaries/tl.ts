@@ -195,6 +195,7 @@ export const tl: Dict = {
   "listSearch.novenas": "Maghanap ng nobena",
   "history.goToEvent": "Pumunta sa pangyayaring ito",
   "history.doctorOfTheChurch": "{name}, Doktor ng Simbahan",
+  "history.doctorWomanOfTheChurch": "{name}, Doktor ng Simbahan",
   "history.yearBox": "Pumunta sa isang taon",
   "history.sliderHint":
     "Inililipat ng mga arrow key nang {years} taon; pindutin nang matagal ang Shift para lumipat nang isang taon bawat pindot. Lumilipat ang listahan sa taong pipiliin mo; pindutin ang Enter para magpatuloy sa pangyayari nito.",

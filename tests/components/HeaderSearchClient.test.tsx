@@ -767,6 +767,24 @@ describe("HeaderSearchClient — in the reader's language", () => {
     );
   });
 
+  it("calls each Doctor by the word for a woman or a man", async () => {
+    const doctor = (id: string, slug: string, label: string) => ({
+      group: "doctors",
+      id,
+      slug,
+      label,
+      typeLabel: "Doctor of the Church",
+      exact: true,
+    });
+    await searchIn("es", "san", [
+      doctor("8", "doctor-teresa-of-avila", "Saint Teresa of Ávila"),
+      doctor("9", "doctor-john-of-avila", "Saint John of Ávila"),
+    ]);
+    const name = (label: string) => optionByText(label).getAttribute("aria-label");
+    expect(name("Saint Teresa of Ávila")).toBe("Saint Teresa of Ávila, Doctora de la Iglesia");
+    expect(name("Saint John of Ávila")).toBe("Saint John of Ávila, Doctor de la Iglesia");
+  });
+
   it("names a row that came with no label by its group, in that language too", async () => {
     await searchIn("de", "te", [{ group: "prayers", id: "2", slug: "te-deum", label: "Te Deum" }]);
     expect(optionByText("Te Deum")).toHaveAttribute("aria-label", "Te Deum, Gebet");

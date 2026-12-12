@@ -189,6 +189,7 @@ export const vi: Dict = {
   "listSearch.novenas": "Tìm tuần cửu nhật",
   "history.goToEvent": "Đi đến sự kiện này",
   "history.doctorOfTheChurch": "{name}, Tiến sĩ Hội Thánh",
+  "history.doctorWomanOfTheChurch": "{name}, Tiến sĩ Hội Thánh",
   "history.yearBox": "Đi đến một năm",
   "history.sliderHint":
     "Các phím mũi tên di chuyển {years} năm; giữ Shift để di chuyển từng năm một. Danh sách nhảy đến năm bạn chọn; nhấn Enter để đi đến sự kiện của năm đó.",

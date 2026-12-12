@@ -1129,7 +1129,9 @@ Every page-like type shares one shape, the website's detail page in order:
 
 ```jsonc
 {
-  "eyebrow": "Bishop · Doctor of the Church", // the small line over the title, or null
+  // the small line over the title, in the reader's language ("Doctora de la Iglesia" for a
+  // woman), or null: also where that language has no word true of the person ("Blessed")
+  "eyebrow": "Bishop · Doctor of the Church",
   "lede": "…", // the summary under the title when no section repeats it, or null
   "facts": [
     {

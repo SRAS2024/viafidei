@@ -194,6 +194,7 @@ export const la: Dict = {
   "listSearch.novenas": "Novendialia quaere",
   "history.goToEvent": "Ad hunc eventum i",
   "history.doctorOfTheChurch": "{name}, Doctor Ecclesiae",
+  "history.doctorWomanOfTheChurch": "{name}, Doctor Ecclesiae",
   "history.yearBox": "Ad annum i",
   "history.sliderHint":
     "Sagittarum claves {years} annos movent; Shift tene ut singulos annos moveas. Index ad annum electum transit; Enter preme ut ad eventum eius pergas.",

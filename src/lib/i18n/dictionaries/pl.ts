@@ -201,6 +201,7 @@ export const pl: Dict = {
   "listSearch.novenas": "Szukaj nowenn",
   "history.goToEvent": "Przejdź do tego wydarzenia",
   "history.doctorOfTheChurch": "{name}, Doktor Kościoła",
+  "history.doctorWomanOfTheChurch": "{name}, Doktor Kościoła",
   "history.yearBox": "Przejdź do roku",
   "history.sliderHint":
     "Klawisze strzałek przesuwają o {years} lat; przytrzymaj Shift, aby przesuwać o jeden rok. Lista przeskakuje do wybranego roku; naciśnij Enter, aby przejść do jego wydarzenia.",

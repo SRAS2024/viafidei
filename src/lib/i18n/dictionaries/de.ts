@@ -197,6 +197,7 @@ export const de: Dict = {
   "listSearch.novenas": "Novenen durchsuchen",
   "history.goToEvent": "Zu diesem Ereignis",
   "history.doctorOfTheChurch": "{name}, Kirchenlehrer",
+  "history.doctorWomanOfTheChurch": "{name}, Kirchenlehrerin",
   "history.yearBox": "Zu einem Jahr springen",
   "history.sliderHint":
     "Die Pfeiltasten springen um {years} Jahre; halten Sie die Umschalttaste gedrückt, um jeweils ein Jahr weiterzugehen. Die Liste springt zum gewählten Jahr; drücken Sie die Eingabetaste, um zu seinem Ereignis zu gelangen.",

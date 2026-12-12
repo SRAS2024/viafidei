@@ -176,6 +176,7 @@ export const zh: Dict = {
   "listSearch.novenas": "搜索九日敬礼",
   "history.goToEvent": "前往此事件",
   "history.doctorOfTheChurch": "{name}，教会圣师",
+  "history.doctorWomanOfTheChurch": "{name}，教会圣师",
   "history.yearBox": "前往某一年",
   "history.sliderHint":
     "方向键每次移动 {years} 年；按住 Shift 键则每次移动一年。列表会跳到所选年份；按回车键可前往该年份的事件。",

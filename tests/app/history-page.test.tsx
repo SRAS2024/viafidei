@@ -36,8 +36,13 @@ vi.mock("@/lib/data/history-timeline", async () => {
           documents: [],
           publishedSlugs: {
             popes: [],
-            saints: ["saint-peter", "saint-augustine-of-hippo", "saint-monica"],
-            doctors: ["doctor-augustine-of-hippo"],
+            saints: [
+              "saint-peter",
+              "saint-augustine-of-hippo",
+              "saint-monica",
+              "saint-teresa-of-avila",
+            ],
+            doctors: ["doctor-augustine-of-hippo", "doctor-teresa-of-avila"],
             apparitions: [],
           },
           relatedTitles: {
@@ -45,8 +50,12 @@ vi.mock("@/lib/data/history-timeline", async () => {
               "saint-peter": "Saint Peter the Apostle",
               "saint-augustine-of-hippo": "Saint Augustine of Hippo",
               "saint-monica": "Saint Monica",
+              "saint-teresa-of-avila": "Saint Teresa of Ávila",
             },
-            doctors: { "doctor-augustine-of-hippo": "Saint Augustine of Hippo" },
+            doctors: {
+              "doctor-augustine-of-hippo": "Saint Augustine of Hippo",
+              "doctor-teresa-of-avila": "Saint Teresa of Ávila",
+            },
           },
         },
         2026,
@@ -468,6 +477,29 @@ describe("/history", () => {
       "Saint Monica",
       "Saint Augustine of Hippo, Doctor of the Church",
     ]);
+  });
+
+  it("calls a woman Doctor and a man Doctor each by their word", async () => {
+    const linksOf = async (slug: string) => {
+      const { container } = await show({ event: slug });
+      const row = container.querySelector<HTMLElement>(`#history-event-${slug}`)!;
+      return within(row)
+        .getAllByRole("link")
+        .map((a) => a.textContent);
+    };
+    const womanEvent = CHURCH_HISTORY_EVENTS.find(
+      (event) =>
+        event.links?.saints?.includes("saint-teresa-of-avila") &&
+        event.links.doctors?.includes("doctor-teresa-of-avila"),
+    )!;
+    reader.locale = "es";
+    expect(await linksOf(womanEvent.slug)).toContain(
+      "Saint Teresa of Ávila, Doctora de la Iglesia",
+    );
+    cleanup();
+    expect(await linksOf("baptism-of-saint-augustine")).toContain(
+      "Saint Augustine of Hippo, Doctor de la Iglesia",
+    );
   });
 
   it("has no loading boundary: its fallback would stay on screen with JavaScript off", () => {
