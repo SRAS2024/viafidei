@@ -176,50 +176,80 @@ const LATIN_MONTHS = [
 ] as const;
 
 /**
+ * Pure and tested: a weekday name drawn so that no line ends inside it. A name of several
+ * words ("Thứ Sáu", "Chủ Nhật", "Feria sexta") takes no-break spaces and a hyphenated one
+ * ("sexta-feira") the no-break hyphen; both look exactly as the plain ones (the same glyphs in
+ * Cormorant). Only for drawing: the screen reader is given the date as written.
+ */
+export function keepWeekdayWhole(name: string): string {
+  return name.replace(/\s/g, "\u00a0").replace(/[-\u2010]/g, "\u2011");
+}
+
+export type TodayHeading = {
+  /** The first line on a phone (the weekday, or the date where the weekday comes last). */
+  first: string;
+  /** The second line. */
+  second: string;
+  /** The date as written, on one line: what the screen reader says. */
+  whole: string;
+  /** The date drawn on one line (a wide section), its weekday kept whole. */
+  oneLine: string;
+};
+
+/**
+ * Pure and tested: `whole` (a date in the reader's language) in two parts at its weekday,
+ * `weekday` (that day's name alone). The weekday is found by its name, not by the format's
+ * parts: on iOS, Hermes's formatToParts cuts the formatted text at every space and hyphen
+ * (the 1.3.1 store pictures drew "Thứ / Sáu, ngày 11 tháng 12, 2026", "sexta- / feira, …").
+ */
+export function splitAtWeekday(whole: string, weekday: string): TodayHeading {
+  const lower = whole.toLowerCase();
+  const at = weekday && lower.length === whole.length ? lower.indexOf(weekday.toLowerCase()) : -1;
+  if (at < 0) return { first: whole, second: "", whole, oneLine: whole };
+  const before = whole.slice(0, at);
+  const name = keepWeekdayWhole(whole.slice(at, at + weekday.length));
+  const after = whole.slice(at + weekday.length);
+  const oneLine = `${before}${name}${after}`;
+  if (at === 0) {
+    // The weekday comes first, with the comma that follows it in most languages.
+    const mark = /^[^\p{L}\p{N}\s]*/u.exec(after)?.[0] ?? "";
+    return { first: `${name}${mark}`, second: after.slice(mark.length).trim(), whole, oneLine };
+  }
+  if (!after.trim()) {
+    // The weekday comes last: the date, then the day.
+    return { first: before.trim(), second: name, whole, oneLine };
+  }
+  // The weekday inside the date (no language of the app's): the date on one line.
+  return { first: oneLine, second: "", whole, oneLine };
+}
+
+/**
  * Section II's heading (TodayDateHeading.tsx): the date in the reader's language in two
  * parts that may each take a line, the weekday and the rest, in the order the language puts
- * them ("Sunday," "December 6, 2026"; "2026년 12월 6일" "일요일"). `whole` is the date as one
- * line (what the screen reader says).
+ * them ("Sunday," "December 6, 2026"; "2026년 12월 6일" "일요일"). A weekday of several words
+ * stays on one line ("Thứ Sáu,"). `whole` is the date as one line (what the screen reader
+ * says); `oneLine` is that line as drawn.
  */
-export function todayHeadingParts(
-  isoDate: string,
-  locale: string,
-): { first: string; second: string; whole: string } {
+export function todayHeadingParts(isoDate: string, locale: string): TodayHeading {
   const [y, m, d] = isoDate.split("-").map(Number);
   const date = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1, 12));
   if (locale === "la") {
-    const first = `${LATIN_WEEKDAYS[date.getUTCDay()]},`;
-    const second = `${date.getUTCDate()} ${LATIN_MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
-    return { first, second, whole: `${first} ${second}` };
+    const weekday = LATIN_WEEKDAYS[date.getUTCDay()] ?? "";
+    const rest = `${date.getUTCDate()} ${LATIN_MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+    return splitAtWeekday(`${weekday}, ${rest}`, weekday);
   }
   const tag = locale === "tl" ? "fil" : locale;
-  const opts: Intl.DateTimeFormatOptions = {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  };
   try {
-    const format = new Intl.DateTimeFormat(tag, opts);
-    const whole = format.format(date);
-    if (typeof format.formatToParts !== "function") return { first: whole, second: "", whole };
-    const parts = format.formatToParts(date);
-    const text = (from: number, to?: number) =>
-      parts
-        .slice(from, to)
-        .map((p) => p.value)
-        .join("");
-    const at = parts.findIndex((p) => p.type === "weekday");
-    if (at > 0) {
-      // The weekday comes last: the date, then the day.
-      return { first: text(0, at).trimEnd(), second: text(at), whole };
-    }
-    // The weekday comes first, with the comma that follows it in most languages.
-    const after = parts[1]?.type === "literal" ? parts[1].value : "";
-    const first = `${parts[0]?.value ?? ""}${after.trimEnd()}`;
-    return { first, second: text(after ? 2 : 1).trimStart(), whole };
+    const whole = new Intl.DateTimeFormat(tag, {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      timeZone: "UTC",
+    }).format(date);
+    const weekday = new Intl.DateTimeFormat(tag, { weekday: "long", timeZone: "UTC" }).format(date);
+    return splitAtWeekday(whole, weekday);
   } catch {
-    return { first: isoDate, second: "", whole: isoDate };
+    return { first: isoDate, second: "", whole: isoDate, oneLine: isoDate };
   }
 }

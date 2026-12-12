@@ -19,6 +19,7 @@ import {
   featuredDayKey,
   prayerExcerpt,
   railColumns,
+  splitAtWeekday,
   todayHeadingParts,
   websiteFeatured,
 } from "@/explore/homeWords";
@@ -161,6 +162,7 @@ describe("the main page's words and choices (pure)", () => {
       first: "Sunday,",
       second: "December 6, 2026",
       whole: "Sunday, December 6, 2026",
+      oneLine: "Sunday, December 6, 2026",
     });
     const ko = todayHeadingParts("2026-12-06", "ko");
     expect(ko.first).toMatch(/2026/);
@@ -170,6 +172,134 @@ describe("the main page's words and choices (pure)", () => {
       first: "Dominica,",
       second: "6 Decembris 2026",
       whole: "Dominica, 6 Decembris 2026",
+      oneLine: "Dominica, 6 Decembris 2026",
+    });
+  });
+
+  describe("1.3.1: a weekday of several words stays on one line", () => {
+    const NBSP = "\u00a0";
+    const NB_HYPHEN = "\u2011";
+    // Foundation's dates, as Hermes formats them on iOS (the 1.3.1 store pictures).
+    const IOS: Record<string, { whole: string; weekday: string }> = {
+      vi: { whole: "Thứ Sáu, ngày 11 tháng 12, 2026", weekday: "Thứ Sáu" },
+      pt: { whole: "sexta-feira, 11 de dezembro de 2026", weekday: "sexta-feira" },
+      ko: { whole: "2026년 12월 11일 금요일", weekday: "금요일" },
+      zh: { whole: "2026年12月11日 星期五", weekday: "星期五" },
+      en: { whole: "Friday, December 11, 2026", weekday: "Friday" },
+    };
+    /**
+     * Intl as Hermes has it on iOS: format is Foundation's, and formatToParts cuts the text at
+     * every space and hyphen, naming the first piece the weekday. That is how the store
+     * pictures came to draw "Thứ / Sáu, ngày 11 tháng 12, 2026" and "sexta- / feira, …".
+     */
+    function hermesOnIos() {
+      const Real = Intl.DateTimeFormat;
+      const fake = (tag?: string | string[], opts?: Intl.DateTimeFormatOptions) => {
+        const lang = String(Array.isArray(tag) ? tag[0] : tag);
+        const known = IOS[lang];
+        if (!known) return new Real(tag, opts);
+        const text = opts?.year ? known.whole : known.weekday;
+        return {
+          format: () => text,
+          formatToParts: () =>
+            (text.match(/[\p{L}\p{N}]+|[^\p{L}\p{N}]+/gu) ?? []).map((value, i) => ({
+              type: i === 0 ? "weekday" : /[\p{L}\p{N}]/u.test(value) ? "day" : "literal",
+              value,
+            })),
+          resolvedOptions: () => ({ locale: lang }),
+        };
+      };
+      return jest.spyOn(Intl, "DateTimeFormat").mockImplementation(fake as never);
+    }
+
+    it("on iOS the weekday is found by its name, never cut at its space or hyphen", () => {
+      const spy = hermesOnIos();
+      try {
+        const vi = todayHeadingParts("2026-12-11", "vi");
+        expect(vi.first).toBe(`Thứ${NBSP}Sáu,`);
+        expect(vi.second).toBe("ngày 11 tháng 12, 2026");
+        // Spoken as written: the screen reader hears plain spaces.
+        expect(vi.whole).toBe("Thứ Sáu, ngày 11 tháng 12, 2026");
+        expect(vi.oneLine).toBe(`Thứ${NBSP}Sáu, ngày 11 tháng 12, 2026`);
+        const pt = todayHeadingParts("2026-12-11", "pt");
+        expect(pt.first).toBe(`sexta${NB_HYPHEN}feira,`);
+        expect(pt.second).toBe("11 de dezembro de 2026");
+        expect(pt.whole).toBe("sexta-feira, 11 de dezembro de 2026");
+        // Where the weekday comes last, the whole date is the first line and the day the second.
+        expect(todayHeadingParts("2026-12-11", "ko")).toMatchObject({
+          first: "2026년 12월 11일",
+          second: "금요일",
+        });
+        expect(todayHeadingParts("2026-12-11", "zh")).toMatchObject({
+          first: "2026年12月11日",
+          second: "星期五",
+        });
+        // A one-word weekday is drawn as before.
+        expect(todayHeadingParts("2026-12-11", "en")).toEqual({
+          first: "Friday,",
+          second: "December 11, 2026",
+          whole: "Friday, December 11, 2026",
+          oneLine: "Friday, December 11, 2026",
+        });
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
+    it("every multi-word weekday of the app's languages is kept whole (Intl's own names)", () => {
+      const plain = (s: string) => s.replace(/\u00a0/g, " ").replace(/\u2011/g, "-");
+      // Sunday 2026-12-06 to Saturday 2026-12-12, in every language the app speaks.
+      const days = ["06", "07", "08", "09", "10", "11", "12"].map((d) => `2026-12-${d}`);
+      const kept = new Set<string>();
+      for (const locale of [
+        "en",
+        "es",
+        "fr",
+        "it",
+        "de",
+        "pt",
+        "pl",
+        "la",
+        "tl",
+        "vi",
+        "ko",
+        "zh",
+      ]) {
+        for (const day of days) {
+          const h = todayHeadingParts(day, locale);
+          // Drawn and spoken say the same words; only the drawn weekday has no place to break.
+          expect(h.whole).not.toMatch(/[\u00a0\u2011]/);
+          expect(plain(h.oneLine)).toBe(h.whole);
+          expect(plain(h.first + h.second).replace(/\s/g, "")).toBe(h.whole.replace(/\s/g, ""));
+          for (const line of [h.first, h.second]) {
+            if (/[\u00a0\u2011]/.test(line)) kept.add(`${locale}:${line}`);
+          }
+          // Vietnamese, Portuguese and Latin name their days in more than one word: the
+          // weekday's line has no plain space or hyphen left to break at.
+          if (["vi", "pt", "la"].includes(locale)) expect(h.first).not.toMatch(/[ -]/);
+        }
+      }
+      expect([...kept]).toEqual(
+        expect.arrayContaining([
+          `vi:Thứ${NBSP}Sáu,`,
+          `vi:Chủ${NBSP}Nhật,`,
+          `pt:sexta${NB_HYPHEN}feira,`,
+          `pt:segunda${NB_HYPHEN}feira,`,
+          `la:Feria${NBSP}sexta,`,
+        ]),
+      );
+      // No other language's weekday was touched.
+      expect([...kept].every((k) => /^(vi|pt|la):/.test(k))).toBe(true);
+    });
+
+    it("the weekday inside a date, or a name not found, leaves the date on one line", () => {
+      expect(splitAtWeekday("11 Friday 2026", "Friday")).toEqual({
+        first: "11 Friday 2026",
+        second: "",
+        whole: "11 Friday 2026",
+        oneLine: "11 Friday 2026",
+      });
+      expect(splitAtWeekday("December 11, 2026", "Friday").second).toBe("");
     });
   });
 

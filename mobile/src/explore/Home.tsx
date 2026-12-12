@@ -601,7 +601,7 @@ export function HomeTodaySection({
       <SectionHead
         n={2}
         title={heading.whole}
-        lines={dateOneLine ? [heading.whole] : [heading.first, heading.second]}
+        lines={dateOneLine ? [heading.oneLine] : [heading.first, heading.second]}
         testID="home-date"
       />
       {notices}
