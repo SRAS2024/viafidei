@@ -981,27 +981,6 @@ describe("Name and Change password", () => {
     expect(screen.queryByTestId("name-error")).toBeNull();
   });
 
-  it("another tab was opened while it was on its way: what stopped it is written on the page and said once", async () => {
-    const { r } = await openName();
-    await fireEvent.changeText(screen.getByTestId("name-first"), "Anna");
-    server.fail(SAVE, "unreachable");
-    const release = server.hold(SAVE);
-    await fireEvent.press(screen.getByTestId("name-save"));
-    await act(async () => router.navigate("/" as never));
-    await waitFor(() => expect(r.getPathname()).toBe("/"));
-    await settle();
-    heard = [];
-    await release();
-    await settle(900);
-    expect(r.getPathname()).toBe("/");
-    expect(said()).toEqual([t("account.offline")]);
-    // Back in Profile, the page is as it was left: the name typed, and the reason under it.
-    await act(async () => router.navigate("/profile/settings/name" as never));
-    await waitFor(() => expect(r.getPathname()).toBe("/profile/settings/name"));
-    expect(within(screen.getByTestId("name-error")).getByText(t("account.offline"))).toBeTruthy();
-    expect(screen.getByTestId("name-first").props.value).toBe("Anna");
-  });
-
   it("another tab was opened while it was on its way, and it is saved: said, and the tab stays", async () => {
     const { r } = await openName();
     await fireEvent.changeText(screen.getByTestId("name-first"), "Anna");
@@ -1144,4 +1123,164 @@ describe("Name and Change password", () => {
       accessibilityLabel: expect.stringContaining(t("site:account.password.wrongCurrent")),
     });
   });
+});
+
+/** The forms of Profile, and what each is refused for in one of its fields. */
+describe("the answer to a form", () => {
+  const type = (id: string, text: string) => fireEvent.changeText(screen.getByTestId(id), text);
+  const openPassword = async (current: string) => {
+    const opened = await openApp(["profile-settings", "password-row"]);
+    await type("password-current", current);
+    await type("password-new", "Bb2!bbbbbbbb");
+    await type("password-again", "Bb2!bbbbbbbb");
+    return opened;
+  };
+  const FORMS = [
+    {
+      what: "a name",
+      open: async () => {
+        const opened = await openApp(["profile-settings", "name-row"]);
+        server.fail(/^PATCH \/me$/, { status: 400, issues: [{ path: "lastName" }] });
+        return opened;
+      },
+      at: "/profile/settings/name",
+      when: /^PATCH \/me$/,
+      send: "name-save",
+      field: "name-last",
+      other: "name-first",
+      whole: "name-error",
+      says: "account.error.placeholderName",
+    },
+    {
+      what: "the password there is",
+      open: () => openPassword("not this one"),
+      at: "/profile/settings/password",
+      when: /^POST \/me\/password$/,
+      send: "password-submit",
+      field: "password-current",
+      other: "password-new",
+      whole: "password-error",
+      says: "site:account.password.wrongCurrent",
+    },
+    {
+      what: "a new password",
+      open: async () => {
+        const opened = await openPassword("Aa1!aaaaaaaa");
+        server.fail(/^POST \/me\/password$/, { status: 422, reason: "weak_password" });
+        return opened;
+      },
+      at: "/profile/settings/password",
+      when: /^POST \/me\/password$/,
+      send: "password-submit",
+      field: "password-new",
+      other: "password-current",
+      whole: "password-error",
+      says: "site:auth.weakPassword",
+    },
+    {
+      what: "the password for Delete account",
+      open: async () => {
+        const opened = await openApp(["profile-account"]);
+        await fireEvent.press(await screen.findByTestId("account-delete"));
+        await answerYes();
+        await waitFor(() => expect(opened.r.getPathname()).toBe("/profile/account/delete"));
+        await settle();
+        await type("delete-password", "not this one");
+        return opened;
+      },
+      at: "/profile/account/delete",
+      when: /^DELETE \/me$/,
+      send: "delete-submit",
+      field: "delete-password",
+      other: null,
+      whole: "delete-error",
+      says: "site:account.delete.wrongPassword",
+    },
+  ] as const;
+  const label = (id: string) => screen.getByTestId(id).props.accessibilityLabel as string;
+
+  it.each([
+    ...[FORMS[0], FORMS[2], FORMS[3]],
+    {
+      what: "the code of the email",
+      open: async () => {
+        const opened = await openApp(["profile-settings", "account-verify-email"], {
+          emailVerified: false,
+        });
+        await type("verify-code", "123456");
+        return opened;
+      },
+      at: "/profile/settings/email",
+      when: /^POST \/auth\/verify-email$/,
+      send: "verify-submit",
+      field: "verify-code",
+      whole: "verify-error",
+    },
+  ])(
+    "$what, not sent while another tab is open: said there once, and it stands above the button",
+    async ({ open, at, when, send, field, whole }) => {
+      const { r } = await open();
+      server.trouble = [];
+      server.fail(when, "unreachable");
+      const typed = screen.getByTestId(field).props.value as string;
+      const release = server.hold(when);
+      await fireEvent.press(screen.getByTestId(send));
+      await act(async () => router.navigate("/" as never));
+      await waitFor(() => expect(r.getPathname()).toBe("/"));
+      await settle();
+      heard = [];
+      await release();
+      await settle(900);
+      expect(r.getPathname()).toBe("/");
+      expect(heard).toEqual([`said:${t("account.offline")}`]);
+      // Back there, the page is as it was left: what was typed, and the reason under it.
+      await act(async () => router.navigate(at as never));
+      await waitFor(() => expect(r.getPathname()).toBe(at));
+      expect(within(screen.getByTestId(whole)).getByText(t("account.offline"))).toBeTruthy();
+      expect(screen.getByTestId(field).props.value).toBe(typed);
+      expect(order(new RegExp(`^(${field}|${whole}|${send})$`))).toEqual([field, whole, send]);
+      await settle();
+      expect(said()).toEqual([t("account.offline")]);
+    },
+  );
+
+  it.each(FORMS)(
+    "$what, refused while another tab is open: said there once, and it stands at the field",
+    async ({ open, at, when, send, field, whole, says }) => {
+      const { r } = await open();
+      const release = server.hold(when);
+      await fireEvent.press(screen.getByTestId(send));
+      await act(async () => router.navigate("/" as never));
+      await waitFor(() => expect(r.getPathname()).toBe("/"));
+      heard = [];
+      await release();
+      await settle(1500);
+      expect(r.getPathname()).toBe("/");
+      expect(said()).toEqual([t(says)]);
+      // After the name of the tab, so it is heard whole; the cursor is not taken away from there.
+      expect(heard.at(-1)).toBe(`said:${t(says)}`);
+      expect(heard).not.toContain(`focus:${field}`);
+      await act(async () => router.navigate(at as never));
+      await waitFor(() => expect(r.getPathname()).toBe(at));
+      expect(label(field)).toContain(t(says));
+      expect(screen.queryByTestId(whole)).toBeNull();
+    },
+  );
+
+  it.each(FORMS)(
+    "$what, refused: the field says so until it is typed into again",
+    async ({ open, send, field, other, says }) => {
+      await open();
+      const name = label(field);
+      await fireEvent.press(screen.getByTestId(send));
+      await settle(100);
+      expect(label(field)).toBe(`${name}, ${t(says)}`);
+      expect(landedOn()).toBe(`focus:${field}`);
+      if (other) await type(other, "Cc3!cccccccc");
+      expect(label(field)).toBe(`${name}, ${t(says)}`);
+      await type(field, "D");
+      expect(label(field)).toBe(name);
+      expect(screen.queryByTestId(`${field}-error`)).toBeNull();
+    },
+  );
 });

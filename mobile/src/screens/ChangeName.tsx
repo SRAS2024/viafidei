@@ -34,11 +34,14 @@ export function ChangeName({ place }: { place: "stack" | "modal" }) {
   const saving = useRef(false);
   const pageNow = usePageNow();
 
+  /** The field says it, with the cursor on it; under another page it is said once that is named. */
   const refuse = (which: "first" | "last", text: string) => {
     haptics.error();
     setField({ which, text });
-    focusField(which === "first" ? firstRef : lastRef);
+    if (pageNow() === "open") focusField(which === "first" ? firstRef : lastRef);
+    else announceAfterClosing(text);
   };
+  const corrected = (which: "first" | "last") => setField((f) => (f?.which === which ? null : f));
 
   const save = async () => {
     if (saving.current) return;
@@ -62,9 +65,8 @@ export function ChangeName({ place }: { place: "stack" | "modal" }) {
           ? "first"
           : refusedField(e, { firstName: "first", lastName: "last" } as const);
       const text = noName ? t("account.error.placeholderName") : accountErrorText(t, e);
-      const now = pageNow();
-      if (now === "gone") return void announceAfterClosing(text);
-      if (noName && now === "open") return refuse(noName, text);
+      if (pageNow() === "gone") return void announceAfterClosing(text);
+      if (noName) return refuse(noName, text);
       haptics.error();
       setError(text);
     } finally {
@@ -85,7 +87,10 @@ export function ChangeName({ place }: { place: "stack" | "modal" }) {
           error={firstError}
           liveError={false}
           value={first}
-          onChangeText={setFirst}
+          onChangeText={(v) => {
+            setFirst(v);
+            corrected("first");
+          }}
           autoComplete="given-name"
           textContentType="givenName"
           autoCapitalize="words"
@@ -99,7 +104,10 @@ export function ChangeName({ place }: { place: "stack" | "modal" }) {
           error={lastError}
           liveError={false}
           value={last}
-          onChangeText={setLast}
+          onChangeText={(v) => {
+            setLast(v);
+            corrected("last");
+          }}
           autoComplete="family-name"
           textContentType="familyName"
           autoCapitalize="words"

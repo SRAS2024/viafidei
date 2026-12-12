@@ -39,11 +39,14 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
   const sending = useRef(false);
   const pageNow = usePageNow();
 
+  /** The field says it, with the cursor on it; under another page it is said once that is named. */
   const refuse = (which: Field, text: string) => {
     haptics.error();
     setField({ which, text });
+    if (pageNow() !== "open") return void announceAfterClosing(text);
     focusField(which === "current" ? currentRef : which === "next" ? nextRef : againRef);
   };
+  const corrected = (which: Field) => setField((f) => (f?.which === which ? null : f));
 
   const submit = async () => {
     if (sending.current) return;
@@ -80,11 +83,12 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
             : e instanceof ApiError && e.status === 429
               ? t("site:account.rateLimited")
               : accountErrorText(t, e);
-      const now = pageNow();
-      if (now === "gone") return void announceAfterClosing(text);
-      if (reason === "wrong_password") setCurrent("");
-      if (reason === "wrong_password" && now === "open") return refuse("current", text);
-      if (reason === "weak_password" && now === "open") return refuse("next", text);
+      if (pageNow() === "gone") return void announceAfterClosing(text);
+      if (reason === "wrong_password") {
+        setCurrent("");
+        return refuse("current", text);
+      }
+      if (reason === "weak_password") return refuse("next", text);
       haptics.error();
       setError(text);
     } finally {
@@ -112,7 +116,10 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
           error={errorOf("current")}
           liveError={false}
           value={current}
-          onChangeText={setCurrent}
+          onChangeText={(v) => {
+            setCurrent(v);
+            corrected("current");
+          }}
           secureTextEntry={!show}
           autoComplete="current-password"
           textContentType="password"
@@ -127,7 +134,10 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
           error={errorOf("next")}
           liveError={false}
           value={next}
-          onChangeText={setNext}
+          onChangeText={(v) => {
+            setNext(v);
+            corrected("next");
+          }}
           secureTextEntry={!show}
           autoComplete="new-password"
           textContentType="newPassword"
@@ -147,7 +157,10 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
           error={errorOf("again")}
           liveError={false}
           value={again}
-          onChangeText={setAgain}
+          onChangeText={(v) => {
+            setAgain(v);
+            corrected("again");
+          }}
           secureTextEntry={!show}
           autoComplete="new-password"
           textContentType="newPassword"

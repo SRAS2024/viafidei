@@ -74,6 +74,8 @@ const server = {
   made: false,
   verified: false,
   asked: [] as string[],
+  /** A request that is answered otherwise, and how long that takes. */
+  trouble: {} as Record<string, { after: number; answer: [number, unknown?] }>,
   reply(name: string, body: Record<string, unknown>): [number, unknown?] {
     const user = {
       id: "u1",
@@ -133,9 +135,11 @@ const server = {
 const mockFetch = async (url: string, init: RequestInit = {}) => {
   const name = `${init.method ?? "GET"} ${url.replace(/^https?:\/\/[^/]+\/api\/v1/, "").replace(/\?.*$/, "")}`;
   server.asked.push(name);
+  const trouble = server.trouble[name];
   // The time an answer takes.
-  await new Promise((r) => setTimeout(r, 200));
-  const [status, body] = server.reply(name, init.body ? JSON.parse(String(init.body)) : {});
+  await new Promise((r) => setTimeout(r, trouble?.after ?? 200));
+  const [status, body] =
+    trouble?.answer ?? server.reply(name, init.body ? JSON.parse(String(init.body)) : {});
   const text = body === undefined ? "" : JSON.stringify(body);
   return {
     ok: status < 300,
@@ -203,7 +207,7 @@ beforeEach(async () => {
   });
   jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(mockNeverAsked as never);
   global.fetch = mockFetch as never;
-  Object.assign(server, { made: false, verified: false, asked: [] });
+  Object.assign(server, { made: false, verified: false, asked: [], trouble: {} });
   mockKeychain.clear();
   // A phone the app has just been put on.
   await act(async () => {
@@ -244,7 +248,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
     expect(r.getPathname()).toBe("/landing");
     return r;
   }
-  async function createAccount() {
+  async function fillInCreateAccount() {
     await press("landing-create");
     await pass(1000);
     await type("sign-up-first", "Emma");
@@ -262,6 +266,9 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
     await pass(1500);
     await press("check-agreement");
     heard = [];
+  }
+  async function createAccount() {
+    await fillInCreateAccount();
     await press("sign-up-submit");
   }
   async function openLogIn() {
@@ -495,6 +502,51 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       expect(server.asked.filter((a) => a === "POST /auth/login")).toHaveLength(1);
       expect(justHeard().filter((h) => h.startsWith("said:"))).toEqual([WELCOME]);
     }));
+
+  it.each([
+    ["Log in", "login", () => openLogIn(), "sign-in", "Email or password is incorrect."],
+    [
+      "Create account",
+      "register",
+      () => fillInCreateAccount(),
+      "sign-up",
+      "Something went wrong. Please try again.",
+    ],
+    [
+      "Forgot password",
+      "forgot-password",
+      async () => {
+        await openLogIn();
+        await press("sign-in-forgot");
+        await pass(1000);
+      },
+      "forgot",
+      "Something went wrong. Please try again.",
+    ],
+  ])(
+    "%s is refused while the email's link stands over it: said there, whole, and written above its button",
+    (_form, request, open, page, says) =>
+      phone(async () => {
+        server.trouble[`POST /auth/${request}`] = {
+          after: 10_000,
+          answer: request === "login" ? [401, { error: { reason: "invalid_credentials" } }] : [500],
+        };
+        const r = await launch();
+        await open();
+        await press(`${page}-submit`);
+        await pass(4000);
+        await tapLink(`https://etviafidei.com/verify-email?token=${TOKEN}`);
+        await pass(3000);
+        expect(r.getPathname()).toBe("/verify-email");
+        expect(justHeard().at(-1)).toBe("on: Your email is verified. Thank you!");
+        await pass(8000);
+        wasHeard(`said: ${says}`);
+        await press("verify-link-continue");
+        await pass(2000);
+        expect(within(screen.getByTestId(`${page}-error`)).getByText(says)).toBeVisible();
+        expect(justHeard().filter((h) => h.startsWith("said:"))).toEqual([]);
+      }),
+  );
 
   it("Back was pressed as Log in was refused: first the landing has the cursor, then it is said, whole", () =>
     phone(async () => {

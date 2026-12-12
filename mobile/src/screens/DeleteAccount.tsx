@@ -45,10 +45,12 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
   const sending = useRef(false);
   const pageNow = usePageNow();
 
+  /** The field says it, with the cursor on it; under another page it is said once that is named. */
   const refuse = (text: string) => {
     haptics.error();
     setFieldError(text);
-    focusField(passwordRef);
+    if (pageNow() === "open") focusField(passwordRef);
+    else announceAfterClosing(text);
   };
 
   const run = async () => {
@@ -76,11 +78,11 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
         e instanceof ApiError && e.status === 429
           ? t("site:account.rateLimited")
           : accountErrorText(t, e);
-      const now = pageNow();
-      if (now === "gone") return void announceAfterClosing(text);
-      const wrong = e instanceof ApiError && e.reason === "wrong_password";
-      if (wrong) setPassword("");
-      if (wrong && now === "open") return refuse(text);
+      if (pageNow() === "gone") return void announceAfterClosing(text);
+      if (e instanceof ApiError && e.reason === "wrong_password") {
+        setPassword("");
+        return refuse(text);
+      }
       haptics.error();
       setError(text);
     }
@@ -108,7 +110,10 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
             error={fieldError}
             liveError={false}
             value={password}
-            onChangeText={setPassword}
+            onChangeText={(v) => {
+              setPassword(v);
+              setFieldError(null);
+            }}
             secureTextEntry
             autoFocus
             autoComplete="current-password"
