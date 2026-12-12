@@ -3,11 +3,11 @@ import { expect, test, type BrowserContext, type Locator, type Page } from "@pla
 
 import { SIGNUP_FORM_MIN_FILL_MS } from "../src/lib/auth/signup-guard-fields";
 
-// Profile → Goals and Milestones in a real browser, as someone who cannot see the page uses
-// them: by keyboard alone, with focus always on the thing that has just changed, or where
+// Profile → Goals, Milestones and Journal in a real browser, as someone who cannot see the page
+// uses them: by keyboard alone, with focus always on the thing that has just changed, or where
 // they have gone on to. One member for them all, signed up once: the site takes only so many
 // new accounts a day (registerSiteDaily), and the browser tests already make most of them.
-// Each test starts with nothing on the two pages. The password is made here and written
+// Each test starts with no goals and no milestones. The password is made here and written
 // nowhere.
 
 // A local run may go through a self-signed https proxy: WebKit keeps the production server's
@@ -196,6 +196,92 @@ test("a goal or a step sent again after its answer was lost is there once", asyn
   await expect(page.getByRole("checkbox")).toHaveCount(1);
 });
 
+/** Changes the one goal or journal entry there is, as an app or another window does meanwhile. */
+const changeElsewhere = (kind: "goals" | "journal", change: object) =>
+  page.evaluate(
+    async ({ kind, change }) => {
+      const rows = await (await fetch(`/api/${kind}`)).json();
+      const [{ id }] = (rows.goals ?? rows.entries) as { id: string }[];
+      const { status } = await fetch(`/api/${kind}/${id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(change),
+      });
+      if (status !== 200) throw new Error(`the change elsewhere was answered ${status}`);
+    },
+    { kind, change },
+  );
+
+test("a goal changed on a phone meanwhile is not overwritten unseen", async ({ browserName }) => {
+  const nextStop = () => page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  await page.goto("/profile/goals");
+  await startGoal("Fast on Fridays");
+  const press = async (name: string) => {
+    await page.getByRole("button", { name, exact: true }).focus();
+    await page.keyboard.press("Enter");
+  };
+  await press("Edit: Fast on Fridays");
+  await page.getByLabel("Title").fill("Fast on Fridays and Wednesdays");
+  await changeElsewhere("goals", { title: "Fast every Friday", description: "From the phone" });
+  await press("Save");
+
+  const goal = page.getByRole("article");
+  await expect(goal.getByText("This goal was changed elsewhere too.")).toBeFocused();
+  await expect(page.getByLabel("Title")).toHaveValue("Fast on Fridays and Wednesdays");
+  // What was not changed here is as it is there.
+  await expect(page.getByLabel("Description (optional)")).toHaveValue("From the phone");
+
+  // The next two stops are the two ways on, and the newer version can be read from there.
+  await nextStop();
+  await expect(goal.getByRole("button", { name: "Keep my version" })).toBeFocused();
+  await nextStop();
+  const look = goal.getByRole("button", { name: "Look at the newer version" });
+  await expect(look).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(look).toHaveAttribute("aria-expanded", "true");
+  await nextStop();
+  const newer = goal.getByRole("region", { name: "The newer version" });
+  await expect(newer).toBeFocused();
+  await expect(newer).toContainText("Fast every Friday");
+  await press("Save");
+  await expect(
+    page.getByRole("button", { name: "Edit: Fast on Fridays and Wednesdays" }),
+  ).toBeFocused();
+  await page.reload();
+  await expect(goal).toContainText("Fast on Fridays and Wednesdays");
+  await expect(goal).toContainText("From the phone");
+});
+
+test("a journal entry changed on a phone meanwhile keeps both: the newer one, and mine beside it", async () => {
+  await page.goto("/profile/journal");
+  await page.getByRole("button", { name: "New entry" }).click();
+  await page.fill("#journalTitle", "Friday");
+  await page.fill("#journalBody", "Bread and water.");
+  await page.locator("form[action='/api/journal'] button[type=submit]").click();
+  await expect(page.getByRole("heading", { name: "Friday" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Edit: Friday" }).click();
+  const body = page.getByLabel("Body");
+  await body.fill("Bread and water. I was hungry.");
+  await changeElsewhere("journal", { body: "Bread, water and patience." });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("This entry was changed elsewhere too.")).toBeFocused();
+  await expect(body).toHaveValue("Bread and water. I was hungry.");
+  // The page has been read again by now, and the form is where it was.
+  await expect(
+    page.locator("p.vf-panel-text", { hasText: "Bread, water and patience." }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Save mine as a new entry" }).click();
+  await expect(page.getByText("Saved as a new entry.")).toBeFocused();
+  await expect(page.getByRole("article")).toHaveCount(2);
+  await page.reload();
+  await expect(page.getByRole("article")).toHaveCount(2);
+  for (const words of ["Bread, water and patience.", "Bread and water. I was hungry."]) {
+    await expect(page.getByRole("article").filter({ hasText: words })).toHaveCount(1);
+  }
+});
+
 test("an answer that comes late leaves a reader who has gone on where they are", async () => {
   await page.goto("/profile/goals");
   await startGoal("Fast on Fridays");
@@ -334,6 +420,16 @@ test("at 200% text on a narrow phone every word stays in its button, in German",
   await page.getByRole("button", { name: "Archiviert (1)" }).click();
   await page.getByRole("button", { name: "Bearbeiten: Read Luke" }).click();
   await expect(page.getByRole("button", { name: "Wiederherstellen: Pray Vespers" })).toBeVisible();
+  expect(await outside()).toEqual({ found: [], sideways: 0 });
+
+  // And where the goal was changed on a phone too, with what can be done then.
+  await page.getByLabel("Titel").fill("Lukasevangelium");
+  await changeElsewhere("goals", { title: "Read all of Luke" });
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await page.getByRole("button", { name: "Neuere Fassung ansehen" }).click();
+  await expect(page.getByRole("region", { name: "Die neuere Fassung" })).toContainText(
+    "Read all of Luke",
+  );
   expect(await outside()).toEqual({ found: [], sideways: 0 });
 
   await page.goto("/profile/milestones");
