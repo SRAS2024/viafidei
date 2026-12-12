@@ -225,6 +225,13 @@ export async function acceptAgreementOnce(input: AcceptanceInput): Promise<void>
   );
 }
 
+/** An acceptance on record: the version, when, and where it was made. */
+export interface AcceptedOn {
+  version: string;
+  at: string;
+  platform: string;
+}
+
 export interface AgreementStatus {
   /** The current version and its governing English hash: what a new acceptance names. */
   version: string;
@@ -235,7 +242,7 @@ export interface AgreementStatus {
    * The newest acceptance that still holds, on any platform: of the current version, or of
    * an earlier one when every version since is non-material (`version` says which).
    */
-  accepted: { version: string; at: string; platform: string } | null;
+  accepted: AcceptedOn | null;
   /** True when an acceptance that still holds was made on the platform asked about. */
   acceptedOnPlatform: boolean;
 }
@@ -343,6 +350,21 @@ export async function agreementStatusFor(
       : null,
     acceptedOnPlatform,
   };
+}
+
+/**
+ * The newest version a member ever agreed to, on any platform, whether or not it still holds:
+ * what changed since then is what an update tells them. Null for one who never agreed.
+ */
+export async function lastAcceptance(userId: string, db: Db = prisma): Promise<AcceptedOn | null> {
+  const row = await db.agreementAcceptance.findFirst({
+    where: { userId },
+    orderBy: [{ version: "desc" }, { acceptedAt: "desc" }],
+    select: { version: true, acceptedAt: true, platform: true },
+  });
+  return row
+    ? { version: row.version, at: row.acceptedAt.toISOString(), platform: row.platform }
+    : null;
 }
 
 /** Mark a deleted account's records so the 5-year clock starts (inside deleteAccount's transaction). */

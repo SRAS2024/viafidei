@@ -153,7 +153,6 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
     "admin.actions": "Actions: the French word",
     "litanies.title": "Litanies, as fr.ts's nav.litanies",
     "liturgy.rites": "Rites, as fr.ts's nav.rites",
-    "privacy.contact.title": "Contact: the French word",
     "profile.tab.apparitions": "Apparitions, as fr.ts's ourLady.filter.apparitions",
     "rite.byzantine": "Byzantine: feminine, as fr.ts's church.byzantine",
     "rite.maronite": "Maronite: as fr.ts's church.maronite",
@@ -175,7 +174,6 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
     "profile.settings.section.audio": "Audio: the Italian word",
     "admin.card.favicon": "Favicon: the word the language uses for a site's icon",
     "prayers.category.novena": "Novena: the Italian word",
-    "profile.settings.privacy": "Privacy: the Italian word, as it.ts's footer link",
   },
   de: {
     ...LICENCES,
@@ -226,7 +224,6 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
     "admin.card.favicon": "Favicon: the word the language uses for a site's icon",
     "admin.brand": "Via Fidei · Admin: the word tl.ts uses (portal para sa admin)",
     "home.ql.ocia": "OCIA / RCIA: the names the Church in the Philippines uses",
-    "profile.settings.privacy": "Privacy: the word tl.ts uses",
     "profile.settings.section.profile": "Profile: the word tl.ts uses",
     "profile.tab.settings": "Settings: the word tl.ts uses",
     "profile.journal.format.bold": "Bold: the word Filipino writing apps use",
@@ -256,7 +253,6 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
 /** The same in every language, and fine to inherit from English: the site's name and address. */
 const SAME_EVERYWHERE: Record<string, string> = {
   "brand.name": "Via Fidei: the site's name",
-  "footer.canonical": "etviafidei.com: the site's address",
 };
 
 /**

@@ -669,7 +669,7 @@ export const tl: Dict = {
   "profile.settings.section.appearance": "Hitsura",
   // Second pass: the rest of the website's words that still fell back to English (the
   // menus, the password pages, the profile, its journal, goals and settings, the Church
-  // picker, the privacy page and the admin portal), written out here rather than
+  // picker and the admin portal), written out here rather than
   // inherited from English.
   "nav.liturgyHistory": "Liturhiya at Kasaysayan",
   "nav.group.prayer": "Panalangin at Debosyon",
@@ -757,8 +757,6 @@ export const tl: Dict = {
   "auth.login.passwordReset": "Na-reset na ang iyong password. Mag-sign in na.",
   "auth.login.registered": "Nagawa na ang iyong account. Mag-sign in para magpatuloy.",
   "auth.verify.missingToken": "Kulang ang link na ito para sa pag-verify.",
-  "auth.privacyNotice.before": "Sa pagpili ng “Gumawa ng account”, sumasang-ayon ka sa aming ",
-  "auth.privacyNotice.linkText": "patakaran sa privacy",
   "auth.success.passwordReset": "Na-update na ang password. Maaari ka nang mag-sign in.",
   "auth.success.verified": "Na-verify na ang iyong email. Salamat!",
   "profile.title": "Profile",
@@ -838,10 +836,9 @@ export const tl: Dict = {
   "profile.settings.themeLight": "Maliwanag",
   "profile.settings.themeDark": "Madilim",
   "profile.settings.themeSystem": "Default ng system",
-  "profile.settings.privacy": "Privacy",
   "profile.settings.section.profile": "Profile",
   "profile.settings.section.profile.body":
-    "I-update ang iyong personal na detalye, larawan, at kung paano ka nakikita ng iba sa Via Fidei.",
+    "Walang ibang miyembrong nakakakita ng iyong larawan o mga detalye. Maaari mong baguhin ang iyong pangalan sa mga app ng Via Fidei.",
   "profile.settings.section.appearance.body":
     "Piliin kung paano lalabas sa iyo ang Via Fidei sa device na ito.",
   "profile.settings.openProfile": "Buksan ang pahina ng profile",
@@ -938,35 +935,7 @@ export const tl: Dict = {
   "admin.tabDiagnostics.title": "Diagnostics ng mga tab",
   "admin.factoryCommandCenter.title": "Command center ng pabrika ng nilalaman",
   "admin.sourceGroups.title": "Mga grupo ng sanggunian ayon sa uri ng nilalaman",
-  "footer.copy": "Via Fidei, isang mapitagan at pribadong kasamang Katoliko.",
   "footer.copyright": "© {year} Via Fidei. Nakalaan ang lahat ng karapatan.",
-  "footer.privacy": "Patakaran sa privacy",
-  "privacy.title": "Patakaran sa privacy",
-  "privacy.subtitle":
-    "Kung paano pinangangalagaan ng Via Fidei ang impormasyong ipinagkakatiwala mo sa amin.",
-  "privacy.intro":
-    "Ang Via Fidei ay isang mapitagan at pribadong kasamang Katoliko. Iginagalang namin ang iyong impormasyon at kinokolekta lamang namin ang talagang kailangan para mapatakbo ang serbisyo. Isinulat ang pahinang ito sa simpleng pananalita at hindi ito legal na dokumento.",
-  "privacy.notSold.title": "Hindi namin ibinebenta ang iyong impormasyon",
-  "privacy.notSold.body":
-    "Hindi ibinebenta ng Via Fidei ang impormasyon ng mga user. Hindi namin pinauupahan o ipinagpapalit ang iyong personal na datos sa mga advertiser o marketer.",
-  "privacy.notShared.title": "Hindi namin sinasadyang ibahagi ang iyong datos",
-  "privacy.notShared.body":
-    "Hindi namin sinasadyang ibahagi ang datos ng mga user, maliban kung kailangan ito para mapatakbo ang serbisyo, sumunod sa batas, protektahan ang Via Fidei at ang mga user nito, o ibigay ang isang tampok na partikular mong hiniling.",
-  "privacy.collect.title": "Ang aming kinokolekta",
-  "privacy.collect.body":
-    "Maaaring kolektahin ng Via Fidei ang pangunahing impormasyon ng account, kasama ang iyong pangalan, email address, piniling wika, petsa ng paggawa ng account, at, kung naaangkop, ang nilalamang ginagawa mo sa app.",
-  "privacy.email.title": "Mga email tungkol sa account",
-  "privacy.email.body":
-    "Maaaring magpadala ang Via Fidei ng mga email tungkol sa account para sa pagpaparehistro, pagbati, pag-reset ng password, pag-verify ng email, seguridad, at iba pang layunin ng serbisyo.",
-  "privacy.processors.title": "Mga third-party na provider",
-  "privacy.processors.body":
-    "Maaaring iproseso ng mga third-party na provider ng imprastraktura ang iyong datos kung kailangan para sa hosting, pag-iimbak sa database, pagpapadala ng email, seguridad, at pagpapatakbo ng serbisyo. Nakikipagtulungan kami sa mga vendor na seryoso sa privacy at seguridad.",
-  "privacy.contact.title": "Makipag-ugnayan",
-  "privacy.contact.body":
-    "Maaaring ipadala sa support@averentium.com ang mga tanong tungkol sa patakarang ito sa privacy.",
-  "privacy.security.title": "Tungkol sa seguridad",
-  "privacy.security.body":
-    "Sinusunod namin ang makatwirang mga gawaing pangseguridad at patuloy namin itong pinabubuti, ngunit walang online na serbisyo ang makapangangako ng ganap na seguridad. Hindi kami mangangako ng hindi namin kayang tuparin.",
   "common.cancel": "Kanselahin",
   "common.save": "I-save",
   "common.continue": "Magpatuloy",

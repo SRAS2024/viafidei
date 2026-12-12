@@ -660,7 +660,7 @@ export const la: Dict = {
   "profile.settings.section.appearance": "Species",
   // Second pass: the rest of the website's words that still fell back to English (the
   // menus, the password pages, the profile, its journal, goals and settings, the Church
-  // picker, the privacy page and the admin portal), written out here rather than
+  // picker and the admin portal), written out here rather than
   // inherited from English.
   "nav.liturgyHistory": "Liturgia et Historia",
   "nav.group.prayer": "Oratio et Devotio",
@@ -746,8 +746,6 @@ export const la: Dict = {
   "auth.login.passwordReset": "Tessera tua renovata est. Nunc ingredere.",
   "auth.login.registered": "Ratio tua creata est. Ingredere ut pergas.",
   "auth.verify.missingToken": "Hic nexus confirmationis non integer est.",
-  "auth.privacyNotice.before": "Eligendo «Rationem crea», assentiris nostrae ",
-  "auth.privacyNotice.linkText": "rationi secreti tuendi",
   "auth.success.passwordReset": "Tessera renovata est. Iam ingredi potes.",
   "auth.success.verified": "Inscriptio tua confirmata est. Gratias tibi!",
   "profile.title": "Pagina tua",
@@ -825,10 +823,9 @@ export const la: Dict = {
   "profile.settings.themeLight": "Clara",
   "profile.settings.themeDark": "Obscura",
   "profile.settings.themeSystem": "Ut systema",
-  "profile.settings.privacy": "Secretum",
   "profile.settings.section.profile": "Pagina tua",
   "profile.settings.section.profile.body":
-    "Res tuas, imaginem tuam et quomodo alii te in Via Fidei videant renova.",
+    "Nemo alius sodalis imaginem aut res tuas videt. Nomen tuum in applicationibus Via Fidei mutare potes.",
   "profile.settings.section.appearance.body":
     "Elige quomodo Via Fidei tibi in hoc instrumento appareat.",
   "profile.settings.openProfile": "Paginam tuam aperi",
@@ -924,34 +921,7 @@ export const la: Dict = {
   "admin.tabDiagnostics.title": "Diagnosis tabellarum",
   "admin.factoryCommandCenter.title": "Praetorium officinae rerum",
   "admin.sourceGroups.title": "Fontium coetus per genus rerum",
-  "footer.copy": "Via Fidei, comes catholicus reverens et secretus.",
   "footer.copyright": "© {year} Via Fidei. Omnia iura reservata.",
-  "footer.privacy": "Ratio secreti tuendi",
-  "privacy.title": "Ratio secreti tuendi",
-  "privacy.subtitle": "Quomodo Via Fidei res tractat quas nobis credis.",
-  "privacy.intro":
-    "Via Fidei est comes catholicus reverens et secretus. Res tuas cum reverentia tractamus et ea tantum colligimus quibus ad ministerium praestandum vere egemus. Haec pagina sermone simplici scripta est neque instrumentum iuridicum est.",
-  "privacy.notSold.title": "Res tuas non vendimus",
-  "privacy.notSold.body":
-    "Via Fidei res usorum non vendit. Data tua personalia praeconibus aut mercatoribus neque locamus neque permutamus.",
-  "privacy.notShared.title": "Data tua consulto non communicamus",
-  "privacy.notShared.body":
-    "Data usorum consulto non communicamus, nisi ubi opus est ad ministerium praestandum, ad legi parendum, ad Via Fidei eiusque usores tuendos aut ad munus praebendum quod expresse petis.",
-  "privacy.collect.title": "Quae colligimus",
-  "privacy.collect.body":
-    "Via Fidei res fundamentales rationis colligere potest, inter quas nomen tuum, inscriptionem electronicam, linguam praelatam, diem rationis creatae et, ubi convenit, res quas in applicatione creas.",
-  "privacy.email.title": "Epistulae de ratione",
-  "privacy.email.body":
-    "Via Fidei epistulas de ratione mittere potest ad inscriptionem, ad salutationem, ad tesseram renovandam, ad inscriptionem electronicam confirmandam, ad securitatem et ad alios ministerii fines.",
-  "privacy.processors.title": "Ministri externi",
-  "privacy.processors.body":
-    "Ministri externi infrastructurae data tua tractare possunt, quatenus opus est ad hospitium, ad repositorium datorum, ad epistulas mittendas, ad securitatem et ad ministerium gerendum. Cum ministris operamur qui secretum et securitatem graviter curant.",
-  "privacy.contact.title": "Ad nos scribe",
-  "privacy.contact.body":
-    "Quaestiones de hac ratione secreti tuendi ad support@averentium.com mitti possunt.",
-  "privacy.security.title": "De securitate pauca",
-  "privacy.security.body":
-    "Consuetudines securitatis prudentes sequimur easque semper emendamus, sed nullum ministerium interretiale securitatem absolutam promittere potest. Non promittemus quae praestare non possumus.",
   "common.cancel": "Omitte",
   "common.save": "Serva",
   "common.continue": "Perge",

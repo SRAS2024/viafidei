@@ -170,9 +170,11 @@ export default async function SettingsPage({
         </section>
 
         {/* Account: change password, log out of every device, delete account (Apple 5.1.1(v),
-            Google Play) */}
+            Google Play). Two pages link to this heading, and the router gives it the focus on
+            arrival, which a heading takes only with a tabIndex: without one Safari's keyboard
+            stayed at the top of the page. */}
         <section className="vf-panel" aria-labelledby="account-heading">
-          <h2 id="account-heading" className="vf-subhead">
+          <h2 id="account-heading" tabIndex={-1} className="vf-subhead">
             {t("account.section")}
           </h2>
           <ChangePasswordForm

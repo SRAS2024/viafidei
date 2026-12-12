@@ -1,3 +1,5 @@
+import { SUPPORT_ADDRESS } from "./support/fields";
+
 /**
  * App configuration with safe, hardcoded defaults.
  *
@@ -207,12 +209,12 @@ export const appConfig = {
      */
     fromName: "Via Fidei",
     /**
-     * Address that user replies route to. Account-flow emails are
-     * automated, so this points at the same notifications mailbox —
-     * but having ANY Reply-To set makes the message look transactional
-     * rather than bulk-marketing to spam filters.
+     * Where an answer to any of our emails goes: to the people who read it. The
+     * sender's own domain receives no mail, so a reply to it would be lost, and the
+     * Agreement tells members that they can stop announcements by replying
+     * (section 31(j)).
      */
-    replyToAddress: "notifications@etviafidei.com",
+    replyToAddress: SUPPORT_ADDRESS,
     /** Provider name for logs / diagnostics. */
     providerName: "resend" as const,
   },

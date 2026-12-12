@@ -5,7 +5,8 @@
  * /agreement/{version}: a version that was replaced stays on the website for ever, word for
  * word as it was stored when it went out, whatever the current text says (Agreement section
  * 25; docs/legal/implementation.md §1.8). Members accepted those words, so nothing of the
- * current version may show in them.
+ * current version may show in them. Its page says that it is an earlier one and links to the
+ * current one, and the pages of the current text list the ones before it.
  */
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,18 +16,22 @@ import { createTranslator } from "@/lib/i18n/translator";
 
 const shown = vi.hoisted(() => ({ locale: "en" as Locale }));
 const findUnique = vi.hoisted(() => vi.fn());
+const findMany = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/i18n/server", () => ({
   getTranslator: async () => ({ t: createTranslator(shown.locale), locale: shown.locale }),
 }));
-vi.mock("@/lib/db", () => ({ prisma: { agreementVersion: { findUnique } } }));
+vi.mock("@/lib/db", () => ({ prisma: { agreementVersion: { findUnique, findMany } } }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NOT_FOUND");
   },
 }));
 
+import AgreementRoute from "@/app/agreement/page";
 import AgreementVersionRoute, { generateMetadata } from "@/app/agreement/[version]/page";
+import PrivacyPolicyPage from "@/app/privacy/page";
+import TermsPage from "@/app/terms/page";
 import { AGREEMENT_VERSION, englishAgreement } from "@/lib/legal/agreement";
 
 /** An earlier version as its rows hold it: English and Spanish, with words of its own. */
@@ -82,6 +87,7 @@ async function open(version: string, locale: Locale, text?: string) {
 }
 
 beforeEach(() => {
+  findMany.mockReset().mockResolvedValue([]);
   findUnique.mockReset().mockImplementation(async ({ where }) => {
     const { version, locale } = where.version_locale;
     const body = version === EARLIER ? BODIES[locale] : undefined;
@@ -100,6 +106,34 @@ describe("/agreement/{version}", () => {
     expect(container.textContent).toContain("January 2, 2026");
     expect(container.textContent).not.toContain(AGREEMENT_VERSION);
     expect(container.textContent).not.toContain("Terms & Conditions");
+  });
+
+  it.each([
+    ["en", "This is an earlier version. Read the current version.", "the current version"],
+    [
+      "fr",
+      "Ceci est une version antérieure. Lisez la version en vigueur.",
+      "la version en vigueur",
+    ],
+    ["ko", "이것은 이전 버전입니다. 현재 버전을 읽어 주세요.", "현재 버전"],
+  ] as const)(
+    "says that it is an earlier one, and links to the current: %s",
+    async (locale, sentence, link) => {
+      const { container } = await open(EARLIER, locale);
+      const line = [...container.querySelectorAll("header p")].find(
+        (p) => p.textContent === sentence,
+      );
+      expect(line).toBeDefined();
+      // In the page's language, not in the language of the old text.
+      expect(line!.closest("[lang]")).toBeNull();
+      expect(screen.getByRole("link", { name: link })).toHaveAttribute("href", "/agreement");
+    },
+  );
+
+  it("says no such thing of the current version", async () => {
+    const { container } = await open(AGREEMENT_VERSION, "en");
+    expect(container.querySelector("header")!.textContent).not.toContain("earlier version");
+    expect(screen.queryByRole("link", { name: "the current version" })).toBeNull();
   });
 
   it("shows it in the reader's language when that version had it, and in English when asked", async () => {
@@ -145,9 +179,22 @@ describe("/agreement/{version}", () => {
     expect((await titled(AGREEMENT_VERSION, "ko")).title).toBe(
       `Via Fidei 약관 · ${AGREEMENT_VERSION}`,
     );
-    // No version: the "Page not found" page's own title stands.
-    for (const wrong of ["2026-01-03", "latest"]) {
-      expect(await titled(wrong, "en")).toEqual({ robots: { index: false } });
+  });
+
+  it("is titled as the page not found when it names no version", async () => {
+    // Without a title here, Next put the front page's in the place of that page's own.
+    for (const [locale, title] of [
+      ["en", "Page not found"],
+      ["fr", "Page introuvable"],
+      ["ko", createTranslator("ko")("notFound.page.title")],
+    ] as const) {
+      shown.locale = locale;
+      for (const version of ["2026-01-03", "latest"]) {
+        expect(await generateMetadata({ params: Promise.resolve({ version }) })).toEqual({
+          title,
+          robots: { index: false },
+        });
+      }
     }
   });
 
@@ -158,5 +205,66 @@ describe("/agreement/{version}", () => {
       await expect(open(wrong, "en")).rejects.toThrow("NOT_FOUND");
     }
     expect(findUnique).not.toHaveBeenCalled();
+  });
+});
+
+describe("the versions before the current one", () => {
+  const PAGES = [
+    ["/agreement", AgreementRoute],
+    ["/terms", TermsPage],
+    ["/privacy", PrivacyPolicyPage],
+  ] as const;
+  const STORED = [
+    { version: "2026-12-06", effectiveAt: new Date("2026-12-06T00:00:00.000Z") },
+    { version: "2026-12-04", effectiveAt: new Date("2026-12-04T00:00:00.000Z") },
+  ];
+  const show = async (Page: (typeof PAGES)[number][1], locale: Locale) => {
+    cleanup();
+    shown.locale = locale;
+    return render(await Page({ searchParams: Promise.resolve({}) }));
+  };
+
+  it.each(PAGES)("are listed with their dates at the foot of %s", async (_path, Page) => {
+    findMany.mockResolvedValue(STORED);
+    const { container } = await show(Page, "en");
+    const heading = screen.getByRole("heading", { level: 2, name: "Earlier versions" });
+    const links = [...heading.closest("section")!.querySelectorAll("a")];
+    expect(links.map((a) => [a.getAttribute("href"), a.textContent])).toEqual([
+      ["/agreement/2026-12-06", "Version 2026-12-06. Effective December 6, 2026."],
+      ["/agreement/2026-12-04", "Version 2026-12-04. Effective December 4, 2026."],
+    ]);
+    // The last thing on the page, after all of the text.
+    expect(container.querySelector("article")!.lastElementChild).toBe(heading.closest("section"));
+  });
+
+  it("are named in the reader's language", async () => {
+    findMany.mockResolvedValue(STORED);
+    await show(AgreementRoute, "de");
+    const heading = screen.getByRole("heading", { level: 2, name: "Frühere Versionen" });
+    expect(heading.closest("[lang]")).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Version 2026-12-06. Gültig ab 6. Dezember 2026." }),
+    ).toHaveAttribute("href", "/agreement/2026-12-06");
+  });
+
+  it("are those whose text is stored, so every link opens one", async () => {
+    await show(AgreementRoute, "en");
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { locale: "en", version: { lt: AGREEMENT_VERSION } },
+        orderBy: { version: "desc" },
+      }),
+    );
+    expect(screen.queryByRole("heading", { name: "Earlier versions" })).toBeNull();
+  });
+
+  it("do not keep the current text from being read when the database does not answer", async () => {
+    findMany.mockRejectedValue(new Error("no database"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const [, Page] of PAGES) {
+      await show(Page, "en");
+      expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "Earlier versions" })).toBeNull();
+    }
   });
 });

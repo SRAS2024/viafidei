@@ -17,6 +17,8 @@ import { agreementDocument } from "@/lib/legal/agreement";
 import { PRIVACY_PART_IDS, PRIVACY_PATH, TERMS_PART_IDS, TERMS_PATH } from "@/lib/legal/pages";
 
 let locale: Locale = "en";
+// The versions before this one have a test of their own (tests/legal/earlier-versions-page).
+vi.mock("@/lib/legal/earlier-versions", () => ({ earlierAgreementVersions: async () => [] }));
 vi.mock("@/lib/i18n/server", () => ({
   getTranslator: async () => ({ t: createTranslator(locale), locale, dict: {} }),
 }));

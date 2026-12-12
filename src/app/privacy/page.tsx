@@ -8,6 +8,7 @@ import {
   agreementTextFor,
   shownAgreementLocale,
 } from "@/lib/legal/agreement";
+import { earlierAgreementVersions } from "@/lib/legal/earlier-versions";
 import { PRIVACY_PART_IDS, PRIVACY_PATH, TERMS_PATH } from "@/lib/legal/pages";
 
 export async function generateMetadata() {
@@ -45,6 +46,7 @@ export default async function PrivacyPolicyPage({
       lang={lang}
       path={PRIVACY_PATH}
       hasTranslation={agreementTextFor(locale) !== null}
+      earlier={await earlierAgreementVersions()}
       version={AGREEMENT_VERSION}
       effectiveDate={AGREEMENT_EFFECTIVE_DATE}
       title={title}

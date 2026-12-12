@@ -5,6 +5,8 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 let locale = "es";
+// The versions before this one have a test of their own (tests/legal/earlier-versions-page).
+vi.mock("@/lib/legal/earlier-versions", () => ({ earlierAgreementVersions: async () => [] }));
 vi.mock("@/lib/i18n/server", () => ({
   getTranslator: async () => ({ t: (key: string) => key, locale, dict: {} }),
 }));

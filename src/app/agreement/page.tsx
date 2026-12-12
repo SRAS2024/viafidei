@@ -6,6 +6,7 @@ import {
   agreementTextFor,
   shownAgreementLocale,
 } from "@/lib/legal/agreement";
+import { earlierAgreementVersions } from "@/lib/legal/earlier-versions";
 import { getTranslator } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
@@ -38,6 +39,7 @@ export default async function AgreementRoute({
       lang={lang}
       path="/agreement"
       hasTranslation={agreementTextFor(locale) !== null}
+      earlier={await earlierAgreementVersions()}
       version={AGREEMENT_VERSION}
       effectiveDate={AGREEMENT_EFFECTIVE_DATE}
       title={doc.title}
