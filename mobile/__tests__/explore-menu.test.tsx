@@ -749,7 +749,8 @@ describe("how the menu's pages arrive (M2.2) and fit (M2.6)", () => {
         for (const row of within(page).getAllByRole("link")) {
           expect(rowStyle(row).alignItems).toBe("center");
           expect(rowStyle(row).height).toBeUndefined();
-          const word = within(row).getByText(row.props.accessibilityLabel);
+          // On Android the row's value is in its name: "Litanies, Under Prayers".
+          const word = within(row).getByText(row.props.accessibilityLabel.split(", Under ")[0]);
           expect(flat(word.props.style).textAlign).toBe("center");
           expect(word.props.numberOfLines).toBeUndefined();
         }

@@ -118,8 +118,11 @@ describe.each(["ios", "android"] as const)("%s", (os) => {
   const onTablet = (test: () => Promise<void>) => onDevice({ os, width: 1194, height: 834 }, test);
   /** Where the sheet closed, the cursor is asked for on iOS only: TalkBack goes back by itself. */
   const back = (field: string) => (os === "ios" ? [`focus:${field}`] : []);
-  const value = (field: string) =>
-    (screen.getByTestId(field).props.accessibilityValue as { text: string }).text;
+  /** What the field says: on Android its date is part of the name (stateInWords). */
+  const value = (field: string): string => {
+    const { accessibilityLabel, accessibilityValue } = screen.getByTestId(field).props;
+    return `${accessibilityLabel} ${accessibilityValue?.text ?? ""}`;
+  };
 
   describe.each(FORMS)("%s", (_what, url, field, chosen) => {
     it("the month an arrow leads to is said, once for each press, and none as the sheet opens", () =>
