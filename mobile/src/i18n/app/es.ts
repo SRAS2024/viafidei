@@ -305,11 +305,7 @@ const base: BaseDict = {
     "Es posible que los recordatorios lleguen unos minutos tarde en este dispositivo. Para recibirlos a la hora exacta, permite Alarmas y recordatorios para Via Fidei.",
   "reminders.exact.allow": "Permitir horas exactas",
   "reminders.exact.on": "Los recordatorios llegarán a la hora exacta.",
-  "account.age.monthOfBirth": "Mes de nacimiento",
-  "account.age.yearOfBirth": "Año de nacimiento",
   "account.age.notChosen": "Sin elegir",
-  "account.age.pickHint": "Abre una lista para elegir.",
-  "account.age.decade": "de {from} a {to}",
   "sources.forLede":
     "Las fuentes en las que se basa esta página, con las páginas consultadas y la licencia de cada una.",
   "sources.none": "Todavía no hay fuentes para esta página.",

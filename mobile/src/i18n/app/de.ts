@@ -308,11 +308,7 @@ const base: BaseDict = {
     "Erinnerungen können auf diesem Gerät einige Minuten zu spät kommen. Damit sie genau pünktlich kommen, erlauben Sie Via Fidei „Wecker und Erinnerungen“.",
   "reminders.exact.allow": "Genaue Zeiten erlauben",
   "reminders.exact.on": "Erinnerungen kommen jetzt genau pünktlich.",
-  "account.age.monthOfBirth": "Geburtsmonat",
-  "account.age.yearOfBirth": "Geburtsjahr",
   "account.age.notChosen": "Nicht gewählt",
-  "account.age.pickHint": "Öffnet eine Liste zur Auswahl.",
-  "account.age.decade": "{from} bis {to}",
   "sources.forLede":
     "Die Quellen, auf die sich diese Seite stützt, mit den gelesenen Seiten und der Lizenz jeder Quelle.",
   "sources.none": "Für diese Seite sind noch keine Quellen angegeben.",

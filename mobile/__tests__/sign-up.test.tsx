@@ -63,16 +63,14 @@ import { takeHeldLink } from "@/onboarding/heldLink";
 // eslint-disable-next-line import/first
 import SignUpScreen, { verifyAfterEntry } from "../app/account/sign-up";
 
-/** Chooses the month and year of birth the way a person does: open the list, pick one. */
+/** Chooses the month and year of birth the way a person does: open the wheel, turn it, Done. */
 async function chooseBirth(month: number, year: number) {
-  await act(async () => fireEvent.press(screen.getByTestId("sign-up-month")));
-  await act(async () =>
-    fireEvent.press(within(screen.getByTestId("month-sheet")).getByTestId(`month-${month}`)),
-  );
-  await act(async () => fireEvent.press(screen.getByTestId("sign-up-year")));
-  await act(async () =>
-    fireEvent.press(within(screen.getByTestId("year-sheet")).getByTestId(`year-${year}`)),
-  );
+  await act(async () => fireEvent.press(screen.getByTestId("sign-up-birth")));
+  const sheet = within(screen.getByTestId("sign-up-birth-sheet"));
+  await fireEvent(sheet.getByTestId("sign-up-birth-wheel"), "pick", {
+    nativeEvent: { month, year },
+  });
+  await act(async () => fireEvent.press(sheet.getByRole("button", { name: "Done" })));
 }
 
 async function fillDetails(month = 5, year = 1990) {
@@ -235,27 +233,16 @@ describe("the age question (month and year of birth, nothing stored)", () => {
       .mockImplementation(() => undefined);
   });
 
-  it("months and years are lists a screen reader walks: named choices, decades as headings", async () => {
+  it("the month and year of birth are one field with the system's wheel behind it", async () => {
     mockAnswers.push({ doc: DOC, state: "live" });
     await renderSignUp();
-    expect(screen.getByTestId("sign-up-month").props.accessibilityLabel).toBe(
-      "Month of birth, Not chosen",
-    );
-    await act(async () => fireEvent.press(screen.getByTestId("sign-up-month")));
-    const months = within(screen.getByTestId("month-sheet"));
-    expect(months.getByLabelText("Month of birth").props.accessibilityRole).toBe("radiogroup");
-    expect(months.getAllByRole("radio")).toHaveLength(12);
-    await act(async () => fireEvent.press(months.getByRole("radio", { name: "May" })));
-    expect(screen.getByTestId("sign-up-month").props.accessibilityLabel).toBe(
-      "Month of birth, May",
-    );
-    await act(async () => fireEvent.press(screen.getByTestId("sign-up-year")));
-    const years = within(screen.getByTestId("year-sheet"));
-    const decade = `${thisYear - (thisYear % 10)} to ${thisYear}`;
-    expect(years.getByRole("header", { name: decade })).toBeTruthy();
-    expect(years.getByRole("header", { name: "1900 to 1909" })).toBeTruthy();
-    await act(async () => fireEvent.press(years.getByRole("radio", { name: "1990" })));
-    expect(screen.getByTestId("sign-up-year").props.accessibilityLabel).toBe("Year of birth, 1990");
+    const label = () => screen.getByTestId("sign-up-birth").props.accessibilityLabel as string;
+    expect(label()).toBe("Month and year of birth, Not chosen");
+    await chooseBirth(5, 1990);
+    expect(label()).toBe("Month and year of birth, May 1990");
+    // Nothing of the two lists is left (1.3: a sheet of months, a table of years).
+    expect(screen.queryByTestId("sign-up-month")).toBeNull();
+    expect(screen.queryByTestId("sign-up-year")).toBeNull();
   });
 
   it("under 13 gets no account, is told so once, and nothing about the age is saved", async () => {
@@ -413,31 +400,27 @@ describe("the form's own guardian box and the keyboard", () => {
     expect(screen.queryByTestId("check-guardian-error")).toBeNull();
   });
 
-  it("the keyboard is put away before a list opens, so it never comes back over Year", async () => {
+  it("the keyboard is put away before the wheel opens, so it never comes back over the form", async () => {
     let sheetShownAtFirstDismiss: boolean | null = null;
     const dismiss = jest.spyOn(Keyboard, "dismiss").mockImplementation(() => {
-      sheetShownAtFirstDismiss ??= screen.queryByTestId("month-sheet") !== null;
+      sheetShownAtFirstDismiss ??= screen.queryByTestId("sign-up-birth-sheet") !== null;
     });
     mockAnswers.push({ doc: DOC, state: "live" });
     await renderSignUp();
-    // The member was typing the password again, then chose Month.
+    // The member was typing the password again, then chose the birth field.
     await act(async () => fireEvent(screen.getByTestId("sign-up-password2"), "focus"));
-    await act(async () => fireEvent.press(screen.getByTestId("sign-up-month")));
+    await act(async () => fireEvent.press(screen.getByTestId("sign-up-birth")));
     expect(dismiss).toHaveBeenCalled();
     expect(sheetShownAtFirstDismiss).toBe(false);
-    await act(async () =>
-      fireEvent.press(within(screen.getByTestId("month-sheet")).getByTestId("month-5")),
-    );
-    dismiss.mockClear();
-    await act(async () => fireEvent.press(screen.getByTestId("sign-up-year")));
-    expect(dismiss).toHaveBeenCalled();
     dismiss.mockRestore();
   });
 
   it("the age words are the website's, numbers filled in", async () => {
     mockAnswers.push({ doc: null, state: "absent" });
     await renderSignUp();
-    expect(screen.getByText("Month and year of birth")).toBeTruthy();
+    expect(screen.getByLabelText(/^Month and year of birth, /)).toBe(
+      screen.getByTestId("sign-up-birth"),
+    );
     expect(screen.getByTestId("birth-date-hint")).toHaveTextContent(
       "Used only to confirm your age. It is not saved.",
     );

@@ -304,11 +304,7 @@ const base: BaseDict = {
     "Su questo dispositivo i promemoria potrebbero arrivare con qualche minuto di ritardo. Per riceverli all'ora esatta, consenti Sveglie e promemoria per Via Fidei.",
   "reminders.exact.allow": "Consenti orari esatti",
   "reminders.exact.on": "I promemoria arriveranno all'ora esatta.",
-  "account.age.monthOfBirth": "Mese di nascita",
-  "account.age.yearOfBirth": "Anno di nascita",
   "account.age.notChosen": "Non scelto",
-  "account.age.pickHint": "Apre un elenco da cui scegliere.",
-  "account.age.decade": "dal {from} al {to}",
   "sources.forLede":
     "Le fonti su cui si basa questa pagina, con le pagine consultate e la licenza di ciascuna.",
   "sources.none": "Non sono ancora indicate fonti per questa pagina.",
