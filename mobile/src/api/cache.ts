@@ -17,6 +17,8 @@ export type CachedResponse = {
 
 export interface ResponseCache {
   get(key: string): Promise<CachedResponse | null>;
+  /** The keys that begin with `prefix`. */
+  keys(prefix: string): Promise<string[]>;
   put(entry: CachedResponse): Promise<void>;
   delete(key: string): Promise<void>;
   clear(): Promise<void>;
@@ -32,6 +34,10 @@ export class MemoryCache implements ResponseCache {
 
   async get(key: string) {
     return this.rows.get(key) ?? null;
+  }
+
+  async keys(prefix: string) {
+    return [...this.rows.keys()].filter((key) => key.startsWith(prefix));
   }
 
   async put(entry: CachedResponse) {
@@ -108,6 +114,16 @@ export class SqliteCache implements ResponseCache {
           kept: row.kept === 1,
         }
       : null;
+  }
+
+  async keys(prefix: string) {
+    const db = await this.db();
+    const rows = await db.getAllAsync<{ key: string }>(
+      "SELECT key FROM responses WHERE key >= ? AND key < ?",
+      prefix,
+      `${prefix}\u{10FFFF}`,
+    );
+    return rows.map((row) => row.key);
   }
 
   async put(entry: CachedResponse) {

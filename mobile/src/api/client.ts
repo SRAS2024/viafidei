@@ -232,9 +232,14 @@ export class ApiClient {
    * Saves an answer as if it had been fetched: offline downloads fill the item pages' copies (for
    * good: `keep`), the week of readings the coming days'.
    */
-  async store(path: string, opts: GetOptions, data: unknown, etag: string | null = null) {
-    if (!this.opts.cache) return;
-    await this.opts.cache
+  async store(
+    path: string,
+    opts: GetOptions,
+    data: unknown,
+    etag: string | null = null,
+  ): Promise<boolean> {
+    if (!this.opts.cache) return false;
+    return this.opts.cache
       .put({
         key: this.cacheKey(path, opts),
         etag,
@@ -242,7 +247,10 @@ export class ApiClient {
         fetchedAt: this.opts.now(),
         kept: Boolean(opts.keep),
       })
-      .catch(() => undefined);
+      .then(
+        () => true,
+        () => false,
+      );
   }
 
   /** This phone's copy of an answer; null where there is none that can be read. */
@@ -255,11 +263,14 @@ export class ApiClient {
     }
   }
 
-  /** The copy this phone has of an answer stays from now on, as that of a page opened does. */
-  async keep(path: string, opts: GetOptions = {}): Promise<void> {
-    const { cache } = this.opts;
-    const hit = await cache?.get(this.cacheKey(path, opts)).catch(() => null);
-    if (hit && !hit.kept) await cache?.put({ ...hit, kept: true }).catch(() => undefined);
+  /** The keys (cacheKey) of this phone's copies that begin with `prefix`. */
+  async copies(prefix: string): Promise<string[]> {
+    return (await this.opts.cache?.keys(prefix)) ?? [];
+  }
+
+  /** The copy under `key` leaves this phone. */
+  async forget(key: string): Promise<void> {
+    await this.opts.cache?.delete(key);
   }
 
   /** The cached copy alone (to draw instantly before revalidating). */

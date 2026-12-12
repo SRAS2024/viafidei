@@ -651,7 +651,6 @@ jest.mock("@/api/index", () => {
       cached: async () => null,
       get,
       store: async () => undefined,
-      keep: async () => undefined,
     }),
     getAccountApi: () => ({
       agreement: async () => null,

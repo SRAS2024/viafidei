@@ -3,8 +3,6 @@
  * database (the same SQL here, on Node's SQLite): what was opened, downloaded or saved is never
  * dropped, and the rest goes only once it is both old and beyond the newest few hundred.
  */
-import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-
 import {
   MemoryCache,
   ROLLING_MAX,
@@ -15,17 +13,10 @@ import {
 } from "@/api/cache";
 import { ApiClient } from "@/api/client";
 
-/** expo-sqlite's database, as far as the cache uses it. */
-const mockOpen = () => {
-  const db = new DatabaseSync(":memory:");
-  return {
-    execAsync: async (sql: string) => db.exec(sql),
-    runAsync: async (sql: string, ...values: SQLInputValue[]) => db.prepare(sql).run(...values),
-    getFirstAsync: async (sql: string, ...values: SQLInputValue[]) =>
-      db.prepare(sql).get(...values) ?? null,
-  };
-};
-jest.mock("expo-sqlite", () => ({ openDatabaseAsync: async () => mockOpen() }));
+jest.mock(
+  "expo-sqlite",
+  () => jest.requireActual<typeof import("./support/sqlite")>("./support/sqlite").expoSqlite,
+);
 
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 11, 12);
@@ -80,18 +71,39 @@ describe.each(caches)("%s", (_where, make) => {
     expect(await cache.get("a")).toMatchObject({ kept: true, body: "2" });
   });
 
-  it("a copy that is there can be kept from now on; one that is not stays away", async () => {
-    const cache = make();
-    const client = new ApiClient({ baseUrl: () => "", locale: () => "en", cache, now: () => NOW });
-    const day = { query: { date: "2026-12-13", church: "roman" } };
-    await client.keep("/today", day);
-    expect(await client.cached("/today", day)).toBeNull();
-    await client.store("/today", day, { date: "2026-12-13" });
-    const key = client.cacheKey("/today", day);
-    expect(await cache.get(key)).toMatchObject({ kept: false });
-    await client.keep("/today", day);
-    expect(await cache.get(key)).toMatchObject({ kept: true, fetchedAt: NOW });
-    await client.store("/items/prayer/x", { keep: true }, {});
-    expect(await cache.get(client.cacheKey("/items/prayer/x"))).toMatchObject({ kept: true });
+  it("copies are found by what their names begin with, and go one by one", async () => {
+    const client = new ApiClient({
+      baseUrl: () => "",
+      locale: () => "en",
+      cache: make(),
+      now: () => NOW,
+    });
+    expect(await client.copies("/saved/")).toEqual([]);
+    for (const name of ["/saved/a", "/saved/ž/b", "/saved", "/save", "/savedx", "/today", "/z"]) {
+      expect(await client.store(name, { keep: true }, { name })).toBe(true);
+    }
+    const here = await client.copies("/saved/");
+    expect(here.sort()).toEqual(["/saved/a?lang=en", "/saved/ž/b?lang=en"]);
+    await client.forget(here[0]!);
+    expect(await client.copies("/saved/")).toEqual([here[1]]);
+    expect(await client.cached("/saved/a")).toBeNull();
+    expect(await client.cached("/saved/ž/b")).toEqual({ name: "/saved/ž/b" });
+    expect(await client.copies("/")).toHaveLength(6);
   });
+});
+
+it("a phone that takes no copy says so, and the answer is there all the same", async () => {
+  const full = new MemoryCache();
+  full.put = async () => {
+    throw new Error("database or disk is full");
+  };
+  const asked = { baseUrl: () => "", locale: () => "en", now: () => NOW };
+  const client = new ApiClient({
+    ...asked,
+    cache: full,
+    fetch: async () => new Response(JSON.stringify({ title: "Memorare" }), { status: 200 }),
+  });
+  expect(await client.store("/items/prayer/memorare", {}, {})).toBe(false);
+  expect((await client.get("/items/prayer/memorare")).data).toEqual({ title: "Memorare" });
+  expect(await new ApiClient(asked).store("/items/prayer/memorare", {}, {})).toBe(false);
 });

@@ -27,6 +27,7 @@ import {
   useAnchors,
 } from "@/components";
 import { useT, type Translate } from "@/i18n";
+import { savedMassCopy } from "@/mycontent/savedDays";
 import { SaveReadingsBox } from "@/mycontent/SaveReadingsBox";
 import { CHURCHES, type Church } from "@/store/settings";
 import { useTheme } from "@/theme";
@@ -34,7 +35,7 @@ import { liturgical, normalizeLiturgicalColor, siteRadius, space } from "@/theme
 import { DayBodySkeleton, DayChips, DayNotices, dayResult, massOf } from "./DayView";
 import { celebrationWords, obligationWords } from "./dayWords";
 import { rankLabel, seasonLabel } from "./liturgyWords";
-import { formatDate } from "./time";
+import { deviceTimeZone, formatDate } from "./time";
 
 /** The website's panel (.vf-calendar-panel): a card at most 40rem wide, centred. */
 export function CalendarPanel({
@@ -311,8 +312,10 @@ function CalendarReadings({
     }, READINGS_JUMP_MS);
     return () => clearTimeout(id);
   }, [jump, hasReadings, anchors, onJumped]);
+  // With the phone's time zone, as the day: it says whose calendar the Mass is from.
   const chosen = useApiResource<ReadingsResponse>(mass ? "/readings" : null, {
-    query: { date: data.date, mass: mass ?? undefined, church },
+    query: { date: data.date, tz: deviceTimeZone(), mass: mass ?? undefined, church },
+    spare: savedMassCopy({ date: data.date, church, mass, variant: null }),
   });
   const readings: Readings | null | undefined =
     mass && chosen.data?.readings ? chosen.data.readings : data.readings;
@@ -352,6 +355,8 @@ function CalendarReadings({
               church={church}
               mass={shownMass}
               title={readings.title ?? ""}
+              day={data}
+              massReadings={shownMass ? chosen.data : null}
             />
           </>
         }

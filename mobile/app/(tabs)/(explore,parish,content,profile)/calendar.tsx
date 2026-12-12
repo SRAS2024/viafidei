@@ -21,6 +21,7 @@ import {
 } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT, useWeekStart, type MessageKey } from "@/i18n";
+import { savedDayCopy } from "@/mycontent/savedDays";
 import { READINGS_PATH } from "@/reminders/model";
 import { parseWeek } from "@/reminders/readings";
 import { usePrayingDay, useToday } from "@/reminders/useToday";
@@ -128,7 +129,10 @@ export default function CalendarScreen() {
   const [picking, setPicking] = useState(false);
   const [choosingChurch, setChoosingChurch] = useState(false);
   const tz = deviceTimeZone();
-  const day = useApiResource<Today>("/today", { query: { date, tz, church } });
+  const day = useApiResource<Today>("/today", {
+    query: { date, tz, church },
+    spare: savedDayCopy({ date, church }),
+  });
 
   // The week's colours (one cached call per week; without it the dots are simply absent).
   const weekFirst = startOfWeek(date, weekStart);

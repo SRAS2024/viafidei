@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useLocale } from "@/i18n";
 import { againInMs, asksAgain, cameByItself, PAGE_WAITS_MS } from "./again";
-import type { GetOptions, Query } from "./client";
+import type { GetOptions } from "./client";
 import { ApiError } from "./errors";
 import { getApiClient } from "./index";
 import type { ApiErrorCode } from "./types";
@@ -54,10 +54,13 @@ const PASSING: ReadonlySet<ApiErrorCode> = new Set([
  *
  * Refused because too many ask at once, it asks again by itself as soon as it may (again.ts);
  * what is shown meanwhile, the copy or why there is nothing, stays until the answer is here.
+ *
+ * `spare` names a copy kept apart from the answers (ApiClient.store), which is shown while this
+ * phone has none of the answer itself (src/mycontent/savedDays.ts).
  */
 export function useApiResource<T>(
   path: string | null,
-  opts: Omit<GetOptions, "signal"> = {},
+  opts: Omit<GetOptions, "signal"> & { spare?: string } = {},
 ): ResourceState<T> {
   const locale = useLocale();
   const [nonce, setNonce] = useState(0);
@@ -70,12 +73,13 @@ export function useApiResource<T>(
 
   useEffect(() => {
     if (!path || !key || !resource) return;
-    const options = JSON.parse(optsKey) as Omit<GetOptions, "signal">;
+    const { spare, ...options } = JSON.parse(optsKey) as typeof opts;
     const controller = new AbortController();
     let live = true;
     const api = getApiClient();
     api
       .cached<T>(path, options)
+      .then((hit) => hit ?? (spare ? api.cached<T>(spare) : null))
       .then((hit) => {
         if (!live || !hit) return;
         setSnap((s) => {
@@ -132,15 +136,4 @@ export function useApiResource<T>(
     outdated: mine && failure !== null && failure.code !== "offline" && !asksAgain(failure),
     reload,
   };
-}
-
-/**
- * While `when`, what this phone has of that answer stays on it for good (the readings of a day the
- * member saved open offline however long ago that was). `when` waits for the answer itself.
- */
-export function useKeptCopy(path: string, query: Query, when: boolean): void {
-  const asked = JSON.stringify(query);
-  useEffect(() => {
-    if (when) void getApiClient().keep(path, { query: JSON.parse(asked) as Query });
-  }, [path, asked, when]);
 }

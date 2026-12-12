@@ -15,6 +15,7 @@ import { TermsNotice } from "@/account/TermsNotice";
 import { useReduceMotion } from "@/a11y";
 import { useMagicTapPrayAlong } from "@/audio/magicTap";
 import { probeHours } from "@/hours/availability";
+import { startSavedDays } from "@/mycontent/savedDays";
 import { restoreDownloads } from "@/offline/downloads";
 import { FirstEntry } from "@/onboarding/FirstEntry";
 import {
@@ -90,6 +91,7 @@ function AccountGate({ done }: { done: boolean }) {
   useEffect(() => {
     void bootAccount();
     startReminders();
+    startSavedDays();
     void restoreDownloads();
     void probeHours();
   }, []);
