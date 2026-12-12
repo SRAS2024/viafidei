@@ -499,4 +499,7 @@ it("the login ends while it is on its way: the page stays a member's until the l
   await act(async () => go());
   await settle();
   expect(said().at(-1)).toMatch(/Your request has reached our support team/);
+  // The landing is drawn, and then it is named.
+  for (let i = 0; i < 5; i++) await settle();
+  expect(landedOn()).toBe("landing-heading");
 });
