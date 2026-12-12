@@ -4,6 +4,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getTranslator } from "@/lib/i18n/server";
 import { ProfileBackLink } from "@/components/profile/ProfileBackLink";
+import { ArrivalNotice } from "@/components/ui/ArrivalNotice";
 import { PageHero } from "@/components/ui/PageHero";
 import { LOCALE_COOKIE_NAME } from "@/lib/i18n/cookie";
 import { LOCALE_LABELS, SUPPORTED_LOCALES, isSupportedLocale } from "@/lib/i18n/locales";
@@ -21,6 +22,7 @@ import { AudioVoicePicker } from "./AudioVoicePicker";
 import { ChangePasswordForm } from "./ChangePasswordForm";
 import { DeleteAccountForm } from "./DeleteAccountForm";
 import { LogOutEverywhere } from "./LogOutEverywhere";
+import { NOT_READY } from "./not-ready";
 import { getProfileForUser } from "@/lib/data/profile";
 import { voiceOrDefault } from "@/lib/pray-along/voice-choice";
 import { UnverifiedEmailNotice } from "@/components/profile/UnverifiedEmailNotice";
@@ -34,7 +36,11 @@ export async function generateMetadata() {
   return { title: t("profile.tab.settings") };
 }
 
-export default async function SettingsPage() {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ notice?: string | string[] }>;
+}) {
   // Settings is signed-in only — anonymous visitors are bounced to login.
   let user: Awaited<ReturnType<typeof requireUser>> = null;
   try {
@@ -44,6 +50,7 @@ export default async function SettingsPage() {
   }
   if (!user) redirect("/login?next=/profile/settings");
   const { t } = await getTranslator();
+  const { notice } = await searchParams;
 
   // The theme in effect right now, which is what the two buttons must show as
   // chosen: the cookie first, as the page itself renders by it, then the profile.
@@ -64,6 +71,7 @@ export default async function SettingsPage() {
     <div className="vf-column">
       <ProfileBackLink label={t("common.back")} />
       <PageHero eyebrow={t("profile.title")} title={t("profile.tab.settings")} />
+      {notice === NOT_READY ? <ArrivalNotice text={t("account.notReady")} failed /> : null}
 
       <div className="vf-panel-list">
         {!user.emailVerifiedAt ? (

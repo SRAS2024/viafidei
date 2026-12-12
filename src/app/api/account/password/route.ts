@@ -2,16 +2,17 @@ import { type NextRequest } from "next/server";
 import { DEVICE_CREDENTIAL_COOKIE } from "@/middleware";
 import { z } from "zod";
 
+import { SETTINGS_NOT_READY } from "@/app/profile/settings/not-ready";
 import { getSession } from "@/lib/auth";
 import { changePassword } from "@/lib/auth/account";
 import { passwordSchema, PASSWORD_MAX_LENGTH } from "@/lib/auth/schemas";
 import { recordUserSignIn } from "@/lib/auth/session";
 import { createWebSession, userForSession } from "@/lib/auth/web-session";
-import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { isFormPost, jsonError, jsonOk, readJsonBody } from "@/lib/http";
 import { prisma } from "@/lib/db/client";
 import { logger } from "@/lib/observability";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
-import { getClientIpOrNull } from "@/lib/security/request";
+import { getClientIpOrNull, redirectTo } from "@/lib/security/request";
 
 export const runtime = "nodejs";
 
@@ -31,8 +32,12 @@ const schema = z
  * Settings). Every other sign-in ends (browsers and apps); this browser is signed in
  * again on a fresh session, so the member stays where they are. The Origin check is the
  * middleware's (member writes).
+ *
+ * The form sends JSON once its page has loaded. Pressed before that, the browser posts the
+ * form itself: nothing is changed, and the member is back on Settings, which says so.
  */
 export async function POST(req: NextRequest) {
+  if (isFormPost(req)) return redirectTo(req, SETTINGS_NOT_READY);
   const session = await getSession();
   const user = await userForSession(session);
   if (!user) return jsonError("unauthorized");

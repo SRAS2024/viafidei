@@ -32,6 +32,8 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.password.changed":
       "Your password was changed. You are still logged in here, and every other device has been logged out.",
     "account.password.wrongCurrent": "Your current password is not right. Please type it again.",
+    "account.notReady":
+      "This page had not finished loading, so nothing was changed. Please try again.",
     "account.rateLimited": "Too many attempts. Please wait a few minutes, then try again.",
     "account.logoutAll.heading": "Log out of every device",
     "account.logoutAll.body":
@@ -94,6 +96,8 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Tu contraseña se ha cambiado. Sigues con la sesión iniciada aquí y se ha cerrado la sesión en todos los demás dispositivos.",
     "account.password.wrongCurrent":
       "Tu contraseña actual no es correcta. Escríbela de nuevo, por favor.",
+    "account.notReady":
+      "Esta página no había terminado de cargarse, así que no se ha cambiado nada. Inténtalo de nuevo.",
     "account.rateLimited":
       "Demasiados intentos. Espera unos minutos y vuelve a intentarlo, por favor.",
     "account.logoutAll.heading": "Cerrar sesión en todos los dispositivos",
@@ -157,6 +161,8 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Votre mot de passe a été changé. Vous restez connecté ici, et tous vos autres appareils ont été déconnectés.",
     "account.password.wrongCurrent":
       "Votre mot de passe actuel n’est pas le bon. Veuillez le saisir à nouveau.",
+    "account.notReady":
+      "Cette page n’avait pas fini de se charger, donc rien n’a été modifié. Veuillez réessayer.",
     "account.rateLimited":
       "Trop de tentatives. Veuillez patienter quelques minutes, puis réessayer.",
     "account.logoutAll.heading": "Se déconnecter de tous les appareils",
@@ -221,6 +227,8 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "La password è stata cambiata. Qui resti connesso, e da tutti gli altri dispositivi sei stato disconnesso.",
     "account.password.wrongCurrent":
       "La password attuale non è corretta. Scrivila di nuovo, per favore.",
+    "account.notReady":
+      "Questa pagina non aveva finito di caricarsi, quindi non è stato cambiato nulla. Riprova.",
     "account.rateLimited": "Troppi tentativi. Attendi qualche minuto, poi riprova.",
     "account.logoutAll.heading": "Esci da tutti i dispositivi",
     "account.logoutAll.body":
@@ -284,6 +292,8 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Ihr Passwort wurde geändert. Hier bleiben Sie angemeldet; auf allen anderen Geräten wurden Sie abgemeldet.",
     "account.password.wrongCurrent":
       "Ihr aktuelles Passwort stimmt nicht. Bitte geben Sie es noch einmal ein.",
+    "account.notReady":
+      "Diese Seite war noch nicht fertig geladen, daher wurde nichts geändert. Bitte versuchen Sie es erneut.",
     "account.rateLimited":
       "Zu viele Versuche. Bitte warten Sie einige Minuten und versuchen Sie es dann erneut.",
     "account.logoutAll.heading": "Auf allen Geräten abmelden",
@@ -348,6 +358,8 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Sua senha foi alterada. Você continua conectado aqui, e todos os outros dispositivos foram desconectados.",
     "account.password.wrongCurrent":
       "Sua senha atual não está correta. Digite-a novamente, por favor.",
+    "account.notReady":
+      "Esta página ainda não tinha terminado de carregar, por isso nada foi alterado. Tente novamente.",
     "account.rateLimited":
       "Tentativas demais. Aguarde alguns minutos e tente novamente, por favor.",
     "account.logoutAll.heading": "Sair de todos os dispositivos",
@@ -411,6 +423,8 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.password.changed":
       "Hasło zostało zmienione. Tutaj nadal jesteś zalogowany, a na wszystkich innych urządzeniach nastąpiło wylogowanie.",
     "account.password.wrongCurrent": "Obecne hasło jest nieprawidłowe. Wpisz je ponownie.",
+    "account.notReady":
+      "Ta strona nie zdążyła się w pełni wczytać, więc nic nie zostało zmienione. Spróbuj ponownie.",
     "account.rateLimited": "Zbyt wiele prób. Odczekaj kilka minut i spróbuj ponownie.",
     "account.logoutAll.heading": "Wyloguj się ze wszystkich urządzeń",
     "account.logoutAll.body":
@@ -472,6 +486,8 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.password.changed":
       "Tessera tua mutata est. Hic adhuc intus es; ex ceteris omnibus instrumentis exiisti.",
     "account.password.wrongCurrent": "Tessera tua praesens recta non est. Iterum scribe, quaeso.",
+    "account.notReady":
+      "Haec pagina nondum tota aperta erat, itaque nihil mutatum est. Iterum conare.",
     "account.rateLimited":
       "Nimis saepe temptatum est. Paucis minutis exspecta, deinde iterum tempta.",
     "account.logoutAll.heading": "Exi ex omnibus instrumentis",
@@ -534,6 +550,8 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
       "Napalitan na ang iyong password. Naka-log in ka pa rin dito, at na-log out na ang lahat ng iba mo pang device.",
     "account.password.wrongCurrent":
       "Hindi tama ang iyong kasalukuyang password. Pakitype itong muli.",
+    "account.notReady":
+      "Hindi pa tapos mag-load ang pahinang ito, kaya walang nabago. Pakisubukang muli.",
     "account.rateLimited": "Napakaraming pagsubok. Maghintay ng ilang minuto, saka subukang muli.",
     "account.logoutAll.heading": "Mag-log out sa lahat ng device",
     "account.logoutAll.body":
@@ -595,6 +613,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.password.changed":
       "Mật khẩu của bạn đã được đổi. Bạn vẫn đăng nhập ở đây, còn mọi thiết bị khác đã được đăng xuất.",
     "account.password.wrongCurrent": "Mật khẩu hiện tại không đúng. Vui lòng nhập lại.",
+    "account.notReady": "Trang này chưa tải xong nên chưa có gì thay đổi. Vui lòng thử lại.",
     "account.rateLimited": "Bạn đã thử quá nhiều lần. Vui lòng đợi vài phút rồi thử lại.",
     "account.logoutAll.heading": "Đăng xuất khỏi mọi thiết bị",
     "account.logoutAll.body":
@@ -655,6 +674,8 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.password.changed":
       "비밀번호가 변경되었습니다. 이 기기에서는 계속 로그인되어 있으며, 다른 모든 기기에서는 로그아웃되었습니다.",
     "account.password.wrongCurrent": "현재 비밀번호가 올바르지 않습니다. 다시 입력해 주세요.",
+    "account.notReady":
+      "이 페이지가 아직 다 열리지 않아 변경된 내용이 없습니다. 다시 시도해 주세요.",
     "account.rateLimited": "시도 횟수가 너무 많습니다. 몇 분 기다린 후 다시 시도해 주세요.",
     "account.logoutAll.heading": "모든 기기에서 로그아웃",
     "account.logoutAll.body":
@@ -711,6 +732,7 @@ export const ACCOUNT_STRINGS: Record<Locale, Dict> = {
     "account.password.submit": "更改密码",
     "account.password.changed": "您的密码已更改。您在此处仍保持登录，其他所有设备均已退出登录。",
     "account.password.wrongCurrent": "当前密码不正确，请重新输入。",
+    "account.notReady": "此页面尚未加载完成，因此未作任何更改。请重试。",
     "account.rateLimited": "尝试次数过多，请等待几分钟后再试。",
     "account.logoutAll.heading": "在所有设备上退出登录",
     "account.logoutAll.body":

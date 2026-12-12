@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { AccountPage } from "@/components/profile/AccountPage";
+import { ArrivalNotice } from "@/components/ui/ArrivalNotice";
 import { readKeptFields } from "@/lib/auth/form-flash";
 import { NETWORK_HELD_ERROR, networkHeldMinutesFromQuery } from "@/lib/auth/network-held";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import { tPlural } from "@/lib/i18n/plural";
 import { getTranslator } from "@/lib/i18n/server";
 import type { Translator } from "@/lib/i18n/translator";
-import { ArrivalNotice } from "./ArrivalNotice";
 import { LoginForm } from "./LoginForm";
 
 export async function generateMetadata() {

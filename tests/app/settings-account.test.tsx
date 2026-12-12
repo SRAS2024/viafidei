@@ -3,7 +3,8 @@
  */
 /**
  * Settings, the Account section: change the password, log out of every device, delete the
- * account, in that order, and logging out everywhere names the member whose page it is.
+ * account, in that order, and logging out everywhere names the member whose page it is. A
+ * form of it pressed before the page had loaded brings the member back with a word about it.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
@@ -32,6 +33,10 @@ vi.mock("@/lib/data/profile", () => ({ getProfileForUser: async () => null }));
 
 import SettingsPage from "@/app/profile/settings/page";
 
+async function showSettings(searchParams: { notice?: string | string[] } = {}) {
+  render(await SettingsPage({ searchParams: Promise.resolve(searchParams) }));
+}
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -39,7 +44,7 @@ afterEach(() => {
 
 describe("Settings, the Account section", () => {
   it("changes the password, logs out of every device, or deletes the account, in that order", async () => {
-    render(await SettingsPage());
+    await showSettings();
     const account = screen.getByRole("region", { name: "Account" });
     expect(
       within(account)
@@ -52,7 +57,7 @@ describe("Settings, the Account section", () => {
     const sent = vi.fn((_to: string, _init: RequestInit) => new Promise<Response>(() => {}));
     vi.stubGlobal("fetch", sent);
     const user = userEvent.setup();
-    render(await SettingsPage());
+    await showSettings();
     await user.click(screen.getByRole("button", { name: "Log out of every device" }));
     const dialog = screen.getByRole("dialog", { name: "Log out of every device?" });
     expect(dialog).toHaveAccessibleDescription(
@@ -64,4 +69,21 @@ describe("Settings, the Account section", () => {
     expect(to).toBe("/api/account/logout-all");
     expect(init).toMatchObject({ method: "POST", body: JSON.stringify({ account: "member-1" }) });
   });
+
+  it("says that nothing was changed by a form pressed before the page had loaded", async () => {
+    await showSettings({ notice: "not_ready" });
+    const notice = screen.getByText(
+      "This page had not finished loading, so nothing was changed. Please try again.",
+    );
+    expect(notice).toHaveFocus();
+  });
+
+  it.each([undefined, "", "constructor", ["not_ready", "x"]])(
+    "says nothing of it for ?notice=%s",
+    async (notice) => {
+      await showSettings({ notice });
+      expect(screen.queryByText(/had not finished loading/)).toBeNull();
+      expect(document.body).toHaveFocus();
+    },
+  );
 });
