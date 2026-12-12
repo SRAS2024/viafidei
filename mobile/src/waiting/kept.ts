@@ -9,11 +9,11 @@ export function without<T>(record: Record<string, T>, key: string): Record<strin
   return rest;
 }
 
-/** `list` with `next` at its end, in the place of the one that had its id. */
-export const withThing = <W extends { id: string }>(list: readonly W[], next: W): W[] => [
-  ...list.filter((w) => w.id !== next.id),
-  next,
-];
+/** `list` with `next` in the place of the one that has its id, else at its end. */
+export const withThing = <W extends { id: string }>(list: readonly W[], next: W): W[] =>
+  list.some((w) => w.id === next.id)
+    ? list.map((w) => (w.id === next.id ? next : w))
+    : [...list, next];
 
 /** `list` without the one that has this id. */
 export const withoutThing = <W extends { id: string }>(list: readonly W[], id: string): W[] =>

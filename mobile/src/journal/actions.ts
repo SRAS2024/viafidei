@@ -2,7 +2,7 @@ import { claimBy, claimFor, SIGNED_OUT, stillTheirs, type Ended } from "@/accoun
 import { newId } from "@/api/ids";
 import { getJournalApi, journalFailure } from "@/api/journal";
 import { sendGoal } from "@/goals/send";
-import { findJournal, useJournals } from "@/store/journals";
+import { findJournal, idNow, useJournals } from "@/store/journals";
 import { isSettled, type Why } from "@/waiting/model";
 import { changeOf, savedIn, written, type Saved } from "@/waiting/send";
 import {
@@ -31,8 +31,9 @@ const waitingOf = (id: string) => store().waiting.find((w) => w.id === id);
  */
 export function keepDraft(userId: string | null, key: string, draft: JournalDraft | null): void {
   if (!claimBy(useJournals, userId)) return;
-  store().setDraft(key, draft);
-  if (draft?.opened && !findJournal(store(), key)) store().lost(key);
+  const now = idNow(store(), key);
+  store().setDraft(now, draft);
+  if (draft?.opened && !findJournal(store(), now)) store().lost(now);
 }
 
 /**
@@ -75,11 +76,12 @@ export async function refreshGoalJournals(goalId: string): Promise<Outcome> {
 
 /**
  * One entry, fresh from the server (the copy on the phone stays when it cannot be reached). One
- * that is only on this phone so far is not asked for.
+ * that is only on this phone so far is not asked for. `opened`: the id its page was opened with.
  */
-export async function loadJournal(id: string): Promise<Outcome> {
+export async function loadJournal(opened: string): Promise<Outcome> {
   const me = claim();
   if (!me) return SIGNED_OUT;
+  const id = idNow(store(), opened);
   const waiting = waitingOf(id);
   if (waiting && !waiting.base) return { ok: true, value: undefined };
   const asked = store().changes;
@@ -117,7 +119,8 @@ export type JournalSave = {
 
 /** What waits once this is saved; null when it says nothing that the account does not have. */
 function toWait(save: JournalSave): Parameters<ReturnType<typeof store>["wait"]>[0] | null {
-  const { id, entry, goalId } = save;
+  const { entry, goalId } = save;
+  const id = save.id && idNow(store(), save.id);
   const fields = storableFields(save.fields);
   const opened = storableFields(save.opened);
   const own = id ? waitingOf(id) : undefined;
@@ -140,7 +143,7 @@ export async function saveJournal(save: JournalSave): Promise<Saved<JournalHere>
   if (!me) return SIGNED_OUT;
   const waiting = toWait(save);
   if (waiting) store().wait(waiting);
-  store().setDraft(save.key, null);
+  store().setDraft(idNow(store(), save.key), null);
   if (waiting) return sendSaved(waiting.id);
   return { ok: true, value: findJournal(store(), save.id!) ?? save.entry! };
 }
@@ -154,7 +157,7 @@ export async function saveAsNew(save: JournalSave): Promise<Saved<JournalHere>> 
   const waiting = toWait(save);
   if (!waiting || waitingOf(waiting.id)?.why !== "changed") return saveJournal(save);
   store().wait(waiting);
-  store().setDraft(save.key, null);
+  store().setDraft(idNow(store(), save.key), null);
   return keepAsNew(waiting.id);
 }
 

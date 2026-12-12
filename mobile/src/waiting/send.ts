@@ -83,6 +83,8 @@ export async function sendThing<F extends object, T extends Kept, W extends Wait
         notTaken = side.sending(id, waiting.fields);
         const made = await answer(side.make(waiting));
         side.arrived(id, standing(waiting, of(made)), made);
+        // An older server gives it an id of its own.
+        id = made.id;
         continue;
       }
       const now = side.kept(id) ?? waiting.base;
@@ -136,7 +138,8 @@ export function standing<F extends object>(
 
 /**
  * Pure and tested: what still waits of `waiting` once the account has what it said as `words`,
- * and says `thing`: what was written since, put onto that; null when nothing was.
+ * and says `thing`: what was written since, put onto that, under the thing's own id; null when
+ * nothing was.
  */
 export function leftOf<F extends object, T extends Kept, W extends Waiting<F, T>>(
   { of, on }: Words<F, T>,
@@ -146,7 +149,7 @@ export function leftOf<F extends object, T extends Kept, W extends Waiting<F, T>
 ): W | null {
   if (sameWords(waiting.fields, words)) return null;
   const { mine, base } = onto({ mine: waiting.fields, base: words }, of(thing));
-  return { ...waiting, fields: mine, base: on(thing, base), sent: [], why: null };
+  return { ...waiting, id: thing.id, fields: mine, base: on(thing, base), sent: [], why: null };
 }
 
 /**

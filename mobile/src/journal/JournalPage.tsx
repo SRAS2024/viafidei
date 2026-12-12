@@ -11,7 +11,7 @@ import { haptics } from "@/feedback/haptics";
 import { useLocale, useT } from "@/i18n";
 import { useNav } from "@/routes/nav";
 import { formatDate } from "@/screens/time";
-import { findJournal, useJournals } from "@/store/journals";
+import { findJournal, idNow, useJournals } from "@/store/journals";
 import { space } from "@/theme/tokens";
 import { deleteJournal, loadJournal, type JournalFailure } from "./actions";
 import { JournalBody } from "./JournalBody";
@@ -28,16 +28,17 @@ import { deleteFailure } from "./words";
  * While what was written here is not in the account, the page says so over the words
  * (JournalWaits).
  */
-export function JournalPage({ id, place }: { id: string; place: JournalPlace }) {
+export function JournalPage({ id: opened, place }: { id: string; place: JournalPlace }) {
   const t = useT();
   const locale = useLocale();
   const nav = useNav();
   const page = useScreenHandle();
+  const id = useJournals((s) => idNow(s, opened));
   const here = useWhileSignedIn(useJournals((s) => findJournal(s, id)));
   // A journal that is being deleted stays drawn as it was until the page has closed.
   const [leaving, setLeaving] = useState<JournalHere | null>(null);
   const entry = leaving ?? here;
-  const ask = useCallback(() => loadJournal(id), [id]);
+  const ask = useCallback(() => loadJournal(opened), [opened]);
   const { problem, gone, load, shown } = useLoading(ask, entry !== null);
   /** Why it was not deleted, when it was asked for last. */
   const [failure, setFailure] = useState<JournalFailure | null>(null);

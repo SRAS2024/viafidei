@@ -58,6 +58,11 @@ const isNewDraft = (key: string) => key === NEW_DRAFT || key.startsWith(GOAL_DRA
 type JournalsState = Changes &
   UnsentJournals & {
     owner: string | null;
+    /**
+     * Ids that became others since the app was opened: what is open under the old one goes on
+     * (idNow).
+     */
+    renamed: Record<string, string>;
     /** The list as the account last gave it: the pages read `journalsHere`. */
     entries: JournalEntry[];
     /** The list has come from the server at least once (so "No Journals" is true, not a guess). */
@@ -89,7 +94,10 @@ type JournalsState = Changes &
     setWhy: (id: string, why: Why | null) => void;
     /** These words go out for `id` (Side.sending). */
     sending: (id: string, words: Partial<JournalFields>) => () => void;
-    /** The account has what waited as `words` (Side.arrived). */
+    /**
+     * The account has what waited as `words` (Side.arrived). A server older than 1.4 gives a new
+     * entry an id of its own.
+     */
     arrived: (id: string, words: JournalFields, entry: JournalEntry) => void;
     /** Another row has its id: it gets a new one, which is the answer. */
     rename: (id: string) => string;
@@ -104,6 +112,16 @@ const EMPTY = {
   ...unsentJournalsFrom({}, []),
   unavailable: false,
   changed: {} as Record<string, number>,
+  renamed: {} as Record<string, string>,
+};
+
+/** What was typed for `id`, and the pages that are open on it, go on under its other id. */
+const goesOn = (s: JournalsState, id: string, next: string) => {
+  const draft = s.drafts[id];
+  return {
+    drafts: draft ? { ...without(s.drafts, id), [next]: draft } : s.drafts,
+    renamed: { ...s.renamed, [id]: next },
+  };
 };
 
 export const useJournals = create<JournalsState>()(
@@ -223,18 +241,16 @@ export const useJournals = create<JournalsState>()(
             entries: sortJournals([...withoutThing(s.entries, entry.id), entry]),
             waiting: left ? [...others, left] : others,
             unavailable: false,
+            ...(entry.id === id ? null : goesOn(s, id, entry.id)),
             ...change(s, entry.id),
           };
         }),
       rename: (id) => {
         const next = newId();
-        set((s) => {
-          const draft = s.drafts[id];
-          return {
-            waiting: changeThing(s.waiting, id, () => ({ id: next, sent: [] })),
-            drafts: draft ? { ...without(s.drafts, id), [next]: draft } : s.drafts,
-          };
-        });
+        set((s) => ({
+          waiting: changeThing(s.waiting, id, () => ({ id: next, sent: [] })),
+          ...goesOn(s, id, next),
+        }));
         return next;
       },
     }),
@@ -269,9 +285,14 @@ const here = remembered(listWith);
 /** The member's journals as they are on this phone: the account's, with what waits in its place. */
 export const journalsHere = (s: JournalsState): JournalHere[] => here(s.entries, s.waiting, s.gone);
 
+/** The id that what was opened as `id` has now. */
+export const idNow = (s: JournalsState, id: string): string => s.renamed[id] ?? id;
+
 /** One of them, or null. */
-export const findJournal = (s: JournalsState, id: string): JournalHere | null =>
-  journalsHere(s).find((e) => e.id === id) ?? null;
+export const findJournal = (s: JournalsState, id: string): JournalHere | null => {
+  const now = idNow(s, id);
+  return journalsHere(s).find((e) => e.id === now) ?? null;
+};
 
 /**
  * Pure and tested: the unsaved writing a page opens with, and the key it is kept under. A blank

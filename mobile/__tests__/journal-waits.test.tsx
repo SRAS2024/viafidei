@@ -287,6 +287,35 @@ describe("Save without internet", () => {
     expect(server.entries).toHaveLength(1);
   });
 
+  it("an older server gives it an id of its own: the page that is open on it goes on", async () => {
+    const app = await openList();
+    server.older = true;
+    await write("Psalms");
+    expect(app.getPathname()).toBe("/saved/journals");
+    expect(said()).toEqual(["Journal saved."]);
+    expect(rows()).toEqual([`Psalms. ${TODAY}`]);
+    server.down = OFFLINE;
+    await write("Gratitude");
+    await open("Gratitude");
+    quiet();
+    await online();
+    expect(said()).toEqual(["Journal saved."]);
+    expect(screen.getByRole("header", { name: "Gratitude" })).toBeTruthy();
+    expect(screen.queryByTestId("journal-waits")).toBeNull();
+    await choose("Edit");
+    await type("journal-title", "Thanks");
+    await press("journal-save");
+    await settle();
+    expect(screen.getByRole("header", { name: "Thanks" })).toBeTruthy();
+    expect(server.entries.map((e) => e.title)).toEqual(["Psalms", "Thanks"]);
+    await choose("Delete");
+    await answer("Delete");
+    await settle();
+    expect(app.getPathname()).toBe("/saved/journals");
+    expect(server.entries.map((e) => e.title)).toEqual(["Psalms"]);
+    expect(titles()).toEqual(["Psalms"]);
+  });
+
   it("a change of a journal in the account waits too, and only what was changed is sent", async () => {
     const entry = day("j1", "Retreat", "2026-11-20", "Quiet days.");
     const app = await openList();

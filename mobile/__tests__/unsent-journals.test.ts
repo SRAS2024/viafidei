@@ -406,6 +406,31 @@ describe("sending what waits", () => {
     });
   });
 
+  it("an older server gives a new one an id of its own: it is there once, and goes on under that", async () => {
+    server.older = true;
+    server.down = OFFLINE;
+    await making("Fast");
+    const id = idOf("Fast");
+    // Typed over it, and not saved.
+    keepDraft("u1", id, draft("Fast well", words("Fast")));
+    online();
+    expect(await sendWaitingJournals()).toBe("done");
+    const [there] = server.entries;
+    expect(there!.id).not.toBe(id);
+    expect(state()).toMatchObject({ waiting: [], drafts: { [there!.id]: { title: "Fast well" } } });
+    // What was opened under the first id goes on with the same entry.
+    expect(findJournal(state(), id)).toMatchObject({ id: there!.id, title: "Fast" });
+    keepDraft("u1", id, draft("Fast better", words("Fast")));
+    expect(Object.keys(state().drafts)).toEqual([there!.id]);
+    expect(await changing(id, { title: "Fast better" })).toMatchObject({ ok: true });
+    expect(server.entries).toMatchObject([{ id: there!.id, title: "Fast better" }]);
+    expect(state()).toMatchObject({ waiting: [], drafts: {} });
+    // Saved with the internet there, it is told as saved.
+    expect(await making("Pray")).toMatchObject({ ok: true, value: { title: "Pray" } });
+    expect(server.entries.map((e) => e.title)).toEqual(["Fast better", "Pray"]);
+    expect(titles().sort()).toEqual(["Fast better", "Pray"]);
+  });
+
   it("Try again sends one that had gone there as a new one", async () => {
     server.write({ id: "c".padEnd(24, "1"), title: "Fast" });
     const id = server.entries[0]!.id;

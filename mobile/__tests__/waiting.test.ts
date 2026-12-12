@@ -322,6 +322,20 @@ describe("sending one thing", () => {
     expect(s.account()!.id).toBe("t2");
   });
 
+  it("a server that gives it an id of its own: it goes on under that one, with what was written meanwhile", async () => {
+    const s = sides(null, waits(words("a")));
+    const { make } = s.side;
+    s.side.make = (w) => {
+      const made = make({ ...w, id: "t9" });
+      s.phone.waiting = [{ ...s.phone.waiting[0]!, fields: words("b") }];
+      return made;
+    };
+    expect(await s.send()).toEqual({ id: "t9" });
+    expect(s.phone.log).toEqual(["make a", 'change {"title":"b"} at 1']);
+    expect(s.account()).toMatchObject({ id: "t9", title: "b" });
+    expect(s.phone.waiting).toEqual([]);
+  });
+
   it("a refusal says that the words did not arrive; no answer says nothing of it", async () => {
     const s = sides(null, waits(words("a")));
     const full = new ApiError("rate_limited", 429);
@@ -680,12 +694,15 @@ describe("what the phone kept", () => {
 });
 
 describe("the small things", () => {
-  it("one thing has one place in a list, and they are sent as they were saved", () => {
+  it("one thing keeps its place in a list, and they are sent as they were saved", () => {
     const list = [waits(words("a"), { id: "a", at: "2" }), waits(words("b"), { id: "b", at: "1" })];
-    expect(
-      withThing(list, waits(words("c"), { id: "a", at: "2" })).map((w) => w.fields.title),
-    ).toEqual(["b", "c"]);
+    const titles = (next: Wait) => withThing(list, next).map((w) => w.fields.title);
+    expect(titles(waits(words("c"), { id: "a", at: "2" }))).toEqual(["c", "b"]);
+    expect(titles(waits(words("d"), { id: "d", at: "3" }))).toEqual(["a", "b", "d"]);
     expect(inOrder(list).map((w) => w.id)).toEqual(["b", "a"]);
+    // Saved within one moment: as they stand.
+    const same = list.map((w) => ({ ...w, at: "1" }));
+    expect(inOrder(same).map((w) => w.id)).toEqual(["a", "b"]);
   });
 
   it("knows what was changed here after something was asked", () => {

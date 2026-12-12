@@ -53,7 +53,7 @@ export class GoalsServer {
   takes = Infinity;
   /** The seconds a refusal for the limit says to wait. */
   wait: number | undefined = 20;
-  /** A server from before the goals. */
+  /** A server from before the goals: it gives a new entry of the journal an id of its own. */
   older = false;
   /** It looks at `baseUpdatedAt`; one that does not know it yet takes every change. */
   versions = true;
@@ -321,7 +321,7 @@ export class GoalsServer {
       );
     }
     if (method === "POST") {
-      const made = sent.id === undefined ? this.id("j") : String(sent.id);
+      const made = this.older || sent.id === undefined ? this.id("j") : String(sent.id);
       if (!APP_ID.test(made)) throw refused(400);
       if (this.taken.has(made)) throw refused(409, "id_taken");
       const there = this.entries.find((e) => e.id === made);
