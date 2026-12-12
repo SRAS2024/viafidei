@@ -8,7 +8,7 @@ export const v14bit: V14BDict = {
   "goals.stepsDone.few": "{done} di {count} passi completati",
   "goals.stepsDone.many": "{done} di {count} passi completati",
   "goals.stepsDone.other": "{done} di {count} passi completati",
-  "goals.overdue": "In ritardo, scadenza: {date}",
+  "goals.overdue": "Scaduto: {date}",
   "goals.completedOn": "Raggiunto: {date}",
   "goals.archived": "Archiviati ({count})",
   "goals.archivedStatus": "Archiviato",
@@ -54,6 +54,6 @@ export const v14bit: V14BDict = {
   "goals.failed.agreement":
     "Per modificare i tuoi obiettivi, accetta prima i Termini e condizioni attuali.",
   "agreement.notSaved":
-    "Questo non è ancora salvato. Accetta i Termini e condizioni attuali per salvarlo. Ciò che hai scritto è ancora qui.",
+    "Questo testo non è ancora salvato. Accetta i Termini e condizioni attuali per salvarlo. Ciò che hai scritto è ancora qui.",
   "journals.savedWithoutGoal": "Diario salvato. Il suo obiettivo non è più qui.",
 };

@@ -31,12 +31,12 @@ export const v14bla: V14BDict = {
   "goals.step.gone": "Ille gradus iam non est in hoc proposito.",
   "goals.ticksWaiting": "Quae notavisti in hoc instrumento servantur donec mitti possint.",
   "goals.editTitle": "Propositum muta",
-  "goals.noDueDate": "Sine termino",
-  "goals.removeDue": "Terminum tolle",
-  "goals.dueRemoved": "Terminus sublatus.",
+  "goals.noDueDate": "Sine die praestituto",
+  "goals.removeDue": "Diem praestitutum tolle",
+  "goals.dueRemoved": "Dies praestitutus sublatus.",
   "goals.titleRequired": "Titulum adde ut hoc propositum servetur.",
   "goals.tooLong":
-    "Hic textus {count} litteras habet; modus est {max}. Eum brevius fac et iterum conare.",
+    "Hic textus {count} litteras habet; modus est {max}. Eum breviorem fac et iterum conare.",
   "goals.restore": "Restitue",
   "goals.completeTitle": "Visne «{title}» ut perfectum notare?",
   "goals.completeBody":

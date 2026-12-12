@@ -38,7 +38,7 @@ export const v14bvi: V14BDict = {
   "goals.titleRequired": "Hãy thêm tiêu đề để lưu mục tiêu này.",
   "goals.tooLong": "Nội dung này có {count} ký tự và giới hạn là {max}. Hãy rút ngắn rồi thử lại.",
   "goals.restore": "Khôi phục",
-  "goals.completeTitle": "Đánh dấu “{title}” là hoàn thành?",
+  "goals.completeTitle": "Đánh dấu “{title}” là đã hoàn thành?",
   "goals.completeBody":
     "Mục tiêu sẽ chuyển sang Đã hoàn thành và trở thành một cột mốc. Không thể hoàn tác.",
   "goals.deleteKeepsJournals": "Các bài viết của mục tiêu này vẫn còn trong nhật ký của bạn.",

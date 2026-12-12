@@ -36,7 +36,8 @@ export const v14bpl: V14BDict = {
   "goals.removeDue": "Usuń termin",
   "goals.dueRemoved": "Termin usunięty.",
   "goals.titleRequired": "Dodaj tytuł, aby zapisać ten cel.",
-  "goals.tooLong": "Ten tekst ma {count} znaków, a limit to {max}. Skróć go i spróbuj ponownie.",
+  "goals.tooLong":
+    "Ten tekst przekracza limit {max} znaków (ma ich {count}). Skróć go i spróbuj ponownie.",
   "goals.restore": "Przywróć",
   "goals.completeTitle": "Oznaczyć „{title}” jako osiągnięty?",
   "goals.completeBody":

@@ -8,7 +8,7 @@ export const v14bes: V14BDict = {
   "goals.stepsDone.few": "{done} de {count} pasos hechos",
   "goals.stepsDone.many": "{done} de {count} pasos hechos",
   "goals.stepsDone.other": "{done} de {count} pasos hechos",
-  "goals.overdue": "Atrasada, vencía el {date}",
+  "goals.overdue": "Vencida desde el {date}",
   "goals.completedOn": "Cumplida el {date}",
   "goals.archived": "Archivadas ({count})",
   "goals.archivedStatus": "Archivada",

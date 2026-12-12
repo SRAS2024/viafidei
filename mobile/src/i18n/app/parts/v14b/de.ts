@@ -27,7 +27,7 @@ export const v14bde: V14BDict = {
   "goals.newStep": "Neuer Schritt",
   "goals.step.added": "Schritt hinzugefügt: {label}",
   "goals.step.removed": "Schritt entfernt: {label}",
-  "goals.step.required": "Schreiben Sie zuerst den Schritt.",
+  "goals.step.required": "Geben Sie zuerst den Schritt ein.",
   "goals.step.gone": "Dieser Schritt gehört nicht mehr zu diesem Ziel.",
   "goals.ticksWaiting":
     "Was Sie abgehakt haben, bleibt auf diesem Gerät, bis es gesendet werden kann.",
