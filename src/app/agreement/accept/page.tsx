@@ -5,6 +5,7 @@ import { TermsChanges } from "@/components/legal/TermsChanges";
 import { AccountPage } from "@/components/profile/AccountPage";
 import { requireUser } from "@/lib/auth";
 import { safeNextPath } from "@/lib/auth/safe-next";
+import { agreementAcceptPath } from "@/lib/legal/accept-path";
 import { agreementStatusFor } from "@/lib/legal/acceptance";
 import { currentAgreement } from "@/lib/legal/agreement";
 import { changesToAccept } from "@/lib/legal/changes";
@@ -24,7 +25,7 @@ export async function generateMetadata() {
  * The page a member meets once, at their next sign-in, when they have not agreed to the
  * current Terms & Conditions (the Via Fidei Agreement): what changed, the same one control
  * as the sign-up form, Continue, "Log out", and a way to delete the account instead. One
- * who has never agreed to any version is only asked.
+ * who has never agreed to any version is told what the last one that asked everyone changed.
  */
 export default async function AgreementAcceptPage({
   searchParams,
@@ -34,7 +35,7 @@ export default async function AgreementAcceptPage({
   const { next: rawNext, error: rawError } = await searchParams;
   const next = safeNextPath(rawNext) ?? "/profile";
   const user = await requireUser().catch(() => null);
-  if (!user) redirect(`/login?next=${encodeURIComponent(`/agreement/accept?next=${next}`)}`);
+  if (!user) redirect(`/login?next=${encodeURIComponent(agreementAcceptPath(next))}`);
   const status = await agreementStatusFor(user.id, "web").catch(() => null);
   if (status && !status.required) redirect(next);
 

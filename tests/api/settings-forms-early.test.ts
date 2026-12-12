@@ -14,7 +14,7 @@ vi.mock("@/lib/auth/web-session", () => ({
   userForSession: async () => ({ id: "u1", role: "USER" }),
   createWebSession: async () => "fresh",
 }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ delete: vi.fn() }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: vi.fn(), delete: vi.fn() }) }));
 vi.mock("@/lib/db/client", () => ({
   prisma: { user: { findUnique: async () => ({ credentialVersion: "v2" }) } },
 }));

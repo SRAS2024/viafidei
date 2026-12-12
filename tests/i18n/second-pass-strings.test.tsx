@@ -101,8 +101,10 @@ describe("the new-tab note under a detail page's sources", () => {
       />,
     );
     expect(html).toContain(
-      `<span class="sr-only"> ${DICTIONARIES.ko["common.opensInNewTab"]}</span>`,
+      `<span class="sr-only" lang="ko"> ${DICTIONARIES.ko["common.opensInNewTab"]}</span>`,
     );
+    // The credit itself is in English, and says so on a page that is not.
+    expect(html).toMatch(/^<p class="vf-fineprint" lang="en">Text from /);
     expect(html).not.toContain("opens in a new tab");
   });
 });

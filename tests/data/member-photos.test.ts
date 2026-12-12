@@ -28,6 +28,8 @@ const { state, prismaStub } = vi.hoisted(() => {
   const profileCount = (assetId: string) =>
     [...state.avatarByUser.values()].filter((id) => id === assetId).length;
   const tx = {
+    // The member's row, taken before their profile is changed (src/lib/db/member.ts).
+    $queryRaw: vi.fn(async (_sql: TemplateStringsArray, id: string) => [{ id }]),
     profile: {
       findUnique: vi.fn(async ({ where }: { where: { userId: string } }) =>
         state.avatarByUser.has(where.userId)

@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { prisma } from "../db/client";
+import { isRowGone } from "../db/errors";
 import { ensureAccountEmailTables } from "../startup/ensure-email-tables";
 import {
   EMAIL_CODE_MAX_TRIES,
@@ -166,26 +167,33 @@ export async function consumePasswordResetToken(
   // replayed by a different actor), and revoke every session for the user:
   // website sign-ins (Session rows), app sign-ins (AppSession rows), and the
   // pre-change cookies, which the new credential version ends.
-  const [updated] = await prisma.$transaction([
-    prisma.user.update({
-      where: { id: record.userId },
-      data: { passwordHash, credentialVersion: generateRawToken() },
-      select: { email: true },
-    }),
-    prisma.passwordResetToken.update({
-      where: { id: record.id },
-      data: { usedAt: new Date() },
-    }),
-    prisma.passwordResetToken.updateMany({
-      where: { userId: record.userId, usedAt: null, id: { not: record.id } },
-      data: { usedAt: new Date() },
-    }),
-    prisma.session.deleteMany({ where: { userId: record.userId } }),
-    prisma.appSession.deleteMany({ where: { userId: record.userId } }),
-  ]);
+  let email: unknown;
+  try {
+    const [updated] = await prisma.$transaction([
+      prisma.user.update({
+        where: { id: record.userId },
+        data: { passwordHash, credentialVersion: generateRawToken() },
+        select: { email: true },
+      }),
+      prisma.passwordResetToken.update({
+        where: { id: record.id },
+        data: { usedAt: new Date() },
+      }),
+      prisma.passwordResetToken.updateMany({
+        where: { userId: record.userId, usedAt: null, id: { not: record.id } },
+        data: { usedAt: new Date() },
+      }),
+      prisma.session.deleteMany({ where: { userId: record.userId } }),
+      prisma.appSession.deleteMany({ where: { userId: record.userId } }),
+    ]);
+    email = (updated as { email?: unknown } | undefined)?.email;
+  } catch (error) {
+    // The account was deleted in that moment, and its links with it.
+    if (isRowGone(error)) return { ok: false, reason: "not_found" };
+    throw error;
+  }
   // Proof of the mailbox ends any hold on the account after many wrong passwords
   // (login-guard.ts), so a member kept out by someone else's guessing gets back in.
-  const email = (updated as { email?: unknown } | undefined)?.email;
   if (typeof email === "string") await clearSignInFailures(email);
   return { ok: true, userId: record.userId };
 }

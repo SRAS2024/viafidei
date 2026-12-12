@@ -174,8 +174,10 @@ describe("homepage featured prayers", () => {
     const label = screen.getByText(DICTIONARIES.es["prayers.category.eucharistic"]);
     expect(label).not.toHaveAttribute("lang");
     expect(screen.queryByText("Eucharistic")).not.toBeInTheDocument();
-    // The title is still the stored English, marked so.
-    expect(screen.getByRole("link", { name: /Anima Christi/ })).toHaveAttribute("lang", "en");
+    // The titles are as they are stored, each marked with its own language: one English,
+    // one Latin, which an English voice would misread as a Spanish one does.
+    expect(screen.getByRole("link", { name: /Prayer for Peace/ })).toHaveAttribute("lang", "en");
+    expect(screen.getByRole("link", { name: /Anima Christi/ })).toHaveAttribute("lang", "la");
     // "General" names no type, in any language.
     const general = screen.getByRole("link", { name: /Prayer for Peace/ }).closest("article")!;
     expect(general.querySelector(".vf-entry-meta")).toBeNull();

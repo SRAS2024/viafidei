@@ -48,6 +48,11 @@ const nextConfig = {
       test: /[\\/]next[\\/]dist[\\/](esm[\\/])?client[\\/]components[\\/]router-reducer[\\/](fetch-server-response|reducers[\\/]refresh-reducer)\.js$/,
       use: path.join(__dirname, "scripts/webpack/router-refresh-keeps-page-loader.js"),
     });
+    // It also brings a reader back to a page given up before it came, or leaves it empty; ditto.
+    config.module.rules.push({
+      test: /[\\/]next[\\/]dist[\\/](esm[\\/])?client[\\/]components[\\/](layout-router|router-reducer[\\/]reducers[\\/](server-patch|navigate)-reducer)\.js$/,
+      use: path.join(__dirname, "scripts/webpack/router-lets-a-page-go-loader.js"),
+    });
     // Next 15.5's React can lose a client navigation; the loader says how, and when to drop it.
     config.module.rules.push({
       test: /[\\/]next[\\/]dist[\\/]compiled[\\/]react-dom(-experimental)?[\\/]cjs[\\/]react-dom-(client|profiling)\.[a-z]+\.js$/,

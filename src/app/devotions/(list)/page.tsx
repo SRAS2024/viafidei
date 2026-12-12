@@ -24,6 +24,7 @@ import {
 import { getTranslator } from "@/lib/i18n/server";
 import { listPublished } from "@/lib/data/published";
 import { localizeItems } from "@/lib/translation/localize";
+import { markEnglish } from "@/lib/translation/shown-language";
 
 export const dynamic = "force-dynamic";
 
@@ -81,9 +82,9 @@ export default async function DevotionsPage({ searchParams }: { searchParams: Se
           locale={locale}
         />
         <p className="basis-full text-center font-serif text-[length:var(--fs-note)] text-ink-soft">
-          Looking for a nine-day novena?{" "}
+          {t("devotions.novenaQuestion")}{" "}
           <Link href="/novenas" className="vf-link">
-            Browse novenas <span aria-hidden="true">→</span>
+            {t("devotions.novenaLink")} <span aria-hidden="true">→</span>
           </Link>
         </p>
       </ListControls>
@@ -102,6 +103,7 @@ export default async function DevotionsPage({ searchParams }: { searchParams: Se
                 ? formatEnumValue("devotionType", type)
                 : undefined;
             }}
+            metaLang={markEnglish(locale)}
             action={t("common.open")}
           />
           <Pagination

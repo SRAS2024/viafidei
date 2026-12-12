@@ -12,6 +12,7 @@ import {
   PublishedList,
   parsePageParam,
 } from "@/components/ui";
+import { filterLabel } from "@/lib/content-shared/filter-labels";
 import { listPageTitleFor } from "@/lib/content-shared/list-page";
 import { listHref, parseSearchQuery } from "@/lib/content-shared/list-search";
 import { SAINT_FILTERS, SAINT_FILTER_SUBTYPES } from "@/lib/content-shared/saint-categories";
@@ -59,7 +60,7 @@ export async function generateMetadata({
     title: await listPageTitleFor(
       {
         name: t("nav.saintsTab"),
-        filter: selected.key === "all" ? null : selected.label,
+        filter: selected.key === "all" ? null : filterLabel(t, "saints", selected.key),
         query,
         t,
         locale,
@@ -120,7 +121,7 @@ export default async function SaintsPage({ searchParams }: { searchParams: Searc
           activeKey={selected.key}
           items={SAINT_FILTERS.filter((f) => f.key === "all" || hasContent(f.key)).map((f) => ({
             key: f.key,
-            label: f.label,
+            label: filterLabel(t, "saints", f.key),
             // The chips keep the search, so a search can be narrowed by category.
             href: listHref("/saints", { filter: f.key === "all" ? undefined : f.key, q: query }),
           }))}
@@ -131,7 +132,7 @@ export default async function SaintsPage({ searchParams }: { searchParams: Searc
           <ListSearchNoResults action="/saints" query={query} keep={keep} t={t} />
         ) : (
           <div className="vf-card rounded-sm px-6 py-8 text-center font-serif text-ink-soft">
-            No saints in this category yet.
+            {t("list.empty")}
           </div>
         )
       ) : (

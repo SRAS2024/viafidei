@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { prismaMock, resetPrismaMock } from "../helpers/prisma-mock";
+import { prismaMock, resetPrismaMock, runMemberTransactions } from "../helpers/prisma-mock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/db/client", () => ({ prisma: prismaMock }));
 
 import { archiveGoal, completeGoal, restoreGoal, updateGoal } from "@/lib/data/goals";
 
+const updatedAt = new Date("2026-05-01T09:00:00.000Z");
 const CHECKLIST = [
-  { id: "i1", goalId: "g1", label: "Step one", isCompleted: true, sortOrder: 0 },
-  { id: "i2", goalId: "g1", label: "Step two", isCompleted: true, sortOrder: 1 },
+  { id: "i1", goalId: "g1", label: "Step one", isCompleted: true, sortOrder: 0, updatedAt },
+  { id: "i2", goalId: "g1", label: "Step two", isCompleted: true, sortOrder: 1, updatedAt },
 ];
 
 /** The goal as the database holds it. The transaction runs on the same mock. */
@@ -20,6 +21,7 @@ function given(goal: object = {}) {
     description: "9 days",
     status: "ACTIVE",
     completedAt: null as Date | null,
+    updatedAt,
     checklist: CHECKLIST,
     ...goal,
   };
@@ -34,7 +36,7 @@ function given(goal: object = {}) {
 
 beforeEach(() => {
   resetPrismaMock();
-  prismaMock.$transaction.mockImplementation((run: (tx: unknown) => unknown) => run(prismaMock));
+  runMemberTransactions();
   prismaMock.milestone.findUnique.mockResolvedValue(null);
   prismaMock.milestone.create.mockImplementation(async ({ data }: { data: object }) => ({
     id: "m1",

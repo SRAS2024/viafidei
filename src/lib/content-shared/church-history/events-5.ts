@@ -321,7 +321,7 @@ export const EVENTS_5: ChurchHistoryEvent[] = [
     context:
       "Soon after sharing the consulship with Domitian, the emperor's cousin Titus Flavius Clemens is put to death on a charge of 'atheism', and his wife Flavia Domitilla is banished to the island of Pandateria.",
     significance:
-      "Atheism was the usual charge against Christians, and later tradition honours both as believers — evidence, if so, that the faith had reached the imperial family.",
+      "Atheism was the usual charge against Christians, and later tradition honours both as believers: evidence, if so, that the faith had reached the imperial family.",
     citation: `${W}Titus_Flavius_Clemens_(consul)`,
   },
   {
@@ -475,7 +475,7 @@ export const EVENTS_5: ChurchHistoryEvent[] = [
     context:
       "Marcion of Pontus, teaching that the God of the Old Testament is a lesser creator distinct from the good Father of Jesus, is cut off by the Roman church and founds a rival church.",
     significance:
-      "His Bible — an edited Luke and ten letters of Paul, with no Old Testament — pressed the Church to say which writings it held as Scripture; Marcionite churches lasted for centuries.",
+      "His Bible (an edited Luke and ten letters of Paul, with no Old Testament) pressed the Church to say which writings it held as Scripture; Marcionite churches lasted for centuries.",
     citation: `${NA}09645c.htm`,
     links: { popes: ["pope-saint-pius-i"] },
   },
@@ -505,7 +505,7 @@ export const EVENTS_5: ChurchHistoryEvent[] = [
     context:
       "The aged bishop of Smyrna comes to Rome to confer with Anicetus; they cannot agree on Easter, Polycarp keeping the Asian date of 14 Nisan and Rome the Sunday.",
     significance:
-      "Neither gave up his own usage, yet they parted in peace, and Anicetus honoured his guest by yielding him the celebration of the Eucharist — an early sign that unity could hold amid differing practice.",
+      "Neither gave up his own usage, yet they parted in peace, and Anicetus honoured his guest by yielding him the celebration of the Eucharist: an early sign that unity could hold amid differing practice.",
     citation: `${W}Polycarp`,
     links: { saints: ["saint-polycarp"] },
   },
@@ -582,7 +582,7 @@ export const EVENTS_5: ChurchHistoryEvent[] = [
     context:
       "Bishop Dionysius of Corinth thanks Pope Soter for a letter and for keeping up Rome's custom of sending alms to needy churches and to Christians condemned to the mines.",
     significance:
-      "Corinth read Soter's letter at its Sunday assembly, as it still read Clement's — a glimpse of Rome's care for distant churches.",
+      "Corinth read Soter's letter at its Sunday assembly, as it still read Clement's: a glimpse of Rome's care for distant churches.",
     citation: `${NA}03144c.htm`,
     links: { popes: ["pope-saint-soter"] },
   },
@@ -1126,7 +1126,7 @@ export const EVENTS_5: ChurchHistoryEvent[] = [
     context:
       "As the Decian persecution wanes, Cyprian returns from hiding and holds a council in spring 251 to decide how Christians who sacrificed, or bought certificates saying they had, may be restored.",
     significance:
-      "Each case is to be judged on its merits: certificate-buyers may return after penance, those who sacrificed only after lifelong penance — a stern path between laxity and Novatian's refusal of all pardon.",
+      "Each case is to be judged on its merits: certificate-buyers may return after penance, those who sacrificed only after lifelong penance. It is a stern path between laxity and Novatian's refusal of all pardon.",
     citation: `${NA}04583b.htm`,
     links: { saints: ["saint-cyprian-of-carthage"] },
   },
@@ -1474,7 +1474,7 @@ export const EVENTS_5: ChurchHistoryEvent[] = [
     context:
       "On the death of his father Constantius, the army at York acclaims Constantine as emperor.",
     significance:
-      "Ruling Britain, Gaul and Spain, he follows a policy of toleration toward Christians, setting himself apart from the persecuting emperors in the East — the first step of a reign that would free the Church.",
+      "Ruling Britain, Gaul and Spain, he follows a policy of toleration toward Christians, setting himself apart from the persecuting emperors in the East. It is the first step of a reign that would free the Church.",
     citation: `${W}Constantine_the_Great`,
   },
   {

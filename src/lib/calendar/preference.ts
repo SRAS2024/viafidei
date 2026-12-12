@@ -9,6 +9,7 @@
  * production client is generated from this branch's schema, which has the model.
  */
 import { prisma } from "@/lib/db/client";
+import { accountGone } from "@/lib/db/member";
 import {
   isChurchChoice,
   normalizeChurch,
@@ -68,13 +69,15 @@ export async function saveCalendarChoice(
   const country =
     patch.country === undefined ? undefined : isCountryCode(patch.country) ? patch.country : null;
   if (church === undefined && country === undefined) return;
-  await table().upsert({
-    where: { userId },
-    // Only what was chosen: a first country-only save does not choose a Church.
-    create: { userId, church: church ?? null, country: country ?? null },
-    update: {
-      ...(church !== undefined ? { church } : {}),
-      ...(country !== undefined ? { country } : {}),
-    },
-  });
+  await table()
+    .upsert({
+      where: { userId },
+      // Only what was chosen: a first country-only save does not choose a Church.
+      create: { userId, church: church ?? null, country: country ?? null },
+      update: {
+        ...(church !== undefined ? { church } : {}),
+        ...(country !== undefined ? { country } : {}),
+      },
+    })
+    .catch(accountGone);
 }

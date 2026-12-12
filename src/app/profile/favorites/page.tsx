@@ -5,10 +5,13 @@ import { ProfileBackLink } from "@/components/profile/ProfileBackLink";
 import { PageHero } from "@/components/ui/PageHero";
 import { requireUser } from "@/lib/auth";
 import { publicRouteFor } from "@/lib/admin-worker/public-routes";
+import { itemTypeLabel } from "@/lib/content-shared/detail-labels";
 import { listSavedContent, savedKindOf, SAVED_ROUTE_SEGMENT } from "@/lib/data/saved";
 import { pluralForms } from "@/lib/i18n/plural";
 import { getTranslator } from "@/lib/i18n/server";
+import { englishWhereUntranslated } from "@/lib/translation/shown-language";
 
+import { loggedOutLabels } from "@/components/profile/logged-out-labels";
 import { FavoritesBrowser, type FavoriteFilter, type FavoriteItem } from "./FavoritesBrowser";
 
 export const dynamic = "force-dynamic";
@@ -88,8 +91,15 @@ export default async function FavoritesPage(props: Props) {
       group: group.key,
       slug: row.slug,
       title: row.title,
+      // Shown as published: in English, but for a Latin title or a parish's own name.
+      lang:
+        row.contentType === "PARISH"
+          ? undefined
+          : englishWhereUntranslated(locale, row.title, row.title),
       href: publicRouteFor(row.contentType, row.slug).slugPath,
-      typeLabel: t(group.one),
+      // A Doctor of the Church is said in the word for a woman or a man.
+      typeLabel:
+        group.key === "DOCTOR" ? itemTypeLabel("Doctor of the Church", t, row.slug) : t(group.one),
       savedAt: row.savedAt.toISOString(),
     };
   });
@@ -122,6 +132,7 @@ export default async function FavoritesPage(props: Props) {
           removeTitle: t("profile.saved.removeTitle"),
           removeBody: t("profile.saved.removeBody"),
           removeFailed: t("profile.favorites.removeFailed"),
+          ...loggedOutLabels(t),
           counts: pluralForms(t, "profile.favorites.count"),
           locale,
           empty: t("profile.favorites.empty"),

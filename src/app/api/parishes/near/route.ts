@@ -20,10 +20,16 @@ const MAX_RADIUS_MILES = 500;
 const WIDER_RADII: ReadonlyArray<number | null> = [150, MAX_RADIUS_MILES, null];
 
 const TAKE = 50;
+const MAX_OFFSET = 1_000_000;
 
 type NearBody = {
   items: unknown[];
+  /** How many there are within `radiusMiles`, however few `items` holds. */
   total: number;
+  /** How many nearer ones this part leaves out. */
+  offset: number;
+  /** True while there are more within `radiusMiles` after this part. */
+  hasMore: boolean;
   /** The radius the caller asked for, in miles. */
   requestedRadiusMiles: number;
   /** The radius that produced `items`; null when the search was unlimited. */
@@ -43,7 +49,8 @@ function body(payload: NearBody): Response {
  * Parishes nearest a coordinate, for the "use my location" button on
  * /parishes. The page used to receive the whole directory as client props and
  * sort it in the browser; it now ships nothing and asks for the fifty nearest
- * records once the visitor grants geolocation.
+ * records once the visitor grants geolocation, and for the next fifty (`offset`)
+ * when the visitor wants more. A further part is of the same radius as the first.
  *
  * The coordinate is the visitor's own and is used only to build a bounding box
  * for the query — nothing is stored and nothing is logged.
@@ -74,6 +81,11 @@ export async function GET(req: NextRequest) {
     ? Math.min(Math.max(rawRadius, 1), MAX_RADIUS_MILES)
     : DEFAULT_RADIUS_MILES;
 
+  const rawOffset = Number(params.get("offset") ?? 0);
+  const offset = Number.isFinite(rawOffset)
+    ? Math.min(Math.max(Math.trunc(rawOffset), 0), MAX_OFFSET)
+    : 0;
+
   // Only rungs wider than the ask, so a caller who already asked for 500 does
   // not repeat the same query three times before trying the unlimited one.
   const ladder: ReadonlyArray<number | null> = [
@@ -83,12 +95,20 @@ export async function GET(req: NextRequest) {
 
   try {
     for (const radiusMiles of ladder) {
-      const items = await listParishesNear({ latitude, longitude, radiusMiles, take: TAKE });
-      if (items.length > 0) {
+      const { items, total } = await listParishesNear({
+        latitude,
+        longitude,
+        radiusMiles,
+        take: TAKE,
+        offset,
+      });
+      if (total > 0) {
         return body({
           // Names in another script are transliterated for this reader (rule b).
           items: await localizeParishes(items),
-          total: items.length,
+          total,
+          offset,
+          hasMore: offset + items.length < total,
           requestedRadiusMiles,
           radiusMiles,
           widened: radiusMiles !== requestedRadiusMiles,
@@ -96,13 +116,17 @@ export async function GET(req: NextRequest) {
       }
     }
   } catch {
-    // The locator degrades to "no results near you" rather than an error page.
+    // The page says that the look-up failed and offers to try again; an empty list
+    // would tell the visitor that there are no parishes.
+    return Response.json({ error: "The parishes could not be looked up." }, { status: 503 });
   }
 
-  // Nothing anywhere: an empty directory, or a database that would not answer.
+  // Nothing anywhere: an empty directory.
   return body({
     items: [],
     total: 0,
+    offset,
+    hasMore: false,
     requestedRadiusMiles,
     radiusMiles: requestedRadiusMiles,
     widened: false,

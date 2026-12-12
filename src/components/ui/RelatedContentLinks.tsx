@@ -3,6 +3,8 @@ import type { ChecklistContentType } from "@prisma/client";
 
 import { publicRouteFor } from "@/lib/admin-worker/public-routes";
 import { contentTypeLabel, getPublishedBySlug } from "@/lib/data/published";
+import { requestLocale } from "@/lib/i18n/request-locale";
+import { englishWhereUntranslated } from "@/lib/translation/shown-language";
 
 /**
  * "See also" links between published content.
@@ -59,13 +61,19 @@ export async function resolveRelatedLinks(
 /** A titled list of related-content links. Renders nothing when empty. */
 export function RelatedContentLinks({ title, links }: { title: string; links: RelatedLink[] }) {
   if (links.length === 0) return null;
+  // The names are the stored ones, in English.
+  const locale = requestLocale();
   return (
     <section className="vf-detail-section mt-[var(--space-related)]">
       <h2 className="vf-subhead">{title}</h2>
       <ul role="list" className="vf-plain-list vf-reading">
         {links.map((link) => (
           <li key={`${link.typeLabel}:${link.slug}`}>
-            <Link href={link.href} className="vf-link">
+            <Link
+              href={link.href}
+              className="vf-link"
+              lang={englishWhereUntranslated(locale, link.title, link.title)}
+            >
               {link.title}
             </Link>
           </li>

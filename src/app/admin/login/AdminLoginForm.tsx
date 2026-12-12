@@ -37,6 +37,9 @@ export function AdminLoginForm({
           id="password"
           name="password"
           type={showPassword ? "text" : "password"}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           autoComplete="current-password"
           required
           className="vf-input"

@@ -6,5 +6,5 @@ export default function SpiritualLifeError(props: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  return <RouteError {...props} title="Spiritual life unavailable" />;
+  return <RouteError {...props} />;
 }

@@ -4,7 +4,7 @@ import { negotiateLocale } from "@/lib/i18n/negotiate";
 import { logger, REQUEST_ID_HEADER } from "@/lib/observability";
 import { getClientIp, getClientIpOrNull } from "@/lib/security/request";
 import type { SupportChannel } from "@/lib/support/fields";
-import { processSupportRequest, statusFor } from "@/lib/support/handle";
+import { headersFor, processSupportRequest, statusFor } from "@/lib/support/handle";
 import { memberFromBearer } from "@/lib/support/member";
 
 export const runtime = "nodejs";
@@ -16,7 +16,8 @@ export const dynamic = "force-dynamic";
  *   POST /api/v1/support
  *   Content-Type: application/json
  *   Authorization: Bearer <app token>      (optional: a signed-in member)
- *   { "name", "email", "subject", "message", "locale"?, "channel": "ios" | "android" }
+ *   { "name", "email", "subject", "message", "locale"?, "channel": "ios" | "android",
+ *     "clientId"? }
  *
  * A signed-in member's name, address and language come from the account and the typed
  * ones are ignored. Without a token, or with one that is not (or no longer) valid, the
@@ -24,13 +25,19 @@ export const dynamic = "force-dynamic";
  * typed. Cookies are never read here, so no other site can send a request in a
  * member's name.
  *
+ * `clientId` is the app's own id for this request. Sent again with the same words, because the
+ * first answer was lost, it is the same request: one at the desk, with the number it had.
+ *
  * Answers (JSON, docs/api-v1.md §7.13): 201 { ok: true, outcome: "filed", number } · 202
  * { ok: true, outcome: "queued" } (stored; reaches the desk shortly) · 400 { ok: false,
  * outcome: "invalid", field } · 413 { ok: false, outcome: "too_large" } · 429 { ok: false,
- * outcome: "rate" | "busy" } · 503 { ok: false, outcome: "server" }.
+ * outcome: "rate" | "busy" } with Retry-After · 503 { ok: false, outcome: "server" }.
  */
 
 const MAX_BODY_BYTES = 32 * 1024;
+
+/** An app's own id for a request. One that is not of this shape is left out, never refused. */
+const CLIENT_ID = /^[A-Za-z0-9_-]{16,64}$/;
 
 /**
  * The request's number as the desk gives it, a JSON number (@/lib/support/desk keeps it as
@@ -41,8 +48,12 @@ function forApps(number: string): number | string {
   return /^\d{1,15}$/.test(number) ? Number(number) : number;
 }
 
-function json(body: Record<string, unknown>, status: number) {
-  return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+function json(
+  body: Record<string, unknown>,
+  status: number,
+  headers: Record<string, string> = { "Cache-Control": "no-store" },
+) {
+  return NextResponse.json(body, { status, headers });
 }
 
 export async function POST(req: NextRequest) {
@@ -89,6 +100,8 @@ export async function POST(req: NextRequest) {
       userAgent: req.headers.get("user-agent"),
       channel,
       locale,
+      clientId:
+        typeof body.clientId === "string" && CLIENT_ID.test(body.clientId) ? body.clientId : null,
       requestId,
     });
     const ok = result.outcome === "filed" || result.outcome === "queued";
@@ -100,6 +113,7 @@ export async function POST(req: NextRequest) {
         ...(result.field ? { field: result.field } : {}),
       },
       statusFor(result.outcome),
+      headersFor(result),
     );
   } catch (error) {
     logger.error("support.request.failed", {

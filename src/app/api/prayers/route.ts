@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { parseSearchQuery } from "@/lib/content-shared/list-search";
 import { listPublishedPage } from "@/lib/data/published";
 
 export const runtime = "nodejs";
@@ -36,7 +37,8 @@ export async function GET(req: NextRequest) {
   const url = new URL(req.url);
   const take = parseTake(url.searchParams.get("take"));
   const skip = parseSkip(url.searchParams.get("skip"));
-  const type = url.searchParams.get("type")?.trim() || null;
+  // Cleaned as a search is: the database refuses a NUL, and the answer was a 500.
+  const type = parseSearchQuery(url.searchParams.get("type")) || null;
 
   // OFFSET is expressed in whole pages, so translate an arbitrary skip into
   // the page that contains it and keep the page size at `take`.

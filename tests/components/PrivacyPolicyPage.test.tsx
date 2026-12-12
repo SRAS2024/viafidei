@@ -7,6 +7,8 @@ import { createTranslator } from "@/lib/i18n/translator";
 
 // Stub the i18n server side translator so this component renders without
 // next/headers.
+// The versions before this one have a test of their own (tests/legal/earlier-versions-page).
+vi.mock("@/lib/legal/earlier-versions", () => ({ earlierAgreementVersions: async () => [] }));
 vi.mock("@/lib/i18n/server", () => ({
   getTranslator: async () => ({
     t: (key: string) => createTranslator("en")(key),

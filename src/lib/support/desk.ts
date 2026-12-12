@@ -86,7 +86,8 @@ export type DeskAnswer =
   /** The desk refused it for good: a field it will never accept. */
   | { kind: "invalid"; field: string | null }
   /** The desk's own limit for this visitor or address. */
-  | { kind: "rate" }
+  /** `retryAfterSeconds` when the desk says how long. */
+  | { kind: "rate"; retryAfterSeconds?: number }
   /** Not this time: unreachable, not set up, busy, or failing. Try again later. */
   | { kind: "later"; reason: string };
 
@@ -114,7 +115,12 @@ export async function readDeskAnswer(response: Response): Promise<DeskAnswer> {
   if (status === 400) {
     return { kind: "invalid", field: typeof json.field === "string" ? json.field : null };
   }
-  if (status === 429) return { kind: "rate" };
+  if (status === 429) {
+    const wait = Number(response.headers.get("retry-after"));
+    return Number.isInteger(wait) && wait > 0
+      ? { kind: "rate", retryAfterSeconds: wait }
+      : { kind: "rate" };
+  }
   return { kind: "later", reason: `status_${status}` };
 }
 

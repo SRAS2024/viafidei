@@ -1,5 +1,6 @@
 import { type NextRequest } from "next/server";
 import { jsonOk } from "@/lib/http";
+import { wholeNumberParam } from "@/lib/http/query";
 import { gateAdminApiCall } from "@/lib/security/admin-gate";
 import { listAuditLogs } from "@/lib/data/audit-log";
 
@@ -16,7 +17,7 @@ export async function GET(req: NextRequest) {
     entityId: url.searchParams.get("entityId") ?? undefined,
     actor: url.searchParams.get("actor") ?? undefined,
     action: url.searchParams.get("action") ?? undefined,
-    take: Number(url.searchParams.get("take")) || undefined,
+    take: wholeNumberParam(url.searchParams.get("take"), { fallback: 50, min: 1, max: 200 }),
     cursor: url.searchParams.get("cursor") ?? undefined,
   });
   return jsonOk(result);

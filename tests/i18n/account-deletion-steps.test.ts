@@ -16,12 +16,8 @@ const KEY = "account.deletion.appSteps";
 /**
  * The apps' own labels on the way, in each language: the tab, the Settings group and its
  * row (mobile site:nav.profile, profile.accountManagement, site:account.delete.heading).
- * Latin's page sentence uses them as objects (Paginam tuam, Rationis administrationem).
  */
-const LABELS: Record<
-  string,
-  { tab: string; group: string; row: string; steps?: [string, string] }
-> = {
+const LABELS: Record<string, { tab: string; group: string; row: string }> = {
   en: { tab: "Profile", group: "Account management", row: "Delete account" },
   es: { tab: "Perfil", group: "Gestión de la cuenta", row: "Eliminar la cuenta" },
   fr: { tab: "Profil", group: "Gestion du compte", row: "Supprimer le compte" },
@@ -29,12 +25,7 @@ const LABELS: Record<
   de: { tab: "Profil", group: "Kontoverwaltung", row: "Konto löschen" },
   pt: { tab: "Perfil", group: "Gerenciamento da conta", row: "Excluir a conta" },
   pl: { tab: "Profil", group: "Zarządzanie kontem", row: "Usuń konto" },
-  la: {
-    tab: "Pagina tua",
-    group: "Rationis administratio",
-    row: "Rationem dele",
-    steps: ["Paginam tuam", "Rationis administrationem"],
-  },
+  la: { tab: "Pagina tua", group: "Rationis administratio", row: "Rationem dele" },
   tl: { tab: "Profile", group: "Pamamahala ng account", row: "Burahin ang account" },
   vi: { tab: "Hồ sơ", group: "Quản lý tài khoản", row: "Xóa tài khoản" },
   ko: { tab: "프로필", group: "계정 관리", row: "계정 삭제" },
@@ -82,7 +73,7 @@ function sectionText(locale: string, number: number): string {
 describe("the account-deletion page's steps in the apps", () => {
   it("says the 1.3 path in English", () => {
     expect(DICTIONARIES.en![KEY]).toBe(
-      "In the Via Fidei app on iPhone, iPad or Android: open Profile, go to Account management, choose Delete account, confirm, and type your password.",
+      "In the Via Fidei app on iPhone, iPad or Android: open “Profile”, go to “Account management”, choose “Delete account”, confirm, and type your password.",
     );
   });
 
@@ -92,8 +83,8 @@ describe("the account-deletion page's steps in the apps", () => {
       const text = DICTIONARIES[locale]![KEY];
       expect(typeof text).toBe("string");
       if (locale !== "en") expect(text).not.toBe(DICTIONARIES.en![KEY]);
-      const { tab, group, row, steps } = LABELS[locale]!;
-      inOrder(text!, [...(steps ?? [tab, group]), row]);
+      const { tab, group, row } = LABELS[locale]!;
+      inOrder(text!, [tab, group, row]);
       expect(text).not.toContain("1.0");
       expect(text).not.toMatch(/choose Account, then/);
     },

@@ -160,6 +160,19 @@ describe("registerSchema", () => {
     expect(registerSchema.safeParse({ ...valid, lastName: "" }).success).toBe(false);
   });
 
+  it("keeps a name as the database can, and refuses one in which nothing shows", () => {
+    const named = registerSchema.parse({
+      ...valid,
+      firstName: " Em\0ma ",
+      lastName: "Daw\ud83dson",
+    });
+    expect([named.firstName, named.lastName]).toEqual(["Emma", "Daw\ufffdson"]);
+    for (const nothing of [" ", "\0", "\u200b", "\u3164", "\u2800"]) {
+      expect(registerSchema.safeParse({ ...valid, firstName: nothing }).success).toBe(false);
+      expect(registerSchema.safeParse({ ...valid, lastName: nothing }).success).toBe(false);
+    }
+  });
+
   it("optionally accepts a language code", () => {
     const result = registerSchema.safeParse({ ...valid, language: "es" });
     expect(result.success).toBe(true);

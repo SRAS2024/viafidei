@@ -17,7 +17,7 @@ export const pt: Dict = {
   "home.ctaProfile": "Ir para o seu perfil",
   "home.title": "Um lugar sereno para rezar, aprender e voltar.",
   "home.lede":
-    "Via Fidei reúne as orações, os santos, os sacramentos e a liturgia da Igreja Católica, e um diretório de paróquias.",
+    "O Via Fidei reúne as orações, os santos, os sacramentos e a liturgia da Igreja Católica, e um diretório de paróquias.",
   "home.quickLinks.title": "Comece aqui",
   "home.newcomer.title": "Dando os primeiros passos na fé?",
   "home.newcomer.body":
@@ -73,17 +73,17 @@ export const pt: Dict = {
   "parishes.locate.lookupFailed":
     "Não conseguimos carregar as paróquias perto de você. O diretório abaixo continua funcionando.",
   "parishes.locate.steps.iosSafariSettings":
-    "Abra Ajustes › Privacidade e Segurança › Serviços de Localização, confira se estão ativados, toque em Sites do Safari e escolha Durante o Uso do App.",
+    "Abra Ajustes › Privacidade e Segurança › Serviços de Localização, confira se estão ativados, toque em “Sites do Safari” e escolha “Durante o Uso do App”.",
   "parishes.locate.steps.iosSafariSite":
-    "No Safari, toque em aA na barra de endereços › Ajustes do Site › Localização e escolha Perguntar ou Permitir.",
+    "No Safari, toque em “aA” na barra de endereços › Ajustes do Site › Localização e escolha “Perguntar” ou “Permitir”.",
   "parishes.locate.steps.iosOtherSettings":
-    "Abra Ajustes › Privacidade e Segurança › Serviços de Localização, confira se estão ativados, toque no navegador ou app que você está usando e escolha Durante o Uso do App.",
+    "Abra Ajustes › Privacidade e Segurança › Serviços de Localização, confira se estão ativados, toque no navegador ou app que você está usando e escolha “Durante o Uso do App”.",
   "parishes.locate.steps.androidSite":
-    "Toque no ícone à esquerda do endereço web › Permissões › Localização e escolha Permitir.",
+    "Toque no ícone à esquerda do endereço web › Permissões › Localização e escolha “Permitir”.",
   "parishes.locate.steps.androidDevice":
     "Verifique se a Localização está ativada nas configurações rápidas do celular.",
   "parishes.locate.steps.macSafariSite":
-    "No Safari, abra Safari › Ajustes › Sites › Localização e escolha Perguntar ou Permitir para este site.",
+    "No Safari, abra Safari › Ajustes › Sites › Localização e escolha “Perguntar” ou “Permitir” para este site.",
   "parishes.locate.steps.desktopSite":
     "Clique no ícone de localização ou de cadeado na barra de endereços e permita a localização para este site.",
   "parishes.locate.steps.desktopDevice":
@@ -154,7 +154,7 @@ export const pt: Dict = {
   "search.unavailable": "A busca não está disponível no momento. Tente novamente em instantes.",
   "search.type.prayer": "Oração",
   "search.type.litany": "Ladainha",
-  "search.type.saint": "Santo",
+  "search.type.saint": "Santos",
   "search.type.apparition": "Aparição",
   "search.type.ourLady": "Nossa Senhora",
   "search.type.pope": "Papa",
@@ -198,6 +198,7 @@ export const pt: Dict = {
   "listSearch.novenas": "Buscar novenas",
   "history.goToEvent": "Ir para este acontecimento",
   "history.doctorOfTheChurch": "{name}, Doutor da Igreja",
+  "history.doctorWomanOfTheChurch": "{name}, Doutora da Igreja",
   "history.yearBox": "Ir para um ano",
   "history.sliderHint":
     "As teclas de seta movem {years} anos; mantenha Shift pressionado para mover um ano de cada vez. A lista salta para o ano escolhido; pressione Enter para ir ao seu acontecimento.",
@@ -208,7 +209,7 @@ export const pt: Dict = {
   "admin.signOut": "Sair do painel",
   "admin.welcomeLine": "Você entrou como administrador.",
   "auth.error.retry":
-    "Sua conta não foi criada. Digite sua senha novamente nos dois campos de senha e depois selecione {button}.",
+    "Sua conta não foi criada. Digite novamente sua senha nos dois campos de senha e seu mês e ano de nascimento, concorde com os Termos e Condições e depois selecione “{button}”.",
   "auth.error.dailyLimit": "Não é possível criar mais contas hoje. Tente novamente amanhã.",
   "auth.leaveEmpty": "Deixe este campo em branco.",
   "auth.register.needsScript":
@@ -327,8 +328,8 @@ export const pt: Dict = {
   "readings.douayMisses":
     "A Douay-Rheims numera esta passagem de outro modo que o Lecionário, por isso o seu texto não é mostrado aqui.",
   "readings.readItAt": "Ler em {source}",
-  "history.find.region": "Procurar e filtrar acontecimentos",
-  "history.find.search": "Procurar um acontecimento",
+  "history.find.region": "Buscar e filtrar acontecimentos",
+  "history.find.search": "Buscar um acontecimento",
   "history.order.label": "Ordem dos acontecimentos",
   "history.order.oldest": "Mais antigos primeiro",
   "history.order.newest": "Mais recentes primeiro",
@@ -341,7 +342,7 @@ export const pt: Dict = {
   "history.era.prefix": "Época:",
   "history.era.all": "Todas as épocas",
   "history.showAll": "Mostrar todos os acontecimentos",
-  "history.searchAll": "Procurar em todos os acontecimentos",
+  "history.searchAll": "Buscar em todos os acontecimentos",
   "history.noEvents": "Não há acontecimentos aqui.",
   "history.era.spokenRange": "de {from} a {to}",
   "history.era.spokenToToday": "de {from} até hoje",
@@ -350,7 +351,7 @@ export const pt: Dict = {
   "history.status.all": "Todos os {count} acontecimentos exibidos",
   "history.status.some": "{shown} de {total} acontecimentos exibidos",
   "history.status.range": "Acontecimentos {start} a {end} de {total}",
-  "history.status.query": "{count} para «{query}»",
+  "history.status.query": "{count} para “{query}”",
   "history.status.newest": "{count}, do mais recente ao mais antigo",
   "history.status.scoped": "{scope}: {count}",
   "history.status.at": "Em {year}: {title}. {sentence}",
@@ -409,7 +410,7 @@ export const pt: Dict = {
   "label.marian.dogma": "Dogma mariano",
   "label.sacrament.initiation": "Sacramento da iniciação cristã",
   "label.sacrament.healing": "Sacramento de cura",
-  "label.sacrament.service": "Sacramento ao serviço da comunhão",
+  "label.sacrament.service": "Sacramento a serviço da comunhão",
   "label.sacrament.any": "Um dos sete sacramentos da Igreja",
   "label.liturgy.season": "Tempo do ano litúrgico",
   "label.liturgy.year": "O ano litúrgico",
@@ -478,7 +479,7 @@ export const pt: Dict = {
   "prayAlong.status.missing":
     "Esta oração não pode ser rezada em voz alta, porque não foi possível preparar uma parte do seu áudio.",
   "prayAlong.status.error": "Não foi possível reproduzir o áudio.",
-  "prayAlong.status.retry": "Pressione Retomar a oração para continuar de onde parou.",
+  "prayAlong.status.retry": "Pressione “Retomar a oração” para continuar de onde parou.",
   "prayAlong.status.retryShown": "Pressione o megafone para continuar de onde parou.",
   "profile.settings.section.audio": "Áudio",
   "profile.settings.section.audio.body": "A voz que reza com você.",
@@ -554,9 +555,9 @@ export const pt: Dict = {
   "calendar.frame.fast.nativity-fast": "O Jejum da Natividade",
   "calendar.frame.fast.fast-day": "Dia de jejum e abstinência",
   "calendar.frame.fast.three-days-fast": "Jejum dos três dias (Rogação dos ninivitas)",
-  "calendar.frame.fast.fifteen-days-fast": "Jejum dos quinze dias (até à Assunção)",
-  "calendar.frame.fast.eight-days-fast": "Jejum dos oito dias (até à Natividade de Maria)",
-  "calendar.frame.fast.twenty-five-days-fast": "Jejum dos vinte e cinco dias (até ao Natal)",
+  "calendar.frame.fast.fifteen-days-fast": "Jejum dos quinze dias (até a Assunção)",
+  "calendar.frame.fast.eight-days-fast": "Jejum dos oito dias (até a Natividade de Maria)",
+  "calendar.frame.fast.twenty-five-days-fast": "Jejum dos vinte e cinco dias (até o Natal)",
   "calendar.frame.fast.great-lent": "Grande Quaresma e Semana da Paixão",
   "calendar.frame.fast.christmas-fast": "O Jejum de Natal",
   "calendar.frame.fast.fast-of-our-lady": "O Jejum de Nossa Senhora",
@@ -663,7 +664,7 @@ export const pt: Dict = {
   "profile.settings.section.appearance": "Aparência",
   // Second pass: the rest of the website's words that still fell back to English (the
   // menus, the password pages, the profile, its journal, goals and settings, the Church
-  // picker, the privacy page and the admin portal), written out here rather than
+  // picker and the admin portal), written out here rather than
   // inherited from English.
   "nav.group.prayer": "Oração e devoção",
   "nav.group.holyPeople": "Santos e testemunhas da fé",
@@ -689,8 +690,7 @@ export const pt: Dict = {
   "litanies.title": "Ladainhas",
   "litanies.subtitle":
     "As ladainhas da Igreja, invocações e respostas prolongadas: da Ladainha de Todos os Santos à Ladainha de Nossa Senhora e à do Sagrado Coração.",
-  "litanies.empty":
-    "As ladainhas aparecerão aqui à medida que forem aprovadas e publicadas pelo Admin Worker.",
+  "litanies.empty": "As ladainhas aparecerão aqui quando forem publicadas.",
   "prayers.save": "Salvar nas minhas orações",
   "prayers.saved": "Salva",
   "prayers.print": "Imprimir",
@@ -730,9 +730,9 @@ export const pt: Dict = {
     "Esta entrada é só para membros do Via Fidei. Os administradores devem usar o portal de administração próprio.",
   "auth.forgot.notFound": "Nenhuma conta encontrada.",
   "auth.forgot.rateLimited":
-    "Muitas tentativas de redefinir a senha. Tente novamente em {minutes} minuto(s).",
+    "Muitas tentativas de redefinir a senha. Tente novamente em {minutes} min.",
   "auth.forgot.deliveryFailed":
-    "Não foi possível enviar o e-mail de redefinição. O serviço de e-mail pode não estar configurado corretamente. Entre em contato com o suporte ou verifique a página de diagnóstico da administração.",
+    "Não foi possível enviar o e-mail de redefinição. Tente novamente mais tarde ou fale com o suporte.",
   "auth.forgot.backToLogin": "Voltar para a entrada",
   "auth.reset.title": "Redefinir a senha",
   "auth.reset.subtitle": "Escolha uma nova senha para a sua conta.",
@@ -749,8 +749,6 @@ export const pt: Dict = {
   "auth.login.passwordReset": "Sua senha foi redefinida. Entre na sua conta.",
   "auth.login.registered": "Sua conta foi criada. Entre para continuar.",
   "auth.verify.missingToken": "Este link de verificação está incompleto.",
-  "auth.privacyNotice.before": "Ao selecionar “Criar conta”, você aceita nossa ",
-  "auth.privacyNotice.linkText": "política de privacidade",
   "auth.success.passwordReset": "Senha atualizada. Agora você já pode entrar.",
   "auth.success.verified": "Seu e-mail está verificado. Obrigado!",
   "profile.title": "Perfil",
@@ -829,10 +827,9 @@ export const pt: Dict = {
   "profile.settings.themeLight": "Claro",
   "profile.settings.themeDark": "Escuro",
   "profile.settings.themeSystem": "Padrão do sistema",
-  "profile.settings.privacy": "Privacidade",
   "profile.settings.section.profile": "Perfil",
   "profile.settings.section.profile.body":
-    "Atualize seus dados pessoais, sua foto e como os outros veem você no Via Fidei.",
+    "Nenhum outro membro vê sua foto nem seus dados. Você pode mudar seu nome nos aplicativos Via Fidei.",
   "profile.settings.section.appearance.body":
     "Escolha como o Via Fidei aparece para você neste dispositivo.",
   "profile.settings.openProfile": "Abrir a página do perfil",
@@ -895,7 +892,7 @@ export const pt: Dict = {
   "admin.card.sources": "Fontes aprovadas",
   "admin.card.janitorEdits": "Manutenção: edições",
   "admin.card.janitorDeletes": "Manutenção: exclusões",
-  "admin.card.search": "Índice de pesquisa",
+  "admin.card.search": "Índice de busca",
   "admin.card.audit": "Registro de auditoria",
   "admin.card.intelligence": "Inteligência do worker",
   "admin.card.intelligence.desc":
@@ -929,34 +926,7 @@ export const pt: Dict = {
   "admin.tabDiagnostics.title": "Diagnóstico das abas",
   "admin.factoryCommandCenter.title": "Central de comando da fábrica de conteúdo",
   "admin.sourceGroups.title": "Grupos de fontes por tipo de conteúdo",
-  "footer.copy": "Via Fidei, um companheiro católico reverente e reservado.",
   "footer.copyright": "© {year} Via Fidei. Todos os direitos reservados.",
-  "footer.privacy": "Política de privacidade",
-  "privacy.title": "Política de privacidade",
-  "privacy.subtitle": "Como o Via Fidei trata as informações que você nos confia.",
-  "privacy.intro":
-    "O Via Fidei é um companheiro católico reverente e reservado. Tratamos suas informações com respeito e só coletamos o que realmente precisamos para oferecer o serviço. Esta página foi escrita em linguagem simples e não é um documento jurídico.",
-  "privacy.notSold.title": "Não vendemos suas informações",
-  "privacy.notSold.body":
-    "O Via Fidei não vende informações de usuários. Não alugamos nem trocamos seus dados pessoais com anunciantes ou profissionais de marketing.",
-  "privacy.notShared.title": "Não compartilhamos seus dados intencionalmente",
-  "privacy.notShared.body":
-    "Não compartilhamos intencionalmente dados de usuários, exceto quando é necessário para oferecer o serviço, cumprir a lei, proteger o Via Fidei e seus usuários ou fornecer uma função que você pediu expressamente.",
-  "privacy.collect.title": "O que coletamos",
-  "privacy.collect.body":
-    "O Via Fidei pode coletar informações básicas da conta, como seu nome, seu endereço de e-mail, seu idioma preferido, a data de criação da conta e, quando for o caso, o conteúdo que você cria no aplicativo.",
-  "privacy.email.title": "E-mails sobre a conta",
-  "privacy.email.body":
-    "O Via Fidei pode enviar e-mails sobre a conta para cadastro, mensagens de boas-vindas, redefinição de senha, verificação de e-mail, segurança e outras finalidades do serviço.",
-  "privacy.processors.title": "Fornecedores terceiros",
-  "privacy.processors.body":
-    "Fornecedores terceiros de infraestrutura podem tratar seus dados conforme necessário para hospedagem, armazenamento em banco de dados, envio de e-mails, segurança e funcionamento do serviço. Trabalhamos com fornecedores que levam a sério a privacidade e a segurança.",
-  "privacy.contact.title": "Contato",
-  "privacy.contact.body":
-    "Dúvidas sobre esta política de privacidade podem ser enviadas para support@averentium.com.",
-  "privacy.security.title": "Uma palavra sobre segurança",
-  "privacy.security.body":
-    "Seguimos práticas de segurança sensatas e as melhoramos continuamente, mas nenhum serviço on-line pode prometer segurança absoluta. Não faremos promessas que não possamos cumprir.",
   "common.cancel": "Cancelar",
   "common.save": "Salvar",
   "common.continue": "Continuar",
@@ -977,7 +947,11 @@ export const pt: Dict = {
   // The prayer library's fourteen categories and the history timeline's themes, by
   // value, as the website's filters and cards and the apps' chips show them.
   "prayers.category.marian": "Mariana",
+  "prayers.category.christ": "Centrada em Cristo",
   "prayers.category.angelic": "Angélica",
+  "prayers.category.sacramental": "Sacramental",
+  "prayers.category.seasonal": "Dos tempos litúrgicos",
+  "prayers.category.daily": "Diária",
   "prayers.category.eucharistic": "Eucarística",
   "prayers.category.trinitarian": "Trinitária",
   "prayers.category.act": "Atos",
@@ -1023,8 +997,8 @@ export const pt: Dict = {
   "history.era.twentieth": "Século XX",
   "history.era.post-conciliar": "Igreja pós-conciliar",
   "history.era.toToday": "{from}–hoje",
-  "history.noThemeInEra": "Nenhum acontecimento de «{theme}» em «{era}».",
-  "history.allOfEra": "Todos os acontecimentos de «{era}»",
+  "history.noThemeInEra": "Nenhum acontecimento de “{theme}” em “{era}”.",
+  "history.allOfEra": "Todos os acontecimentos de “{era}”",
   "listFilter.liturgy": "Filtrar a liturgia por tipo",
   "listFilter.ourLady": "Filtrar títulos e aparições",
   "listFilter.rites": "Filtrar ritos por família",

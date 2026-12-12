@@ -94,7 +94,7 @@ export function GuidePrayers({
         onSelect={(code) => toggle(code, activeCode)}
       />
       <p className="vf-detail-note" lang={english}>
-        {ordered ? "In the order they are prayed — tap" : "Tap"} a prayer to reveal its full text
+        {ordered ? "In the order they are prayed. Tap" : "Tap"} a prayer to reveal its full text
         {languages.length > 0 ? " in the chosen language" : ""}.
       </p>
       <div className="vf-disclosure-list">
@@ -119,7 +119,9 @@ export function GuidePrayers({
                   <UnofficialTranslationNote variant={shown} className="mt-2" />
                 </>
               ) : (
-                <p className="text-ink-faint">Text not available.</p>
+                <p className="text-ink-faint" lang={english}>
+                  Text not available.
+                </p>
               )}
             </Disclosure>
           );

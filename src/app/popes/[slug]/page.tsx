@@ -38,7 +38,7 @@ export default async function PopeDetailPage({ params }: Props) {
       eyebrow={/^pope\b/i.test(item.title) ? null : undefined}
       showSubtitle={false}
       lede={false}
-      factItems={translateFacts(popeFactItems(item.title, item.payload), t)}
+      factItems={translateFacts(popeFactItems(item.title, item.payload, t), t)}
       factsInSubtitle={[factLabel("Pontificate", t)]}
       primaryFields={["background"]}
       headings={{ background: null }}

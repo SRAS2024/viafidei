@@ -15,10 +15,20 @@ vi.mock("@/lib/auth/app-session", async (importOriginal) => {
 const acceptanceFindMany = vi.fn();
 const acceptanceCreate = vi.fn();
 const versionFindMany = vi.fn();
-vi.mock("@/lib/db/client", () => ({
-  prisma: {
+/** The member's row, taken first by whatever changes their records; none once deleted. */
+const memberRow = vi.fn();
+vi.mock("@/lib/db/client", () => {
+  const prisma = {
+    $transaction: (run: (tx: unknown) => unknown) => run(prisma),
+    $queryRaw: () => memberRow(),
     agreementAcceptance: {
       findMany: (...a: unknown[]) => acceptanceFindMany(...a),
+      findFirst: async ({ where }: { where: Record<string, unknown> }) =>
+        ((await acceptanceFindMany({ where })) as Record<string, unknown>[]).find((row) =>
+          ["version", "sha256", "platform"].every(
+            (field) => where[field] === undefined || row[field] === where[field],
+          ),
+        ) ?? null,
       create: (...a: unknown[]) => acceptanceCreate(...a),
     },
     agreementVersion: {
@@ -26,8 +36,9 @@ vi.mock("@/lib/db/client", () => ({
       findMany: (...a: unknown[]) => versionFindMany(...a),
       create: async (args: { data: { sha256: string } }) => ({ sha256: args.data.sha256 }),
     },
-  },
-}));
+  };
+  return { prisma };
+});
 
 const saveContent = vi.fn();
 vi.mock("@/lib/data/saved", () => ({
@@ -95,6 +106,7 @@ beforeEach(() => {
   resetAgreementStoreForTests();
   rateLimit.mockResolvedValue({ ok: true, remaining: 599, resetAt: Date.now() + 60_000 });
   authenticateAccessToken.mockResolvedValue({ user: USER, session: SESSION });
+  memberRow.mockResolvedValue([{ id: "u1" }]);
   acceptanceFindMany.mockResolvedValue([]);
   versionFindMany.mockResolvedValue([]);
   acceptanceCreate.mockImplementation(async () => ({ id: "a1", acceptedAt: new Date() }));
@@ -182,9 +194,9 @@ describe("what the apps 1.2 to 1.3.1 read is still all there", () => {
       ],
       read: "Read the Via Fidei Agreement",
       agreementCheckbox:
-        "I agree to the Via Fidei Agreement, including the arbitration agreement and class action waiver in section 21, and I acknowledge its Privacy Policy.",
+        "I agree to the Via Fidei Agreement, including the arbitration agreement and class action waiver in section 21, and to its Privacy Policy.",
       faithCheckbox:
-        "I consent to Via Fidei keeping the favorites, journal entries, goals and milestones I save, which may show my faith, as the Privacy Policy describes. I can withdraw this by deleting them or my account.",
+        "I consent to Via Fidei keeping what I save, such as favorites, saved readings, journal entries, goals and milestones, and the days I pray (my prayer streak), which may show my faith, as the Privacy Policy describes. I can withdraw this by deleting those items, erasing my prayer streak or deleting my account.",
       englishGoverns: "The English text of the Agreement governs.",
       englishShown: "The Agreement is shown in English until a reviewed translation is ready.",
       missing: "Check the boxes to continue.",
@@ -220,6 +232,7 @@ describe("what the apps 1.2 to 1.3.1 read is still all there", () => {
         [
           "body",
           "changeSummary",
+          "changes",
           "effectiveDate",
           "locale",
           "material",
@@ -501,13 +514,15 @@ describe("POST /api/v1/agreement/accept", () => {
     expect(acceptanceCreate.mock.calls[0]![0].data.version).toBe(AGREEMENT_VERSION);
   });
 
-  it("records it all the same when the member's standing cannot be read first", async () => {
-    recordsFromNow();
-    versionFindMany.mockRejectedValueOnce(new Error("db hiccup"));
+  it("says the sign-in has ended when the account was deleted on the way, and records nothing", async () => {
+    memberRow.mockResolvedValue([]);
     const res = await acceptPost(req("/api/v1/agreement/accept", { body, headers: BEARER }));
-    // Read at the start (refused by the database here), and again for the answer.
-    expect(acceptanceCreate).toHaveBeenCalledTimes(1);
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(401);
+    expect((await res.json()).error).toMatchObject({
+      code: "unauthorized",
+      reason: "invalid_token",
+    });
+    expect(acceptanceCreate).not.toHaveBeenCalled();
   });
 
   it("refuses a stale version with 409 agreement_outdated and the current one", async () => {
@@ -575,6 +590,8 @@ describe("the member's standing", () => {
       sha256: englishAgreement().sha256,
       acceptedOnThisPlatform: false,
       accepted: null,
+      // Still named, so that the app can tell what changed since.
+      lastAccepted: { version: "2026-12-06", platform: "ios", at: "2026-12-07T08:00:00.000Z" },
     });
 
     acceptanceFindMany.mockResolvedValue([

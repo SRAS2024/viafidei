@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { DICTIONARIES } from "@/lib/i18n/dictionaries";
 import { SUPPORT_DICTIONARIES } from "@/lib/i18n/dictionaries/support";
+import type { Locale } from "@/lib/i18n/locales";
+import { typeset } from "@/lib/i18n/typography";
+import { englishAgreement } from "@/lib/legal/agreement";
 
 /**
  * The Support page, the download page and the footer's links in all 12 languages: every
@@ -26,7 +29,7 @@ describe("support, download and footer words", () => {
       for (const key of KEYS) {
         expect(dict[key]?.trim(), `${locale} ${key}`).toBeTruthy();
         expect((DICTIONARIES as Record<string, Record<string, string>>)[locale]![key]).toBe(
-          dict[key],
+          typeset(locale as Locale, dict[key]!),
         );
       }
     }
@@ -46,6 +49,29 @@ describe("support, download and footer words", () => {
     for (const [locale, dict] of Object.entries(SUPPORT_DICTIONARIES)) {
       expect(dict["support.sent.number"], locale).toContain("{number}");
       expect(dict["support.error.retry"], locale).toContain("{button}");
+    }
+  });
+
+  it("keeps a conversation as long as the Privacy Policy says, from its last activity on", () => {
+    expect(englishAgreement().body).toMatch(
+      /\| Support requests[^\n]*\| A conversation, 3 years after its last activity/,
+    );
+    const said: Record<string, string> = {
+      en: "for three years after its last activity",
+      es: "durante tres años después de su última actividad",
+      fr: "pendant trois ans après sa dernière activité",
+      it: "per tre anni dalla sua ultima attività",
+      de: "nach ihrer letzten Aktivität drei Jahre lang",
+      pt: "por três anos após a sua última atividade",
+      pl: "przez trzy lata od ostatniej aktywności",
+      la: "per tres annos post postremam eius actionem",
+      tl: "nang tatlong taon pagkatapos ng huling aktibidad nito",
+      vi: "trong ba năm sau hoạt động gần nhất",
+      ko: "마지막 활동 후 3년 동안",
+      zh: "最后一次活动后保存三年",
+    };
+    for (const [locale, dict] of Object.entries(SUPPORT_DICTIONARIES)) {
+      expect(dict["support.privacy.before"], locale).toContain(said[locale]);
     }
   });
 

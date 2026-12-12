@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { holdMarks } from "@/lib/i18n/typography";
 import type { AgreementBlock, AgreementDocument, InlineRun } from "@/lib/legal/markdown";
 
 /**
@@ -15,12 +16,13 @@ function Runs({ runs }: { runs: readonly InlineRun[] }) {
   return (
     <>
       {runs.map((run, i) => {
+        const text = holdMarks(run.text);
         const inner = run.href ? (
           <a href={run.href} className="vf-link">
-            {run.text}
+            {text}
           </a>
         ) : (
-          run.text
+          text
         );
         return run.bold ? <strong key={i}>{inner}</strong> : <span key={i}>{inner}</span>;
       })}
@@ -126,13 +128,13 @@ export function AgreementBody({
             shown(part.id) ? (
               <li key={part.id}>
                 <a href={`#${part.id}`} className="vf-link">
-                  {part.heading}
+                  {holdMarks(part.heading)}
                 </a>
                 <ul>
                   {part.sections.map((s) => (
                     <li key={s.id}>
                       <a href={`#${s.id}`} className="vf-link">
-                        {s.heading}
+                        {holdMarks(s.heading)}
                       </a>
                     </li>
                   ))}
@@ -141,7 +143,7 @@ export function AgreementBody({
             ) : (
               <li key={part.id}>
                 <Link href={partLinks![part.id]!} className="vf-link">
-                  {part.heading}
+                  {holdMarks(part.heading)}
                 </Link>
               </li>
             ),
@@ -152,7 +154,7 @@ export function AgreementBody({
       {parts.map((part) => (
         <section key={part.id} aria-labelledby={part.id} className="vf-agreement-part">
           <h2 id={part.id} className="vf-agreement-part-heading" tabIndex={-1}>
-            {part.heading}
+            {holdMarks(part.heading)}
           </h2>
           {part.blocks.length ? (
             <div className="vf-reading break-words">
@@ -167,7 +169,7 @@ export function AgreementBody({
                 <span id={s.alias} className="vf-agreement-anchor" aria-hidden="true" />
               ) : null}
               <h3 id={s.id} className="vf-subhead" tabIndex={-1}>
-                {s.heading}
+                {holdMarks(s.heading)}
               </h3>
               <div className="vf-reading break-words">
                 {s.blocks.map((block, i) => (

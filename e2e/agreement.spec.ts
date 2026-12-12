@@ -489,7 +489,7 @@ const brokenTitleWords = (page: Page) =>
     });
   });
 
-/** The choices of the page's menus that their field cuts. */
+/** The choices of the page's menus that do not stand on one line of their field. */
 const cutChoices = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLSelectElement>("main select")].flatMap((menu) => {
@@ -658,7 +658,7 @@ test("a table whose rows stand by themselves on a phone is still a table to a sc
       - rowgroup:
         - row /^vf_session/:
           - rowheader "vf_session"
-          - cell "Keeps you signed in."
+          - cell "Keeps you logged in."
           - cell
   `);
   test.skip(browserName !== "chromium", "the engine's own tree is read through Chromium's tools");

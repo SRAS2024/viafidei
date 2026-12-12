@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { visibleText } from "@/lib/content-shared/plain-text";
+import { secondsUntil } from "@/lib/http";
 import { isSupportedLocale, type Locale } from "@/lib/i18n/locales";
 import { logger } from "@/lib/observability";
 import {
@@ -8,7 +10,7 @@ import {
   type SupportOutcome,
 } from "./fields";
 import { takeSupportAllowance } from "./limits";
-import { submitSupportRequest, type SubmitResult } from "./outbox";
+import { submitSupportRequest, supportRequestId, type SubmitResult } from "./outbox";
 
 /**
  * One support request, from whichever door it came in (the Support page, or the apps'
@@ -30,21 +32,21 @@ export type SupportAnswer = {
   outcome: SupportOutcome;
   number?: string | null;
   field?: SupportField;
+  /** For "rate" and "busy": when the limit that refused starts again. */
+  retryAfterSeconds?: number;
 };
 
 // Control characters a person never types, except the line breaks a message keeps.
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 
+/** As typed, without those, and without half of an emoji, which the database refuses. */
+const typed = (v: string) => v.replace(CONTROL, "").toWellFormed();
+
 const line = (max: number) =>
   z
     .string()
-    .transform((v) =>
-      v
-        .replace(CONTROL, "")
-        .replace(/[\r\n\t]+/g, " ")
-        .trim(),
-    )
+    .transform((v) => visibleText(typed(v).replace(/[\r\n\t]+/g, " ")))
     .pipe(z.string().min(1).max(max));
 
 const fieldsSchema = z.object({
@@ -56,7 +58,7 @@ const fieldsSchema = z.object({
   subject: line(SUPPORT_LIMITS.subject),
   message: z
     .string()
-    .transform((v) => v.replace(CONTROL, "").replace(/\r\n?/g, "\n").trim())
+    .transform((v) => visibleText(typed(v).replace(/\r\n?/g, "\n")))
     .pipe(z.string().min(SUPPORT_LIMITS.messageMin).max(SUPPORT_LIMITS.message)),
 });
 
@@ -91,7 +93,7 @@ function answerFrom(result: SubmitResult): SupportAnswer {
     case "queued":
       return { outcome: "queued" };
     case "rate":
-      return { outcome: "rate" };
+      return { outcome: "rate", retryAfterSeconds: result.retryAfterSeconds };
     case "invalid": {
       const field = deskFieldToOurs(result.field);
       return field ? { outcome: "invalid", field } : { outcome: "server" };
@@ -113,6 +115,8 @@ export async function processSupportRequest(input: {
   channel: SupportChannel;
   locale: Locale;
   formNonce?: string | null;
+  /** The app's own id for this request, the same when it sends it again (supportRequestId). */
+  clientId?: string | null;
   requestId?: string;
 }): Promise<SupportAnswer> {
   const { member } = input;
@@ -122,17 +126,24 @@ export async function processSupportRequest(input: {
   const checked = checkSupportFields(raw);
   if (!checked.ok) return { outcome: "invalid", field: checked.field };
 
+  const id = input.clientId
+    ? supportRequestId({ clientId: input.clientId, channel: input.channel, ...checked.fields })
+    : null;
   const allowance = await takeSupportAllowance({
     ip: input.ip,
     email: checked.fields.email,
     userId: member?.id ?? null,
     formNonce: input.formNonce ?? null,
+    sameRequest: id,
   });
   if (!allowance.ok) {
     const log = allowance.reason === "site_daily_cap" ? logger.error : logger.warn;
     log("support.request.refused", { requestId: input.requestId, reason: allowance.reason });
     if (allowance.reason === "form_reused") return { outcome: "retry" };
-    return { outcome: allowance.reason === "site_daily_cap" ? "busy" : "rate" };
+    return {
+      outcome: allowance.reason === "site_daily_cap" ? "busy" : "rate",
+      retryAfterSeconds: secondsUntil(allowance.resetAt),
+    };
   }
 
   const locale =
@@ -144,8 +155,22 @@ export async function processSupportRequest(input: {
     visitorIp: input.visitorIp,
     userAgent: input.userAgent ?? null,
     channel: input.channel,
+    id,
   });
   return answerFrom(result);
+}
+
+/** How long the desk is left alone when it refused a request without saying for how long. */
+const DESK_WAIT_SECONDS = 60;
+
+/** The headers of an answer, for both doors: never stored, and a 429 says when to come back. */
+export function headersFor(answer: SupportAnswer): Record<string, string> {
+  return statusFor(answer.outcome) === 429
+    ? {
+        "Cache-Control": "no-store",
+        "Retry-After": String(answer.retryAfterSeconds ?? DESK_WAIT_SECONDS),
+      }
+    : { "Cache-Control": "no-store" };
 }
 
 /** HTTP status for an outcome, for both doors. */

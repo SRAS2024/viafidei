@@ -214,7 +214,7 @@ describe('listPublishedPage order "saints"', () => {
     await listPublishedPage("SAINT", { order: "chronological" });
     expect(queries()).toHaveLength(0);
     expect(findMany.mock.calls[0]?.[0]).toMatchObject({
-      orderBy: [{ sortYear: { sort: "asc", nulls: "last" } }, { title: "asc" }],
+      orderBy: [{ sortYear: { sort: "asc", nulls: "last" } }, { title: "asc" }, { id: "asc" }],
     });
   });
 });

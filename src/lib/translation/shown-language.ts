@@ -12,7 +12,10 @@
  * Pure: no I/O, no React.
  */
 
+import { pageIsNotEnglish } from "./page-language";
 import { looksLatin } from "./rules";
+
+export { markEnglish, pageIsNotEnglish } from "./page-language";
 
 /** Two shown values are the same text: strings by value, structures by content. */
 export function sameText(a: unknown, b: unknown): boolean {
@@ -24,11 +27,6 @@ export function sameText(a: unknown, b: unknown): boolean {
   } catch {
     return false;
   }
-}
-
-/** The page is in another language than the English content is written in. */
-export function pageIsNotEnglish(locale: string | null | undefined): boolean {
-  return !!locale && locale !== "en";
 }
 
 /**
@@ -45,4 +43,18 @@ export function englishWhereUntranslated(
   if (!pageIsNotEnglish(locale) || !sameText(shown, stored)) return undefined;
   if (typeof shown === "string" && looksLatin(shown)) return locale === "la" ? undefined : "la";
   return "en";
+}
+
+/**
+ * The language of a fact's value that is taken from what the reader sees (when a novena is
+ * kept, a practice's tradition, who saw Our Lady): null once it stands in the reader's own
+ * language, else the mark it needs, as above. Every other fact is built from the stored
+ * record and is always in its English.
+ */
+export function shownValueLang(
+  locale: string | null | undefined,
+  shown: unknown,
+  stored: unknown,
+): "en" | "la" | null {
+  return englishWhereUntranslated(locale, shown, stored) ?? null;
 }

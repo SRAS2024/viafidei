@@ -2,6 +2,7 @@ import type { MilestoneTier, Prisma } from "@prisma/client";
 
 import { prisma } from "../db/client";
 import { isUniqueViolation } from "../db/errors";
+import { accountGone } from "../db/member";
 import { couldBeId } from "../db/row-id";
 
 /** A member's milestones: sacraments, spiritual, then personal, the newest of each first. */
@@ -39,32 +40,36 @@ export type CreateMilestoneInput = {
   description?: string | null;
 };
 
+/** Enough tries for a milestone that others keep recording and removing at the same moment. */
+const RECORD_TRIES = 3;
+
 /**
  * Record a milestone, once for each slug. Recording it again, a moment later or at the same
- * moment, answers `duplicate` with the one that is there.
+ * moment, answers `duplicate` with the one that is there. One that was there and has just
+ * been removed is recorded anew, as it was asked.
  */
 export async function createMilestone(input: CreateMilestoneInput) {
-  const recorded = () =>
-    prisma.milestone.findUnique({
+  for (let attempt = 1; ; attempt += 1) {
+    const milestone = await prisma.milestone.findUnique({
       where: { userId_slug: { userId: input.userId, slug: input.slug } },
     });
-  const existing = await recorded();
-  if (existing) return { ok: false as const, reason: "duplicate" as const, milestone: existing };
-  try {
-    const milestone = await prisma.milestone.create({
-      data: {
-        userId: input.userId,
-        tier: input.tier,
-        slug: input.slug,
-        title: input.title,
-        description: input.description ?? null,
-      },
-    });
-    return { ok: true as const, milestone };
-  } catch (error) {
-    const first = isUniqueViolation(error) ? await recorded() : null;
-    if (!first) throw error;
-    return { ok: false as const, reason: "duplicate" as const, milestone: first };
+    if (milestone) return { ok: false as const, reason: "duplicate" as const, milestone };
+    try {
+      const recorded = await prisma.milestone
+        .create({
+          data: {
+            userId: input.userId,
+            tier: input.tier,
+            slug: input.slug,
+            title: input.title,
+            description: input.description ?? null,
+          },
+        })
+        .catch(accountGone);
+      return { ok: true as const, milestone: recorded };
+    } catch (error) {
+      if (!isUniqueViolation(error) || attempt === RECORD_TRIES) throw error;
+    }
   }
 }
 

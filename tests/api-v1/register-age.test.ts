@@ -143,7 +143,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** The limiter keys asked about: the route's own per-connection bucket comes first. */
+/** The limiter keys asked about. */
 const keys = () => rateLimit.mock.calls.map((call) => call[0] as string);
 
 async function expectRefused(payload: unknown, reason: string) {
@@ -153,8 +153,9 @@ async function expectRefused(payload: unknown, reason: string) {
   const { error } = await res.json();
   expect(error).toMatchObject({ code: "invalid_request", reason });
   expect(typeof error.message).toBe("string");
-  // Nothing spent, nothing made: the app can fix the answer and send the same note again.
-  expect(keys()).toEqual(["app-register:203.0.113.7"]);
+  // Nothing spent, not even one of the connection's tries, and nothing made: the app can fix
+  // the answer and send the same note again.
+  expect(keys()).toEqual([]);
   expect(findUserByEmail).not.toHaveBeenCalled();
   expect(createUser).not.toHaveBeenCalled();
   expect(recordAgreementAcceptance).not.toHaveBeenCalled();

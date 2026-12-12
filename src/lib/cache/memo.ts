@@ -39,8 +39,19 @@ export const MEMO_TTL = {
 
 const store = new Map<string, Entry<unknown>>();
 
+/** How often the memo has been cleared: what was begun before the last time is out of date. */
+let generation = 0;
+
+/**
+ * The count of clearings so far. Anything else kept in this process and made of published
+ * content notes it when it is begun, and is out of date once it differs (shared.ts).
+ */
+export function memoGeneration(): number {
+  return generation;
+}
+
 /** `SITE_MEMO_DISABLED=1` bypasses the memo (debugging, some test setups). */
-function disabled(): boolean {
+export function memoDisabled(): boolean {
   return process.env.SITE_MEMO_DISABLED === "1";
 }
 
@@ -50,7 +61,7 @@ function disabled(): boolean {
  * (single flight), so a cold key under load produces one query.
  */
 export async function memo<T>(key: string, ttlSeconds: number, load: () => Promise<T>): Promise<T> {
-  if (disabled()) return load();
+  if (memoDisabled()) return load();
   const now = Date.now();
   const existing = store.get(key) as Entry<T> | undefined;
   if (existing?.hasValue && existing.expiresAt > now) return existing.value as T;
@@ -85,6 +96,7 @@ export async function memo<T>(key: string, ttlSeconds: number, load: () => Promi
  * complete and re-populate, which is the freshest possible outcome anyway.
  */
 export function memoClear(prefix?: string): number {
+  generation += 1;
   if (!prefix) {
     const n = store.size;
     store.clear();

@@ -670,7 +670,7 @@ export const EVENTS_2: ChurchHistoryEvent[] = [
     location: "Avignon",
     context: "Pope Clement V settles the papal court in France.",
     significance:
-      "Seven popes reign from Avignon until 1377 — the period Petrarch called the 'Babylonian Captivity'.",
+      "Seven popes reign from Avignon until 1377, the period Petrarch called the 'Babylonian Captivity'.",
     citation: `${W}Avignon_Papacy`,
     links: { popes: ["pope-clement-v"] },
   },
@@ -796,7 +796,7 @@ export const EVENTS_2: ChurchHistoryEvent[] = [
   },
   {
     slug: "council-of-florence",
-    title: "Council of Basel–Ferrara–Florence",
+    title: "Council of Basel-Ferrara-Florence",
     year: 1431,
     date: "1431-07-23",
     precision: "day",

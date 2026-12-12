@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { cardLineText, type CardLine } from "@/lib/content-shared/card-line";
 import { normalizeSearchText } from "@/lib/content-shared/list-search";
 
 import { keepPhrasesWhole } from "./keep-whole";
@@ -17,11 +18,13 @@ export interface ContentCardProps {
    * Short lines under the title, in order: a type, a patronage, a feast day, years.
    * A line that only repeats words of the title is left off.
    */
-  meta?: ReadonlyArray<string | null | undefined>;
+  meta?: ReadonlyArray<CardLine | null | undefined>;
   /** How many lines each meta line may run to. Default 2. */
   metaLines?: number;
   /** A thematic sentence that belongs under the title (a novena's intention). */
   theme?: string | null;
+  /** The language of that sentence when it differs from the page's. */
+  themeLang?: string;
   /** The description preview. */
   summary?: string | null;
   /** The language of the description when it differs from the page's. */
@@ -82,6 +85,19 @@ export function lineRepeatsTitle(title: string, line: string): boolean {
   );
 }
 
+/** A line's words, with the part of it that stands in another language marked. */
+function LineWords({ line }: { line: CardLine }) {
+  if (typeof line === "string") return <>{line}</>;
+  const at = Math.max(0, line.text.indexOf(line.part));
+  return (
+    <>
+      {line.text.slice(0, at)}
+      <span lang={line.lang}>{line.part}</span>
+      {line.text.slice(at + line.part.length)}
+    </>
+  );
+}
+
 /** A regnal numeral stays with its name: "Pius XII", never "Pius" and then "XII". */
 export function keepNumeralWithName(title: string): string {
   return title.replace(/(\p{L}) (?=[IVXLCDM]+(?:[\s,.;:)]|$))/gu, "$1\u00a0");
@@ -105,15 +121,17 @@ export function ContentCard({
   meta,
   metaLines = 2,
   theme,
+  themeLang,
   summary,
   summaryLang,
   metaLang,
   action,
   children,
 }: ContentCardProps) {
-  const lines = (meta ?? []).filter(
-    (line): line is string => !!line && !!line.trim() && !lineRepeatsTitle(title, line),
-  );
+  const lines = (meta ?? []).filter((line): line is CardLine => {
+    const text = line ? cardLineText(line) : "";
+    return text.trim() !== "" && !lineRepeatsTitle(title, text);
+  });
   const themeLine = theme && !lineRepeatsTitle(title, theme) ? theme : null;
   return (
     <article className="vf-entry">
@@ -124,15 +142,19 @@ export function ContentCard({
       </Heading>
       {lines.map((line, i) => (
         <p
-          key={`${i}:${line}`}
+          key={`${i}:${cardLineText(line)}`}
           className="vf-entry-meta vf-clamp"
           style={{ "--clamp": metaLines } as React.CSSProperties}
           lang={metaLang}
         >
-          {line}
+          <LineWords line={line} />
         </p>
       ))}
-      {themeLine ? <p className="vf-entry-theme">{themeLine}</p> : null}
+      {themeLine ? (
+        <p className="vf-entry-theme" lang={themeLang}>
+          {themeLine}
+        </p>
+      ) : null}
       {summary ? (
         <p
           className="vf-entry-summary vf-entry-fit"

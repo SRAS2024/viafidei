@@ -3,7 +3,8 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getClientIpOrNull, getUserAgent } from "@/lib/security/request";
-import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { jsonError, jsonOk, readJsonBody, tooManyRequests } from "@/lib/http";
+import { memberRoute } from "@/lib/http/member-route";
 import {
   getProfileForUser,
   setProfileAvatar,
@@ -35,14 +36,14 @@ const schema = z
     message: "mediaAssetId or dataUrl is required",
   });
 
-export async function POST(req: NextRequest) {
+export const POST = memberRoute(async (req: NextRequest) => {
   const user = await requireUser();
   if (!user) return jsonError("unauthorized");
 
   const limit = await rateLimit(`avatar:${user.id}`, RATE_POLICIES.mediaUpload, {
     userId: user.id,
   });
-  if (!limit.ok) return jsonError("rate_limited");
+  if (!limit.ok) return tooManyRequests(limit);
   const needsAgreement = await agreementWriteRefusal(req, user.id);
   if (needsAgreement) return needsAgreement;
 
@@ -93,16 +94,16 @@ export async function POST(req: NextRequest) {
     newValue: auditNew,
   });
   return jsonOk({ profile });
-}
+});
 
-export async function DELETE(req: NextRequest) {
+export const DELETE = memberRoute(async (req: NextRequest) => {
   const user = await requireUser();
   if (!user) return jsonError("unauthorized");
 
   const limit = await rateLimit(`avatar:${user.id}`, RATE_POLICIES.mediaUpload, {
     userId: user.id,
   });
-  if (!limit.ok) return jsonError("rate_limited");
+  if (!limit.ok) return tooManyRequests(limit);
 
   const profile = await setProfileAvatar(user.id, null);
   await writeAudit({
@@ -114,4 +115,4 @@ export async function DELETE(req: NextRequest) {
     userAgent: getUserAgent(req),
   });
   return jsonOk({ profile });
-}
+});

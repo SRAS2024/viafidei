@@ -4,52 +4,47 @@ import { useEffect, useRef, useState } from "react";
 import { optimizeProfileImage } from "@/lib/media/image-optimizer";
 import { sendToAgreementIfRequired } from "@/lib/legal/agreement-client";
 
+import { isLoggedOut, LoggedOut } from "./logged-out";
+import type { LoggedOutLabels } from "./logged-out-labels";
+
 type Props = {
   initials: string;
   src?: string | null;
   editable?: boolean;
-  tooltip?: string;
+  /** The button's name: "Change photo". */
+  tooltip: string;
   /**
    * Called after the optimized photo has been persisted by the server.
    * Lets the surrounding page refresh state if it cares (the component
    * itself already shows the optimized preview immediately).
    */
   onSaved?: (avatarUrl: string | null) => void;
-  labels?: {
+  labels: LoggedOutLabels & {
     /** What the photo is called, for a reader who cannot see it. */
-    name?: string;
-    saving?: string;
-    saved?: string;
-    error?: string;
-    unsupported?: string;
-    tooLarge?: string;
+    name: string;
+    saving: string;
+    saved: string;
+    error: string;
+    unsupported: string;
+    tooLarge: string;
   };
-};
-
-const DEFAULT_LABELS = {
-  name: "Profile photo",
-  saving: "Saving photo…",
-  saved: "Photo saved",
-  error: "Could not save photo",
-  unsupported: "Choose a JPG, PNG, or WEBP image",
-  tooLarge: "Image is too large",
 };
 
 type Status =
   | { kind: "idle" }
   | { kind: "saving" }
   | { kind: "saved" }
+  | { kind: "logged_out" }
   | { kind: "error"; message: string };
 
 export function ProfileAvatar({
   initials,
   src,
   editable = false,
-  tooltip = "Change photo",
+  tooltip,
   onSaved,
   labels,
 }: Props) {
-  const merged = { ...DEFAULT_LABELS, ...labels };
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [previewSrc, setPreviewSrc] = useState<string | null>(src ?? null);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
@@ -67,7 +62,10 @@ export function ProfileAvatar({
     return () => clearTimeout(timer);
   }, [status]);
 
-  const handleClick = () => inputRef.current?.click();
+  const saving = status.kind === "saving";
+  const handleClick = () => {
+    if (!saving) inputRef.current?.click();
+  };
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -75,16 +73,23 @@ export function ProfileAvatar({
     e.target.value = "";
     if (!file) return;
 
+    // From the first moment: a large photo takes a while to be made smaller.
+    setStatus({ kind: "saving" });
     const optimized = await optimizeProfileImage(file);
     if (!optimized) {
-      setStatus({ kind: "error", message: merged.unsupported });
+      setStatus({ kind: "error", message: labels.unsupported });
       return;
     }
 
     // Show the optimized preview immediately so the user sees the new
-    // photo before the network call finishes.
+    // photo before the network call finishes. If it is refused, the photo the
+    // account still has comes back: one on the page reads as one that was saved.
+    const before = previewSrc;
+    const refused = (why: Status) => {
+      setPreviewSrc(before);
+      setStatus(why);
+    };
     setPreviewSrc(optimized.dataUrl);
-    setStatus({ kind: "saving" });
 
     try {
       const res = await fetch("/api/profile/avatar", {
@@ -92,14 +97,14 @@ export function ProfileAvatar({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ dataUrl: optimized.dataUrl }),
       });
-      if (await sendToAgreementIfRequired(res)) return;
+      // Left as it was before, for the browser may bring this very page back later.
+      if (await sendToAgreementIfRequired(res)) return refused({ kind: "idle" });
       if (!res.ok) {
-        if (res.status === 413) {
-          setStatus({ kind: "error", message: merged.tooLarge });
-        } else {
-          setStatus({ kind: "error", message: merged.error });
-        }
-        return;
+        if (isLoggedOut(res)) return refused({ kind: "logged_out" });
+        return refused({
+          kind: "error",
+          message: res.status === 413 ? labels.tooLarge : labels.error,
+        });
       }
       const json = (await res.json()) as {
         ok?: boolean;
@@ -110,16 +115,16 @@ export function ProfileAvatar({
       setStatus({ kind: "saved" });
       onSaved?.(persistedUrl);
     } catch {
-      setStatus({ kind: "error", message: merged.error });
+      refused({ kind: "error", message: labels.error });
     }
   }
 
   const initialsLabel = initials.slice(0, 2).toUpperCase();
   const statusMessage =
     status.kind === "saving"
-      ? merged.saving
+      ? labels.saving
       : status.kind === "saved"
-        ? merged.saved
+        ? labels.saved
         : status.kind === "error"
           ? status.message
           : null;
@@ -127,7 +132,7 @@ export function ProfileAvatar({
 
   return (
     <div className="vf-avatar-wrapper">
-      <div className="vf-avatar" role="group" aria-label={merged.name}>
+      <div className="vf-avatar" role="group" aria-label={labels.name}>
         {previewSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={previewSrc} alt="" className="vf-avatar-img" />
@@ -143,7 +148,9 @@ export function ProfileAvatar({
               aria-label={tooltip}
               data-tooltip={tooltip}
               className="vf-avatar-edit vf-tooltip"
-              disabled={status.kind === "saving"}
+              // Not `disabled`: focus would fall off it while the photo is saved.
+              aria-disabled={saving}
+              aria-busy={saving}
             >
               <svg
                 width="14"
@@ -177,6 +184,11 @@ export function ProfileAvatar({
       {editable ? (
         <p className={`vf-avatar-status ${statusTone}`} role="status" aria-live="polite">
           {statusMessage}
+        </p>
+      ) : null}
+      {status.kind === "logged_out" ? (
+        <p role="alert" className="vf-notice vf-notice-error">
+          <LoggedOut labels={labels} />
         </p>
       ) : null}
     </div>

@@ -14,12 +14,15 @@
  * The caller decides which; this component never assumes a payload is there.
  */
 
+import { cardLineText, type CardLine } from "@/lib/content-shared/card-line";
 import { wholeWordExcerpt } from "@/lib/content-shared/excerpt";
 import { formatEnumValue } from "@/lib/content-shared/field-presenters";
 import type { PublishedItem, PublishedListItem } from "@/lib/data/published";
+import { DEFAULT_LOCALE } from "@/lib/i18n/locales";
 import { requestLocale } from "@/lib/i18n/request-locale";
+import { createTranslator } from "@/lib/i18n/translator";
 import { displayItem } from "@/lib/translation/display";
-import { englishWhereUntranslated } from "@/lib/translation/shown-language";
+import { englishWhereUntranslated, markEnglish } from "@/lib/translation/shown-language";
 
 import { ContentCard } from "./ContentCard";
 import { PaginatedGrid, type GridColumns } from "./PaginatedGrid";
@@ -43,6 +46,7 @@ export function entryPayload(item: PublishedListEntry): Record<string, unknown> 
 export interface PublishedListProps {
   items: readonly PublishedListEntry[];
   baseHref: string;
+  /** What an empty list says, in the reader's language. */
   emptyMessage?: string;
   /**
    * Payload field (or, for a projected row, the indexed `subtype`) shown as the
@@ -73,9 +77,11 @@ export interface PublishedListProps {
    * given — a saint's patronage, then feast day. The caller supplies the text,
    * so this works for projected rows that carry no payload.
    */
-  detailLinesFor?: (item: PublishedListEntry) => ReadonlyArray<string> | undefined;
-  /** A thematic sentence for under the title (a novena's intention). */
+  detailLinesFor?: (item: PublishedListEntry) => ReadonlyArray<CardLine> | undefined;
+  /** A thematic sentence for under the title, in English as stored (a novena's intention). */
   themeFor?: (item: PublishedListEntry) => string | undefined;
+  /** The language of the lines under the title when it differs from the page's. */
+  metaLang?: string;
   /** The collection's grid: 3 (default) for long entries, 4 for short ones. */
   columns?: GridColumns;
   /** The card's quiet action on its bottom line ("Open"). */
@@ -96,15 +102,16 @@ export function PublishedList({
   showSubtitle = false,
   detailLinesFor,
   themeFor,
+  metaLang,
   columns = 3,
   action,
   titleAs,
 }: PublishedListProps) {
+  const locale = requestLocale();
   if (items.length === 0) {
     return (
       <div className="vf-card col-span-full rounded-sm px-6 py-8 text-center font-serif text-ink-soft">
-        {emptyMessage ??
-          "Items will appear here as the checklist-first worker publishes approved content."}
+        {emptyMessage ?? createTranslator(locale ?? DEFAULT_LOCALE)("list.empty")}
       </div>
     );
   }
@@ -119,7 +126,6 @@ export function PublishedList({
   // A card's title and description shown as published are English: on a page in another
   // language they are marked so (src/lib/translation/shown-language.ts). A parish is
   // named in its own country's language.
-  const locale = requestLocale();
   const cards = ordered.map((item) => {
     // Labels and ordering read the stored (English) fields; the card shows the
     // reader's language when the item carries a translation overlay.
@@ -156,7 +162,7 @@ export function PublishedList({
         ? (item as PublishedListItem).subtitle
         : "";
     const shownSummary = shownPayload ? shownPayload[summaryField] : shown.subtitle;
-    const details = (detailLinesFor?.(item) ?? []).filter((line) => line.trim());
+    const details = (detailLinesFor?.(item) ?? []).filter((line) => cardLineText(line).trim());
     // The title leads; a brief category label and the facts follow it.
     return (
       <ContentCard
@@ -166,7 +172,9 @@ export function PublishedList({
         lang={englishWhereUntranslated(marks, shown.title, item.title)}
         titleAs={titleAs}
         meta={[eyebrow, ...details]}
+        metaLang={metaLang}
         theme={themeFor?.(item)}
+        themeLang={markEnglish(marks)}
         summary={summary}
         summaryLang={englishWhereUntranslated(marks, shownSummary, storedSummary)}
         action={action}

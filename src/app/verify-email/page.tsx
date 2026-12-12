@@ -65,15 +65,16 @@ function arrivalFrom(query: Query): VerifyCodeArrival | null {
  *  - the email's "Verify email" link (?token=…): verified in the browser, no sign-in needed
  *    (when the Via Fidei app is installed, the link opens the app instead: src/lib/app-links.ts);
  *  - right after sign-up, and from the "not verified" notice: "We have sent a verification
- *    email to <address>. Open it and select Verify email, or enter the 6-digit code below.",
+ *    email to <address>. Open it and select “Verify email”, or enter the 6-digit code below.",
  *    the code field, Verify, Resend, and "Not now";
  *  - signed out with no link: a word on logging in first.
  */
 /**
  * What the page leads with: "We have sent …" while an email with a code is live; the
  * email could not be sent (`?sent=0`, carried through the page's own plain posts); a live
- * email from before codes, with its link only; or nothing live any more (all past their 24
- * hours), when the way on is Resend.
+ * email from before codes, with its link only; or nothing live, when the way on is Resend:
+ * every email is past its 24 hours, or none was ever sent (an app's sign-up on a day when
+ * the automatic emails were used up). The two look the same here, so the words cover both.
  */
 async function leadFor(userId: string, notSent: boolean): Promise<VerifyLead> {
   if (notSent) return "notSent";

@@ -23,10 +23,13 @@ function stopWatching() {
 // A page kept in the back/forward cache keeps its timers too. Coming back to it must not
 // finish a navigation the reader has already left behind. Nor may Back or Forward: once
 // the reader moves through history, the address they land on is the one they chose, even
-// an entry the router does not answer for and so never reports as a traverse.
+// an entry the router does not answer for and so never reports as a traverse. The same when
+// the browser sets off for another address: on a slow line that takes a while as well, and
+// what was chosen before it must not take its place. (Safari on iPhone does not tell.)
 if (typeof window !== "undefined") {
   window.addEventListener("pagehide", stopWatching);
   window.addEventListener("popstate", stopWatching);
+  window.addEventListener("beforeunload", stopWatching);
 }
 
 export function watchNavigation(url: string, type: "push" | "replace" | "traverse"): void {

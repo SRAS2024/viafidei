@@ -22,6 +22,8 @@ import {
 } from "@/lib/content-shared/parish-confirmed";
 
 import { prisma } from "@/lib/db";
+import { isUniqueViolation } from "@/lib/db/errors";
+import { accountGone } from "@/lib/db/member";
 import { followSlugAlias, followSuccessor, liveItemForSlug } from "./slug-aliases";
 
 export type SavedKind =
@@ -92,6 +94,9 @@ function sameItem(contentType: ChecklistContentType, id: string, slug: string) {
   return { contentType, OR: [{ contentId: id }, { contentSlug: slug }] };
 }
 
+/** Enough tries for an item that others keep saving and removing at the same moment. */
+const SAVE_TRIES = 3;
+
 /** Save the item a type and slug name (an old slug finds the item it now means). */
 export async function saveContent(
   userId: string,
@@ -100,32 +105,33 @@ export async function saveContent(
 ): Promise<SaveOutcome> {
   const target = await liveItemForSlug([contentType], slug);
   if (!target) return { ok: false, reason: "not_found" };
-  const existing = await prisma.userSavedContent.findFirst({
-    where: { userId, ...sameItem(contentType, target.id, target.slug) },
-  });
-  if (existing) {
-    if (existing.contentId !== target.id || existing.contentSlug !== target.slug) {
-      await prisma.userSavedContent
-        .update({
-          where: { id: existing.id },
-          data: { contentId: target.id, contentSlug: target.slug },
-        })
-        .catch(() => undefined);
-    }
-    return { ok: true, created: false, favoriteId: existing.id, savedAt: existing.createdAt };
-  }
-  try {
-    const created = await prisma.userSavedContent.create({
-      data: { userId, contentType, contentSlug: target.slug, contentId: target.id },
-    });
-    return { ok: true, created: true, favoriteId: created.id, savedAt: created.createdAt };
-  } catch (error) {
-    // Two presses at once: the other one saved it.
-    const again = await prisma.userSavedContent.findFirst({
+  for (let attempt = 1; ; attempt += 1) {
+    const existing = await prisma.userSavedContent.findFirst({
       where: { userId, ...sameItem(contentType, target.id, target.slug) },
     });
-    if (again) return { ok: true, created: false, favoriteId: again.id, savedAt: again.createdAt };
-    throw error;
+    if (existing) {
+      if (existing.contentId !== target.id || existing.contentSlug !== target.slug) {
+        await prisma.userSavedContent
+          .update({
+            where: { id: existing.id },
+            data: { contentId: target.id, contentSlug: target.slug },
+          })
+          .catch(() => undefined);
+      }
+      return { ok: true, created: false, favoriteId: existing.id, savedAt: existing.createdAt };
+    }
+    try {
+      const created = await prisma.userSavedContent
+        .create({
+          data: { userId, contentType, contentSlug: target.slug, contentId: target.id },
+        })
+        .catch(accountGone);
+      return { ok: true, created: true, favoriteId: created.id, savedAt: created.createdAt };
+    } catch (error) {
+      // Two presses at once, and the other one was first: the next look finds what it saved,
+      // unless that has been removed since.
+      if (!isUniqueViolation(error) || attempt === SAVE_TRIES) throw error;
+    }
   }
 }
 
@@ -197,7 +203,7 @@ export async function listSavedContent(
 ): Promise<SavedRow[]> {
   const saves = await prisma.userSavedContent.findMany({
     where: { userId, ...(contentTypes ? { contentType: { in: [...contentTypes] } } : {}) },
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
   });
   if (saves.length === 0) return [];
   const ids = saves.flatMap((s) => (s.contentId ? [s.contentId] : []));

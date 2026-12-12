@@ -2,8 +2,10 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { useFieldAsLeft } from "@/components/ui/useFieldAsLeft";
+import { visibleText } from "@/lib/content-shared/plain-text";
 import { fill } from "@/lib/i18n/fill";
-import { dayInWords } from "@/lib/i18n/months";
+import { colon } from "@/lib/i18n/typography";
 import { readJournalDraft } from "../journal/journal-save";
 import {
   ChangeAlert,
@@ -16,7 +18,7 @@ import { stillAt } from "../still-at";
 import { allFit, useLimit } from "../useLimit";
 import { changedElsewhere, EditGoalForm } from "./GoalForms";
 import { GoalJournalPanel, goalDraftKey } from "./GoalJournalPanel";
-import { isOverdue, type GoalStep, type GoalView } from "./goal-view";
+import { dueInWords, isOverdue, type GoalStep, type GoalView } from "./goal-view";
 import type { GoalLabels } from "./labels";
 import { GOAL_STEP_MAX } from "./limits";
 
@@ -40,6 +42,31 @@ export function whatLeft(
     deleted: labels.deleted,
   };
   return fill(words[how], { name: goal.title });
+}
+
+function StepBox({
+  ticked,
+  busy,
+  onTick,
+}: {
+  ticked: boolean;
+  busy: boolean;
+  onTick: (ticked: boolean) => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  useFieldAsLeft(ref, (box) => {
+    if (box.checked !== ticked) onTick(box.checked);
+  });
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      autoComplete="off"
+      checked={ticked}
+      aria-busy={busy}
+      onChange={(e) => onTick(e.target.checked)}
+    />
+  );
 }
 
 export function GoalCard({
@@ -79,6 +106,7 @@ export function GoalCard({
   const addStepRef = useRef<HTMLFormElement>(null);
   const stepLimit = useLimit<HTMLInputElement>(newStep, GOAL_STEP_MAX, labels.change);
   const newStepRef = stepLimit.ref;
+  useFieldAsLeft(newStepRef, (field) => setNewStep(field.value));
   const refocusEdit = useRef(false);
   const stepAttempt = useAttemptId();
   const uid = useId();
@@ -86,6 +114,8 @@ export function GoalCard({
   const stepId = `${uid}-step`;
   const journalId = `${uid}-journal`;
   const url = `/api/goals/${goal.id}`;
+  /** A button's name to a screen reader: what it does, and to what. */
+  const named = (action: string, what: string) => `${action}${colon(labels.locale)}${what}`;
 
   // A journal left unsaved in this goal's panel opens again with its words.
   useEffect(() => {
@@ -189,30 +219,30 @@ export function GoalCard({
     setProblem({ failure: "gone", message: labels.stepGone });
   }
 
-  async function toggleStep(step: GoalStep) {
+  async function tickStep(step: GoalStep, isCompleted: boolean) {
     if (busySteps.has(step.id)) return;
     // The box changes at once, as a checkbox should, and goes back if the save fails;
     // waiting for the server left it looking unresponsive.
-    const tick = (isCompleted: boolean) =>
+    const show = (ticked: boolean) =>
       onChange((current) => ({
         ...current,
-        checklist: current.checklist.map((s) => (s.id === step.id ? { ...s, isCompleted } : s)),
+        checklist: current.checklist.map((s) =>
+          s.id === step.id ? { ...s, isCompleted: ticked } : s,
+        ),
       }));
     startAfresh();
     setStepBusy(step.id, true);
-    tick(!step.isCompleted);
-    const { failure } = await sendChange(`${url}/checklist/${step.id}`, "PATCH", {
-      isCompleted: !step.isCompleted,
-    });
+    show(isCompleted);
+    const { failure } = await sendChange(`${url}/checklist/${step.id}`, "PATCH", { isCompleted });
     setStepBusy(step.id, false);
     if (!failure) return;
-    tick(step.isCompleted);
+    show(!isCompleted);
     if (failure === "gone") await readAgain();
     else refused(failure, labels.stepSaveFailed);
   }
 
   function addStep() {
-    const label = newStep.trim();
+    const label = visibleText(newStep);
     if (!label || busy) return;
     if (!allFit(stepLimit)) return startAfresh();
     void oneAtATime("step", async () => {
@@ -225,6 +255,7 @@ export function GoalCard({
         setProblem({
           failure: sent.failure,
           message: changedElsewhere(sent.failure, goal, labels) ?? labels.stepAddFailed,
+          typed: true,
         });
         return;
       }
@@ -235,7 +266,7 @@ export function GoalCard({
         checklist: [...current.checklist.filter((s) => s.id !== item.id), item],
       }));
       // The next step may already be half typed.
-      setNewStep((typed) => (typed.trim() === label ? "" : typed));
+      setNewStep((typed) => (visibleText(typed) === label ? "" : typed));
       setNote(fill(labels.stepAdded, { label: item.label }));
       if (stillAt(addStepRef.current)) newStepRef.current?.focus();
     });
@@ -261,8 +292,13 @@ export function GoalCard({
     setNote(fill(labels.stepRemoved, { label: step.label }));
   }
 
+  /** The goal's own words as the server has them. Its steps are changed one by one. */
+  const take = (words: GoalView) =>
+    onChange(({ status, checklist }) => ({ ...words, status, checklist }));
+
   const putAway = goal.status === "ARCHIVED";
   const overdue = isOverdue(goal, today);
+  const due = dueInWords(goal, labels);
   const stepsDone = goal.checklist.filter((c) => c.isCompleted).length;
 
   return (
@@ -276,12 +312,9 @@ export function GoalCard({
         <EditGoalForm
           goal={goal}
           labels={labels}
+          onNewer={take}
           onSaved={(saved, { done, here }) => {
-            onChange((current) => ({
-              ...saved,
-              status: current.status,
-              checklist: current.checklist,
-            }));
+            take(saved);
             if (done) closeEditor(here);
             if (!here) setNote(fill(labels.saved, { name: saved.title }));
           }}
@@ -297,14 +330,7 @@ export function GoalCard({
             <span className={overdue ? "vf-overdue" : undefined}>
               {putAway ? labels.archived : overdue ? labels.overdue : labels.active}
             </span>
-            {goal.dueDate
-              ? ` · ${fill(labels.due, {
-                  date: dayInWords(new Date(goal.dueDate), labels.locale, {
-                    style: "medium",
-                    timeZone: "UTC",
-                  }),
-                })}`
-              : ""}
+            {due ? ` · ${due}` : ""}
           </p>
           {goal.description ? <p className="vf-panel-text">{goal.description}</p> : null}
         </>
@@ -319,11 +345,10 @@ export function GoalCard({
             {goal.checklist.map((step) => (
               <li key={step.id}>
                 <label className="vf-check">
-                  <input
-                    type="checkbox"
-                    checked={step.isCompleted}
-                    aria-busy={busySteps.has(step.id)}
-                    onChange={() => void toggleStep(step)}
+                  <StepBox
+                    ticked={step.isCompleted}
+                    busy={busySteps.has(step.id)}
+                    onTick={(isCompleted) => void tickStep(step, isCompleted)}
                   />
                   <span className="min-w-0">{step.label}</span>
                 </label>
@@ -332,7 +357,7 @@ export function GoalCard({
                   onClick={(e) => void removeStep(step, e.currentTarget)}
                   className="vf-icon-btn"
                   aria-disabled={busySteps.has(step.id)}
-                  aria-label={`${labels.remove}: ${step.label}`}
+                  aria-label={named(labels.remove, step.label)}
                 >
                   <span aria-hidden="true">×</span>
                 </button>
@@ -366,7 +391,7 @@ export function GoalCard({
           <button
             type="submit"
             className="vf-btn vf-btn-sm vf-btn-ghost"
-            disabled={!newStep.trim()}
+            disabled={!visibleText(newStep)}
             aria-disabled={busy}
             aria-label={labels.addStep}
           >
@@ -394,7 +419,7 @@ export function GoalCard({
               type="button"
               className="vf-btn vf-btn-sm vf-btn-ghost"
               aria-disabled={busy}
-              aria-label={`${labels.restore}: ${goal.title}`}
+              aria-label={named(labels.restore, goal.title)}
               onClick={() => move("restore", "restored")}
             >
               {labels.restore}
@@ -407,7 +432,7 @@ export function GoalCard({
                 className="vf-btn vf-btn-sm vf-btn-ghost"
                 // What is typed in a card that goes would go with it.
                 aria-disabled={sending === "goal"}
-                aria-label={`${labels.edit}: ${goal.title}`}
+                aria-label={named(labels.edit, goal.title)}
                 onClick={() => {
                   if (sending === "goal") return;
                   startAfresh();
@@ -420,7 +445,7 @@ export function GoalCard({
                 type="button"
                 className="vf-btn vf-btn-sm vf-btn-ghost"
                 aria-disabled={busy}
-                aria-label={`${labels.complete}: ${goal.title}`}
+                aria-label={named(labels.complete, goal.title)}
                 onClick={() => {
                   if (!keepsEntry()) move("complete", "completed");
                 }}
@@ -431,7 +456,7 @@ export function GoalCard({
                 type="button"
                 className="vf-btn vf-btn-sm vf-btn-ghost"
                 aria-disabled={busy}
-                aria-label={`${labels.archive}: ${goal.title}`}
+                aria-label={named(labels.archive, goal.title)}
                 onClick={() => move("archive", "archived")}
               >
                 {labels.archive}
@@ -444,7 +469,7 @@ export function GoalCard({
             onClick={() => setJournalOpen((v) => !v)}
             aria-expanded={journalOpen}
             aria-controls={journalId}
-            aria-label={`${journalOpen ? labels.hideJournal : labels.openJournal}: ${goal.title}`}
+            aria-label={named(journalOpen ? labels.hideJournal : labels.openJournal, goal.title)}
           >
             {journalOpen ? labels.hideJournal : labels.openJournal}
           </button>
@@ -452,7 +477,7 @@ export function GoalCard({
             type="button"
             className="vf-link-danger"
             aria-disabled={busy}
-            aria-label={`${labels.delete}: ${goal.title}`}
+            aria-label={named(labels.delete, goal.title)}
             onClick={() => {
               if (!keepsEntry()) setConfirmDelete(true);
             }}

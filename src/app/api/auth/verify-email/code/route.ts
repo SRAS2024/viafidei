@@ -3,7 +3,14 @@ import { requireUser } from "@/lib/auth";
 import { submitEmailCode } from "@/lib/auth/email-verification";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import { verifyEmailPagePath } from "@/lib/auth/verify-email-path";
-import { isFormPost, jsonError, jsonOk, readFormBody, readJsonBody } from "@/lib/http";
+import {
+  isFormPost,
+  jsonError,
+  jsonOk,
+  readFormBody,
+  readJsonBody,
+  tooManyRequests,
+} from "@/lib/http";
 import { logger } from "@/lib/observability";
 import { getEdgeClientIp, redirectTo } from "@/lib/security/request";
 
@@ -66,9 +73,7 @@ export async function POST(req: NextRequest) {
   }
   if (outcome.reason === "rate_limited") {
     if (plainPost) return backToPage({ error: "rate_limited" });
-    return jsonError("rate_limited", {
-      details: { retryAfterSeconds: outcome.retryAfterSeconds },
-    });
+    return tooManyRequests(outcome);
   }
   if (plainPost) return backToPage({ error: outcome.reason });
   return jsonError("invalid", {

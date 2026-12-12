@@ -7,13 +7,13 @@ import { normalizeEmailCode } from "@/lib/auth/email-code-format";
 import { pluralCategory } from "@/lib/i18n/plural";
 
 export type VerifyCodeLabels = {
-  /** "We have sent a verification email to {email}. Open it and select Verify email, …" */
+  /** "We have sent a verification email to {email}. Open it and select “Verify email”, …" */
   sent: string;
   /** Shown instead when the sign-up email (or the last Resend) could not be sent. */
   notSent: string;
   /** Shown instead when the live email has a link but no code (sent before codes). */
   leadLinkOnly: string;
-  /** Shown instead when no email is live any more (all past their 24 hours, or used). */
+  /** Shown instead when no email is live (all past their 24 hours, or none was ever sent). */
   leadExpired: string;
   label: string;
   submit: string;
@@ -330,7 +330,6 @@ export function VerifyCodeForm({
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            maxLength={20}
             enterKeyHint="go"
             className="vf-input vf-input-code"
             aria-invalid={codeError ? true : undefined}

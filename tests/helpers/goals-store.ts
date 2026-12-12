@@ -5,6 +5,7 @@
  * very same moment is for the real database (tests/integration/goals-and-milestones.test.ts).
  */
 import { Prisma } from "@prisma/client";
+import { vi } from "vitest";
 
 type Row = Record<string, unknown> & { id: string };
 type Where = Record<string, unknown>;
@@ -13,6 +14,8 @@ export const store = {
   goals: [] as Row[],
   steps: [] as Row[],
   milestones: [] as Row[],
+  /** Members whose account has been deleted: their row cannot be taken, nor pointed to. */
+  deletedAccounts: [] as string[],
   clock: 0,
   next: 1,
 };
@@ -21,13 +24,22 @@ export const store = {
 const START = Date.UTC(2026, 11, 12, 9, 0, 0);
 
 export function resetStore() {
-  Object.assign(store, { goals: [], steps: [], milestones: [], clock: 0, next: 1 });
+  Object.assign(store, {
+    goals: [],
+    steps: [],
+    milestones: [],
+    deletedAccounts: [],
+    clock: 0,
+    next: 1,
+  });
+  // The code under test has the same clock: a time that it writes itself is in order too.
+  vi.spyOn(Date, "now").mockImplementation(() => START + store.clock * 1000);
 }
 
 const now = () => new Date(START + store.clock++ * 1000);
 const newId = () => `cmade${String(store.next++).padStart(20, "0")}`;
 
-const refuse = (code: "P2002" | "P2025") => {
+const refuse = (code: "P2002" | "P2003" | "P2025") => {
   throw new Prisma.PrismaClientKnownRequestError("refused", { code, clientVersion: "test" });
 };
 
@@ -81,10 +93,11 @@ type Args = { where?: Where; data: Where; orderBy?: object[]; take?: number; ski
 function changeRow(rows: Row[], { where, data }: Args) {
   const row = rows.find((r) => matches(r, where)) ?? refuse("P2025")!;
   const sent = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined));
-  return Object.assign(row, sent, { updatedAt: now() });
+  return Object.assign(row, { updatedAt: now() }, sent);
 }
 
 function addRow(rows: Row[], data: Where, unique: string[][]) {
+  if (store.deletedAccounts.includes(data.userId as string)) refuse("P2003");
   const at = now();
   const row: Row = { id: newId(), createdAt: at, updatedAt: at, ...data };
   const taken = (fields: string[]) =>
@@ -119,13 +132,15 @@ const goal = {
     return [...counts].map(([status, n]) => ({ status, _count: { _all: n } }));
   },
   create: async ({ data }: Args) => {
-    const { checklist, ...fields } = data as Where & { checklist?: { create: Where[] } };
+    const { checklist, ...fields } = data as Where & {
+      checklist?: { createMany: { data: Where[] } };
+    };
     const row = addRow(
       store.goals,
       { status: "ACTIVE", completedAt: null, description: null, dueDate: null, ...fields },
       [],
     );
-    for (const step of checklist?.create ?? []) {
+    for (const step of checklist?.createMany.data ?? []) {
       await goalChecklistItem.create({ data: { ...step, goalId: row.id } });
     }
     return withSteps(row);
@@ -185,6 +200,8 @@ export const prisma = {
   goal,
   goalChecklistItem,
   milestone,
-  $queryRaw: async () => [],
+  /** A row taken by its id (db/member.ts), which is the first value every lock names. */
+  $queryRaw: async (_sql: TemplateStringsArray, id: string) =>
+    store.deletedAccounts.includes(id) ? [] : [{ id }],
   $transaction: async (run: (tx: unknown) => unknown) => run(prisma),
 };

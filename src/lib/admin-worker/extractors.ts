@@ -11,6 +11,7 @@
  * acceptance criteria is satisfied.
  */
 
+import { splitOutsideBrackets } from "@/lib/content-shared/brackets";
 import { categorizePrayer } from "@/lib/content-shared/prayer-categories";
 import type { ExtractableContentType } from "./content-types";
 import { makeProvenance, type FieldProvenance } from "./provenance";
@@ -767,8 +768,7 @@ export function saintSchemaPayloadFromFields(
     feastDay: fields.feastDay,
     feastMonth: fields.feastMonth,
     feastDayOfMonth: fields.feastDayOfMonth,
-    patronages: (fields.patronage ?? "")
-      .split(/[;,]| and /)
+    patronages: splitOutsideBrackets(fields.patronage ?? "", /[;,]| and /)
       .map((s) => s.trim())
       .filter((s) => s.length > 1 && s.length <= 80),
     biography: fields.background,

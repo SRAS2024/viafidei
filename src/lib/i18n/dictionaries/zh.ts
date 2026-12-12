@@ -12,7 +12,7 @@ export const zh: Dict = {
   "home.ctaJoin": "创建您的个人资料",
   "home.ctaProfile": "前往您的个人资料",
   "home.title": "一个可以祈祷、学习、一再归来的宁静之所。",
-  "home.lede": "Via Fidei汇集天主教会的祈祷文、圣人、圣事与礼仪，并附有堂区名录。",
+  "home.lede": "Via Fidei 汇集天主教会的祈祷文、圣人、圣事与礼仪，并附有堂区名录。",
   "home.quickLinks.title": "从这里开始",
   "home.newcomer.title": "刚开始认识信仰吗？",
   "home.newcomer.body": "循序渐进、从容地介绍祈祷、圣事与恩宠的生活。",
@@ -55,9 +55,9 @@ export const zh: Dict = {
   "parishes.locate.timeout": "您的设备查找位置的时间过长。请确认定位服务已开启，然后再试一次。",
   "parishes.locate.unavailable":
     "您的设备目前无法确定您的位置。请确认定位服务已开启，然后再试一次。",
-  "parishes.locate.unsupported": "此浏览器无法共享您的位置。您仍可浏览下方的目录。",
+  "parishes.locate.unsupported": "此浏览器无法共享您的位置。您仍可浏览下方的名录。",
   "parishes.locate.insecure": "定位功能仅在安全连接下可用。请通过 https 打开此页面后再试一次。",
-  "parishes.locate.lookupFailed": "无法加载您附近的堂区。下方的目录仍可使用。",
+  "parishes.locate.lookupFailed": "无法加载您附近的堂区。下方的名录仍可使用。",
   "parishes.locate.steps.iosSafariSettings":
     "打开“设置”›“隐私与安全性”›“定位服务”，确认已开启，然后轻点“Safari 浏览器网站”，选择“使用 App 期间”。",
   "parishes.locate.steps.iosSafariSite":
@@ -120,7 +120,7 @@ export const zh: Dict = {
   "notFound.rite.back": "返回礼仪传统",
   "listSearch.submit": "搜索",
   "listSearch.clear": "清除搜索",
-  "listSearch.pageOf": "第 {page} 页,共 {count} 页",
+  "listSearch.pageOf": "第 {page} 页，共 {count} 页",
   // One form for every count here; the apps still ask for .one when there is one result.
   "listSearch.results.one": "“{query}”共有 {count} 个结果",
   "listSearch.results.other": "“{query}”共有 {count} 个结果",
@@ -132,7 +132,7 @@ export const zh: Dict = {
   "search.title": "搜索",
   "search.placeholder": "搜索祈祷文、圣人、堂区…",
   "search.prompt": "搜索祈祷文、圣人、指南、敬礼、堂区和教会文献。",
-  "search.unavailable": "搜索暂时不可用,请稍后再试。",
+  "search.unavailable": "搜索暂时不可用，请稍后再试。",
   "search.type.prayer": "祈祷文",
   "search.type.litany": "祷文",
   "search.type.saint": "圣人",
@@ -154,7 +154,7 @@ export const zh: Dict = {
   "search.suggest.none": "没有与“{query}”匹配的结果。",
   "search.suggest.count.other": "{count} 条建议。",
   "search.suggest.list": "搜索建议",
-  "search.suggest.keysSpoken": "使用上下方向键浏览,按回车键打开。",
+  "search.suggest.keysSpoken": "使用上下方向键浏览，按回车键打开。",
   "search.suggest.keysShown": "↑↓ 移动 · ↵ 打开 · esc 关闭",
   "search.suggest.all": "查看“{query}”的全部结果",
   "listSearch.none": "没有与“{query}”匹配的内容。",
@@ -176,16 +176,18 @@ export const zh: Dict = {
   "listSearch.novenas": "搜索九日敬礼",
   "history.goToEvent": "前往此事件",
   "history.doctorOfTheChurch": "{name}，教会圣师",
+  "history.doctorWomanOfTheChurch": "{name}，教会圣师",
   "history.yearBox": "前往某一年",
   "history.sliderHint":
-    "方向键每次移动 {years} 年；按住 Shift 键则每次移动一年。列表会跳到所选年份；按 Enter 键可前往该年份的事件。",
+    "方向键每次移动 {years} 年；按住 Shift 键则每次移动一年。列表会跳到所选年份；按回车键可前往该年份的事件。",
   "admin.loading.greeting": "欢迎！",
   "admin.login.title": "管理员登录",
   "admin.login.submit": "进入",
   "admin.dashboard.title": "管理面板",
   "admin.signOut": "退出管理",
   "admin.welcomeLine": "您已以管理员身份登录。",
-  "auth.error.retry": "您的账户尚未创建。请在两个密码栏中重新输入密码，然后选择“{button}”。",
+  "auth.error.retry":
+    "您的账户尚未创建。请在两个密码栏中重新输入密码，重新填写出生年月，同意条款和条件，然后选择“{button}”。",
   "auth.error.dailyLimit": "今天无法再创建更多账户。请明天再试。",
   "auth.leaveEmpty": "请将此栏留空。",
   "auth.register.needsScript":
@@ -218,7 +220,7 @@ export const zh: Dict = {
   "common.loading": "加载中",
   "common.loadingContent": "正在加载最新发布的内容…",
   "common.loadingReadings": "正在加载当日读经…",
-  "common.loadingCalendar": "正在加载日历…",
+  "common.loadingCalendar": "正在加载礼仪年历…",
   "common.loadingLiturgy": "正在加载今日礼仪…",
   "common.opensInNewTab": "（在新标签页中打开）",
   "saints.feastDay": "庆日",
@@ -291,7 +293,7 @@ export const zh: Dict = {
   "profile.favorites.removeFailed": "无法移除该收藏，请重试。",
   "profile.milestones.removeFailed": "无法删除该里程碑，请重试。",
   "profile.goals.due": "截止 {date}",
-  "calendar.outOfRange": "本日历涵盖 {first} 年至 {last} 年。",
+  "calendar.outOfRange": "本年历涵盖 {first} 年至 {last} 年。",
   "readings.mass": "弥撒",
   "readings.massesOnDate": "本日的弥撒",
   "readings.readings": "读经",
@@ -389,7 +391,7 @@ export const zh: Dict = {
   "label.liturgy.council": "公会议",
   "label.liturgy.symbolism": "礼仪象征",
   "label.liturgy.glossary": "礼仪词汇",
-  "label.liturgy.day": "礼仪日历中的一天",
+  "label.liturgy.day": "礼仪年历中的一天",
   "label.guide.rosary": "玫瑰经",
   "label.guide.chaplet": "串经",
   "label.guide.confession": "告解",
@@ -417,7 +419,7 @@ export const zh: Dict = {
   "label.practice.fasting": "守斋",
   "label.practice.almsgiving": "施舍",
   "label.practice.wayOfTheCross": "苦路",
-  "label.practice.spiritualDirection": "神修辅导",
+  "label.practice.spiritualDirection": "神修指导",
   "label.practice.vocationalDiscernment": "圣召分辨",
   "label.practice.mortification": "克己",
   "label.practice.vocalPrayer": "口祷",
@@ -447,11 +449,11 @@ export const zh: Dict = {
   "prayAlong.status.retry": "按“继续祈祷”可从中断处接着祈祷。",
   "prayAlong.status.retryShown": "按扩音器图标可从中断处接着祈祷。",
   "profile.settings.section.audio": "音频",
-  "profile.settings.section.audio.body": "与你一同祈祷的声音。",
+  "profile.settings.section.audio.body": "与您一同祈祷的声音。",
   "profile.settings.audio.voice": "声音",
   "profile.settings.audio.female": "女声",
   "profile.settings.audio.male": "男声",
-  "profile.settings.audio.failed": "无法保存你的选择。请重试。",
+  "profile.settings.audio.failed": "无法保存您的选择。请重试。",
   // The app API (/api/v1): calendar states and pray-along lock-screen titles.
   "api.calendar.notYetAvailable": "Via Fidei 尚未提供此教会的礼仪年历。",
   "api.calendar.generalRomanNote":
@@ -624,7 +626,7 @@ export const zh: Dict = {
   "profile.settings.section.appearance": "外观",
   // Second pass: the rest of the website's words that still fell back to English (the
   // menus, the password pages, the profile, its journal, goals and settings, the Church
-  // picker, the privacy page and the admin portal), written out here rather than
+  // picker and the admin portal), written out here rather than
   // inherited from English.
   "nav.liturgyHistory": "礼仪与历史",
   "nav.group.prayer": "祈祷与敬礼",
@@ -651,7 +653,7 @@ export const zh: Dict = {
   "litanies.title": "祷文",
   "litanies.subtitle":
     "教会的祷文，是连续不断的呼求与应答：从诸圣祷文到圣母德叙祷文和耶稣圣心祷文。",
-  "litanies.empty": "祷文经 Admin Worker 审核发布后，将显示在这里。",
+  "litanies.empty": "祷文发布后会显示在这里。",
   "prayers.save": "保存到我的祈祷文",
   "prayers.saved": "已保存",
   "prayers.print": "打印",
@@ -666,7 +668,7 @@ export const zh: Dict = {
   "guidance.searchPlaceholder": "城市、地区或邮政编码",
   "liturgy.title": "礼仪与历史",
   "liturgy.subtitle":
-    "礼仪是教会的公共敬礼：弥撒、圣事和时辰礼仪。这里介绍礼仪的礼节、教会年度的节期与庆节，以及其中各种标记的意义。",
+    "礼仪是教会的公共敬礼：弥撒、圣事和日课。这里介绍礼仪的礼节、教会年度的节期与庆节，以及其中各种标记的意义。",
   "liturgy.massOrder": "弥撒常典",
   "liturgy.year": "礼仪年",
   "liturgy.rites": "礼仪传统",
@@ -688,8 +690,7 @@ export const zh: Dict = {
   "auth.adminNotice": "此登录仅供 Via Fidei 会员使用。管理员须使用专用的管理门户。",
   "auth.forgot.notFound": "未找到账户。",
   "auth.forgot.rateLimited": "重置密码的尝试次数过多。请在 {minutes} 分钟后重试。",
-  "auth.forgot.deliveryFailed":
-    "我们无法发送重置邮件。邮件服务可能未正确配置。请联系支持人员，或查看管理诊断页面。",
+  "auth.forgot.deliveryFailed": "我们无法发送重置邮件。请稍后再试，或联系支持人员。",
   "auth.forgot.backToLogin": "返回登录",
   "auth.reset.title": "重置密码",
   "auth.reset.subtitle": "为您的账户设置新密码。",
@@ -706,9 +707,6 @@ export const zh: Dict = {
   "auth.login.passwordReset": "您的密码已重置。请登录。",
   "auth.login.registered": "您的账户已创建。请登录以继续。",
   "auth.verify.missingToken": "此验证链接不完整。",
-  "auth.privacyNotice.before": "选择“创建账户”即表示您同意我们的",
-  "auth.privacyNotice.linkText": "隐私政策",
-  "auth.privacyNotice.after": "。",
   "auth.success.passwordReset": "密码已更新。现在可以登录了。",
   "auth.success.verified": "您的邮箱已验证。谢谢！",
   "profile.title": "个人资料",
@@ -786,10 +784,9 @@ export const zh: Dict = {
   "profile.settings.themeLight": "浅色",
   "profile.settings.themeDark": "深色",
   "profile.settings.themeSystem": "跟随系统",
-  "profile.settings.privacy": "隐私",
   "profile.settings.section.profile": "个人资料",
   "profile.settings.section.profile.body":
-    "更新您的个人信息、照片，以及他人在 Via Fidei 上看到您的方式。",
+    "其他会员看不到您的照片和资料。您可以在 Via Fidei 应用中更改姓名。",
   "profile.settings.section.appearance.body": "选择 Via Fidei 在此设备上的外观。",
   "profile.settings.openProfile": "打开个人资料页面",
   "profile.settings.signedInOnly": "设置仅供已登录的会员使用。",
@@ -878,33 +875,7 @@ export const zh: Dict = {
   "admin.tabDiagnostics.title": "标签页诊断",
   "admin.factoryCommandCenter.title": "内容工厂指挥中心",
   "admin.sourceGroups.title": "按内容类型划分的来源组",
-  "footer.copy": "Via Fidei，一位虔敬而注重隐私的天主教同行者。",
   "footer.copyright": "© {year} Via Fidei。保留所有权利。",
-  "footer.privacy": "隐私政策",
-  "privacy.title": "隐私政策",
-  "privacy.subtitle": "Via Fidei 如何处理您托付给我们的信息。",
-  "privacy.intro":
-    "Via Fidei 是一位虔敬而注重隐私的天主教同行者。我们尊重您的信息，只收集运营服务真正需要的内容。本页以浅白的语言写成，并非法律文件。",
-  "privacy.notSold.title": "我们不出售您的信息",
-  "privacy.notSold.body":
-    "Via Fidei 不出售用户信息。我们不会把您的个人数据出租或交换给广告商或营销者。",
-  "privacy.notShared.title": "我们不会有意分享您的数据",
-  "privacy.notShared.body":
-    "除非为运营服务、遵守法律、保护 Via Fidei 及其用户，或提供您明确要求的功能所必需，我们不会有意分享用户数据。",
-  "privacy.collect.title": "我们收集的信息",
-  "privacy.collect.body":
-    "Via Fidei 可能会收集基本账户信息，包括您的姓名、电子邮件地址、语言偏好、账户创建日期，以及在适用时您在应用中创建的内容。",
-  "privacy.email.title": "账户相关邮件",
-  "privacy.email.body":
-    "Via Fidei 可能会因注册、欢迎信息、密码重置、邮箱验证、安全及其他服务用途发送账户相关邮件。",
-  "privacy.processors.title": "第三方服务商",
-  "privacy.processors.body":
-    "第三方基础设施服务商可能会在托管、数据库存储、邮件发送、安全和服务运营所需的范围内处理您的数据。我们与重视隐私和安全的供应商合作。",
-  "privacy.contact.title": "联系方式",
-  "privacy.contact.body": "关于本隐私政策的问题，请发送至 support@averentium.com。",
-  "privacy.security.title": "关于安全",
-  "privacy.security.body":
-    "我们遵循合理的安全做法并不断改进，但任何在线服务都无法承诺绝对安全。我们不会做出无法兑现的承诺。",
   "common.cancel": "取消",
   "common.save": "保存",
   "common.continue": "继续",
@@ -925,7 +896,11 @@ export const zh: Dict = {
   // The prayer library's fourteen categories and the history timeline's themes, by
   // value, as the website's filters and cards and the apps' chips show them.
   "prayers.category.marian": "圣母",
+  "prayers.category.christ": "基督",
   "prayers.category.angelic": "天使",
+  "prayers.category.sacramental": "圣事",
+  "prayers.category.seasonal": "节期",
+  "prayers.category.daily": "每日",
   "prayers.category.eucharistic": "圣体",
   "prayers.category.trinitarian": "圣三",
   "prayers.category.act": "诸德诵",

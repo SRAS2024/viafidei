@@ -164,7 +164,9 @@ export function parseSince(raw: string | undefined): { at: Date; id: string | nu
   if (!raw) return null;
   const [instant, id] = raw.split("~");
   const at = new Date(instant ?? "");
-  if (Number.isNaN(at.getTime())) {
+  // A year of four digits: the database refuses any other.
+  const year = at.getUTCFullYear();
+  if (!(year >= 0 && year <= 9999)) {
     throw new V1Error("invalid_request", "since is not an instant or a cursor.", {
       issues: [{ path: "since", message: "Expected an ISO 8601 instant or the `next` cursor." }],
     });

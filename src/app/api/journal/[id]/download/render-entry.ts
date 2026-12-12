@@ -14,25 +14,56 @@ export function escapeHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+/** A mark that stands at both ends of some words: how it opens, and how it closes. */
+type Mark = { opens: RegExp; closes: RegExp; length: number; tag: string };
+
+const BOLD: Mark = { opens: /\*\*(?=\S)/g, closes: /(?<=\S)\*\*/g, length: 2, tag: "strong" };
+const ITALIC: Mark = {
+  opens: /(?<![\p{L}\p{N}_])_(?=\S)/gu,
+  closes: /(?<=\S)_(?![\p{L}\p{N}_])/gu,
+  length: 1,
+  tag: "em",
+};
+
+/**
+ * `text` with each pair of the mark as its tag. A pair ends at the first mark that can close
+ * it, with something between the two. Where one finds none, no later one will: the search
+ * ends there, so that a long text full of marks that are never closed is still read once.
+ */
+function markUp(text: string, { opens, closes, length, tag }: Mark): string {
+  let out = "";
+  let done = 0;
+  for (;;) {
+    opens.lastIndex = done;
+    const open = opens.exec(text);
+    if (!open) break;
+    const from = open.index + length;
+    closes.lastIndex = from + 1;
+    const close = closes.exec(text);
+    if (!close) break;
+    out += `${text.slice(done, open.index)}<${tag}>${text.slice(from, close.index)}</${tag}>`;
+    done = close.index + length;
+  }
+  return out + text.slice(done);
+}
+
 /**
  * Bold and italic within one line of text. An underscore counts only at a word's edge,
  * so "snake_case_name" stays as typed; a pair with nothing between them, which the
  * toolbar leaves when pressed with no selection, stays as typed too.
  */
 function renderInline(text: string): string {
-  return escapeHtml(text)
-    .replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g, "<strong>$1</strong>")
-    .replace(/(^|[^\p{L}\p{N}_])_(?=\S)(.+?)(?<=\S)_(?![\p{L}\p{N}_])/gu, "$1<em>$2</em>");
+  return markUp(markUp(escapeHtml(text), BOLD), ITALIC);
 }
 
-const HEADING = /^##\s+(.*)$/;
-const QUOTE = /^>\s?(.*)$/;
-const BULLET = /^[-*]\s+(.*)$/;
+const HEADING = /^##\s+(.*)$/s;
+const QUOTE = /^>\s?(.*)$/s;
+const BULLET = /^[-*]\s+(.*)$/s;
 /**
  * A number a list item can carry and show as typed. "007." cannot, nor can a number too
  * long to be a list's: those stay as the text they are.
  */
-const NUMBERED = /^(0|[1-9]\d{0,8})\.\s+(.*)$/;
+const NUMBERED = /^(0|[1-9]\d{0,8})\.\s+(.*)$/s;
 
 /**
  * A numbered line is a list item beside another one, or as the toolbar's "1.". Alone, with

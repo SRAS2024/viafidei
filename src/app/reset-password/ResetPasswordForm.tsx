@@ -205,6 +205,9 @@ export function ResetPasswordForm({ token, labels, failure }: Props) {
           id="password"
           name="password"
           type={showPassword ? "text" : "password"}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           minLength={PASSWORD_MIN}
           required
           autoComplete="new-password"
@@ -239,6 +242,9 @@ export function ResetPasswordForm({ token, labels, failure }: Props) {
           id="passwordConfirm"
           name="passwordConfirm"
           type={showPassword ? "text" : "password"}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           minLength={PASSWORD_MIN}
           required
           autoComplete="new-password"

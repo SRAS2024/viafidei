@@ -11,18 +11,12 @@ import {
   GOAL_STEPS_AT_CREATION_MAX,
   GOAL_TITLE_MAX,
 } from "@/app/profile/goals/limits";
-import { storableJournalText } from "@/app/profile/journal/limits";
 import { CLIENT_ID } from "@/lib/content-shared/client-id";
-
-/** Text as the journal keeps it (CRLF to LF, no NUL, well-formed), without its outer spaces. */
-function storableTrimmed(value: unknown): unknown {
-  const clean = storableJournalText(value);
-  return typeof clean === "string" ? clean.trim() : clean;
-}
+import { storableName } from "@/lib/content-shared/plain-text";
 
 const requiredText = (max: number, missing: string) =>
   z.preprocess(
-    storableTrimmed,
+    storableName,
     z.string({ message: "Expected text." }).min(1, missing).max(max, `At most ${max} characters.`),
   );
 
@@ -33,8 +27,8 @@ export const stepLabel = requiredText(GOAL_STEP_MAX, "A step needs some text.");
 /** A description, where empty text and null both mean there is none. */
 export const goalDescription = z.preprocess(
   (value) => {
-    const clean = storableTrimmed(value);
-    return clean === "" ? null : clean;
+    const text = storableName(value);
+    return text === "" ? null : text;
   },
   z
     .string({ message: "Expected text." })

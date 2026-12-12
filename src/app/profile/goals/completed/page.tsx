@@ -3,7 +3,6 @@ import { requireAgreementForPage } from "@/lib/legal/web-gate";
 import { requireUser } from "@/lib/auth";
 import { tPlural } from "@/lib/i18n/plural";
 import { getTranslator } from "@/lib/i18n/server";
-import { compareJournalByDate } from "@/lib/data/journal-date";
 import { listCompletedGoalsForUser } from "@/lib/data/profile";
 import { ProfileBackLink } from "@/components/profile/ProfileBackLink";
 import { PageHero } from "@/components/ui/PageHero";
@@ -45,14 +44,15 @@ export default async function CompletedGoalsPage() {
         label: c.label,
         isCompleted: c.isCompleted,
       })),
-      journalHeading: tPlural(t, locale, "profile.goals.journalCount", g.journalEntries.length),
-      journal: [...g.journalEntries].sort(compareJournalByDate).map((j) => ({
+      journalHeading: tPlural(t, locale, "profile.goals.journalCount", g.journal.total),
+      journal: g.journal.entries.map((j) => ({
         id: j.id,
         title: j.title,
         body: j.body,
         createdAt: j.createdAt.toISOString(),
         entryDate: j.entryDate?.toISOString() ?? null,
       })),
+      journalGoesOnAt: g.journal.nextSkip,
     }));
   } catch (err) {
     logPageError({

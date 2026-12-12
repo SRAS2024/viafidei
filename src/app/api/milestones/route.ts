@@ -2,7 +2,8 @@ import { type NextRequest } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
-import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { jsonError, jsonOk, readJsonBody, tooManyRequests } from "@/lib/http";
+import { memberRoute } from "@/lib/http/member-route";
 import { goalDescription, goalTitle, slugName } from "@/lib/data/goal-fields";
 import { createMilestone, listMilestones } from "@/lib/data/milestones";
 import type { MilestoneTier } from "@prisma/client";
@@ -29,14 +30,14 @@ export async function GET(req: NextRequest) {
   return jsonOk({ milestones });
 }
 
-export async function POST(req: NextRequest) {
+export const POST = memberRoute(async (req: NextRequest) => {
   const user = await requireUser();
   if (!user) return jsonError("unauthorized");
 
   const limit = await rateLimit(`milestones:${user.id}`, RATE_POLICIES.goalWrite, {
     userId: user.id,
   });
-  if (!limit.ok) return jsonError("rate_limited");
+  if (!limit.ok) return tooManyRequests(limit);
   const needsAgreement = await agreementWriteRefusal(req, user.id);
   if (needsAgreement) return needsAgreement;
 
@@ -48,4 +49,4 @@ export async function POST(req: NextRequest) {
   const result = await createMilestone({ userId: user.id, ...parsed.data });
   if (!result.ok) return jsonError("conflict", { message: result.reason });
   return jsonOk({ milestone: result.milestone });
-}
+});

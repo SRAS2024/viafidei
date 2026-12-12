@@ -12,6 +12,7 @@ import crypto from "node:crypto";
 import type { Prisma, PrismaClient } from "@prisma/client";
 
 import { prisma } from "../db/client";
+import { withMember } from "../db/member";
 import { logger } from "../observability";
 import { getPurposeKey } from "../security/keys";
 import {
@@ -201,6 +202,36 @@ export async function prepareAgreementAcceptance(): Promise<void> {
   }
 }
 
+/**
+ * A signed-in member's acceptance of the current version on one platform, recorded once. Sent
+ * again (its answer was lost on the way, or the button was pressed twice, even in the same
+ * moment), it finds the record that is there. One of an earlier version that still holds, or
+ * one made on another platform, is another acceptance: this one is recorded beside it.
+ */
+export async function acceptAgreementOnce(input: AcceptanceInput): Promise<void> {
+  checkAcceptance(input);
+  await prepareAgreementAcceptance();
+  const { userId, platform } = input;
+  await withMember(
+    userId,
+    async (tx) => {
+      const recorded = await tx.agreementAcceptance.findFirst({
+        where: { userId, platform, version: AGREEMENT_VERSION, sha256: englishAgreement().sha256 },
+        select: { id: true },
+      });
+      if (!recorded) await recordAgreementAcceptance(input, tx);
+    },
+    { oneAtATime: true },
+  );
+}
+
+/** An acceptance on record: the version, when, and where it was made. */
+export interface AcceptedOn {
+  version: string;
+  at: string;
+  platform: string;
+}
+
 export interface AgreementStatus {
   /** The current version and its governing English hash: what a new acceptance names. */
   version: string;
@@ -211,7 +242,7 @@ export interface AgreementStatus {
    * The newest acceptance that still holds, on any platform: of the current version, or of
    * an earlier one when every version since is non-material (`version` says which).
    */
-  accepted: { version: string; at: string; platform: string } | null;
+  accepted: AcceptedOn | null;
   /** True when an acceptance that still holds was made on the platform asked about. */
   acceptedOnPlatform: boolean;
 }
@@ -322,18 +353,18 @@ export async function agreementStatusFor(
 }
 
 /**
- * True when the newest acceptance on record is of the current version, made on `platform`.
- * One that is sent again (its answer was lost on the way, or the button was pressed twice)
- * finds itself here, and nothing more is recorded. An acceptance of an earlier version that
- * still holds, or one made on another platform, is not this one: agreeing to the current
- * text here is recorded.
+ * The newest version a member ever agreed to, on any platform, whether or not it still holds:
+ * what changed since then is what an update tells them. Null for one who never agreed.
  */
-export function isAcceptanceOnRecord(
-  status: AgreementStatus | null,
-  platform: AgreementPlatform,
-): boolean {
-  if (!status?.accepted) return false;
-  return status.accepted.version === status.version && status.accepted.platform === platform;
+export async function lastAcceptance(userId: string, db: Db = prisma): Promise<AcceptedOn | null> {
+  const row = await db.agreementAcceptance.findFirst({
+    where: { userId },
+    orderBy: [{ version: "desc" }, { acceptedAt: "desc" }],
+    select: { version: true, acceptedAt: true, platform: true },
+  });
+  return row
+    ? { version: row.version, at: row.acceptedAt.toISOString(), platform: row.platform }
+    : null;
 }
 
 /** Mark a deleted account's records so the 5-year clock starts (inside deleteAccount's transaction). */

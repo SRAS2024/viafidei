@@ -183,6 +183,7 @@ export const ko: Dict = {
   "listSearch.novenas": "9일 기도 검색",
   "history.goToEvent": "이 사건으로 이동",
   "history.doctorOfTheChurch": "{name}, 교회 학자",
+  "history.doctorWomanOfTheChurch": "{name}, 교회 학자",
   "history.yearBox": "연도로 이동",
   "history.sliderHint":
     "화살표 키를 누르면 {years}년씩 이동합니다. Shift 키를 누른 채 누르면 1년씩 이동합니다. 목록은 선택한 연도로 이동하며, Enter 키를 누르면 그 연도의 사건으로 넘어갑니다.",
@@ -193,7 +194,7 @@ export const ko: Dict = {
   "admin.signOut": "로그아웃",
   "admin.welcomeLine": "관리자로 로그인되었습니다.",
   "auth.error.retry":
-    "계정이 만들어지지 않았습니다. 두 비밀번호 칸에 비밀번호를 다시 입력한 후 {button} 버튼을 선택하세요.",
+    "계정이 만들어지지 않았습니다. 두 비밀번호 칸의 비밀번호와 출생 연월을 다시 입력하고 약관에 동의한 후 ‘{button}’ 버튼을 선택하세요.",
   "auth.error.dailyLimit": "오늘은 더 이상 계정을 만들 수 없습니다. 내일 다시 시도하세요.",
   "auth.leaveEmpty": "이 칸은 비워 두세요.",
   "auth.register.needsScript":
@@ -229,7 +230,7 @@ export const ko: Dict = {
   "common.loading": "로드 중",
   "common.loadingContent": "최근 게시된 콘텐츠를 불러오는 중…",
   "common.loadingReadings": "오늘의 독서를 불러오는 중…",
-  "common.loadingCalendar": "달력을 불러오는 중…",
+  "common.loadingCalendar": "전례력을 불러오는 중…",
   "common.loadingLiturgy": "오늘의 전례를 불러오는 중…",
   "common.opensInNewTab": "(새 탭에서 열림)",
   "saints.feastDay": "축일",
@@ -302,13 +303,13 @@ export const ko: Dict = {
   "profile.favorites.removeFailed": "그 즐겨찾기를 삭제할 수 없습니다. 다시 시도해 주세요.",
   "profile.milestones.removeFailed": "그 이정표를 삭제할 수 없습니다. 다시 시도해 주세요.",
   "profile.goals.due": "기한 {date}",
-  "calendar.outOfRange": "이 달력은 {first}년부터 {last}년까지 다룹니다.",
+  "calendar.outOfRange": "이 전례력은 {first}년부터 {last}년까지 다룹니다.",
   "readings.mass": "미사",
-  "readings.massesOnDate": "이 날의 미사",
+  "readings.massesOnDate": "이날의 미사",
   "readings.readings": "독서",
   "readings.readingsOfMass": "이 미사의 독서",
   "readings.douayMisses":
-    "두에-랭스 성경은 이 대목의 절 번호를 미사 독서집과 다르게 매기므로, 여기에는 본문을 싣지 않습니다.",
+    "두에-랭스 성경은 이 대목의 절 번호를 독서집과 다르게 매기므로, 여기에는 본문을 싣지 않습니다.",
   "readings.readItAt": "{source}에서 읽기",
   "history.find.region": "사건 찾기와 거르기",
   "history.find.search": "사건 찾기",
@@ -413,7 +414,7 @@ export const ko: Dict = {
   "label.guide.advent": "대림 시기",
   "label.guide.ocia": "예비 신자 교리",
   "label.guide.mass": "미사",
-  "label.guide.liturgyOfTheHours": "성무일도",
+  "label.guide.liturgyOfTheHours": "시간 전례",
   "label.guide.sacraments": "성사",
   "label.guide.funerals": "장례",
   "label.guide.marriage": "혼인",
@@ -486,9 +487,9 @@ export const ko: Dict = {
     "오스트레일리아 데이와 안작 데이 등 오스트레일리아의 일부 고유 축일은 아직 포함되지 않았습니다.",
   // The calendars of the Churches (src/lib/content-shared/calendar).
   "api.calendar.chooseChurch":
-    "비잔틴은 여러 교회로 이루어진 한 가족입니다. 달력을 보려면 비잔틴 가톨릭 교회를 선택하세요.",
+    "비잔틴은 여러 교회로 이루어진 한 가족입니다. 전례력을 보려면 비잔틴 가톨릭 교회를 선택하세요.",
   "api.calendar.orthodoxEasterRegion":
-    "이 나라에서는 가톨릭 교회가 일부 또는 모든 지역에서 정교회 날짜에 부활절을 지냅니다. 이 교회의 달력은 아직 Via Fidei에 없습니다.",
+    "이 나라에서는 가톨릭교회가 일부 또는 모든 지역에서 정교회 날짜에 부활절을 지냅니다. 이 교회의 전례력은 아직 Via Fidei에 없습니다.",
   "calendar.church": "교회",
   "calendar.country": "국가",
   "calendar.countryAutomatic": "자동 ({country})",
@@ -540,7 +541,7 @@ export const ko: Dict = {
   "calendar.frame.voluntary": "자발적으로 지키며 의무는 아님",
   "calendar.frame.obligation": "의무 축일",
   "calendar.frame.fast.friday-abstinence": "금육 금요일",
-  "calendar.officialCalendar": "이 교회의 고유 달력",
+  "calendar.officialCalendar": "이 교회의 고유 전례력",
   "calendar.region.gbEng": "영국: 잉글랜드",
   "calendar.region.gbWls": "영국: 웨일스",
   "calendar.region.gbSct": "영국: 스코틀랜드",
@@ -640,7 +641,7 @@ export const ko: Dict = {
   "profile.settings.section.appearance": "화면 모드",
   // Second pass: the rest of the website's words that still fell back to English (the
   // menus, the password pages, the profile, its journal, goals and settings, the Church
-  // picker, the privacy page and the admin portal), written out here rather than
+  // picker and the admin portal), written out here rather than
   // inherited from English.
   "nav.liturgyHistory": "전례와 역사",
   "nav.group.prayer": "기도와 신심",
@@ -667,7 +668,7 @@ export const ko: Dict = {
   "litanies.title": "호칭 기도",
   "litanies.subtitle":
     "교회의 호칭 기도, 끊임없이 이어지는 부름과 응답입니다. 성인 호칭 기도부터 성모 호칭 기도와 예수 성심 호칭 기도까지 담았습니다.",
-  "litanies.empty": "호칭 기도는 Admin Worker를 통해 승인되고 게시되는 대로 여기에 나타납니다.",
+  "litanies.empty": "호칭 기도가 게시되면 여기에 표시됩니다.",
   "prayers.save": "내 기도문에 저장",
   "prayers.saved": "저장됨",
   "prayers.print": "인쇄",
@@ -707,7 +708,7 @@ export const ko: Dict = {
   "auth.forgot.rateLimited":
     "비밀번호 재설정 시도 횟수가 너무 많습니다. {minutes}분 후에 다시 시도하세요.",
   "auth.forgot.deliveryFailed":
-    "재설정 이메일을 보내지 못했습니다. 이메일 서비스가 올바르게 설정되지 않았을 수 있습니다. 고객 지원에 문의하거나 관리자 진단 페이지를 확인하세요.",
+    "재설정 이메일을 보내지 못했습니다. 나중에 다시 시도하거나 고객 지원에 문의하세요.",
   "auth.forgot.backToLogin": "로그인으로 돌아가기",
   "auth.reset.title": "비밀번호 재설정",
   "auth.reset.subtitle": "계정에 사용할 새 비밀번호를 정하세요.",
@@ -724,9 +725,6 @@ export const ko: Dict = {
   "auth.login.passwordReset": "비밀번호가 재설정되었습니다. 로그인하세요.",
   "auth.login.registered": "계정이 만들어졌습니다. 계속하려면 로그인하세요.",
   "auth.verify.missingToken": "인증 링크가 완전하지 않습니다.",
-  "auth.privacyNotice.before": "계정 만들기를 선택하면 ",
-  "auth.privacyNotice.linkText": "개인정보 처리방침",
-  "auth.privacyNotice.after": "에 동의하게 됩니다.",
   "auth.success.passwordReset": "비밀번호가 변경되었습니다. 이제 로그인할 수 있습니다.",
   "auth.success.verified": "이메일이 인증되었습니다. 감사합니다!",
   "profile.title": "프로필",
@@ -804,10 +802,9 @@ export const ko: Dict = {
   "profile.settings.themeLight": "밝게",
   "profile.settings.themeDark": "어둡게",
   "profile.settings.themeSystem": "시스템 기본값",
-  "profile.settings.privacy": "개인정보",
   "profile.settings.section.profile": "프로필",
   "profile.settings.section.profile.body":
-    "개인 정보와 사진, 그리고 Via Fidei에서 다른 사람에게 보이는 모습을 바꿀 수 있습니다.",
+    "다른 회원은 내 사진이나 정보를 볼 수 없습니다. 이름은 Via Fidei 앱에서 바꿀 수 있습니다.",
   "profile.settings.section.appearance.body": "이 기기에서 Via Fidei가 어떻게 보일지 선택하세요.",
   "profile.settings.openProfile": "프로필 페이지 열기",
   "profile.settings.signedInOnly": "설정은 로그인한 회원만 이용할 수 있습니다.",
@@ -898,34 +895,7 @@ export const ko: Dict = {
   "admin.tabDiagnostics.title": "탭 진단",
   "admin.factoryCommandCenter.title": "콘텐츠 공장 지휘 센터",
   "admin.sourceGroups.title": "콘텐츠 유형별 출처 그룹",
-  "footer.copy": "Via Fidei, 경건하고 사생활을 존중하는 가톨릭 동반자.",
   "footer.copyright": "© {year} Via Fidei. 모든 권리 보유.",
-  "footer.privacy": "개인정보 처리방침",
-  "privacy.title": "개인정보 처리방침",
-  "privacy.subtitle": "Via Fidei가 맡겨 주신 정보를 다루는 방식입니다.",
-  "privacy.intro":
-    "Via Fidei는 경건하고 사생활을 존중하는 가톨릭 동반자입니다. 저희는 여러분의 정보를 존중하며, 서비스를 운영하는 데 꼭 필요한 것만 수집합니다. 이 페이지는 쉬운 말로 쓴 안내이며 법률 문서가 아닙니다.",
-  "privacy.notSold.title": "정보를 판매하지 않습니다",
-  "privacy.notSold.body":
-    "Via Fidei는 사용자 정보를 판매하지 않습니다. 여러분의 개인 데이터를 광고주나 마케팅 업체에 빌려주거나 교환하지 않습니다.",
-  "privacy.notShared.title": "데이터를 일부러 공유하지 않습니다",
-  "privacy.notShared.body":
-    "서비스 운영, 법률 준수, Via Fidei와 사용자 보호, 또는 여러분이 특별히 요청한 기능 제공에 필요한 경우를 제외하고 사용자 데이터를 일부러 공유하지 않습니다.",
-  "privacy.collect.title": "수집하는 정보",
-  "privacy.collect.body":
-    "Via Fidei는 이름, 이메일 주소, 선호 언어, 계정 생성일, 그리고 해당하는 경우 앱에서 만든 콘텐츠 등 기본 계정 정보를 수집할 수 있습니다.",
-  "privacy.email.title": "계정 관련 이메일",
-  "privacy.email.body":
-    "Via Fidei는 가입, 환영 메시지, 비밀번호 재설정, 이메일 인증, 보안 및 기타 서비스 목적으로 계정 관련 이메일을 보낼 수 있습니다.",
-  "privacy.processors.title": "제3자 제공업체",
-  "privacy.processors.body":
-    "제3자 인프라 제공업체가 호스팅, 데이터베이스 저장, 이메일 발송, 보안, 서비스 운영에 필요한 범위에서 여러분의 데이터를 처리할 수 있습니다. 저희는 개인정보와 보안을 중요하게 여기는 업체와 함께 일합니다.",
-  "privacy.contact.title": "문의",
-  "privacy.contact.body":
-    "이 개인정보 처리방침에 관한 질문은 support@averentium.com으로 보내 주세요.",
-  "privacy.security.title": "보안에 관하여",
-  "privacy.security.body":
-    "저희는 상식적인 보안 관행을 따르고 꾸준히 개선하지만, 어떤 온라인 서비스도 완벽한 보안을 약속할 수는 없습니다. 지킬 수 없는 약속은 하지 않겠습니다.",
   "common.cancel": "취소",
   "common.save": "저장",
   "common.continue": "계속",
@@ -946,7 +916,11 @@ export const ko: Dict = {
   // The prayer library's fourteen categories and the history timeline's themes, by
   // value, as the website's filters and cards and the apps' chips show them.
   "prayers.category.marian": "성모",
+  "prayers.category.christ": "그리스도",
   "prayers.category.angelic": "천사",
+  "prayers.category.sacramental": "성사",
+  "prayers.category.seasonal": "전례 시기",
+  "prayers.category.daily": "매일",
   "prayers.category.eucharistic": "성체",
   "prayers.category.trinitarian": "삼위일체",
   "prayers.category.act": "덕행 기도",

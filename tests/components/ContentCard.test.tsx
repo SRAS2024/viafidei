@@ -147,6 +147,49 @@ describe("the card", () => {
     expect(screen.getByRole("article").querySelector(".vf-entry-theme")).toBeNull();
   });
 
+  it("marks only the part of a line that is in another language", () => {
+    render(
+      <ContentCard
+        href="/x"
+        title="Saint Peter"
+        meta={[
+          { text: "Patronat: the papacy, fishermen", part: "the papacy, fishermen", lang: "en" },
+        ]}
+      />,
+    );
+    const line = screen.getByRole("article").querySelector("p.vf-entry-meta")!;
+    expect(line.textContent).toBe("Patronat: the papacy, fishermen");
+    expect(line).not.toHaveAttribute("lang");
+    const marked = line.querySelectorAll("[lang]");
+    expect(marked).toHaveLength(1);
+    expect(marked[0]).toHaveAttribute("lang", "en");
+    expect(marked[0]!.textContent).toBe("the papacy, fishermen");
+  });
+
+  it("drops such a line as it drops any other, when it repeats the title or says nothing", () => {
+    render(
+      <ContentCard
+        href="/x"
+        title="Saint Peter the Apostle"
+        meta={[
+          { text: "Apostle", part: "Apostle", lang: "en" },
+          { text: " ", part: "", lang: "en" },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("article").querySelectorAll("p")).toHaveLength(0);
+  });
+
+  it("says which language the sentence under its title is in", () => {
+    const { rerender } = render(
+      <ContentCard href="/x" title="Novena" theme="For every need." themeLang="en" />,
+    );
+    const theme = () => screen.getByText("For every need.");
+    expect(theme()).toHaveAttribute("lang", "en");
+    rerender(<ContentCard href="/x" title="Novena" theme="For every need." />);
+    expect(theme()).not.toHaveAttribute("lang");
+  });
+
   it("keeps the whole name as the link's name", () => {
     render(<ContentCard href="/x" title="Pope Leo XIV" />);
     const link = screen.getByRole("link", { name: /^Pope Leo\sXIV$/ });

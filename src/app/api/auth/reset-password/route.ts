@@ -3,7 +3,14 @@ import { consumePasswordResetToken, resetPasswordSchema } from "@/lib/auth";
 import { rememberResetDevice } from "@/lib/auth/login-guard";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getClientIp, redirectTo } from "@/lib/security/request";
-import { isFormPost, jsonError, jsonOk, readFormBody, readJsonBody } from "@/lib/http";
+import {
+  isFormPost,
+  jsonError,
+  jsonOk,
+  readFormBody,
+  readJsonBody,
+  tooManyRequests,
+} from "@/lib/http";
 import { logger, REQUEST_ID_HEADER } from "@/lib/observability";
 import { DEVICE_CREDENTIAL_COOKIE } from "@/middleware";
 
@@ -27,7 +34,7 @@ export async function POST(req: NextRequest) {
 
   const ip = getClientIp(req);
   const limit = await rateLimit(`reset:${ip}`, RATE_POLICIES.passwordReset, { ipAddress: ip });
-  if (!limit.ok) return refuse("rate_limited", jsonError("rate_limited"));
+  if (!limit.ok) return refuse("rate_limited", tooManyRequests(limit));
 
   let input: unknown = {
     token: form?.get("token"),

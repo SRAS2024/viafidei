@@ -605,7 +605,7 @@ export const EVENTS_10: ChurchHistoryEvent[] = [
     tags: ["mission"],
     location: "Misiones Orientales",
     context:
-      "When the Treaty of Madrid hands seven Jesuit reductions east of the Uruguay River to Portugal, the Guaraní refuse to leave; at Caiboaté a Spanish–Portuguese army kills some 1,500 of them.",
+      "When the Treaty of Madrid hands seven Jesuit reductions east of the Uruguay River to Portugal, the Guaraní refuse to leave; at Caiboaté a Spanish-Portuguese army kills some 1,500 of them.",
     significance:
       "The occupation ends the missions' self-rule; Spain recovers the territory when the treaty is annulled in 1761; the events lie behind the 1986 film The Mission.",
     citation: `${W}Guaraní_War`,

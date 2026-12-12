@@ -2,8 +2,10 @@ import type { GoalStatus, Prisma } from "@prisma/client";
 
 import { prisma } from "../db/client";
 import { isUniqueViolation } from "../db/errors";
+import { accountGone, withMember } from "../db/member";
 import { couldBeId } from "../db/row-id";
 import { getGoalTemplate } from "./goal-templates";
+import { changedAt, isNewer } from "./versions";
 
 const GOAL_INCLUDE = { checklist: { orderBy: { sortOrder: "asc" as const } } };
 
@@ -34,7 +36,7 @@ export function listGoals(userId: string, status?: GoalStatus) {
   return prisma.goal.findMany({
     where: { userId, ...(status ? { status } : {}) },
     include: GOAL_INCLUDE,
-    orderBy: [{ status: "asc" }, { dueDate: "asc" }, { updatedAt: "desc" }],
+    orderBy: [{ status: "asc" }, { dueDate: "asc" }, { updatedAt: "desc" }, { id: "desc" }],
   });
 }
 
@@ -83,7 +85,7 @@ export async function getGoal(userId: string, goalId: string) {
  * press, an app trying again after a lost answer, a phone and a browser open at once) wait
  * their turn on the goal's row, and each reads what the one before it left: so a goal is
  * finished once, two steps never take the same place, and a goal deleted a moment ago is
- * simply not found.
+ * simply not found. The member's row comes before the goal's (db/member.ts).
  */
 async function changeGoal<T>(
   userId: string,
@@ -92,11 +94,7 @@ async function changeGoal<T>(
 ): Promise<T | NoGoal> {
   const lookup = await getGoal(userId, goalId);
   if (!lookup.ok) return lookup;
-  return prisma.$transaction(async (tx) => {
-    // The member before the goal, the order in which deleting the account takes them: the
-    // other way round, a goal finished at that moment and the deletion would each wait for
-    // what the other holds, and the database would end one of them.
-    await tx.$queryRaw`SELECT 1 FROM "User" WHERE "id" = ${userId} FOR KEY SHARE`;
+  return withMember(userId, async (tx) => {
     await tx.$queryRaw`SELECT 1 FROM "Goal" WHERE "id" = ${goalId} FOR UPDATE`;
     const goal = await tx.goal.findFirst({
       where: { id: goalId, userId },
@@ -154,27 +152,23 @@ export async function createGoal(input: {
     const before = await madeBefore(input.id);
     if (before) return before;
   }
+  const steps = (checklist ?? []).map(({ label }, sortOrder) => ({ label, sortOrder }));
   try {
-    const goal = await prisma.goal.create({
-      data: {
-        ...(input.id ? { id: input.id } : {}),
-        userId: input.userId,
-        title: input.title,
-        description,
-        dueDate,
-        templateSlug: input.templateSlug ?? null,
-        checklist:
-          checklist && checklist.length > 0
-            ? {
-                create: checklist.map((item, index) => ({
-                  label: item.label,
-                  sortOrder: index,
-                })),
-              }
-            : undefined,
-      },
-      include: GOAL_INCLUDE,
-    });
+    const goal = await prisma.goal
+      .create({
+        data: {
+          ...(input.id ? { id: input.id } : {}),
+          userId: input.userId,
+          title: input.title,
+          description,
+          dueDate,
+          templateSlug: input.templateSlug ?? null,
+          // All the steps in one statement, however many there are.
+          checklist: steps.length > 0 ? { createMany: { data: steps } } : undefined,
+        },
+        include: GOAL_INCLUDE,
+      })
+      .catch(accountGone);
     return { ok: true as const, goal, created: true };
   } catch (error) {
     if (!input.id || !isUniqueViolation(error)) throw error;
@@ -183,16 +177,42 @@ export async function createGoal(input: {
   }
 }
 
-export function updateGoal(
-  userId: string,
-  goalId: string,
-  patch: { title?: string; description?: string | null; dueDate?: Date | null },
-) {
+/**
+ * The time of a change to the goal itself. Both APIs show a goal with the latest time of its
+ * own and its steps', and a change made after that is always a newer version (versions.ts).
+ */
+const goalChangedAt = (goal: GoalWithSteps) => changedAt(goal, ...goal.checklist);
+
+type GoalPatch = { title?: string; description?: string | null; dueDate?: Date | null };
+
+const dayOf = (date: Date | null) => date?.toISOString().slice(0, 10) ?? null;
+
+/** Whether the goal is already as a change would have it. A due date is a day, with no time. */
+function isAlready(goal: GoalWithSteps, { title, description, dueDate }: GoalPatch): boolean {
+  return (
+    (title === undefined || title === goal.title) &&
+    (description === undefined || (description || null) === (goal.description || null)) &&
+    (dueDate === undefined || dayOf(dueDate) === dayOf(goal.dueDate))
+  );
+}
+
+/**
+ * Change a goal's title, description or due date. With `base`, the time of the version the
+ * change was made on (versions.ts), newer words are never lost: they are the answer, and
+ * nothing is written (`changed_elsewhere`). A step that was ticked since is no newer version
+ * of the goal's own words. What is there already is no change, so the same words sent again
+ * after an answer that was lost are answered with the goal as it stands.
+ */
+export function updateGoal(userId: string, goalId: string, patch: GoalPatch, base?: Date) {
   return changeGoal(userId, goalId, async (tx, goal) => {
+    if (base && isAlready(goal, patch)) return { ok: true as const, goal };
     if (goal.status === "COMPLETED") return FINISHED;
+    if (base && isNewer(goal, base)) {
+      return { ok: false as const, reason: "changed_elsewhere" as const, goal };
+    }
     const updated = await tx.goal.update({
       where: { id: goal.id },
-      data: patch,
+      data: { ...patch, updatedAt: goalChangedAt(goal) },
       include: GOAL_INCLUDE,
     });
     return { ok: true as const, goal: updated };
@@ -204,7 +224,7 @@ export async function deleteGoal(userId: string, goalId: string) {
   const lookup = await getGoal(userId, goalId);
   if (!lookup.ok) return lookup;
   // deleteMany: of two deletes at once, the second finds nothing and is as done as the first.
-  await prisma.goal.deleteMany({ where: { id: goalId, userId } });
+  await withMember(userId, (tx) => tx.goal.deleteMany({ where: { id: goalId, userId } }));
   return { ok: true as const };
 }
 
@@ -215,7 +235,7 @@ function setArchived(userId: string, goalId: string, archived: boolean) {
     if ((goal.status === "ARCHIVED") === archived) return { ok: true as const, goal };
     const updated = await tx.goal.update({
       where: { id: goal.id },
-      data: { status: archived ? "ARCHIVED" : "ACTIVE" },
+      data: { status: archived ? "ARCHIVED" : "ACTIVE", updatedAt: goalChangedAt(goal) },
       include: GOAL_INCLUDE,
     });
     return { ok: true as const, goal: updated };
@@ -246,7 +266,7 @@ export function completeGoal(userId: string, goalId: string, promote = true) {
     }
     const updated = await tx.goal.update({
       where: { id: goal.id },
-      data: { status: "COMPLETED", completedAt: new Date() },
+      data: { status: "COMPLETED", completedAt: new Date(), updatedAt: goalChangedAt(goal) },
       include: GOAL_INCLUDE,
     });
     if (!promote || existing) return { ok: true as const, goal: updated, milestone: existing };
@@ -320,28 +340,6 @@ export function deleteChecklistItem(userId: string, goalId: string, itemId: stri
       return { ok: false as const, reason: "not_found" as const };
     }
     await tx.goalChecklistItem.delete({ where: { id: itemId } });
-    return { ok: true as const };
-  });
-}
-
-export function reorderChecklist(userId: string, goalId: string, itemIds: string[]) {
-  return changeGoal(userId, goalId, async (tx, goal) => {
-    if (goal.status === "COMPLETED") return FINISHED;
-    // The steps as asked, then any the request did not name (one may have been added since).
-    const named = new Set(itemIds);
-    const ownIds = new Set(goal.checklist.map((step) => step.id));
-    const order = [
-      ...[...named].filter((id) => ownIds.has(id)),
-      ...[...ownIds].filter((id) => !named.has(id)),
-    ];
-    // Out of the way first, then each to its place: no two steps may share one, even for a
-    // moment (unique on goalId and sortOrder).
-    const clear = (goal.checklist.at(-1)?.sortOrder ?? 0) + 1;
-    for (const start of [clear, 0]) {
-      for (const [index, id] of order.entries()) {
-        await tx.goalChecklistItem.update({ where: { id }, data: { sortOrder: start + index } });
-      }
-    }
     return { ok: true as const };
   });
 }

@@ -9,6 +9,7 @@ import {
   useState,
   version as reactVersion,
 } from "react";
+import { useFieldAsLeft } from "@/components/ui/useFieldAsLeft";
 import { signupFormProof } from "@/lib/auth/signup-guard-fields";
 import {
   GIVE_EMAIL_MAX,
@@ -51,7 +52,7 @@ type ErrorKey =
   | "form";
 
 export type GiveLabels = {
-  /** "By giving, you agree to the {Via Fidei Agreement}, including …" (Agreement section 2). */
+  /** "By giving, you agree to the {Terms & Conditions}, including …" (the document's section 2). */
   agreementBefore?: string;
   agreementLink?: string;
   agreementAfter?: string;
@@ -239,6 +240,7 @@ export function GiveForm({
   const feeRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const trapRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
 
   const giftCents = choice === "other" ? parseAmountToCents(otherText) : choice;
@@ -269,6 +271,16 @@ export function GiveForm({
   useEffect(() => {
     shownAt.current = Date.now();
   }, []);
+
+  // The gift is what its donor chose, though this script was still on its way: the next
+  // render would put the first choice, and the fee, back without a word.
+  useFieldAsLeft(formRef, (form) => {
+    const left = new FormData(form);
+    const amount = left.get("amount");
+    if (amount) setChoice(amount === "other" ? "other" : Number(amount));
+    setCoverFee(left.has("coverFee"));
+    setEmail(String(left.get("email") ?? ""));
+  });
 
   // The wallet sheet is always shown the total on the page.
   useEffect(() => {
@@ -553,6 +565,7 @@ export function GiveForm({
 
   return (
     <form
+      ref={formRef}
       className="vf-form vf-give"
       noValidate
       onSubmit={handleSubmit}
@@ -709,7 +722,7 @@ export function GiveForm({
       {labels.agreementLink ? (
         <p className="vf-form-note" data-testid="give-agreement">
           {labels.agreementBefore}
-          <a href="/agreement#giving" target="_blank" rel="noopener" className="vf-link">
+          <a href="/terms#giving" target="_blank" rel="noopener" className="vf-link">
             {labels.agreementLink}
           </a>
           {labels.agreementAfter}

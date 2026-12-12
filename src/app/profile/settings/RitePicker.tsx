@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { saveCalendarChoice } from "@/app/liturgical-calendar/save-choice";
+import { saveCalendarChoice, type ChoiceOutcome } from "@/app/liturgical-calendar/save-choice";
+import { LoggedOut } from "@/components/profile/logged-out";
+import type { LoggedOutLabels } from "@/components/profile/logged-out-labels";
+import { useFieldAsLeft } from "@/components/ui/useFieldAsLeft";
 
 type Option = { value: string; label: string };
 type Group = { label: string; options: Option[] };
@@ -16,7 +19,9 @@ type Props = {
   /** Said and shown once the account has kept the choice. */
   savedLabel: string;
   /** Said and shown when the account could not keep it. */
-  failedLabel?: string;
+  failedLabel: string;
+  /** The same when the member is logged in here no more: this browser keeps it. */
+  loggedOut: LoggedOutLabels;
 };
 
 const RITE_COOKIE_NAME = "vf_rite";
@@ -32,11 +37,13 @@ export function RitePicker({
   groups,
   label,
   savedLabel,
-  failedLabel = "Your choice could not be saved. Please try again.",
+  failedLabel,
+  loggedOut,
 }: Props) {
   const [rite, setRite] = useState<string>(initialRite);
-  const [outcome, setOutcome] = useState<"saved" | "failed" | null>(null);
+  const [outcome, setOutcome] = useState<ChoiceOutcome | null>(null);
   const timer = useRef<number | undefined>(undefined);
+  const menu = useRef<HTMLSelectElement>(null);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -46,19 +53,24 @@ export function RitePicker({
     setOutcome(null);
     // Settings is for members: the Church also goes to the account, so it follows them.
     // "Saved" is said only once the account has kept it.
-    saveCalendarChoice({ church: next }, (ok) => {
-      setOutcome(ok ? "saved" : "failed");
+    saveCalendarChoice({ church: next }, (result) => {
+      setOutcome(result);
       window.clearTimeout(timer.current);
-      if (ok) timer.current = window.setTimeout(() => setOutcome(null), 1800);
+      if (result === "saved") timer.current = window.setTimeout(() => setOutcome(null), 1800);
     });
   };
 
+  useFieldAsLeft(menu, ({ value }) => {
+    if (value !== initialRite) onChange(value);
+  });
+
   return (
-    <div>
+    <form autoComplete="off">
       <label htmlFor="rite" className="sr-only">
         {label}
       </label>
       <select
+        ref={menu}
         id="rite"
         className="vf-input"
         value={rite}
@@ -87,10 +99,14 @@ export function RitePicker({
             <span aria-hidden="true">✓</span>
             <span>{savedLabel}</span>
           </>
+        ) : outcome === "logged_out" ? (
+          <span>
+            <LoggedOut labels={loggedOut} />
+          </span>
         ) : outcome === "failed" ? (
           <span>{failedLabel}</span>
         ) : null}
       </p>
-    </div>
+    </form>
   );
 }

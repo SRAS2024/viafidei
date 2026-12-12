@@ -1,11 +1,13 @@
 import { TabLoadingSkeleton } from "@/components/ui/TabLoadingSkeleton";
+import { getTranslator } from "@/lib/i18n/server";
 
-export default function DoctorsLoading() {
+export default async function DoctorsLoading() {
+  const { t } = await getTranslator();
   return (
     <TabLoadingSkeleton
-      eyebrow="The Church's great teachers"
-      title="Doctors of the Church"
-      subtitle="A Doctor of the Church is a saint recognized by the Church for an eminent contribution to theology or doctrine through their writing, teaching, and holiness."
+      eyebrow={t("doctors.eyebrow")}
+      title={t("nav.doctors")}
+      subtitle={t("doctors.subtitle")}
       cards={12}
       summary={false}
     />

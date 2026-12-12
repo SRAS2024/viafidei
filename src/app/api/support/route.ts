@@ -10,7 +10,12 @@ import {
   type SupportOutcome,
 } from "@/lib/support/fields";
 import { checkSupportForm, issueSupportFormToken } from "@/lib/support/form-guard";
-import { processSupportRequest, statusFor, type SupportAnswer } from "@/lib/support/handle";
+import {
+  headersFor,
+  processSupportRequest,
+  statusFor,
+  type SupportAnswer,
+} from "@/lib/support/handle";
 import { memberFromSession } from "@/lib/support/member";
 
 // Signing and encryption need node:crypto.
@@ -46,7 +51,7 @@ function answer(req: NextRequest, result: SupportAnswer): Response {
     if (!body.ok) body.formToken = issueSupportFormToken();
     return NextResponse.json(body, {
       status: statusFor(result.outcome),
-      headers: { "Cache-Control": "no-store" },
+      headers: headersFor(result),
     });
   }
   const query = new URLSearchParams();

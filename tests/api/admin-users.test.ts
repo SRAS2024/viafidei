@@ -26,6 +26,7 @@ vi.mock("@/lib/data/admin-users", () => ({
 }));
 
 import { GET } from "@/app/api/admin/users/route";
+import { MAX_PAGE_NUMBER } from "@/lib/content-shared/list-page";
 import type { NextRequest } from "next/server";
 
 function buildRequest(qs = "", device?: string): NextRequest {
@@ -75,6 +76,21 @@ describe("GET /api/admin/users", () => {
     const res = await GET(buildRequest("", "dev-banned"));
     expect(res.status).toBe(403);
     expect(listAdminUsersMock).not.toHaveBeenCalled();
+  });
+
+  it("reads a page number no list has as the last there could be, not as a fault", async () => {
+    requireAdminMock.mockResolvedValue({ username: "admin", signedInAt: Date.now() });
+    listAdminUsersMock.mockResolvedValue({ rows: [], total: 0, page: 1, pageSize: 20 });
+    for (const [query, page, pageSize] of [
+      ["", 1, 20],
+      ["?page=3&pageSize=50", 3, 50],
+      ["?page=1e30&pageSize=1e30", MAX_PAGE_NUMBER, 100],
+      ["?page=Infinity&pageSize=-2", MAX_PAGE_NUMBER, 1],
+      ["?page=1.5&pageSize=many", 1, 20],
+    ] as const) {
+      expect((await GET(buildRequest(query))).status, query).toBe(200);
+      expect(listAdminUsersMock.mock.lastCall![0]).toMatchObject({ page, pageSize });
+    }
   });
 
   it("returns the user listing for admin callers, omitting hashes/tokens", async () => {

@@ -9,6 +9,7 @@ import {
   mysterySetForWeekday,
   type MysterySetKey,
 } from "@/lib/content-shared/rosary";
+import { markEnglish } from "@/lib/translation/page-language";
 
 import { PrayAlongButton } from "@/components/pray-along/PrayAlongButton";
 import { getPlayerState, stopPrayAlong } from "@/components/pray-along/player";
@@ -42,10 +43,13 @@ function setForDay(isoDate: string): MysterySetKey {
  */
 export function RosaryMysteries({
   todayChip = "{label} (today)",
+  locale,
   prayAlongSlug,
 }: {
   /** The chip of today's set, in the reader's language: "{label} (today)". */
   todayChip?: string;
+  /** The page's language. The mysteries are named in English in every one, and marked so. */
+  locale?: string;
   /**
    * The guide whose Rosary the pray-along button at the top right prays: the whole
    * Rosary on the set shown, following the chips. Omitted, there is no button.
@@ -59,11 +63,12 @@ export function RosaryMysteries({
   const todaySet = today ? setForDay(today) : null;
   const selected = picked ?? (visitDay ? setForDay(visitDay) : todaySet);
   const active = selected ? mysterySet(selected) : null;
+  const english = markEnglish(locale);
 
   return (
     <section className="vf-detail-section vf-mysteries">
       <div className="vf-mysteries-head" id="rosary-pray-along" data-jump-control>
-        <h2 id="rosary-mysteries" tabIndex={-1} className="vf-subhead">
+        <h2 id="rosary-mysteries" tabIndex={-1} className="vf-subhead" lang={english}>
           The Mysteries of the Rosary
         </h2>
         {prayAlongSlug && active ? (
@@ -80,14 +85,14 @@ export function RosaryMysteries({
         ) : null}
       </div>
       {today && todaySet ? (
-        <p className="vf-detail-note">
+        <p className="vf-detail-note" lang={english}>
           Today ({atNoon(today).toLocaleDateString("en-US", { weekday: "long" })}) the{" "}
           {mysterySet(todaySet).label} are prayed.
         </p>
       ) : (
         // A line of the middle length holds its room until the day is known (the seven
         // run from 47 to 52 letters; the longest would leave most days a line short).
-        <p className="vf-detail-note" aria-hidden="true">
+        <p className="vf-detail-note" aria-hidden="true" lang={english}>
           <span className="vf-skeleton-text">
             Today (Friday) the Sorrowful Mysteries are prayed.
           </span>
@@ -96,6 +101,7 @@ export function RosaryMysteries({
 
       <FilterChips
         ariaLabel="Mystery set"
+        lang={english}
         items={ROSARY_MYSTERY_SETS.map((set) => {
           const name = set.label.replace(" Mysteries", "");
           return {
@@ -126,12 +132,12 @@ export function RosaryMysteries({
 
       {active ? (
         <>
-          <div aria-live="polite">
+          <div aria-live="polite" lang={english}>
             <h3 className="vf-subhead-sm">{active.label}</h3>
             <p className="vf-detail-meta">Prayed on {daysForMysterySet(active.key)}</p>
           </div>
           {/* VoiceOver stops calling a list a list once its markers are gone. */}
-          <ol role="list" className="vf-steps">
+          <ol role="list" className="vf-steps" lang={english}>
             {active.mysteries.map((m, i) => (
               <li key={m.name} className="vf-step">
                 <span aria-hidden="true" className="vf-step-number">
@@ -152,7 +158,7 @@ export function RosaryMysteries({
           </ol>
         </>
       ) : (
-        <MysteriesPlaceholder />
+        <MysteriesPlaceholder lang={english} />
       )}
     </section>
   );
@@ -165,10 +171,10 @@ export function RosaryMysteries({
  * woken, and everything under them (the prayers, the footer) dropped by some 700px,
  * which a reader sent straight to "Prayer texts" saw as the page running away.
  */
-function MysteriesPlaceholder() {
+function MysteriesPlaceholder({ lang }: { lang?: string }) {
   const set = mysterySet("sorrowful");
   return (
-    <div aria-hidden="true" data-testid="mysteries-placeholder">
+    <div aria-hidden="true" data-testid="mysteries-placeholder" lang={lang}>
       <div>
         <p className="vf-subhead-sm font-display font-medium tracking-[-0.005em] text-ink">
           <span className="vf-skeleton-text">{set.label}</span>

@@ -1,11 +1,13 @@
 import { TabLoadingSkeleton } from "@/components/ui/TabLoadingSkeleton";
+import { getTranslator } from "@/lib/i18n/server";
 
-export default function ChurchDocumentsLoading() {
+export default async function ChurchDocumentsLoading() {
+  const { t } = await getTranslator();
   return (
     <TabLoadingSkeleton
-      eyebrow="The Magisterium"
-      title="Church Documents"
-      subtitle="Encyclicals, council documents, the Catechism, and Canon Law — each linked to its official source."
+      eyebrow={t("churchDocuments.eyebrow")}
+      title={t("nav.churchDocuments")}
+      subtitle={t("churchDocuments.subtitle")}
       cards={12}
       filterWidth="5.125rem"
     />

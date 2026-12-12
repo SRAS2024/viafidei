@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 
 import { getTranslator } from "@/lib/i18n/server";
+import { englishWhereUntranslated } from "@/lib/translation/shown-language";
 import {
   ContentCard,
   FilterChips,
@@ -150,8 +151,7 @@ export default async function PrayersPage({ searchParams }: Props) {
 
       {prayers.length === 0 ? (
         <div className="vf-card rounded-sm px-6 py-8 text-center font-serif text-ink-soft">
-          The prayer library will appear here as items are approved and published through the
-          checklist-first worker.
+          {t("list.empty")}
         </div>
       ) : query && visible.length === 0 ? (
         <ListSearchNoResults action="/prayers" query={query} keep={keep} t={t} />
@@ -165,6 +165,7 @@ export default async function PrayersPage({ searchParams }: Props) {
                 key={p.id}
                 href={`/prayers/${p.slug}`}
                 title={p.title}
+                lang={englishWhereUntranslated(locale, p.title, p.title)}
                 meta={[category !== "general" ? prayerCategoryLabelIn(t, category) : null]}
               />
             ))}

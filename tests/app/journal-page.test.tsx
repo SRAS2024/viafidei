@@ -48,10 +48,16 @@ async function show(params: { filter?: string; error?: string; page?: string }) 
 /** What the database holds, answered a page at a time as `listJournalEntriesByDate` does. */
 function holds(entries: object[]) {
   listJournalEntries.mockImplementation(
-    async (_userId: string, { take, skip }: { take: number; skip: number }) => ({
-      total: entries.length,
-      entries: entries.slice(skip, skip + take),
-    }),
+    async (_userId: string, { page: asked, pageSize }: { page: number; pageSize: number }) => {
+      const pageCount = Math.max(1, Math.ceil(entries.length / pageSize));
+      const page = Math.min(asked, pageCount);
+      return {
+        total: entries.length,
+        page,
+        pageCount,
+        entries: entries.slice((page - 1) * pageSize, page * pageSize),
+      };
+    },
   );
 }
 
@@ -69,8 +75,9 @@ describe("/profile/journal", () => {
     expect(screen.getByText(EN["profile.journal.empty"]!)).toBeInTheDocument();
     expect(listJournalEntries).toHaveBeenCalledWith("u1", {
       favoritesOnly: false,
-      take: 36,
-      skip: 0,
+      page: 1,
+      pageSize: 36,
+      lastIfPast: true,
     });
     expect(screen.queryByRole("navigation", { name: "Pagination" })).not.toBeInTheDocument();
   });
@@ -87,9 +94,11 @@ describe("/profile/journal", () => {
 
   it("says when a plain form post could not save, with the limits", async () => {
     await show({ error: "not_saved" });
-    const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent("20,000");
-    expect(alert).toHaveTextContent("200");
+    const notice = screen.getByText(/100,000/);
+    expect(notice).toHaveTextContent("200");
+    // On the page from its first paint, where a live region says nothing: focus says it.
+    expect(notice).toHaveFocus();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("says that the entries could not be read, and not that there are none", async () => {
@@ -106,7 +115,7 @@ describe("/profile/journal", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("names each entry's PDF link, and says it opens a new tab", async () => {
+  it("names each entry's PDF link, and says it opens in a new tab", async () => {
     holds([
       {
         id: "e1",
@@ -120,7 +129,7 @@ describe("/profile/journal", () => {
     ]);
     await show({});
     const link = screen.getByRole("link", {
-      name: "Print or save A title as a PDF (opens a new tab)",
+      name: "Print or save A title as a PDF (opens in a new tab)",
     });
     expect(link).toHaveAttribute("href", "/api/journal/e1/download");
     expect(link).toHaveAttribute("target", "_blank");
@@ -198,8 +207,9 @@ describe("/profile/journal", () => {
       expect(pageLinks()[2]).toEqual(["Page 3", "/profile/journal?filter=favorites&page=3"]);
       expect(listJournalEntries).toHaveBeenCalledWith("u1", {
         favoritesOnly: true,
-        take: 36,
-        skip: 36,
+        page: 2,
+        pageSize: 36,
+        lastIfPast: true,
       });
     });
 

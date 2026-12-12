@@ -23,7 +23,8 @@ vi.mock("@/lib/content-shared/calendar/region", async (importOriginal) => ({
 
 import { GET as readingsRoute } from "@/app/api/readings/route";
 import { LiturgicalCalendarBrowser } from "@/app/liturgical-calendar/LiturgicalCalendarBrowser";
-import { CALENDAR_HERO } from "@/app/liturgical-calendar/hero";
+import { calendarHero } from "@/app/liturgical-calendar/hero";
+import { createTranslator } from "@/lib/i18n/translator";
 
 const RITES = [
   { label: "Latin Church", options: [{ value: "roman", label: "Roman (Latin)" }] },
@@ -93,7 +94,7 @@ describe("LiturgicalCalendarBrowser", () => {
 
     // One celebration, so no choice: its readings are simply there.
     expect(await screen.findByRole("heading", { level: 3, name: "Gospel" })).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: /Mass readings for/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: /Masses on this date/ })).not.toBeInTheDocument();
     expect(screen.getByText(/No Mass is celebrated on Good Friday/)).toHaveClass("vf-fineprint");
     expect(
       screen.getByRole("link", { name: "Open these readings on their own page" }),
@@ -117,7 +118,7 @@ describe("LiturgicalCalendarBrowser", () => {
     showCalendar();
     pick("2026-11-07");
     const group = await screen.findByRole("group", {
-      name: "Mass readings for Saturday, November 7, 2026",
+      name: "Masses on this date: Saturday, November 7, 2026",
     });
     const own = within(group).getByRole("button", { name: "Saturday Mass" });
     const vigil = within(group).getByRole("button", { name: "Sunday Vigil (Saturday evening)" });
@@ -164,7 +165,7 @@ describe("LiturgicalCalendarBrowser", () => {
     deviceClock(new Date(2026, 10, 9, 15, 0)); // not that Saturday: its own Mass is chosen
     showCalendar();
     pick("2026-11-07");
-    await screen.findByRole("group", { name: /Mass readings for/ });
+    await screen.findByRole("group", { name: /Masses on this date/ });
     for (const name of ["Saturday Mass", "Sunday Vigil (Saturday evening)"]) {
       const button = screen.getByRole("button", { name });
       expect(button).toHaveClass("vf-chip");
@@ -186,7 +187,7 @@ describe("LiturgicalCalendarBrowser", () => {
     pick("2027-03-27");
     expect(screen.getByText("Paschal Triduum")).toBeInTheDocument();
     await waitFor(() => expect(readingsTitle()).toHaveTextContent("Holy Saturday"));
-    expect(screen.queryByRole("group", { name: /Mass readings for/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: /Masses on this date/ })).not.toBeInTheDocument();
     expect(screen.getByText(/The Easter Vigil, celebrated after nightfall/)).toBeInTheDocument();
   });
 
@@ -236,10 +237,9 @@ describe("LiturgicalCalendarBrowser", () => {
     showCalendar();
     pick("2026-11-05");
     expect(await screen.findByText(/could not be loaded just now/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open them on their own page" })).toHaveAttribute(
-      "href",
-      "/liturgy/readings?date=2026-11-05",
-    );
+    expect(
+      screen.getByRole("link", { name: "Open these readings on their own page" }),
+    ).toHaveAttribute("href", "/liturgy/readings?date=2026-11-05");
   });
 
   it("says rose or violet on Gaudete Sunday, and names what the date became", () => {
@@ -247,12 +247,12 @@ describe("LiturgicalCalendarBrowser", () => {
     pick("2026-12-13");
     expect(screen.getByText("Rose or violet")).toBeInTheDocument();
     expect(dayStatus()).toHaveTextContent(
-      "Sunday, December 13, 2026: 3rd Sunday of Advent. Advent. Liturgical colour Rose or violet.",
+      "Sunday, December 13, 2026: 3rd Sunday of Advent. Advent. Liturgical color Rose or violet.",
     );
   });
 
   it("says what the liturgical calendar is, in the owner's words", () => {
-    expect(CALENDAR_HERO.subtitle).toBe(
+    expect(calendarHero(createTranslator("en")).subtitle).toBe(
       "The annual cycle of seasons and days observed in Christian tradition.",
     );
   });
@@ -261,7 +261,7 @@ describe("LiturgicalCalendarBrowser", () => {
     showCalendar();
     pick("2026-11-07");
     const value = screen.getByText("Weekday cycle").nextElementSibling!;
-    expect(value).toHaveTextContent("Year 2II");
+    expect(value).toHaveTextContent(/^2II$/);
     expect(value.querySelector('[aria-hidden="true"]')).toHaveTextContent("II");
     expect(value.querySelector(".vf-sr-inline")).toHaveTextContent("2");
     expect(value.querySelector(".sr-only")).toBeNull();
@@ -332,7 +332,7 @@ describe("LiturgicalCalendarBrowser — the Mass it opens on", () => {
     deviceClock(new Date(2026, 10, 5, 18, 0));
     showCalendar();
     await screen.findByRole("heading", { level: 3, name: "Gospel" });
-    expect(screen.queryByRole("group", { name: /Mass readings for/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: /Masses on this date/ })).not.toBeInTheDocument();
   });
 
   it("keeps what the visitor pressed until the date changes", async () => {
@@ -562,7 +562,7 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
     expect(document.querySelector(".vf-calendar-church-note")).toHaveTextContent(
       /not yet available in Via Fidei/,
     );
-    for (const roman of [/Advent/, /Liturgical colour/, /Sunday cycle/, /Rank/, /Lectionary/]) {
+    for (const roman of [/Advent/, /Liturgical color/, /Sunday cycle/, /Rank/, /Lectionary/]) {
       expect(screen.queryByText(roman)).not.toBeInTheDocument();
     }
     expect(document.querySelector(".vf-calendar-readings-title")).toBeNull();
@@ -629,13 +629,16 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
     expect(
       screen.getByRole("link", { name: /Church calendar of the UGCC for 2026/ }),
     ).toHaveAttribute("href", expect.stringContaining("ugcc.ua"));
+    expect(
+      screen.getByRole("link", { name: /Church calendar of the UGCC for 2026/ }).parentElement,
+    ).toHaveTextContent(/^Checked against: /);
     expect(dayStatus()).toHaveTextContent(/Fasting season: The Nativity Fast/);
     // In the live region too, the English names are marked so.
     expect(within(dayStatus() as HTMLElement).getByText("The Nativity Fast")).toHaveAttribute(
       "lang",
       "en",
     );
-    for (const roman of [/Liturgical colour/, /Sunday cycle/, /Rank/]) {
+    for (const roman of [/Liturgical color/, /Sunday cycle/, /Rank/]) {
       expect(screen.queryByText(roman)).not.toBeInTheDocument();
     }
 
@@ -644,6 +647,32 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
     expect(items[0]).toMatch(/^Pascha: The Resurrection/);
     expect(items[0]).toMatch(/Great feast/);
     expect(screen.queryByText("Tone of the week")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["fr", "\u00a0: "],
+    ["zh", "："],
+    ["es", ": "],
+  ])("sets the colon before a source as the page's language does: %s", (locale, colon) => {
+    render(
+      <LiturgicalCalendarBrowser
+        churches={RITES}
+        initialChurch="ukrainian"
+        initialCountry="UA"
+        locale={locale}
+        loadingLabel="Loading the calendar…"
+      />,
+    );
+    pick("2026-11-28");
+    const source = screen.getByRole("link", { name: /Church calendar of the UGCC for 2026/ });
+    expect(source.previousSibling?.textContent).toBe(`Checked against${colon}`);
+    // And in the sentence that says the day after a change.
+    const said = screen
+      .getAllByRole("status")
+      .map((status) => status.textContent)
+      .find((text) => text?.includes("2026"))!;
+    expect(said).toMatch(new RegExp(`2026\\S*${colon}`));
+    expect(said).toContain(`Season${colon}`);
   });
 
   it("gives the Sunday's tone and Matins Gospel in the Metropolia of Pittsburgh", () => {
@@ -699,12 +728,13 @@ describe("LiturgicalCalendarBrowser — the Church", () => {
 });
 
 describe("LiturgicalCalendarBrowser — the country", () => {
-  const show = (props: { initialChurch?: string; initialCountry?: string }) =>
+  const show = (props: { initialChurch?: string; initialCountry?: string; locale?: string }) =>
     render(
       <LiturgicalCalendarBrowser
         churches={RITES}
         initialChurch={props.initialChurch ?? "roman"}
         initialCountry={props.initialCountry ?? null}
+        locale={props.locale}
         loadingLabel="Loading the calendar…"
       />,
     );
@@ -756,6 +786,12 @@ describe("LiturgicalCalendarBrowser — the country", () => {
     );
     pick("2027-05-10");
     expect(dayStatus()).not.toHaveTextContent(/Many countries keep/);
+  });
+
+  it("writes that other day in the page's language, Latin too", () => {
+    show({ initialCountry: "NG", locale: "la" });
+    pick("2027-05-06");
+    expect(dayStatus()).toHaveTextContent(/Dominica, 9 Maii 2027/);
   });
 
   it("shows a country's own calendar, named with its source", () => {
@@ -833,12 +869,40 @@ describe("LiturgicalCalendarBrowser — the country", () => {
     });
   });
 
+  // Nobody is logged in here any more, so asking the member to try again would be wrong. The
+  // choice is not lost: this browser keeps it.
+  it("says when the choice is kept in this browser only, and leads to the log-in", async () => {
+    vi.stubGlobal("fetch", async () => Response.json({ ok: false }, { status: 401 }));
+    render(
+      <LiturgicalCalendarBrowser
+        churches={RITES}
+        initialChurch="roman"
+        saveToAccount
+        loadingLabel="Loading the calendar…"
+      />,
+    );
+    fireEvent.change(country(), { target: { value: "IE" } });
+    const link = await screen.findByRole(
+      "link",
+      { name: "Log in (opens in a new tab)" },
+      { timeout: 3000 },
+    );
+    expect(link).toHaveAttribute("href", "/login?next=/liturgical-calendar%3Fcountry%3DIE");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link.closest("[aria-hidden]")).toBeNull();
+    expect(dayStatus()).toHaveTextContent(/logged out, so this choice is kept in this browser/);
+    expect(dayStatus()).not.toHaveTextContent(/could not be saved/);
+    // Seen too, where a screen reader is not told the same a second time.
+    const seen = screen.getAllByText(/^You have been logged out, so this choice is kept/);
+    expect(seen.map((place) => place.getAttribute("aria-hidden"))).toEqual(["true"]);
+  });
+
   it("shows no Western-Easter day where the Church keeps the Orthodox date", () => {
     show({ initialCountry: "GR" });
     expect(document.querySelector(".vf-calendar-church-note")).toHaveTextContent(
       /on the Orthodox date/,
     );
-    expect(screen.queryByText(/Liturgical colour/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Liturgical color/)).not.toBeInTheDocument();
   });
 
   it("gives the Ukrainian Greek Catholic Pascha in Ukraine", () => {

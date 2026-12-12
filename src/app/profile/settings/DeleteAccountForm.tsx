@@ -1,10 +1,12 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 
+import { isLoggedOut, LoggedOut } from "@/components/profile/logged-out";
+import type { LoggedOutLabels } from "@/components/profile/logged-out-labels";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
-type Labels = {
+type Labels = LoggedOutLabels & {
   heading: string;
   body: string;
   password: string;
@@ -28,7 +30,7 @@ export function DeleteAccountForm({ labels }: { labels: Labels }) {
   const passwordRef = useRef<HTMLInputElement>(null);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ReactNode>(null);
 
   function begin(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -57,11 +59,15 @@ export function DeleteAccountForm({ labels }: { labels: Labels }) {
         return;
       }
       setError(
-        res.status === 429
-          ? labels.rateLimited
-          : data.message === "wrong_password"
-            ? labels.wrongPassword
-            : labels.error,
+        res.status === 429 ? (
+          labels.rateLimited
+        ) : data.message === "wrong_password" ? (
+          labels.wrongPassword
+        ) : isLoggedOut(res) ? (
+          <LoggedOut labels={labels} />
+        ) : (
+          labels.error
+        ),
       );
       passwordRef.current?.focus();
     } catch {
@@ -97,10 +103,10 @@ export function DeleteAccountForm({ labels }: { labels: Labels }) {
         autoComplete="current-password"
         className="vf-input"
         required
-        aria-invalid={error ? true : undefined}
+        aria-invalid={error === labels.wrongPassword || undefined}
       />
       <p role="alert" className={error ? "vf-notice vf-notice-error mt-3" : "sr-only"}>
-        {error ?? ""}
+        {error}
       </p>
       <div className="vf-panel-actions">
         <button

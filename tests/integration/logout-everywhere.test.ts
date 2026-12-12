@@ -54,7 +54,7 @@ async function inBrowser<T>(browser: FakeCookieJar, work: () => Promise<T>): Pro
 
 /** A browser the member has logged in on. */
 async function browserOf(member: Member): Promise<FakeCookieJar> {
-  const browser = createCookieJar({ vf_locale: "es" });
+  const browser = createCookieJar();
   await inBrowser(browser, async () => {
     const session = await getSession();
     const raw = await createWebSession(member.id, { userAgent: null, deviceCredential: null });
@@ -150,7 +150,6 @@ describe("Log out of every device (real DB)", () => {
     expect(await prisma.session.count({ where: { userId: emma.id } })).toBe(0);
     expect(await prisma.appSession.count({ where: { userId: emma.id } })).toBe(0);
     expect(here.__entries.get("vf_session")).toBeFalsy();
-    expect(here.__entries.get("vf_locale")).toBeFalsy();
 
     expect(await whoIsIn(marcusBrowser)).toBe(marcus.id);
     expect(await appIsIn(marcusPhone)).toBe(marcus.id);

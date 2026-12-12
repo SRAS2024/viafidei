@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jsonError, jsonOk } from "@/lib/http/responses";
+import { jsonError, jsonOk, tooManyRequests } from "@/lib/http/responses";
 import { REQUEST_ID_HEADER } from "@/lib/observability";
 
 describe("jsonOk", () => {
@@ -25,7 +25,6 @@ describe("jsonError", () => {
     expect(jsonError("conflict").status).toBe(409);
     expect(jsonError("invalid").status).toBe(400);
     expect(jsonError("too_large").status).toBe(413);
-    expect(jsonError("rate_limited").status).toBe(429);
     expect(jsonError("server_error").status).toBe(500);
   });
 
@@ -68,5 +67,32 @@ describe("jsonError", () => {
     expect(res.status).toBe(422);
     // The error code in the body still reflects the semantic category.
     expect((await res.json()).error).toBe("invalid");
+  });
+});
+
+describe("tooManyRequests", () => {
+  it("always says when to come back, in the header and for the page's script", async () => {
+    const res = tooManyRequests({ resetAt: Date.now() + 90_500 }, { requestId: "req-abc123" });
+    expect(res.status).toBe(429);
+    const seconds = Number(res.headers.get("Retry-After"));
+    expect(seconds).toBeGreaterThanOrEqual(90);
+    expect(seconds).toBeLessThanOrEqual(91);
+    expect(res.headers.get(REQUEST_ID_HEADER)).toBe("req-abc123");
+    expect(await res.json()).toEqual({
+      ok: false,
+      error: "rate_limited",
+      details: { retryAfterSeconds: seconds },
+      requestId: "req-abc123",
+    });
+  });
+
+  it("never says less than a second, also for a limit that has just ended", () => {
+    expect(tooManyRequests({ resetAt: Date.now() - 5_000 }).headers.get("Retry-After")).toBe("1");
+  });
+
+  it("takes the seconds themselves where a limit was told in seconds", async () => {
+    const res = tooManyRequests({ retryAfterSeconds: 600 });
+    expect(res.headers.get("Retry-After")).toBe("600");
+    expect((await res.json()).details).toEqual({ retryAfterSeconds: 600 });
   });
 });

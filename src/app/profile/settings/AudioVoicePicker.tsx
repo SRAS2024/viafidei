@@ -2,11 +2,13 @@
 
 import { useId, useState } from "react";
 
+import { isLoggedOut, LoggedOut } from "@/components/profile/logged-out";
+import type { LoggedOutLabels } from "@/components/profile/logged-out-labels";
 import { type Voice } from "@/lib/pray-along/voice-choice";
 
 type Props = {
   initialVoice: Voice;
-  labels: {
+  labels: LoggedOutLabels & {
     heading: string;
     female: string;
     male: string;
@@ -22,11 +24,15 @@ type Props = {
  */
 export function AudioVoicePicker({ initialVoice, labels }: Props) {
   const [voice, setVoice] = useState<Voice>(initialVoice);
-  const [outcome, setOutcome] = useState<"saved" | "failed" | null>(null);
+  const [outcome, setOutcome] = useState<"saved" | "failed" | "logged_out" | null>(null);
   const headingId = useId();
 
   async function choose(next: Voice) {
     const previous = voice;
+    const refused = (why: "failed" | "logged_out") => {
+      setVoice(previous);
+      setOutcome(why);
+    };
     setVoice(next);
     setOutcome(null);
     try {
@@ -35,11 +41,10 @@ export function AudioVoicePicker({ initialVoice, labels }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ audioVoice: next }),
       });
-      if (!res.ok) throw new Error(String(res.status));
-      setOutcome("saved");
+      if (res.ok) setOutcome("saved");
+      else refused(isLoggedOut(res) ? "logged_out" : "failed");
     } catch {
-      setVoice(previous);
-      setOutcome("failed");
+      refused("failed");
     }
   }
 
@@ -67,7 +72,13 @@ export function AudioVoicePicker({ initialVoice, labels }: Props) {
         </button>
       </div>
       <p role="status" className="vf-fineprint mt-1.5">
-        {outcome === "saved" ? labels.saved : outcome === "failed" ? labels.failed : ""}
+        {outcome === "logged_out" ? (
+          <LoggedOut labels={labels} />
+        ) : outcome === "failed" ? (
+          labels.failed
+        ) : outcome === "saved" ? (
+          labels.saved
+        ) : null}
       </p>
     </div>
   );

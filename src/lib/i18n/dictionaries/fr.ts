@@ -58,12 +58,12 @@ export const fr: Dict = {
   "nav.novenas": "Neuvaines",
   "auth.signIn": "Connexion",
   "auth.register": "Créer un compte",
-  "auth.email": "Courriel",
+  "auth.email": "Adresse e-mail",
   "auth.password": "Mot de passe",
   "auth.passwordConfirm": "Confirmer le mot de passe",
   "auth.firstName": "Prénom",
   "auth.lastName": "Nom",
-  "auth.invalid": "Courriel ou mot de passe incorrect.",
+  "auth.invalid": "Adresse e-mail ou mot de passe incorrect.",
   "auth.adminNotice":
     "Cette connexion est réservée aux membres. Les administrateurs doivent utiliser le portail dédié.",
   "parishes.distanceAway": "À {distance}",
@@ -168,7 +168,7 @@ export const fr: Dict = {
   "search.unavailable": "La recherche est indisponible pour le moment. Réessayez dans un instant.",
   "search.type.prayer": "Prière",
   "search.type.litany": "Litanie",
-  "search.type.saint": "Saint",
+  "search.type.saint": "Saints",
   "search.type.apparition": "Apparition",
   "search.type.ourLady": "Notre-Dame",
   "search.type.pope": "Pape",
@@ -198,7 +198,7 @@ export const fr: Dict = {
   "listSearch.prayers": "Rechercher une prière",
   "listSearch.litanies": "Rechercher une litanie",
   "listSearch.saints": "Rechercher un saint",
-  "listSearch.ourLady": "Rechercher vocables et apparitions",
+  "listSearch.ourLady": "Rechercher titres et apparitions",
   "listSearch.doctors": "Rechercher un docteur de l'Église",
   "listSearch.popes": "Rechercher un pape",
   "listSearch.parishes": "Rechercher par nom, ville ou code postal",
@@ -212,6 +212,7 @@ export const fr: Dict = {
   "listSearch.novenas": "Rechercher une neuvaine",
   "history.goToEvent": "Aller à cet événement",
   "history.doctorOfTheChurch": "{name}, Docteur de l'Église",
+  "history.doctorWomanOfTheChurch": "{name}, Docteur de l'Église",
   "history.yearBox": "Aller à une année",
   "history.sliderHint":
     "Les touches fléchées déplacent de {years} ans ; maintenez Maj pour vous déplacer d'un an à la fois. La liste saute à l'année choisie ; appuyez sur Entrée pour passer à son événement.",
@@ -229,7 +230,7 @@ export const fr: Dict = {
   "admin.signOut": "Déconnexion",
   "admin.welcomeLine": "Vous êtes connecté en tant qu'administrateur.",
   "auth.error.retry":
-    "Votre compte n'a pas été créé. Saisissez de nouveau votre mot de passe dans les deux champs de mot de passe, puis sélectionnez {button}.",
+    "Votre compte n’a pas été créé. Saisissez de nouveau votre mot de passe dans les deux champs de mot de passe, ainsi que votre mois et votre année de naissance, acceptez les Conditions générales, puis sélectionnez « {button} ».",
   "auth.error.dailyLimit":
     "Aucun autre compte ne peut être créé aujourd'hui. Veuillez réessayer demain.",
   "auth.leaveEmpty": "Laissez ce champ vide.",
@@ -247,7 +248,7 @@ export const fr: Dict = {
   "profile.journal.bodyTooLong":
     "Cette entrée compte {count} caractères et la limite est de {max}. Raccourcissez-la, puis enregistrez de nouveau. Rien n’a été perdu.",
   "profile.journal.signedOut":
-    "Vous avez été déconnecté, donc ceci n’a pas été enregistré. Votre texte est toujours ici. Connectez-vous dans un nouvel onglet, puis revenez enregistrer.",
+    "Votre session a pris fin : ceci n’a pas été enregistré. Votre texte est toujours ici. Connectez-vous dans un nouvel onglet, puis revenez enregistrer.",
   "profile.journal.logInNewTab": "Se connecter (s’ouvre dans un nouvel onglet)",
   "profile.journal.rateLimited":
     "Trop d’enregistrements en peu de temps, donc ceci n’a pas été enregistré. Votre texte est toujours ici. Attendez une minute, puis enregistrez de nouveau.",
@@ -488,7 +489,7 @@ export const fr: Dict = {
   "prayAlong.resume": "Reprendre la prière : {title}",
   "prayAlong.stop": "Arrêter la prière : {title}",
   "prayAlong.speed": "Vitesse {rate}",
-  "prayAlong.preparing": "Préparation de l’audio de {title}",
+  "prayAlong.preparing": "Préparation de l’audio : {title}",
   "prayAlong.status.loading": "Préparation de l’audio…",
   "prayAlong.status.playing": "Prière en cours.",
   "prayAlong.status.paused": "En pause.",
@@ -680,7 +681,7 @@ export const fr: Dict = {
   "profile.settings.section.appearance": "Apparence",
   // Second pass: the rest of the website's words that still fell back to English (the
   // menus, the password pages, the profile, its journal, goals and settings, the Church
-  // picker, the privacy page and the admin portal), written out here rather than
+  // picker and the admin portal), written out here rather than
   // inherited from English.
   "nav.group.prayer": "Prière & dévotion",
   "nav.group.holyPeople": "Saints & témoins de la foi",
@@ -704,8 +705,7 @@ export const fr: Dict = {
   "litanies.title": "Litanies",
   "litanies.subtitle":
     "Les litanies de l'Église, invocations et réponses soutenues : des litanies des saints aux litanies de Lorette et du Sacré-Cœur.",
-  "litanies.empty":
-    "Les litanies apparaîtront ici au fur et à mesure de leur approbation et de leur publication par l'Admin Worker.",
+  "litanies.empty": "Les litanies apparaîtront ici dès leur publication.",
   "prayers.save": "Enregistrer dans mes prières",
   "prayers.saved": "Enregistrée",
   "prayers.print": "Imprimer",
@@ -743,9 +743,9 @@ export const fr: Dict = {
   "search.group.spiritualLife": "Vie spirituelle",
   "auth.forgot.notFound": "Aucun compte trouvé.",
   "auth.forgot.rateLimited":
-    "Trop de tentatives de réinitialisation du mot de passe. Veuillez réessayer dans {minutes} minute(s).",
+    "Trop de tentatives de réinitialisation du mot de passe. Veuillez réessayer dans {minutes} min.",
   "auth.forgot.deliveryFailed":
-    "Nous n'avons pas pu envoyer l'e-mail de réinitialisation. Le service d'e-mail n'est peut-être pas correctement configuré. Veuillez contacter l'assistance ou consulter la page de diagnostic de l'administration.",
+    "Nous n’avons pas pu envoyer l’e-mail de réinitialisation. Réessayez plus tard ou contactez l’assistance.",
   "auth.forgot.backToLogin": "Retour à la connexion",
   "auth.reset.title": "Réinitialiser le mot de passe",
   "auth.reset.subtitle": "Choisissez un nouveau mot de passe pour votre compte.",
@@ -764,8 +764,6 @@ export const fr: Dict = {
   "auth.login.passwordReset": "Votre mot de passe a été réinitialisé. Veuillez vous connecter.",
   "auth.login.registered": "Votre compte a été créé. Veuillez vous connecter pour continuer.",
   "auth.verify.missingToken": "Ce lien de vérification est incomplet.",
-  "auth.privacyNotice.before": "En sélectionnant « Créer un compte », vous acceptez notre ",
-  "auth.privacyNotice.linkText": "politique de confidentialité",
   "auth.success.passwordReset": "Mot de passe mis à jour. Vous pouvez maintenant vous connecter.",
   "auth.success.verified": "Votre e-mail est vérifié. Merci !",
   "profile.title": "Profil",
@@ -844,10 +842,9 @@ export const fr: Dict = {
   "profile.settings.themeLight": "Clair",
   "profile.settings.themeDark": "Sombre",
   "profile.settings.themeSystem": "Réglage du système",
-  "profile.settings.privacy": "Confidentialité",
   "profile.settings.section.profile": "Profil",
   "profile.settings.section.profile.body":
-    "Mettez à jour vos informations personnelles, votre photo et la façon dont les autres vous voient sur Via Fidei.",
+    "Aucun autre membre ne voit votre photo ni vos informations. Vous pouvez changer votre nom dans les applications Via Fidei.",
   "profile.settings.section.appearance.body":
     "Choisissez l'apparence de Via Fidei sur cet appareil.",
   "profile.settings.openProfile": "Ouvrir la page du profil",
@@ -937,34 +934,7 @@ export const fr: Dict = {
   "admin.tabDiagnostics.title": "Diagnostic des onglets",
   "admin.factoryCommandCenter.title": "Centre de commande de la fabrique de contenu",
   "admin.sourceGroups.title": "Groupes de sources par type de contenu",
-  "footer.copy": "Via Fidei, un compagnon catholique recueilli et discret.",
   "footer.copyright": "© {year} Via Fidei. Tous droits réservés.",
-  "footer.privacy": "Politique de confidentialité",
-  "privacy.title": "Politique de confidentialité",
-  "privacy.subtitle": "Comment Via Fidei traite les informations que vous nous confiez.",
-  "privacy.intro":
-    "Via Fidei est un compagnon catholique recueilli et discret. Nous traitons vos informations avec respect et ne recueillons que ce dont nous avons réellement besoin pour faire fonctionner le service. Cette page est rédigée en langage simple et n'est pas un document juridique.",
-  "privacy.notSold.title": "Nous ne vendons pas vos informations",
-  "privacy.notSold.body":
-    "Via Fidei ne vend pas les informations de ses utilisateurs. Nous ne louons ni n'échangeons vos données personnelles avec des annonceurs ou des spécialistes du marketing.",
-  "privacy.notShared.title": "Nous ne partageons pas délibérément vos données",
-  "privacy.notShared.body":
-    "Nous ne partageons pas délibérément les données des utilisateurs, sauf lorsque cela est nécessaire pour faire fonctionner le service, respecter la loi, protéger Via Fidei et ses utilisateurs, ou fournir une fonctionnalité que vous avez expressément demandée.",
-  "privacy.collect.title": "Ce que nous recueillons",
-  "privacy.collect.body":
-    "Via Fidei peut recueillir des informations de compte de base, notamment votre nom, votre adresse e-mail, votre langue préférée, la date de création du compte et, le cas échéant, le contenu que vous créez dans l'application.",
-  "privacy.email.title": "E-mails liés au compte",
-  "privacy.email.body":
-    "Via Fidei peut envoyer des e-mails liés au compte pour l'inscription, les messages de bienvenue, la réinitialisation du mot de passe, la vérification de l'adresse e-mail, la sécurité et d'autres besoins du service.",
-  "privacy.processors.title": "Prestataires tiers",
-  "privacy.processors.body":
-    "Des prestataires d'infrastructure tiers peuvent traiter vos données selon les besoins de l'hébergement, du stockage en base de données, de l'envoi des e-mails, de la sécurité et du fonctionnement du service. Nous travaillons avec des fournisseurs qui prennent au sérieux la confidentialité et la sécurité.",
-  "privacy.contact.title": "Contact",
-  "privacy.contact.body":
-    "Les questions sur cette politique de confidentialité peuvent être envoyées à support@averentium.com.",
-  "privacy.security.title": "Un mot sur la sécurité",
-  "privacy.security.body":
-    "Nous suivons des pratiques de sécurité de bon sens et les améliorons sans cesse, mais aucun service en ligne ne peut promettre une sécurité absolue. Nous ne ferons pas de promesses que nous ne pouvons pas tenir.",
   "common.cancel": "Annuler",
   "common.save": "Enregistrer",
   "common.continue": "Continuer",
@@ -985,7 +955,11 @@ export const fr: Dict = {
   // The prayer library's fourteen categories and the history timeline's themes, by
   // value, as the website's filters and cards and the apps' chips show them.
   "prayers.category.marian": "Mariale",
+  "prayers.category.christ": "Centrée sur le Christ",
   "prayers.category.angelic": "Angélique",
+  "prayers.category.sacramental": "Sacramentelle",
+  "prayers.category.seasonal": "Temps liturgiques",
+  "prayers.category.daily": "Quotidienne",
   "prayers.category.eucharistic": "Eucharistique",
   "prayers.category.trinitarian": "Trinitaire",
   "prayers.category.act": "Actes",
@@ -1034,7 +1008,7 @@ export const fr: Dict = {
   "history.noThemeInEra": "Aucun événement « {theme} » dans « {era} ».",
   "history.allOfEra": "Tous les événements de « {era} »",
   "listFilter.liturgy": "Filtrer la liturgie par type",
-  "listFilter.ourLady": "Filtrer vocables et apparitions",
+  "listFilter.ourLady": "Filtrer les titres et les apparitions",
   "listFilter.rites": "Filtrer les rites par famille",
   "listFilter.churchDocuments": "Filtrer les documents par catégorie",
   "listFilter.guides": "Filtrer les guides par type",

@@ -1,5 +1,6 @@
 import type { FactItem } from "@/components/ui/FactList";
 import { saintCardDetails } from "@/lib/content-shared/saints";
+import type { Translator } from "@/lib/i18n/translator";
 
 function clean(value: unknown): string {
   if (typeof value === "number") return String(value);
@@ -12,20 +13,21 @@ const LONGEST_REIGN_YEARS = 60;
 /**
  * A pope's reign as a reader expects it: "1978 – 2005", "c. 99 – c. 107", "336"
  * for one that began and ended in the same year, "Since 2025" for the living
- * pope. Null when the record gives no start.
+ * pope, in the reader's language when the page hands its translator. Null when the
+ * record gives no start.
  */
 export function popePontificate(
   payload: Record<string, unknown>,
   currentYear = new Date().getUTCFullYear(),
+  t?: Translator,
 ): string | null {
   const start = clean(payload.papacyStart);
   if (!start) return null;
   const end = clean(payload.papacyEnd);
   if (!end || end.toLowerCase() === "present") {
     const year = Number(start);
-    return Number.isFinite(year) && currentYear - year <= LONGEST_REIGN_YEARS
-      ? `Since ${start}`
-      : start;
+    if (!Number.isFinite(year) || currentYear - year > LONGEST_REIGN_YEARS) return start;
+    return t ? t("popes.since", { year: start }) : `Since ${start}`;
   }
   return start === end ? start : `${start} – ${end}`;
 }
@@ -42,13 +44,22 @@ export function popeBirthName(title: string, value: unknown): string | null {
   return new RegExp(`(?:^|\\s)${escaped}(?:\\s|$)`, "i").test(title) ? null : name;
 }
 
-/** A pope's facts: his reign, the name he was born with, and a saint pope's feast. */
-export function popeFactItems(title: string, payload: Record<string, unknown>): FactItem[] {
-  const pontificate = popePontificate(payload);
+/**
+ * A pope's facts: his reign, the name he was born with, and a saint pope's feast. With the
+ * page's translator the reign is in the reader's language: years, and at most "Since".
+ */
+export function popeFactItems(
+  title: string,
+  payload: Record<string, unknown>,
+  t?: Translator,
+): FactItem[] {
+  const pontificate = popePontificate(payload, undefined, t);
   const birthName = popeBirthName(title, payload.birthName);
   const { feast } = saintCardDetails(payload);
   const items: Array<FactItem | null> = [
-    pontificate ? { label: "Pontificate", value: pontificate } : null,
+    pontificate
+      ? { label: "Pontificate", value: pontificate, ...(t ? { valueLang: null } : {}) }
+      : null,
     birthName ? { label: "Birth name", value: birthName } : null,
     feast ? { label: "Feast day", value: feast } : null,
   ];

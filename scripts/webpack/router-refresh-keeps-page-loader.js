@@ -30,7 +30,7 @@ const READ = "cache.lazyData.then(async (param)=>{";
 const NOT_A_PAGE = /if \(typeof flightData === 'string'\) \{/g;
 
 const MARKED = "noAnswer: ";
-const LEFT_ALONE = `if (param.noAnswer) {
+const LEFT_ALONE = `if (param.noAnswer || param.serverFailed) {
             window.dispatchEvent(new Event("vf:refresh-lost"));
             return state;
         }
@@ -45,7 +45,7 @@ function refreshKeepsPage(source) {
       .replace(NO_ANSWER, `return {$1${MARKED}true,$1flightData: url.toString(),`)
       .replace(
         NO_PAGE,
-        `return Object.assign(doMpaNavigation(responseUrl.toString()), { ${MARKED}res.status >= 500 });`,
+        "return Object.assign(doMpaNavigation(responseUrl.toString()), { serverFailed: res.status >= 500 });",
       );
   }
   if (source.includes(READ) && once(source, NOT_A_PAGE)) {

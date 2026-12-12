@@ -21,7 +21,6 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: refreshMock }),
 }));
 
-import { JournalEditButton } from "@/app/profile/journal/JournalEditButton";
 import { JournalEditor } from "@/app/profile/journal/JournalEditor";
 import { forgetJournalDraft } from "@/app/profile/journal/journal-save";
 import { JOURNAL_BODY_MAX, JOURNAL_TITLE_MAX } from "@/app/profile/journal/limits";
@@ -31,7 +30,7 @@ const saveLabels = {
   titleTooLong: "Title is {count} of {max}.",
   bodyTooLong: "Entry is {count} of {max}.",
   signedOut: "Signed out. Your writing is still here.",
-  logInNewTab: "Log in (opens a new tab)",
+  logInNewTab: "Log in (opens in a new tab)",
   agreementNeeded: "Please accept the Agreement to keep using your account.",
   acceptNewTab: "Accept the Via Fidei Agreement (opens in a new tab)",
   rateLimited: "Too many saves. Your writing is still here.",
@@ -69,7 +68,7 @@ function answer(status: number) {
   fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ ok: status < 400 }), { status }));
 }
 
-const DRAFT_KEYS = ["new:u1", "new:u2", "entry:e1", "entry:e2"];
+const DRAFT_KEYS = ["new:u1", "new:u2"];
 
 /** Asks whether the browser's own "leave this page?" would come up now. */
 function browserWouldAsk(): boolean {
@@ -101,8 +100,9 @@ function typeInto(field: HTMLElement, value: string) {
 const sent = () =>
   fetchMock.mock.calls.map(([url, init]) => [url, init.method, JSON.parse(init.body)]);
 
-/** What most of these tests write. */
+/** What most of these tests write, and what is sent of it beside the form's id. */
 const WORDS = { title: "A title", body: "Some words." };
+const SENT = { ...WORDS, date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) };
 
 async function openWith(title: string, body: string) {
   const user = userEvent.setup();
@@ -128,13 +128,29 @@ describe("JournalEditor", () => {
     const user = await openWith("A title", "Some words.");
     await save(user);
     expect(sent()).toEqual([
-      ["/api/journal", "POST", { id: expect.stringMatching(CLIENT_ID), ...WORDS }],
+      ["/api/journal", "POST", { id: expect.stringMatching(CLIENT_ID), ...SENT }],
     ]);
     const newEntry = await screen.findByRole("button", { name: "New entry" });
     expect(newEntry).toHaveFocus();
     expect(screen.queryByLabelText("Body")).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Entry saved.");
     expect(refreshMock).toHaveBeenCalledTimes(1);
+  });
+
+  // The database keeps the moment in UTC, where an evening in the Americas is already the
+  // next day: the entry was listed under tomorrow.
+  it("sends the day it is where the reader is, not the day it is in UTC", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-13T03:30:00Z") });
+    const zone = process.env.TZ;
+    process.env.TZ = "America/New_York";
+    try {
+      answer(200);
+      await save(await openWith("A title", "Some words."));
+      expect(sent()[0]![2]).toMatchObject({ ...WORDS, date: "2026-12-12" });
+    } finally {
+      process.env.TZ = zone;
+      vi.useRealTimers();
+    }
   });
 
   it("keeps the status region in the page before anything is said in it", async () => {
@@ -293,7 +309,7 @@ describe("JournalEditor", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     const [first, second] = sent();
     expect(second).toEqual(first);
-    expect(second![2]).toEqual({ id: expect.stringMatching(CLIENT_ID), ...WORDS });
+    expect(second![2]).toEqual({ id: expect.stringMatching(CLIENT_ID), ...SENT });
   });
 
   it("gives other words, and the same words once saved, an id of their own", async () => {
@@ -318,7 +334,7 @@ describe("JournalEditor", () => {
     answer(401);
     const user = await openWith("A title", "Some words.");
     await save(user);
-    const link = await screen.findByRole("link", { name: "Log in (opens a new tab)" });
+    const link = await screen.findByRole("link", { name: "Log in (opens in a new tab)" });
     expect(link).toHaveAttribute("href", "/login?next=/profile/journal");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", expect.stringContaining("noopener"));
@@ -399,7 +415,7 @@ describe("JournalEditor", () => {
     typeInto(screen.getByLabelText("Title"), "A title");
     typeInto(screen.getByLabelText("Body"), "x".repeat(JOURNAL_BODY_MAX + 1));
     await save(user);
-    expect(screen.getByRole("alert")).toHaveTextContent("20.001 de 20.000.");
+    expect(screen.getByRole("alert")).toHaveTextContent("100.001 de 100.000.");
   });
 
   it("has no obvious accessibility violations with its messages showing", async () => {
@@ -410,7 +426,7 @@ describe("JournalEditor", () => {
     expect((await axe(container)).violations).toEqual([]);
     typeInto(screen.getByLabelText("Body"), "Some words.");
     await save(user);
-    await screen.findByRole("link", { name: "Log in (opens a new tab)" });
+    await screen.findByRole("link", { name: "Log in (opens in a new tab)" });
     expect((await axe(container)).violations).toEqual([]);
   });
 });
@@ -757,221 +773,5 @@ describe("a press on a link while writing", () => {
     const confirm = vi.spyOn(window, "confirm");
     fireEvent.click(screen.getByLabelText("Title"));
     expect(confirm).not.toHaveBeenCalled();
-  });
-});
-
-describe("JournalEditButton", () => {
-  const editLabels = {
-    edit: "Edit",
-    title: "Title",
-    body: "Body",
-    save: "Save",
-    cancel: "Cancel",
-    saved: "Entry saved.",
-    ...saveLabels,
-  };
-
-  async function openEdit() {
-    const user = userEvent.setup();
-    render(
-      <JournalEditButton
-        entryId="e1"
-        initialTitle="A title"
-        initialBody="Some words."
-        labels={editLabels}
-      />,
-    );
-    await user.click(screen.getByRole("button", { name: "Edit: A title" }));
-    return user;
-  }
-
-  it("saves with PATCH and goes back to the button", async () => {
-    answer(200);
-    const user = await openEdit();
-    await user.type(screen.getByLabelText("Body"), " More.");
-    await save(user);
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/journal/e1",
-      expect.objectContaining({
-        method: "PATCH",
-        body: JSON.stringify({ title: "A title", body: "Some words. More." }),
-      }),
-    );
-    expect(await screen.findByRole("button", { name: "Edit: A title" })).toHaveFocus();
-    expect(screen.getByRole("status")).toBeEmptyDOMElement();
-    expect(refreshMock).toHaveBeenCalledTimes(1);
-  });
-
-  describe("while a save is on its way", () => {
-    async function saveHeldBack() {
-      let finish: (res: Response) => void = () => {};
-      fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (finish = resolve)));
-      const user = await openEdit();
-      await user.type(screen.getByLabelText("Body"), " More.");
-      await save(user);
-      const region = screen.getByRole("status");
-      expect(region).toBeEmptyDOMElement();
-      return {
-        user,
-        region,
-        finish: () => act(async () => finish(new Response("{}", { status: 200 }))),
-      };
-    }
-
-    it("keeps what is written since, as words not yet saved, and says what was", async () => {
-      const { user, region, finish } = await saveHeldBack();
-      await user.type(screen.getByLabelText("Body"), " And more.");
-      await finish();
-      expect(screen.getByLabelText("Body")).toHaveValue("Some words. More. And more.");
-      expect(screen.getByLabelText("Body")).toHaveFocus();
-      expect(region).toHaveTextContent("Entry saved.");
-      expect(browserWouldAsk()).toBe(true);
-      answer(200);
-      await save(user);
-      expect(await screen.findByRole("button", { name: "Edit: A title" })).toHaveFocus();
-      // Said by the button itself this time, so no longer here.
-      expect(region).toBeEmptyDOMElement();
-      expect(sent()[1]).toEqual([
-        "/api/journal/e1",
-        "PATCH",
-        { title: "A title", body: "Some words. More. And more." },
-      ]);
-    });
-
-    it("leaves a reader who has gone on to something else there, and tells them", async () => {
-      const { user, region, finish } = await saveHeldBack();
-      const elsewhere = document.body.appendChild(document.createElement("input"));
-      await user.type(elsewhere, "Ign");
-      await finish();
-      expect(screen.getByRole("button", { name: "Edit: A title" })).toBeInTheDocument();
-      expect(elsewhere).toHaveFocus();
-      expect(region).toHaveTextContent("Entry saved.");
-      await user.click(screen.getByRole("button", { name: "Edit: A title" }));
-      expect(region).toBeEmptyDOMElement();
-    });
-  });
-
-  it("closes once an entry is saved whose line breaks a text field writes differently", async () => {
-    answer(200);
-    const user = userEvent.setup();
-    render(
-      <JournalEditButton
-        entryId="e1"
-        initialTitle="A title"
-        initialBody={"One.\r\nTwo."}
-        labels={editLabels}
-      />,
-    );
-    await user.click(screen.getByRole("button", { name: "Edit: A title" }));
-    await user.type(screen.getByLabelText("Title"), "!");
-    await save(user);
-    expect(await screen.findByRole("button", { name: "Edit: A title" })).toHaveFocus();
-  });
-
-  it("keeps an over-long body, says why, and takes focus there, sending nothing", async () => {
-    const user = await openEdit();
-    const body = "x".repeat(JOURNAL_BODY_MAX + 1);
-    fireEvent.change(screen.getByLabelText("Body"), { target: { value: body } });
-    await save(user);
-    const field = screen.getByLabelText("Body");
-    expect(field).toHaveValue(body);
-    expect(field).toHaveFocus();
-    expect(field).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByRole("alert")).toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
-    fireEvent.change(field, { target: { value: "Shorter." } });
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  });
-
-  it.each([
-    [500, labels.serverFailed],
-    [429, "Too many saves."],
-    [401, "Signed out."],
-  ])("keeps the words on a %i and says why", async (status, message) => {
-    answer(status);
-    const user = await openEdit();
-    await save(user);
-    expect(await screen.findByRole("alert")).toHaveTextContent(message);
-    expect(screen.getByLabelText("Body")).toHaveValue("Some words.");
-  });
-
-  it("keeps the words when the connection is lost, and says so", async () => {
-    fetchMock.mockRejectedValueOnce(new TypeError("Load failed"));
-    const user = await openEdit();
-    await save(user);
-    expect(await screen.findByRole("alert")).toHaveTextContent(labels.saveFailed);
-    expect(screen.getByLabelText("Body")).toHaveValue("Some words.");
-  });
-
-  it("asks before a reload throws away an unsaved change", async () => {
-    await openEdit();
-    expect(browserWouldAsk()).toBe(false);
-    fireEvent.change(screen.getByLabelText("Body"), { target: { value: "Changed." } });
-    expect(browserWouldAsk()).toBe(true);
-  });
-
-  it("asks nothing once a change has been taken back: the entry itself is safe", async () => {
-    await openEdit();
-    const body = screen.getByLabelText("Body");
-    fireEvent.change(body, { target: { value: "Changed." } });
-    fireEvent.change(body, { target: { value: "Some words." } });
-    expect(browserWouldAsk()).toBe(false);
-  });
-
-  it("asks before a link takes the reader away from a change", async () => {
-    await openEdit();
-    fireEvent.change(screen.getByLabelText("Body"), { target: { value: "Changed." } });
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
-    const link = document.createElement("a");
-    link.href = "/prayers";
-    document.body.appendChild(link);
-    expect(fireEvent.click(link)).toBe(false);
-    expect(confirm).toHaveBeenCalledWith(labels.leaveWarning);
-  });
-
-  it("gives a change back when the page returns, with focus on what says so", async () => {
-    await openEdit();
-    fireEvent.change(screen.getByLabelText("Body"), { target: { value: "Changed." } });
-    cleanup();
-    render(
-      <JournalEditButton
-        entryId="e1"
-        initialTitle="A title"
-        initialBody="Some words."
-        labels={editLabels}
-      />,
-    );
-    expect(await screen.findByLabelText("Body")).toHaveValue("Changed.");
-    await waitFor(() => expect(screen.getByText(labels.draftBack)).toHaveFocus());
-  });
-
-  it("forgets the change once saved or cancelled", async () => {
-    answer(200);
-    const user = await openEdit();
-    fireEvent.change(screen.getByLabelText("Body"), { target: { value: "Changed." } });
-    await save(user);
-    await screen.findByRole("button", { name: "Edit: A title" });
-    expect(browserWouldAsk()).toBe(false);
-
-    await user.click(screen.getByRole("button", { name: "Edit: A title" }));
-    fireEvent.change(screen.getByLabelText("Body"), { target: { value: "Changed again." } });
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(browserWouldAsk()).toBe(false);
-  });
-
-  it("keeps each entry's change to itself", async () => {
-    await openEdit();
-    fireEvent.change(screen.getByLabelText("Body"), { target: { value: "Changed." } });
-    cleanup();
-    render(
-      <JournalEditButton
-        entryId="e2"
-        initialTitle="Another"
-        initialBody="Other words."
-        labels={editLabels}
-      />,
-    );
-    expect(screen.getByRole("button", { name: "Edit: Another" })).toBeInTheDocument();
-    expect(screen.queryByLabelText("Body")).not.toBeInTheDocument();
   });
 });

@@ -6,6 +6,7 @@ import {
   useAgreementConsent,
   type AgreementConsentLabels,
 } from "@/components/legal/AgreementConsent";
+import { ArrivalNotice } from "@/components/ui/ArrivalNotice";
 import {
   ageBand,
   ageInYears,
@@ -27,8 +28,14 @@ import {
   SIGNUP_FORM_TRAP_FIELD,
   signupFormProof,
 } from "@/lib/auth/signup-guard-fields";
+import { visibleText } from "@/lib/content-shared/plain-text";
+import { allFit, useLimit } from "../profile/useLimit";
 
 const PASSWORD_MIN = PASSWORD_MIN_LENGTH;
+
+// The server's own limits (personName and the email in lib/auth/schemas).
+const NAME_MAX = 80;
+const EMAIL_MAX = 200;
 
 /** A little past the server's minimum, so the server's clock never sees a press as early. */
 const HOLD_UNTIL_MS = SIGNUP_FORM_MIN_FILL_MS + 500;
@@ -63,6 +70,10 @@ export type RegisterFormLabels = {
   leaveEmpty: string;
   /** Said where the browser runs no JavaScript, without which no account can be made. */
   needsScript: string;
+  /** Said under a name or an email that is too long. Contains {count} and {max}. */
+  tooLong: string;
+  /** The reader's language, for the numbers in it. */
+  locale: string;
   /** The month and year of birth, and the parent's box for ages 13 to 17. */
   birthDate: BirthDateLabels;
   /** The one control that agrees to the Terms & Conditions. */
@@ -130,8 +141,18 @@ export function RegisterForm({
   const [touched, setTouched] = useState(false);
   // The server sends an empty box back as errorField "agreement": the box says so.
   const consent = useAgreementConsent(errorField === "agreement");
-  const firstNameRef = useRef<HTMLInputElement>(null);
-  const emailRef = useRef<HTMLInputElement>(null);
+  // What is typed in the names and the email, kept only to say when it is too long.
+  const [typed, setTyped] = useState({
+    firstName: values?.firstName ?? "",
+    lastName: values?.lastName ?? "",
+    email: values?.email ?? "",
+  });
+  const firstNameLimit = useLimit<HTMLInputElement>(typed.firstName, NAME_MAX, labels);
+  const lastNameLimit = useLimit<HTMLInputElement>(typed.lastName, NAME_MAX, labels);
+  const emailLimit = useLimit<HTMLInputElement>(typed.email, EMAIL_MAX, labels);
+  const firstNameRef = firstNameLimit.ref;
+  const lastNameRef = lastNameLimit.ref;
+  const emailRef = emailLimit.ref;
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLInputElement>(null);
   // The month and year of birth: read only here and by the server's check, never kept.
@@ -171,10 +192,16 @@ export function RegisterForm({
   useEffect(() => {
     if (passwordRef.current?.value) setPassword(passwordRef.current.value);
     if (confirmRef.current?.value) setPasswordConfirm(confirmRef.current.value);
+    setTyped({
+      firstName: firstNameRef.current?.value ?? "",
+      lastName: lastNameRef.current?.value ?? "",
+      email: emailRef.current?.value ?? "",
+    });
     // The same for the month and year, whose answer decides whether the parent's box shows.
     const month = monthRef.current?.value ?? "";
     const year = yearRef.current?.value ?? "";
     if (month || year) setBirth({ month, year });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the refs never change
   }, []);
 
   // The parent's box appears only once the month and year say 13 to 17; a press that needs it
@@ -188,14 +215,15 @@ export function RegisterForm({
 
   // The server redirects back with the failure in the URL, so the message is on
   // the page from first paint and a live region stays silent. Focusing the field
-  // it belongs to makes a screen reader read the field with its error. The
+  // it belongs to makes a screen reader read the field with its error; a failure
+  // that belongs to no field is an ArrivalNotice, which takes the focus itself. The
   // browser's own scroll on focus centres the field, which at enlarged text put
   // the message above it off the screen, so the message and then the field are
   // each brought only as far as needed to be seen, below the sticky header. A
   // message too long to share the screen leaves the field in view, with the end of
   // the message directly above it.
   useEffect(() => {
-    if (!error) return;
+    if (!error || !errorField) return;
     if (errorField === "agreement") {
       consent.boxRef.current?.focus({ preventScroll: true });
       consent.boxRef.current?.scrollIntoView?.({ block: "nearest" });
@@ -210,9 +238,7 @@ export function RegisterForm({
             ? confirmRef.current
             : errorField === "birthDate"
               ? monthRef.current
-              : errorField === "parentConsent"
-                ? parentRef.current
-                : firstNameRef.current;
+              : parentRef.current;
     if (!field) return;
     field.focus({ preventScroll: true });
     document.getElementById(SERVER_ERROR_ID)?.scrollIntoView?.({ block: "nearest" });
@@ -270,6 +296,21 @@ export function RegisterForm({
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    // The browser has asked for a name left empty before this runs. One of spaces alone is
+    // as empty to the server, so the browser is made to ask for it in the same way.
+    const blank = [firstNameRef.current, lastNameRef.current].find(
+      (name) => name?.value && !visibleText(name.value),
+    );
+    if (blank) {
+      event.preventDefault();
+      blank.value = "";
+      blank.reportValidity();
+      return;
+    }
+    if (!allFit(firstNameLimit, lastNameLimit, emailLimit)) {
+      event.preventDefault();
+      return;
+    }
     setTouched(true);
     if (!isStrongPassword(password)) {
       event.preventDefault();
@@ -313,8 +354,8 @@ export function RegisterForm({
 
   // A failure that belongs to a field stands directly above that field, so the two
   // are read in order and fit on one screen together at any text size. One that
-  // belongs to no field heads the form.
-  const noticeAbove = (field: RegisterErrorField | undefined) =>
+  // belongs to no field stands above the form and is what the reader is taken to.
+  const noticeAbove = (field: RegisterErrorField) =>
     error && errorField === field ? (
       <p id={SERVER_ERROR_ID} role="alert" className="vf-notice vf-notice-error">
         {error}
@@ -335,264 +376,280 @@ export function RegisterForm({
       : null;
 
   return (
-    <form method="post" action="/api/auth/register" className="vf-form" onSubmit={handleSubmit}>
-      {/* Where to land after registering — set when an account-gated control
-          (e.g. Favorite on a parish) sent the visitor here. */}
-      {next ? <input type="hidden" name="next" value={next} /> : null}
-      {formToken ? <input type="hidden" name={SIGNUP_FORM_TOKEN_FIELD} value={formToken} /> : null}
-      {formToken && proof ? (
-        <input type="hidden" name={SIGNUP_FORM_PROOF_FIELD} value={proof} />
-      ) : null}
-      {/* Only a browser that runs no JavaScript shows this; every other reader never meets it. */}
-      <noscript>
-        <p className="vf-notice vf-notice-error">{labels.needsScript}</p>
-      </noscript>
-      {noticeAbove(undefined)}
-      <div className="vf-field-pair">
-        <div>
-          <label htmlFor="firstName" className="vf-label">
-            {labels.firstName}
-          </label>
-          <input
-            ref={firstNameRef}
-            id="firstName"
-            name="firstName"
-            type="text"
-            required
-            className="vf-input"
-            autoComplete="given-name"
-            autoCapitalize="words"
-            maxLength={80}
-            defaultValue={values?.firstName}
-          />
-        </div>
-        <div>
-          <label htmlFor="lastName" className="vf-label">
-            {labels.lastName}
-          </label>
-          <input
-            id="lastName"
-            name="lastName"
-            type="text"
-            required
-            className="vf-input"
-            autoComplete="family-name"
-            autoCapitalize="words"
-            maxLength={80}
-            defaultValue={values?.lastName}
-          />
-        </div>
-      </div>
-
-      {/* A box only a machine fills in: a post with anything in it makes no account. A
-          person never meets it. It is off the screen (not display:none, which such
-          machines know to pass over), inert and aria-hidden so neither the Tab key nor a
-          screen reader reaches it, and kept from browsers' and password managers'
-          autofill. It sits between the names and the email so that no password manager
-          takes it for the username before the password. Its label is seen only where the
-          page's styles never load. */}
-      <div className="vf-form-trap" aria-hidden="true" {...INERT}>
-        <label htmlFor={TRAP_ID}>{labels.leaveEmpty}</label>
-        <input
-          id={TRAP_ID}
-          name={SIGNUP_FORM_TRAP_FIELD}
-          type="text"
-          tabIndex={-1}
-          autoComplete="off"
-          data-1p-ignore=""
-          data-lpignore="true"
-          data-bwignore=""
-          data-form-type="other"
-          defaultValue=""
-        />
-      </div>
-
-      {noticeAbove("email")}
-      <div>
-        <label htmlFor="email" className="vf-label">
-          {labels.email}
-        </label>
-        <input
-          ref={emailRef}
-          id="email"
-          name="email"
-          type="email"
-          required
-          className="vf-input"
-          autoComplete="email"
-          autoCapitalize="none"
-          spellCheck={false}
-          maxLength={200}
-          defaultValue={values?.email}
-          {...serverInvalid("email")}
-        />
-      </div>
-
-      {noticeAbove("password")}
-      <div className="vf-field-split">
-        <label htmlFor="password" className="vf-label">
-          {labels.password}
-        </label>
-        <input
-          ref={passwordRef}
-          id="password"
-          name="password"
-          type={showPassword ? "text" : "password"}
-          required
-          minLength={PASSWORD_MIN}
-          aria-describedby={validation === "weak" ? "password-error" : undefined}
-          aria-invalid={validation === "weak"}
-          className="vf-input"
-          autoComplete="new-password"
-          onChange={(e) => setPassword(e.target.value)}
-          onBlur={() => setTouched(true)}
-          {...serverInvalid("password")}
-        />
-        <button
-          type="button"
-          onClick={() => setShowPassword((s) => !s)}
-          className="vf-field-toggle vf-link-action"
-        >
-          {showPassword ? labels.hide : labels.show}
-        </button>
-        {validation === "weak" ? (
-          <p id="password-error" role="alert" className="vf-field-error">
-            {labels.weakPassword}
-          </p>
+    <>
+      {error && !errorField ? <ArrivalNotice id={SERVER_ERROR_ID} text={error} failed /> : null}
+      <form method="post" action="/api/auth/register" className="vf-form" onSubmit={handleSubmit}>
+        {/* Where to land after registering — set when an account-gated control
+            (e.g. Favorite on a parish) sent the visitor here. */}
+        {next ? <input type="hidden" name="next" value={next} /> : null}
+        {formToken ? (
+          <input type="hidden" name={SIGNUP_FORM_TOKEN_FIELD} value={formToken} />
         ) : null}
-      </div>
-
-      {noticeAbove("passwordConfirm")}
-      <div>
-        <label htmlFor="passwordConfirm" className="vf-label">
-          {labels.passwordConfirm}
-        </label>
-        <input
-          ref={confirmRef}
-          id="passwordConfirm"
-          name="passwordConfirm"
-          type={showPassword ? "text" : "password"}
-          required
-          minLength={PASSWORD_MIN}
-          aria-describedby={validation === "mismatch" ? "passwordConfirm-error" : undefined}
-          aria-invalid={validation === "mismatch"}
-          className="vf-input"
-          autoComplete="new-password"
-          onChange={(e) => setPasswordConfirm(e.target.value)}
-          onBlur={() => setTouched(true)}
-          {...serverInvalid("passwordConfirm")}
-        />
-        {validation === "mismatch" ? (
-          <p id="passwordConfirm-error" role="alert" className="vf-field-error">
-            {labels.mismatch}
-          </p>
+        {formToken && proof ? (
+          <input type="hidden" name={SIGNUP_FORM_PROOF_FIELD} value={proof} />
         ) : null}
-      </div>
-
-      {/* The month and year of birth (Agreement section 4), asked plainly with no hint of
-          the limits, used for the check and never kept. After the passwords, so that no
-          password manager takes the year for the username. The page's own finding stands
-          above the group; the server's, when it sent the reader back, until then. */}
-      {birthProblem ? (
-        <p id={BIRTH_ERROR_ID} role="alert" className="vf-notice vf-notice-error">
-          {birthProblem === "too_young" ? labels.birthDate.tooYoung : labels.birthDate.invalid}
-        </p>
-      ) : (
-        noticeAbove("birthDate")
-      )}
-      <fieldset className="vf-birth-date">
-        <legend className="vf-label">{labels.birthDate.legend}</legend>
-        <p id={BIRTH_HINT_ID} className="vf-form-note">
-          {labels.birthDate.hint}
-        </p>
+        {/* Only a browser that runs no JavaScript shows this; every other reader never meets it. */}
+        <noscript>
+          <p className="vf-notice vf-notice-error">{labels.needsScript}</p>
+        </noscript>
         <div className="vf-field-pair">
           <div>
-            <label htmlFor={BIRTH_MONTH_FIELD} className="vf-label">
-              {labels.birthDate.month}
+            <label htmlFor="firstName" className="vf-label">
+              {labels.firstName}
             </label>
-            <select
-              ref={monthRef}
-              id={BIRTH_MONTH_FIELD}
-              name={BIRTH_MONTH_FIELD}
+            <input
+              ref={firstNameRef}
+              id="firstName"
+              name="firstName"
+              type="text"
               required
               className="vf-input"
-              autoComplete="bday-month"
-              defaultValue=""
-              onChange={onBirthChange}
-              aria-describedby={birthErrorId ? `${BIRTH_HINT_ID} ${birthErrorId}` : BIRTH_HINT_ID}
-              aria-invalid={birthErrorId ? true : undefined}
-            >
-              <option value="">{labels.birthDate.chooseMonth}</option>
-              {labels.birthDate.months.map((name, index) => (
-                <option key={name} value={String(index + 1)}>
-                  {name}
-                </option>
-              ))}
-            </select>
+              autoComplete="given-name"
+              autoCapitalize="words"
+              defaultValue={values?.firstName}
+              onChange={(e) => setTyped((was) => ({ ...was, firstName: e.target.value }))}
+              {...firstNameLimit.aria}
+            />
+            {firstNameLimit.problem}
           </div>
           <div>
-            <label htmlFor={BIRTH_YEAR_FIELD} className="vf-label">
-              {labels.birthDate.year}
+            <label htmlFor="lastName" className="vf-label">
+              {labels.lastName}
             </label>
             <input
-              ref={yearRef}
-              id={BIRTH_YEAR_FIELD}
-              name={BIRTH_YEAR_FIELD}
+              ref={lastNameRef}
+              id="lastName"
+              name="lastName"
               type="text"
-              inputMode="numeric"
               required
-              maxLength={4}
               className="vf-input"
-              autoComplete="bday-year"
-              onChange={onBirthChange}
-              aria-describedby={birthErrorId ?? undefined}
-              aria-invalid={birthErrorId ? true : undefined}
+              autoComplete="family-name"
+              autoCapitalize="words"
+              defaultValue={values?.lastName}
+              onChange={(e) => setTyped((was) => ({ ...was, lastName: e.target.value }))}
+              {...lastNameLimit.aria}
             />
+            {lastNameLimit.problem}
           </div>
         </div>
-      </fieldset>
 
-      {/* Always on the page, so a screen reader says the words the moment the box appears,
-          right after the year is typed; out of sight and out of the layout while empty. */}
-      <p role="status" className={askParent ? "vf-notice" : "sr-only"}>
-        {askParent ? labels.birthDate.parentNeeded : null}
-      </p>
-      {askParent ? (
-        <>
-          {parentMissing ? (
-            <p id={PARENT_ERROR_ID} role="alert" className="vf-notice vf-notice-error">
-              {labels.birthDate.parentMissing}
+        {/* A box only a machine fills in: a post with anything in it makes no account. A
+            person never meets it. It is off the screen (not display:none, which such
+            machines know to pass over), inert and aria-hidden so neither the Tab key nor a
+            screen reader reaches it, and kept from browsers' and password managers'
+            autofill. It sits between the names and the email so that no password manager
+            takes it for the username before the password. Its label is seen only where the
+            page's styles never load. */}
+        <div className="vf-form-trap" aria-hidden="true" {...INERT}>
+          <label htmlFor={TRAP_ID}>{labels.leaveEmpty}</label>
+          <input
+            id={TRAP_ID}
+            name={SIGNUP_FORM_TRAP_FIELD}
+            type="text"
+            tabIndex={-1}
+            autoComplete="off"
+            data-1p-ignore=""
+            data-lpignore="true"
+            data-bwignore=""
+            data-form-type="other"
+            defaultValue=""
+          />
+        </div>
+
+        {noticeAbove("email")}
+        <div>
+          <label htmlFor="email" className="vf-label">
+            {labels.email}
+          </label>
+          <input
+            ref={emailRef}
+            id="email"
+            name="email"
+            type="email"
+            required
+            className="vf-input"
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            defaultValue={values?.email}
+            onChange={(e) => setTyped((was) => ({ ...was, email: e.target.value }))}
+            {...(emailLimit.problem ? emailLimit.aria : serverInvalid("email"))}
+          />
+          {emailLimit.problem}
+        </div>
+
+        {noticeAbove("password")}
+        <div className="vf-field-split">
+          <label htmlFor="password" className="vf-label">
+            {labels.password}
+          </label>
+          <input
+            ref={passwordRef}
+            id="password"
+            name="password"
+            type={showPassword ? "text" : "password"}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            required
+            minLength={PASSWORD_MIN}
+            aria-describedby={validation === "weak" ? "password-error" : undefined}
+            aria-invalid={validation === "weak"}
+            className="vf-input"
+            autoComplete="new-password"
+            onChange={(e) => setPassword(e.target.value)}
+            onBlur={() => setTouched(true)}
+            {...serverInvalid("password")}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((s) => !s)}
+            className="vf-field-toggle vf-link-action"
+          >
+            {showPassword ? labels.hide : labels.show}
+          </button>
+          {validation === "weak" ? (
+            <p id="password-error" role="alert" className="vf-field-error">
+              {labels.weakPassword}
             </p>
-          ) : (
-            noticeAbove("parentConsent")
-          )}
-          <div className="vf-consent-box">
-            <input
-              ref={parentRef}
-              id={PARENT_CONSENT_FIELD}
-              name={PARENT_CONSENT_FIELD}
-              type="checkbox"
-              value="on"
-              onChange={() => parentMissing && setParentMissing(false)}
-              aria-describedby={parentErrorId ?? undefined}
-              aria-invalid={parentErrorId ? true : undefined}
-            />
-            <label htmlFor={PARENT_CONSENT_FIELD}>{labels.birthDate.parentConsent}</label>
+          ) : null}
+        </div>
+
+        {noticeAbove("passwordConfirm")}
+        <div>
+          <label htmlFor="passwordConfirm" className="vf-label">
+            {labels.passwordConfirm}
+          </label>
+          <input
+            ref={confirmRef}
+            id="passwordConfirm"
+            name="passwordConfirm"
+            type={showPassword ? "text" : "password"}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            required
+            minLength={PASSWORD_MIN}
+            aria-describedby={validation === "mismatch" ? "passwordConfirm-error" : undefined}
+            aria-invalid={validation === "mismatch"}
+            className="vf-input"
+            autoComplete="new-password"
+            onChange={(e) => setPasswordConfirm(e.target.value)}
+            onBlur={() => setTouched(true)}
+            {...serverInvalid("passwordConfirm")}
+          />
+          {validation === "mismatch" ? (
+            <p id="passwordConfirm-error" role="alert" className="vf-field-error">
+              {labels.mismatch}
+            </p>
+          ) : null}
+        </div>
+
+        {/* The month and year of birth (Agreement section 4), asked plainly with no hint of
+            the limits, used for the check and never kept. After the passwords, so that no
+            password manager takes the year for the username. The page's own finding stands
+            above the group; the server's, when it sent the reader back, until then. */}
+        {birthProblem ? (
+          <p id={BIRTH_ERROR_ID} role="alert" className="vf-notice vf-notice-error">
+            {birthProblem === "too_young" ? labels.birthDate.tooYoung : labels.birthDate.invalid}
+          </p>
+        ) : (
+          noticeAbove("birthDate")
+        )}
+        <fieldset className="vf-birth-date">
+          <legend className="vf-label">{labels.birthDate.legend}</legend>
+          <p id={BIRTH_HINT_ID} className="vf-form-note">
+            {labels.birthDate.hint}
+          </p>
+          <div className="vf-field-pair">
+            <div>
+              <label htmlFor={BIRTH_MONTH_FIELD} className="vf-label">
+                {labels.birthDate.month}
+              </label>
+              <select
+                ref={monthRef}
+                id={BIRTH_MONTH_FIELD}
+                name={BIRTH_MONTH_FIELD}
+                required
+                className="vf-input"
+                autoComplete="bday-month"
+                defaultValue=""
+                onChange={onBirthChange}
+                aria-describedby={birthErrorId ? `${BIRTH_HINT_ID} ${birthErrorId}` : BIRTH_HINT_ID}
+                aria-invalid={birthErrorId ? true : undefined}
+              >
+                <option value="">{labels.birthDate.chooseMonth}</option>
+                {labels.birthDate.months.map((name, index) => (
+                  <option key={name} value={String(index + 1)}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor={BIRTH_YEAR_FIELD} className="vf-label">
+                {labels.birthDate.year}
+              </label>
+              <input
+                ref={yearRef}
+                id={BIRTH_YEAR_FIELD}
+                name={BIRTH_YEAR_FIELD}
+                type="text"
+                inputMode="numeric"
+                required
+                maxLength={4}
+                className="vf-input"
+                autoComplete="bday-year"
+                onChange={onBirthChange}
+                aria-describedby={birthErrorId ?? undefined}
+                aria-invalid={birthErrorId ? true : undefined}
+              />
+            </div>
           </div>
-        </>
-      ) : null}
+        </fieldset>
 
-      <AgreementConsent
-        labels={labels.agreement}
-        version={agreement.version}
-        sha256={agreement.sha256}
-        consent={consent}
-        idPrefix="register-agreement"
-      />
+        {/* Always on the page, so a screen reader says the words the moment the box appears,
+            right after the year is typed; out of sight and out of the layout while empty. */}
+        <p role="status" className={askParent ? "vf-notice" : "sr-only"}>
+          {askParent ? labels.birthDate.parentNeeded : null}
+        </p>
+        {askParent ? (
+          <>
+            {parentMissing ? (
+              <p id={PARENT_ERROR_ID} role="alert" className="vf-notice vf-notice-error">
+                {labels.birthDate.parentMissing}
+              </p>
+            ) : (
+              noticeAbove("parentConsent")
+            )}
+            <div className="vf-consent-box">
+              <input
+                ref={parentRef}
+                id={PARENT_CONSENT_FIELD}
+                name={PARENT_CONSENT_FIELD}
+                type="checkbox"
+                value="on"
+                onChange={() => parentMissing && setParentMissing(false)}
+                aria-describedby={parentErrorId ?? undefined}
+                aria-invalid={parentErrorId ? true : undefined}
+              />
+              <label htmlFor={PARENT_CONSENT_FIELD}>{labels.birthDate.parentConsent}</label>
+            </div>
+          </>
+        ) : null}
 
-      <button type="submit" className="vf-btn vf-btn-primary vf-btn-block">
-        {labels.submit}
-      </button>
-    </form>
+        <AgreementConsent
+          labels={labels.agreement}
+          version={agreement.version}
+          sha256={agreement.sha256}
+          consent={consent}
+          idPrefix="register-agreement"
+        />
+
+        <button type="submit" className="vf-btn vf-btn-primary vf-btn-block">
+          {labels.submit}
+        </button>
+      </form>
+    </>
   );
 }

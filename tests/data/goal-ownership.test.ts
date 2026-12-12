@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { prismaMock, resetPrismaMock } from "../helpers/prisma-mock";
+import { prismaMock, resetPrismaMock, runMemberTransactions } from "../helpers/prisma-mock";
 
 vi.mock("@/lib/db", () => ({ prisma: prismaMock }));
 vi.mock("@/lib/db/client", () => ({ prisma: prismaMock }));
@@ -10,7 +10,6 @@ import {
   deleteChecklistItem,
   deleteGoal,
   getGoal,
-  reorderChecklist,
   restoreGoal,
   updateChecklistItem,
   updateGoal,
@@ -73,7 +72,6 @@ describe("goal ownership scoping", () => {
   it.each([
     ["archiveGoal", () => archiveGoal("user-A", "g1")],
     ["restoreGoal", () => restoreGoal("user-A", "g1")],
-    ["reorderChecklist", () => reorderChecklist("user-A", "g1", ["i2", "i1"])],
   ])("%s refuses to touch a goal that belongs to another user", async (_, change) => {
     prismaMock.goal.findUnique.mockResolvedValue({ id: "g1", userId: "user-B", checklist: [] });
     expect(await change()).toEqual({ ok: false, reason: "forbidden" });
@@ -121,7 +119,7 @@ describe("goal ownership scoping", () => {
     const goal = { id: "g1", userId: "user-A", checklist: [{ id: "i2", goalId: "g1" }] };
     prismaMock.goal.findUnique.mockResolvedValue(goal);
     prismaMock.goal.findFirst.mockResolvedValue(goal);
-    prismaMock.$transaction.mockImplementation((run: (tx: unknown) => unknown) => run(prismaMock));
+    runMemberTransactions();
     expect(await change()).toEqual({ ok: false, reason: "not_found" });
     expect(prismaMock.goalChecklistItem.update).not.toHaveBeenCalled();
     expect(prismaMock.goalChecklistItem.delete).not.toHaveBeenCalled();

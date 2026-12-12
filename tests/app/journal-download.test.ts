@@ -27,6 +27,7 @@ vi.mock("@/lib/i18n/server", async () => {
 
 import { GET } from "@/app/api/journal/[id]/download/route";
 import { renderJournalBody } from "@/app/api/journal/[id]/download/render-entry";
+import { JOURNAL_BODY_MAX } from "@/app/profile/journal/limits";
 
 const ENTRY = {
   id: "entry-123456",
@@ -36,9 +37,9 @@ const ENTRY = {
   createdAt: new Date("2026-11-07T12:00:00Z"),
 };
 
-async function download(): Promise<Response> {
-  const req = new Request("http://localhost/api/journal/entry-123456/download");
-  return GET(req as unknown as NextRequest, { params: Promise.resolve({ id: "entry-123456" }) });
+async function download(id = "entry-123456"): Promise<Response> {
+  const req = new Request(`http://localhost/api/journal/${encodeURIComponent(id)}/download`);
+  return GET(req as unknown as NextRequest, { params: Promise.resolve({ id }) });
 }
 
 beforeEach(() => {
@@ -103,6 +104,25 @@ describe("the print page", () => {
   it("serves only the reader's own entries", async () => {
     findUniqueMock.mockResolvedValue({ ...ENTRY, userId: "someone-else" });
     expect((await download()).status).toBe(404);
+  });
+
+  // It was the one English word "Not found", in a tab of its own, in every language.
+  it("says in the reader's language that an entry is gone, with a way back", async () => {
+    findUniqueMock.mockResolvedValue(null);
+    const res = await download();
+    expect(res.status).toBe(404);
+    expect(res.headers.get("cache-control")).toContain("no-store");
+    const html = await res.text();
+    expect(html).toContain('<html lang="es">');
+    expect(html).toContain("<title>Página no encontrada</title>");
+    expect(html).toContain('<a href="/profile/journal">Diario</a>');
+  });
+
+  it("finds nothing for an id the database would refuse to look up", async () => {
+    findUniqueMock.mockRejectedValue(new Error("invalid byte sequence: 0x00"));
+    for (const id of ["\0", "a\0b", "a b", "x".repeat(101)]) {
+      expect((await download(id)).status).toBe(404);
+    }
   });
 
   it("is dated by the entry's own date, as the journal list shows it", async () => {
@@ -238,6 +258,31 @@ describe("renderJournalBody", () => {
 
   it("leaves the empty pairs the toolbar can insert as typed", () => {
     expect(renderJournalBody("**** and __")).toBe("<p>**** and __</p>");
+  });
+
+  it("pairs the marks that close, and leaves the rest of them as typed", () => {
+    expect(renderJournalBody("**a** **b c** **d")).toBe(
+      "<p><strong>a</strong> <strong>b c</strong> **d</p>",
+    );
+    expect(renderJournalBody("_a_, _b_c_ and _d")).toBe("<p><em>a</em>, <em>b_c</em> and _d</p>");
+    expect(renderJournalBody("***a*** _**b**_")).toBe(
+      "<p><strong>*a</strong>* <em><strong>b</strong></em></p>",
+    );
+  });
+
+  // Where every open mark looked for its partner to the end of the line, each of these took
+  // seconds, and in them the website answered nobody.
+  it("reads the longest entry once, whatever is left open in it", () => {
+    const full = (unit: string) =>
+      unit.repeat(Math.ceil(JOURNAL_BODY_MAX / unit.length)).slice(0, JOURNAL_BODY_MAX);
+    const began = performance.now();
+    for (const text of [full("**a "), full(" _a")]) {
+      expect(renderJournalBody(text)).toBe(`<p>${text.trim()}</p>`);
+    }
+    const apart = " ".repeat(JOURNAL_BODY_MAX - 5);
+    expect(renderJournalBody(`##${apart}x\u2028y`)).toBe("<h2>x\u2028y</h2>");
+    expect(renderJournalBody(`1.${apart}x\u2028y`)).toContain('<li value="1">x\u2028y</li>');
+    expect(performance.now() - began).toBeLessThan(1_000);
   });
 
   it("escapes everything the reader typed, marks or no marks", () => {

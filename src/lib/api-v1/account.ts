@@ -13,6 +13,7 @@ import type { PublishedContent, User } from "@prisma/client";
 import { z } from "zod";
 
 import { prisma } from "@/lib/db";
+import { couldBeId } from "@/lib/db/row-id";
 import { getProfileForUser, updateProfile } from "@/lib/data/profile";
 import { parishDisplayName } from "@/lib/content-shared/parish";
 import { getWithdrawnParishId } from "@/lib/data/withdrawn-parish";
@@ -214,10 +215,14 @@ export async function applySettings(
   if (patch.myParish !== undefined) {
     if (patch.myParish === null) parish = null;
     else {
-      parish = await prisma.publishedContent.findFirst({
-        where: { id: patch.myParish.id, contentType: "PARISH", isPublished: true },
-        select: { id: true, slug: true },
-      });
+      const { id } = patch.myParish;
+      // The database refuses a NUL in an id, so such an id names no parish.
+      parish = couldBeId(id)
+        ? await prisma.publishedContent.findFirst({
+            where: { id, contentType: "PARISH", isPublished: true },
+            select: { id: true, slug: true },
+          })
+        : null;
       if (!parish) {
         throw new V1Error("unprocessable", "No published parish has this id.", {
           issues: [{ path: "myParish.id", message: "Not a published parish." }],

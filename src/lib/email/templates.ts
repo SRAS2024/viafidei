@@ -1,7 +1,14 @@
 import { formatEmailCode } from "@/lib/auth/email-code-format";
+import { fill } from "@/lib/i18n/fill";
+import { dateInWords, dayInWords } from "@/lib/i18n/months";
 
-import { copyrightNotice, translateEmail, type EmailLocale } from "./translations";
-import { escapeHtml, formatEmailDateTime, renderEmail, type EmailBlock } from "./layout";
+import {
+  copyrightNotice,
+  resolveEmailLocale,
+  translateEmail,
+  type EmailLocale,
+} from "./translations";
+import { escapeHtml, renderEmail, type EmailBlock } from "./layout";
 
 export { escapeHtml };
 
@@ -63,6 +70,19 @@ function renderAccountEmail(parts: AccountEmailParts): RenderedEmail {
   return { subject: parts.subject, htmlBody, textBody };
 }
 
+/**
+ * When a link and its code stop working, as the reader writes a day and a time: "January 1,
+ * 2099 at 12:00 AM UTC", "1er janvier 2099 à 00:00 UTC", "1 Ianuarii 2099, 00:00 UTC".
+ */
+function momentInWords(at: Date, emailLocale: EmailLocale): string {
+  const locale = resolveEmailLocale(emailLocale);
+  const text =
+    locale === "la"
+      ? `${dayInWords(at, locale, { timeZone: "UTC" })}, ${at.toISOString().slice(11, 16)}`
+      : dateInWords(at, locale, { dateStyle: "long", timeStyle: "short", timeZone: "UTC" });
+  return `${text} UTC`;
+}
+
 export type WelcomeEmailParams = {
   firstName: string;
   fullName: string;
@@ -91,7 +111,7 @@ export function renderWelcomeEmail(params: WelcomeEmailParams): RenderedEmail {
     heading: t.welcome_heading,
     paragraphs: [
       t.welcome_intro,
-      t.welcome_required.replace("{name}", params.fullName),
+      fill(t.welcome_required, { name: params.fullName }, params.locale),
       t.verify_select,
     ],
     // The CTA is the email-verification link: the part of onboarding that
@@ -100,7 +120,11 @@ export function renderWelcomeEmail(params: WelcomeEmailParams): RenderedEmail {
     cta: { label: t.verify_cta, url: params.verifyUrl },
     code: { label: t.code_lead, code: formatEmailCode(params.code) },
     fineprint: [
-      t.code_expires.replace("{expiresAt}", formatEmailDateTime(params.expiresAt, params.locale)),
+      fill(
+        t.code_expires,
+        { expiresAt: momentInWords(params.expiresAt, params.locale) },
+        params.locale,
+      ),
       t.welcome_fineprint,
     ],
     siteUrl: params.siteUrl,
@@ -126,7 +150,10 @@ export function renderPasswordResetEmail(params: PasswordResetParams): RenderedE
     // The 15-minute validity is in the body copy; the small print only says
     // what to do if the reader never asked for a reset.
     paragraphs: [t.reset_intro, t.reset_body],
-    cta: { label: t.reset_cta.replace("{name}", params.fullName), url: params.resetUrl },
+    cta: {
+      label: fill(t.reset_cta, { name: params.fullName }, params.locale),
+      url: params.resetUrl,
+    },
     fineprint: t.reset_fineprint,
     siteUrl: params.siteUrl,
   });
@@ -150,12 +177,13 @@ export function renderEmailVerificationEmail(params: EmailVerificationParams): R
     subject: t.verify_subject,
     preheader: t.verify_body,
     heading: t.verify_heading,
-    paragraphs: [t.verify_intro.replace("{name}", params.fullName), t.verify_select],
+    paragraphs: [fill(t.verify_intro, { name: params.fullName }, params.locale), t.verify_select],
     cta: { label: t.verify_cta, url: params.verifyUrl },
     code: { label: t.code_lead, code: formatEmailCode(params.code) },
-    fineprint: t.verify_fineprint.replace(
-      "{expiresAt}",
-      formatEmailDateTime(params.expiresAt, params.locale),
+    fineprint: fill(
+      t.verify_fineprint,
+      { expiresAt: momentInWords(params.expiresAt, params.locale) },
+      params.locale,
     ),
     siteUrl: params.siteUrl,
   });

@@ -50,8 +50,8 @@ beforeEach(() => {
 
 describe("listParishesNear with no radius", () => {
   it("drops the bounding box and keeps records at any distance", async () => {
-    queryRaw.mockResolvedValue([row({ distance_miles: 4_812 })]);
-    const items = await listParishesNear({
+    queryRaw.mockResolvedValue([row({ total: 1, distance_miles: 4_812 })]);
+    const { items } = await listParishesNear({
       latitude: 39.7392,
       longitude: -104.9903,
       radiusMiles: null,
@@ -76,7 +76,10 @@ describe("listParishesNear with no radius", () => {
   });
 
   it("still refuses an impossible coordinate without touching the database", async () => {
-    expect(await listParishesNear({ latitude: 91, longitude: 0, radiusMiles: null })).toEqual([]);
+    expect(await listParishesNear({ latitude: 91, longitude: 0, radiusMiles: null })).toEqual({
+      items: [],
+      total: 0,
+    });
     expect(queryRaw).not.toHaveBeenCalled();
   });
 
@@ -88,9 +91,12 @@ describe("listParishesNear with no radius", () => {
 });
 
 describe("the projected parish row", () => {
+  const nearest = async () =>
+    (await listParishesNear({ latitude: 41.88, longitude: -87.63 })).items[0]!;
+
   it("carries the street address and website the shared card renders", async () => {
     queryRaw.mockResolvedValue([row({ distance_miles: 0.2 })]);
-    const [item] = await listParishesNear({ latitude: 41.88, longitude: -87.63 });
+    const item = await nearest();
     expect(item).toMatchObject({
       address: "110 W Madison St",
       website: "https://example.org",
@@ -103,7 +109,7 @@ describe("the projected parish row", () => {
     queryRaw.mockResolvedValue([
       row({ verifiedFields: undefined, postalCode: "33216", countryCode: "US" }),
     ]);
-    const [item] = await listParishesNear({ latitude: 41.88, longitude: -87.63 });
+    const item = await nearest();
     expect(item).toMatchObject({
       address: null,
       postalCode: null,
@@ -120,7 +126,7 @@ describe("the projected parish row", () => {
 
   it("normalises a missing website to null rather than undefined", async () => {
     queryRaw.mockResolvedValue([row({ website: undefined, address: undefined })]);
-    const [item] = await listParishesNear({ latitude: 41.88, longitude: -87.63 });
+    const item = await nearest();
     expect(item.website).toBeNull();
     expect(item.address).toBeNull();
   });
@@ -129,7 +135,7 @@ describe("the projected parish row", () => {
     queryRaw.mockResolvedValue([
       row({ subtype: "minor-basilica", postalCode: "60602", countryCode: "US" }),
     ]);
-    const [item] = await listParishesNear({ latitude: 41.88, longitude: -87.63 });
+    const item = await nearest();
     expect(item).toMatchObject({
       designation: "minor-basilica",
       postalCode: "60602",
@@ -142,7 +148,7 @@ describe("the projected parish row", () => {
 
   it("reads a record with no postal code yet (most of them) as null", async () => {
     queryRaw.mockResolvedValue([row()]);
-    const [item] = await listParishesNear({ latitude: 41.88, longitude: -87.63 });
+    const item = await nearest();
     expect(item.postalCode).toBeNull();
     expect(item.countryCode).toBeNull();
   });

@@ -15,7 +15,7 @@ import { createTranslator } from "@/lib/i18n/translator";
 
 const locale = vi.hoisted(() => ({ current: "en" as "en" | "es" }));
 vi.mock("@/lib/i18n/server", () => ({
-  getTranslator: async () => ({ t: createTranslator(locale.current) }),
+  getTranslator: async () => ({ t: createTranslator(locale.current), locale: locale.current }),
 }));
 
 import ParishLoading from "@/app/parishes/[slug]/loading";
@@ -30,7 +30,7 @@ describe("/parishes loading", () => {
   it("opens with the page's own title, sentence and control row", async () => {
     render(await ParishesLoading());
     expect(screen.getByRole("heading", { level: 1, name: "Parishes" })).toBeInTheDocument();
-    expect(screen.getByText(/use your location to find the nearest/)).toBeInTheDocument();
+    expect(screen.getByText(/Use your location to find the nearest/)).toBeInTheDocument();
     expect(document.querySelector(".vf-locator .vf-list-controls")?.children).toHaveLength(2);
     expect(document.querySelector(".vf-locator-actions")?.children).toHaveLength(2);
   });
@@ -84,11 +84,15 @@ describe("/parishes loading", () => {
     expect(screen.getByTestId("tab-loading-cards").closest('[aria-hidden="true"]')).not.toBeNull();
   });
 
-  it("says so in the reader's language", async () => {
+  it("says so in the reader's language, and opens with its words", async () => {
     locale.current = "es";
     render(await ParishesLoading());
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent("Cargando el contenido publicado"),
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "Parroquias" })).toBeInTheDocument();
+    expect(document.querySelector(".vf-locator-line")).toHaveTextContent(
+      "100.000 parroquias en el directorio.",
     );
   });
 });

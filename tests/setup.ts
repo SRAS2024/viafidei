@@ -3,6 +3,8 @@
 // `npm test`. Individual tests still override env via vi.stubEnv when
 // needed.
 
+import { beforeEach } from "vitest";
+
 process.env.NODE_ENV = process.env.NODE_ENV || "test";
 
 // The suite's one time zone (vitest.config.ts), set again inside this worker: Node applies
@@ -28,3 +30,11 @@ process.env.INTELLIGENCE_BRAIN_ENABLED = process.env.INTELLIGENCE_BRAIN_ENABLED 
 // this var (with a mocked global.fetch) — see structured-sparql-fallback,
 // archive-fallback, dispatcher-real-pipeline.
 process.env.ADMIN_WORKER_SKIP_NETWORK = process.env.ADMIN_WORKER_SKIP_NETWORK ?? "1";
+
+// What a server keeps in its memory for the next visitor (src/lib/cache: the lists, the app
+// API's public answers) is not for the next test. Imported here at each test, so it is the one
+// the test itself uses.
+beforeEach(async () => {
+  const { memoClear } = await import("@/lib/cache/memo");
+  memoClear();
+});

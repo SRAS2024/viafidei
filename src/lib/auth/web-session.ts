@@ -1,6 +1,7 @@
 import type { User } from "@prisma/client";
 
 import { prisma } from "../db/client";
+import { accountGone } from "../db/member";
 import { deviceCredentialFingerprint } from "../security/hash";
 import { deviceLabelFor } from "./device-label";
 import { hashOpaqueToken, isOpaqueToken, issueOpaqueToken } from "./opaque-token";
@@ -41,18 +42,20 @@ export async function createWebSession(
 ): Promise<string> {
   const raw = issueOpaqueToken("webSession");
   const deviceCredentialHash = deviceCredentialFingerprint(client.deviceCredential);
-  await prisma.session.create({
-    data: {
-      userId,
-      tokenHash: hashOpaqueToken(raw),
-      expiresAt: new Date(now.getTime() + WEB_SESSION_TTL_MS),
-      lastSeenAt: now,
-      deviceLabel: deviceLabelFor(client.userAgent),
-      // So a ban of this device (the signed ban link) ends its sign-ins, and so the
-      // sign-in guard knows this browser has signed in to the account (login-guard.ts).
-      ...(deviceCredentialHash ? { deviceCredentialHash } : {}),
-    },
-  });
+  await prisma.session
+    .create({
+      data: {
+        userId,
+        tokenHash: hashOpaqueToken(raw),
+        expiresAt: new Date(now.getTime() + WEB_SESSION_TTL_MS),
+        lastSeenAt: now,
+        deviceLabel: deviceLabelFor(client.userAgent),
+        // So a ban of this device (the signed ban link) ends its sign-ins, and so the
+        // sign-in guard knows this browser has signed in to the account (login-guard.ts).
+        ...(deviceCredentialHash ? { deviceCredentialHash } : {}),
+      },
+    })
+    .catch(accountGone);
   return raw;
 }
 

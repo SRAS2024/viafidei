@@ -5,6 +5,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { LoginRequiredPopup } from "@/components/ui/LoginRequiredPopup";
 import { sendToAgreementIfRequired } from "@/lib/legal/agreement-client";
 
+import { isLoggedOut, LoggedOut } from "./logged-out";
 import { noteSaved, useSaved } from "./saved-here";
 
 // One segment per /api/saved/* route. Each must have a matching
@@ -44,6 +45,8 @@ type Props = {
     close?: string;
     failed?: string;
     removeFailed?: string;
+    signedOut?: string;
+    logInNewTab?: string;
   };
   className?: string;
 };
@@ -60,6 +63,9 @@ const DEFAULT_LABELS = {
   close: "Close",
   failed: "Could not save. Please try again.",
   removeFailed: "Could not remove. Please try again.",
+  signedOut:
+    "You have been logged out, so nothing was changed. Log in again in a new tab, then come back and try again.",
+  logInNewTab: "Log in (opens in a new tab)",
 };
 
 export function SaveButton({
@@ -73,7 +79,7 @@ export function SaveButton({
   const merged = { ...DEFAULT_LABELS, ...labels };
   const saved = useSaved(kind, entityId, initiallySaved, labels);
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<"failed" | "removeFailed" | "logged_out" | null>(null);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
   const [confirmingRemoval, setConfirmingRemoval] = useState(false);
 
@@ -87,10 +93,10 @@ export function SaveButton({
           body: JSON.stringify({ id: entityId }),
         });
         if (await sendToAgreementIfRequired(res)) return;
-        if (!res.ok) throw new Error("save failed");
+        if (!res.ok) return setError(isLoggedOut(res) ? "logged_out" : "failed");
         noteSaved(kind, entityId, true);
       } catch {
-        setError(merged.failed);
+        setError("failed");
       }
     });
   }
@@ -103,10 +109,10 @@ export function SaveButton({
         const res = await fetch(`/api/saved/${kind}?id=${encodeURIComponent(entityId)}`, {
           method: "DELETE",
         });
-        if (!res.ok) throw new Error("remove failed");
+        if (!res.ok) return setError(isLoggedOut(res) ? "logged_out" : "removeFailed");
         noteSaved(kind, entityId, false);
       } catch {
-        setError(merged.removeFailed);
+        setError("removeFailed");
       }
     });
   }
@@ -135,7 +141,7 @@ export function SaveButton({
       </button>
       {error ? (
         <p role="alert" className="vf-field-error">
-          {error}
+          {error === "logged_out" ? <LoggedOut labels={merged} /> : merged[error]}
         </p>
       ) : null}
       <LoginRequiredPopup

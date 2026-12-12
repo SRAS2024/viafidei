@@ -114,6 +114,16 @@ describe("CHURCH_HISTORY_EVENTS dataset", () => {
     }
   });
 
+  it("says nothing with a long dash, which a screen reader reads aloud or drops", () => {
+    for (const e of CHURCH_HISTORY_EVENTS) {
+      for (const text of [e.title, e.location ?? "", e.context, e.significance]) {
+        // Between two figures it is a range: "Acts 27\u201328", "1545\u20131563".
+        const sentence = text.replace(/(?<=\d)\u2013(?=\d)/gu, "");
+        expect(sentence, e.slug).not.toMatch(/[\u2012-\u2015]/u);
+      }
+    }
+  });
+
   it("cites one https page on an allowed host", () => {
     for (const e of CHURCH_HISTORY_EVENTS) {
       const url = new URL(e.citation);

@@ -2,8 +2,10 @@ import { type NextRequest } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
-import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { jsonError, jsonOk, readJsonBody, tooManyRequests } from "@/lib/http";
 import { goalRefused } from "@/lib/http/goal-routes";
+import { memberRoute } from "@/lib/http/member-route";
+import { calendarDateTime } from "@/lib/data/calendar-date";
 import { clientId, goalDescription, goalSteps, goalTitle, slugName } from "@/lib/data/goal-fields";
 import { createGoal, completeGoal, listGoals } from "@/lib/data/goals";
 import type { GoalStatus } from "@prisma/client";
@@ -15,7 +17,7 @@ const createSchema = z.object({
   id: clientId.optional(),
   title: goalTitle,
   description: goalDescription.optional(),
-  dueDate: z.string().datetime().nullish(),
+  dueDate: calendarDateTime.nullish(),
   templateSlug: slugName.nullish(),
   checklist: goalSteps.optional(),
   // "Already Completed" path: create the goal then immediately mark it done
@@ -35,14 +37,14 @@ export async function GET(req: NextRequest) {
   return jsonOk({ goals });
 }
 
-export async function POST(req: NextRequest) {
+export const POST = memberRoute(async (req: NextRequest) => {
   const user = await requireUser();
   if (!user) return jsonError("unauthorized");
 
   const limit = await rateLimit(`goals:${user.id}`, RATE_POLICIES.goalWrite, {
     userId: user.id,
   });
-  if (!limit.ok) return jsonError("rate_limited");
+  if (!limit.ok) return tooManyRequests(limit);
   const needsAgreement = await agreementWriteRefusal(req, user.id);
   if (needsAgreement) return needsAgreement;
 
@@ -56,7 +58,7 @@ export async function POST(req: NextRequest) {
     id: parsed.data.id,
     title: parsed.data.title,
     description: parsed.data.description ?? null,
-    dueDate: parsed.data.dueDate ? new Date(parsed.data.dueDate) : null,
+    dueDate: parsed.data.dueDate ?? null,
     templateSlug: parsed.data.templateSlug ?? null,
     checklist: parsed.data.checklist,
   });
@@ -71,4 +73,4 @@ export async function POST(req: NextRequest) {
   }
 
   return jsonOk({ goal: made.goal });
-}
+});

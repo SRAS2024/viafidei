@@ -19,6 +19,7 @@ import { GoalManager } from "@/app/profile/goals/GoalManager";
 import { goalJournalLabels, goalLabels } from "@/app/profile/goals/labels";
 import { forgetJournalDraft } from "@/app/profile/journal/journal-save";
 import { JOURNAL_BODY_MAX, JOURNAL_TITLE_MAX } from "@/app/profile/journal/limits";
+import { localIsoDate } from "@/components/ui/useLocalToday";
 import { CLIENT_ID } from "@/lib/content-shared/client-id";
 import { createTranslator } from "@/lib/i18n/translator";
 
@@ -27,7 +28,7 @@ const labels = {
   titleTooLong: "Title is {count} of {max}.",
   bodyTooLong: "Entry is {count} of {max}.",
   signedOut: "Signed out.",
-  logInNewTab: "Log in (opens a new tab)",
+  logInNewTab: "Log in (opens in a new tab)",
   agreementNeeded: "Please accept the Agreement to keep using your account.",
   acceptNewTab: "Accept the Via Fidei Agreement (opens in a new tab)",
   rateLimited: "Too many saves.",
@@ -113,7 +114,14 @@ describe("GoalJournalPanel", () => {
     await save(user);
     await screen.findByRole("heading", { name: "A title" });
     expect(sent()).toEqual([
-      { id: expect.stringMatching(CLIENT_ID), title: "A title", body: "Some words.", goalId: "g1" },
+      {
+        id: expect.stringMatching(CLIENT_ID),
+        title: "A title",
+        body: "Some words.",
+        goalId: "g1",
+        // The day it is where the reader is (tests/components/JournalEditor.test.tsx).
+        date: localIsoDate(),
+      },
     ]);
     expect(fetchMock.mock.calls[0]).toMatchObject(["/api/journal", { method: "POST" }]);
   });
@@ -275,20 +283,37 @@ describe("GoalJournalPanel, opening", () => {
     Array.from({ length: from - to + 1 }, (_, i) => entry(from - i));
 
   it("reads every one, however many requests that takes", async () => {
-    // One was written in an app between the first request and the second.
-    fetchMock.mockResolvedValueOnce(listed(...days(450, 251)));
-    fetchMock.mockResolvedValueOnce(listed(...days(251, 52)));
-    fetchMock.mockResolvedValueOnce(listed(...days(51, 1)));
+    const part = (nextSkip: number | null, entries: object[]) =>
+      new Response(JSON.stringify({ entries, nextSkip }), { status: 200 });
+    // One was written in an app between the first request and the second, and then come
+    // entries so long that an answer holds only a few of them.
+    fetchMock.mockResolvedValueOnce(part(200, days(450, 251)));
+    fetchMock.mockResolvedValueOnce(part(203, days(251, 249)));
+    fetchMock.mockResolvedValueOnce(part(null, days(248, 1)));
     render(panel(true));
     expect(await screen.findByText("Journal · 450")).toBeInTheDocument();
     expect(fetchMock.mock.calls.map(([url]) => url.split("&skip=")[1])).toEqual([
       "0",
       "200",
-      "400",
+      "203",
     ]);
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(
       days(450, 1).map((day) => day.title),
     );
+  });
+
+  // The version of the site before this one still answers while a new one is put up.
+  it.each([
+    ["does not say where the rest begin", undefined],
+    ["says it is where this part began", 0],
+  ])("asks once when the answer %s", async (_, nextSkip) => {
+    fetchMock.mockImplementation(async () => {
+      if (fetchMock.mock.calls.length > 5) throw new Error("asked for ever");
+      return Response.json({ entries: days(2, 1), nextSkip });
+    });
+    render(panel(true));
+    expect(await screen.findByText("Journal · 2")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("says there are none, or how many, only once it knows", async () => {
@@ -352,7 +377,7 @@ describe("GoalJournalPanel, at the limits", () => {
     expect(bodyField()).toHaveValue(body);
     expect(bodyField()).toHaveFocus();
     expect(bodyField()).toHaveAttribute("aria-invalid", "true");
-    expect(bodyField()).toHaveAccessibleDescription("Entry is 20,010 of 20,000.");
+    expect(bodyField()).toHaveAccessibleDescription("Entry is 100,010 of 100,000.");
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -389,7 +414,7 @@ describe("GoalJournalPanel, at the limits", () => {
     fireEvent.change(titleField(), { target: { value: "A title" } });
     fireEvent.change(bodyField(), { target: { value: "q".repeat(JOURNAL_BODY_MAX + 1) } });
     await save(user);
-    expect(screen.getByRole("alert")).toHaveTextContent("Entry is 20.001 of 20.000.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Entry is 100.001 of 100.000.");
   });
 
   it("has no obvious accessibility violations with its message showing", async () => {

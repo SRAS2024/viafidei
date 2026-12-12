@@ -141,7 +141,7 @@ describe("the locator's words", () => {
     expect(en["parishes.locate.steps.iosSafariSettings"]).toContain("Safari Websites");
     expect(en["parishes.locate.steps.iosSafariSettings"]).toContain("While Using the App");
     expect(en["parishes.locate.steps.iosSafariSite"]).toContain(
-      "aA in the address bar › Website Settings › Location",
+      "“aA” in the address bar › Website Settings › Location",
     );
     expect(en["parishes.locate.steps.androidSite"]).toContain("Permissions › Location");
     expect(en["parishes.locate.steps.macSafariSite"]).toContain(

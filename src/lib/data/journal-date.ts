@@ -13,8 +13,17 @@ export function journalDateOf(entry: JournalDated): string {
   return (entry.entryDate ?? entry.createdAt).toISOString().slice(0, 10);
 }
 
-/** Newest date first, then newest created first (a stable, total order). */
-export function compareJournalByDate(a: JournalDated, b: JournalDated): number {
-  const byDate = journalDateOf(b).localeCompare(journalDateOf(a));
-  return byDate !== 0 ? byDate : b.createdAt.getTime() - a.createdAt.getTime();
+/**
+ * Newest date first, then newest created first, then by id: two entries made in the same
+ * moment always come in the same order, so that no page repeats one and leaves out another.
+ */
+export function compareJournalByDate(
+  a: JournalDated & { id: string },
+  b: JournalDated & { id: string },
+): number {
+  return (
+    journalDateOf(b).localeCompare(journalDateOf(a)) ||
+    b.createdAt.getTime() - a.createdAt.getTime() ||
+    (a.id < b.id ? 1 : a.id > b.id ? -1 : 0)
+  );
 }

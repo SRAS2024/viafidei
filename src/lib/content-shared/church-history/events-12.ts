@@ -612,7 +612,7 @@ export const EVENTS_12: ChurchHistoryEvent[] = [
     context:
       "The Avignon-born Jesuit, who had learned Vietnamese in Cochinchina, lands with Pero Marques on the feast of St Joseph and reaches the capital Thăng Long in July.",
     significance:
-      "His preaching and his Vietnamese–Portuguese–Latin dictionary, printed at Rome in 1651, left a lasting mark on Christianity in Vietnam.",
+      "His preaching and his Vietnamese-Portuguese-Latin dictionary, printed at Rome in 1651, left a lasting mark on Christianity in Vietnam.",
     citation: `${W}Alexandre_de_Rhodes`,
   },
   {

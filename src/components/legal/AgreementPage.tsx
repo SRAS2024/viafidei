@@ -2,14 +2,16 @@ import Link from "next/link";
 
 import { AgreementBody } from "@/components/legal/AgreementBody";
 import { linkParts } from "@/lib/i18n/link-text";
-import { formatEffectiveDate } from "@/lib/legal/agreement";
+import { AGREEMENT_PATH, formatEffectiveDate } from "@/lib/legal/agreement";
+import type { EarlierVersion } from "@/lib/legal/earlier-versions";
 import type { AgreementDocument } from "@/lib/legal/markdown";
 
 /**
  * /terms, /privacy, /agreement and /agreement/{version}: the Agreement's own words, in the
  * reader's language when it has a translation (the English text governs, and the page
  * links to it), inside the page's chrome in the reader's language. /terms and /privacy
- * show some of its parts and name the other page under the title.
+ * show some of its parts and name the other page under the title. At the foot of the three
+ * that show the current text stand the versions it replaced.
  */
 export function AgreementPage({
   doc,
@@ -23,6 +25,7 @@ export function AgreementPage({
   lang = "en",
   path,
   hasTranslation = false,
+  earlier = [],
   t,
   locale,
 }: {
@@ -45,6 +48,8 @@ export function AgreementPage({
   path?: string;
   /** True when the reader's language has its own text of this version. */
   hasTranslation?: boolean;
+  /** The versions before this one, listed at the foot (earlierAgreementVersions). */
+  earlier?: readonly EarlierVersion[];
   /** The reader's translator and language (the page's chrome). */
   t: (key: string, vars?: Record<string, string | number>) => string;
   locale: string;
@@ -116,6 +121,28 @@ export function AgreementPage({
           chromeLang={chromeLang}
         />
       </div>
+      {earlier.length > 0 ? (
+        <section className="vf-detail-section" aria-labelledby="earlier-versions">
+          <h2 id="earlier-versions" className="vf-subhead">
+            {t("agreement.earlierHeading")}
+          </h2>
+          <ul role="list" className="vf-plain-list vf-reading">
+            {earlier.map((one) => (
+              <li key={one.version}>
+                <Link
+                  href={`${AGREEMENT_PATH}/${one.version}`}
+                  className="vf-link inline-block py-2"
+                >
+                  {t("agreement.version", {
+                    version: one.version,
+                    date: formatEffectiveDate(one.effectiveDate, locale),
+                  })}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </article>
   );
 }

@@ -4,8 +4,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
+import { HeaderNav } from "@/components/layout/HeaderNav";
 import { HeaderNavClient, type ClientNavEntry } from "@/components/layout/HeaderNavClient";
 import { NavSection } from "@/components/layout/NavSection";
+import { SUPPORTED_LOCALES } from "@/lib/i18n/locales";
+import { createTranslator } from "@/lib/i18n/translator";
 
 const nav = vi.hoisted(() => ({ path: "/" }));
 vi.mock("next/navigation", () => ({ usePathname: () => nav.path }));
@@ -17,6 +20,7 @@ const entries: ClientNavEntry[] = [
     href: "/saints",
     key: "nav.saints",
     label: "Saints",
+    menuLabel: "Saints submenu",
     items: [
       { href: "/our-lady", label: "Our Lady" },
       { href: "/popes", label: "Popes" },
@@ -27,6 +31,22 @@ const entries: ClientNavEntry[] = [
 afterEach(() => {
   cleanup();
   nav.path = "/";
+});
+
+// "Gebete submenu": the only English word left in the header, heard by screen readers alone.
+describe("the buttons that open the menus", () => {
+  it.each(SUPPORTED_LOCALES)(
+    "are named in the reader's language, after their tab: %s",
+    (locale) => {
+      const t = createTranslator(locale);
+      render(<HeaderNav t={t} />);
+      const names = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"));
+      const tabs = ["nav.prayers", "nav.saintsTab", "nav.sacraments", "nav.liturgy", "nav.history"];
+      expect(names).toEqual(tabs.map((key) => t("nav.submenu", { name: t(key) })));
+      tabs.forEach((key, i) => expect(names[i]).toContain(t(key)));
+      if (locale !== "en") expect(names.join()).not.toMatch(/ submenu\b/);
+    },
+  );
 });
 
 describe("HeaderNavClient (parent-link dropdowns)", () => {
@@ -249,6 +269,7 @@ describe("HeaderNavClient (parent-link dropdowns)", () => {
           href: "/prayers",
           key: "nav.prayers",
           label: "Prayers",
+          menuLabel: "Prayers submenu",
           items: [{ href: "/litanies", label: "Litanies" }],
         },
       ];

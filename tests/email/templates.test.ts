@@ -6,6 +6,7 @@ import {
   SITE_NAME,
   escapeHtml,
 } from "@/lib/email/templates";
+import { translateEmail } from "@/lib/email/translations";
 
 const FUTURE = new Date("2099-01-01T00:00:00Z");
 
@@ -99,7 +100,7 @@ describe("renderWelcomeEmail", () => {
       locale: "es",
     });
     expect(out.subject).not.toBe("Welcome!");
-    expect(out.htmlBody).toContain("Bienvenido a Via Fidei");
+    expect(out.htmlBody).toContain("Te damos la bienvenida a Via Fidei");
     expect(out.htmlBody).toContain("María Goretti");
     expect(out.htmlBody).not.toContain("Account creation successful");
   });
@@ -265,18 +266,76 @@ describe("account emails in every language", () => {
     }
   });
 
-  it("writes the verification expiry as a date in the reader's language", () => {
-    const out = renderEmailVerificationEmail({
-      firstName: "Pio",
-      fullName: "Pio Pietrelcina",
-      verifyUrl: "https://etviafidei.com/verify-email?token=a",
-      code: "042917",
-      expiresAt: new Date("2099-01-01T12:00:00Z"),
-      siteUrl: "https://etviafidei.com",
-      locale: "fr",
-    });
-    expect(out.textBody).toContain("1 janvier 2099");
-    expect(out.textBody).toContain("UTC");
+  it.each([
+    ["en", "2099-01-01T12:00:00Z", "expire on January 1, 2099 at 12:00"],
+    ["fr", "2099-01-01T12:00:00Z", "expirent le 1er janvier 2099 à 12:00"],
+    ["pt", "2099-01-01T12:00:00Z", "expiram em 1º de janeiro de 2099 às 12:00"],
+    ["la", "2099-01-01T12:00:00Z", "die 1 Ianuarii 2099, 12:00 UTC exspirant"],
+    // Italian joins its article to a day said with a vowel first.
+    ["it", "2099-01-08T12:00:00Z", "scadono l’8 gennaio 2099"],
+    ["it", "2099-01-11T12:00:00Z", "scadono l’11 gennaio 2099"],
+    ["it", "2099-01-01T12:00:00Z", "scadono il 1º gennaio 2099"],
+    ["it", "2099-01-18T12:00:00Z", "scadono il 18 gennaio 2099"],
+  ] as const)(
+    "writes when the link and the code stop working as a date in %s (%s)",
+    (locale, expiresAt, sentence) => {
+      const common = {
+        firstName: "Pio",
+        fullName: "Pio Pietrelcina",
+        verifyUrl: "https://etviafidei.com/verify-email?token=a",
+        code: "042917",
+        expiresAt: new Date(expiresAt),
+        siteUrl: "https://etviafidei.com",
+        locale,
+      };
+      for (const out of [renderEmailVerificationEmail(common), renderWelcomeEmail(common)]) {
+        // The engine writes the space before "PM" in its own way.
+        expect(out.textBody.replace(/\s/gu, " ")).toContain(sentence);
+        expect(out.textBody).toContain("UTC");
+      }
+    },
+  );
+
+  it("puts a member's name in exactly as they wrote it", () => {
+    const name = "Ana $& {name} $1";
+    for (const locale of LOCALES) {
+      const common = { firstName: "Ana", fullName: name, expiresAt: FUTURE, locale };
+      const siteUrl = "https://etviafidei.com";
+      const verify = { ...common, siteUrl, verifyUrl: `${siteUrl}/verify-email`, code: "042917" };
+      const bodies = [
+        renderWelcomeEmail(verify),
+        renderEmailVerificationEmail(verify),
+        renderPasswordResetEmail({ ...common, siteUrl, resetUrl: `${siteUrl}/reset-password` }),
+      ];
+      for (const out of bodies) expect(out.textBody, locale).toContain(name);
+    }
+  });
+
+  it("uses no long dash, names its button in quotation marks, and has one form of address", () => {
+    const QUOTES: Partial<Record<(typeof LOCALES)[number], [string, string]>> = {
+      es: ["«", "»"],
+      fr: ["«\u00a0", "\u00a0»"],
+      it: ["«", "»"],
+      la: ["«", "»"],
+      de: ["„", "“"],
+      pl: ["„", "”"],
+      ko: ["‘", "’"],
+    };
+    for (const locale of LOCALES) {
+      const words = translateEmail(locale);
+      for (const [key, text] of Object.entries(words)) {
+        expect(text, `${locale} ${key}`).not.toMatch(/[—–]/);
+      }
+      const [open, close] = QUOTES[locale] ?? ["“", "”"];
+      expect(words.verify_select, locale).toContain(`${open}${words.verify_cta}${close}`);
+    }
+    // The site says "Sie" to its German readers, and so do its emails.
+    const german = Object.values(translateEmail("de")).join("\n");
+    expect(german).not.toMatch(/\b(?:du|dir|dich|deine?[rmns]?|wähle|gib|setze|verwende)\b/iu);
+    // The welcome is said to everybody, not to a man.
+    expect(translateEmail("es").welcome_heading).toBe("Te damos la bienvenida a Via Fidei");
+    expect(translateEmail("it").welcome_heading).toBe("Ti diamo il benvenuto in Via Fidei");
+    expect(translateEmail("pt").welcome_heading).toBe("Boas-vindas ao Via Fidei");
   });
 });
 

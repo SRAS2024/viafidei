@@ -8,21 +8,18 @@
 
 import { randomBytes } from "node:crypto";
 
+import { Prisma } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createAppSession } from "@/lib/auth/app-session";
+import { JOURNAL_BODY_MAX } from "@/app/profile/journal/limits";
 import { makeClientId } from "@/lib/content-shared/client-id";
-import {
-  addChecklistItem,
-  completeGoal,
-  createGoal,
-  deleteGoal,
-  reorderChecklist,
-} from "@/lib/data/goals";
+import { addChecklistItem, completeGoal, createGoal, deleteGoal } from "@/lib/data/goals";
 import { createJournalEntry, listJournalEntries } from "@/lib/data/journal";
 import { deleteMilestone, listMilestones } from "@/lib/data/milestones";
 import { listCompletedGoalsForUser, listGoalsForUser } from "@/lib/data/profile";
 import { prisma } from "@/lib/db/client";
+import { AccountGoneError } from "@/lib/db/member";
 import { prepareAgreementAcceptance, recordAgreementAcceptance } from "@/lib/legal/acceptance";
 import { AGREEMENT_VERSION, englishAgreement } from "@/lib/legal/agreement";
 import { ask, type Answer } from "../helpers/goals-api";
@@ -75,11 +72,16 @@ async function newGoal({ token }: Member, body: object = {}) {
 }
 
 /**
- * Ask for several things at once, in a certain order: the goal is held until each request,
- * in its turn, is seen waiting in the database for something another one has. Chance seldom
- * finds the moment between two requests' first lock and their second; this always does.
+ * Ask for several things at once, in a certain order: the goal (or the journal entry) is held
+ * until each request, in its turn, is seen waiting in the database for something another one
+ * has. Chance seldom finds the moment between two requests' first lock and their second; this
+ * always does.
  */
-async function queuedOn<T>(goalId: string, requests: (() => Promise<T>)[]): Promise<T[]> {
+async function queuedOn<T>(
+  id: string,
+  requests: (() => Promise<T>)[],
+  table: "Goal" | "JournalEntry" = "Goal",
+): Promise<T[]> {
   const waiting = async () => {
     const [row] = await prisma.$queryRaw<{ n: number }[]>`
       SELECT count(*)::int AS n FROM pg_stat_activity
@@ -88,7 +90,7 @@ async function queuedOn<T>(goalId: string, requests: (() => Promise<T>)[]): Prom
   };
   const asked: Promise<T>[] = [];
   await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT 1 FROM "Goal" WHERE "id" = ${goalId} FOR UPDATE`;
+    await tx.$queryRaw`SELECT 1 FROM ${Prisma.raw(`"${table}"`)} WHERE "id" = ${id} FOR UPDATE`;
     for (const request of requests) {
       const before = asked.length;
       const answer = request();
@@ -103,6 +105,12 @@ async function queuedOn<T>(goalId: string, requests: (() => Promise<T>)[]): Prom
     }
   });
   return Promise.all(asked);
+}
+
+/** What a change says when the account was deleted before its turn came. Nothing else may fail. */
+function goneWithTheAccount(error: unknown) {
+  if (error instanceof AccountGoneError) return { ok: false, reason: "account_gone" };
+  throw error;
 }
 
 const times = <T>(n: number, make: () => Promise<T>) =>
@@ -332,7 +340,7 @@ describe("requests that cross", () => {
     });
   });
 
-  it("an account is deleted while its goal is finished and changed", async () => {
+  it("an account is deleted while its goal is finished, changed and deleted", async () => {
     await rounds(async (who, round) => {
       const { id: userId } = who;
       const goal = await newGoal(who, { checklist: [{ label: "Kneel" }] });
@@ -345,11 +353,16 @@ describe("requests that cross", () => {
       // In every order: the deletion of the account first, second, third and last.
       const order: (() => Promise<unknown>)[] = [...work];
       order.splice(round % 4, 0, erased);
-      const results = await queuedOn(goal.id, order);
-      // Nothing throws: each change was done in time, or found nothing left to change. The
-      // account goes whatever else is happening, and nothing of it is left.
+      const results = await queuedOn(
+        goal.id,
+        order.map((request) => () => request().catch(goneWithTheAccount)),
+      );
+      // Each change was done in time, or found nothing left to change. The account goes
+      // whatever else is happening, and nothing of it is left.
       for (const result of results as { ok?: boolean; reason?: string }[]) {
-        if (result.ok === false) expect(["not_found", "completed"]).toContain(result.reason);
+        if (result.ok === false) {
+          expect(["not_found", "completed", "account_gone"]).toContain(result.reason);
+        }
       }
       const where = { where: { userId } };
       expect(await prisma.user.count({ where: { id: userId } })).toBe(0);
@@ -357,21 +370,48 @@ describe("requests that cross", () => {
       expect(await prisma.milestone.count(where)).toBe(0);
     });
   });
+});
 
-  it("steps are put in another order while one is added", async () => {
-    await rounds(async (who) => {
-      const goal = await newGoal(who, {
-        checklist: [{ label: "a" }, { label: "b" }, { label: "c" }],
+describe("two changes made on the same version, at the same moment", () => {
+  const KINDS = [
+    { path: "goals", one: "goal", table: "Goal" },
+    { path: "journal", one: "entry", table: "JournalEntry" },
+  ] as const;
+
+  it.each(KINDS)("$path: the first is kept, and the second is told of it", async (kind) => {
+    const { path, one, table } = kind;
+    await rounds(async ({ token }) => {
+      const made = (await ask("POST", path, { token, body: { title: "T" } })).body[one];
+      const change = (title: string) => () =>
+        ask("PATCH", `${path}/${made.id}`, {
+          token,
+          body: { title, baseUpdatedAt: made.updatedAt },
+        });
+      const [phone, tablet] = await queuedOn(made.id, [change("Phone"), change("Tablet")], table);
+      expect([phone!.status, phone!.body[one].title]).toEqual([200, "Phone"]);
+      expect(tablet!.status).toBe(409);
+      expect(tablet!.body.error).toMatchObject({
+        code: "conflict",
+        reason: "changed_elsewhere",
+        [one]: phone!.body[one],
       });
-      const [a, b, c] = goal.checklist.map((s) => s.id);
-      const [ordered, added] = await Promise.all([
-        reorderChecklist(who.id, goal.id, [c!, a!, b!]),
-        addChecklistItem(who.id, goal.id, "d"),
-      ]);
-      expect([ordered.ok, added.ok]).toEqual([true, true]);
-      const kept = await steps(goal.id);
-      expect(kept.map((s) => s.label)).toEqual(["c", "a", "b", "d"]);
-      expect(kept.map((s) => s.sortOrder)).toEqual([0, 1, 2, 3]);
+      expect((await ask("GET", `${path}/${made.id}`, { token })).body).toEqual(phone!.body);
+    });
+  });
+
+  it.each(KINDS)("$path: the same words twice are one version, saved", async (kind) => {
+    const { path, one, table } = kind;
+    await rounds(async ({ token }) => {
+      const made = (await ask("POST", path, { token, body: { title: "T" } })).body[one];
+      const again = () =>
+        ask("PATCH", `${path}/${made.id}`, {
+          token,
+          body: { title: "New", baseUpdatedAt: made.updatedAt },
+        });
+      const [first, second] = await queuedOn(made.id, [again, again], table);
+      expect([first!.status, second!.status]).toEqual([200, 200]);
+      expect(first!.body[one].title).toBe("New");
+      expect(second!.body).toEqual(first!.body);
     });
   });
 });
@@ -392,7 +432,10 @@ describe("what is left, and in what order", () => {
     const done = await ask("POST", `goals/${goal.id}/complete`, { token });
     // The website's completed page shows the same goal, with its steps and its journal.
     const [record] = await listCompletedGoalsForUser(who.id);
-    expect(record).toMatchObject({ id: goal.id, journalEntries: [{ title: "On the way" }] });
+    expect(record).toMatchObject({
+      id: goal.id,
+      journal: { total: 1, nextSkip: null, entries: [{ title: "On the way" }] },
+    });
     expect(record!.dueDate).toEqual(new Date("2026-12-25T00:00:00.000Z"));
 
     expect((await ask("DELETE", `goals/${goal.id}`, { token })).status).toBe(204);
@@ -402,6 +445,45 @@ describe("what is left, and in what order", () => {
     const { items } = (await ask("GET", "journal", { token })).body;
     expect(items).toEqual([{ ...entry.body.entry, goalId: null }]);
     expect((await ask("GET", of, { token })).body.items).toEqual([]);
+  });
+
+  it("puts no more on the page of finished goals than one answer holds, and says where the rest is", async () => {
+    const who = await member();
+    const body = "기도".repeat(JOURNAL_BODY_MAX / 2);
+    const goals = [];
+    for (const title of ["First", "Second"]) {
+      const goal = await newGoal(who, { title });
+      for (let n = 1; n <= 3; n++) {
+        await createJournalEntry({ userId: who.id, goalId: goal.id, title: `${title} ${n}`, body });
+      }
+      expect((await ask("POST", `goals/${goal.id}/complete`, { token: who.token })).status).toBe(
+        200,
+      );
+      goals.push(goal);
+    }
+    // Somebody else's entry is on nobody's page but their own, whatever goal it names.
+    const other = await member();
+    await prisma.journalEntry.create({
+      data: { userId: other.id, goalId: goals[1]!.id, title: "Not hers", body: "Words" },
+    });
+
+    const shown = await listCompletedGoalsForUser(who.id);
+    const titles = (entries: { title: string }[]) => entries.map((entry) => entry.title);
+    // Three entries of 300 KB are the most that fit in an answer of 1 MB.
+    expect(
+      shown.map(({ journal }) => [journal.total, journal.nextSkip, titles(journal.entries)]),
+    ).toEqual([
+      [3, null, ["Second 3", "Second 2", "Second 1"]],
+      [3, 0, []],
+    ]);
+    expect(shown[0]!.journal.entries[0]!.body).toBe(body);
+    const rest = await listJournalEntries(who.id, {
+      goalId: shown[1]!.id,
+      sort: "newest",
+      skip: shown[1]!.journal.nextSkip!,
+    });
+    expect(titles(rest.entries)).toEqual(["First 3", "First 2", "First 1"]);
+    expect(rest.nextSkip).toBeNull();
   });
 
   it("never brings back a milestone the member removed, on either surface", async () => {
@@ -452,7 +534,7 @@ describe("what is left, and in what order", () => {
       // The lists of one goal's entries, and an entry the website's form sends with a goal.
       expect((await ask("GET", `journal?goalId=${id}`, { token })).body.items).toEqual([]);
       const goalId = decodeURIComponent(id);
-      expect(await listJournalEntries(who.id, { goalId })).toEqual([]);
+      expect(await listJournalEntries(who.id, { goalId })).toEqual({ entries: [], nextSkip: null });
       const entry = await createJournalEntry({ userId: who.id, title: "T", body: "", goalId });
       expect(entry.goalId).toBeNull();
       await prisma.journalEntry.delete({ where: { id: entry.id } });

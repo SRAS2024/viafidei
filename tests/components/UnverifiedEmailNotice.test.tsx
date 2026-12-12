@@ -24,6 +24,8 @@ const LABELS = {
   rateLimited: "Too many requests. Try again later.",
   deliveryFailed: "We could not send the verification email. Please contact support.",
   error: "Unexpected error.",
+  signedOut: "You have been logged out.",
+  logInNewTab: "Log in (opens in a new tab)",
 };
 
 const ORIGINAL_FETCH = globalThis.fetch;

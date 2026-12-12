@@ -220,6 +220,22 @@ describe("/search's exact matches", () => {
     expect(screen.getByText("2 results")).toBeInTheDocument();
   });
 
+  it("calls each Doctor by the word for a woman or a man", async () => {
+    reader.locale = "es";
+    const [exact] = exactThenKinds();
+    const rows = [
+      { slug: "doctor-catherine-of-siena", title: "Saint Catherine of Siena" },
+      { slug: "doctor-thomas-aquinas", title: "Saint Thomas Aquinas" },
+    ];
+    exact!.items = rows.map((row) => ({ ...exact!.items[1]!, id: row.slug, ...row }));
+    searchPublishedPage.mockResolvedValue(results({ groups: [exact!], pageCount: 1 }));
+    const { container } = await renderSearch({ q: "saint" });
+    expect([...container.querySelectorAll(".vf-result-kind")].map((p) => p.textContent)).toEqual([
+      "Doctora de la Iglesia",
+      "Doctor de la Iglesia",
+    ]);
+  });
+
   it("says one exact match as one", async () => {
     const [exact, rest] = exactThenKinds();
     searchPublishedPage.mockResolvedValue(

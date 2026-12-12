@@ -13,13 +13,19 @@ export function MassChoice({
   label,
   navLabel,
   options,
+  lang,
+  optionLang,
 }: {
   label: string;
   navLabel: string;
   options: ReadonlyArray<Pick<ReadingsMassOption, "label" | "href" | "isActive">>;
+  /** The language of the two labels, where the page around them is marked as English. */
+  lang?: string;
+  /** "en" on a page in another language: the Masses are named in English. */
+  optionLang?: "en";
 }) {
   return (
-    <nav aria-label={navLabel} className="vf-choice">
+    <nav aria-label={navLabel} lang={lang} className="vf-choice">
       <p className="vf-choice-label" aria-hidden="true">
         {label}
       </p>
@@ -29,6 +35,7 @@ export function MassChoice({
           <li key={option.href}>
             <Link
               href={option.href}
+              lang={optionLang}
               aria-current={option.isActive ? "true" : undefined}
               className={`vf-chip ${option.isActive ? "vf-filter-active" : ""}`.trim()}
             >

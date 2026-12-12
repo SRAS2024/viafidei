@@ -26,10 +26,13 @@ import { SIGNUP_FORM_MIN_FILL_MS, signupFormProof } from "./signup-guard-fields"
  *
  * Every refusal sends the reader back to the form with their names and address kept, asking
  * only for the password again, so even a person caught by one (say, a page left open for a
- * day) loses one step. Beyond these, each connection may make a few accounts a day and the
- * whole site a few dozen (RATE_POLICIES.registerDaily and registerSiteDaily), which bounds
- * the welcome emails a cleverer bot could cause. None of this stops a bot that drives a
- * real browser and waits; only these daily limits bound that.
+ * day) loses one step. Beyond these, each connection may make a few accounts a day with the
+ * form and the whole site a few dozen (RATE_POLICIES.registerDaily and registerSiteDaily),
+ * which bounds the welcome emails a cleverer bot could cause. None of this stops a bot that
+ * drives a real browser and waits; only these daily limits bound that.
+ *
+ * The apps' sign-up is not held by any of this: it has its own note and its own, wider
+ * limits (./app-registration.ts).
  */
 
 export const SIGNUP_FORM_MAX_AGE_MS = 24 * 60 * 60_000;
@@ -119,41 +122,18 @@ export type SignupCapCheck =
   | { ok: true }
   | { ok: false; reason: "ip_daily_cap" | "site_daily_cap" };
 
-/** Where a sign-up comes from: the website's form, or an app with its attestation verdict. */
-export type SignupChannel = "web" | "app" | "app-verified";
-
-const SIGNUP_CAPS = {
-  web: {
-    connection: ["register-day", RATE_POLICIES.registerDaily],
-    site: ["register-site-day", RATE_POLICIES.registerSiteDaily],
-  },
-  app: {
-    connection: ["app-register-day", RATE_POLICIES.appRegisterDaily],
-    site: ["app-register-site-day", RATE_POLICIES.appRegisterSiteDaily],
-  },
-  "app-verified": {
-    connection: ["app-verified-register-day", RATE_POLICIES.appRegisterVerifiedDaily],
-    site: ["app-verified-register-site-day", RATE_POLICIES.appRegisterVerifiedSiteDaily],
-  },
-} as const;
-
 /**
- * The day's allowance of new accounts, for this connection and then for the whole site.
- * Called just before an account is made, so only accounts that would be made count. Each
- * channel has its own allowance (RATE_POLICIES), so the apps can never use up the
- * website's day, and an app sign-up is held to the website's caps until its device's
- * attestation is verified.
+ * The day's allowance of new accounts made with the website's form, for this connection and
+ * then for the whole site. Called just before an account is made, so only accounts that
+ * would be made count. The apps' sign-ups have their own (./app-registration.ts), so
+ * neither can use up the other's day.
  */
-export async function takeSignupAllowance(
-  ip: string,
-  channel: SignupChannel = "web",
-): Promise<SignupCapCheck> {
-  const caps = SIGNUP_CAPS[channel];
-  const perConnection = await rateLimit(`${caps.connection[0]}:${ip}`, caps.connection[1], {
+export async function takeSignupAllowance(ip: string): Promise<SignupCapCheck> {
+  const connection = await rateLimit(`register-day:${ip}`, RATE_POLICIES.registerDaily, {
     ipAddress: ip,
   });
-  if (!perConnection.ok) return { ok: false, reason: "ip_daily_cap" };
-  const site = await rateLimit(caps.site[0], caps.site[1]);
+  if (!connection.ok) return { ok: false, reason: "ip_daily_cap" };
+  const site = await rateLimit("register-site-day", RATE_POLICIES.registerSiteDaily);
   if (!site.ok) return { ok: false, reason: "site_daily_cap" };
   return { ok: true };
 }

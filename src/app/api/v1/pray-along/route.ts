@@ -35,10 +35,12 @@ const QUERY = z
 /**
  * The pray-along playlist for the apps (docs/api-v1.md §4.11): language, voice and
  * speed as parameters, never cookies. With a member's bearer token, a voice or speed the
- * request leaves out is the member's saved one.
+ * request leaves out is the member's saved one. Without one it is the same for everybody who
+ * presses play on the same prayer together, so it is shared for less than the 2.5 seconds
+ * after which a player waiting for a clip asks again.
  */
 export const GET = v1Route(
-  { policy: "prayAlong", cache: "none" },
+  { policy: "prayAlong", cache: "none", sharedSeconds: 2 },
   async ({ url, locale, auth }) => {
     const query = parseWith(QUERY, queryObject(url));
     const saved =

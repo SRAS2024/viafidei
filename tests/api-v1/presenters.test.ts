@@ -171,6 +171,39 @@ describe("presentItem, per type", () => {
     ]);
   });
 
+  it("says the small line over a name in the reader's language, a woman Doctor in the feminine", async () => {
+    const doctor = (slug: string, title: string) =>
+      F.row("DOCTOR", slug, title, { ecclesialRole: "religious", background: "A Doctor." });
+    const saint = (slug: string, title: string, payload: Record<string, unknown>) =>
+      F.row("SAINT", slug, title, { biography: "A life.", ...payload });
+    const over = async (item: Parameters<typeof presentItem>[0], locale: "en" | "es" | "de") =>
+      (await presentItem(item, { locale, weekday: 0 })).body.eyebrow;
+
+    const teresa = doctor("doctor-teresa-of-avila", "Saint Teresa of Ávila");
+    expect(await over(teresa, "en")).toBe("Religious · Doctor of the Church");
+    expect(await over(teresa, "es")).toBe("Doctora de la Iglesia");
+    expect(await over(teresa, "de")).toBe("Kirchenlehrerin");
+    const john = doctor("doctor-john-of-the-cross", "Saint John of the Cross");
+    expect(await over(john, "es")).toBe("Doctor de la Iglesia");
+    expect(await over(john, "de")).toBe("Kirchenlehrer");
+
+    // The saint's own page says the same title, and was in English in every language.
+    const doctorOfTheChurch = { saintType: "doctor_of_the_church" };
+    const asSaint = saint("saint-teresa-of-avila", "Saint Teresa of Ávila", doctorOfTheChurch);
+    expect(await over(asSaint, "en")).toBe("Doctor of the Church");
+    expect(await over(asSaint, "es")).toBe("Doctora de la Iglesia");
+    const augustine = saint("saint-augustine", "Saint Augustine", doctorOfTheChurch);
+    expect(await over(augustine, "es")).toBe("Doctor de la Iglesia");
+    const venerable = saint("augustus-tolton", "Augustus Tolton", {
+      canonizationStatus: "venerable",
+    });
+    expect(await over(venerable, "es")).toBe("Venerable");
+    // Spanish cannot say "Blessed" of a person without knowing who it is: no word at all.
+    const blessed = saint("a-name", "A Name", { canonizationStatus: "beatified" });
+    expect(await over(blessed, "en")).toBe("Blessed");
+    expect(await over(blessed, "es")).toBeNull();
+  });
+
   it("sacrament: the Catechism's order, matter before form, no catechism references or key", async () => {
     const d = await presentItem(F.SACRAMENT, en);
     const sections = d.body.sections as Array<{

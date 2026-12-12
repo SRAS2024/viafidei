@@ -364,7 +364,7 @@ export const EVENTS_4: ChurchHistoryEvent[] = [
     context:
       "The state establishes a body to control the Church independently of Rome; an underground Church loyal to the pope persists.",
     significance:
-      "The division endures; a provisional Holy See–China agreement on bishops is signed in 2018.",
+      "The division endures; in 2018 the Holy See and China sign a provisional agreement on bishops.",
     citation: `${W}Chinese_Patriotic_Catholic_Association`,
   },
   {
@@ -428,7 +428,7 @@ export const EVENTS_4: ChurchHistoryEvent[] = [
     location: "Rome and Constantinople",
     context:
       "Paul VI and Patriarch Athenagoras I simultaneously remove from memory the mutual excommunications of 1054.",
-    significance: "A milestone of Catholic–Orthodox reconciliation.",
+    significance: "A milestone of Catholic-Orthodox reconciliation.",
     citation: `${W}Catholic–Orthodox_Joint_Declaration_of_1965`,
     links: { popes: ["pope-saint-paul-vi"] },
   },
@@ -502,7 +502,7 @@ export const EVENTS_4: ChurchHistoryEvent[] = [
     tags: ["papacy"],
     location: "Rome",
     context:
-      "In the year of three popes — Paul VI dies on 6 August and John Paul I reigns from 26 August to 28 September — Karol Wojtyła of Kraków is elected.",
+      "In the year of three popes (Paul VI dies on 6 August, and John Paul I reigns from 26 August to 28 September), Karol Wojtyła of Kraków is elected.",
     significance: "First non-Italian pope since 1523; a pontificate of twenty-six years.",
     citation: `${W}Pope_John_Paul_II`,
     links: {
@@ -520,7 +520,7 @@ export const EVENTS_4: ChurchHistoryEvent[] = [
     kind: "event",
     location: "Warsaw",
     context:
-      'In Victory Square the pope prays, "Let your Spirit descend and renew the face of the earth — the face of this land."',
+      'In Victory Square the pope prays, "Let your Spirit descend and renew the face of the earth, the face of this land."',
     significance: "A catalyst for Solidarity and the fall of communism in Eastern Europe.",
     citation: `${W}Pope_John_Paul_II's_visit_to_Poland_(1979)`,
     links: { popes: ["pope-saint-john-paul-ii"] },
@@ -718,7 +718,7 @@ export const EVENTS_4: ChurchHistoryEvent[] = [
     tags: ["papacy"],
     location: "Vatican",
     context:
-      "Announced on 11 February 2013, the resignation takes effect at 8 p.m. on 28 February — the first since 1415.",
+      "Announced on 11 February 2013, the resignation, the first since 1415, takes effect at 8 p.m. on 28 February.",
     significance: "Benedict lives on as pope emeritus.",
     citation: `${W}Resignation_of_Pope_Benedict_XVI`,
     links: { popes: ["pope-benedict-xvi"] },
@@ -734,7 +734,7 @@ export const EVENTS_4: ChurchHistoryEvent[] = [
     tags: ["papacy"],
     location: "Rome",
     context:
-      "Jorge Mario Bergoglio of Buenos Aires is elected — the first Jesuit and the first pope from the Americas.",
+      "Jorge Mario Bergoglio of Buenos Aires is elected, the first Jesuit and the first pope from the Americas.",
     significance: "Evangelii Gaudium, Laudato si', and the path of synodality.",
     citation: `${W}Pope_Francis`,
     links: { popes: ["pope-francis"] },
@@ -780,7 +780,7 @@ export const EVENTS_4: ChurchHistoryEvent[] = [
     kind: "event",
     location: "Havana",
     context: "The first meeting in history between a pope and a Patriarch of Moscow.",
-    significance: "A new chapter in Catholic–Russian Orthodox relations.",
+    significance: "A new chapter in relations between the Catholic and Russian Orthodox Churches.",
     citation: `${W}2016_meeting_of_Pope_Francis_and_Patriarch_Kirill`,
     links: { popes: ["pope-francis"] },
   },

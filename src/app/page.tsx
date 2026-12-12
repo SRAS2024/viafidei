@@ -13,7 +13,12 @@ import type { FeaturedPrayer } from "./_sections/HomeFeatured";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+/** "Via Fidei · The Way of Faith", in the reader's language. In Latin the two are the same words. */
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslator();
+  const words = new Set(["Via Fidei", t("brand.tagline")]);
+  return { title: { absolute: [...words].join(" · ") }, alternates: { canonical: "/" } };
+}
 
 /**
  * Read as the header reads it, so the two never disagree: a sign-in that a password reset

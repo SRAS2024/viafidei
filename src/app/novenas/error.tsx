@@ -6,5 +6,5 @@ export default function NovenasError(props: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  return <RouteError {...props} title="Novenas unavailable" />;
+  return <RouteError {...props} />;
 }

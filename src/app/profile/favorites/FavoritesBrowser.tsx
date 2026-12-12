@@ -15,9 +15,11 @@ import { ContentCard } from "@/components/ui/ContentCard";
 import { FilterChips } from "@/components/ui/FilterChips";
 import { ListControls } from "@/components/ui/ListSearch";
 import { PaginatedGrid } from "@/components/ui/PaginatedGrid";
+import { isLoggedOut, LoggedOut } from "@/components/profile/logged-out";
 import { noteSaved } from "@/components/profile/saved-here";
 import { fill } from "@/lib/i18n/fill";
 import { pluralCategory } from "@/lib/i18n/plural";
+import { colon } from "@/lib/i18n/typography";
 import { useDeleted } from "../useLastRead";
 
 export type FavoriteItem = {
@@ -30,6 +32,8 @@ export type FavoriteItem = {
   group?: string;
   slug: string;
   title: string;
+  /** The language of the title when it differs from the page's. */
+  lang?: string;
   href: string;
   typeLabel: string;
   savedAt: string;
@@ -56,15 +60,18 @@ const DEFAULT_LABELS = {
   remove: "Remove",
   cancel: "Cancel",
   removeTitle: "Remove saved item",
-  removeBody: 'Remove "{name}" from your saved items?',
+  removeBody: "Remove “{name}” from your saved items?",
   removeFailed: "Could not remove that favorite. Please try again.",
+  signedOut:
+    "You have been logged out, so nothing was changed. Log in again in a new tab, then come back and try again.",
+  logInNewTab: "Log in (opens in a new tab)",
   /** "{count} favorites", in each plural form the reader's language has. */
   counts: { one: "{count} favorite", other: "{count} favorites" } as Record<string, string>,
   locale: "en",
   /** Every type with a Favorite control is named, parishes and novenas included: left out,
       they would read as things that cannot be favorited. */
   empty:
-    "You have not favorited anything yet. Press Favorite on any prayer, saint, devotion, apparition, novena or parish to keep it here.",
+    "You have not favorited anything yet. Press “Favorite” on any prayer, saint, devotion, apparition, novena or parish to keep it here.",
   emptyFilter: "No favorites of this type.",
 };
 
@@ -131,7 +138,7 @@ export function FavoritesBrowser({
   }
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<FavoriteItem | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<"failed" | "logged_out" | null>(null);
   const [, startTransition] = useTransition();
   const frameRef = useRef<HTMLDivElement>(null);
   // Which card to land on once a removed one has gone from the page.
@@ -169,7 +176,7 @@ export function FavoritesBrowser({
 
   function remove(item: FavoriteItem) {
     setConfirming(null);
-    setFailed(false);
+    setFailed(null);
     setPendingId(item.id);
     const index = visible.findIndex((i) => i.id === item.id);
     startTransition(async () => {
@@ -184,10 +191,10 @@ export function FavoritesBrowser({
           noteSaved(item.kind, item.slug, false);
           refresh();
         } else {
-          setFailed(true);
+          setFailed(isLoggedOut(res) ? "logged_out" : "failed");
         }
       } catch {
-        setFailed(true);
+        setFailed("failed");
       } finally {
         setPendingId(null);
       }
@@ -221,7 +228,7 @@ export function FavoritesBrowser({
 
       {failed ? (
         <p role="alert" className="vf-notice vf-notice-error vf-column mb-4">
-          {labels.removeFailed}
+          {failed === "logged_out" ? <LoggedOut labels={labels} /> : labels.removeFailed}
         </p>
       ) : null}
 
@@ -237,6 +244,7 @@ export function FavoritesBrowser({
               key={item.id}
               href={item.href}
               title={item.title}
+              lang={item.lang}
               titleAs="h2"
               meta={[item.typeLabel]}
             >
@@ -248,7 +256,7 @@ export function FavoritesBrowser({
                   }}
                   aria-disabled={pendingId === item.id}
                   aria-busy={pendingId === item.id}
-                  aria-label={`${labels.remove}: ${item.title}`}
+                  aria-label={`${labels.remove}${colon(labels.locale)}${item.title}`}
                   className="vf-link-danger"
                 >
                   {labels.remove}

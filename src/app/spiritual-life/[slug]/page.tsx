@@ -13,9 +13,11 @@ import { translateFacts } from "@/lib/content-shared/detail-labels";
 import { formatDurationMinutes } from "@/lib/content-shared/field-presenters";
 import { getPublishedBySlug, buildPublishedMetadata } from "@/lib/data/published";
 import { loadPrayersForText } from "@/lib/data/prayer-sets";
+import { requestLocale } from "@/lib/i18n/request-locale";
 import { getTranslator } from "@/lib/i18n/server";
 import { displayItem } from "@/lib/translation/display";
 import { localizeItem, localizePrayers } from "@/lib/translation/localize";
+import { shownValueLang } from "@/lib/translation/shown-language";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +61,8 @@ export default async function SpiritualLifeDetailPage({ params }: Props) {
     const minutes = practice.payload.durationMinutes;
     const shown = displayItem(practice);
     const { tradition, frequency } = shown.payload;
+    const langOf = (key: "tradition" | "frequency") =>
+      shownValueLang(requestLocale(), shown.payload[key], practice.payload[key]);
     return (
       <PublishedDetail
         t={t}
@@ -76,11 +80,15 @@ export default async function SpiritualLifeDetailPage({ params }: Props) {
         showSubtitle={false}
         factItems={translateFacts(
           [
-            typeof tradition === "string" ? { label: "Tradition", value: tradition } : null,
+            typeof tradition === "string"
+              ? { label: "Tradition", value: tradition, valueLang: langOf("tradition") }
+              : null,
             typeof minutes === "number"
               ? { label: "Duration", value: formatDurationMinutes(minutes) }
               : null,
-            typeof frequency === "string" ? { label: "When", value: frequency } : null,
+            typeof frequency === "string"
+              ? { label: "When", value: frequency, valueLang: langOf("frequency") }
+              : null,
           ],
           t,
         )}

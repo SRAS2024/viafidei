@@ -15,6 +15,7 @@ import {
 import { idTaken } from "@/lib/api-v1/ids";
 import { JOURNAL_CREATE, presentJournalEntry, readJsonCapped } from "@/lib/api-v1/journal";
 import { takeOrRefuse } from "@/lib/api-v1/limits";
+import { JOURNAL_JSON_LIMIT_BYTES } from "@/app/profile/journal/limits";
 import { createJournalEntryOnce, listJournalEntriesByDate } from "@/lib/data/journal";
 
 export const dynamic = "force-dynamic";
@@ -29,24 +30,16 @@ const QUERY = z.object({
 /**
  * The member's journal entries, by date newest first (then newest created first): the date
  * they gave an entry, else the day it was made. The same entries as the website's journal;
- * with `goalId`, only the ones written with that goal of theirs.
+ * with `goalId`, only the ones written with that goal of theirs. A page ends early where its
+ * entries are very long, and `page.count` counts the pages as they are.
  */
 export const GET = v1Route({ policy: "apiRead", cache: "none" }, async (ctx) => {
   const { user } = requireAuth(ctx);
   const query = parseWith(QUERY, queryObject(ctx.url));
-  const { entries, total } = await listJournalEntriesByDate(user.id, {
-    take: query.pageSize,
-    skip: (query.page - 1) * query.pageSize,
-    goalId: query.goalId,
-  });
+  const { entries, total, pageCount } = await listJournalEntriesByDate(user.id, query);
   return ok({
     items: entries.map(presentJournalEntry),
-    page: {
-      number: query.page,
-      size: query.pageSize,
-      total,
-      count: Math.max(1, Math.ceil(total / query.pageSize)),
-    },
+    page: { number: query.page, size: query.pageSize, total, count: pageCount },
   });
 });
 
@@ -58,7 +51,7 @@ export const GET = v1Route({ policy: "apiRead", cache: "none" }, async (ctx) => 
 export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
   const { user } = await requireAgreedAuth(ctx);
   await takeOrRefuse(`journal:${user.id}`, "userWrite", { ip: ctx.ip, userId: user.id });
-  const input = await readJsonCapped(ctx, JOURNAL_CREATE);
+  const input = await readJsonCapped(ctx, JOURNAL_CREATE, JOURNAL_JSON_LIMIT_BYTES);
   const made = await createJournalEntryOnce(
     {
       userId: user.id,

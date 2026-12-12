@@ -3,7 +3,7 @@ import { writeAudit } from "@/lib/audit";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getClientIpOrNull, getUserAgent } from "@/lib/security/request";
 import { gateAdminApiCall } from "@/lib/security/admin-gate";
-import { jsonError, jsonOk } from "@/lib/http";
+import { jsonError, jsonOk, tooManyRequests } from "@/lib/http";
 import { deleteMediaAsset, getMediaAsset } from "@/lib/data/media";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -26,7 +26,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const { admin } = gate;
 
   const limit = await rateLimit(`admin-media:${admin.username}`, RATE_POLICIES.adminWrite);
-  if (!limit.ok) return jsonError("rate_limited");
+  if (!limit.ok) return tooManyRequests(limit);
 
   const result = await deleteMediaAsset(id);
   if (!result.ok) return jsonError("not_found");

@@ -211,10 +211,16 @@ describe("the acceptance page, after a material version", () => {
     expect(
       await sentTo(AgreementAcceptPage({ searchParams: Promise.resolve({ next: "/prayers" }) })),
     ).toBe("/prayers");
+    // And from there back here, and then to the very page they were on their way to.
     member.signedIn = false;
-    expect(
-      await sentTo(AgreementAcceptPage({ searchParams: Promise.resolve({ next: "/prayers" }) })),
-    ).toBe(`/login?next=${encodeURIComponent("/agreement/accept?next=/prayers")}`);
+    const next = "/search?q=rosary&type=prayer";
+    const login = new URL(
+      await sentTo(AgreementAcceptPage({ searchParams: Promise.resolve({ next }) })),
+      "http://localhost",
+    );
+    const here = new URL(login.searchParams.get("next")!, login);
+    expect([login.pathname, here.pathname]).toEqual(["/login", "/agreement/accept"]);
+    expect(here.searchParams.get("next")).toBe(next);
   });
 
   it("still opens, with the box, when the database cannot be read", async () => {

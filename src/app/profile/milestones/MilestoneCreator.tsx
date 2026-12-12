@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { visibleText } from "@/lib/content-shared/plain-text";
 import { fill } from "@/lib/i18n/fill";
+import { colon } from "@/lib/i18n/typography";
 import { GOAL_DESCRIPTION_MAX, GOAL_TITLE_MAX } from "../goals/limits";
 import type { Notice } from "../LandingNotice";
 import { ChangeAlert, sendChange, useAttemptId, type ChangeProblem } from "../member-change";
@@ -37,7 +39,7 @@ export function MilestoneCreator({
   const [customTitle, setCustomTitle] = useState("");
   const [customDesc, setCustomDesc] = useState("");
   /** What the form would send, and what it would send by the time an answer comes. */
-  const words = JSON.stringify([customTitle.trim(), customDesc.trim() || null]);
+  const words = JSON.stringify([visibleText(customTitle), visibleText(customDesc) || null]);
   const latestWords = useRef(words);
   latestWords.current = words;
   /** The slugs on their way: each chip waits only for its own. */
@@ -75,7 +77,8 @@ export function MilestoneCreator({
     // A conflict is this milestone, recorded already: by an earlier try whose answer was
     // lost, in the app or in another window.
     if (failure && failure !== "conflict") {
-      setProblem({ failure, message: labels.saveFailed });
+      // A chip is one press; a personal milestone's words stay in their form.
+      setProblem({ failure, message: labels.saveFailed, typed: tier === "PERSONAL" });
       return false;
     }
     router.refresh();
@@ -89,11 +92,11 @@ export function MilestoneCreator({
   }
 
   async function saveCustom() {
-    const title = customTitle.trim();
+    const title = visibleText(customTitle);
     if (!title || saving.size > 0) return;
     setProblem(null);
     if (!allFit(titleLimit, descLimit)) return;
-    const description = customDesc.trim() || null;
+    const description = visibleText(customDesc) || null;
     const id = attempt.idFor(words);
     if (!(await record({ slug: `personal-${id}`, title, description }))) return;
     attempt.done();
@@ -120,9 +123,10 @@ export function MilestoneCreator({
   );
 
   if (tier !== "PERSONAL") {
+    const sep = colon(labels.change.locale);
     return (
       <>
-        <div role="group" aria-label={`${labels.record}: ${heading}`} className="vf-chip-row">
+        <div role="group" aria-label={`${labels.record}${sep}${heading}`} className="vf-chip-row">
           {presets.map((preset) => {
             const recorded = existingSlugs.includes(preset.slug);
             const busy = saving.has(preset.slug);
@@ -133,7 +137,7 @@ export function MilestoneCreator({
                 type="button"
                 aria-disabled={recorded || busy}
                 aria-busy={busy}
-                aria-label={recorded ? `${preset.name}: ${labels.alreadyRecorded}` : undefined}
+                aria-label={recorded ? `${preset.name}${sep}${labels.alreadyRecorded}` : undefined}
                 onClick={() => {
                   if (!recorded && !busy) void recordPreset(preset);
                 }}
@@ -194,7 +198,7 @@ export function MilestoneCreator({
         <button
           type="submit"
           className="vf-btn vf-btn-primary"
-          disabled={!customTitle.trim()}
+          disabled={!visibleText(customTitle)}
           aria-disabled={saving.size > 0}
           aria-busy={saving.size > 0}
         >

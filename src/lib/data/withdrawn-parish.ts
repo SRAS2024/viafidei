@@ -4,6 +4,8 @@
  * Prisma model so this code does not depend on a regenerated client (the worktrees share
  * node_modules with the live worker; see the lane notes).
  */
+import type { Prisma } from "@prisma/client";
+
 import { prisma } from "@/lib/db";
 
 export async function getWithdrawnParishId(userId: string): Promise<string | null> {
@@ -13,6 +15,10 @@ export async function getWithdrawnParishId(userId: string): Promise<string | nul
   return rows[0]?.id ?? null;
 }
 
-export async function setWithdrawnParishId(userId: string, id: string | null): Promise<void> {
-  await prisma.$executeRaw`UPDATE "Profile" SET "withdrawnParishId" = ${id} WHERE "userId" = ${userId}`;
+export async function setWithdrawnParishId(
+  userId: string,
+  id: string | null,
+  db: Prisma.TransactionClient = prisma,
+): Promise<void> {
+  await db.$executeRaw`UPDATE "Profile" SET "withdrawnParishId" = ${id} WHERE "userId" = ${userId}`;
 }

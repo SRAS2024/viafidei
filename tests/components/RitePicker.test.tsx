@@ -12,6 +12,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const LOGGED_OUT = { signedOut: "Kept in this browser.", logInNewTab: "Log in" };
+
 /** Lets the gathered save go out and its answer come back. */
 async function settle() {
   await act(async () => {
@@ -37,6 +39,8 @@ describe("RitePicker", () => {
         ]}
         label="Rite"
         savedLabel="Saved"
+        failedLabel="Your choice could not be saved."
+        loggedOut={LOGGED_OUT}
       />,
     );
     const status = screen.getByRole("status");
@@ -79,6 +83,7 @@ describe("RitePicker", () => {
         label="Rite"
         savedLabel="Saved"
         failedLabel="Your choice could not be saved."
+        loggedOut={LOGGED_OUT}
       />,
     );
     const menu = screen.getByRole("combobox", { name: "Rite" });

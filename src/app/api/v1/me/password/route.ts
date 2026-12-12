@@ -10,16 +10,17 @@ export const runtime = "nodejs";
 /** Change the password; every other sign-in (apps and browsers) ends, this one stays. */
 export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
   const { user, session } = requireAuth(ctx);
-  await takeOrRefuse(`account-security:${user.id}`, "accountSecurity", {
-    ip: ctx.ip,
-    userId: user.id,
-  });
   const body = await readBody(ctx, PASSWORD_BODY);
   if (checkPasswordStrength(body.newPassword) !== null) {
     throw new V1Error("unprocessable", "The new password does not meet the rules.", {
       reason: "weak_password",
     });
   }
+  // Only a try of the current password is counted, not a new one the rules refuse.
+  await takeOrRefuse(`account-security:${user.id}`, "accountSecurity", {
+    ip: ctx.ip,
+    userId: user.id,
+  });
   const outcome = await changePassword({
     userId: user.id,
     currentPassword: body.currentPassword,

@@ -27,6 +27,7 @@ import { createTranslator } from "@/lib/i18n/translator";
 import { SUPPORTED_LOCALES } from "@/lib/i18n/locales";
 import { agreementStatusFor } from "@/lib/legal/acceptance";
 import {
+  agreementChanges,
   changesToAccept,
   changesToTell,
   termsChangesSince,
@@ -136,6 +137,44 @@ describe("termsChangesSince", () => {
   });
 });
 
+describe("agreementChanges, for the apps", () => {
+  it("gives every version so far, each with whether it asked everyone again", async () => {
+    const { changes, complete } = await agreementChanges("es");
+    expect(complete).toBe(true);
+    expect(changes).toEqual([
+      {
+        version: "2027-02-01",
+        effectiveDate: "2027-02-01",
+        material: false,
+        changeSummary: SMALL.summary.es,
+      },
+      {
+        version: "2026-12-12",
+        effectiveDate: "2026-12-12",
+        material: true,
+        changeSummary: ASKED.summary.es,
+      },
+      {
+        version: "2026-12-06",
+        effectiveDate: "2026-12-06",
+        material: false,
+        changeSummary: createTranslator("es")("terms.changed.2026-12-06"),
+      },
+      { version: "2026-12-04", effectiveDate: "2026-12-04", material: true, changeSummary: null },
+    ]);
+  });
+
+  it("says when the earlier versions could not be read", async () => {
+    day.broken = ["versions"];
+    const { changes, complete } = await agreementChanges("en");
+    expect(complete).toBe(false);
+    expect(changes.map((c) => c.version)).toEqual(["2027-02-01"]);
+    expect(logError).toHaveBeenCalledWith("legal.agreement.changes_unavailable", {
+      message: "versions unreadable",
+    });
+  });
+});
+
 describe("changesToAccept, for the acceptance page", () => {
   beforeEach(() => {
     day.versions = [FIRST, LABELS, ASKED];
@@ -155,6 +194,14 @@ describe("changesToAccept, for the acceptance page", () => {
     const { updated, changes } = await changesToAccept("new", "en");
     expect(updated).toBe(true);
     expect(changes.map((c) => c.version)).toEqual(["2026-12-12"]);
+  });
+
+  // They are asked to agree to what it changed as much as to the small correction after it.
+  it("goes on telling them of it when a small version has followed", async () => {
+    day.versions = [FIRST, LABELS, ASKED, SMALL];
+    const { updated, changes } = await changesToAccept("new", "es");
+    expect(updated).toBe(true);
+    expect(changes.map((c) => c.summary)).toEqual([SMALL.summary.es, ASKED.summary.es]);
   });
 
   it("only asks a member who never agreed when there is nothing to compare with", async () => {

@@ -426,7 +426,7 @@ export function buildHistoryView(timeline: HistoryTimeline, params: HistoryParam
 type Say = (key: string, values?: Record<string, string | number>) => string;
 
 /** A count written the reader's way ("1,528", "1528", "1.528"); English without a locale. */
-function countIn(locale: string | undefined, n: number): string {
+export function countIn(locale: string | undefined, n: number): string {
   if (!locale) return formatCount(n);
   try {
     return new Intl.NumberFormat(locale === "tl" ? "fil" : locale).format(n);
@@ -459,13 +459,23 @@ function countText({ total, rangeStart, rangeEnd }: HistoryView, t?: Say, locale
     : `Showing ${formatCount(shown)} of ${formatCount(total)} events`;
 }
 
-/** The count above the list, as a sighted reader sees it beside its era and filter. */
-export function historyStatusText(view: HistoryView): string {
+/**
+ * The count above the list, as a sighted reader sees it beside its era and filter, then the
+ * event that a year or a link opened. In the reader's language with the page's translator
+ * and locale, as the sentence for the ear is; in English without them.
+ */
+export function historyStatusText(view: HistoryView, t?: Say, locale?: string): string {
   const { target, year } = view;
-  const count = countText(view);
-  if (target && year !== null) return `${count}. At ${year}: ${target.title}.`;
-  if (target) return `${count}. Opened: ${target.title}.`;
-  return count;
+  const count = countText(view, t, locale);
+  if (!target) return count;
+  const { title } = target;
+  if (!t) return `${count}. ${year !== null ? `At ${year}` : "Opened"}: ${title}.`;
+  // The dictionaries' sentence about the event, with nothing after it.
+  const opened =
+    year !== null
+      ? t("history.status.at", { year, title, sentence: "" })
+      : t("history.status.opened", { title, sentence: "" });
+  return `${count}${locale === "zh" ? "。" : ". "}${opened.trim()}`;
 }
 
 /**

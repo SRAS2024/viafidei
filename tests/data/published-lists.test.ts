@@ -13,6 +13,7 @@ const findMany = vi.fn();
 const count = vi.fn();
 const groupBy = vi.fn();
 const queryRaw = vi.fn();
+const findFirst = vi.fn();
 
 vi.mock("@/lib/db/client", () => ({
   prisma: {
@@ -20,7 +21,7 @@ vi.mock("@/lib/db/client", () => ({
       findMany: (...args: unknown[]) => findMany(...args),
       count: (...args: unknown[]) => count(...args),
       groupBy: (...args: unknown[]) => groupBy(...args),
-      findFirst: vi.fn(),
+      findFirst: (...args: unknown[]) => findFirst(...args),
     },
     $queryRaw: (...args: unknown[]) => queryRaw(...args),
   },
@@ -29,6 +30,7 @@ vi.mock("@/lib/db/client", () => ({
 import { memoClear } from "@/lib/cache/memo";
 import {
   countPublishedBySubtype,
+  getPublishedBySlug,
   listFeaturedPrayers,
   listPublishedBySlugs,
   listPublishedPage,
@@ -87,7 +89,11 @@ describe("listPublishedPage", () => {
     findMany.mockResolvedValue([]);
     await listPublishedPage("SAINT", { order: "chronological" });
     const args = findMany.mock.calls[0][0] as { orderBy: unknown[] };
-    expect(args.orderBy).toEqual([{ sortYear: { sort: "asc", nulls: "last" } }, { title: "asc" }]);
+    expect(args.orderBy).toEqual([
+      { sortYear: { sort: "asc", nulls: "last" } },
+      { title: "asc" },
+      { id: "asc" },
+    ]);
   });
 
   it("orders by the indexed feast columns for the feast order", async () => {
@@ -95,8 +101,22 @@ describe("listPublishedPage", () => {
     findMany.mockResolvedValue([]);
     await listPublishedPage("SAINT", { order: "feast" });
     const args = findMany.mock.calls[0][0] as { orderBy: Array<Record<string, unknown>> };
-    expect(Object.keys(args.orderBy[0])).toEqual(["feastMonth"]);
-    expect(Object.keys(args.orderBy[1])).toEqual(["feastDayOfMonth"]);
+    expect(args.orderBy.flatMap((by) => Object.keys(by))).toEqual([
+      "feastMonth",
+      "feastDayOfMonth",
+      "title",
+      "id",
+    ]);
+  });
+
+  it("settles entries of one name by their id, so no page repeats one and drops another", async () => {
+    count.mockResolvedValue(0);
+    findMany.mockResolvedValue([]);
+    await listPublishedPage("PRAYER", { page: 2 });
+    expect((findMany.mock.calls[0][0] as { orderBy: unknown }).orderBy).toEqual([
+      { title: "asc" },
+      { id: "asc" },
+    ]);
   });
 
   it("filters on the indexed subtype column, one value or several", async () => {
@@ -278,5 +298,27 @@ describe("listPublishedBySlugs", () => {
     expect(findMany).toHaveBeenCalledTimes(1);
     expect(await listPublishedBySlugs("PRAYER", [])).toEqual([]);
     expect(findMany).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the line kept with an entry", () => {
+  it("is read without the half of a bracket it was derived with", async () => {
+    const cut = "Religious, patron of Chastity (warfare against the flesh · Feast April 1";
+    const whole = "Bishop, patron of Naples (co-patron) · Feast January 1";
+    findMany.mockResolvedValue([
+      saintRow({ id: "a", subtitle: cut }),
+      saintRow({ id: "b", subtitle: whole }),
+    ]);
+    count.mockResolvedValue(2);
+    const page = await listPublishedPage("SAINT", { page: 1 });
+    expect(page.items.map((item) => item.subtitle)).toEqual([
+      "Religious, patron of Chastity · Feast April 1",
+      whole,
+    ]);
+
+    findFirst.mockResolvedValue(saintRow({ subtitle: cut }));
+    expect((await getPublishedBySlug("SAINT", "mary-of-egypt"))!.subtitle).toBe(
+      "Religious, patron of Chastity · Feast April 1",
+    );
   });
 });

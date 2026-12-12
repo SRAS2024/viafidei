@@ -15,6 +15,7 @@ vi.mock("@/lib/give/intent", async (importOriginal) => ({
 }));
 
 const { POST: intent } = await import("@/app/api/give/intent/route");
+const { POST: confirm } = await import("@/app/api/give/confirm/route");
 const { GET: list } = await import("@/app/api/averentium/donations/route");
 const { POST: refund } = await import("@/app/api/averentium/donations/[id]/refund/route");
 const { consoleSignature } = await import("@/lib/give/console-auth");
@@ -105,6 +106,43 @@ describe("POST /api/give/intent", () => {
       paymentMethodId: "pm_abcdefgh12",
       locale: "en",
     });
+  });
+});
+
+describe("a gift that comes too soon after others", () => {
+  const good = () => {
+    const token = issueGiveFormToken(Date.now() - 10_000);
+    return post("/api/give/intent", {
+      giftCents: 1000,
+      coverFee: true,
+      paymentMethod: "pm_abcdefgh12",
+      formToken: token,
+      formProof: giveFormProof(token),
+      website: "",
+    });
+  };
+
+  it("is told when to come back, the same whichever limit it met", async () => {
+    startGift.mockReset();
+    for (const reason of ["source_hour", "source_day", "small_burst"]) {
+      startGift.mockResolvedValueOnce({ outcome: "rate", reason });
+      const res = await intent(good());
+      expect(res.status).toBe(429);
+      expect(res.headers.get("retry-after")).toBe("3600");
+      expect(JSON.stringify(await res.json())).not.toContain(reason);
+    }
+    startGift.mockResolvedValueOnce({ outcome: "declined" });
+    expect((await intent(good())).headers.get("retry-after")).toBeNull();
+  });
+
+  it("is told so too when a bank's check is confirmed over and over", async () => {
+    let res = await confirm(post("/api/give/confirm", { donationId: "none" }));
+    for (let i = 0; i < 25 && res.status !== 429; i += 1) {
+      res = await confirm(post("/api/give/confirm", { donationId: "none" }));
+    }
+    expect(res.status).toBe(429);
+    expect(Number(res.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
+    expect(Number(res.headers.get("retry-after"))).toBeLessThanOrEqual(60);
   });
 });
 

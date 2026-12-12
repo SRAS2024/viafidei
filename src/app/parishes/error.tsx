@@ -6,5 +6,5 @@ export default function ParishesError(props: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  return <RouteError {...props} title="Parishes unavailable" />;
+  return <RouteError {...props} />;
 }

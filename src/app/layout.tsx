@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { fontVariables } from "./_fonts";
 import "./globals.css";
 import { Header, Footer } from "@/components/layout";
+import { ErrorPageLabelsProvider } from "@/components/layout/ErrorPageLabels";
 import { NavigationPendingStatus } from "@/components/layout/NavigationPendingStatus";
 import { SkipLink } from "@/components/layout/SkipLink";
 import { TitleKeeper } from "@/components/layout/TitleKeeper";
@@ -24,10 +25,10 @@ export const metadata: Metadata = {
     template: "%s · Via Fidei",
   },
   description:
-    "A Catholic platform — prayers, saints, sacramental guidance, liturgy, and parish discovery — presented with reverence and clarity.",
+    "A Catholic platform of prayers, saints, sacramental guidance, liturgy, and parish discovery, presented with reverence and clarity.",
   openGraph: {
     title: "Via Fidei",
-    description: "A Catholic companion — prayers, saints, liturgy, and parish discovery.",
+    description: "A Catholic companion: prayers, saints, liturgy, and parish discovery.",
     url: appConfig.canonicalUrl,
     siteName: "Via Fidei",
     type: "website",
@@ -46,7 +47,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Via Fidei",
-    description: "A Catholic companion — prayers, saints, liturgy, and parish discovery.",
+    description: "A Catholic companion: prayers, saints, liturgy, and parish discovery.",
     images: ["/api/og?title=Via+Fidei&type=The+Way+of+Faith"],
   },
   // The crucifix logo is the universal favicon EVERYWHERE — browser tab + address
@@ -174,7 +175,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     locale,
                   }}
                 >
-                  {children}
+                  <ErrorPageLabelsProvider
+                    labels={{
+                      title: t("errorPage.title"),
+                      body: t("errorPage.body"),
+                      tryAgain: t("parishes.locate.tryAgain"),
+                      home: t("nav.home"),
+                      reference: t("errorPage.reference"),
+                    }}
+                  >
+                    {children}
+                  </ErrorPageLabelsProvider>
                 </PrayAlongLabelsProvider>
               </PrayerLanguageProvider>
             </LoginRequiredLabelsProvider>

@@ -13,6 +13,8 @@ const db = vi.hoisted(() => ({
       update: vi.fn(),
     },
     user: { update: vi.fn() },
+    $queryRaw: vi.fn(),
+    $transaction: vi.fn(),
   },
 }));
 vi.mock("@/lib/db/client", () => db);
@@ -23,6 +25,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   db.prisma.profile.findUnique.mockResolvedValue({ userId: "u1" });
   db.prisma.profile.update.mockImplementation(async ({ data }: { data: unknown }) => data);
+  db.prisma.$queryRaw.mockResolvedValue([{ id: "u1" }]);
+  db.prisma.$transaction.mockImplementation((run: (tx: unknown) => unknown) => run(db.prisma));
 });
 
 describe("updateProfile: the pray-along speed", () => {

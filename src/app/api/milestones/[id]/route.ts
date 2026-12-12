@@ -1,7 +1,7 @@
 import { type NextRequest } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
-import { jsonError, jsonOk } from "@/lib/http";
+import { jsonError, jsonOk, tooManyRequests } from "@/lib/http";
 import { deleteMilestone } from "@/lib/data/milestones";
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -12,7 +12,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   const limit = await rateLimit(`milestones:${user.id}`, RATE_POLICIES.goalWrite, {
     userId: user.id,
   });
-  if (!limit.ok) return jsonError("rate_limited");
+  if (!limit.ok) return tooManyRequests(limit);
 
   const result = await deleteMilestone(user.id, id);
   if (!result.ok) {

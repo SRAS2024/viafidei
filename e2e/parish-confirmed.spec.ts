@@ -26,7 +26,9 @@ test.describe("parish pages show only confirmed details", () => {
     await expect(main.getByRole("heading", { level: 1 })).toHaveText("Holy Faith Catholic Church");
     await expect(main).toContainText("Parish");
     await expect(main).toContainText("Gainesville");
-    const lookUp = main.getByRole("button", { name: "Look up Holy Faith Catholic Church in Maps" });
+    const lookUp = main.getByRole("button", {
+      name: "Look it up in Maps: Holy Faith Catholic Church",
+    });
     await expect(lookUp).toBeVisible();
     await expect(lookUp).toHaveText(/Look it up in Maps/);
     // The button opens Maps in a new window: catch the address it asks for.

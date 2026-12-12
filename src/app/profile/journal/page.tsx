@@ -8,6 +8,7 @@ import { listPageTitleFor } from "@/lib/content-shared/list-page";
 import { listJournalEntriesByDate } from "@/lib/data/journal";
 import { journalDateOf } from "@/lib/data/journal-date";
 import { ProfileBackLink } from "@/components/profile/ProfileBackLink";
+import { ArrivalNotice } from "@/components/ui/ArrivalNotice";
 import { FilterChips } from "@/components/ui/FilterChips";
 import { PageHero } from "@/components/ui/PageHero";
 import { LIST_PAGE_SIZE, Pagination, parsePageParam } from "@/components/ui/Pagination";
@@ -20,20 +21,18 @@ export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<{ filter?: string; error?: string; page?: string }>;
 
-/** One page of the entries, read once for the tab's title and the page itself. */
-const readEntries = cache(async (userId: string, favoritesOnly: boolean, asked: number) => {
-  const read = (page: number) =>
-    listJournalEntriesByDate(userId, {
-      favoritesOnly,
-      take: LIST_PAGE_SIZE,
-      skip: (page - 1) * LIST_PAGE_SIZE,
-    });
-  const { total, entries } = await read(asked);
-  const pageCount = Math.max(1, Math.ceil(total / LIST_PAGE_SIZE));
-  // Past the end is the last page: what was on this one may just have been deleted.
-  const page = Math.min(asked, pageCount);
-  return { page, pageCount, entries: page === asked ? entries : (await read(page)).entries };
-});
+/**
+ * One page of the entries, read once for the tab's title and the page itself. Past the end is
+ * the last page: what was on this one may just have been deleted.
+ */
+const readEntries = cache((userId: string, favoritesOnly: boolean, page: number) =>
+  listJournalEntriesByDate(userId, {
+    favoritesOnly,
+    page,
+    pageSize: LIST_PAGE_SIZE,
+    lastIfPast: true,
+  }),
+);
 
 export async function generateMetadata({ searchParams }: { searchParams: SearchParams }) {
   const { t, locale } = await getTranslator();
@@ -79,12 +78,13 @@ export default async function JournalPage({ searchParams }: { searchParams: Sear
           post, which only a client without script can send: all that is left to do for
           it is to say what happened. */}
       {error === "not_saved" ? (
-        <p role="alert" className="vf-notice vf-notice-error mb-4">
-          {t("profile.journal.notSaved", {
+        <ArrivalNotice
+          failed
+          text={t("profile.journal.notSaved", {
             titleMax: formatJournalCount(JOURNAL_TITLE_MAX, locale),
             bodyMax: formatJournalCount(JOURNAL_BODY_MAX, locale),
           })}
-        </p>
+        />
       ) : null}
       <JournalEntries
         draftKey={`new:${user.id}`}
@@ -111,7 +111,9 @@ export default async function JournalPage({ searchParams }: { searchParams: Sear
             id: e.id,
             title: e.title,
             body: e.body,
+            updatedAt: e.updatedAt.toISOString(),
             isFavorite: e.isFavorite,
+            goalId: e.goalId,
             // The date the entry is listed by: the one given in an app, else the day it was
             // made. A calendar date, so no time zone may move it.
             date: journalDateOf(e),

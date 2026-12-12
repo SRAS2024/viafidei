@@ -224,7 +224,9 @@ export default async function GuideDetailPage({ params }: Props) {
         </section>
       ) : null}
 
-      {rosary ? <RosaryMysteries todayChip={t("rosary.todayChip")} prayAlongSlug={slug} /> : null}
+      {rosary ? (
+        <RosaryMysteries todayChip={t("rosary.todayChip")} locale={locale} prayAlongSlug={slug} />
+      ) : null}
       <GuidePrayers prayers={prayers} headingId="guide-prayers" />
       <div className="vf-credits">
         <WikipediaAttribution contentType="GUIDE" payload={payload} />

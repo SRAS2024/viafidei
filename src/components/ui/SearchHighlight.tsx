@@ -1,5 +1,7 @@
 import { Fragment } from "react";
 
+import { shownLine } from "@/lib/content-shared/stored-line";
+
 /**
  * Marks every occurrence of the query inside a result title/subtitle so a
  * reader can see WHY a row matched. Shared by the header dropdown and the
@@ -45,7 +47,7 @@ const LINE_SEPARATOR = /\s+·\s+/;
  * voices as a pause, where the eye gets a dot.
  */
 export function spokenLine(text: string): string {
-  return text.split(LINE_SEPARATOR).join(", ");
+  return shownLine(text).split(LINE_SEPARATOR).join(", ");
 }
 
 /**
@@ -58,7 +60,8 @@ export function spokenLine(text: string): string {
  * whole line at once and the drawn line is hidden from it. A line with nothing
  * to cut is left as plain text.
  */
-export function SearchMetaLine({ text, query }: { text: string; query: string }) {
+export function SearchMetaLine({ text: stored, query }: { text: string; query: string }) {
+  const text = shownLine(stored);
   const parts = text.split(LINE_SEPARATOR);
   const needle = query.trim().toLowerCase();
   if (parts.length === 1 && (!needle || !text.toLowerCase().includes(needle))) {

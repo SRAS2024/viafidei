@@ -1,4 +1,10 @@
-export type TimelineEventLink = { href: string; label: string; external?: boolean };
+export type TimelineEventLink = {
+  href: string;
+  label: string;
+  external?: boolean;
+  /** The English name the label begins with, where the page's language goes on after it. */
+  name?: string;
+};
 
 type Props = {
   title: string;
@@ -18,9 +24,23 @@ type Props = {
   current?: boolean;
   /** DOM id, so a link can land on this event. */
   id?: string;
-  /** What a screen reader hears after a link that opens a new tab, in the page's language. */
+  /** What a screen reader hears after a link that opens in a new tab, in the page's language. */
   newTabLabel?: string;
+  /** That language, where the events around it are marked as English. */
+  pageLang?: string;
 };
+
+/** "Augustine of Hippo, Doctor of the Church": the name in English as the events are, what it is called in the page's language. */
+function linkWords({ label, name }: TimelineEventLink, pageLang: string | undefined) {
+  if (!pageLang || !name) return label;
+  const named = label.startsWith(name) ? name : "";
+  return (
+    <>
+      {named}
+      <span lang={pageLang}>{label.slice(named.length)}</span>
+    </>
+  );
+}
 
 /**
  * One row of the Church history timeline: a native disclosure, rendered whole
@@ -50,6 +70,7 @@ export function ExpandableTimelineEvent({
   current = false,
   id,
   newTabLabel = "(opens in a new tab)",
+  pageLang,
 }: Props) {
   return (
     <details id={id} open={initiallyOpen} className="vf-timeline-event">
@@ -111,13 +132,16 @@ export function ExpandableTimelineEvent({
                       rel="noopener noreferrer"
                       className="vf-link"
                     >
-                      {link.label}
+                      {linkWords(link, pageLang)}
                       <span aria-hidden="true"> ↗</span>
-                      <span className="sr-only"> {newTabLabel}</span>
+                      <span className="sr-only" lang={pageLang}>
+                        {" "}
+                        {newTabLabel}
+                      </span>
                     </a>
                   ) : (
                     <a href={link.href} className="vf-link">
-                      {link.label}
+                      {linkWords(link, pageLang)}
                     </a>
                   )}
                 </li>

@@ -1,6 +1,7 @@
 import { type NextRequest } from "next/server";
 import { DEVICE_CREDENTIAL_COOKIE } from "@/middleware";
 import { recordSignInSuccess } from "@/lib/auth/login-guard";
+import { countNewAccount } from "@/lib/auth/new-accounts";
 import { cookies } from "next/headers";
 import {
   createUser,
@@ -376,6 +377,10 @@ export async function POST(req: NextRequest) {
       return await redirectWithError("server");
     }
 
+    // The administrator hears of a day with many new accounts, this form's and the apps'
+    // together (@/lib/auth/new-accounts). It refuses nobody and never fails a sign-up.
+    await countNewAccount();
+
     // One onboarding email that welcomes the user AND carries the
     // email-verification link as its CTA, with the link's six-digit code
     // under it — replaces the previous flow that sent two near-duplicate
@@ -485,7 +490,7 @@ export async function POST(req: NextRequest) {
 
     await clearKeptFields("/register");
     // The member's next step: "We have sent a verification email to <address>. Open it and
-    // select Verify email, or enter the 6-digit code below." Verifying is never required:
+    // select “Verify email”, or enter the 6-digit code below." Verifying is never required:
     // the page's "Not now" goes on to where the member was going.
     return redirectTo(
       req,

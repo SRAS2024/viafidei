@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getBadgeForGoalSlug } from "@/components/icons/SacramentBadges";
+import { colon } from "@/lib/i18n/typography";
 
 export type ProfileBadge = {
   id: string;
@@ -12,6 +13,8 @@ type Props = {
   badges: ProfileBadge[];
   /** What the page with all of them is called, in the reader's language. */
   label: string;
+  /** The page's language. */
+  locale: string;
 };
 
 /**
@@ -20,7 +23,7 @@ type Props = {
  * earns a badge, and the site no longer offers those, so nothing stands here for a member
  * who has none.
  */
-export function ProfileBadgeStrip({ badges, label }: Props) {
+export function ProfileBadgeStrip({ badges, label, locale }: Props) {
   const shown = badges.flatMap((b) => {
     const Badge = getBadgeForGoalSlug(b.templateSlug);
     return Badge ? [{ ...b, Badge }] : [];
@@ -29,7 +32,7 @@ export function ProfileBadgeStrip({ badges, label }: Props) {
   return (
     <Link
       href="/profile/milestones"
-      aria-label={`${label}: ${shown.map((b) => b.title).join(", ")}`}
+      aria-label={`${label}${colon(locale)}${shown.map((b) => b.title).join(", ")}`}
       className="mt-2 inline-flex flex-wrap items-center justify-center gap-3 rounded-sm px-2 py-1 transition hover:bg-ink/5"
     >
       {shown.map(({ id, title, Badge }) => (

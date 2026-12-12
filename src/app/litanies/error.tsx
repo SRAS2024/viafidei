@@ -6,5 +6,5 @@ export default function LitaniesError(props: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  return <RouteError {...props} title="Litanies unavailable" />;
+  return <RouteError {...props} />;
 }

@@ -155,7 +155,7 @@ export default async function DevotionDetailPage({ params }: Props) {
       footer={
         guides.length > 0 ? (
           <div className="w-full">
-            <RelatedContentLinks title="Guide" links={guides} />
+            <RelatedContentLinks title={t("search.type.guide")} links={guides} />
           </div>
         ) : null
       }

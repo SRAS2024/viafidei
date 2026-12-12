@@ -6,5 +6,5 @@ export default function RitesError(props: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  return <RouteError {...props} title="Rites unavailable" />;
+  return <RouteError {...props} />;
 }

@@ -31,6 +31,8 @@ const labels = {
   mismatch: "Passwords do not match.",
   leaveEmpty: "Leave this field empty.",
   needsScript: "Creating an account needs JavaScript.",
+  tooLong: "This is {count} characters long and the limit is {max}. Shorten it, then try again.",
+  locale: "en",
   birthDate: {
     legend: "Month and year of birth",
     hint: "Used only to confirm your age. It is not saved.",
@@ -236,11 +238,22 @@ describe("RegisterForm", () => {
     );
   });
 
-  it("starts a reader at the top of the form for a failure that belongs to no field", () => {
-    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} error="Too many requests." />);
-    expect(screen.getByRole("alert")).toHaveTextContent("Too many requests.");
-    expect(screen.getByLabelText("First name")).toHaveFocus();
-    expect(screen.getByLabelText("Email")).not.toHaveAttribute("aria-invalid");
+  // The message is on the page from its first paint, where a live region says nothing, and
+  // no field carries it: with focus on "First name" a screen reader said only that.
+  it("takes a reader to the message itself for a failure that belongs to no field", () => {
+    const { container } = render(
+      <RegisterForm agreement={TEST_AGREEMENT} labels={labels} error="Too many requests." />,
+    );
+    const message = screen.getByText("Too many requests.");
+    expect(message).toHaveFocus();
+    expect(message).toHaveAttribute("id", "register-error");
+    expect(message).toHaveClass("vf-notice-error");
+    // Said by the focus and by nothing else, and read before the form.
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(message.nextElementSibling).toBe(container.querySelector("form"));
+    for (const field of container.querySelectorAll("input, select")) {
+      expect(field).not.toHaveAttribute("aria-invalid", "true");
+    }
   });
 
   it("asks the browser for the right autofill on every field", () => {
@@ -433,6 +446,29 @@ describe("RegisterForm bot guards", () => {
       // fireEvent answers false when a handler called preventDefault.
       expect(fireEvent.submit(container.querySelector("form")!)).toBe(true);
       expect(sent).not.toHaveBeenCalled();
+    });
+
+    it("has the browser ask for a name in which nothing shows, as for an empty one", () => {
+      const asked: string[] = [];
+      vi.spyOn(HTMLInputElement.prototype, "reportValidity").mockImplementation(function (
+        this: HTMLInputElement,
+      ) {
+        asked.push(`${this.name}:${this.validity.valueMissing}`);
+        return false;
+      });
+      const { container } = render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} />);
+      const form = container.querySelector("form")!;
+      fillIn();
+      const first = screen.getByLabelText("First name");
+      const last = screen.getByLabelText("Last name");
+      fireEvent.change(first, { target: { value: "  " } });
+      fireEvent.change(last, { target: { value: "\u200b" } });
+      expect(fireEvent.submit(form)).toBe(false);
+      expect(asked).toEqual(["firstName:true"]);
+      fireEvent.change(first, { target: { value: "Emma" } });
+      expect(fireEvent.submit(form)).toBe(false);
+      expect(asked).toEqual(["firstName:true", "lastName:true"]);
+      expect(first).toHaveValue("Emma");
     });
 
     it("still stops first for a password that is too weak", () => {
@@ -819,5 +855,29 @@ describe("RegisterForm: the month and year of birth", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(labels.birthDate.parentMissing);
     const results = await axe(container);
     expect(results.violations).toEqual([]);
+  });
+});
+
+describe("a name or an email longer than the website keeps", () => {
+  it("stays as it was pasted, and its length is said under it", () => {
+    render(<RegisterForm agreement={TEST_AGREEMENT} labels={labels} today={TODAY} />);
+    const cases = [
+      [screen.getByLabelText(labels.firstName), "n".repeat(81), "81", "80"],
+      [screen.getByLabelText(labels.lastName), "n".repeat(95), "95", "80"],
+      [screen.getByLabelText(labels.email), `${"e".repeat(200)}@example.com`, "212", "200"],
+    ] as const;
+    for (const [field, long, count, max] of cases) {
+      expect(field).not.toHaveAttribute("maxlength");
+      fireEvent.change(field, { target: { value: long } });
+      expect(fireEvent.submit(field.closest("form")!)).toBe(false);
+      expect(field).toHaveValue(long);
+      expect(field).toHaveFocus();
+      expect(field).toHaveAttribute("aria-invalid", "true");
+      expect(field).toHaveAccessibleDescription(
+        `This is ${count} characters long and the limit is ${max}. Shorten it, then try again.`,
+      );
+      fireEvent.change(field, { target: { value: "emma@example.com" } });
+      expect(field).not.toHaveAttribute("aria-invalid");
+    }
   });
 });

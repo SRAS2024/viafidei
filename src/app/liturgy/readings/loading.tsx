@@ -20,7 +20,7 @@ export default async function DailyReadingsLoading() {
       <div aria-busy="true" className="vf-detail" data-testid="readings-loading">
         <div aria-hidden="true">
           <div className="vf-detail-header">
-            <p className="vf-eyebrow">Daily Readings</p>
+            <p className="vf-eyebrow">{t("readings.daily")}</p>
             <span className="vf-skeleton mt-2 h-12 w-4/5" />
             <span className="vf-skeleton mt-3 h-6 w-3/5" />
             <span className="vf-skeleton mt-3 h-4 w-3/4" />

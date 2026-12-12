@@ -21,6 +21,7 @@ import { milestoneLabels, namedPresets } from "@/app/profile/milestones/labels";
 import { MilestoneSection, type MilestoneView } from "@/app/profile/milestones/MilestoneSection";
 import { SUPPORTED_LOCALES, type Locale } from "@/lib/i18n/locales";
 import { createTranslator } from "@/lib/i18n/translator";
+import { colon } from "@/lib/i18n/typography";
 
 const BAPTISM: MilestoneView = { id: "m1", slug: "baptism", name: "Baptism", description: null };
 const RETREAT: MilestoneView = {
@@ -142,7 +143,7 @@ describe("the sacraments", () => {
   it.each([
     [500, "Could not save that milestone. Please try again."],
     [429, /Too many changes/],
-    [401, /signed out/],
+    [401, /logged out/],
     [null, /No answer came back/],
   ])("say why one was not recorded (%s), and can be pressed again", async (status, message) => {
     server(status, 200);
@@ -268,6 +269,24 @@ describe("a personal milestone", () => {
     expect(calls[1]!.body!.description).toHaveLength(GOAL_DESCRIPTION_MAX);
   });
 
+  // A chip is one press: "your writing is still here" is said of the form only.
+  it("says that its words are kept when the new Terms come first, and a chip does not", async () => {
+    vi.stubGlobal("fetch", async () =>
+      Response.json({ ok: false, error: "agreement_required" }, { status: 403 }),
+    );
+    const { change } = milestoneLabels(createTranslator("en"), "en");
+    render(section("PERSONAL", []));
+    await fillIn("First retreat", "");
+    await userEvent.click(button("Save"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(change.typedAgreementNeeded);
+    expect(screen.getByLabelText("Title")).toHaveValue("First retreat");
+    cleanup();
+    render(section("SACRAMENT", []));
+    await userEvent.click(button("Baptism"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(change.agreementNeeded);
+    expect(screen.getByRole("alert")).not.toHaveTextContent(/writing/);
+  });
+
   it("goes back to the button when the form is cancelled, and sends nothing", async () => {
     const calls = server();
     render(section("PERSONAL", []));
@@ -377,7 +396,7 @@ it("speaks each of the site's languages throughout", async () => {
     const t = createTranslator(locale);
     const name = t("profile.milestones.preset.baptism");
     render(section("SACRAMENT", [{ ...BAPTISM, name }], locale));
-    await userEvent.click(button(`${t("profile.milestones.delete")}: ${name}`));
+    await userEvent.click(button(`${t("profile.milestones.delete")}${colon(locale)}${name}`));
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent(name);
     await userEvent.click(

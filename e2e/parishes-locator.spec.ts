@@ -95,6 +95,41 @@ test("Use my location announces the nearest parishes and puts a distance on each
   await expect(card).toHaveCount(0);
 });
 
+test("Show more goes on to the first parish that came, until every one is shown", async ({
+  page,
+  context,
+}) => {
+  await allowLocation(context, page, []);
+  const city = Array.from({ length: 70 }, (_, n) => row({ title: `Parish ${n + 1}` }));
+  await page.route("**/api/parishes/near**", (route) => {
+    const offset = Number(new URL(route.request().url()).searchParams.get("offset"));
+    const items = city.slice(offset, offset + 50);
+    return route.fulfill({
+      json: {
+        items,
+        total: city.length,
+        offset,
+        hasMore: offset + items.length < city.length,
+        requestedRadiusMiles: 50,
+        radiusMiles: 50,
+        widened: false,
+      },
+    });
+  });
+  await page.goto("/parishes");
+  await locate(page);
+  await expect(page.getByText("Showing 48 of 70 parishes.")).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(48);
+
+  await page.getByRole("button", { name: "Show more" }).focus();
+  await page.keyboard.press("Enter");
+  const next = page.getByRole("link", { name: "Parish 49", exact: true });
+  await expect(next).toBeFocused();
+  await expect(next).toBeInViewport();
+  await expect(page.getByRole("article")).toHaveCount(70);
+  await expect(page.getByRole("button", { name: "Show more" })).toHaveCount(0);
+});
+
 test("a blocked browser gets its steps and Try again", async ({ page }) => {
   await page.addInitScript(() => {
     const denied = {

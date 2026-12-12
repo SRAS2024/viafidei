@@ -27,7 +27,6 @@ const goals = vi.hoisted(() => ({
   restoreGoal: vi.fn(),
   addChecklistItem: vi.fn(),
   updateChecklistItem: vi.fn(),
-  reorderChecklist: vi.fn(),
   deleteGoal: vi.fn(),
   deleteChecklistItem: vi.fn(),
 }));
@@ -69,7 +68,6 @@ import {
   DELETE as deleteStep,
   PATCH as patchStep,
 } from "@/app/api/goals/[id]/checklist/[itemId]/route";
-import { POST as reorderSteps } from "@/app/api/goals/[id]/checklist/reorder/route";
 import { POST as postStep } from "@/app/api/goals/[id]/checklist/route";
 import { POST as completeGoal } from "@/app/api/goals/[id]/complete/route";
 import { POST as restoreGoal } from "@/app/api/goals/[id]/restore/route";
@@ -163,7 +161,6 @@ describe("a member who has not accepted the current Agreement", () => {
       restoreGoal(json(`${at}/restore`, {}), of),
       postStep(json(`${at}/checklist`, { label: "Kneel" }), of),
       patchStep(json(`${at}/checklist/s1`, { isCompleted: true }, "PATCH"), of),
-      reorderSteps(json(`${at}/checklist/reorder`, { itemIds: ["s1"] }), of),
       postMilestone(json("/api/milestones", { tier: "PERSONAL", slug: "personal-1", title: "A" })),
     ]);
     for (const res of answers) {

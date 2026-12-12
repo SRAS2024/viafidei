@@ -749,7 +749,7 @@ describe("HeaderSearchClient — in the reader's language", () => {
     await searchIn("es", "ani");
     const listbox = screen.getByRole("listbox", { name: "Sugerencias de búsqueda" });
     expect(within(listbox).getByRole("group", { name: "Oración" })).toBeInTheDocument();
-    expect(within(listbox).getByRole("group", { name: "Santo" })).toBeInTheDocument();
+    expect(within(listbox).getByRole("group", { name: "Santos" })).toBeInTheDocument();
     expect(within(listbox).queryByText("Prayer")).not.toBeInTheDocument();
     expect(optionByText("Anima Christi")).toHaveAttribute(
       "aria-label",
@@ -764,6 +764,41 @@ describe("HeaderSearchClient — in the reader's language", () => {
     expect(optionByText("Anima Christi")).toHaveAttribute(
       "aria-label",
       "Anima Christi, A prayer of thanksgiving after Communion, Oración",
+    );
+  });
+
+  it("calls each Doctor by the word for a woman or a man", async () => {
+    const doctor = (id: string, slug: string, label: string) => ({
+      group: "doctors",
+      id,
+      slug,
+      label,
+      typeLabel: "Doctor of the Church",
+      exact: true,
+    });
+    await searchIn("es", "san", [
+      doctor("8", "doctor-teresa-of-avila", "Saint Teresa of Ávila"),
+      doctor("9", "doctor-john-of-avila", "Saint John of Ávila"),
+    ]);
+    const name = (label: string) => optionByText(label).getAttribute("aria-label");
+    expect(name("Saint Teresa of Ávila")).toBe("Saint Teresa of Ávila, Doctora de la Iglesia");
+    expect(name("Saint John of Ávila")).toBe("Saint John of Ávila, Doctor de la Iglesia");
+  });
+
+  it("shows and says a Doctor's title after a colon, not the stored line's dash", async () => {
+    await searchIn("en", "aquinas", [
+      {
+        group: "doctors",
+        id: "10",
+        slug: "doctor-thomas-aquinas",
+        label: "Saint Thomas Aquinas",
+        subtitle: "Doctor of the Church — Angelic Doctor · Feast January 28",
+      },
+    ]);
+    const row = optionByText("Saint Thomas Aquinas");
+    expect(row).toHaveTextContent("Doctor of the Church: Angelic Doctor · Feast January 28");
+    expect(row.getAttribute("aria-label")).toBe(
+      "Saint Thomas Aquinas, Doctor of the Church: Angelic Doctor, Feast January 28, Doctor of the Church",
     );
   });
 

@@ -345,7 +345,8 @@ describe("a church's page in Spanish", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
       "Myeongdong Daeseongdang (명동대성당)",
     );
-    expect(screen.getByText("Cathedral")).toBeTruthy();
+    // What the church is, in the reader's language, like its country.
+    expect(screen.getByText("Catedral")).toBeTruthy();
     const lines = [...document.querySelectorAll("address span")].map((s) => s.textContent);
     expect(lines).toEqual(["74 Myeongdong-gil, Jung-gu", "04537 Seoul", "Corea del Sur"]);
     expectAbsent("mdsd.or.kr", "Diocese", "Archdiocese of Seoul");

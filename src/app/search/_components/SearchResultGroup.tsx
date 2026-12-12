@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { SearchHighlight, SearchMetaLine } from "@/components/ui/SearchHighlight";
 import { translateTypeLabel } from "@/lib/content-shared/content-type-labels";
+import { itemTypeLabel } from "@/lib/content-shared/detail-labels";
 import { tPlural } from "@/lib/i18n/plural";
 import type { Translator } from "@/lib/i18n/translator";
 import type { SearchResultGroup as SearchResultGroupData } from "@/lib/data/published";
@@ -65,7 +66,7 @@ export function SearchResultGroup({
               </Link>
             </h3>
             {group.exact ? (
-              <p className="vf-result-kind">{translateTypeLabel(item.typeLabel, t)}</p>
+              <p className="vf-result-kind">{itemTypeLabel(item.typeLabel, t, item.slug)}</p>
             ) : null}
             {item.subtitle ? (
               <p className="vf-entry-meta" lang={english}>

@@ -115,6 +115,26 @@ describe("FavoritesBrowser", () => {
     expect(screen.getByText("Prayer")).toBeInTheDocument();
   });
 
+  it("says which language a name is in where it is not the page's, and only the name", () => {
+    const { container } = render(
+      <FavoritesBrowser
+        items={[
+          { ...ITEMS[0]!, lang: "en", typeLabel: "Gebet" },
+          { ...ITEMS[1]!, typeLabel: "Heiliger" },
+        ]}
+      />,
+    );
+    const names = [...container.querySelectorAll("h2 a, h2")].filter((el) =>
+      /Memorare|Francis/.test(el.textContent ?? ""),
+    );
+    const langOf = (name: RegExp) =>
+      screen.getByRole("link", { name }).closest("[lang]")?.getAttribute("lang") ?? null;
+    expect(names.length).toBeGreaterThan(0);
+    expect(langOf(/Memorare/)).toBe("en");
+    expect(langOf(/Francis/)).toBeNull();
+    expect(screen.getByText("Gebet").closest("[lang]")).toBeNull();
+  });
+
   it("removes a favorite via DELETE /api/saved/<kind> after confirming, not before", async () => {
     const fetchMock = vi.fn(async () => ({ ok: true }) as Response);
     vi.stubGlobal("fetch", fetchMock);

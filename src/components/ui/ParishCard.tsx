@@ -9,7 +9,10 @@ import {
 } from "@/lib/content-shared/parish";
 import { OSM_ATTRIBUTION, parishMapsSearchQuery } from "@/lib/content-shared/parish-confirmed";
 
-import { MapsAddressLink } from "./MapsAddressLink";
+import { MapsAddressLink, type MapsButtonLabels } from "./MapsAddressLink";
+
+/** The words of a church's card in the reader's language: its button, and the map data's credit. */
+export type ParishCardLabels = MapsButtonLabels & { mapCredit: string };
 
 export type ParishCardProps = {
   /** The church's name — the only thing rendered in title type. */
@@ -51,6 +54,10 @@ export type ParishCardProps = {
    * wherever its data is shown). The directory shows it once, below the list.
    */
   openStreetMapCredit?: boolean;
+  /** The page's language, which what the church is ("Minor Basilica") is said in. */
+  locale?: string;
+  /** The button's and the credit's words in that language (parishCardLabels). */
+  mapsLabels?: ParishCardLabels;
 };
 
 /**
@@ -114,10 +121,12 @@ export function ParishCard({
   action,
   variant = "list",
   openStreetMapCredit = false,
+  locale,
+  mapsLabels,
 }: ParishCardProps) {
   const detail = variant === "detail";
   const parts = { address, postalCode, city, state, country, countryCode };
-  const kind = parishDesignationLabel(designation);
+  const kind = parishDesignationLabel(designation, locale);
   const lines = parishAddressLines(parts);
   const street = typeof address === "string" && address.trim() ? address.trim() : null;
   const hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude);
@@ -144,6 +153,7 @@ export function ParishCard({
   const directionsButton = directions ? (
     <MapsAddressLink
       variant="block"
+      labels={mapsLabels}
       address={parishDirectionsAddress(parts) || name}
       destination={name}
       latitude={hasCoordinates ? (latitude as number) : undefined}
@@ -160,6 +170,7 @@ export function ParishCard({
     <MapsAddressLink
       variant="block"
       search
+      labels={mapsLabels}
       address={parishMapsSearchQuery(name, { city, state, country })}
       destination={name}
       className={
@@ -174,7 +185,7 @@ export function ParishCard({
     detail && openStreetMapCredit ? (
       <p className="vf-entry-meta">
         <a href={OSM_ATTRIBUTION.url} rel="noopener noreferrer">
-          {OSM_ATTRIBUTION.text}
+          {mapsLabels?.mapCredit ?? OSM_ATTRIBUTION.text}
         </a>
       </p>
     ) : null;

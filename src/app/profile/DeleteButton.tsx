@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { colon } from "@/lib/i18n/typography";
 import type { ChangeLabels } from "./change-labels";
 import { ChangeAlert, sendChange, type ChangeProblem } from "./member-change";
 import { stillAt } from "./still-at";
@@ -55,7 +56,7 @@ export function DeleteButton({ url, method = "DELETE", name, labels, next, onDel
         className="vf-link-danger"
         aria-disabled={busy}
         aria-busy={busy}
-        aria-label={`${labels.delete}: ${name}`}
+        aria-label={`${labels.delete}${colon(labels.change.locale)}${name}`}
         onClick={() => {
           if (!busy) setOpen(true);
         }}

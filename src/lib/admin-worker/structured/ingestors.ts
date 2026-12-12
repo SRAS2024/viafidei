@@ -29,6 +29,7 @@ import { fetchArticleSource } from "./wikipedia-infobox";
 import { parseWikipediaArticleUrl } from "./wikipedia-url";
 import { fetchDocumentExcerpt } from "./document-excerpt";
 import { isRejection, reject, type MapRejection, type MapResult } from "./reject";
+import { splitOutsideBrackets, wholePhrases } from "@/lib/content-shared/brackets";
 import { isSuppressedCult } from "@/lib/content-shared/suppressed-cults";
 import {
   feastMentionIndexLocalized,
@@ -1175,16 +1176,23 @@ LIMIT ${limit} OFFSET ${offset}`,
  * items with semicolons or line breaks (Willibrord's "…; Netherlands; Archdiocese of
  * Utrecht, Netherlands", Joachim's places) keeps the comma that joins a place to its
  * country, and still splits at one before a small letter ("embroiderers, gardeners");
- * only a list of commas is split at every comma and "and".
+ * only a list of commas is split at every comma and "and". What stands in a bracket
+ * ("chastity (warfare against the flesh, deliverance from carnal passions)") is never split.
  */
 export function patronageItems(value: string): string[] {
-  const items = value.includes(";")
-    ? value.split(";").flatMap((item) => item.split(/,\s*(?=\p{Ll})/u))
-    : value.split(/,| and /);
-  return items
-    .map((s) => s.trim().replace(/[.,]+$/, ""))
-    .filter((s) => s.length > 1 && s.length <= 80)
-    .slice(0, 12);
+  const bySemicolon = splitOutsideBrackets(value, /;/);
+  const items =
+    bySemicolon.length > 1
+      ? bySemicolon.flatMap((item) => splitOutsideBrackets(item, /,\s*(?=\p{Ll})/u))
+      : splitOutsideBrackets(value, /,| and /);
+  return (
+    wholePhrases(items)
+      .map((s) => s.trim().replace(/[.,]+$/, ""))
+      // A remark that makes a patronage too long to keep is left out, not the patronage.
+      .map((s) => (s.length > 80 ? s.replace(/\s*\([^()]*\)/g, "") : s))
+      .filter((s) => s.length > 1 && s.length <= 80)
+      .slice(0, 12)
+  );
 }
 
 type DocumentType =

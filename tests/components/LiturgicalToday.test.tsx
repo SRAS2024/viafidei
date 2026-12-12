@@ -31,7 +31,7 @@ describe("LiturgicalToday (homepage Today's Scripture Readings)", () => {
     // Spoken as the number, then seen as the numeral. The number has to come first: Safari's
     // accessibility tree drops a line of text that begins with something hidden from it.
     expect(fact("Weekday cycle")).toBe("2II");
-    expect(fact("Liturgical colour")).toBe("Green");
+    expect(fact("Liturgical color")).toBe("Green");
 
     // The primary CTA points at the internal readings page (the external source
     // is shown modestly at the bottom of that page), deep-linked to the resolved
@@ -76,7 +76,7 @@ describe("LiturgicalToday (homepage Today's Scripture Readings)", () => {
 
     // What is the same every day is already there: the labels, the button, the
     // calendar link. The button names no date until the device has been read.
-    expect(html).toContain("Liturgical colour");
+    expect(html).toContain("Liturgical color");
     expect(html).toContain('href="/liturgy/readings"');
     expect(html).toContain('href="/liturgical-calendar"');
     expect(html).not.toContain("mass=vigil");
@@ -94,7 +94,7 @@ describe("LiturgicalToday (homepage Today's Scripture Readings)", () => {
     vi.useFakeTimers();
     vi.setSystemTime(now);
     render(<LiturgicalToday loadingLabel="Loading today's liturgy…" />);
-    expect(fact("Liturgical colour")).toBe(colour);
+    expect(fact("Liturgical color")).toBe(colour);
   });
 
   it("moves to the new day at the visitor's midnight, with no reload", () => {

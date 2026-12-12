@@ -4,12 +4,13 @@
  * rightly the same as English from one that was forgotten.
  *
  * Each language file starts as a copy of English (`{ ...en, … }`), and the feature files
- * (account, support, give, sources, signup-age, verify-email, terms, goals, journal) hold
- * their own maps, so a word nobody wrote for a language silently shows the English. For each
- * of the eleven languages, every English key with a word in it is written out in that
- * language's own file or feature map, and reads differently from the English, unless it is
- * listed in SAME_AS_ENGLISH below with the reason. Translations keep English's
- * {placeholders}, and a counted phrase has every plural form its language's grammar asks for.
+ * (account, support, give, sources, signup-age, verify-email, terms, goals, journal, pages,
+ * filters, readings, parishes, sacraments) hold their own maps, so a word nobody wrote for a
+ * language silently shows the English. For each of the eleven languages, every English key
+ * with a word in it is written out in that language's own file or feature map, and reads
+ * differently from the English, unless it is listed in SAME_AS_ENGLISH below with the
+ * reason. Translations keep English's {placeholders}, and a counted phrase has every plural
+ * form its language's grammar asks for.
  *
  * Not checked here: the Agreement's words (agreement.ts), which are legal text and are
  * translated only on the owner's review; and the words over a detail page that are empty
@@ -24,9 +25,14 @@ import { describe, expect, it } from "vitest";
 import { DICTIONARIES } from "@/lib/i18n/dictionaries";
 import { ACCOUNT_STRINGS } from "@/lib/i18n/dictionaries/account";
 import { AGREEMENT_DICTIONARIES } from "@/lib/i18n/dictionaries/agreement";
+import { FILTER_STRINGS } from "@/lib/i18n/dictionaries/filters";
 import { GIVE_DICTIONARIES } from "@/lib/i18n/dictionaries/give";
 import { GOAL_STRINGS } from "@/lib/i18n/dictionaries/goals";
 import { JOURNAL_STRINGS } from "@/lib/i18n/dictionaries/journal";
+import { PAGE_STRINGS } from "@/lib/i18n/dictionaries/pages";
+import { PARISH_STRINGS } from "@/lib/i18n/dictionaries/parishes";
+import { READINGS_STRINGS } from "@/lib/i18n/dictionaries/readings";
+import { SACRAMENT_STRINGS } from "@/lib/i18n/dictionaries/sacraments";
 import { SIGNUP_AGE_STRINGS } from "@/lib/i18n/dictionaries/signup-age";
 import { SOURCES_DICTIONARIES } from "@/lib/i18n/dictionaries/sources";
 import { SUPPORT_DICTIONARIES } from "@/lib/i18n/dictionaries/support";
@@ -54,6 +60,11 @@ const FEATURES: Record<string, Record<Locale, Dict>> = {
   terms: TERMS_DICTIONARIES,
   goals: GOAL_STRINGS,
   journal: JOURNAL_STRINGS,
+  pages: PAGE_STRINGS,
+  filters: FILTER_STRINGS,
+  readings: READINGS_STRINGS,
+  parishes: PARISH_STRINGS,
+  sacraments: SACRAMENT_STRINGS,
 };
 
 /** The Agreement's words: legal text, translated only on the owner's review. */
@@ -82,7 +93,10 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
     "profile.settings.section.audio": "Audio: the Spanish word",
     "admin.card.favicon": "Favicon: the word the language uses for a site's icon",
     "prayers.category.general": "General: the Spanish word",
+    "filter.guides.general": "General: the Spanish word",
+    "filter.church-documents.dogma": "Dogmas: the Spanish word",
     "prayers.category.novena": "Novena: the Spanish word",
+    "prayers.category.sacramental": "Sacramental: the Spanish word",
   },
   pt: {
     ...LICENCES,
@@ -93,6 +107,8 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
     "give.total": "Total: {total}: the Portuguese word",
     "admin.card.favicon": "Favicon: the word the language uses for a site's icon",
     "prayers.category.novena": "Novena: the Portuguese word",
+    "filter.church-documents.dogma": "Dogmas: the Portuguese word",
+    "prayers.category.sacramental": "Sacramental: the Portuguese word",
   },
   fr: {
     ...LICENCES,
@@ -113,6 +129,7 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
     "church.byzantine": "Byzantine: feminine, as fr.ts's Arménienne, Chaldéenne",
     "church.maronite": "Maronite: feminine, as fr.ts's other Churches",
     "facts.apparition": "Apparition: the French word",
+    "filter.saints.martyrs": "Martyrs: the French word",
     "facts.apparitions": "Apparitions: the French word",
     "facts.date": "Date: the French word",
     "facts.tradition": "Tradition: the French word",
@@ -133,12 +150,10 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
     "search.type.apparition": "Apparition: the French word",
     "search.type.guide": "Guide: the French word",
     "search.type.rite": "Rite: the French word",
-    "search.type.saint": "Saint: the French word",
     "admin.card.favicon": "Favicon: the word the language uses for a site's icon",
     "admin.actions": "Actions: the French word",
     "litanies.title": "Litanies, as fr.ts's nav.litanies",
     "liturgy.rites": "Rites, as fr.ts's nav.rites",
-    "privacy.contact.title": "Contact: the French word",
     "profile.tab.apparitions": "Apparitions, as fr.ts's ourLady.filter.apparitions",
     "rite.byzantine": "Byzantine: feminine, as fr.ts's church.byzantine",
     "rite.maronite": "Maronite: as fr.ts's church.maronite",
@@ -160,7 +175,6 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
     "profile.settings.section.audio": "Audio: the Italian word",
     "admin.card.favicon": "Favicon: the word the language uses for a site's icon",
     "prayers.category.novena": "Novena: the Italian word",
-    "profile.settings.privacy": "Privacy: the Italian word, as it.ts's footer link",
   },
   de: {
     ...LICENCES,
@@ -182,6 +196,7 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
     ...OK,
     "facts.region": "Region: the Polish word",
     "facts.status": "Status: the Polish word",
+    "profile.settings.section.audio": "Audio: the Polish word the player's other lines use",
   },
   la: {
     ...LICENCES,
@@ -211,7 +226,6 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
     "admin.card.favicon": "Favicon: the word the language uses for a site's icon",
     "admin.brand": "Via Fidei · Admin: the word tl.ts uses (portal para sa admin)",
     "home.ql.ocia": "OCIA / RCIA: the names the Church in the Philippines uses",
-    "profile.settings.privacy": "Privacy: the word tl.ts uses",
     "profile.settings.section.profile": "Profile: the word tl.ts uses",
     "profile.tab.settings": "Settings: the word tl.ts uses",
     "profile.journal.format.bold": "Bold: the word Filipino writing apps use",
@@ -241,20 +255,7 @@ const SAME_AS_ENGLISH: Record<Other, Record<string, string>> = {
 /** The same in every language, and fine to inherit from English: the site's name and address. */
 const SAME_EVERYWHERE: Record<string, string> = {
   "brand.name": "Via Fidei: the site's name",
-  "footer.canonical": "etviafidei.com: the site's address",
 };
-
-/**
- * Four older prayer-category keys that no category value names (christ, daily,
- * sacramental, seasonal). Nothing looks them up: the library, its cards and the apps'
- * chips ask for the fourteen categories' keys. They are kept as they were.
- */
-const LEGACY_UNTOUCHED = new Set([
-  "prayers.category.christ",
-  "prayers.category.daily",
-  "prayers.category.sacramental",
-  "prayers.category.seasonal",
-]);
 
 /** The words over a detail page, empty on purpose in some languages (see the header). */
 const isDetailLabel = (key: string) => /^label\.(stage|role|saint)\./.test(key);
@@ -311,7 +312,7 @@ function gaps(locale: Other): string[] {
   for (const key of Object.keys(EN).sort()) {
     const english = EN[key]!;
     if (!/\p{L}/u.test(english.replace(/\{\w+\}/g, ""))) continue; // no words in it
-    if (AGREEMENT_KEYS.has(key) || LEGACY_UNTOUCHED.has(key) || key in SAME_EVERYWHERE) continue;
+    if (AGREEMENT_KEYS.has(key) || key in SAME_EVERYWHERE) continue;
     const form = formOf(key);
     if (form && !forms.includes(form)) continue; // a form the language never uses
     const value = dict[key];

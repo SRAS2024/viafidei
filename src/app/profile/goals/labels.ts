@@ -1,5 +1,6 @@
+import { loggedOutLabels } from "@/components/profile/logged-out-labels";
 import type { Translator } from "@/lib/i18n/translator";
-import { changeLabels } from "../change-labels";
+import { changeLabels, newerVersionLabels } from "../change-labels";
 
 /** What each goal's journal panel says, and what saving in it says, as on the journal page. */
 export const goalJournalLabels = (t: Translator, locale: string) => ({
@@ -10,6 +11,8 @@ export const goalJournalLabels = (t: Translator, locale: string) => ({
   saveEntry: t("profile.goals.journal.saveEntry"),
   noEntries: t("profile.goals.journal.none"),
   loadFailed: t("profile.goals.journal.loadFailed"),
+  /** Said when the entries cannot be read because the reader is logged in here no more. */
+  loggedOut: loggedOutLabels(t),
   titleTooLong: t("profile.journal.titleTooLong"),
   bodyTooLong: t("profile.journal.bodyTooLong"),
   signedOut: t("profile.journal.signedOut"),
@@ -68,6 +71,9 @@ export const goalLabels = (t: Translator, locale: string) => ({
   restored: t("profile.goals.restored"),
   deleted: t("profile.goals.deleted"),
   alreadyDone: t("profile.goals.alreadyDone"),
+  changedElsewhere: t("profile.goals.changedElsewhere"),
+  keepMine: t("profile.goals.keepMine"),
+  newer: newerVersionLabels(t),
   unsavedEntry: t("profile.goals.unsavedEntry"),
   createFailed: t("profile.goals.createFailed"),
   saveFailed: t("profile.goals.saveFailed"),
@@ -89,6 +95,8 @@ export const completedGoalLabels = (t: Translator, locale: string) => ({
   checklist: t("profile.goals.checklist"),
   empty: t("profile.goals.completedEmpty"),
   goals: t("profile.tab.goals"),
+  showMore: t("common.showMore"),
+  journalLoadFailed: t("profile.goals.journal.loadFailed"),
   cancel: t("common.cancel"),
   delete: t("profile.goals.delete"),
   deleteTitle: t("profile.goals.deleteTitle"),

@@ -10,6 +10,7 @@
 import { Prisma } from "@prisma/client";
 
 import { prisma } from "../db/client";
+import { AccountGoneError, withMember } from "../db/member";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -36,7 +37,7 @@ async function quotingNothing<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work();
   } catch (error) {
-    throw new PrayerDaysError(error);
+    throw error instanceof AccountGoneError ? error : new PrayerDaysError(error);
   }
 }
 
@@ -63,34 +64,30 @@ export interface PrayerDaysChange {
 
 /**
  * Clear, then remove, then add, in one transaction, and answer with every day kept
- * afterwards, newest first; null when the account no longer exists. Sending the same
- * change again does no harm.
- *
- * The member's own row is locked first, so changes from two of their phones follow one
- * another and each is answered with both, and a change that meets the account's deletion
- * either goes with it or finds no account.
+ * afterwards, newest first. Sending the same change again does no harm. Changes from two of
+ * the member's phones follow one another, and each is answered with both.
  */
-export function changePrayerDays(
-  userId: string,
-  change: PrayerDaysChange,
-): Promise<string[] | null> {
+export function changePrayerDays(userId: string, change: PrayerDaysChange): Promise<string[]> {
   return quotingNothing(() =>
-    prisma.$transaction(async (tx) => {
-      const member = await tx.$queryRaw<Array<{ id: string }>>`
-        SELECT "id" FROM "User" WHERE "id" = ${userId} FOR NO KEY UPDATE`;
-      if (member.length === 0) return null;
-      if (change.clear) await tx.userPrayerDay.deleteMany({ where: { userId } });
-      if (change.remove.length > 0) {
-        await tx.userPrayerDay.deleteMany({ where: { userId, date: { in: [...change.remove] } } });
-      }
-      if (change.add.length > 0) {
-        await tx.userPrayerDay.createMany({
-          data: change.add.map((date) => ({ userId, date })),
-          skipDuplicates: true,
-        });
-      }
-      return daysOf(tx, userId);
-    }),
+    withMember(
+      userId,
+      async (tx) => {
+        if (change.clear) await tx.userPrayerDay.deleteMany({ where: { userId } });
+        if (change.remove.length > 0) {
+          await tx.userPrayerDay.deleteMany({
+            where: { userId, date: { in: [...change.remove] } },
+          });
+        }
+        if (change.add.length > 0) {
+          await tx.userPrayerDay.createMany({
+            data: change.add.map((date) => ({ userId, date })),
+            skipDuplicates: true,
+          });
+        }
+        return daysOf(tx, userId);
+      },
+      { oneAtATime: true },
+    ),
   );
 }
 
@@ -106,7 +103,11 @@ export function changePrayerDays(
  */
 export async function pruneEndedPrayerStreaks(now: Date = new Date()): Promise<number> {
   const oldestKept = isoDay(new Date(now.getTime() - ENDED_STREAK_RETENTION_DAYS * DAY_MS));
-  return prisma.$executeRaw`
+  // While the database's statistics still call the table empty (just restored or just filled),
+  // it would pair every day with every other and hold its locks for minutes. Not in loops.
+  const [, pruned] = await prisma.$transaction([
+    prisma.$executeRaw`SET LOCAL enable_nestloop = off`,
+    prisma.$executeRaw`
     WITH numbered AS (
       SELECT "userId", "date",
         "date" - (ROW_NUMBER() OVER (PARTITION BY "userId" ORDER BY "date"))::int AS streak
@@ -123,5 +124,7 @@ export async function pruneEndedPrayerStreaks(now: Date = new Date()): Promise<n
       FOR UPDATE OF d SKIP LOCKED
     )
     DELETE FROM "UserPrayerDay" d USING ended
-    WHERE d."userId" = ended."userId" AND d."date" = ended."date"`;
+    WHERE d."userId" = ended."userId" AND d."date" = ended."date"`,
+  ]);
+  return pruned;
 }

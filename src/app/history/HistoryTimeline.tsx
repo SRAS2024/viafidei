@@ -1,8 +1,10 @@
 import { ExpandableTimelineEvent } from "@/components/ui/ExpandableTimelineEvent";
 import { MetaSeparator } from "@/components/ui/MetaSeparator";
 import type { HistoryEvent, HistoryEraSummary } from "@/lib/content-shared/church-history/timeline";
+import { WOMEN_DOCTORS } from "@/lib/content-shared/women-doctors";
 import { tPlural } from "@/lib/i18n/plural";
 import type { Translator } from "@/lib/i18n/translator";
+import { markEnglish } from "@/lib/translation/page-language";
 
 import {
   HISTORY_EVENT_ID_PREFIX,
@@ -26,18 +28,33 @@ function eventCount(count: number, t: Translator, locale?: string): string {
   return tPlural(t, locale, "history.eventCount", count);
 }
 
+/** "…, Doctor of the Church" of the Doctor a link leads to: several languages say it of a
+ * woman in another word than of a man. */
+function doctorKey(href: string): string {
+  return WOMEN_DOCTORS.has(href.slice(href.lastIndexOf("/") + 1))
+    ? "history.doctorWomanOfTheChurch"
+    : "history.doctorOfTheChurch";
+}
+
 function TimelineRow({
   event,
   view,
   t,
+  pageLang,
 }: {
   event: HistoryEvent;
   view: HistoryView;
   t: Translator;
+  /** The page's language where it is not English, in which the list's events are told. */
+  pageLang?: string;
 }) {
   const isTarget = view.target?.slug === event.slug;
   const links = event.links.map(({ asDoctor, ...link }) =>
-    asDoctor ? { ...link, label: t("history.doctorOfTheChurch", { name: link.label }) } : link,
+    asDoctor ? { ...link, label: t(doctorKey(link.href), { name: link.label }) } : link,
+  );
+  // The name in "Augustine of Hippo, Doctor of the Church" is English, as the events are.
+  const shownLinks = links.map((link, i) =>
+    event.links[i]?.asDoctor ? { ...link, name: event.links[i].label } : link,
   );
   return (
     <li>
@@ -55,10 +72,11 @@ function TimelineRow({
         context={event.context}
         significance={event.significance}
         body={event.excerpt}
-        links={links}
+        links={shownLinks}
         initiallyOpen={view.openSlug === event.slug}
         current={isTarget}
         newTabLabel={t("common.opensInNewTab")}
+        pageLang={pageLang}
       />
     </li>
   );
@@ -81,6 +99,8 @@ export function HistoryEventList({
   locale?: string;
 }) {
   const maxYear = view.sliderMax;
+  // The timeline itself is in English for every reader: each list says so once.
+  const english = markEnglish(locale);
   return (
     <>
       {view.groups.map((group) => (
@@ -105,10 +125,18 @@ export function HistoryEventList({
           </div>
           {group.centuries.map((century) => (
             <div key={century.label} className="vf-timeline-century">
-              <h3 className="vf-timeline-century-title">{century.label}</h3>
-              <ol role="list" className="vf-timeline-list">
+              <h3 className="vf-timeline-century-title" lang={english}>
+                {century.label}
+              </h3>
+              <ol role="list" className="vf-timeline-list" lang={english}>
                 {century.events.map((event) => (
-                  <TimelineRow key={event.slug} event={event} view={view} t={t} />
+                  <TimelineRow
+                    key={event.slug}
+                    event={event}
+                    view={view}
+                    t={t}
+                    pageLang={english ? locale : undefined}
+                  />
                 ))}
               </ol>
             </div>

@@ -22,14 +22,18 @@ import {
 } from "@/lib/content-shared/list-search";
 import { listPublished } from "@/lib/data/published";
 import { getTranslator } from "@/lib/i18n/server";
+import type { Translator } from "@/lib/i18n/translator";
 
 import { popePontificate } from "../[slug]/facts";
 
 export const dynamic = "force-dynamic";
 
-/** The reign as the pope's own page writes it, so the card and the page agree. */
-function reignLabel(payload: Record<string, unknown>): string {
-  return popePontificate(payload) ?? "";
+/**
+ * The reign as the pope's own page writes it, so the card and the page agree: in the
+ * reader's language with the page's translator, and as a search finds it without one.
+ */
+function reignLabel(payload: Record<string, unknown>, t?: Translator): string {
+  return popePontificate(payload, undefined, t) ?? "";
 }
 
 // A pope card shows the reign years, which live in the payload, so the list
@@ -80,9 +84,9 @@ export default async function PopesPage({ searchParams }: { searchParams: Search
   return (
     <div>
       <PageHero
-        eyebrow="The Roman Pontiffs"
-        title="Popes"
-        subtitle="The successors of Saint Peter."
+        eyebrow={t("popes.eyebrow")}
+        title={t("nav.popes")}
+        subtitle={t("popes.subtitle")}
       />
 
       <ListControls>
@@ -98,8 +102,7 @@ export default async function PopesPage({ searchParams }: { searchParams: Search
 
       {popes.length === 0 ? (
         <div className="vf-card rounded-sm px-6 py-8 text-center font-serif text-ink-soft">
-          The list of popes will appear here as records are approved and published through the
-          checklist-first worker.
+          {t("list.empty")}
         </div>
       ) : query && visible.length === 0 ? (
         <ListSearchNoResults action="/popes" query={query} t={t} />
@@ -112,7 +115,7 @@ export default async function PopesPage({ searchParams }: { searchParams: Search
             baseHref="/popes"
             columns={4}
             showSummary={false}
-            eyebrowFor={(item) => reignLabel(entryPayload(item))}
+            eyebrowFor={(item) => reignLabel(entryPayload(item), t)}
           />
           <Pagination
             t={t}

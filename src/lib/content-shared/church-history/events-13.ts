@@ -1161,7 +1161,7 @@ export const EVENTS_13: ChurchHistoryEvent[] = [
     tags: ["persecution"],
     location: "Vatican",
     context:
-      "Receiving the Coptic Orthodox Pope Tawadros II on the fiftieth anniversary of the 1973 Catholic–Coptic declaration, Pope Francis announces that the 21 Christian construction workers beheaded by the Islamic State near Sirte, Libya, in February 2015 will be included in the Roman Martyrology.",
+      "Receiving the Coptic Orthodox Pope Tawadros II on the fiftieth anniversary of the 1973 Catholic-Coptic declaration, Pope Francis announces that the 21 Christian construction workers beheaded by the Islamic State near Sirte, Libya, in February 2015 will be included in the Roman Martyrology.",
     significance:
       "Twenty Egyptians and a Ghanaian whom Tawadros had canonised a week after their deaths, they were added in what was hailed as a major ecumenical step, a sign, Francis said, of the spiritual communion uniting the two Churches.",
     citation: `${W}21_Coptic_Christian_Martyrs_of_Libya`,

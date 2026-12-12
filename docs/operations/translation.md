@@ -28,6 +28,22 @@ Korean. Korean readers get the interface in Korean and the content as
 published. Pin a working model in `src/lib/translation/engine/models.ts`
 (`"en>ko"`) to turn Korean on.
 
+## The interface's own words
+
+`src/lib/i18n/dictionaries` has a file for each language and, for some features, one file with
+all twelve (`account.ts`, `give.ts`, `pages.ts` …). `index.ts` joins them and puts in each
+language's own marks (`src/lib/i18n/typography.ts`): the French space before : ; ! ? and inside
+« » that a line never breaks at, the curly apostrophe outside English, the Korean and Chinese
+marks. A text can be typed with plain ones. A page that joins a name and its value itself takes
+the colon from `colon(locale)`; a sentence with a name or a number in it is one text with a
+`{placeholder}`, filled by `fill`, which also gives Italian its article ("l’8 dicembre", "tutti
+gli 8 eventi").
+
+`tests/i18n/house-style.test.ts` reads every text in all twelve languages and holds them to the
+house style: no long dash in a sentence, a button's name in the language's own quotation marks and
+as the button says it, one word for log in and one for log out, one form of address, and not the
+words a language no longer uses for a thing that has another name on every page.
+
 ## The rules (`src/lib/translation/rules.ts`)
 
 - **Latin and Greek stay as written.** Latin/Greek prayer texts (payload

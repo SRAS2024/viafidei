@@ -12,7 +12,9 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
+import { colon } from "@/lib/i18n/typography";
 import { focusLeftMenu } from "./menuFocus";
+import { usePrayerLanguageSetup } from "./PrayerLanguageChips";
 
 /**
  * One filter chip. A chip with `href` navigates (URL-driven filtering on a
@@ -34,6 +36,8 @@ type Props = {
   activeKey: string;
   /** Accessible label for the chip group. */
   ariaLabel: string;
+  /** The language of the chips' names where it is not the page's ("en"). */
+  lang?: string;
   /**
    * Client-mode handler. When provided, chips render as toggle buttons; when
    * omitted, chips render as links using each item's `href`.
@@ -98,6 +102,7 @@ export function FilterChips({
   items,
   activeKey,
   ariaLabel,
+  lang,
   onSelect,
   className,
   resetKey = "all",
@@ -123,6 +128,7 @@ export function FilterChips({
     <div
       role="group"
       aria-label={ariaLabel}
+      lang={lang}
       className={`flex flex-wrap justify-center gap-1.5 ${className ?? ""}`}
     >
       {items.map((item) => {
@@ -330,6 +336,7 @@ function CollapsedFilter({
       ? (resetItem?.href ?? item.href ?? "#")
       : (item.href ?? "#");
   const currentLabel = activeItem?.label ?? triggerLabel;
+  const { readerLanguage } = usePrayerLanguageSetup();
 
   return (
     <div className={`flex justify-center ${className ?? ""}`}>
@@ -339,7 +346,7 @@ function CollapsedFilter({
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
-          aria-label={`${ariaLabel}: ${currentLabel}`}
+          aria-label={`${ariaLabel}${colon(readerLanguage)}${currentLabel}`}
           onClick={() => setOpen((o) => !o)}
           className={`${chipClass(isFiltered)} min-h-[var(--control-h)]`}
         >

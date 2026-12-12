@@ -62,7 +62,7 @@ describe("the calendar's date and rite fields", () => {
     expect(css).not.toMatch(/@media[^{]*\{\s*\.vf-calendar-controls \{/);
   });
 
-  it("let the type stop growing where the longest rite would no longer fit a phone", () => {
+  it("let the type stop growing where a date would no longer fit a phone", () => {
     expect(rule(".vf-calendar-controls .vf-input")).toMatch(/font-size: min\(1rem, 7\.4vw\)/);
   });
 });

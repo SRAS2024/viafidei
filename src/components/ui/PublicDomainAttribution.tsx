@@ -9,18 +9,20 @@
  */
 
 import { publicDomainTextSource } from "@/lib/content-shared/public-domain-attribution";
+import { requestLocale } from "@/lib/i18n/request-locale";
+import { markEnglish } from "@/lib/translation/page-language";
 
-import { newTabNote } from "./WikipediaAttribution";
+import { NewTabNote } from "./WikipediaAttribution";
 
 export function PublicDomainAttribution({ payload }: { payload: Record<string, unknown> }) {
   const source = publicDomainTextSource(payload);
   if (!source) return null;
   return (
-    <p className="vf-fineprint">
+    <p className="vf-fineprint" lang={markEnglish(requestLocale())}>
       Text from{" "}
       <a href={source.url} target="_blank" rel="noopener noreferrer">
         {source.work}
-        <span className="sr-only"> {newTabNote()}</span>
+        <NewTabNote />
       </a>
       {source.title ? `, “${source.title}”` : null}, public domain
     </p>

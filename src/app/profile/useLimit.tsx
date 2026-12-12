@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { visibleText } from "@/lib/content-shared/plain-text";
 import { fill } from "@/lib/i18n/fill";
 import type { ChangeLabels } from "./change-labels";
 import { formatJournalCount } from "./journal/limits";
@@ -13,13 +14,13 @@ import { formatJournalCount } from "./journal/limits";
 export function useLimit<Field extends HTMLInputElement | HTMLTextAreaElement>(
   text: string,
   max: number,
-  labels: ChangeLabels,
+  labels: Pick<ChangeLabels, "tooLong" | "locale">,
 ) {
   const id = useId();
   const ref = useRef<Field>(null);
   const [found, setFound] = useState<{ sentence: string; times: number } | null>(null);
-  // What is counted is what gets sent, and that is trimmed.
-  const { length } = text.trim();
+  // What is counted is what gets sent.
+  const { length } = visibleText(text);
   const fits = length <= max;
 
   // The sentence goes with its reason. Until then it stays as it was found: one that counted

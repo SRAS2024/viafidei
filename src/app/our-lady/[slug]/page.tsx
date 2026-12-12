@@ -16,9 +16,11 @@ import {
 } from "@/lib/data/published";
 import { factLabel, translateFacts } from "@/lib/content-shared/detail-labels";
 import { loadPrayerSet } from "@/lib/data/prayer-sets";
+import { requestLocale } from "@/lib/i18n/request-locale";
 import { getTranslator } from "@/lib/i18n/server";
 import { displayItem } from "@/lib/translation/display";
 import { localizeItem, localizePrayers } from "@/lib/translation/localize";
+import { shownValueLang } from "@/lib/translation/shown-language";
 
 import { apparitionFactItems, marianEyebrow, marianFactItems } from "./facts";
 
@@ -61,7 +63,7 @@ function linkedFact(label: string, links: RelatedLink[]) {
 }
 
 /** The visionaries' names, one to a line: they are facts, and nothing about them is clickable. */
-function visionariesFact(value: unknown) {
+function visionariesFact(value: unknown, valueLang: string | null) {
   const names = Array.isArray(value)
     ? value.filter((name): name is string => typeof name === "string" && !!name.trim())
     : [];
@@ -69,6 +71,7 @@ function visionariesFact(value: unknown) {
   if (!first) return null;
   return {
     label: "Visionaries",
+    valueLang,
     value:
       names.length === 1 ? (
         first
@@ -158,7 +161,14 @@ export default async function SpiritualGuidanceDetailPage({ params }: Props) {
           [
             ...apparitionFactItems(apparition.payload),
             // The names as the reader's language has them, in the stored order.
-            visionariesFact(displayItem(apparition).payload.visionaries),
+            visionariesFact(
+              displayItem(apparition).payload.visionaries,
+              shownValueLang(
+                requestLocale(),
+                displayItem(apparition).payload.visionaries,
+                apparition.payload.visionaries,
+              ),
+            ),
             linkedFact("Under the title", titles),
           ],
           t,

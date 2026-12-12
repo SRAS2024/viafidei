@@ -1,11 +1,14 @@
 import { prisma } from "../db/client";
 import type { Prisma } from "@prisma/client";
 
+/** Newest first; the id settles rows written in the same moment, so no page loses one. */
+const NEWEST_FIRST = [
+  { createdAt: "desc" },
+  { id: "desc" },
+] satisfies Prisma.AdminAuditLogOrderByWithRelationInput[];
+
 export function listRecentAuditLogs(take = 100) {
-  return prisma.adminAuditLog.findMany({
-    orderBy: { createdAt: "desc" },
-    take,
-  });
+  return prisma.adminAuditLog.findMany({ orderBy: NEWEST_FIRST, take });
 }
 
 export type AuditFilter = {
@@ -14,6 +17,7 @@ export type AuditFilter = {
   actor?: string;
   action?: string;
   take?: number;
+  /** The last row of the page before. */
   cursor?: string;
 };
 
@@ -25,16 +29,12 @@ export async function listAuditLogs(filter: AuditFilter = {}) {
   if (filter.action) where.action = { contains: filter.action };
   const take = Math.min(Math.max(filter.take ?? 50, 1), 200);
 
-  const items = await prisma.adminAuditLog.findMany({
+  const found = await prisma.adminAuditLog.findMany({
     where,
-    orderBy: { createdAt: "desc" },
+    orderBy: NEWEST_FIRST,
     take: take + 1,
     ...(filter.cursor ? { cursor: { id: filter.cursor }, skip: 1 } : {}),
   });
-  let nextCursor: string | null = null;
-  if (items.length > take) {
-    const next = items.pop();
-    nextCursor = next?.id ?? null;
-  }
-  return { items, nextCursor };
+  const items = found.slice(0, take);
+  return { items, nextCursor: found.length > take ? items.at(-1)!.id : null };
 }

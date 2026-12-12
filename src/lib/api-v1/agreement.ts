@@ -7,9 +7,11 @@ import type { AppSession, User } from "@prisma/client";
 import {
   AgreementAcceptanceError,
   agreementStatusFor,
+  lastAcceptance,
   type AgreementPlatform,
 } from "@/lib/legal/acceptance";
 import { AGREEMENT_PATH, currentAgreement, agreementDocument } from "@/lib/legal/agreement";
+import type { AgreementChange } from "@/lib/legal/changes";
 import {
   agreementKeyPoints,
   WEBSITE_ONLY_PART_IDS,
@@ -62,6 +64,11 @@ function appOutline(outline: ReturnType<typeof agreementOutline>, note: string) 
  * outline carries `websiteOnly`; the words of the Agreement, its hashes and everything
  * else are the same for both.
  *
+ * `changes` is every version so far with its summary (agreementChanges), in the language of
+ * the text: an app picks from it what changed since the version its member agreed to. The
+ * newest one's summary alone (`changeSummary`) said nothing of a material version that a
+ * small one followed, to a member who had yet to agree to it.
+ *
  * `screen` holds both screens there are: the two boxes of the apps 1.2 to 1.3.1, which take
  * every one of those words from here, so none may go; and, in `screen.terms`, the one
  * control "I Agree with Terms & Conditions" of the website and the apps from 1.4. An
@@ -70,6 +77,7 @@ function appOutline(outline: ReturnType<typeof agreementOutline>, note: string) 
  */
 export function presentAgreement(
   locale: Locale,
+  changes: readonly AgreementChange[],
   opts: { includeBody?: boolean; audience?: AgreementAudience } = {},
 ) {
   const current = currentAgreement(locale);
@@ -88,6 +96,7 @@ export function presentAgreement(
     title: current.title,
     material: current.material,
     changeSummary: current.changeSummary,
+    changes,
     url: absoluteUrl(AGREEMENT_PATH),
     privacyUrl: absoluteUrl(PRIVACY_PATH),
     // The Terms & Conditions page: the opening, Part 1 and Part 3. /privacy is Part 2.
@@ -129,7 +138,11 @@ export function appPlatform(session: AppSession): AgreementPlatform {
   return session.platform === "android" ? "android" : "ios";
 }
 
-/** What /me says about the Agreement for this device's platform. */
+/**
+ * What /me says about the Agreement for this device's platform. A material version ends
+ * every earlier acceptance, so `accepted` is then null; `lastAccepted` still names the last
+ * version the member agreed to, from which the app tells everything that changed since.
+ */
 export async function agreementForMe(user: User, session: AppSession) {
   const status = await agreementStatusFor(user.id, appPlatform(session));
   return {
@@ -137,6 +150,8 @@ export async function agreementForMe(user: User, session: AppSession) {
     version: status.version,
     sha256: status.sha256,
     accepted: status.accepted,
+    // One that still holds is of a later version than any that does not.
+    lastAccepted: status.accepted ?? (await lastAcceptance(user.id)),
     acceptedOnThisPlatform: status.acceptedOnPlatform,
     url: absoluteUrl(AGREEMENT_PATH),
   };

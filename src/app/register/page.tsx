@@ -67,7 +67,7 @@ export default async function RegisterPage({
             : error === "agreement"
               ? t("terms.missing")
               : error === "agreement_outdated"
-                ? t("agreement.outdated")
+                ? t("auth.error.agreementOutdated")
                 : error === "retry"
                   ? t("auth.error.retry", { button: t("auth.submitRegister") })
                   : error === "daily_limit"
@@ -108,6 +108,8 @@ export default async function RegisterPage({
           mismatch: t("auth.mismatch"),
           leaveEmpty: t("auth.leaveEmpty"),
           needsScript: t("auth.register.needsScript"),
+          tooLong: t("profile.change.tooLong"),
+          locale,
           birthDate: birthDateLabels(t, locale),
           agreement: agreementConsentLabels(t),
         }}

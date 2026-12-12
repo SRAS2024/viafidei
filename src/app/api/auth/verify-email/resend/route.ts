@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { resendVerificationEmail } from "@/lib/auth/email-verification";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import { verifyEmailPagePath } from "@/lib/auth/verify-email-path";
-import { isFormPost, jsonError, jsonOk, readFormBody } from "@/lib/http";
+import { isFormPost, jsonError, jsonOk, readFormBody, tooManyRequests } from "@/lib/http";
 import { logger, REQUEST_ID_HEADER } from "@/lib/observability";
 import { getEdgeClientIp, redirectTo } from "@/lib/security/request";
 
@@ -12,7 +12,8 @@ export const runtime = "nodejs";
 
 /**
  * "Resend verification email" on /verify-email: a new email with a new link and code
- * (src/lib/auth/email-verification.ts resendVerificationEmail), five an hour per account.
+ * (src/lib/auth/email-verification.ts resendVerificationEmail, which also holds the limits
+ * per account, per mailbox, per connection and for the whole service).
  *
  * JSON once the page's script has run:
  *   200 { ok, requested: true, email }
@@ -72,9 +73,7 @@ export async function POST(req: NextRequest) {
       return jsonError("unauthorized");
     case "rate_limited":
       if (plainPost) return backToPage({ resend: "rate_limited" });
-      return jsonError("rate_limited", {
-        details: { retryAfterSeconds: outcome.retryAfterSeconds },
-      });
+      return tooManyRequests(outcome);
     case "token_failed":
     case "not_configured":
     case "delivery_failed":

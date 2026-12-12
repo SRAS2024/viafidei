@@ -49,6 +49,13 @@ vi.mock("@/lib/db/client", () => {
   const prisma = {
     supportOutbox: {
       create: vi.fn(async ({ data }: { data: Partial<Row> & { id: string } }) => {
+        if (table.has(data.id)) {
+          const { Prisma: real } = await import("@prisma/client");
+          throw new real.PrismaClientKnownRequestError("Unique constraint failed", {
+            code: "P2002",
+            clientVersion: "test",
+          });
+        }
         const row: Row = {
           userId: null,
           attempts: 0,
@@ -110,6 +117,7 @@ import {
   queueSupportErase,
   sendQueuedSupportErase,
   submitSupportRequest,
+  supportRequestId,
 } from "@/lib/support/outbox";
 import { prisma } from "@/lib/db/client";
 import type { Prisma } from "@prisma/client";
@@ -207,6 +215,55 @@ describe("submitSupportRequest", () => {
       },
     );
     expect(table.size).toBe(0);
+  });
+});
+
+describe("a request an app hands in again because the first answer was lost", () => {
+  const again = {
+    ...request,
+    channel: "ios" as const,
+    id: supportRequestId({
+      ...request,
+      channel: "ios",
+      clientId: "c0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+    }),
+  };
+
+  it("goes to the desk under the id it had, so the desk can answer with the number it gave", async () => {
+    const { calls, fetchImpl } = desk(201, 200);
+    for (let n = 0; n < 2; n += 1) {
+      expect(await submitSupportRequest(again, { config, fetchImpl })).toEqual({
+        outcome: "filed",
+        number: "42",
+      });
+    }
+    expect(calls.map((c) => c.headers["webhook-id"])).toEqual([again.id, again.id]);
+    expect(table.size).toBe(0);
+  });
+
+  it("is kept once while the first one still waits here, and said to be received", async () => {
+    await submitSupportRequest(again, { config, fetchImpl: desk("down").fetchImpl });
+    const before = structuredClone([...table.values()]);
+    const second = desk(201);
+    expect(await submitSupportRequest(again, { config, fetchImpl: second.fetchImpl })).toEqual({
+      outcome: "queued",
+    });
+    expect(second.calls).toEqual([]);
+    expect([...table.values()]).toEqual(before);
+
+    table.get(again.id)!.nextAttemptAt = new Date(Date.now() - 1);
+    const later = desk(201);
+    expect(await drainSupportOutbox({ config, fetchImpl: later.fetchImpl })).toMatchObject({
+      sent: 1,
+    });
+    expect(later.calls.map((c) => c.headers["webhook-id"])).toEqual([again.id]);
+  });
+
+  it("says nothing was kept when the store fails for another reason", async () => {
+    vi.mocked(prisma.supportOutbox.create).mockRejectedValueOnce(new Error("no connection"));
+    expect(await submitSupportRequest(again, { config, fetchImpl: desk(201).fetchImpl })).toEqual({
+      outcome: "server",
+    });
   });
 });
 
