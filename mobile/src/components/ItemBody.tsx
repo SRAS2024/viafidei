@@ -1,9 +1,10 @@
 import { View } from "react-native";
 
-import { spoken } from "@/a11y";
+import { spoken, useVoiceFor } from "@/a11y";
 import type { BodySection, Disclosure, Fact, ItemBody as Body, PrayerText } from "@/api/types";
 import { useT } from "@/i18n";
 import {
+  contentLang,
   dayNumberWords,
   factWords,
   headingWords,
@@ -29,6 +30,7 @@ export function Facts({ facts }: { facts: Fact[] }) {
   const t = useT();
   const router = useNav();
   const { colors, minTarget } = useTheme();
+  const voice = useVoiceFor();
   const { windowClass, multiColumn } = useWindowClass();
   if (!facts.length) return null;
   // On an expanded window the facts (feast, patronage, dates) stand two to a row, name over
@@ -43,6 +45,7 @@ export function Facts({ facts }: { facts: Fact[] }) {
         <View
           accessible
           accessibilityLabel={spoken(t("explore.fact", { label: f.label, value: value.text }))}
+          accessibilityLanguage={voice(value.lang)}
           style={{ gap: 2 }}
         >
           <FieldLabel tone="faint" hidden={false}>
@@ -101,7 +104,17 @@ export function Facts({ facts }: { facts: Fact[] }) {
   );
 }
 
-function ListContent({ items, ordered }: { items: string[]; ordered?: boolean }) {
+/** `lang`, here and below: the language of the page's own words when it is not the reader's. */
+function ListContent({
+  items,
+  ordered,
+  lang,
+}: {
+  items: string[];
+  ordered?: boolean;
+  lang?: string;
+}) {
+  const voice = useVoiceFor();
   return (
     <View style={{ gap: space.tight }}>
       {items.map((it, i) => (
@@ -109,12 +122,13 @@ function ListContent({ items, ordered }: { items: string[]; ordered?: boolean })
           key={i}
           accessible
           accessibilityLabel={it}
+          accessibilityLanguage={voice(lang)}
           style={{ flexDirection: "row", gap: space.tight }}
         >
           <Text variant="body" tone="faint" style={{ minWidth: ordered ? 26 : 14 }}>
             {ordered ? `${i + 1}.` : "•"}
           </Text>
-          <Text variant="body" style={{ flex: 1 }}>
+          <Text variant="body" lang={lang} style={{ flex: 1 }}>
             {it}
           </Text>
         </View>
@@ -124,7 +138,15 @@ function ListContent({ items, ordered }: { items: string[]; ordered?: boolean })
 }
 
 /** A novena day (item 17): the day's intention set apart from its prayers, the authorized text linked. */
-function DayDisclosure({ d, intentions }: { d: Disclosure; intentions: boolean }) {
+function DayDisclosure({
+  d,
+  intentions,
+  lang,
+}: {
+  d: Disclosure;
+  intentions: boolean;
+  lang?: string;
+}) {
   const t = useT();
   const { minTarget } = useTheme();
   // "Day 3", counted as the reader's language counts ("Tag 3", "3일째"): the API says it in English.
@@ -151,6 +173,7 @@ function DayDisclosure({ d, intentions }: { d: Disclosure; intentions: boolean }
       <Accordion
         title={day ? d.title : title}
         eyebrow={day || null}
+        lang={lang}
         footer={authorized}
         testID={`day-${d.eyebrow ?? d.title}`}
       >
@@ -168,25 +191,28 @@ function DayDisclosure({ d, intentions }: { d: Disclosure; intentions: boolean }
           {intention ? (
             <>
               <Eyebrow accessibilityRole="header">{t("novena.intention")}</Eyebrow>
-              <Text variant="body">{intention}</Text>
+              <Text variant="body" lang={lang}>
+                {intention}
+              </Text>
               <Eyebrow accessibilityRole="header">{t("novena.prayersOfDay")}</Eyebrow>
             </>
           ) : null}
-          <Blocks blocks={d.body} />
+          <Blocks blocks={d.body} lang={lang} />
         </View>
       </Accordion>
     </View>
   );
 }
 
-export function SectionBody({ section }: { section: BodySection }) {
+export function SectionBody({ section, lang }: { section: BodySection; lang?: string }) {
   const t = useT();
+  const voice = useVoiceFor();
   const c = section.content;
   switch (c.kind) {
     case "blocks":
-      return <Blocks blocks={c.blocks} />;
+      return <Blocks blocks={c.blocks} lang={lang} />;
     case "list":
-      return <ListContent items={c.items} ordered={c.ordered} />;
+      return <ListContent items={c.items} ordered={c.ordered} lang={lang} />;
     case "pairs":
       return (
         <View style={{ gap: space.close }}>
@@ -197,12 +223,15 @@ export function SectionBody({ section }: { section: BodySection }) {
                 key={i}
                 accessible
                 accessibilityLabel={t("explore.fact", { label, value: p.value })}
+                accessibilityLanguage={voice(lang)}
                 style={{ gap: 2 }}
               >
                 <FieldLabel tone="faint" hidden={false}>
                   {label}
                 </FieldLabel>
-                <Text variant="body">{p.value}</Text>
+                <Text variant="body" lang={lang}>
+                  {p.value}
+                </Text>
               </View>
             );
           })}
@@ -212,7 +241,12 @@ export function SectionBody({ section }: { section: BodySection }) {
       return (
         <View style={{ gap: space.close }}>
           {c.items.map((d, i) => (
-            <DayDisclosure key={i} d={d} intentions={Boolean(c.dayTitlesAreIntentions)} />
+            <DayDisclosure
+              key={i}
+              d={d}
+              intentions={Boolean(c.dayTitlesAreIntentions)}
+              lang={lang}
+            />
           ))}
         </View>
       );
@@ -225,16 +259,21 @@ export function SectionBody({ section }: { section: BodySection }) {
                 accessible
                 accessibilityRole="header"
                 accessibilityLabel={`${t("site:steps.step", { n: s.order })} ${s.title}`}
+                accessibilityLanguage={voice(lang)}
                 style={{ flexDirection: "row", gap: space.close, alignItems: "baseline" }}
               >
                 <Text variant="subsection" tone="accent" style={{ minWidth: 28 }}>
                   {s.order}
                 </Text>
-                <Text variant="subsection" style={{ flex: 1, fontSize: 22, lineHeight: 28 }}>
+                <Text
+                  variant="subsection"
+                  lang={lang}
+                  style={{ flex: 1, fontSize: 22, lineHeight: 28 }}
+                >
                   {s.title}
                 </Text>
               </View>
-              <Blocks blocks={s.body} />
+              <Blocks blocks={s.body} lang={lang} />
             </View>
           ))}
         </View>
@@ -266,6 +305,7 @@ export function PrayerAccordions({
   heading: string;
   anchorId?: string;
 }) {
+  const { locale } = useT();
   if (!prayers.length) return null;
   return (
     <View style={{ gap: space.close, paddingTop: space.related }}>
@@ -274,7 +314,12 @@ export function PrayerAccordions({
       </View>
       <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
         {prayers.map((p) => (
-          <Accordion key={p.slug} title={p.title} testID={`prayer-${p.slug}`}>
+          <Accordion
+            key={p.slug}
+            title={p.title}
+            lang={contentLang(locale, { translated: p.titleTranslated })}
+            testID={`prayer-${p.slug}`}
+          >
             <PrayerView prayer={p} />
           </Accordion>
         ))}
@@ -287,7 +332,15 @@ export function PrayerAccordions({
  * The shared body of §5: eyebrow, lede, facts, then each section in the website's order.
  * `skip` leaves out sections a screen draws itself.
  */
-export function ItemBody({ body, skip = [] }: { body: Body; skip?: string[] }) {
+export function ItemBody({
+  body,
+  skip = [],
+  lang,
+}: {
+  body: Body;
+  skip?: string[];
+  lang?: string;
+}) {
   const t = useT();
   const sections = (body.sections ?? []).filter((s) => !skip.includes(s.id));
   return (
@@ -295,7 +348,7 @@ export function ItemBody({ body, skip = [] }: { body: Body; skip?: string[] }) {
       <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
         {body.eyebrow ? <Eyebrow>{body.eyebrow}</Eyebrow> : null}
         {body.lede ? (
-          <Text variant="lede" tone="soft">
+          <Text variant="lede" tone="soft" lang={lang}>
             {body.lede}
           </Text>
         ) : null}
@@ -307,7 +360,7 @@ export function ItemBody({ body, skip = [] }: { body: Body; skip?: string[] }) {
           style={{ paddingHorizontal: space.gutter, paddingTop: space.wide, gap: space.close }}
         >
           <SectionHeading section={s} />
-          <SectionBody section={s} />
+          <SectionBody section={s} lang={lang} />
         </View>
       ))}
       {body.fullTextUrl ? (

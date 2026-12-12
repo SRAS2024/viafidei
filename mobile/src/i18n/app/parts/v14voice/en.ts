@@ -18,7 +18,7 @@ export const v14voiceen = {
   /** What was asked for is under way. */
   "a11y.busy": "busy",
   /**
-   * VoiceOver's hints where links stand inside a sentence (src/a11y/voice.ts): on each link, and
+   * VoiceOver's hints where links stand inside a sentence (src/a11y/language.ts): on each link, and
    * on the sentence when it has one or more of them.
    */
   "a11y.link.index": "Link {n} of {count}.",

@@ -391,8 +391,18 @@ describe("one page", () => {
     await act(async () => useSettings.setState({ locale: "ko" }));
     await open();
     expect(headers()[0]).toBe(translate("ko", "terms.updated"));
-    expect(screen.getByTestId("agreement-changes").props.accessibilityLanguage).toBe("ko");
+    // In the app's own language, which the whole app is read in.
+    expect(screen.getByTestId("agreement-changes").props.accessibilityLanguage).toBeUndefined();
     expect(box().props.accessibilityLabel).toBe("약관에 동의합니다");
+  });
+
+  it("a summary that came in English is read in English", async () => {
+    mockServer.doc = { ...DOC, locale: "en", changeSummary: "The terms are shorter." };
+    await act(async () => useSettings.setState({ locale: "ko" }));
+    await open();
+    const summary = screen.getByTestId("agreement-changes");
+    expect(summary).toHaveTextContent("The terms are shorter.");
+    expect(summary.props.accessibilityLanguage).toBe("en-US");
   });
 
   it("over the tabs it is the modal with Close; on the landing a page with Back", async () => {

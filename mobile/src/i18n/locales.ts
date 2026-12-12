@@ -34,7 +34,7 @@ export const LOCALE_LABELS: Record<Locale, string> = {
   zh: "中文",
 };
 
-/** BCP 47 tags for screen readers (accessibilityLanguage), so each language gets its own voice. */
+/** Each language's voice, as the phones name it (src/a11y/language.ts says when it is told). */
 export const SPEECH_LANGUAGE: Record<Locale, string> = {
   en: "en-US",
   es: "es-ES",

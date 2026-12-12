@@ -1,7 +1,7 @@
 import type { ReactNode, RefObject } from "react";
 import { useWindowDimensions, View } from "react-native";
 
-import { spoken, type ViewRef } from "@/a11y";
+import { mainLanguage, spoken, useVoiceFor, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import type {
   ItemDetail,
@@ -20,6 +20,7 @@ import { Text } from "@/components/Text";
 import { useWholeWords } from "@/components/wholeWords";
 import { useHours } from "@/hours/availability";
 import { useT, type MessageKey } from "@/i18n";
+import { contentLang } from "@/i18n/content";
 import { formatNumber } from "@/i18n/format";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
@@ -297,6 +298,7 @@ function ReadingsPart({
 }) {
   const t = useT();
   const nav = useNav();
+  const voice = useVoiceFor();
   const facts = day ? dayFacts(day, t) : [];
   const name = day ? celebrationWords(t, day.celebration, day.lang) : null;
   const obligation =
@@ -308,7 +310,12 @@ function ReadingsPart({
     <>
       {day ? (
         // The app's addition: the day's celebration, as 1.1's Today opened with it.
-        <View accessible testID="home-celebration" style={{ marginBottom: space.close }}>
+        <View
+          accessible
+          accessibilityLanguage={voice(name?.lang)}
+          testID="home-celebration"
+          style={{ marginBottom: space.close }}
+        >
           <Text variant="rowTitle" lang={name?.lang}>
             {name?.text}
           </Text>
@@ -412,7 +419,9 @@ function PrayerPart({ item, loading }: { item: ItemSummary | null; loading: bool
   const body = detail.data?.body ?? null;
   // The category in the reader's language ("General" names none), never the kind line.
   const meta = body?.categoryLabel?.trim() || (item ? cardMeta(item, t) : null);
-  const excerpt = item?.excerpt ? { text: item.excerpt } : prayerExcerpt(body);
+  const voice = useVoiceFor();
+  const lang = item ? contentLang(t.locale, item) : undefined;
+  const excerpt = item?.excerpt ? { text: item.excerpt, lang } : prayerExcerpt(body);
   const reading = item?.type === "prayer" && !body && detail.status === "loading";
   const open = () => {
     if (path) nav.push(path);
@@ -427,12 +436,17 @@ function PrayerPart({ item, loading }: { item: ItemSummary | null; loading: bool
             accessibilityLabel={spoken(
               [item.title, meta, excerpt?.text].filter(Boolean).join(". "),
             )}
+            accessibilityLanguage={voice(
+              mainLanguage([{ text: item.title, lang }, { text: meta }, { ...excerpt }]),
+            )}
             testID="home-prayer-link"
             onPress={open}
             style={({ pressed }) => pressedLook(pressed, true)}
           >
             {/* The title in ink, as the website's card (its link colour is for the pointer). */}
-            <Text variant="cardTitle">{item.title}</Text>
+            <Text variant="cardTitle" lang={lang}>
+              {item.title}
+            </Text>
             {meta ? (
               <Text variant="meta" tone="faint" style={{ marginTop: 6 }} testID="home-prayer-meta">
                 {meta}
@@ -519,6 +533,7 @@ function SaintsPart({
             rows={shown.map((s) => ({
               key: s.id,
               label: s.title,
+              lang: contentLang(t.locale, s),
               testID: `home-saint-${s.slug}`,
               onPress: () => {
                 const p = pathForItem(s);

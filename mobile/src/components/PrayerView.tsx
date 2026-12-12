@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { announce } from "@/a11y";
+import { announce, useVoiceFor } from "@/a11y";
 import type { PrayerLine, PrayerText, PrayerVariant } from "@/api/types";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
@@ -74,6 +74,7 @@ function Runs({ line }: { line: PrayerLine }) {
 
 function VariantText({ variant }: { variant: PrayerVariant }) {
   const t = useT();
+  const voice = useVoiceFor();
   const { colors } = useTheme();
   const stanzas = variant.stanzas?.filter((s) => s.lines.length) ?? [];
   if (!stanzas.length) {
@@ -151,7 +152,7 @@ function VariantText({ variant }: { variant: PrayerVariant }) {
                 key={ci}
                 accessible
                 accessibilityLabel={said}
-                accessibilityLanguage={variant.lang}
+                accessibilityLanguage={voice(variant.lang)}
                 style={{ flexDirection: "row", gap: space.tight }}
               >
                 {l.marker ? (

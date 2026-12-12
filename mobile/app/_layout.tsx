@@ -12,7 +12,13 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { bootAccount } from "@/account";
 import { onAgreementPrompt, promptAgreement } from "@/account/agreementPrompt";
 import { TermsNotice } from "@/account/TermsNotice";
-import { focusScreenReaderOn, HEADING_FOCUS_MS, useReduceMotion, type ViewRef } from "@/a11y";
+import {
+  focusScreenReaderOn,
+  HEADING_FOCUS_MS,
+  useReduceMotion,
+  useSpokenLanguage,
+  type ViewRef,
+} from "@/a11y";
 import { useMagicTapPrayAlong } from "@/audio/magicTap";
 import { probeHours } from "@/hours/availability";
 import { restoreDownloads } from "@/offline/downloads";
@@ -208,6 +214,7 @@ function Navigation({ gate }: { gate: Gate }) {
 }
 
 export default function RootLayout() {
+  useSpokenLanguage();
   const read = useStoresRead();
   // Under the splash: what is kept on this phone, then who is signed in (the Keychain).
   const gate = useRootGate(read);

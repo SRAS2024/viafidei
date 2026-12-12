@@ -2307,7 +2307,7 @@ it("Profile settings changes the look and the language at once, and Profile's ro
   await waitFor(() =>
     expect(screen.getByTestId("app-name")).toHaveTextContent("Via Fidei - The Way of Faith"),
   );
-  expect(screen.getByTestId("app-name").props.accessibilityLanguage).toBe("en");
+  expect(screen.getByTestId("app-name").props.accessibilityLanguage).toBe("en-US");
 });
 
 describe("Downloads", () => {

@@ -2,7 +2,7 @@ import { useSegments } from "expo-router";
 import type { ReactElement } from "react";
 import { View } from "react-native";
 
-import { announce } from "@/a11y";
+import { announce, useVoiceFor } from "@/a11y";
 import type { ItemDetail, ParishBody } from "@/api/types";
 import { askFirst, Box, Focusable, ItemActions, Text } from "@/components";
 import { haptics } from "@/feedback/haptics";
@@ -88,6 +88,7 @@ export function ParishDetailExtras({
 }): ReactElement {
   const t = useT();
   const { colors, minTarget } = useTheme();
+  const voice = useVoiceFor();
   const b = d.body;
   // The website's one main action: directions to a confirmed address, else a Maps search for
   // the parish's name and town ("Look it up in Maps").
@@ -116,6 +117,7 @@ export function ParishDetailExtras({
             label: t("parish.address"),
             value: b.addressLines.join(", "),
           })}
+          accessibilityLanguage={voice(b.addressLang)}
           testID="parish-address"
           style={{
             marginTop: space.tight,

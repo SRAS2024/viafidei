@@ -7,6 +7,7 @@
  */
 import { AccessibilityInfo, Platform } from "react-native";
 
+import { sayInLanguage } from "./language";
 import { spokenTogether } from "./words";
 
 /** What the screen reader can be put on. */
@@ -54,8 +55,9 @@ function speak(): void {
   const words = waiting;
   waiting = [];
   if (Platform.OS === "ios" && "announceForAccessibilityWithOptions" in AccessibilityInfo) {
-    // Each behind what is being said.
+    // Each behind what is being said, and in the app's language where it is not the phone's.
     for (const { text } of words) {
+      if (sayInLanguage(text)) continue;
       AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true });
     }
   } else {

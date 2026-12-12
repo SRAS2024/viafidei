@@ -2,7 +2,7 @@ import { announce, spokenTogether } from "@/a11y";
 import type { ItemType } from "@/api/types";
 import { askFirst, Button } from "@/components";
 import { translate, useLocale, useT, type Locale } from "@/i18n";
-import { lineWords, saysItsKind } from "@/i18n/content";
+import { contentLang, lineWords, saysItsKind } from "@/i18n/content";
 import { formatNumber } from "@/i18n/format";
 import {
   downloadItem,
@@ -55,6 +55,7 @@ export function FavoriteCard({ f }: { f: Favorite }) {
         testID={`favorite-withdrawn-${f.type}-${f.slug}`}
         focusRef={removal.ref}
         title={f.title}
+        titleLang={contentLang(t.locale, f)}
         spokenLabel={spokenTogether(f.title, line)}
         spokenValue=""
         lines={[line]}
@@ -92,6 +93,7 @@ export function FavoriteCard({ f }: { f: Favorite }) {
       testID={testID}
       focusRef={removal.ref}
       title={f.title}
+      titleLang={contentLang(t.locale, f)}
       lines={lines}
       onOpen={path ? () => nav.push(path) : undefined}
       actions={[{ name: "remove", label: t("site:profile.saved.remove"), onPress: confirm }]}
@@ -140,6 +142,7 @@ export function DownloadCard({ d }: { d: Download }) {
       testID={`download-${d.slug}`}
       focusRef={removal.ref}
       title={title}
+      titleLang={contentLang(locale, d)}
       lines={[
         [
           sizeLabel(d.bytes, locale),

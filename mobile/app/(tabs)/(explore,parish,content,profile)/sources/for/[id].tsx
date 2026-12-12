@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 
+import { useVoiceFor } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import type { ItemSources } from "@/api/types";
 import {
@@ -39,13 +40,14 @@ function OutLink({
 }) {
   const t = useT();
   const { colors, minTarget } = useTheme();
+  const voice = useVoiceFor();
   return (
     <Focusable
       testID={testID}
       accessibilityRole="link"
       accessibilityLabel={label ?? text}
       accessibilityHint={t("common.opensBrowser")}
-      accessibilityLanguage={lang}
+      accessibilityLanguage={voice(lang)}
       onPress={() => openExternal(url)}
       style={{ minHeight: minTarget, justifyContent: "center", alignSelf: "flex-start" }}
     >

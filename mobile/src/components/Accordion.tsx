@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, LayoutAnimation, View } from "react-native";
 
-import { spoken, spokenTogether, useReduceMotion } from "@/a11y";
+import { spoken, spokenTogether, useReduceMotion, useVoiceFor } from "@/a11y";
 import { useT, type Translate } from "@/i18n";
 import { useTheme } from "@/theme";
 import { motion, siteRadius, size, space } from "@/theme/tokens";
@@ -99,6 +99,7 @@ export function Accordion({
       useNativeDriver: true,
     }).start();
   }, [open, reduceMotion, turn]);
+  const voice = useVoiceFor();
   const big = titleVariant === "section";
   const card = look === "card";
   const name = eyebrow ? t("explore.fact", { label: eyebrow, value: title }) : title;
@@ -122,7 +123,7 @@ export function Accordion({
         testID={testID}
         accessibilityRole={role}
         accessibilityLabel={note ? spoken(spokenTogether(name, note)) : name}
-        accessibilityLanguage={lang}
+        accessibilityLanguage={voice(lang)}
         {...disclosureA11y(open, t)}
         onPress={() => {
           glide(reduceMotion);

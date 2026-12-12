@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
 import { Platform, View, type AccessibilityActionEvent } from "react-native";
 
-import { spoken, type ViewRef } from "@/a11y";
+import { spoken, useVoiceFor, type ViewRef } from "@/a11y";
 import type { ParishBody } from "@/api/types";
 import { Button, ButtonRow, Eyebrow, Text } from "@/components";
 import { useT } from "@/i18n";
@@ -56,6 +56,7 @@ export function MyParishCard({
 }) {
   const t = useT();
   const { colors } = useTheme();
+  const voice = useVoiceFor();
   const maps = mapsLink(body?.directions);
   const kind = body?.designationLabel ?? parish.designationLabel ?? null;
   const address = body?.addressLines?.length ? body.addressLines : null;
@@ -89,6 +90,7 @@ export function MyParishCard({
           accessible
           accessibilityRole="header"
           accessibilityLabel={parish.title}
+          accessibilityLanguage={voice(body?.nameLang)}
           accessibilityActions={choices.map((c) => ({ name: c.key, label: c.label }))}
           onAccessibilityAction={(e: AccessibilityActionEvent) =>
             run(e.nativeEvent.actionName as Choice)
@@ -130,6 +132,7 @@ export function MyParishCard({
             label: t("parish.address"),
             value: address.join(", "),
           })}
+          accessibilityLanguage={voice(body?.addressLang)}
           testID={`${testID}-address`}
           style={{
             borderTopWidth: 1,

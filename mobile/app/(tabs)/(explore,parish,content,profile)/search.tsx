@@ -28,7 +28,7 @@ import {
   TextField,
 } from "@/components";
 import { deviceLocaleTags, pluralMessage, useT } from "@/i18n";
-import { lineWords, saysItsKind, typeWords } from "@/i18n/content";
+import { contentLang, lineWords, saysItsKind, typeWords } from "@/i18n/content";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { usesMiles } from "@/screens/distance";
@@ -61,6 +61,7 @@ function ResultRow({ item }: { item: Result }) {
   return (
     <ListRow
       title={item.title}
+      lang={contentLang(t.locale, item)}
       detail={detail || undefined}
       onPress={() => {
         const p = pathForItem(item);

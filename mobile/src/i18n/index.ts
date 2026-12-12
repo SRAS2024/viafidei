@@ -1,13 +1,7 @@
 import { useMemo } from "react";
 
 import { APP_DICTIONARIES, type AppKey } from "./app";
-import {
-  DEFAULT_LOCALE,
-  matchLocale,
-  resolveLocale,
-  SPEECH_LANGUAGE,
-  type Locale,
-} from "./locales";
+import { DEFAULT_LOCALE, matchLocale, resolveLocale, type Locale } from "./locales";
 import { formatNumber } from "./format";
 import { fillIn } from "./names";
 import { typesetOnce } from "./typography";
@@ -155,16 +149,12 @@ export function useLocale(): Locale {
   return resolveLocale(chosen, deviceLocaleTags());
 }
 
-export type Translate = ((key: MessageKey, vars?: Vars) => string) & {
-  locale: Locale;
-  speechLanguage: string;
-};
+export type Translate = ((key: MessageKey, vars?: Vars) => string) & { locale: Locale };
 
 /** The words of one language, as a screen is handed them (useT), for code that has no hook. */
 export function translatorFor(locale: Locale): Translate {
   const t = ((key: MessageKey, vars?: Vars) => translate(locale, key, vars)) as Translate;
   t.locale = locale;
-  t.speechLanguage = SPEECH_LANGUAGE[locale];
   return t;
 }
 

@@ -307,7 +307,7 @@ describe("a novena's page in French", () => {
     expect(screen.getByLabelText(`Commence${NN}: 30${NB}juillet`)).toBeTruthy();
     expect(screen.getByLabelText(`Se termine${NN}: 7${NB}août`)).toBeTruthy();
     expect(screen.getByLabelText(`Sous le patronage de${NN}: Saint Dominic`)).toBeTruthy();
-    expect(screen.getByText("Saint Dominic").props.accessibilityLanguage).toBe("en");
+    expect(screen.getByText("Saint Dominic").props.accessibilityLanguage).toBe("en-US");
     // The day's fold-out: "Jour 1 : His zeal", its eyebrow drawn "Jour 1".
     expect(screen.getByRole("button", { name: `Jour 1${NN}: His zeal` })).toBeTruthy();
     expect(screen.queryByText("Days")).toBeNull();

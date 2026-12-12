@@ -1,7 +1,7 @@
 import { Children, Fragment, isValidElement, type ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 
-import { spoken, useA11yFlag } from "@/a11y";
+import { mainLanguage, spoken, useA11yFlag, useVoiceFor } from "@/a11y";
 import { haptics } from "@/feedback/haptics";
 import { useTheme, valueUnderTitle } from "@/theme";
 import { siteRadius, size, space, type TypeRole } from "@/theme/tokens";
@@ -142,6 +142,9 @@ export function GroupedRow({
   // into letter fragments ("Język modli / twy") by a value that keeps its own width.
   const stacked = valueUnderTitle(useWindowDimensions().fontScale, value);
   const label = spoken([title, detail, value].filter(Boolean).join(", "));
+  const language = useVoiceFor()(
+    mainLanguage([{ text: title, lang }, { text: detail }, { text: value }]),
+  );
   const content = (
     <>
       {icon ? (
@@ -212,7 +215,13 @@ export function GroupedRow({
   };
   if (!onPress) {
     return (
-      <View accessible accessibilityLabel={label} style={rowStyle} testID={testID}>
+      <View
+        accessible
+        accessibilityLabel={label}
+        accessibilityLanguage={language}
+        style={rowStyle}
+        testID={testID}
+      >
         {content}
       </View>
     );
@@ -222,6 +231,7 @@ export function GroupedRow({
       testID={testID}
       accessibilityRole={role}
       accessibilityLabel={label}
+      accessibilityLanguage={language}
       accessibilityHint={hint}
       aria-checked={role === "radio" ? Boolean(selected) : undefined}
       aria-selected={role === "radio" ? Boolean(selected) : undefined}

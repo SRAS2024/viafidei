@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Keyboard, Platform, RefreshControl, useWindowDimensions, View } from "react-native";
 
-import { focusAfterSheet, type ViewRef } from "@/a11y";
+import { focusAfterSheet, useVoiceFor, type ViewRef } from "@/a11y";
 import type { HistoryEvent, ItemSummary, SectionKey } from "@/api/types";
 import {
   Accordion,
@@ -25,7 +25,7 @@ import {
 } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { type MessageKey, type Translate, useT } from "@/i18n";
-import { filterWords, historyLinkWords, historyWords } from "@/i18n/content";
+import { contentLang, filterWords, historyLinkWords, historyWords } from "@/i18n/content";
 import { formatNumber } from "@/i18n/format";
 import { comma } from "@/i18n/typography";
 import { openExternal, pathForItem, routeForIncoming } from "@/routes/links";
@@ -347,6 +347,7 @@ export function ListNotices({
 export function HistoryRow({ e }: { e: HistoryEvent }) {
   const t = useT();
   const { minTarget } = useTheme();
+  const voice = useVoiceFor();
   const router = useNav();
   const said = historyWords(t, e);
   const facts = [said.date, said.kind, e.location, said.era].filter(Boolean).join(" · ");
@@ -365,6 +366,7 @@ export function HistoryRow({ e }: { e: HistoryEvent }) {
     <Accordion
       look="row"
       title={t("explore.fact", { label: said.date, value: e.title })}
+      lang="en"
       testID={`event-${e.slug}`}
     >
       <View style={{ gap: space.tight }}>
@@ -405,7 +407,7 @@ export function HistoryRow({ e }: { e: HistoryEvent }) {
               key={l.url}
               accessibilityRole="link"
               accessibilityLabel={name.text}
-              accessibilityLanguage={name.lang}
+              accessibilityLanguage={voice(name.lang)}
               accessibilityHint={l.external ? t("common.opensBrowser") : undefined}
               onPress={() => open(l.url, l.external)}
               style={{ minHeight: minTarget, justifyContent: "center" }}
@@ -447,6 +449,7 @@ export function SectionCard({
       title={item.title}
       meta={sectionCardLines(section, item, t)}
       excerpt={item.excerpt}
+      lang={contentLang(t.locale, item)}
       action={OPEN_ACTION.has(section) ? t("site:common.open") : undefined}
       onPress={() => {
         const p = pathForItem(item);

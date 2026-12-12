@@ -1,7 +1,7 @@
 import type { ReactNode, RefObject } from "react";
 import { View } from "react-native";
 
-import type { ViewRef } from "@/a11y";
+import { useVoiceFor, type ViewRef } from "@/a11y";
 import { useTheme } from "@/theme";
 import { site, space, type } from "@/theme/tokens";
 import { Eyebrow } from "./Eyebrow";
@@ -33,6 +33,7 @@ export function PageHero({
   headingRef?: RefObject<ViewRef | null>;
   testID?: string;
 }) {
+  const voice = useVoiceFor();
   const label = heroLabel(eyebrow, title);
   return (
     <View
@@ -54,6 +55,7 @@ export function PageHero({
         accessible
         accessibilityRole="header"
         accessibilityLabel={title}
+        accessibilityLanguage={voice(titleLang)}
         testID="screen-title"
         style={{ alignSelf: "stretch", marginTop: label ? space.tight : 0 }}
       >
@@ -109,6 +111,7 @@ export function DetailHeader({
   testID?: string;
 }) {
   const { colors } = useTheme();
+  const voice = useVoiceFor();
   const label = heroLabel(eyebrow, title);
   const parts = /^(.*\S)\s+(\((?!\d)[^()]+\))$/.exec(title);
   return (
@@ -126,6 +129,7 @@ export function DetailHeader({
         accessible
         accessibilityRole="header"
         accessibilityLabel={title}
+        accessibilityLanguage={voice(titleLang)}
         testID="screen-title"
         style={{ marginTop: label ? space.tight : 0 }}
       >

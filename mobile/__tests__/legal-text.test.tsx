@@ -317,8 +317,10 @@ describe("signed out, offline, and when the server cannot answer", () => {
     expect(en("terms.savedIn", { language: "Español" })).toBe(words);
     expect(screen.getByTestId("agreement-notice")).toHaveTextContent(new RegExp(words));
     expect(saidWords()).toEqual([words]);
-    expect(screen.getByText("Las condiciones.").props.accessibilityLanguage).toBe("es");
-    expect(screen.getByText("Parte 1. Condiciones de uso").props.accessibilityLanguage).toBe("es");
+    expect(screen.getByText("Las condiciones.").props.accessibilityLanguage).toBe("es-ES");
+    expect(screen.getByText("Parte 1. Condiciones de uso").props.accessibilityLanguage).toBe(
+      "es-ES",
+    );
     // Connected again: the reader's own language, no notice, and the page is named again.
     const focus = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent");
     focus.mockClear();

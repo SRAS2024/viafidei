@@ -30,6 +30,7 @@ import {
   returnTargetOnLeave,
   ScreenFocusContext,
   useReduceMotion,
+  useVoiceFor,
   type PressNote,
   type ScreenFocus,
   type ViewRef,
@@ -284,6 +285,7 @@ export function Screen<T = unknown>({
   const insets = useSafeInsets();
   const router = useNav();
   const reduceMotion = useReduceMotion();
+  const voice = useVoiceFor();
   const chrome = useShellChrome();
   const { windowClass, multiColumn } = useWindowClass();
   // The screen's own width (an Android tablet's screen stands beside the rail); until it is
@@ -448,6 +450,7 @@ export function Screen<T = unknown>({
           accessible
           accessibilityRole="header"
           accessibilityLabel={title}
+          accessibilityLanguage={voice(titleLang)}
           testID="screen-title"
         >
           <Text

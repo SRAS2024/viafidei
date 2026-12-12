@@ -22,6 +22,7 @@ import {
 import { useHours } from "@/hours/availability";
 import { useCompletions } from "@/inbox/completions";
 import { useLocale, useT, type MessageKey } from "@/i18n";
+import { contentLang } from "@/i18n/content";
 import { DangerLink } from "@/mycontent/EntryCard";
 import { favoriteGroup, lineRepeatsTitle } from "@/mycontent/kinds";
 import { downloadItem } from "@/offline/downloads";
@@ -302,6 +303,7 @@ export default function EditReminderScreen() {
                 role="radio"
                 selected={r.prayer?.slug === f.slug && prayedItemType(r.prayer.type) === f.type}
                 title={f.title}
+                lang={contentLang(t.locale, f)}
                 detail={kind && !lineRepeatsTitle(f.title, kind) ? kind : undefined}
                 onPress={() =>
                   // Another prayer starts without the nine days of a novena chosen before it.

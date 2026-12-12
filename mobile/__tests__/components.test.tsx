@@ -466,7 +466,7 @@ describe("type", () => {
     expect(serifFamilyFor("Kyrie eleison")).toBe(fonts.serif);
   });
 
-  it("reading text uses Cormorant 500 with lining figures and carries its language", async () => {
+  it("reading text uses Cormorant 500 with lining figures and carries its voice", async () => {
     await render(
       <Text variant="prayer" lang="la">
         Ave Maria
@@ -476,7 +476,8 @@ describe("type", () => {
     const style = StyleSheet.flatten(t.props.style);
     expect(style.fontFamily).toBe(fonts.serif);
     expect(style.fontVariant).toContain("lining-nums");
-    expect(t.props.accessibilityLanguage).toBe("la");
+    // iOS has no Latin voice: an Italian one says it as the Church does.
+    expect(t.props.accessibilityLanguage).toBe("it-IT");
   });
 });
 
