@@ -228,6 +228,17 @@ describe("who may ask, how often, and for what", () => {
     expect(JSON.stringify(store)).toBe(before);
   });
 
+  it("refuses the name of a milestone or a template that the database cannot keep", async () => {
+    for (const name of ["", "a\0b", "a b", "é", "x".repeat(121)]) {
+      const milestone = { tier: "PERSONAL", slug: name, title: "P" };
+      expect((await send(milestonePost, {}, milestone)).status).toBe(400);
+      expect((await send(goalPost, {}, { title: "G", templateSlug: name })).status).toBe(400);
+      expect((await send(fromTemplate, {}, { templateSlug: name })).status).not.toBe(500);
+    }
+    expect(store.goals).toHaveLength(0);
+    expect(store.milestones).toHaveLength(0);
+  });
+
   it("turns away a visitor, another member and a member who asks too often", async () => {
     const writes = await everyChange();
     const before = JSON.stringify(store);

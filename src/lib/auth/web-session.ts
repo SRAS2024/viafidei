@@ -118,13 +118,3 @@ export async function revokeWebSession(
     })
     .catch(() => undefined);
 }
-
-/** Ends every website sign-in of an account, except `keepRawId` when given. */
-export async function revokeAllWebSessions(userId: string, keepRawId?: string): Promise<number> {
-  const keep =
-    keepRawId && isOpaqueToken("webSession", keepRawId) ? hashOpaqueToken(keepRawId) : null;
-  const result = await prisma.session.deleteMany({
-    where: { userId, ...(keep ? { tokenHash: { not: keep } } : {}) },
-  });
-  return result.count;
-}

@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
 import { goalRefused } from "@/lib/http/goal-routes";
-import { clientId, goalDescription, goalSteps, goalTitle } from "@/lib/data/goal-fields";
+import { clientId, goalDescription, goalSteps, goalTitle, slugName } from "@/lib/data/goal-fields";
 import { createGoal, completeGoal, listGoals } from "@/lib/data/goals";
 import type { GoalStatus } from "@prisma/client";
 import { agreementWriteRefusal } from "@/lib/legal/web-gate";
@@ -16,7 +16,7 @@ const createSchema = z.object({
   title: goalTitle,
   description: goalDescription.optional(),
   dueDate: z.string().datetime().nullish(),
-  templateSlug: z.string().min(1).max(120).nullish(),
+  templateSlug: slugName.nullish(),
   checklist: goalSteps.optional(),
   // "Already Completed" path: create the goal then immediately mark it done
   // (and award its milestone) for users who finished it before using the app.

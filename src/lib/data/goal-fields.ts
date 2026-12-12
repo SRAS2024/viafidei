@@ -47,6 +47,14 @@ export const goalSteps = z
   .array(z.object({ label: stepLabel }))
   .max(GOAL_STEPS_AT_CREATION_MAX, `At most ${GOAL_STEPS_AT_CREATION_MAX} steps.`);
 
+/**
+ * What a template or a milestone is called in the database. Any other character is refused
+ * here: one of them (NUL) the database refuses itself, which was a server error.
+ */
+export const slugName = z
+  .string({ message: "Expected text." })
+  .regex(/^[0-9A-Za-z_-]{1,120}$/, "Expected 1 to 120 letters, digits, hyphens or underscores.");
+
 /** The id a form or an app made for what it creates (client-id.ts). */
 export const clientId = z
   .string({ message: "Expected text." })
