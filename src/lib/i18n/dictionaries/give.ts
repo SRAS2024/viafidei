@@ -442,7 +442,7 @@ const tl: Dict = {
     "Awtomatikong idinaragdag sa iyong donasyon ang bayad sa pagproseso ng card para matanggap ng Via Fidei ang buong halaga.",
   "give.fee.remove": "Alisin",
   "give.total": "Kabuuan: {total}",
-  "give.email.label": "Email para sa iyong resibo (opsyonal)",
+  "give.email.label": "Email para sa iyong resibo (opsiyonal)",
   "give.email.hint":
     "Ipinapadala ng Stripe ang resibo sa address na ito. Hindi ito itinatago ng Via Fidei.",
   "give.wallets.label": "Apple Pay o Google Pay",

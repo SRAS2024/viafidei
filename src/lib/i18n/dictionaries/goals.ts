@@ -792,7 +792,7 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
     "profile.milestones.preset.holy-orders": "Truyền Chức Thánh",
     "profile.milestones.preset.matrimony": "Hôn Phối",
     "profile.milestones.preset.pilgrimage": "Hành hương",
-    "profile.milestones.preset.consecration-mary": "Dâng hiến cho Đức Mẹ",
+    "profile.milestones.preset.consecration-mary": "Tận hiến cho Đức Mẹ",
     "profile.milestones.preset.retreat": "Tĩnh tâm",
     "profile.milestones.preset.rosary-daily": "Thói quen lần hạt Mân Côi hằng ngày",
     "profile.milestones.preset.scripture-reading": "Hoàn thành việc đọc Kinh Thánh",

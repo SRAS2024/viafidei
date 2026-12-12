@@ -305,11 +305,11 @@ export const ko: Dict = {
   "profile.goals.due": "기한 {date}",
   "calendar.outOfRange": "이 전례력은 {first}년부터 {last}년까지 다룹니다.",
   "readings.mass": "미사",
-  "readings.massesOnDate": "이 날의 미사",
+  "readings.massesOnDate": "이날의 미사",
   "readings.readings": "독서",
   "readings.readingsOfMass": "이 미사의 독서",
   "readings.douayMisses":
-    "두에-랭스 성경은 이 대목의 절 번호를 미사 독서집과 다르게 매기므로, 여기에는 본문을 싣지 않습니다.",
+    "두에-랭스 성경은 이 대목의 절 번호를 독서집과 다르게 매기므로, 여기에는 본문을 싣지 않습니다.",
   "readings.readItAt": "{source}에서 읽기",
   "history.find.region": "사건 찾기와 거르기",
   "history.find.search": "사건 찾기",

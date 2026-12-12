@@ -331,7 +331,7 @@ export const pl: Dict = {
   "readings.readings": "Czytania",
   "readings.readingsOfMass": "Czytania tej Mszy",
   "readings.douayMisses":
-    "Douay-Rheims numeruje ten fragment inaczej niż lekcjonarz, dlatego jego tekst nie jest tu pokazany.",
+    "Douay-Rheims numeruje ten fragment inaczej niż Lekcjonarz, dlatego jego tekst nie jest tu pokazany.",
   "readings.readItAt": "Przeczytaj w {source}",
   "history.find.region": "Wyszukiwanie i filtrowanie wydarzeń",
   "history.find.search": "Znajdź wydarzenie",

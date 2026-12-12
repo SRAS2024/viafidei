@@ -568,7 +568,7 @@ export const PAGE_STRINGS: Record<Locale, Dict> = {
     "popes.eyebrow": "로마의 주교",
     "popes.subtitle": "성 베드로의 후계자들입니다.",
     "popes.since": "{year}년부터",
-    "saints.today.none": "이 날에 등록된 성인이 아직 없습니다.",
+    "saints.today.none": "이날의 성인이 아직 등록되어 있지 않습니다.",
     "doctors.eyebrow": "교회의 위대한 스승들",
     "doctors.subtitle":
       "교회 학자는 저술과 가르침과 거룩한 삶으로 신학이나 교리에 뛰어나게 이바지하였다고 교회가 인정한 성인입니다.",

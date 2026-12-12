@@ -93,7 +93,7 @@ describe("/saints/today", () => {
 
   it.each([
     ["de", "Gedenktag: 31.\u00a0Oktober", "Für diesen Tag ist noch kein Heiliger verzeichnet."],
-    ["ko", "축일: 10월\u00a031일", "이 날에 등록된 성인이 아직 없습니다."],
+    ["ko", "축일: 10월\u00a031일", "이날의 성인이 아직 등록되어 있지 않습니다."],
   ])("says the day and an empty list in the reader's language: %s", async (locale, feast, none) => {
     reader.locale = locale;
     listSaintsForFeast.mockResolvedValue([

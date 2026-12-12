@@ -419,7 +419,7 @@ export const zh: Dict = {
   "label.practice.fasting": "守斋",
   "label.practice.almsgiving": "施舍",
   "label.practice.wayOfTheCross": "苦路",
-  "label.practice.spiritualDirection": "神修辅导",
+  "label.practice.spiritualDirection": "神修指导",
   "label.practice.vocationalDiscernment": "圣召分辨",
   "label.practice.mortification": "克己",
   "label.practice.vocalPrayer": "口祷",

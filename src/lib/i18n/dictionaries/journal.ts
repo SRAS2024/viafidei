@@ -207,7 +207,7 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
     "profile.favorites.intro": "Tất cả những gì bạn đã yêu thích, có thể lọc theo loại.",
     "profile.favorites.count.other": "{count} mục yêu thích",
     "profile.favorites.empty":
-      "Bạn chưa có mục yêu thích nào. Hãy nhấn “Yêu thích” ở bất kỳ kinh nguyện, vị thánh, lòng sùng kính, lần hiện ra, tuần cửu nhật hoặc giáo xứ nào để lưu vào đây.",
+      "Bạn chưa có mục yêu thích nào. Hãy nhấn “Yêu thích” ở bất kỳ kinh nguyện, vị thánh, lòng sùng kính, cuộc hiện ra, tuần cửu nhật hoặc giáo xứ nào để lưu vào đây.",
     "profile.favorites.emptyFilter": "Bạn chưa có mục yêu thích nào thuộc loại này.",
   },
   ko: {
