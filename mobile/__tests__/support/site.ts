@@ -34,6 +34,17 @@ export const parish = (n: number) => ({
   url: "",
 });
 
+export const event = (n: number) => ({
+  type: "history-event",
+  slug: `event-${n}`,
+  title: `Event ${n}`,
+  year: 100 + n,
+  dateLabel: `c. ${100 + n}`,
+  kindLabel: "Event",
+  links: [],
+  url: "",
+});
+
 const nothing = () => ({
   failing: null as Failure | null,
   /** This phone has a copy of each page, which is shown when the website does not answer. */
@@ -78,6 +89,9 @@ function answerTo(path: string, query: Record<string, unknown>): unknown {
   if (path === "/parishes") return { items: [parish(2 * n - 1), parish(2 * n)], page };
   if (path === "/search" || path === "/sections/prayers/items") {
     return { q: query.q, items: [item(2 * n - 1), item(2 * n)], page };
+  }
+  if (path === "/history/events") {
+    return { theme: "all", era: null, items: [event(2 * n - 1), event(2 * n)], page };
   }
   if (path === "/items/prayer/hail-mary" || path === "/items/by-id/cmabc12345") {
     return { ...item(1), slug: "hail-mary", title: "Hail Mary", body: {} };

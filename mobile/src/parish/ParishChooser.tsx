@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type ComponentRef, type Ref, type RefObject } from "react";
 import { type TextInput, View } from "react-native";
 
 import { announce, spoken, useAnnounced, type ViewRef } from "@/a11y";
@@ -23,6 +23,7 @@ import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { distanceLabel, parishDistance, usesMiles, widenedLine } from "@/screens/distance";
 import { MoreFooter } from "@/screens/SectionParts";
+import { useShowMore } from "@/screens/showMore";
 import { parishNoticeText } from "@/screens/withdrawn";
 import type { ParishNotice } from "@/store/settings";
 import { webPanel } from "@/profile/look";
@@ -127,10 +128,12 @@ export function parishLines(p: ParishSummary, t: Translate, miles: boolean): str
  * (to the parish's page, where it can be made My parish), one stop for the screen reader.
  */
 function ParishEntry({
+  ref,
   parish,
   lines,
   onPress,
 }: {
+  ref?: Ref<ViewRef>;
   parish: ParishSummary;
   lines: string[];
   onPress: () => void;
@@ -138,6 +141,7 @@ function ParishEntry({
   const { colors } = useTheme();
   return (
     <Focusable
+      ref={ref}
       testID={`parish-entry-${parish.slug}`}
       accessibilityRole="link"
       accessibilityLabel={spoken([parish.title, ...lines].join(", "))}
@@ -187,6 +191,7 @@ export function ParishChooser({
     return () => clearTimeout(id);
   }, [text]);
   const list = usePagedList<ParishSummary>(q ? "/parishes" : null, { q, pageSize: 30 });
+  const more = useShowMore(list);
   const total = list.page?.total ?? 0;
   const outcome = total
     ? pluralMessage(t.locale, "site:listSearch.results", total, { query: q })
@@ -281,13 +286,14 @@ export function ParishChooser({
         {list.items.map((p) => (
           <ParishEntry
             key={p.id}
+            ref={more.rowRef(p)}
             parish={p}
             lines={parishLines(p, t, miles)}
             onPress={() => open(p)}
           />
         ))}
       </View>
-      {q ? <MoreFooter list={list} /> : null}
+      {q ? <MoreFooter list={list} showMore={more.showMore} /> : null}
     </View>
   );
 }
