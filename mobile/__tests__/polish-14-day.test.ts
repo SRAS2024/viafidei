@@ -14,6 +14,7 @@ import { ordinalLabel, romanNumeral } from "@/i18n/format";
 import { referenceWords } from "@/i18n/scripture";
 import {
   celebrationWords,
+  colourWords,
   dayObligation,
   massNoteWords,
   obligationWords,
@@ -295,6 +296,65 @@ describe("the day's rank, its obligation and its readings' headings", () => {
     const mass = { label: "Santo Niño Vigil (Saturday evening)" };
     expect(massLabel(T.tl, mass, "2027-01-16")).toBe("Bisperas: Ang Santo Niño (Sabado ng gabi)");
     expect(massLabel(T.en, mass, "2027-01-16")).toBe(mass.label);
+  });
+});
+
+describe("the colours a day may have", () => {
+  const words = (locale: Locale, ...colorOptions: string[]) =>
+    colourWords(T[locale], { color: colorOptions[0], colorOptions });
+
+  it("each choice that the website's calendar gives is one phrase, in every language", () => {
+    const choices = fs
+      .readFileSync(
+        path.join(__dirname, "../../src/lib/content-shared/liturgical-calendar.ts"),
+        "utf8",
+      )
+      .split("const COLOR_CHOICES")[1]!
+      .split("};")[0]!
+      .match(/\[.+\]/g)!
+      .map((list) => JSON.parse(list) as string[]);
+    expect(choices.length).toBeGreaterThan(2);
+    for (const [first, ...others] of choices) {
+      const last = others.at(-1)!.toLowerCase();
+      const before = others.slice(0, -1).map((c) => `, ${c.toLowerCase()}`);
+      // In English word for word the website's own (liturgicalColorLabel).
+      expect(words("en", first!, ...others)).toBe(`${first}${before.join("")} or ${last}`);
+      for (const locale of OTHERS) {
+        const said = words(locale, first!, ...others)!;
+        for (const color of [first!, ...others]) {
+          const name = T[locale](`liturgical.${color.toLowerCase()}` as "liturgical.rose");
+          expect(said.toLowerCase()).toContain(name.toLowerCase());
+        }
+      }
+    }
+  });
+
+  it("in the order and the spelling of each language", () => {
+    const all = SUPPORTED_LOCALES.map((l) => [
+      words(l, "Rose", "Violet"),
+      words(l, "Violet", "White", "Black"),
+    ]);
+    expect(Object.fromEntries(SUPPORTED_LOCALES.map((l, i) => [l, all[i]]))).toEqual({
+      en: ["Rose or violet", "Violet, white or black"],
+      es: ["Rosa o morado", "Morado, blanco o negro"],
+      fr: ["Rose ou violet", "Violet, blanc ou noir"],
+      it: ["Rosaceo o viola", "Viola, bianco o nero"],
+      de: ["Rosa oder Violett", "Violett, Weiß oder Schwarz"],
+      pt: ["Rosa ou roxo", "Roxo, branco ou preto"],
+      pl: ["Różowy lub fioletowy", "Fioletowy, biały lub czarny"],
+      la: ["Rosaceus vel violaceus", "Violaceus, albus vel niger"],
+      tl: ["Rosas o lila", "Lila, puti o itim"],
+      vi: ["Hồng hoặc tím", "Tím, trắng hoặc đen"],
+      ko: ["장미색 또는 자색", "자색, 백색 또는 흑색"],
+      zh: ["玫瑰色或紫色", "紫色、白色或黑色"],
+    });
+  });
+
+  it("one colour is its name, and a day without one has no word for it", () => {
+    expect(words("en", "Green")).toBe("Green");
+    expect(colourWords(T.en, { color: "violet" })).toBe("Violet");
+    expect(colourWords(T.en, { color: "violet", colorOptions: [] })).toBe("Violet");
+    expect(colourWords(T.en, {})).toBeNull();
   });
 });
 

@@ -23,6 +23,8 @@ export const v14hen = {
   "day.obligationNotHonolulu": "Not a holy day of obligation in the Diocese of Honolulu",
   /** Save was pressed with no prayer chosen: over the list of prayers. */
   "reminders.notChosen": "Choose the prayer first.",
+  /** A day that may have either colour: "Rose or violet", "Violet, white or black". */
+  "liturgical.choice": "{first} or {last}",
 } as const;
 export type V14HKey = keyof typeof v14hen;
 export type V14HDict = Record<V14HKey, string>;

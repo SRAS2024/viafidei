@@ -1,8 +1,8 @@
 import type { ItemSummary, LiturgicalDay, PrayerBody } from "@/api/types";
 import type { MessageKey, Translate } from "@/i18n";
 import { formatCivil } from "@/i18n/format";
+import { colourWords } from "@/screens/dayWords";
 import { seasonLabel } from "@/screens/liturgyWords";
-import { normalizeLiturgicalColor } from "@/theme/tokens";
 import { md5Hex } from "./md5";
 
 /**
@@ -121,16 +121,11 @@ export function dayFacts(
   day: LiturgicalDay,
   t: Translate,
 ): { key: string; label: string; value: string }[] {
-  const colour = normalizeLiturgicalColor(day.color);
   const facts = [
     { key: "season", label: t("site:facts.season"), value: seasonLabel(t, day) ?? "" },
     { key: "sunday", label: t("site:home.today.sundayCycle"), value: day.sundayCycle ?? "" },
     { key: "weekday", label: t("site:home.today.weekdayCycle"), value: day.weekdayCycle ?? "" },
-    {
-      key: "colour",
-      label: t("liturgical.label"),
-      value: day.color ? t(`liturgical.${colour}` as MessageKey) : "",
-    },
+    { key: "colour", label: t("liturgical.label"), value: colourWords(t, day) ?? "" },
   ];
   return facts.filter((f) => f.value.trim().length > 0);
 }

@@ -11,4 +11,5 @@ export const v14hpt: V14HDict = {
   "day.obligationNotThisYear": "Este ano não é dia de preceito",
   "day.obligationNotHonolulu": "Não é dia de preceito na Diocese de Honolulu",
   "reminders.notChosen": "Escolha primeiro a oração.",
+  "liturgical.choice": "{first} ou {last}",
 };

@@ -10,4 +10,5 @@ export const v14hzh: V14HDict = {
   "day.obligationNotThisYear": "今年不是当守的节日",
   "day.obligationNotHonolulu": "在檀香山教区不是当守的节日",
   "reminders.notChosen": "请先选择祈祷。",
+  "liturgical.choice": "{first}或{last}",
 };

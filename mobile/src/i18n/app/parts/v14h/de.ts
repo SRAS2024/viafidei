@@ -11,4 +11,5 @@ export const v14hde: V14HDict = {
   "day.obligationNotThisYear": "Dieses Jahr kein gebotener Feiertag",
   "day.obligationNotHonolulu": "Kein gebotener Feiertag in der Diözese Honolulu",
   "reminders.notChosen": "Wählen Sie zuerst das Gebet.",
+  "liturgical.choice": "{first} oder {last}",
 };

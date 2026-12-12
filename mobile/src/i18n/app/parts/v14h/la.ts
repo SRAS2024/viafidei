@@ -11,4 +11,5 @@ export const v14hla: V14HDict = {
   "day.obligationNotThisYear": "Hoc anno non est de praecepto",
   "day.obligationNotHonolulu": "In dioecesi Honoluluensi non est de praecepto",
   "reminders.notChosen": "Orationem prius elige.",
+  "liturgical.choice": "{first} vel {last}",
 };

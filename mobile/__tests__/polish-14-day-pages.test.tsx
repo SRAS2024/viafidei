@@ -83,9 +83,22 @@ const ASSUMPTION_IN_BRITAIN = {
   obligationLabel: "Holy day of obligation in England and Wales",
 };
 let mockBritain = false;
-/** The answer is for the date asked (the pages draw no other); its day is one of the three. */
+/** The third Sunday of Advent, when the priest may wear rose or violet. */
+const GAUDETE = {
+  ...CONCEPTION,
+  date: "2026-12-13",
+  celebration: "3rd Sunday of Advent",
+  rank: "SUNDAY",
+  rankLabel: "Sunday",
+  color: "rose",
+  colorOptions: ["Rose", "Violet"],
+  holyDayOfObligation: false,
+  obligationLabel: null,
+};
+/** The answer is for the date asked (the pages draw no other); its day is one of the four. */
 const mockDay = (date: string) => {
-  const day = mockBritain ? ASSUMPTION_IN_BRITAIN : date === AMBROSE.date ? AMBROSE : CONCEPTION;
+  const kept = [AMBROSE, GAUDETE].find((day) => day.date === date);
+  const day = mockBritain ? ASSUMPTION_IN_BRITAIN : (kept ?? CONCEPTION);
   return {
     date,
     calendar: { church: "roman", available: true, id: "roman-us", name: "Calendarium" },
@@ -167,6 +180,16 @@ describe("the main page", () => {
     } finally {
       mockBritain = false;
     }
+  });
+});
+
+describe("a day with a choice of colours", () => {
+  it("the Calendar names them all, in the reader's language", async () => {
+    await open("en", `/calendar?date=${GAUDETE.date}`);
+    await screen.findByTestId("celebration");
+    expect(facts()[1]).toBe("Liturgical color: Rose or violet");
+    await speak("de");
+    expect(facts()[1]).toBe("Liturgische Farbe: Rosa oder Violett");
   });
 });
 

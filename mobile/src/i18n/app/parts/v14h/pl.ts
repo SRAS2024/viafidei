@@ -11,4 +11,5 @@ export const v14hpl: V14HDict = {
   "day.obligationNotThisYear": "W tym roku nie jest świętem nakazanym",
   "day.obligationNotHonolulu": "W diecezji Honolulu nie jest świętem nakazanym",
   "reminders.notChosen": "Najpierw wybierz modlitwę.",
+  "liturgical.choice": "{first} lub {last}",
 };
