@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { endEverySignIn } from "@/lib/auth/account";
 import { userForSession } from "@/lib/auth/web-session";
-import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { jsonError, jsonOk, readJsonBody, tooManyRequests } from "@/lib/http";
 import { clearPreferenceCookies } from "@/lib/i18n/preference-cookies";
 import { logger } from "@/lib/observability";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
     ipAddress: getClientIpOrNull(req),
     userId: user.id,
   });
-  if (!limit.ok) return jsonError("rate_limited");
+  if (!limit.ok) return tooManyRequests(limit);
 
   await endEverySignIn(user.id);
   logger.info("account.logged_out_everywhere", { userId: user.id });

@@ -124,6 +124,9 @@ describe("the desk's answers", () => {
     expect(await readDeskAnswer(reply(429, { ok: false, error: "rate" }))).toEqual({
       kind: "rate",
     });
+    expect(
+      await readDeskAnswer(new Response("{}", { status: 429, headers: { "retry-after": "120" } })),
+    ).toEqual({ kind: "rate", retryAfterSeconds: 120 });
     for (const status of [401, 404, 409, 500, 503]) {
       expect((await readDeskAnswer(reply(status))).kind).toBe("later");
     }

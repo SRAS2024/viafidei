@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { visibleText } from "@/lib/content-shared/plain-text";
+import { secondsUntil } from "@/lib/http";
 import { isSupportedLocale, type Locale } from "@/lib/i18n/locales";
 import { logger } from "@/lib/observability";
 import {
@@ -31,6 +32,8 @@ export type SupportAnswer = {
   outcome: SupportOutcome;
   number?: string | null;
   field?: SupportField;
+  /** For "rate" and "busy": when the limit that refused starts again. */
+  retryAfterSeconds?: number;
 };
 
 // Control characters a person never types, except the line breaks a message keeps.
@@ -90,7 +93,7 @@ function answerFrom(result: SubmitResult): SupportAnswer {
     case "queued":
       return { outcome: "queued" };
     case "rate":
-      return { outcome: "rate" };
+      return { outcome: "rate", retryAfterSeconds: result.retryAfterSeconds };
     case "invalid": {
       const field = deskFieldToOurs(result.field);
       return field ? { outcome: "invalid", field } : { outcome: "server" };
@@ -137,7 +140,10 @@ export async function processSupportRequest(input: {
     const log = allowance.reason === "site_daily_cap" ? logger.error : logger.warn;
     log("support.request.refused", { requestId: input.requestId, reason: allowance.reason });
     if (allowance.reason === "form_reused") return { outcome: "retry" };
-    return { outcome: allowance.reason === "site_daily_cap" ? "busy" : "rate" };
+    return {
+      outcome: allowance.reason === "site_daily_cap" ? "busy" : "rate",
+      retryAfterSeconds: secondsUntil(allowance.resetAt),
+    };
   }
 
   const locale =
@@ -152,6 +158,19 @@ export async function processSupportRequest(input: {
     id,
   });
   return answerFrom(result);
+}
+
+/** How long the desk is left alone when it refused a request without saying for how long. */
+const DESK_WAIT_SECONDS = 60;
+
+/** The headers of an answer, for both doors: never stored, and a 429 says when to come back. */
+export function headersFor(answer: SupportAnswer): Record<string, string> {
+  return statusFor(answer.outcome) === 429
+    ? {
+        "Cache-Control": "no-store",
+        "Retry-After": String(answer.retryAfterSeconds ?? DESK_WAIT_SECONDS),
+      }
+    : { "Cache-Control": "no-store" };
 }
 
 /** HTTP status for an outcome, for both doors. */

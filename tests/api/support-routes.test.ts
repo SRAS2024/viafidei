@@ -210,22 +210,38 @@ describe("POST /api/support (the Support page)", () => {
   });
 
   it("says when this connection, or the whole site, has sent enough", async () => {
-    rateLimitMock.mockImplementation(async (key: string) => ({
-      ok: !key.startsWith("support:ip"),
-      remaining: 0,
-      resetAt: 0,
-    }));
-    let res = await sitePost(siteRequest());
-    expect(res.status).toBe(429);
-    expect(await res.json()).toMatchObject({ outcome: "rate" });
-    rateLimitMock.mockImplementation(async (key: string) => ({
-      ok: key !== "support-site-day",
-      remaining: 0,
-      resetAt: 0,
-    }));
-    res = await sitePost(siteRequest());
-    expect(await res.json()).toMatchObject({ outcome: "busy" });
+    // And when to come back: when the limit that refused starts again.
+    const full = (key: RegExp) =>
+      rateLimitMock.mockImplementation(async (asked: string) => ({
+        ok: !key.test(asked),
+        remaining: 0,
+        resetAt: Date.now() + 1_800_000,
+      }));
+    for (const post of [
+      () => sitePost(siteRequest()),
+      () => appPost(appRequest({ ...FIELDS, channel: "ios" })),
+    ]) {
+      full(/^support:ip/);
+      let res = await post();
+      expect(res.status).toBe(429);
+      expect(res.headers.get("retry-after")).toBe("1800");
+      expect(await res.json()).toMatchObject({ outcome: "rate" });
+      full(/^support-site-day$/);
+      res = await post();
+      expect(res.status).toBe(429);
+      expect(res.headers.get("retry-after")).toBe("1800");
+      expect(await res.json()).toMatchObject({ outcome: "busy" });
+    }
     expect(submit).not.toHaveBeenCalled();
+  });
+
+  it("passes on how long the desk itself wants to be left alone", async () => {
+    submit.mockResolvedValueOnce({ outcome: "rate", retryAfterSeconds: 240 });
+    expect((await sitePost(siteRequest())).headers.get("retry-after")).toBe("240");
+    submit.mockResolvedValueOnce({ outcome: "rate" });
+    const unsaid = await appPost(appRequest({ ...FIELDS, channel: "ios" }));
+    expect(unsaid.status).toBe(429);
+    expect(unsaid.headers.get("retry-after")).toBe("60");
   });
 });
 

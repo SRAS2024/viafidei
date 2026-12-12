@@ -6,7 +6,7 @@ import { getSession } from "@/lib/auth";
 import { deleteAccount } from "@/lib/auth/account";
 import { PASSWORD_MAX_LENGTH } from "@/lib/auth/schemas";
 import { userForSession } from "@/lib/auth/web-session";
-import { isFormPost, jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { isFormPost, jsonError, jsonOk, readJsonBody, tooManyRequests } from "@/lib/http";
 import { memberRoute } from "@/lib/http/member-route";
 import { clearPreferenceCookies } from "@/lib/i18n/preference-cookies";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
@@ -40,7 +40,7 @@ export const POST = memberRoute(async (req: NextRequest) => {
     ipAddress: getClientIpOrNull(req),
     userId: user.id,
   });
-  if (!limit.ok) return jsonError("rate_limited");
+  if (!limit.ok) return tooManyRequests(limit);
 
   const outcome = await deleteAccount({
     userId: user.id,

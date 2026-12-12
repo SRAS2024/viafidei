@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getJournalEntry, updateJournalEntry } from "@/lib/data/journal";
 import { journalText, journalTitle } from "@/lib/data/journal-fields";
-import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { jsonError, jsonOk, readJsonBody, tooManyRequests } from "@/lib/http";
 import { logger } from "@/lib/observability";
 import { JOURNAL_JSON_LIMIT_BYTES } from "@/app/profile/journal/limits";
 import { agreementWriteRefusal } from "@/lib/legal/web-gate";
@@ -35,7 +35,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const limit = await rateLimit(`journal:${user.id}`, RATE_POLICIES.userWrite, {
     userId: user.id,
   });
-  if (!limit.ok) return jsonError("rate_limited");
+  if (!limit.ok) return tooManyRequests(limit);
   const needsAgreement = await agreementWriteRefusal(req, user.id);
   if (needsAgreement) return needsAgreement;
 

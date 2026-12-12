@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getClientIpOrNull, getUserAgent } from "@/lib/security/request";
-import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { jsonError, jsonOk, readJsonBody, tooManyRequests } from "@/lib/http";
 import { memberRoute } from "@/lib/http/member-route";
 import { getProfileForUser, updateProfile } from "@/lib/data/profile";
 import {
@@ -65,7 +65,7 @@ export const PATCH = memberRoute(async (req: NextRequest) => {
   const limit = await rateLimit(`profile:${user.id}`, RATE_POLICIES.profileWrite, {
     userId: user.id,
   });
-  if (!limit.ok) return jsonError("rate_limited");
+  if (!limit.ok) return tooManyRequests(limit);
 
   const body = await readJsonBody(req);
   if (!body.ok) return jsonError(body.reason === "too_large" ? "too_large" : "invalid");

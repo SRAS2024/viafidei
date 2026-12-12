@@ -8,7 +8,7 @@ import { changePassword } from "@/lib/auth/account";
 import { passwordSchema, PASSWORD_MAX_LENGTH } from "@/lib/auth/schemas";
 import { recordUserSignIn } from "@/lib/auth/session";
 import { createWebSession, userForSession } from "@/lib/auth/web-session";
-import { isFormPost, jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { isFormPost, jsonError, jsonOk, readJsonBody, tooManyRequests } from "@/lib/http";
 import { memberRoute } from "@/lib/http/member-route";
 import { prisma } from "@/lib/db/client";
 import { logger } from "@/lib/observability";
@@ -61,7 +61,7 @@ export const POST = memberRoute(async (req: NextRequest) => {
     ipAddress: getClientIpOrNull(req),
     userId: user.id,
   });
-  if (!limit.ok) return jsonError("rate_limited");
+  if (!limit.ok) return tooManyRequests(limit);
 
   const outcome = await changePassword({
     userId: user.id,

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { openVerificationLink, resendVerificationEmail } from "@/lib/auth/email-verification";
 import { getEdgeClientIp } from "@/lib/security/request";
-import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { jsonError, jsonOk, readJsonBody, tooManyRequests } from "@/lib/http";
 import { logger, REQUEST_ID_HEADER } from "@/lib/observability";
 
 // Token issuance + Prisma writes need the Node runtime.
@@ -42,9 +42,7 @@ export async function POST(req: NextRequest) {
   }
   if (!result.ok) {
     if (result.reason === "rate_limited") {
-      return jsonError("rate_limited", {
-        details: { retryAfterSeconds: result.retryAfterSeconds },
-      });
+      return tooManyRequests(result);
     }
     if (result.reason === "not_found") return jsonError("not_found");
     return jsonError("invalid", { message: result.reason });
@@ -77,9 +75,7 @@ export async function PUT(req: NextRequest) {
     case "not_found":
       return jsonError("unauthorized");
     case "rate_limited":
-      return jsonError("rate_limited", {
-        details: { retryAfterSeconds: outcome.retryAfterSeconds },
-      });
+      return tooManyRequests(outcome);
     case "token_failed":
       return jsonError("server_error", { message: "token_creation_failed" });
     case "not_configured":

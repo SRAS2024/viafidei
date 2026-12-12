@@ -16,7 +16,7 @@ import { calendarDate } from "@/lib/data/calendar-date";
 import { clientId } from "@/lib/data/goal-fields";
 import { journalText, journalTitle } from "@/lib/data/journal-fields";
 import { AccountGoneError } from "@/lib/db/member";
-import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { jsonError, jsonOk, readJsonBody, tooManyRequests } from "@/lib/http";
 import { memberRoute } from "@/lib/http/member-route";
 import { wholeNumberParam } from "@/lib/http/query";
 import { logger } from "@/lib/observability";
@@ -92,7 +92,7 @@ export const POST = memberRoute(async (req: NextRequest) => {
     userId: user.id,
   });
   if (!limit.ok) {
-    if (isJsonRequest(req)) return jsonError("rate_limited");
+    if (isJsonRequest(req)) return tooManyRequests(limit);
     return redirectTo(req, NOT_SAVED);
   }
 

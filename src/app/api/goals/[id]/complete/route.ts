@@ -1,7 +1,7 @@
 import { type NextRequest } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
-import { jsonError, jsonOk } from "@/lib/http";
+import { jsonError, jsonOk, tooManyRequests } from "@/lib/http";
 import { goalRefused } from "@/lib/http/goal-routes";
 import { memberRoute } from "@/lib/http/member-route";
 import { completeGoal } from "@/lib/data/goals";
@@ -17,7 +17,7 @@ export const POST = memberRoute(async (req: NextRequest, { params }: Params) => 
   const limit = await rateLimit(`goals:${user.id}`, RATE_POLICIES.goalWrite, {
     userId: user.id,
   });
-  if (!limit.ok) return jsonError("rate_limited");
+  if (!limit.ok) return tooManyRequests(limit);
   const needsAgreement = await agreementWriteRefusal(req, user.id);
   if (needsAgreement) return needsAgreement;
 

@@ -13,6 +13,9 @@ export const dynamic = "force-dynamic";
 
 const DEVICE_COOKIE = "vf_dev_id";
 
+/** An hour whichever limit refused, so that the wait does not tell which one it was. */
+const RETRY_AFTER_SECONDS = "3600";
+
 /**
  * Starts (and confirms) one gift from the Give page's script: JSON in, JSON out. Guards,
  * in order: this site's own origin, the size, the form's note / proof / trap, the strict
@@ -24,9 +27,13 @@ function answer(outcome: GiveOutcome, extra: Record<string, unknown> = {}): Resp
   const ok = outcome === "succeeded" || outcome === "processing" || outcome === "requires_action";
   const body: Record<string, unknown> = { ok, outcome, ...extra };
   if (!ok) body.formToken = issueGiveFormToken();
+  const status = giveStatusFor(outcome);
   return NextResponse.json(body, {
-    status: giveStatusFor(outcome),
-    headers: { "Cache-Control": "no-store" },
+    status,
+    headers: {
+      "Cache-Control": "no-store",
+      ...(status === 429 ? { "Retry-After": RETRY_AFTER_SECONDS } : {}),
+    },
   });
 }
 

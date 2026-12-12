@@ -5,7 +5,7 @@ import { reportSuspiciousActivity } from "@/lib/security/security-events";
 import { evaluateAdminTrust } from "@/lib/security/admin-trust";
 import { recordTamperEvent } from "@/lib/security/tamper-counter";
 import { getClientIp, getUserAgent } from "@/lib/security/request";
-import { readJsonBody } from "@/lib/http/request-body";
+import { readJsonBody, tooManyRequests } from "@/lib/http";
 import { DEVICE_CREDENTIAL_COOKIE } from "@/middleware";
 
 export const runtime = "nodejs";
@@ -114,7 +114,7 @@ export async function POST(req: NextRequest) {
     ipAddress: ip,
   });
   if (!limit.ok) {
-    return NextResponse.json({ ok: false, error: "rate_limited" }, { status: 429 });
+    return tooManyRequests(limit);
   }
 
   const baseInput = {

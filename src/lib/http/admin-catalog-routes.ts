@@ -8,7 +8,7 @@ import { assertCsrfOk, evaluateCsrf } from "@/lib/security/csrf";
 import { reportSecurityBreach } from "@/lib/security/security-events";
 import { scanForThreats } from "@/lib/security/payload-scanner";
 import { DEVICE_CREDENTIAL_COOKIE } from "@/middleware";
-import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { jsonError, jsonOk, readJsonBody, tooManyRequests } from "@/lib/http";
 
 /**
  * Common per-route mutation gate: CSRF check, admin auth, rate
@@ -43,7 +43,7 @@ async function gateMutation(
   const admin = await requireAdmin();
   if (!admin) return { ok: false, response: jsonError("unauthorized") };
   const limit = await rateLimit(`admin-catalog:${admin.username}`, RATE_POLICIES.adminWrite);
-  if (!limit.ok) return { ok: false, response: jsonError("rate_limited") };
+  if (!limit.ok) return { ok: false, response: tooManyRequests(limit) };
   return { ok: true, admin };
 }
 
