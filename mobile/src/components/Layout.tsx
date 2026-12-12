@@ -1,4 +1,4 @@
-import { Children, type ReactNode } from "react";
+import { Children, useState, type ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 
 import { useAnnounced } from "@/a11y";
@@ -121,30 +121,54 @@ export function EmptyState({
 
 /**
  * Text actions under a form ("Forgot password?" and "Create account"), as the website sets
- * them: two at the two ends of one line, one centred; with large text, centred one under
- * the other.
+ * them: two at the two ends of one line, one centred; with large text, or where the two do not
+ * fit side by side in this language on this window, centred one under the other.
  */
 export function TextActions({ children, testID }: { children: ReactNode; testID?: string }) {
   const { fontScale } = useWindowDimensions();
   const items = Children.toArray(children).filter(Boolean);
-  const stacked = fontScale > 1.3 || items.length !== 2;
+  // Each one's own width, as drawn: the same beside the other and under it.
+  const [line, setLine] = useState(0);
+  const [widths, setWidths] = useState<number[]>([]);
+  const needed = widths.reduce((sum, w) => sum + w, space.tight);
+  const tooWide = line > 0 && widths.length === 2 && needed > line;
+  const stacked = fontScale > 1.3 || items.length !== 2 || tooWide;
   return (
+    // The text actions' own 8 pt inset lines their words up with the fields.
     <View
-      testID={testID}
-      style={
-        stacked
-          ? { alignItems: "center", gap: space.hair }
-          : {
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: space.tight,
-              // The text actions' own 8 pt inset lines their words up with the fields.
-              marginHorizontal: -space.tight,
-            }
-      }
+      style={{ marginHorizontal: -space.tight }}
+      onLayout={(e) => setLine(e.nativeEvent.layout.width)}
     >
-      {items}
+      <View
+        testID={testID}
+        style={
+          stacked
+            ? { alignItems: "center", gap: space.hair }
+            : {
+                flexDirection: "row",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: space.tight,
+              }
+        }
+      >
+        {items.map((item, i) => (
+          <View
+            key={i}
+            onLayout={({ nativeEvent }) => {
+              const { width } = nativeEvent.layout;
+              setWidths((all) => {
+                if (all[i] === width) return all;
+                const next = [...all];
+                next[i] = width;
+                return next;
+              });
+            }}
+          >
+            {item}
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
