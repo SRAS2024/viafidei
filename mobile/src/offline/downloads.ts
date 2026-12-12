@@ -13,9 +13,10 @@ import { Directory, File, Paths } from "expo-file-system";
 import { create } from "zustand";
 
 import { getApiClient } from "@/api";
+import { ApiError } from "@/api/errors";
 import type { ItemDetail } from "@/api/types";
 import { prayAlongQuery, type Playlist, type PrayAlongTarget } from "@/audio";
-import { deviceLocaleTags } from "@/i18n";
+import { deviceLocaleTags, type Translate } from "@/i18n";
 import { resolveLocale } from "@/i18n/locales";
 import { persist } from "@/store/phone";
 import { useSettings } from "@/store/settings";
@@ -163,7 +164,10 @@ async function fillCache(b: Bundle, voice: "female" | "male"): Promise<void> {
   }
 }
 
-/** Downloads (or refreshes) one item for offline use. Resolves with the saved record. */
+/**
+ * Downloads (or refreshes) one item for offline use. Resolves with the saved record; rejects when
+ * the website could not be asked, also when the phone has the bundle of an earlier download.
+ */
 export async function downloadItem(it: {
   type: string;
   slug: string;
@@ -176,11 +180,11 @@ export async function downloadItem(it: {
     const voice = useSettings.getState().voice;
     // The bundle comes in the reader's language: its title is kept as that language's.
     const lang = readerLocale();
-    const r = await getApiClient().get<Bundle>(
+    const { data: b, why } = await getApiClient().get<Bundle>(
       `/items/${it.type}/${encodeURIComponent(it.slug)}/offline`,
       { query: { voice }, keep: true },
     );
-    const b = r.data;
+    if (why) throw why;
     await fillCache(b, voice);
     let bytes = 0;
     const urls: string[] = [];
@@ -227,6 +231,13 @@ export async function downloadItem(it: {
   } finally {
     useDownloads.getState().setBusy(key, false);
   }
+}
+
+/** Pure and tested: why an item could not be downloaded, as the reader is told it. */
+export function downloadFailure(t: Translate, title: string, e: unknown): string {
+  return e instanceof ApiError && e.code === "rate_limited"
+    ? t("site:auth.error.rateLimited")
+    : t("downloads.failed", { title });
 }
 
 const naming = new Set<string>();

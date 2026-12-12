@@ -472,6 +472,15 @@ describe("what is asked for by a press", () => {
     expect(screen.queryByTestId("more-failed")).toBeNull();
   });
 
+  it("Download for offline", async () => {
+    tooMany(/^\/items\/prayer\/hail-mary\/offline/, 600);
+    await openAt("/prayers/hail-mary");
+    quiet();
+    await press("download");
+    await settle();
+    expect(said()).toEqual([WAIT]);
+  });
+
   it.each([
     ["the directory", "/parishes", "use-my-location"],
     ["My Parish", "/parish", "near-me"],

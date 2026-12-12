@@ -5,6 +5,7 @@ import { translate, useLocale, useT, type Locale } from "@/i18n";
 import { lineWords } from "@/i18n/content";
 import { formatNumber } from "@/i18n/format";
 import {
+  downloadFailure,
   downloadItem,
   downloadTitle,
   removeDownload,
@@ -126,8 +127,8 @@ export function DownloadCard({ d }: { d: Download }) {
     try {
       await downloadItem(d);
       announce(t("downloads.updated", { title }));
-    } catch {
-      announce(t("downloads.failed", { title }));
+    } catch (e) {
+      announce(downloadFailure(t, title, e));
     }
   };
   const removal = useRemovableCard(cardKey(d));
