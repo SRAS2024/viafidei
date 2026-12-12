@@ -6,9 +6,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const rateLimit = vi.fn();
+const releaseRateLimit = vi.fn();
 vi.mock("@/lib/security/rate-limit", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/security/rate-limit")>();
-  return { ...actual, rateLimit: (...a: unknown[]) => rateLimit(...a) };
+  return {
+    ...actual,
+    rateLimit: (...a: unknown[]) => rateLimit(...a),
+    releaseRateLimit: (...a: unknown[]) => releaseRateLimit(...a),
+  };
 });
 
 const verifyEmailCode = vi.fn();
@@ -56,6 +61,7 @@ beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
   rateLimit.mockResolvedValue({ ok: true, remaining: 3, resetAt: Date.now() + 60_000 });
+  releaseRateLimit.mockResolvedValue(undefined);
   findUnique.mockResolvedValue(MEMBER);
 });
 
@@ -160,6 +166,16 @@ describe("openVerificationLink", () => {
     expect(consumeEmailVerificationToken).toHaveBeenCalledWith(token);
   });
 
+  // Sixty people may sign up behind one address in an hour (design D11 of 1.4); at thirty
+  // links an hour the second half of them were told to wait when they opened theirs.
+  it("has room for everybody who signed up there within the hour, twice over", () => {
+    const { appRegister, emailVerificationLink, emailCodeNetwork } = RATE_POLICIES;
+    expect(emailVerificationLink).toEqual({ windowMs: appRegister.windowMs, max: 120 });
+    expect(emailVerificationLink.max).toBeGreaterThanOrEqual(2 * appRegister.max);
+    // The other way to verify, the code: all of them within one quarter-hour.
+    expect(emailCodeNetwork.max).toBeGreaterThanOrEqual(appRegister.max);
+  });
+
   it("refuses when the connection's limit is full", async () => {
     rateLimit.mockResolvedValue({ ok: false, remaining: 0, resetAt: Date.now() + 60_000 });
     expect(await openVerificationLink("t".repeat(43), IP)).toMatchObject({
@@ -171,7 +187,45 @@ describe("openVerificationLink", () => {
 });
 
 describe("resendVerificationEmail", () => {
-  it("sends a new link and its code in the member's language, from the account's and the connection's allowance", async () => {
+  const ACCOUNT_HOUR = "verify-email-issue:u1";
+  const ACCOUNT_DAY = "verify-email-issue-day:u1";
+  const CONNECTION = `verify-email-issue-net:${IP}`;
+  const SERVICE = "verify-email-issue-site-day";
+
+  /** The limiter's counts, as the database keeps them: a refused try is counted too. */
+  function countsFrom(initial: Record<string, number> = {}, endsIn: Record<string, number> = {}) {
+    const counts = new Map(Object.entries(initial));
+    rateLimit.mockImplementation(async (key: string, policy: { max: number }) => {
+      const count = (counts.get(key) ?? 0) + 1;
+      counts.set(key, count);
+      const resetAt = Date.now() + (endsIn[key] ?? 60_000);
+      return { ok: count <= policy.max, remaining: Math.max(0, policy.max - count), resetAt };
+    });
+    releaseRateLimit.mockImplementation(async (key: string) => {
+      counts.set(key, Math.max(0, (counts.get(key) ?? 0) - 1));
+    });
+    return (key: string) => counts.get(key) ?? 0;
+  }
+
+  function emailGoesOut() {
+    issueEmailVerificationToken.mockResolvedValue({
+      token: "raw",
+      code: "042917",
+      expiresAt: new Date(Date.now() + 86_400_000),
+    });
+    sendEmailVerificationEmail.mockResolvedValue({ ok: true, delivery: "sent" });
+  }
+
+  /** The warnings and errors written with this message. */
+  function logged(msg: string): Array<Record<string, unknown>> {
+    return vi
+      .mocked(console.error)
+      .mock.calls.map((call) => String(call[0]))
+      .filter((text) => text.includes(`"msg":"${msg}"`))
+      .map((text) => JSON.parse(text) as Record<string, unknown>);
+  }
+
+  it("sends a new link and its code in the member's language, from the account's, the connection's and the service's allowance", async () => {
     const expiresAt = new Date(Date.now() + 86_400_000);
     issueEmailVerificationToken.mockResolvedValue({ token: "raw", code: "042917", expiresAt });
     sendEmailVerificationEmail.mockResolvedValue({ ok: true, delivery: "sent" });
@@ -183,7 +237,9 @@ describe("resendVerificationEmail", () => {
       ["verify-email-issue:u1", RATE_POLICIES.emailVerification],
       ["verify-email-issue-day:u1", RATE_POLICIES.emailVerificationDaily],
       [`verify-email-issue-net:${IP}`, RATE_POLICIES.emailVerificationNetwork],
+      ["verify-email-issue-site-day", RATE_POLICIES.emailVerificationSiteDaily],
     ]);
+    expect(releaseRateLimit).not.toHaveBeenCalled();
     expect(sendEmailVerificationEmail).toHaveBeenCalledWith({
       user: MEMBER,
       token: "raw",
@@ -244,5 +300,117 @@ describe("resendVerificationEmail", () => {
       ok: false,
       reason: "not_configured",
     });
+  });
+
+  // Design D11 of 1.4: a parish hall's members may each have to ask for their first email.
+  it("has room for sixty an hour from one connection, and five hundred a day for the service", () => {
+    expect(RATE_POLICIES.emailVerificationNetwork).toEqual({ windowMs: 60 * 60_000, max: 60 });
+    expect(RATE_POLICIES.emailVerificationSiteDaily).toEqual({
+      windowMs: 24 * 60 * 60_000,
+      max: 500,
+    });
+  });
+
+  it("gives a member whose sign-up email was held back their email with one press", async () => {
+    emailGoesOut();
+    // The apps' automatic emails are used up for everyone; Resend has an allowance of its own.
+    const count = countsFrom({ "app-welcome-site-day": 300, [`app-welcome-day:${IP}`]: 60 });
+    expect(await resendVerificationEmail("u1", { ip: IP })).toEqual({
+      ok: true,
+      email: "emma@example.com",
+    });
+    expect(sendEmailVerificationEmail).toHaveBeenCalledTimes(1);
+    expect(count(SERVICE)).toBe(1);
+  });
+
+  it("takes nothing from others when a press is refused, however often it is made", async () => {
+    emailGoesOut();
+    const count = countsFrom({
+      [ACCOUNT_HOUR]: 5,
+      [ACCOUNT_DAY]: 5,
+      [CONNECTION]: 7,
+      [SERVICE]: 9,
+    });
+    for (let press = 0; press < 40; press += 1) {
+      expect(await resendVerificationEmail("u1", { ip: IP })).toMatchObject({
+        ok: false,
+        reason: "rate_limited",
+      });
+    }
+    expect([ACCOUNT_HOUR, ACCOUNT_DAY, CONNECTION, SERVICE].map((key) => count(key))).toEqual([
+      5, 5, 7, 9,
+    ]);
+    expect(rateLimit.mock.calls.map((call) => call[0])).not.toContain(SERVICE);
+    expect(issueEmailVerificationToken).not.toHaveBeenCalled();
+    expect(logged("auth.email_verification.rate_limited")[0]).toMatchObject({
+      level: "warn",
+      userId: "u1",
+      scope: "account",
+    });
+  });
+
+  it("keeps the member's own presses when the connection or the service is full, and says for how long", async () => {
+    emailGoesOut();
+    let count = countsFrom({ [CONNECTION]: 60 }, { [CONNECTION]: 1_800_000 });
+    expect(await resendVerificationEmail("u1", { ip: IP })).toEqual({
+      ok: false,
+      reason: "rate_limited",
+      retryAfterSeconds: 1800,
+    });
+    expect([ACCOUNT_HOUR, ACCOUNT_DAY, CONNECTION, SERVICE].map((key) => count(key))).toEqual([
+      0, 0, 60, 0,
+    ]);
+    expect(logged("auth.email_verification.rate_limited").at(-1)).toMatchObject({
+      level: "warn",
+      scope: "connection",
+    });
+
+    count = countsFrom({ [SERVICE]: 500 }, { [SERVICE]: 36_000_000 });
+    expect(await resendVerificationEmail("u1", { ip: IP })).toEqual({
+      ok: false,
+      reason: "rate_limited",
+      retryAfterSeconds: 36_000,
+    });
+    expect([ACCOUNT_HOUR, ACCOUNT_DAY, CONNECTION, SERVICE].map((key) => count(key))).toEqual([
+      0, 0, 0, 500,
+    ]);
+    expect(logged("auth.email_verification.rate_limited").at(-1)).toMatchObject({
+      level: "error",
+      scope: "service",
+    });
+    // The next day the same member, who used up nothing by asking, has the email.
+    countsFrom();
+    expect((await resendVerificationEmail("u1", { ip: IP })).ok).toBe(true);
+  });
+
+  it("sends one of two that cross at the service's last place of the day", async () => {
+    emailGoesOut();
+    const count = countsFrom({ [SERVICE]: 499 });
+    findUnique.mockImplementation(async ({ where }: { where: { id: string } }) => ({
+      ...MEMBER,
+      id: where.id,
+    }));
+    const crossing = await Promise.all([
+      resendVerificationEmail("u1", { ip: IP }),
+      resendVerificationEmail("u2", { ip: "198.51.100.9" }),
+    ]);
+    expect(crossing.filter((outcome) => outcome.ok)).toHaveLength(1);
+    expect(sendEmailVerificationEmail).toHaveBeenCalledTimes(1);
+    expect(count(SERVICE)).toBe(500);
+  });
+
+  it("leaves the service's place to somebody else when the email does not go out", async () => {
+    const count = countsFrom({ [SERVICE]: 20 });
+    issueEmailVerificationToken.mockRejectedValueOnce(new Error("no table"));
+    await resendVerificationEmail("u1", { ip: IP });
+    emailGoesOut();
+    sendEmailVerificationEmail.mockResolvedValueOnce({ ok: false, reason: "delivery_failed" });
+    await resendVerificationEmail("u1", { ip: IP });
+    sendEmailVerificationEmail.mockRejectedValueOnce(new Error("socket closed"));
+    await expect(resendVerificationEmail("u1", { ip: IP })).rejects.toThrow("socket closed");
+    expect(count(SERVICE)).toBe(20);
+    // The account and the connection keep theirs, so a failing send has an end too.
+    expect(count(ACCOUNT_HOUR)).toBe(3);
+    expect(count(CONNECTION)).toBe(3);
   });
 });

@@ -12,7 +12,8 @@ export const runtime = "nodejs";
 
 /**
  * "Resend verification email" on /verify-email: a new email with a new link and code
- * (src/lib/auth/email-verification.ts resendVerificationEmail), five an hour per account.
+ * (src/lib/auth/email-verification.ts resendVerificationEmail, which also holds the limits
+ * per account, per connection and for the whole service).
  *
  * JSON once the page's script has run:
  *   200 { ok, requested: true, email }

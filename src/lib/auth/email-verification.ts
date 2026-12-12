@@ -12,8 +12,14 @@
  *  - the code: every request per connection; per account (a quarter-hour's and a day's)
  *    only real tries, on top of each code's own five tries (tokens.ts verifyEmailCode);
  *  - the link: per connection;
- *  - "Resend": per account (five an hour, ten a day, website and apps together) and per
- *    connection.
+ *  - "Resend": per account (five an hour, ten a day, website and apps together), per
+ *    connection (an hour's) and for the whole service (a day's). A press that one of them
+ *    refuses uses up nothing, so nobody who keeps pressing spends what others need.
+ *
+ * "Resend" is also how a member gets the first email when none came by itself: on a day
+ * when the apps' automatic emails are used up, the account is made without one
+ * (app-registration.ts takeAppWelcomeAllowance). Its allowance is its own, so the member
+ * has the email with one press, then or any day after.
  */
 // Through the package indexes, as the routes always did (the route tests stub them there).
 import {
@@ -26,7 +32,13 @@ import {
 import { prisma } from "@/lib/db";
 import { sendEmailVerificationEmail } from "@/lib/email";
 import { logger } from "@/lib/observability";
-import { rateLimit, RATE_POLICIES, type RatePolicyName } from "@/lib/security/rate-limit";
+import {
+  rateLimit,
+  RATE_POLICIES,
+  releaseRateLimit,
+  type RatePolicyName,
+} from "@/lib/security/rate-limit";
+import { takePlaces } from "@/lib/security/rate-limit-group";
 
 import { signInNetwork } from "./login-guard";
 
@@ -119,10 +131,22 @@ export type ResendOutcome =
   /** The email did not go out: the token could not be written, or the sender refused it. */
   | { ok: false; reason: "token_failed" | "delivery_failed" | "not_configured" };
 
+/** "Resend" for the whole service, website and apps together, a day. */
+const RESEND_SERVICE_KEY = "verify-email-issue-site-day";
+
+/** Whose limit refused a Resend, for the operator's log. */
+function resendScope(refusedBy: RatePolicyName): "account" | "connection" | "service" {
+  if (refusedBy === "emailVerificationSiteDaily") return "service";
+  return refusedBy === "emailVerificationNetwork" ? "connection" : "account";
+}
+
 /**
  * A new verification email (a new link and code; the earlier ones keep working for their
  * own 24 hours) for the signed-in member, in the language saved on the account: five an
- * hour and ten a day per account, and a per-connection limit.
+ * hour and ten a day per account, then the connection's hour, then the whole service's day.
+ * Only a press that all of them let through counts, and one whose email did not go out
+ * leaves its place in the service's day to somebody else (the account and the connection
+ * keep theirs, so a failing send cannot be asked for without end).
  */
 export async function resendVerificationEmail(
   userId: string,
@@ -142,21 +166,51 @@ export async function resendVerificationEmail(
   if (!user) return { ok: false, reason: "not_found" };
   if (user.emailVerifiedAt) return { ok: false, reason: "already_verified" };
 
-  const limit = await takeAll(
+  const who = { ipAddress: context.ip, userId };
+  const places = await takePlaces([
     [
-      { key: `verify-email-issue:${userId}`, policy: "emailVerification" },
-      { key: `verify-email-issue-day:${userId}`, policy: "emailVerificationDaily" },
+      { key: `verify-email-issue:${userId}`, policy: "emailVerification", context: who },
+      { key: `verify-email-issue-day:${userId}`, policy: "emailVerificationDaily", context: who },
+    ],
+    [
       {
         key: `verify-email-issue-net:${signInNetwork(context.ip)}`,
         policy: "emailVerificationNetwork",
+        context: who,
       },
     ],
-    { ip: context.ip, userId },
-  );
-  if (!limit.ok) {
-    return { ok: false, reason: "rate_limited", retryAfterSeconds: limit.retryAfterSeconds };
+    [{ key: RESEND_SERVICE_KEY, policy: "emailVerificationSiteDaily" }],
+  ]);
+  if (!places.ok) {
+    const scope = resendScope(places.refusedBy);
+    // The service's day holds back everybody, so it is logged as an error for the operator
+    // to see; a member's or a connection's own limit is only a warning.
+    (scope === "service" ? logger.error : logger.warn)("auth.email_verification.rate_limited", {
+      userId,
+      requestId: context.requestId,
+      scope,
+    });
+    return { ok: false, reason: "rate_limited", retryAfterSeconds: places.retryAfterSeconds };
   }
+  let wentOut = false;
+  try {
+    const outcome = await sendVerification(user, context.requestId);
+    wentOut = outcome.ok;
+    return outcome;
+  } finally {
+    if (!wentOut) await releaseRateLimit(RESEND_SERVICE_KEY);
+  }
+}
 
+/** Makes the new link and code and sends them. */
+async function sendVerification(
+  user: Parameters<typeof sendEmailVerificationEmail>[0]["user"],
+  requestId: string | undefined,
+): Promise<
+  | { ok: true; email: string }
+  | { ok: false; reason: "token_failed" | "delivery_failed" | "not_configured" }
+> {
+  const userId = user.id;
   let issued: Awaited<ReturnType<typeof issueEmailVerificationToken>>;
   try {
     issued = await issueEmailVerificationToken(userId);
@@ -164,7 +218,7 @@ export async function resendVerificationEmail(
     const message = error instanceof Error ? error.message : "unknown_error";
     logger.error("auth.email_verification.token_creation_failed", {
       userId,
-      requestId: context.requestId,
+      requestId,
       kind: /relation .* does not exist/i.test(message)
         ? "database_table_missing"
         : /column .* does not exist/i.test(message)
@@ -176,7 +230,7 @@ export async function resendVerificationEmail(
   }
   logger.info("auth.email_verification.requested", {
     userId,
-    requestId: context.requestId,
+    requestId,
     expiresAt: issued.expiresAt.toISOString(),
   });
   const sent = await sendEmailVerificationEmail({
@@ -188,7 +242,7 @@ export async function resendVerificationEmail(
   if (!sent.ok) {
     logger.error("auth.email_verification.email_failed", {
       userId,
-      requestId: context.requestId,
+      requestId,
       reason: sent.reason,
       errorName: sent.errorName,
       errorMessage: sent.errorMessage,
@@ -198,7 +252,7 @@ export async function resendVerificationEmail(
   if (sent.delivery === "skipped") {
     logger.error("auth.email_verification.email_skipped", {
       userId,
-      requestId: context.requestId,
+      requestId,
       reason: "not_configured",
     });
     return { ok: false, reason: "not_configured" };
