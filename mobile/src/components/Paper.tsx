@@ -21,14 +21,17 @@ export function Paper() {
       accessibilityElementsHidden
     >
       {colors.paperGradientTop !== colors.paperGradientBottom && (
-        <Svg width="100%" height="100%" preserveAspectRatio="none">
+        // The drawing is stretched over the page (viewBox). A shape with a size in per cent keeps
+        // the size of its first drawing (react-native-svg keeps its outline), and the paper had an
+        // edge where a turned iPad's page used to end.
+        <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
           <Defs>
             <LinearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0" stopColor={colors.paperGradientTop} />
               <Stop offset="1" stopColor={colors.paperGradientBottom} />
             </LinearGradient>
           </Defs>
-          <Rect x="0" y="0" width="100%" height="100%" fill="url(#paper)" />
+          <Rect x="0" y="0" width="100" height="100" fill="url(#paper)" />
         </Svg>
       )}
       <Image

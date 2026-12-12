@@ -34,7 +34,7 @@ import { type MessageKey, type Translate, useT } from "@/i18n";
 import { filterWords, historyLinkWords, historyWords } from "@/i18n/content";
 import { formatNumber } from "@/i18n/format";
 import { comma } from "@/i18n/typography";
-import { openExternal, pathForItem, routeForIncoming } from "@/routes/links";
+import { openExternal, pageForLink, pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { useWhenShown } from "@/routes/whenShown";
 import { OPEN_ACTION, sectionCardLines, sectionHero } from "@/screens/sections";
@@ -378,13 +378,12 @@ export function HistoryRow({ e }: { e: HistoryEvent }) {
   // The document has its own link ("Read the document: …"): the API's second one to the same
   // page is left out.
   const links = (e.links ?? []).filter((l) => l.url !== e.document?.url);
-  const open = (url: string, external: boolean) => {
-    if (external) {
-      openExternal(url);
-      return;
-    }
-    const route = routeForIncoming(url);
-    if (route !== "/") router.push(route as never);
+  const pageOf = (l: { url: string; external?: boolean }) =>
+    l.external ? null : pageForLink(l.url);
+  const open = (l: { url: string; external?: boolean }) => {
+    const page = pageOf(l);
+    if (page) router.push(page as never);
+    else openExternal(l.url);
   };
   return (
     <Accordion
@@ -415,7 +414,8 @@ export function HistoryRow({ e }: { e: HistoryEvent }) {
           <Focusable
             accessibilityRole="link"
             accessibilityLabel={t("history.readDocument", { title: e.title })}
-            onPress={() => open(e.document!.url, false)}
+            accessibilityHint={pageOf(e.document) ? undefined : t("common.opensBrowser")}
+            onPress={() => open(e.document!)}
             style={{ minHeight: 44, justifyContent: "center" }}
           >
             <Text variant="note" tone="link" style={{ textDecorationLine: "underline" }}>
@@ -431,8 +431,8 @@ export function HistoryRow({ e }: { e: HistoryEvent }) {
               accessibilityRole="link"
               accessibilityLabel={name.text}
               accessibilityLanguage={name.lang}
-              accessibilityHint={l.external ? t("common.opensBrowser") : undefined}
-              onPress={() => open(l.url, l.external)}
+              accessibilityHint={pageOf(l) ? undefined : t("common.opensBrowser")}
+              onPress={() => open(l)}
               style={{ minHeight: 44, justifyContent: "center" }}
             >
               <Text

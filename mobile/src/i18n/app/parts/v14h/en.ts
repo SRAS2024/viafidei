@@ -16,6 +16,11 @@ export const v14hen = {
   "reminders.last": "Open Via Fidei to keep this reminder coming.",
   /** Back from the phone's Settings, where the member has turned notifications on. */
   "reminders.allowedNow": "Notifications are on. Your reminders will come.",
+  /** Beside the day's rank, for a reader in Britain whose nation is not known. */
+  "day.obligationEnglandWales": "Holy day of obligation in England and Wales",
+  /** United States: a holy day that falls on a Saturday or a Monday. */
+  "day.obligationNotThisYear": "Not a holy day of obligation this year",
+  "day.obligationNotHonolulu": "Not a holy day of obligation in the Diocese of Honolulu",
 } as const;
 export type V14HKey = keyof typeof v14hen;
 export type V14HDict = Record<V14HKey, string>;
