@@ -59,8 +59,8 @@ describe("the apps' own limits", () => {
 
   beforeEach(() => resetPrismaMock());
 
-  // The owner, 2026-12-12: the apps open only with an account, so a parish on one Wi-Fi, a
-  // phone carrier's shared address or one good day must not be refused.
+  // Design D11 of 1.4: the apps open only with an account, so a parish on one Wi-Fi, a phone
+  // carrier's shared address or one good day must not be refused.
   it("leave room for a parish on one Wi-Fi and for a good day", () => {
     expect(RATE_POLICIES.appRegistrationToken).toEqual({ windowMs: HOUR, max: 120 });
     expect(RATE_POLICIES.appRegister).toEqual({ windowMs: HOUR, max: 60 });
