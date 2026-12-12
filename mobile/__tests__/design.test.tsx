@@ -378,6 +378,45 @@ describe("empty pages and forms", () => {
     expect(styleOf(screen.getByTestId("ta")).justifyContent).toBe("space-between");
   });
 
+  it("two text actions too long for one line stand one under the other, never past the edge", async () => {
+    const drawn = async (first: string, second: string) => {
+      const { unmount } = await render(
+        <SafeAreaProvider initialMetrics={METRICS}>
+          <TextActions testID="ta">
+            <Button variant="quiet" label={first} onPress={jest.fn()} />
+            <Button variant="quiet" label={second} onPress={jest.fn()} />
+          </TextActions>
+        </SafeAreaProvider>,
+      );
+      const { flexDirection, alignItems } = styleOf(screen.getByTestId("ta"));
+      await unmount();
+      return { flexDirection, alignItems };
+    };
+    const window = jest.spyOn(Dimensions, "get");
+    try {
+      for (const width of [375, 411]) {
+        window.mockReturnValue({ width, height: 900, scale: 3, fontScale: 1 });
+        // The page of new Terms on a 411 dp phone: the second ended outside the screen.
+        expect(
+          await drawn("Not now (logs out of the account)", "Delete my account instead"),
+        ).toEqual({ flexDirection: undefined, alignItems: "center" });
+        for (const [a, b] of [
+          ["Forgot password?", "Create account"],
+          ["Passwort vergessen?", "Konto erstellen"],
+        ] as const) {
+          expect((await drawn(a, b)).flexDirection).toBe("row");
+        }
+      }
+      window.mockReturnValue({ width: 1280, height: 800, scale: 2, fontScale: 1 });
+      expect(
+        (await drawn("Not now (logs out of the account)", "Delete my account instead"))
+          .flexDirection,
+      ).toBe("row");
+    } finally {
+      window.mockRestore();
+    }
+  });
+
   it("a notice's bar is the link colour (the light blue in dark), its words Inter", async () => {
     await render(<Notice text="Saved." testID="n" />);
     expect(styleOf(screen.getByTestId("n")).borderLeftColor).toBe(light.link);

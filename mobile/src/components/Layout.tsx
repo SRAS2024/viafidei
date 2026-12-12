@@ -1,10 +1,11 @@
-import { Children, type ReactNode } from "react";
+import { Children, isValidElement, type ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 
 import { useAnnounced } from "@/a11y";
 import { useTheme } from "@/theme";
-import { siteRadius, space } from "@/theme/tokens";
+import { siteRadius, space, type } from "@/theme/tokens";
 import { FieldLabel } from "./Eyebrow";
+import { roughWidth } from "./holds";
 import { Text } from "./Text";
 
 /**
@@ -119,15 +120,27 @@ export function EmptyState({
   );
 }
 
+/** About as wide as a form gets on a tablet, in points. */
+const WIDEST_FORM = 600;
+
 /**
  * Text actions under a form ("Forgot password?" and "Create account"), as the website sets
- * them: two at the two ends of one line, one centred; with large text, centred one under
- * the other.
+ * them: two at the two ends of one line, one centred; with large text, or where their words
+ * are too long for one line ("Not now (logs out of the account)" beside "Delete my account
+ * instead" ended outside an Android phone), centred one under the other.
  */
 export function TextActions({ children, testID }: { children: ReactNode; testID?: string }) {
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width } = useWindowDimensions();
   const items = Children.toArray(children).filter(Boolean);
-  const stacked = fontScale > 1.3 || items.length !== 2;
+  // The line as it is drawn: each action's words between its own insets, and the gap.
+  const line = items.reduce<number>((sum, item) => {
+    const label = isValidElement(item) ? (item.props as { label?: unknown }).label : undefined;
+    const words = typeof label === "string" ? roughWidth(label) * type.action.size * fontScale : 0;
+    return sum + words + 2 * space.tight;
+  }, space.tight);
+  // The narrowest place they stand in: a form's card, its edges and its own insets.
+  const room = Math.min(width, WIDEST_FORM) - 4 * space.gutter;
+  const stacked = fontScale > 1.3 || items.length !== 2 || line > room;
   return (
     <View
       testID={testID}
