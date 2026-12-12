@@ -1,0 +1,803 @@
+/**
+ * Your details in Profile settings and Delete account, as a member uses them, over a network
+ * that answers, does not answer, or answers no (1.4, design D3 and D4): Log out of every device,
+ * the name, the password, and the deletion.
+ *
+ * The whole app is drawn, with its real client, session and stores. The Keychain is a map and
+ * the network a small server that does what docs/api-v1.md §7 says of these calls: a login's
+ * tokens work until it is ended, and an ended login is a 401 for the access token and for the
+ * refresh token alike.
+ */
+import { router } from "expo-router";
+import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
+import * as Network from "expo-network";
+import path from "node:path";
+import { AccessibilityInfo, Alert, type AlertButton } from "react-native";
+
+import { resetBootForTests, resetRefreshMe, signIn } from "@/account";
+import { getSession } from "@/api";
+import { haptics } from "@/feedback/haptics";
+import { translate } from "@/i18n";
+import { setFarewell } from "@/onboarding/farewell";
+import { useGate } from "@/onboarding/gate";
+import { useAccount } from "@/store/account";
+import { useFavorites } from "@/store/favorites";
+import { useJournals } from "@/store/journals";
+import { useSettings } from "@/store/settings";
+
+const mockKeychain = new Map<string, string>();
+jest.mock("expo-secure-store", () => ({
+  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 0,
+  getItemAsync: async (k: string) => mockKeychain.get(k) ?? null,
+  setItemAsync: async (k: string, v: string) => void mockKeychain.set(k, v),
+  deleteItemAsync: async (k: string) => void mockKeychain.delete(k),
+}));
+
+const EMMA = {
+  id: "u1",
+  email: "emma.dawson@example.com",
+  firstName: "Emma",
+  lastName: "Dawson",
+  emailVerified: true,
+  language: "en",
+  createdAt: "2026-01-01T00:00:00Z",
+  photoUrl: null,
+};
+const t = (key: Parameters<typeof translate>[1]) => translate("en", key);
+
+// --- The server ---------------------------------------------------------------------------
+
+/** What happens to the next request for a path: the server never gets it, or does it and the
+ *  answer is lost, or answers no. */
+type Trouble = "unreachable" | "answer lost" | { status: number; reason?: string };
+type Sent = { method: string; path: string; body: unknown; bearer: string | null };
+
+function answer(status: number, body?: unknown): Response {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: { get: () => null },
+    text: async () => (body === undefined ? "" : JSON.stringify(body)),
+    json: async () => body,
+  } as unknown as Response;
+}
+
+class Server {
+  password = "Aa1!aaaaaaaa";
+  user: typeof EMMA = { ...EMMA };
+  deleted = false;
+  /** The logins that work: each is a pair of tokens, "access-n" and "refresh-n". */
+  logins = new Set<number>();
+  private next = 1;
+  sent: Sent[] = [];
+  trouble: { when: RegExp; what: Trouble; times: number }[] = [];
+  /** Answers wait here until a test lets them go. */
+  held: { when: RegExp; release: Promise<void> } | null = null;
+
+  newLogin(): { tokens: Record<string, string>; n: number } {
+    const n = this.next++;
+    this.logins.add(n);
+    const later = (ms: number) => new Date(Date.now() + ms).toISOString();
+    return {
+      n,
+      tokens: {
+        accessToken: `access-${n}`,
+        accessTokenExpiresAt: later(3_600_000),
+        refreshToken: `refresh-${n}`,
+        refreshTokenExpiresAt: later(60 * 86_400_000),
+      },
+    };
+  }
+
+  /** The next `times` requests for `when` ("POST /auth/logout-all") meet this trouble. */
+  fail(when: RegExp, what: Trouble, times = 1): void {
+    this.trouble.push({ when, what, times });
+  }
+  hold(when: RegExp): () => Promise<void> {
+    let go: () => void = () => undefined;
+    this.held = { when, release: new Promise<void>((r) => (go = r)) };
+    return () =>
+      act(async () => {
+        this.held = null;
+        go();
+      });
+  }
+  count(when: RegExp): number {
+    return this.sent.filter((s) => when.test(`${s.method} ${s.path}`)).length;
+  }
+
+  readonly fetch = async (url: string, init: RequestInit = {}): Promise<Response> => {
+    const path = url.replace(/^https?:\/\/[^/]+\/api\/v1/, "").replace(/\?.*$/, "");
+    const method = init.method ?? "GET";
+    const name = `${method} ${path}`;
+    const bearer = /^Bearer (.*)$/.exec(
+      (init.headers as Record<string, string> | undefined)?.Authorization ?? "",
+    );
+    const request: Sent = {
+      method,
+      path,
+      body: init.body ? JSON.parse(String(init.body)) : undefined,
+      bearer: bearer?.[1] ?? null,
+    };
+    this.sent.push(request);
+    const bad = this.trouble.find((x) => x.times > 0 && x.when.test(name));
+    if (bad) bad.times--;
+    if (this.held?.when.test(name)) await this.held.release;
+    if (bad?.what === "unreachable") throw new TypeError("Network request failed");
+    if (typeof bad?.what === "object") {
+      return answer(bad.what.status, { error: { reason: bad.what.reason } });
+    }
+    const res = this.handle(name, request);
+    if (bad?.what === "answer lost") throw new TypeError("Network request failed");
+    return res;
+  };
+
+  private handle(name: string, { body, bearer }: Sent): Response {
+    const b = (body ?? {}) as Record<string, string>;
+    const no = (status: number, reason: string) => answer(status, { error: { reason } });
+    if (name === "GET /catalog") return answer(200, {});
+    if (name === "POST /auth/refresh") {
+      const n = Number(b.refreshToken?.replace("refresh-", ""));
+      if (!this.logins.delete(n)) return no(401, "invalid_token");
+      return answer(200, { tokens: this.newLogin().tokens });
+    }
+    if (name === "POST /auth/login") {
+      if (this.deleted || b.password !== this.password) return no(401, "invalid_credentials");
+      return answer(200, { user: this.user, tokens: this.newLogin().tokens, agreement: null });
+    }
+    if (!bearer) return no(404, "not_found");
+    const login = Number(bearer.replace("access-", ""));
+    if (!this.logins.has(login)) return no(401, "invalid_token");
+    switch (name) {
+      case "GET /me":
+        return answer(200, { user: this.user });
+      case "PATCH /me":
+        this.user = { ...this.user, ...b };
+        return answer(200, { user: this.user });
+      case "POST /me/password":
+        if (b.currentPassword !== this.password) return no(401, "wrong_password");
+        this.password = b.newPassword!;
+        this.logins = new Set([login]);
+        return answer(204);
+      case "POST /auth/logout":
+        this.logins.delete(login);
+        return answer(204);
+      case "POST /auth/logout-all":
+        this.logins.clear();
+        return answer(204);
+      case "DELETE /me":
+        if (b.currentPassword !== this.password) return no(401, "wrong_password");
+        this.deleted = true;
+        this.logins.clear();
+        return answer(204);
+      default:
+        return no(404, "not_found");
+    }
+  }
+}
+
+let server: Server;
+
+// --- The phone ----------------------------------------------------------------------------
+
+const APP = path.join(__dirname, "..", "app");
+type NavState = { index?: number; routes: { name: string; state?: NavState }[] };
+const rootStack = (r: { getRouterState: () => unknown }) =>
+  ((r.getRouterState() as NavState).routes[0]?.state?.routes ?? []).map((x) => x.name);
+
+let heard: string[] = [];
+const said = () => heard.filter((h) => h.startsWith("said:")).map((h) => h.slice(5));
+const landedOn = () => heard.filter((h) => h.startsWith("focus:")).at(-1);
+let felt: string[] = [];
+let alert: jest.SpyInstance;
+const settle = (ms = 520) => act(async () => jest.advanceTimersByTime(ms));
+const online = (connected: boolean) =>
+  jest
+    .spyOn(Network, "getNetworkStateAsync")
+    .mockResolvedValue({ isConnected: connected, isInternetReachable: connected } as never);
+
+// Whole journeys through the app: more than the default 5 s on a busy machine.
+jest.setTimeout(30_000);
+
+beforeEach(async () => {
+  heard = [];
+  felt = [];
+  server = new Server();
+  global.fetch = server.fetch as never;
+  jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+  jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation((node, type) => {
+    const id = (node as unknown as { props?: { testID?: string } })?.props?.testID;
+    if (type === "focus" && id) heard.push(`focus:${id}`);
+  });
+  jest
+    .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+    .mockImplementation((text) => void heard.push(`said:${text}`));
+  for (const kind of ["success", "warning", "error", "light"] as const) {
+    jest.spyOn(haptics, kind).mockImplementation(() => void felt.push(kind));
+  }
+  alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  online(true);
+});
+afterEach(async () => {
+  await act(async () => {
+    await getSession().signOut();
+    useAccount.getState().clear();
+    useAccount.getState().setPrevious(null);
+    useFavorites.getState().clearAll();
+    setFarewell(null);
+  });
+  jest.restoreAllMocks();
+});
+
+/** Emma has logged in on this phone and opened Profile, then its rows one after another. */
+async function openApp(rows: string[]) {
+  await act(async () => {
+    useSettings.setState({ locale: "en", onboardingDone: true });
+    await signIn(EMMA.email, server.password);
+    useFavorites.setState({
+      items: [
+        { id: "p1", type: "prayer", slug: "hail-mary", title: "Hail Mary", savedAt: "2026-12-01" },
+      ] as never,
+      pending: [],
+      synced: ["prayer/hail-mary"],
+    } as never);
+    useJournals.getState().claim(EMMA.id);
+    useJournals
+      .getState()
+      .setDraft("new", { title: "Advent", body: "Private", date: "2026-12-12", failed: true });
+    useGate.setState({ resolved: false, entered: false, tabsMounted: false });
+    resetBootForTests();
+    resetRefreshMe();
+  });
+  const r = await renderRouter(APP, { initialUrl: "/profile" });
+  await screen.findByTestId("profile-name");
+  await settle();
+  for (const row of rows) {
+    await fireEvent.press(await screen.findByTestId(row));
+    await settle();
+  }
+  heard = [];
+  felt = [];
+  server.sent = [];
+  return { r };
+}
+
+/** The question on screen, answered with its red button. */
+async function answerYes() {
+  const buttons = alert.mock.calls.at(-1)![2] as AlertButton[];
+  await act(async () => buttons[1]!.onPress?.());
+}
+
+/** The landing alone, with its line drawn, and said once. */
+async function landingSays(
+  r: { getPathname: () => string; getRouterState: () => unknown },
+  key: Parameters<typeof translate>[1],
+) {
+  await waitFor(() => expect(r.getPathname()).toBe("/landing"));
+  expect(rootStack(r)).toEqual(["landing"]);
+  expect((await screen.findByTestId("landing-farewell")).props.children).toBe(t(key));
+  await settle(1500);
+  expect(said().filter((s) => s === t(key))).toHaveLength(1);
+  expect(useAccount.getState().user).toBeNull();
+  expect(mockKeychain.has("vf.tokens")).toBe(false);
+  // The member's private words went with the login.
+  expect(useJournals.getState().drafts).toEqual({});
+}
+
+// ------------------------------------------------------------------------------------------
+
+describe("Log out of every device", () => {
+  const LOGOUT_ALL = /^POST \/auth\/logout-all$/;
+  const BACK_ON_THE_ROW_MS = 750;
+  const row = () => screen.getByTestId("log-out-everywhere-row");
+  const problem = () => screen.queryByTestId("log-out-everywhere-error");
+  /** Pressed and answered Yes; then the screen reader is back on the row from the question. */
+  async function press() {
+    await fireEvent.press(row());
+    await answerYes();
+    await settle(BACK_ON_THE_ROW_MS);
+  }
+  /** Still logged in, the row as it was, the reason under it and said once, felt as an error. */
+  async function refusedWith(text: string) {
+    expect(within(problem()!).getByText(text)).toBeTruthy();
+    expect(said().filter((s) => s === text)).toHaveLength(1);
+    expect(felt.at(-1)).toBe("error");
+    expect(row()).toBeEnabled();
+    expect(row()).not.toBeBusy();
+    expect(useAccount.getState().user?.id).toBe("u1");
+    expect(mockKeychain.has("vf.tokens")).toBe(true);
+  }
+
+  it("asks first, in the website's words; asking and Cancel send nothing; pressed twice it asks once", async () => {
+    await openApp(["profile-settings"]);
+    expect(row().props).toMatchObject({
+      accessibilityRole: "button",
+      accessibilityLabel: "Log out of every device",
+    });
+    await fireEvent.press(row());
+    await fireEvent.press(row());
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(felt).toEqual(["warning"]);
+    const [title, body, buttons] = alert.mock.calls[0] as [string, string, AlertButton[]];
+    expect(title).toBe("Log out of every device?");
+    expect(body).toBe(
+      "This ends every login to your account at once: on this device, in the Via Fidei app on any other device, and in every browser. Nothing you saved is deleted. To log in again, you will need your email address and password.",
+    );
+    expect(buttons.map((b) => [b.text, b.style])).toEqual([
+      ["Cancel", "cancel"],
+      ["Log out of every device", "destructive"],
+    ]);
+    await act(async () => buttons[0]!.onPress?.());
+    expect(server.count(LOGOUT_ALL)).toBe(0);
+    expect(useAccount.getState().user?.id).toBe("u1");
+    // Cancelled, it can be asked again at once.
+    await fireEvent.press(row());
+    expect(alert).toHaveBeenCalledTimes(2);
+  });
+
+  it("ends every login, this phone's too: busy meanwhile, then the landing says so; logging in works", async () => {
+    const { r } = await openApp(["profile-settings"]);
+    const other = server.newLogin().n;
+    const release = server.hold(LOGOUT_ALL);
+    await fireEvent.press(row());
+    await answerYes();
+    // Asked at once; the words wait until the screen reader is back on the row.
+    expect(server.count(LOGOUT_ALL)).toBe(1);
+    expect(row()).toBeBusy();
+    expect(row()).toBeDisabled();
+    expect(
+      screen.getByTestId("log-out-everywhere-row-busy", { includeHiddenElements: true }),
+    ).toBeTruthy();
+    expect(said()).toEqual([]);
+    await settle(BACK_ON_THE_ROW_MS);
+    expect(said()).toEqual(["Logging you out of every device…"]);
+    // Pressed again while it is on its way: nothing more is asked or sent.
+    await fireEvent.press(row());
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(useAccount.getState().user?.id).toBe("u1");
+    await release();
+    await landingSays(r, "account.everywhere.done");
+    expect(server.count(LOGOUT_ALL)).toBe(1);
+    expect(server.sent.find((s) => LOGOUT_ALL.test(`${s.method} ${s.path}`))).toMatchObject({
+      bearer: "access-1",
+      body: undefined,
+    });
+    expect(server.logins.has(other)).toBe(false);
+    expect(server.logins.size).toBe(0);
+    expect(felt).toEqual(["warning", "success"]);
+    // Favorites stay, as logging out says everywhere else.
+    expect(useFavorites.getState().items).toHaveLength(1);
+    // In again: the line goes with the next login.
+    await fireEvent.press(screen.getByTestId("landing-login"));
+    await waitFor(() => expect(r.getPathname()).toBe("/account/sign-in"));
+    await fireEvent.changeText(await screen.findByTestId("sign-in-email"), EMMA.email);
+    await fireEvent.changeText(screen.getByTestId("sign-in-password"), "Aa1!aaaaaaaa");
+    await act(async () => fireEvent.press(screen.getByTestId("sign-in-submit")));
+    await waitFor(() => expect(useAccount.getState().user?.id).toBe("u1"));
+    expect(screen.queryByTestId("landing-farewell", { includeHiddenElements: true })).toBeNull();
+  });
+
+  it("offline: says that it needs the internet, sends nothing and changes nothing; online again it works", async () => {
+    const { r } = await openApp(["profile-settings"]);
+    online(false);
+    await fireEvent.press(row());
+    await answerYes();
+    // Known at once, and said when the screen reader is back on the row: earlier is cut off.
+    expect([problem(), said()]).toEqual([null, []]);
+    await settle(BACK_ON_THE_ROW_MS);
+    expect(said()).toHaveLength(1);
+    await refusedWith(
+      "You're offline. Logging out of every device needs the internet, so nothing was changed. Connect to the internet and try again.",
+    );
+    expect(server.count(LOGOUT_ALL)).toBe(0);
+    // The reason is the next thing after the row for the screen reader.
+    const ids = screen
+      .getAllByTestId(/^log-out-everywhere-(row|error)$/)
+      .map((n) => n.props.testID as string);
+    expect(ids).toEqual(["log-out-everywhere-row", "log-out-everywhere-error"]);
+    // The same again is said again.
+    heard = [];
+    await press();
+    expect(said()).toHaveLength(1);
+    online(true);
+    await press();
+    await landingSays(r, "account.everywhere.done");
+  });
+
+  it("the login could not be renewed first (an hour after the last use): nothing was sent, and it says so", async () => {
+    await openApp(["profile-settings"]);
+    const { tokens } = server.newLogin();
+    await act(async () =>
+      getSession().save({
+        ...tokens,
+        // Well past: the session keeps the clock of the test that first used it.
+        accessTokenExpiresAt: new Date(Date.now() - 3_600_000).toISOString(),
+      } as never),
+    );
+    // Every try, the background sync's too.
+    server.fail(/^POST \/auth\/refresh$/, "unreachable", Infinity);
+    await press();
+    await refusedWith(t("account.everywhere.offline"));
+    expect(server.count(LOGOUT_ALL)).toBe(0);
+  });
+
+  it("no answer: it may have worked; tried again, the login is found ended, and the landing says it was done", async () => {
+    const { r } = await openApp(["profile-settings"]);
+    server.fail(LOGOUT_ALL, "answer lost");
+    await press();
+    await refusedWith(
+      "No answer came back, so your devices may still be logged in. Check your connection, then try again.",
+    );
+    await press();
+    await landingSays(r, "account.everywhere.done");
+    expect(felt.at(-1)).toBe("success");
+  });
+
+  it("no answer, and the app itself finds the login ended before it is tried again: the same line", async () => {
+    const { r } = await openApp(["profile-settings"]);
+    server.fail(LOGOUT_ALL, "answer lost");
+    await press();
+    expect(problem()).toBeTruthy();
+    await act(async () => resetRefreshMe());
+    // Back to Profile, which asks who the member is now.
+    await fireEvent.press(
+      within(screen.getByTestId("screen-profile-settings")).getByTestId("header-back"),
+    );
+    await landingSays(r, "account.everywhere.done");
+  });
+
+  it("no answer because it never arrived: the login stands, and a later end is not mistaken for it", async () => {
+    const { r } = await openApp(["profile-settings"]);
+    server.fail(LOGOUT_ALL, "unreachable");
+    await press();
+    await refusedWith(t("account.everywhere.noAnswer"));
+    // The app hears from the server in this login: it had not been ended.
+    await act(async () => resetRefreshMe());
+    await fireEvent.press(
+      within(screen.getByTestId("screen-profile-settings")).getByTestId("header-back"),
+    );
+    await waitFor(() => expect(server.count(/^GET \/me$/)).toBeGreaterThan(0));
+    await settle();
+    server.logins.clear();
+    await fireEvent.press(screen.getByTestId("profile-settings"));
+    await settle();
+    await press();
+    await landingSays(r, "account.everywhere.ended");
+  });
+
+  it.each([
+    [
+      "the server is in trouble",
+      { status: 503 },
+      "There was a problem on our side, so your devices may still be logged in. Wait a moment, then try again.",
+    ],
+    [
+      "too many tries",
+      { status: 429 },
+      "Too many attempts. Please wait a few minutes, then try again.",
+    ],
+  ] as const)("%s: said, asked once, still logged in", async (_name, trouble, text) => {
+    await openApp(["profile-settings"]);
+    server.fail(LOGOUT_ALL, trouble);
+    await press();
+    await refusedWith(text);
+    expect(server.count(LOGOUT_ALL)).toBe(1);
+  });
+
+  it("the login here had already ended: the landing says that the other devices were not logged out", async () => {
+    const { r } = await openApp(["profile-settings"]);
+    server.logins.clear();
+    const other = server.newLogin().n;
+    await press();
+    await landingSays(r, "account.everywhere.ended");
+    expect(felt).toEqual(["warning", "error"]);
+    expect(server.logins.has(other)).toBe(true);
+  });
+
+  it("works while a new version of the terms waits", async () => {
+    const { r } = await openApp(["profile-settings"]);
+    await act(async () => useAccount.getState().setAgreementRequired(true));
+    await press();
+    await landingSays(r, "account.everywhere.done");
+  });
+
+  it("Back was pressed while it was on its way: what stopped it is said, and nothing else moves", async () => {
+    const { r } = await openApp(["profile-settings"]);
+    server.fail(LOGOUT_ALL, { status: 503 });
+    const release = server.hold(LOGOUT_ALL);
+    await press();
+    await fireEvent.press(
+      within(screen.getByTestId("screen-profile-settings")).getByTestId("header-back"),
+    );
+    await waitFor(() => expect(r.getPathname()).toBe("/profile"));
+    await release();
+    await waitFor(() => expect(said()).toContain(t("account.everywhere.failed")));
+    expect(r.getPathname()).toBe("/profile");
+    expect(useAccount.getState().user?.id).toBe("u1");
+  });
+});
+
+describe("Delete account", () => {
+  const DELETE = /^DELETE \/me$/;
+  const rows = ["profile-account", "account-delete"];
+  const submit = () => fireEvent.press(screen.getByTestId("delete-submit"));
+  async function openDelete() {
+    const opened = await openApp([rows[0]!]);
+    await fireEvent.press(await screen.findByTestId(rows[1]!));
+    await answerYes();
+    await waitFor(() => expect(opened.r.getPathname()).toBe("/profile/account/delete"));
+    await settle();
+    heard = [];
+    felt = [];
+    return opened;
+  }
+  const type = (text: string) => fireEvent.changeText(screen.getByTestId("delete-password"), text);
+
+  it("pressed twice it is asked once; the page stays as it is, busy, until the landing says it", async () => {
+    const { r } = await openDelete();
+    await type("Aa1!aaaaaaaa");
+    const release = server.hold(DELETE);
+    const button = screen.getByTestId("delete-submit");
+    await act(async () => {
+      // The same press twice, before the page is drawn again, and the keyboard's Go.
+      void button.props.onClick?.({ nativeEvent: {} });
+      screen.getByTestId("delete-password").props.onSubmitEditing?.({ nativeEvent: {} });
+      screen.getByTestId("delete-password").props.onSubmitEditing?.({ nativeEvent: {} });
+    });
+    await submit();
+    expect(server.count(DELETE)).toBe(1);
+    expect(said()).toEqual(["Deleting…"]);
+    // Asked: it can no longer be kept from here.
+    expect(screen.getByTestId("delete-keep")).toBeDisabled();
+    await fireEvent.press(screen.getByTestId("delete-keep"));
+    expect(r.getPathname()).toBe("/profile/account/delete");
+    await release();
+    await landingSays(r, "account.deleted");
+    expect(felt).toEqual(["success"]);
+    expect(useFavorites.getState().items).toEqual([]);
+    expect(useAccount.getState().previous).toBeNull();
+  });
+
+  it("no answer: the password stays typed; tried again, the login is found ended: most likely deleted, and how to make sure", async () => {
+    const { r } = await openDelete();
+    await type("Aa1!aaaaaaaa");
+    server.fail(DELETE, "answer lost");
+    await submit();
+    expect(
+      within(await screen.findByTestId("delete-error")).getByText(t("account.offline")),
+    ).toBeTruthy();
+    expect(said()).toEqual(["Deleting…", t("account.offline")]);
+    expect(screen.getByTestId("delete-password").props.value).toBe("Aa1!aaaaaaaa");
+    expect(useAccount.getState().user?.id).toBe("u1");
+    expect(useFavorites.getState().items).toHaveLength(1);
+    await submit();
+    await landingSays(r, "account.deletedLikely");
+    expect(felt.at(-1)).toBe("success");
+    // What the page said goes, goes.
+    expect(useFavorites.getState().items).toEqual([]);
+  });
+
+  it("no answer, and the app itself finds the login ended: the same", async () => {
+    const { r } = await openDelete();
+    await type("Aa1!aaaaaaaa");
+    server.fail(DELETE, "answer lost");
+    await submit();
+    await act(async () => resetRefreshMe());
+    for (const page of ["screen-delete-account", "screen-profile-account"]) {
+      await fireEvent.press(within(screen.getByTestId(page)).getByTestId("header-back"));
+      await settle();
+    }
+    await landingSays(r, "account.deletedLikely");
+    expect(useFavorites.getState().items).toEqual([]);
+  });
+
+  it("the login here had already ended: not deleted, and nothing that says it was", async () => {
+    const { r } = await openDelete();
+    server.logins.clear();
+    await type("Aa1!aaaaaaaa");
+    await submit();
+    await landingSays(r, "account.notDeleted");
+    expect(server.deleted).toBe(false);
+    expect(felt).toEqual(["error"]);
+    expect(useFavorites.getState().items).toHaveLength(1);
+  });
+
+  it("too many tries, and a wrong password: said once, still here, and it can be tried again", async () => {
+    const { r } = await openDelete();
+    await type("Aa1!aaaaaaaa");
+    server.fail(DELETE, { status: 429 });
+    await submit();
+    expect(await screen.findByTestId("delete-error")).toBeTruthy();
+    expect(said()).toEqual(["Deleting…", t("site:account.rateLimited")]);
+    await type("wrong one");
+    await submit();
+    await settle(100);
+    expect(screen.queryByTestId("delete-error")).toBeNull();
+    expect(screen.getByTestId("delete-password").props).toMatchObject({
+      value: "",
+      accessibilityLabel: `Type your password to confirm, ${t("site:account.delete.wrongPassword")}`,
+    });
+    expect(landedOn()).toBe("focus:delete-password");
+    await type("Aa1!aaaaaaaa");
+    await submit();
+    await landingSays(r, "account.deleted");
+  });
+
+  it("Back was pressed while it was on its way, and it was refused: said, and nothing else moves", async () => {
+    const { r } = await openDelete();
+    await type("wrong one");
+    const release = server.hold(DELETE);
+    await submit();
+    await fireEvent.press(
+      within(screen.getByTestId("screen-delete-account")).getByTestId("header-back"),
+    );
+    await waitFor(() => expect(r.getPathname()).toBe("/profile/account"));
+    await release();
+    await waitFor(() => expect(said()).toContain(t("site:account.delete.wrongPassword")));
+    expect(r.getPathname()).toBe("/profile/account");
+    expect(useAccount.getState().user?.id).toBe("u1");
+  });
+});
+
+describe("Name and Change password", () => {
+  const SAVE = /^PATCH \/me$/;
+  const CHANGE = /^POST \/me\/password$/;
+  const openName = () => openApp(["profile-settings", "name-row"]);
+  async function openPassword() {
+    const opened = await openApp(["profile-settings", "password-row"]);
+    await fireEvent.changeText(screen.getByTestId("password-current"), "Aa1!aaaaaaaa");
+    await fireEvent.changeText(screen.getByTestId("password-new"), "Bb2!bbbbbbbb");
+    await fireEvent.changeText(screen.getByTestId("password-again"), "Bb2!bbbbbbbb");
+    return opened;
+  }
+  const back = (page: string) =>
+    fireEvent.press(within(screen.getByTestId(page)).getByTestId("header-back"));
+
+  it("pressed twice, a name is saved once and the page goes back once", async () => {
+    const { r } = await openName();
+    await fireEvent.changeText(screen.getByTestId("name-first"), "Anna");
+    const release = server.hold(SAVE);
+    const field = screen.getByTestId("name-last");
+    await act(async () => {
+      field.props.onSubmitEditing?.({ nativeEvent: {} });
+      field.props.onSubmitEditing?.({ nativeEvent: {} });
+    });
+    await fireEvent.press(screen.getByTestId("name-save"));
+    expect(server.count(SAVE)).toBe(1);
+    await release();
+    await waitFor(() => expect(r.getPathname()).toBe("/profile/settings"));
+    await settle(900);
+    expect(r.getPathname()).toBe("/profile/settings");
+    expect(screen.getByTestId("name-row").props.accessibilityLabel).toBe("Name, Anna Dawson");
+    expect(said()).toEqual(["Saved"]);
+  });
+
+  it("Back was pressed while the name was on its way: saved and said, and the page open now stays", async () => {
+    const { r } = await openName();
+    await fireEvent.changeText(screen.getByTestId("name-first"), "Anna");
+    const release = server.hold(SAVE);
+    await fireEvent.press(screen.getByTestId("name-save"));
+    await back("screen-name");
+    await waitFor(() => expect(r.getPathname()).toBe("/profile/settings"));
+    await release();
+    await settle(900);
+    expect(r.getPathname()).toBe("/profile/settings");
+    expect(said()).toEqual(["Saved"]);
+    expect(useAccount.getState().user?.firstName).toBe("Anna");
+  });
+
+  it("Back was pressed and the name was refused: said", async () => {
+    const { r } = await openName();
+    await fireEvent.changeText(screen.getByTestId("name-first"), "Test");
+    server.fail(SAVE, { status: 422, reason: "placeholder_name" });
+    const release = server.hold(SAVE);
+    await fireEvent.press(screen.getByTestId("name-save"));
+    await back("screen-name");
+    await release();
+    await settle(900);
+    expect(r.getPathname()).toBe("/profile/settings");
+    expect(said()).toEqual([t("account.error.placeholderName")]);
+  });
+
+  it("another tab was opened while it was on its way: what stopped it is written on the page and said once", async () => {
+    const { r } = await openName();
+    await fireEvent.changeText(screen.getByTestId("name-first"), "Anna");
+    server.fail(SAVE, "unreachable");
+    const release = server.hold(SAVE);
+    await fireEvent.press(screen.getByTestId("name-save"));
+    await act(async () => router.navigate("/" as never));
+    await waitFor(() => expect(r.getPathname()).toBe("/"));
+    await settle();
+    heard = [];
+    await release();
+    await settle(900);
+    expect(r.getPathname()).toBe("/");
+    expect(said()).toEqual([t("account.offline")]);
+    // Back in Profile, the page is as it was left: the name typed, and the reason over it.
+    await act(async () => router.navigate("/profile/settings/name" as never));
+    await waitFor(() => expect(r.getPathname()).toBe("/profile/settings/name"));
+    expect(within(screen.getByTestId("name-error")).getByText(t("account.offline"))).toBeTruthy();
+    expect(screen.getByTestId("name-first").props.value).toBe("Anna");
+  });
+
+  it("another tab was opened while it was on its way, and it is saved: said, and the tab stays", async () => {
+    const { r } = await openName();
+    await fireEvent.changeText(screen.getByTestId("name-first"), "Anna");
+    const release = server.hold(SAVE);
+    await fireEvent.press(screen.getByTestId("name-save"));
+    await act(async () => router.navigate("/" as never));
+    await waitFor(() => expect(r.getPathname()).toBe("/"));
+    await settle();
+    heard = [];
+    await release();
+    await settle(900);
+    expect(r.getPathname()).toBe("/");
+    expect(said()).toEqual(["Saved"]);
+    expect(useAccount.getState().user?.firstName).toBe("Anna");
+  });
+
+  it("offline: the typed name stays, and saving again works", async () => {
+    const { r } = await openName();
+    await fireEvent.changeText(screen.getByTestId("name-first"), "Anna");
+    server.fail(SAVE, "unreachable");
+    await fireEvent.press(screen.getByTestId("name-save"));
+    await settle(100);
+    expect(said()).toEqual([t("account.offline")]);
+    expect(screen.getByTestId("name-first").props.value).toBe("Anna");
+    await fireEvent.press(screen.getByTestId("name-save"));
+    await waitFor(() => expect(r.getPathname()).toBe("/profile/settings"));
+  });
+
+  it("the login ended meanwhile: the landing says it, the page nothing", async () => {
+    const { r } = await openName();
+    await fireEvent.changeText(screen.getByTestId("name-first"), "Anna");
+    server.logins.clear();
+    await fireEvent.press(screen.getByTestId("name-save"));
+    await landingSays(r, "account.loginEnded");
+    expect(said()).toEqual([t("account.loginEnded")]);
+  });
+
+  it("pressed twice, a password is changed once: the second would be refused for the old one", async () => {
+    const { r } = await openPassword();
+    const release = server.hold(CHANGE);
+    const field = screen.getByTestId("password-again");
+    await act(async () => {
+      field.props.onSubmitEditing?.({ nativeEvent: {} });
+      field.props.onSubmitEditing?.({ nativeEvent: {} });
+    });
+    expect(server.count(CHANGE)).toBe(1);
+    await release();
+    await waitFor(() => expect(r.getPathname()).toBe("/profile/settings"));
+    await settle(900);
+    expect(said()).toEqual([t("site:account.password.changed")]);
+    expect(server.password).toBe("Bb2!bbbbbbbb");
+  });
+
+  it("a password's answer was lost: refused for the old one, it says that the new one may be in force", async () => {
+    await openPassword();
+    server.fail(CHANGE, "answer lost");
+    await fireEvent.press(screen.getByTestId("password-submit"));
+    await settle(100);
+    expect(said()).toEqual([t("account.offline")]);
+    // Nothing typed is lost.
+    expect(screen.getByTestId("password-new").props.value).toBe("Bb2!bbbbbbbb");
+    await fireEvent.press(screen.getByTestId("password-submit"));
+    await settle(100);
+    const field = screen.getByTestId("password-current");
+    expect(field.props.accessibilityLabel).toContain(
+      "That is not your current password. No answer came back to your last try, so it may have worked: your new password may already be in use.",
+    );
+    expect(landedOn()).toBe("focus:password-current");
+  });
+
+  it("a wrong current password, with no lost answer before it, is only that", async () => {
+    await openPassword();
+    await fireEvent.changeText(screen.getByTestId("password-current"), "not this one");
+    await fireEvent.press(screen.getByTestId("password-submit"));
+    await settle(100);
+    expect(screen.getByTestId("password-current").props).toMatchObject({
+      value: "",
+      accessibilityLabel: expect.stringContaining(t("site:account.password.wrongCurrent")),
+    });
+  });
+});

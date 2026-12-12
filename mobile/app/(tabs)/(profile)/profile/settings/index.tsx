@@ -4,18 +4,17 @@ import { useCallback } from "react";
 import { Share, View } from "react-native";
 
 import { refreshMe } from "@/account";
-import { confirmDeleteAccount } from "@/account/forms";
+import { useMember, useWhileSignedIn, type Member } from "@/account/useMember";
 import { Button, Notice, Screen, Text } from "@/components";
 import { useT } from "@/i18n";
 import { useDownloads } from "@/offline/downloads";
 import { Group, GroupRow } from "@/profile/Group";
+import { LogOutEverywhere } from "@/profile/LogOutEverywhere";
 import { ErasePrayerStreakRow } from "@/profile/PrayerStreak";
 import { AppearancePanel, AudioPanel, ChurchPanel, LanguagePanel } from "@/profile/Settings";
-import { AGREEMENT_URL, openExternal } from "@/routes/links";
 import { useNav } from "@/routes/nav";
-import { useAgreementDoc } from "@/screens/AgreementBlock";
 import { VerifyResend } from "@/screens/VerifyResend";
-import { useAccount, type AccountState } from "@/store/account";
+import { useAccount } from "@/store/account";
 import { layout, space } from "@/theme/tokens";
 
 const DOWNLOAD_URL = "https://etviafidei.com/download";
@@ -29,20 +28,20 @@ const SETTINGS_COLUMN = {
   paddingHorizontal: space.gutter,
 } as const;
 
-type Member = NonNullable<AccountState["user"]>;
-
 /**
- * Profile settings (1.4, design D3): the settings that stood at the bottom of Profile, on their
- * own page, slid in from the right with the Back arrow. From the top: any notice (an unverified
- * email, with Enter the 6-digit code and Resend; an Agreement to accept), then the website's
- * settings page in its order (Language and Prayer language, Appearance, Audio, Account
- * management, Your Church) with the app's own (Downloads for offline, Help & about, the prayer
- * streak's erase row), over the app's name and version. Signed out (the moment before the
- * landing takes over) it shows what works without an account.
+ * Profile settings (1.4, design D3): a page of the Profile tab, slid in from the right with the
+ * Back arrow. From the top: any notice (an unverified email, with Enter the 6-digit code and
+ * Resend; a new version of the terms to agree to), then the panels: Language, Appearance,
+ * Audio, Your Church, the member's own details (name, email, password, Log out of every
+ * device), Downloads for offline, Help & about, and the prayer streak's erase row while there
+ * are days to erase; the app's name and version close the page. Deleting the account and the
+ * two legal pages are under Profile's Account management.
+ *
+ * When the login ends while the page is open, it stays as it is until the landing takes over.
  */
 export default function ProfileSettingsScreen() {
   const t = useT();
-  const user = useAccount((a) => a.user);
+  const user = useMember();
   // The email's state and the name, as the server has them now.
   useFocusEffect(
     useCallback(() => {
@@ -56,10 +55,10 @@ export default function ProfileSettingsScreen() {
         <LanguagePanel />
         <AppearancePanel />
         <AudioPanel />
-        {user ? <AccountManagement user={user} /> : null}
         <ChurchPanel />
+        {user ? <YourDetails user={user} /> : null}
         <Downloads />
-        <HelpAndAbout signedIn={user !== null} />
+        <HelpAndAbout />
         <ErasePrayerStreakRow />
       </View>
       <About />
@@ -68,19 +67,17 @@ export default function ProfileSettingsScreen() {
 }
 
 /**
- * The website's notices at the top of its profile (UnverifiedEmailNotice: the words, then
- * "Enter the 6-digit code" and "Resend verification email" side by side, what happened under
- * them; an Agreement to accept). The code is never required: it is offered while the address
- * is unverified.
+ * What waits for the member, over the panels: the website's notice of an unverified email (the
+ * words, then "Enter the 6-digit code" and "Resend verification email" side by side, what
+ * happened under them; the code is never required, only offered), and a version of the terms
+ * that still has to be agreed to, which the app also asks by itself once per launch.
  */
 function AccountNotices({ user }: { user: Member }) {
   const t = useT();
   const router = useNav();
-  const held = useAccount((a) => a.agreementRequired);
-  const { doc } = useAgreementDoc();
-  const heldDoc = held ? doc : null;
+  const held = useWhileSignedIn(useAccount((a) => a.agreementRequired));
   const unverified = !user.emailVerified;
-  if (!unverified && !heldDoc) return null;
+  if (!unverified && !held) return null;
   return (
     <View
       style={[SETTINGS_COLUMN, { gap: space.close, paddingBottom: space.card }]}
@@ -98,7 +95,7 @@ function AccountNotices({ user }: { user: Member }) {
                   variant="secondary"
                   label={t("site:auth.verify.code.enterCode")}
                   testID="account-verify-email"
-                  onPress={() => router.push("/account/verify-email")}
+                  onPress={() => router.push("/profile/settings/email")}
                 />
               }
               // Verified meanwhile (another device, the email's link): the notice goes.
@@ -108,12 +105,13 @@ function AccountNotices({ user }: { user: Member }) {
           }
         />
       ) : null}
-      {heldDoc ? (
+      {held ? (
         <Notice
           text={t("account.agreementHeld")}
+          testID="account-agreement-notice"
           action={
             <Button
-              label={heldDoc.screen.title}
+              label={t("terms.title")}
               onPress={() => router.push("/account/agreement")}
               testID="account-agreement-held"
             />
@@ -124,30 +122,16 @@ function AccountNotices({ user }: { user: Member }) {
   );
 }
 
-/** The Agreement: in the app once loaded; until then (offline) the website's page. */
-function AgreementRow() {
-  const t = useT();
-  const router = useNav();
-  const { doc } = useAgreementDoc();
-  return (
-    <GroupRow
-      testID="agreement-row"
-      title={t("profile.agreement")}
-      external={!doc}
-      onPress={() => (doc ? router.push("/account/agreement-text") : openExternal(AGREEMENT_URL))}
-    />
-  );
-}
-
-/** The website's Account panel (name, password, email, the Agreement, Delete account last). */
-function AccountManagement({ user }: { user: Member }) {
+/**
+ * The member's own details: the name, the email address with its state (while it is unverified
+ * the row opens the page of the 6-digit code), the password, and every login at once.
+ */
+function YourDetails({ user }: { user: Member }) {
   const t = useT();
   const router = useNav();
   const name = `${user.firstName} ${user.lastName}`.trim();
-  // "Are you sure?", then the password (../account/delete.tsx).
-  const confirmDelete = () => confirmDeleteAccount(t, () => router.push("/profile/account/delete"));
   return (
-    <Group title={t("profile.accountManagement")} testID="group-account">
+    <Group title={t("profilePage.details")} testID="group-details">
       <GroupRow
         testID="name-row"
         title={t("account.name.title")}
@@ -155,32 +139,23 @@ function AccountManagement({ user }: { user: Member }) {
         onPress={() => router.push("/profile/settings/name")}
       />
       <GroupRow
+        testID="email-row"
+        title={t("site:auth.email")}
+        detail={user.email}
+        value={user.emailVerified ? t("profile.email.verified") : t("profile.email.notVerified")}
+        onPress={user.emailVerified ? undefined : () => router.push("/profile/settings/email")}
+      />
+      <GroupRow
         testID="password-row"
         title={t("site:account.password.heading")}
         onPress={() => router.push("/profile/settings/password")}
       />
-      <GroupRow
-        testID="email-row"
-        title={t("site:auth.email")}
-        value={user.emailVerified ? t("profile.email.verified") : t("profile.email.notVerified")}
-        onPress={user.emailVerified ? undefined : () => router.push("/account/verify-email")}
-      />
-      <AgreementRow />
-      <GroupRow
-        testID="delete-row"
-        title={t("site:account.delete.heading")}
-        role="button"
-        destructive
-        onPress={confirmDelete}
-      />
+      <LogOutEverywhere />
     </Group>
   );
 }
 
-/**
- * What is kept on this phone for offline (1.3: the prayers and their reminders are in Saved ›
- * Prayers & Devotions, so this group keeps only Downloads).
- */
+/** What is kept on this phone for offline. The prayers and their reminders are in Saved. */
 function Downloads() {
   const t = useT();
   const router = useNav();
@@ -197,7 +172,7 @@ function Downloads() {
   );
 }
 
-function HelpAndAbout({ signedIn }: { signedIn: boolean }) {
+function HelpAndAbout() {
   const t = useT();
   const router = useNav();
   return (
@@ -220,8 +195,6 @@ function HelpAndAbout({ signedIn }: { signedIn: boolean }) {
           })
         }
       />
-      {/* Signed in, the Agreement sits under Account management; signed out, here. */}
-      {signedIn ? null : <AgreementRow />}
       <GroupRow
         testID="sources-row"
         title={t("site:sources.title")}

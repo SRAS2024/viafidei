@@ -98,8 +98,8 @@ export function usePhase(): Phase {
 
 /**
  * How the account pages are presented: signed out they are pages of the landing (they slide
- * in from the right, with Back); inside the app (Profile's account management) they stay the
- * 1.1 modal with Close.
+ * in from the right, with Back); opened over the tabs (the Agreement, and what it opens) they
+ * stay the 1.1 modal with Close. Profile's own pages are not among them: they are in its tab.
  */
 export function useAccountHeader(): "stack" | "modal" {
   const phase = usePhase();

@@ -19,12 +19,12 @@ import { Group, GroupItem, GroupRow } from "./Group";
 const churchName = (key: Church): MessageKey => `church.${key}` as MessageKey;
 
 /**
- * Profile → Settings (1.2): the website's settings page (src/app/profile/settings/page.tsx)
- * as panels, in its order: Language, Appearance, Audio (the voice and speed of Pray along),
- * then, after Account management (drawn by Profile), Your Church. The app's own words stay:
- * the prayer language with the language, the speed with the voice. Kept on this device, and
- * with the account when signed in (src/sync/account.ts). The choices' own feedback
- * (selection haptics) belongs to the shared controls (SegmentedControl and ListRow).
+ * The settings of the website's settings page (src/app/profile/settings/page.tsx) as panels of
+ * Profile settings (app/(tabs)/(profile)/profile/settings), in its order: Language, Appearance,
+ * Audio (the voice and speed of Pray along), Your Church. The app's own words stay: the prayer
+ * language with the language, the speed with the voice. Kept on this device, and with the
+ * account when signed in (src/sync/account.ts). The choices' own feedback (selection haptics)
+ * belongs to the shared controls (SegmentedControl and ListRow).
  */
 export function LanguagePanel() {
   const t = useT();
