@@ -86,6 +86,10 @@ export async function register() {
       // The daily retention sweep the Privacy Policy's periods rest on (lib/data/retention).
       const { startRetentionSweepTimer } = await import("./lib/data/retention-timer");
       startRetentionSweepTimer();
+      // Tells the administrator of a day with many new accounts when the email sent at the
+      // time did not go out (lib/auth/new-accounts).
+      const { startNewAccountsTimer } = await import("./lib/auth/new-accounts-timer");
+      startNewAccountsTimer();
     } catch (e) {
       console.error(
         JSON.stringify({
