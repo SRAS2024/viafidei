@@ -384,6 +384,24 @@ describe("the keyboard", () => {
     }
     expect(screen.getByTestId("sign-in-password").props.secureTextEntry).toBe(false);
   });
+
+  it("sends a shown password as it was typed, whatever the iPhone made of a quote or two hyphens", async () => {
+    await open();
+    await press("sign-in-show");
+    const typed = { "sign-in-email": "o'brien@example.org", "sign-in-password": "it's--1" };
+    const iPhone = { "sign-in-email": "o\u2019", "sign-in-password": "it\u2019" };
+    for (const id of ["sign-in-email", "sign-in-password"] as const) {
+      const text = typed[id];
+      const quote = text.indexOf("'");
+      await type(id, text.slice(0, quote));
+      await type(id, iPhone[id]);
+      expect(screen.getByTestId(id).props.value).toBe(text.slice(0, quote + 1));
+      await type(id, text.slice(0, -1));
+      await type(id, text);
+    }
+    await press("sign-in-submit");
+    expect(mockSignIn.mock.calls).toEqual([["o'brien@example.org", "it's--1"]]);
+  });
 });
 
 describe("the address is typed once", () => {
