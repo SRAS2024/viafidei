@@ -74,7 +74,8 @@ export default function AgreementScreen() {
   const working = useRef(false);
   // The text the server has just said is no longer the current one (its sha256).
   const outdated = useRef<string | null>(null);
-  // Closed while an answer was on its way: what it has to say can only be said.
+  // Closed while an answer was on its way: what it has to say can only be said, once the page in
+  // front has been named.
   const gone = useRef(false);
   useEffect(() => {
     gone.current = false;
@@ -90,14 +91,14 @@ export default function AgreementScreen() {
   /** The box takes the cursor and says why with its own name. */
   const refuse = (text: string) => {
     haptics.error();
-    if (gone.current) return announce(text);
+    if (gone.current) return void announceAfterClosing(text);
     setBoxError(text);
     focusScreenReaderOn(boxRef);
   };
   /** What stops the page as a whole is said where it is drawn, above the button. */
   const fail = (text: string) => {
     haptics.error();
-    if (gone.current) return announce(text);
+    if (gone.current) return void announceAfterClosing(text);
     setError(text);
   };
   /**

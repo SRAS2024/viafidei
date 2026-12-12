@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Keyboard, TextInput, View } from "react-native";
 
-import { announce, focusScreenReaderOn, type ViewRef } from "@/a11y";
+import { announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
 import { emailAddress } from "@/account/email";
 import { focusField } from "@/account/forms";
 import { useCarriedEmail } from "@/account/typedEmail";
@@ -43,13 +43,13 @@ export default function ForgotPasswordScreen() {
     return focusScreenReaderOn(sentRef, 350);
   }, [sent, pageNow]);
 
-  /** The field says it, with the cursor on it; under another page it can only be announced. */
+  /** The field says it, with the cursor on it; under another page it is said once that is named. */
   const refuse = () => {
     const text = t("site:auth.forgot.invalidAddress");
     haptics.error();
     setBad(text);
     if (pageNow() === "open") focusField(emailRef);
-    else announce(text);
+    else announceAfterClosing(text);
   };
 
   const note = t("account.forgot.websiteNote");
@@ -67,7 +67,7 @@ export default function ForgotPasswordScreen() {
       haptics.success();
       const text = t("site:auth.forgot.success", { email: address });
       setSent(text);
-      if (pageNow() !== "open") announce(`${text} ${note}`);
+      if (pageNow() !== "open") announceAfterClosing(`${text} ${note}`);
     } catch (e) {
       const badAddress = refusedField(e, { email: "email" }) !== null;
       const text = badAddress
@@ -77,7 +77,7 @@ export default function ForgotPasswordScreen() {
           : e instanceof ApiError && e.code === "rate_limited"
             ? t("site:auth.forgot.rateLimitedFallback")
             : t("site:auth.forgot.error");
-      if (pageNow() === "gone") return announce(text);
+      if (pageNow() === "gone") return void announceAfterClosing(text);
       if (badAddress) return refuse();
       haptics.error();
       setError(text);

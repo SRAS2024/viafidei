@@ -32,7 +32,9 @@ let mockInFront = true;
 jest.mock("expo-router", () => ({
   useSegments: () => [],
   useRouter: () => mockRouter,
-  useFocusEffect: () => undefined,
+  // The page is the one in front, as long as it is drawn.
+  useFocusEffect: (effect: () => void | (() => void)) =>
+    jest.requireActual("react").useEffect(effect, [effect]),
   useNavigation: () => ({ isFocused: () => mockInFront }),
 }));
 jest.mock("@/account", () => ({
@@ -45,8 +47,8 @@ import SignInScreen from "../app/account/sign-in";
 const en = (key: string) => translate("en", key as MessageKey);
 const BAD_ADDRESS = en("site:auth.forgot.invalidAddress");
 
-const open = () =>
-  render(
+async function open() {
+  await render(
     <SafeAreaProvider
       initialMetrics={{
         frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -56,6 +58,10 @@ const open = () =>
       <SignInScreen />
     </SafeAreaProvider>,
   );
+  // The page has been named, and the member begins.
+  await pass(1000);
+  moved.mockClear();
+}
 const type = (id: string, text: string) => fireEvent.changeText(screen.getByTestId(id), text);
 const fill = async () => {
   await type("sign-in-email", "emma@example.org");
@@ -247,7 +253,10 @@ describe("what the server answers", () => {
     await act(async () =>
       refuse(new ApiError("invalid_request", 400, { issues: [{ path: "email" }] })),
     );
-    await pass(100);
+    // Not while the page in front is being named.
+    await pass(500);
+    expect(heard()).toEqual([]);
+    await pass(500);
     expect(heard()).toEqual([BAD_ADDRESS]);
     expect(focused()).toEqual([]);
     expect(named("sign-in-email")).toBe(`Email, ${BAD_ADDRESS}`);
@@ -263,7 +272,10 @@ describe("what the server answers", () => {
     await act(async () =>
       refuse(new ApiError("unauthorized", 401, { reason: "invalid_credentials" })),
     );
-    await pass(100);
+    // Not while the page in front is being named.
+    await pass(500);
+    expect(heard()).toEqual([]);
+    await pass(500);
     expect(heard()).toEqual(["Email or password is incorrect."]);
     expect(focused()).toEqual([]);
   });

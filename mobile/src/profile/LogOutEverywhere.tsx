@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { View } from "react-native";
 
-import { announce } from "@/a11y";
+import { announce, announceAfterClosing } from "@/a11y";
 import { signOutEverywhere } from "@/account";
 import { everywhereErrorText } from "@/account/messages";
 import { ApiError } from "@/api/errors";
@@ -65,7 +65,8 @@ export function LogOutEverywhere() {
       if (saidElsewhere(e)) return;
       const text = everywhereErrorText(t, e);
       haptics.error();
-      if (pageNow() === "gone") announce(text);
+      // Said once the page in front has been named.
+      if (pageNow() === "gone") announceAfterClosing(text);
       else setProblem({ text, of: tries.current });
     }
   };

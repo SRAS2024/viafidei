@@ -11,6 +11,7 @@ import { act, fireEvent, renderRouter, screen, within } from "expo-router/testin
 import { AccessibilityInfo, Platform } from "react-native";
 
 import { resetBootForTests, resetRefreshMe, signOut } from "@/account";
+import { translate } from "@/i18n";
 import { resetGate } from "@/onboarding/gate";
 import { takeCodePage, takeHeldLink } from "@/onboarding/heldLink";
 import { useOnboarding } from "@/onboarding/plan";
@@ -39,6 +40,7 @@ jest.mock("expo-notifications", () => require("./support/outside").notifications
 /** A link tapped while the app is open. */
 const tapLink = incomingLinks();
 
+const WELCOME = `said: ${translate("en", "landing.welcome", { name: "Emma" })}`;
 const EMAIL = "emma@example.org";
 const PASSWORD = "Aa1!aaaa";
 const TOKEN = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd";
@@ -275,7 +277,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
     expect(justHeard()).toEqual([
       "on: The cathedral doors are opening.",
       "on: Verify email",
-      "said: Welcome, Emma. You're signed in.",
+      WELCOME,
     ]);
   }
   const PRAYER_LINK = "https://etviafidei.com/prayers/our-father";
@@ -373,7 +375,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       expect(justHeard()).toEqual([
         "on: The cathedral doors are opening.",
         "on: A quiet place to pray, to learn, and to return.",
-        "said: Welcome, Emma. You're signed in.",
+        WELCOME,
         "on: Find parishes near you",
       ]);
       // Tapped during the question: it waits too, and is the one that opens (the last one asked for).
@@ -440,9 +442,20 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       await pass(9000);
       expect([r.getPathname(), rootOf(r)]).toEqual(["/", ["(tabs)"]]);
       expect(server.asked.filter((a) => a === "POST /auth/login")).toHaveLength(1);
-      expect(justHeard().filter((h) => h.startsWith("said:"))).toEqual([
-        "said: Welcome, Emma. You're signed in.",
-      ]);
+      expect(justHeard().filter((h) => h.startsWith("said:"))).toEqual([WELCOME]);
+    }));
+
+  it("Back was pressed as Log in was refused: first the landing has the cursor, then it is said, whole", () =>
+    phone(async () => {
+      const r = await launch();
+      await openLogIn();
+      await press("sign-in-submit");
+      const back = within(screen.getByTestId("screen-sign-in")).getByTestId("header-back");
+      await act(async () => fireEvent.press(back));
+      await pass(3000);
+      expect([r.getPathname(), rootOf(r)]).toEqual(["/landing", ["landing"]]);
+      // Back keeps the place: the button that opened the page.
+      expect(justHeard()).toEqual(["on: Log in", "said: Email or password is incorrect."]);
     }));
 
   it("Back was pressed while the account was being made: in all the same, through one landing", () =>

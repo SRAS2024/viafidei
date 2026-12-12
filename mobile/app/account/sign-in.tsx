@@ -1,7 +1,7 @@
 import { useRef, useState, type ComponentRef } from "react";
 import { Keyboard, TextInput } from "react-native";
 
-import { announce } from "@/a11y";
+import { announceAfterClosing } from "@/a11y";
 import { signIn } from "@/account";
 import { emailAddress } from "@/account/email";
 import { focusField, passwordProblem } from "@/account/forms";
@@ -49,12 +49,12 @@ export default function SignInScreen() {
   const working = useRef(false);
   const pageNow = usePageNow();
 
-  /** The field says it, with the cursor on it; under another page it can only be announced. */
+  /** The field says it, with the cursor on it; under another page it is said once that is named. */
   const refuse = (which: Field, text: string) => {
     haptics.error();
     setBad({ which, text });
     if (pageNow() === "open") focusField(which === "email" ? emailRef : passwordRef);
-    else announce(text);
+    else announceAfterClosing(text);
   };
   const badOf = (which: Field) => (bad?.which === which ? bad.text : null);
   const corrected = (which: Field) => setBad((b) => (b?.which === which ? null : b));
@@ -84,7 +84,7 @@ export default function SignInScreen() {
       );
       const address = refusedField(e, { email: "email" }) !== null;
       const text = address ? t("site:auth.forgot.invalidAddress") : accountErrorText(t, e);
-      if (pageNow() === "gone") return announce(text);
+      if (pageNow() === "gone") return void announceAfterClosing(text);
       if (address) return refuse("email", text);
       haptics.error();
       setError(text);

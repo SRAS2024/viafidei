@@ -49,7 +49,9 @@ jest.mock("expo-router", () => {
     useSegments: () => [],
     useRouter: () => mockRouter,
     useLocalSearchParams: () => mockParams,
-    useFocusEffect: () => undefined,
+    // The page is the one in front, as long as it is drawn.
+    useFocusEffect: (effect: () => void | (() => void)) =>
+      jest.requireActual("react").useEffect(effect, [effect]),
     useNavigation: () => ({ isFocused: () => mockInFront }),
     Redirect: ({ href }: { href: string }) => <RNText testID="redirect">{href}</RNText>,
   };
@@ -95,7 +97,9 @@ async function show(ui: React.ReactElement) {
       {ui}
     </SafeAreaProvider>,
   );
-  await act(async () => undefined);
+  // The page has been named, and the member begins.
+  await wait(1000);
+  jest.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
 }
 
 const said = () =>
@@ -107,7 +111,7 @@ const focused = () =>
   (AccessibilityInfo.sendAccessibilityEvent as jest.Mock).mock.calls
     .filter((c) => c[1] === "focus")
     .map((c) => (c[0] as { props: { testID?: string } }).props.testID);
-const wait = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
+const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
 const field = () => screen.getByTestId("verify-code");
 const typeCode = (code: string) => fireEvent.changeText(field(), code);
 const pressVerify = () =>
@@ -126,6 +130,7 @@ const order = () => {
 };
 
 beforeEach(() => {
+  jest.useFakeTimers();
   jest.clearAllMocks();
   mockParams = {};
   mockInFront = true;
@@ -138,6 +143,7 @@ beforeEach(() => {
     .mockImplementation(() => undefined);
   jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation(() => undefined);
 });
+afterEach(() => jest.useRealTimers());
 
 describe("the code as typed", () => {
   it("is read as the server reads it: spaced as the email shows it, dashed, full-width", () => {
@@ -194,7 +200,6 @@ describe("the code screen", () => {
     expect(screen.getByRole("button", { name: "Resend verification email" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Not now" })).toBeTruthy();
     // The doors have said the welcome: the page says no second one after its name.
-    await wait(950);
     expect(said()).toEqual([]);
   });
 
@@ -287,7 +292,10 @@ describe("the code screen", () => {
     await act(async () =>
       refuse(new ApiError("invalid_request", 400, { reason: "invalid_code", triesLeft: 4 })),
     );
-    await wait(80);
+    // Not while the page in front is being named.
+    await wait(500);
+    expect(said()).toEqual([]);
+    await wait(500);
     expect(said()).toEqual([translate("en", "site:auth.verify.code.wrong")]);
     expect(focused()).toEqual([]);
     expect(field().props.accessibilityLabel).toContain(
@@ -303,11 +311,45 @@ describe("the code screen", () => {
     await pressVerify();
     mockInFront = false;
     await act(async () => accept({ user: { ...EMMA, emailVerified: true } }));
-    await wait(400);
+    await wait(500);
+    expect(said()).toEqual([]);
+    await wait(500);
     expect(said()).toEqual([translate("en", "site:auth.verify.success")]);
     expect(focused()).toEqual([]);
     expect(screen.getByTestId("verify-done")).toBeTruthy();
   });
+
+  it.each<[string, ApiError | null, MessageKey]>([
+    ["right", null, "site:auth.verify.success"],
+    [
+      "wrong",
+      new ApiError("invalid_request", 400, { reason: "invalid_code", triesLeft: 4 }),
+      "site:auth.verify.code.wrong",
+    ],
+    ["not answered", new ApiError("offline", 0), "account.offline"],
+  ])(
+    "Not now while the code was on its way, and it is %s: said, once the page in front has been named",
+    async (_name, error, key) => {
+      let answer: () => void = () => undefined;
+      mockApi.verifyEmail.mockImplementationOnce(
+        () =>
+          new Promise((resolve, reject) => {
+            answer = () =>
+              error ? reject(error) : resolve({ user: { ...EMMA, emailVerified: true } });
+          }),
+      );
+      await show(<VerifyEmailScreen />);
+      await typeCode("123456");
+      await pressVerify();
+      await screen.unmount();
+      await act(async () => answer());
+      await wait(500);
+      expect(said()).toEqual([]);
+      await wait(500);
+      expect(said()).toEqual([translate("en", key)]);
+      expect(focused()).toEqual([]);
+    },
+  );
 
   it("pressed twice, one code is sent: a wrong one would take two of its tries", async () => {
     mockApi.verifyEmail.mockRejectedValue(
@@ -333,13 +375,8 @@ describe("the code screen", () => {
     const done = screen.getByTestId("verify-done");
     expect(done.props.accessibilityLabel).toBe("Your email is verified. Thank you!");
     expect(screen.queryByLabelText("6-digit code")).toBeNull();
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 400));
-    });
-    expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledWith(
-      expect.anything(),
-      "focus",
-    );
+    await wait(400);
+    expect(focused()).toEqual(["verify-done"]);
     await fireEvent.press(screen.getByRole("button", { name: "Continue" }));
     expect(mockRouter.back).toHaveBeenCalled();
   });

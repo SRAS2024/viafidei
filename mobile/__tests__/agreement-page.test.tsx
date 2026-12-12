@@ -572,6 +572,32 @@ describe("Continue", () => {
     expect(useAccount.getState().agreementRequired).toBe(false);
     expect(heard()).toEqual(["You agreed to the Terms & Conditions."]);
   });
+
+  it.each<[string, () => void, string]>([
+    [
+      "the server could not save it",
+      () => (mockServer.acceptErrors = [new ApiError("server_error", 503)]),
+      "site:agreement.failed",
+    ],
+    ["a newer text has come", () => (mockServer.doc = NEWER), "account.agreementChanged"],
+  ])(
+    "the page closed while it was sent, and %s: said, once the page in front has been named",
+    async (_name, meets, key) => {
+      await open();
+      await press("check-agreement");
+      let go: () => void = () => undefined;
+      mockServer.gate = new Promise<void>((r) => (go = r));
+      await press("agreement-submit");
+      await screen.unmount();
+      meets();
+      await act(async () => go());
+      await pass(500);
+      expect(heard()).toEqual([]);
+      await pass(500);
+      expect(heard()).toEqual([en(key)]);
+      expect(useAccount.getState().agreementRequired).toBe(true);
+    },
+  );
 });
 
 describe("the text cannot be loaded", () => {

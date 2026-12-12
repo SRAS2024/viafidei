@@ -497,6 +497,21 @@ describe("Log out of every device", () => {
     expect(server.count(LOGOUT_ALL)).toBe(1);
   });
 
+  it("the page was left while it was on its way, and it was refused: said, once the page in front has the cursor", async () => {
+    const { r } = await openApp(["profile-settings"]);
+    server.fail(LOGOUT_ALL, { status: 503 });
+    const release = server.hold(LOGOUT_ALL);
+    await press();
+    heard = [];
+    await fireEvent.press(
+      within(screen.getByTestId("screen-profile-settings")).getByTestId("header-back"),
+    );
+    await release();
+    await settle(900);
+    expect(r.getPathname()).toBe("/profile");
+    expect(heard).toEqual(["focus:profile-settings", `said:${t("account.everywhere.failed")}`]);
+  });
+
   it("the login here had already ended: the landing says that the other devices were not logged out", async () => {
     const { r } = await openApp(["profile-settings"]);
     server.logins.clear();
@@ -691,8 +706,14 @@ describe("Delete account", () => {
       within(screen.getByTestId("screen-delete-account")).getByTestId("header-back"),
     );
     await waitFor(() => expect(r.getPathname()).toBe("/profile/account"));
+    heard = [];
     await release();
-    await waitFor(() => expect(said()).toContain(t("site:account.delete.wrongPassword")));
+    await settle(900);
+    // Once the page in front has the cursor.
+    expect(heard).toEqual([
+      "focus:account-delete",
+      `said:${t("site:account.delete.wrongPassword")}`,
+    ]);
     expect(r.getPathname()).toBe("/profile/account");
     expect(useAccount.getState().user?.id).toBe("u1");
   });
@@ -880,7 +901,7 @@ describe("Name and Change password", () => {
     expect(useAccount.getState().user?.firstName).toBe("Anna");
   });
 
-  it("Back was pressed and the name was refused: said", async () => {
+  it("Back was pressed and the name was refused: said, once the page in front has the cursor", async () => {
     const { r } = await openName();
     await fireEvent.changeText(screen.getByTestId("name-first"), "Test");
     server.fail(SAVE, { status: 422, reason: "placeholder_name" });
@@ -890,7 +911,22 @@ describe("Name and Change password", () => {
     await release();
     await settle(900);
     expect(r.getPathname()).toBe("/profile/settings");
-    expect(said()).toEqual([t("account.error.placeholderName")]);
+    expect(heard).toEqual(["focus:name-row", `said:${t("account.error.placeholderName")}`]);
+  });
+
+  it("Back was pressed and the password was refused: the same", async () => {
+    const { r } = await openPassword();
+    server.fail(CHANGE, { status: 403, reason: "wrong_password" });
+    const release = server.hold(CHANGE);
+    await fireEvent.press(screen.getByTestId("password-submit"));
+    await back("screen-password");
+    await release();
+    await settle(900);
+    expect(r.getPathname()).toBe("/profile/settings");
+    expect(heard).toEqual([
+      "focus:password-row",
+      `said:${t("site:account.password.wrongCurrent")}`,
+    ]);
   });
 
   it("what stops the save stands directly above the button, under what was typed", async () => {

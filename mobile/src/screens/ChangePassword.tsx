@@ -1,7 +1,7 @@
 import { useRef, useState, type ComponentRef } from "react";
 import { TextInput } from "react-native";
 
-import { announce, announceAfterClosing } from "@/a11y";
+import { announceAfterClosing } from "@/a11y";
 import { changePassword, passwordMayHaveChanged } from "@/account";
 import { focusField, newPasswordProblem, PASSWORD_RULES, passwordProblem } from "@/account/forms";
 import { accountErrorText } from "@/account/messages";
@@ -81,7 +81,7 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
               ? t("site:account.rateLimited")
               : accountErrorText(t, e);
       const now = pageNow();
-      if (now === "gone") return announce(text);
+      if (now === "gone") return void announceAfterClosing(text);
       if (reason === "wrong_password") setCurrent("");
       if (reason === "wrong_password" && now === "open") return refuse("current", text);
       if (reason === "weak_password" && now === "open") return refuse("next", text);

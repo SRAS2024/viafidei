@@ -19,7 +19,9 @@ let mockInFront = true;
 jest.mock("expo-router", () => ({
   useSegments: () => [],
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn() }),
-  useFocusEffect: () => undefined,
+  // The page is the one in front, as long as it is drawn.
+  useFocusEffect: (effect: () => void | (() => void)) =>
+    jest.requireActual("react").useEffect(effect, [effect]),
   useNavigation: () => ({ isFocused: () => mockInFront }),
 }));
 jest.mock("@/api", () => ({
@@ -33,8 +35,8 @@ const en = (key: string, vars?: Record<string, string>) => translate("en", key a
 const BAD_ADDRESS = en("site:auth.forgot.invalidAddress");
 const SENT = `${en("site:auth.forgot.success", { email: "emma@example.org" })} ${en("account.forgot.websiteNote")}`;
 
-const open = () =>
-  render(
+async function open() {
+  await render(
     <SafeAreaProvider
       initialMetrics={{
         frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -44,6 +46,10 @@ const open = () =>
       <ForgotPasswordScreen />
     </SafeAreaProvider>,
   );
+  // The page has been named, and the member begins.
+  await pass(1000);
+  moved.mockClear();
+}
 const type = (text: string) => fireEvent.changeText(screen.getByTestId("forgot-email"), text);
 const send = () => act(async () => fireEvent.press(screen.getByTestId("forgot-submit")));
 const pass = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
@@ -143,7 +149,10 @@ it("sent while another page stands over it: said there, and the cursor stays whe
   await send();
   mockInFront = false;
   await act(async () => answer({ ok: true }));
-  await pass(400);
+  // Not while the page in front is being named.
+  await pass(500);
+  expect(heard()).toEqual([]);
+  await pass(500);
   expect(heard()).toEqual([SENT]);
   expect(focused()).toEqual([]);
   // It is there to be read when the person comes back.
@@ -168,7 +177,10 @@ it.each([
       if (where === "covered") mockInFront = false;
       else await screen.unmount();
       await act(async () => refuse(error));
-      await pass(100);
+      // Not while the page in front is being named. (A notice drawn under it says itself.)
+      await pass(500);
+      if (where === "gone" || text === BAD_ADDRESS) expect(heard()).toEqual([]);
+      await pass(500);
       expect(heard()).toEqual([text]);
       expect(focused()).toEqual([]);
       if (where === "covered") await screen.unmount();

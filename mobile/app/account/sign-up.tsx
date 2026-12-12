@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Keyboard, TextInput, View } from "react-native";
 
-import { announce, announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
+import { announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
 import { consentFor, locale, signIn, signUp } from "@/account";
 import { emailAddress } from "@/account/email";
 import { focusField, nameProblem, newPasswordProblem, PASSWORD_RULES } from "@/account/forms";
@@ -206,18 +206,18 @@ export default function SignUpScreen() {
   }, [refused, pageNow]);
   const tooYoung = () => {
     setRefused(true);
-    if (pageNow() !== "open") announce(t("account.age.tooYoung", { min: AGE_MIN }));
+    if (pageNow() !== "open") announceAfterClosing(t("account.age.tooYoung", { min: AGE_MIN }));
   };
 
   /**
    * What is refused takes the cursor and says why with its own name (each field, the birth
    * field and the boxes speak their `error`), so nothing is announced besides; only when the
-   * person has gone on to another page meanwhile, where the cursor stays.
+   * person has gone on to another page meanwhile, once that is named, and the cursor stays there.
    */
   const refuse = (which: Field, text: string) => {
     haptics.error();
     setBad({ which, text });
-    if (pageNow() !== "open") return announce(text);
+    if (pageNow() !== "open") return void announceAfterClosing(text);
     switch (which) {
       case "first":
         return focusField(firstRef);
@@ -239,7 +239,7 @@ export default function SignUpScreen() {
   /** What stops the form as a whole is said where it is drawn, above the button. */
   const fail = (text: string) => {
     haptics.error();
-    if (pageNow() === "gone") announce(text);
+    if (pageNow() === "gone") announceAfterClosing(text);
     else setError(text);
   };
   const badOf = (which: Field) => (bad?.which === which ? bad.text : null);

@@ -1,7 +1,7 @@
 import { useRef, useState, type ComponentRef, type RefObject } from "react";
 import { TextInput, View } from "react-native";
 
-import { announce, type ViewRef } from "@/a11y";
+import { announce, announceAfterClosing, type ViewRef } from "@/a11y";
 import { deleteAccount } from "@/account";
 import { focusField, passwordProblem } from "@/account/forms";
 import { accountErrorText } from "@/account/messages";
@@ -77,7 +77,7 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
           ? t("site:account.rateLimited")
           : accountErrorText(t, e);
       const now = pageNow();
-      if (now === "gone") return announce(text);
+      if (now === "gone") return void announceAfterClosing(text);
       const wrong = e instanceof ApiError && e.reason === "wrong_password";
       if (wrong) setPassword("");
       if (wrong && now === "open") return refuse(text);

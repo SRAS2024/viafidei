@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Platform, TextInput, View } from "react-native";
 
-import { announce, focusScreenReaderOn, type ViewRef } from "@/a11y";
+import { announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
 import { verifyEmailCode } from "@/account";
 import { focusField } from "@/account/forms";
 import { useMember } from "@/account/useMember";
@@ -83,8 +83,8 @@ export function VerifyEmail({
     t(how === "now" ? "site:auth.verify.success" : "site:auth.verify.alreadyVerified");
   const finish = (how: "now" | "already") => {
     setDone(how);
-    // Under another page, or gone, it can only be said.
-    if (pageNow() !== "open") announce(doneText(how));
+    // Under another page, or gone, it can only be said, once the page in front has been named.
+    if (pageNow() !== "open") announceAfterClosing(doneText(how));
   };
 
   const leave = () => {
@@ -95,13 +95,13 @@ export function VerifyEmail({
   const refuse = (kind: CodeRefusal, triesLeft: number | null = null) => {
     const now = pageNow();
     const text = codeRefusalText(t, kind, triesLeft);
-    if (now === "gone") return announce(text);
+    if (now === "gone") return void announceAfterClosing(text);
     haptics.error();
     setRefusal({ kind, triesLeft });
     // Any other refusal says itself where it is drawn.
     if (!aboutTheCode(kind)) return;
     if (now === "open") focusField(fieldRef);
-    else announce(text);
+    else announceAfterClosing(text);
   };
 
   const submit = async () => {

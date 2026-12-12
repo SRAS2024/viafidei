@@ -1,7 +1,7 @@
 import { useRef, useState, type ComponentRef } from "react";
 import { TextInput } from "react-native";
 
-import { announce, announceAfterClosing } from "@/a11y";
+import { announceAfterClosing } from "@/a11y";
 import { saveName } from "@/account";
 import { focusField, nameProblem } from "@/account/forms";
 import { accountErrorText } from "@/account/messages";
@@ -63,7 +63,7 @@ export function ChangeName({ place }: { place: "stack" | "modal" }) {
           : refusedField(e, { firstName: "first", lastName: "last" } as const);
       const text = noName ? t("account.error.placeholderName") : accountErrorText(t, e);
       const now = pageNow();
-      if (now === "gone") return announce(text);
+      if (now === "gone") return void announceAfterClosing(text);
       if (noName && now === "open") return refuse(noName, text);
       haptics.error();
       setError(text);
