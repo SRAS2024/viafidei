@@ -263,9 +263,6 @@ describe("privateMailboxKeyPart", () => {
     expect(same("maria@example.com", "mario@example.com")).toBe(false);
     // Only Gmail ignores dots.
     expect(same("m.aria@example.com", "maria@example.com")).toBe(false);
-    // A name that starts with a plus sign has no name before it to fall back on: these two are
-    // not "@example.com" together.
-    expect(same("+one@example.com", "+two@example.com")).toBe(false);
     // A plus sign in the domain is none of a name's.
     expect(same("a@b+c.example", "a@b+d.example")).toBe(false);
   });

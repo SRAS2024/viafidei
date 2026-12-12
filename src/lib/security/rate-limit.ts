@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 
+import { mailboxOf } from "./mailbox";
+
 export type RatePolicy = {
   windowMs: number;
   max: number;
@@ -188,19 +190,11 @@ export function privateKeyPart(value: string): string {
 }
 
 /**
- * A bucket-key part for the mailbox an address is delivered to, for counts of the emails one
- * person is sent: "maria+app@…" goes to "maria@…", and Gmail also ignores dots. Never the
- * address itself, like privateKeyPart.
+ * A bucket-key part for the mailbox an address is delivered to (./mailbox.ts), for counts of
+ * the emails one person is sent. Never the address itself, like privateKeyPart.
  */
 export function privateMailboxKeyPart(email: string): string {
-  const address = email.trim().toLowerCase();
-  const at = address.lastIndexOf("@");
-  const plus = address.indexOf("+");
-  const name = address.slice(0, plus > 0 && plus < at ? plus : at);
-  const domain = address.slice(at + 1);
-  return domain === "gmail.com" || domain === "googlemail.com"
-    ? privateKeyPart(`${name.replaceAll(".", "")}@gmail.com`)
-    : privateKeyPart(`${name}@${domain}`);
+  return privateKeyPart(mailboxOf(email));
 }
 
 export type RateLimitResult = {
