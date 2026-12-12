@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { AgreementPage } from "@/components/legal/AgreementPage";
@@ -14,24 +15,41 @@ import { parseAgreement, withSectionAliases } from "@/lib/legal/markdown";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { robots: { index: false } };
+type Props = {
+  params: Promise<{ version: string }>;
+  searchParams: Promise<{ text?: string | string[] }>;
+};
+
+/** An earlier version's text in one language, or null: that version did not have it. */
+const storedText = (version: string, locale: string) =>
+  prisma.agreementVersion
+    .findUnique({ where: { version_locale: { version, locale } } })
+    .catch(() => null);
+
+const isVersion = (version: string) => /^\d{4}-\d{2}-\d{2}$/.test(version);
+
+/** Titled with the version's name; an address that names no version is "Page not found". */
+export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
+  const { version } = await params;
+  const robots = { index: false };
+  const published =
+    version === AGREEMENT_VERSION ||
+    (isVersion(version) && (await storedText(version, "en")) !== null);
+  if (!published) return { robots };
+  const { t } = await getTranslator();
+  return { title: `${t("agreement.title")} · ${version}`, robots };
+}
 
 /**
  * Every published version, permanently, exactly as stored when it went out
  * (docs/legal/implementation.md §1.8). The current one is also served from code, so the
  * page works before its row is first written.
  */
-export default async function AgreementVersionRoute({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ version: string }>;
-  searchParams: Promise<{ text?: string | string[] }>;
-}) {
+export default async function AgreementVersionRoute({ params, searchParams }: Props) {
   const { version } = await params;
   const { text } = await searchParams;
   const { t, locale } = await getTranslator();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(version)) notFound();
+  if (!isVersion(version)) notFound();
   const path = `/agreement/${version}`;
   if (version === AGREEMENT_VERSION) {
     const lang = shownAgreementLocale(locale, text);
@@ -52,13 +70,9 @@ export default async function AgreementVersionRoute({
   }
   // An earlier version, exactly as stored: in the reader's language when that version had
   // a text in it (and the English is not asked for), otherwise the English.
-  const find = (rowLocale: string) =>
-    prisma.agreementVersion
-      .findUnique({ where: { version_locale: { version, locale: rowLocale } } })
-      .catch(() => null);
-  const english = await find("en");
+  const english = await storedText(version, "en");
   if (!english) notFound();
-  const own = locale !== "en" ? await find(locale) : null;
+  const own = locale !== "en" ? await storedText(version, locale) : null;
   const row = own && text !== "en" ? own : english;
   const doc = withSectionAliases(parseAgreement(row.body), parseAgreement(english.body));
   return (

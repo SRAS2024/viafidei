@@ -26,7 +26,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-import AgreementVersionRoute from "@/app/agreement/[version]/page";
+import AgreementVersionRoute, { generateMetadata } from "@/app/agreement/[version]/page";
 import { AGREEMENT_VERSION, englishAgreement } from "@/lib/legal/agreement";
 
 /** An earlier version as its rows hold it: English and Spanish, with words of its own. */
@@ -130,6 +130,25 @@ describe("/agreement/{version}", () => {
     expect(container.textContent).toContain(AGREEMENT_VERSION);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(englishAgreement().title);
     expect(findUnique).not.toHaveBeenCalled();
+  });
+
+  it("is titled with the version's name, in the reader's language", async () => {
+    const titled = async (version: string, locale: Locale) => {
+      shown.locale = locale;
+      return generateMetadata({ params: Promise.resolve({ version }) });
+    };
+    expect(await titled(EARLIER, "en")).toEqual({
+      title: `Via Fidei Agreement · ${EARLIER}`,
+      robots: { index: false },
+    });
+    expect((await titled(EARLIER, "es")).title).toBe(`Acuerdo de Via Fidei · ${EARLIER}`);
+    expect((await titled(AGREEMENT_VERSION, "ko")).title).toBe(
+      `Via Fidei 약관 · ${AGREEMENT_VERSION}`,
+    );
+    // No version: the "Page not found" page's own title stands.
+    for (const wrong of ["2026-01-03", "latest"]) {
+      expect(await titled(wrong, "en")).toEqual({ robots: { index: false } });
+    }
   });
 
   it("answers not found for a version that never went out, or no version at all", async () => {

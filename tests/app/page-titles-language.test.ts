@@ -37,6 +37,20 @@ const ENGLISH_ON_PURPOSE = [
   "src/app/liturgy/readings/page.tsx",
 ];
 
+const filesOf = (name: RegExp) =>
+  readdirSync("src/app", { recursive: true, encoding: "utf8" })
+    .filter((file) => name.test(file))
+    .map((file) => join("src/app", file))
+    .sort();
+
+/** What a page says of itself to the browser: its `metadata`, or the body of its `generateMetadata`. */
+const metadataOf = (source: string) =>
+  /export const metadata\b[^;]*;/.exec(source)?.[0] ??
+  /export (?:async )?function generateMetadata\b[^{]*\{[\s\S]*?\n\}\n/
+    .exec(source)?.[0]
+    .replace(/^.*generateMetadata/, "") ??
+  "";
+
 beforeEach(() => {
   reader.locale = "en";
 });
@@ -66,14 +80,27 @@ describe("page titles", () => {
   });
 
   it("are written out in no page of the public site", () => {
-    const pages = readdirSync("src/app", { recursive: true, encoding: "utf8" })
-      .filter((file) => /(^|\/)(page|layout)\.tsx$/.test(file))
-      .map((file) => join("src/app", file))
-      .filter((file) => !ENGLISH_ON_PURPOSE.some((path) => file.startsWith(path)));
+    const pages = filesOf(/(^|\/)(page|layout)\.tsx$/).filter(
+      (file) => !ENGLISH_ON_PURPOSE.some((path) => file.startsWith(path)),
+    );
     expect(pages.length).toBeGreaterThan(50);
+    // What stands in ${…} is put there by the page, which takes it from the dictionaries.
     const fixed = pages.filter((file) =>
-      /\btitle: ["'`][^"'`]*\p{L}/u.test(readFileSync(file, "utf8")),
+      /\btitle: ["'`][^"'`]*\p{L}/u.test(readFileSync(file, "utf8").replace(/\$\{[^}]*\}/g, "")),
     );
     expect(fixed).toEqual([]);
+  });
+
+  // A page without one has the site's name for a title: an earlier version of the Agreement
+  // did, so a reader who opened one heard only "Via Fidei".
+  it("are missing from no page of the public site, but the front page and two that lead elsewhere", () => {
+    const untitled = filesOf(/(^|\/)page\.tsx$/)
+      .filter((file) => !file.startsWith("src/app/admin/"))
+      .filter((file) => !/\btitle\b|Metadata\(\s*\w/.test(metadataOf(readFileSync(file, "utf8"))));
+    expect(untitled).toEqual([
+      "src/app/i/[id]/page.tsx",
+      "src/app/liturgy-history/(list)/page.tsx",
+      "src/app/page.tsx",
+    ]);
   });
 });
