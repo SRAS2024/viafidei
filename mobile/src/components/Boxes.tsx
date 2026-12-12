@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useImperativeHandle, useRef, type ReactNode, type Ref } from "react";
 import {
   ActivityIndicator,
   type AccessibilityActionEvent,
@@ -13,6 +13,7 @@ import { radius, site, siteRadius, space } from "@/theme/tokens";
 import { useAnchors } from "./anchors";
 import { Focusable } from "./Focusable";
 import { Icon, type IconName } from "./Icon";
+import { useOnePress } from "./onePress";
 import { Text } from "./Text";
 import { useWholeWords, WholeWords } from "./wholeWords";
 
@@ -29,8 +30,12 @@ import { useWholeWords, WholeWords } from "./wholeWords";
  *
  * 1.3.1: its words wrap only between words (wholeWords.tsx): where a word would break, the
  * icon goes above the words, and a word wider than the whole box is set just small enough.
+ *
+ * Pressed twice at once it is pressed once (1.4): what a box does, the same box takes back, or
+ * asks whether to (Favorite, Set as my parish, the megaphone).
  */
 export function Box({
+  ref,
   label,
   spokenLabel,
   hint,
@@ -48,6 +53,7 @@ export function Box({
   anchorId,
   testID,
 }: {
+  ref?: Ref<ViewRef | null>;
   /** The drawn words (and the spoken name unless `spokenLabel` says more). */
   label: string;
   spokenLabel?: string;
@@ -73,9 +79,11 @@ export function Box({
   testID?: string;
 }) {
   const { colors, minTarget } = useTheme();
-  const ref = useRef<ViewRef>(null);
+  const own = useRef<ViewRef>(null);
+  useImperativeHandle<ViewRef | null, ViewRef | null>(ref, () => own.current);
   const anchors = useAnchors();
-  useEffect(() => (anchorId ? anchors.register(anchorId, ref) : undefined), [anchors, anchorId]);
+  useEffect(() => (anchorId ? anchors.register(anchorId, own) : undefined), [anchors, anchorId]);
+  const newPress = useOnePress();
   const { fontScale } = useWindowDimensions();
   const iconSize = Math.round(18 * Math.min(fontScale, 2));
   const on = pressed === true;
@@ -86,7 +94,7 @@ export function Box({
   const fit = useWholeWords(words);
   return (
     <Focusable
-      ref={ref}
+      ref={own}
       testID={testID}
       accessibilityRole={pressed === undefined ? "button" : "togglebutton"}
       accessibilityLabel={spokenLabel ?? label}
@@ -100,7 +108,9 @@ export function Box({
       onAccessibilityAction={onAccessibilityAction}
       aria-disabled={inactive}
       disabled={inactive}
-      onPress={onPress}
+      onPress={() => {
+        if (newPress()) onPress();
+      }}
       style={({ pressed: touching }) => ({
         minHeight: minTarget,
         minWidth: minTarget,

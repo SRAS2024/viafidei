@@ -102,7 +102,9 @@ export function ChangePassword({ place }: { place: "stack" | "modal" }) {
   return (
     <Screen header={place} title={t("site:account.password.heading")} testID="screen-password">
       <FormPanel>
-        {error ? <Notice live tone="error" text={error} testID="password-error" /> : null}
+        {error ? (
+          <Notice live="anywhere" tone="error" text={error} testID="password-error" />
+        ) : null}
         <TextField
           ref={currentRef}
           testID="password-current"

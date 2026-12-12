@@ -6,4 +6,5 @@ export const v14hde: V14HDict = {
   "reminders.notKept":
     "Dieses Gerät kann die Änderungen an Ihren Erinnerungen im Moment nicht behalten. Vielleicht ist sein Speicher voll. Geben Sie Speicherplatz frei, damit sie nicht verloren gehen.",
   "reminders.last": "Öffnen Sie Via Fidei, um diese Erinnerung weiter zu erhalten.",
+  "reminders.allowedNow": "Mitteilungen sind jetzt an. Ihre Erinnerungen werden kommen.",
 };

@@ -73,7 +73,7 @@ export function ChangeName({ place }: { place: "stack" | "modal" }) {
   return (
     <Screen header={place} title={t("account.name.title")} testID="screen-name">
       <FormPanel>
-        {error ? <Notice live tone="error" text={error} testID="name-error" /> : null}
+        {error ? <Notice live="anywhere" tone="error" text={error} testID="name-error" /> : null}
         <TextField
           ref={firstRef}
           testID="name-first"

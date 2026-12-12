@@ -8,7 +8,7 @@ import { act, renderHook } from "@testing-library/react-native";
 import { againInMs, asksAgain, hasComeByItself } from "@/api/again";
 import { MemoryCache } from "@/api/cache";
 import { ApiClient } from "@/api/client";
-import { ApiError } from "@/api/errors";
+import { ApiError, codeForStatus, type Problem } from "@/api/errors";
 import { useApiResource } from "@/api/hooks";
 import { usePagedList } from "@/api/paged";
 
@@ -91,7 +91,7 @@ describe("one answer (useApiResource)", () => {
       status: "error",
       error: { code: "rate_limited", retryAfter: 30 },
       data: null,
-      offline: false,
+      copy: null,
     });
     const refusal = result.current.error!;
     expect(hasComeByItself(refusal)).toBe(false);
@@ -127,7 +127,7 @@ describe("one answer (useApiResource)", () => {
     await pass(0);
     const pressed = other.result.current.error!;
     busy = false;
-    await act(async () => other.result.current.reload());
+    await act(async () => void other.result.current.reload());
     await pass(0);
     expect(other.result.current.status).toBe("ready");
     expect(hasComeByItself(pressed)).toBe(false);
@@ -147,7 +147,7 @@ describe("one answer (useApiResource)", () => {
     website = (path) => (path === "/today" ? tooMany(30) : { status: 200, body: { v: 2 } });
     const { result, rerender, unmount } = await read("/today");
     await pass(0);
-    await act(async () => result.current.reload());
+    await act(async () => void result.current.reload());
     await pass(0);
     expect(asked).toEqual(["/today", "/today"]);
     await rerender({ at: "/catalog" });
@@ -177,25 +177,24 @@ describe("one answer (useApiResource)", () => {
       asked = [];
     });
 
-    it.each<[string, Answer, { offline: boolean; outdated: boolean }]>([
-      ["no line: offline", "no line", { offline: true, outdated: false }],
-      ["the website broken: not up to date", { status: 500 }, { offline: false, outdated: true }],
-      ["under repair: the same", { status: 503 }, { offline: false, outdated: true }],
-      ["too many for a moment: not a word", tooMany(30), { offline: false, outdated: false }],
-      ["too many for long: not up to date", tooMany(600), { offline: false, outdated: true }],
-    ])("%s", async (_what, answer, told) => {
+    it.each<[string, Answer, Problem | null]>([
+      ["no line: offline", "no line", "offline"],
+      ["the website broken: not up to date", { status: 500 }, "server"],
+      ["under repair: the same", { status: 503 }, "server"],
+      ["too many for a moment: not a word", tooMany(30), null],
+      ["too many for long: that", tooMany(600), "busy"],
+    ])("%s", async (_what, answer, copy) => {
       website = () => answer;
       const { result } = await read("/today");
       await pass(5000);
-      expect(result.current).toMatchObject({ status: "ready", data: { v: 1 }, error: null });
-      expect(result.current).toMatchObject(told);
+      expect(result.current).toMatchObject({ status: "ready", data: { v: 1 }, error: null, copy });
     });
 
     it("too many for a moment: the website's own takes its place by itself", async () => {
       website = () => (asked.length === 1 ? tooMany(30) : { status: 200, body: { v: 2 } });
       const { result } = await read("/today");
       await pass(36_000);
-      expect(result.current).toMatchObject({ status: "ready", data: { v: 2 }, outdated: false });
+      expect(result.current).toMatchObject({ status: "ready", data: { v: 2 }, copy: null });
     });
   });
 
@@ -206,13 +205,15 @@ describe("one answer (useApiResource)", () => {
     await cache.delete([...cacheKeys()][0]!);
     const refresh = async (answer: Answer) => {
       website = () => answer;
-      await act(async () => result.current.reload());
+      let how: ApiError | null | undefined;
+      await act(async () => void result.current.reload().then((ended) => (how = ended)));
       await pass(5000);
+      expect(how?.code).toBe(answer === "no line" ? "offline" : codeForStatus(answer.status));
       return result.current;
     };
-    expect(await refresh({ status: 500 })).toMatchObject({ data: { v: 1 }, outdated: true });
-    expect(await refresh("no line")).toMatchObject({ data: { v: 1 }, offline: true });
-    expect(await refresh(tooMany(30))).toMatchObject({ data: { v: 1 }, error: null });
+    expect(await refresh({ status: 500 })).toMatchObject({ data: { v: 1 }, copy: "server" });
+    expect(await refresh("no line")).toMatchObject({ data: { v: 1 }, copy: "offline" });
+    expect(await refresh(tooMany(30))).toMatchObject({ data: { v: 1 }, copy: null, error: null });
     expect(await refresh({ status: 410 })).toMatchObject({
       data: null,
       status: "error",
@@ -253,7 +254,7 @@ describe("a list (usePagedList)", () => {
     website = () => ({ status: 503 });
     const { result } = await renderHook(() => usePagedList<string>("/parishes", { pageSize: 1 }));
     await pass(5000);
-    expect(result.current).toMatchObject({ items: ["row 1"], offline: false, outdated: true });
+    expect(result.current).toMatchObject({ items: ["row 1"], copy: "server" });
   });
 });
 

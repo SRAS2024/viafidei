@@ -39,7 +39,6 @@ import {
   acceptTheAgreement,
   AGREEMENT,
   answer,
-  cutOff,
   landedOn,
   listen,
   onDevice,
@@ -115,7 +114,6 @@ beforeEach(async () => {
     forgetJournals();
   });
 });
-afterEach(() => expect(cutOff()).toEqual([]));
 afterEach(async () => {
   letGo();
   await act(async () => {

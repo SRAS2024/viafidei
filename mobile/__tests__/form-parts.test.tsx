@@ -30,8 +30,8 @@ import {
   SegmentedControl,
   useLoading,
   useOnePress,
-  type Problem,
 } from "@/components";
+import type { Problem } from "@/api/errors";
 import { translate } from "@/i18n";
 import { todayHere } from "@/reminders/useToday";
 import { addDays } from "@/screens/time";

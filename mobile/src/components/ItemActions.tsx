@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Alert, Share, View } from "react-native";
+import { Share, View } from "react-native";
 
 import { announce } from "@/a11y";
 import { promptAgreement } from "@/account/agreementPrompt";
@@ -18,7 +18,7 @@ import {
   type HourKey,
   type Reminder,
 } from "@/reminders/model";
-import { askPermission } from "@/reminders/scheduler";
+import { askToRemind } from "@/reminders/ask";
 import { todayHere, useToday } from "@/reminders/useToday";
 import { formatDate } from "@/screens/time";
 import { useNav } from "@/routes/nav";
@@ -246,11 +246,7 @@ export function PrayDailyBox({ target }: { target: DailyTarget }) {
           router.push(`/reminders/edit?id=${encodeURIComponent(existing.id)}`);
           return;
         }
-        if (!(await askPermission())) {
-          haptics.error();
-          Alert.alert(t("reminders.denied"));
-          return;
-        }
+        if (!(await askToRemind(t))) return;
         const start = todayHere();
         const r: Reminder = existing
           ? { ...existing, enabled: true, until: novenaEnd(start) }

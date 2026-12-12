@@ -6,4 +6,5 @@ export const v14hit: V14HDict = {
   "reminders.notKept":
     "In questo momento il dispositivo non riesce a conservare le modifiche ai tuoi promemoria. La sua memoria potrebbe essere piena. Libera spazio perché non vadano perse.",
   "reminders.last": "Apri Via Fidei per continuare a ricevere questo promemoria.",
+  "reminders.allowedNow": "Le notifiche sono attive. Riceverai i tuoi promemoria.",
 };

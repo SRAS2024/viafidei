@@ -30,13 +30,20 @@ export function againInMs(
   return (error.retryAfter ?? 0) * 1000 + Math.round(random() * SPREAD_MS);
 }
 
-/** The refusals after which what was asked for has come without anybody's doing. */
+/** The failures after which it is asked for again without a press, and those that this has ended. */
+const asking = new WeakSet<ApiError>();
 const over = new WeakSet<ApiError>();
 
-export const cameByItself = (after: ApiError): void => void over.add(after);
+/** What is missing because of `after` is asked for again by itself: its time, or the internet, has come. */
+export const askedByItself = (after: ApiError): void => void asking.add(after);
+
+/** What was missing because of `after` is here. */
+export function cameAfter(after: ApiError): void {
+  if (asking.delete(after)) over.add(after);
+}
 
 /**
- * Whether the page that `error` stood for has come by itself: the notice goes then, and the screen
- * reader that stood on it needs a place (PageFailure).
+ * Whether what `error` stood for has come by itself: the notice goes then, and the screen reader
+ * that stood on it needs a place (AnswerProblem).
  */
-export const hasComeByItself = (error: object): boolean => over.has(error as ApiError);
+export const hasComeByItself = (error: ApiError): boolean => over.has(error);

@@ -6,4 +6,5 @@ export const v14htl: V14HDict = {
   "reminders.notKept":
     "Hindi maitabi ng device na ito ngayon ang mga pagbabago sa iyong mga paalala. Baka puno na ang storage nito. Magbakante ng espasyo para hindi mawala ang mga ito.",
   "reminders.last": "Buksan ang Via Fidei para patuloy mong matanggap ang paalalang ito.",
+  "reminders.allowedNow": "Naka-on na ang mga notification. Darating ang iyong mga paalala.",
 };

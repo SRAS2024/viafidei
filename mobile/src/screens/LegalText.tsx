@@ -10,12 +10,12 @@ import {
   type AgreementPart,
 } from "@/api/account";
 import { againInMs, asksAgain, PAGE_WAITS_MS } from "@/api/again";
-import { ApiError } from "@/api/errors";
+import { ApiError, problemIn } from "@/api/errors";
 import {
   Accordion,
   Button,
   Notice,
-  notShownBecause,
+  problemWords,
   Screen,
   Skeleton,
   Text,
@@ -322,7 +322,9 @@ function noticeWords(t: Translate, { doc, why, error }: Reading): string | null 
     case "needsInternet":
       return t("terms.needsInternet");
     case "failed":
-      return t(error?.code === "rate_limited" ? notShownBecause(error) : "error.generic");
+      return problemWords(t, (error && problemIn(error)) ?? "server", {
+        server: t("error.generic"),
+      });
   }
 }
 

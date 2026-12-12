@@ -1,13 +1,14 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 
-import { announce } from "@/a11y";
-import { getPlayer, targetKey, usePlayer, type PlayerError, type PrayAlongTarget } from "@/audio";
+import { focusScreenReaderOn, type ViewRef } from "@/a11y";
+import { getPlayer, targetKey, usePlayer, type PrayAlongTarget } from "@/audio";
 import { magicTapProps } from "@/audio/magicTap";
 import { isActiveState, noteOrigin, pathForTarget, registerOnScreen } from "@/audio/nowPraying";
+import { prayAlongWords } from "@/audio/words";
 import { haptics } from "@/feedback/haptics";
-import { useT, type MessageKey, type Translate } from "@/i18n";
+import { useT, type Translate } from "@/i18n";
 import { formatNumber } from "@/i18n/format";
 import { comma } from "@/i18n/typography";
 import { useSettings, type Rate, type Voice } from "@/store/settings";
@@ -18,14 +19,6 @@ import { Labelled } from "./Layout";
 import { SegmentedControl } from "./SegmentedControl";
 import { Sheet } from "./Sheet";
 import { Text } from "./Text";
-
-const ERROR_KEY: Record<PlayerError, MessageKey> = {
-  missing: "site:prayAlong.status.missing",
-  unavailable: "site:prayAlong.status.unavailable",
-  offline: "prayAlong.offlineNotDownloaded",
-  busy: "site:auth.error.rateLimited",
-  failed: "site:prayAlong.status.error",
-};
 
 /** A speed as the reader's language writes its figure: "1.25×", "1,25×", "1.25배". */
 export function speedLabel(t: Translate, rate: number): string {
@@ -101,24 +94,8 @@ function usePrayAlong(target: PrayAlongTarget, title: string, path: string | und
   const snap = usePlayer();
   const mine = snap.key === key;
   const state = mine ? snap.state : "idle";
-  const busy = state === "preparing" && snap.busy;
   const rate = useSettings((s) => s.rate);
-  const status =
-    state === "preparing"
-      ? t(busy ? "prayAlong.busy" : "site:prayAlong.status.loading")
-      : state === "playing"
-        ? t("site:prayAlong.status.playing")
-        : state === "paused"
-          ? t("site:prayAlong.status.paused")
-          : state === "waiting"
-            ? t("prayAlong.waitingNetwork")
-            : state === "finished"
-              ? t("site:prayAlong.status.finished")
-              : state === "stopped"
-                ? t("site:prayAlong.status.stopped")
-                : state === "error" && snap.error
-                  ? t(ERROR_KEY[snap.error])
-                  : "";
+  const status = prayAlongWords(t, { state, error: snap.error, busy: snap.busy });
   // Offline with only the other voice downloaded: it plays in that voice, and says so.
   const voiceNote =
     mine && snap.otherVoice && state !== "error" ? t("prayAlong.otherVoiceOffline") : "";
@@ -160,14 +137,12 @@ function usePrayAlong(target: PrayAlongTarget, title: string, path: string | und
     key,
     mine,
     state,
-    busy,
     rate,
     status,
     voiceNote,
     main,
     underWay: mine && isActiveState(state),
     withStop: mine && (active || state === "paused"),
-    error: snap.error,
   };
 }
 
@@ -218,7 +193,8 @@ export function PrayAlongNote({
  * boxes; while a prayer is under way it is Pause or Resume, drawn in the link colour, with a
  * round Stop beside it. The app's Voice and speed box (the speed it prays at, "1×") stands
  * beside them and opens the voice and speed in a sheet. Each box speaks its whole name
- * ("Pray along: Hail Mary", "Stop praying along: Hail Mary"); every change of state is said.
+ * ("Pray along: Hail Mary", "Stop praying along: Hail Mary"); every change of state is said
+ * (PrayAlongVoice).
  *
  * Drawn inside a row of boxes (a fragment): `PrayAlongNote` draws the state's words under it.
  * While its screen is focused the page's player tells the app it is on screen, so the global
@@ -246,23 +222,12 @@ export function PrayAlongBox({
   // On screen while the page is focused: the global Now praying bar stays away.
   useFocusEffect(useCallback(() => registerOnScreen(p.key), [p.key]));
 
-  const said = useRef<string>("");
-  useEffect(() => {
-    if (!p.mine) return;
-    const starting = p.state === "preparing" && !p.busy;
-    const base = starting ? t("site:prayAlong.preparing", { title }) : p.status;
-    const text = p.state === "playing" && p.voiceNote ? `${base} ${p.voiceNote}` : base;
-    const tag = `${p.state}|${p.error ?? ""}|${p.voiceNote ? "v" : ""}|${p.busy ? "b" : ""}`;
-    if (text && said.current !== tag) {
-      said.current = tag;
-      announce(text);
-    }
-  }, [p.mine, p.state, p.busy, p.status, p.error, t, title, p.voiceNote]);
-
+  const main = useRef<ViewRef>(null);
   const speed = speedLabel(t, p.rate);
   return (
     <>
       <Box
+        ref={main}
         round
         icon={p.main.icon}
         label={t(p.main.key, { title })}
@@ -276,7 +241,11 @@ export function PrayAlongBox({
           round
           icon="stop"
           label={t("site:prayAlong.stop", { title })}
-          onPress={() => getPlayer().stop()}
+          onPress={() => {
+            getPlayer().stop();
+            // Stop goes with what it stopped.
+            focusScreenReaderOn(main, 250);
+          }}
           testID={`${testID}-stop`}
         />
       ) : null}

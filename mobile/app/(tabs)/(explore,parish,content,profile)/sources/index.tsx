@@ -4,9 +4,9 @@ import { View } from "react-native";
 import { useApiResource } from "@/api/hooks";
 import type { SourcesPage } from "@/api/types";
 import {
-  PageFailure,
+  AnswerProblem,
   PageNumbers,
-  SavedCopyNotice,
+  SavedCopy,
   Screen,
   Skeleton,
   SourceEntry,
@@ -39,17 +39,18 @@ export default function SourcesScreen() {
       {list.status === "loading" ? (
         <Skeleton what={t("site:sources.title")} layout="list" rows={8} />
       ) : null}
-      {list.status === "error" && list.error ? (
+      {list.error ? (
         <View style={{ padding: space.gutter }}>
-          <PageFailure error={list.error} reload={list.reload} />
+          <AnswerProblem answer={list} />
         </View>
       ) : null}
       {d ? (
         <View testID="sources-list">
-          <SavedCopyNotice
-            of={list}
-            style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}
-          />
+          {list.copy ? (
+            <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
+              <SavedCopy answer={list} />
+            </View>
+          ) : null}
           {items.length === 0 ? (
             <View style={{ paddingHorizontal: space.gutter }}>
               <Text variant="note">{t("sources.none")}</Text>

@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { RefreshControl, View } from "react-native";
+import { View } from "react-native";
 
 import { announce, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
@@ -15,7 +15,6 @@ import {
   PageHero,
   Screen,
   Sheet,
-  stepMonth,
   Text,
   WeekStrip,
 } from "@/components";
@@ -34,7 +33,7 @@ import {
   calendarMassParam,
 } from "@/screens/CalendarParts";
 import { DayAside, dayResult } from "@/screens/DayView";
-import { refreshLabel } from "@/screens/SectionParts";
+import { usePullToRefresh } from "@/screens/SectionParts";
 import {
   addDays,
   calendarDateParam,
@@ -180,15 +179,13 @@ export default function CalendarScreen() {
     ? t(`liturgical.${normalizeLiturgicalColor(shown.day.color)}` as const)
     : null;
 
-  const [refreshing, setRefreshing] = useState(false);
-  const before = useRef<Today | null>(null);
-  // The spinner stays until a fresh answer (or an error) arrives, at most ten seconds.
-  useEffect(() => {
-    if (!refreshing) return;
-    if (day.data !== before.current || day.error) setRefreshing(false);
-    const id = setTimeout(() => setRefreshing(false), 10_000);
-    return () => clearTimeout(id);
-  }, [refreshing, day.data, day.error]);
+  const refreshControl = usePullToRefresh(
+    () => {
+      void week.reload();
+      return day.reload();
+    },
+    { saved: shown !== null, server: t("error.generic") },
+  );
 
   const controls = (
     <CalendarControls>
@@ -256,35 +253,14 @@ export default function CalendarScreen() {
       titleHidden
       headingRef={heroRef}
       testID="screen-calendar"
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          tintColor={colors.accent}
-          colors={[colors.accent]}
-          accessibilityLabel={refreshLabel(t("today.refresh"))}
-          onRefresh={() => {
-            haptics.light();
-            before.current = day.data;
-            setRefreshing(true);
-            day.reload();
-            week.reload();
-          }}
-        />
-      }
+      refreshControl={refreshControl}
       columns={
         twoPanes
           ? {
               left: (
                 <View testID="calendar-month-pane">
                   <View style={{ padding: space.gutter, gap: space.gutter }}>
-                    <MonthHeader
-                      shown={gridMonth}
-                      testIDPrefix="grid-"
-                      onStep={(n) => {
-                        const next = stepMonth(gridMonth, n);
-                        if (next) setGridMonth(next);
-                      }}
-                    />
+                    <MonthHeader shown={gridMonth} testIDPrefix="grid-" onMonth={setGridMonth} />
                     <MonthGrid
                       testID="month-grid"
                       month={gridMonth}

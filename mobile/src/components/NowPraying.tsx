@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { View, type AccessibilityActionEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { pageInFront } from "@/a11y";
 import { getPlayer, usePlayer, type PlayerState } from "@/audio";
 import { togglePrayAlong } from "@/audio/magicTap";
 import { nowPrayingVisible, originFor, useNowPrayingStore } from "@/audio/nowPraying";
@@ -79,7 +80,11 @@ function NowPrayingView({ look }: { look: "bar" | "accessory" | "inline" }) {
     // The prayer opens in the Prayers tab, with that tab's first page under it (Back).
     router.navigate(inTab(path, "(explore)") as never, { withAnchor: true });
   };
-  const stop = () => getPlayer().stop();
+  const stop = () => {
+    getPlayer().stop();
+    // The bar goes with what it stopped, and it belongs to no page.
+    pageInFront()?.focusHeading(250);
+  };
   const pauseName = paused ? t("prayAlong.resumeShort") : t("prayAlong.pauseShort");
   const onAction = (e: AccessibilityActionEvent) => {
     switch (e.nativeEvent.actionName) {

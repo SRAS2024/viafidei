@@ -1,14 +1,7 @@
-/**
- * The parishes page (1.2, /parishes): the website's locator and directory cards. Pure helpers
- * (tested) and the one call that asks where the phone is.
- */
-import * as Location from "expo-location";
+/** The parishes page (1.2, /parishes): the website's directory cards. Pure helpers, tested. */
 import { Platform } from "react-native";
 
-import { getApiClient } from "@/api";
-import { PAGE_WAITS_MS } from "@/api/again";
-import { ApiError } from "@/api/errors";
-import type { NearPage, ParishSummary } from "@/api/types";
+import type { ParishSummary } from "@/api/types";
 import type { Translate } from "@/i18n";
 import { distanceLabel, parishDistance } from "@/screens/distance";
 
@@ -57,37 +50,4 @@ export function parishMapsSearchUrl(
   return os === "ios"
     ? `https://maps.apple.com/?q=${q}`
     : `https://www.google.com/maps/search/?api=1&query=${q}`;
-}
-
-/** Why the parishes near the phone could not be listed (busy: too many ask at once). */
-export type NearProblem = "denied" | "denied-final" | "busy" | "failed";
-
-export const nearBusy = (e: unknown): boolean => e instanceof ApiError && e.code === "rate_limited";
-
-/**
- * The parishes nearest the phone: asked only when the reader taps Use my location, the
- * position rounded to about a kilometre before it leaves the phone (as the Parish tab's).
- */
-export async function findParishesNear(): Promise<NearPage | NearProblem> {
-  const perm = await Location.requestForegroundPermissionsAsync();
-  if (perm.status !== "granted") return perm.canAskAgain ? "denied" : "denied-final";
-  try {
-    const position = await Promise.race([
-      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), 15_000)),
-    ]).then(async (p) => p ?? (await Location.getLastKnownPositionAsync()));
-    if (!position) return "failed";
-    const round = (n: number) => Math.round(n * 100) / 100;
-    const res = await getApiClient().get<NearPage>("/parishes/near", {
-      query: {
-        lat: round(position.coords.latitude),
-        lon: round(position.coords.longitude),
-        limit: 25,
-      },
-      patienceMs: PAGE_WAITS_MS,
-    });
-    return res.data;
-  } catch (e) {
-    return nearBusy(e) ? "busy" : "failed";
-  }
 }

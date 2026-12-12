@@ -248,7 +248,7 @@ const tryAgain = () => screen.queryAllByRole("button", { name: "Try again" });
 
 describe("a page that is refused says so, stays as it is, and comes by itself", () => {
   const MINE = { id: "cmpar12345", slug: "st-mary", title: "Saint Mary", url: "" };
-  it.each<[string, string, RegExp, () => unknown, string]>([
+  it.each<[string, string, RegExp, () => unknown, string | undefined]>([
     [
       "a list",
       "/explore/novenas",
@@ -275,7 +275,8 @@ describe("a page that is refused says so, stays as it is, and comes by itself", 
       "/calendar",
       /^\/today/,
       () => screen.getByTestId("celebration"),
-      "screen-title",
+      // The reader may be at the week's days, or at another control of the Calendar.
+      undefined,
     ],
     [
       "a prayer",
@@ -383,21 +384,21 @@ describe("a page that is refused says so, stays as it is, and comes by itself", 
 });
 
 describe("a part of a page, and a search, which says itself what it found", () => {
-  /** Refused, Try again (still refused), then here by itself: where the screen reader is put. */
-  async function walk(at: RegExp, here: () => unknown, heading: string) {
+  /** Refused, Try again (still refused), then here by itself: the screen reader stays where it is. */
+  async function walk(at: RegExp, here: () => unknown) {
     expect(screen.getByText(SOON)).toBeTruthy();
     quiet();
     await act(async () => tryAgain().at(-1)!.props.onClick?.());
     await settle();
     expect(told(SOON)).toBe(1);
-    expect(landedOn()).toBe(heading);
+    expect(landedOn()).toBeUndefined();
     expect(here).toThrow();
     busy = null;
     quiet();
     await later();
     expect(here()).toBeTruthy();
     expect(screen.queryByText(SOON)).toBeNull();
-    // It stays where the reader has it meanwhile: in the hero, in another section, in the field.
+    // Where the reader has it meanwhile: in the hero, in another section, in the field.
     expect(landedOn()).toBeUndefined();
     expect(reads(at).length).toBe(3);
   }
@@ -407,14 +408,14 @@ describe("a part of a page, and a search, which says itself what it found", () =
     await renderRouter(APP, { initialUrl: "/" });
     await settle();
     expect(told(SOON)).toBe(1);
-    await walk(/^\/today/, () => screen.getByTestId("home-celebration"), "home-date");
+    await walk(/^\/today/, () => screen.getByTestId("home-celebration"));
   });
 
   it("Search", async () => {
     tooMany(/^\/search/);
     await openAt("/search?q=rosary");
     await settle();
-    await walk(/^\/search/, () => screen.getByText("Prayer 1"), "screen-title");
+    await walk(/^\/search/, () => screen.getByText("Prayer 1"));
     expect(said()).toEqual(["60 results for “rosary”"]);
   });
 
@@ -423,7 +424,7 @@ describe("a part of a page, and a search, which says itself what it found", () =
     await openAt("/parish");
     await type("parish-search", "rosary");
     await settle();
-    await walk(/^\/parishes/, () => screen.getByText("Rosary Chapel 1"), "parish-search");
+    await walk(/^\/parishes/, () => screen.getByText("Rosary Chapel 1"));
     expect(said()).toEqual(["60 results for “rosary”"]);
   });
 

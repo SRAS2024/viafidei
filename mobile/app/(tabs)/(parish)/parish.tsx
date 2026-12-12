@@ -3,18 +3,17 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef } from "rea
 import { TextInput, View } from "react-native";
 
 import { announceAfterClosing, type ViewRef } from "@/a11y";
-import type { ApiError } from "@/api/errors";
 import { useApiResource } from "@/api/hooks";
 import type { ItemDetail, ParishBody } from "@/api/types";
 import {
+  AnswerProblem,
   Button,
   EmptyState,
   Eyebrow,
-  Notice,
-  PageFailure,
   Screen,
   Skeleton,
   Text,
+  TryAgain,
 } from "@/components";
 import { useT } from "@/i18n";
 import { askChangeOrRemove, MANAGE_PATH, removeMyParish, useParishChange } from "@/parish/manage";
@@ -22,7 +21,7 @@ import { MyParishCard } from "@/parish/MyParishCard";
 import { ParishChooser, WithdrawnNotice } from "@/parish/ParishChooser";
 import { ParishWebView } from "@/parish/ParishWebView";
 import { takeNowYours } from "@/parish/nowYours";
-import { useOnline } from "@/parish/online";
+import { onlineNow, useOnline } from "@/parish/online";
 import { useOpenOutside } from "@/parish/openOutside";
 import { parishWebState, type ParishWebState } from "@/parish/state";
 import { PARISH_WEB_IN_APP } from "@/parish/web/config";
@@ -205,7 +204,7 @@ function MineState({ parish }: { parish: MyParish }) {
   const ask = () => askChangeOrRemove(t, () => router.push(MANAGE_PATH));
   const retry = () => {
     setFailedUrl(null);
-    detail.reload();
+    return detail.reload();
   };
 
   // B (and while the parish's page loads, which is most often B): literally just the
@@ -272,13 +271,12 @@ function MineState({ parish }: { parish: MyParish }) {
         onChoose={() => useParishChange.getState().begin(parish.id)}
         onRemove={() => removeMyParish(t, parish)}
       />
-      <StateContent
-        state={state}
-        openOutside={openOutside}
-        retry={retry}
-        // Said as the tab is opened, never from behind another one.
-        error={gone || !opened ? null : detail.error}
-      />
+      {state.kind === "unknown" && detail.error && detail.error.code !== "withdrawn" ? (
+        <View style={{ padding: space.gutter, paddingTop: space.wide }}>
+          <AnswerProblem answer={detail} serverWords={t("error.generic")} />
+        </View>
+      ) : null}
+      <StateContent state={state} openOutside={openOutside} retry={retry} />
     </Screen>
   );
 }
@@ -288,32 +286,27 @@ function StateContent({
   state,
   openOutside,
   retry,
-  error,
 }: {
   state: ParishWebState;
   openOutside: (url: string) => void;
-  retry: () => void;
-  /** Why the parish's page, which names its website, is not here. */
-  error: ApiError | null;
+  retry: () => Promise<unknown>;
 }) {
   const t = useT();
   switch (state.kind) {
     case "offline":
       return (
         <View style={{ padding: space.gutter, paddingTop: space.wide }}>
-          <Notice
-            live
+          <TryAgain
+            problem="offline"
             tone="offline"
             text={t("account.offline")}
+            label={t("parish.web.tryAgain")}
             testID="parish-offline"
-            action={
-              <Button
-                variant="secondary"
-                label={t("parish.web.tryAgain")}
-                testID="parish-retry"
-                onPress={retry}
-              />
-            }
+            buttonTestID="parish-retry"
+            again={async () => {
+              await retry();
+              return (await onlineNow()) ? null : "offline";
+            }}
           />
         </View>
       );
@@ -336,7 +329,7 @@ function StateContent({
                 variant="secondary"
                 label={t("parish.web.tryAgain")}
                 testID="parish-retry"
-                onPress={retry}
+                onPress={() => void retry()}
               />
             </View>
           }
@@ -357,13 +350,8 @@ function StateContent({
           }
         />
       );
+    // A server from before websites (§6.6): the card alone, no sentence.
     case "unknown":
-      // From a server from before websites (§6.6) the card stands alone, without a sentence.
-      return error ? (
-        <View style={{ padding: space.gutter, paddingTop: space.wide }}>
-          <PageFailure error={error} reload={retry} testID="parish-not-loaded" />
-        </View>
-      ) : null;
     case "loading":
     case "web":
       return null;

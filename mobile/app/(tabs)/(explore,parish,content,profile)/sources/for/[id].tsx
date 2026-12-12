@@ -4,11 +4,12 @@ import { View } from "react-native";
 import { useApiResource } from "@/api/hooks";
 import type { ItemSources } from "@/api/types";
 import {
+  AnswerProblem,
   Focusable,
   LicenceLine,
   ListRow,
-  PageFailure,
-  SavedCopyNotice,
+  Notice,
+  SavedCopy,
   Screen,
   Skeleton,
   Text,
@@ -93,23 +94,24 @@ export default function ItemSourcesScreen() {
     >
       {!validId ? (
         <View style={{ padding: space.gutter }}>
-          <PageFailure error={{ code: "not_found" }} reload={res.reload} />
+          <Notice live tone="error" text={t("notFound.body")} />
         </View>
       ) : null}
       {validId && res.status === "loading" ? (
         <Skeleton what={title} layout="detail" rows={6} />
       ) : null}
-      {res.status === "error" && res.error ? (
+      {res.error ? (
         <View style={{ padding: space.gutter }}>
-          <PageFailure error={res.error} reload={res.reload} />
+          <AnswerProblem answer={res} />
         </View>
       ) : null}
       {res.data ? (
         <View testID="item-sources">
-          <SavedCopyNotice
-            of={res}
-            style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}
-          />
+          {res.copy ? (
+            <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>
+              <SavedCopy answer={res} />
+            </View>
+          ) : null}
           {uses.length === 0 ? (
             <View style={{ paddingHorizontal: space.gutter }}>
               <Text variant="note">{t("sources.none")}</Text>

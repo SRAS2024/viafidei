@@ -16,18 +16,7 @@ import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
 import { forgetSupport, useSupport } from "@/store/support";
 
-import {
-  cutOff,
-  landedOn,
-  listen,
-  openAt,
-  press,
-  pressOf,
-  quiet,
-  said,
-  settle,
-  type,
-} from "./support/app";
+import { landedOn, listen, openAt, press, pressOf, quiet, said, settle, type } from "./support/app";
 
 const mockToken = jest.fn<Promise<string | null>, []>();
 const mockFetch = jest.fn<ReturnType<FetchLike>, Parameters<FetchLike>>();
@@ -346,7 +335,6 @@ describe("what is written stays on the phone", () => {
     expect(screen.getByTestId("support-draft")).toHaveTextContent(BACK, { exact: false });
     await settle();
     expect(said()).toContain(BACK);
-    expect(cutOff()).toEqual([]);
   });
 
   it("the app stopped and started: the phone has them", async () => {
@@ -387,7 +375,6 @@ describe("what is written stays on the phone", () => {
     expect(message()).toHaveDisplayValue("");
     expect(screen.queryByTestId("support-draft")).toBeNull();
     expect(said()).toContain("Draft discarded.");
-    expect(cutOff()).toEqual([]);
     await reopen();
     expect(message()).toHaveDisplayValue("");
     expect(screen.queryByTestId("support-draft")).toBeNull();
@@ -418,7 +405,6 @@ describe("what is written stays on the phone", () => {
     await settle();
     expect(said()).toEqual([words]);
     expect(landedOn()).toBeDefined();
-    expect(cutOff()).toEqual([]);
   });
 
   it("sent, they are gone, also when the page was left while they were on their way", async () => {

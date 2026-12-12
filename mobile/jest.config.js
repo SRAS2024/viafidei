@@ -1,6 +1,7 @@
 module.exports = {
   preset: "jest-expo/ios",
   setupFiles: ["./jest.setup.js"],
+  setupFilesAfterEnv: ["./jest.each.js"],
   testMatch: ["<rootDir>/__tests__/**/*.test.ts?(x)"],
   // The first whole-app render of a file also compiles the app (a new worktree has no cache), and
   // several runs share the machine: well past the default 5 s, and a test cut off half-way leaves

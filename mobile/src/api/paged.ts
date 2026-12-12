@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { PAGE_WAITS_MS } from "./again";
-import { ApiError } from "./errors";
-import { useApiResource } from "./hooks";
+import { ApiError, type Problem } from "./errors";
+import { useApiResource, type Reload } from "./hooks";
 import { getApiClient } from "./index";
 import type { PageInfo } from "./types";
 
@@ -16,13 +16,13 @@ export type PagedState<T, R> = {
   page: PageInfo | null;
   status: "loading" | "ready" | "error";
   error: ApiError | null;
-  offline: boolean;
-  outdated: boolean;
+  /** Why page 1 is this phone's copy (ResourceState). */
+  copy: Problem | null;
   hasMore: boolean;
   loadingMore: boolean;
   moreError: ApiError | null;
   loadMore: () => void;
-  reload: () => void;
+  reload: Reload;
 };
 
 /**
@@ -80,7 +80,7 @@ export function usePagedList<T, R extends Paged<T> = Paged<T>>(
   const { reload: reloadFirst } = first;
   const reload = useCallback(() => {
     setMore({ key, items: [], page: null });
-    reloadFirst();
+    return reloadFirst();
   }, [key, reloadFirst]);
 
   return {
@@ -89,8 +89,7 @@ export function usePagedList<T, R extends Paged<T> = Paged<T>>(
     page,
     status: first.status,
     error: first.error,
-    offline: first.offline,
-    outdated: first.outdated,
+    copy: first.copy,
     hasMore,
     loadingMore,
     moreError,

@@ -1,0 +1,437 @@
+/**
+ * 1.4: a page drawn from one answer of the website, when that answer cannot be had. Why is said
+ * once, after the page's name; Try again keeps its place under the screen reader while it asks, is
+ * answered each time, and hands the screen reader on when it has worked. What is missing comes by
+ * itself once it can be had.
+ */
+import { router } from "expo-router";
+import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
+import { Linking } from "react-native";
+
+import { useHours } from "@/hours/availability";
+import { counted, pluralMessage, translate, translatorFor } from "@/i18n";
+import { signedInForTests } from "@/onboarding/gate";
+import { useSettings } from "@/store/settings";
+import { APP, comeBack, landedOn, listen, openAt, press, quiet, said, settle } from "./support/app";
+import { internet } from "./support/network";
+import { asked, hold, newSite, site } from "./support/site";
+
+jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
+jest.mock("expo-location", () => ({
+  Accuracy: { Low: 2 },
+  requestForegroundPermissionsAsync: jest.fn(),
+  getForegroundPermissionsAsync: jest.fn(),
+  getCurrentPositionAsync: jest.fn(),
+  getLastKnownPositionAsync: jest.fn(async () => null),
+}));
+
+jest.mock("@/api/index", () => jest.requireActual("./support/site").api);
+
+const en = (key: Parameters<typeof translate>[1]) => translate("en", key);
+const t = translatorFor("en");
+const again = () => screen.getByTestId("load-retry");
+const notice = () => screen.queryByTestId("load-problem");
+
+beforeEach(async () => {
+  jest.useFakeTimers();
+  listen();
+  newSite();
+  await act(async () => {
+    signedInForTests();
+    useSettings.setState({ locale: "en", church: "roman", myParish: null });
+    useHours.setState({ available: true });
+  });
+});
+afterEach(async () => {
+  await act(async () => useHours.setState({ available: false }));
+  jest.restoreAllMocks();
+});
+
+const openExplore = async () => {
+  await renderRouter(APP, { initialUrl: "/" });
+  await settle();
+};
+/** Types a name into the search of My Parish's chooser. */
+const searchParishes = async () => {
+  await openAt("/parish");
+  quiet();
+  await fireEvent.changeText(screen.getByTestId("parish-search"), "saint");
+  // The typing rests, then the search is made.
+  await settle();
+  await settle();
+};
+/** Each page, what it asks for, and where the screen reader is once it has come. */
+const PAGES: [string, string | (() => Promise<unknown>), string, string, string?][] = [
+  ["a prayer", "/prayers/hail-mary", "/items/prayer/hail-mary", "screen-title"],
+  ["a section's list", "/explore/prayers", "/sections/prayers/items", "screen-title"],
+  ["the parishes", "/parishes", "/parishes", "screen-title"],
+  ["the sources", "/sources", "/sources", "screen-title"],
+  [
+    "a page's sources",
+    "/sources/for/cmabc12345",
+    "/items/by-id/cmabc12345/sources",
+    "screen-title",
+  ],
+  ["an Hour", "/hours/morning", "/hours/morning", "screen-title"],
+  ["a search", "/search?q=rosary", "/search", "screen-title", en("site:search.unavailable")],
+  ["the Calendar", "/calendar", "/today", "celebration", en("error.generic")],
+  ["Explore", openExplore, "/today", "home-date", en("error.generic")],
+  ["My Parish's search", searchParishes, "/parishes", "parish-search", en("error.generic")],
+];
+
+describe.each(PAGES)("%s", (_name, url, path, place, server = en("error.notLoaded")) => {
+  const open = () => (typeof url === "string" ? openAt(url) : url());
+
+  it("says why it is not here, once; Try again keeps its place, is answered, and hands on", async () => {
+    site.failing = "server_error";
+    await open();
+    expect(notice()).toHaveTextContent(new RegExp(`^${server}`));
+    expect(said()).toEqual([server]);
+    quiet();
+    const before = asked(path);
+    const answered = hold();
+    await press("load-retry");
+    await settle();
+    // The notice stays, its button busy: the screen reader is still on it.
+    expect(again().props.accessibilityState).toMatchObject({ busy: true });
+    expect(notice()).toHaveTextContent(new RegExp(`^${server}`));
+    expect([landedOn(), said()]).toEqual([undefined, []]);
+    await answered();
+    expect(asked(path)).toBe(before + 1);
+    expect([landedOn(), said()]).toEqual([undefined, [server]]);
+    expect(again()).toBeEnabled();
+    quiet();
+    site.failing = null;
+    await press("load-retry");
+    await settle();
+    expect(notice()).toBeNull();
+    expect(landedOn()).toBe(place);
+  });
+
+  it("offline: it comes by itself once the internet is back", async () => {
+    site.failing = "offline";
+    await open();
+    expect(notice()).toHaveTextContent(new RegExp(`^${en("offline.nothingSaved")}`));
+    const before = asked(path);
+    await internet(false);
+    expect(asked(path)).toBe(before);
+    site.failing = null;
+    quiet();
+    await internet(true);
+    await settle();
+    expect(asked(path)).toBe(before + 1);
+    expect(notice()).toBeNull();
+  });
+});
+
+describe("what a page knows of its answer", () => {
+  const PRAYER = "/items/prayer/hail-mary";
+  const open = () => openAt("/prayers/hail-mary");
+  const copy = () => screen.queryByTestId("item-offline");
+
+  it("the phone's copy is called that, and why: no internet, or the website's own trouble", async () => {
+    Object.assign(site, { failing: "offline", copies: true });
+    await open();
+    expect(copy()).toHaveTextContent(en("offline.showingSaved"));
+    expect(notice()).toBeNull();
+    // The internet is back, and the website is not.
+    site.failing = "server_error";
+    await internet(true);
+    await settle();
+    expect(copy()).toHaveTextContent(en("error.notUpdated"));
+    // Come back to later, it is asked for again.
+    site.failing = null;
+    const before = asked(PRAYER);
+    await settle(5000);
+    expect(asked(PRAYER)).toBe(before);
+    await comeBack();
+    await settle();
+    expect(asked(PRAYER)).toBe(before + 1);
+    expect(copy()).toBeNull();
+  });
+
+  it("too many requests are called that; the reason changes with the answer, and is said then", async () => {
+    site.failing = "rate_limited";
+    await open();
+    expect(said()).toEqual([en("site:auth.error.rateLimited")]);
+    quiet();
+    site.failing = "offline";
+    await press("load-retry");
+    await settle();
+    expect(notice()).toHaveTextContent(new RegExp(`^${en("offline.nothingSaved")}`));
+    expect(said()).toEqual([en("offline.nothingSaved")]);
+  });
+
+  it.each([
+    ["/prayers/hail-mary", en("notFound.title")],
+    ["/i/cmabc12345", en("notFound.title")],
+    ["/sources/for/cmabc12345", en("site:sources.title")],
+  ])("%s, which the website does not have: no button that could not help", async (url, name) => {
+    site.failing = "not_found";
+    await openAt(url);
+    expect(screen.getByTestId("not-found")).toHaveTextContent(en("notFound.body"));
+    expect(screen.queryByTestId("load-retry")).toBeNull();
+    expect(said()).toEqual([en("notFound.body")]);
+    expect(screen.getByRole("header", { name })).toBeTruthy();
+  });
+
+  it("a page left while it asks again says nothing over the next one", async () => {
+    site.failing = "offline";
+    await open();
+    const answered = hold();
+    await press("load-retry");
+    await act(async () => router.navigate("/favorites"));
+    await settle();
+    quiet();
+    await answered();
+    expect([landedOn(), said()]).toEqual([undefined, []]);
+  });
+
+  it("a search shown from the phone's copy, then from the website, is counted once", async () => {
+    site.copies = true;
+    const answered = hold();
+    await openAt("/search?q=rosary");
+    const counts = [pluralMessage("en", "site:listSearch.results", 2, { query: "rosary" })];
+    expect(screen.getByText("Prayer 1")).toBeTruthy();
+    expect(said()).toEqual(counts);
+    await answered();
+    expect(said()).toEqual(counts);
+  });
+
+  it("a stable link says nothing while it loads; its prayer's own page is named", async () => {
+    const answered = hold();
+    const app = await openAt("/i/cmabc12345");
+    expect(said()).toEqual([]);
+    quiet();
+    await answered();
+    await settle();
+    expect(app.getPathname()).toBe("/prayers/hail-mary");
+    expect(landedOn()).toBe("screen-title");
+    expect(screen.getByRole("header", { name: "Hail Mary" })).toBeTruthy();
+  });
+
+  it("another day chosen while this one is asked for again: the answer moves nobody", async () => {
+    site.failing = "server_error";
+    await openAt("/calendar");
+    const answered = hold();
+    await press("load-retry");
+    await press("next-week");
+    await settle();
+    quiet();
+    site.failing = null;
+    await answered();
+    expect(landedOn()).toBeUndefined();
+    expect(screen.getByTestId("celebration")).toBeTruthy();
+  });
+});
+
+type Host = {
+  type?: unknown;
+  props: { refreshControl: { props: { refreshing: boolean; onRefresh: () => void } } };
+  children?: unknown[];
+};
+describe("pull to refresh", () => {
+  /** The control of the page in front, as the list was given it. */
+  const spinner = () => {
+    const find = (n: Host): Host | null =>
+      n.type === "RCTScrollView"
+        ? n
+        : (n.children ?? []).reduce<Host | null>(
+            (hit, c) => hit ?? (typeof c === "object" && c ? find(c as Host) : null),
+            null,
+          );
+    const list = find(screen.getByTestId("screen-section-prayers") as unknown as Host);
+    return list!.props.refreshControl.props;
+  };
+  const pull = () => act(async () => spinner().onRefresh());
+
+  it("spins until the answer is here, and says what stood in the way", async () => {
+    await openAt("/explore/prayers");
+    const answered = hold();
+    await pull();
+    await settle();
+    expect(spinner().refreshing).toBe(true);
+    Object.assign(site, { failing: "offline" });
+    quiet();
+    await answered();
+    expect(spinner().refreshing).toBe(false);
+    expect(screen.getByTestId("list-offline")).toHaveTextContent(en("offline.showingSaved"));
+    expect(screen.getByText("Prayer 1")).toBeTruthy();
+    expect(said()).toEqual([en("offline.showingSaved")]);
+    site.failing = null;
+    quiet();
+    await pull();
+    await settle();
+    expect(screen.queryByTestId("list-offline")).toBeNull();
+    expect(said()).toEqual([]);
+  });
+
+  it("never spins for longer than ten seconds", async () => {
+    await openAt("/explore/prayers");
+    hold();
+    await pull();
+    await settle(9900);
+    expect(spinner().refreshing).toBe(true);
+    await settle(200);
+    expect(spinner().refreshing).toBe(false);
+  });
+});
+
+describe("Show more", () => {
+  const PLACES: [string, () => Promise<unknown>][] = [
+    ["a section's list", () => openAt("/explore/prayers")],
+    ["the parishes", () => openAt("/parishes")],
+    ["a search", () => openAt("/search?q=rosary")],
+    ["My Parish's search", searchParishes],
+  ];
+  it.each(PLACES)(
+    "in %s it says how many there are now; with the last of them it goes, and the count has the cursor",
+    async (_name, open) => {
+      site.pages = 3;
+      await open();
+      quiet();
+      await press("show-more");
+      await settle();
+      expect([landedOn(), said()]).toEqual([undefined, ["4 of 6"]]);
+      quiet();
+      site.failing = "offline";
+      await press("show-more");
+      await settle();
+      expect([landedOn(), said()]).toEqual([undefined, [en("account.offline")]]);
+      quiet();
+      site.failing = null;
+      await press("show-more");
+      await settle();
+      expect(screen.queryByTestId("show-more")).toBeNull();
+      expect([landedOn(), said()]).toEqual(["list-count", []]);
+      expect(screen.getByTestId("list-count")).toHaveProp("accessibilityLabel", "6 of 6");
+    },
+  );
+});
+
+describe("the parishes near the phone", () => {
+  const Location = jest.requireMock<Record<string, jest.Mock>>("expo-location");
+  const ask = Location.requestForegroundPermissionsAsync!;
+  const may = Location.getForegroundPermissionsAsync!;
+  const find = Location.getCurrentPositionAsync!;
+  beforeEach(() => {
+    ask.mockResolvedValue({ status: "granted", canAskAgain: true });
+    may.mockResolvedValue({ status: "granted", canAskAgain: true });
+    find.mockResolvedValue({ coords: { latitude: 30.28597, longitude: -81.54194 } });
+  });
+  const words = {
+    looking: en("site:parishes.locate.locating"),
+    denied: en("parish.locationDenied"),
+    unplaced: en("site:parishes.locate.unavailable"),
+    offline: en("account.offline"),
+    failed: en("site:parishes.locate.lookupFailed"),
+  };
+  const PLACES: [string, string, string][] = [
+    ["the directory", "/parishes", "use-my-location"],
+    ["My Parish", "/parish", "near-me"],
+  ];
+
+  describe.each(PLACES)("in %s", (_name, url, button) => {
+    const reason = () => screen.queryByTestId("near-problem");
+
+    it("says that it is looking, then how many it found", async () => {
+      await openAt(url);
+      quiet();
+      await press(button);
+      await settle();
+      expect(said()).toEqual([words.looking, "2 parishes near you."]);
+      expect(screen.getByText("Saint 1")).toBeTruthy();
+      expect(reason()).toBeNull();
+    });
+
+    it.each([
+      ["refused", () => ask.mockResolvedValue({ status: "denied", canAskAgain: true }), "denied"],
+      ["refused with an error", () => ask.mockRejectedValue(new Error("no")), "unplaced"],
+      ["the phone does not know where it is", () => find.mockResolvedValue(null), "unplaced"],
+      ["location services are off", () => find.mockRejectedValue(new Error("off")), "unplaced"],
+      ["offline", () => Object.assign(site, { failing: "offline" }), "offline"],
+      ["the website's trouble", () => Object.assign(site, { failing: "server_error" }), "failed"],
+    ] as const)(
+      "%s: why is on the page and said once; Try again keeps its place, is answered, and hands on",
+      async (_why, fail, name) => {
+        await openAt(url);
+        quiet();
+        fail();
+        await press(button);
+        await settle();
+        expect(said()).toEqual([words.looking, words[name]]);
+        expect(reason()).toHaveTextContent(new RegExp(`^${words[name].replace(/[().?]/g, ".")}`));
+        quiet();
+        await press("locate-again");
+        await settle();
+        expect([landedOn(), said()]).toEqual([undefined, [words.looking, words[name]]]);
+        quiet();
+        ask.mockResolvedValue({ status: "granted", canAskAgain: true });
+        find.mockResolvedValue({ coords: { latitude: 30.28597, longitude: -81.54194 } });
+        site.failing = null;
+        await press("locate-again");
+        await settle();
+        expect(reason()).toBeNull();
+        expect(landedOn()).toBe(button);
+        expect(said()).toEqual([words.looking, "2 parishes near you."]);
+      },
+    );
+
+    it("refused for good: Settings, which moves nothing here; allowed there, they are looked for", async () => {
+      const refused = { status: "denied", canAskAgain: false };
+      ask.mockResolvedValue(refused);
+      may.mockResolvedValue(refused);
+      const settings = jest.spyOn(Linking, "openSettings").mockResolvedValue(undefined);
+      settings.mockClear();
+      await openAt(url);
+      await press(button);
+      await settle();
+      quiet();
+      expect(screen.getByTestId("locate-again").props.accessibilityLabel).toBe("Open Settings");
+      await press("locate-again");
+      await settle();
+      expect(settings).toHaveBeenCalledTimes(1);
+      await comeBack();
+      await settle();
+      expect([landedOn(), said()]).toEqual([undefined, []]);
+      expect(reason()).toBeTruthy();
+      const allowed = { status: "granted", canAskAgain: true };
+      ask.mockResolvedValue(allowed);
+      may.mockResolvedValue(allowed);
+      await comeBack();
+      await settle();
+      expect(reason()).toBeNull();
+      expect(landedOn()).toBe(button);
+      expect(said()).toEqual([words.looking, "2 parishes near you."]);
+    });
+  });
+
+  it("looked for twice at once, the last one counts: what came of the first moves nobody", async () => {
+    site.failing = "offline";
+    await openAt("/parishes");
+    await press("use-my-location");
+    await settle();
+    quiet();
+    site.failing = null;
+    const answered = hold();
+    await press("locate-again");
+    await press("use-my-location");
+    await answered();
+    expect(screen.queryByTestId("near-problem")).toBeNull();
+    expect(landedOn()).toBeUndefined();
+    expect(said()).toEqual([words.looking, words.looking, "2 parishes near you."]);
+  });
+
+  it("Show the directory goes with the list: the screen reader is put on Use my location", async () => {
+    site.pages = 2;
+    await openAt("/parishes");
+    await press("use-my-location");
+    await settle();
+    quiet();
+    await press("show-directory");
+    await settle();
+    expect(screen.queryByTestId("show-directory")).toBeNull();
+    expect(landedOn()).toBe("use-my-location");
+    expect(said()).toEqual([counted(t, "parishes.directoryCount", 4)]);
+  });
+});
