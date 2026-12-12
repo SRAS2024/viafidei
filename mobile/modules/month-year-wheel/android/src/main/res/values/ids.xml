@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The years' own actions for a screen reader. -->
+  <item name="month_year_wheel_earlier" type="id" />
+  <item name="month_year_wheel_later" type="id" />
+</resources>

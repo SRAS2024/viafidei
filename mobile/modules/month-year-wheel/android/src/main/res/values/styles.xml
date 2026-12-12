@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- NumberPicker takes its colours from the theme it is made in; only from Android 10 on can the
+       text's colour also be set. These are the app's own: `ink`, `ruleControl` and `focusRing` of
+       src/theme/tokens.ts, which __tests__/month-year-wheel.test.tsx holds them to. -->
+  <style name="MonthYearWheelLight" parent="android:Theme.Material.Light">
+    <item name="android:textColorPrimary">#111111</item>
+    <item name="android:colorControlNormal">#8D8B88</item>
+    <item name="android:colorControlActivated">#1F3A8A</item>
+  </style>
+  <style name="MonthYearWheelDark" parent="android:Theme.Material">
+    <item name="android:textColorPrimary">#FBF8F1</item>
+    <item name="android:colorControlNormal">#868582</item>
+    <item name="android:colorControlActivated">#A9C1F2</item>
+  </style>
+</resources>

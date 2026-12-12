@@ -99,6 +99,15 @@ jest.mock("react-native-webview", () => {
   });
   return { __esModule: true, default: WebView, WebView };
 });
+/**
+ * The month and year wheel (1.4, modules/month-year-wheel): a plain view that keeps every prop. A
+ * test turns it with fireEvent(wheel, "pick", { nativeEvent: { month, year } }).
+ */
+jest.mock("./modules/month-year-wheel/src/NativeWheel", () => {
+  const React = require("react");
+  const { View } = require("react-native");
+  return { NativeWheel: (props) => React.createElement(View, props) };
+});
 /** The system photo picker: the person closes it unless a test says otherwise. */
 jest.mock("expo-image-picker", () => {
   const granted = { granted: true, status: "granted", canAskAgain: true, expires: "never" };
