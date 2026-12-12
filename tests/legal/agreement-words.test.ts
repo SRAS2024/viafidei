@@ -533,6 +533,8 @@ describe.each(SUPPORTED_LOCALES)("the Agreement in %s", (locale) => {
       expect(told.split(said).length - 1, String(said)).toBeGreaterThanOrEqual(2);
     }
     expect(told).toMatch(words.myParish);
+    // Apps before 1.4 do not do this, and stay on some devices.
+    expect(told).toContain("1.4");
   });
 
   // The apps 1.2 to 1.3.1 show these two boxes and take their words from the website's API.
