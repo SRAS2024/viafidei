@@ -529,6 +529,12 @@ describe("Complete (the session's button, and My Content's)", () => {
       ["rem-1", today],
       ["readings", "2026-12-05"],
     ]);
+    // Fifty prayers a day for all that time: every mark.
+    const many = Array.from({ length: COMPLETIONS_KEEP_DAYS * 50 }, (_, i) => {
+      const date = addDays(today, -(i % COMPLETIONS_KEEP_DAYS));
+      return { id: `rem-${i}`, date, at: `${date}T15:00:00.000Z` };
+    });
+    expect(cleanCompletions({ items: many }, today)).toHaveLength(many.length);
     expect(cleanCompletions(null)).toEqual([]);
     expect(cleanCompletions({ items: "x" })).toEqual([]);
     useCompletions.getState().complete("rem-1", today);

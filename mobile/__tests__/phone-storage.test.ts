@@ -10,6 +10,8 @@ import type AsyncStorage from "@react-native-async-storage/async-storage";
 import { AppState, type AppStateStatus } from "react-native";
 
 import type { JournalEntry } from "@/journal/model";
+import type * as Account from "@/store/account";
+import type * as Favorites from "@/store/favorites";
 import type * as Phone from "@/store/phone";
 import type * as Goals from "@/store/goals";
 import type * as Journals from "@/store/journals";
@@ -267,6 +269,45 @@ it("several megabytes survive a restart on a phone that reads no more than 2 MB 
   expect(phone.value(JOURNALS).state.entries).toEqual([entry("1", "short")]);
 });
 
+it("any number of favorites: the account's, one more from here, and all that wait to be sent", async () => {
+  const phone = new AndroidPhone();
+  const open = () => {
+    let stores: typeof Favorites & typeof Account;
+    jest.isolateModules(() => {
+      Object.assign(jest.requireMock("@react-native-async-storage/async-storage"), phone.api());
+      stores = {
+        ...jest.requireActual<typeof Favorites>("@/store/favorites"),
+        ...jest.requireActual<typeof Account>("@/store/account"),
+      };
+    });
+    return stores!;
+  };
+  const saint = (i: number) => ({
+    id: `s${i}`,
+    type: "saint" as const,
+    slug: `saint-${i}`,
+    title: `Saint ${i}`,
+    savedAt: "2026-12-01T00:00:00.000Z",
+  });
+  const ofTheAccount = Array.from({ length: 6000 }, (_, i) => saint(i));
+  const known = ofTheAccount.map((f) => `saint:${f.slug}`);
+  const { useFavorites, useAccount } = open();
+  await pass();
+  useAccount.setState({ user: { id: "u1", email: "emma@example.com" } as never });
+  useFavorites.getState().replaceAll(ofTheAccount, known, []);
+  useFavorites.getState().toggle(saint(6000));
+  for (const f of ofTheAccount.slice(0, 1200)) useFavorites.getState().remove(f.type, f.slug);
+  await pass();
+
+  const again = open().useFavorites;
+  await pass();
+  for (const { items, synced, pending } of [useFavorites.getState(), again.getState()]) {
+    expect(items.map((f) => f.id)).toEqual(["s6000", ...ofTheAccount.slice(1200).map((f) => f.id)]);
+    expect(synced).toEqual(known);
+    expect(pending).toHaveLength(1201);
+  }
+});
+
 it("stopped at any step of a change, the phone has what was there before or what came after", async () => {
   const before = new AndroidPhone();
   const first = launch(before);
@@ -323,6 +364,23 @@ it("a reading refused for a moment is tried again, and nothing is written over i
   const both = { e7: draft("typed yesterday"), new: draft("typed just now") };
   expect(app.useJournals.getState()).toMatchObject({ owner: "u1", fetched: true, drafts: both });
   expect(phone.value(JOURNALS).state.drafts).toEqual(both);
+});
+
+it("one value that cannot be read for a moment, while all else can, is not taken for lost", async () => {
+  const phone = new AndroidPhone();
+  const kept = {
+    version: 1,
+    state: { owner: "u1", entries: [entry("1", "God be with you")], fetched: true, drafts: {} },
+  };
+  phone.rows.set(JOURNALS, JSON.stringify(kept));
+  phone.unreadable.add(JOURNALS);
+  const app = launch(phone);
+  await pass(1000);
+  expect(app.useJournals.persist.hasHydrated()).toBe(false);
+  phone.unreadable.clear();
+  await pass(500);
+  expect(app.useJournals.getState()).toMatchObject(kept.state);
+  expect(phone.value(JOURNALS)).toEqual(kept);
 });
 
 it("a phone that does not answer holds no page up; when it does, nothing typed is lost", async () => {
