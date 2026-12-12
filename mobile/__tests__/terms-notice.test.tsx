@@ -12,7 +12,7 @@ import { Alert, AppState, type AlertButton, type AlertOptions } from "react-nati
 import {
   acceptAgreement,
   bootAccount,
-  clearAccountDataHere,
+  deleteAccount,
   refreshMe,
   resetBootForTests,
   resetRefreshMe,
@@ -76,6 +76,8 @@ const mockServer = {
   doc: null as AgreementDoc | null,
   standing: null as AgreementStanding | null,
   signedIn: true,
+  /** What the app does once the session has ended (src/api/session.ts). */
+  ended: (() => undefined) as () => void,
 };
 const mockApi = {
   agreementCheck: jest.fn(async (_locale: string, fresh = false): Promise<AgreementCheck> => {
@@ -88,13 +90,17 @@ const mockApi = {
   me: jest.fn(async () => ({ user: EMMA, agreement: mockServer.standing })),
   login: async () => ({ user: EMMA, agreement: mockServer.standing }),
   acceptAgreement: async () => ({ agreement: standingOf(NEW) }),
-  logout: async () => undefined,
+  // Both end the session themselves before they answer (src/api/account.ts).
+  logout: async () => mockServer.ended(),
+  deleteAccount: async () => mockServer.ended(),
 };
 jest.mock("@/api", () => ({
   getAccountApi: () => mockApi,
   getApiClient: () => ({}),
   getSession: () => ({ signedIn: async () => mockServer.signedIn }),
-  setOnSignedOut: () => undefined,
+  setOnSignedOut: (then: () => void) => {
+    mockServer.ended = then;
+  },
 }));
 jest.mock("@/sync/account", () => ({
   adoptPhoneSettings: jest.fn(),
@@ -147,6 +153,7 @@ beforeEach(async () => {
     doc: docOf(NEW),
     standing: standingOf(OLD),
     signedIn: true,
+    ended: () => undefined,
   });
   mockApi.agreementCheck.mockClear();
   mockApi.me.mockClear();
@@ -495,14 +502,16 @@ describe("where the app learns it", () => {
   });
 
   it("signing out keeps what the account was told; deleting it leaves nothing of it here", async () => {
+    await bootAccount();
     await act(async () => {
       useTerms.getState().tell("u2", NEW);
       useTerms.getState().tell("u1", NEW);
       await signOut();
     });
     expect(useTerms.getState().told.map((x) => x.userId)).toEqual(["u1", "u2"]);
-    await act(async () => useAccount.setState({ user: EMMA }));
-    await act(async () => clearAccountDataHere());
+    await act(async () => void (await signIn(EMMA.email, "a-password")));
+    await act(async () => deleteAccount("a-password"));
+    expect(useAccount.getState()).toMatchObject({ user: null, previous: null });
     expect(useTerms.getState().told.map((x) => x.userId)).toEqual(["u2"]);
   });
 });

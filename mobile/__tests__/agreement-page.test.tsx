@@ -186,10 +186,13 @@ const controls = () => {
   return found;
 };
 
-/** The server's word about this member: what they agreed to, and when. */
-const standing = (accepted: string | null, required = true) =>
+/**
+ * The server's word about this member (docs/api-v1.md §7.5). `accepted` is the newest version
+ * they agreed to that still counts: none, once a version asks everybody again.
+ */
+const standing = (accepted: string | null) =>
   useTerms.getState().learn(EMMA.id, {
-    required,
+    required: true,
     version: DOC.version,
     accepted: accepted ? { version: accepted, at: "2026-12-04T12:00:00.000Z" } : null,
   });
@@ -219,7 +222,7 @@ beforeEach(async () => {
   resetGate();
   useAccount.setState({ user: EMMA, agreementRequired: true, previous: null });
   useTerms.setState({ standing: null, told: [] });
-  standing("2026-12-04");
+  standing(null);
   said = jest
     .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
     .mockImplementation(() => undefined);
@@ -237,22 +240,38 @@ afterEach(() => {
 
 describe("what the page says first", () => {
   const doc = (over: Partial<AgreementDoc> = {}) => ({ ...DOC, ...over });
-  const V = DOC.version;
+  const small = doc({ material: false, changeSummary: "A comma." });
+  const EARLIER = { accepted: "2026-12-04" };
+  const NONE = { accepted: null };
   it.each([
-    ["an earlier version agreed to", doc(), { accepted: "2026-12-04" }, true, DOC.changeSummary],
-    ["none agreed to yet", doc(), { accepted: null }, false, null],
-    ["this one agreed to on the website", doc(), { accepted: V }, false, null],
+    ["everybody is asked again: no earlier agreement counts", doc(), NONE, true, DOC.changeSummary],
+    ["this one agreed to on the website", doc(), { accepted: DOC.version }, false, null],
+    [
+      "the last word about the member is older than this one",
+      doc(),
+      EARLIER,
+      true,
+      DOC.changeSummary,
+    ],
     ["the server has not said", doc(), null, true, DOC.changeSummary],
     [
-      "a small version after the one that must be agreed to",
-      doc({ material: false, changeSummary: "A comma." }),
-      { accepted: "2026-12-04" },
+      "the first text of all: nothing to compare it with",
+      doc({ changeSummary: null }),
+      NONE,
+      false,
+      null,
+    ],
+    ["an empty summary", doc({ changeSummary: "  " }), NONE, false, null],
+    ["a small one after an agreement that counts", small, EARLIER, true, "A comma."],
+    ["a small one after one that asks everybody: not the whole change", small, NONE, false, null],
+    ["a small one, the server has not said", small, null, false, null],
+    [
+      "a small one without a summary",
+      doc({ changeSummary: null, material: false }),
+      EARLIER,
       true,
       null,
     ],
-    ["a small version, the server has not said", doc({ material: false }), null, false, null],
-    ["no summary", doc({ changeSummary: null }), { accepted: "2026-12-04" }, true, null],
-    ["an empty summary", doc({ changeSummary: "  " }), null, false, null],
   ])("%s", (_name, d, member, updated, changes) => {
     expect(whatIsAsked(d, member)).toEqual({ updated, changes });
   });
@@ -307,8 +326,8 @@ describe("one page", () => {
     expect(stateOf("check-agreement").checked).toBe(true);
   });
 
-  it("a member who never agreed to any is asked plainly: nothing is called a change", async () => {
-    standing(null);
+  it("agreed to on the website already, this app asks once too: plainly, and nothing is called a change", async () => {
+    standing(DOC.version);
     await open();
     expect(headers()).toEqual([TITLE.plain]);
     expect(screen.getByTestId("agreement-ask")).toHaveTextContent(
@@ -321,7 +340,7 @@ describe("one page", () => {
     useTerms.getState().learn("someone-else", {
       required: true,
       version: DOC.version,
-      accepted: null,
+      accepted: { version: DOC.version, at: "2026-12-12T09:00:00.000Z" },
     });
     await open();
     expect(headers()).toEqual([TITLE.updated, "What changed"]);

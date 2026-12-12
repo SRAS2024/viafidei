@@ -19,20 +19,23 @@ import { useTerms, type TermsStanding } from "@/store/terms";
 import { space } from "@/theme/tokens";
 
 /**
- * Pure and tested: what the page says first. `updated`: the member agreed to an earlier version
- * (when the server has not said, a version that came with a summary of what it changed speaks
- * for itself). `changes`: that summary, when it tells what the member is asked to agree to; a
- * later small version's does not.
+ * Pure and tested: what the page says first. A version that asks everybody again leaves no
+ * earlier agreement that counts (`accepted` is null then, for a member who agreed to the one
+ * before it and for one who never agreed): its own summary says what changed, as on the website.
+ * While an earlier one still counts, only small versions came after it, and the last one's line
+ * is what changed. Agreed to this very version on the website or another kind of device, nothing
+ * has changed since. A small version's line is never given as the whole change to a member whose
+ * agreement no longer counts.
  */
 export function whatIsAsked(
   doc: Pick<AgreementDoc, "version" | "material" | "changeSummary">,
   standing: Pick<TermsStanding, "accepted"> | null,
 ): { updated: boolean; changes: string | null } {
-  const summary = (doc.material && doc.changeSummary?.trim()) || null;
-  const updated = standing
-    ? standing.accepted !== null && standing.accepted !== doc.version
-    : summary !== null;
-  return { updated, changes: updated ? summary : null };
+  const accepted = standing?.accepted ?? null;
+  if (accepted === doc.version) return { updated: false, changes: null };
+  const tells = accepted !== null || doc.material;
+  const changes = (tells && doc.changeSummary?.trim()) || null;
+  return { updated: accepted !== null || changes !== null, changes };
 }
 
 /** Why the acceptance could not be saved, in the member's words. */

@@ -44,10 +44,13 @@ export type AgreementCheck = {
 /** A copy of the Agreement saved on this device, and the language it was asked in. */
 export type SavedAgreement = { doc: AgreementDoc; locale: Locale };
 
+/** Where a member stands with the Agreement (docs/api-v1.md §7.5). */
 export type AgreementStanding = {
   required: boolean;
+  /** The version in force now. */
   version: string;
   sha256: string;
+  /** The newest acceptance that still counts: none once a new version asks everybody again. */
   accepted: { version: string; at: string } | null;
   acceptedOnThisPlatform?: boolean;
   url?: string;

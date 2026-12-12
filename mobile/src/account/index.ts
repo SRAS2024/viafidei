@@ -258,7 +258,10 @@ export async function signOut(): Promise<void> {
  * is sent anywhere.
  */
 export async function clearAccountDataHere(): Promise<void> {
-  const gone = useAccount.getState().user?.id;
+  // The deletion has ended the session, and the phone has forgotten who was signed in: whose
+  // data this is stands in `previous` by now.
+  const { user, previous } = useAccount.getState();
+  const gone = user?.id ?? previous?.id;
   if (gone) useTerms.getState().forget(gone);
   forgetAccountHere();
   // Nothing of the deleted account is left to keep apart from the next one.

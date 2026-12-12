@@ -6,8 +6,8 @@ import type { AgreementStanding } from "@/api/account";
 
 /**
  * A member and the Terms & Conditions, as the server last said: the version in force now, the
- * one they agreed to (null: none yet), and whether they must agree again. In memory only: each
- * launch and each sign-in asks.
+ * newest one they agreed to that still counts (null: none does, so they must agree), and whether
+ * they must agree in this app. In memory only: each launch and each sign-in asks.
  */
 export type TermsStanding = {
   userId: string;

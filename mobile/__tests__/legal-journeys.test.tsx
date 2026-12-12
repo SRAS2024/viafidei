@@ -188,12 +188,13 @@ describe("inside the app", () => {
     signedInForTests(EMMA);
     const r = await renderRouter(APP, { initialUrl: "/profile" });
     await screen.findByTestId("profile-name");
-    // The server asks for it while the app is open: the page comes by itself, once.
+    // The server asks for it while the app is open: the page comes by itself, once. The earlier
+    // agreement counts no more, so the server names none (docs/api-v1.md §7.5).
     await act(async () => {
       useTerms.getState().learn(EMMA.id, {
         required: true,
         version: mockDoc.version,
-        accepted: { version: "2026-12-04", at: "2026-12-04T12:00:00.000Z" },
+        accepted: null,
       });
       useAccount.setState({ agreementRequired: true });
     });
