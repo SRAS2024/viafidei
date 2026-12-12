@@ -1,21 +1,17 @@
 /**
- * Journals in the app API (docs/api-v1.md §7.8): the entry as an app reads it, its fields
- * as the website's own journal limits and cleaning take them, and the body reader for the
- * routes (an entry within its limits is far larger than the 16 KB the other routes read).
+ * Journals in the app API (docs/api-v1.md §7.8): the entry as an app reads it, what an app
+ * sends, and the body reader for the routes (an entry within its limits is far larger than
+ * the 16 KB the other routes read).
  */
 import { z } from "zod";
 
+import { JOURNAL_JSON_LIMIT_BYTES } from "@/app/profile/journal/limits";
+import { calendarDate } from "@/lib/data/calendar-date";
 import { clientId } from "@/lib/data/goal-fields";
 import { journalDateOf } from "@/lib/data/journal-date";
-import {
-  JOURNAL_BODY_MAX,
-  JOURNAL_JSON_LIMIT_BYTES,
-  JOURNAL_TITLE_MAX,
-  storableJournalText,
-} from "@/app/profile/journal/limits";
+import { journalText, journalTitle } from "@/lib/data/journal-fields";
 
 import { parseWith, V1Error, type V1Context } from "./http";
-import { calendarDate } from "./today";
 
 export interface JournalRow {
   id: string;
@@ -42,37 +38,22 @@ export function presentJournalEntry(row: JournalRow) {
   };
 }
 
-/** Text as the website keeps it (CRLF to LF, no NUL, well-formed), then the title trimmed. */
-const title = z.preprocess(
-  (value) => {
-    const clean = storableJournalText(value);
-    return typeof clean === "string" ? clean.trim() : clean;
-  },
-  z
-    .string({ message: "Expected text." })
-    .min(1, "A title is required.")
-    .max(JOURNAL_TITLE_MAX, `At most ${JOURNAL_TITLE_MAX} characters.`),
-);
-
-const body = z.preprocess(
-  storableJournalText,
-  z
-    .string({ message: "Expected text." })
-    .max(JOURNAL_BODY_MAX, `At most ${JOURNAL_BODY_MAX} characters.`),
-);
-
 /** `date` is optional so that an entry with none is shown by the day it was created. */
 export const JOURNAL_CREATE = z.object({
   id: clientId.optional(),
-  title,
-  body: body.optional().default(""),
+  title: journalTitle,
+  body: journalText.optional().default(""),
   date: calendarDate.optional(),
   /** One of the member's own goals, to keep the entry with it. */
   goalId: z.string({ message: "Expected a goal's id." }).min(1, "Expected a goal's id.").nullish(),
 });
 
 export const JOURNAL_PATCH = z
-  .object({ title: title.optional(), body: body.optional(), date: calendarDate.optional() })
+  .object({
+    title: journalTitle.optional(),
+    body: journalText.optional(),
+    date: calendarDate.optional(),
+  })
   .refine((v) => v.title !== undefined || v.body !== undefined || v.date !== undefined, {
     message: "Send at least one of title, body and date.",
   });

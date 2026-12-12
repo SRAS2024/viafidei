@@ -2,7 +2,9 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useLocalTimeZone } from "@/components/ui/useLocalToday";
+import { isLoggedOut, LoggedOut } from "@/components/profile/logged-out";
+import { localIsoDate } from "@/components/ui/useLocalToday";
+import { visibleText } from "@/lib/content-shared/plain-text";
 import { dayInWords } from "@/lib/i18n/months";
 import {
   JournalDraftNotice,
@@ -24,33 +26,37 @@ export type GoalJournalEntry = {
   title: string;
   body: string;
   createdAt: string;
-  /** The date given to it in an app; an entry written here has none. */
+  /** The day it is of, as its writer had it; null for an older entry written on the website. */
   entryDate?: string | null;
 };
 
-/** An entry's day: the date it was given, else the one it was written on, where the reader is. */
+/**
+ * An entry's day, as the journal's own page and the apps show it (journal-date.ts): the date
+ * it has, else the day it was made in UTC. A calendar date, so no time zone may move it.
+ */
 export function entryDay(
   entry: Pick<GoalJournalEntry, "createdAt" | "entryDate">,
   locale: string,
-  timeZone: string,
   style: "long" | "medium",
 ): string {
-  return entry.entryDate
-    ? dayInWords(new Date(entry.entryDate), locale, { style, timeZone: "UTC" })
-    : dayInWords(new Date(entry.createdAt), locale, { style, timeZone });
+  return dayInWords(new Date(entry.entryDate ?? entry.createdAt), locale, {
+    style,
+    timeZone: "UTC",
+  });
 }
 
 /** As many entries as one request is answered with. */
 const ENTRIES_AT_ONCE = 200;
 
-/** Every entry of the goal, newest first. */
-async function readEntries(goalId: string): Promise<GoalJournalEntry[]> {
+/** Every entry of the goal, newest first, unless the reader is logged in here no more. */
+async function readEntries(goalId: string): Promise<GoalJournalEntry[] | "logged_out"> {
   // By id: one written between two requests moves the last of the first into the second.
   const entries = new Map<string, GoalJournalEntry>();
   for (let skip = 0; ; skip += ENTRIES_AT_ONCE) {
     const res = await fetch(
       `/api/journal?goalId=${encodeURIComponent(goalId)}&sort=newest&take=${ENTRIES_AT_ONCE}&skip=${skip}`,
     );
+    if (isLoggedOut(res)) return "logged_out";
     if (!res.ok) throw new Error(`journal answered ${res.status}`);
     const more = ((await res.json()) as { entries: GoalJournalEntry[] }).entries;
     for (const entry of more) entries.set(entry.id, entry);
@@ -87,7 +93,8 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
   const [reading, setReading] = useState(0);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  /** Why the entries already written are not here. */
+  const [unread, setUnread] = useState<"failed" | "logged_out" | null>(null);
   const [failure, setFailure] = useState<JournalSaveFailure | null>(null);
   const problems = useJournalFieldProblems(labels);
   const [restored, setRestored] = useState(false);
@@ -97,7 +104,6 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const attempt = useAttemptId();
   const router = useRouter();
-  const timeZone = useLocalTimeZone();
   const uid = useId();
   const draftKey = goalDraftKey(goalId);
 
@@ -106,23 +112,23 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
   useEffect(() => {
     if (!open || loaded) return;
     let cancelled = false;
-    setError(null);
+    setUnread(null);
     (async () => {
       try {
         const all = await readEntries(goalId);
-        if (!cancelled) {
-          setEntries(all);
-          setLoaded(true);
-        }
+        if (cancelled) return;
+        if (all === "logged_out") return setUnread("logged_out");
+        setEntries(all);
+        setLoaded(true);
       } catch {
         // Opening the panel again asks again.
-        if (!cancelled) setError(labels.loadFailed);
+        if (!cancelled) setUnread("failed");
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [goalId, open, loaded, reading, labels.loadFailed]);
+  }, [goalId, open, loaded, reading]);
 
   // Words left unsaved when the reader went elsewhere are waiting when they come back. The
   // goal's card opens the panel for them.
@@ -137,13 +143,13 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
   // What is checked is what gets sent, and that is trimmed. Once a field has been found too
   // long, its message goes as soon as its reason does.
   const { recheck } = problems;
-  useEffect(() => recheck(title.trim(), body.trim()), [title, body, recheck]);
+  useEffect(() => recheck(visibleText(title), visibleText(body)), [title, body, recheck]);
 
   async function submit() {
-    const t = title.trim();
-    const b = body.trim();
+    const t = visibleText(title);
+    const b = visibleText(body);
     if (!t || !b || pending) return;
-    setError(null);
+    setUnread(null);
     setFailure(null);
     const tooLong = problems.check(t, b);
     if (tooLong) {
@@ -155,6 +161,7 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
       id: attempt.idFor(JSON.stringify([t, b])),
       title: t,
       body: b,
+      date: localIsoDate(),
       goalId,
     });
     setPending(false);
@@ -244,9 +251,13 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
           />
           {problems.body.problem}
         </div>
-        {error ? (
+        {unread ? (
           <p role="alert" className="vf-notice vf-notice-error">
-            {error}
+            {unread === "logged_out" ? (
+              <LoggedOut labels={labels.loggedOut} next="/profile/goals" />
+            ) : (
+              labels.loadFailed
+            )}
           </p>
         ) : null}
         <JournalSaveAlert failure={failure} labels={labels} logInNext="/profile/goals" />
@@ -254,7 +265,7 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
           <button
             type="submit"
             className="vf-btn vf-btn-sm vf-btn-primary"
-            disabled={!title.trim() || !body.trim()}
+            disabled={!visibleText(title) || !visibleText(body)}
             aria-disabled={pending}
             aria-busy={pending}
           >
@@ -268,7 +279,7 @@ export function GoalJournalPanel({ goalId, initialEntries, open, labels }: Props
           {entries.map((entry) => (
             <li key={entry.id} className="py-3">
               <h3 className="vf-row-title">{entry.title}</h3>
-              <p className="vf-entry-meta">{entryDay(entry, labels.locale, timeZone, "medium")}</p>
+              <p className="vf-entry-meta">{entryDay(entry, labels.locale, "medium")}</p>
               <p className="vf-panel-text whitespace-pre-wrap">{entry.body}</p>
             </li>
           ))}

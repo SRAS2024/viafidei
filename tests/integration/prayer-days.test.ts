@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET, PATCH } from "@/app/api/v1/me/prayer-days/route";
 import { createAppSession } from "@/lib/auth/app-session";
 import { prisma } from "@/lib/db/client";
+import { AccountGoneError } from "@/lib/db/member";
 import { changePrayerDays, listPrayerDays, pruneEndedPrayerStreaks } from "@/lib/data/prayer-days";
 import { runRetentionSweep } from "@/lib/data/retention";
 import { prepareAgreementAcceptance, recordAgreementAcceptance } from "@/lib/legal/acceptance";
@@ -129,15 +130,14 @@ describe("changing the days", () => {
         changePrayerDays(id, { clear: false, remove: [], add: [a] }),
         changePrayerDays(id, { clear: false, remove: [], add: [b] }),
       ]);
-      const both = (days: string[] | null) =>
-        days !== null && days.includes(iso(a)) && days.includes(iso(b));
+      const both = (days: string[]) => days.includes(iso(a)) && days.includes(iso(b));
       expect(answers.some(both)).toBe(true);
       expect(both(await listPrayerDays(id))).toBe(true);
     }
     expect(await stored(id)).toHaveLength(20);
   });
 
-  it("crosses the account's deletion without an error, and leaves nothing behind", async () => {
+  it("crosses the account's deletion: saved in time or refused, and nothing is left behind", async () => {
     for (let i = 0; i < 15; i += 1) {
       const id = await member();
       await changePrayerDays(id, { clear: false, remove: [], add: [day("2026-12-10")] });
@@ -146,12 +146,15 @@ describe("changing the days", () => {
           clear: false,
           remove: [day("2026-12-10")],
           add: [day("2026-12-11")],
-        }),
+        }).catch((error: unknown) => error),
         prisma.user.delete({ where: { id } }),
       ]);
-      expect(answer === null || answer.includes("2026-12-11")).toBe(true);
+      // Saved in time (and gone with the account since), or told that there is no account.
+      if (!(answer instanceof AccountGoneError)) expect(answer).toEqual(["2026-12-11"]);
       expect(await stored(id)).toEqual([]);
-      expect(await changePrayerDays(id, { clear: true, remove: [], add: [] })).toBeNull();
+      await expect(
+        changePrayerDays(id, { clear: true, remove: [], add: [] }),
+      ).rejects.toBeInstanceOf(AccountGoneError);
     }
   });
 

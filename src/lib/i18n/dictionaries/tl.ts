@@ -206,7 +206,7 @@ export const tl: Dict = {
   "admin.signOut": "Mag-log out",
   "admin.welcomeLine": "Naka-log in ka bilang administrador.",
   "auth.error.retry":
-    "Hindi nagawa ang iyong account. Pakisulat muli ang iyong password sa dalawang field ng password, saka piliin ang “{button}”.",
+    "Hindi nagawa ang iyong account. Isulat muli ang iyong password sa dalawang field ng password at ang buwan at taon ng iyong kapanganakan, sumang-ayon sa Mga Tuntunin at Kundisyon, saka piliin ang “{button}”.",
   "auth.error.dailyLimit":
     "Wala nang account na maaaring gawin ngayong araw. Pakisubukang muli bukas.",
   "auth.leaveEmpty": "Iwanang blangko ang field na ito.",

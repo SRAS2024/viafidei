@@ -87,7 +87,11 @@ describe("listPublishedPage", () => {
     findMany.mockResolvedValue([]);
     await listPublishedPage("SAINT", { order: "chronological" });
     const args = findMany.mock.calls[0][0] as { orderBy: unknown[] };
-    expect(args.orderBy).toEqual([{ sortYear: { sort: "asc", nulls: "last" } }, { title: "asc" }]);
+    expect(args.orderBy).toEqual([
+      { sortYear: { sort: "asc", nulls: "last" } },
+      { title: "asc" },
+      { id: "asc" },
+    ]);
   });
 
   it("orders by the indexed feast columns for the feast order", async () => {
@@ -95,8 +99,22 @@ describe("listPublishedPage", () => {
     findMany.mockResolvedValue([]);
     await listPublishedPage("SAINT", { order: "feast" });
     const args = findMany.mock.calls[0][0] as { orderBy: Array<Record<string, unknown>> };
-    expect(Object.keys(args.orderBy[0])).toEqual(["feastMonth"]);
-    expect(Object.keys(args.orderBy[1])).toEqual(["feastDayOfMonth"]);
+    expect(args.orderBy.flatMap((by) => Object.keys(by))).toEqual([
+      "feastMonth",
+      "feastDayOfMonth",
+      "title",
+      "id",
+    ]);
+  });
+
+  it("settles entries of one name by their id, so no page repeats one and drops another", async () => {
+    count.mockResolvedValue(0);
+    findMany.mockResolvedValue([]);
+    await listPublishedPage("PRAYER", { page: 2 });
+    expect((findMany.mock.calls[0][0] as { orderBy: unknown }).orderBy).toEqual([
+      { title: "asc" },
+      { id: "asc" },
+    ]);
   });
 
   it("filters on the indexed subtype column, one value or several", async () => {

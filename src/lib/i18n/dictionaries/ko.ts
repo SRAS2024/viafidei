@@ -194,7 +194,7 @@ export const ko: Dict = {
   "admin.signOut": "로그아웃",
   "admin.welcomeLine": "관리자로 로그인되었습니다.",
   "auth.error.retry":
-    "계정이 만들어지지 않았습니다. 두 비밀번호 칸에 비밀번호를 다시 입력한 후 ‘{button}’ 버튼을 선택하세요.",
+    "계정이 만들어지지 않았습니다. 두 비밀번호 칸의 비밀번호와 출생 연월을 다시 입력하고 약관에 동의한 후 ‘{button}’ 버튼을 선택하세요.",
   "auth.error.dailyLimit": "오늘은 더 이상 계정을 만들 수 없습니다. 내일 다시 시도하세요.",
   "auth.leaveEmpty": "이 칸은 비워 두세요.",
   "auth.register.needsScript":

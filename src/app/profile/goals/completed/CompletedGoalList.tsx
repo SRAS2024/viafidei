@@ -95,7 +95,7 @@ function CompletedGoal({
               <li key={entry.id} className="py-3 last:pb-0">
                 <h3 className="vf-row-title">{entry.title}</h3>
                 <p className="vf-entry-meta" suppressHydrationWarning>
-                  {entryDay(entry, labels.locale, timeZone, "long")}
+                  {entryDay(entry, labels.locale, "long")}
                 </p>
                 <p className="vf-panel-text whitespace-pre-wrap">{entry.body}</p>
               </li>

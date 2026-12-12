@@ -15,6 +15,7 @@ import { ContentCard } from "@/components/ui/ContentCard";
 import { FilterChips } from "@/components/ui/FilterChips";
 import { ListControls } from "@/components/ui/ListSearch";
 import { PaginatedGrid } from "@/components/ui/PaginatedGrid";
+import { isLoggedOut, LoggedOut } from "@/components/profile/logged-out";
 import { noteSaved } from "@/components/profile/saved-here";
 import { fill } from "@/lib/i18n/fill";
 import { pluralCategory } from "@/lib/i18n/plural";
@@ -58,6 +59,9 @@ const DEFAULT_LABELS = {
   removeTitle: "Remove saved item",
   removeBody: "Remove “{name}” from your saved items?",
   removeFailed: "Could not remove that favorite. Please try again.",
+  signedOut:
+    "You have been logged out, so nothing was changed. Log in again in a new tab, then come back and try again.",
+  logInNewTab: "Log in (opens in a new tab)",
   /** "{count} favorites", in each plural form the reader's language has. */
   counts: { one: "{count} favorite", other: "{count} favorites" } as Record<string, string>,
   locale: "en",
@@ -131,7 +135,7 @@ export function FavoritesBrowser({
   }
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<FavoriteItem | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<"failed" | "logged_out" | null>(null);
   const [, startTransition] = useTransition();
   const frameRef = useRef<HTMLDivElement>(null);
   // Which card to land on once a removed one has gone from the page.
@@ -169,7 +173,7 @@ export function FavoritesBrowser({
 
   function remove(item: FavoriteItem) {
     setConfirming(null);
-    setFailed(false);
+    setFailed(null);
     setPendingId(item.id);
     const index = visible.findIndex((i) => i.id === item.id);
     startTransition(async () => {
@@ -184,10 +188,10 @@ export function FavoritesBrowser({
           noteSaved(item.kind, item.slug, false);
           refresh();
         } else {
-          setFailed(true);
+          setFailed(isLoggedOut(res) ? "logged_out" : "failed");
         }
       } catch {
-        setFailed(true);
+        setFailed("failed");
       } finally {
         setPendingId(null);
       }
@@ -221,7 +225,7 @@ export function FavoritesBrowser({
 
       {failed ? (
         <p role="alert" className="vf-notice vf-notice-error vf-column mb-4">
-          {labels.removeFailed}
+          {failed === "logged_out" ? <LoggedOut labels={labels} /> : labels.removeFailed}
         </p>
       ) : null}
 

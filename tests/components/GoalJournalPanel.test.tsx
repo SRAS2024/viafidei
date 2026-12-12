@@ -19,6 +19,7 @@ import { GoalManager } from "@/app/profile/goals/GoalManager";
 import { goalJournalLabels, goalLabels } from "@/app/profile/goals/labels";
 import { forgetJournalDraft } from "@/app/profile/journal/journal-save";
 import { JOURNAL_BODY_MAX, JOURNAL_TITLE_MAX } from "@/app/profile/journal/limits";
+import { localIsoDate } from "@/components/ui/useLocalToday";
 import { CLIENT_ID } from "@/lib/content-shared/client-id";
 import { createTranslator } from "@/lib/i18n/translator";
 
@@ -113,7 +114,14 @@ describe("GoalJournalPanel", () => {
     await save(user);
     await screen.findByRole("heading", { name: "A title" });
     expect(sent()).toEqual([
-      { id: expect.stringMatching(CLIENT_ID), title: "A title", body: "Some words.", goalId: "g1" },
+      {
+        id: expect.stringMatching(CLIENT_ID),
+        title: "A title",
+        body: "Some words.",
+        goalId: "g1",
+        // The day it is where the reader is (tests/components/JournalEditor.test.tsx).
+        date: localIsoDate(),
+      },
     ]);
     expect(fetchMock.mock.calls[0]).toMatchObject(["/api/journal", { method: "POST" }]);
   });

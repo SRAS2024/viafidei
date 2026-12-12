@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { visibleText } from "@/lib/content-shared/plain-text";
 import { stillAt } from "../still-at";
 import {
   JournalDraftNotice,
@@ -194,7 +195,8 @@ export function JournalEditButton({ entryId, initialTitle, initialBody, labels }
           <button
             type="submit"
             className="vf-btn vf-btn-primary"
-            disabled={!title.trim() || !body.trim()}
+            // An entry may be its title alone, as the apps keep it, and stay so.
+            disabled={!visibleText(title)}
             aria-disabled={saving}
             aria-busy={saving}
           >

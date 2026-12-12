@@ -186,7 +186,8 @@ export const zh: Dict = {
   "admin.dashboard.title": "管理面板",
   "admin.signOut": "退出管理",
   "admin.welcomeLine": "您已以管理员身份登录。",
-  "auth.error.retry": "您的账户尚未创建。请在两个密码栏中重新输入密码，然后选择“{button}”。",
+  "auth.error.retry":
+    "您的账户尚未创建。请在两个密码栏中重新输入密码，重新填写出生年月，同意条款和条件，然后选择“{button}”。",
   "auth.error.dailyLimit": "今天无法再创建更多账户。请明天再试。",
   "auth.leaveEmpty": "请将此栏留空。",
   "auth.register.needsScript":

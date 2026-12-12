@@ -36,9 +36,9 @@ const ENTRY = {
   createdAt: new Date("2026-11-07T12:00:00Z"),
 };
 
-async function download(): Promise<Response> {
-  const req = new Request("http://localhost/api/journal/entry-123456/download");
-  return GET(req as unknown as NextRequest, { params: Promise.resolve({ id: "entry-123456" }) });
+async function download(id = "entry-123456"): Promise<Response> {
+  const req = new Request(`http://localhost/api/journal/${encodeURIComponent(id)}/download`);
+  return GET(req as unknown as NextRequest, { params: Promise.resolve({ id }) });
 }
 
 beforeEach(() => {
@@ -103,6 +103,25 @@ describe("the print page", () => {
   it("serves only the reader's own entries", async () => {
     findUniqueMock.mockResolvedValue({ ...ENTRY, userId: "someone-else" });
     expect((await download()).status).toBe(404);
+  });
+
+  // It was the one English word "Not found", in a tab of its own, in every language.
+  it("says in the reader's language that an entry is gone, with a way back", async () => {
+    findUniqueMock.mockResolvedValue(null);
+    const res = await download();
+    expect(res.status).toBe(404);
+    expect(res.headers.get("cache-control")).toContain("no-store");
+    const html = await res.text();
+    expect(html).toContain('<html lang="es">');
+    expect(html).toContain("<title>Página no encontrada</title>");
+    expect(html).toContain('<a href="/profile/journal">Diario</a>');
+  });
+
+  it("finds nothing for an id the database would refuse to look up", async () => {
+    findUniqueMock.mockRejectedValue(new Error("invalid byte sequence: 0x00"));
+    for (const id of ["\0", "a\0b", "a b", "x".repeat(101)]) {
+      expect((await download(id)).status).toBe(404);
+    }
   });
 
   it("is dated by the entry's own date, as the journal list shows it", async () => {

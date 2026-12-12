@@ -3,10 +3,13 @@ import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { jsonError, jsonOk } from "@/lib/http";
 import { goalRefused } from "@/lib/http/goal-routes";
+import { memberRoute } from "@/lib/http/member-route";
 import { completeGoal } from "@/lib/data/goals";
 import { agreementWriteRefusal } from "@/lib/legal/web-gate";
 
-export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+type Params = { params: Promise<{ id: string }> };
+
+export const POST = memberRoute(async (req: NextRequest, { params }: Params) => {
   const { id } = await params;
   const user = await requireUser();
   if (!user) return jsonError("unauthorized");
@@ -21,4 +24,4 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const result = await completeGoal(user.id, id);
   if (!result.ok) return goalRefused(result.reason);
   return jsonOk({ goal: result.goal, milestone: result.milestone });
-}
+});

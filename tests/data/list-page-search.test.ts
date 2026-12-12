@@ -122,7 +122,7 @@ describe("listPublishedPage with a search", () => {
     // the list's own (chronological) order; one page.
     const list = textOf(listSql!);
     expect(list).toMatch(
-      /ORDER BY CASE WHEN "tier" = 0 THEN 0 ELSE 1 END, "named" ASC NULLS LAST,\s+"whole" ASC, "namedStart" ASC NULLS LAST,\s+"tier" ASC, CASE WHEN "tier" <= 2 THEN length\("title"\) ELSE 0 END ASC, "starts" ASC, "rank" DESC,\s+"sortYear" ASC NULLS LAST, "title" ASC/,
+      /ORDER BY CASE WHEN "tier" = 0 THEN 0 ELSE 1 END, "named" ASC NULLS LAST,\s+"whole" ASC, "namedStart" ASC NULLS LAST,\s+"tier" ASC, CASE WHEN "tier" <= 2 THEN length\("title"\) ELSE 0 END ASC, "starts" ASC, "rank" DESC,\s+"sortYear" ASC NULLS LAST, "title" ASC, "id" ASC/,
     );
     expect(list).toContain("LIMIT");
     expect(listSql!.values).toContain(30); // offset of page 2
@@ -193,7 +193,7 @@ describe("listPublishedPage with a search", () => {
       { title: { contains: "litany", mode: "insensitive" } },
       { subtitle: { contains: "litany", mode: "insensitive" } },
     ]);
-    expect(args.orderBy).toEqual([{ title: "asc" }]);
+    expect(args.orderBy).toEqual([{ title: "asc" }, { id: "asc" }]);
     expect(page.total).toBe(3);
   });
 

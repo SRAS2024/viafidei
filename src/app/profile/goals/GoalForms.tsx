@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
+import { visibleText } from "@/lib/content-shared/plain-text";
 import { fill } from "@/lib/i18n/fill";
 import {
   ChangeAlert,
@@ -36,8 +37,8 @@ const EMPTY: Fields = { title: "", description: "", due: "" };
 
 /** The same, as the API takes it. A due date is a calendar day, kept as midnight UTC. */
 const asSent = ({ title, description, due }: Fields) => ({
-  title: title.trim(),
-  description: description.trim() || null,
+  title: visibleText(title),
+  description: visibleText(description) || null,
   dueDate: due ? `${due}T00:00:00.000Z` : null,
 });
 
@@ -202,7 +203,7 @@ export function CreateGoalForm({
     // Answered for good, or (a conflict) the id is someone else's: the next try has its own.
     if (!sent.failure || sent.failure === "conflict") attempt.done();
     if (sent.failure) {
-      setProblem({ failure: sent.failure, message: labels.createFailed });
+      setProblem({ failure: sent.failure, message: labels.createFailed, typed: true });
       return;
     }
     // What has been typed since is for another goal, and stays.
@@ -228,7 +229,7 @@ export function CreateGoalForm({
         <button
           type="submit"
           className="vf-btn vf-btn-primary"
-          disabled={!fields.title.trim()}
+          disabled={!visibleText(fields.title)}
           aria-disabled={busy}
           aria-busy={busy}
         >
@@ -240,7 +241,7 @@ export function CreateGoalForm({
           type="button"
           className="vf-btn vf-btn-ghost"
           onClick={() => void create(true)}
-          disabled={!fields.title.trim()}
+          disabled={!visibleText(fields.title)}
           aria-disabled={busy}
         >
           {labels.alreadyCompleted}
@@ -324,6 +325,7 @@ export function EditGoalForm({
     setProblem({
       failure: sent.failure,
       message: changedElsewhere(sent.failure, goal, labels) ?? labels.saveFailed,
+      typed: true,
     });
   }
 
@@ -335,7 +337,7 @@ export function EditGoalForm({
         <button
           type="submit"
           className="vf-btn vf-btn-primary"
-          disabled={!fields.title.trim()}
+          disabled={!visibleText(fields.title)}
           aria-disabled={busy}
           aria-busy={busy}
         >

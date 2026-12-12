@@ -111,6 +111,8 @@ async function fillThenHydrate(
   form: ReactElement,
   filled: Record<string, string>,
   checked: readonly string[] = [],
+  /** Where the reader was when the script arrived. */
+  focused?: string,
 ) {
   const container = document.createElement("div");
   document.body.appendChild(container);
@@ -119,6 +121,7 @@ async function fillThenHydrate(
     document.querySelector<HTMLInputElement>(`#${id}`)!.value = value;
   }
   for (const id of checked) document.querySelector<HTMLInputElement>(`#${id}`)!.checked = true;
+  if (focused) document.querySelector<HTMLElement>(focused)!.focus();
   await act(async () => {
     root = hydrateRoot(container, form);
   });
@@ -241,6 +244,25 @@ describe("the answer to a plain post, already on the page when it loads", () => 
     );
     expect(screen.getByRole("alert")).toHaveTextContent("This link has expired.");
     expect(screen.getByRole("alert")).toHaveFocus();
+  });
+
+  // "The Terms & Conditions were updated while this page was open …", "No more accounts can be
+  // made today": they belong to no field, and focus on "First name" said only that.
+  it("takes focus on the sign-up form when it belongs to no field", async () => {
+    const form = (
+      <RegisterForm agreement={TEST_AGREEMENT} labels={registerLabels} error="No more today." />
+    );
+    await fillThenHydrate(form, {});
+    expect(screen.getByText("No more today.")).toHaveFocus();
+  });
+
+  it("leaves a reader who was already typing in the sign-up form where they are", async () => {
+    const form = (
+      <RegisterForm agreement={TEST_AGREEMENT} labels={registerLabels} error="No more today." />
+    );
+    await fillThenHydrate(form, {}, [], "#email");
+    expect(document.querySelector("#email")).toHaveFocus();
+    expect(screen.getByText("No more today.")).toBeInTheDocument();
   });
 
   it("comes before the fields, which are the next thing to fill in", async () => {

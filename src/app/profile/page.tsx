@@ -10,6 +10,7 @@ import {
   listBadgesForUser,
   type ProfileCounts,
 } from "@/lib/data/profile";
+import { loggedOutLabels } from "@/components/profile/logged-out-labels";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { ProfileBadgeStrip } from "@/components/profile/ProfileBadgeStrip";
 import { UnverifiedEmailNotice } from "@/components/profile/UnverifiedEmailNotice";
@@ -143,6 +144,7 @@ export default async function ProfilePage() {
               rateLimited: t("auth.verify.resendRateLimited"),
               deliveryFailed: t("auth.verify.resendDeliveryFailed"),
               error: t("auth.verify.resendError"),
+              ...loggedOutLabels(t),
             }}
           />
         </div>
@@ -173,6 +175,7 @@ export default async function ProfilePage() {
             error: t("profile.avatar.error"),
             unsupported: t("profile.avatar.unsupported"),
             tooLarge: t("profile.avatar.tooLarge"),
+            ...loggedOutLabels(t),
           }}
         />
         <h1 id={NAME_ID} tabIndex={-1} data-focus-landing="" className="vf-page-hero-title">

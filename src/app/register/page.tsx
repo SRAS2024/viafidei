@@ -67,7 +67,7 @@ export default async function RegisterPage({
             : error === "agreement"
               ? t("terms.missing")
               : error === "agreement_outdated"
-                ? t("agreement.outdated")
+                ? t("auth.error.agreementOutdated")
                 : error === "retry"
                   ? t("auth.error.retry", { button: t("auth.submitRegister") })
                   : error === "daily_limit"

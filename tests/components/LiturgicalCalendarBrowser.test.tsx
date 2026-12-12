@@ -840,6 +840,34 @@ describe("LiturgicalCalendarBrowser — the country", () => {
     });
   });
 
+  // Nobody is logged in here any more, so asking the member to try again would be wrong. The
+  // choice is not lost: this browser keeps it.
+  it("says when the choice is kept in this browser only, and leads to the log-in", async () => {
+    vi.stubGlobal("fetch", async () => Response.json({ ok: false }, { status: 401 }));
+    render(
+      <LiturgicalCalendarBrowser
+        churches={RITES}
+        initialChurch="roman"
+        saveToAccount
+        loadingLabel="Loading the calendar…"
+      />,
+    );
+    fireEvent.change(country(), { target: { value: "IE" } });
+    const link = await screen.findByRole(
+      "link",
+      { name: "Log in (opens in a new tab)" },
+      { timeout: 3000 },
+    );
+    expect(link).toHaveAttribute("href", "/login?next=/liturgical-calendar%3Fcountry%3DIE");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link.closest("[aria-hidden]")).toBeNull();
+    expect(dayStatus()).toHaveTextContent(/logged out, so this choice is kept in this browser/);
+    expect(dayStatus()).not.toHaveTextContent(/could not be saved/);
+    // Seen too, where a screen reader is not told the same a second time.
+    const seen = screen.getAllByText(/^You have been logged out, so this choice is kept/);
+    expect(seen.map((place) => place.getAttribute("aria-hidden"))).toEqual(["true"]);
+  });
+
   it("shows no Western-Easter day where the Church keeps the Orthodox date", () => {
     show({ initialCountry: "GR" });
     expect(document.querySelector(".vf-calendar-church-note")).toHaveTextContent(

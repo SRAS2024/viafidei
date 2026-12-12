@@ -2,8 +2,12 @@
 import { z } from "zod";
 
 import { APP_PLATFORMS } from "@/lib/auth/app-session";
-import { PASSWORD_MAX_LENGTH } from "@/lib/auth/schemas";
+import { PASSWORD_MAX_LENGTH, personName } from "@/lib/auth/schemas";
+import { storableText } from "@/lib/content-shared/plain-text";
 import { SUPPORTED_LOCALES } from "@/lib/i18n/locales";
+
+/** The app's version ("1.0.0 (12)"), kept on Agreement acceptances (section 31(k)). */
+const zAppVersion = z.preprocess(storableText, z.string().max(40));
 
 export const zDevice = z
   .object({
@@ -16,8 +20,7 @@ export const zDevice = z
       .string()
       .regex(/^[A-Za-z0-9_-]{16,128}$/)
       .optional(),
-    /** The app's version ("1.0.0 (12)"), kept on Agreement acceptances (section 31(k)). */
-    appVersion: z.string().max(40).optional(),
+    appVersion: zAppVersion.optional(),
   })
   .strict();
 
@@ -33,12 +36,11 @@ export const zAgreementAcceptance = z
   .strict();
 
 export const AGREEMENT_ACCEPT_BODY = zAgreementAcceptance
-  .extend({ appVersion: z.string().max(40).optional() })
+  .extend({ appVersion: zAppVersion.optional() })
   .strict();
 
 export const zEmail = z.string().trim().toLowerCase().email().max(200);
 export const zPasswordInput = z.string().min(1).max(PASSWORD_MAX_LENGTH);
-const zName = z.string().trim().min(1).max(80);
 const zLanguage = z.enum(SUPPORTED_LOCALES as unknown as [string, ...string[]]);
 
 export const LOGIN_BODY = z
@@ -49,8 +51,8 @@ export const REGISTER_BODY = z
   .object({
     email: zEmail,
     password: zPasswordInput,
-    firstName: zName,
-    lastName: zName,
+    firstName: personName,
+    lastName: personName,
     language: zLanguage.optional(),
     registrationToken: z.string().min(1).max(200),
     attestation: z
@@ -98,6 +100,6 @@ export const VERIFY_CODE_BODY = z.object({ code: z.string().max(64) }).strict();
 /** The token of a "Verify email" link the app was opened with (§7.6). */
 export const VERIFY_LINK_BODY = z.object({ token: z.string().min(20).max(256) }).strict();
 export const ME_PATCH = z
-  .object({ firstName: zName, lastName: zName, language: zLanguage })
+  .object({ firstName: personName, lastName: personName, language: zLanguage })
   .partial()
   .strict();

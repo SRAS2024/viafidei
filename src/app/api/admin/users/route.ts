@@ -1,6 +1,8 @@
 import { type NextRequest } from "next/server";
 import { jsonError, jsonOk } from "@/lib/http";
+import { wholeNumberParam } from "@/lib/http/query";
 import { gateAdminApiCall } from "@/lib/security/admin-gate";
+import { MAX_PAGE_NUMBER } from "@/lib/content-shared/list-page";
 import { listAdminUsers } from "@/lib/data/admin-users";
 
 export async function GET(req: NextRequest) {
@@ -11,15 +13,19 @@ export async function GET(req: NextRequest) {
 
   const url = new URL(req.url);
   const search = url.searchParams.get("q") ?? undefined;
-  const page = Number(url.searchParams.get("page") ?? "1");
-  const pageSize = Number(url.searchParams.get("pageSize") ?? "20");
+  const page = wholeNumberParam(url.searchParams.get("page"), {
+    fallback: 1,
+    min: 1,
+    max: MAX_PAGE_NUMBER,
+  });
+  const pageSize = wholeNumberParam(url.searchParams.get("pageSize"), {
+    fallback: 20,
+    min: 1,
+    max: 100,
+  });
 
   try {
-    const result = await listAdminUsers({
-      search,
-      page: Number.isFinite(page) ? page : 1,
-      pageSize: Number.isFinite(pageSize) ? pageSize : 20,
-    });
+    const result = await listAdminUsers({ search, page, pageSize });
     return jsonOk({
       users: result.rows.map((u) => ({
         id: u.id,

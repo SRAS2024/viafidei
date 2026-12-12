@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { isLoggedOut, LoggedOut } from "@/components/profile/logged-out";
+import type { LoggedOutLabels } from "@/components/profile/logged-out-labels";
 import { sendToAgreementIfRequired } from "@/lib/legal/agreement-client";
 import { noteChange } from "../ReadAgain";
 
@@ -10,8 +12,10 @@ type Props = {
   entryTitle?: string;
   isFavorite: boolean;
   favoriteLabel: string;
-  /** What the alert says when the change could not be saved, in the page's language. */
-  failedLabel?: string;
+  /** What the alert says when the change could not be saved. */
+  failedLabel: string;
+  /** What it says when the member is logged in here no more. */
+  loggedOut: LoggedOutLabels;
 };
 
 export function JournalFavoriteButton({
@@ -19,7 +23,8 @@ export function JournalFavoriteButton({
   entryTitle,
   isFavorite,
   favoriteLabel,
-  failedLabel = "Could not save. Please try again.",
+  failedLabel,
+  loggedOut,
 }: Props) {
   const [fav, setFav] = useState(isFavorite);
   // Back brings the page as it was last read, and then it is read again.
@@ -28,12 +33,12 @@ export function JournalFavoriteButton({
     setRead(isFavorite);
     setFav(isFavorite);
   }
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<"failed" | "logged_out" | null>(null);
   const [pending, startTransition] = useTransition();
 
   function toggle() {
     if (pending) return;
-    setFailed(false);
+    setFailed(null);
     startTransition(async () => {
       try {
         const res = await fetch(`/api/journal/${entryId}/favorite`, {
@@ -42,11 +47,11 @@ export function JournalFavoriteButton({
           body: JSON.stringify({ isFavorite: !fav }),
         });
         if (await sendToAgreementIfRequired(res)) return;
-        if (!res.ok) throw new Error("save failed");
+        if (!res.ok) return setFailed(isLoggedOut(res) ? "logged_out" : "failed");
         setFav((v) => !v);
         noteChange();
       } catch {
-        setFailed(true);
+        setFailed("failed");
       }
     });
   }
@@ -69,7 +74,7 @@ export function JournalFavoriteButton({
       </button>
       {failed ? (
         <p role="alert" className="vf-field-error w-full">
-          {failedLabel}
+          {failed === "logged_out" ? <LoggedOut labels={loggedOut} /> : failedLabel}
         </p>
       ) : null}
     </>

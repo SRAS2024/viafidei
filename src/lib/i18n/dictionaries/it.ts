@@ -211,7 +211,7 @@ export const it: Dict = {
   "admin.signOut": "Disconnetti",
   "admin.welcomeLine": "Accesso effettuato come amministratore.",
   "auth.error.retry":
-    "Il tuo account non è stato creato. Scrivi di nuovo la password in entrambi i campi della password, poi seleziona «{button}».",
+    "Il tuo account non è stato creato. Scrivi di nuovo la password in entrambi i campi della password e il mese e l’anno di nascita, accetta i Termini e condizioni, poi seleziona «{button}».",
   "auth.error.dailyLimit": "Oggi non è possibile creare altri account. Riprova domani.",
   "auth.leaveEmpty": "Lascia vuoto questo campo.",
   "auth.register.needsScript":

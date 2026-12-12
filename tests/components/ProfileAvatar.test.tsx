@@ -12,6 +12,7 @@ const optimizeProfileImage = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/media/image-optimizer", () => ({ optimizeProfileImage }));
 vi.mock("@/lib/legal/agreement-client", () => ({ sendToAgreementIfRequired: async () => false }));
 
+import { loggedOutLabels } from "@/components/profile/logged-out-labels";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { SUPPORTED_LOCALES } from "@/lib/i18n/locales";
 import { createTranslator } from "@/lib/i18n/translator";
@@ -35,6 +36,7 @@ function show(locale: (typeof SUPPORTED_LOCALES)[number]) {
         error: t("profile.avatar.error"),
         unsupported: t("profile.avatar.unsupported"),
         tooLarge: t("profile.avatar.tooLarge"),
+        ...loggedOutLabels(t),
       }}
     />,
   );

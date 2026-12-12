@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getTranslator } from "@/lib/i18n/server";
+import { keptInBrowserLabels, loggedOutLabels } from "@/components/profile/logged-out-labels";
 import { ProfileBackLink } from "@/components/profile/ProfileBackLink";
 import { ArrivalNotice } from "@/components/ui/ArrivalNotice";
 import { PageHero } from "@/components/ui/PageHero";
@@ -51,6 +52,7 @@ export default async function SettingsPage({
   if (!user) redirect("/login?next=/profile/settings");
   const { t } = await getTranslator();
   const { notice } = await searchParams;
+  const loggedOut = loggedOutLabels(t);
 
   // The theme in effect right now, which is what the two buttons must show as
   // chosen: the cookie first, as the page itself renders by it, then the profile.
@@ -85,6 +87,7 @@ export default async function SettingsPage({
               rateLimited: t("auth.verify.resendRateLimited"),
               deliveryFailed: t("auth.verify.resendDeliveryFailed"),
               error: t("auth.verify.resendError"),
+              ...loggedOut,
             }}
           />
         ) : null}
@@ -160,6 +163,7 @@ export default async function SettingsPage({
                 male: t("profile.settings.audio.male"),
                 saved: t("common.savedItem"),
                 failed: t("profile.settings.audio.failed"),
+                ...loggedOut,
               }}
             />
           </div>
@@ -185,6 +189,7 @@ export default async function SettingsPage({
               mismatch: t("auth.mismatch"),
               rateLimited: t("account.rateLimited"),
               error: t("auth.forgot.error"),
+              ...loggedOut,
             }}
           />
           <hr className="vf-rule my-6" />
@@ -216,6 +221,7 @@ export default async function SettingsPage({
               wrongPassword: t("account.delete.wrongPassword"),
               rateLimited: t("account.rateLimited"),
               error: t("auth.forgot.error"),
+              ...loggedOut,
             }}
           />
         </section>
@@ -230,6 +236,7 @@ export default async function SettingsPage({
               label={t("rite.label")}
               savedLabel={t("common.savedItem")}
               failedLabel={t("profile.settings.audio.failed")}
+              loggedOut={keptInBrowserLabels(t)}
               groups={CHURCH_GROUPS.map((g) => ({
                 label: t(traditionLabelKey(g.tradition)),
                 options: g.churches.map((value) => ({ value, label: t(churchLabelKey(value)) })),

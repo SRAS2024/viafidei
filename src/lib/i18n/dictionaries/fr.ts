@@ -230,7 +230,7 @@ export const fr: Dict = {
   "admin.signOut": "Déconnexion",
   "admin.welcomeLine": "Vous êtes connecté en tant qu'administrateur.",
   "auth.error.retry":
-    "Votre compte n'a pas été créé. Saisissez de nouveau votre mot de passe dans les deux champs de mot de passe, puis sélectionnez « {button} ».",
+    "Votre compte n’a pas été créé. Saisissez de nouveau votre mot de passe dans les deux champs de mot de passe, ainsi que votre mois et votre année de naissance, acceptez les Conditions générales, puis sélectionnez « {button} ».",
   "auth.error.dailyLimit":
     "Aucun autre compte ne peut être créé aujourd'hui. Veuillez réessayer demain.",
   "auth.leaveEmpty": "Laissez ce champ vide.",

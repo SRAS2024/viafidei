@@ -52,7 +52,7 @@ export async function listAdminUsers(input: ListAdminUsersInput): Promise<ListAd
     // tokens, or sessions.
     prisma.user.findMany({
       where,
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip: (page - 1) * pageSize,
       take: pageSize,
       select: {

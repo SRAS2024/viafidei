@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 
-import { storableJournalText } from "@/app/profile/journal/limits";
+import { storableName } from "@/lib/content-shared/plain-text";
 import type { SavedReadingKey } from "@/lib/data/saved-readings";
 
 import { parseWith } from "./http";
@@ -26,10 +26,7 @@ const REFERENCE = z.object({
 export const SAVED_READING_BODY = z.object({
   title: z
     .preprocess(
-      (value) => {
-        const clean = storableJournalText(value);
-        return typeof clean === "string" ? clean.trim() : clean;
-      },
+      storableName,
       z
         .string({ message: "Expected text." })
         .max(SAVED_READING_TITLE_MAX, `At most ${SAVED_READING_TITLE_MAX} characters.`),

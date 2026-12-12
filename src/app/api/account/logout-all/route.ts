@@ -1,14 +1,11 @@
 import { type NextRequest } from "next/server";
-import { cookies } from "next/headers";
 import { z } from "zod";
 
 import { getSession } from "@/lib/auth";
 import { endEverySignIn } from "@/lib/auth/account";
 import { userForSession } from "@/lib/auth/web-session";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
-import { LOCALE_COOKIE_NAME } from "@/lib/i18n/cookie";
-import { COUNTRY_COOKIE_NAME, RITE_COOKIE_NAME } from "@/lib/i18n/rite-cookie";
-import { THEME_COOKIE_NAME } from "@/lib/i18n/theme-cookie";
+import { clearPreferenceCookies } from "@/lib/i18n/preference-cookies";
 import { logger } from "@/lib/observability";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getClientIpOrNull } from "@/lib/security/request";
@@ -37,28 +34,25 @@ export async function POST(req: NextRequest) {
     const ended = session.role === "USER" && Boolean(session.userId);
     return jsonError("unauthorized", ended ? { message: "ended" } : {});
   }
-  // Its own count, not the one password guesses share (account-security): someone guessing
-  // in a browser left logged in must not use up the member's way to log that browser out.
-  const limit = await rateLimit(`account-logout-all:${user.id}`, RATE_POLICIES.accountSecurity, {
-    ipAddress: getClientIpOrNull(req),
-    userId: user.id,
-  });
-  if (!limit.ok) return jsonError("rate_limited");
-
   const body = await readJsonBody(req);
   if (!body.ok) return jsonError(body.reason === "too_large" ? "too_large" : "invalid");
   const parsed = schema.safeParse(body.data);
   if (!parsed.success) return jsonError("invalid");
   if (parsed.data.account !== user.id) return jsonError("conflict");
 
+  // Its own count, not the one password guesses share (account-security): someone guessing
+  // in a browser left logged in must not use up the member's way to log that browser out.
+  // And only what the page itself asks is counted, for the same reason.
+  const limit = await rateLimit(`account-logout-all:${user.id}`, RATE_POLICIES.accountSecurity, {
+    ipAddress: getClientIpOrNull(req),
+    userId: user.id,
+  });
+  if (!limit.ok) return jsonError("rate_limited");
+
   await endEverySignIn(user.id);
   logger.info("account.logged_out_everywhere", { userId: user.id });
 
   session.destroy();
-  const jar = await cookies();
-  jar.delete(THEME_COOKIE_NAME);
-  jar.delete(RITE_COOKIE_NAME);
-  jar.delete(COUNTRY_COOKIE_NAME);
-  jar.delete(LOCALE_COOKIE_NAME);
+  await clearPreferenceCookies({ tellsWhatHappened: true });
   return jsonOk({ loggedOut: true });
 }

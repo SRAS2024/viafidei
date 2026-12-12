@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { storableName } from "../content-shared/plain-text";
+
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 256;
 
@@ -54,10 +56,13 @@ export function isPlaceholderName(firstName: string, lastName: string): boolean 
   return PLACEHOLDER_NAMES.has(full);
 }
 
+/** A first or a last name, as the website and the apps both send it. */
+export const personName = z.preprocess(storableName, z.string().min(1).max(80));
+
 export const registerSchema = z
   .object({
-    firstName: z.string().min(1).max(80),
-    lastName: z.string().min(1).max(80),
+    firstName: personName,
+    lastName: personName,
     email: z.string().email().max(200),
     password: passwordSchema,
     passwordConfirm: z.string().min(1).max(PASSWORD_MAX_LENGTH),

@@ -342,10 +342,12 @@ test("delete account: a dialog that opens on Cancel, then the account is gone", 
 
   await dialog.getByRole("button", { name: "Delete account" }).click();
   await page.waitForURL("**/account-deletion?deleted=1");
-  await expect(page.getByRole("main").getByRole("status")).toHaveText(
-    /Your account has been deleted/,
-  );
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Delete your Via Fidei account");
+  // Focus is on the sentence, so a screen reader says it, and nothing on the page reads as
+  // if there were still something to do.
+  await expect(page.getByText(/Your account has been deleted/)).toBeFocused();
+  await expect(page).toHaveTitle(/^Account deleted/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Account deleted");
+  await expect(page.getByRole("heading", { name: "How to delete it" })).toHaveCount(0);
 
   // Signed out, and the account cannot be signed in to again.
   await page.goto("/profile/settings");

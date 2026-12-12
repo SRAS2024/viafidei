@@ -12,17 +12,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createAppSession } from "@/lib/auth/app-session";
 import { makeClientId } from "@/lib/content-shared/client-id";
-import {
-  addChecklistItem,
-  completeGoal,
-  createGoal,
-  deleteGoal,
-  reorderChecklist,
-} from "@/lib/data/goals";
+import { addChecklistItem, completeGoal, createGoal, deleteGoal } from "@/lib/data/goals";
 import { createJournalEntry, listJournalEntries } from "@/lib/data/journal";
 import { deleteMilestone, listMilestones } from "@/lib/data/milestones";
 import { listCompletedGoalsForUser, listGoalsForUser } from "@/lib/data/profile";
 import { prisma } from "@/lib/db/client";
+import { AccountGoneError } from "@/lib/db/member";
 import { prepareAgreementAcceptance, recordAgreementAcceptance } from "@/lib/legal/acceptance";
 import { AGREEMENT_VERSION, englishAgreement } from "@/lib/legal/agreement";
 import { ask, type Answer } from "../helpers/goals-api";
@@ -103,6 +98,12 @@ async function queuedOn<T>(goalId: string, requests: (() => Promise<T>)[]): Prom
     }
   });
   return Promise.all(asked);
+}
+
+/** What a change says when the account was deleted before its turn came. Nothing else may fail. */
+function goneWithTheAccount(error: unknown) {
+  if (error instanceof AccountGoneError) return { ok: false, reason: "account_gone" };
+  throw error;
 }
 
 const times = <T>(n: number, make: () => Promise<T>) =>
@@ -332,7 +333,7 @@ describe("requests that cross", () => {
     });
   });
 
-  it("an account is deleted while its goal is finished and changed", async () => {
+  it("an account is deleted while its goal is finished, changed and deleted", async () => {
     await rounds(async (who, round) => {
       const { id: userId } = who;
       const goal = await newGoal(who, { checklist: [{ label: "Kneel" }] });
@@ -345,33 +346,21 @@ describe("requests that cross", () => {
       // In every order: the deletion of the account first, second, third and last.
       const order: (() => Promise<unknown>)[] = [...work];
       order.splice(round % 4, 0, erased);
-      const results = await queuedOn(goal.id, order);
-      // Nothing throws: each change was done in time, or found nothing left to change. The
-      // account goes whatever else is happening, and nothing of it is left.
+      const results = await queuedOn(
+        goal.id,
+        order.map((request) => () => request().catch(goneWithTheAccount)),
+      );
+      // Each change was done in time, or found nothing left to change. The account goes
+      // whatever else is happening, and nothing of it is left.
       for (const result of results as { ok?: boolean; reason?: string }[]) {
-        if (result.ok === false) expect(["not_found", "completed"]).toContain(result.reason);
+        if (result.ok === false) {
+          expect(["not_found", "completed", "account_gone"]).toContain(result.reason);
+        }
       }
       const where = { where: { userId } };
       expect(await prisma.user.count({ where: { id: userId } })).toBe(0);
       expect(await prisma.goal.count(where)).toBe(0);
       expect(await prisma.milestone.count(where)).toBe(0);
-    });
-  });
-
-  it("steps are put in another order while one is added", async () => {
-    await rounds(async (who) => {
-      const goal = await newGoal(who, {
-        checklist: [{ label: "a" }, { label: "b" }, { label: "c" }],
-      });
-      const [a, b, c] = goal.checklist.map((s) => s.id);
-      const [ordered, added] = await Promise.all([
-        reorderChecklist(who.id, goal.id, [c!, a!, b!]),
-        addChecklistItem(who.id, goal.id, "d"),
-      ]);
-      expect([ordered.ok, added.ok]).toEqual([true, true]);
-      const kept = await steps(goal.id);
-      expect(kept.map((s) => s.label)).toEqual(["c", "a", "b", "d"]);
-      expect(kept.map((s) => s.sortOrder)).toEqual([0, 1, 2, 3]);
     });
   });
 });

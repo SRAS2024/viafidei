@@ -4,9 +4,13 @@ import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
 import { goalRefused } from "@/lib/http/goal-routes";
+import { memberRoute } from "@/lib/http/member-route";
+import { calendarDateTime } from "@/lib/data/calendar-date";
 import { goalDescription, goalTitle } from "@/lib/data/goal-fields";
 import { deleteGoal, getGoal, updateGoal } from "@/lib/data/goals";
 import { agreementWriteRefusal } from "@/lib/legal/web-gate";
+
+type Params = { params: Promise<{ id: string }> };
 
 // The status is not changed here: set directly, a goal would be finished without its date
 // and its milestone. Finishing, archiving and restoring each have their own route.
@@ -14,13 +18,13 @@ const patchSchema = z
   .object({
     title: goalTitle.optional(),
     description: goalDescription.optional(),
-    dueDate: z.string().datetime().nullish(),
+    dueDate: calendarDateTime.nullish(),
   })
   .refine((v) => v.title !== undefined || v.description !== undefined || v.dueDate !== undefined, {
     message: "no-fields",
   });
 
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(_req: NextRequest, { params }: Params) {
   const { id } = await params;
   const user = await requireUser();
   if (!user) return jsonError("unauthorized");
@@ -29,7 +33,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   return jsonOk({ goal: result.goal });
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export const PATCH = memberRoute(async (req: NextRequest, { params }: Params) => {
   const { id } = await params;
   const user = await requireUser();
   if (!user) return jsonError("unauthorized");
@@ -46,21 +50,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const parsed = patchSchema.safeParse(body.data);
   if (!parsed.success) return jsonError("invalid", { details: parsed.error.flatten() });
 
-  const result = await updateGoal(user.id, id, {
-    title: parsed.data.title,
-    description: parsed.data.description,
-    dueDate:
-      parsed.data.dueDate === undefined
-        ? undefined
-        : parsed.data.dueDate
-          ? new Date(parsed.data.dueDate)
-          : null,
-  });
+  const result = await updateGoal(user.id, id, parsed.data);
   if (!result.ok) return goalRefused(result.reason);
   return jsonOk({ goal: result.goal });
-}
+});
 
-export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export const DELETE = memberRoute(async (_req: NextRequest, { params }: Params) => {
   const { id } = await params;
   const user = await requireUser();
   if (!user) return jsonError("unauthorized");
@@ -73,4 +68,4 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   const result = await deleteGoal(user.id, id);
   if (!result.ok) return goalRefused(result.reason);
   return jsonOk({ deleted: true });
-}
+});

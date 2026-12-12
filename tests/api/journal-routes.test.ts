@@ -37,6 +37,7 @@ vi.mock("@/lib/data/journal", () => ({
   deleteJournalEntry: (...args: unknown[]) => deleteJournalEntryMock(...args),
 }));
 
+import { AccountGoneError } from "@/lib/db/member";
 import { GET, POST } from "@/app/api/journal/route";
 import { PATCH } from "@/app/api/journal/[id]/route";
 import { POST as DELETE_ENTRY } from "@/app/api/journal/[id]/delete/route";
@@ -93,6 +94,22 @@ describe("GET /api/journal", () => {
     expect(await plain.json()).toMatchObject({ entries: [{ id: "updated" }], sort: "updated" });
     expect(listJournalEntriesByDateMock).toHaveBeenCalledTimes(1);
   });
+
+  it("reads a page number no list has as a page past the end, not as a fault", async () => {
+    listJournalEntriesMock.mockReset().mockResolvedValue([]);
+    for (const [query, take, skip] of [
+      ["?skip=1e30", 50, 1_000_000],
+      ["?skip=Infinity&take=Infinity", 200, 1_000_000],
+      ["?skip=2.5&take=3.9", 3, 2],
+      ["?skip=-5&take=-5", 1, 0],
+      ["?skip=many&take=many", 50, 0],
+    ] as const) {
+      const res = await list(query);
+      expect(res.status, query).toBe(200);
+      expect(await res.json()).toMatchObject({ entries: [], take, skip });
+      expect(listJournalEntriesMock.mock.lastCall![1]).toMatchObject({ take, skip });
+    }
+  });
 });
 
 describe("POST /api/journal, as the form sends it", () => {
@@ -119,10 +136,37 @@ describe("POST /api/journal, as the form sends it", () => {
     expect(createJournalEntryOnceMock).toHaveBeenCalledTimes(2);
   });
 
-  it("tells a signed-out reader apart", async () => {
+  it("keeps the writer's own day, which the server cannot tell", async () => {
+    const words = { title: "T", body: "B" };
+    expect((await POST(jsonRequest({ ...words, date: "2026-12-11" }))).status).toBe(200);
+    expect(createJournalEntryOnceMock).toHaveBeenCalledExactlyOnceWith({
+      userId: "u1",
+      ...words,
+      entryDate: new Date("2026-12-11T00:00:00.000Z"),
+    });
+    for (const date of ["2026-02-30", "1969-12-31", "2100-01-01", "today", 20261211]) {
+      expect((await POST(jsonRequest({ ...words, date }))).status).toBe(400);
+    }
+    expect(createJournalEntryOnceMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for a title and some words that show", async () => {
+    for (const nothing of ["", "  ", "\u200b", "\u2800\n"]) {
+      expect((await POST(jsonRequest({ title: nothing, body: "B" }))).status).toBe(400);
+      expect((await POST(jsonRequest({ title: "T", body: nothing }))).status).toBe(400);
+    }
+    expect(createJournalEntryOnceMock).not.toHaveBeenCalled();
+  });
+
+  it("tells a signed-out reader apart, and one whose account has just been deleted", async () => {
     requireUserMock.mockResolvedValue(null);
     expect((await POST(jsonRequest({ title: "T", body: "B" }))).status).toBe(401);
     expect(createJournalEntryOnceMock).not.toHaveBeenCalled();
+
+    requireUserMock.mockResolvedValue({ id: "u1" });
+    createJournalEntryOnceMock.mockRejectedValue(new AccountGoneError());
+    const gone = await POST(jsonRequest({ title: "T", body: "B" }));
+    expect([gone.status, (await gone.json()).error]).toEqual([401, "unauthorized"]);
   });
 
   it("tells a rate limit apart", async () => {
@@ -175,9 +219,9 @@ describe("POST /api/journal, as the form sends it", () => {
   // JSON writes a newline as two bytes, a CJK character as three and a control character
   // as six. None of that may turn away an entry within its limits.
   it.each([
-    ["all newlines", "\n".repeat(JOURNAL_BODY_MAX)],
-    ["all three-byte characters", "祈".repeat(JOURNAL_BODY_MAX)],
-    ["all control characters", "\u0001".repeat(JOURNAL_BODY_MAX)],
+    ["a word and newlines", `A${"\n".repeat(JOURNAL_BODY_MAX - 1)}`],
+    ["three-byte characters", "祈".repeat(JOURNAL_BODY_MAX)],
+    ["a word and control characters", `A${"\u0001".repeat(JOURNAL_BODY_MAX - 1)}`],
   ])("takes an entry of exactly the limit made of %s", async (_label, body) => {
     const res = await POST(jsonRequest({ title: "祈".repeat(JOURNAL_TITLE_MAX), body }));
     expect(res.status).toBe(200);
@@ -218,10 +262,16 @@ describe("POST /api/journal, as a plain form post", () => {
     expect(res.headers.get("location")).toContain("/profile/journal?error=not_saved");
   });
 
-  it("sends a signed-out reader to log in and back", async () => {
+  it("sends a signed-out reader to log in and back, and one whose account is gone", async () => {
     requireUserMock.mockResolvedValue(null);
     const res = await POST(formRequest({ title: "T", body: "B" }));
     expect(res.headers.get("location")).toContain("/login?next=/profile/journal");
+
+    requireUserMock.mockResolvedValue({ id: "u1" });
+    createJournalEntryMock.mockRejectedValue(new AccountGoneError());
+    const gone = await POST(formRequest({ title: "T", body: "B" }));
+    expect(gone.status).toBe(303);
+    expect(gone.headers.get("location")).toContain("/login?next=/profile/journal");
   });
 });
 
@@ -247,6 +297,18 @@ describe("PATCH /api/journal/[id]", () => {
   it("takes an entry of exactly the limit", async () => {
     const res = await PATCH(patchRequest({ body: "祈".repeat(JOURNAL_BODY_MAX) }), params);
     expect(res.status).toBe(200);
+  });
+
+  it("corrects an entry an app kept with its title alone, and leaves it without words", async () => {
+    const res = await PATCH(patchRequest({ title: "Corrected", body: "" }), params);
+    expect(res.status).toBe(200);
+    expect(updateJournalEntryMock).toHaveBeenCalledWith("e1", "u1", {
+      title: "Corrected",
+      body: "",
+    });
+    for (const title of ["", " ", "\u200b"]) {
+      expect((await PATCH(patchRequest({ title, body: "B" }), params)).status).toBe(400);
+    }
   });
 
   it("refuses an over-long field rather than cutting it", async () => {

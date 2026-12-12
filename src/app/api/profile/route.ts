@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getClientIpOrNull, getUserAgent } from "@/lib/security/request";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/http";
+import { memberRoute } from "@/lib/http/member-route";
 import { getProfileForUser, updateProfile } from "@/lib/data/profile";
 import {
   THEME_COOKIE_NAME,
@@ -57,7 +58,7 @@ export async function GET() {
   });
 }
 
-export async function PATCH(req: NextRequest) {
+export const PATCH = memberRoute(async (req: NextRequest) => {
   const user = await requireUser();
   if (!user) return jsonError("unauthorized");
 
@@ -108,4 +109,4 @@ export async function PATCH(req: NextRequest) {
     newValue: parsed.data as never,
   });
   return jsonOk({ profile: result.profile });
-}
+});

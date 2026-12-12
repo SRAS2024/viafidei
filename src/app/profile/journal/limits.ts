@@ -18,16 +18,3 @@ export const JOURNAL_JSON_LIMIT_BYTES = 128 * 1024;
 export function formatJournalCount(count: number, locale: string): string {
   return count.toLocaleString([locale, "en"]);
 }
-
-/**
- * Text as the journal keeps it. A form post sends CRLF, which would make an entry longer
- * at the server than the reader's count, and it stores marks the journal's formatting does
- * not read. And the database refuses a NUL character or half of an emoji outright: pasted
- * in with some text, where no reader can see the trouble, either would turn away every save
- * of that entry however often they tried again.
- */
-export function storableJournalText(value: unknown): unknown {
-  return typeof value === "string"
-    ? value.replace(/\r\n?/g, "\n").replaceAll("\0", "").toWellFormed()
-    : value;
-}

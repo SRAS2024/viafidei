@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { LogInLink } from "@/components/profile/logged-out";
+import type { LoggedOutLabels } from "@/components/profile/logged-out-labels";
 import { FactList } from "@/components/ui/FactList";
 import { MetaSeparator } from "@/components/ui/MetaSeparator";
 import { useVisitMoment } from "@/components/ui/useLocalToday";
@@ -36,7 +38,7 @@ import { prefersEveningMass } from "@/lib/content-shared/mass-default";
 import { weekdayAndDay } from "@/lib/i18n/months";
 
 import { CalendarPanelSkeleton } from "./CalendarPanelSkeleton";
-import { saveCalendarChoice } from "./save-choice";
+import { saveCalendarChoice, type ChoiceOutcome } from "./save-choice";
 import { CalendarReadings } from "./CalendarReadings";
 
 function longDate(date: Date): string {
@@ -184,6 +186,8 @@ export interface CalendarStrings {
   feastCorpusChristi: string;
   /** Said when the account could not keep a choice. */
   saveFailed: string;
+  /** The same when the member is logged in here no more: this browser keeps it. */
+  loggedOut: LoggedOutLabels;
 }
 
 const ENGLISH: CalendarStrings = {
@@ -246,6 +250,10 @@ const ENGLISH: CalendarStrings = {
   feastAscension: "the Ascension of the Lord",
   feastCorpusChristi: "the Most Holy Body and Blood of Christ (Corpus Christi)",
   saveFailed: "Your choice could not be saved. Please try again.",
+  loggedOut: {
+    signedOut: "You have been logged out, so this choice is kept in this browser only.",
+    logInNewTab: "Log in (opens in a new tab)",
+  },
 };
 
 export type ChurchGroup = { label: string; options: { value: string; label: string }[] };
@@ -309,9 +317,14 @@ export function LiturgicalCalendarBrowser({
   const [chosenCountry, setChosenCountry] = useState<string | null>(
     isCountryCode(initialCountry) ? initialCountry : null,
   );
-  // The account could not keep the last choice: said in the live region and shown.
-  const [saveFailed, setSaveFailed] = useState(false);
-  const onSaved = (ok: boolean) => setSaveFailed(!ok);
+  // What became of the last choice, when the account could not keep it: said in the live
+  // region and shown.
+  const [unsaved, setUnsaved] = useState<Exclude<ChoiceOutcome, "saved"> | null>(null);
+  const onOutcome = (outcome: ChoiceOutcome) => setUnsaved(outcome === "saved" ? null : outcome);
+  const notSaved = {
+    failed: strings.saveFailed,
+    logged_out: strings.loggedOut.signedOut,
+  };
   // Back to this page can restore it from the router's cache, with the props of its first
   // render; the address keeps the latest choice (writeToUrl), so it wins once mounted.
   useEffect(() => {
@@ -461,8 +474,8 @@ export function LiturgicalCalendarBrowser({
               const next = normalizeChurch(e.target.value);
               setChurch(next);
               persistChurchCookie(next);
-              setSaveFailed(false);
-              if (saveToAccount) saveCalendarChoice({ church: next }, onSaved);
+              setUnsaved(null);
+              if (saveToAccount) saveCalendarChoice({ church: next }, onOutcome);
               writeToUrl("church", next);
             }}
             className="vf-input"
@@ -489,8 +502,8 @@ export function LiturgicalCalendarBrowser({
               const next = isCountryCode(e.target.value) ? e.target.value : null;
               setChosenCountry(next);
               persistCountryCookie(next);
-              setSaveFailed(false);
-              if (saveToAccount) saveCalendarChoice({ calendarCountry: next }, onSaved);
+              setUnsaved(null);
+              if (saveToAccount) saveCalendarChoice({ calendarCountry: next }, onOutcome);
               writeToUrl("country", next);
             }}
             className="vf-input"
@@ -521,11 +534,18 @@ export function LiturgicalCalendarBrowser({
             says what it became. */}
         <p className="sr-only" role="status">
           {summary}
-          {saveFailed ? ` ${strings.saveFailed}` : null}
+          {unsaved ? ` ${notSaved[unsaved]}` : null}
         </p>
-        {saveFailed ? (
+        {unsaved ? (
           <p className="vf-fineprint vf-calendar-note" aria-hidden="true">
-            {strings.saveFailed}
+            {notSaved[unsaved]}
+          </p>
+        ) : null}
+        {/* A line of its own: Safari's accessibility tree loses what follows something hidden
+            from it on the same line. */}
+        {unsaved === "logged_out" ? (
+          <p className="vf-fineprint">
+            <LogInLink label={strings.loggedOut.logInNewTab} />
           </p>
         ) : null}
         {other ? (

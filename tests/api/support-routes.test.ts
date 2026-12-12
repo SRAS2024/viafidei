@@ -139,6 +139,29 @@ describe("POST /api/support (the Support page)", () => {
     expect(body.formToken).toMatch(/^v1\./);
   });
 
+  it("takes fields the database can keep, in which something shows", async () => {
+    await sitePost(
+      siteRequest({ name: "Em\ud83dma", subject: "Au\0dio", message: `${FIELDS.message}\ude00` }),
+    );
+    expect(submit.mock.lastCall![0]).toMatchObject({
+      name: "Em\ufffdma",
+      subject: "Audio",
+      message: `${FIELDS.message}\ufffd`,
+    });
+    submit.mockClear();
+    for (const [field, nothing] of [
+      ["name", "\u200b"],
+      ["subject", "\u2800 \u2800"],
+      ["message", "\u3164".repeat(40)],
+    ] as const) {
+      const site = await sitePost(siteRequest({ [field]: nothing }));
+      expect(await site.json()).toMatchObject({ outcome: "invalid", field });
+      const app = await appPost(appRequest({ ...FIELDS, channel: "ios", [field]: nothing }));
+      expect(await app.json()).toMatchObject({ outcome: "invalid", field });
+    }
+    expect(submit).not.toHaveBeenCalled();
+  });
+
   it("hands out a fresh note with every refusal after the note was spent", async () => {
     // The desk's limit, a desk refusal it cannot map, and a failure: the next press
     // must be a new copy, never "retry".
