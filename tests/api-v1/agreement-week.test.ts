@@ -182,9 +182,9 @@ describe("what the apps 1.2 to 1.3.1 read is still all there", () => {
       ],
       read: "Read the Via Fidei Agreement",
       agreementCheckbox:
-        "I agree to the Via Fidei Agreement, including the arbitration agreement and class action waiver in section 21, and I acknowledge its Privacy Policy.",
+        "I agree to the Via Fidei Agreement, including the arbitration agreement and class action waiver in section 21, and to its Privacy Policy.",
       faithCheckbox:
-        "I consent to Via Fidei keeping the favorites, journal entries, goals and milestones I save, which may show my faith, as the Privacy Policy describes. I can withdraw this by deleting them or my account.",
+        "I consent to Via Fidei keeping what I save, such as favorites, saved readings, journal entries, goals and milestones, and the days I pray (my prayer streak), which may show my faith, as the Privacy Policy describes. I can withdraw this by deleting those items, erasing my prayer streak or deleting my account.",
       englishGoverns: "The English text of the Agreement governs.",
       englishShown: "The Agreement is shown in English until a reviewed translation is ready.",
       missing: "Check the boxes to continue.",

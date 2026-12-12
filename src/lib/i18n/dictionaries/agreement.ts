@@ -43,9 +43,9 @@ const en: Dict = {
   "agreement.read": "Read the Via Fidei Agreement",
   "agreement.acceptNewTab": "Agree to the Terms & Conditions (opens in a new tab)",
   "agreement.check.agreement":
-    "I agree to the Via Fidei Agreement, including the arbitration agreement and class action waiver in section 21, and I acknowledge its Privacy Policy.",
+    "I agree to the Via Fidei Agreement, including the arbitration agreement and class action waiver in section 21, and to its Privacy Policy.",
   "agreement.check.faith":
-    "I consent to Via Fidei keeping the favorites, journal entries, goals and milestones I save, which may show my faith, as the Privacy Policy describes. I can withdraw this by deleting them or my account.",
+    "I consent to Via Fidei keeping what I save, such as favorites, saved readings, journal entries, goals and milestones, and the days I pray (my prayer streak), which may show my faith, as the Privacy Policy describes. I can withdraw this by deleting those items, erasing my prayer streak or deleting my account.",
   "agreement.englishGoverns": "The English text of the Agreement governs.",
   "agreement.englishShown":
     "The Agreement is shown in English until a reviewed translation is ready.",
@@ -94,9 +94,9 @@ const es: Dict = {
   "agreement.read": "Leer el Acuerdo de Via Fidei",
   "agreement.acceptNewTab": "Aceptar los Términos y condiciones (se abre en una pestaña nueva)",
   "agreement.check.agreement":
-    "Acepto el Acuerdo de Via Fidei, incluidos el acuerdo de arbitraje y la renuncia a demandas colectivas de la sección 21, y reconozco su Política de privacidad.",
+    "Acepto el Acuerdo de Via Fidei, incluidos el acuerdo de arbitraje y la renuncia a demandas colectivas de la sección 21, y su Política de privacidad.",
   "agreement.check.faith":
-    "Doy mi consentimiento para que Via Fidei guarde los favoritos, las entradas del diario, las metas y los hitos que guardo, que pueden mostrar mi fe, como describe la Política de privacidad. Puedo retirarlo eliminándolos o eliminando mi cuenta.",
+    "Doy mi consentimiento para que Via Fidei conserve lo que guardo, como favoritos, lecturas guardadas, entradas del diario, metas e hitos, y los días en que rezo (mi racha de oración), que pueden mostrar mi fe, como describe la Política de privacidad. Puedo retirarlo eliminando esos elementos, borrando mi racha de oración o eliminando mi cuenta.",
   "agreement.englishGoverns": "Prevalece el texto en inglés del Acuerdo.",
   "agreement.englishShown":
     "El Acuerdo se muestra en inglés hasta que haya una traducción revisada.",
@@ -144,9 +144,9 @@ const fr: Dict = {
   "agreement.read": "Lire l’Accord Via Fidei",
   "agreement.acceptNewTab": "Accepter les Conditions générales (s’ouvre dans un nouvel onglet)",
   "agreement.check.agreement":
-    "J’accepte l’Accord Via Fidei, y compris la convention d’arbitrage et la renonciation aux actions collectives de la section 21, et je prends acte de sa Politique de confidentialité.",
+    "J’accepte l’Accord Via Fidei, y compris la convention d’arbitrage et la renonciation aux actions collectives de la section 21, ainsi que sa Politique de confidentialité.",
   "agreement.check.faith":
-    "Je consens à ce que Via Fidei conserve les favoris, les entrées de journal, les objectifs et les étapes que j’enregistre, qui peuvent révéler ma foi, comme le décrit la Politique de confidentialité. Je peux retirer ce consentement en les supprimant ou en supprimant mon compte.",
+    "Je consens à ce que Via Fidei conserve ce que j’enregistre, comme mes favoris, mes lectures enregistrées, mes entrées de journal, mes objectifs et mes étapes, ainsi que les jours où je prie (ma série de prières), qui peuvent révéler ma foi, comme le décrit la Politique de confidentialité. Je peux retirer ce consentement en supprimant ces éléments, en effaçant ma série de prières ou en supprimant mon compte.",
   "agreement.englishGoverns": "Le texte anglais de l’Accord fait foi.",
   "agreement.englishShown":
     "L’Accord est présenté en anglais jusqu’à ce qu’une traduction révisée soit prête.",
@@ -194,9 +194,9 @@ const it: Dict = {
   "agreement.read": "Leggi l’Accordo Via Fidei",
   "agreement.acceptNewTab": "Accetta i Termini e condizioni (si apre in una nuova scheda)",
   "agreement.check.agreement":
-    "Accetto l’Accordo Via Fidei, compresi l’accordo di arbitrato e la rinuncia alle azioni collettive della sezione 21, e prendo atto della sua Informativa sulla privacy.",
+    "Accetto l’Accordo Via Fidei, compresi l’accordo di arbitrato e la rinuncia alle azioni collettive della sezione 21, e la sua Informativa sulla privacy.",
   "agreement.check.faith":
-    "Acconsento che Via Fidei conservi i preferiti, le pagine del diario, gli obiettivi e le tappe che salvo, che possono rivelare la mia fede, come descrive l’Informativa sulla privacy. Posso revocare il consenso eliminandoli o eliminando il mio account.",
+    "Acconsento che Via Fidei conservi ciò che salvo, come preferiti, letture salvate, voci del diario, obiettivi e tappe, nonché i giorni in cui prego (la mia serie di preghiera), che possono rivelare la mia fede, come descrive l’Informativa sulla privacy. Posso revocare il consenso eliminando quegli elementi, cancellando la mia serie di preghiera o eliminando il mio account.",
   "agreement.englishGoverns": "Fa fede il testo inglese dell’Accordo.",
   "agreement.englishShown":
     "L’Accordo è mostrato in inglese finché non sarà pronta una traduzione rivista.",
@@ -245,9 +245,9 @@ const de: Dict = {
   "agreement.acceptNewTab":
     "Den Allgemeinen Geschäftsbedingungen zustimmen (öffnet sich in einem neuen Tab)",
   "agreement.check.agreement":
-    "Ich stimme der Via-Fidei-Vereinbarung zu, einschließlich der Schiedsvereinbarung und des Verzichts auf Sammelklagen in Abschnitt 21, und nehme ihre Datenschutzerklärung zur Kenntnis.",
+    "Ich stimme der Via-Fidei-Vereinbarung zu, einschließlich der Schiedsvereinbarung und des Verzichts auf Sammelklagen in Abschnitt 21, sowie ihrer Datenschutzerklärung.",
   "agreement.check.faith":
-    "Ich willige ein, dass Via Fidei die Favoriten, Tagebucheinträge, Ziele und Meilensteine aufbewahrt, die ich speichere und die meinen Glauben erkennen lassen können, wie es die Datenschutzerklärung beschreibt. Ich kann dies widerrufen, indem ich sie oder mein Konto lösche.",
+    "Ich willige ein, dass Via Fidei, wie es die Datenschutzerklärung beschreibt, aufbewahrt, was ich speichere, etwa Favoriten, gespeicherte Lesungen, Tagebucheinträge, Ziele und Meilensteine, sowie die Tage, an denen ich bete (meine Gebetsserie); all dies kann meinen Glauben erkennen lassen. Ich kann die Einwilligung widerrufen, indem ich diese Einträge, meine Gebetsserie oder mein Konto lösche.",
   "agreement.englishGoverns": "Maßgeblich ist der englische Text der Vereinbarung.",
   "agreement.englishShown":
     "Die Vereinbarung wird auf Englisch angezeigt, bis eine geprüfte Übersetzung vorliegt.",
@@ -296,9 +296,9 @@ const pt: Dict = {
   "agreement.read": "Ler o Acordo Via Fidei",
   "agreement.acceptNewTab": "Concordar com os Termos e Condições (abre em uma nova aba)",
   "agreement.check.agreement":
-    "Concordo com o Acordo Via Fidei, incluindo a convenção de arbitragem e a renúncia a ações coletivas da seção 21, e reconheço sua Política de Privacidade.",
+    "Concordo com o Acordo Via Fidei, incluindo a convenção de arbitragem e a renúncia a ações coletivas da seção 21, e com a sua Política de Privacidade.",
   "agreement.check.faith":
-    "Consinto que o Via Fidei guarde os favoritos, as entradas do diário, as metas e os marcos que eu salvar, que podem mostrar a minha fé, como descreve a Política de Privacidade. Posso retirar esse consentimento excluindo-os ou excluindo minha conta.",
+    "Consinto que o Via Fidei guarde o que eu salvar, como favoritos, leituras salvas, entradas do diário, metas e marcos, bem como os dias em que rezo (a minha sequência de oração), que podem mostrar a minha fé, como descreve a Política de Privacidade. Posso retirar esse consentimento excluindo esses itens, apagando a minha sequência de oração ou excluindo a minha conta.",
   "agreement.englishGoverns": "Prevalece o texto em inglês do Acordo.",
   "agreement.englishShown": "O Acordo é exibido em inglês até que haja uma tradução revisada.",
   "agreement.missing": "Marque as caixas para continuar.",
@@ -344,9 +344,9 @@ const pl: Dict = {
   "agreement.read": "Przeczytaj Umowę Via Fidei",
   "agreement.acceptNewTab": "Zaakceptuj Regulamin (otwiera się w nowej karcie)",
   "agreement.check.agreement":
-    "Akceptuję Umowę Via Fidei, w tym zapis na sąd polubowny i zrzeczenie się pozwów zbiorowych z punktu 21, oraz przyjmuję do wiadomości jej Politykę prywatności.",
+    "Akceptuję Umowę Via Fidei, w tym zapis na sąd polubowny i zrzeczenie się pozwów zbiorowych z punktu 21, oraz jej Politykę prywatności.",
   "agreement.check.faith":
-    "Wyrażam zgodę, aby Via Fidei przechowywała zapisane przeze mnie ulubione, wpisy w dzienniku, cele i kamienie milowe, które mogą świadczyć o mojej wierze, zgodnie z Polityką prywatności. Mogę ją wycofać, usuwając je lub moje konto.",
+    "Wyrażam zgodę, aby Via Fidei przechowywała, zgodnie z Polityką prywatności, to, co zapisuję, na przykład ulubione, zapisane czytania, wpisy w dzienniku, cele i kamienie milowe, oraz dni, w których się modlę (moją serię modlitwy), co może świadczyć o mojej wierze. Mogę wycofać tę zgodę, usuwając te elementy, kasując swoją serię modlitwy lub usuwając konto.",
   "agreement.englishGoverns": "Wiążący jest angielski tekst Umowy.",
   "agreement.englishShown":
     "Umowa jest wyświetlana po angielsku, dopóki nie powstanie sprawdzone tłumaczenie.",
@@ -373,11 +373,11 @@ const la: Dict = {
   "give.agreement.after": ", una cum Parte 3 (Dona) et pacto arbitrii in sectione 21.",
   "agreement.title": "Pactum Via Fidei",
   "agreement.metaDescription":
-    "Pactum Via Fidei: condiciones usus, ratio secreti servandi et condiciones donorum.",
+    "Pactum Via Fidei: condiciones usus, ratio secreti tuendi et condiciones donorum.",
   "agreement.lead":
-    "Lege, quaesumus, et accipe Pactum Via Fidei ut pergas. Continet condiciones usus, rationem secreti servandi et condiciones donorum.",
+    "Lege, quaesumus, et accipe Pactum Via Fidei ut pergas. Continet condiciones usus, rationem secreti tuendi et condiciones donorum.",
   "agreement.leadApp":
-    "Lege, quaesumus, et accipe Pactum Via Fidei ut pergas. Continet condiciones usus et rationem secreti servandi.",
+    "Lege, quaesumus, et accipe Pactum Via Fidei ut pergas. Continet condiciones usus et rationem secreti tuendi.",
   "agreement.interstitialLead":
     "Leges et condiciones renovatae sunt, quare hoc servatum non est. Quod scripsisti adhuc hic manet. In nova tabula eis assentire, deinde redi et iterum serva.",
   "agreement.keyPoints": "Quae maxime refert",
@@ -393,9 +393,9 @@ const la: Dict = {
   "agreement.read": "Lege Pactum Via Fidei",
   "agreement.acceptNewTab": "Legibus et condicionibus assentire (in nova tabula aperitur)",
   "agreement.check.agreement":
-    "Pacto Via Fidei assentior, una cum pacto arbitrii et renuntiatione actionum collectivarum in sectione 21, et rationem eius secreti servandi agnosco.",
+    "Pacto Via Fidei assentior, una cum pacto arbitrii et renuntiatione actionum collectivarum in sectione 21, et eius Rationi secreti tuendi.",
   "agreement.check.faith":
-    "Consentio ut Via Fidei servet quae ut praedilecta, in diario, ut proposita et ut gradus servo, quae fidem meam ostendere possunt, sicut ratio secreti servandi describit. Consensum revocare possum ea vel rationem meam delendo.",
+    "Consentio ut Via Fidei servet ea quae servo, ut dilecta, lectiones servatas, commentarios, proposita et miliaria, et dies quibus oro (seriem orationum mearum), quae fidem meam ostendere possunt, sicut Ratio secreti tuendi describit. Consensum revocare possum res illas, seriem orationum vel rationem meam delendo.",
   "agreement.englishGoverns": "Textus Anglicus Pacti valet.",
   "agreement.englishShown": "Pactum Anglice ostenditur, donec versio recognita parata sit.",
   "agreement.missing": "Nota quadrata ut pergas.",
@@ -442,9 +442,9 @@ const tl: Dict = {
   "agreement.read": "Basahin ang Kasunduan ng Via Fidei",
   "agreement.acceptNewTab": "Sumang-ayon sa Mga Tuntunin at Kundisyon (bubukas sa bagong tab)",
   "agreement.check.agreement":
-    "Sumasang-ayon ako sa Kasunduan ng Via Fidei, kasama ang kasunduan sa arbitrasyon at ang pagsuko ng class action sa seksiyon 21, at kinikilala ko ang Patakaran nito sa Privacy.",
+    "Sumasang-ayon ako sa Kasunduan ng Via Fidei, kasama ang kasunduan sa arbitrasyon at ang pagsuko ng class action sa seksiyon 21, at sa Patakaran nito sa Privacy.",
   "agreement.check.faith":
-    "Pumapayag akong itago ng Via Fidei ang mga paborito, tala sa journal, layunin at milestone na sine-save ko, na maaaring magpakita ng aking pananampalataya, ayon sa Patakaran sa Privacy. Maaari ko itong bawiin sa pagbura sa mga iyon o sa aking account.",
+    "Pumapayag akong itago ng Via Fidei ang sine-save ko, gaya ng mga paborito, mga naka-save na pagbasa, mga entry sa talaarawan, mga layunin, at mga milestone, at ang mga araw na nananalangin ako (ang aking sunod-sunod na panalangin), na maaaring magpakita ng aking pananampalataya, ayon sa Patakaran sa Privacy. Maaari ko itong bawiin sa pagbura sa mga item na iyon, sa aking sunod-sunod na panalangin, o sa aking account.",
   "agreement.englishGoverns": "Ang tekstong Ingles ng Kasunduan ang masusunod.",
   "agreement.englishShown":
     "Ipinapakita ang Kasunduan sa Ingles hanggang may handa nang nasuring salin.",
@@ -491,9 +491,9 @@ const vi: Dict = {
   "agreement.read": "Đọc Thỏa thuận Via Fidei",
   "agreement.acceptNewTab": "Đồng ý với Điều khoản và Điều kiện (mở trong thẻ mới)",
   "agreement.check.agreement":
-    "Tôi đồng ý với Thỏa thuận Via Fidei, bao gồm thỏa thuận trọng tài và việc từ bỏ khởi kiện tập thể ở mục 21, và tôi xác nhận Chính sách quyền riêng tư của thỏa thuận.",
+    "Tôi đồng ý với Thỏa thuận Via Fidei, bao gồm thỏa thuận trọng tài và việc từ bỏ khởi kiện tập thể ở mục 21, và với Chính sách quyền riêng tư của thỏa thuận.",
   "agreement.check.faith":
-    "Tôi đồng ý để Via Fidei lưu giữ các mục yêu thích, bài nhật ký, mục tiêu và cột mốc tôi lưu, vốn có thể cho thấy đức tin của tôi, như Chính sách quyền riêng tư mô tả. Tôi có thể rút lại bằng cách xóa chúng hoặc xóa tài khoản.",
+    "Tôi đồng ý để Via Fidei lưu giữ những gì tôi lưu, chẳng hạn mục yêu thích, bài đọc đã lưu, các mục nhật ký, mục tiêu và cột mốc, cùng với những ngày tôi cầu nguyện (chuỗi cầu nguyện của tôi), vốn có thể cho thấy đức tin của tôi, như Chính sách quyền riêng tư mô tả. Tôi có thể rút lại bằng cách xóa các mục đó, xóa chuỗi cầu nguyện hoặc xóa tài khoản.",
   "agreement.englishGoverns": "Văn bản tiếng Anh của Thỏa thuận có giá trị quyết định.",
   "agreement.englishShown":
     "Thỏa thuận được hiển thị bằng tiếng Anh cho đến khi có bản dịch đã được rà soát.",
@@ -540,9 +540,9 @@ const ko: Dict = {
   "agreement.read": "Via Fidei 약관 읽기",
   "agreement.acceptNewTab": "약관에 동의하기(새 탭에서 열림)",
   "agreement.check.agreement":
-    "제21조의 중재 합의와 집단소송 포기를 포함한 Via Fidei 약관에 동의하며, 그 개인정보 처리방침을 확인했습니다.",
+    "제21조의 중재 합의와 집단소송 포기를 포함한 Via Fidei 약관과 그 개인정보 처리방침에 동의합니다.",
   "agreement.check.faith":
-    "개인정보 처리방침에 따라, 제 신앙이 드러날 수 있는 즐겨찾기, 일기, 목표, 이정표를 Via Fidei가 보관하는 데 동의합니다. 이 항목들이나 계정을 삭제하여 동의를 철회할 수 있습니다.",
+    "즐겨찾기, 저장한 독서, 일기 항목, 목표 및 이정표와 같이 제가 저장하는 내용과 제가 기도한 날(저의 연속 기도)은 제 신앙을 드러낼 수 있으며, 개인정보 처리방침에 따라 Via Fidei가 이를 보관하는 데 동의합니다. 해당 항목, 연속 기도 또는 계정을 삭제하여 동의를 철회할 수 있습니다.",
   "agreement.englishGoverns": "약관은 영어 원문이 우선합니다.",
   "agreement.englishShown": "검토된 번역이 준비될 때까지 약관은 영어로 표시됩니다.",
   "agreement.missing": "계속하려면 확인란을 선택하세요.",
@@ -583,9 +583,9 @@ const zh: Dict = {
   "agreement.read": "阅读 Via Fidei 协议",
   "agreement.acceptNewTab": "同意条款和条件（在新标签页中打开）",
   "agreement.check.agreement":
-    "我同意 Via Fidei 协议，包括第 21 条中的仲裁协议和集体诉讼弃权，并确认已知悉其隐私政策。",
+    "我同意 Via Fidei 协议，包括第 21 条中的仲裁协议和集体诉讼弃权，并同意其隐私政策。",
   "agreement.check.faith":
-    "我同意 Via Fidei 按照隐私政策的说明，保存我所保存的收藏、日记、目标和里程碑，这些内容可能显示我的信仰。我可以通过删除这些内容或我的账户来撤回同意。",
+    "我同意 Via Fidei 按照隐私政策的说明，保存我所保存的内容，例如收藏、已保存的读经、日记条目、目标和里程碑，以及我祈祷的日期（我的连续祈祷），这些都可能显示我的信仰。我可以通过删除这些内容、清除我的连续祈祷或删除我的账户来撤回同意。",
   "agreement.englishGoverns": "本协议以英文文本为准。",
   "agreement.englishShown": "在经审校的译本完成之前，本协议以英文显示。",
   "agreement.missing": "请勾选复选框以继续。",
