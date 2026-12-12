@@ -447,7 +447,7 @@ describe("finishing, putting away, bringing back and deleting", () => {
     show([GOAL, OTHER]);
     fireEvent.click(button("Delete: Pray daily"));
     const dialog = screen.getByRole("dialog", { name: "Delete goal" });
-    expect(dialog).toHaveAccessibleDescription(/Delete "Pray daily"\?/);
+    expect(dialog).toHaveAccessibleDescription(/Delete “Pray daily”\?/);
     expect(calls).toEqual([]);
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
     const notice = await screen.findByText("“Pray daily” has been deleted.");

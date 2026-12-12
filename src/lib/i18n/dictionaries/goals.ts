@@ -50,7 +50,7 @@ export const GOAL_STRINGS: Record<Locale, Dict> = {
     "profile.goals.stepAddFailed": "Could not add that step. Please try again.",
     "profile.goals.stepRemoveFailed": "Could not remove that step. Please try again.",
     "profile.goals.completedIntro":
-      "Your completed spiritual goals — a record of what God's grace has worked through your prayer, practice, and resolve. Each entry keeps the original checklist and the journal you wrote as you walked it.",
+      "Your completed spiritual goals — a record of what God’s grace has worked through your prayer, practice, and resolve. Each entry keeps the original checklist and the journal you wrote as you walked it.",
     "profile.goals.completedEmpty":
       "You have not completed any goals yet. Goals you finish on {link} will appear here.",
     "profile.goals.completedOn": "Completed {date}",
