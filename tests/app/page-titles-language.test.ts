@@ -26,6 +26,7 @@ import { generateMetadata as forgotPassword } from "@/app/forgot-password/page";
 import { generateMetadata as history } from "@/app/history/page";
 import { generateMetadata as calendar } from "@/app/liturgical-calendar/page";
 import { generateMetadata as logIn } from "@/app/login/page";
+import { generateMetadata as home } from "@/app/page";
 import { generateMetadata as resetPassword } from "@/app/reset-password/page";
 import { generateMetadata as sacraments } from "@/app/sacraments/(list)/page";
 import { generateMetadata as saintsToday } from "@/app/saints/today/page";
@@ -120,6 +121,16 @@ describe("page titles", () => {
     expect((await history({})).title).toBe(title);
   });
 
+  it.each([
+    ["en", "Via Fidei · The Way of Faith"],
+    ["de", "Via Fidei · Der Weg des Glaubens"],
+    ["ko", "Via Fidei · 믿음의 길"],
+    ["la", "Via Fidei"],
+  ])("say the site's name and what it means on the front page: %s", async (locale, title) => {
+    reader.locale = locale;
+    expect((await home()).title).toEqual({ absolute: title });
+  });
+
   it("are written out in no page of the public site", () => {
     const pages = filesOf(/(^|\/)(page|layout)\.tsx$/).filter(
       (file) => !ENGLISH_ON_PURPOSE.some((path) => file.startsWith(path)),
@@ -143,14 +154,13 @@ describe("page titles", () => {
 
   // A page without one has the site's name for a title: an earlier version of the Agreement
   // did, so a reader who opened one heard only "Via Fidei".
-  it("are missing from no page of the public site, but the front page and two that lead elsewhere", () => {
+  it("are missing from no page of the public site, but two that lead elsewhere", () => {
     const untitled = filesOf(/(^|\/)page\.tsx$/)
       .filter((file) => !file.startsWith("src/app/admin/"))
       .filter((file) => !/\btitle\b|Metadata\(\s*\w/.test(metadataOf(readFileSync(file, "utf8"))));
     expect(untitled).toEqual([
       "src/app/i/[id]/page.tsx",
       "src/app/liturgy-history/(list)/page.tsx",
-      "src/app/page.tsx",
     ]);
   });
 });

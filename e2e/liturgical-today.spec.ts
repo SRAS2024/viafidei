@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { SUPPORTED_LOCALES } from "../src/lib/i18n/locales";
+import { choicesNotShownWhole } from "./menus";
+
 // The day the site shows, in a browser: it is the visitor's own, it stays so across
 // midnight without moving anything under a reader, it gives way to what the visitor
 // presses, and a date typed by hand is only believed once it is whole. The timezones
@@ -719,43 +722,55 @@ test("the Church's note names the Byzantine Churches, each a Church", async ({ p
   );
 });
 
-/**
- * A select cannot wrap its value. Every Church's name fits the closed field at 200% text
- * but one: "Croatian and Serbian Greek (Križevci)" (37 letters; the next longest, "Macedonian
- * Greek", has 16) is clipped at every width, as the calendars review (d47bd942) found. Its
- * fix is a shorter name in all 12 languages, which is the owner's to choose, so it is
- * named here: any other name that stops fitting fails, and so does this one once it fits,
- * so that the line is taken out then. This is a known defect waiting on that choice (an
- * open owner decision since 2026-12-05, in the calendars hand-over), not the intended
- * state: a reader at 200% text sees the name cut off, though VoiceOver reads it whole.
- */
-const CLIPPED_CHURCH_NAMES = ["Croatian and Serbian Greek (Križevci)"];
+// The bars that stand for the day's readings were 33px wider than a small phone at 200% text,
+// and the page went sideways until the words came.
+test("the calendar stays within the page while the readings are on their way, in larger text", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.route("**/api/readings?*", () => {}); // never answered
+  await page.goto("/liturgical-calendar");
+  await expect(page.locator(".vf-calendar-readings-loading")).toBeVisible();
+  const beyond = await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+    return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+  });
+  expect(beyond).toBe(0);
+});
 
-test.describe("the Church field at 200% text", () => {
-  for (const width of [375, 768, 1280]) {
-    test(`every Church fits at ${width}, but the one named above`, async ({ page }) => {
+/**
+ * A closed menu shows the whole of what was chosen, on as many lines as it takes. It used to
+ * stay on one line: "Croatian and Serbian Greek (Križevci)" was cut at 200% text at every
+ * width, and its German name, of 57 letters, on any phone at any size.
+ */
+test("the calendar's menus show every Church and country whole, in every language", async ({
+  context,
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(120_000); // twelve languages, at four sizes
+  for (const locale of SUPPORTED_LOCALES) {
+    await context.addCookies([{ name: "vf_locale", value: locale, url: baseURL! }]);
+    await page.goto("/liturgical-calendar");
+    await expect(page.locator("html")).toHaveAttribute("lang", locale);
+    const menus = page.locator(".vf-calendar-controls select");
+    await expect(menus).toHaveCount(2);
+    for (const [width, text] of [
+      [1280, 200],
+      [375, 100],
+      [375, 200],
+      [320, 200],
+    ] as const) {
       await page.setViewportSize({ width, height: 800 });
-      await page.addInitScript(() => {
-        const set = () =>
-          document.documentElement && (document.documentElement.style.fontSize = "200%");
-        set();
-        document.addEventListener("DOMContentLoaded", set);
-      });
-      await page.goto("/liturgical-calendar");
-      const field = page.getByLabel("Church", { exact: true });
-      await expect(field).toBeVisible();
-      const cut = await field.evaluate((node) => {
-        const select = node as HTMLSelectElement;
-        const style = getComputedStyle(select);
-        const room =
-          select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-        const context = document.createElement("canvas").getContext("2d")!;
-        context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-        return [...select.options]
-          .map((option) => option.textContent ?? "")
-          .filter((text) => context.measureText(text).width > room);
-      });
-      expect(cut).toEqual(CLIPPED_CHURCH_NAMES);
-    });
+      const beyond = await page.evaluate((size) => {
+        document.documentElement.style.fontSize = `${size}%`;
+        return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+      }, text);
+      const where = `${locale}, ${width} px, ${text}% text`;
+      expect(beyond, where).toBe(0);
+      for (const menu of await menus.all()) {
+        expect(await choicesNotShownWhole(menu), where).toEqual([]);
+      }
+    }
   }
 });

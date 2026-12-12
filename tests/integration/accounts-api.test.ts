@@ -487,14 +487,17 @@ describe("the apps' account API (real DB)", () => {
       call("/api/v1/me/settings", { method: "PATCH", token: access, body: { theme: "neon" } }),
     );
     expect(bad.status).toBe(400);
-    const missing = await settingsPatch(
-      call("/api/v1/me/settings", {
-        method: "PATCH",
-        token: access,
-        body: { myParish: { id: "no-such-parish-id" } },
-      }),
-    );
-    expect(missing.status).toBe(422);
+    // The last two the database refuses outright: they are no parish either, not a 500.
+    for (const id of ["no-such-parish-id", "parish\0id", "parish\ud83did"]) {
+      const missing = await settingsPatch(
+        call("/api/v1/me/settings", {
+          method: "PATCH",
+          token: access,
+          body: { myParish: { id } },
+        }),
+      );
+      expect(missing.status, JSON.stringify(id)).toBe(422);
+    }
   });
 
   it("saves favorites of any type, keyed by id, through a slug change", async () => {

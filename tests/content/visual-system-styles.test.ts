@@ -152,10 +152,17 @@ describe("the church history pager where it has room", () => {
 });
 
 describe("the calendar's dropdowns in the dark theme", () => {
-  // Every dark dropdown's own chevron place outranked the calendar's narrower one.
-  it("keep the calendar's chevron place", () => {
-    const dark = firstRule('html[data-theme="dark"] .vf-calendar-controls select.vf-input');
-    expect(dark).toMatch(/background-position: right min\(0\.875rem, 3vw\) center;/);
+  // Every dark dropdown's own chevron outranked the calendar's: at 200% text on a small phone
+  // it stood elsewhere than the light theme's, and was half its size.
+  it("keep the calendar's chevron place and size", () => {
+    const calendar = ".vf-calendar-controls select.vf-input";
+    for (const property of ["background-position", "background-size"]) {
+      const of = (selector: string) =>
+        new RegExp(`${property}: ([^;]+);`).exec(firstRule(selector))?.[1];
+      expect(of(calendar), property).toBeTruthy();
+      expect(of(`html[data-theme="dark"] ${calendar}`), property).toBe(of(calendar));
+      expect(of('html[data-theme="dark"] select.vf-input'), property).toBe(of("select.vf-input"));
+    }
   });
 });
 
@@ -240,6 +247,21 @@ describe("dropdowns and outlines alike everywhere", () => {
     expect(dark).toMatch(/stroke='%23b9b4a8'/);
   });
 
+  // On one line a long Church's name was cut on a phone, as "Römisch (lateinisch)" was in
+  // larger text. The browser tests measure it: e2e/liturgical-today and account-settings.
+  it("lets a dropdown's chosen words wrap, with room for them in larger text", () => {
+    const select = firstRule("select.vf-input");
+    expect(select).toMatch(/white-space: normal;/);
+    expect(select).toMatch(/height: auto;/);
+    expect(select).toMatch(/padding-inline: min\(0\.875rem, 4\.4vw\) min\(2\.25rem, 11\.25vw\);/);
+    // 16px at the normal size (iOS zooms the page into anything smaller), then up to the
+    // largest that holds "Syromalankarski".
+    expect(select).toMatch(/font-size: min\(1rem, 8vw\);/);
+    for (const theme of [select, firstRule('html[data-theme="dark"] select.vf-input')]) {
+      expect(theme).toMatch(/background-position: right min\(0\.875rem, 4\.4vw\) center;/);
+    }
+  });
+
   // Cancel's 40% grey edge was 1.7:1 against the paper; every other outline is 3:1.
   it("gives Cancel the edge every outlined control has", () => {
     expect(firstRule(".vf-btn-cancel")).toMatch(/border-color: var\(--rule-control\);/);
@@ -255,6 +277,11 @@ describe("nothing moving while a page loads", () => {
     expect(page).toMatch(/min-height: calc\(100dvh - var\(--header-h\)\);/);
     // A browser without dvh still gets the room.
     expect(page).toMatch(/min-height: calc\(100vh - var\(--header-h\)\);/);
+  });
+
+  // At 200% text on a phone the calendar went 33px sideways until the day's readings came.
+  it("keeps a placeholder within the page in larger text", () => {
+    expect(firstRule(".vf-skeleton")).toMatch(/max-width: 100%;/);
   });
 
   it("draws a button not yet there at the button's size, in the placeholder's grey", () => {

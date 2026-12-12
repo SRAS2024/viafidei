@@ -3855,13 +3855,10 @@
     flex-basis: 5.5rem;
   }
 
-  /* A menu cannot wrap: in larger text on a phone its words grow until they fill the field,
-     as a title's do, and stay whole. */
+  /* The month stands on one line beside its year: in larger text on a phone its words grow
+     until they fill the field, as a title's do, and stay whole. */
   .vf-birth-date > .vf-field-pair select.vf-input {
-    padding-inline: min(0.875rem, 4.4vw) min(2.25rem, 11.25vw);
     font-size: min(1rem, 6.8vw);
-    background-position: right min(0.875rem, 4.4vw) center;
-    background-size: min(0.75rem, 3.75vw);
   }
 
   /* A password's Show control shares the label's line but follows the field in
@@ -5048,9 +5045,9 @@
   }
 
   /* A date field's own controls give it a wide minimum, which on a phone would
-     push the whole page sideways unless the field is told it may shrink. A select
-     cannot wrap its value, so on a phone with enlarged text the type stops growing
-     at the size where the longest rite still fits. */
+     push the whole page sideways unless the field is told it may shrink. A date
+     cannot wrap, so on a phone with enlarged text the type stops growing while it
+     still fits, and the Church's beside it at the same size. */
   .vf-calendar-controls .vf-input {
     display: block;
     min-width: 0;
@@ -5072,12 +5069,13 @@
   }
 
   /* The chevron is the only sign the field opens. An image cannot take the text's
-     colour, so the dark theme has its own: --ink-faint, written out. Its place is given
-     again too: every dark dropdown's own (right 0.875rem) outranks the calendar's, and
+     colour, so the dark theme has its own: --ink-faint, written out. Its place and size are
+     given again too: every dark dropdown's own (right 0.875rem) outrank the calendar's, and
      at 320 put this chevron 14px in where the light theme's is 9.6px. */
   html[data-theme="dark"] .vf-calendar-controls select.vf-input {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' stroke='%23b9b4a8' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
     background-position: right min(0.875rem, 3vw) center;
+    background-size: 0.75rem;
   }
 
   .vf-calendar-date-hint:not(:empty) {
@@ -5180,6 +5178,9 @@
   /* ---------- Loading placeholders ---------- */
   .vf-skeleton {
     display: block;
+    /* Its width is given in rem: in larger text on a phone a bar stood beyond the edge, and
+       the page went sideways until its words came. */
+    max-width: 100%;
     background: rgba(17, 17, 17, 0.075);
     border-radius: 2px;
   }
@@ -7452,15 +7453,22 @@
   }
 
   /* Every dropdown is drawn alike in every browser: the field's own edge, type and
-     focus ring, and one chevron, in place of Safari's and Chrome's own buttons. */
+     focus ring, and one chevron, in place of Safari's and Chrome's own buttons. The chosen
+     words wrap and the field grows with them: on one line a long Church's name was cut on
+     a phone, and in larger text so was "Römisch (lateinisch)". In larger text on a phone
+     the room at its sides stops growing, and the type where the longest word still fits. */
   select.vf-input {
     appearance: none;
     -webkit-appearance: none;
-    padding-right: 2.25rem;
+    height: auto;
+    padding-inline: min(0.875rem, 4.4vw) min(2.25rem, 11.25vw);
+    font-size: min(1rem, 8vw);
+    white-space: normal;
+    overflow-wrap: anywhere;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' stroke='%23666' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
-    background-position: right 0.875rem center;
-    background-size: 0.75rem;
+    background-position: right min(0.875rem, 4.4vw) center;
+    background-size: min(0.75rem, 5.5vw);
     cursor: pointer;
   }
 
@@ -7470,8 +7478,8 @@
   html[data-theme="dark"] select.vf-input {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' stroke='%23b9b4a8' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
-    background-position: right 0.875rem center;
-    background-size: 0.75rem;
+    background-position: right min(0.875rem, 4.4vw) center;
+    background-size: min(0.75rem, 5.5vw);
   }
 
   /* "Link copied" (or why not) under the Share button, over the page: said in the

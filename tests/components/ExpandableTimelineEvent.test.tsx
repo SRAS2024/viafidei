@@ -131,7 +131,11 @@ describe("ExpandableTimelineEvent", () => {
             newTabLabel="(새 탭에서 열림)"
             links={[
               { href: "/popes/pope-saint-sylvester-i", label: "Pope Saint Sylvester I" },
-              { href: "/saints/saint-athanasius", label: "교회 학자 Athanasius", lang: "ko" },
+              {
+                href: "/doctors/saint-athanasius",
+                label: "Saint Athanasius, 교회 학자",
+                name: "Saint Athanasius",
+              },
               { href: "https://www.vatican.va/x", label: "Official text", external: true },
             ]}
           />
@@ -140,7 +144,11 @@ describe("ExpandableTimelineEvent", () => {
     );
     const link = (text: string) => screen.getByText(text, { selector: "a" });
     expect(link("Pope Saint Sylvester I")).not.toHaveAttribute("lang");
-    expect(link("교회 학자 Athanasius")).toHaveAttribute("lang", "ko");
+    // One link, its name in two languages: each is read by its own rules.
+    const doctor = link("Saint Athanasius");
+    expect(doctor).toHaveTextContent("Saint Athanasius, 교회 학자");
+    expect(doctor).not.toHaveAttribute("lang");
+    expect(doctor.querySelector('[lang="ko"]')).toHaveTextContent(/^, 교회 학자$/);
     const note = container.querySelector('a[target="_blank"] .sr-only')!;
     expect(note).toHaveTextContent("(새 탭에서 열림)");
     expect(note).toHaveAttribute("lang", "ko");
