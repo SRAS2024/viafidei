@@ -11,7 +11,8 @@
  *
  * - What the calendar draws of a saved reading is its copy from then on (useSavedDay).
  * - A copy that is missing is asked for: once the account's list is here, after a change of the
- *   app's language, at launch, and as soon as the internet is back.
+ *   app's language, at launch, as soon as the internet is back, and as soon as it may be after
+ *   too many requests.
  * - A reading that is no longer saved loses its copies: removed here or on another device, or
  *   with the whole list (log out, another member, the account deleted).
  */
@@ -20,6 +21,7 @@ import { useEffect } from "react";
 
 import { getApiClient } from "@/api";
 import type { ReadingRef } from "@/api/account";
+import { againInMs } from "@/api/again";
 import type { Query } from "@/api/client";
 import { ApiError } from "@/api/errors";
 import type { ReadingsResponse, Today } from "@/api/types";
@@ -71,6 +73,8 @@ let going: Promise<void> | null = null;
 let again = false;
 /** Copies are missing because the website could not be asked. */
 let missing = false;
+/** Refused because too many ask at once, it goes on by itself then (src/api/again.ts). */
+let later: ReturnType<typeof setTimeout> | undefined;
 /** The copies the website had no answer for: they come after the others from then on. */
 const refused = new Set<string>();
 
@@ -96,6 +100,7 @@ async function look(): Promise<void> {
   // A list that could not be read yet is not an empty one.
   if (!answered(useSavedReadings)) return;
   missing = false;
+  clearTimeout(later);
   const client = getApiClient();
   const { items } = useSavedReadings.getState();
   const copies = new Map(items.flatMap(copiesOf).map((c) => [c.name, c]));
@@ -124,6 +129,8 @@ async function look(): Promise<void> {
       inARow += 1;
       if (unasked || inARow === IN_A_ROW) {
         missing = true;
+        const ms = againInMs(e instanceof ApiError ? e : null);
+        if (ms !== null) later = setTimeout(() => void keepSavedDays(), ms);
         return;
       }
     }

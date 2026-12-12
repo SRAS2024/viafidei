@@ -65,8 +65,9 @@ const NOT_SAVED = "You're offline, and this hasn't been saved on this device yet
 /** What the website was asked for, in order. */
 let asked: { path: string; q: Record<string, string> }[];
 let online: boolean;
-/** What the website answers instead, for the dates named. */
+/** What the website answers instead, for the dates named, and when to ask again (s). */
 let failing: Record<string, number>;
+let retryAfter: number;
 
 const readings = (date: string, title: string) => ({
   date,
@@ -118,7 +119,7 @@ const body = (path: string, q: Record<string, string>): unknown => {
 const base = "https://etviafidei.com/api/v1";
 beforeEach(async () => {
   jest.useFakeTimers({ now: NOW });
-  [asked, online, failing, mockAnswered] = [[], true, {}, true];
+  [asked, online, failing, retryAfter, mockAnswered] = [[], true, {}, 300, true];
   mockClient.now = new ApiClient({
     baseUrl: () => base,
     locale: () => useSettings.getState().locale ?? "en",
@@ -130,7 +131,7 @@ beforeEach(async () => {
       const q = Object.fromEntries(new URLSearchParams(query));
       asked.push({ path, q });
       const status = failing[q.date ?? ""] ?? 200;
-      const headers = { "Content-Type": "application/json", "Retry-After": "300" };
+      const headers = { "Content-Type": "application/json", "Retry-After": `${retryAfter}` };
       return new Response(
         JSON.stringify(status === 200 ? body(path, q) : { error: { code: "x" } }),
         { status, headers },
@@ -439,12 +440,24 @@ describe("what is missing is asked for", () => {
   it("too many requests: the rest the next time", async () => {
     failing = { [on(11)]: 429 };
     await accountHas(...list(4));
-    await settle(30_000);
+    await settle(300_000);
     expect(days()).toEqual([`/today ${on(10)}`, `/today ${on(11)}`]);
     failing = {};
     await accountHas(...list(4));
     await settle(30_000);
     expect(await copies()).toHaveLength(4);
+  });
+
+  it("too many requests for a moment: the rest comes by itself", async () => {
+    [failing, retryAfter] = [{ [on(11)]: 429 }, 60];
+    await accountHas(...list(4));
+    await settle(50_000);
+    expect(days()).toEqual([`/today ${on(10)}`, `/today ${on(11)}`]);
+    failing = {};
+    await settle(30_000);
+    expect(await copies()).toHaveLength(4);
+    await settle(300_000);
+    expect(days()).toHaveLength(5);
   });
 
   it("one taken out of the list while it is asked for is not kept", async () => {
