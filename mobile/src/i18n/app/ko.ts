@@ -25,6 +25,7 @@ import { v14pathsko } from "./parts/v14paths/ko";
 import { v14hko } from "./parts/v14h/ko";
 import { v14netko } from "./parts/v14net/ko";
 import { v14keepko } from "./parts/v14keep/ko";
+import { v14formsko } from "./parts/v14forms/ko";
 
 const base: BaseDict = {
   "tabs.today": "오늘",
@@ -323,4 +324,5 @@ export const ko: AppDict = {
   ...v14hko,
   ...v14netko,
   ...v14keepko,
+  ...v14formsko,
 };

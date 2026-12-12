@@ -25,6 +25,7 @@ import { v14pathspt } from "./parts/v14paths/pt";
 import { v14hpt } from "./parts/v14h/pt";
 import { v14netpt } from "./parts/v14net/pt";
 import { v14keeppt } from "./parts/v14keep/pt";
+import { v14formspt } from "./parts/v14forms/pt";
 
 const base: BaseDict = {
   "tabs.today": "Hoje",
@@ -329,4 +330,5 @@ export const pt: AppDict = {
   ...v14hpt,
   ...v14netpt,
   ...v14keeppt,
+  ...v14formspt,
 };

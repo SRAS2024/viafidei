@@ -1,53 +1,88 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { Keyboard, TextInput, View } from "react-native";
 
-import { announce } from "@/a11y";
+import { announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
+import { emailAddress } from "@/account/email";
+import { focusField } from "@/account/forms";
+import { useCarriedEmail } from "@/account/typedEmail";
 import { getAccountApi } from "@/api";
-import { ApiError } from "@/api/errors";
+import { ApiError, refusedField } from "@/api/errors";
 import { Button, FormPanel, Notice, Screen, Text, TextField } from "@/components";
+import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { useAccountHeader } from "@/onboarding/gate";
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { usePageNow } from "@/routes/usePageNow";
+import { space } from "@/theme/tokens";
 
 /**
  * Forgot password: the server emails a link that opens the website's reset page
- * (POST /auth/forgot-password always answers "sent", so no address is revealed).
+ * (POST /auth/forgot-password always answers "sent", so no address is revealed). The address
+ * typed at Log in stands in the field already. Sent, the form leaves, and what replaced it takes
+ * the cursor and says the rest.
  */
 export default function ForgotPasswordScreen() {
   const t = useT();
   // Signed out: a page of the landing (Back); inside the app: the 1.1 modal (Close).
   const header = useAccountHeader();
-  const [email, setEmail] = useState("");
+  const carried = useCarriedEmail();
+  const [email, setEmail] = useState(carried);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
+  // What is wrong with the address, and what could not be done for another reason.
+  const [bad, setBad] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const emailRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const sentRef = useRef<ViewRef>(null);
+  // One email for a press, however quickly it is repeated.
+  const working = useRef(false);
+  const pageNow = usePageNow();
 
+  // The form leaves; the screen reader is put on what replaced it.
+  useEffect(() => {
+    if (!sent || pageNow() !== "open") return undefined;
+    return focusScreenReaderOn(sentRef, 350);
+  }, [sent, pageNow]);
+
+  /** The field says it, with the cursor on it; under another page it is said once that is named. */
+  const refuse = () => {
+    const text = t("site:auth.forgot.invalidAddress");
+    haptics.error();
+    setBad(text);
+    if (pageNow() === "open") focusField(emailRef);
+    else announceAfterClosing(text);
+  };
+
+  const note = t("account.forgot.websiteNote");
   const submit = async () => {
-    if (busy) return;
-    const value = email.trim();
-    if (!EMAIL.test(value)) {
-      const msg = t("site:auth.forgot.invalidAddress");
-      setError(msg);
-      announce(msg);
-      return;
-    }
-    setBusy(true);
+    if (working.current) return;
     setError(null);
+    setBad(null);
+    if (!emailAddress(email)) return refuse();
+    const address = email.trim();
+    working.current = true;
+    setBusy(true);
+    Keyboard.dismiss();
     try {
-      await getAccountApi().forgotPassword(value);
-      const msg = t("site:auth.forgot.success", { email: value });
-      setSent(msg);
-      announce(`${msg} ${t("account.forgot.websiteNote")}`);
+      await getAccountApi().forgotPassword(address);
+      haptics.success();
+      const text = t("site:auth.forgot.success", { email: address });
+      setSent(text);
+      if (pageNow() !== "open") announceAfterClosing(`${text} ${note}`);
     } catch (e) {
-      const msg =
-        e instanceof ApiError && e.code === "offline"
+      const badAddress = refusedField(e, { email: "email" }) !== null;
+      const text = badAddress
+        ? t("site:auth.forgot.invalidAddress")
+        : e instanceof ApiError && e.code === "offline"
           ? t("account.offline")
           : e instanceof ApiError && e.code === "rate_limited"
             ? t("site:auth.forgot.rateLimitedFallback")
             : t("site:auth.forgot.error");
-      setError(msg);
-      announce(msg);
+      if (pageNow() === "gone") return void announceAfterClosing(text);
+      if (badAddress) return refuse();
+      haptics.error();
+      setError(text);
     } finally {
+      working.current = false;
       setBusy(false);
     }
   };
@@ -61,25 +96,37 @@ export default function ForgotPasswordScreen() {
     >
       <FormPanel>
         {sent ? (
-          <>
-            <Notice text={sent} testID="forgot-sent" />
-            <Text variant="note">{t("account.forgot.websiteNote")}</Text>
-          </>
+          <View
+            ref={sentRef}
+            accessible
+            accessibilityLabel={`${sent} ${note}`}
+            testID="forgot-sent"
+            style={{ gap: space.close }}
+          >
+            <Notice text={sent} />
+            <Text variant="note">{note}</Text>
+          </View>
         ) : (
           <>
-            {error ? <Notice tone="error" text={error} /> : null}
             <TextField
+              ref={emailRef}
               testID="forgot-email"
               label={t("site:auth.email")}
               value={email}
-              onChangeText={setEmail}
-              autoCapitalize="none"
+              onChangeText={(v) => {
+                setEmail(v);
+                setBad(null);
+              }}
+              error={bad}
+              liveError={false}
               autoComplete="email"
               keyboardType="email-address"
               returnKeyType="send"
               onSubmitEditing={() => void submit()}
-              maxLength={200}
             />
+            {error ? (
+              <Notice live="anywhere" tone="error" text={error} testID="forgot-error" />
+            ) : null}
             <Button
               label={t("site:auth.forgot.submit")}
               busy={busy}

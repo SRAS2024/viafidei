@@ -120,11 +120,19 @@ function refusalOf(json: unknown): {
   retryAfter?: number;
   message?: string;
   triesLeft?: number;
+  issues?: unknown;
 } {
   const error = (
     json as {
       error?:
-        string | { reason?: string; retryAfter?: number; message?: string; triesLeft?: unknown };
+        | string
+        | {
+            reason?: string;
+            retryAfter?: number;
+            message?: string;
+            triesLeft?: unknown;
+            issues?: unknown;
+          };
     } | null
   )?.error;
   if (typeof error === "string") return error ? { reason: error.slice(0, 80) } : {};
@@ -373,6 +381,7 @@ export class ApiClient {
         reason: info.reason,
         retryAfter: waitMs != null ? Math.ceil(waitMs / 1000) : undefined,
         message: info.message,
+        issues: info.issues,
       });
 
       if (WAIT_STATUSES.has(res.status)) {
@@ -420,6 +429,7 @@ export class ApiClient {
       throw new ApiError(codeForStatus(res.status), res.status, {
         reason: info.reason,
         triesLeft: info.triesLeft,
+        issues: info.issues,
         retryAfter:
           info.retryAfter ??
           (() => {

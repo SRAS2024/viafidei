@@ -306,7 +306,8 @@ function markVerifiedHere(): void {
 /**
  * §7.6: an incoming "Verify email" link's token. Signed in, the bearer goes along (the
  * answer then carries the member, verified); a session the server no longer knows does not
- * stop the link, which needs none. A link of another account changes nothing here.
+ * stop the link, which needs none. A link of another account changes nothing here. When the
+ * answer names nobody, the phone asks who is signed in by then (a login may have been on its way).
  */
 export async function verifyEmailLink(token: string): Promise<void> {
   const api = getAccountApi();
@@ -319,7 +320,7 @@ export async function verifyEmailLink(token: string): Promise<void> {
     res = await api.verifyEmailLink(token, false);
   }
   if (res.user) keepUser(res.user);
-  else if (signedIn) {
+  else if (useAccount.getState().user) {
     // The link may be this member's: ask who they are now (verified or not).
     try {
       const me = await api.me();

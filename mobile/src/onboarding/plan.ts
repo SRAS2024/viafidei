@@ -91,6 +91,15 @@ type OnboardingState = {
   advance: (from: OnboardingStep) => void;
 };
 
+/**
+ * Whether a question of the first entry stands over the page at `segments` (the route that is
+ * open): over the tabs only. While another page is open over them the question steps aside.
+ */
+export function useAskedOver(segments: readonly string[]): boolean {
+  const asking = useOnboarding((s) => s.step !== null);
+  return asking && segments[0] === "(tabs)";
+}
+
 /** The first entry is over on this device: it never shows again. */
 export function finishOnboarding(): void {
   useOnboarding.setState({ step: null });

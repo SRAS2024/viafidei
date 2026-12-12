@@ -14,9 +14,15 @@ import { AccessibilityInfo, Animated, AppState, BackHandler, StyleSheet, Text } 
 import { deleteAccount, resetBootForTests, signOut } from "@/account";
 import { translate } from "@/i18n";
 import { SUPPORTED_LOCALES } from "../app.config";
-import { holdLink, routeNow, takeHeldLink } from "@/onboarding/heldLink";
+import {
+  holdCodePage,
+  holdLink,
+  opensNow,
+  routeNow,
+  takeCodePage,
+  takeHeldLink,
+} from "@/onboarding/heldLink";
 import { redirectSystemPath } from "../app/+native-intent";
-import { verifyAfterEntry } from "../app/account/sign-up";
 import {
   endOf,
   ENTERING,
@@ -259,6 +265,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   takeHeldLink();
+  takeCodePage();
   jest.restoreAllMocks();
   // Leave the device as every other test expects it: the first entry done, signed out.
   await act(async () => {
@@ -1062,10 +1069,10 @@ describe("the sign-in wall, on the app", () => {
     const r = await renderRouter(APP, { initialUrl: "/" });
     await fireEvent.press(await screen.findByRole("button", { name: "Create account" }));
     await waitFor(() => expect(r.getPathname()).toBe("/account/sign-up"));
-    // What the page does once the account is made (sign-up.test.tsx): the code page is held,
-    // the account is set, the page goes back to the landing.
-    holdLink(verifyAfterEntry(true));
+    // What the page does once the account is made (sign-up.test.tsx): the account is set, the
+    // code page is held, the page goes back to the landing.
     await act(async () => useAccount.getState().setUser({ ...mockEmma, emailVerified: false }));
+    holdCodePage(true);
     await act(async () => router.back());
     await waitFor(() => expect(r.getPathname()).toBe("/account/verify-email"), {
       timeout: 4000,
@@ -1759,17 +1766,39 @@ describe("links while the tabs are not showing", () => {
     expect(routeNow("/(tabs)/(explore)/saints/st-joseph", false)).toBe("");
     expect(takeHeldLink()).toBe("/(tabs)/(explore)/saints/st-joseph");
     expect(routeNow("/", false)).toBe("");
-    expect(routeNow("/verify-email?created=1", false)).toBe("/verify-email?created=1");
+    expect(routeNow("/verify-email?x=1", false)).toBe("/verify-email?x=1");
     expect(takeHeldLink()).toBeNull();
     // Signed in and through the doors, the tabs mounted: showing.
-    useAccount.setState({ user: mockEmma });
+    useAccount.setState({ user: { ...mockEmma, emailVerified: false } });
     useGate.setState({ entered: true });
     markTabsMounted(true);
     expect(tabsShowing()).toBe(true);
+    expect(opensNow()).toBe(true);
     expect(routeNow("/(tabs)/(parish)/parishes/holy-name")).toBe(
       "/(tabs)/(parish)/parishes/holy-name",
     );
     expect(takeHeldLink()).toBeNull();
+    // While something is still asked over them (the code page to come, a question of the first
+    // entry), a link waits; the email's own link never does.
+    holdCodePage(true);
+    expect(opensNow()).toBe(false);
+    expect(routeNow("/calendar", false)).toBe("");
+    expect(routeNow("/verify-email", false)).toBe("/verify-email");
+    expect(takeCodePage()).toBe("/account/verify-email");
+    // Once the address is verified the code page has nothing left to ask: it is not to come.
+    holdCodePage(true);
+    useAccount.setState({ user: mockEmma });
+    expect(opensNow()).toBe(true);
+    holdCodePage(true);
+    expect(opensNow()).toBe(true);
+    expect(takeCodePage()).toBeNull();
+    useSettings.setState({ onboardingDone: false });
+    expect(opensNow()).toBe(false);
+    expect(routeNow("/(tabs)/(explore)/saints/st-joseph", false)).toBe("");
+    // The last one asked for is the one that opens.
+    expect(takeHeldLink()).toBe("/(tabs)/(explore)/saints/st-joseph");
+    useSettings.setState({ onboardingDone: true });
+    expect(opensNow()).toBe(true);
     // Signed out, the tabs no longer count as showing, though they take a moment to unmount.
     useAccount.setState({ user: null });
     expect(useGate.getState().tabsMounted).toBe(true);

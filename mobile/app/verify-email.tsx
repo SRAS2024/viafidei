@@ -12,6 +12,7 @@ import {
   type LinkRefusal,
 } from "@/account/verify";
 import { Button, Notice, Screen, Skeleton } from "@/components";
+import { usePageNavigation, type NavLike } from "@/explore/navigation";
 import { useT } from "@/i18n";
 import { useNav } from "@/routes/nav";
 import { holdVerifyToken, releaseVerifyToken, useVerifyLink } from "@/routes/verifyLink";
@@ -21,6 +22,13 @@ import { space } from "@/theme/tokens";
 
 type State = { kind: "verified" } | { kind: LinkRefusal };
 type Result = { n: number; token: string; state: State };
+
+/** Whether the page right under this one is the code page (after Create account). */
+function overTheCodePage(navigation: NavLike): boolean {
+  type Routes = { routes: { name: string; state?: Routes }[] };
+  const under = (navigation.getState() as Routes).routes.at(-2);
+  return under?.name === "account" && under.state?.routes.at(-1)?.name === "verify-email";
+}
 
 /**
  * The verification email's "Verify email" link, opened in the app
@@ -33,10 +41,12 @@ type Result = { n: number; token: string; state: State };
 export default function VerifyLinkScreen() {
   const t = useT();
   const router = useNav();
+  const navigation = usePageNavigation();
   const pending = useVerifyLink((s) => s.pending);
   const signedIn = useAccount((s) => Boolean(s.user));
   const [result, setResult] = useState<Result | null>(null);
   const resultRef = useRef<ViewRef>(null);
+  const left = useRef(false);
 
   // Each link that arrives (the screen may already be open when another comes).
   useEffect(() => {
@@ -86,9 +96,16 @@ export default function VerifyLinkScreen() {
   }
 
   const ok = state.kind === "verified";
-  const text = ok ? t("site:auth.verify.success") : linkRefusalText(t, state.kind);
+  const resendHere = !ok && linkNeedsNewEmail(state.kind) && signedIn;
+  const text = ok ? t("site:auth.verify.success") : linkRefusalText(t, state.kind, resendHere);
   const goOn = () => {
-    if (router.canGoBack()) router.back();
+    // Pressed again on its way out, the page has been left already.
+    if (left.current) return;
+    left.current = true;
+    // The code page this link was opened over has nothing left to ask: both go at once.
+    if (ok && navigation && overTheCodePage(navigation)) {
+      navigation.dispatch({ type: "POP", payload: { count: 2 } });
+    } else if (router.canGoBack()) router.back();
     else router.replace("/");
   };
   return (
@@ -97,7 +114,7 @@ export default function VerifyLinkScreen() {
         <View ref={resultRef} accessible accessibilityLabel={text} testID="verify-link-result">
           <Notice tone={ok ? "info" : "error"} text={text} />
         </View>
-        {!ok && linkNeedsNewEmail(state.kind) && signedIn ? (
+        {resendHere ? (
           <VerifyResend
             testID="verify-link-resend"
             onVerified={() => result && setResult({ ...result, state: { kind: "verified" } })}

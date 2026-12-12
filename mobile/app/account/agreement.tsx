@@ -14,6 +14,7 @@ import { haptics } from "@/feedback/haptics";
 import { useT, type MessageKey } from "@/i18n";
 import { useAccountHeader } from "@/onboarding/gate";
 import { useNav } from "@/routes/nav";
+import { useOnceLinkIsLeft, usePageNow } from "@/routes/usePageNow";
 import { useAgreementDoc } from "@/screens/useAgreementDoc";
 import { useAccount } from "@/store/account";
 import { lastAgreedTo, useTerms } from "@/store/terms";
@@ -75,41 +76,42 @@ export default function AgreementScreen() {
   const working = useRef(false);
   // The text the server has just said is no longer the current one (its sha256).
   const outdated = useRef<string | null>(null);
-  // Closed while an answer was on its way: what it has to say can only be said.
-  const gone = useRef(false);
-  useEffect(() => {
-    gone.current = false;
-    const closed = agreementPageOpened();
-    return () => {
-      gone.current = true;
-      closed();
-    };
-  }, []);
+  const pageNow = usePageNow();
+  const onceLinkIsLeft = useOnceLinkIsLeft();
+  useEffect(() => agreementPageOpened(), []);
 
   const { updated, changes } = doc
     ? whatIsAsked(doc, agreedBefore)
     : { updated: false, changes: [] };
 
-  /** The box takes the cursor and says why with its own name. */
+  /**
+   * The box takes the cursor and says why with its own name; under another page, or closed
+   * meanwhile, it is said once the page in front has been named.
+   */
   const refuse = (text: string) => {
     haptics.error();
-    if (gone.current) return announce(text);
     setBoxError(text);
-    focusScreenReaderOn(boxRef);
+    if (pageNow() === "open") focusScreenReaderOn(boxRef);
+    else announceAfterClosing(text);
   };
   /** What stops the page as a whole is said where it is drawn, above the button. */
   const fail = (text: string) => {
     haptics.error();
-    if (gone.current) return announce(text);
-    setError(text);
+    if (pageNow() === "gone") announceAfterClosing(text);
+    else setError(text);
   };
   /**
-   * The page has done its work and goes, busy until it has. Signed out over the tabs, the
-   * sign-in wall takes it away by itself (useSignOutExit); closed already, nothing else goes.
+   * The page has done its work and goes, busy until it has: itself, never a page that stands over
+   * it. Signed out over the tabs, the sign-in wall takes it away by itself (useSignOutExit);
+   * closed already, nothing else goes.
    */
   const leave = (said?: string) => {
     const wall = header === "modal" && !useAccount.getState().user;
-    if (!gone.current && !wall) router.back();
+    if (!wall) {
+      onceLinkIsLeft(() => {
+        if (pageNow() === "open") router.back();
+      });
+    }
     if (said) announceAfterClosing(said);
   };
 
@@ -169,7 +171,7 @@ export default function AgreementScreen() {
     const { doc: now } = await reload().finally(() => setAsking(false));
     // Here at last, the page is named again (its title waited for it). Not yet: a notice that
     // says the same words again is not heard by itself, so they are said.
-    if (!now && !gone.current) announce(t("terms.notLoaded"));
+    if (!now && pageNow() === "open") announce(t("terms.notLoaded"));
   };
 
   return (

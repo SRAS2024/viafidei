@@ -1,6 +1,19 @@
 import { asksAgain } from "./again";
 import type { ApiErrorCode } from "./types";
 
+/** One thing in a request that the server could not take: which field, and why (for a log). */
+export type ApiIssue = { path: string; message?: string };
+
+/** A 400's `issues` (docs/api-v1.md §1.5) as they came: only what has the shape of one. */
+function issuesOf(value: unknown): ApiIssue[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((issue: unknown) => {
+    const { path, message } = (issue ?? {}) as { path?: unknown; message?: unknown };
+    if (typeof path !== "string") return [];
+    return [{ path, ...(typeof message === "string" ? { message } : {}) }];
+  });
+}
+
 /** Every failure the app shows, with the server's code (§1.5) or "offline". */
 export class ApiError extends Error {
   readonly code: ApiErrorCode;
@@ -9,6 +22,8 @@ export class ApiError extends Error {
   readonly retryAfter?: number;
   /** A wrong email code: the tries the account's live codes still allow (§7.6). */
   readonly triesLeft?: number;
+  /** What a 400 found wrong in the request, field by field; empty when it named nothing. */
+  readonly issues: readonly ApiIssue[];
   /**
    * The server certainly did not do what was asked: the member's login could not be renewed
    * first, so the request never went out. Without this, a request that got no answer may have
@@ -24,6 +39,8 @@ export class ApiError extends Error {
       retryAfter?: number;
       message?: string;
       triesLeft?: number;
+      /** The answer's own `issues`, unread. */
+      issues?: unknown;
       notSent?: boolean;
     } = {},
   ) {
@@ -34,6 +51,7 @@ export class ApiError extends Error {
     this.reason = opts.reason;
     this.retryAfter = opts.retryAfter;
     this.triesLeft = opts.triesLeft;
+    this.issues = issuesOf(opts.issues);
     this.notSent = opts.notSent ?? false;
   }
 }
@@ -61,6 +79,18 @@ export function codeForStatus(status: number): ApiErrorCode {
  */
 export function isAgreementHold(e: unknown): boolean {
   return e instanceof ApiError && e.status === 403 && e.reason === "agreement_required";
+}
+
+/**
+ * Pure and tested: the first field of a form that a 400 names, or null when it names none of
+ * them. `fields`, in the order of the page: the field's name in the request, and what the form
+ * makes of it.
+ */
+export function refusedField<F>(e: unknown, fields: Readonly<Record<string, F>>): F | null {
+  if (!(e instanceof ApiError)) return null;
+  const named = new Set(e.issues.map((issue) => issue.path));
+  const at = Object.keys(fields).find((path) => named.has(path));
+  return at === undefined ? null : fields[at]!;
 }
 
 /**

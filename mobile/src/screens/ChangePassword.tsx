@@ -1,9 +1,9 @@
 import { useRef, useState, type ComponentRef } from "react";
 import { TextInput } from "react-native";
 
-import { announce, announceAfterClosing } from "@/a11y";
+import { announceAfterClosing } from "@/a11y";
 import { changePassword, passwordMayHaveChanged } from "@/account";
-import { focusField, strongPassword } from "@/account/forms";
+import { focusField, newPasswordProblem, PASSWORD_RULES, passwordProblem } from "@/account/forms";
 import { accountErrorText } from "@/account/messages";
 import { ApiError } from "@/api/errors";
 import { Button, FormPanel, Notice, Screen, Text, TextField } from "@/components";
@@ -18,7 +18,8 @@ type Field = "current" | "next" | "again";
 /**
  * Profile settings → Change password (POST /me/password), in the website's words. Every other
  * device and browser is signed out; this one stays. A refused field takes the focus and speaks
- * its error with its name; nothing else is announced.
+ * its error with its name; what stops the change as a whole is said and stands directly above the
+ * button.
  */
 export function ChangePassword() {
   const t = useT();
@@ -37,18 +38,23 @@ export function ChangePassword() {
   const sending = useRef(false);
   const pageNow = usePageNow();
 
+  /** The field says it, with the cursor on it; under another page it is said once that is named. */
   const refuse = (which: Field, text: string) => {
     haptics.error();
     setField({ which, text });
+    if (pageNow() !== "open") return void announceAfterClosing(text);
     focusField(which === "current" ? currentRef : which === "next" ? nextRef : againRef);
   };
+  const corrected = (which: Field) => setField((f) => (f?.which === which ? null : f));
 
   const submit = async () => {
     if (sending.current) return;
     setError(null);
     setField(null);
-    if (!current) return refuse("current", t("account.passwordMissing"));
-    if (!strongPassword(next)) return refuse("next", t("site:auth.weakPassword"));
+    const wrong = passwordProblem(t, current);
+    if (wrong) return refuse("current", wrong);
+    const weak = newPasswordProblem(t, next);
+    if (weak) return refuse("next", weak);
     if (again !== next) return refuse("again", t("site:auth.mismatch"));
     sending.current = true;
     setBusy(true);
@@ -76,11 +82,12 @@ export function ChangePassword() {
             : e instanceof ApiError && e.status === 429
               ? t("site:account.rateLimited")
               : accountErrorText(t, e);
-      const now = pageNow();
-      if (now === "gone") return announce(text);
-      if (reason === "wrong_password") setCurrent("");
-      if (reason === "wrong_password" && now === "open") return refuse("current", text);
-      if (reason === "weak_password" && now === "open") return refuse("next", text);
+      if (pageNow() === "gone") return void announceAfterClosing(text);
+      if (reason === "wrong_password") {
+        setCurrent("");
+        return refuse("current", text);
+      }
+      if (reason === "weak_password") return refuse("next", text);
       haptics.error();
       setError(text);
     } finally {
@@ -101,9 +108,6 @@ export function ChangePassword() {
   return (
     <Screen header="stack" title={t("site:account.password.heading")} testID="screen-password">
       <FormPanel>
-        {error ? (
-          <Notice live="anywhere" tone="error" text={error} testID="password-error" />
-        ) : null}
         <TextField
           ref={currentRef}
           testID="password-current"
@@ -111,14 +115,15 @@ export function ChangePassword() {
           error={errorOf("current")}
           liveError={false}
           value={current}
-          onChangeText={setCurrent}
+          onChangeText={(v) => {
+            setCurrent(v);
+            corrected("current");
+          }}
           secureTextEntry={!show}
-          autoCapitalize="none"
           autoComplete="current-password"
           textContentType="password"
           returnKeyType="next"
           onSubmitEditing={() => nextRef.current?.focus()}
-          maxLength={200}
           labelAction={toggle}
         />
         <TextField
@@ -128,15 +133,16 @@ export function ChangePassword() {
           error={errorOf("next")}
           liveError={false}
           value={next}
-          onChangeText={setNext}
+          onChangeText={(v) => {
+            setNext(v);
+            corrected("next");
+          }}
           secureTextEntry={!show}
-          autoCapitalize="none"
           autoComplete="new-password"
           textContentType="newPassword"
-          passwordRules="minlength: 8; required: lower; required: upper; required: digit; required: special;"
+          passwordRules={PASSWORD_RULES}
           returnKeyType="next"
           onSubmitEditing={() => againRef.current?.focus()}
-          maxLength={200}
         />
         {errorOf("next") ? null : (
           <Text variant="meta" tone="faint">
@@ -150,15 +156,19 @@ export function ChangePassword() {
           error={errorOf("again")}
           liveError={false}
           value={again}
-          onChangeText={setAgain}
+          onChangeText={(v) => {
+            setAgain(v);
+            corrected("again");
+          }}
           secureTextEntry={!show}
-          autoCapitalize="none"
           autoComplete="new-password"
           textContentType="newPassword"
           returnKeyType="go"
           onSubmitEditing={() => void submit()}
-          maxLength={200}
         />
+        {error ? (
+          <Notice live="anywhere" tone="error" text={error} testID="password-error" />
+        ) : null}
         <Button
           label={t("site:account.password.submit")}
           busy={busy}

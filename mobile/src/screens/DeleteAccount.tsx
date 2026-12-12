@@ -1,16 +1,16 @@
 import { useRef, useState, type ComponentRef, type RefObject } from "react";
 import { TextInput, View } from "react-native";
 
-import { announce, type ViewRef } from "@/a11y";
+import { announce, announceAfterClosing, type ViewRef } from "@/a11y";
 import { deleteAccount } from "@/account";
-import { focusField } from "@/account/forms";
+import { focusField, passwordProblem } from "@/account/forms";
 import { accountErrorText } from "@/account/messages";
 import { ApiError } from "@/api/errors";
 import { Button, FormPanel, Notice, Screen, Text, TextField } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { useNav } from "@/routes/nav";
-import { usePageNow } from "@/routes/usePageNow";
+import { useOnceLinkIsLeft, usePageNow } from "@/routes/usePageNow";
 import { useAccount } from "@/store/account";
 import { space } from "@/theme/tokens";
 
@@ -44,18 +44,22 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
   // Asked once at a time: sent again after it worked, it would be refused.
   const sending = useRef(false);
   const pageNow = usePageNow();
+  const onceLinkIsLeft = useOnceLinkIsLeft();
 
+  /** The field says it, with the cursor on it; under another page it is said once that is named. */
   const refuse = (text: string) => {
     haptics.error();
     setFieldError(text);
-    focusField(passwordRef);
+    if (pageNow() === "open") focusField(passwordRef);
+    else announceAfterClosing(text);
   };
 
   const run = async () => {
     if (sending.current) return;
     setError(null);
     setFieldError(null);
-    if (!password) return refuse(t("account.passwordMissing"));
+    const problem = passwordProblem(t, password);
+    if (problem) return refuse(problem);
     sending.current = true;
     setBusy(true);
     announce(t("account.deleting"));
@@ -67,7 +71,9 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
       // From inside (a page of the tab, or the modal) the sign-in wall takes the tabs and
       // whatever stood over them away by itself (useSignOutExit), once; a page of the landing
       // (from its Agreement) goes back to it here.
-      if (place === "landing" && !useAccount.getState().user) router.dismissTo("/landing");
+      if (place === "landing" && !useAccount.getState().user) {
+        onceLinkIsLeft(() => router.dismissTo("/landing"));
+      }
     } catch (e) {
       sending.current = false;
       setBusy(false);
@@ -75,11 +81,11 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
         e instanceof ApiError && e.status === 429
           ? t("site:account.rateLimited")
           : accountErrorText(t, e);
-      const now = pageNow();
-      if (now === "gone") return announce(text);
-      const wrong = e instanceof ApiError && e.reason === "wrong_password";
-      if (wrong) setPassword("");
-      if (wrong && now === "open") return refuse(text);
+      if (pageNow() === "gone") return void announceAfterClosing(text);
+      if (e instanceof ApiError && e.reason === "wrong_password") {
+        setPassword("");
+        return refuse(text);
+      }
       haptics.error();
       setError(text);
     }
@@ -99,7 +105,6 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
         <Text variant="body" testID="delete-on-this-phone">
           {t("account.delete.onThisPhone")}
         </Text>
-        {error ? <Notice live="anywhere" tone="error" text={error} testID="delete-error" /> : null}
         <FormPanel inset={false}>
           <TextField
             ref={passwordRef}
@@ -108,16 +113,21 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
             error={fieldError}
             liveError={false}
             value={password}
-            onChangeText={setPassword}
+            onChangeText={(v) => {
+              setPassword(v);
+              setFieldError(null);
+            }}
             secureTextEntry
             autoFocus
-            autoCapitalize="none"
             autoComplete="current-password"
             textContentType="password"
             returnKeyType="go"
             onSubmitEditing={() => void run()}
-            maxLength={200}
           />
+          {/* What stops it for another reason stands directly above the button. */}
+          {error ? (
+            <Notice live="anywhere" tone="error" text={error} testID="delete-error" />
+          ) : null}
           {/* Red: the website's colour for what deletes. */}
           <Button
             variant="danger"

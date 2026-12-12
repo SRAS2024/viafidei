@@ -25,6 +25,7 @@ import { v14pathsla } from "./parts/v14paths/la";
 import { v14hla } from "./parts/v14h/la";
 import { v14netla } from "./parts/v14net/la";
 import { v14keepla } from "./parts/v14keep/la";
+import { v14formsla } from "./parts/v14forms/la";
 
 const base: BaseDict = {
   "tabs.today": "Hodie",
@@ -327,4 +328,5 @@ export const la: AppDict = {
   ...v14hla,
   ...v14netla,
   ...v14keepla,
+  ...v14formsla,
 };

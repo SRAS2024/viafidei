@@ -1,6 +1,6 @@
 import { ApiClient, buildQuery, parseRetryAfter, tokenRefusal, type FetchLike } from "@/api/client";
 import { MemoryCache } from "@/api/cache";
-import { ApiError } from "@/api/errors";
+import { ApiError, refusedField } from "@/api/errors";
 
 type Call = { url: string; init?: RequestInit };
 
@@ -225,6 +225,43 @@ it("does not wait out a long Retry-After: falls back to the saved copy, else rep
   const err = (await client.get("/search", { query: { q: "x" } }).catch((e) => e)) as ApiError;
   expect(err.code).toBe("rate_limited");
   expect(err.retryAfter).toBe(120);
+});
+
+describe("a 400 says which fields it could not take", () => {
+  const body = {
+    error: {
+      code: "invalid_request",
+      message: "Email: Invalid email address",
+      issues: [
+        { path: "lastName", message: "Too small" },
+        { path: "email", message: "Invalid email address" },
+      ],
+    },
+  };
+  const FIELDS = { firstName: "first", email: "email", lastName: "last" } as const;
+
+  it.each([
+    ["sent", (c: ApiClient) => c.send("POST", "/auth/register", {})],
+    ["asked for", (c: ApiClient) => c.get("/me")],
+  ])("%s: the first of them in the order of the page", async (_name, call) => {
+    const { client } = setup([response(400, body)]);
+    const e = (await call(client).catch((x: unknown) => x)) as ApiError;
+    expect(e.status).toBe(400);
+    expect(e.issues).toEqual(body.error.issues);
+    expect(refusedField(e, FIELDS)).toBe("email");
+    expect(refusedField(e, { password: "password" })).toBeNull();
+  });
+
+  it("an answer without them, or with something else there, names none", async () => {
+    for (const issues of [undefined, null, "email", { email: 1 }, [null, "email", { path: 3 }]]) {
+      const { client } = setup([response(400, { error: { code: "invalid_request", issues } })]);
+      const e = (await client.send("POST", "/x", {}).catch((x: unknown) => x)) as ApiError;
+      expect(e.issues).toEqual([]);
+      expect(refusedField(e, FIELDS)).toBeNull();
+    }
+    expect(refusedField(new ApiError("offline", 0), FIELDS)).toBeNull();
+    expect(refusedField(new Error("boom"), FIELDS)).toBeNull();
+  });
 });
 
 it("hears of a refusal sooner when it says how long it will wait", async () => {

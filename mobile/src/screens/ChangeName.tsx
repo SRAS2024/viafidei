@@ -1,11 +1,11 @@
 import { useRef, useState, type ComponentRef } from "react";
 import { TextInput } from "react-native";
 
-import { announce, announceAfterClosing } from "@/a11y";
+import { announceAfterClosing } from "@/a11y";
 import { saveName } from "@/account";
-import { focusField } from "@/account/forms";
+import { focusField, nameProblem } from "@/account/forms";
 import { accountErrorText } from "@/account/messages";
-import { ApiError } from "@/api/errors";
+import { ApiError, refusedField } from "@/api/errors";
 import { Button, FormPanel, Notice, Screen, TextField } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
@@ -33,18 +33,23 @@ export function ChangeName() {
   const saving = useRef(false);
   const pageNow = usePageNow();
 
+  /** The field says it, with the cursor on it; under another page it is said once that is named. */
   const refuse = (which: "first" | "last", text: string) => {
     haptics.error();
     setField({ which, text });
-    focusField(which === "first" ? firstRef : lastRef);
+    if (pageNow() === "open") focusField(which === "first" ? firstRef : lastRef);
+    else announceAfterClosing(text);
   };
+  const corrected = (which: "first" | "last") => setField((f) => (f?.which === which ? null : f));
 
   const save = async () => {
     if (saving.current) return;
     setError(null);
     setField(null);
-    if (!first.trim()) return refuse("first", t("account.name.required"));
-    if (!last.trim()) return refuse("last", t("account.name.required"));
+    const firstWrong = nameProblem(t, first, "account.name.required");
+    if (firstWrong) return refuse("first", firstWrong);
+    const lastWrong = nameProblem(t, last, "account.name.required");
+    if (lastWrong) return refuse("last", lastWrong);
     saving.current = true;
     setBusy(true);
     try {
@@ -54,11 +59,13 @@ export function ChangeName() {
       announceAfterClosing(t("account.saved"));
     } catch (e) {
       if (saidElsewhere(e)) return;
-      const placeholder = e instanceof ApiError && e.reason === "placeholder_name";
-      const text = placeholder ? t("account.error.placeholderName") : accountErrorText(t, e);
-      const now = pageNow();
-      if (now === "gone") return announce(text);
-      if (placeholder && now === "open") return refuse("first", text);
+      const noName =
+        e instanceof ApiError && e.reason === "placeholder_name"
+          ? "first"
+          : refusedField(e, { firstName: "first", lastName: "last" } as const);
+      const text = noName ? t("account.error.placeholderName") : accountErrorText(t, e);
+      if (pageNow() === "gone") return void announceAfterClosing(text);
+      if (noName) return refuse(noName, text);
       haptics.error();
       setError(text);
     } finally {
@@ -72,7 +79,6 @@ export function ChangeName() {
   return (
     <Screen header="stack" title={t("account.name.title")} testID="screen-name">
       <FormPanel>
-        {error ? <Notice live="anywhere" tone="error" text={error} testID="name-error" /> : null}
         <TextField
           ref={firstRef}
           testID="name-first"
@@ -80,13 +86,15 @@ export function ChangeName() {
           error={firstError}
           liveError={false}
           value={first}
-          onChangeText={setFirst}
+          onChangeText={(v) => {
+            setFirst(v);
+            corrected("first");
+          }}
           autoComplete="given-name"
           textContentType="givenName"
           autoCapitalize="words"
           returnKeyType="next"
           onSubmitEditing={() => lastRef.current?.focus()}
-          maxLength={80}
         />
         <TextField
           ref={lastRef}
@@ -95,14 +103,18 @@ export function ChangeName() {
           error={lastError}
           liveError={false}
           value={last}
-          onChangeText={setLast}
+          onChangeText={(v) => {
+            setLast(v);
+            corrected("last");
+          }}
           autoComplete="family-name"
           textContentType="familyName"
           autoCapitalize="words"
           returnKeyType="done"
           onSubmitEditing={() => void save()}
-          maxLength={80}
         />
+        {/* What stops the save as a whole stands directly above the button. */}
+        {error ? <Notice live="anywhere" tone="error" text={error} testID="name-error" /> : null}
         <Button
           label={t("site:common.save")}
           busy={busy}

@@ -6,23 +6,20 @@
  * The birth field is in birth-date-field.test.tsx, its wheel in month-year-wheel.test.tsx, the
  * agreement control in terms-check.test.tsx, the page it opens in legal-text.test.tsx.
  */
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AccessibilityInfo, Keyboard } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { carryEmail, useCarriedEmail } from "@/account/typedEmail";
 import type { AgreementCheck, AgreementConsent, AgreementDoc, User } from "@/api/account";
 import { ApiError } from "@/api/errors";
 import type { BirthDate } from "@/components";
 import { translate, type MessageKey } from "@/i18n";
-import { takeHeldLink } from "@/onboarding/heldLink";
+import { holdLink, takeCodePage, takeHeldLink } from "@/onboarding/heldLink";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
-import SignUpScreen, {
-  ageFrom,
-  LEGACY_AGE_REFUSED_KEY,
-  verifyAfterEntry,
-} from "../app/account/sign-up";
+import SignUpScreen, { ageFrom, LEGACY_AGE_REFUSED_KEY } from "../app/account/sign-up";
 
 type Registration = {
   email: string;
@@ -35,12 +32,20 @@ type Registration = {
   birth: BirthDate & { parentConsent: boolean };
 };
 
-const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
+const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
+/** False: another page stands over the form. */
+let mockInFront = true;
+/** In: back to the landing (whatever was opened over the page), which opens its doors. */
+const wentIn = (times = 1) => {
+  expect(mockRouter.dismissTo.mock.calls).toEqual(Array(times).fill(["/landing"]));
+};
 jest.mock("expo-router", () => ({
+  useNavigation: () => ({ isFocused: () => mockInFront, getParent: () => undefined }),
   useSegments: () => [],
   useRouter: () => mockRouter,
-  useFocusEffect: (run: () => void | (() => void)) =>
-    jest.requireActual<typeof import("react")>("react").useEffect(run, [run]),
+  // The page is the one in front, as long as it is drawn.
+  useFocusEffect: (effect: () => void | (() => void)) =>
+    jest.requireActual("react").useEffect(effect, [effect]),
 }));
 
 const DOC = {
@@ -201,7 +206,9 @@ async function open() {
       <SignUpScreen />
     </SafeAreaProvider>,
   );
-  await pass(0);
+  // The page has been named, and the member begins.
+  await pass(1000);
+  moved.mockClear();
 }
 /** Everything right, and the box checked: only Create account is left to press. */
 async function fill({ month = 5, year = 1990, agree = true } = {}) {
@@ -252,7 +259,9 @@ beforeEach(async () => {
   });
   for (const f of Object.values(mockApi)) if ("mockClear" in f) f.mockClear();
   for (const f of Object.values(mockRouter)) f.mockClear();
+  mockInFront = true;
   takeHeldLink();
+  takeCodePage();
   useAccount.setState({ user: null, agreementRequired: false, previous: null });
   said = jest
     .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
@@ -350,6 +359,24 @@ describe("one page", () => {
     expect(hidden()).toEqual([true, true]);
   });
 
+  it("a name's words start with a capital letter, as in Profile settings; nothing else here does", async () => {
+    await open();
+    const ids: FieldId[] = [
+      "sign-up-first",
+      "sign-up-last",
+      "sign-up-email",
+      "sign-up-password",
+      "sign-up-password2",
+    ];
+    expect(ids.map((id) => screen.getByTestId(id).props.autoCapitalize)).toEqual([
+      "words",
+      "words",
+      "none",
+      "none",
+      "none",
+    ]);
+  });
+
   it("Next on the keyboard goes from field to field", async () => {
     await open();
     const ids = [
@@ -366,6 +393,27 @@ describe("one page", () => {
       "next",
       "done",
     ]);
+    // With the keyboard up all the way: it would close after each field.
+    expect(ids.map((id) => screen.getByTestId(id).props.submitBehavior)).toEqual([
+      "submit",
+      "submit",
+      "submit",
+      "submit",
+      undefined,
+    ]);
+  });
+});
+
+describe("the address is typed once", () => {
+  it("typed at Log in, it stands here already; and Log in, opened from here, gets this one", async () => {
+    carryEmail("emma@example.org");
+    await open();
+    expect(typed("sign-up-email")).toBe("emma@example.org");
+    await type("sign-up-email", "emma.dawson@example.org");
+    await press("sign-up-to-login");
+    expect(mockRouter.replace.mock.calls).toEqual([["/account/sign-in"]]);
+    const { result } = await renderHook(() => useCarriedEmail());
+    expect(result.current).toBe("emma.dawson@example.org");
   });
 });
 
@@ -392,10 +440,10 @@ describe("the account is made", () => {
       },
     ]);
     expect(useAccount.getState().user?.email).toBe("emma@example.org");
-    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    wentIn();
     expect(mockRouter.replace).not.toHaveBeenCalled();
     // The verification email's code opens over the tabs once they show.
-    expect(takeHeldLink()).toBe("/account/verify-email?created=1");
+    expect(takeCodePage()).toBe("/account/verify-email");
     expect(useAccount.getState().emailUnsentFor).toBeNull();
     expect(screen.queryByTestId("sign-up-error")).toBeNull();
   });
@@ -405,11 +453,28 @@ describe("the account is made", () => {
     await open();
     await fill();
     await create();
-    expect(takeHeldLink()).toBe("/account/verify-email?created=1&sent=0");
-    expect(verifyAfterEntry(null)).toBe("/account/verify-email?created=1");
+    expect(takeCodePage()).toBe("/account/verify-email?sent=0");
     // The phone remembers it for the code page opened later (verify-email.test.tsx).
     const { user, emailUnsentFor } = useAccount.getState();
     expect(emailUnsentFor).toBe(user?.id);
+  });
+
+  it("a link the person came with keeps waiting: the code page has its own place", async () => {
+    const prayer = "/(tabs)/(explore)/prayers/our-father";
+    holdLink(prayer);
+    await open();
+    await fill();
+    await create();
+    expect(takeCodePage()).toBe("/account/verify-email");
+    expect(takeHeldLink()).toBe(prayer);
+  });
+
+  it("the code page is the new member's: it goes with that login", async () => {
+    await open();
+    await fill();
+    await create();
+    await act(async () => useAccount.setState({ user: null }));
+    expect(takeCodePage()).toBeNull();
   });
 
   it("the server's token is waited for, never sent too soon; the keyboard goes as it is sent", async () => {
@@ -420,7 +485,7 @@ describe("the account is made", () => {
     await press("sign-up-submit");
     expect(dismiss).toHaveBeenCalled();
     // 2.9 s after the page opened and asked for it.
-    await pass(2200);
+    await pass(1200);
     expect(mockServer.registrations).toHaveLength(0);
     expect(submit().props.accessibilityState).toMatchObject({ busy: true, disabled: true });
     await pass(600);
@@ -447,12 +512,12 @@ describe("the account is made", () => {
     expect(mockRouter.push).not.toHaveBeenCalled();
     await act(async () => go());
     await pass(0);
-    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    wentIn();
     // Nor does a press on the page while it goes: the account is made.
     expect(submit().props.accessibilityState).toMatchObject({ busy: true, disabled: true });
     await create();
     expect(mockServer.registrations).toHaveLength(1);
-    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    wentIn();
   });
 });
 
@@ -485,6 +550,56 @@ describe("an answer that is missing or wrong takes the cursor and says why with 
     await create();
     expect(mockServer.registrations).toHaveLength(1);
   });
+
+  it.each([
+    "emma@example.org.",
+    "emma@example.org,",
+    "emma@example..org",
+    "emma.@example.org",
+    "josé@example.org",
+    "o\u2019brien@example.org",
+  ])("an address the server would not take (%s) is never sent", async (address) => {
+    await open();
+    await fill();
+    await type("sign-up-email", address);
+    moved.mockClear();
+    await create();
+    expect(mockServer.registrations).toHaveLength(0);
+    expect(screen.getByTestId("sign-up-email").props.accessibilityLabel).toBe(
+      `Email, ${en("site:auth.forgot.invalidAddress")}`,
+    );
+    expect(focused()).toEqual(["sign-up-email"]);
+    expect(heard()).toEqual([]);
+    expect(screen.queryByTestId("sign-up-error")).toBeNull();
+  });
+
+  it.each<[FieldId, string, number]>([
+    ["sign-up-first", "E".repeat(81), 80],
+    ["sign-up-last", "D".repeat(81), 80],
+    ["sign-up-password", `Aa1!${"a".repeat(253)}`, 256],
+  ])(
+    "%s longer than the server takes: never cut, and the field says by how much",
+    async (id, text, max) => {
+      await open();
+      await fill();
+      await type(id, text);
+      expect(screen.getByTestId(id).props.maxLength).toBeUndefined();
+      moved.mockClear();
+      await press("sign-up-submit");
+      await pass(100);
+      expect(screen.getByTestId(id).props.accessibilityLabel).toContain(
+        en("error.tooLong", { count: max + 1, max }),
+      );
+      expect(focused()).toEqual([id]);
+      expect(typed(id)).toBe(text);
+      // At the limit itself it goes through, whole.
+      await type(id, text.slice(0, max));
+      if (id === "sign-up-password") await type("sign-up-password2", text.slice(0, max));
+      await create();
+      expect(mockServer.registrations).toHaveLength(1);
+      expect(Object.values(mockServer.registrations[0]!)).toContain(text.slice(0, max));
+    },
+  );
 
   it("the first one only, in the order of the page", async () => {
     await open();
@@ -592,7 +707,7 @@ describe("the Terms & Conditions behind the box", () => {
     });
     // The server had not spent the token: the same one went with the new answer.
     expect(mockServer.registrations[1]!.registrationToken).toBe("t1");
-    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    wentIn();
   });
 
   it("changed before the page opened, in an app open since long before: the current one is what the box names", async () => {
@@ -602,7 +717,7 @@ describe("the Terms & Conditions behind the box", () => {
     await fill();
     await create();
     expect(mockServer.registrations.map((r) => r.agreement?.sha256)).toEqual([NEWER.sha256]);
-    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    wentIn();
   });
 
   it("changed, and the new text cannot be loaded: nothing is agreed to for the member", async () => {
@@ -649,7 +764,7 @@ describe("what the server refuses", () => {
     await type("sign-up-email", "emma.dawson@example.org");
     await create();
     expect(mockServer.registrations.map((r) => r.registrationToken)).toEqual(["t1", "t2"]);
-    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    wentIn();
   });
 
   it.each<[string, string, FieldId, string]>([
@@ -672,6 +787,32 @@ describe("what the server refuses", () => {
     nothingLost();
   });
 
+  it.each<[string, string, FieldId, string]>([
+    ["the address", "email", "sign-up-email", "site:auth.forgot.invalidAddress"],
+    ["a name it cannot keep", "lastName", "sign-up-last", "account.error.placeholderName"],
+  ])(
+    "%s, refused as it reads the form (400), goes back to its field",
+    async (_name, path, id, key) => {
+      mockServer.registerErrors = [
+        new ApiError("invalid_request", 400, { issues: [{ path, message: "Invalid" }] }),
+      ];
+      await open();
+      await fill();
+      moved.mockClear();
+      await create();
+      expect(screen.getByTestId(id).props.accessibilityLabel).toContain(`, ${en(key)}`);
+      expect(focused()).toEqual([id]);
+      expect(heard()).toEqual([]);
+      expect(screen.queryByTestId("sign-up-error")).toBeNull();
+      nothingLost();
+      // It had not spent the token: the corrected answer goes at once, with the same one.
+      await type(id, id === "sign-up-email" ? "emma.dawson@example.org" : "Dawson");
+      await create();
+      expect(mockServer.registrations.map((r) => r.registrationToken)).toEqual(["t1", "t1"]);
+      wentIn();
+    },
+  );
+
   it.each<[string, ApiError, string]>([
     [
       "the day's last account",
@@ -691,7 +832,7 @@ describe("what the server refuses", () => {
     expect(isChecked("check-agreement")).toBe(true);
     expect(submit().props.accessibilityState).toMatchObject({ busy: false, disabled: false });
     await create();
-    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    wentIn();
   });
 });
 
@@ -705,7 +846,7 @@ describe("the sign-up's token", () => {
       await create();
       await pass(4000);
       expect(mockServer.registrations.map((r) => r.registrationToken)).toEqual(["t1", "t2"]);
-      expect(mockRouter.back).toHaveBeenCalledTimes(1);
+      wentIn();
       expect(heard()).toEqual([]);
     },
   );
@@ -721,7 +862,7 @@ describe("the sign-up's token", () => {
     expect(heard()).toEqual([en("site:auth.error.generic")]);
     nothingLost();
     await create();
-    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    wentIn();
   });
 
   it("not given when the page opened (offline), it is asked for again when it is needed", async () => {
@@ -745,7 +886,7 @@ describe("the sign-up's token", () => {
     expect(heard()).toEqual([en("site:auth.error.rateLimited"), en("account.offline")]);
     nothingLost();
     await create();
-    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    wentIn();
   });
 });
 
@@ -760,7 +901,7 @@ describe("the connection", () => {
     nothingLost();
     await create();
     expect(mockServer.registrations.map((r) => r.registrationToken)).toEqual(["t1", "t2"]);
-    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    wentIn();
   });
 
   it("lost after the account was made: the next press goes in, never a second account nor a dead end", async () => {
@@ -774,8 +915,8 @@ describe("the connection", () => {
     expect(mockServer.accounts.size).toBe(1);
     expect(mockServer.logins).toEqual(["emma@example.org"]);
     expect(useAccount.getState().user?.email).toBe("emma@example.org");
-    expect(mockRouter.back).toHaveBeenCalledTimes(1);
-    expect(takeHeldLink()).toBe("/account/verify-email?created=1");
+    wentIn();
+    expect(takeCodePage()).toBe("/account/verify-email");
     expect(heard()).toHaveLength(1);
   });
 
@@ -790,8 +931,78 @@ describe("the connection", () => {
       `Email, ${en("site:auth.error.exists")}`,
     );
     expect(useAccount.getState().user).toBeNull();
-    expect(mockRouter.back).not.toHaveBeenCalled();
+    wentIn(0);
     nothingLost();
+  });
+});
+
+describe("an answer that comes while another page is open, or once the form has gone", () => {
+  /** Create account is pressed, and its answer waits until it is let go. */
+  async function pressed(): Promise<() => Promise<void>> {
+    let go: () => void = () => undefined;
+    mockServer.gate = new Promise((r) => (go = r));
+    await open();
+    await fill();
+    await create();
+    expect(mockServer.registrations).toHaveLength(1);
+    moved.mockClear();
+    return async () => {
+      await act(async () => go());
+      // Nothing is said while the page in front is being named.
+      await pass(500);
+      expect(heard()).toEqual([]);
+      await pass(500);
+    };
+  }
+
+  it("a field is refused: written beside it and said, and the cursor stays where the person is", async () => {
+    mockServer.accounts.set("emma@example.org", "someone else's");
+    const answer = await pressed();
+    mockInFront = false;
+    await answer();
+    const text = en("site:auth.error.exists");
+    expect(heard()).toEqual([text]);
+    expect(focused()).toEqual([]);
+    expect(screen.getByTestId("sign-up-email").props.accessibilityLabel).toBe(`Email, ${text}`);
+  });
+
+  it("under 13 by the server's count: said, and the cursor stays where the person is", async () => {
+    mockServer.registerErrors = [mockRefuse("invalid_request", "age_too_young")];
+    const answer = await pressed();
+    mockInFront = false;
+    await answer();
+    const text = en("account.age.tooYoung", { min: 13 });
+    expect(heard()).toEqual([text]);
+    expect(focused()).toEqual([]);
+    expect(screen.getByTestId("sign-up-under13").props.accessibilityLabel).toBe(text);
+  });
+
+  it("the form has gone: why there is no account is said all the same", async () => {
+    mockServer.registerErrors = [new ApiError("server_error", 500)];
+    const answer = await pressed();
+    await screen.unmount();
+    await answer();
+    expect(heard()).toEqual([en("site:auth.error.generic")]);
+  });
+
+  it("in, with the Agreement still to accept: the tabs ask for it, not the page on top", async () => {
+    // The first try had made the account; its answer was lost.
+    mockServer.registerErrors = ["lost"];
+    await open();
+    await fill();
+    await create();
+    const agreement = { required: true, version: DOC.version, sha256: DOC.sha256, accepted: null };
+    mockApi.login.mockImplementationOnce(async (email) => {
+      mockInFront = false;
+      return { user: mockUser(email), agreement } as never;
+    });
+    await create();
+    expect(useAccount.getState()).toMatchObject({
+      user: { email: "emma@example.org" },
+      agreementRequired: true,
+    });
+    wentIn();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 });
 

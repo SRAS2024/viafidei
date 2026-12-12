@@ -1,7 +1,8 @@
 /**
  * Verifying the email address (docs/api-v1.md §7.6): the rule a typed code is checked by
  * before it is sent (the website's src/lib/auth/email-code-format.ts), and the words for each
- * answer, which are the website's (`site:auth.verify.*`). Pure and tested.
+ * answer: the website's (`site:auth.verify.*`), and the app's own where an expired link stands
+ * above its resend button. Pure and tested.
  */
 import { ApiError } from "@/api/errors";
 import { pluralMessage, type Translate } from "@/i18n";
@@ -131,12 +132,18 @@ export function linkRefusalOf(e: unknown): LinkRefusal {
   return "error";
 }
 
-export function linkRefusalText(t: Translate, kind: LinkRefusal): string {
+/**
+ * `resendHere`: the page draws "Resend verification email" under the sentence (logged in). Then an
+ * expired link is told by that button's name, not sent to the profile.
+ */
+export function linkRefusalText(t: Translate, kind: LinkRefusal, resendHere = false): string {
   switch (kind) {
     case "invalid_link":
       return t("site:auth.verify.invalidToken");
     case "expired":
-      return t("site:auth.verify.expiredToken");
+      return resendHere
+        ? t("account.verifyLinkExpired", { resend: t("site:auth.verify.resend") })
+        : t("site:auth.verify.expiredToken");
     case "used":
       return t("site:auth.verify.usedToken");
     case "rate_limited":

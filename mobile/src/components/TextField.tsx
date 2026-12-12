@@ -1,5 +1,5 @@
-import { useState, type ComponentRef, type ReactNode, type Ref } from "react";
-import { TextInput, useWindowDimensions, View, type TextInputProps } from "react-native";
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from "react";
+import { Platform, TextInput, useWindowDimensions, View, type TextInputProps } from "react-native";
 
 import { useTheme } from "@/theme";
 import { border, fonts, siteRadius, space, type } from "@/theme/tokens";
@@ -28,6 +28,84 @@ export type TextFieldProps = Omit<TextInputProps, "style" | "ref"> & {
   /** A multiline field's least height, in points (a journal opens as a page to write on). */
   minHeight?: number;
 };
+
+/** The fields whose text is taken letter for letter: an address, a password, a code. */
+const EXACT = new Set([
+  "username",
+  "email",
+  "emailAddress",
+  "password",
+  "current-password",
+  "new-password",
+  "newPassword",
+  "one-time-code",
+  "oneTimeCode",
+  "sms-otp",
+]);
+
+type Kind = Pick<TextInputProps, "autoComplete" | "textContentType">;
+const isExact = ({ autoComplete, textContentType }: Kind): boolean =>
+  EXACT.has(autoComplete ?? "") || EXACT.has(textContentType ?? "");
+
+/** What the iPhone's Smart Punctuation writes (in the keyboard's language), and what was typed. */
+const QUOTES = new Map([
+  ...[..."\u2018\u2019\u201A\u2039\u203A"].map((quote) => [quote, "'"] as const),
+  ...[..."\u201C\u201D\u201E\u00AB\u00BB"].map((quote) => [quote, '"'] as const),
+]);
+const JOINED = new Map([
+  ["\u2013", "--"],
+  ["\u2014", "--"],
+  ["\u2026", "..."],
+]);
+
+/**
+ * Pure and tested: a field's text after one more key on the iPhone, letter for letter. Its
+ * Smart Punctuation makes a curly quote of a straight one and a dash of two hyphens, and React
+ * Native has no way to turn it off for a field; in a password, or an address such as
+ * o'brien@example.org, they are other characters. `before` is the text as the page has it, and
+ * the field may not have been given that yet when the next key comes. What is pasted or filled
+ * in comes as more than one character, and stays as it is.
+ */
+export function asTyped(before: string, after: string): string {
+  let start = 0;
+  while (start < before.length && before[start] === after[start]) start += 1;
+  let end = 0;
+  while (
+    end < Math.min(before.length, after.length) - start &&
+    before[before.length - 1 - end] === after[after.length - 1 - end]
+  ) {
+    end += 1;
+  }
+  const gone = before.slice(start, before.length - end);
+  const come = after.slice(start, after.length - end);
+  const plain = [...come].map((c) => QUOTES.get(c) ?? JOINED.get(c) ?? c).join("");
+  const oneKey = plain.startsWith(gone) && plain.length <= gone.length + 1;
+  return oneKey || QUOTES.has(come)
+    ? after.slice(0, start) + plain + after.slice(after.length - end)
+    : after;
+}
+
+/**
+ * Pure and tested: what the keyboard does with a field, unless the field says otherwise.
+ * - In an address, a password or a code it corrects, capitalizes and marks nothing, also while
+ *   the password is shown: "jose" stays "jose". Nor does the iPhone put a space beside what is
+ *   pasted.
+ * - Next moves on to the following field with the keyboard up (the field's `onSubmitEditing`
+ *   says which), where React Native would close it first.
+ */
+export function typingDefaults(
+  props: Kind & Pick<TextInputProps, "returnKeyType">,
+): Pick<
+  TextInputProps,
+  "autoCapitalize" | "autoCorrect" | "spellCheck" | "smartInsertDelete" | "submitBehavior"
+> {
+  return {
+    ...(isExact(props)
+      ? { autoCapitalize: "none", autoCorrect: false, spellCheck: false, smartInsertDelete: false }
+      : null),
+    ...(props.returnKeyType === "next" ? { submitBehavior: "submit" } : null),
+  };
+}
 
 /** Pure and tested: what the field says for its name, error and help text. */
 export function fieldA11y(
@@ -62,12 +140,24 @@ export function TextField({
   minHeight,
   onFocus,
   onBlur,
+  onChangeText,
   ...rest
 }: TextFieldProps) {
   const { colors, minTarget } = useTheme();
   const { fontScale } = useWindowDimensions();
   const [focused, setFocused] = useState(false);
   const a11y = fieldA11y(label, error, hint, liveError);
+  // The text as the page has it, also between a key and the drawing that follows it.
+  const known = useRef("");
+  useEffect(() => {
+    known.current = rest.value ?? "";
+  }, [rest.value]);
+  // (While a password is hidden the iPhone writes what is typed.)
+  const letterForLetter = Platform.OS === "ios" && isExact(rest) && !rest.secureTextEntry;
+  const changed = (text: string) => {
+    known.current = letterForLetter ? asTyped(known.current, text) : text;
+    onChangeText?.(known.current);
+  };
   const input = (
     <TextInput
       ref={ref}
@@ -100,7 +190,9 @@ export function TextField({
         // The error colour for text: the edge keeps 3:1 against dark paper too.
         borderColor: error ? colors.errorText : focused ? colors.focusRing : colors.ruleControl,
       }}
+      {...typingDefaults(rest)}
       {...rest}
+      onChangeText={changed}
     />
   );
   return (

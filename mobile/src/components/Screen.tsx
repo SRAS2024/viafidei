@@ -38,6 +38,7 @@ import { NotificationsPanel } from "@/explore/NotificationsPanel";
 import { inboxHref, openInboxEntry } from "@/inbox/open";
 import { SessionCompleteButton } from "@/inbox/SessionComplete";
 import { useInbox, useUnreadCount, type InboxEntry } from "@/inbox/store";
+import { useAskedOver } from "@/onboarding/plan";
 import { currentTab, isTabRoot, SESSION_PARAM, useNav } from "@/routes/nav";
 import { useShellChrome } from "@/shell/chrome";
 import { useWindowClass } from "@/theme";
@@ -345,8 +346,12 @@ export function Screen<T = unknown>({
     handle?.attach(screenFocus);
     return () => handle?.attach(null);
   }, [handle, screenFocus]);
+  // While a question of the first entry stands over the page, the question has the screen
+  // reader; the page is named once the last one has been answered.
+  const asked = useAskedOver(segments);
   useFocusEffect(
     useCallback(() => {
+      if (asked) return undefined;
       focused.current = true;
       const back = returnFocus ? returnTo.current : null;
       returnTo.current = null;
@@ -367,7 +372,7 @@ export function Screen<T = unknown>({
           markAllRead();
         }
       };
-    }, [focusTarget, returnFocus, markAllRead, whileShown, screenFocus]),
+    }, [asked, focusTarget, returnFocus, markAllRead, whileShown, screenFocus]),
   );
   const lastTopKey = useRef(scrollTopKey);
   useEffect(() => {
