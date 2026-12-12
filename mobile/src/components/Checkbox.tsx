@@ -1,5 +1,5 @@
 import type { ComponentRef, Ref } from "react";
-import { Platform, View } from "react-native";
+import { Platform, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { useTheme } from "@/theme";
 import { border, siteRadius, space } from "@/theme/tokens";
@@ -18,6 +18,53 @@ export function checkboxA11y(label: string, error: string | null | undefined, os
     return { accessibilityLabel: label, accessibilityValue: error ? { text: error } : undefined };
   }
   return { accessibilityLabel: error ? `${label}. ${error}` : label };
+}
+
+/** The drawn box's side, in points. */
+export const CHECK_MARK = 26;
+
+/**
+ * The drawn box alone: a tick as well as a fill, so the state never depends on colour alone.
+ * The control that holds it says its state (Checkbox, and the agreement control's TermsCheck).
+ */
+export function CheckMark({
+  checked,
+  error = false,
+  style,
+}: {
+  checked: boolean;
+  error?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View
+      aria-hidden
+      importantForAccessibility="no-hide-descendants"
+      style={[
+        {
+          width: CHECK_MARK,
+          height: CHECK_MARK,
+          borderRadius: siteRadius.control,
+          borderWidth: border.focusRing,
+          // Unticked, the control edge colour (3:1 on the page); in error, the error colour
+          // for text, so the edge keeps 3:1 against dark paper too; ticked, the blue fill
+          // (with the light edge in dark).
+          borderColor: checked
+            ? (colors.accentEdge ?? colors.accent)
+            : error
+              ? colors.errorText
+              : colors.ruleControl,
+          backgroundColor: checked ? colors.accent : colors.surfaceInput,
+          alignItems: "center",
+          justifyContent: "center",
+        },
+        style,
+      ]}
+    >
+      {checked ? <Icon name="check" size={18} color={colors.onAccent} /> : null}
+    </View>
+  );
 }
 
 /**
@@ -41,7 +88,7 @@ export function Checkbox({
   error?: string | null;
   testID?: string;
 }) {
-  const { colors, minTarget } = useTheme();
+  const { minTarget } = useTheme();
   return (
     <Focusable
       ref={ref}
@@ -58,30 +105,7 @@ export function Checkbox({
         paddingVertical: space.tight,
       }}
     >
-      <View
-        aria-hidden
-        importantForAccessibility="no-hide-descendants"
-        style={{
-          width: 26,
-          height: 26,
-          marginTop: 2,
-          borderRadius: siteRadius.control,
-          borderWidth: border.focusRing,
-          // Unticked, the control edge colour (3:1 on the page); in error, the error colour
-          // for text, so the edge keeps 3:1 against dark paper too; ticked, the blue fill
-          // (with the light edge in dark).
-          borderColor: checked
-            ? (colors.accentEdge ?? colors.accent)
-            : error
-              ? colors.errorText
-              : colors.ruleControl,
-          backgroundColor: checked ? colors.accent : colors.surfaceInput,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {checked ? <Icon name="check" size={18} color={colors.onAccent} /> : null}
-      </View>
+      <CheckMark checked={checked} error={Boolean(error)} style={{ marginTop: 2 }} />
       <View style={{ flex: 1, gap: space.hair }}>
         {/* A control's words: large, but capped where a long word would break in two. */}
         <Text variant="note" maxFontSizeMultiplier={2.4}>

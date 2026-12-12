@@ -102,22 +102,25 @@ const wrap = {
 } as const;
 
 /**
- * A control's words drawn one by one (useWholeWords): centred, a space apart, wrapping only
- * between them (and after a hyphen a word writes). A word wider than the whole control is set
- * just small enough to fit on its line; the others keep the reader's size. `after` follows
- * the last word (a trailing icon).
+ * A control's words drawn one by one (useWholeWords): centred (or, 1.4, from the leading edge:
+ * a link in a sentence), a space apart, wrapping only between them (and after a hyphen a word
+ * writes). A word wider than the whole control is set just small enough to fit on its line; the
+ * others keep the reader's size. `after` follows the last word (a trailing icon).
  */
 export function WholeWords({
   text,
   after,
+  align = "center",
   style,
   ...props
-}: AppTextProps & { text: string; after?: ReactNode }) {
+}: AppTextProps & { text: string; after?: ReactNode; align?: "center" | "start" }) {
   const { fontScale } = useWindowDimensions();
   const role = props.variant ?? "body";
-  const size = type[role].size * Math.min(fontScale, MAX_SCALE[role] ?? fontScale);
+  const cap = props.maxFontSizeMultiplier ?? MAX_SCALE[role] ?? fontScale;
+  const size = type[role].size * Math.min(fontScale, cap);
   // A space as the engine leaves one between words (Inter's is 0.27 em), and the tracking.
   const gap = Math.round(size * 0.27 + (props.uppercase ? type[role].size * tracking.button : 0));
+  const line = align === "start" ? { ...wrap, justifyContent: "flex-start" as const } : wrap;
   const piece = (words: string, key: number) => (
     <Text
       key={key}
@@ -130,13 +133,13 @@ export function WholeWords({
     </Text>
   );
   return (
-    <View testID="whole-words" style={[wrap, { alignSelf: "stretch", columnGap: gap }]}>
+    <View testID="whole-words" style={[line, { alignSelf: "stretch", columnGap: gap }]}>
       {wordsOf(text).map((pieces, i) =>
         pieces.length === 1 ? (
           piece(pieces[0] ?? "", i)
         ) : (
           // A word written with hyphens: its pieces may take a line each, no space between.
-          <View key={i} style={[wrap, { flexShrink: 1 }]}>
+          <View key={i} style={[line, { flexShrink: 1 }]}>
             {pieces.map(piece)}
           </View>
         ),
