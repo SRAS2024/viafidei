@@ -2,8 +2,8 @@
  * The page for a member who must agree to the Terms & Conditions (1.4, design D7): what changed,
  * the one agreement control, Continue, Not now, Delete my account instead. The page runs on the
  * app's own account code (src/account) against a small server that answers as docs/api-v1.md §7.5
- * does. The control itself is in terms-check.test.tsx; how the page opens over the app and from a
- * sign-in is in onboarding.test.tsx and agreement-hold.test.tsx.
+ * does. The control itself is in terms-check.test.tsx; when the page opens over the app and from a
+ * sign-in is in agreement-comes.test.tsx, onboarding.test.tsx and agreement-hold.test.tsx.
  */
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AccessibilityInfo, Alert, type AlertButton } from "react-native";
@@ -134,6 +134,7 @@ jest.mock("@/sync/account", () => ({
   setAccountApi: jest.fn(),
   startAccountSync: jest.fn(),
   syncNow: jest.fn(),
+  watchChanges: jest.fn(),
 }));
 
 const en = (key: string) => translate("en", key as MessageKey);
@@ -223,7 +224,7 @@ beforeEach(async () => {
   (syncNow as jest.Mock).mockClear();
   resetGate();
   useAccount.setState({ user: EMMA, agreementRequired: true, previous: null });
-  useTerms.setState({ standing: null, told: [] });
+  useTerms.setState({ standing: null, told: [], agreed: [] });
   useFarewell.setState({ line: null, said: false });
   standing(null);
   said = jest
@@ -244,39 +245,30 @@ afterEach(() => {
 describe("what the page says first", () => {
   const doc = (over: Partial<AgreementDoc> = {}) => ({ ...DOC, ...over });
   const small = doc({ material: false, changeSummary: "A comma." });
-  const EARLIER = { accepted: "2026-12-04" };
-  const NONE = { accepted: null };
+  const EARLIER = "2026-12-04";
+  const said = (summary: string) => [
+    { version: DOC.version, effectiveDate: DOC.effectiveDate, summary },
+  ];
   it.each([
-    ["everybody is asked again: no earlier agreement counts", doc(), NONE, true, DOC.changeSummary],
-    ["this one agreed to on the website", doc(), { accepted: DOC.version }, false, null],
-    [
-      "the last word about the member is older than this one",
-      doc(),
-      EARLIER,
-      true,
-      DOC.changeSummary,
-    ],
-    ["the server has not said", doc(), null, true, DOC.changeSummary],
+    ["everybody is asked again, and an earlier agreement is known", doc(), EARLIER, true],
+    ["everybody is asked again, and none is known", doc(), null, true],
+    ["a small one after an agreement that counts", small, EARLIER, true],
+  ])("%s: it was updated, and what changed", (_name, d, agreed, updated) => {
+    expect(whatIsAsked(d, agreed)).toEqual({ updated, changes: said(d.changeSummary!) });
+  });
+  it.each([
+    ["this one agreed to on the website", doc(), DOC.version, false],
     [
       "the first text of all: nothing to compare it with",
       doc({ changeSummary: null }),
-      NONE,
+      null,
       false,
-      null,
     ],
-    ["an empty summary", doc({ changeSummary: "  " }), NONE, false, null],
-    ["a small one after an agreement that counts", small, EARLIER, true, "A comma."],
-    ["a small one after one that asks everybody: not the whole change", small, NONE, false, null],
-    ["a small one, the server has not said", small, null, false, null],
-    [
-      "a small one without a summary",
-      doc({ changeSummary: null, material: false }),
-      EARLIER,
-      true,
-      null,
-    ],
-  ])("%s", (_name, d, member, updated, changes) => {
-    expect(whatIsAsked(d, member)).toEqual({ updated, changes });
+    ["an empty summary", doc({ changeSummary: "  " }), null, false],
+    ["a small one, and not known what was agreed to: not the whole change", small, null, false],
+    ["a small one without a summary", doc({ changeSummary: null, material: false }), EARLIER, true],
+  ])("%s: nothing is named as a change", (_name, d, agreed, updated) => {
+    expect(whatIsAsked(d, agreed)).toEqual({ updated, changes: [] });
   });
 });
 
@@ -368,6 +360,48 @@ describe("one page", () => {
     await press("agreement-submit");
     expect(mockServer.accepted.map((c) => c.sha256)).toEqual([DOC.sha256]);
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it("several versions since the one agreed to: each with its day, the newest first", async () => {
+    const text = DOC.changeSummary!;
+    const change = (version: string, changeSummary: string | null, material = false) => ({
+      ...{ version, effectiveDate: version, material, changeSummary },
+    });
+    mockServer.doc = {
+      ...DOC,
+      version: "2027-03-01",
+      changeSummary: "The support address changed.",
+      material: false,
+      changes: [
+        change("2027-03-01", "The support address changed."),
+        change("2027-02-01", null),
+        change(DOC.version, text, true),
+        change("2026-12-04", "The first text."),
+      ],
+    } as AgreementDoc;
+    // The member agreed to the first text here; since then everybody is asked again.
+    standing("2026-12-04");
+    useTerms.getState().learn(EMMA.id, { required: true, version: "2027-03-01", accepted: null });
+    await open();
+    expect(headers()).toEqual([TITLE.updated, "What changed"]);
+    const told = screen.getAllByTestId("agreement-changes");
+    expect(told.map(textOf)).toEqual(["The support address changed.", text]);
+    // Each line has its day before it, and both are there for a screen reader, one by one.
+    const read: string[] = [];
+    const walk = (n: unknown) => {
+      if (!n || typeof n === "string") return;
+      const { props, children } = n as { props: Record<string, unknown>; children?: unknown[] };
+      if (props.accessible !== false && children?.every((c) => typeof c === "string")) {
+        read.push(textOf(n));
+      } else children?.forEach(walk);
+    };
+    walk(screen.getByTestId("screen-agreement"));
+    const from = read.indexOf("What changed");
+    expect(read.slice(from + 1, from + 5)).toEqual([
+      ...["March 1, 2027", "The support address changed."],
+      ...["December 12, 2026", text],
+    ]);
+    expect(read).not.toContain("The first text.");
   });
 
   it("the text the server asked for, at hand already, is shown without asking again", async () => {
@@ -677,16 +711,17 @@ describe("Not now, and Delete my account instead", () => {
 describe("asked for while it is open", () => {
   afterEach(() => onAgreementPrompt(null));
 
-  it("a write held meanwhile opens no second page over it, nor over the terms read from it", async () => {
+  it("the app's own asking opens no second page over it, nor over the terms read from it", async () => {
     const opened: string[] = [];
     onAgreementPrompt((why) => opened.push(why));
     const now = Date.now();
     await open();
-    expect(promptAgreement("held-write", now + 60_000)).toBe(false);
+    expect(promptAgreement("launch", now + 60_000)).toBe(false);
+    expect(promptAgreement("favorite", now + 70_000)).toBe(false);
     expect(opened).toEqual([]);
     // Closed, the next one is answered at once.
     await screen.unmount();
-    expect(promptAgreement("held-write", now + 120_000)).toBe(true);
-    expect(opened).toEqual(["held-write"]);
+    expect(promptAgreement("launch", now + 120_000)).toBe(true);
+    expect(opened).toEqual(["launch"]);
   });
 });

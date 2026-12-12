@@ -54,6 +54,8 @@ export type AgreementStanding = {
   sha256: string;
   /** The newest acceptance that still counts: none once a new version asks everybody again. */
   accepted: { version: string; at: string } | null;
+  /** Since 1.4: the last one there is, whether or not it still counts; null: they never agreed. */
+  lastAccepted?: { version: string; at: string } | null;
   acceptedOnThisPlatform?: boolean;
   url?: string;
 };
@@ -69,6 +71,15 @@ export type AgreementScreenWords = {
   englishShown: string | null;
 };
 
+/** One version of the Agreement (docs/api-v1.md §7.5), in the language of the answer. */
+export type AgreementChange = {
+  version: string;
+  effectiveDate: string;
+  /** Everybody was asked again. */
+  material: boolean;
+  changeSummary: string | null;
+};
+
 export type AgreementDoc = {
   version: string;
   effectiveDate: string;
@@ -81,6 +92,8 @@ export type AgreementDoc = {
   title: string;
   material?: boolean;
   changeSummary?: string | null;
+  /** Every version so far with its own line, newest first; a server from before 1.4 has none. */
+  changes?: AgreementChange[];
   url: string;
   privacyUrl?: string;
   screen: AgreementScreenWords;
