@@ -471,6 +471,12 @@ describe("the main page's words and choices (pure)", () => {
       ["Weekday cycle", "II"],
       ["Liturgical color", "Violet"],
     ]);
+    // Each colour that the day may have, as the website's home page names them.
+    const [choice] = dayFacts(
+      { date: "2026-12-13", celebration: "x", color: "rose", colorOptions: ["Rose", "Violet"] },
+      t,
+    );
+    expect(choice!.value).toBe("Rose or violet");
     // A fact the day does not have is left out, never drawn empty.
     expect(dayFacts({ date: "2026-12-06", celebration: "x" }, t)).toEqual([]);
   });

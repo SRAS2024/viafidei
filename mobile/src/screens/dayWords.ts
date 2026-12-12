@@ -32,6 +32,7 @@ import {
 } from "@/i18n/format";
 import { passageList, referenceWords, verseWords } from "@/i18n/scripture";
 import { NO_BREAK } from "@/i18n/typography";
+import { normalizeLiturgicalColor } from "@/theme/tokens";
 
 /** The days with a name of their own, as the website's calendar writes them. */
 const NAMES: Readonly<Record<string, MessageKey>> = {
@@ -205,6 +206,25 @@ export function obligationWords(t: Translate, label: string, lang?: string): Sai
     ? OBLIGATIONS[label]
     : undefined;
   return key ? { text: t(key) } : asSent(label, lang);
+}
+
+/**
+ * Every colour the day may have, in one phrase, as the website has it: "Rose or violet", "Violet,
+ * white or black". The swatches show the first.
+ */
+export function colourWords(
+  t: Translate,
+  day: Pick<LiturgicalDay, "color" | "colorOptions">,
+): string | null {
+  const may = day.colorOptions?.length ? day.colorOptions : day.color ? [day.color] : [];
+  const names = may.map((colour, i) => {
+    const name = t(`liturgical.${normalizeLiturgicalColor(colour)}`);
+    // Only the first one begins the phrase; a colour is a noun in German.
+    return i === 0 || t.locale === "de" ? name : name.toLowerCase();
+  });
+  const last = names.pop();
+  if (!last || !names.length) return last ?? null;
+  return t("liturgical.choice", { first: names.join(t.locale === "zh" ? "、" : ", "), last });
 }
 
 /**

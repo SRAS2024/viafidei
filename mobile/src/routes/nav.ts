@@ -186,7 +186,20 @@ const SAME_PRESS_MS = 600;
 function onePageAPress() {
   let route = "";
   let last: { page: string; from: string; at: number } | null = null;
+  let closedAt = Number.NEGATIVE_INFINITY;
+  const closing = () => {
+    const since = Date.now() - closedAt;
+    return since >= 0 && since < SAME_PRESS_MS;
+  };
   return {
+    /** Whether this page has just been closed, and is on its way out with its Back on it. */
+    closing,
+    /** Whether Back closes a page: not when the same press has just closed this one. */
+    closes: (): boolean => {
+      if (closing()) return false;
+      closedAt = Date.now();
+      return true;
+    },
     /** Whether this page is to be opened: not when the same press has just opened it. */
     opens: (href: Href): boolean => {
       const page = typeof href === "string" ? href : JSON.stringify(href);
@@ -205,9 +218,9 @@ function onePageAPress() {
 }
 
 /**
- * The same API as expo-router's `useRouter()`; plain paths go into the current tab, and a row
- * pressed twice at once opens its page once. Use it everywhere in app/ and src/ (eslint refuses
- * `useRouter` from expo-router there).
+ * The same API as expo-router's `useRouter()`; plain paths go into the current tab, a row pressed
+ * twice at once opens its page once, and Back pressed twice at once closes its own page only. Use
+ * it everywhere in app/ and src/ (eslint refuses `useRouter` from expo-router there).
  */
 export function useNav(): Nav {
   const router = useRouter();
@@ -235,8 +248,12 @@ export function useNav(): Nav {
       navigate: go((...a) => router.navigate(...a)),
       replace: go((...a) => router.replace(...a)),
       dismissTo: go((...a) => router.dismissTo(...a)),
-      back: (...args) => router.back(...args),
-      canGoBack: () => router.canGoBack(),
+      back: (...args) => {
+        if (presses.closes()) router.back(...args);
+      },
+      // While the page is on its way out, its Back is the same press: never the way to Explore
+      // that a page without one under it has.
+      canGoBack: () => presses.closing() || router.canGoBack(),
     };
   }, [router, group, presses]);
 }

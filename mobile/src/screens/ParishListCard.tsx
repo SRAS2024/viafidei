@@ -1,3 +1,6 @@
+import type { Ref } from "react";
+
+import type { ViewRef } from "@/a11y";
 import type { ParishSummary } from "@/api/types";
 import { Box, BoxRow, Card } from "@/components";
 import { useT } from "@/i18n";
@@ -14,10 +17,13 @@ import { parishCardLines, parishDirectionsUrl, parishMapsSearchUrl } from "@/scr
  * parish (E7). The parishes page and a search of the parishes both draw it.
  */
 export function ParishListCard({
+  ref,
   p,
   miles,
   fill,
 }: {
+  /** The card's link, for the screen reader to be put on it. */
+  ref?: Ref<ViewRef>;
   p: ParishSummary;
   miles: boolean;
   fill: boolean;
@@ -29,6 +35,7 @@ export function ParishListCard({
   const search = directions ? null : parishMapsSearchUrl(p);
   return (
     <Card
+      ref={ref}
       title={p.title}
       // As the website's ParishCard: the kind is always printed ("Parish" under "St. Mary
       // Parish"), and the address is a block of its own that is never cut.

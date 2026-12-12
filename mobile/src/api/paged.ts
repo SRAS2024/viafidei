@@ -8,6 +8,25 @@ import type { PageInfo } from "./types";
 type Query = Record<string, string | number | boolean | null | undefined>;
 type Paged<T> = { items: T[]; page: PageInfo };
 
+/** What tells a row from every other: its kind with its id, or its slug where it has none. */
+function rowKey(row: unknown): unknown {
+  const { type, id, slug } = (row ?? {}) as { type?: string; id?: string; slug?: string };
+  const own = id ?? slug;
+  return own === undefined ? row : `${type ?? ""}:${own}`;
+}
+
+/**
+ * Each row once. One that was added on the website while the pages were read moves the others
+ * along, so that a page begins with rows of the page before it.
+ */
+function eachOnce<T>(rows: T[]): T[] {
+  const seen = new Set<unknown>();
+  return rows.filter((row) => {
+    const key = rowKey(row);
+    return !seen.has(key) && Boolean(seen.add(key));
+  });
+}
+
 export type PagedState<T, R> = {
   /** Page 1's whole answer (counts, eras, …). */
   first: R | null;
@@ -51,7 +70,7 @@ export function usePagedList<T, R extends Paged<T> = Paged<T>>(
 
   const extra = more.key === key ? more : { key, items: [] as T[], page: null };
   const page = extra.page ?? first.data?.page ?? null;
-  const items = [...(first.data?.items ?? []), ...extra.items];
+  const items = eachOnce([...(first.data?.items ?? []), ...extra.items]);
   const hasMore = Boolean(page && page.number < page.count && items.length < page.total);
 
   const loadMore = useCallback(() => {
