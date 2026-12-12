@@ -8,6 +8,7 @@
  */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
+import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
 import { AccessibilityInfo, Platform } from "react-native";
 
@@ -73,9 +74,12 @@ const PRAYER = {
 const server = {
   made: false,
   verified: false,
+  /** The Terms & Conditions as they are now, and whether the member has agreed to them. */
+  terms: AGREEMENT,
+  agreed: true,
   asked: [] as string[],
-  /** A request that is answered otherwise, and how long that takes. */
-  trouble: {} as Record<string, { after: number; answer: [number, unknown?] }>,
+  /** A request that is answered late, and perhaps otherwise. */
+  trouble: {} as Record<string, { after: number; answer?: [number, unknown?] }>,
   reply(name: string, body: Record<string, unknown>): [number, unknown?] {
     const user = {
       id: "u1",
@@ -94,15 +98,15 @@ const server = {
       refreshToken: "refresh-1",
       refreshTokenExpiresAt: soon(60 * 86_400_000),
     };
-    const agreement = {
-      required: false,
-      version: AGREEMENT.version,
-      sha256: AGREEMENT.sha256,
-      accepted: { version: AGREEMENT.version, at: "2026-12-12T12:00:00Z" },
-    };
+    if (name === "POST /agreement/accept") server.agreed = true;
+    const { version, sha256 } = server.terms;
+    const accepted = server.agreed ? { version, at: "2026-12-12T12:00:00Z" } : null;
+    const agreement = { required: !server.agreed, version, sha256, accepted };
     switch (name) {
       case "GET /agreement":
-        return [200, AGREEMENT];
+        return [200, server.terms];
+      case "POST /agreement/accept":
+        return [200, { agreement }];
       case "POST /auth/registration-token":
         return [200, { token: "rt", notBefore: soon(3000), expiresAt: soon(1_800_000) }];
       case "POST /auth/register":
@@ -207,7 +211,8 @@ beforeEach(async () => {
   });
   jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(mockNeverAsked as never);
   global.fetch = mockFetch as never;
-  Object.assign(server, { made: false, verified: false, asked: [], trouble: {} });
+  Object.assign(server, { made: false, verified: false, terms: AGREEMENT, agreed: true });
+  Object.assign(server, { asked: [], trouble: {} });
   mockKeychain.clear();
   // A phone the app has just been put on.
   await act(async () => {
@@ -547,6 +552,69 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
         expect(justHeard().filter((h) => h.startsWith("said:"))).toEqual([]);
       }),
   );
+
+  /** Logged in, and asked to agree: on the way in, or later over the tabs. */
+  async function openTheAgreement(r: Rendered, where: string) {
+    server.made = true;
+    server.agreed = where === "over the tabs";
+    useSettings.setState({ onboardingDone: true });
+    await openLogIn();
+    await press("sign-in-submit");
+    await pass(9000);
+    if (server.agreed) {
+      server.agreed = false;
+      await act(async () => router.push("/account/agreement"));
+      await pass(2000);
+    }
+    expect(r.getPathname()).toBe("/account/agreement");
+    expect(rootOf(r)).toEqual([where === "over the tabs" ? "(tabs)" : "landing", "account"]);
+  }
+  /** Agreed to, and the email's link is tapped while that is on its way (it takes ten seconds). */
+  async function agreeThenTapTheLink(answer?: [number, unknown?]) {
+    server.trouble["POST /agreement/accept"] = { after: 10_000, answer };
+    await press("check-agreement");
+    await press("agreement-submit");
+    await pass(2000);
+    await tapLink(`https://etviafidei.com/verify-email?token=${TOKEN}`);
+    await pass(4000);
+    expect(justHeard().at(-1)).toBe("on: Your email is verified. Thank you!");
+    await pass(6000);
+  }
+
+  it.each(["on the way in", "over the tabs"])(
+    "the Agreement, %s, is saved while the email's link stands over it: that page stays, and after it both have gone",
+    (where) =>
+      phone(async () => {
+        const r = await launch();
+        await openTheAgreement(r, where);
+        await agreeThenTapTheLink();
+        wasHeard("said: You agreed to the Terms & Conditions.");
+        expect(r.getPathname()).toBe("/verify-email");
+        await press("verify-link-continue");
+        await pass(9000);
+        expect([r.getPathname(), rootOf(r)]).toEqual(["/", ["(tabs)"]]);
+        // The page that has done its work is not named again.
+        expect(justHeard()).not.toContain("on: Terms & Conditions");
+      }),
+  );
+
+  it("a newer text came as the Agreement was sent, under the email's link: said there, and the box says why it is empty", () =>
+    phone(async () => {
+      const r = await launch();
+      await openTheAgreement(r, "on the way in");
+      server.terms = { ...AGREEMENT, version: "2027-02-01", sha256: "b".repeat(64) };
+      await agreeThenTapTheLink([409, { error: { reason: "agreement_outdated" } }]);
+      const why = translate("en", "account.agreementChanged");
+      wasHeard(`said: ${why}`);
+      expect(r.getPathname()).toBe("/verify-email");
+      await press("verify-link-continue");
+      await pass(2000);
+      expect(r.getPathname()).toBe("/account/agreement");
+      expect(screen.getByTestId("check-agreement").props.accessibilityState.checked).toBe(false);
+      const said = screen.getByTestId("check-agreement-error", { includeHiddenElements: true });
+      expect(said).toHaveTextContent(why);
+      expect(justHeard().filter((h) => h.startsWith("said:"))).toEqual([]);
+    }));
 
   it("Back was pressed as Log in was refused: first the landing has the cursor, then it is said, whole", () =>
     phone(async () => {
