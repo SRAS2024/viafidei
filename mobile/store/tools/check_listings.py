@@ -55,6 +55,46 @@ NAMES = {
     "zh": "Via Fidei - 信仰之路",
 }
 
+# The last two lines of both descriptions since 1.4: the app's own words for its two legal pages
+# (Profile > Account management; Create account), each with its page on the website.
+LEGAL = {
+    "en": ("Terms & Conditions", "Privacy Policy"),
+    "es": ("Términos y condiciones", "Política de privacidad"),
+    "fr": ("Conditions générales", "Politique de confidentialité"),
+    "it": ("Termini e condizioni", "Informativa sulla privacy"),
+    "de": ("Allgemeine Geschäftsbedingungen", "Datenschutzerklärung"),
+    "pt": ("Termos e Condições", "Política de Privacidade"),
+    "pl": ("Regulamin", "Polityka prywatności"),
+    "tl": ("Mga Tuntunin at Kundisyon", "Patakaran sa Privacy"),
+    "vi": ("Điều khoản và Điều kiện", "Chính sách quyền riêng tư"),
+    "ko": ("약관", "개인정보 처리방침"),
+    "zh": ("条款和条件", "隐私政策"),
+}
+# App Store search matches the name, the subtitle, the keywords and the primary category; Apple's
+# page does not name the description. These two words stood in the name until 1.2 ("Via Fidei:
+# Catholic Prayers"); after that, most languages had them in none of the three until 1.4.
+SEARCHED = {
+    "en": ("catholic", "prayer"),
+    "es": ("católica", "oraciones"),
+    "fr": ("catholique", "prière"),
+    "it": ("cattolic", "preghier"),
+    "de": ("katholisch", "gebete"),
+    "pt": ("católica", "orações"),
+    "pl": ("katolick", "modlitw"),
+    "vi": ("công giáo", "kinh nguyện"),
+    "ko": ("가톨릭", "기도문"),
+    "zh": ("天主教", "祈祷文"),
+}
+NBSP = "\u00a0"  # the no-break space
+COLON = {"fr": NBSP + ": ", "zh": "："}
+
+
+def legal_lines(lang):
+    terms, privacy = LEGAL[lang]
+    sep = COLON.get(lang, ": ")
+    return f"{terms}{sep}https://etviafidei.com/terms\n{privacy}{sep}https://etviafidei.com/privacy"
+
+
 # (section, field) -> (limit, unit). Unit "bytes" = UTF-8 bytes.
 LIMITS = {
     ("App Store", "Name"): (30, "chars"),
@@ -139,6 +179,24 @@ def utf16_units(text):
     return len(text.encode("utf-16-le")) // 2
 
 
+def typography(lang, text):
+    """What a typesetter would mark. No store text has a straight quote or apostrophe. French has a
+    no-break space before : ; ! ? », after « and between a number's thousands, so that no line on a
+    narrow screen starts with a colon or ends with an opening quotation mark."""
+    found = []
+    if re.search(r"[\"']", text):
+        found.append("a straight quote or apostrophe")
+    if re.search(NBSP + " | " + NBSP + "|" + NBSP * 2, text):
+        found.append("two spaces together, one of them no-break")
+    if lang == "fr":
+        words = re.sub(r"https?://\S+", "", text)
+        if re.search(rf"[^{NBSP}][:;!?»]|«[^{NBSP}]", words):
+            found.append("French punctuation without its no-break space")
+        if re.search(r"\d \d{3}(?!\d)", words):
+            found.append("a plain space inside a number")
+    return found
+
+
 def parse(path):
     """{section: {field: text}} from one listing file."""
     out, section, field = {}, None, None
@@ -204,6 +262,8 @@ def main():
                 problems.append(f"{where}: not NFC-normalized")
             if "\t" in text or "\r" in text or any(l != l.rstrip() for l in text.split("\n")):
                 problems.append(f"{where}: tab, carriage return or trailing space")
+            for flaw in typography(lang, text):
+                problems.append(f"{where}: {flaw}")
             n = length(text, unit)
             u16 = utf16_units(text)
             report.append((lang, section, field, n, limit, unit, u16))
@@ -213,6 +273,10 @@ def main():
             # is "Via Fidei - The Way of Faith", with the tagline in each language (NAMES).
             if field in ("Name", "Title") and text != NAMES.get(lang):
                 problems.append(f"{where}: the name must be '{NAMES.get(lang)}'")
+            if field in ("Description", "Full description") and not text.endswith(
+                "\n\n" + legal_lines(lang)
+            ):
+                problems.append(f"{where}: must end with the two legal pages: {legal_lines(lang)!r}")
             hits = words_in(text, GIVING, GIVING_CJK)
             if hits:
                 problems.append(f"{where}: mentions giving ({', '.join(hits)})")
@@ -249,9 +313,13 @@ def main():
             sub = " ".join(
                 (doc.get("App Store", {}).get(f) or "") for f in ("Name", "Subtitle")
             ).lower()
-            dup = [p for p in clean if re.search(r"(?<!\w)" + re.escape(p.lower()) + r"(?!\w)", sub)]
+            # Also in another number ("parish", "parishes") or with a space (Korean).
+            dup = [p for p in clean if p.lower().replace(" ", "") in sub.replace(" ", "")]
             if dup:
                 warnings.append(f"{lang}: keywords already in the name or subtitle: {', '.join(dup)}")
+            lost = [w for w in SEARCHED[lang] if w not in sub + " " + kw.lower()]
+            if lost:
+                problems.append(f"{lang}: not in the name, subtitle or keywords: {', '.join(lost)}")
         # One name per language on both stores.
         name = doc.get("App Store", {}).get("Name")
         title = doc.get("Google Play", {}).get("Title")
@@ -267,6 +335,8 @@ def main():
             for c in items:
                 if len(c) > CAPTION_MAX:
                     problems.append(f"{lang}: caption over {CAPTION_MAX} chars: {c}")
+                for flaw in typography(lang, c):
+                    problems.append(f"{lang}: caption with {flaw}: {c}")
                 bad = words_in(c, PROMO + GIVING, PROMO_CJK + GIVING_CJK)
                 if bad:
                     problems.append(f"{lang}: caption has price, ranking or giving words: {c}")
@@ -285,6 +355,8 @@ def main():
                     problems.append(f"{lang}: caption over {CAPTION_MAX} chars: {c}")
                 if words_in(c, PROMO + GIVING + OTHER_PLATFORM["Google Play"], PROMO_CJK + GIVING_CJK):
                     problems.append(f"{lang}: Google Play caption breaks a rule: {c}")
+                for flaw in typography(lang, c):
+                    problems.append(f"{lang}: Google Play caption with {flaw}: {c}")
             # Every caption is the App Store's; on Google Play its own replace them.
             for i, c in enumerate(items, 1):
                 if STORES[lang]["appStore"] and words_in(c, OTHER_PLATFORM["App Store"], []):

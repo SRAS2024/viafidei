@@ -139,8 +139,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       // legal lane's docs/legal/store-privacy-answers.md): never tracking, only for the app's
       // functions. Linked to the member: the account (name, email, account id), the app
       // installation's keyed fingerprint kept for sign-in security (Agreement 31(e)), Support,
-      // favorites and synced settings, server error and security records, and (1.1) the
-      // profile photo the member chooses.
+      // favorites, journals, goals, milestones and synced settings, server error and security
+      // records, (1.1) the profile photo the member chooses, and (1.4) the days the member prayed,
+      // the dates only, which make the prayer streak.
       NSPrivacyCollectedDataTypes: [
         ...(
           [
@@ -152,6 +153,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
             "NSPrivacyCollectedDataTypeOtherUserContent",
             "NSPrivacyCollectedDataTypeOtherDiagnosticData",
             "NSPrivacyCollectedDataTypePhotosorVideos",
+            "NSPrivacyCollectedDataTypeOtherUsageData",
           ] as const
         ).map((type) => ({
           NSPrivacyCollectedDataType: type,
@@ -160,13 +162,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
         })),
         // Not linked: public requests carry no sign-in. Near me sends the location rounded to
-        // about 1 km; search words and the address of each page and pray-along recording asked
-        // for reach the hosting provider's request logs (Agreement 31(g), 31(l), 31(m)).
+        // about 1 km, and search words reach the hosting provider's request logs (Agreement
+        // 31(g), 31(l), 31(m)). The address of each page and recording asked for is in those logs
+        // too; it is Other Usage Data, which Apple lists once, so it is declared above as linked.
         ...(
           [
             "NSPrivacyCollectedDataTypeCoarseLocation",
             "NSPrivacyCollectedDataTypeSearchHistory",
-            "NSPrivacyCollectedDataTypeOtherUsageData",
           ] as const
         ).map((type) => ({
           NSPrivacyCollectedDataType: type,

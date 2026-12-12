@@ -30,10 +30,10 @@ Prega ogni giorno con la Chiesa: le letture della Messa e i santi del giorno, pi
 Via Fidei, «la via della fede», è una compagna serena per pregare e conoscere la fede cattolica. Tutto è presentato con chiarezza, senza rumore né distrazioni, per pregare, imparare e tornare ogni giorno.
 
 QUATTRO SCHEDE
-• Esplora: la home page del sito, con tutte le parti di Via Fidei nel suo menu
-• Mia parrocchia: il sito della tua parrocchia, dentro l'app
+• Esplora: la celebrazione, le letture e i santi del giorno, con tutte le sezioni di Via Fidei nel suo menu
+• Mia parrocchia: la tua parrocchia e il suo sito, direttamente nell’app
 • Salvati: le tue preghiere e devozioni con i loro promemoria, letture salvate, santi, sacramenti e diari
-• Profilo: il tuo profilo e le impostazioni
+• Profilo: i tuoi obiettivi, le tue tappe e la tua serie di preghiera, con le impostazioni e l’account
 
 OGGI
 • La celebrazione del giorno, il tempo liturgico e il colore liturgico, sempre indicato anche a parole
@@ -41,22 +41,22 @@ OGGI
 • I santi del giorno e una preghiera per la giornata
 
 PREGHIERE E GUIDE
-• Più di mille preghiere della Chiesa, dall'Ave Maria alle litanie, molte con il testo latino o greco che la Chiesa ha tramandato
+• Più di mille preghiere della Chiesa, dall’Ave Maria alle litanie, molte con il testo latino o greco che la Chiesa ha tramandato
 • Guide passo passo: pregare il Rosario e la Coroncina della Divina Misericordia, prepararsi alla Confessione e altro ancora
 • Novene, giorno per giorno
 • Devozioni, i sacramenti, la Madonna, la vita spirituale, la storia e i documenti della Chiesa, i papi e i Dottori della Chiesa
 
 PREGARE INSIEME
-Una voce sintetizzata e serena prega ad alta voce con te molte preghiere, le novene e il Rosario. Scegli una voce femminile o maschile e la velocità 1×, 1,25× o 1,5×. La preghiera continua anche a schermo bloccato.
+Una voce sintetizzata e serena recita ad alta voce con te molte preghiere, novene e il Rosario. Scegli una voce femminile o maschile e la velocità 1×, 1,25× o 1,5×. La preghiera continua anche a schermo bloccato.
 
 SANTI
-Più di 3700 santi e beati, ciascuno con patronato, festa, date e una breve biografia.
+Più di 3700 santi, beati e altri testimoni della fede, ciascuno con una breve biografia e, quando sono noti, la festa, le date e il patronato.
 
 CALENDARIO
-Il calendario liturgico giorno per giorno, con le letture di ogni giorno. Vai a qualsiasi data.
+Il calendario liturgico giorno per giorno, con le letture di ogni giorno. Vai a qualsiasi data dal 1970 al 2099.
 
 PARROCCHIE
-Trova una parrocchia cattolica vicino a te, oppure per nome o luogo in tutto il mondo. Tieni La mia parrocchia in cima e apri il percorso nell'app delle mappe. La tua posizione viene arrotondata a circa un chilometro e usata solo per trovare le parrocchie vicine.
+Trova una parrocchia cattolica vicino a te, oppure cercala per nome o luogo in tutto il mondo. Imposta la tua come Mia parrocchia e apri le indicazioni stradali nell’app delle mappe. La tua posizione viene arrotondata a circa un chilometro e usata solo per trovare le parrocchie vicine.
 
 PROMEMORIA
 I promemoria arrivano dal tuo dispositivo agli orari che scegli, anche senza internet: le letture del giorno ogni mattina, il Rosario, la Coroncina della Divina Misericordia o qualsiasi preghiera tu scelga.
@@ -68,26 +68,27 @@ PER TUTTI
 • Pensata per VoiceOver, con testo grande, modalità scura e movimento ridotto
 • Cerca in tutto, con le corrispondenze esatte per prime
 • In 12 lingue: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 e 中文. Le pagine sono scritte in inglese; quando compare una traduzione automatica, è indicata chiaramente.
-• Un account gratuito, che crei o con cui accedi la prima volta che apri Via Fidei, porta preferiti, impostazioni, diari, letture salvate e Mia parrocchia su tutti i tuoi dispositivi. Puoi eliminare il tuo account dall'app in qualsiasi momento.
+• Un account gratuito, che crei o con cui accedi la prima volta che apri Via Fidei, porta preferiti, obiettivi, tappe, serie di preghiera, diari, letture salvate, impostazioni e Mia parrocchia su tutti i tuoi dispositivi. Puoi eliminare il tuo account dall’app in qualsiasi momento.
 
 GRATUITA, SENZA PUBBLICITÀ
 Via Fidei è gratuita. Non ha pubblicità, abbonamenti, acquisti in-app né tracciamento.
 
 Via Fidei è realizzata da Averentium LLC. Non è una pubblicazione ufficiale della Santa Sede né di alcuna diocesi. Verifica gli orari delle Messe e le feste locali con la tua parrocchia.
 
-Termini e privacy: l'Accordo di Via Fidei, https://etviafidei.com/agreement
+Termini e condizioni: https://etviafidei.com/terms
+Informativa sulla privacy: https://etviafidei.com/privacy
 ```
 
 ### Keywords
 
 ```text
-rosario,novena,messa,vangelo,liturgia,calendario,coroncina,misericordia,parrocchia,confessione
+preghiere,cattoliche,rosario,novena,messa,vangelo,giorno,liturgia,coroncina,misericordia,confessione
 ```
 
 ### What's New
 
 ```text
-Via Fidei 1.3 porta una nuova scheda, Salvati, con le tue preghiere e devozioni, letture salvate, santi, sacramenti e diari, tutto conservato con il tuo account. Profilo ora contiene solo il tuo profilo e le impostazioni. La ricerca si apre da un'icona in alto, e l'app si apre entrando in una cattedrale.
+Via Fidei 1.4: Obiettivi e Tappe ora sono nell’app, e una serie di preghiera conta i giorni di fila in cui preghi. Il Profilo è più semplice, con pagine separate per le impostazioni e per l’account, e puoi uscire da tutti i dispositivi in una volta sola. Il menu mostra prima i tipi di contenuto, poi le sezioni di ciascuno. Le porte della cattedrale si aprono dopo ogni accesso, anche con VoiceOver. Le password richiedono ora almeno 8 caratteri invece di 12.
 ```
 
 ## Google Play
@@ -110,10 +111,10 @@ Preghiere cattoliche, santi, letture della Messa, novene e parrocchie.
 Via Fidei, «la via della fede», è una compagna serena per pregare e conoscere la fede cattolica. Tutto è presentato con chiarezza, senza rumore né distrazioni, per pregare, imparare e tornare ogni giorno.
 
 QUATTRO SCHEDE
-• Esplora: la home page del sito, con tutte le parti di Via Fidei nel suo menu
-• Mia parrocchia: il sito della tua parrocchia, dentro l'app
+• Esplora: la celebrazione, le letture e i santi del giorno, con tutte le sezioni di Via Fidei nel suo menu
+• Mia parrocchia: la tua parrocchia e il suo sito, direttamente nell’app
 • Salvati: le tue preghiere e devozioni con i loro promemoria, letture salvate, santi, sacramenti e diari
-• Profilo: il tuo profilo e le impostazioni
+• Profilo: i tuoi obiettivi, le tue tappe e la tua serie di preghiera, con le impostazioni e l’account
 
 OGGI
 • La celebrazione del giorno, il tempo liturgico e il colore liturgico, sempre indicato anche a parole
@@ -121,22 +122,22 @@ OGGI
 • I santi del giorno e una preghiera per la giornata
 
 PREGHIERE E GUIDE
-• Più di mille preghiere della Chiesa, dall'Ave Maria alle litanie, molte con il testo latino o greco che la Chiesa ha tramandato
+• Più di mille preghiere della Chiesa, dall’Ave Maria alle litanie, molte con il testo latino o greco che la Chiesa ha tramandato
 • Guide passo passo: pregare il Rosario e la Coroncina della Divina Misericordia, prepararsi alla Confessione e altro ancora
 • Novene, giorno per giorno
 • Devozioni, i sacramenti, la Madonna, la vita spirituale, la storia e i documenti della Chiesa, i papi e i Dottori della Chiesa
 
 PREGARE INSIEME
-Una voce sintetizzata e serena prega ad alta voce con te molte preghiere, le novene e il Rosario. Scegli una voce femminile o maschile e la velocità 1×, 1,25× o 1,5×. La preghiera continua anche a schermo bloccato.
+Una voce sintetizzata e serena recita ad alta voce con te molte preghiere, novene e il Rosario. Scegli una voce femminile o maschile e la velocità 1×, 1,25× o 1,5×. La preghiera continua anche a schermo bloccato.
 
 SANTI
-Più di 3700 santi e beati, ciascuno con patronato, festa, date e una breve biografia.
+Più di 3700 santi, beati e altri testimoni della fede, ciascuno con una breve biografia e, quando sono noti, la festa, le date e il patronato.
 
 CALENDARIO
-Il calendario liturgico giorno per giorno, con le letture di ogni giorno. Vai a qualsiasi data.
+Il calendario liturgico giorno per giorno, con le letture di ogni giorno. Vai a qualsiasi data dal 1970 al 2099.
 
 PARROCCHIE
-Trova una parrocchia cattolica vicino a te, oppure per nome o luogo in tutto il mondo. Tieni La mia parrocchia in cima e apri il percorso nell'app delle mappe. La tua posizione viene arrotondata a circa un chilometro e usata solo per trovare le parrocchie vicine.
+Trova una parrocchia cattolica vicino a te, oppure cercala per nome o luogo in tutto il mondo. Imposta la tua come Mia parrocchia e apri le indicazioni stradali nell’app delle mappe. La tua posizione viene arrotondata a circa un chilometro e usata solo per trovare le parrocchie vicine.
 
 PROMEMORIA
 I promemoria arrivano dal tuo dispositivo agli orari che scegli, anche senza internet: le letture del giorno ogni mattina, il Rosario, la Coroncina della Divina Misericordia o qualsiasi preghiera tu scelga.
@@ -148,20 +149,21 @@ PER TUTTI
 • Pensata per TalkBack, con testo grande, modalità scura e movimento ridotto
 • Cerca in tutto, con le corrispondenze esatte per prime
 • In 12 lingue: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 e 中文. Le pagine sono scritte in inglese; quando compare una traduzione automatica, è indicata chiaramente.
-• Un account gratuito, che crei o con cui accedi la prima volta che apri Via Fidei, porta preferiti, impostazioni, diari, letture salvate e Mia parrocchia su tutti i tuoi dispositivi. Puoi eliminare il tuo account dall'app in qualsiasi momento.
+• Un account gratuito, che crei o con cui accedi la prima volta che apri Via Fidei, porta preferiti, obiettivi, tappe, serie di preghiera, diari, letture salvate, impostazioni e Mia parrocchia su tutti i tuoi dispositivi. Puoi eliminare il tuo account dall’app in qualsiasi momento.
 
 GRATUITA, SENZA PUBBLICITÀ
 Via Fidei è gratuita. Non ha pubblicità, abbonamenti, acquisti in-app né tracciamento.
 
 Via Fidei è realizzata da Averentium LLC. Non è una pubblicazione ufficiale della Santa Sede né di alcuna diocesi. Verifica gli orari delle Messe e le feste locali con la tua parrocchia.
 
-Termini e privacy: l'Accordo di Via Fidei, https://etviafidei.com/agreement
+Termini e condizioni: https://etviafidei.com/terms
+Informativa sulla privacy: https://etviafidei.com/privacy
 ```
 
 ### Release notes
 
 ```text
-Via Fidei 1.3 porta una nuova scheda, Salvati, con le tue preghiere e devozioni, letture salvate, santi, sacramenti e diari, tutto conservato con il tuo account. Profilo ora contiene solo il tuo profilo e le impostazioni. La ricerca si apre da un'icona in alto, e l'app si apre entrando in una cattedrale.
+Via Fidei 1.4: Obiettivi e Tappe ora sono nell’app, e una serie di preghiera conta i giorni di fila in cui preghi. Il Profilo è più semplice, con pagine separate per le impostazioni e per l’account, e puoi uscire da tutti i dispositivi in una volta sola. Il menu mostra prima i tipi di contenuto, poi le sezioni di ciascuno. Le porte della cattedrale si aprono dopo ogni accesso, anche con TalkBack. Le password richiedono ora almeno 8 caratteri invece di 12.
 ```
 
 ## Screenshot captions
@@ -172,12 +174,12 @@ Via Fidei 1.3 porta una nuova scheda, Salvati, con le tue preghiere e devozioni,
 1. Ogni giorno con la Chiesa
 2. Più di mille preghiere
 3. Una voce che prega con te
-4. Più di 3700 santi
+4. Più di 3700 santi e testimoni della fede
 5. Novene, giorno per giorno
 6. Trova una parrocchia vicina
 7. Promemoria quando vuoi tu
 8. Pronta in modalità aereo
-9. I preferiti su ogni dispositivo
+9. Obiettivi, tappe, serie di preghiera
 10. Pensata per VoiceOver e testo grande
 ```
 
