@@ -110,8 +110,17 @@ export function plausibleLockup(frame: Frame, window: { width: number; height: n
   );
 }
 
-export function noteHeaderLockup(frame: Frame, window: { width: number; height: number }): void {
-  if (!plausibleLockup(frame, window)) return;
+/**
+ * `top`: the safe area's top the header was drawn under. A tab's page is laid out once before it
+ * has been told of it (0), and its crucifix then stands behind the clock: that is not where the
+ * header rests, and the entering after the next login flew there (1.4).
+ */
+export function noteHeaderLockup(
+  frame: Frame,
+  window: { width: number; height: number },
+  top: number,
+): void {
+  if (top <= 0 || frame.y < top || !plausibleLockup(frame, window)) return;
   measured = { key: sizeKey(window), frame };
 }
 
