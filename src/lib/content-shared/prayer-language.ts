@@ -38,6 +38,8 @@ export interface PrayerVariant {
    * (src/lib/translation). Renderers use it for the `lang` attribute.
    */
   lang?: string;
+  /** True when that text is the prayer's own received wording, given by the editors. */
+  received?: boolean;
 }
 
 /** A published prayer as the language-aware prayer lists and inline panels need it. */

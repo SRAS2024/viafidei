@@ -351,7 +351,7 @@ parish summary of §6.1 instead.
   "language": {
     "requested": "es", // the language asked for
     "shown": "es", // "es" once any of the text is translated, else "en"
-    "machineTranslated": true, // some text is a machine translation
+    "machineTranslated": true, // some text is a machine translation (false when the editors wrote all of it)
     "pending": 3, // units still waiting for the translator (shown in English meanwhile)
   },
   "body": {

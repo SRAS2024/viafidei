@@ -91,7 +91,10 @@ export const LOOKUP_TIMEOUT_MS = 400;
 export const BATCH_LOOKUP_TIMEOUT_MS = 60_000;
 let lookupTimeoutMs = LOOKUP_TIMEOUT_MS;
 
-type CacheEntry = { text: string | null; at: number };
+/** The model label of a row the editors wrote by hand (src/lib/translation/editor). */
+const EDITORS_MODEL_RE = /^editors@/;
+
+type CacheEntry = { text: string | null; at: number; editors?: boolean };
 const cache = new Map<string, CacheEntry>();
 
 function cacheGet(key: string, now: number): CacheEntry | undefined {
@@ -108,9 +111,9 @@ function cacheGet(key: string, now: number): CacheEntry | undefined {
   return hit;
 }
 
-function cacheSet(key: string, text: string | null, now: number): void {
+function cacheSet(key: string, text: string | null, now: number, editors = false): void {
   cache.delete(key);
-  cache.set(key, { text, at: now });
+  cache.set(key, editors ? { text, at: now, editors } : { text, at: now });
   while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value!);
 }
 
@@ -131,11 +134,14 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 /**
  * Finished translations for `hashes` in `lang` (hash → raw model output).
  * Never throws and never waits longer than `LOOKUP_TIMEOUT_MS` on the database (a
- * batch job: `BATCH_LOOKUP_TIMEOUT_MS`).
+ * batch job: `BATCH_LOOKUP_TIMEOUT_MS`). `editorWritten`, when given, collects the
+ * hashes whose words the editors wrote: they are shown as written, and are not called
+ * a machine translation.
  */
 export async function readTranslations(
   lang: string,
   hashes: readonly string[],
+  editorWritten?: Set<string>,
 ): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   if (translationDisabled() || hashes.length === 0) return out;
@@ -144,14 +150,19 @@ export async function readTranslations(
   for (const hash of new Set(hashes)) {
     const hit = cacheGet(`${lang}:${hash}`, now);
     if (hit === undefined) missing.push(hash);
-    else if (hit.text !== null) out.set(hash, hit.text);
+    else if (hit.text !== null) {
+      out.set(hash, hit.text);
+      if (hit.editors) editorWritten?.add(hash);
+    }
   }
   if (missing.length === 0 || translationsPaused(now)) return out;
   try {
     const client = await db();
     const rows = await withTimeout(
-      client.$queryRaw<Array<{ sourceHash: string; text: string }>>(Prisma.sql`
-        SELECT "sourceHash", "text" FROM "ContentTranslation"
+      client.$queryRaw<
+        Array<{ sourceHash: string; text: string; model?: string | null }>
+      >(Prisma.sql`
+        SELECT "sourceHash", "text", "model" FROM "ContentTranslation"
         WHERE "lang" = ${lang}
           AND "sourceHash" = ANY(${missing}::text[])
           AND "status" = 'done' AND "text" IS NOT NULL`),
@@ -162,7 +173,9 @@ export async function readTranslations(
     for (const row of rows) {
       found.add(row.sourceHash);
       out.set(row.sourceHash, row.text);
-      cacheSet(`${lang}:${row.sourceHash}`, row.text, at);
+      const editors = EDITORS_MODEL_RE.test(row.model ?? "");
+      if (editors) editorWritten?.add(row.sourceHash);
+      cacheSet(`${lang}:${row.sourceHash}`, row.text, at, editors);
     }
     for (const hash of missing) if (!found.has(hash)) cacheSet(`${lang}:${hash}`, null, at);
   } catch (err) {

@@ -320,7 +320,7 @@ describe("formatDistanceAway: the line under the parish name", () => {
       tl: "2.4 km ang layo",
       vi: "Cách 2,4 km",
       ko: "2.4km 거리",
-      zh: "距您2.4公里",
+      zh: "距您 2.4公里",
     };
     for (const site of SUPPORTED_LOCALES) {
       // A British browser for English; for every other language it is irrelevant.

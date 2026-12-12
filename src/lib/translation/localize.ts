@@ -45,7 +45,7 @@ import {
   type Unit,
 } from "./segments";
 import { fileDemand, readTranslations, translationDisabled, type DemandRow } from "./store";
-import { polishTranslation } from "./text";
+import { polishTranslation, typesetEditorText } from "./text";
 
 /** The visitor's locale, or English outside a request (scripts, tests, the worker). */
 export async function resolveRequestLocale(): Promise<Locale> {
@@ -62,8 +62,16 @@ export async function resolveRequestLocale(): Promise<Locale> {
  * A stored translation made ready to show: target-language typography, and
  * the protected Latin/Greek spans restored to their exact source form. Null
  * when a protected span did not survive (such a row is shown in English).
+ * The editors' own words (`byEditors`) are only set in the language's typography:
+ * they write a saint's name as that language writes it, not as the English has it.
  */
-export function finalizeTranslation(unit: Unit, raw: string, lang: string): string | null {
+export function finalizeTranslation(
+  unit: Unit,
+  raw: string,
+  lang: string,
+  byEditors = false,
+): string | null {
+  if (byEditors && isMtLocale(lang)) return typesetEditorText(raw, lang) || null;
   const polished = isMtLocale(lang) ? polishTranslation(unit.source, raw, lang) : raw.trim();
   return verifyProtectedSpans(
     polished,
@@ -95,7 +103,7 @@ export async function localizeItems<T extends PlannableItem>(
 ): Promise<T[]> {
   if (items.length === 0 || translationDisabled()) return [...items];
   const locale = opts.locale ?? (await resolveRequestLocale());
-  if (!hasContentModel(locale)) return [...items];
+  if (!isMtLocale(locale)) return [...items];
   try {
     return await localizeFor(items, locale, opts.depth ?? "full");
   } catch (err) {
@@ -111,7 +119,8 @@ async function localizeFor<T extends PlannableItem>(
 ): Promise<T[]> {
   const plans = items.map((item) => planItem(item, depth));
   const hashes = plans.map((plan) => plan.units.map((unit) => unitHash(locale, unit)));
-  const stored = await readTranslations(locale, hashes.flat());
+  const editorWritten = new Set<string>();
+  const stored = await readTranslations(locale, hashes.flat(), editorWritten);
 
   const demand: DemandRow[] = [];
   const out = items.map((item, i) => {
@@ -120,24 +129,31 @@ async function localizeFor<T extends PlannableItem>(
     plan.units.forEach((unit, u) => {
       const hash = hashes[i]![u]!;
       const raw = stored.get(hash);
-      const text = raw === undefined ? null : finalizeTranslation(unit, raw, locale);
+      const text =
+        raw === undefined ? null : finalizeTranslation(unit, raw, locale, editorWritten.has(hash));
       if (text !== null) ready.set(u, text);
       else if (raw === undefined) demand.push({ lang: locale, hash, unit });
     });
     const named = isPersonContentType(item.contentType) ? dictionaryName(locale, item.slug) : null;
     if (ready.size === 0 && !named) return item;
     const assembled = assembleItem(item, plan, ready);
+    const byEditors = (u: number) => editorWritten.has(hashes[i]![u]!);
     const overlay: DisplayOverlay = {
       locale,
       title: named ?? assembled.title,
       subtitle: assembled.subtitle,
       payload: assembled.payload,
-      machineTranslated: ready.size > 0,
+      translated: assembled.shown.length > 0,
+      machineTranslated: assembled.shown.some((field) => !field.units.every(byEditors)),
+      editorFields: new Set(
+        assembled.shown.filter((f) => f.units.every(byEditors)).map((f) => f.path.join(".")),
+      ),
       pendingUnits: assembled.missing,
     };
     return attachDisplay({ ...item }, overlay);
   });
-  fileDemand(demand);
+  // Korean has no content model: what the editors wrote is shown, and nothing is asked for.
+  if (hasContentModel(locale)) fileDemand(demand);
   return out;
 }
 

@@ -41,7 +41,8 @@ export interface ApiPrayerText {
  * One variant as the app receives it. A vernacular variant whose `lang` differs from
  * its `code` holds the reader's machine translation (display.ts), and a variant the
  * payload's `machineTranslated` marker names is a machine Latin / Greek fill: both are
- * "machine". Everything else is the text as stored in that language.
+ * "machine". Everything else is "received": the text as stored in that language, or the
+ * prayer's own wording in the reader's, given by the editors (`received`).
  */
 export function presentVariant(variant: PrayerVariant): ApiPrayerVariant {
   const translated = variant.lang !== undefined && variant.lang !== variant.code;
@@ -49,7 +50,7 @@ export function presentVariant(variant: PrayerVariant): ApiPrayerVariant {
     code: translated ? (variant.lang!.split("-")[0] ?? variant.code) : variant.code,
     label: variant.label,
     lang: variant.lang ?? variant.code,
-    status: translated || variant.unofficial ? "machine" : "received",
+    status: (translated && !variant.received) || variant.unofficial ? "machine" : "received",
     preserve: variant.preserve,
     text: variant.text,
     stanzas: parsePrayerText(variant.text),

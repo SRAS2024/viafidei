@@ -1179,7 +1179,7 @@ export async function presentItem(
     share: { url, title },
     language: {
       requested: ctx.locale,
-      shown: parish || overlay?.machineTranslated ? ctx.locale : "en",
+      shown: parish || overlay?.translated || overlay?.machineTranslated ? ctx.locale : "en",
       machineTranslated: overlay?.machineTranslated === true,
       pending: overlay?.pendingUnits ?? 0,
     },
