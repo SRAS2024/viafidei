@@ -270,7 +270,7 @@ describe("one word for one thing", () => {
   /** Another word, or another spelling, for a thing the site names in one way everywhere. */
   const SECOND_WORDS: Partial<Record<Locale, RegExp>> = {
     de: words("Leitf[aä]den", "Via Fidei Apps?"),
-    es: words("no se ha podido"),
+    es: words("no se han? podido"),
     fr: words("courriels?"),
     la: words(
       "dux",
@@ -280,7 +280,7 @@ describe("one word for one thing", () => {
       "noven(?:a|ae|as|arum|is)",
     ),
     pl: words("nagrani\\p{L}*", "prędkość", "spis\\p{L}* parafii"),
-    pt: words("(?:a|à|da|na|pela) Via Fidei"),
+    pt: words("(?:a|à|da|na|pela) Via Fidei", "ao serviço"),
     tl: words("pantas", "sunud-sunod", "tahanan", "talaan ng mga parokya"),
     vi: words("Lòng Thương Xót"),
     ko: /달력|순례지|성무일도/,
