@@ -607,17 +607,17 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
   );
 
   it.each([
-    ["Log in", "login", () => openLogIn(), "sign-in", "Email or password is incorrect."],
+    ["Log in", "auth/login", () => openLogIn(), "sign-in", "Email or password is incorrect."],
     [
       "Create account",
-      "register",
+      "auth/register",
       () => fillInCreateAccount(),
       "sign-up",
       "Something went wrong. Please try again.",
     ],
     [
       "Forgot password",
-      "forgot-password",
+      "auth/forgot-password",
       async () => {
         await openLogIn();
         await press("sign-in-forgot");
@@ -626,16 +626,27 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       "forgot",
       "Something went wrong. Please try again.",
     ],
+    [
+      "The Agreement",
+      "agreement/accept",
+      async (r: Rendered) => {
+        await openTheAgreement(r, "on the way in");
+        await press("check-agreement");
+      },
+      "agreement",
+      translate("en", "site:agreement.failed"),
+    ],
   ])(
     "%s is refused while the email's link stands over it: said there, whole, and written above its button",
     (_form, request, open, page, says) =>
       phone(async () => {
-        server.trouble[`POST /auth/${request}`] = {
-          after: 10_000,
-          answer: request === "login" ? [401, { error: { reason: "invalid_credentials" } }] : [500],
-        };
         const r = await launch();
-        await open();
+        await open(r);
+        const wrong = { error: { reason: "invalid_credentials" } };
+        server.trouble[`POST /${request}`] = {
+          after: 10_000,
+          answer: request === "auth/login" ? [401, wrong] : [500],
+        };
         await press(`${page}-submit`);
         await pass(4000);
         await tapTheEmailsLink();
