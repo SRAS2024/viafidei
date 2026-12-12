@@ -219,6 +219,13 @@ function maybePruneInBackground(now: Date): void {
   }
 }
 
+/**
+ * A moment as the table's columns keep it: in UTC, as everything written without raw SQL is.
+ * Left to itself the database converts it to its session's own time zone, and where that is
+ * not UTC the clean-ups would take counts that are still running for ended ones.
+ */
+const utc = (moment: Date) => Prisma.sql`(${moment}::timestamptz AT TIME ZONE 'UTC')`;
+
 export async function rateLimit(
   key: string,
   policy: RatePolicy,
@@ -238,22 +245,22 @@ export async function rateLimit(
         "ipAddress", "userId", "createdAt", "updatedAt"
       )
       VALUES (
-        ${id}, ${key}, ${policyName}, 1, ${newResetAt},
-        ${ipAddress}, ${userId}, ${now}, ${now}
+        ${id}, ${key}, ${policyName}, 1, ${utc(newResetAt)},
+        ${ipAddress}, ${userId}, ${utc(now)}, ${utc(now)}
       )
       ON CONFLICT ("bucketKey") DO UPDATE SET
         "count" = CASE
-          WHEN "RateLimitBucket"."resetAt" < ${now} THEN 1
+          WHEN "RateLimitBucket"."resetAt" < ${utc(now)} THEN 1
           ELSE "RateLimitBucket"."count" + 1
         END,
         "resetAt" = CASE
-          WHEN "RateLimitBucket"."resetAt" < ${now} THEN ${newResetAt}
+          WHEN "RateLimitBucket"."resetAt" < ${utc(now)} THEN ${utc(newResetAt)}
           ELSE "RateLimitBucket"."resetAt"
         END,
         "policy" = ${policyName},
         "ipAddress" = COALESCE(${ipAddress}, "RateLimitBucket"."ipAddress"),
         "userId" = COALESCE(${userId}, "RateLimitBucket"."userId"),
-        "updatedAt" = ${now}
+        "updatedAt" = ${utc(now)}
       RETURNING "count", "resetAt"
     `);
 
@@ -309,9 +316,7 @@ export async function rateLimitFull(
  * count itself.
  *
  * The window is not part of the condition: rateLimit() starts an ended window again at 1
- * whatever its count, so taking one from an ended window changes nothing, and comparing
- * `resetAt` here (written by rateLimit's raw SQL in the database session's time zone)
- * would miss every row on a database whose session is not on UTC.
+ * whatever its count, so taking one from an ended window changes nothing.
  */
 export async function releaseRateLimit(key: string): Promise<void> {
   try {
