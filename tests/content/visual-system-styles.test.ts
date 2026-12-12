@@ -354,15 +354,16 @@ describe("the sign-up form, the acceptance page and the notice of an update, in 
   // hyphen is wider than the line: the word runs past the edge. With four letters asked for
   // before the hyphen, "Geschäfts-" was that part, and the sign-up page went sideways.
   it("asks WebKit for no letters before a hyphen, and for no hyphens in a very short line", () => {
-    expect(css).not.toContain("-webkit-hyphenate-limit-before");
-    const hyphenated = css.match(
-      /@container vf-(?:terms-words|agreement) \([^{]*max-width[^{]*\{/g,
-    );
-    const narrow = hyphenated?.filter((query) => !query.includes("(max-width: 8rem)"));
-    expect(narrow).toEqual([
+    for (const query of [
       "@container vf-terms-words (min-width: 5rem) and (max-width: 14rem) {",
       "@container vf-agreement (min-width: 5.9rem) and (max-width: 16rem) {",
-    ]);
+    ]) {
+      const at = css.indexOf(query);
+      expect(at, query).toBeGreaterThan(-1);
+      const block = css.slice(at, css.indexOf("\n  }\n", at));
+      expect(block).toMatch(/\n {6}-webkit-hyphens: auto;/);
+      expect(block).not.toContain("-webkit-hyphenate-limit-before");
+    }
   });
 
   // Beside its box the control had 3em of line on a 320px phone at 300% text.
