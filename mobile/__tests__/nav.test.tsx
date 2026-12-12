@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 
-import { Stack } from "expo-router";
+import { Stack, type Href } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import { act, fireEvent, renderRouter, screen, waitFor } from "expo-router/testing-library";
 import { Pressable, Text } from "react-native";
@@ -30,6 +30,7 @@ import {
   currentTab,
   inOwningTab,
   inTab,
+  isFirstPage,
   isTabRoot,
   owningTab,
   TAB_GROUPS,
@@ -224,6 +225,22 @@ describe("1.2: a reminder's page, the tabs' first pages", () => {
     [["account", "sign-in"], false],
   ])("%j is a tab's first page: %s", (segments, root) => {
     expect(isTabRoot(segments)).toBe(root);
+  });
+
+  it.each([
+    ["/", true],
+    ["/parish", true],
+    ["/parish?choose=1", true],
+    ["/my-content", true],
+    ["/profile/", true],
+    [{ pathname: "/my-content", params: { x: "1" } }, true],
+    ["/parishes", false],
+    ["/profile/settings", false],
+    ["/saved/journals", false],
+    ["/(tabs)/(content)/favorites", false],
+    ["/account/agreement", false],
+  ] as const)("the path %j is a tab's first page: %s", (href, first) => {
+    expect(isFirstPage(href as Href)).toBe(first);
   });
 });
 

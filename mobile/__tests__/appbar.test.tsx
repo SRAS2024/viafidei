@@ -205,7 +205,8 @@ describe("Explore's header as drawn", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Open menu" }));
     expect(mockRouter.push).toHaveBeenCalledWith("/menu");
     await fireEvent.press(screen.getByRole("button", { name: "Via Fidei, Home" }));
-    expect(mockRouter.navigate).toHaveBeenCalledWith("/");
+    // To the one main page (how the tab goes back to it: __tests__/first-pages.test.tsx).
+    expect(mockRouter.navigate).toHaveBeenCalledWith("/", expect.anything());
   });
 
   it("a section: Back, the full lockup, the 'Search prayers' magnifier, then the menu", async () => {

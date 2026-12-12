@@ -153,6 +153,11 @@ export function inOwningTab(route: string): string {
   return placePath(route, null);
 }
 
+/** Pure and tested: whether a path is a tab's first page ("/parish", "/parish?choose=1"). */
+export function isFirstPage(href: Href): boolean {
+  return TAB_ROOTS.has(split(typeof href === "string" ? href : href.pathname).pathname);
+}
+
 export type Nav = Pick<
   ImperativeRouter,
   "push" | "navigate" | "replace" | "back" | "canGoBack" | "dismissTo"
@@ -160,8 +165,9 @@ export type Nav = Pick<
 type Go = (...args: Parameters<ImperativeRouter["push"]>) => void;
 
 /**
- * What expo-router itself passes when a link arrives (build/fork/useLinking.native.js). It has
- * no public name; __tests__/warm-links.test.tsx fails should an update of the router drop it.
+ * What expo-router itself passes when a link arrives (build/fork/useLinking.native.js): a page
+ * that is open already is gone back to, and what stands over it closes. It has no public name;
+ * __tests__/warm-links.test.tsx fails should an update of the router drop it.
  */
 const CLOSE_WHAT_COVERS: object = { __internal__popToNavigator: true };
 
@@ -205,9 +211,9 @@ function onePageAPress() {
 }
 
 /**
- * The same API as expo-router's `useRouter()`; plain paths go into the current tab, and a row
- * pressed twice at once opens its page once. Use it everywhere in app/ and src/ (eslint refuses
- * `useRouter` from expo-router there).
+ * The same API as expo-router's `useRouter()`; plain paths go into the current tab, a tab's
+ * first page is gone back to in its tab, and a row pressed twice at once opens its page once.
+ * Use it everywhere in app/ and src/ (eslint refuses `useRouter` from expo-router there).
  */
 export function useNav(): Nav {
   const router = useRouter();
@@ -227,12 +233,21 @@ export function useNav(): Nav {
         if (placed !== href) return fn(placed, { withAnchor: true, ...options });
         return options === undefined ? fn(href) : fn(href, options);
       };
-    const push = go((...a) => router.push(...a));
+    // A tab has one first page. Left to the router, a second one came over whatever is open in
+    // that tab, without a Back of its own.
+    const opening = (fn: Go): Go => {
+      const inItsTab = go(fn);
+      return (href, options) =>
+        isFirstPage(href)
+          ? router.navigate(href, { ...options, ...CLOSE_WHAT_COVERS })
+          : inItsTab(href, options);
+    };
+    const push = opening((...a) => router.push(...a));
     return {
       push: (...a) => {
         if (presses.opens(a[0])) push(...a);
       },
-      navigate: go((...a) => router.navigate(...a)),
+      navigate: opening((...a) => router.navigate(...a)),
       replace: go((...a) => router.replace(...a)),
       dismissTo: go((...a) => router.dismissTo(...a)),
       back: (...args) => router.back(...args),
