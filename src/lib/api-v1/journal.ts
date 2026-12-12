@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 
+import { clientId } from "@/lib/data/goal-fields";
 import { journalDateOf } from "@/lib/data/journal-date";
 import {
   JOURNAL_BODY_MAX,
@@ -14,10 +15,11 @@ import {
 } from "@/app/profile/journal/limits";
 
 import { parseWith, V1Error, type V1Context } from "./http";
-import { dateFor } from "./today";
+import { calendarDate } from "./today";
 
 export interface JournalRow {
   id: string;
+  goalId: string | null;
   title: string;
   body: string;
   isFavorite: boolean;
@@ -36,6 +38,7 @@ export function presentJournalEntry(row: JournalRow) {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     isFavorite: row.isFavorite,
+    goalId: row.goalId,
   };
 }
 
@@ -58,28 +61,18 @@ const body = z.preprocess(
     .max(JOURNAL_BODY_MAX, `At most ${JOURNAL_BODY_MAX} characters.`),
 );
 
-/** A real calendar date, 1970-01-01 to 2099-12-31, as the Date (UTC midnight) a DATE column keeps. */
-const date = z.string({ message: "Expected YYYY-MM-DD." }).transform((raw, ctx) => {
-  try {
-    return dateFor(raw, undefined);
-  } catch {
-    ctx.addIssue({
-      code: "custom",
-      message: "Expected a real date, YYYY-MM-DD, between 1970-01-01 and 2099-12-31.",
-    });
-    return z.NEVER;
-  }
-});
-
 /** `date` is optional so that an entry with none is shown by the day it was created. */
 export const JOURNAL_CREATE = z.object({
+  id: clientId.optional(),
   title,
   body: body.optional().default(""),
-  date: date.optional(),
+  date: calendarDate.optional(),
+  /** One of the member's own goals, to keep the entry with it. */
+  goalId: z.string({ message: "Expected a goal's id." }).min(1, "Expected a goal's id.").nullish(),
 });
 
 export const JOURNAL_PATCH = z
-  .object({ title: title.optional(), body: body.optional(), date: date.optional() })
+  .object({ title: title.optional(), body: body.optional(), date: calendarDate.optional() })
   .refine((v) => v.title !== undefined || v.body !== undefined || v.date !== undefined, {
     message: "Send at least one of title, body and date.",
   });

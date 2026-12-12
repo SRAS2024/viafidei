@@ -31,6 +31,7 @@ const { store, prismaStub } = vi.hoisted(() => {
   const store = {
     journal: [] as Journal[],
     readings: [] as Reading[],
+    goals: [] as { id: string; userId: string }[],
     clock: 0,
     next: 1,
   };
@@ -48,6 +49,7 @@ const { store, prismaStub } = vi.hoisted(() => {
           (r) =>
             r.userId === where.userId &&
             (where.isFavorite === undefined || r.isFavorite === where.isFavorite) &&
+            (where.goalId === undefined || r.goalId === where.goalId) &&
             (!where.id?.in || where.id.in.includes(r.id)),
         );
         // Rows come back in an order that is not the answer's, as a database's may.
@@ -85,7 +87,16 @@ const { store, prismaStub } = vi.hoisted(() => {
         return { count: before - store.journal.length };
       }),
     },
-    goal: { findFirst: vi.fn(async () => null) },
+    goal: {
+      findUnique: vi.fn(
+        async ({ where }: { where: { id: string } }) =>
+          store.goals.find((g) => g.id === where.id) ?? null,
+      ),
+      findFirst: vi.fn(
+        async ({ where }: { where: { id: string; userId: string } }) =>
+          store.goals.find((g) => g.id === where.id && g.userId === where.userId) ?? null,
+      ),
+    },
     userSavedReading: {
       upsert: vi.fn(async ({ where, create, update }: any) => {
         const key = where.userId_date_church_mass_variant;
@@ -186,6 +197,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   store.journal = [];
   store.readings = [];
+  store.goals = [];
   store.clock = 0;
   store.next = 1;
   agreementRequired.value = false;
@@ -198,7 +210,7 @@ beforeEach(() => {
 });
 
 async function makeEntry(
-  fields: { title?: string; body?: string; date?: string },
+  fields: { title?: string; body?: string; date?: string; goalId?: string | null; id?: string },
   token: keyof typeof USERS = "vfa_emma",
 ) {
   const res = await journalPost(
@@ -292,6 +304,7 @@ describe("POST /api/v1/me/journal", () => {
       createdAt: expect.stringMatching(/^2026-12-06T/),
       updatedAt: expect.stringMatching(/^2026-12-06T/),
       isFavorite: false,
+      goalId: null,
     });
     expect(store.journal[0]!.entryDate).toEqual(new Date("2026-12-01T00:00:00Z"));
     expect(store.journal[0]!.userId).toBe("u1");
@@ -378,6 +391,39 @@ describe("POST /api/v1/me/journal", () => {
     expect(store.journal).toHaveLength(0);
   });
 
+  it("saves one entry of a request sent again, and answers with it as it is by then", async () => {
+    const entryId = "c0123456789abcdef0123456789abcdef";
+    const body = { id: entryId, title: "T", body: "B", date: "2026-12-01" };
+    const send = (token?: keyof typeof USERS) =>
+      journalPost(req("POST", "/api/v1/me/journal", { token, body }));
+    const first = await send();
+    expect(first.status).toBe(201);
+    const { entry } = await json(first);
+    expect(entry.id).toBe(entryId);
+    const second = await send();
+    expect(second.status).toBe(200);
+    expect(await json(second)).toEqual({ entry });
+
+    await journalPatch(
+      req("PATCH", `/api/v1/me/journal/${entryId}`, { body: { title: "Reworded" } }),
+      id(entryId),
+    );
+    expect((await json(await send())).entry.title).toBe("Reworded");
+    expect(store.journal).toHaveLength(1);
+
+    const theirs = await send("vfa_marcus");
+    expect(theirs.status).toBe(409);
+    expect((await json(theirs)).error).toMatchObject({ code: "conflict", reason: "id_taken" });
+    for (const bad of ["short", entryId.toUpperCase(), 5]) {
+      const res = await journalPost(
+        req("POST", "/api/v1/me/journal", { body: { id: bad, title: "T" } }),
+      );
+      expect(res.status).toBe(400);
+      expect((await json(res)).error.issues[0].path).toBe("id");
+    }
+    expect(store.journal).toHaveLength(1);
+  });
+
   it("answers 400 for a body that is not JSON or not sent as JSON", async () => {
     const bad = await journalPost(req("POST", "/api/v1/me/journal", { raw: "{nope" }));
     expect(bad.status).toBe(400);
@@ -461,6 +507,53 @@ describe("GET /api/v1/me/journal", () => {
     );
     expect(marcus.items.map((e: { title: string }) => e.title)).toEqual(["Marcus's"]);
     expect(marcus.page.total).toBe(1);
+  });
+
+  it("keeps an entry with one of the member's own goals, and lists a goal's entries", async () => {
+    store.goals = [
+      { id: "g1", userId: "u1" },
+      { id: "g2", userId: "u1" },
+      { id: "g3", userId: "u2" },
+    ];
+    await makeEntry({ title: "first", date: "2026-01-01", goalId: "g1" });
+    await makeEntry({ title: "other goal", goalId: "g2" });
+    await makeEntry({ title: "no goal", goalId: null });
+    await makeEntry({ title: "second", date: "2026-01-02", goalId: "g1" });
+
+    const list = async (query: string) =>
+      json(await journalList(req("GET", `/api/v1/me/journal${query}`)));
+    const goal = await list("?goalId=g1&pageSize=1");
+    expect(goal.items).toMatchObject([{ title: "second", goalId: "g1" }]);
+    expect(goal.page).toEqual({ number: 1, size: 1, total: 2, count: 2 });
+    expect((await list("")).items.map((e: { goalId: string }) => e.goalId)).toEqual([
+      null,
+      "g2",
+      "g1",
+      "g1",
+    ]);
+    // Nothing of another member's, whatever id is asked for.
+    for (const goalId of ["g3", "nothing", "x".repeat(101), "a%00b", ""]) {
+      const none = await list(`?goalId=${goalId}`);
+      expect(none.items).toEqual([]);
+      expect(none.page.total).toBe(0);
+    }
+  });
+
+  it("answers 404 to an entry for a goal that is not the member's, and saves nothing", async () => {
+    store.goals = [{ id: "g3", userId: "u2" }];
+    for (const goalId of ["g3", "nothing", "x".repeat(101), "a\0b"]) {
+      const res = await journalPost(
+        req("POST", "/api/v1/me/journal", { body: { title: "T", goalId } }),
+      );
+      expect(res.status).toBe(404);
+      expect((await json(res)).error.code).toBe("not_found");
+    }
+    const bad = await journalPost(
+      req("POST", "/api/v1/me/journal", { body: { title: "T", goalId: 5 } }),
+    );
+    expect(bad.status).toBe(400);
+    expect((await json(bad)).error.issues[0].path).toBe("goalId");
+    expect(store.journal).toHaveLength(0);
   });
 
   it("is not cached", async () => {
