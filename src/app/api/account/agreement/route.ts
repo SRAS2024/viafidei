@@ -6,6 +6,7 @@ import {
   AgreementAcceptanceError,
   agreementStatusFor,
   checkAcceptance,
+  isAcceptanceOnRecord,
   prepareAgreementAcceptance,
   recordAgreementAcceptance,
 } from "@/lib/legal/acceptance";
@@ -50,10 +51,10 @@ export async function POST(req: NextRequest) {
   };
   try {
     checkAcceptance(given);
-    // The page is shown only while an acceptance is needed, so one that is on record already
-    // is this one: its answer was lost on the way, or Continue was pressed twice.
+    // Sent again when its answer was lost on the way, or Continue was pressed twice: the
+    // answer is the same, and the record stays one.
     const standing = await agreementStatusFor(user.id, "web").catch(() => null);
-    if (!standing || standing.required) {
+    if (!isAcceptanceOnRecord(standing, "web")) {
       await prepareAgreementAcceptance();
       await recordAgreementAcceptance({
         ...given,

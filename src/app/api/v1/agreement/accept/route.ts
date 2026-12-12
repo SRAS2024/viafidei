@@ -5,6 +5,7 @@ import {
   AgreementAcceptanceError,
   agreementStatusFor,
   checkAcceptance,
+  isAcceptanceOnRecord,
   prepareAgreementAcceptance,
   recordAgreementAcceptance,
 } from "@/lib/legal/acceptance";
@@ -24,8 +25,9 @@ export const POST = v1Route({ policy: "apiRead", cache: "none" }, async (ctx) =>
   const body = await readBody(ctx, AGREEMENT_ACCEPT_BODY);
   try {
     checkAcceptance(body);
-    const standing = await agreementStatusFor(user.id, appPlatform(session)).catch(() => null);
-    if (!standing || standing.required) {
+    const platform = appPlatform(session);
+    const standing = await agreementStatusFor(user.id, platform).catch(() => null);
+    if (!isAcceptanceOnRecord(standing, platform)) {
       await prepareAgreementAcceptance();
       await recordAgreementAcceptance({
         userId: user.id,
@@ -35,7 +37,7 @@ export const POST = v1Route({ policy: "apiRead", cache: "none" }, async (ctx) =>
         locale: ctx.locale,
         consents: body.consents,
         method: "app-signin",
-        platform: appPlatform(session),
+        platform,
         appVersion: body.appVersion ?? null,
         ip: ctx.ip,
       });

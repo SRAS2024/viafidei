@@ -489,6 +489,18 @@ describe("POST /api/v1/agreement/accept", () => {
     expect(acceptanceCreate).toHaveBeenCalledTimes(1);
   });
 
+  it("records it where the device had agreed to an earlier version, even one that still holds", async () => {
+    const earlier = { version: "2026-12-04", sha256: "b".repeat(64) };
+    versionFindMany.mockResolvedValue([{ ...earlier, material: true }]);
+    acceptanceFindMany.mockResolvedValue([
+      { ...earlier, platform: "ios", acceptedAt: new Date("2026-12-05T08:00:00Z") },
+    ]);
+    const res = await acceptPost(req("/api/v1/agreement/accept", { body, headers: BEARER }));
+    expect(res.status).toBe(200);
+    expect(acceptanceCreate).toHaveBeenCalledTimes(1);
+    expect(acceptanceCreate.mock.calls[0]![0].data.version).toBe(AGREEMENT_VERSION);
+  });
+
   it("records it all the same when the member's standing cannot be read first", async () => {
     recordsFromNow();
     versionFindMany.mockRejectedValueOnce(new Error("db hiccup"));

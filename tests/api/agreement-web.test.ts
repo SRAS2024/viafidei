@@ -114,6 +114,12 @@ const SHOWN = {
 };
 /** What the acceptance page posts: its one box, "I Agree with Terms & Conditions". */
 const CURRENT = { ...SHOWN, terms: "on" };
+/** A member's standing whose newest record names `version`, made on `platform`. */
+const agreedTo = (version: string, platform: string) => ({
+  version: AGREEMENT_VERSION,
+  required: false,
+  accepted: { version, platform, at: "2026-12-12T08:00:00.000Z" },
+});
 /** What a page opened before the one box posts: its two. */
 const TWO_BOXES = { ...SHOWN, agreement: "on", faithConsent: "on" };
 
@@ -209,17 +215,24 @@ describe("POST /api/account/agreement", () => {
   });
 
   it("records nothing more when its answer was lost and Continue is pressed again", async () => {
-    agreementStatusFor.mockResolvedValueOnce({ required: true });
     const first = await accept(CURRENT, { accept: "application/json" });
     expect(first.status).toBe(200);
-    agreementStatusFor.mockResolvedValueOnce({ required: false });
+    agreementStatusFor.mockResolvedValue(agreedTo(AGREEMENT_VERSION, "web"));
     const again = await accept(CURRENT, { accept: "application/json" });
     expect(again.status).toBe(200);
     expect(await again.json()).toEqual({ ok: true, next: "/prayers/hail-mary" });
     expect(recordAgreementAcceptance).toHaveBeenCalledTimes(1);
     // An empty box or an old text is still refused, whatever is on record.
-    agreementStatusFor.mockResolvedValue({ required: false });
     expect((await accept(SHOWN, { accept: "application/json" })).status).toBe(422);
+  });
+
+  it("records it where what is on record is another version's, or was made in an app", async () => {
+    agreementStatusFor.mockResolvedValueOnce(agreedTo("2026-12-04", "web"));
+    expect((await accept(CURRENT, { accept: "application/json" })).status).toBe(200);
+    expect(recordAgreementAcceptance).toHaveBeenCalledTimes(1);
+    agreementStatusFor.mockResolvedValueOnce(agreedTo(AGREEMENT_VERSION, "ios"));
+    expect((await accept(CURRENT, { accept: "application/json" })).status).toBe(200);
+    expect(recordAgreementAcceptance).toHaveBeenCalledTimes(2);
   });
 
   it("records it when the member's standing cannot be read", async () => {
