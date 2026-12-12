@@ -28,6 +28,7 @@ import { GLYPHS } from "@/explore/MorphIcon";
 import { entryLabel, whenLabel } from "@/explore/NotificationsPanel";
 import { useHours } from "@/hours/availability";
 import { translate, translatorFor, type Translate } from "@/i18n";
+import { forgetFormats } from "@/i18n/format";
 import { signedInForTests } from "@/onboarding/gate";
 import { useSettings } from "@/store/settings";
 
@@ -209,6 +210,7 @@ describe("the main page's words and choices (pure)", () => {
           resolvedOptions: () => ({ locale: lang }),
         };
       };
+      forgetFormats();
       return jest.spyOn(Intl, "DateTimeFormat").mockImplementation(fake as never);
     }
 
@@ -243,6 +245,7 @@ describe("the main page's words and choices (pure)", () => {
         });
       } finally {
         spy.mockRestore();
+        forgetFormats();
       }
     });
 
@@ -473,12 +476,12 @@ describe("the main page's words and choices (pure)", () => {
   });
 
   it("a notification as the panel says it: title, body, when, then whether it is unread", () => {
-    const now = new Date(2026, 11, 6, 9, 0);
+    const today = "2026-12-06";
     const at = (h: number, d = 6) => new Date(2026, 11, d, h, 0).toISOString();
-    expect(whenLabel(at(7), now, t)).toMatch(/^Today, 7:00/);
-    expect(whenLabel(at(21, 5), now, t)).toMatch(/^Yesterday, 9:00/);
-    expect(whenLabel(at(7, 1), now, t)).toMatch(/^Tue, Dec 1, 7:00/);
-    expect(whenLabel("not a date", now, t)).toBe("");
+    expect(whenLabel(at(7), today, t)).toMatch(/^Today, 7:00/);
+    expect(whenLabel(at(21, 5), today, t)).toMatch(/^Yesterday, 9:00/);
+    expect(whenLabel(at(7, 1), today, t)).toMatch(/^Tue, Dec 1, 7:00/);
+    expect(whenLabel("not a date", today, t)).toBe("");
     const entry = {
       id: "n1",
       kind: "prayer" as never,

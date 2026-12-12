@@ -373,7 +373,7 @@ export function CalendarDayResult({
   date,
   church,
   what,
-  isToday,
+  hours,
   mass = null,
   jumpToReadings = false,
   onJumped,
@@ -382,7 +382,8 @@ export function CalendarDayResult({
   date: string;
   church: string;
   what: string;
-  isToday: boolean;
+  /** The page also lists the Hours (today's). */
+  hours: boolean;
   /** The Mass a link asked for, for this day. */
   mass?: "vigil" | "day" | null;
   /** A link asked for the readings: they take the screen reader once drawn. */
@@ -398,7 +399,7 @@ export function CalendarDayResult({
         <View key={`${date}|${church}`}>
           <CalendarDayHeader data={shown} date={date} />
           {/* The app's own: chips that jump to the day's parts (Today's, 1.1). */}
-          <DayChips data={shown} hoursShown={isToday} inset={0} />
+          <DayChips data={shown} hoursShown={hours} inset={0} />
           <CalendarReadings
             data={shown}
             church={church}

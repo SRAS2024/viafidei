@@ -16,7 +16,8 @@ import { ApiError } from "@/api/errors";
 import { SUPPORTED_LOCALES, translate } from "@/i18n";
 import { milestonesChanged } from "@/milestones/changed";
 import { signedInForTests } from "@/onboarding/gate";
-import { civilDate } from "@/screens/time";
+import { todayHere } from "@/reminders/useToday";
+import { addDays, formatDate } from "@/screens/time";
 import { useAccount } from "@/store/account";
 import { forgetGoals, NEW_GOAL, useGoals } from "@/store/goals";
 import { forgetJournals } from "@/store/journals";
@@ -88,10 +89,7 @@ jest.mock("@/milestones/changed", () => ({ milestonesChanged: jest.fn() }));
 jest.setTimeout(60_000);
 
 const LIST = "/profile/goals";
-const dayFromNow = (days: number) => {
-  const d = new Date();
-  return civilDate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, 12));
-};
+const dayFromNow = (days: number) => addDays(todayHere(), days);
 const inWords = (date: string) =>
   new Intl.DateTimeFormat("en", { month: "long", day: "numeric", year: "numeric" }).format(
     new Date(`${date}T12:00:00`),
@@ -1412,21 +1410,14 @@ describe("New goal", () => {
   it("the due date opens the calendar on this month; a day chosen is the date, and can be removed", async () => {
     await openForm();
     await press("goal-form-due");
-    const now = new Date();
-    const first = new Date(now.getFullYear(), now.getMonth(), 1, 12);
-    const full = new Intl.DateTimeFormat("en", {
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-    }).format(first);
-    const day = await screen.findByLabelText(new RegExp(`^${full}`));
+    const first = `${todayHere().slice(0, 8)}01`;
+    const day = await screen.findByLabelText(new RegExp(`^${formatDate(first, "en")}`));
     expect(day.props.accessibilityState?.selected).not.toBe(true);
     quiet();
     await fireEvent.press(day);
     await settle();
     const due = () => screen.getByTestId("goal-form-due").props.accessibilityValue.text;
-    expect(due()).toBe(inWords(civilDate(first)));
+    expect(due()).toBe(inWords(first));
     expect(landedOn()).toBe("goal-form-due");
     quiet();
     await press("goal-form-due-remove");

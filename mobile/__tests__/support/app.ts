@@ -79,6 +79,12 @@ export async function passing(ms: number, step = 25): Promise<void> {
   for (let left = ms; left > 0; left -= step) await settle(Math.min(step, left));
 }
 
+/** The app goes to the back. */
+export const goAway = () =>
+  act(async () => {
+    for (const f of [...front]) f("background");
+  });
+
 /** The app goes to the back and comes to the front again. */
 export async function comeBack(): Promise<void> {
   await act(async () => {

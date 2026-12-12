@@ -11,10 +11,10 @@
  */
 import type { LiturgicalDay, ReadingSection } from "@/api/types";
 import type { MessageKey, Translate } from "@/i18n";
+import { weekdayOf } from "@/i18n/civil";
 import { weekdayLabel } from "@/i18n/format";
 import siteEn from "@/i18n/site/en.json";
 import { celebrationWords } from "./dayWords";
-import { fromCivil } from "./time";
 
 type Words = Record<string, { en: string; key: MessageKey }>;
 
@@ -111,7 +111,7 @@ const EN_WEEKDAYS = [
 
 /** A day of the week in the reader's language ("Samstag", "sobota", "토요일"). */
 export function weekdayName(date: string, locale: string): string {
-  const weekday = fromCivil(date).getDay();
+  const weekday = weekdayOf(date);
   try {
     return weekdayLabel(weekday, locale);
   } catch {
@@ -149,7 +149,7 @@ function vigilName(t: Translate, english: string): string | undefined {
  * stays as the API sends it.
  */
 export function massLabel(t: Translate, mass: { label: string }, date: string): string {
-  const day = fromCivil(date).getDay();
+  const day = weekdayOf(date);
   if (mass.label === `${EN_WEEKDAYS[day]} Mass`) {
     return t("liturgy.massOfDay", { weekday: weekdayName(date, t.locale) });
   }

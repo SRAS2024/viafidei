@@ -4,7 +4,8 @@ import { PanResponder, ScrollView, useWindowDimensions, View } from "react-nativ
 import { useReduceMotion } from "@/a11y";
 import { haptics } from "@/feedback/haptics";
 import { useT, type Translate } from "@/i18n";
-import { civilDate, formatDate, fromCivil, inRange, weekDates } from "@/screens/time";
+import { useToday } from "@/reminders/useToday";
+import { dayOfMonth, formatDate, inRange, weekDates } from "@/screens/time";
 import { useTheme } from "@/theme";
 import { liturgical, type LiturgicalColor, siteRadius, space } from "@/theme/tokens";
 import { IconButton } from "./Button";
@@ -40,9 +41,7 @@ export function weekLabel(t: Translate, start: string): string {
 /** Pure and tested: the range drawn between the arrows ("Nov 29 – Dec 5, 2026"). */
 export function weekRange(locale: string, start: string): string {
   const end = weekDates(start)[6]!;
-  const a = fromCivil(start);
-  const b = fromCivil(end);
-  const sameYear = a.getFullYear() === b.getFullYear();
+  const sameYear = start.slice(0, 4) === end.slice(0, 4);
   const first = formatDate(start, locale, {
     month: "short",
     day: "numeric",
@@ -102,7 +101,7 @@ export function WeekStrip({
   const { fontScale } = useWindowDimensions();
   const big = fontScale > 1.3;
   const reduceMotion = useReduceMotion();
-  const today = civilDate(new Date());
+  const today = useToday();
   const days = weekDates(start);
   // Large text: the scrolling strip brings the chosen day into view after it is drawn and
   // whenever the day or the week changes.
@@ -187,7 +186,7 @@ export function WeekStrip({
           maxFontSizeMultiplier={1.6}
           aria-hidden
         >
-          {String(fromCivil(d).getDate())}
+          {dayOfMonth(d)}
         </Text>
         {/* The day's colour (its name is in the day's spoken name). */}
         <View

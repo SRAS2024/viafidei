@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocale } from "@/i18n";
 import { ApiError } from "./errors";
 import { getApiClient } from "./index";
-import type { GetOptions } from "./client";
+import type { GetOptions, Query } from "./client";
 
 export type ResourceState<T> = {
   /**
@@ -124,4 +124,15 @@ export function useApiResource<T>(
     offline: current && snap.offline,
     reload,
   };
+}
+
+/**
+ * While `when`, what this phone has of that answer stays on it for good (the readings of a day the
+ * member saved open offline however long ago that was). `when` waits for the answer itself.
+ */
+export function useKeptCopy(path: string, query: Query, when: boolean): void {
+  const asked = JSON.stringify(query);
+  useEffect(() => {
+    if (when) void getApiClient().keep(path, { query: JSON.parse(asked) as Query });
+  }, [path, asked, when]);
 }

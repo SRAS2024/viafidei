@@ -51,7 +51,7 @@ import {
   sectionForItem,
   sectionHero,
 } from "@/screens/sections";
-import { addDays, calendarDateParam, civilDate, startOfWeek, weekDates } from "@/screens/time";
+import { addDays, calendarDateParam, startOfWeek, weekDates } from "@/screens/time";
 
 import { choicesIn, stands } from "./support/reader";
 
@@ -649,7 +649,12 @@ jest.mock("@/api/index", () => {
     throw new ApiError("not_found", 404);
   };
   return {
-    getApiClient: () => ({ cached: async () => null, get, store: async () => undefined }),
+    getApiClient: () => ({
+      cached: async () => null,
+      get,
+      store: async () => undefined,
+      keep: async () => undefined,
+    }),
     getAccountApi: () => ({
       agreement: async () => null,
       agreementCheck: async () => ({ doc: null, state: "absent" }),
@@ -746,7 +751,7 @@ describe("Calendar day (Today's parts)", () => {
       screen.getByRole("link", { name: "Saint Catherine Labouré. Religious, Feast November 28" }),
     ).toBeTruthy();
     expect(screen.getByRole("header", { name: "Prayer of the day" })).toBeTruthy();
-    const call = calls.find((c) => c.path === "/today" && c.query.date === civilDate(new Date()));
+    const call = calls.find((c) => c.path === "/today" && c.query.date === todayHere());
     expect(call?.query.church).toBe("roman");
     expect(call?.query.tz).toBeTruthy();
   });
@@ -2044,7 +2049,7 @@ describe("Search", () => {
 });
 
 describe("Calendar", () => {
-  const today = civilDate(new Date());
+  const today = todayHere();
 
   it("steps by week, and a Church without its calendar says so instead of showing Roman days", async () => {
     await renderRouter(APP, { initialUrl: "/calendar" });

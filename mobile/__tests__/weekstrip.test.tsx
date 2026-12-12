@@ -9,7 +9,8 @@ import { Dimensions } from "react-native";
 import { WeekStrip, weekDayLabel, weekLabel, weekRange } from "@/components";
 import { stripOffsetFor } from "@/components/WeekStrip";
 import { translate, weekStartFor, type MessageKey } from "@/i18n";
-import { civilDate, startOfWeek, weekDates } from "@/screens/time";
+import { todayHere } from "@/reminders/useToday";
+import { startOfWeek, weekDates } from "@/screens/time";
 
 const t = Object.assign(
   (k: MessageKey, v?: Record<string, string | number>) => translate("en", k, v),
@@ -105,7 +106,7 @@ describe("the strip", () => {
   });
 
   it("today says so", async () => {
-    const today = civilDate(new Date());
+    const today = todayHere();
     await render(
       <WeekStrip
         start={startOfWeek(today, 0)}
