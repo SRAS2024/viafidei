@@ -167,7 +167,7 @@ describe("chips and the filter at large text", () => {
 
   it("a closing arrow never stands alone on the next line", async () => {
     await render(<LinkAction label="Open the liturgical calendar" onPress={() => undefined} />);
-    expect(screen.getByText(/→/u).props.children).toBe("Open the liturgical calendar →");
+    expect(screen.getByText(/→/u).props.children).toBe("Open the liturgical calendar\u00a0→");
     expect(screen.getByRole("link", { name: "Open the liturgical calendar" })).toBeTruthy();
   });
 });

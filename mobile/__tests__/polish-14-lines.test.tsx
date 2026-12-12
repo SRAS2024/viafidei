@@ -26,8 +26,16 @@ import { type } from "@/theme/tokens";
  */
 
 /** A held space, a held hyphen and the joiner, as a reader of a failed test can see them. */
-const seen = (text: string) => text.replace(/ /gu, "_").replace(/‑/gu, "=").replace(/﻿/gu, "+");
-const plain = (text: string) => text.replace(/ /gu, " ").replace(/‑/gu, "-").replace(/﻿/gu, "");
+const seen = (text: string) =>
+  text
+    .replace(/\u00a0/gu, "_")
+    .replace(/\u2011/gu, "=")
+    .replace(/\ufeff/gu, "+");
+const plain = (text: string) =>
+  text
+    .replace(/\u00a0/gu, " ")
+    .replace(/\u2011/gu, "-")
+    .replace(/\ufeff/gu, "");
 
 const held = (locale: Locale, text: string, room = 100, os = "ios") =>
   seen(holdWords(locale, text, { room, os }).drawn);
@@ -172,12 +180,12 @@ describe("what the engine's lines say (holds.ts)", () => {
   const lines = (...texts: string[]) => texts.map((text) => ({ text }));
 
   it("a broken word is one letter beside another; the marks of this file change nothing", () => {
-    expect(breaksInsideWord(lines("글﻿자﻿", "﻿를"))).toBe(true);
-    expect(breaksInsideWord(lines("글﻿자 ", "위﻿해"))).toBe(false);
-    expect(breaksInsideWord(lines("w ", "Kościele"))).toBe(false);
+    expect(breaksInsideWord(lines("글\ufeff자\ufeff", "\ufeff를"))).toBe(true);
+    expect(breaksInsideWord(lines("글\ufeff자 ", "위\ufeff해"))).toBe(false);
+    expect(breaksInsideWord(lines("w\u00a0", "Kościele"))).toBe(false);
     expect(breaksInsideWord(lines("성모송", "(라틴어)"))).toBe(false);
     expect(breaksInsideWord(lines("viafidei.", "com"))).toBe(false);
-    expect(laidOutBroken("e-mail", lines("E‑MA", "IL"))).toBe(true);
+    expect(laidOutBroken("e-mail", lines("E\u2011MA", "IL"))).toBe(true);
     // Lines of another text, and a text cut at its last line.
     expect(laidOutBroken("Novena", lines("Rosa", "ry"))).toBe(false);
     expect(laidOutBroken("Erinnerungen und mehr", lines("Erinnerun", "gen und…"))).toBe(true);
@@ -309,7 +317,7 @@ describe("a Text's lines (Text.tsx)", () => {
     await fireEvent(
       words(),
       "textLayout",
-      laidOut(["Modlitwa ", 150], ["w Kościel", 160], ["e", 18]),
+      laidOut(["Modlitwa ", 150], ["w\u00a0Kościel", 160], ["e", 18]),
     );
     expect(words().props.children).toBe("Modlitwa w Kościele");
   });
