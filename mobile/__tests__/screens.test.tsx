@@ -2401,10 +2401,9 @@ describe("pure helpers", () => {
     ).toBe("In the name");
   });
 
-  it("only https pages open outside the app", () => {
+  it("only web pages open outside the app", () => {
     expect(openExternal("javascript:alert(1)")).toBe(false);
     expect(openExternal("tel:123")).toBe(false);
-    expect(openExternal("http://example.com")).toBe(false);
   });
 });
 

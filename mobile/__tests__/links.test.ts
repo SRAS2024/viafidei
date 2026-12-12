@@ -272,6 +272,38 @@ describe("1.4: the ways out of the app", () => {
     open.mockRestore();
   });
 
+  it("openExternal opens web pages, https and http, and nothing else", () => {
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    const pages = [
+      "https://www.vatican.va/archive/hist_councils/ii_vatican_council/index.htm",
+      // Two official texts have no other address.
+      "http://mjp.univ-perp.fr/traites/1493bulle.htm",
+      "HTTP://example.org",
+      "https://example.org?a=1#b",
+    ];
+    for (const page of pages) expect(openExternal(page)).toBe(true);
+    expect(open.mock.calls).toEqual(pages.map((page) => [page]));
+    for (const other of [
+      null,
+      "",
+      "javascript:alert(1)",
+      "tel:123",
+      "mailto:a@example.org",
+      "file:///etc/passwd",
+      "intent://example.org#Intent;scheme=http;end",
+      "viafidei://prayers/hail-mary",
+      "httpx://example.org",
+      "http:example.org",
+      "http://",
+      "https://exam ple.org",
+      "www.example.org",
+    ]) {
+      expect(openExternal(other)).toBe(false);
+    }
+    expect(open).toHaveBeenCalledTimes(pages.length);
+    open.mockRestore();
+  });
+
   const ROOT = join(__dirname, "..");
   const files = (dir: string): string[] =>
     readdirSync(dir).flatMap((name) => {
@@ -296,7 +328,7 @@ describe("1.4: the ways out of the app", () => {
       "app/(tabs)/(explore,parish,content,profile)/support.tsx",
       // A link on a parish's own website, and that website in the browser.
       "src/parish/openOutside.ts",
-      // openExternal: an official text, a source and its licence, Maps, a parish's website.
+      // openExternal: an official text, a source and its licence, Maps.
       "src/routes/links.ts",
     ]);
     // No browser inside the app; the one web view is the chosen parish's website.
