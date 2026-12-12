@@ -82,7 +82,7 @@ Informativa sulla privacy: https://etviafidei.com/privacy
 ### Keywords
 
 ```text
-rosario,novena,messa,vangelo,liturgia,calendario,coroncina,misericordia,parrocchia,confessione
+preghiere,cattoliche,rosario,novena,messa,vangelo,giorno,liturgia,coroncina,misericordia,confessione
 ```
 
 ### What's New

@@ -83,7 +83,7 @@ Política de Privacidade: https://etviafidei.com/privacy
 ### Keywords
 
 ```text
-terço,rosário,novena,missa,evangelho,liturgia,calendário,misericórdia,paróquia,confissão
+orações,católica,terço,rosário,novena,missa,evangelho,liturgia,diária,misericórdia,confissão
 ```
 
 ### What's New

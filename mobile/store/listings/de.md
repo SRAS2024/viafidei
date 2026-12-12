@@ -82,7 +82,7 @@ Datenschutzerklärung: https://etviafidei.com/privacy
 ### Keywords
 
 ```text
-rosenkranz,novene,messe,tageslesungen,gebetbuch,liturgie,kalender,kirchenjahr,barmherzigkeit,pfarrei
+katholisch,gebete,rosenkranz,novene,messe,tageslesungen,liturgie,kalender,kirchenjahr,barmherzigkeit
 ```
 
 ### What's New

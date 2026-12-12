@@ -83,7 +83,7 @@ Chính sách quyền riêng tư: https://etviafidei.com/privacy
 ### Keywords
 
 ```text
-mân côi,tuần cửu nhật,thánh lễ,tin mừng,phụng vụ,lòng thương xót,kinh nguyện
+công giáo,kinh nguyện,mân côi,tuần cửu nhật,thánh lễ,phụng vụ,lòng thương xót
 ```
 
 ### What's New

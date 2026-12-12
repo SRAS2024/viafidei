@@ -83,7 +83,7 @@ Política de privacidad: https://etviafidei.com/privacy
 ### Keywords
 
 ```text
-rosario,novena,misa,santoral,diarias,liturgia,calendario,litúrgico,coronilla,misericordia,parroquia
+oraciones,católicas,rosario,novena,misa,evangelio,diarias,santoral,liturgia,coronilla,misericordia
 ```
 
 ### What's New

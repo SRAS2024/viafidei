@@ -84,7 +84,7 @@ Politique de confidentialité : https://etviafidei.com/privacy
 ### Keywords
 
 ```text
-chapelet,rosaire,neuvaine,messe,évangile,jour,liturgie,calendrier,miséricorde,paroisse,confession
+prière,catholique,chapelet,rosaire,neuvaine,messe,évangile,jour,liturgie,miséricorde,confession
 ```
 
 ### What's New

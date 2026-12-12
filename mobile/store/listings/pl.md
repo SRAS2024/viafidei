@@ -83,7 +83,7 @@ Polityka prywatności: https://etviafidei.com/privacy
 ### Keywords
 
 ```text
-różaniec,nowenna,msza,ewangelia,liturgia,kalendarz,koronka,miłosierdzie,parafia,spowiedź
+modlitwy,katolickie,różaniec,nowenna,msza,ewangelia,liturgia,dziś,koronka,miłosierdzie,spowiedź
 ```
 
 ### What's New

@@ -89,7 +89,7 @@ Privacy Policy: https://etviafidei.com/privacy
 ### Keywords
 
 ```text
-rosary,novena,mass,gospel,daily,liturgical,calendar,divine,mercy,chaplet,parish,confession,church
+catholic,prayer,rosary,novena,mass,gospel,daily,liturgical,calendar,divine,mercy,chaplet,confession
 ```
 
 ### What's New

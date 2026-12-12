@@ -70,6 +70,21 @@ LEGAL = {
     "ko": ("약관", "개인정보 처리방침"),
     "zh": ("条款和条件", "隐私政策"),
 }
+# App Store search matches the name, the subtitle, the keywords and the primary category; Apple's
+# page does not name the description. These two words stood in the name until 1.2 ("Via Fidei:
+# Catholic Prayers"); after that, most languages had them in none of the three until 1.4.
+SEARCHED = {
+    "en": ("catholic", "prayer"),
+    "es": ("católica", "oraciones"),
+    "fr": ("catholique", "prière"),
+    "it": ("cattolic", "preghier"),
+    "de": ("katholisch", "gebete"),
+    "pt": ("católica", "orações"),
+    "pl": ("katolick", "modlitw"),
+    "vi": ("công giáo", "kinh nguyện"),
+    "ko": ("가톨릭", "기도문"),
+    "zh": ("天主教", "祈祷文"),
+}
 NBSP = "\u00a0"  # the no-break space
 COLON = {"fr": NBSP + ": ", "zh": "："}
 
@@ -298,9 +313,13 @@ def main():
             sub = " ".join(
                 (doc.get("App Store", {}).get(f) or "") for f in ("Name", "Subtitle")
             ).lower()
-            dup = [p for p in clean if re.search(r"(?<!\w)" + re.escape(p.lower()) + r"(?!\w)", sub)]
+            # Also in another number ("parish", "parishes") or with a space (Korean).
+            dup = [p for p in clean if p.lower().replace(" ", "") in sub.replace(" ", "")]
             if dup:
                 warnings.append(f"{lang}: keywords already in the name or subtitle: {', '.join(dup)}")
+            lost = [w for w in SEARCHED[lang] if w not in sub + " " + kw.lower()]
+            if lost:
+                problems.append(f"{lang}: not in the name, subtitle or keywords: {', '.join(lost)}")
         # One name per language on both stores.
         name = doc.get("App Store", {}).get("Name")
         title = doc.get("Google Play", {}).get("Title")

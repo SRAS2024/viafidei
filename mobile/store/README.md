@@ -1,6 +1,6 @@
 # Via Fidei store listings (App Store and Google Play)
 
-Written 2026-12-04 by the apps lane's store-drafts step; the texts here are **1.4.0's** (2026-12-11, iOS
+Written 2026-12-04 by the apps lane's store-drafts step; the texts here are **1.4.0's** (2026-12-12, iOS
 build 9, Android versionCode 9). What each store's console holds today is under "What the consoles hold".
 Nothing of 1.4.0 has been entered or submitted.
 
@@ -70,8 +70,13 @@ app, Latin shows "Via Fidei" alone (its tagline is the same two words).
 
 App Store Connect refuses a localized name that another app already uses: check each when entering it, and if one
 is refused use the English name, **Via Fidei - The Way of Faith**, for that language (an app may use its own name in
-every localization). Never "Via Fidei: Catholic Prayers": the owner replaced that name in 1.2. Keywords that the
-subtitles already say were swapped for words the listing lacked (for example "gospel" in English).
+every localization). Never "Via Fidei: Catholic Prayers": the owner replaced that name in 1.2.
+
+**Keywords go with the name and the subtitle.** App Store search matches those three and the primary category;
+Apple's page (https://developer.apple.com/app-store/search/) does not name the description. So the list holds what
+the other two do not say, and **whoever changes a name or a subtitle reads the keywords again**. In 1.2 "Catholic"
+and "prayer" left the name in every language and nobody put them into the keywords; the checker (`SEARCHED`) now
+asks for both.
 
 ## 1.4 texts
 
@@ -97,8 +102,14 @@ The listings on this branch are 1.4.0's. Against 1.3's, in every language:
 - The marks of each language's print: “ ” and ’ in English, ’ in French and Italian, “ ” in Portuguese (as the
   app has them), Filipino and Vietnamese, ‘ ’ in Korean, and French's no-break spaces. The checker refuses a
   straight quotation mark or apostrophe, and a plain space where French has a no-break one.
-- Names, subtitles, keywords, promotional texts (but for an apostrophe and a space in French) and Google Play's
-  short descriptions were checked and stay.
+- The App Store's keywords now hold the words for "Catholic" and "prayer" in all ten languages, "evangelio" in
+  Spanish, and a word for "day" in Italian, Portuguese and Polish ("vangelo del giorno", "liturgia diária"). For
+  them went the word for "parish", which the subtitle has, and: "church" (en), the word for "calendar" (es, fr, it,
+  pt, pl), "litúrgico" (es), "Gebetbuch" (de), "tin mừng" (vi). The choice follows the names of the apps that
+  Apple's public search gave for ordinary Catholic searches in ten countries on 2026-12-12; there "calendario
+  liturgico" mostly found date books and shift planners.
+- Names, subtitles, promotional texts (but for an apostrophe and a space in French) and Google Play's short
+  descriptions were checked and stay.
 
 **Enter them only once the website's 1.4 is live**, so that https://etviafidei.com/terms answers (it was still a
 404 on 2026-12-12). The review notes, the App access words and the expedite request are in `review-and-compliance.md`.
@@ -127,8 +138,9 @@ mention of giving (in all 12 languages), price or ranking words in names, subtit
 captions, other apps' names, email addresses, text that is not NFC-normalized, a name that is not the
 language's own in the table above, and an App Store name that differs from the language's Google Play title.
 Since 1.4 it also refuses a straight quotation mark or apostrophe, French punctuation without its no-break
-space, and a description that does not end with the language's two lines for the Terms & Conditions and the
-Privacy Policy.
+space, a description that does not end with the language's two lines for the Terms & Conditions and the
+Privacy Policy, and an App Store name, subtitle and keyword list without the language's words for "Catholic" and
+"prayer". It warns of a keyword that the name or the subtitle already has, in the plural too.
 
 ## Counts quoted (live numbers)
 
