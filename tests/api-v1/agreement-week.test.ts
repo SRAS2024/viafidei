@@ -48,6 +48,7 @@ import { PUT as favoritePut } from "@/app/api/v1/me/favorites/[type]/[slug]/rout
 import { GET as meGet } from "@/app/api/v1/me/route";
 import { GET as weekGet } from "@/app/api/v1/readings/week/route";
 import { DICTIONARIES } from "@/lib/i18n/dictionaries";
+import { SUPPORTED_LOCALES } from "@/lib/i18n/locales";
 import { resetAgreementStoreForTests } from "@/lib/legal/acceptance";
 import { AGREEMENT_VERSION, agreementTextFor, englishAgreement } from "@/lib/legal/agreement";
 
@@ -155,6 +156,139 @@ describe("GET /api/v1/agreement", () => {
       req("/api/v1/agreement", { headers: { "if-none-match": first.headers.get("etag")! } }),
     );
     expect(again.status).toBe(304);
+  });
+});
+
+// The apps 1.2 to 1.3.1 are installed and take every word of their screen from here: two
+// boxes, the key points, "Agree and continue". They must go on working when the website and
+// the apps from 1.4 ask with one box, so every field they read is pinned as it was.
+describe("what the apps 1.2 to 1.3.1 read is still all there", () => {
+  const IOS_131 = { "x-client": "viafidei-ios/18" };
+
+  it("keeps the screen's words exactly, the two boxes' sentences among them", async () => {
+    const { screen } = await (
+      await agreementGet(req("/api/v1/agreement?locale=en", { headers: IOS_131 }))
+    ).json();
+    const { terms: _added, ...old } = screen;
+    expect(old).toEqual({
+      title: "Via Fidei Agreement",
+      lead: "Please read and accept the Via Fidei Agreement to continue. It includes the Terms of Use and the Privacy Policy.",
+      keyPointsHeading: "The points that matter most",
+      keyPoints: [
+        "Disputes are settled by individual arbitration, not in court, and class actions are waived. You can opt out within 30 days by emailing support@averentium.com (section 21).",
+        "Via Fidei is not an official Church publication. Confirm Mass times and parish details with your parish.",
+        "Your information is not sold and there is no advertising.",
+        "Illegal use, such as hacking, bots, scraping or fraud, ends your access without warning.",
+      ],
+      read: "Read the Via Fidei Agreement",
+      agreementCheckbox:
+        "I agree to the Via Fidei Agreement, including the arbitration agreement and class action waiver in section 21, and I acknowledge its Privacy Policy.",
+      faithCheckbox:
+        "I consent to Via Fidei keeping the favorites, journal entries, goals and milestones I save, which may show my faith, as the Privacy Policy describes. I can withdraw this by deleting them or my account.",
+      englishGoverns: "The English text of the Agreement governs.",
+      englishShown: "The Agreement is shown in English until a reviewed translation is ready.",
+      missing: "Check the boxes to continue.",
+      submit: "Agree and continue",
+      accepted: "Agreement accepted.",
+    });
+  });
+
+  it("keeps them written in every language, and every field beside them", async () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const body = await (
+        await agreementGet(req(`/api/v1/agreement?locale=${locale}`, { headers: IOS_131 }))
+      ).json();
+      const dict = DICTIONARIES[locale]!;
+      expect(body.screen, locale).toMatchObject({
+        title: dict["agreement.title"],
+        lead: dict["agreement.leadApp"],
+        keyPointsHeading: dict["agreement.keyPoints"],
+        read: dict["agreement.read"],
+        agreementCheckbox: dict["agreement.check.agreement"],
+        faithCheckbox: dict["agreement.check.faith"],
+        englishGoverns: dict["agreement.englishGoverns"],
+        missing: dict["agreement.missing"],
+        submit: dict["agreement.submit"],
+        accepted: dict["agreement.accepted"],
+      });
+      for (const said of ["agreementCheckbox", "faithCheckbox", "missing", "submit"]) {
+        expect(body.screen[said], `${locale} ${said}`).toEqual(expect.any(String));
+        expect(body.screen[said].trim(), `${locale} ${said}`).not.toBe("");
+      }
+      expect(body.screen.keyPoints, locale).toHaveLength(4);
+      expect(Object.keys(body).sort(), locale).toEqual(
+        [
+          "body",
+          "changeSummary",
+          "effectiveDate",
+          "locale",
+          "material",
+          "privacyUrl",
+          "requestedLocale",
+          "screen",
+          "sections",
+          "sha256",
+          "shownSha256",
+          "termsUrl",
+          "title",
+          "translated",
+          "url",
+          "version",
+        ].sort(),
+      );
+      expect(body.url, locale).toBe("https://etviafidei.com/agreement");
+      expect(body.privacyUrl, locale).toBe("https://etviafidei.com/privacy");
+    }
+  });
+});
+
+// The one control (owner, 2026-12-11): "I Agree with Terms & Conditions", with the sentence
+// in three pieces so that an app draws the box and the link as two stops in any word order.
+describe("the one control's words, for the website and the apps from 1.4", () => {
+  it("names the Terms & Conditions page and the control, in English", async () => {
+    const body = await (await agreementGet(req("/api/v1/agreement?locale=en"))).json();
+    expect(body.termsUrl).toBe("https://etviafidei.com/terms");
+    expect(body.screen.terms).toEqual({
+      title: "Terms & Conditions",
+      privacyTitle: "Privacy Policy",
+      checkbox: "I Agree with Terms & Conditions",
+      checkboxParts: { before: "I Agree with ", link: "Terms & Conditions", after: "" },
+      missing: "Check this box to continue.",
+      updatedTitle: "The Terms & Conditions were updated",
+      changesHeading: "What changed",
+      submit: "Continue",
+      accepted: "You agreed to the Terms & Conditions.",
+    });
+  });
+
+  it("gives them in every language, the pieces making the box's name, to both callers", async () => {
+    const names = new Set<string>();
+    for (const locale of SUPPORTED_LOCALES) {
+      const [web, app] = await Promise.all(
+        [{}, { "x-client": "viafidei-android/9" }].map(async (headers) =>
+          (await agreementGet(req(`/api/v1/agreement?locale=${locale}`, { headers }))).json(),
+        ),
+      );
+      expect(app.screen.terms, locale).toEqual(web.screen.terms);
+      expect(app.termsUrl, locale).toBe(web.termsUrl);
+      const { checkbox, checkboxParts, ...rest } = app.screen.terms;
+      expect(checkboxParts.before + checkboxParts.link + checkboxParts.after, locale).toBe(
+        checkbox,
+      );
+      expect(checkboxParts.link.trim(), locale).toBe(checkboxParts.link);
+      expect(checkboxParts.link, locale).not.toBe("");
+      for (const [key, words] of Object.entries(rest)) {
+        expect(words, `${locale} ${key}`).toEqual(expect.any(String));
+        expect((words as string).trim(), `${locale} ${key}`).not.toBe("");
+        expect(words, `${locale} ${key}`).not.toMatch(/[[\]{}]/);
+      }
+      // The apps never mention giving, in these words either.
+      expect(JSON.stringify(app.screen.terms), locale).not.toMatch(
+        /giv(e|ing)|gift|donat|donac|don[io]s? |spende|ofiar|dar[oó]w|기부|奉献|捐/i,
+      );
+      names.add(checkbox);
+    }
+    expect(names.size).toBe(SUPPORTED_LOCALES.length);
   });
 });
 
@@ -306,15 +440,21 @@ describe("POST /api/v1/agreement/accept", () => {
     expect((await acceptPost(req("/api/v1/agreement/accept", { body }))).status).toBe(401);
   });
 
-  it("records the acceptance with the platform, app version and a keyed address", async () => {
-    acceptanceFindMany.mockResolvedValue([
-      {
-        version: AGREEMENT_VERSION,
-        sha256: englishAgreement().sha256,
-        platform: "ios",
-        acceptedAt: new Date(),
+  /** The member's records: none until one is made, then that one. */
+  function recordsFromNow() {
+    const rows: { version: string; sha256: string; platform: string; acceptedAt: Date }[] = [];
+    acceptanceFindMany.mockImplementation(async () => [...rows]);
+    acceptanceCreate.mockImplementation(
+      async ({ data }: { data: { version: string; sha256: string; platform: string } }) => {
+        rows.push({ ...data, acceptedAt: new Date() });
+        return { id: `a${rows.length}`, acceptedAt: new Date() };
       },
-    ]);
+    );
+  }
+
+  // The apps 1.2 to 1.3.1 (two boxes) and 1.4 (one control) send the very same body.
+  it("records the acceptance with the platform, app version and a keyed address", async () => {
+    recordsFromNow();
     const res = await acceptPost(
       req("/api/v1/agreement/accept", {
         body,
@@ -336,6 +476,26 @@ describe("POST /api/v1/agreement/accept", () => {
     expect(data.ipHmac).toMatch(/^[0-9a-f]{64}$/);
     expect(JSON.stringify(data)).not.toContain("203.0.113.9");
     expect((await res.json()).agreement.required).toBe(false);
+  });
+
+  it("answers the same, and records nothing more, when its answer was lost and it is sent again", async () => {
+    recordsFromNow();
+    const send = () => acceptPost(req("/api/v1/agreement/accept", { body, headers: BEARER }));
+    const first = await (await send()).json();
+    const again = await send();
+    expect(again.status).toBe(200);
+    expect(await again.json()).toEqual(first);
+    expect(first.agreement).toMatchObject({ required: false, acceptedOnThisPlatform: true });
+    expect(acceptanceCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it("records it all the same when the member's standing cannot be read first", async () => {
+    recordsFromNow();
+    versionFindMany.mockRejectedValueOnce(new Error("db hiccup"));
+    const res = await acceptPost(req("/api/v1/agreement/accept", { body, headers: BEARER }));
+    // Read at the start (refused by the database here), and again for the answer.
+    expect(acceptanceCreate).toHaveBeenCalledTimes(1);
+    expect(res.status).toBe(200);
   });
 
   it("refuses a stale version with 409 agreement_outdated and the current one", async () => {
