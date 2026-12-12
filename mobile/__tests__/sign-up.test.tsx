@@ -33,6 +33,8 @@ type Registration = {
 };
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
+/** False: another page stands over the form. */
+let mockInFront = true;
 /** In: back to the landing (whatever was opened over the page), which opens its doors. */
 const wentIn = (times = 1) => {
   expect(mockRouter.dismissTo.mock.calls).toEqual(Array(times).fill(["/landing"]));
@@ -41,6 +43,7 @@ jest.mock("expo-router", () => ({
   useSegments: () => [],
   useRouter: () => mockRouter,
   useFocusEffect: () => undefined,
+  useNavigation: () => ({ isFocused: () => mockInFront }),
 }));
 
 const DOC = {
@@ -252,6 +255,7 @@ beforeEach(async () => {
   });
   for (const f of Object.values(mockApi)) if ("mockClear" in f) f.mockClear();
   for (const f of Object.values(mockRouter)) f.mockClear();
+  mockInFront = true;
   takeHeldLink();
   takeCodePage();
   useAccount.setState({ user: null, agreementRequired: false, previous: null });
@@ -907,6 +911,73 @@ describe("the connection", () => {
     expect(useAccount.getState().user).toBeNull();
     wentIn(0);
     nothingLost();
+  });
+});
+
+describe("an answer that comes while another page is open, or once the form has gone", () => {
+  /** Create account is pressed, and its answer waits until it is let go. */
+  async function pressed(): Promise<() => Promise<void>> {
+    let go: () => void = () => undefined;
+    mockServer.gate = new Promise((r) => (go = r));
+    await open();
+    await fill();
+    await create();
+    expect(mockServer.registrations).toHaveLength(1);
+    moved.mockClear();
+    return async () => {
+      await act(async () => go());
+      await pass(700);
+    };
+  }
+
+  it("a field is refused: written beside it and said, and the cursor stays where the person is", async () => {
+    mockServer.accounts.set("emma@example.org", "someone else's");
+    const answer = await pressed();
+    mockInFront = false;
+    await answer();
+    const text = en("site:auth.error.exists");
+    expect(heard()).toEqual([text]);
+    expect(focused()).toEqual([]);
+    expect(screen.getByTestId("sign-up-email").props.accessibilityLabel).toBe(`Email, ${text}`);
+  });
+
+  it("under 13 by the server's count: said, and the cursor stays where the person is", async () => {
+    mockServer.registerErrors = [mockRefuse("invalid_request", "age_too_young")];
+    const answer = await pressed();
+    mockInFront = false;
+    await answer();
+    const text = en("account.age.tooYoung", { min: 13 });
+    expect(heard()).toEqual([text]);
+    expect(focused()).toEqual([]);
+    expect(screen.getByTestId("sign-up-under13").props.accessibilityLabel).toBe(text);
+  });
+
+  it("the form has gone: why there is no account is said all the same", async () => {
+    mockServer.registerErrors = [new ApiError("server_error", 500)];
+    const answer = await pressed();
+    await screen.unmount();
+    await answer();
+    expect(heard()).toEqual([en("site:auth.error.generic")]);
+  });
+
+  it("in, with the Agreement still to accept: the tabs ask for it, not the page on top", async () => {
+    // The first try had made the account; its answer was lost.
+    mockServer.registerErrors = ["lost"];
+    await open();
+    await fill();
+    await create();
+    const agreement = { required: true, version: DOC.version, sha256: DOC.sha256, accepted: null };
+    mockApi.login.mockImplementationOnce(async (email) => {
+      mockInFront = false;
+      return { user: mockUser(email), agreement } as never;
+    });
+    await create();
+    expect(useAccount.getState()).toMatchObject({
+      user: { email: "emma@example.org" },
+      agreementRequired: true,
+    });
+    wentIn();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 });
 

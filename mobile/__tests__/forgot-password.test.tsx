@@ -151,6 +151,32 @@ it("sent while another page stands over it: said there, and the cursor stays whe
 });
 
 it.each([
+  ["the address is refused", new ApiError("invalid_request", 400, { issues: [{ path: "email" }] })],
+  ["no answer came", new ApiError("offline", 0)],
+])(
+  "%s while another page is open, or once this one has gone: said there, and the cursor stays",
+  async (_name, error) => {
+    const text = error.code === "offline" ? en("account.offline") : BAD_ADDRESS;
+    for (const where of ["covered", "gone"]) {
+      mockInFront = true;
+      said.mockClear();
+      let refuse: (e: ApiError) => void = () => undefined;
+      mockForgot.mockImplementationOnce(() => new Promise((_r, reject) => (refuse = reject)));
+      await open();
+      await type("emma@example.org");
+      await send();
+      if (where === "covered") mockInFront = false;
+      else await screen.unmount();
+      await act(async () => refuse(error));
+      await pass(100);
+      expect(heard()).toEqual([text]);
+      expect(focused()).toEqual([]);
+      if (where === "covered") await screen.unmount();
+    }
+  },
+);
+
+it.each([
   ["offline", new ApiError("offline", 0), "account.offline"],
   ["too many", new ApiError("rate_limited", 429), "site:auth.forgot.rateLimitedFallback"],
   ["a server error", new ApiError("server_error", 500), "site:auth.forgot.error"],

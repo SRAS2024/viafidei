@@ -237,6 +237,37 @@ describe("what the server answers", () => {
     expect(screen.queryByTestId("sign-in-error")).toBeNull();
   });
 
+  it("under another page it is written on this one and said, and the cursor stays there", async () => {
+    let refuse: (e: ApiError) => void = () => undefined;
+    mockSignIn.mockImplementationOnce(() => new Promise((_r, reject) => (refuse = reject)));
+    await open();
+    await fill();
+    await press("sign-in-submit");
+    mockInFront = false;
+    await act(async () =>
+      refuse(new ApiError("invalid_request", 400, { issues: [{ path: "email" }] })),
+    );
+    await pass(100);
+    expect(heard()).toEqual([BAD_ADDRESS]);
+    expect(focused()).toEqual([]);
+    expect(named("sign-in-email")).toBe(`Email, ${BAD_ADDRESS}`);
+  });
+
+  it("once the page has gone it can only be said", async () => {
+    let refuse: (e: ApiError) => void = () => undefined;
+    mockSignIn.mockImplementationOnce(() => new Promise((_r, reject) => (refuse = reject)));
+    await open();
+    await fill();
+    await press("sign-in-submit");
+    await screen.unmount();
+    await act(async () =>
+      refuse(new ApiError("unauthorized", 401, { reason: "invalid_credentials" })),
+    );
+    await pass(100);
+    expect(heard()).toEqual(["Email or password is incorrect."]);
+    expect(focused()).toEqual([]);
+  });
+
   it("offline is said, and the next press sends it again", async () => {
     await signInWith(new ApiError("offline", 0));
     expect(heard()).toEqual([en("account.offline")]);
