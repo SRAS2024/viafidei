@@ -2,10 +2,12 @@ import crypto from "node:crypto";
 import { isIP } from "node:net";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
+import { isUniqueViolation } from "@/lib/db/errors";
 import { recordError } from "@/lib/data/error-log";
 import { sendCriticalFailureAlert } from "@/lib/email/admin-send";
 import { logger } from "@/lib/observability";
 import { decryptAtRest, encryptAtRest } from "@/lib/security/crypto";
+import { getPurposeKey } from "@/lib/security/keys";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { postToDesk, readDeskConfig, type DeskAnswer, type DeskConfig } from "./desk";
 import type { SupportChannel } from "./fields";
@@ -51,7 +53,57 @@ export type TicketInput = {
   /** The visitor's browser or app as it named itself, for the desk's abuse checks. */
   userAgent?: string | null;
   channel: SupportChannel;
+  /**
+   * The id to keep and deliver it under, when its sender can hand the same request in again
+   * (supportRequestId); without one it gets an id of its own.
+   */
+  id?: string | null;
 };
+
+/**
+ * The id of a request an app may send a second time because the first answer never reached
+ * it. The app gives each request a `clientId` of its own and repeats it with the same words;
+ * the id made from them is then the same, so a request still waiting here is not kept twice,
+ * and the desk, which tells a request by its id, answers with the number it gave the first
+ * time. Every word is in it: the same `clientId` with changed words is a new request, never
+ * one that is silently dropped. Keyed, so nobody can work out the id of another person's.
+ */
+export function supportRequestId(input: {
+  clientId: string;
+  channel: SupportChannel;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+}): string {
+  const bytes = crypto
+    .createHmac("sha256", getPurposeKey("security-fingerprint"))
+    .update(
+      JSON.stringify([
+        "support-request",
+        input.clientId,
+        input.channel,
+        input.email.trim().toLowerCase(),
+        input.name,
+        input.subject,
+        input.message,
+      ]),
+    )
+    .digest()
+    .subarray(0, 16);
+  // Written as a UUID (version 8, the one for ids made in a way of one's own), which is what
+  // the desk's contract says a request's id is.
+  bytes[6] = (bytes[6]! & 0x0f) | 0x80;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = bytes.toString("hex");
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join("-");
+}
 
 /** Help refuses an address that is not one; an unusable value goes as null. */
 function deskIp(ip: string | null): string | null {
@@ -141,11 +193,17 @@ export async function submitSupportRequest(
   input: TicketInput,
   options: { config?: DeskConfig | null; fetchImpl?: typeof fetch; now?: Date } = {},
 ): Promise<SubmitResult> {
-  const id = crypto.randomUUID();
+  const id = input.id ?? crypto.randomUUID();
   const body = ticketBody(input);
   try {
     await store("ticket", id, body, input.userId);
   } catch (error) {
+    if (input.id && isUniqueViolation(error)) {
+      // The same request, handed in before, is still here: on its way to the desk, or waiting
+      // for it. It is kept once, and this answer says so.
+      logger.info("support.request.again", { id });
+      return { outcome: "queued" };
+    }
     logger.error("support.outbox.store_failed", {
       error: error instanceof Error ? error.message : String(error),
     });

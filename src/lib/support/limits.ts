@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { getPurposeKey } from "@/lib/security/keys";
-import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
+import { rateLimit, rateLimitFull, RATE_POLICIES } from "@/lib/security/rate-limit";
 
 /**
  * How many support requests may be sent: from one connection an hour, to one address an
@@ -8,6 +8,11 @@ import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
  * once a request has passed every other check, so a refused one never counts.
  *
  * The address is keyed by an HMAC of it, so the limiter's table holds no addresses.
+ *
+ * A request an app sends again, because the first answer was lost on the way, was counted the
+ * first time and is not counted again: nobody is told "too many" about a message that has
+ * arrived. It makes nothing new (@/lib/support/outbox supportRequestId), so it has only a
+ * wide limit of its own.
  */
 
 export type SupportAllowance =
@@ -27,8 +32,19 @@ export async function takeSupportAllowance(input: {
   email: string;
   userId?: string | null;
   formNonce?: string | null;
+  /** The request's id when its sender may hand the same one in again. */
+  sameRequest?: string | null;
 }): Promise<SupportAllowance> {
   const context = { ipAddress: input.ip, userId: input.userId ?? null };
+  const counted = input.sameRequest ? `support-counted:${input.sameRequest}` : null;
+  if (counted && (await rateLimitFull(counted, RATE_POLICIES.supportCounted)).full) {
+    const again = await rateLimit(
+      `support-again:${input.sameRequest}`,
+      RATE_POLICIES.supportAgain,
+      context,
+    );
+    return again.ok ? { ok: true } : { ok: false, reason: "ip_rate" };
+  }
   if (input.formNonce) {
     const form = await rateLimit(
       `support-form:${input.formNonce}`,
@@ -50,5 +66,6 @@ export async function takeSupportAllowance(input: {
   if (!perAddress.ok) return { ok: false, reason: "address_rate" };
   const site = await rateLimit("support-site-day", RATE_POLICIES.supportSiteDaily);
   if (!site.ok) return { ok: false, reason: "site_daily_cap" };
+  if (counted) await rateLimit(counted, RATE_POLICIES.supportCounted, context);
   return { ok: true };
 }

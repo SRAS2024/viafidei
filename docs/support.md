@@ -16,6 +16,13 @@ per address (keyed by an HMAC, never the address), 200 a day for the whole site,
 copy of the web form. A signed-in member's name, address and language come from the
 account, never from what was typed.
 
+An app that never got the answer sends the request again with the same `clientId`
+(docs/api-v1.md §7.13). `supportRequestId` makes the request's id from that and from every
+word of it, so the same request is kept once here and filed once at the desk, which answers
+with the number it gave the first time; changed words are a new request. A request that was
+counted is not counted again (`supportCounted`); the same one may come 30 times an hour
+(`supportAgain`).
+
 ## Outbox (nothing is lost)
 
 `src/lib/support/outbox.ts`, table `SupportOutbox` (migration `0180_support_outbox`).

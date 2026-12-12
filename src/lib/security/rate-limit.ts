@@ -177,6 +177,11 @@ export const RATE_POLICIES = {
   supportSiteDaily: { windowMs: 24 * 60 * 60_000, max: 200 },
   // One request per copy of the form; the window covers the note's life.
   supportFormToken: { windowMs: 24 * 60 * 60_000, max: 1 },
+  // The same request sent again by an app that never got the answer: marked as counted once
+  // it has taken its places above, then let through again without taking more. Each time it
+  // finds the one already kept, so this only stops a program that repeats it for ever.
+  supportCounted: { windowMs: 24 * 60 * 60_000, max: 1 },
+  supportAgain: { windowMs: 60 * 60_000, max: 30 },
   // Emails telling the administrator that a support request never reached the desk and
   // was removed (src/lib/support/outbox.ts), on the whole site. Past these it is still
   // recorded in the error log. A stuck erase is always mailed, once per member.

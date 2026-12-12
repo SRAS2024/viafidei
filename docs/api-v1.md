@@ -224,6 +224,8 @@ exactly as it was, and nothing is done twice.
 Two requests that cross (a double press, a phone and a browser) are taken one after the other;
 each answer shows what the ones before it left.
 
+A support request can be sent again too, with an id of its own kind (`clientId`, §7.13).
+
 ---
 
 ## 2. Types and sections
@@ -2083,7 +2085,8 @@ The limits and the errors are a goal's, with a count of their own (`goalWrite`, 
   "subject": "The calendar",
   "message": "The feast of my diocese is missing.",
   "locale": "en",
-  "channel": "ios"
+  "channel": "ios",
+  "clientId": "c0f1e2d3c4b5a69788796a5b4c3d2e1f0"
 }
 ```
 
@@ -2093,8 +2096,13 @@ The limits and the errors are a goal's, with a count of their own (`goalWrite`, 
 - The bearer token is optional. With a valid one the name, the address and the language are the
   account's, and the ones sent are ignored. One that has ended does not fail the request: it is
   then a visitor's, and needs the name and the address. So an app sends a signed-in member's too.
-- There is nothing to tell a repeat by (§1.8): sent again after a lost answer, it is a second
-  request. Ask the member before sending it again.
+- `clientId` (optional) is the app's own id for this request: 16 to 64 of `A–Z a–z 0–9 _ -`,
+  made once and kept until an answer has come. Sent again with the same `clientId` and the same
+  name, address, subject and message, because the first answer was lost (§1.8), it is the same
+  request: the desk files it once, the answer is 201 with the number it had or 202 while it
+  still waits, and it takes nothing more of the limits below. With any of those words changed it
+  is a new request, so nothing a member has corrected is dropped. Without a `clientId`, or with
+  one of another shape (it is left out, never refused), a second try is a second request.
 
 The answer has a shape of its own, not §1.5's:
 

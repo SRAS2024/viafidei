@@ -8,7 +8,7 @@ import {
   type SupportOutcome,
 } from "./fields";
 import { takeSupportAllowance } from "./limits";
-import { submitSupportRequest, type SubmitResult } from "./outbox";
+import { submitSupportRequest, supportRequestId, type SubmitResult } from "./outbox";
 
 /**
  * One support request, from whichever door it came in (the Support page, or the apps'
@@ -113,6 +113,8 @@ export async function processSupportRequest(input: {
   channel: SupportChannel;
   locale: Locale;
   formNonce?: string | null;
+  /** The app's own id for this request, the same when it sends it again (supportRequestId). */
+  clientId?: string | null;
   requestId?: string;
 }): Promise<SupportAnswer> {
   const { member } = input;
@@ -122,11 +124,15 @@ export async function processSupportRequest(input: {
   const checked = checkSupportFields(raw);
   if (!checked.ok) return { outcome: "invalid", field: checked.field };
 
+  const id = input.clientId
+    ? supportRequestId({ clientId: input.clientId, channel: input.channel, ...checked.fields })
+    : null;
   const allowance = await takeSupportAllowance({
     ip: input.ip,
     email: checked.fields.email,
     userId: member?.id ?? null,
     formNonce: input.formNonce ?? null,
+    sameRequest: id,
   });
   if (!allowance.ok) {
     const log = allowance.reason === "site_daily_cap" ? logger.error : logger.warn;
@@ -144,6 +150,7 @@ export async function processSupportRequest(input: {
     visitorIp: input.visitorIp,
     userAgent: input.userAgent ?? null,
     channel: input.channel,
+    id,
   });
   return answerFrom(result);
 }
