@@ -10,7 +10,7 @@ import { Button, FormPanel, Notice, Screen, Text, TextField } from "@/components
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { useNav } from "@/routes/nav";
-import { usePageNow } from "@/routes/usePageNow";
+import { useOnceLinkIsLeft, usePageNow } from "@/routes/usePageNow";
 import { useAccount } from "@/store/account";
 import { space } from "@/theme/tokens";
 
@@ -44,6 +44,7 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
   // Asked once at a time: sent again after it worked, it would be refused.
   const sending = useRef(false);
   const pageNow = usePageNow();
+  const onceLinkIsLeft = useOnceLinkIsLeft();
 
   /** The field says it, with the cursor on it; under another page it is said once that is named. */
   const refuse = (text: string) => {
@@ -70,7 +71,9 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
       // From inside (a page of the tab, or the modal) the sign-in wall takes the tabs and
       // whatever stood over them away by itself (useSignOutExit), once; a page of the landing
       // (from its Agreement) goes back to it here.
-      if (place === "landing" && !useAccount.getState().user) router.dismissTo("/landing");
+      if (place === "landing" && !useAccount.getState().user) {
+        onceLinkIsLeft(() => router.dismissTo("/landing"));
+      }
     } catch (e) {
       sending.current = false;
       setBusy(false);

@@ -1,5 +1,4 @@
-import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
 import { announce, announceAfterClosing, focusScreenReaderOn, type ViewRef } from "@/a11y";
@@ -14,7 +13,7 @@ import { haptics } from "@/feedback/haptics";
 import { useT, type MessageKey } from "@/i18n";
 import { useAccountHeader } from "@/onboarding/gate";
 import { useNav } from "@/routes/nav";
-import { usePageNow } from "@/routes/usePageNow";
+import { useOnceLinkIsLeft, usePageNow } from "@/routes/usePageNow";
 import { useAgreementDoc } from "@/screens/useAgreementDoc";
 import { useAccount } from "@/store/account";
 import { useTerms, type TermsStanding } from "@/store/terms";
@@ -77,14 +76,8 @@ export default function AgreementScreen() {
   // The text the server has just said is no longer the current one (its sha256).
   const outdated = useRef<string | null>(null);
   const pageNow = usePageNow();
+  const onceLinkIsLeft = useOnceLinkIsLeft();
   useEffect(() => agreementPageOpened(), []);
-  // Its work was done while another page stood over it (the email's link): it goes as that closes.
-  const goes = useRef(false);
-  useFocusEffect(
-    useCallback(() => {
-      if (goes.current) router.back();
-    }, [router]),
-  );
 
   const { updated, changes } = doc ? whatIsAsked(doc, standing) : { updated: false, changes: null };
 
@@ -105,15 +98,17 @@ export default function AgreementScreen() {
     else setError(text);
   };
   /**
-   * The page has done its work and goes, busy until it has: never a page that has been opened
-   * over it instead. Signed out over the tabs, the sign-in wall takes it away by itself
-   * (useSignOutExit); closed already, nothing else goes.
+   * The page has done its work and goes, busy until it has: itself, never a page that stands over
+   * it. Signed out over the tabs, the sign-in wall takes it away by itself (useSignOutExit);
+   * closed already, nothing else goes.
    */
   const leave = (said?: string) => {
     const wall = header === "modal" && !useAccount.getState().user;
-    const now = pageNow();
-    if (!wall && now === "open") router.back();
-    goes.current = !wall && now === "covered";
+    if (!wall) {
+      onceLinkIsLeft(() => {
+        if (pageNow() === "open") router.back();
+      });
+    }
     if (said) announceAfterClosing(said);
   };
 

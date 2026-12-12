@@ -1769,7 +1769,7 @@ describe("links while the tabs are not showing", () => {
     expect(routeNow("/verify-email?x=1", false)).toBe("/verify-email?x=1");
     expect(takeHeldLink()).toBeNull();
     // Signed in and through the doors, the tabs mounted: showing.
-    useAccount.setState({ user: mockEmma });
+    useAccount.setState({ user: { ...mockEmma, emailVerified: false } });
     useGate.setState({ entered: true });
     markTabsMounted(true);
     expect(tabsShowing()).toBe(true);
@@ -1785,6 +1785,13 @@ describe("links while the tabs are not showing", () => {
     expect(routeNow("/calendar", false)).toBe("");
     expect(routeNow("/verify-email", false)).toBe("/verify-email");
     expect(takeCodePage()).toBe("/account/verify-email");
+    // Once the address is verified the code page has nothing left to ask: it is not to come.
+    holdCodePage(true);
+    useAccount.setState({ user: mockEmma });
+    expect(opensNow()).toBe(true);
+    holdCodePage(true);
+    expect(opensNow()).toBe(true);
+    expect(takeCodePage()).toBeNull();
     useSettings.setState({ onboardingDone: false });
     expect(opensNow()).toBe(false);
     expect(routeNow("/(tabs)/(explore)/saints/st-joseph", false)).toBe("");

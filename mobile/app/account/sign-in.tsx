@@ -13,7 +13,7 @@ import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { useAccountHeader } from "@/onboarding/gate";
 import { useNav } from "@/routes/nav";
-import { usePageNow } from "@/routes/usePageNow";
+import { useOnceLinkIsLeft, usePageNow } from "@/routes/usePageNow";
 
 type Field = "email" | "password";
 
@@ -48,6 +48,7 @@ export default function SignInScreen() {
   // count a wrong password once more.
   const working = useRef(false);
   const pageNow = usePageNow();
+  const onceLinkIsLeft = useOnceLinkIsLeft();
 
   /** The field says it, with the cursor on it; under another page it is said once that is named. */
   const refuse = (which: Field, text: string) => {
@@ -75,7 +76,7 @@ export default function SignInScreen() {
       // Back to the landing, which opens its doors and says the welcome (1.2), also from a page
       // opened over this one meanwhile: there the tabs ask for the Agreement.
       if (agreement && pageNow() === "open") router.replace("/account/agreement");
-      else router.dismissTo("/landing");
+      else onceLinkIsLeft(() => router.dismissTo("/landing"));
     } catch (e) {
       working.current = false;
       setBusy(false);

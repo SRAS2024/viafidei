@@ -29,7 +29,7 @@ import { useAccountHeader } from "@/onboarding/gate";
 import { holdCodePage } from "@/onboarding/heldLink";
 import { todayHere } from "@/reminders/useToday";
 import { useNav } from "@/routes/nav";
-import { usePageNow } from "@/routes/usePageNow";
+import { useOnceLinkIsLeft, usePageNow } from "@/routes/usePageNow";
 import { monthOf } from "@/screens/time";
 import { space } from "@/theme/tokens";
 
@@ -158,6 +158,7 @@ export default function SignUpScreen() {
   // A request went out and no answer came back: the account may have been made.
   const maybeMade = useRef(false);
   const pageNow = usePageNow();
+  const onceLinkIsLeft = useOnceLinkIsLeft();
 
   const askToken = (): Promise<Token> => {
     const asked = getAccountApi()
@@ -347,7 +348,7 @@ export default function SignUpScreen() {
   const entered = (emailSent: boolean | null) => {
     leaving.current = true;
     holdCodePage(emailSent);
-    router.dismissTo("/landing");
+    onceLinkIsLeft(() => router.dismissTo("/landing"));
   };
 
   /** What the server (or the connection) answered instead of an account. */
@@ -392,7 +393,7 @@ export default function SignUpScreen() {
       else {
         leaving.current = true;
         if (pageNow() === "open") router.replace("/account/agreement");
-        else router.dismissTo("/landing");
+        else onceLinkIsLeft(() => router.dismissTo("/landing"));
       }
       return true;
     } catch {

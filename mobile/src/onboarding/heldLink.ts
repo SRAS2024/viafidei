@@ -14,7 +14,8 @@ import { markTabsMounted, tabsShowing } from "./gate";
 type Waiting = {
   /**
    * The code page, for the member who has just signed up: it opens over the tabs as soon as they
-   * show, and is forgotten with that login.
+   * show. It is forgotten with that login, and once the address is verified (the email's link was
+   * tapped before the page had opened): it has nothing left to ask.
    */
   codePage: string | null;
   /**
@@ -44,6 +45,7 @@ export function takeHeldLink(): string | null {
 
 /** After Create account. `emailSent` false: the server could not send the verification email. */
 export function holdCodePage(emailSent: boolean | null): void {
+  if (useAccount.getState().user?.emailVerified) return;
   useWaiting.setState({ codePage: `/account/verify-email${emailSent === false ? "?sent=0" : ""}` });
 }
 
@@ -52,8 +54,13 @@ export function takeCodePage(): string | null {
 }
 
 useAccount.subscribe((s, prev) => {
-  if (s.user?.id !== prev.user?.id) takeCodePage();
+  if (s.user?.id !== prev.user?.id || s.user?.emailVerified) takeCodePage();
 });
+
+/** The email's link is open: over the tabs, or over the landing (tapped while its doors opened). */
+export function useEmailLinkOpen(): boolean {
+  return (useSegments() as readonly string[])[0] === "verify-email";
+}
 
 /** Nothing stands over the tabs (an account page, an email's link), and no code page is to come. */
 export function useNothingOverTabs(): boolean {

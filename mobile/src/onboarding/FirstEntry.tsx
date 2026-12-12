@@ -31,9 +31,10 @@ function notNow(step: OnboardingStep): void {
  * for VoiceOver and TalkBack (the tabs behind are hidden from them); Continue opens the
  * system's alert, and the escape gesture or Android Back moves on without it.
  *
- * `ready`: the tabs have appeared. `active`: and nothing stands over them. A page over them (the
- * code page after Create account, an email's link, the Agreement) is never covered: the
- * pre-alert is there as that page closes, so the tabs behind are not named in between.
+ * `ready`: the tabs have appeared, or the email's link did before them (tapped while the doors
+ * opened). `active`: the tabs are there and nothing stands over them. A page over them (the code
+ * page after Create account, an email's link, the Agreement) is never covered: the pre-alert is
+ * there as that page closes, so the tabs behind are not named in between.
  */
 export function FirstEntry({ ready, active }: { ready: boolean; active: boolean }) {
   const t = useT();

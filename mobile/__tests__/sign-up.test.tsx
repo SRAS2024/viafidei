@@ -40,7 +40,7 @@ const wentIn = (times = 1) => {
   expect(mockRouter.dismissTo.mock.calls).toEqual(Array(times).fill(["/landing"]));
 };
 jest.mock("expo-router", () => ({
-  useNavigation: () => ({ isFocused: () => mockInFront }),
+  useNavigation: () => ({ isFocused: () => mockInFront, getParent: () => undefined }),
   useSegments: () => [],
   useRouter: () => mockRouter,
   // The page is the one in front, as long as it is drawn.

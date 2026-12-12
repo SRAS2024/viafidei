@@ -13,6 +13,7 @@ import { act, fireEvent, renderRouter, screen, within } from "expo-router/testin
 import { AccessibilityInfo, Platform } from "react-native";
 
 import { resetBootForTests, resetRefreshMe, signOut } from "@/account";
+import { resetAgreementPrompt } from "@/account/agreementPrompt";
 import { translate } from "@/i18n";
 import { resetGate } from "@/onboarding/gate";
 import { takeCodePage, takeHeldLink } from "@/onboarding/heldLink";
@@ -41,6 +42,7 @@ jest.mock("expo-location", () => ({
 jest.mock("expo-notifications", () => require("./support/outside").notifications());
 /** A link tapped while the app is open. */
 const tapLink = incomingLinks();
+const tapTheEmailsLink = () => tapLink(`https://etviafidei.com/verify-email?token=${TOKEN}`);
 
 const WELCOME = `said: ${translate("en", "landing.welcome", { name: "Emma" })}`;
 const EMAIL = "emma@example.org";
@@ -80,7 +82,7 @@ const server = {
   asked: [] as string[],
   /** A request that is answered late, and perhaps otherwise. */
   trouble: {} as Record<string, { after: number; answer?: [number, unknown?] }>,
-  reply(name: string, body: Record<string, unknown>): [number, unknown?] {
+  reply(name: string, body: Record<string, unknown>, bearer: boolean): [number, unknown?] {
     const user = {
       id: "u1",
       email: EMAIL,
@@ -119,9 +121,11 @@ const server = {
         return [200, { user, tokens, agreement }];
       case "POST /auth/verify-email":
       case "POST /auth/verify-email-link":
+        // The link needs no login, and names the member only to the member.
         server.verified = true;
-        return [200, { verified: true, user: { ...user, emailVerified: true } }];
+        return [200, { verified: true, ...(bearer && { user: { ...user, emailVerified: true } }) }];
       case "POST /auth/logout":
+      case "DELETE /me":
         return [204];
       case "GET /me":
         return [200, { user, agreement }];
@@ -142,8 +146,9 @@ const mockFetch = async (url: string, init: RequestInit = {}) => {
   const trouble = server.trouble[name];
   // The time an answer takes.
   await new Promise((r) => setTimeout(r, trouble?.after ?? 200));
+  const bearer = Boolean((init.headers as Record<string, string> | undefined)?.Authorization);
   const [status, body] =
-    trouble?.answer ?? server.reply(name, init.body ? JSON.parse(String(init.body)) : {});
+    trouble?.answer ?? server.reply(name, init.body ? JSON.parse(String(init.body)) : {}, bearer);
   const text = body === undefined ? "" : JSON.stringify(body);
   return {
     ok: status < 300,
@@ -219,6 +224,7 @@ beforeEach(async () => {
     resetGate();
     resetBootForTests();
     resetRefreshMe();
+    resetAgreementPrompt();
     await AsyncStorage.clear();
     useOnboarding.setState({ plan: null, step: null });
     useSettings.setState({ locale: "en", onboardingDone: false, onboardingAnswered: [] });
@@ -305,6 +311,9 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
   async function answerTheQuestions(r: Rendered) {
     expect([asking(), shut()]).toEqual(["onboarding-location", true]);
     wasHeard("on: Find parishes near you");
+    await answerTheQuestionsFrom(r);
+  }
+  async function answerTheQuestionsFrom(r: Rendered) {
     // As long as it takes: nothing else comes up meanwhile.
     await pass(8000);
     expect([asking(), r.getPathname()]).toEqual(["onboarding-location", "/"]);
@@ -381,7 +390,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       const r = await launch();
       await createAccount();
       await theCodePageAlone(r);
-      await tapLink(`https://etviafidei.com/verify-email?token=${TOKEN}`);
+      await tapTheEmailsLink();
       await pass(3000);
       expect(r.getPathname()).toBe("/verify-email");
       expect(justHeard().at(-1)).toBe("on: Your email is verified. Thank you!");
@@ -389,6 +398,24 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       await pass(2000);
       expect(rootOf(r)).toEqual(["(tabs)"]);
       await answerTheQuestions(r);
+    }));
+
+  it("the email's link is tapped while the doors open: the code page has nothing left to ask, and does not come", () =>
+    phone(async () => {
+      const r = await launch();
+      await createAccount();
+      while (r.getPathname() !== "/landing") await pass(100);
+      await pass(2000);
+      wasHeard("on: The cathedral doors are opening.");
+      await tapTheEmailsLink();
+      await pass(12_000);
+      expect([r.getPathname(), asking()]).toEqual(["/verify-email", null]);
+      wasHeard("on: Verify email", "on: Your email is verified. Thank you!", WELCOME);
+      await press("verify-link-continue");
+      await pass(2000);
+      await answerTheQuestions(r);
+      expect([r.getPathname(), rootOf(r)]).toEqual(["/", ["(tabs)"]]);
+      wasHeard("on: A quiet place to pray, to learn, and to return.");
     }));
 
   it("the email's link is tapped during a question: its page is not covered, and the question comes back", () =>
@@ -399,7 +426,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       await press("verify-later");
       await pass(2000);
       expect(asking()).toBe("onboarding-location");
-      await tapLink(`https://etviafidei.com/verify-email?token=${TOKEN}`);
+      await tapTheEmailsLink();
       await pass(3000);
       expect([r.getPathname(), asking()]).toEqual(["/verify-email", null]);
       expect(screen.getByTestId("verify-link-result")).toBeVisible();
@@ -508,6 +535,77 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       expect(justHeard().filter((h) => h.startsWith("said:"))).toEqual([WELCOME]);
     }));
 
+  /** The email's link is left: the doors, the tabs, one welcome, and what follows it. */
+  async function leaveTheLink(r: Rendered, ...then: string[]) {
+    expect([r.getPathname(), rootOf(r)]).toEqual([
+      "/verify-email",
+      ["landing", "account", "verify-email"],
+    ]);
+    expect(justHeard().at(-1)).toBe("on: Your email is verified. Thank you!");
+    await press("verify-link-continue");
+    await pass(12_000);
+    expect([r.getPathname(), rootOf(r)]).toEqual(["/", ["(tabs)"]]);
+    wasHeard(
+      "on: The cathedral doors are opening.",
+      "on: A quiet place to pray, to learn, and to return.",
+      WELCOME,
+      ...then,
+    );
+  }
+
+  it.each([
+    ["has been answered", 200],
+    ["is still being checked", 8000],
+  ])(
+    "Log in is answered while the email's link, which %s, stands over it: that page stays, and the doors open after it",
+    (_, after) =>
+      phone(async () => {
+        server.made = true;
+        useSettings.setState({ onboardingDone: true });
+        const r = await launch();
+        await openLogIn();
+        server.trouble["POST /auth/login"] = { after: 4000 };
+        server.trouble["POST /auth/verify-email-link"] = { after };
+        await press("sign-in-submit");
+        await pass(1000);
+        await tapTheEmailsLink();
+        await pass(12_000);
+        // The phone knows it as well, though nobody was logged in when the link was tapped.
+        expect(useAccount.getState().user?.emailVerified).toBe(true);
+        await leaveTheLink(r);
+      }),
+  );
+
+  it.each([
+    ["agreed", true],
+    ["has yet to agree", false],
+  ])(
+    "the email's link is tapped while Create account finds the account an earlier try made (%s): the doors after it, and no code page",
+    (_, agreed) =>
+      phone(async () => {
+        const r = await launch();
+        await fillInCreateAccount();
+        // The account is made, and its answer is lost.
+        server.trouble["POST /auth/register"] = { after: 1000, answer: [503] };
+        await press("sign-up-submit");
+        await pass(9000);
+        wasHeard("said: Something went wrong. Please try again.");
+        Object.assign(server, { made: true, agreed });
+        const taken = { error: { reason: "email_taken" } };
+        server.trouble["POST /auth/register"] = { after: 1000, answer: [409, taken] };
+        server.trouble["POST /auth/login"] = { after: 6000 };
+        server.trouble["POST /auth/verify-email-link"] = { after: 9000 };
+        await press("sign-up-submit");
+        await pass(5000);
+        await tapTheEmailsLink();
+        await pass(15_000);
+        await leaveTheLink(r, "on: Find parishes near you");
+        await answerTheQuestionsFrom(r);
+        // The Terms & Conditions are asked for where there is something to agree to, and last.
+        expect(r.getPathname()).toBe(agreed ? "/" : "/account/agreement");
+      }),
+  );
+
   it.each([
     ["Log in", "login", () => openLogIn(), "sign-in", "Email or password is incorrect."],
     [
@@ -540,7 +638,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
         await open();
         await press(`${page}-submit`);
         await pass(4000);
-        await tapLink(`https://etviafidei.com/verify-email?token=${TOKEN}`);
+        await tapTheEmailsLink();
         await pass(3000);
         expect(r.getPathname()).toBe("/verify-email");
         expect(justHeard().at(-1)).toBe("on: Your email is verified. Thank you!");
@@ -557,7 +655,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
   async function openTheAgreement(r: Rendered, where: string) {
     server.made = true;
     server.agreed = where === "over the tabs";
-    useSettings.setState({ onboardingDone: true });
+    await act(async () => useSettings.setState({ onboardingDone: true }));
     await openLogIn();
     await press("sign-in-submit");
     await pass(9000);
@@ -575,7 +673,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
     await press("check-agreement");
     await press("agreement-submit");
     await pass(2000);
-    await tapLink(`https://etviafidei.com/verify-email?token=${TOKEN}`);
+    await tapTheEmailsLink();
     await pass(4000);
     expect(justHeard().at(-1)).toBe("on: Your email is verified. Thank you!");
     await pass(6000);
@@ -598,6 +696,27 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       }),
   );
 
+  it("the account is deleted from the Agreement while the email's link stands over it: that page stays, and the landing says it after it", () =>
+    phone(async () => {
+      const r = await launch();
+      await openTheAgreement(r, "on the way in");
+      await act(async () => router.push("/account/delete"));
+      await pass(2000);
+      await type("delete-password", PASSWORD);
+      server.trouble["DELETE /me"] = { after: 6000 };
+      heard = [];
+      await press("delete-submit");
+      await pass(3000);
+      await tapTheEmailsLink();
+      await pass(12_000);
+      expect(rootOf(r)).toEqual(["landing", "account", "verify-email"]);
+      expect(justHeard().at(-1)).toBe("on: Your email is verified. Thank you!");
+      await press("verify-link-continue");
+      await pass(5000);
+      expect([r.getPathname(), rootOf(r)]).toEqual(["/landing", ["landing"]]);
+      wasHeard("on: Via Fidei", `said: ${translate("en", "account.deleted")}`);
+    }));
+
   it("a newer text came as the Agreement was sent, under the email's link: said there, and the box says why it is empty", () =>
     phone(async () => {
       const r = await launch();
@@ -610,10 +729,15 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       await press("verify-link-continue");
       await pass(2000);
       expect(r.getPathname()).toBe("/account/agreement");
-      expect(screen.getByTestId("check-agreement").props.accessibilityState.checked).toBe(false);
       const said = screen.getByTestId("check-agreement-error", { includeHiddenElements: true });
       expect(said).toHaveTextContent(why);
       expect(justHeard().filter((h) => h.startsWith("said:"))).toEqual([]);
+      // The box is empty again: nothing is sent until the member has agreed to the newer text.
+      const sent = server.asked.length;
+      await press("agreement-submit");
+      await pass(1000);
+      expect(said).toHaveTextContent(translate("en", "account.checkThisBox"));
+      expect(server.asked).toHaveLength(sent);
     }));
 
   it("Back was pressed as Log in was refused: first the landing has the cursor, then it is said, whole", () =>

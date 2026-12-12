@@ -25,7 +25,7 @@ import {
   type AccountPresentation,
   type Gate,
 } from "@/onboarding/gate";
-import { useNothingOverTabs } from "@/onboarding/heldLink";
+import { useEmailLinkOpen, useNothingOverTabs } from "@/onboarding/heldLink";
 import {
   holdSplash,
   releaseSplash,
@@ -179,6 +179,7 @@ function Navigation({ gate }: { gate: Gate }) {
   // The first entry's pre-alerts are drawn over the tabs, never over a page that stands over
   // them (the code page after Create account comes first): modal for the screen reader.
   const tabsAlone = useNothingOverTabs();
+  const linkOpen = useEmailLinkOpen();
   const entered = inside && gate.tabsMounted;
   const firstEntry = entered && tabsAlone && step !== null;
   return (
@@ -205,7 +206,7 @@ function Navigation({ gate }: { gate: Gate }) {
             </Stack.Protected>
           </Stack>
         </View>
-        <FirstEntry ready={entered} active={entered && tabsAlone} />
+        <FirstEntry ready={entered || (inside && linkOpen)} active={entered && tabsAlone} />
       </View>
     </NavigationTheme>
   );

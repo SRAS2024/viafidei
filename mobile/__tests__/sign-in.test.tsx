@@ -35,7 +35,7 @@ jest.mock("expo-router", () => ({
   // The page is the one in front, as long as it is drawn.
   useFocusEffect: (effect: () => void | (() => void)) =>
     jest.requireActual("react").useEffect(effect, [effect]),
-  useNavigation: () => ({ isFocused: () => mockInFront }),
+  useNavigation: () => ({ isFocused: () => mockInFront, getParent: () => undefined }),
 }));
 jest.mock("@/account", () => ({
   signIn: (email: string, password: string) => mockSignIn(email, password),
