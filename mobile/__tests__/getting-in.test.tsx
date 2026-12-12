@@ -526,6 +526,24 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       wasHeard("on: Emma Dawson");
     }));
 
+  it("what the first page has to say of itself waits for the last question, and then for the page's name", () =>
+    phone(async () => {
+      server.made = true;
+      const r = await launch();
+      // The third and last try for the day fails while the first question is open.
+      server.trouble["GET /today"] = { after: 3000, answer: [500] };
+      await openLogIn();
+      await press("sign-in-submit");
+      await pass(9000);
+      heard = ["on: Find parishes near you"];
+      await answerTheQuestions(r);
+      expect(server.asked.filter((a) => a === "GET /today")).toHaveLength(3);
+      wasHeard(
+        "on: A quiet place to pray, to learn, and to return.",
+        "said: Something went wrong. Please try again.",
+      );
+    }));
+
   it("a reminder tapped while the code page or a question is open waits for both, then opens its prayer", () =>
     phone(async () => {
       const r = await launch();
