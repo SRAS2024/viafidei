@@ -81,7 +81,10 @@ export function deliveryHeaders(
 }
 
 export type DeskAnswer =
-  /** The desk has it. For a ticket, the number it filed it under. */
+  /**
+   * The desk has it. For a ticket, the number it filed it under, with Via Fidei's letter
+   * ("V3"); null when the desk gave none.
+   */
   | { kind: "accepted"; number: string | null; erased?: number }
   /** The desk refused it for good: a field it will never accept. */
   | { kind: "invalid"; field: string | null }
@@ -97,6 +100,11 @@ function numberFrom(value: unknown): string | null {
   return null;
 }
 
+/** The label the desk shows the request under ("V3"), or null. */
+function labelFrom(value: unknown): string | null {
+  return typeof value === "string" && /^[A-Z]\d{1,9}$/.test(value) ? value : null;
+}
+
 /** Turns the desk's answer into what Via Fidei does next. */
 export async function readDeskAnswer(response: Response): Promise<DeskAnswer> {
   let json: Record<string, unknown> = {};
@@ -110,7 +118,9 @@ export async function readDeskAnswer(response: Response): Promise<DeskAnswer> {
   if (status >= 200 && status < 300) {
     // The erase answers { ok, deleted: <count> }.
     const erased = typeof json.deleted === "number" ? json.deleted : undefined;
-    return { kind: "accepted", number: numberFrom(json.number), erased };
+    // A desk from before the labels sends the number alone.
+    const number = labelFrom(json.label) ?? numberFrom(json.number);
+    return { kind: "accepted", number, erased };
   }
   if (status === 400) {
     return { kind: "invalid", field: typeof json.field === "string" ? json.field : null };

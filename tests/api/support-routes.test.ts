@@ -266,6 +266,28 @@ describe("POST /api/v1/support (the apps)", () => {
     });
   });
 
+  it("gives V3 as text to an app that shows it, and as a number with a label to the others", async () => {
+    const answerTo = async (userAgent?: string) => {
+      submit.mockResolvedValueOnce({ outcome: "filed", number: "V3" });
+      const headers = userAgent ? { "user-agent": userAgent } : undefined;
+      const { number, label } = await (await appPost(appRequest(FIELDS, headers))).json();
+      return { number, label };
+    };
+    for (const app of [
+      "ViaFidei/1.4.0 (ios; 18.1)",
+      "ViaFidei/1.10.2 (android; 36)",
+      "ViaFidei/2.0",
+    ])
+      expect(await answerTo(app), app).toEqual({ number: "V3", label: undefined });
+    for (const app of [
+      "ViaFidei/1.3.1 (ios; 18.1)",
+      "ViaFidei/1.0 (iPhone)",
+      "okhttp/4.9",
+      undefined,
+    ])
+      expect(await answerTo(app), app).toEqual({ number: 3, label: "V3" });
+  });
+
   it("takes a request with a token it cannot resolve as a visitor's, never refusing it", async () => {
     bearerMember.mockResolvedValue(null);
     const res = await appPost(

@@ -2245,15 +2245,21 @@ The limits and the errors are a goal's, with a count of their own (`goalWrite`, 
 
 The answer has a shape of its own, not §1.5's:
 
-| Status | Body                                       | Meaning                                                                                                         |
-| ------ | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| 201    | `{ ok: true, outcome: "filed", number? }`  | the desk has it. `number` is its number, when the desk gave one                                                 |
-| 202    | `{ ok: true, outcome: "queued" }`          | it is kept, and reaches the desk as soon as the desk can be reached                                             |
-| 400    | `{ ok: false, outcome: "invalid", field }` | `field` is the first of `name`, `email`, `subject`, `message` that is wrong (absent: the body is not an object) |
-| 413    | `{ ok: false, outcome: "too_large" }`      | the message is too long                                                                                         |
-| 429    | `{ ok: false, outcome: "rate" }`           | 5 an hour from one account (a visitor: one connection), and 5 an hour for one address                           |
-| 429    | `{ ok: false, outcome: "busy" }`           | the whole site's 200 for today are used                                                                         |
-| 503    | `{ ok: false, outcome: "server" }`         | nothing was kept: send it again later                                                                           |
+| Status | Body                                              | Meaning                                                                                                         |
+| ------ | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| 201    | `{ ok: true, outcome: "filed", number?, label? }` | the desk has it, under this number, when the desk gave one (below)                                              |
+| 202    | `{ ok: true, outcome: "queued" }`                 | it is kept, and reaches the desk as soon as the desk can be reached                                             |
+| 400    | `{ ok: false, outcome: "invalid", field }`        | `field` is the first of `name`, `email`, `subject`, `message` that is wrong (absent: the body is not an object) |
+| 413    | `{ ok: false, outcome: "too_large" }`             | the message is too long                                                                                         |
+| 429    | `{ ok: false, outcome: "rate" }`                  | 5 an hour from one account (a visitor: one connection), and 5 an hour for one address                           |
+| 429    | `{ ok: false, outcome: "busy" }`                  | the whole site's 200 for today are used                                                                         |
+| 503    | `{ ok: false, outcome: "server" }`                | nothing was kept: send it again later                                                                           |
+
+The number carries its app's letter, as in every email about the request: `V3`. An app whose
+`User-Agent` (§1) says 1.4 or later gets `number: "V3"`, text to show as it is. Every other request
+gets `number: 3`, a JSON number, because the apps before 1.4 show nothing else, and beside it
+`label: "V3"`. A number without a letter (from a desk that gives none) is a JSON number for all.
+Without a `number`, say only that the request was received.
 
 Both 429s say in `Retry-After` when the limit that refused starts again.
 
