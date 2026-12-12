@@ -5,4 +5,5 @@ export const v14netit: V14NetDict = {
   "support.notKept":
     "In questo momento il dispositivo non riesce a conservare ciò che scrivi. La sua memoria potrebbe essere piena. Invia la tua richiesta prima di lasciare questa pagina.",
   "error.busyNow": "Troppe richieste. Questa pagina riproverà da sola tra un momento.",
+  "prayAlong.busy": "Troppe richieste. La preghiera inizierà da sola tra un momento.",
 };

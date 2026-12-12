@@ -12,6 +12,7 @@ import { act, renderRouter, screen, within } from "expo-router/testing-library";
 
 import { MemoryCache } from "@/api/cache";
 import { ApiClient } from "@/api/client";
+import { getPlayer, usePlayer } from "@/audio";
 import { useHours } from "@/hours/availability";
 import { translate } from "@/i18n";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
@@ -143,6 +144,7 @@ function contents(at: string, q: URLSearchParams): unknown {
             ],
           },
         },
+        prayAlong: { kind: "prayer", slug: "hail-mary" },
         language: { requested: "en", shown: "en", machineTranslated: false },
       };
     case "/items/parish/st-mary":
@@ -153,6 +155,18 @@ function contents(at: string, q: URLSearchParams): unknown {
         title: "Saint Mary",
         url: "",
         body: { name: "Saint Mary", designation: "parish", addressLines: ["Roma"], website: null },
+      };
+    case "/pray-along":
+      return {
+        title: "Hail Mary",
+        album: null,
+        lang: "en",
+        voice: "female",
+        rate: 1,
+        total: 1,
+        ready: 1,
+        missing: 0,
+        items: [{ type: "clip", url: "https://etviafidei.com/clip/1?v=1", ready: true }],
       };
     case "/sources":
       return { items: [], page: 1, pages: 1 };
@@ -362,8 +376,8 @@ describe("a page that is refused says so, stays as it is, and comes by itself", 
     expect(screen.getByText("Novena 1")).toBeTruthy();
   });
 
-  it("the words are there in every language", () => {
-    const words = SUPPORTED_LOCALES.map((l) => translate(l, "error.busyNow"));
+  it.each(["error.busyNow", "prayAlong.busy"] as const)("%s is there in every language", (key) => {
+    const words = SUPPORTED_LOCALES.map((l) => translate(l, key));
     expect(new Set(words).size).toBe(SUPPORTED_LOCALES.length);
   });
 });
@@ -472,6 +486,58 @@ describe("what is asked for by a press", () => {
     await act(async () => screen.getByRole("button", { name: "Try again" }).props.onClick?.());
     await settle();
     expect(screen.getByText("Rosary Chapel 7")).toBeTruthy();
+  });
+});
+
+describe("Pray along, in a hall that prays together", () => {
+  const status = () => screen.getByTestId("pray-along-status", { includeHiddenElements: true });
+  const SOON_PRAYED = "Too many requests. The prayer will begin by itself in a moment.";
+  beforeEach(async () => {
+    await openAt("/prayers/hail-mary");
+    tooMany(/^\/pray-along/);
+    quiet();
+  });
+  afterEach(() => act(async () => getPlayer().stop()));
+
+  it("the prayer begins by itself when its turn has come, and says what it waits for once", async () => {
+    await press("pray-along-main");
+    await settle();
+    expect(said()).toEqual(["Preparing the audio for Hail Mary", SOON_PRAYED]);
+    expect(status()).toHaveTextContent(SOON_PRAYED);
+    expect(screen.getByTestId("pray-along-main")).toHaveProp(
+      "accessibilityLabel",
+      "Stop praying along: Hail Mary",
+    );
+    quiet();
+    busy = null;
+    await later();
+    expect(said()).toEqual(["Praying along."]);
+    expect(usePlayer.getState()).toMatchObject({ state: "playing", busy: false });
+    expect(reads("/pray-along")).toHaveLength(2);
+  });
+
+  it("prayed here before, it begins at once, from this phone's copy of what is in it", async () => {
+    busy = null;
+    await press("pray-along-main");
+    await settle();
+    await act(async () => getPlayer().stop());
+    tooMany(/^\/pray-along/);
+    quiet();
+    await press("pray-along-main");
+    await settle();
+    expect(said()).toEqual(["Preparing the audio for Hail Mary", "Praying along."]);
+  });
+
+  it("when it will last, the reader is asked to wait", async () => {
+    tooMany(/^\/pray-along/, 600);
+    await press("pray-along-main");
+    await settle();
+    expect(status()).toHaveTextContent(WAIT);
+    expect(told(WAIT)).toBe(1);
+    busy = null;
+    await press("pray-along-main");
+    await settle();
+    expect(status()).toHaveTextContent("Praying along.");
   });
 });
 

@@ -178,13 +178,19 @@ function rig(
   /**
    * The network: `hang` makes a question go unanswered (a request that failed waits for its
    * next try on a JS timer, frozen behind the lock screen on Android); `release` answers
-   * those late, as when the phone is unlocked.
+   * those late, as when the phone is unlocked. `refusal` is the website's, because too many ask
+   * at once: there is no playlist then but the phone's copy, if it has one (`copy`).
    */
-  const net = { hang: false, signals: [] as (AbortSignal | undefined)[] };
+  const net = {
+    hang: false,
+    refusal: null as { code: "rate_limited"; status: 429; retryAfter?: number } | null,
+    copy: false,
+    signals: [] as (AbortSignal | undefined)[],
+  };
   const hung: (() => void)[] = [];
   const answer = () => ({
     playlist: playlists[Math.min(n - 1, playlists.length - 1)]!,
-    fromCache: false,
+    ...(net.refusal ? { why: net.refusal } : null),
   });
   const source: PlaylistSource = {
     load: async (_target, signal) => {
@@ -195,6 +201,7 @@ function rig(
         return new Promise<typeof late>((resolve) => hung.push(() => resolve(late)));
       }
       if (opts.loadError) throw opts.loadError;
+      if (net.refusal && !net.copy) throw net.refusal;
       return answer();
     },
     localClip: (u) => (opts.local?.has(u) ? `file:///clips/${u.split("/").pop()}` : null),
@@ -406,6 +413,124 @@ describe("offline after the voice was changed", () => {
     await r.engine.start({ kind: "prayer", slug: "x" }, "X", 1);
     expect(r.engine.state).toMatchObject({ state: "playing", otherVoice: false });
     expect(r.log).toContain("clip 11?v=1 @1");
+  });
+});
+
+// A parish hall that prays together: all ask the website from one internet address.
+describe("refused because too many ask at once", () => {
+  const whole = list([clip(1), clip(2)]);
+  const notYet = list([clip(1), clip(2, false)], { ready: 1 });
+  const refusal = (retryAfter?: number) => ({
+    code: "rate_limited" as const,
+    status: 429 as const,
+    retryAfter,
+  });
+  beforeEach(() => void jest.spyOn(Math, "random").mockReturnValue(0));
+  afterEach(() => jest.restoreAllMocks());
+
+  it("its turn comes by itself: it says so, asks again when it may, and begins", async () => {
+    const r = rig([whole]);
+    r.net.refusal = refusal(40);
+    void r.engine.start({ kind: "prayer", slug: "hail-mary" }, "Hail Mary", 1);
+    await flush();
+    expect(r.engine.state).toMatchObject({ state: "preparing", busy: true, error: null });
+    await r.advance(39_999);
+    expect(r.loads()).toBe(1);
+    r.net.refusal = null;
+    await r.advance(1);
+    await flush();
+    expect(r.loads()).toBe(2);
+    expect(r.engine.state).toMatchObject({ state: "playing", busy: false });
+    expect(r.log.at(-1)).toBe("clip 1?v=1 @1");
+  });
+
+  it("behind the lock screen too, with silence playing and the prayer shown there", async () => {
+    const r = rig([whole]);
+    r.net.refusal = refusal(40);
+    void r.engine.start({ kind: "prayer", slug: "hail-mary" }, "Hail Mary", 1);
+    await flush();
+    expect(r.log).toEqual(["stop", "lock Hail Mary", "silence"]);
+    r.net.refusal = null;
+    await r.locked(39_750);
+    expect(r.loads()).toBe(1);
+    await r.locked(250);
+    expect(r.engine.state).toMatchObject({ state: "playing", busy: false });
+  });
+
+  it("while its clips are being made, it waits as long as it is told, then goes on asking", async () => {
+    const r = rig([notYet, notYet, notYet, whole]);
+    r.net.copy = true;
+    void r.engine.start({ kind: "prayer", slug: "hail-mary" }, "Hail Mary", 1);
+    await flush();
+    r.net.refusal = refusal(30);
+    await r.advance(POLL_MS);
+    await flush();
+    expect(r.engine.state).toMatchObject({ state: "preparing", busy: true });
+    r.net.refusal = null;
+    await r.advance(29_000);
+    expect(r.loads()).toBe(2);
+    await r.advance(1000);
+    await flush();
+    expect(r.loads()).toBe(3);
+    expect(r.engine.state).toMatchObject({ state: "preparing", busy: false });
+    await r.advance(POLL_MS);
+    await flush();
+    expect(r.engine.state.state).toBe("playing");
+  });
+
+  it("the phone's copy, when all of it is made, is prayed at once", async () => {
+    const r = rig([whole]);
+    r.net.refusal = refusal(40);
+    r.net.copy = true;
+    await r.engine.start({ kind: "prayer", slug: "hail-mary" }, "Hail Mary", 1);
+    expect(r.engine.state).toMatchObject({ state: "playing", busy: false, error: null });
+    expect(r.log.at(-1)).toBe("clip 1?v=1 @1");
+  });
+
+  it.each([
+    ["for longer than it waits by itself", 600],
+    ["without a word of how long", undefined],
+  ])("refused %s, it says to wait a moment", async (_how, retryAfter) => {
+    const r = rig([whole]);
+    r.net.refusal = refusal(retryAfter);
+    await r.engine.start({ kind: "prayer", slug: "hail-mary" }, "Hail Mary", 1);
+    expect(r.engine.state).toMatchObject({ state: "error", error: "busy", busy: false });
+    expect(r.loads()).toBe(1);
+    expect(r.native.playing).toBe(false);
+  });
+
+  it("refused again and again, it gives up within the two minutes, and says to wait", async () => {
+    const r = rig([whole]);
+    r.net.refusal = refusal(50);
+    void r.engine.start({ kind: "prayer", slug: "hail-mary" }, "Hail Mary", 1);
+    await flush();
+    for (let i = 0; i < 3; i++) {
+      await r.advance(50_000);
+      await flush();
+    }
+    expect(r.loads()).toBe(3);
+    expect(r.engine.state).toMatchObject({ state: "error", error: "busy", busy: false });
+    expect(r.log.slice(-2)).toEqual(["stop", "lock off"]);
+    expect(r.native.playing).toBe(false);
+  });
+
+  it("paused meanwhile it holds, and stopped it asks no more", async () => {
+    const r = rig([whole]);
+    r.net.refusal = refusal(40);
+    void r.engine.start({ kind: "prayer", slug: "hail-mary" }, "Hail Mary", 1);
+    await flush();
+    r.engine.pause();
+    await r.advance(60_000);
+    expect(r.loads()).toBe(1);
+    expect(r.engine.state.state).toBe("paused");
+    r.engine.resume();
+    await flush();
+    expect(r.loads()).toBe(2);
+    expect(r.engine.state).toMatchObject({ state: "preparing", busy: true });
+    r.engine.stop();
+    await r.advance(60_000);
+    expect(r.loads()).toBe(2);
+    expect(r.engine.state.state).toBe("stopped");
   });
 });
 

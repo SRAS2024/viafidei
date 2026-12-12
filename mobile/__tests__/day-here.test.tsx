@@ -75,6 +75,7 @@ jest.mock("@/api/index", () => {
         throw new ApiError("not_found", 404);
       },
       store: async () => undefined,
+      keep: async () => undefined,
     }),
     getAccountApi: () => ({
       agreement: async () => null,

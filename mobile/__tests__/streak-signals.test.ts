@@ -291,7 +291,7 @@ function player() {
   const engine = new PrayAlongEngine(
     backend,
     {
-      load: async () => ({ playlist: PLAYLIST, fromCache: false }),
+      load: async () => ({ playlist: PLAYLIST }),
       localClip: () => null,
       isOffline: () => false,
     },

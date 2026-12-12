@@ -12,6 +12,8 @@ export const v14neten = {
     "This device cannot keep what you write right now. Its storage may be full. Send your request before you leave this page.",
   /** In place of a page the website refused for a moment: nobody has to do anything. */
   "error.busyNow": "Too many requests. This page will try again by itself in a moment.",
+  /** Pray along was refused so: the prayer begins as soon as it may. */
+  "prayAlong.busy": "Too many requests. The prayer will begin by itself in a moment.",
 } as const;
 export type V14NetKey = keyof typeof v14neten;
 export type V14NetDict = Record<V14NetKey, string>;

@@ -263,6 +263,13 @@ export class ApiClient {
     }
   }
 
+  /** The copy this phone has of an answer stays from now on, as that of a page opened does. */
+  async keep(path: string, opts: GetOptions = {}): Promise<void> {
+    const hit = await this.copyOf(this.cacheKey(path, opts));
+    if (!hit || hit.row.kept) return;
+    await this.opts.cache?.put({ ...hit.row, kept: true }).catch(() => undefined);
+  }
+
   /** The keys (cacheKey) of this phone's copies that begin with `prefix`. */
   async copies(prefix: string): Promise<string[]> {
     return (await this.opts.cache?.keys(prefix)) ?? [];

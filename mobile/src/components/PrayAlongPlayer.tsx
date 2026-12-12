@@ -23,6 +23,7 @@ const ERROR_KEY: Record<PlayerError, MessageKey> = {
   missing: "site:prayAlong.status.missing",
   unavailable: "site:prayAlong.status.unavailable",
   offline: "prayAlong.offlineNotDownloaded",
+  busy: "site:auth.error.rateLimited",
   failed: "site:prayAlong.status.error",
 };
 
@@ -100,10 +101,11 @@ function usePrayAlong(target: PrayAlongTarget, title: string, path: string | und
   const snap = usePlayer();
   const mine = snap.key === key;
   const state = mine ? snap.state : "idle";
+  const busy = state === "preparing" && snap.busy;
   const rate = useSettings((s) => s.rate);
   const status =
     state === "preparing"
-      ? t("site:prayAlong.status.loading")
+      ? t(busy ? "prayAlong.busy" : "site:prayAlong.status.loading")
       : state === "playing"
         ? t("site:prayAlong.status.playing")
         : state === "paused"
@@ -158,6 +160,7 @@ function usePrayAlong(target: PrayAlongTarget, title: string, path: string | und
     key,
     mine,
     state,
+    busy,
     rate,
     status,
     voiceNote,
@@ -246,14 +249,15 @@ export function PrayAlongBox({
   const said = useRef<string>("");
   useEffect(() => {
     if (!p.mine) return;
-    const base = p.state === "preparing" ? t("site:prayAlong.preparing", { title }) : p.status;
+    const starting = p.state === "preparing" && !p.busy;
+    const base = starting ? t("site:prayAlong.preparing", { title }) : p.status;
     const text = p.state === "playing" && p.voiceNote ? `${base} ${p.voiceNote}` : base;
-    const tag = `${p.state}|${p.error ?? ""}|${p.voiceNote ? "v" : ""}`;
+    const tag = `${p.state}|${p.error ?? ""}|${p.voiceNote ? "v" : ""}|${p.busy ? "b" : ""}`;
     if (text && said.current !== tag) {
       said.current = tag;
       announce(text);
     }
-  }, [p.mine, p.state, p.status, p.error, t, title, p.voiceNote]);
+  }, [p.mine, p.state, p.busy, p.status, p.error, t, title, p.voiceNote]);
 
   const speed = speedLabel(t, p.rate);
   return (

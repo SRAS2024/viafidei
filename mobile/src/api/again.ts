@@ -15,7 +15,7 @@ const SOON_S = 90;
 /** All who were refused may ask again at the same moment: they come back one after another. */
 const SPREAD_MS = 5000;
 
-type Refusal = Pick<ApiError, "code" | "retryAfter">;
+type Refusal = Partial<Pick<ApiError, "code" | "retryAfter">>;
 
 /** Pure and tested: a page that was refused so asks again by itself. */
 export const asksAgain = (error: Refusal | null | undefined): boolean =>

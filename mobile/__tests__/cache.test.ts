@@ -71,6 +71,21 @@ describe.each(caches)("%s", (_where, make) => {
     expect(await cache.get("a")).toMatchObject({ kept: true, body: "2" });
   });
 
+  it("a copy that is there can be kept from now on; one that is not stays away", async () => {
+    const cache = make();
+    const client = new ApiClient({ baseUrl: () => "", locale: () => "en", cache, now: () => NOW });
+    const day = { query: { date: "2026-12-13", church: "roman" } };
+    await client.keep("/today", day);
+    expect(await client.cached("/today", day)).toBeNull();
+    await client.store("/today", day, { date: "2026-12-13" });
+    const key = client.cacheKey("/today", day);
+    expect(await cache.get(key)).toMatchObject({ kept: false });
+    await client.keep("/today", day);
+    expect(await cache.get(key)).toMatchObject({ kept: true, fetchedAt: NOW });
+    await client.store("/items/prayer/x", { keep: true }, {});
+    expect(await cache.get(client.cacheKey("/items/prayer/x"))).toMatchObject({ kept: true });
+  });
+
   it("copies are found by what their names begin with, and go one by one", async () => {
     const client = new ApiClient({
       baseUrl: () => "",
