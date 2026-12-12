@@ -15,6 +15,7 @@ import { useT } from "@/i18n";
 import { useNav } from "@/routes/nav";
 import { VerifyResend } from "@/screens/VerifyResend";
 import { useAccount } from "@/store/account";
+import { saidElsewhere } from "@/sync/account";
 import { space } from "@/theme/tokens";
 
 /** What the screen leads with (docs/api-v1.md §7.6). */
@@ -102,9 +103,9 @@ export function VerifyEmail({
       await verifyEmailCode(digits);
       setDone("now");
     } catch (e) {
-      const kind = codeRefusalOf(e);
       // The login ended: the landing is taking over, and says so.
-      if (kind === "signed_out" && place !== "landing") return;
+      if (place !== "landing" && saidElsewhere(e)) return;
+      const kind = codeRefusalOf(e);
       if (kind === "expired") setLead("expired");
       refuse(
         kind,

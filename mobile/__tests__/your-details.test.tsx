@@ -765,6 +765,47 @@ describe("the email address is not verified yet", () => {
   });
 });
 
+/** What this page or button asks of the server, refused though the login was just renewed. */
+describe("a refusal that looks like an ended login, while this phone is still logged in", () => {
+  it.each([
+    [
+      "Resend",
+      [],
+      /^POST \/auth\/resend-verification$/,
+      () => fireEvent.press(screen.getByTestId("account-verify-resend")),
+    ],
+    [
+      "the code",
+      ["account-verify-email"],
+      /^POST \/auth\/verify-email$/,
+      async () => {
+        await fireEvent.changeText(screen.getByTestId("verify-code"), "123456");
+        await fireEvent.press(screen.getByTestId("verify-submit"));
+      },
+    ],
+    [
+      "the name",
+      ["name-row"],
+      /^PATCH \/me$/,
+      () => fireEvent.press(screen.getByTestId("name-save")),
+    ],
+  ] as const)(
+    "%s: never silent, once, and nobody is logged out",
+    async (_what, rows, when, send) => {
+      const { r } = await openApp(["profile-settings", ...rows], { emailVerified: false });
+      const where = r.getPathname();
+      server.fail(when, { status: 401, reason: "invalid_token" }, 2);
+      await send();
+      await settle();
+      expect(server.count(when)).toBe(2);
+      expect(said()).toHaveLength(1);
+      expect(r.getPathname()).toBe(where);
+      expect(useAccount.getState().user?.id).toBe("u1");
+      expect(mockKeychain.has("vf.tokens")).toBe(true);
+    },
+  );
+});
+
 describe("Name and Change password", () => {
   const SAVE = /^PATCH \/me$/;
   const CHANGE = /^POST \/me\/password$/;

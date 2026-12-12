@@ -44,7 +44,7 @@ export function VerifyResend({
 }) {
   const t = useT();
   const [state, setState] = useState<ResendState>({ kind: "idle" });
-  // One email at a time: a second one would end the first one's code.
+  // One email for a press, however quickly it is repeated: the server allows five an hour.
   const sending = useRef(false);
 
   const send = async () => {
