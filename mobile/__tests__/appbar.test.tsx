@@ -13,6 +13,7 @@ import { SEARCH_FIELD_MAX_WIDE, searchBarName, searchFieldMax } from "@/componen
 import { sectionSearchHref } from "@/screens/search";
 import { lockupMarkFrame, LOCKUP } from "@/shell/lockupFrame";
 import { useLists } from "@/store/lists";
+import { ThemeProvider } from "@/theme";
 import { light, type } from "@/theme/tokens";
 
 import { stands } from "./support/reader";
@@ -239,6 +240,26 @@ describe("Explore's header as drawn", () => {
       expect(screen.queryByText("VIA FIDEI")).toBeNull();
       expect(order()).toEqual(["Back", "Close search", "Open menu"]);
       expect(screen.queryByTestId("header-search")).toBeNull();
+    });
+
+    it.each([
+      ["ios", 44],
+      ["android", 48],
+    ] as const)("%s: a touch anywhere in its row, %i high, is in the field", async (os, least) => {
+      const was = Platform.OS;
+      Object.defineProperty(Platform, "OS", { value: os, configurable: true });
+      try {
+        await show(
+          <ThemeProvider>
+            <AppBar mode="explore" searchSection="prayers" />
+          </ThemeProvider>,
+        );
+        await fireEvent.press(screen.getByTestId("header-search"));
+        const field = screen.getByTestId("header-search-input");
+        expect(flat(field.props.style).minHeight).toBeGreaterThanOrEqual(least);
+      } finally {
+        Object.defineProperty(Platform, "OS", { value: was, configurable: true });
+      }
     });
 
     it("parishes: the placeholder is the website's field words, the label the page's", async () => {

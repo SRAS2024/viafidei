@@ -87,7 +87,7 @@ export function ParishDetailExtras({
   path: string;
 }): ReactElement {
   const t = useT();
-  const { colors } = useTheme();
+  const { colors, minTarget } = useTheme();
   const b = d.body;
   // The website's one main action: directions to a confirmed address, else a Maps search for
   // the parish's name and town ("Look it up in Maps").
@@ -166,7 +166,7 @@ export function ParishDetailExtras({
           accessibilityLabel={credit}
           accessibilityHint={t("common.opensBrowser")}
           onPress={() => openExternal(b.attribution!.url)}
-          style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+          style={{ minHeight: minTarget, justifyContent: "center", alignSelf: "flex-start" }}
         >
           <Text variant="meta" tone="faint" style={{ textDecorationLine: "underline" }}>
             {credit}

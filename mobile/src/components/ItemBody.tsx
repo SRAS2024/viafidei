@@ -28,7 +28,7 @@ import { Text } from "./Text";
 export function Facts({ facts }: { facts: Fact[] }) {
   const t = useT();
   const router = useNav();
-  const { colors } = useTheme();
+  const { colors, minTarget } = useTheme();
   const { windowClass, multiColumn } = useWindowClass();
   if (!facts.length) return null;
   // On an expanded window the facts (feast, patronage, dates) stand two to a row, name over
@@ -61,7 +61,7 @@ export function Facts({ facts }: { facts: Fact[] }) {
               accessibilityRole="link"
               accessibilityLabel={l.title}
               onPress={() => router.push(path)}
-              style={{ minHeight: 44, justifyContent: "center" }}
+              style={{ minHeight: minTarget, justifyContent: "center" }}
             >
               <Text variant="note" tone="link" style={{ textDecorationLine: "underline" }}>
                 {l.title}
@@ -126,6 +126,7 @@ function ListContent({ items, ordered }: { items: string[]; ordered?: boolean })
 /** A novena day (item 17): the day's intention set apart from its prayers, the authorized text linked. */
 function DayDisclosure({ d, intentions }: { d: Disclosure; intentions: boolean }) {
   const t = useT();
+  const { minTarget } = useTheme();
   // "Day 3", counted as the reader's language counts ("Tag 3", "3일째"): the API says it in English.
   const day = dayNumberWords(t, d.eyebrow);
   const title = day && d.title ? t("explore.fact", { label: day, value: d.title }) : day || d.title;
@@ -138,7 +139,7 @@ function DayDisclosure({ d, intentions }: { d: Disclosure; intentions: boolean }
       accessibilityLabel={t("novena.authorizedText", { day: day ?? d.title })}
       accessibilityHint={t("common.opensBrowser")}
       onPress={() => openExternal(d.authorizedTextUrl)}
-      style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+      style={{ minHeight: minTarget, justifyContent: "center", alignSelf: "flex-start" }}
     >
       <Text variant="meta" tone="link" style={{ textDecorationLine: "underline" }}>
         {t("novena.authorizedTextShort")}

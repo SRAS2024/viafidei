@@ -20,7 +20,7 @@ import {
   useSectionHero,
 } from "@/screens/SectionParts";
 import { useListState } from "@/store/lists";
-import { gridColumnsFor, useWindowClass } from "@/theme";
+import { gridColumnsFor, useTheme, useWindowClass } from "@/theme";
 import { site, space } from "@/theme/tokens";
 
 const OSM_COPYRIGHT = "https://www.openstreetmap.org/copyright";
@@ -42,6 +42,7 @@ type Near =
  */
 export default function ParishesScreen() {
   const t = useT();
+  const { minTarget } = useTheme();
   const { heroRef, title, hero } = useSectionHero("parishes");
   const catalog = useApiResource<Catalog>("/catalog");
   const meta = catalog.data?.sections.find((s) => s.key === "parishes");
@@ -243,7 +244,7 @@ export default function ParishesScreen() {
                   accessibilityLabel={t("parish.mapCredit")}
                   accessibilityHint={t("common.opensBrowser")}
                   onPress={() => openExternal(OSM_COPYRIGHT)}
-                  style={{ minHeight: 44, justifyContent: "center", alignSelf: "center" }}
+                  style={{ minHeight: minTarget, justifyContent: "center", alignSelf: "center" }}
                   testID="osm-credit"
                 >
                   <Text variant="meta" tone="faint" style={{ textDecorationLine: "underline" }}>

@@ -346,6 +346,7 @@ export function ListNotices({
  */
 export function HistoryRow({ e }: { e: HistoryEvent }) {
   const t = useT();
+  const { minTarget } = useTheme();
   const router = useNav();
   const said = historyWords(t, e);
   const facts = [said.date, said.kind, e.location, said.era].filter(Boolean).join(" · ");
@@ -390,7 +391,7 @@ export function HistoryRow({ e }: { e: HistoryEvent }) {
             accessibilityRole="link"
             accessibilityLabel={t("history.readDocument", { title: e.title })}
             onPress={() => open(e.document!.url, false)}
-            style={{ minHeight: 44, justifyContent: "center" }}
+            style={{ minHeight: minTarget, justifyContent: "center" }}
           >
             <Text variant="note" tone="link" style={{ textDecorationLine: "underline" }}>
               {t("history.readDocument", { title: e.title })}
@@ -407,7 +408,7 @@ export function HistoryRow({ e }: { e: HistoryEvent }) {
               accessibilityLanguage={name.lang}
               accessibilityHint={l.external ? t("common.opensBrowser") : undefined}
               onPress={() => open(l.url, l.external)}
-              style={{ minHeight: 44, justifyContent: "center" }}
+              style={{ minHeight: minTarget, justifyContent: "center" }}
             >
               <Text
                 variant="note"

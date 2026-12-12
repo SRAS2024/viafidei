@@ -2,6 +2,7 @@ import { View } from "react-native";
 
 import { useLocale, useT } from "@/i18n";
 import { wordsInUtc } from "@/i18n/format";
+import { comma } from "@/i18n/typography";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 import { IconButton } from "./Button";
@@ -47,7 +48,7 @@ export function TimeStepper({
 }) {
   const t = useT();
   const locale = useLocale();
-  const { colors } = useTheme();
+  const { colors, minTarget } = useTheme();
   const time = formatTime(hour, minute, locale);
   const step = (part: "hour" | "minute", dir: 1 | -1) => {
     if (part === "hour") onChange((hour + dir + 24) % 24, minute);
@@ -72,13 +73,15 @@ export function TimeStepper({
       <Focusable
         testID={testID ? `${testID}-${which}` : undefined}
         accessibilityRole="adjustable"
-        accessibilityLabel={`${label}, ${which === "hour" ? t("time.hour") : t("time.minutes")}`}
+        accessibilityLabel={[label, which === "hour" ? t("time.hour") : t("time.minutes")].join(
+          comma(locale),
+        )}
         accessibilityValue={{ text: time }}
         accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
         onAccessibilityAction={(e) =>
           step(which, e.nativeEvent.actionName === "increment" ? 1 : -1)
         }
-        style={{ flex: 1, minHeight: 44, justifyContent: "center" }}
+        style={{ flex: 1, minHeight: minTarget, justifyContent: "center" }}
       >
         <Text variant="rowTitle">{which === "hour" ? t("time.hour") : t("time.minutes")}</Text>
       </Focusable>

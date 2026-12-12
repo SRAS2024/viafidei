@@ -7,6 +7,7 @@ import { referenceWords } from "@/i18n/scripture";
 import { openExternal } from "@/routes/links";
 import { massNoteWords, readingNoteWords } from "@/screens/dayWords";
 import { massLabel, readingLabel } from "@/screens/liturgyWords";
+import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 import { useCardFrame } from "./Card";
 import { ChipGroup } from "./Chip";
@@ -49,6 +50,7 @@ function Section({
   sourceName?: string | null;
 }) {
   const t = useT();
+  const { minTarget } = useTheme();
   const [index, setIndex] = useState(0);
   const alts = section.alternatives ?? [];
   const chosen = alts[index] ?? alts[0] ?? null;
@@ -112,7 +114,7 @@ function Section({
               accessibilityLabel={t("site:readings.readItAt", { source: sourceName ?? "USCCB" })}
               accessibilityHint={t("common.opensBrowser")}
               onPress={() => openExternal(sourceUrl)}
-              style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+              style={{ minHeight: minTarget, justifyContent: "center", alignSelf: "flex-start" }}
             >
               <Text variant="meta" tone="link" style={{ textDecorationLine: "underline" }}>
                 {t("site:readings.readItAt", { source: sourceName ?? "USCCB" })}
@@ -148,6 +150,7 @@ export function ReadingsView({
   inset?: number;
 }) {
   const t = useT();
+  const { minTarget } = useTheme();
   const masses = readings.masses ?? [];
   const active = masses.find((m) => m.isActive);
   const options = masses.map((m) => ({
@@ -210,7 +213,7 @@ export function ReadingsView({
             accessibilityLabel={t("readings.sourceLink", { source: readings.sourceName ?? "" })}
             accessibilityHint={t("common.opensBrowser")}
             onPress={() => openExternal(readings.sourceUrl)}
-            style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+            style={{ minHeight: minTarget, justifyContent: "center", alignSelf: "flex-start" }}
           >
             <Text variant="meta" tone="link" style={{ textDecorationLine: "underline" }}>
               {t("readings.sourceLink", { source: readings.sourceName ?? "" })}

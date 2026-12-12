@@ -20,6 +20,8 @@ import {
   squareJpeg,
 } from "@/profile/photo";
 
+import { stands } from "./support/reader";
+
 const mockSet = jest.fn(async (_b64: string) => undefined);
 const mockRemove = jest.fn(async () => undefined);
 jest.mock("@/account", () => ({
@@ -34,8 +36,6 @@ jest.mock("expo-network", () => ({
 
 // eslint-disable-next-line import/first
 import { Avatar } from "@/profile/Avatar";
-
-import { stands } from "./support/reader";
 
 const launch = ImagePicker.launchImageLibraryAsync as jest.Mock;
 const manipulate = ImageManipulator.manipulate as jest.Mock;

@@ -68,7 +68,7 @@ import { site, space } from "@/theme/tokens";
 export function JumpLinks({ links }: { links: { id: string; title: string; lang?: string }[] }) {
   const t = useT();
   const anchors = useAnchors();
-  const { colors } = useTheme();
+  const { colors, minTarget } = useTheme();
   if (links.length < 2) return null;
   return (
     <View
@@ -87,8 +87,13 @@ export function JumpLinks({ links }: { links: { id: string; title: string; lang?
             accessibilityLanguage={l.lang}
             accessibilityHint={t("item.jumpHint")}
             onPress={() => anchors.jumpTo(l.id)}
-            // A whole 44 pt target each way, even for a short word ("Tips").
-            style={{ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" }}
+            // A whole target each way, even for a short word ("Tips").
+            style={{
+              minHeight: minTarget,
+              minWidth: minTarget,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
           >
             <Text
               variant="note"
@@ -318,6 +323,7 @@ function CreditLine({
   licenseName?: string | null;
 }) {
   const t = useT();
+  const { minTarget } = useTheme();
   const locale = useLocale();
   const own = matchLocale(lang);
   const speech = !lang || own === locale ? undefined : own ? SPEECH_LANGUAGE[own] : lang;
@@ -326,7 +332,7 @@ function CreditLine({
       {text}
     </Text>
   );
-  const box = { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" } as const;
+  const box = { minHeight: minTarget, justifyContent: "center", alignSelf: "flex-start" } as const;
   // A line with an address is a link; one without is plain text, never a button that cannot be
   // pressed (VoiceOver said "dimmed" after the ICEL line, as if something were switched off).
   const line = url ? (
@@ -364,7 +370,7 @@ function CreditLine({
         accessibilityLabel={t("site:sources.licence", { licence: licenseName })}
         accessibilityHint={t("common.opensBrowser")}
         onPress={() => openExternal(licenseUrl)}
-        style={{ minHeight: 44, justifyContent: "center", alignSelf: "flex-start" }}
+        style={box}
       >
         <Text variant="meta" tone="faint" style={{ textDecorationLine: "underline" }}>
           {t("site:sources.licence", { licence: licenseName })}

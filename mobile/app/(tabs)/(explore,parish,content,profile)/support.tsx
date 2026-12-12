@@ -16,6 +16,7 @@ import {
   TextField,
 } from "@/components";
 import { useT } from "@/i18n";
+import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 
 export const SUPPORT_ADDRESS = "support@averentium.com";
@@ -58,6 +59,7 @@ export function supportOutcome(status: number, body: Record<string, unknown> | n
 /** Support: a request to Averentium's support desk, as a visitor or as the signed-in member. */
 export default function SupportScreen() {
   const t = useT();
+  const { minTarget } = useTheme();
   const user = useMember();
   const [f, setF] = useState({ name: "", email: "", subject: "", message: "" });
   const [busy, setBusy] = useState(false);
@@ -230,7 +232,7 @@ export default function SupportScreen() {
                   `mailto:${SUPPORT_ADDRESS}?subject=${encodeURIComponent("Via Fidei: ")}`,
                 ).catch(() => undefined)
               }
-              style={{ minHeight: 44, justifyContent: "center" }}
+              style={{ minHeight: minTarget, justifyContent: "center" }}
             >
               <Text
                 variant="meta"
