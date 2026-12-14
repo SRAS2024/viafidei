@@ -76,6 +76,8 @@ export function resetTranslationStoreState(): void {
   demand.clear();
   if (flushTimer) clearTimeout(flushTimer);
   flushTimer = null;
+  if (sweepTimer) clearInterval(sweepTimer);
+  sweepTimer = null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -115,6 +117,7 @@ function cacheSet(key: string, text: string | null, now: number, editors = false
   cache.delete(key);
   cache.set(key, editors ? { text, at: now, editors } : { text, at: now });
   while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value!);
+  startCacheSweep();
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -264,6 +267,7 @@ export async function flushDemand(): Promise<number> {
       const now = Date.now();
       for (const row of batch) filed.set(`${row.lang}:${row.hash}`, now);
       while (filed.size > CACHE_MAX) filed.delete(filed.keys().next().value!);
+      startCacheSweep();
       written += batch.length;
     } catch (err) {
       noteFailure(err);
@@ -272,6 +276,46 @@ export async function flushDemand(): Promise<number> {
     }
   }
   return written;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Web: sweeping out what can no longer be used                      */
+/* ------------------------------------------------------------------ */
+
+/** How often the sweep runs (lazily started by the first entry, on an unref'd timer). */
+export const CACHE_SWEEP_INTERVAL_MS = 10 * 60_000;
+let sweepTimer: ReturnType<typeof setInterval> | null = null;
+
+/**
+ * Removes what no lookup or filing can use again, and returns how many entries went:
+ * looked-up translations past their age (`cacheGet` would only delete them on the next
+ * lookup) and demand filed longer ago than `FILED_TTL_MS` (`fileDemand` already files
+ * such a unit again). Without it a full cache held some 60,000 entries of which only the
+ * last half hour's could ever be served, until the size limit pushed them out.
+ */
+export function sweepTranslationCache(now: number = Date.now()): number {
+  let swept = 0;
+  for (const [key, hit] of cache) {
+    const ttl = hit.text === null ? NEGATIVE_TTL_MS : POSITIVE_TTL_MS;
+    if (now - hit.at > ttl) {
+      cache.delete(key);
+      swept += 1;
+    }
+  }
+  for (const [key, at] of filed) {
+    if (now - at >= FILED_TTL_MS) {
+      filed.delete(key);
+      swept += 1;
+    }
+  }
+  return swept;
+}
+
+function startCacheSweep(): void {
+  if (sweepTimer || process.env.NODE_ENV === "test") return;
+  sweepTimer = setInterval(() => sweepTranslationCache(), CACHE_SWEEP_INTERVAL_MS);
+  // Never the reason the process stays alive.
+  sweepTimer.unref?.();
 }
 
 /* ------------------------------------------------------------------ */
