@@ -9,13 +9,22 @@
  * at most `SITEMAP_CHUNK_SIZE` URLs, each chunk projected to slug + updatedAt,
  * and both memoised for an hour (crawlers re-fetch far more often than we
  * publish).
+ *
+ * The chunk route serves each content chunk from one gzipped copy of its XML,
+ * kept for the same hour (`sitemapChunkGzip`): 40,000 parish URLs are about
+ * 0.8 MB gzipped against some 12 MB of URL objects in memory, and a crawler
+ * that accepts gzip gets the compressed bytes.
  */
+
+import { promisify } from "node:util";
+import { gzip } from "node:zlib";
 
 import { ChecklistContentType as ChecklistContentTypes } from "@prisma/client";
 import type { ChecklistContentType } from "@prisma/client";
 
 import { publicRouteFor } from "@/lib/admin-worker/public-routes";
 import { MEMO_TTL, memo } from "@/lib/cache/memo";
+import { appConfig } from "@/lib/config";
 import { hiddenDuplicateSaints } from "@/lib/data/published";
 import { prisma } from "@/lib/db/client";
 
@@ -127,50 +136,118 @@ export async function listSitemapChunks(): Promise<SitemapChunkRef[]> {
   });
 }
 
+type ChunkTarget =
+  | { kind: "none" }
+  | { kind: "pages" }
+  | { kind: "content"; contentType: ChecklistContentType; index: number };
+
+/**
+ * What a chunk request names. A chunk past any list asks for nothing, a negative or
+ * non-integer chunk is the first, the static pages are one chunk, and an unknown key
+ * names nothing.
+ */
+function chunkTarget(key: string, chunk: number): ChunkTarget {
+  if (Number.isInteger(chunk) && chunk > MAX_SITEMAP_CHUNK) return { kind: "none" };
+  const index = Number.isInteger(chunk) && chunk >= 0 ? chunk : 0;
+  if (key === SITEMAP_PAGES_KEY) return index > 0 ? { kind: "none" } : { kind: "pages" };
+  const contentType = keyToContentType(key);
+  return contentType ? { kind: "content", contentType, index } : { kind: "none" };
+}
+
+/** The static pages, dated now: they change with every deploy. */
+function staticPageUrls(): SitemapUrl[] {
+  const now = new Date();
+  return PUBLIC_STATIC_PATHS.map((p) => ({
+    loc: p.path,
+    lastModified: now,
+    changeFrequency: p.changeFrequency,
+    priority: p.priority,
+  }));
+}
+
+/** One content chunk, read from the database. A failed read yields []. */
+async function loadContentChunk(
+  contentType: ChecklistContentType,
+  index: number,
+): Promise<SitemapUrl[]> {
+  try {
+    // A saint published twice is one saint to a crawler too. His page stays reachable.
+    const hidden = contentType === "SAINT" ? await hiddenDuplicateSaints() : [];
+    const rows = await prisma.publishedContent.findMany({
+      where: {
+        contentType,
+        isPublished: true,
+        ...(hidden.length ? { slug: { notIn: hidden } } : {}),
+      },
+      select: { slug: true, updatedAt: true },
+      // Ordering by id keeps the chunk boundaries stable between fetches, so
+      // a crawler paging through them cannot see a URL twice or miss one.
+      orderBy: { id: "asc" },
+      skip: index * SITEMAP_CHUNK_SIZE,
+      take: SITEMAP_CHUNK_SIZE,
+    });
+    return rows.map((row) => ({
+      // publicRouteFor is the single source of truth for each type's detail
+      // URL, so the sitemap and the worker's post-publish probe never drift.
+      loc: publicRouteFor(contentType, row.slug).slugPath,
+      lastModified: row.updatedAt,
+      changeFrequency: "weekly",
+      priority: 0.6,
+    }));
+  } catch {
+    return [];
+  }
+}
+
 /** One chunk of URLs. An unknown key or an out-of-range chunk yields []. */
 export async function listSitemapUrls(key: string, chunk: number): Promise<SitemapUrl[]> {
-  if (Number.isInteger(chunk) && chunk > MAX_SITEMAP_CHUNK) return [];
-  const index = Number.isInteger(chunk) && chunk >= 0 ? chunk : 0;
-  if (key === SITEMAP_PAGES_KEY) {
-    if (index > 0) return [];
-    const now = new Date();
-    return PUBLIC_STATIC_PATHS.map((p) => ({
-      loc: p.path,
-      lastModified: now,
-      changeFrequency: p.changeFrequency,
-      priority: p.priority,
-    }));
-  }
-  const contentType = keyToContentType(key);
-  if (!contentType) return [];
+  const target = chunkTarget(key, chunk);
+  if (target.kind === "none") return [];
+  if (target.kind === "pages") return staticPageUrls();
+  return memo(`sitemap:${key}:${target.index}`, MEMO_TTL.sitemap, () =>
+    loadContentChunk(target.contentType, target.index),
+  );
+}
 
-  return memo(`sitemap:${key}:${index}`, MEMO_TTL.sitemap, async () => {
-    try {
-      // A saint published twice is one saint to a crawler too. His page stays reachable.
-      const hidden = contentType === "SAINT" ? await hiddenDuplicateSaints() : [];
-      const rows = await prisma.publishedContent.findMany({
-        where: {
-          contentType,
-          isPublished: true,
-          ...(hidden.length ? { slug: { notIn: hidden } } : {}),
-        },
-        select: { slug: true, updatedAt: true },
-        // Ordering by id keeps the chunk boundaries stable between fetches, so
-        // a crawler paging through them cannot see a URL twice or miss one.
-        orderBy: { id: "asc" },
-        skip: index * SITEMAP_CHUNK_SIZE,
-        take: SITEMAP_CHUNK_SIZE,
-      });
-      return rows.map((row) => ({
-        // publicRouteFor is the single source of truth for each type's detail
-        // URL, so the sitemap and the worker's post-publish probe never drift.
-        loc: publicRouteFor(contentType, row.slug).slugPath,
-        lastModified: row.updatedAt,
-        changeFrequency: "weekly",
-        priority: 0.6,
-      }));
-    } catch {
-      return [];
-    }
-  });
+/** A chunk's `<urlset>` document, with its trailing newline. */
+export function renderUrlset(urls: readonly SitemapUrl[], base: string): string {
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...urls.map((u) =>
+      [
+        "  <url>",
+        `    <loc>${escapeXml(`${base}${u.loc}`)}</loc>`,
+        `    <lastmod>${u.lastModified.toISOString()}</lastmod>`,
+        `    <changefreq>${u.changeFrequency}</changefreq>`,
+        `    <priority>${u.priority}</priority>`,
+        "  </url>",
+      ].join("\n"),
+    ),
+    "</urlset>",
+    "",
+  ].join("\n");
+}
+
+const gzipAsync = promisify(gzip);
+
+/**
+ * One chunk's `<urlset>`, gzipped. A content chunk is rendered and compressed once
+ * an hour and kept as those bytes alone, under the same "sitemap:" prefix, so the
+ * sitemap revalidation and a full memo clear drop it too. The static pages (dated now)
+ * and an unknown or out-of-range chunk are rendered on each request, as before.
+ */
+export async function sitemapChunkGzip(
+  key: string,
+  chunk: number,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const target = chunkTarget(key, chunk);
+  if (target.kind !== "content") {
+    const urls = target.kind === "pages" ? staticPageUrls() : [];
+    return gzipAsync(renderUrlset(urls, appConfig.canonicalUrl));
+  }
+  const { contentType, index } = target;
+  return memo(`sitemap:gz:${typeKey(contentType)}:${index}`, MEMO_TTL.sitemap, async () =>
+    gzipAsync(renderUrlset(await loadContentChunk(contentType, index), appConfig.canonicalUrl)),
+  );
 }
