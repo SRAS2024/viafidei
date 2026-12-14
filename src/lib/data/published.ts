@@ -1560,21 +1560,18 @@ function parishSearchSql(q: string): Prisma.Sql {
 }
 
 /**
- * One page of the parish directory, filtered by classification and/or a
- * search of names, places and postal codes (`parishSearchSql`). Thirty rows by
- * default: the page used to receive the entire table as client props, which at
- * the directory's target size is tens of megabytes per visitor.
+ * Which parishes the directory lists and in what order, for a classification filter
+ * and/or a search of names, places and postal codes (`parishSearchSql`). Every order
+ * ends in "id", so it is total: a page's rows and their order are the same however the
+ * page is read. Exported for the test that reads pages both ways.
  */
-export async function listParishPage(
+export function parishDirectorySql(
   opts: {
-    page?: number;
-    pageSize?: number;
     q?: string | null;
     /** Classification filter — one designation or several. */
     class?: string | ReadonlyArray<string> | null;
   } = {},
-): Promise<PublishedPage<ParishListItem>> {
-  const pageSize = clampPageSize(opts.pageSize);
+): { where: Prisma.Sql; order: Prisma.Sql } {
   const q = parseSearchQuery(opts.q);
   const classes =
     opts.class == null ? [] : Array.isArray(opts.class) ? [...opts.class] : [String(opts.class)];
@@ -1612,16 +1609,42 @@ export async function listParishPage(
           WHEN "title" ~* ${nameMatch} THEN 3
           ELSE 4 END, "title" ASC, "id" ASC`
     : Prisma.sql`CASE WHEN "title" ~ '^[A-Za-z]' THEN 0 ELSE 1 END, "title" ASC, "id" ASC`;
+  return { where, order };
+}
+
+/**
+ * One page of the parish directory, filtered by classification and/or a
+ * search of names, places and postal codes (`parishSearchSql`). Thirty rows by
+ * default: the page used to receive the entire table as client props, which at
+ * the directory's target size is tens of megabytes per visitor.
+ */
+export async function listParishPage(
+  opts: {
+    page?: number;
+    pageSize?: number;
+    q?: string | null;
+    /** Classification filter — one designation or several. */
+    class?: string | ReadonlyArray<string> | null;
+  } = {},
+): Promise<PublishedPage<ParishListItem>> {
+  const pageSize = clampPageSize(opts.pageSize);
+  const { where, order } = parishDirectorySql(opts);
 
   return readUpToLastPage(clampPage(opts.page), async (page) => {
     const [countRows, rows] = await Promise.all([
       prisma.$queryRaw<Array<{ total: bigint }>>(
         Prisma.sql`SELECT count(*)::bigint AS total FROM "PublishedContent" WHERE ${where}`,
       ),
+      // The page's ids are chosen first and only then are their rows read, so the
+      // directory's index (migration 0199) can choose them for the plain directory at any
+      // depth. Ordering the whole rows read and sorted every parish for each deep page.
+      // The same total order picks the ids and orders the page's rows.
       prisma.$queryRaw<ParishRow[]>(
-        Prisma.sql`SELECT ${PARISH_COLUMNS} FROM "PublishedContent" WHERE ${where}
-                   ORDER BY ${order}
-                   LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`,
+        Prisma.sql`SELECT ${PARISH_COLUMNS} FROM "PublishedContent"
+                   WHERE "id" IN (SELECT "id" FROM "PublishedContent" WHERE ${where}
+                                  ORDER BY ${order}
+                                  LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize})
+                   ORDER BY ${order}`,
       ),
     ]);
 
