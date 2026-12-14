@@ -358,14 +358,19 @@ def start_replan() -> Optional[subprocess.Popen]:
     """Starts the website's own planner (scripts/pray-along-plan.ts) in the background,
     so prayers published and pages translated since the last plan are made before anyone
     presses play. It writes to this worker's log; listeners' clips go on being made while
-    it runs."""
+    it runs. With --if-changed the planner stops at once ("nothing changed since ...;
+    skipped") when no code, voice, prayer, novena, guide or finished translation has
+    changed since its last full plan and that plan is under seven days old
+    (scripts/voice/plan-fingerprint.ts)."""
     tsx = PROJECT_DIR / "node_modules" / ".bin" / "tsx"
     plan = PROJECT_DIR / "scripts" / "pray-along-plan.ts"
     if not (tsx.exists() and plan.exists()):
         log.warning("cannot plan again: %s or %s is missing", tsx, plan)
         return None
     try:
-        proc = subprocess.Popen([str(tsx), str(plan)], cwd=str(PROJECT_DIR), stdin=subprocess.DEVNULL)
+        proc = subprocess.Popen(
+            [str(tsx), str(plan), "--if-changed"], cwd=str(PROJECT_DIR), stdin=subprocess.DEVNULL
+        )
     except OSError as e:
         log.warning("cannot plan again: %s", e)
         return None

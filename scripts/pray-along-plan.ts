@@ -21,14 +21,23 @@
  * to make, so new prayers and new translations follow. Each language's scripts are
  * built once for both voices, several at a time: the database is a network away.
  *
+ * The engine asks with --if-changed: then nothing is planned when nothing a plan depends
+ * on (the code, the voices, the prayers, novenas and guides, the finished translations)
+ * has changed since the last full plan, if that plan is under seven days old
+ * (scripts/voice/plan-fingerprint.ts). A full plan that files everything without an
+ * error records itself in .cache/pray-along-plan/last.json.
+ *
  * Usage:
  *   npm run voice:plan                         # everything, both voices
  *   npm run voice:plan -- --dry-run            # count only
+ *   npm run voice:plan -- --if-changed         # only when something changed (the engine's way)
  *   npm run voice:plan -- --langs=en,la --voices=female --kinds=prayers,rosary
  *
  * Environment: DATABASE_URL (the production database only through
  * scripts/voice/launch.sh, which reads Railway's public URL in memory).
  */
+
+import path from "node:path";
 
 import { Prisma } from "@prisma/client";
 
@@ -57,6 +66,16 @@ import type { NeededClip } from "../src/lib/pray-along/store";
 import { setBatchTranslationMode } from "../src/lib/translation/store";
 import { VOICES, type Voice } from "../src/lib/pray-along/voice-choice";
 import { clipKey, voiceIdFor } from "../src/lib/pray-along/voices";
+import {
+  mayRecordPlan,
+  planDecision,
+  planFingerprint,
+  readLastPlan,
+  writeLastPlan,
+} from "./voice/plan-fingerprint";
+
+/** The checkout this planner belongs to: its code, voices and record of the last plan. */
+const REPO_ROOT = path.resolve(__dirname, "..");
 
 type Kind = "blocks" | "rosary" | "prayers" | "novenas" | "guides";
 const KINDS: Kind[] = ["blocks", "rosary", "prayers", "novenas", "guides"];
@@ -69,23 +88,38 @@ interface Args {
   voices: Voice[];
   kinds: Kind[];
   dryRun: boolean;
+  /** Plan only when something a plan depends on changed (scripts/voice/plan-fingerprint.ts). */
+  ifChanged: boolean;
+  /** Some languages, voices or kinds only: not a full plan, so never recorded as one. */
+  narrowed: boolean;
 }
 
 function parseArgs(argv: readonly string[]): Args {
-  const args: Args = { langs: [...AUDIO_LANGS], voices: [...VOICES], kinds: KINDS, dryRun: false };
+  const args: Args = {
+    langs: [...AUDIO_LANGS],
+    voices: [...VOICES],
+    kinds: KINDS,
+    dryRun: false,
+    ifChanged: false,
+    narrowed: false,
+  };
   for (const arg of argv) {
     if (arg === "--dry-run") args.dryRun = true;
+    else if (arg === "--if-changed") args.ifChanged = true;
     else if (arg.startsWith("--langs=")) {
+      args.narrowed = true;
       args.langs = arg
         .slice(8)
         .split(",")
         .filter((l): l is AudioLang => (AUDIO_LANGS as readonly string[]).includes(l));
     } else if (arg.startsWith("--voices=")) {
+      args.narrowed = true;
       args.voices = arg
         .slice(9)
         .split(",")
         .filter((v): v is Voice => (VOICES as readonly string[]).includes(v));
     } else if (arg.startsWith("--kinds=")) {
+      args.narrowed = true;
       args.kinds = arg
         .slice(8)
         .split(",")
@@ -145,6 +179,31 @@ async function fileRows(rows: readonly Planned[]): Promise<number> {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   setBatchTranslationMode();
+
+  // Read before anything is planned, so a change made while this plan runs is seen as a
+  // change by the next one.
+  const startedAt = new Date();
+  const fingerprint =
+    args.ifChanged || (!args.dryRun && !args.narrowed)
+      ? await planFingerprint(REPO_ROOT, prisma)
+      : null;
+  if (args.ifChanged) {
+    const decision = planDecision(readLastPlan(REPO_ROOT), fingerprint, startedAt.getTime());
+    if (decision.skip) {
+      // eslint-disable-next-line no-console
+      console.log(`[voice:plan] nothing changed since ${decision.since}; skipped`);
+      return;
+    }
+    // eslint-disable-next-line no-console
+    console.log(`[voice:plan] planning: ${decision.reason}`);
+  }
+  /** Scripts that could not be built (the database dropped, say): such a plan is not recorded. */
+  let failed = 0;
+  const orNull = <T>(building: Promise<T>): Promise<T | null> =>
+    building.catch(() => {
+      failed += 1;
+      return null;
+    });
 
   const prayers = sortPrayersForDisplay(
     await prisma.publishedContent.findMany({
@@ -207,7 +266,7 @@ async function main() {
       add({ lang, items: [{ kind: "say", text: sign, lang }] }, b + KIND_OFFSET.blocks);
       BUILDING_BLOCK_PRAYERS.forEach((slug, i) =>
         jobs.push(async () => {
-          const built = await scriptForPrayer(slug, chosen, pageLang, locale).catch(() => null);
+          const built = await orNull(scriptForPrayer(slug, chosen, pageLang, locale));
           add(built?.script, b + KIND_OFFSET.blocks + 1 + i);
         }),
       );
@@ -218,7 +277,7 @@ async function main() {
     ) {
       SETS.forEach((set, i) =>
         jobs.push(async () => {
-          const built = await scriptForRosary(set, chosen, pageLang, locale).catch(() => null);
+          const built = await orNull(scriptForRosary(set, chosen, pageLang, locale));
           add(built?.script, b + KIND_OFFSET.rosary + i);
         }),
       );
@@ -226,7 +285,7 @@ async function main() {
     if (args.kinds.includes("prayers")) {
       prayers.forEach((p, i) =>
         jobs.push(async () => {
-          const built = await scriptForPrayer(p.slug, chosen, pageLang, locale).catch(() => null);
+          const built = await orNull(scriptForPrayer(p.slug, chosen, pageLang, locale));
           add(built?.script, b + KIND_OFFSET.prayers + i);
         }),
       );
@@ -237,8 +296,8 @@ async function main() {
         const days = Array.isArray(payload?.days) ? (payload.days as unknown[]) : [];
         for (let d = 0; d < days.length; d++) {
           jobs.push(async () => {
-            const built = await scriptForNovenaDay(novena.slug, d, chosen, pageLang, locale).catch(
-              () => null,
+            const built = await orNull(
+              scriptForNovenaDay(novena.slug, d, chosen, pageLang, locale),
             );
             add(built?.script, b + KIND_OFFSET.novenas + n * 20 + d);
           });
@@ -248,9 +307,7 @@ async function main() {
     if (args.kinds.includes("guides") && (lang === "en" || READER_LANGS.includes(lang))) {
       guides.forEach((g, i) =>
         jobs.push(async () => {
-          const built = await scriptForGuide(g.slug, chosen, pageLang, "joyful", locale).catch(
-            () => null,
-          );
+          const built = await orNull(scriptForGuide(g.slug, chosen, pageLang, "joyful", locale));
           add(built?.script, b + KIND_OFFSET.guides + i);
         }),
       );
@@ -271,8 +328,12 @@ async function main() {
   // eslint-disable-next-line no-console
   console.log(
     `[voice:plan] ${total} distinct clips, ${chars} characters` +
-      (args.dryRun ? "" : `; filed ${filed} new (the rest already existed)`),
+      (args.dryRun ? "" : `; filed ${filed} new (the rest already existed)`) +
+      (failed > 0 ? `; ${failed} scripts could not be built` : ""),
   );
+  if (mayRecordPlan({ ...args, failed }, fingerprint)) {
+    writeLastPlan(REPO_ROOT, { at: startedAt.toISOString(), fingerprint });
+  }
 }
 
 main()
