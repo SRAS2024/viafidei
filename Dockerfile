@@ -42,6 +42,12 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
+# At most two glibc malloc arenas. Prisma's query engine runs a tokio runtime with one
+# worker thread per visible CPU (this container sees 24), and glibc can give every
+# allocating thread an arena of its own, whose freed memory is seldom handed back, so the
+# server's resident memory only climbs between deploys. Two arenas hold the same
+# allocations in less memory; at this traffic the lock they share costs nothing measurable.
+ENV MALLOC_ARENA_MAX=2
 # openssl runtime: the Prisma query engine links libssl/libcrypto, and its
 # Postgres TLS reads the CA bundle under /etc/ssl — node:slim has neither.
 COPY --from=osslibs /usr/lib/x86_64-linux-gnu/libssl.so.3 /usr/lib/x86_64-linux-gnu/libcrypto.so.3 /usr/lib/x86_64-linux-gnu/

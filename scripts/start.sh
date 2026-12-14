@@ -73,5 +73,11 @@ log "applying parish verifications..."
 node ./scripts/apply-parish-verifications.js || log "parish verifications skipped"
 
 # 4. Hand off. exec replaces this shell so Node owns PID 1 and receives signals.
+# The heap is capped at 1536 MB for the server alone (not through NODE_OPTIONS, which
+# would also cap the probe, migrations and validation above). With no flag, Node on this
+# 24 GB container allows a 4 GB heap and grows it fourfold after each crawler burst,
+# keeping the slack until the next deploy. The cap is above anything the whole container
+# has ever used; the server logs its heap limit at start and its memory peaks every half
+# hour ("runtime.heap_limit", "runtime.memory": src/lib/observability/memory-timer.ts).
 log "starting next.js standalone server on ${HOSTNAME:-0.0.0.0}:${PORT:-3000}"
-exec node server.js
+exec node --max-old-space-size=1536 server.js
