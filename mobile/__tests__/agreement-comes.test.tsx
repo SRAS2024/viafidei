@@ -262,7 +262,7 @@ describe("never over a prayer", () => {
     },
   );
 
-  it("a press on Favorite is what she asks for now, and is answered with the page at once", async () => {
+  it("a press on Save is what she asks for now, and is answered with the page at once", async () => {
     const app = await open(emma);
     publish();
     await heartSentLater("glory-be");
@@ -273,7 +273,7 @@ describe("never over a prayer", () => {
     await act(async () => router.navigate("/prayers/our-father"));
     await live(3000);
     expect(app.getPathname()).toBe("/prayers/our-father");
-    await fireEvent.press(screen.getByRole("togglebutton", { name: "Favorite" }));
+    await fireEvent.press(screen.getByRole("togglebutton", { name: "Save" }));
     await live(1000);
     expect(app.getPathname()).toBe(PAGE);
   });

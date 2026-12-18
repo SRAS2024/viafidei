@@ -1388,7 +1388,7 @@ describe("Item pages", () => {
       "Pray along: Hail Mary",
       "Voice and speed, 1×",
       "Share Hail Mary",
-      "Favorite",
+      "Save",
     ]);
     expect(names("foot-actions-row")).toEqual(["Pray this daily", "Download for offline"]);
     // Read in that order: title, row, the prayer, then the foot.
@@ -1437,16 +1437,20 @@ describe("Item pages", () => {
     );
   });
 
-  it("Favorite is a toggle that says on or off and is kept on the phone", async () => {
+  it("Save is a toggle that says on or off and is kept on the phone (1.5: Favorite is retired)", async () => {
     await renderRouter(APP, { initialUrl: "/prayers/hail-mary" });
-    const fav = await screen.findByRole("togglebutton", { name: "Favorite" });
-    expect(stands(fav)).toMatchObject({ checked: false });
-    await fireEvent.press(fav);
-    // Once on it is named by the word it shows, as the website's button ("Favorited").
-    const on = screen.getByRole("togglebutton", { name: "Favorited" });
+    const save = await screen.findByRole("togglebutton", { name: "Save" });
+    expect(stands(save)).toMatchObject({ checked: false });
+    expect(save.props.accessibilityHint).toBe("Keeps this page in Saved.");
+    expect(within(save).getByText("Save")).toBeTruthy();
+    await fireEvent.press(save);
+    // Once on it is named by the word it shows ("Saved"), and its hint says what a press does now.
+    const on = screen.getByRole("togglebutton", { name: "Saved" });
     expect(stands(on)).toMatchObject({ checked: true });
-    expect(within(on).getByText("Favorited")).toBeTruthy();
-    expect(screen.queryByRole("togglebutton", { name: "Favorite" })).toBeNull();
+    expect(within(on).getByText("Saved")).toBeTruthy();
+    expect(on.props.accessibilityHint).toBe("It is in Saved. Removes it, after asking.");
+    expect(screen.queryByRole("togglebutton", { name: "Save" })).toBeNull();
+    expect(screen.queryByText(/favou?rite/i)).toBeNull();
     expect(useFavorites.getState().items[0]).toMatchObject({ type: "prayer", slug: "hail-mary" });
   });
 
@@ -1491,7 +1495,7 @@ describe("Item pages", () => {
     await act(async () => useReminders.setState({ items: hourReminders() }));
   });
 
-  it("a parish page is the website's: name, kind, ruled address, Get directions, Share, Favorite, then Set as my parish beside Favorite", async () => {
+  it("a parish page is the website's: name, kind, ruled address, Get directions, Share, Save, then Set as my parish beside Save", async () => {
     await renderRouter(APP, {
       initialUrl: "/parishes/blessed-trinity-catholic-church-jacksonville",
     });
@@ -1515,7 +1519,7 @@ describe("Item pages", () => {
     ).toEqual([
       "Get directions to Blessed Trinity Catholic Church",
       "Share Blessed Trinity Catholic Church",
-      "Favorite",
+      "Save",
       "Set as my parish",
     ]);
     // The website's words and icons: "Get directions" with its pin, Share with its mark.
@@ -1526,7 +1530,7 @@ describe("Item pages", () => {
       .map((n) => StyleSheet.flatten(n.props.style).backgroundColor);
     expect(fills[0]).not.toBe("transparent");
     expect(fills.slice(1)).toEqual(["transparent", "transparent", "transparent"]);
-    // The app's Set as my parish is in the same row, right after Favorite: a toggle, off.
+    // The app's Set as my parish is in the same row, right after Save: a toggle, off.
     expect(
       stands(within(row).getByRole("togglebutton", { name: "Set as my parish" })),
     ).toMatchObject({ checked: false });

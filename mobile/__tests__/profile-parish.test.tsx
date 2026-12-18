@@ -775,7 +775,7 @@ describe("parishes that were withdrawn or moved", () => {
     url: "https://etviafidei.com/parishes/saint-gone-chapel",
   };
 
-  it("a withdrawn parish's page says why; my parish becomes the notice; a favorite can be removed", async () => {
+  it("a withdrawn parish's page says why; my parish becomes the notice; a saved one can be removed", async () => {
     await act(async () => {
       useSettings.getState().setMyParish(GONE);
       useFavorites
@@ -796,7 +796,7 @@ describe("parishes that were withdrawn or moved", () => {
     });
     expect(useFavorites.getState().items[0]?.withdrawn).toEqual({ reason: "closed" });
     expect(screen.getByRole("button", { name: "Choose another parish" })).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button", { name: "Remove from favorites" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Remove from saved content" }));
     expect(useFavorites.getState().items).toEqual([]);
     await fireEvent.press(screen.getByRole("button", { name: "Choose another parish" }));
     expect(
@@ -1847,7 +1847,7 @@ describe("Profile", () => {
     expect(screen.getByRole("button", { name: "Log in" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Create account" })).toBeTruthy();
     expect(screen.getByTestId("sync-note")).toHaveTextContent(
-      "With an account, your favorites, settings and “My Parish” follow you on your other devices and on the website.",
+      "With an account, your saved content, settings and “My Parish” follow you on your other devices and on the website.",
     );
     // No photo, none of the five rows, no Log out.
     expect(screen.queryByTestId("avatar")).toBeNull();
@@ -2057,7 +2057,7 @@ describe("Profile", () => {
     expect(open.props.accessibilityLabel).toBe("Terms & Conditions");
     expect(
       within(screen.getByTestId("account-agreement-notice")).getByText(
-        /^Your account's favorites and settings are paused until you/,
+        /^Your account's saved content and settings are paused until you/,
       ),
     ).toBeTruthy();
     expect(
@@ -2182,7 +2182,7 @@ describe("Profile", () => {
     await waitFor(
       () =>
         expect(log).toContain(
-          "said:Your account was deleted. Its favorites, parish, reminders and prayer streak were removed from this device too.",
+          "said:Your account was deleted. Its saved content, parish, reminders and prayer streak were removed from this device too.",
         ),
       { timeout: 3000 },
     );
@@ -2204,10 +2204,11 @@ describe("Profile", () => {
     expect(screen.queryByTestId("screen-profile")).toBeNull();
     expect(mockAccountApi.logout).toHaveBeenCalled();
     expect(await screen.findByTestId("landing-farewell", {}, { timeout: 5000 })).toHaveTextContent(
-      "You're logged out. Your favorites stay on this device.",
+      "You're logged out. Your saved content stays on this device.",
     );
     await waitFor(
-      () => expect(log).toContain("said:You're logged out. Your favorites stay on this device."),
+      () =>
+        expect(log).toContain("said:You're logged out. Your saved content stays on this device."),
       { timeout: 3000 },
     );
     restore();
@@ -2226,7 +2227,7 @@ describe("Profile", () => {
     expect(initialVariant(HAIL_MARY as never, "el")).toBe("en");
   });
 
-  it("favorites are listed, newest first", async () => {
+  it("all saved content is listed, newest first, under the words of the row that opens it", async () => {
     await act(async () => {
       useFavorites
         .getState()
@@ -2241,13 +2242,18 @@ describe("Profile", () => {
     const rows = within(await screen.findByTestId("screen-favorites")).getAllByRole("link");
     const names = rows.map((r) => r.props.accessibilityLabel);
     expect(names.indexOf("Saint Agnes")).toBeLessThan(names.indexOf("Hail Mary"));
+    // 1.5: the page is named by the row in Saved that opens it ("All saved content (2)"), and
+    // its kinds' chips by what they filter; "Favorites" is retired.
+    expect(screen.getByRole("header", { name: "All saved content" })).toBeTruthy();
+    expect(screen.getByLabelText("Filter saved content by type")).toBeTruthy();
+    expect(screen.queryByText(/favorite/i)).toBeNull();
   });
 
-  it("favorites say where they are kept: this device, or the account on every device and the website", async () => {
+  it("saved content says where it is kept: this device, or the account on every device and the website", async () => {
     await act(async () => useAccount.setState({ user: null }));
     await outsideTheWall("/favorites", "(tabs)/(content)/favorites", FavoritesScreen);
     expect(await screen.findByTestId("favorites-where")).toHaveTextContent(
-      "Kept on this device. Log in, and your favorites follow you to your other devices and to the website.",
+      "Kept on this device. Log in, and your saved content follows you to your other devices and to the website.",
     );
     expect(screen.queryByText(/When accounts arrive/)).toBeNull();
     await act(async () =>
@@ -2256,11 +2262,11 @@ describe("Profile", () => {
       }),
     );
     expect(screen.getByTestId("favorites-where")).toHaveTextContent(
-      "Kept with your account: your favorites follow you to your other devices and to the website.",
+      "Kept with your account: your saved content follows you to your other devices and to the website.",
     );
   });
 
-  it("a withdrawn favorite stays, says why, and can be removed", async () => {
+  it("a withdrawn saved page stays, says why, and can be removed", async () => {
     await act(async () =>
       useFavorites.setState({
         items: [
@@ -2291,7 +2297,7 @@ describe("Profile", () => {
     // Not a link to a page that is gone.
     expect(screen.queryByRole("link", { name: /Saint Gone Chapel/ })).toBeNull();
     await fireEvent.press(
-      screen.getByRole("button", { name: "Remove Saint Gone Chapel from favorites" }),
+      screen.getByRole("button", { name: "Remove Saint Gone Chapel from saved content" }),
     );
     expect(useFavorites.getState().items.map((f) => f.slug)).toEqual(["hail-mary"]);
     expect(screen.queryByLabelText(/Saint Gone Chapel/)).toBeNull();

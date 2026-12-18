@@ -268,7 +268,7 @@ describe("Saved (the tab's first page)", () => {
     expect(all.props.accessibilityHint).toBe("Everything you saved, with filters by kind.");
   });
 
-  it("each card opens its own page in the tab; All saved content opens the favorites", async () => {
+  it("each card opens its own page in the tab; All saved content opens its page, named by the row", async () => {
     const r = await openSaved();
     for (const [name, pathname, heading] of [
       ["Prayers & Devotions", "/saved/prayers-devotions", "Prayers & Devotions"],
@@ -287,6 +287,8 @@ describe("Saved (the tab's first page)", () => {
     await act(async () => router.navigate("/my-content"));
     await fireEvent.press(await screen.findByRole("button", { name: "All saved content (2)" }));
     await waitFor(() => expect(r.getPathname()).toBe("/favorites"));
+    // 1.5: the page has the row's words (the number is the row's alone); "Favorites" is retired.
+    expect(await screen.findByRole("header", { name: "All saved content" })).toBeTruthy();
   });
 
   it("Journals opens the journals list, and counts the journals kept here once their list has come", async () => {
@@ -493,7 +495,7 @@ describe("Saved › Prayers & Devotions", () => {
       "favorite-guide-examination-of-conscience-open",
       "favorite-spiritual-practice-lectio-divina-open",
     ]);
-    // Removing the prayed card takes its favorite out of Saved too.
+    // Removing the prayed card takes its saved page out of Saved too.
     await act(async () =>
       fireEvent(screen.getByRole("link", { name: "Hail Mary" }), "accessibilityAction", {
         nativeEvent: { actionName: "remove" },
@@ -748,26 +750,30 @@ describe("Saved › Prayers & Devotions", () => {
       await settle();
       const log = track();
       await act(async () =>
-        fireEvent.press(screen.getByRole("button", { name: "Remove Saint Agnes from favorites" })),
+        fireEvent.press(
+          screen.getByRole("button", { name: "Remove Saint Agnes from saved content" }),
+        ),
       );
       let [, , buttons] = alert.mock.calls[0]! as [string, string, AlertButton[]];
       await act(async () => buttons.find((b) => b.style === "destructive")!.onPress!());
       await afterRemoval();
       expect(log).toEqual([
         "focus:favorite-pope-saint-pius-x-open",
-        "said:Saint Agnes was removed from your favorites.",
+        "said:Saint Agnes was removed from your saved content.",
       ]);
       // The last saint goes: the cursor goes to the page's words, "No Saints".
       log.length = 0;
       await act(async () =>
-        fireEvent.press(screen.getByRole("button", { name: "Remove Saint Pius X from favorites" })),
+        fireEvent.press(
+          screen.getByRole("button", { name: "Remove Saint Pius X from saved content" }),
+        ),
       );
       [, , buttons] = alert.mock.calls[1]! as [string, string, AlertButton[]];
       await act(async () => buttons.find((b) => b.style === "destructive")!.onPress!());
       await afterRemoval();
       expect(log).toEqual([
         "focus:saints-empty-words",
-        "said:Saint Pius X was removed from your favorites.",
+        "said:Saint Pius X was removed from your saved content.",
       ]);
       expect(screen.getByLabelText("No Saints")).toBeTruthy();
     });
@@ -802,7 +808,7 @@ describe("Saved › Prayers & Devotions", () => {
       expect(screen.queryByRole("switch", { name: "Reminder for Hail Mary" })).toBeNull(),
     );
     expect(screen.queryByRole("button", { name: "Mark Hail Mary as prayed today" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Remove Memorare from favorites" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove Memorare from saved content" })).toBeNull();
     // What stays: the cards (their actions do it) and Add a prayer.
     expect(screen.getByRole("link", { name: "Memorare" }).props.accessibilityActions).toHaveLength(
       1,
@@ -944,11 +950,11 @@ describe("Saved › Sacraments (K1)", () => {
     await afterRemoval();
     expect(log).toEqual([
       "focus:sacrament-art-matrimony-open",
-      "said:Holy Communion was removed from your favorites.",
+      "said:Holy Communion was removed from your saved content.",
     ]);
     // The red link at the foot (left out while a screen reader runs) asks the same.
     await act(async () =>
-      fireEvent.press(screen.getByRole("button", { name: "Remove Baptism from favorites" })),
+      fireEvent.press(screen.getByRole("button", { name: "Remove Baptism from saved content" })),
     );
     expect(alert.mock.calls[1]![0]).toBe("Remove saved item");
   });
