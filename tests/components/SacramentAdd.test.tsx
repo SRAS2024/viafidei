@@ -8,6 +8,9 @@
  * Its name is the words it draws (a voice command finds it by them); what it does is its
  * description; what was done is said. The website's milestones API is a fake in memory.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
@@ -37,7 +40,9 @@ vi.mock("@/lib/i18n/server", async () => {
 });
 
 import { SacramentAddButton } from "@/components/profile/SacramentAddButton";
-import type { Locale } from "@/lib/i18n/locales";
+import { fill } from "@/lib/i18n/fill";
+import { SUPPORTED_LOCALES, type Locale } from "@/lib/i18n/locales";
+import { createTranslator } from "@/lib/i18n/translator";
 import type { SacramentKey } from "@/lib/sacraments/received";
 
 type Call = { method: string; url: string; body: Record<string, unknown> | null };
@@ -377,6 +382,34 @@ describe("Holy Orders", () => {
   });
 });
 
+describe("its look", () => {
+  const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  const rule = (selector: string) => {
+    const at = css.indexOf(`\n  ${selector} {`);
+    expect(at, selector).toBeGreaterThan(-1);
+    return css.slice(css.indexOf("{", at) + 1, css.indexOf("}", at));
+  };
+
+  it("keeps its mark before the first word, and long words on the screen", async () => {
+    await show("anointing");
+    const words = screen
+      .getByRole("button", { name: "Received Anointing of the Sick" })
+      .querySelector(".vf-sacrament-add-words")!;
+    // The mark and the words are one run of text, so they wrap together.
+    expect(words.firstElementChild?.tagName.toLowerCase()).toBe("svg");
+    expect(words.textContent).toBe("Received Anointing of the Sick");
+    expect(rule(".vf-sacrament-add-words > .vf-btn-glyph")).toMatch(/display: inline-block;/);
+    expect(rule(".vf-sacrament-add")).toMatch(/min-width: 0;/);
+    expect(rule(".vf-sacrament-add-words")).toMatch(/overflow-wrap: break-word;/);
+  });
+
+  it("draws Remove Holy Orders in the site's red for words, on the paper and the charcoal", () => {
+    expect(css).toMatch(
+      /\n {2}\.vf-orders-remove,\n {2}html\[data-theme="dark"\] \.vf-orders-remove \{\n {4}color: var\(--error-ink\);/,
+    );
+  });
+});
+
 describe("in the reader's language", () => {
   it.each([
     ["de", "Taufe", "Taufe ist jetzt unter Ihren Sakramenten."],
@@ -391,6 +424,20 @@ describe("in the reader's language", () => {
     await act(async () => {});
     expect(said()).toBe(added);
   });
+
+  it.each(SUPPORTED_LOCALES)(
+    "%s: Change Ordination's name begins with the words it draws (Voice Control)",
+    (locale) => {
+      const t = createTranslator(locale);
+      for (const degree of ["deacon", "priest", "bishop"] as const) {
+        const named = fill(t("sacraments.orders.changeNamed"), {
+          degree: t(`label.role.${degree}`),
+        });
+        expect(named.startsWith(t("sacraments.orders.change")), named).toBe(true);
+        expect(named).toContain(t(`label.role.${degree}`));
+      }
+    },
+  );
 
   it("zh: names Holy Orders' orders in Chinese", async () => {
     reader.locale = "zh";

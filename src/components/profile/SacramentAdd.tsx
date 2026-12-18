@@ -235,8 +235,12 @@ export function SacramentAdd({ sacrament, signedIn, records: read, labels }: Pro
         className="vf-btn vf-btn-sm vf-btn-ghost"
         data-received={received ? "true" : undefined}
       >
-        {received ? <CheckGlyph /> : <PlusGlyph />}
-        <span>{drawn}</span>
+        {/* One run of text with the mark at its start, so long words wrap after it, between
+            words, as the words of any button do, and the mark stays before the first. */}
+        <span className="vf-sacrament-add-words">
+          {received ? <CheckGlyph /> : <PlusGlyph />}
+          {drawn}
+        </span>
       </button>
       <span id={hintId} hidden>
         {hint}

@@ -4530,9 +4530,25 @@
     height: 100%;
   }
 
-  /* The drawn plus, or check mark, before the words of a sacrament's add control. */
-  .vf-btn-glyph {
-    flex: none;
+  /* A sacrament's add control (SacramentAdd) stays inside the row and the screen at any
+     text size: its words wrap between words, and a word longer than the whole width
+     ("Krankensalbung" at 200% on a 320px phone) breaks rather than run off the edge. */
+  .vf-sacrament-add {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .vf-sacrament-add-words {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  /* Its drawn plus, or check mark, in the words' own line and centred on their
+     capitals, so it stays before the first word however the words wrap. */
+  .vf-sacrament-add-words > .vf-btn-glyph {
+    display: inline-block;
+    margin-inline-end: 0.5rem;
+    vertical-align: -0.15em;
   }
 
   /* The choice of the order received (HolyOrdersDialog): the three one above the other,
@@ -4556,7 +4572,12 @@
   .vf-orders-remove {
     width: 100%;
     margin-top: 0.75rem;
-    color: var(--action-red);
+  }
+
+  /* In the site's red for words, which keeps its contrast on the charcoal too. */
+  .vf-orders-remove,
+  html[data-theme="dark"] .vf-orders-remove {
+    color: var(--error-ink);
   }
 
   .vf-profile-actions {
