@@ -4,6 +4,7 @@ import { locale } from "@/account";
 import { supportArrived } from "@/account/shelf";
 import { getApiClient } from "@/api";
 import { newId } from "@/api/ids";
+import { messageWith, supportLinesFor } from "@/parish/web/memory";
 import { useAccount } from "@/store/account";
 import { useSupport } from "@/store/support";
 import {
@@ -29,15 +30,24 @@ export function keepSupportWords(me: string | null, change: Partial<SupportWords
 /**
  * Sends the request in the app's own way, with its time limit; an answer that never came is an
  * outcome like the others. What was written goes from this phone only once the website has it.
+ * `parishTimes` (1.5): the times My Parish's website could not be shown go under the message
+ * (src/parish/web/memory.ts), the same ones each time the same request is sent; what is kept of
+ * the request on the phone is the member's own words only.
  */
-export async function sendSupport(me: string | null, words: SupportWords): Promise<SupportOutcome> {
+export async function sendSupport(
+  me: string | null,
+  words: SupportWords,
+  { parishTimes = false }: { parishTimes?: boolean } = {},
+): Promise<SupportOutcome> {
   const sent = Object.fromEntries(
     SUPPORT_FIELDS.map((field) => [field, storableSupportText(words[field])]),
   ) as SupportWords;
   const clientId = stillHere(me) ? useSupport.getState().send(me, sent) : newId();
+  const message = parishTimes ? messageWith(sent.message, supportLinesFor(clientId)) : sent.message;
   try {
     const { status, json } = await getApiClient().submit("/support", {
       ...sent,
+      message,
       locale: locale(),
       channel: Platform.OS === "android" ? "android" : "ios",
       clientId,

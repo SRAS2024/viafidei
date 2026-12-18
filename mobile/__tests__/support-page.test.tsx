@@ -14,11 +14,13 @@ import { aFormIsOpen } from "@/account/lastWords";
 import type { FetchLike } from "@/api/client";
 import { ApiError } from "@/api/errors";
 import { signedInForTests } from "@/onboarding/gate";
+import { forgetParishWeb, noteFailure } from "@/parish/web/memory";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
 import { forgetSupport, useSupport } from "@/store/support";
 
 import { landedOn, listen, openAt, press, pressOf, quiet, said, settle, type } from "./support/app";
+import { stands } from "./support/reader";
 
 const mockToken = jest.fn<Promise<string | null>, []>();
 const mockFetch = jest.fn<ReturnType<FetchLike>, Parameters<FetchLike>>();
@@ -520,4 +522,81 @@ it("the login ends while it is on its way: the page stays a member's until the l
   // The landing is drawn, and then it is named.
   for (let i = 0; i < 5; i++) await settle();
   expect(landedOn()).toBe("landing-heading");
+});
+
+describe("1.5: the times My Parish's website could not be shown", () => {
+  const PARISH = {
+    id: "cmparishbt",
+    slug: "blessed-trinity",
+    title: "Blessed Trinity Catholic Church",
+    designationLabel: "Parish",
+    place: "Jacksonville, Florida",
+    country: "United States",
+    url: "https://etviafidei.com/parishes/blessed-trinity",
+  };
+  const WORDS =
+    "Also send the times your parish's website could not be shown in the app, with the website's address, so our support team can see why.";
+  const LINE = /^\[parish-web\] \d{4}-\d\d-\d\dT\d\d:\d\dZ btccjax\.org unreachable: HTTP 503$/;
+  const box = () => screen.getByTestId("support-parish-times");
+  const noted = (why = "HTTP 503") =>
+    noteFailure(PARISH.id, { host: "btccjax.org", kind: "unreachable", why }, Date.now() - 60_000);
+  /** The member's words, and under them the lines the app added. */
+  const parts = (n: number) => String(sent[n]!.body.message).split("\n\n");
+
+  beforeEach(async () => {
+    await act(async () => {
+      forgetParishWeb();
+      useSettings.setState({ myParish: PARISH });
+    });
+  });
+  afterEach(async () => {
+    await act(async () => useSettings.setState({ myParish: null }));
+  });
+
+  it("none noted: no box, and the message goes as written", async () => {
+    await writeARequest();
+    expect(screen.queryByTestId("support-parish-times")).toBeNull();
+    await send();
+    expect(sent[0]!.body.message).toBe("They ring at night.");
+  });
+
+  it("noted: a box, ticked as it comes, that says what it sends; the times go under the message, and only there", async () => {
+    noted();
+    await writeARequest();
+    expect(box().props.accessibilityLabel).toBe(WORDS);
+    expect(box().props.accessibilityRole).toBe("none");
+    expect(stands(box())).toMatchObject({ checked: true });
+    // Under the message, before what is said of privacy and Send request.
+    const ids = screen
+      .getAllByTestId(/^support-(message|parish-times|privacy|submit)$/)
+      .map((e) => e.props.testID as string);
+    expect(ids).toEqual([
+      "support-message",
+      "support-parish-times",
+      "support-privacy",
+      "support-submit",
+    ]);
+    answer = noLine;
+    await send();
+    const [words, lines] = parts(0);
+    expect(words).toBe("They ring at night.");
+    expect(lines).toMatch(LINE);
+    // What the phone keeps of the request is the member's own words.
+    expect(useSupport.getState().sent?.words.message).toBe("They ring at night.");
+    // Sent again after a lost answer: the same request, with the same lines.
+    noted("probe: no answer");
+    answer = async () => FILED;
+    await send();
+    expect(sent[1]!.body.message).toBe(sent[0]!.body.message);
+    expect(sent[1]!.body.clientId).toBe(sent[0]!.body.clientId);
+  });
+
+  it("unticked: nothing of it goes", async () => {
+    noted();
+    await writeARequest();
+    await press("support-parish-times");
+    expect(stands(box())).toMatchObject({ checked: false });
+    await send();
+    expect(sent[0]!.body.message).toBe("They ring at night.");
+  });
 });
