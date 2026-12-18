@@ -131,7 +131,7 @@ describe("the favorites page includes saved parishes", () => {
 
     // Only the kinds this member saved get a chip; a few chips are shown open, many
     // collapse into one Filter menu.
-    const trigger = screen.queryByRole("button", { name: /^Filter favorites by type/ });
+    const trigger = screen.queryByRole("button", { name: /^Filter saved content by type/ });
     if (trigger) fireEvent.click(trigger);
     const parishOption = screen.getByRole("button", { name: /^Parishes/ });
     expect(parishOption).toHaveTextContent("1");
@@ -218,7 +218,7 @@ describe("removing a favorited parish", () => {
       ).not.toBeInTheDocument(),
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /^Filter favorites by type/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Filter saved content by type/ }));
     expect(screen.getByRole("button", { name: /^Parishes/ })).toHaveTextContent("0");
     expect(screen.getByRole("button", { name: /^All/ })).toHaveTextContent("1");
   });

@@ -55,7 +55,10 @@ vi.mock("@/lib/i18n/request-locale", () => ({
 vi.mock("@/app/_fonts", () => ({ fontVariables: "" }));
 // Two server components of their own, with their own tests.
 vi.mock("@/components/layout", () => ({ Header: () => null, Footer: () => null }));
-vi.mock("@/components/profile", () => ({ SaveContentButton: () => null }));
+vi.mock("@/components/profile", () => ({
+  SaveContentButton: () => null,
+  SacramentAddButton: () => null,
+}));
 vi.mock("@/lib/auth/user", () => ({ requireUser: async () => null }));
 vi.mock("@/lib/data/published", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/data/published")>();

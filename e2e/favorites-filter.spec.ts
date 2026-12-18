@@ -6,7 +6,7 @@ import { SIGNUP_FORM_MIN_FILL_MS } from "../src/lib/auth/signup-guard-fields";
 // server's Secure session cookie only over https).
 test.use({ ignoreHTTPSErrors: true });
 
-// The favorites' filter lives in the address (?type=), so Back from a favorite comes back
+// The saved content's filter is in the address (?type=), so Back from a saved page comes back
 // to it (owner's item 24). Next 15.5 restores the page Back leads to from its own cache,
 // rendered for the address the page was first opened at, before a chip rewrote it: the
 // page showed "All" under ?type=SAINT until the filter was read from the address itself.
@@ -66,7 +66,7 @@ const card = (page: Page, path: string) => page.locator(`main a.vf-entry-link[hr
 
 async function favorite(page: Page, path: string) {
   await page.goto(path);
-  const button = page.getByRole("button", { name: /^Favorite/ }).first();
+  const button = page.getByRole("button", { name: /^Saved?$/ }).first();
   await Promise.all([
     page.waitForResponse(
       (response) =>
@@ -91,7 +91,7 @@ test("Back from a favorite comes back to the filter chosen on the page", async (
 
   // Opened with a filter in the address.
   await page.goto("/profile/favorites?type=PRAYER");
-  const chips = page.getByRole("group", { name: "Filter favorites by type" });
+  const chips = page.getByRole("group", { name: "Filter saved content by type" });
   await expect(chips.getByRole("button", { name: /^Prayers/ })).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -136,7 +136,7 @@ test("Back from a favorite comes back to the filter chosen on the page", async (
   // last read, when it was still one: both say what was pressed since.
   await card(page, saint).click();
   await page.waitForURL((url) => url.pathname === saint);
-  const button = page.getByRole("button", { name: /^Favorite/ }).first();
+  const button = page.getByRole("button", { name: /^Saved?$/ }).first();
   await button.click();
   await page.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
   await expect(button).toHaveAttribute("aria-pressed", "false");

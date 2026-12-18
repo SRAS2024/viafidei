@@ -4500,6 +4500,86 @@
     overflow-wrap: anywhere;
   }
 
+  /* The sacraments a member has received, right under their name (SacramentLine): one
+     centred line of the owner's drawings, 24px at the usual text size and growing with
+     it, wrapping only when the text is very large. */
+  .vf-sacrament-line {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+  }
+
+  /* Each drawing in a round black medallion with a thin liturgical-gold ring, the same on
+     the paper and on the charcoal. */
+  .vf-medallion {
+    display: block;
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    overflow: hidden;
+    border: 1px solid var(--eucharist-gold);
+    border-radius: 50%;
+    background: #000000;
+  }
+
+  .vf-medallion img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* A sacrament's add control (SacramentAdd) stays inside the row and the screen at any
+     text size: its words wrap between words, and a word longer than the whole width
+     ("Krankensalbung" at 200% on a 320px phone) breaks rather than run off the edge. */
+  .vf-sacrament-add {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .vf-sacrament-add-words {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  /* Its drawn plus, or check mark, in the words' own line and centred on their
+     capitals, so it stays before the first word however the words wrap. */
+  .vf-sacrament-add-words > .vf-btn-glyph {
+    display: inline-block;
+    margin-inline-end: 0.5rem;
+    vertical-align: -0.15em;
+  }
+
+  /* The choice of the order received (HolyOrdersDialog): the three one above the other,
+     whatever the language's words or the text size. */
+  .vf-orders {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .vf-orders > legend {
+    margin-bottom: 0.75rem;
+    padding: 0;
+  }
+
+  .vf-give-choices.vf-orders-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vf-orders-remove {
+    width: 100%;
+    margin-top: 0.75rem;
+  }
+
+  /* In the site's red for words, which keeps its contrast on the charcoal too. */
+  .vf-orders-remove,
+  html[data-theme="dark"] .vf-orders-remove {
+    color: var(--error-ink);
+  }
+
   .vf-profile-actions {
     display: flex;
     flex-wrap: wrap;

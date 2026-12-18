@@ -30,12 +30,12 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
       "This entry is no longer in your journal. What you wrote is still here, and you can save it as a new entry.",
     "profile.journal.saveAsNew": "Save mine as a new entry",
     "profile.journal.savedAsNew": "Saved as a new entry.",
-    "profile.favorites.intro": "Everything you have favorited, which you can filter by type.",
-    "profile.favorites.count.one": "{count} favorite",
-    "profile.favorites.count.other": "{count} favorites",
+    "profile.favorites.intro": "Everything you have saved, which you can filter by type.",
+    "profile.favorites.count.one": "{count} saved item",
+    "profile.favorites.count.other": "{count} saved items",
     "profile.favorites.empty":
-      "You have not favorited anything yet. Press “Favorite” on any prayer, saint, devotion, apparition, novena or parish to keep it here.",
-    "profile.favorites.emptyFilter": "No favorites of this type.",
+      "You have not saved anything yet. Press “Save” on any prayer, saint, devotion, apparition, novena or parish to keep it here.",
+    "profile.favorites.emptyFilter": "Nothing saved of this type.",
   },
   es: {
     "profile.journal.placeholder":
@@ -55,13 +55,12 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
       "Esta entrada ya no está en tu diario. Lo que escribiste sigue aquí y puedes guardarlo como una entrada nueva.",
     "profile.journal.saveAsNew": "Guardar mi versión como una entrada nueva",
     "profile.journal.savedAsNew": "Se ha guardado como una entrada nueva.",
-    "profile.favorites.intro":
-      "Todo lo que has añadido a tus favoritos, que puedes filtrar por tipo.",
-    "profile.favorites.count.one": "{count} favorito",
-    "profile.favorites.count.other": "{count} favoritos",
+    "profile.favorites.intro": "Todo lo que has guardado, que puedes filtrar por tipo.",
+    "profile.favorites.count.one": "{count} elemento guardado",
+    "profile.favorites.count.other": "{count} elementos guardados",
     "profile.favorites.empty":
-      "Todavía no tienes favoritos. Pulsa «Favorito» en cualquier oración, santo, devoción, aparición, novena o parroquia para guardarlos aquí.",
-    "profile.favorites.emptyFilter": "No tienes favoritos de este tipo.",
+      "Todavía no has guardado nada. Pulsa «Guardar» en cualquier oración, santo, devoción, aparición, novena o parroquia para tenerlos aquí.",
+    "profile.favorites.emptyFilter": "No has guardado nada de este tipo.",
   },
   fr: {
     "profile.journal.placeholder":
@@ -82,12 +81,12 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
     "profile.journal.saveAsNew": "Enregistrer ma version comme nouvelle entrée",
     "profile.journal.savedAsNew": "Enregistrée comme nouvelle entrée.",
     "profile.favorites.intro":
-      "Tout ce que vous avez ajouté à vos favoris, que vous pouvez filtrer par type.",
-    "profile.favorites.count.one": "{count} favori",
-    "profile.favorites.count.other": "{count} favoris",
+      "Tout ce que vous avez enregistré, que vous pouvez filtrer par type.",
+    "profile.favorites.count.one": "{count} élément enregistré",
+    "profile.favorites.count.other": "{count} éléments enregistrés",
     "profile.favorites.empty":
-      "Vous n’avez pas encore de favoris. Appuyez sur « Favori » pour une prière, un saint, une dévotion, une apparition, une neuvaine ou une paroisse afin de les retrouver ici.",
-    "profile.favorites.emptyFilter": "Vous n’avez pas de favoris de ce type.",
+      "Vous n’avez encore rien enregistré. Appuyez sur « Enregistrer » pour une prière, un saint, une dévotion, une apparition, une neuvaine ou une paroisse afin de les retrouver ici.",
+    "profile.favorites.emptyFilter": "Vous n’avez rien enregistré de ce type.",
   },
   it: {
     "profile.journal.placeholder":
@@ -107,13 +106,12 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
       "Questa voce non è più nel tuo diario. Ciò che hai scritto è ancora qui, e puoi salvarlo come nuova voce.",
     "profile.journal.saveAsNew": "Salva la mia versione come nuova voce",
     "profile.journal.savedAsNew": "Salvata come nuova voce.",
-    "profile.favorites.intro":
-      "Tutto ciò che hai aggiunto ai preferiti, che puoi filtrare per tipo.",
-    "profile.favorites.count.one": "{count} preferito",
-    "profile.favorites.count.other": "{count} preferiti",
+    "profile.favorites.intro": "Tutto ciò che hai salvato, che puoi filtrare per tipo.",
+    "profile.favorites.count.one": "{count} elemento salvato",
+    "profile.favorites.count.other": "{count} elementi salvati",
     "profile.favorites.empty":
-      "Non hai ancora preferiti. Premi «Preferito» su una preghiera, un santo, una devozione, un’apparizione, una novena o una parrocchia per ritrovarli qui.",
-    "profile.favorites.emptyFilter": "Non hai preferiti di questo tipo.",
+      "Non hai ancora salvato nulla. Premi «Salva» su una preghiera, un santo, una devozione, un’apparizione, una novena o una parrocchia per ritrovarli qui.",
+    "profile.favorites.emptyFilter": "Non hai salvato nulla di questo tipo.",
   },
   de: {
     "profile.journal.placeholder":
@@ -134,13 +132,12 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
       "Dieser Eintrag ist nicht mehr in Ihrem Tagebuch. Ihr Text ist noch hier, und Sie können ihn als neuen Eintrag speichern.",
     "profile.journal.saveAsNew": "Meine Fassung als neuen Eintrag speichern",
     "profile.journal.savedAsNew": "Als neuer Eintrag gespeichert.",
-    "profile.favorites.intro":
-      "Alles, was Sie zu Ihren Favoriten hinzugefügt haben; Sie können es nach Art filtern.",
-    "profile.favorites.count.one": "{count} Favorit",
-    "profile.favorites.count.other": "{count} Favoriten",
+    "profile.favorites.intro": "Alles, was Sie gespeichert haben; Sie können es nach Art filtern.",
+    "profile.favorites.count.one": "{count} gespeicherter Eintrag",
+    "profile.favorites.count.other": "{count} gespeicherte Einträge",
     "profile.favorites.empty":
-      "Sie haben noch keine Favoriten. Drücken Sie bei einem Gebet, einem Heiligen, einer Andacht, einer Erscheinung, einer Novene oder einer Pfarrei auf „Favorit“, um sie hier wiederzufinden.",
-    "profile.favorites.emptyFilter": "Sie haben keine Favoriten dieser Art.",
+      "Sie haben noch nichts gespeichert. Drücken Sie bei einem Gebet, einem Heiligen, einer Andacht, einer Erscheinung, einer Novene oder einer Pfarrei auf „Speichern“, um sie hier wiederzufinden.",
+    "profile.favorites.emptyFilter": "Sie haben nichts dieser Art gespeichert.",
   },
   pt: {
     "profile.journal.placeholder":
@@ -160,13 +157,12 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
       "Esta anotação não está mais no seu diário. O que você escreveu continua aqui, e você pode salvá-lo como uma nova anotação.",
     "profile.journal.saveAsNew": "Salvar a minha versão como uma nova anotação",
     "profile.journal.savedAsNew": "Salva como uma nova anotação.",
-    "profile.favorites.intro":
-      "Tudo o que você adicionou aos favoritos, que pode ser filtrado por tipo.",
-    "profile.favorites.count.one": "{count} favorito",
-    "profile.favorites.count.other": "{count} favoritos",
+    "profile.favorites.intro": "Tudo o que você salvou, que pode ser filtrado por tipo.",
+    "profile.favorites.count.one": "{count} item salvo",
+    "profile.favorites.count.other": "{count} itens salvos",
     "profile.favorites.empty":
-      "Você ainda não tem favoritos. Pressione “Favorito” em qualquer oração, santo, devoção, aparição, novena ou paróquia para guardá-los aqui.",
-    "profile.favorites.emptyFilter": "Você não tem favoritos deste tipo.",
+      "Você ainda não salvou nada. Pressione “Salvar” em qualquer oração, santo, devoção, aparição, novena ou paróquia para guardá-los aqui.",
+    "profile.favorites.emptyFilter": "Você não salvou nada deste tipo.",
   },
   pl: {
     "profile.journal.placeholder":
@@ -187,14 +183,14 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
     "profile.journal.saveAsNew": "Zapisz moją wersję jako nowy wpis",
     "profile.journal.savedAsNew": "Zapisano jako nowy wpis.",
     "profile.favorites.intro":
-      "Wszystko, co jest w Twoich ulubionych; możesz to filtrować według rodzaju.",
-    "profile.favorites.count.one": "{count} ulubiona pozycja",
-    "profile.favorites.count.few": "{count} ulubione pozycje",
-    "profile.favorites.count.many": "{count} ulubionych pozycji",
-    "profile.favorites.count.other": "{count} ulubionej pozycji",
+      "Wszystko, co jest zapisane na Twoim koncie; możesz to filtrować według rodzaju.",
+    "profile.favorites.count.one": "{count} zapisana pozycja",
+    "profile.favorites.count.few": "{count} zapisane pozycje",
+    "profile.favorites.count.many": "{count} zapisanych pozycji",
+    "profile.favorites.count.other": "{count} zapisanej pozycji",
     "profile.favorites.empty":
-      "Nie masz jeszcze nic w ulubionych. Naciśnij „Do ulubionych” przy dowolnej modlitwie, świętym, nabożeństwie, objawieniu, nowennie lub parafii, aby znaleźć je tutaj.",
-    "profile.favorites.emptyFilter": "W ulubionych nie ma pozycji tego rodzaju.",
+      "Nic jeszcze nie zapisano. Naciśnij „Zapisz” przy dowolnej modlitwie, świętym, nabożeństwie, objawieniu, nowennie lub parafii, aby znaleźć je tutaj.",
+    "profile.favorites.emptyFilter": "Nie zapisano niczego tego rodzaju.",
   },
   la: {
     "profile.journal.placeholder":
@@ -214,12 +210,12 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
       "Hoc scriptum non iam in commentariis tuis est. Quod scripsisti adhuc hic manet, et ut novum scriptum servare potes.",
     "profile.journal.saveAsNew": "Serva textum meum ut novum scriptum",
     "profile.journal.savedAsNew": "Servatum est ut novum scriptum.",
-    "profile.favorites.intro": "Omnia quae inter dilecta posuisti, quae per genus eligere potes.",
-    "profile.favorites.count.one": "{count} dilectum",
-    "profile.favorites.count.other": "{count} dilecta",
+    "profile.favorites.intro": "Omnia quae servavisti, quae per genus eligere potes.",
+    "profile.favorites.count.one": "{count} res servata",
+    "profile.favorites.count.other": "{count} res servatae",
     "profile.favorites.empty":
-      "Nondum quidquam inter dilecta posuisti. Preme «Ad dilecta» in pagina orationis, sancti, devotionis, apparitionis, novendialis vel paroeciae, ut eam hic invenias.",
-    "profile.favorites.emptyFilter": "Nulla dilecta huius generis habes.",
+      "Nondum quidquam servavisti. Preme «Serva» in pagina orationis, sancti, devotionis, apparitionis, novendialis vel paroeciae, ut eam hic invenias.",
+    "profile.favorites.emptyFilter": "Nihil huius generis servavisti.",
   },
   tl: {
     "profile.journal.placeholder":
@@ -239,13 +235,12 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
       "Wala na sa iyong talaarawan ang talang ito. Narito pa rin ang isinulat mo, at maaari mo itong i-save bilang bagong tala.",
     "profile.journal.saveAsNew": "I-save ang bersiyon ko bilang bagong tala",
     "profile.journal.savedAsNew": "Na-save bilang bagong tala.",
-    "profile.favorites.intro":
-      "Lahat ng idinagdag mo sa iyong mga paborito, na masasala mo ayon sa uri.",
-    "profile.favorites.count.one": "{count} paborito",
-    "profile.favorites.count.other": "{count} na paborito",
+    "profile.favorites.intro": "Lahat ng na-save mo, na masasala mo ayon sa uri.",
+    "profile.favorites.count.one": "{count} item na naka-save",
+    "profile.favorites.count.other": "{count} na item na naka-save",
     "profile.favorites.empty":
-      "Wala ka pang paborito. Pindutin ang “Paborito” sa anumang panalangin, santo, debosyon, aparisyon, nobena, o parokya para mapunta ito rito.",
-    "profile.favorites.emptyFilter": "Wala kang paborito na ganitong uri.",
+      "Wala ka pang na-save. Pindutin ang “I-save” sa anumang panalangin, santo, debosyon, aparisyon, nobena, o parokya para mapunta ito rito.",
+    "profile.favorites.emptyFilter": "Wala kang na-save na ganitong uri.",
   },
   vi: {
     "profile.journal.placeholder":
@@ -265,11 +260,11 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
       "Bài viết này không còn trong nhật ký của bạn. Những gì bạn viết vẫn còn ở đây, và bạn có thể lưu thành bài viết mới.",
     "profile.journal.saveAsNew": "Lưu phiên bản của tôi thành bài viết mới",
     "profile.journal.savedAsNew": "Đã lưu thành bài viết mới.",
-    "profile.favorites.intro": "Tất cả những gì bạn đã yêu thích, có thể lọc theo loại.",
-    "profile.favorites.count.other": "{count} mục yêu thích",
+    "profile.favorites.intro": "Tất cả những gì bạn đã lưu, có thể lọc theo loại.",
+    "profile.favorites.count.other": "{count} mục đã lưu",
     "profile.favorites.empty":
-      "Bạn chưa có mục yêu thích nào. Hãy nhấn “Yêu thích” ở bất kỳ kinh nguyện, vị thánh, lòng sùng kính, cuộc hiện ra, tuần cửu nhật hoặc giáo xứ nào để lưu vào đây.",
-    "profile.favorites.emptyFilter": "Bạn chưa có mục yêu thích nào thuộc loại này.",
+      "Bạn chưa lưu mục nào. Hãy nhấn “Lưu” ở bất kỳ kinh nguyện, vị thánh, lòng sùng kính, cuộc hiện ra, tuần cửu nhật hoặc giáo xứ nào để lưu vào đây.",
+    "profile.favorites.emptyFilter": "Bạn chưa lưu mục nào thuộc loại này.",
   },
   ko: {
     "profile.journal.placeholder":
@@ -289,11 +284,11 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
       "이 글은 더 이상 일기에 없습니다. 작성한 내용은 그대로 있으며, 새 글로 저장할 수 있습니다.",
     "profile.journal.saveAsNew": "내 버전을 새 글로 저장",
     "profile.journal.savedAsNew": "새 글로 저장했습니다.",
-    "profile.favorites.intro": "즐겨찾기에 추가한 모든 항목입니다. 종류별로 거를 수 있습니다.",
-    "profile.favorites.count.other": "즐겨찾기 {count}개",
+    "profile.favorites.intro": "저장한 모든 항목입니다. 종류별로 거를 수 있습니다.",
+    "profile.favorites.count.other": "저장한 항목 {count}개",
     "profile.favorites.empty":
-      "아직 즐겨찾기가 없습니다. 기도문, 성인, 신심, 발현, 9일 기도, 본당에서 ‘즐겨찾기’를 누르면 여기에 모입니다.",
-    "profile.favorites.emptyFilter": "이 종류의 즐겨찾기가 없습니다.",
+      "아직 저장한 항목이 없습니다. 기도문, 성인, 신심, 발현, 9일 기도, 본당에서 ‘저장’을 누르면 여기에 모입니다.",
+    "profile.favorites.emptyFilter": "이 종류로 저장한 항목이 없습니다.",
   },
   zh: {
     "profile.journal.placeholder":
@@ -313,10 +308,10 @@ export const JOURNAL_STRINGS: Record<Locale, Dict> = {
       "这条记录已不在您的日记中。您写的内容仍在此处，您可以将其保存为新记录。",
     "profile.journal.saveAsNew": "将我的版本保存为新记录",
     "profile.journal.savedAsNew": "已保存为新记录。",
-    "profile.favorites.intro": "您收藏的所有内容，可按类型筛选。",
-    "profile.favorites.count.other": "{count} 项收藏",
+    "profile.favorites.intro": "您保存的所有内容，可按类型筛选。",
+    "profile.favorites.count.other": "{count} 项已保存的内容",
     "profile.favorites.empty":
-      "您还没有收藏任何内容。在任意祈祷文、圣人、敬礼、显现、九日敬礼或堂区页面按“收藏”，即可在此找到。",
-    "profile.favorites.emptyFilter": "您没有此类收藏。",
+      "您还没有保存任何内容。在任意祈祷文、圣人、敬礼、显现、九日敬礼或堂区页面按“保存”，即可在此找到。",
+    "profile.favorites.emptyFilter": "您没有保存此类内容。",
   },
 };

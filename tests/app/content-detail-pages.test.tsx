@@ -30,7 +30,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/components/profile", () => ({
-  SaveContentButton: () => null,
+  SaveContentButton: ({ slug }: { slug: string }) => <span data-save={slug} />,
+  SacramentAddButton: ({ sacrament }: { sacrament: string }) => <span data-sacrament={sacrament} />,
 }));
 
 vi.mock("@/lib/i18n/server", () => ({
@@ -426,6 +427,30 @@ describe("the other content types keep their content and drop the filler", () =>
     expect(container.querySelector(".vf-eyebrow")).toHaveTextContent("Sacrament of Healing");
     expect(screen.getAllByText("Sacrament of Healing")).toHaveLength(1);
     expectAbsent("CCC 1499", "Catechism references", "anointing_of_the_sick");
+  });
+
+  it("sacrament: the seven have the add control in place of Save, and any other keeps Save", async () => {
+    for (const [slug, sacrament] of [
+      ["baptism", "baptism"],
+      ["eucharist", "eucharist"],
+      ["reconciliation", "reconciliation"],
+      ["anointing-of-the-sick", "anointing"],
+      ["holy-orders", "holyOrders"],
+    ]) {
+      put("SACRAMENT", slug!, slug!, { theologicalOverview: "What the Church teaches." });
+      const { container } = render(await SacramentDetailPage(params(slug!)));
+      const actions = container.querySelector(".vf-detail-actions")!;
+      expect(actions.querySelector("[data-sacrament]")).toHaveAttribute(
+        "data-sacrament",
+        sacrament,
+      );
+      expect(actions.querySelector("[data-save]")).toBeNull();
+      cleanup();
+    }
+    put("SACRAMENT", "viaticum", "Viaticum", { theologicalOverview: "Food for the journey." });
+    const { container } = render(await SacramentDetailPage(params("viaticum")));
+    expect(container.querySelector("[data-save]")).toHaveAttribute("data-save", "viaticum");
+    expect(container.querySelector("[data-sacrament]")).toBeNull();
   });
 
   it("sacrament: matter and form are two labelled rows, matter first as the heading says", async () => {

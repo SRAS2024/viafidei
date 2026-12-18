@@ -87,6 +87,11 @@ export function colon(locale: string | undefined): string {
   return locale === "zh" ? FULL_WIDTH[":"]! : ": ";
 }
 
+/** The comma between the names of a list a page joins ("Baptism, Confirmation"; 洗礼，坚振). */
+export function comma(locale: string | undefined): string {
+  return locale === "zh" ? FULL_WIDTH[","]! : ", ";
+}
+
 /**
  * French's space before : ; ! ? and inside « » as one a line never breaks at, and nothing else
  * changed: for a text that is shown as it was agreed to, the Agreement. No other language of

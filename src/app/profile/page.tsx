@@ -13,10 +13,12 @@ import {
 import { loggedOutLabels } from "@/components/profile/logged-out-labels";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { ProfileBadgeStrip } from "@/components/profile/ProfileBadgeStrip";
+import { SacramentLine } from "@/components/profile/SacramentLine";
 import { UnverifiedEmailNotice } from "@/components/profile/UnverifiedEmailNotice";
 import { TermsUpdateNotice } from "@/components/legal/TermsUpdateNotice";
 import { prisma } from "@/lib/db/client";
 import { logPageError } from "@/lib/observability/page-errors";
+import { receivedNameKey, receivedSacraments } from "@/lib/sacraments/received";
 import { logoutAction } from "@/app/_actions/auth";
 
 // Reads the auth session (cookies), so it can never be statically prerendered.
@@ -79,12 +81,13 @@ export default async function ProfilePage() {
     logPageError({ route: "/profile", entityType: "Profile", error: err });
   }
   const avatarSrc = profile?.avatarMedia?.url ?? null;
+  // The sacraments received, under the name: Holy Orders by its highest order.
+  const received = receivedSacraments(badges);
 
   // Sections group user-specific content into clear categories so the page
-  // surfaces what is meaningful — goals, journals, favorites, saved prayers,
-  // saved liturgical content, and saved Catholic learning guides.
-  // Saved content (prayers, saints, Our Lady, devotions) is now a single
-  // Favorites section with per-type tab filters on /profile/favorites — the
+  // surfaces what is meaningful — goals and milestones, saved content, journals.
+  // Saved content (prayers, saints, Our Lady, devotions, parishes…) is one
+  // Saved section with per-type tab filters on /profile/favorites — the
   // old per-type /profile/{prayers,saints,apparitions,devotions} pages never
   // existed, so those dashboard links 404'd.
   const sections: ProfileSection[] = [
@@ -181,6 +184,12 @@ export default async function ProfilePage() {
         <h1 id={NAME_ID} tabIndex={-1} data-focus-landing="" className="vf-page-hero-title">
           {`${user.firstName} ${user.lastName}`}
         </h1>
+        <SacramentLine
+          received={received}
+          names={received.map((r) => t(receivedNameKey(r)))}
+          label={t("profile.milestones.sacraments")}
+          locale={locale}
+        />
         <p className="vf-profile-email">{user.email}</p>
         <ProfileBadgeStrip
           badges={badges.map((b) => ({

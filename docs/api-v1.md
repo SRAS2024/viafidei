@@ -2243,10 +2243,18 @@ Profile > Milestones. All routes are 🔒; none is ever cached.
 - `description`: the member's own words, or `null`.
 - `goalId`: the finished goal that earned it, or `null` (also once that goal is deleted).
 
-| `tier`      | `slug` of each preset, in the website's order                                                           |
-| ----------- | ------------------------------------------------------------------------------------------------------- |
-| `sacrament` | `baptism`, `confirmation`, `first-communion`, `reconciliation`, `anointing`, `holy-orders`, `matrimony` |
-| `spiritual` | `pilgrimage`, `consecration-mary`, `retreat`, `rosary-daily`, `scripture-reading`, `divine-mercy`       |
+| `tier`      | `slug` of each preset, in the website's order                                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sacrament` | `baptism`, `confirmation`, `first-communion`, `reconciliation`, `anointing`, `holy-orders`, `holy-orders-deacon`, `holy-orders-priest`, `holy-orders-bishop`, `matrimony` |
+| `spiritual` | `pilgrimage`, `consecration-mary`, `retreat`, `rosary-daily`, `scripture-reading`, `divine-mercy`                                                                         |
+
+- `reconciliation` is shown as First Confession (its stored title stays "First Reconciliation").
+- Holy Orders is recorded by the order received: `holy-orders-deacon`, `holy-orders-priest` or
+  `holy-orders-bishop`, titled "Holy Orders (Deacon)", "(Priest)" and "(Bishop)". `holy-orders`,
+  with no order, is still accepted and listed (the 1.4 apps send it), but the website no longer
+  offers it. A member may hold more than one of the four for a while, as when an order is changed
+  offline; wherever one Holy Orders is shown, show the highest: bishop, then priest, then deacon,
+  then `holy-orders`.
 
 **List.** `GET /me/milestones?page=&pageSize=` (50 to a page, at most 100) answers
 `{ items: [Milestone], page }`: the sacraments, then the spiritual ones, then the personal ones,

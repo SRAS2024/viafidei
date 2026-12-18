@@ -805,7 +805,31 @@ describe("milestones", () => {
         ]);
       }
     }
-    expect(store.milestones).toHaveLength(13);
+    expect(store.milestones).toHaveLength(16);
+  });
+
+  it("records each order of Holy Orders apart, and still the Holy Orders of before", async () => {
+    const titlesOf = async (...slugs: string[]) => {
+      const out: string[] = [];
+      for (const slug of slugs) {
+        const res = await post({ tier: "sacrament", slug });
+        expect([slug, res.status]).toEqual([slug, 201]);
+        out.push(res.body.milestone.title);
+      }
+      return out;
+    };
+    expect(
+      await titlesOf("holy-orders-deacon", "holy-orders-priest", "holy-orders-bishop"),
+    ).toEqual(["Holy Orders (Deacon)", "Holy Orders (Priest)", "Holy Orders (Bishop)"]);
+    // The 1.4 apps send the one with no order; it is kept as it always was.
+    expect(await titlesOf("holy-orders")).toEqual(["Holy Orders"]);
+    const listed = await ask("GET", "milestones");
+    expect(listed.body.items.map((m: { slug: string }) => m.slug).sort()).toEqual([
+      "holy-orders",
+      "holy-orders-bishop",
+      "holy-orders-deacon",
+      "holy-orders-priest",
+    ]);
   });
 
   it("records one once however often it is sent, and each member's apart", async () => {
@@ -835,6 +859,8 @@ describe("milestones", () => {
     ["a kind there is not", { tier: "PERSONAL", slug: "personal-a", title: "T" }, "tier"],
     ["no slug", { tier: "sacrament" }, "slug"],
     ["a preset there is not", { tier: "sacrament", slug: "knighthood" }, "slug"],
+    ["an order there is not", { tier: "sacrament", slug: "holy-orders-pope" }, "slug"],
+    ["an order as a spiritual one", { tier: "spiritual", slug: "holy-orders-priest" }, "slug"],
     ["a preset of the other kind", { tier: "sacrament", slug: "retreat" }, "slug"],
     // Those belong to finished goals.
     ["a goal's slug", { tier: "personal", slug: "goal-x", title: "T" }, "slug"],
