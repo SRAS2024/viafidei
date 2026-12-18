@@ -113,6 +113,11 @@ filed everything without an error records itself in `.cache/pray-along-plan/last
 (git-ignored; `scripts/voice/plan-fingerprint.ts`). A clip a listener asks for never waits
 for a plan.
 
+"A day" is measured on the wall clock: the Mac's monotonic clock stands still while the
+Mac sleeps, and with it a daily plan ran once in five days (2026-12-13 to 2026-12-18). A
+plan that fails, usually because the Wi-Fi dropped the database mid-run, is tried again an
+hour later; what it filed before failing stays filed.
+
 ## Voices
 
 `src/lib/pray-along/voices.json` names the open model and voice that speak each language
