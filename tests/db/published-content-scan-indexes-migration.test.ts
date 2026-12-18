@@ -1,8 +1,9 @@
 /**
  * Migration 0199: three indexes on PublishedContent and fixed autovacuum thresholds.
- * Production builds the indexes beforehand with CREATE INDEX CONCURRENTLY, so on deploy
- * this file must be a harmless no-op that any start can re-run; and the directory index
- * is only used while its expression matches the plain directory's ORDER BY exactly.
+ * Production has the indexes and settings before the deploy (built by hand, the indexes
+ * CONCURRENTLY), so there this file must be a no-op that takes no lock on either table
+ * and that any start can re-run; and the directory index is only used while its
+ * expression matches the plain directory's ORDER BY exactly.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -57,6 +58,36 @@ describe("migration 0199", () => {
     const lockTimeoutAt = SQL.search(/SET\s+LOCAL\s+lock_timeout\s*=\s*'5s'/);
     expect(lockTimeoutAt).toBeGreaterThanOrEqual(0);
     expect(lockTimeoutAt).toBeLessThan(SQL.search(/CREATE\s+INDEX|ALTER\s+TABLE/));
+  });
+
+  it("builds or sets each thing only when it is missing, so over production it takes no lock", () => {
+    // A CREATE INDEX IF NOT EXISTS that finds its index still takes a SHARE lock on the table
+    // before it looks, and waits for every open write; ALTER TABLE ... SET waits for a VACUUM.
+    const block = SQL.match(/DO \$\$([\s\S]*?)END \$\$;/)?.[1] ?? "";
+    expect(SQL.replace(/DO \$\$[\s\S]*?END \$\$;/, "")).not.toMatch(/CREATE\s+INDEX|ALTER\s+TABLE/);
+    for (const name of [
+      "PublishedContent_type_pub_id_cover_idx",
+      "PublishedContent_parish_directory_idx",
+      "PublishedContent_published_non_parish_idx",
+    ]) {
+      expect(block).toMatch(
+        new RegExp(
+          `IF to_regclass\\('"${name}"'\\) IS NULL THEN\\s+CREATE INDEX IF NOT EXISTS "${name}" ON "PublishedContent" `,
+        ),
+      );
+    }
+    const settings = [
+      ...block.matchAll(
+        /IF NOT \(COALESCE\(\(SELECT reloptions FROM pg_class WHERE oid = '"(\w+)"'::regclass\), '\{\}'\) @> ARRAY\[([^\]]*)\]\) THEN\s+ALTER TABLE "(\w+)" SET \(([^)]*)\);/g,
+      ),
+    ];
+    expect(settings.map((m) => m[3])).toEqual(["PublishedContent", "ParishFieldVerification"]);
+    for (const [, checked, wanted, table, set] of settings) {
+      expect(checked).toBe(table);
+      // The check asks for exactly what the ALTER sets, written as Postgres stores it.
+      const stored = set!.split(",").map((s) => s.trim().replace(/\s*=\s*/, "="));
+      expect(wanted!.split(",").map((s) => s.trim().replace(/^'|'$/g, ""))).toEqual(stored);
+    }
   });
 
   it("vacuums after a fixed number of changes, not a fraction of the table", () => {

@@ -32,21 +32,39 @@
 -- stale and even an index-only scan read the heap. Fixed thresholds vacuum after 500 dead
 -- rows (or 5,000 inserts) instead. ALTER TABLE ... SET can run any number of times.
 --
--- Deploy safety: production gets these indexes before this deploy, built by hand with
--- CREATE INDEX CONCURRENTLY outside a transaction, so each CREATE INDEX IF NOT EXISTS below
--- finds its index there and does nothing. CONCURRENTLY cannot be used here, because
--- prisma migrate deploy runs this file in one transaction. In a new database (CI, local)
--- the indexes are built here, on a table small enough for that to take moments. Even the
--- no-op takes a SHARE lock on PublishedContent (it holds back writes, never reads) until
--- the file commits, and ALTER TABLE ... SET takes SHARE UPDATE EXCLUSIVE, so the wait for
--- them is bounded: if a long write holds the table, this file fails fast, the old
--- container keeps serving, and the next start re-runs it (scripts/migrate-deploy.sh
--- self-heals a migration marked @idempotent-recoverable).
+-- Deploy safety: production has these indexes and settings before this deploy. The
+-- indexes were built by hand with CREATE INDEX CONCURRENTLY outside a transaction, which
+-- cannot be used here because prisma migrate deploy runs this file in one transaction,
+-- and the settings were set by hand at the same time. So every statement below runs only
+-- when what it makes is missing, and in production this file takes no lock on either
+-- table. That matters: a CREATE INDEX IF NOT EXISTS that finds its index still takes a
+-- SHARE lock on the table before it looks, so it waits for every open write to
+-- PublishedContent, holds back the writes that queue behind it, and after lock_timeout
+-- fails the file. A failed file is recorded as failed, the new container does not start,
+-- and the old container's own start (scripts/migrate-deploy.sh) refuses a failed
+-- migration it does not have, so until a later start succeeded the old container could
+-- not restart either. ALTER TABLE ... SET takes SHARE UPDATE EXCLUSIVE, which waits for a
+-- VACUUM or ANALYZE of the table. In a new database (CI, local) the indexes are built
+-- here, on a table small enough for that to take moments, and lock_timeout bounds the
+-- wait: if a long write holds the table there, this file fails fast and the next start
+-- re-runs it (migrate-deploy.sh self-heals a migration marked @idempotent-recoverable).
 SET LOCAL lock_timeout = '5s';
 
-CREATE INDEX IF NOT EXISTS "PublishedContent_type_pub_id_cover_idx" ON "PublishedContent" ("contentType", "isPublished", "id") INCLUDE ("slug", "updatedAt");
-CREATE INDEX IF NOT EXISTS "PublishedContent_parish_directory_idx" ON "PublishedContent" ((CASE WHEN "title" ~ '^[A-Za-z]' THEN 0 ELSE 1 END), "title", "id") WHERE "contentType" = 'PARISH' AND "isPublished";
-CREATE INDEX IF NOT EXISTS "PublishedContent_published_non_parish_idx" ON "PublishedContent" ("contentType") WHERE "isPublished" AND "contentType" <> 'PARISH';
-
-ALTER TABLE "PublishedContent" SET (autovacuum_vacuum_scale_factor = 0, autovacuum_vacuum_threshold = 500, autovacuum_vacuum_insert_scale_factor = 0, autovacuum_vacuum_insert_threshold = 5000, autovacuum_analyze_scale_factor = 0.02);
-ALTER TABLE "ParishFieldVerification" SET (autovacuum_vacuum_scale_factor = 0, autovacuum_vacuum_threshold = 500, autovacuum_analyze_scale_factor = 0.05);
+DO $$
+BEGIN
+  IF to_regclass('"PublishedContent_type_pub_id_cover_idx"') IS NULL THEN
+    CREATE INDEX IF NOT EXISTS "PublishedContent_type_pub_id_cover_idx" ON "PublishedContent" ("contentType", "isPublished", "id") INCLUDE ("slug", "updatedAt");
+  END IF;
+  IF to_regclass('"PublishedContent_parish_directory_idx"') IS NULL THEN
+    CREATE INDEX IF NOT EXISTS "PublishedContent_parish_directory_idx" ON "PublishedContent" ((CASE WHEN "title" ~ '^[A-Za-z]' THEN 0 ELSE 1 END), "title", "id") WHERE "contentType" = 'PARISH' AND "isPublished";
+  END IF;
+  IF to_regclass('"PublishedContent_published_non_parish_idx"') IS NULL THEN
+    CREATE INDEX IF NOT EXISTS "PublishedContent_published_non_parish_idx" ON "PublishedContent" ("contentType") WHERE "isPublished" AND "contentType" <> 'PARISH';
+  END IF;
+  IF NOT (COALESCE((SELECT reloptions FROM pg_class WHERE oid = '"PublishedContent"'::regclass), '{}') @> ARRAY['autovacuum_vacuum_scale_factor=0', 'autovacuum_vacuum_threshold=500', 'autovacuum_vacuum_insert_scale_factor=0', 'autovacuum_vacuum_insert_threshold=5000', 'autovacuum_analyze_scale_factor=0.02']) THEN
+    ALTER TABLE "PublishedContent" SET (autovacuum_vacuum_scale_factor = 0, autovacuum_vacuum_threshold = 500, autovacuum_vacuum_insert_scale_factor = 0, autovacuum_vacuum_insert_threshold = 5000, autovacuum_analyze_scale_factor = 0.02);
+  END IF;
+  IF NOT (COALESCE((SELECT reloptions FROM pg_class WHERE oid = '"ParishFieldVerification"'::regclass), '{}') @> ARRAY['autovacuum_vacuum_scale_factor=0', 'autovacuum_vacuum_threshold=500', 'autovacuum_analyze_scale_factor=0.05']) THEN
+    ALTER TABLE "ParishFieldVerification" SET (autovacuum_vacuum_scale_factor = 0, autovacuum_vacuum_threshold = 500, autovacuum_analyze_scale_factor = 0.05);
+  END IF;
+END $$;
