@@ -87,6 +87,16 @@ export function completeSession(id: string, now = new Date()): boolean {
   return true;
 }
 
+/**
+ * Pray along reached the end of the session `id`'s prayer (./prayedAlong.ts, 1.5): it is prayed
+ * today as Complete marks it, so its notifications go and Saved says so ("Mark as not prayed"
+ * takes it back). The streak has counted the day already: reaching the end is one of its own
+ * signs (src/streak/record.ts watchPrayAlong). Returns false when it already was.
+ */
+export function markPrayedAlong(id: string, now = new Date()): boolean {
+  return markPrayed(id, now);
+}
+
 /** The page a session's prayer is prayed on, or null (a moment of prayer has none). */
 function pageOf(id: string): string | null {
   if (id === READINGS_SESSION) return READINGS_PATH;

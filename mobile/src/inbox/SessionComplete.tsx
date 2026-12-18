@@ -1,3 +1,5 @@
+import { useFocusEffect } from "expo-router";
+import { useCallback } from "react";
 import { useWindowDimensions } from "react-native";
 
 import { announce, announceAfterClosing } from "@/a11y";
@@ -12,6 +14,7 @@ import { useNav } from "@/routes/nav";
 import { useTheme } from "@/theme";
 import { siteRadius, space } from "@/theme/tokens";
 import { SESSION_ID, useDone } from "./completions";
+import { noteSessionInFront } from "./prayedAlong";
 import { completeSession, undoSession } from "./session";
 
 /** The bar's own words grow this far (Text.tsx). */
@@ -28,6 +31,9 @@ const BAR_MAX = MAX_SCALE.compactTitle ?? 1.5;
  * capitals; prayed, it takes the soft blue of a chosen box and the check. 1.4: its words grow as
  * the bar's other words do (and on iPhone a long press shows them large): without that limit the
  * longest ("ĐÃ CẦU NGUYỆN") ran past the edge of the bar at the largest text sizes.
+ *
+ * 1.5: Pray along prayed to its end on this page marks it prayed too (./prayedAlong.ts): while
+ * the page is in front, a prayer begun on it is this session's. The button then reads "Prayed".
  */
 export function SessionCompleteButton({ reminderId }: { reminderId: string }) {
   const t = useT();
@@ -36,6 +42,7 @@ export function SessionCompleteButton({ reminderId }: { reminderId: string }) {
   const { colors, minTarget } = useTheme();
   const iconSize = Math.round(18 * Math.min(useWindowDimensions().fontScale, BAR_MAX));
   const done = useDone(reminderId, today);
+  useFocusEffect(useCallback(() => noteSessionInFront(reminderId), [reminderId]));
   if (!SESSION_ID.test(reminderId)) return null;
   const onPress = () => {
     if (!completeSession(reminderId)) {
