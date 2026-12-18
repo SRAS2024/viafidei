@@ -19,12 +19,12 @@ import { useWholeWords, WholeWords } from "./wholeWords";
 
 /**
  * One of the website's small outlined buttons (.vf-btn .vf-btn-sm .vf-btn-ghost): the boxes
- * a page's actions are drawn in (Share, Favorite, Latin, Greek, a chosen Mass) and, in the
+ * a page's actions are drawn in (Share, Save, Latin, Greek, a chosen Mass) and, in the
  * app, the app's own actions in the same look (Pray this daily, Download, Set as my parish).
  *
  * Inter 500 14 in capitals, .06em tracking, the control edge, the website's 3 pt corners, at
  * least 44 pt / 48 dp. A box that is on or off (`pressed`) is a toggle button for the screen
- * reader ("Favorite, on") and is filled with the action blue when on, as the
+ * reader ("Saved, on") and is filled with the action blue when on, as the
  * website's `aria-pressed` look. `round` draws an icon alone in a circle (the website's
  * pray-along megaphone); its name is then only spoken.
  *
@@ -32,7 +32,7 @@ import { useWholeWords, WholeWords } from "./wholeWords";
  * icon goes above the words, and a word wider than the whole box is set just small enough.
  *
  * Pressed twice at once it is pressed once (1.4): what a box does, the same box takes back, or
- * asks whether to (Favorite, Set as my parish, the megaphone).
+ * asks whether to (Save, Set as my parish, the megaphone).
  */
 export function Box({
   ref,

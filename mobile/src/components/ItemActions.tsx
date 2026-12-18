@@ -55,9 +55,10 @@ export function ShareBox({ title, link }: { title: string; link: string }) {
 }
 
 /**
- * Favorite, as the website's save button: "Favorite", then "Favorited" filled blue. Taking a
- * favorite away asks first, as the website does ("Remove this from your favorites?"). Kept on
- * this phone at once and with the account once the Agreement is accepted.
+ * Save (1.5; "Favorite" until 1.4, which the owner retired): "Save", then "Saved" filled blue,
+ * the words the Save readings box draws too. Taking a saved page away asks first ("Remove this
+ * from your saved content?"). Kept on this phone at once and with the account once the
+ * Agreement is accepted. Its names in the code, the store and the API stay "favorite".
  */
 export function FavoriteBox({ item }: { item: Item }) {
   const t = useT();
@@ -86,18 +87,18 @@ export function FavoriteBox({ item }: { item: Item }) {
   return (
     <Box
       testID="favorite"
-      // Named by the word it shows, as the website's button (SaveButton: "Favorited",
-      // aria-pressed), so Voice Control finds it by what is drawn.
-      label={fav ? t("site:save.favorited") : t("site:save.favorite")}
+      // Named by the word it shows ("Save", then "Saved", with its state on or off), so Voice
+      // Control finds it by what is drawn; what a press does is in the hint.
+      label={fav ? t("site:common.savedItem") : t("site:common.saveItem")}
       pressed={fav}
-      hint={t("item.favoriteHint")}
+      hint={fav ? t("item.savedHint") : t("item.favoriteHint")}
       onPress={() => {
         if (!fav) {
           flip();
           return;
         }
         askFirst(t, {
-          title: t("site:save.confirmRemove"),
+          title: t("item.removeAsk"),
           yes: t("site:save.remove"),
           onYes: flip,
         });
@@ -277,8 +278,8 @@ export function PrayDailyBox({ target }: { target: DailyTarget }) {
 /**
  * A page's actions in the website's row of boxes (.vf-detail-actions), under its title, as
  * the website places them: Pray along (the megaphone, with the app's speed box), Share and
- * Favorite. `children` come first (a parish's Directions); `after` comes last, right after
- * Favorite (a parish's Set as my parish, which the owner likened to the Favorite box). The
+ * Save. `children` come first (a parish's Directions); `after` comes last, right after
+ * Save (a parish's Set as my parish, which the owner likened to the Favorite box, Save since 1.5). The
  * state of a prayer under way is written under the row. The app's other boxes are at the
  * page's foot (FootActions): the owner's rule since 1.0 is the title, then the content, then
  * the actions, except where the website puts a box.

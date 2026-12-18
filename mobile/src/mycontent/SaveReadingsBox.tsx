@@ -15,9 +15,9 @@ import { useSavedDay } from "./savedDays";
 /**
  * Save beside the day's readings (1.3): the website's box, filled when the readings are in Saved
  * › Saved Readings (its state is spoken: "Saved, selected"). Saving says so; a saved one asks
- * before it is removed, as the website's Favorite does. The readings belong to the account, so
+ * before it is removed, as a page's Save does. The readings belong to the account, so
  * the box shows while signed in; the account takes them once the Agreement is accepted (shown
- * now, as for a favorite). Saved ones are on this phone too, to open without internet.
+ * now, as for a saved page). Saved ones are on this phone too, to open without internet.
  */
 export function SaveReadingsBox({
   date,
