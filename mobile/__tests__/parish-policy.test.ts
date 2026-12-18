@@ -590,8 +590,8 @@ describe("the parish's state", () => {
     parishWebState({
       body: website === "absent" ? {} : { website: website as never },
       loading: false,
-      online: true,
-      failed: false,
+      failure: null,
+      trusted: null,
       inApp: true,
       ...over,
     });
@@ -608,10 +608,12 @@ describe("the parish's state", () => {
     expect(state(website).kind).toBe(kind);
   });
 
-  it("offline, a failed first load, and the web view turned off", () => {
+  it("1.5: a site that did not answer is waited for, one the rules refuse is D, the web view off is D", () => {
     const site = { url: "https://www.holyname.org/", host: "x", secure: true };
-    expect(state(site, { online: false }).kind).toBe("offline");
-    expect(state(site, { failed: true }).kind).toBe("cantShow");
+    const at = (kind: string) => ({ failure: { kind, site: "~holyname.org" } });
+    expect(state(site, at("offline")).kind).toBe("offline");
+    expect(state(site, at("unreachable")).kind).toBe("waiting");
+    expect(state(site, at("blocked")).kind).toBe("cantShow");
     expect(state(site, { inApp: false }).kind).toBe("cantShow");
     expect(state(site)).toMatchObject({
       kind: "web",
@@ -620,7 +622,7 @@ describe("the parish's state", () => {
       scope: { root: "holyname.org", exact: false, pathPrefix: "" },
     });
     expect(
-      parishWebState({ body: null, loading: true, online: true, failed: false, inApp: true }).kind,
+      parishWebState({ body: null, loading: true, failure: null, trusted: null, inApp: true }).kind,
     ).toBe("loading");
   });
 });

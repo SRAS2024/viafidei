@@ -14,6 +14,7 @@ import type { AccountApi } from "@/api/account";
 import { ApiError } from "@/api/errors";
 import { useCompletions } from "@/inbox/completions";
 import { useInbox } from "@/inbox/store";
+import { useParishWeb } from "@/parish/web/memory";
 import { useAccount } from "@/store/account";
 import { forgetFavorites, useFavorites } from "@/store/favorites";
 import { forgetGoals, useGoals } from "@/store/goals";
@@ -261,6 +262,19 @@ const FILL: Record<string, () => void> = {
       told: [{ userId: EMMA.id, version: "1" }],
       agreed: [{ userId: EMMA.id, version: "1" }],
     }),
+  // 1.5: what this phone remembers of My Parish's website (it follows the parish: after the
+  // parish in this list, as the parish is set first).
+  "viafidei-parish-web": () =>
+    useParishWeb.setState({
+      parish: "p1",
+      shown: { url: "https://parish-web-words.example/", at: Date.parse(AT) },
+      failures: [
+        {
+          ...{ at: Date.parse(AT), last: Date.parse(AT), times: 1 },
+          ...{ host: "parish-web-words.example", kind: "unreachable", why: "HTTP 503" },
+        },
+      ],
+    }),
 };
 /** The one place where what only this phone has of hers lies while she is not signed in here. */
 const HER_SHELF = `viafidei-shelf.${EMMA.id}`;
@@ -270,6 +284,7 @@ const NOT_A_MEMBERS = ["viafidei-hours", "viafidei-downloads"];
 const STORES = [
   ...[useAccount, useJournals, useGoals, useMilestones, useSavedReadings, usePrayerDays],
   ...[useCompletions, useInbox, useFavorites, useReminders, useSettings, useTerms, useSupport],
+  useParishWeb,
 ];
 
 /** What is in the phone's storage once it has what the app holds: [name, text]. */
@@ -345,8 +360,9 @@ describe.each([
 ])("%s", (_name, leave, waits) => {
   it("takes everything that only the member may read off the phone", async () => {
     await act(async () => void (await leave()));
-    // What stays is what the app says: the favorites, the parish and this phone's reminders with
-    // what they rang; and, for the same member only, whose that is.
+    // What stays is what the app says: the favorites, the parish (and what this phone knows of
+    // its website) and this phone's reminders with what they rang; and, for the same member
+    // only, whose that is.
     const kept = await phone();
     expect(holding(kept)).toEqual(
       [
@@ -354,6 +370,7 @@ describe.each([
         "viafidei-completions",
         "viafidei-favorites",
         "viafidei-inbox",
+        "viafidei-parish-web",
         "viafidei-reminders",
         "viafidei-settings",
         "viafidei-terms",
