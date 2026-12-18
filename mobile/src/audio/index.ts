@@ -11,8 +11,10 @@ import { localClipFor } from "@/offline/clips";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
 import { watchPrayAlong } from "@/streak/record";
+import { prayerChosen } from "./chosen";
 import { PrayAlongEngine, type Playlist, type PrayAlongTarget, type Snapshot } from "./engine";
 
+export * from "./chosen";
 export * from "./engine";
 
 /** Pure and tested: the playlist's query (rate leaves it out: it does not change the audio). */
@@ -59,6 +61,8 @@ export const usePlayer = create<Snapshot>(() => ({
   rate: 1,
   otherVoice: false,
   busy: false,
+  chosen: null,
+  note: null,
 }));
 
 let engine: PrayAlongEngine | null = null;
@@ -67,6 +71,15 @@ let engine: PrayAlongEngine | null = null;
 // landing has no Now praying control, so nothing may go on praying over it.
 useAccount.subscribe((s, prev) => {
   if (prev.user && !s.user) engine?.stop();
+});
+
+// The reader's prayer language changed (the Latin and Greek chips on any prayer, Profile settings,
+// the account from another device): the prayer under way goes on in it (engine.follow), as the
+// website's does, wherever the reader is by then; the next one is asked in it (usePrayAlong).
+useSettings.subscribe((s, prev) => {
+  if (s.prayerLanguage !== prev.prayerLanguage) {
+    engine?.follow(prayerChosen(s.prayerLanguage) ?? null);
+  }
 });
 
 export function getPlayer(): PrayAlongEngine {
@@ -90,6 +103,11 @@ export function getPlayer(): PrayAlongEngine {
       otherVoice: (target) =>
         getApiClient().cached<Playlist>("/pray-along", {
           query: prayAlongQuery(target, otherVoiceOf(useSettings.getState().voice)),
+        }),
+      // Downloaded before Latin or Greek was chosen: the saved copy in the reader's own language.
+      saved: (target) =>
+        getApiClient().cached<Playlist>("/pray-along", {
+          query: prayAlongQuery(target, useSettings.getState().voice),
         }),
     });
     engine.subscribe((s) => usePlayer.setState(s));

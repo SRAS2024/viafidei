@@ -77,7 +77,7 @@ describe("when the mini-player shows", () => {
     expect(nowPrayingVisible({ key: KEY, state }, {})).toBe(under);
     expect(nowPrayingVisible({ key: KEY, state }, { [KEY]: 1 })).toBe(false);
     // Another prayer's page on screen does not hide it.
-    expect(nowPrayingVisible({ key: KEY, state }, { "prayer|our-father||||": 1 })).toBe(under);
+    expect(nowPrayingVisible({ key: KEY, state }, { "prayer|our-father|||": 1 })).toBe(under);
   });
 
   it("never without a prayer", () => {
@@ -110,7 +110,6 @@ describe("which page it opens", () => {
       slug: "n",
       day: 2,
       set: undefined,
-      chosen: undefined,
     });
   });
 

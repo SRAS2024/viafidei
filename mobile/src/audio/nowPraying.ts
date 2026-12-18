@@ -71,16 +71,18 @@ export function pathForTarget(target: PrayAlongTarget): string | null {
   }
 }
 
-/** Pure and tested: a target read back from its key (engine.targetKey). */
+/**
+ * Pure and tested: a target read back from its key (engine.targetKey). The key names no language
+ * (1.5); the language a 1.4 key ended with is passed over: the prayer is the same prayer.
+ */
 export function targetFromKey(key: string): PrayAlongTarget | null {
-  const [kind, slug, day, set, chosen] = key.split("|");
+  const [kind, slug, day, set] = key.split("|");
   if (kind !== "prayer" && kind !== "novena" && kind !== "rosary" && kind !== "guide") return null;
   return {
     kind,
     slug: slug || undefined,
     day: day ? Number(day) : undefined,
     set: set || undefined,
-    chosen: chosen || undefined,
   };
 }
 
