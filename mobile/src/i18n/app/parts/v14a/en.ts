@@ -44,7 +44,7 @@ export const v14aen = {
   "account.passwordMaybeChanged":
     "That is not your current password. No answer came back to your last try, so it may have worked: your new password may already be in use.",
   /** A base word: the rows and buttons say “Log out”, and so does the line on the landing. */
-  "account.signedOut": "You're logged out. Your favorites stay on this device.",
+  "account.signedOut": "You're logged out. Your saved content stays on this device.",
   /**
    * A base word: it sent the reader to Profile › Downloads, where nothing can be downloaded.
    * The button it names (downloads.download) is on the prayer's own page.

@@ -18,7 +18,7 @@ export const v14des: V14DDict = {
   "account.agreementUnreachable":
     "No se pudieron cargar los Términos y condiciones, así que todavía no se creó la cuenta. Comprueba tu conexión e inténtalo de nuevo.",
   "account.agreementHeld":
-    "Los favoritos y ajustes de tu cuenta están en pausa hasta que aceptes los Términos y condiciones vigentes.",
+    "El contenido guardado y los ajustes de tu cuenta están en pausa hasta que aceptes los Términos y condiciones vigentes.",
   "account.agreementNotNow": "Ahora no (cierra la sesión de la cuenta)",
   "account.agreementHeldSignedOut":
     "Has cerrado sesión. Acepta los Términos y condiciones al iniciar sesión para usar tu cuenta.",

@@ -18,7 +18,7 @@ export const v14cpt: V14CDict = {
   "streak.erase.doneHere":
     "Sua sequência de oração foi apagada deste dispositivo. Ela será apagada da sua conta assim que este dispositivo conseguir se conectar ao Via Fidei.",
   "account.delete.onThisPhone":
-    "Neste dispositivo, o Via Fidei também remove seus favoritos, sua paróquia, seus lembretes e notificações, as orações que você marcou como rezadas, sua sequência de oração e o idioma de oração, a voz e a velocidade. A aparência, o idioma e os downloads continuam.",
+    "Neste dispositivo, o Via Fidei também remove seu conteúdo salvo, sua paróquia, seus lembretes e notificações, as orações que você marcou como rezadas, sua sequência de oração e o idioma de oração, a voz e a velocidade. A aparência, o idioma e os downloads continuam.",
   "account.deleted":
-    "Sua conta foi excluída. Seus favoritos, sua paróquia, seus lembretes e sua sequência de oração também foram removidos deste dispositivo.",
+    "Sua conta foi excluída. Seu conteúdo salvo, sua paróquia, seus lembretes e sua sequência de oração também foram removidos deste dispositivo.",
 };

@@ -18,7 +18,7 @@ export const v14cit: V14CDict = {
   "streak.erase.doneHere":
     "La tua serie di preghiera è stata cancellata da questo dispositivo. Sarà cancellata anche dal tuo account appena questo dispositivo potrà raggiungere Via Fidei.",
   "account.delete.onThisPhone":
-    "Su questo dispositivo, Via Fidei toglie anche i tuoi preferiti, la tua parrocchia, i tuoi promemoria e le notifiche, le preghiere che hai segnato come pregate, la tua serie di preghiera e la lingua di preghiera, la voce e la velocità. L’aspetto, la lingua e i download restano.",
+    "Su questo dispositivo, Via Fidei toglie anche i tuoi contenuti salvati, la tua parrocchia, i tuoi promemoria e le notifiche, le preghiere che hai segnato come pregate, la tua serie di preghiera e la lingua di preghiera, la voce e la velocità. L’aspetto, la lingua e i download restano.",
   "account.deleted":
-    "Il tuo account è stato eliminato. Anche i preferiti, la parrocchia, i promemoria e la serie di preghiera sono stati tolti da questo dispositivo.",
+    "Il tuo account è stato eliminato. Anche i contenuti salvati, la parrocchia, i promemoria e la serie di preghiera sono stati tolti da questo dispositivo.",
 };

@@ -18,7 +18,7 @@ export const v14ces: V14CDict = {
   "streak.erase.doneHere":
     "Tu racha de oración se borró de este dispositivo. Se borrará de tu cuenta en cuanto este dispositivo pueda conectarse con Via Fidei.",
   "account.delete.onThisPhone":
-    "En este dispositivo, Via Fidei también quita tus favoritos, tu parroquia, tus recordatorios y notificaciones, las oraciones que marcaste como rezadas, tu racha de oración y tu idioma de oración, voz y velocidad. Tu apariencia, tu idioma y tus descargas se quedan.",
+    "En este dispositivo, Via Fidei también quita tu contenido guardado, tu parroquia, tus recordatorios y notificaciones, las oraciones que marcaste como rezadas, tu racha de oración y tu idioma de oración, voz y velocidad. Tu apariencia, tu idioma y tus descargas se quedan.",
   "account.deleted":
-    "Tu cuenta se eliminó. Tus favoritos, tu parroquia, tus recordatorios y tu racha de oración también se quitaron de este dispositivo.",
+    "Tu cuenta se eliminó. Tu contenido guardado, tu parroquia, tus recordatorios y tu racha de oración también se quitaron de este dispositivo.",
 };

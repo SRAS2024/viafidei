@@ -20,7 +20,7 @@ export const v14dtl: V14DDict = {
   "account.agreementUnreachable":
     "Hindi ma-load ang Mga Tuntunin at Kundisyon, kaya wala pang account na nagawa. Suriin ang iyong koneksyon at subukang muli.",
   "account.agreementHeld":
-    "Nakahinto ang mga paborito at setting ng account mo hanggang sumang-ayon ka sa kasalukuyang Mga Tuntunin at Kundisyon.",
+    "Nakahinto ang naka-save na nilalaman at mga setting ng account mo hanggang sumang-ayon ka sa kasalukuyang Mga Tuntunin at Kundisyon.",
   "account.agreementNotNow": "Hindi muna (magla-log out sa account)",
   "account.agreementHeldSignedOut":
     "Na-log out ka na. Sumang-ayon sa Mga Tuntunin at Kundisyon kapag nag-log in ka para magamit ang iyong account.",

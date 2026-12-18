@@ -21,7 +21,7 @@ export const v14azh: V14ADict = {
     "没有收到回应，但您的登录已结束，因此您的账户很可能已被删除。为了确认，请尝试登录：如果仍能登录，请再次删除。",
   "account.passwordMaybeChanged":
     "这不是您当前的密码。上次尝试没有收到回应，但可能已经成功：您的新密码可能已经生效。",
-  "account.signedOut": "您已退出登录。您的收藏仍保留在此设备上。",
+  "account.signedOut": "您已退出登录。您已保存的内容仍保留在此设备上。",
   "prayAlong.offlineNotDownloaded":
     "您处于离线状态，且此祈祷的音频尚未下载。恢复联网后，请在该祈祷的页面选择“下载以离线使用”，以便离线跟读。",
 };

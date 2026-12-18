@@ -19,7 +19,7 @@ export const s2vi: S2Dict = {
   "account.saved": "Đã lưu",
   "account.deleting": "Đang xóa…",
   "account.syncNote":
-    "Khi có tài khoản, mục yêu thích, cài đặt và “Giáo xứ tôi” sẽ theo bạn trên các thiết bị khác và trên trang web.",
+    "Khi có tài khoản, nội dung đã lưu, cài đặt và “Giáo xứ tôi” sẽ theo bạn trên các thiết bị khác và trên trang web.",
   "parish.choose.title": "Chọn giáo xứ của bạn",
   "parish.choose.lede": "Trang và website của giáo xứ bạn, ngay tại đây.",
   "parish.nearMe": "Giáo xứ gần tôi",

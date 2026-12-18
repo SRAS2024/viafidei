@@ -23,7 +23,7 @@ export const s2en = {
   "account.saved": "Saved",
   "account.deleting": "Deleting…",
   "account.syncNote":
-    "With an account, your favorites, settings and “My Parish” follow you on your other devices and on the website.",
+    "With an account, your saved content, settings and “My Parish” follow you on your other devices and on the website.",
   "parish.choose.title": "Choose your parish",
   "parish.choose.lede": "Your parish's page and website, right here.",
   "parish.nearMe": "Parishes near me",

@@ -19,7 +19,7 @@ export const s2ko: S2Dict = {
   "account.saved": "저장되었습니다",
   "account.deleting": "삭제하는 중…",
   "account.syncNote":
-    "계정이 있으면 즐겨찾기, 설정, ‘나의 본당’이 다른 기기와 웹사이트에서도 함께합니다.",
+    "계정이 있으면 저장한 콘텐츠, 설정, ‘나의 본당’이 다른 기기와 웹사이트에서도 함께합니다.",
   "parish.choose.title": "본당 선택",
   "parish.choose.lede": "본당의 페이지와 웹사이트를 바로 여기에서 봅니다.",
   "parish.nearMe": "내 주변 본당",

@@ -19,7 +19,7 @@ export const s2es: S2Dict = {
   "account.saved": "Guardado",
   "account.deleting": "Eliminando…",
   "account.syncNote":
-    "Con una cuenta, tus favoritos, tus ajustes y «Mi parroquia» te acompañan en tus otros dispositivos y en el sitio web.",
+    "Con una cuenta, tu contenido guardado, tus ajustes y «Mi parroquia» te acompañan en tus otros dispositivos y en el sitio web.",
   "parish.choose.title": "Elige tu parroquia",
   "parish.choose.lede": "La página y el sitio web de tu parroquia, aquí mismo.",
   "parish.nearMe": "Parroquias cerca de mí",

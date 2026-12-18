@@ -23,7 +23,7 @@ export const v14avi: V14ADict = {
     "Không nhận được phản hồi, nhưng phiên đăng nhập của bạn đã kết thúc, nên rất có thể tài khoản của bạn đã bị xóa. Để chắc chắn, hãy thử đăng nhập: nếu vẫn đăng nhập được, hãy xóa lại.",
   "account.passwordMaybeChanged":
     "Đó không phải là mật khẩu hiện tại của bạn. Lần thử trước không nhận được phản hồi nên có thể đã thành công: có lẽ mật khẩu mới của bạn đã có hiệu lực.",
-  "account.signedOut": "Bạn đã đăng xuất. Mục yêu thích vẫn ở trên thiết bị này.",
+  "account.signedOut": "Bạn đã đăng xuất. Nội dung đã lưu vẫn ở trên thiết bị này.",
   "prayAlong.offlineNotDownloaded":
     "Bạn đang ngoại tuyến và âm thanh của kinh này chưa được tải. Khi có mạng trở lại, hãy chọn “Tải để dùng ngoại tuyến” trên trang của kinh này để cầu nguyện khi ngoại tuyến.",
 };

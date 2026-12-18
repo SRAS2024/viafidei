@@ -18,7 +18,7 @@ export const v14dla: V14DDict = {
   "account.agreementUnreachable":
     "Leges et condiciones onerari non potuerunt; ideo ratio nondum facta est. Conexum tuum inspice et iterum conare.",
   "account.agreementHeld":
-    "Dilecta et optiones rationis tuae suspensa sunt donec Legibus et condicionibus praesentibus assentiaris.",
+    "Res servatae et optiones rationis tuae suspensae sunt donec Legibus et condicionibus praesentibus assentiaris.",
   "account.agreementNotNow": "Non nunc (ex ratione exis)",
   "account.agreementHeldSignedOut":
     "Exiisti. Legibus et condicionibus assentire cum ingrederis, ut ratione utaris.",

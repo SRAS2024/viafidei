@@ -19,7 +19,7 @@ export const s2la: S2Dict = {
   "account.saved": "Servatum",
   "account.deleting": "Deletur…",
   "account.syncNote":
-    "Ratione habita, dilecta, optiones et paroecia tua te in aliis instrumentis et in situ sequuntur.",
+    "Ratione habita, res servatae, optiones et paroecia tua te in aliis instrumentis et in situ sequuntur.",
   "parish.choose.title": "Paroeciam tuam elige",
   "parish.choose.lede": "Pagina et situs paroeciae tuae, hic ipse.",
   "parish.nearMe": "Paroeciae prope me",

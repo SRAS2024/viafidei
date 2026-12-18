@@ -19,7 +19,7 @@ export const s2tl: S2Dict = {
   "account.saved": "Na-save",
   "account.deleting": "Binubura…",
   "account.syncNote":
-    "Kapag may account, sasama sa iba mong device at sa website ang iyong mga paborito, mga setting at “Parokya Ko”.",
+    "Kapag may account, sasama sa iba mong device at sa website ang iyong naka-save na nilalaman, mga setting at “Parokya Ko”.",
   "parish.choose.title": "Piliin ang iyong parokya",
   "parish.choose.lede": "Ang pahina at website ng iyong parokya, dito mismo.",
   "parish.nearMe": "Mga parokyang malapit sa akin",

@@ -17,7 +17,7 @@ export const v14dko: V14DDict = {
   "account.agreementUnreachable":
     "약관을 불러오지 못해 아직 계정이 만들어지지 않았습니다. 연결을 확인하고 다시 시도하세요.",
   "account.agreementHeld":
-    "현재 약관에 동의할 때까지 계정의 즐겨찾기와 설정 동기화가 일시 중지됩니다.",
+    "현재 약관에 동의할 때까지 계정의 저장한 콘텐츠와 설정 동기화가 일시 중지됩니다.",
   "account.agreementNotNow": "나중에(계정에서 로그아웃)",
   "account.agreementHeldSignedOut":
     "로그아웃되었습니다. 계정을 사용하려면 로그인할 때 약관에 동의하세요.",

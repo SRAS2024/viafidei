@@ -30,7 +30,7 @@ export const v14den = {
   "account.agreementUnreachable":
     "The Terms & Conditions could not be loaded, so no account was made yet. Check your connection and try again.",
   "account.agreementHeld":
-    "Your account's favorites and settings are paused until you agree to the current Terms & Conditions.",
+    "Your account's saved content and settings are paused until you agree to the current Terms & Conditions.",
   "account.agreementNotNow": "Not now (logs out of the account)",
   "account.agreementHeldSignedOut":
     "You're logged out. Agree to the Terms & Conditions when you log in to use your account.",

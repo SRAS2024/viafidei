@@ -26,9 +26,9 @@ export const v14cen = {
     "Your prayer streak was erased on this device. It will be erased from your account as soon as this device can reach Via Fidei.",
   // Base words, changed here: what leaves this device with the account (./overrides.ts).
   "account.delete.onThisPhone":
-    "On this device, Via Fidei also removes your favorites, your parish, your reminders and notifications, the prayers you marked as prayed, your prayer streak, and your prayer language, voice and speed. Your appearance, language and downloads stay.",
+    "On this device, Via Fidei also removes your saved content, your parish, your reminders and notifications, the prayers you marked as prayed, your prayer streak, and your prayer language, voice and speed. Your appearance, language and downloads stay.",
   "account.deleted":
-    "Your account was deleted. Its favorites, parish, reminders and prayer streak were removed from this device too.",
+    "Your account was deleted. Its saved content, parish, reminders and prayer streak were removed from this device too.",
 } as const;
 export type V14CKey = keyof typeof v14cen;
 export type V14CDict = Record<V14CKey, string>;

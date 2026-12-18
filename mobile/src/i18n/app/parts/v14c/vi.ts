@@ -18,7 +18,7 @@ export const v14cvi: V14CDict = {
   "streak.erase.doneHere":
     "Đã xóa chuỗi cầu nguyện của bạn khỏi thiết bị này. Chuỗi này cũng sẽ bị xóa khỏi tài khoản của bạn ngay khi thiết bị này kết nối được với Via Fidei.",
   "account.delete.onThisPhone":
-    "Trên thiết bị này, Via Fidei cũng xóa mục yêu thích, giáo xứ, lời nhắc và thông báo, các kinh bạn đã đánh dấu là đã cầu nguyện, chuỗi cầu nguyện, cùng ngôn ngữ kinh nguyện, giọng đọc và tốc độ của bạn. Giao diện, ngôn ngữ và các mục đã tải về vẫn được giữ.",
+    "Trên thiết bị này, Via Fidei cũng xóa nội dung đã lưu, giáo xứ, lời nhắc và thông báo, các kinh bạn đã đánh dấu là đã cầu nguyện, chuỗi cầu nguyện, cùng ngôn ngữ kinh nguyện, giọng đọc và tốc độ của bạn. Giao diện, ngôn ngữ và các mục đã tải về vẫn được giữ.",
   "account.deleted":
-    "Tài khoản của bạn đã bị xóa. Mục yêu thích, giáo xứ, lời nhắc và chuỗi cầu nguyện của bạn cũng đã được xóa khỏi thiết bị này.",
+    "Tài khoản của bạn đã bị xóa. Nội dung đã lưu, giáo xứ, lời nhắc và chuỗi cầu nguyện của bạn cũng đã được xóa khỏi thiết bị này.",
 };

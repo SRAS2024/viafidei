@@ -292,7 +292,8 @@ describe("what a sentence names, it names by its own words", () => {
   const NAMED: readonly [MessageKey, MessageKey][] = [
     ["downloads.empty", "downloads.download"],
     ["prayAlong.offlineNotDownloaded", "downloads.download"],
-    ["favorites.empty", "site:save.favorite"],
+    // 1.5: the box that keeps a page is "Save" (Favorite was retired).
+    ["favorites.empty", "site:common.saveItem"],
     ["myContent.prayerFromPage", "box.prayDaily"],
     ["parish.withdrawn.chooseHint", "parish.search"],
     ["parish.withdrawn.dismissHint", "tabs.myParish"],

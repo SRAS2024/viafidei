@@ -23,7 +23,7 @@ export const v14atl: V14ADict = {
     "Walang dumating na sagot, pero natapos na ang iyong pag-log in, kaya malamang na nabura na ang iyong account. Para makasiguro, subukang mag-log in: kung kaya mo pa, ulitin ang pagbura.",
   "account.passwordMaybeChanged":
     "Hindi iyan ang kasalukuyan mong password. Walang dumating na sagot sa huli mong pagsubok, kaya maaaring gumana ito: baka ginagamit na ang bago mong password.",
-  "account.signedOut": "Na-log out ka na. Mananatili sa device na ito ang mga paborito mo.",
+  "account.signedOut": "Na-log out ka na. Mananatili sa device na ito ang iyong naka-save na nilalaman.",
   "prayAlong.offlineNotDownloaded":
     "Offline ka at hindi pa na-download ang audio ng dasal na ito. Kapag online ka na ulit, piliin ang “I-download para sa offline” sa pahina ng dasal para makapagdasal offline.",
 };
