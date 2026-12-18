@@ -395,7 +395,7 @@ test.describe("a dialog", () => {
     const first = page.locator("main .vf-entry-link").first();
     test.skip((await first.count()) === 0, "No published prayers to open.");
     await visit(page, (await first.getAttribute("href"))!);
-    const favorite = page.getByRole("button", { name: /^favorite/i }).first();
+    const favorite = page.getByRole("button", { name: /^saved?$/i }).first();
     await favorite.focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("dialog")).toBeVisible();
@@ -418,7 +418,7 @@ test.describe("a dialog", () => {
     const first = page.locator("main .vf-entry-link").first();
     test.skip((await first.count()) === 0, "No published prayers to open.");
     await visit(page, (await first.getAttribute("href"))!);
-    const favorite = page.getByRole("button", { name: /^favorite/i }).first();
+    const favorite = page.getByRole("button", { name: /^saved?$/i }).first();
     await favorite.click();
     await expect(page.getByRole("dialog")).toBeVisible();
 

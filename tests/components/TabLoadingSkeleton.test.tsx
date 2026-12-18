@@ -158,7 +158,7 @@ describe("DetailLoadingSkeleton", () => {
     expect(screen.queryByRole("group")).not.toBeInTheDocument();
   });
 
-  // A prayer's page is its title, the pray-along, Share and Favorite buttons, the Latin
+  // A prayer's page is its title, the pray-along, Share and Save buttons, the Latin
   // chip and the prayer: each held in its own classes, so each lands where it stood.
   it("holds a prayer's title, its three buttons at their own sizes, its chip and its lines", async () => {
     const { container } = render(await detail(DETAIL_SHAPES.prayer));
@@ -170,13 +170,13 @@ describe("DetailLoadingSkeleton", () => {
     expect(actions).toHaveAttribute("aria-hidden", "true");
     const buttons = actions!.querySelectorAll(".vf-skeleton-control");
     expect(buttons).toHaveLength(3);
-    // The round megaphone, then Share and Favorite with their own words, unseen.
+    // The round megaphone, then Share and Save with their own words, unseen.
     expect(buttons[0]).toHaveClass("vf-btn", "vf-btn-sm", "vf-pray-along-button");
     expect(buttons[0]!.closest(".vf-pray-along")).not.toBeNull();
     expect(buttons[1]).toHaveClass("vf-btn", "vf-btn-sm");
     expect(buttons[1]!.querySelector(".vf-skeleton-glyph")).not.toBeNull();
     expect(buttons[1]!.querySelector(".invisible")?.textContent).toBe("Share");
-    expect(buttons[2]!.querySelector(".invisible")?.textContent).toBe("Favorite");
+    expect(buttons[2]!.querySelector(".invisible")?.textContent).toBe("Save");
 
     const chips = container.querySelector(".vf-prayer-block > .vf-language-chips");
     expect(chips?.querySelectorAll(".vf-skeleton-control")).toHaveLength(1);

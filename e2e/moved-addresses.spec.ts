@@ -14,7 +14,9 @@ test("the old Liturgy & History index and its timeline lead to /history, permane
   }
 });
 
-test("a member's old saved-prayers page leads to the favorites, filtered", async ({ request }) => {
+test("a member's old saved-prayers page leads to the saved content, filtered", async ({
+  request,
+}) => {
   const response = await request.get("/profile/prayers", { maxRedirects: 0 });
   expect(response.status()).toBe(308);
   expect(response.headers()["location"]).toContain("/profile/favorites?type=PRAYER");

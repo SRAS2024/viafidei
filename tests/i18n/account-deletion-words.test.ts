@@ -38,10 +38,10 @@ const WORDS: Record<string, { streak: string; readings: string; settings?: strin
 describe("the words that say what deleting an account erases", () => {
   it("say it in English", () => {
     expect(DICTIONARIES.en![SETTINGS]).toBe(
-      "Deleting your account erases your journal, goals, milestones, prayer streak, favorites, saved readings, settings and support conversations at once, and logs you out everywhere. It cannot be undone.",
+      "Deleting your account erases your journal, goals, milestones, prayer streak, saved content, saved readings, settings and support conversations at once, and logs you out everywhere. It cannot be undone.",
     );
     expect(DICTIONARIES.en![PUBLIC_PAGE]).toBe(
-      "Your account with your name and email address, your journal entries, goals and milestones, prayer streak, favorites, saved readings, settings and profile photo, every device you are logged in on, and your Via Fidei support conversations.",
+      "Your account with your name and email address, your journal entries, goals and milestones, prayer streak, saved content, saved readings, settings and profile photo, every device you are logged in on, and your Via Fidei support conversations.",
     );
   });
 
@@ -70,7 +70,7 @@ describe("the words that say what deleting an account erases", () => {
       Goal: "goals",
       Milestone: "milestones",
       UserPrayerDay: "prayer streak",
-      UserSavedContent: "favorites",
+      UserSavedContent: "saved content",
       UserSavedReading: "saved readings",
       Session: "every device you are logged in on",
       AppSession: "every device you are logged in on",

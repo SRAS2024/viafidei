@@ -319,7 +319,7 @@ export const de: Dict = {
   "ourLady.filter.apparitions": "Erscheinungen",
   "ourLady.filter.all": "Alle",
   "profile.favorites.removeFailed":
-    "Dieser Favorit konnte nicht entfernt werden. Bitte versuchen Sie es erneut.",
+    "Dieser Eintrag konnte nicht entfernt werden. Bitte versuchen Sie es erneut.",
   "profile.milestones.removeFailed":
     "Dieser Meilenstein konnte nicht entfernt werden. Bitte versuchen Sie es erneut.",
   "profile.goals.due": "Fällig am {date}",
@@ -377,11 +377,11 @@ export const de: Dict = {
   "loginRequired.message": "Für diese Funktion ist ein Konto erforderlich.",
   "loginRequired.createAccount": "Konto erstellen",
   "loginRequired.close": "Schließen",
-  "save.favorite": "Favorit",
-  "save.favorited": "In den Favoriten",
+  "save.favorite": "Speichern",
+  "save.favorited": "Gespeichert",
   "save.remove": "Entfernen",
   "save.cancel": "Abbrechen",
-  "save.confirmRemove": "Aus Ihren Favoriten entfernen?",
+  "save.confirmRemove": "Aus Ihren gespeicherten Inhalten entfernen?",
   "save.loginRequired": "Für diese Aktion brauchen Sie ein Konto.",
   "save.failed": "Speichern fehlgeschlagen. Bitte versuchen Sie es erneut.",
   "save.removeFailed": "Entfernen fehlgeschlagen. Bitte versuchen Sie es erneut.",
@@ -662,7 +662,7 @@ export const de: Dict = {
     "Zu viele Anfragen. Bitte warten Sie einen Moment und versuchen Sie es dann erneut.",
   "auth.error.exists": "Für diese E-Mail-Adresse besteht bereits ein Konto.",
   "auth.error.generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
-  "profile.section.favorites": "Favoriten",
+  "profile.section.favorites": "Gespeichert",
   "profile.settings.section.language": "Sprache",
   "profile.settings.section.appearance": "Erscheinungsbild",
   // Second pass: the rest of the website's words that still fell back to English (the
@@ -768,7 +768,7 @@ export const de: Dict = {
   "profile.tab.goals": "Meine Ziele",
   "profile.tab.completedGoals": "Erreichte Ziele",
   "profile.tab.settings": "Einstellungen",
-  "profile.tab.favorites": "Favoriten",
+  "profile.tab.favorites": "Gespeicherte Inhalte",
   "profile.tab.allFavorites": "Gespeicherte Inhalte",
   "profile.tab.journalFavorites": "Lieblingseinträge",
   "profile.tab.savedPrayers": "Gespeicherte Gebete",
@@ -1018,5 +1018,5 @@ export const de: Dict = {
   "listFilter.saints": "Heilige nach Kategorie filtern",
   "listFilter.parishes": "Nach Klassifizierung filtern",
   "listFilter.spiritualLife": "Übungen nach Art filtern",
-  "listFilter.favorites": "Favoriten nach Art filtern",
+  "listFilter.favorites": "Gespeicherte Inhalte nach Art filtern",
 };

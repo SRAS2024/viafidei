@@ -15,7 +15,7 @@ async function openCatherine(page: Page) {
 
 // Words a reader hears on pages that are otherwise largely in their language: the label
 // over a detail page's title, /history's page and era links, and the sign-in popup a
-// signed-out Favorite opens. Each was English for every reader.
+// signed-out Save opens. Each was English for every reader.
 
 test.describe("in Spanish", () => {
   test.beforeEach(async ({ context, baseURL }) => {
@@ -69,10 +69,10 @@ test("a saint's stage is said where one word serves everyone", async ({
   await expect(page.locator(".vf-detail-header .vf-eyebrow")).toHaveText("성인");
 });
 
-for (const [locale, favorite, message, logIn, create, close] of [
+for (const [locale, save, message, logIn, create, close] of [
   [
     "de",
-    "Favorit",
+    "Speichern",
     "Für diese Aktion brauchen Sie ein Konto.",
     "Anmelden",
     "Konto erstellen",
@@ -80,7 +80,7 @@ for (const [locale, favorite, message, logIn, create, close] of [
   ],
   [
     "pl",
-    "Do ulubionych",
+    "Zapisz",
     "Do tej czynności potrzebujesz konta.",
     "Zaloguj się",
     "Utwórz konto",
@@ -88,21 +88,21 @@ for (const [locale, favorite, message, logIn, create, close] of [
   ],
   [
     "tl",
-    "Paborito",
+    "I-save",
     "Kailangan mo ng account para rito.",
     "Mag-log in",
     "Gumawa ng account",
     "Isara",
   ],
 ] as const) {
-  test(`the sign-in popup a signed-out Favorite opens speaks ${locale}`, async ({
+  test(`the sign-in popup a signed-out Save opens speaks ${locale}`, async ({
     page,
     context,
     baseURL,
   }) => {
     await context.addCookies([{ name: "vf_locale", value: locale, url: baseURL! }]);
     await page.goto("/prayers/our-father");
-    await page.getByRole("button", { name: favorite }).click();
+    await page.getByRole("button", { name: save, exact: true }).click();
     const dialog = page.getByRole("dialog", { name: message });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole("button", { name: logIn, exact: true })).toBeVisible();

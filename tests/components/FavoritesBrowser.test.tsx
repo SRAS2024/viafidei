@@ -51,7 +51,7 @@ const ITEMS: FavoriteItem[] = [
   },
 ];
 
-const filterTrigger = () => screen.getByRole("button", { name: /^Filter favorites by type/ });
+const filterTrigger = () => screen.getByRole("button", { name: /^Filter saved content by type/ });
 
 /** A filter inside the opened dropdown, by the words on it. */
 const filterOption = (name: RegExp) => screen.getByRole("button", { name });
@@ -67,7 +67,7 @@ afterEach(() => {
 });
 
 describe("FavoritesBrowser", () => {
-  it("shows all favorites by default with per-type counts", () => {
+  it("shows all saved content by default with per-type counts", () => {
     render(<FavoritesBrowser items={ITEMS} />);
     expect(screen.getByRole("link", { name: "The Memorare" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Saint Francis" })).toBeInTheDocument();
@@ -93,7 +93,7 @@ describe("FavoritesBrowser", () => {
     expect(screen.queryByRole("link", { name: "Our Lady of Lourdes" })).not.toBeInTheDocument();
     // The option that was focused is gone with the menu; focus returns to the trigger.
     expect(filterTrigger()).toHaveFocus();
-    expect(screen.getByRole("status")).toHaveTextContent("1 favorite");
+    expect(screen.getByRole("status")).toHaveTextContent("1 saved item");
   });
 
   it("lands focus only on a trigger that already names the choice, and only once", () => {
@@ -105,7 +105,7 @@ describe("FavoritesBrowser", () => {
       namesWhenFocused.push(trigger.getAttribute("aria-label"));
     });
     fireEvent.click(filterOption(/^Prayers/));
-    expect(namesWhenFocused).toEqual(["Filter favorites by type: Prayers"]);
+    expect(namesWhenFocused).toEqual(["Filter saved content by type: Prayers"]);
   });
 
   it("gives every card its title as a heading, its link, and its type", () => {
@@ -135,7 +135,7 @@ describe("FavoritesBrowser", () => {
     expect(screen.getByText("Gebet").closest("[lang]")).toBeNull();
   });
 
-  it("removes a favorite via DELETE /api/saved/<kind> after confirming, not before", async () => {
+  it("removes a saved item via DELETE /api/saved/<kind> after confirming, not before", async () => {
     const fetchMock = vi.fn(async () => ({ ok: true }) as Response);
     vi.stubGlobal("fetch", fetchMock);
 
@@ -167,22 +167,22 @@ describe("FavoritesBrowser", () => {
     // Every other page that shows it is read again.
     expect(refresh).toHaveBeenCalledTimes(1);
 
-    // Back brings the list as it was read, with the favorite still in it.
+    // Back brings the list as it was read, with the saved item still in it.
     cleanup();
     render(<FavoritesBrowser items={asRead} />);
     expect(screen.queryByRole("link", { name: "The Memorare" })).not.toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("2 favorites");
+    expect(screen.getByRole("status")).toHaveTextContent("2 saved items");
   });
 
-  it("shows what the page, read again, has: a favorite added or removed elsewhere", () => {
+  it("shows what the page, read again, has: an item saved or removed elsewhere", () => {
     const { rerender } = render(<FavoritesBrowser items={ITEMS.slice(0, 1)} />);
-    expect(screen.getByRole("status")).toHaveTextContent(/^1 favorite$/);
+    expect(screen.getByRole("status")).toHaveTextContent(/^1 saved item$/);
     rerender(<FavoritesBrowser items={ITEMS.slice(1)} />);
     expect(screen.queryByRole("link", { name: "The Memorare" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Saint Francis" })).toBeInTheDocument();
   });
 
-  it("keeps the chosen filter once the last favorite under it has gone", () => {
+  it("keeps the chosen filter once the last saved item under it has gone", () => {
     const filters = [
       { key: "ALL", label: "All" },
       { key: "PRAYER", label: "Prayers" },
@@ -199,13 +199,13 @@ describe("FavoritesBrowser", () => {
       />,
     );
     expect(screen.getByRole("button", { name: /^Saints/ })).toHaveTextContent("0");
-    expect(screen.getByText("No favorites of this type.")).toBeInTheDocument();
+    expect(screen.getByText("Nothing saved of this type.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^All/ }));
     expect(screen.getByRole("link", { name: "The Memorare" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Saints/ })).not.toBeInTheDocument();
   });
 
-  it("keeps the favorite when the confirmation is cancelled", () => {
+  it("keeps the saved item when the confirmation is cancelled", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     render(<FavoritesBrowser items={ITEMS} />);
@@ -228,12 +228,12 @@ describe("FavoritesBrowser", () => {
     expect(screen.getByRole("link", { name: "The Memorare" })).toBeInTheDocument();
   });
 
-  it("shows an empty state when there are no favorites", () => {
+  it("shows an empty state when nothing is saved", () => {
     render(<FavoritesBrowser items={[]} />);
-    expect(screen.getByText(/have not favorited anything yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/have not saved anything yet/i)).toBeInTheDocument();
   });
 
-  it("supports favorited parishes under the Parishes tab", () => {
+  it("supports saved parishes under the Parishes tab", () => {
     const parish: FavoriteItem = {
       id: "p1",
       contentType: "PARISH",
@@ -252,7 +252,7 @@ describe("FavoritesBrowser", () => {
   });
 });
 
-describe("the favorites' filter in the address (owner's item 24)", () => {
+describe("the saved content's filter in the address (owner's item 24)", () => {
   it("writes the chosen filter into the address, in place, and takes it back for All", () => {
     window.history.replaceState(null, "", "/profile/favorites");
     const before = window.history.length;

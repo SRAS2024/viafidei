@@ -81,10 +81,9 @@ export default async function ProfilePage() {
   const avatarSrc = profile?.avatarMedia?.url ?? null;
 
   // Sections group user-specific content into clear categories so the page
-  // surfaces what is meaningful — goals, journals, favorites, saved prayers,
-  // saved liturgical content, and saved Catholic learning guides.
-  // Saved content (prayers, saints, Our Lady, devotions) is now a single
-  // Favorites section with per-type tab filters on /profile/favorites — the
+  // surfaces what is meaningful — goals and milestones, saved content, journals.
+  // Saved content (prayers, saints, Our Lady, devotions, parishes…) is one
+  // Saved section with per-type tab filters on /profile/favorites — the
   // old per-type /profile/{prayers,saints,apparitions,devotions} pages never
   // existed, so those dashboard links 404'd.
   const sections: ProfileSection[] = [
