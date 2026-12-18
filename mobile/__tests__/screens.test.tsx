@@ -1576,47 +1576,61 @@ describe("Item pages", () => {
   });
 
   it("the Rosary guide: jump links near the top, numbered steps, today's mysteries, prayers in place", async () => {
-    await renderRouter(APP, { initialUrl: "/guides/how-to-pray-the-rosary" });
-    expect(await screen.findByRole("header", { name: "How to Pray the Rosary" })).toBeTruthy();
-    const jump = screen.getByTestId("jump-links");
-    for (const name of ["Steps", "The Mysteries", "Prayers of this guide", "Pray along"]) {
-      const link = within(jump).getByRole("link", { name });
-      // A whole 44 pt target each way, even for a short word.
-      const style = StyleSheet.flatten(link.props.style);
-      expect(style.minWidth).toBe(44);
-      expect(style.minHeight).toBe(44);
+    // The fixture's sets carry their days (Joyful: Monday & Saturday; Sorrowful: Tuesday &
+    // Friday) and the page marks the set of the phone's day, so the clock is a Monday, whatever
+    // the real date: on a Tuesday or a Friday the Sorrowful Mysteries were today's and this failed.
+    // renderRouter keeps the time it finds; the next tests find theirs again after.
+    const before = Date.now();
+    jest.useFakeTimers({ now: new Date(2026, 11, 14, 12, 0) });
+    try {
+      await renderRouter(APP, { initialUrl: "/guides/how-to-pray-the-rosary" });
+      expect(await screen.findByRole("header", { name: "How to Pray the Rosary" })).toBeTruthy();
+      const jump = screen.getByTestId("jump-links");
+      for (const name of ["Steps", "The Mysteries", "Prayers of this guide", "Pray along"]) {
+        const link = within(jump).getByRole("link", { name });
+        // A whole 44 pt target each way, even for a short word.
+        const style = StyleSheet.flatten(link.props.style);
+        expect(style.minWidth).toBe(44);
+        expect(style.minHeight).toBe(44);
+      }
+      await fireEvent.press(within(jump).getByRole("link", { name: "The Mysteries" }));
+      expect(
+        screen.getByRole("header", { name: "Step 1: Make the Sign of the Cross" }),
+      ).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Joyful Mysteries (today)" })).toBeSelected();
+      expect(
+        screen.getByLabelText("Mystery 1: The Annunciation. Luke 1:26–38. Fruit: Humility"),
+      ).toBeTruthy();
+      await fireEvent.press(screen.getByRole("button", { name: "Sorrowful Mysteries" }));
+      expect(
+        screen.getByLabelText("Mystery 1: The Agony in the Garden. Fruit: Sorrow for sin"),
+      ).toBeTruthy();
+      // A prayer the step names opens in place.
+      await fireEvent.press(screen.getByRole("link", { name: "Hail Mary" }));
+      expect(await screen.findByTestId("prayer-sheet")).toBeTruthy();
+      expect(stands(screen.getByRole("button", { name: "Hail Mary" }))).toEqual({
+        expanded: false,
+      });
+      // As on the website, a Rosary's pray-along is at its mysteries and prays the set on show.
+      expect(
+        within(screen.getByTestId("item-actions-row")).queryByTestId("pray-along-main"),
+      ).toBeNull();
+      expect(
+        screen.getByRole("button", {
+          name: "Pray along: How to Pray the Rosary, Sorrowful Mysteries",
+        }),
+      ).toBeTruthy();
+      // Voice and speed live in their own sheet (DESIGN-1.1 §4.7): one clear action on the page.
+      expect(screen.queryByTestId("pray-along-speed")).toBeNull();
+      await fireEvent.press(screen.getByRole("button", { name: "Voice and speed, 1×" }));
+      const sheet = await screen.findByTestId("pray-along-sheet");
+      expect(within(sheet).getByTestId("pray-along-speed")).toBeTruthy();
+      expect(within(sheet).getByTestId("pray-along-voice")).toBeTruthy();
+      // The day's own set is the app's to say: no day is asked for, and one copy serves every day.
+      expect(calls.find((c) => c.path.startsWith("/items/guide"))?.query).toEqual({});
+    } finally {
+      jest.setSystemTime(before);
     }
-    await fireEvent.press(within(jump).getByRole("link", { name: "The Mysteries" }));
-    expect(screen.getByRole("header", { name: "Step 1: Make the Sign of the Cross" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Joyful Mysteries (today)" })).toBeSelected();
-    expect(
-      screen.getByLabelText("Mystery 1: The Annunciation. Luke 1:26–38. Fruit: Humility"),
-    ).toBeTruthy();
-    await fireEvent.press(screen.getByRole("button", { name: "Sorrowful Mysteries" }));
-    expect(
-      screen.getByLabelText("Mystery 1: The Agony in the Garden. Fruit: Sorrow for sin"),
-    ).toBeTruthy();
-    // A prayer the step names opens in place.
-    await fireEvent.press(screen.getByRole("link", { name: "Hail Mary" }));
-    expect(await screen.findByTestId("prayer-sheet")).toBeTruthy();
-    expect(stands(screen.getByRole("button", { name: "Hail Mary" }))).toEqual({ expanded: false });
-    // As on the website, a Rosary's pray-along is at its mysteries and prays the set on show.
-    expect(
-      within(screen.getByTestId("item-actions-row")).queryByTestId("pray-along-main"),
-    ).toBeNull();
-    expect(
-      screen.getByRole("button", {
-        name: "Pray along: How to Pray the Rosary, Sorrowful Mysteries",
-      }),
-    ).toBeTruthy();
-    // Voice and speed live in their own sheet (DESIGN-1.1 §4.7): one clear action on the page.
-    expect(screen.queryByTestId("pray-along-speed")).toBeNull();
-    await fireEvent.press(screen.getByRole("button", { name: "Voice and speed, 1×" }));
-    const sheet = await screen.findByTestId("pray-along-sheet");
-    expect(within(sheet).getByTestId("pray-along-speed")).toBeTruthy();
-    expect(within(sheet).getByTestId("pray-along-voice")).toBeTruthy();
-    // The day's own set is the app's to say: no day is asked for, and one copy serves every day.
-    expect(calls.find((c) => c.path.startsWith("/items/guide"))?.query).toEqual({});
   });
 
   it("Pray this novena adds its nine days to Saved › Prayers & Devotions; its reminder opens the novena's page (F47)", async () => {
