@@ -5,7 +5,16 @@ import { MemoryCache } from "@/api/cache";
 import { translatorFor } from "@/i18n";
 import { sizeLabel } from "@/mycontent/cards";
 
-const net = { offline: false, busy: false, atOnce: 0, mostAtOnce: 0 };
+const net = {
+  offline: false,
+  busy: false,
+  atOnce: 0,
+  mostAtOnce: 0,
+  /** The bundles asked for, as asked. */
+  asked: [] as string[],
+  /** The website cannot give the prayers in Latin or Greek. */
+  chosenFails: false,
+};
 const bundle = {
   item: { id: "p1", type: "prayer", slug: "memorare", title: "Memorare", url: "", body: {} },
   prayers: [],
@@ -29,6 +38,25 @@ const bundle = {
   ],
   clips: [{ url: "https://etviafidei.com/api/pray-along/clip/m?v=1", ready: true }],
 };
+/** The same prayer in Latin (/offline with chosen=la): its own clips, its target without it. */
+const LATIN_CLIP = "https://etviafidei.com/api/pray-along/clip/m-la?v=1";
+const inLatin = {
+  audio: [
+    {
+      target: { kind: "prayer", slug: "memorare" },
+      playlist: {
+        ...bundle.audio[0]!.playlist,
+        lang: "la",
+        items: [{ type: "clip", url: LATIN_CLIP, ready: true }],
+      },
+    },
+  ],
+  clips: [
+    { url: LATIN_CLIP, ready: true },
+    // A line said alike in both (a name): downloaded once.
+    { url: "https://etviafidei.com/api/pray-along/clip/m?v=1", ready: true },
+  ],
+};
 const mockClient = new ApiClient({
   baseUrl: () => "https://etviafidei.com/api/v1",
   locale: () => "en",
@@ -42,8 +70,14 @@ const mockClient = new ApiClient({
       net.mostAtOnce = Math.max(net.mostAtOnce, ++net.atOnce);
       await new Promise((r) => setTimeout(r, 1));
       net.atOnce--;
+      net.asked.push(url);
       const slug = url.split("/").at(-2)!;
       const item = { ...bundle.item, slug, title: slug === "memorare" ? "Memorare" : slug };
+      const chosen = new URL(url).searchParams.get("chosen");
+      if (chosen) {
+        if (net.chosenFails) return new Response("{}", { status: 500 });
+        return new Response(JSON.stringify({ ...bundle, item, ...inLatin }), { status: 200 });
+      }
       return new Response(JSON.stringify({ ...bundle, item }), { status: 200 });
     }
     return new Response("{}", { status: 404 });
@@ -56,11 +90,14 @@ import {
   downloadFailure,
   downloadItem,
   downloadTitle,
+  followPrayerLanguage,
   followVoice,
   removeDownload,
   restoreDownloads,
   useDownloads,
 } from "@/offline/downloads";
+// eslint-disable-next-line import/first
+import { prayAlongQuery } from "@/audio";
 // eslint-disable-next-line import/first
 import { useSettings } from "@/store/settings";
 // eslint-disable-next-line import/first
@@ -163,6 +200,79 @@ describe("downloads for offline", () => {
     expect(localClipFor(bundle.clips[0]!.url)).toMatch(/^file:/);
     net.offline = net.busy = false;
     removeDownload("prayer", "memorare");
+  });
+
+  describe("in the reader's Latin or Greek (1.5)", () => {
+    const MEMORARE = { type: "prayer", slug: "memorare", title: "Memorare" };
+    const chosenAsked = () => net.asked.filter((u) => u.includes("chosen=")).length;
+    beforeEach(() => {
+      net.offline = net.busy = net.chosenFails = false;
+      net.asked = [];
+    });
+    afterEach(() => {
+      removeDownload("prayer", "memorare");
+      useSettings.setState({ prayerLanguage: null });
+    });
+
+    it("its prayers come in Latin too, beside the reader's own, and play offline", async () => {
+      useSettings.setState({ prayerLanguage: "la" });
+      const d = await downloadItem(MEMORARE);
+      expect(net.asked.map((u) => new URL(u).searchParams.get("chosen"))).toEqual([null, "la"]);
+      expect(net.asked.every((u) => new URL(u).searchParams.get("voice") === "female")).toBe(true);
+      // Each clip once, though both languages list the one they share.
+      expect(d).toMatchObject({ chosen: "la", complete: true });
+      expect([...d.clips].sort()).toEqual([bundle.clips[0]!.url, LATIN_CLIP].sort());
+      expect(localClipFor(LATIN_CLIP)).toMatch(/^file:/);
+      net.offline = true;
+      const target = { kind: "prayer" as const, slug: "memorare" };
+      const latin = await mockClient.get<{ lang: string }>("/pray-along", {
+        query: prayAlongQuery({ ...target, chosen: "la" }, "female"),
+        keep: true,
+      });
+      expect([latin.source, latin.data.lang]).toEqual(["cache", "la"]);
+      const own = await mockClient.get<{ lang: string }>("/pray-along", {
+        query: prayAlongQuery(target, "female"),
+        keep: true,
+      });
+      expect([own.source, own.data.lang]).toEqual(["cache", "en"]);
+    });
+
+    it("the reader's own language asks nothing more", async () => {
+      for (const language of [null, "es"] as const) {
+        useSettings.setState({ prayerLanguage: language });
+        const d = await downloadItem(MEMORARE);
+        expect(d.chosen).toBeUndefined();
+        expect(d.complete).toBe(true);
+      }
+      expect(chosenAsked()).toBe(0);
+    });
+
+    it("Latin that could not be had: not complete, and finished at the next launch", async () => {
+      useSettings.setState({ prayerLanguage: "la" });
+      net.chosenFails = true;
+      const d = await downloadItem(MEMORARE);
+      expect(d).toMatchObject({ complete: false, clips: [bundle.clips[0]!.url] });
+      expect(d.chosen).toBeUndefined();
+      net.chosenFails = false;
+      await restoreDownloads();
+      expect(useDownloads.getState().items[0]).toMatchObject({ chosen: "la", complete: true });
+    });
+
+    it("choosing Latin downloads each item again with it; back to the reader's own asks nothing", async () => {
+      await downloadItem(MEMORARE);
+      followPrayerLanguage();
+      useSettings.setState({ prayerLanguage: "la" });
+      await waitFor(() => expect(useDownloads.getState().items[0]!.chosen).toBe("la"));
+      expect(chosenAsked()).toBe(1);
+      // Greek: again, in Greek.
+      useSettings.setState({ prayerLanguage: "el" });
+      await waitFor(() => expect(useDownloads.getState().items[0]!.chosen).toBe("el"));
+      expect(net.asked.at(-1)).toContain("chosen=el");
+      const asked = net.asked.length;
+      useSettings.setState({ prayerLanguage: null });
+      await new Promise((r) => setTimeout(r, 20));
+      expect(net.asked).toHaveLength(asked);
+    });
   });
 
   it("sizes people can picture", () => {
