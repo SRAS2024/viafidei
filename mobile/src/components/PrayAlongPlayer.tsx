@@ -3,10 +3,17 @@ import { useCallback, useRef, useState, type RefObject } from "react";
 import { View } from "react-native";
 
 import { focusScreenReaderOn, type ViewRef } from "@/a11y";
-import { getPlayer, targetKey, usePlayer, type PrayAlongTarget } from "@/audio";
+import {
+  getPlayer,
+  prayerChosen,
+  targetKey,
+  usePlayer,
+  withChosen,
+  type PrayAlongTarget,
+} from "@/audio";
 import { magicTapProps } from "@/audio/magicTap";
 import { isActiveState, noteOrigin, pathForTarget, registerOnScreen } from "@/audio/nowPraying";
-import { prayAlongWords } from "@/audio/words";
+import { languageNoteWords, prayAlongWords } from "@/audio/words";
 import { haptics } from "@/feedback/haptics";
 import { useT, type Translate } from "@/i18n";
 import { formatNumber } from "@/i18n/format";
@@ -103,10 +110,17 @@ function usePrayAlong(target: PrayAlongTarget, title: string, path: string | und
   const voiceNote =
     mine && snap.otherVoice && state !== "error" ? t("prayAlong.otherVoiceOffline") : "";
   const active = state === "playing" || state === "waiting";
+  // The prayer's language, while it is not the one asked for (being prepared, or not to be had):
+  // the eye reads what the screen reader is told (PrayAlongVoice).
+  const note = mine && (active || state === "paused") ? snap.note : null;
+  const languageNote = note && note.kind !== "now" ? languageNoteWords(t, note) : "";
   const start = () => {
     haptics.light();
     noteOrigin(key, path ?? pathForTarget(target));
-    void getPlayer().start(target, title, rate);
+    // In the reader's prayer language (the Latin and Greek chips); a change of it while the
+    // prayer is under way is followed by the player itself (src/audio/index.ts).
+    const chosen = prayerChosen(useSettings.getState().prayerLanguage);
+    void getPlayer().start(withChosen(target, chosen), title, rate);
   };
   // While preparing nothing is prayed yet, so the button stops it (a pause from the lock
   // screen or a call holds it instead, and Resume then goes on preparing).
@@ -143,6 +157,7 @@ function usePrayAlong(target: PrayAlongTarget, title: string, path: string | und
     rate,
     status,
     voiceNote,
+    languageNote,
     main,
     underWay: mine && isActiveState(state),
     withStop: mine && (active || state === "paused"),
@@ -152,7 +167,9 @@ function usePrayAlong(target: PrayAlongTarget, title: string, path: string | und
 /**
  * The state of a pray-along in words, for the eye (the screen reader hears them as they
  * change): small print on a line of its own under the row of boxes, as the website's
- * .vf-pray-along-note, so the boxes beside the megaphone never move.
+ * .vf-pray-along-note, so the boxes beside the megaphone never move. What became of the prayer's
+ * language (being prepared, not to be had) is said once too, and stays here for the screen reader
+ * to find again: it holds as long as the prayer goes on so.
  */
 export function PrayAlongNote({
   target,
@@ -164,27 +181,42 @@ export function PrayAlongNote({
   testID?: string;
 }) {
   const p = usePrayAlong(target, title, undefined);
-  if (!p.status && !p.voiceNote) return null;
+  const told = Boolean(p.status || p.voiceNote);
+  if (!told && !p.languageNote) return null;
   return (
-    <View aria-hidden style={{ gap: 2 }}>
-      {p.status ? (
-        <Text
-          variant="meta"
-          tone={p.state === "error" ? "error" : "faint"}
-          testID={`${testID}-status`}
-          style={{ fontSize: 13, lineHeight: 18 }}
-        >
-          {p.status}
-        </Text>
+    <View style={{ gap: 2 }}>
+      {told ? (
+        <View aria-hidden style={{ gap: 2 }}>
+          {p.status ? (
+            <Text
+              variant="meta"
+              tone={p.state === "error" ? "error" : "faint"}
+              testID={`${testID}-status`}
+              style={{ fontSize: 13, lineHeight: 18 }}
+            >
+              {p.status}
+            </Text>
+          ) : null}
+          {p.voiceNote ? (
+            <Text
+              variant="meta"
+              tone="faint"
+              testID={`${testID}-voice-note`}
+              style={{ fontSize: 13, lineHeight: 18 }}
+            >
+              {p.voiceNote}
+            </Text>
+          ) : null}
+        </View>
       ) : null}
-      {p.voiceNote ? (
+      {p.languageNote ? (
         <Text
           variant="meta"
           tone="faint"
-          testID={`${testID}-voice-note`}
+          testID={`${testID}-language-note`}
           style={{ fontSize: 13, lineHeight: 18 }}
         >
-          {p.voiceNote}
+          {p.languageNote}
         </Text>
       ) : null}
     </View>

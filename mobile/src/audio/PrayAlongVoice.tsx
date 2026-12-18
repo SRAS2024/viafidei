@@ -2,19 +2,31 @@ import { useEffect, useRef } from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import { announce } from "@/a11y";
+import { whenHeard } from "@/a11y/heard";
+import { say } from "@/a11y/voice";
 import { useT } from "@/i18n";
 import { useAccount } from "@/store/account";
 import { usePlayer } from "./index";
-import { prayAlongWords } from "./words";
+import { languageNoteWords, prayAlongWords } from "./words";
+
+/**
+ * What is said of the prayer's language waits this long, then for what the app was saying (the
+ * chip's own word, "Latin"): TalkBack says the chip's new state by itself, and a word said at once
+ * would cut it off. VoiceOver queues it behind them (src/a11y/voice.ts).
+ */
+export const LANGUAGE_NOTE_AFTER_MS = 600;
 
 /**
  * Says how the prayer under way goes on, once, wherever the member is by then (app/_layout.tsx):
  * its boxes may be drawn on two pages (Explore's first page and the prayer's own), or on none when
  * it cannot go on. Signed out, it ends without a word: the landing says what has happened.
+ *
+ * Also what becomes of its language (1.5, engine.follow): being prepared, here after a wait, not
+ * to be had. Each once, after the chip's own word, and never once it is no longer true.
  */
 export function PrayAlongVoice(): null {
   const t = useT();
-  const { key, title, state, error, busy, otherVoice } = usePlayer(
+  const { key, title, state, error, busy, otherVoice, note } = usePlayer(
     useShallow((s) => ({
       key: s.key,
       title: s.title,
@@ -22,6 +34,7 @@ export function PrayAlongVoice(): null {
       error: s.error,
       busy: s.busy,
       otherVoice: s.otherVoice,
+      note: s.note,
     })),
   );
   const said = useRef("");
@@ -42,5 +55,27 @@ export function PrayAlongVoice(): null {
     said.current = now;
     announce(words);
   }, [key, title, state, error, busy, otherVoice, t]);
+
+  const noteSaid = useRef(0);
+  useEffect(() => {
+    if (!note || noteSaid.current >= note.n || !key || !useAccount.getState().user) return;
+    const words = languageNoteWords(t, note);
+    let gone = false;
+    let unsay: (() => void) | null = null;
+    const timer = setTimeout(() => {
+      void whenHeard().then(() => {
+        if (gone) return;
+        unsay = say(words, () => {
+          noteSaid.current = Math.max(noteSaid.current, note.n);
+        });
+      });
+    }, LANGUAGE_NOTE_AFTER_MS);
+    // A newer word, or none (no longer true): this one is not said.
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+      unsay?.();
+    };
+  }, [note, key, t]);
   return null;
 }

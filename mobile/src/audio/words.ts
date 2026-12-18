@@ -1,5 +1,6 @@
-import type { MessageKey, Translate } from "@/i18n";
-import type { PlayerError, Snapshot } from "./engine";
+import type { AppKey, MessageKey, Translate } from "@/i18n";
+import { LOCALE_LABELS, type Locale } from "@/i18n/locales";
+import type { LanguageNote, LanguageNoteKind, PlayerError, Snapshot } from "./engine";
 
 const ERROR_KEY: Record<PlayerError, MessageKey> = {
   missing: "site:prayAlong.status.missing",
@@ -32,4 +33,56 @@ export function prayAlongWords(
     default:
       return "";
   }
+}
+
+const NOTE_KEY: Record<LanguageNoteKind, AppKey> = {
+  wait: "prayAlong.languageWait",
+  now: "prayAlong.languageNow",
+  none: "prayAlong.languageNone",
+  offline: "prayAlong.languageOffline",
+};
+
+/**
+ * The languages whose names are written small inside a sentence ("reza en latín", "w języku:
+ * łacina", "bằng tiếng Latinh"): the website's names are its chips' labels, written large.
+ */
+const SMALL_IN_A_SENTENCE: ReadonlySet<Locale> = new Set<Locale>([
+  "es",
+  "fr",
+  "it",
+  "pt",
+  "pl",
+  "vi",
+]);
+
+/**
+ * Pure and tested: a prayer language's name in the reader's language, as the chips name it (the
+ * website's prayerLanguage names), else as the language names itself; `code` null is the reader's
+ * own language.
+ */
+export function prayerLanguageName(t: Translate, code: string | null): string {
+  const c = code ?? t.locale;
+  const key = `site:prayerLanguage.${c}` as const;
+  const name = t(key);
+  if (name !== key.slice(5)) return name;
+  return (LOCALE_LABELS as Record<string, string | undefined>)[c] ?? c;
+}
+
+/** Pure: the name as it stands inside a sentence of the reader's language. */
+function nameInSentence(t: Translate, code: string | null): string {
+  const name = prayerLanguageName(t, code);
+  return SMALL_IN_A_SENTENCE.has(t.locale)
+    ? name.charAt(0).toLocaleLowerCase(t.locale) + name.slice(1)
+    : name;
+}
+
+/** Pure and tested: what the reader is told of the prayer's language (LanguageNote), in words. */
+export function languageNoteWords(
+  t: Translate,
+  note: Pick<LanguageNote, "kind" | "language" | "current">,
+): string {
+  return t(NOTE_KEY[note.kind], {
+    language: nameInSentence(t, note.language),
+    current: nameInSentence(t, note.current),
+  });
 }
