@@ -23,6 +23,19 @@ export interface LiveTarget {
 const LIVE_SELECT = { id: true, contentType: true, slug: true } as const;
 
 /**
+ * A slug as it was meant: lower case, without what a sentence or a copy left at its end
+ * (a full stop, a comma, a closing bracket or quotation mark, a space). Slugs are only
+ * ever lower-case letters, digits and hyphens. The website's detail pages
+ * (./detail-gate.ts) and the API's item lookup (src/lib/api-v1/items.ts) both use it.
+ */
+export function tidySlug(slug: string): string {
+  return slug
+    .trim()
+    .toLowerCase()
+    .replace(/[\s.,;:!?'"’”»)\]}>]+$/u, "");
+}
+
+/**
  * The published item an old slug now means, or null. Follows at most a few hops (an
  * item renamed twice, or merged into one that was later renamed, is still found).
  */

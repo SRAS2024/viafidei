@@ -16,13 +16,17 @@ vi.mock("@/lib/security/rate-limit", async (importOriginal) => {
 
 const findFirst = vi.fn();
 const findMany = vi.fn();
+const findUnique = vi.fn();
+const aliasFindFirst = vi.fn();
 vi.mock("@/lib/db", () => ({
   prisma: {
     publishedContent: {
       findFirst: (...a: unknown[]) => findFirst(...a),
       findMany: (...a: unknown[]) => findMany(...a),
+      findUnique: (...a: unknown[]) => findUnique(...a),
     },
-    contentSlugAlias: { findFirst: async () => null },
+    contentSlugAlias: { findFirst: (...a: unknown[]) => aliasFindFirst(...a) },
+    parishRemoval: { findUnique: async () => null },
   },
 }));
 
@@ -154,6 +158,7 @@ import { GET as indexGet } from "@/app/api/v1/route";
 import { GET as searchGet } from "@/app/api/v1/search/route";
 import { GET as sectionGet } from "@/app/api/v1/sections/[section]/items/route";
 import { GET as todayGet } from "@/app/api/v1/today/route";
+import { movedLocation, V1Moved } from "@/lib/api-v1/http";
 import { CHURCHES } from "@/lib/api-v1/today";
 import {
   FILTERED_SECTIONS,
@@ -182,6 +187,32 @@ function rowFor(
   };
 }
 
+type TableRow = ReturnType<typeof rowFor>;
+type Where = Record<string, unknown>;
+
+/**
+ * The published table and its old slugs, read as Prisma reads them (contentType, slug, id,
+ * isPublished, `{ in: [...] }`), for the tests that follow a moved slug.
+ */
+function serveTable(
+  rows: TableRow[],
+  aliases: Array<{ contentType: string; slug: string; contentId: string }> = [],
+) {
+  const matches = (row: Record<string, unknown>, where: Where) =>
+    Object.entries(where).every(([key, want]) =>
+      want !== null && typeof want === "object" && "in" in want
+        ? (want as { in: unknown[] }).in.includes(row[key])
+        : row[key] === want,
+    );
+  const first =
+    <R extends Record<string, unknown>>(list: R[]) =>
+    async ({ where }: { where: Where }) =>
+      list.find((r) => matches(r, where)) ?? null;
+  findFirst.mockImplementation(first(rows));
+  findUnique.mockImplementation(first(rows));
+  aliasFindFirst.mockImplementation(first(aliases));
+}
+
 const READINGS = {
   date: "2026-11-28",
   title: "Saturday of the Thirty-fourth Week in Ordinary Time",
@@ -200,6 +231,10 @@ const READINGS = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Nothing published and no old slugs unless a test says otherwise.
+  findFirst.mockResolvedValue(null);
+  findUnique.mockResolvedValue(null);
+  aliasFindFirst.mockResolvedValue(null);
   rateLimit.mockResolvedValue({ ok: true, remaining: 599, resetAt: Date.now() + 60_000 });
   loadReadingsView.mockResolvedValue(READINGS);
   listSaintsForFeast.mockResolvedValue([F.SAINT]);
@@ -506,6 +541,245 @@ describe("items", () => {
     ).toEqual([0, "pause", 1, 1, null]);
     expect(body.prayers.map((p: { slug: string }) => p.slug)).toEqual(["our-father", "hail-mary"]);
     expect(JSON.stringify(body)).not.toContain("SECRET");
+  });
+});
+
+describe("items that moved (as the website's detail pages follow them)", () => {
+  const moved = async (res: Response) => ({
+    status: res.status,
+    location: res.headers.get("location"),
+    body: await res.json(),
+  });
+
+  it("sends a slug typed in capitals or with a sentence's full stop to the item, query kept", async () => {
+    serveTable([rowFor(F.HAIL_MARY)]);
+    const res = await moved(
+      await itemGet(
+        req("/api/v1/items/prayer/Hail-Mary.?lang=es&weekday=2"),
+        params({ type: "prayer", slug: "Hail-Mary." }),
+      ),
+    );
+    expect(res).toEqual({
+      status: 308,
+      location: "/api/v1/items/prayer/hail-mary?lang=es&weekday=2",
+      body: { moved: { id: F.HAIL_MARY.id, type: "prayer", slug: "hail-mary" } },
+    });
+    // A closing quotation mark copied with the link (the path carries it encoded).
+    const quoted = await itemGet(
+      req("/api/v1/items/prayer/hail-mary%E2%80%9D"),
+      params({ type: "prayer", slug: "hail-mary”" }),
+    );
+    expect(quoted.status).toBe(308);
+    expect(quoted.headers.get("location")).toBe("/api/v1/items/prayer/hail-mary");
+    expect(quoted.headers.get("cache-control")).toContain("max-age=60");
+    // Where it leads answers the item itself.
+    const there = await itemGet(
+      req("/api/v1/items/prayer/hail-mary"),
+      params({ type: "prayer", slug: "hail-mary" }),
+    );
+    expect(there.status).toBe(200);
+    expect((await there.json()).slug).toBe("hail-mary");
+  });
+
+  it("follows an item filed under another kind to its new type, as the website does", async () => {
+    // The Rosary was once a prayer (that row withdrawn); it is a devotion now, same slug.
+    serveTable([
+      { ...rowFor(F.DEVOTION, false), id: "c-old-rosary-prayer", contentType: "PRAYER" },
+      rowFor(F.DEVOTION),
+    ]);
+    const res = await moved(
+      await itemGet(
+        req("/api/v1/items/prayer/the-holy-rosary?lang=fr"),
+        params({ type: "prayer", slug: "the-holy-rosary" }),
+      ),
+    );
+    expect(res).toEqual({
+      status: 308,
+      location: "/api/v1/items/devotion/the-holy-rosary?lang=fr",
+      body: { moved: { id: F.DEVOTION.id, type: "devotion", slug: "the-holy-rosary" } },
+    });
+    // The offline bundle too: the same endpoint at the new address, its query kept.
+    const offline = await offlineGet(
+      req("/api/v1/items/prayer/The-Holy-Rosary./offline?voice=male&chosen=la"),
+      params({ type: "prayer", slug: "The-Holy-Rosary." }),
+    );
+    expect(offline.status).toBe(308);
+    expect(offline.headers.get("location")).toBe(
+      "/api/v1/items/devotion/the-holy-rosary/offline?voice=male&chosen=la",
+    );
+  });
+
+  it("follows another kind's old slug to the item it means now", async () => {
+    serveTable(
+      [rowFor(F.GUIDE)],
+      [{ contentType: "DEVOTION", slug: "praying-the-rosary", contentId: F.GUIDE.id }],
+    );
+    const res = await itemGet(
+      req("/api/v1/items/prayer/praying-the-rosary"),
+      params({ type: "prayer", slug: "praying-the-rosary" }),
+    );
+    expect(res.status).toBe(308);
+    expect(res.headers.get("location")).toBe("/api/v1/items/guide/how-to-pray-the-rosary");
+  });
+
+  it("puts an old slug's item at its own type when it was filed under another since", async () => {
+    // A devotion renamed while it was a devotion, then filed as a prayer: its new address.
+    serveTable(
+      [rowFor(F.HAIL_MARY)],
+      [{ contentType: "DEVOTION", slug: "ave-maria-devotion", contentId: F.HAIL_MARY.id }],
+    );
+    const res = await moved(
+      await itemGet(
+        req("/api/v1/items/devotion/ave-maria-devotion"),
+        params({ type: "devotion", slug: "ave-maria-devotion" }),
+      ),
+    );
+    expect(res.status).toBe(308);
+    expect(res.location).toBe("/api/v1/items/prayer/hail-mary");
+    expect(res.body.moved).toEqual({ id: F.HAIL_MARY.id, type: "prayer", slug: "hail-mary" });
+  });
+
+  it("never redirects a slug nothing means: a real 404 with the API's error body", async () => {
+    serveTable([rowFor(F.HAIL_MARY), rowFor(F.DEVOTION)]);
+    const missing = await itemGet(
+      req("/api/v1/items/prayer/no-such-prayer?lang=es"),
+      params({ type: "prayer", slug: "no-such-prayer" }),
+    );
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get("location")).toBeNull();
+    expect((await missing.json()).error).toMatchObject({ code: "not_found" });
+    const offline = await offlineGet(
+      req("/api/v1/items/prayer/no-such-prayer/offline"),
+      params({ type: "prayer", slug: "no-such-prayer" }),
+    );
+    expect(offline.status).toBe(404);
+    expect((await offline.json()).error.code).toBe("not_found");
+    // Nearly right but meaning nothing: refused as it always was, never redirected.
+    const nearly = await itemGet(
+      req("/api/v1/items/prayer/No-Such-Prayer."),
+      params({ type: "prayer", slug: "No-Such-Prayer." }),
+    );
+    expect(nearly.status).toBe(400);
+    expect(nearly.headers.get("location")).toBeNull();
+    expect((await nearly.json()).error.code).toBe("invalid_request");
+  });
+
+  it("keeps a withdrawn item withdrawn (410) when nothing took its place", async () => {
+    serveTable([rowFor(F.HAIL_MARY, false), rowFor(F.DEVOTION)]);
+    const gone = await itemGet(
+      req("/api/v1/items/prayer/hail-mary"),
+      params({ type: "prayer", slug: "hail-mary" }),
+    );
+    expect(gone.status).toBe(410);
+    expect((await gone.json()).error).toMatchObject({ code: "withdrawn", id: F.HAIL_MARY.id });
+    // A slug only once published as this same kind is no move to anywhere.
+    serveTable([rowFor(F.HAIL_MARY, false)]);
+    const alone = await itemGet(
+      req("/api/v1/items/prayer/hail-mary"),
+      params({ type: "prayer", slug: "hail-mary" }),
+    );
+    expect(alone.status).toBe(410);
+  });
+
+  it("never sends a parish to another kind, nor another kind to a parish", async () => {
+    // A parish slug that is (by chance) a live guide's: My parish stays a parish.
+    serveTable([
+      rowFor(F.GUIDE),
+      { ...rowFor(F.PARISH), slug: "how-to-pray-the-rosary-parish" },
+      {
+        ...rowFor(F.GUIDE),
+        id: "c-guide-twin",
+        slug: "blessed-trinity-catholic-church-jacksonville",
+      },
+    ]);
+    const parish = await parishGet(
+      req("/api/v1/parishes/blessed-trinity-catholic-church-jacksonville"),
+      params({ slug: "blessed-trinity-catholic-church-jacksonville" }),
+    );
+    expect(parish.status).toBe(404);
+    expect((await parish.json()).error.code).toBe("not_found");
+    const asItem = await itemGet(
+      req("/api/v1/items/parish/blessed-trinity-catholic-church-jacksonville"),
+      params({ type: "parish", slug: "blessed-trinity-catholic-church-jacksonville" }),
+    );
+    expect(asItem.status).toBe(404);
+    // And a prayer's slug never leads into the parish directory.
+    serveTable([rowFor(F.PARISH)]);
+    const prayer = await itemGet(
+      req(`/api/v1/items/prayer/${F.PARISH.slug}`),
+      params({ type: "prayer", slug: F.PARISH.slug }),
+    );
+    expect(prayer.status).toBe(404);
+  });
+
+  it("sends a parish's nearly right slug to the parish, on the parish endpoint", async () => {
+    serveTable([rowFor(F.PARISH)]);
+    const res = await parishGet(
+      req("/api/v1/parishes/Blessed-Trinity-Catholic-Church-Jacksonville,?lang=es"),
+      params({ slug: "Blessed-Trinity-Catholic-Church-Jacksonville," }),
+    );
+    expect(res.status).toBe(308);
+    expect(res.headers.get("location")).toBe(
+      "/api/v1/parishes/blessed-trinity-catholic-church-jacksonville?lang=es",
+    );
+    expect((await res.json()).moved).toEqual({
+      id: F.PARISH.id,
+      type: "parish",
+      slug: "blessed-trinity-catholic-church-jacksonville",
+    });
+  });
+
+  it("replaces the slug, not a path segment that happens to spell it", async () => {
+    // A prayer whose slug is "offline", asked for as a devotion, on its offline bundle.
+    serveTable([{ ...rowFor(F.HAIL_MARY), slug: "offline" }]);
+    const res = await offlineGet(
+      req("/api/v1/items/devotion/offline/offline?voice=male"),
+      params({ type: "devotion", slug: "offline" }),
+    );
+    expect(res.status).toBe(308);
+    expect(res.headers.get("location")).toBe("/api/v1/items/prayer/offline/offline?voice=male");
+    // In capitals, on the item itself.
+    const item = await itemGet(
+      req("/api/v1/items/prayer/Offline"),
+      params({ type: "prayer", slug: "Offline" }),
+    );
+    expect(item.headers.get("location")).toBe("/api/v1/items/prayer/offline");
+  });
+});
+
+describe("movedLocation", () => {
+  const to = { id: "c1", type: "devotion", slug: "the-holy-rosary" };
+  const at = (path: string, moved: V1Moved) =>
+    movedLocation(new URL(`http://localhost${path}`), moved);
+
+  it("changes the slug, the type before it when the kind changed, and keeps the query", () => {
+    expect(
+      at(
+        "/api/v1/items/prayer/the-holy-rosary?x=1",
+        new V1Moved("the-holy-rosary", to, "slug", "prayer"),
+      ),
+    ).toBe("/api/v1/items/devotion/the-holy-rosary?x=1");
+    expect(at("/api/v1/items/by-id/c0", new V1Moved("c0", { ...to, id: "c9" }, "id"))).toBe(
+      "/api/v1/items/by-id/c9",
+    );
+  });
+
+  it("gives null rather than a wrong address or the same one", () => {
+    // A path with no type segment to change (the parish endpoint) cannot be rewritten.
+    expect(
+      at("/api/v1/parishes/the-holy-rosary", new V1Moved("the-holy-rosary", to, "slug", "parish")),
+    ).toBeNull();
+    // Nothing in the path is what was asked for.
+    expect(
+      at("/api/v1/items/devotion/other", new V1Moved("missing", to, "slug", "devotion")),
+    ).toBeNull();
+    // Already there.
+    expect(
+      at(
+        "/api/v1/items/devotion/the-holy-rosary",
+        new V1Moved("the-holy-rosary", to, "slug", "devotion"),
+      ),
+    ).toBeNull();
   });
 });
 

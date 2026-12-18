@@ -72,22 +72,68 @@ export class V1Error extends Error {
 export const notFound = (message: string) => new V1Error("not_found", message);
 
 /**
- * An item asked for by an old slug (renamed, or merged into another): 308 to the same
- * endpoint with the current slug, and the move in the body for apps that update a
- * stored link (docs/api-v1.md §1.3).
+ * An item asked for by an old slug (renamed, or merged into another), a nearly right one
+ * (capitals, a full stop a sentence left) or under the kind it was filed under before: 308
+ * to the same endpoint at the item's current address, and the move in the body for apps
+ * that update a stored link (docs/api-v1.md §1.3).
  */
 export class V1Moved extends Error {
   /**
-   * `from` is the path segment to replace: the old slug, or (`segment: "id"`) the id of
-   * a merged duplicate looked up by id, which then answers with the kept row's id.
+   * `from` is the path segment to replace: the slug as asked for, or (`segment: "id"`) the
+   * id of a merged duplicate looked up by id, which then answers with the kept row's id.
+   * `fromType` is the type it was asked for under, when the path names one: the segment
+   * before the slug is replaced too when the item is now filed under another type.
    */
   constructor(
     readonly fromSlug: string,
     readonly to: { id: string; type: string; slug: string },
     readonly segment: "slug" | "id" = "slug",
+    readonly fromType: string | null = null,
   ) {
     super("moved");
   }
+}
+
+/** A path segment as the route reads it (Next decodes it); the raw text when it cannot. */
+function decodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+/**
+ * Where a move sends the request: the same endpoint (and query) with the old slug or id
+ * replaced, and the type before it when the item is now filed under another. Null when the
+ * path does not hold what was asked for (never a redirect to the same address).
+ */
+export function movedLocation(url: URL, moved: V1Moved): string | null {
+  const segments = url.pathname.split("/");
+  const same = (segment: string | undefined, value: string) =>
+    segment !== undefined &&
+    (segment === encodeURIComponent(value) || decodeSegment(segment) === value);
+  // The segment asked for, nearest the end; the one right after its type when the path
+  // names one (an item whose slug is "offline" or its own type's name is still found).
+  const matches: number[] = [];
+  for (let i = segments.length - 1; i > 0; i -= 1) {
+    if (same(segments[i], moved.fromSlug)) matches.push(i);
+  }
+  const fromType = moved.fromType;
+  const at =
+    (fromType ? matches.find((i) => same(segments[i - 1], fromType)) : undefined) ??
+    matches[0] ??
+    -1;
+  if (at <= 0) return null;
+  segments[at] = encodeURIComponent(moved.segment === "id" ? moved.to.id : moved.to.slug);
+  if (fromType && fromType !== moved.to.type) {
+    // Now filed under another type: that type's address (a path with no type segment to
+    // change, such as /parishes/{slug}, has none: the caller sends it to /items instead).
+    if (!same(segments[at - 1], fromType)) return null;
+    segments[at - 1] = encodeURIComponent(moved.to.type);
+  }
+  const location = `${segments.join("/")}${url.search}`;
+  return location === `${url.pathname}${url.search}` ? null : location;
 }
 
 /** Cache-Control by endpoint group (§1.4). */
@@ -448,19 +494,23 @@ function v1Core<P>(options: V1RouteOptions<P>, handler: Handler<P>) {
       // Deleted by the member's other request while this one was on its way.
       if (err instanceof AccountGoneError) return errorResponse(invalidToken(), limitHeaders);
       if (err instanceof V1Moved) {
-        const segments = url.pathname.split("/");
-        const at = segments.lastIndexOf(encodeURIComponent(err.fromSlug));
-        if (at > 0) {
-          segments[at] = encodeURIComponent(err.segment === "id" ? err.to.id : err.to.slug);
+        // The item's own v1 address when the path cannot be rewritten (no route makes that
+        // happen), and never a redirect back to the address asked for.
+        const location =
+          movedLocation(url, err) ??
+          (err.segment === "id"
+            ? `/api/v1/items/by-id/${encodeURIComponent(err.to.id)}${url.search}`
+            : `/api/v1/items/${encodeURIComponent(err.to.type)}/${encodeURIComponent(err.to.slug)}${url.search}`);
+        if (location !== `${url.pathname}${url.search}`) {
+          return Response.json(
+            { moved: err.to },
+            {
+              status: 308,
+              headers: { location, "cache-control": CACHE.content, ...limitHeaders },
+            },
+          );
         }
-        const location = `${segments.join("/")}${url.search}`;
-        return Response.json(
-          { moved: err.to },
-          {
-            status: 308,
-            headers: { location, "cache-control": CACHE.content, ...limitHeaders },
-          },
-        );
+        console.error("[api/v1] a move led back to the address asked for:", url.pathname);
       }
       console.error("[api/v1] handler failed:", (err as Error)?.message ?? err);
       return errorResponse(new V1Error("server_error", "Something went wrong."), limitHeaders);
