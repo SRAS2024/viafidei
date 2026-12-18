@@ -4500,6 +4500,35 @@
     overflow-wrap: anywhere;
   }
 
+  /* The drawn plus, or check mark, before the words of a sacrament's add control. */
+  .vf-btn-glyph {
+    flex: none;
+  }
+
+  /* The choice of the order received (HolyOrdersDialog): the three one above the other,
+     whatever the language's words or the text size. */
+  .vf-orders {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .vf-orders > legend {
+    margin-bottom: 0.75rem;
+    padding: 0;
+  }
+
+  .vf-give-choices.vf-orders-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vf-orders-remove {
+    width: 100%;
+    margin-top: 0.75rem;
+    color: var(--action-red);
+  }
+
   .vf-profile-actions {
     display: flex;
     flex-wrap: wrap;
