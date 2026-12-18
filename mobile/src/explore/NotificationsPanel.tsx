@@ -21,6 +21,7 @@ import { useT, type Translate } from "@/i18n";
 import { comma } from "@/i18n/typography";
 import { inboxHref } from "@/inbox/open";
 import { useInbox, type InboxEntry } from "@/inbox/store";
+import { useBellEntries } from "@/inbox/visible";
 import { civil, clockAt } from "@/reminders/model";
 import { useToday, useZone } from "@/reminders/useToday";
 import { addDays, deviceTimeZone, formatDate } from "@/screens/time";
@@ -68,8 +69,9 @@ export function entryLabel(entry: InboxEntry, when: string, t: Translate): strin
 
 /**
  * The notifications the bell shows (E6): under the header, the page "turns down" (the panel
- * unrolls from the header's edge, the page behind dims), listing every notification, newest
- * first, the unread ones marked. A tap opens what it was for. It closes with the bell, Close,
+ * unrolls from the header's edge, the page behind dims), listing every notification whose prayer
+ * is still to pray (1.5: one marked prayed leaves the list, src/inbox/visible.ts), newest first,
+ * the unread ones marked. A tap opens what it was for. It closes with the bell, Close,
  * a tap on the dimmed page, the screen reader's escape (two-finger Z) or Android's Back; with
  * Reduce Motion it appears and goes without moving. While open, it is the only thing the
  * screen reader reaches (the Screen hides the rest), and its heading takes the focus.
@@ -230,6 +232,30 @@ export function NotificationsPanel({
   );
 }
 
+/**
+ * The panel with nothing to show: none has come yet, or (1.5) every one that came has been prayed
+ * (kept all the same, for "Mark as not prayed" to bring back). One stop for the screen reader:
+ * both sentences, in the order drawn.
+ */
+function Empty({ prayed }: { prayed: boolean }) {
+  const t = useT();
+  const title = t(prayed ? "inbox.nothingNow" : "inbox.empty");
+  const body = t(prayed ? "inbox.prayedLeave" : "inbox.emptyBody");
+  return (
+    <View
+      testID="notifications-empty"
+      style={{ padding: space.gutter, gap: space.hair }}
+      accessible
+      accessibilityLabel={`${title} ${body}`}
+    >
+      <Text variant="rowTitle">{title}</Text>
+      <Text variant="note" tone="soft">
+        {body}
+      </Text>
+    </View>
+  );
+}
+
 /** The notifications themselves, each with when it came as it is said now and here. */
 function Entries({
   maxHeight,
@@ -240,7 +266,8 @@ function Entries({
 }) {
   const t = useT();
   const { colors } = useTheme();
-  const entries = useInbox((s) => s.entries);
+  const entries = useBellEntries();
+  const anyCame = useInbox((s) => s.entries.length > 0);
   const today = useToday();
   const zone = useZone();
   return (
@@ -255,18 +282,7 @@ function Entries({
       initialNumToRender={30}
       maxToRenderPerBatch={20}
       windowSize={21}
-      ListEmptyComponent={
-        <View
-          testID="notifications-empty"
-          style={{ padding: space.gutter, gap: space.hair }}
-          accessible
-        >
-          <Text variant="rowTitle">{t("inbox.empty")}</Text>
-          <Text variant="note" tone="soft">
-            {t("inbox.emptyBody")}
-          </Text>
-        </View>
-      }
+      ListEmptyComponent={<Empty prayed={anyCame} />}
       renderItem={({ item: entry, index: i }) => {
         const when = whenLabel(entry.firedAt, today, t, zone);
         const unread = !entry.readAt;
