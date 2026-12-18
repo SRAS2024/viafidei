@@ -3,6 +3,8 @@
 // is snapshotted, moves the row's version and updatedAt, keeps the parish's other confirmed
 // fields, and records its evidence internally. An official confirmation is never touched,
 // a failed re-check never hides anything, and a stale confirmation opens one review item.
+// A website whose site is taken over, parked or moved away is hidden only when a second
+// check at least a day after the first finds it so again; one that does not answer never is.
 //
 // Excluded from the default `npm test` run; runs under VITEST_INTEGRATION=1 against an
 // isolated test database (see tests/setup.integration.ts).
@@ -98,6 +100,42 @@ function fetcher(pages: Record<string, string>) {
     },
   };
 }
+
+/** A fetcher whose every conditional request answers "unchanged" (304), as a confirming
+ * page can while the site's home page carries spam. */
+function answering304(pages: Record<string, string>) {
+  const inner = fetcher(pages);
+  const f = {
+    asked: inner.asked,
+    requests: 0,
+    conditional: 0,
+    async fetchHtml(
+      url: string,
+      conditional?: { etag?: string | null; lastModified?: string | null },
+    ): Promise<FetchResult> {
+      f.requests += 1;
+      if (conditional?.etag || conditional?.lastModified) {
+        f.conditional += 1;
+        return {
+          ok: true,
+          url,
+          status: 304,
+          html: "",
+          truncated: false,
+          notModified: true,
+          etag: conditional.etag ?? null,
+        };
+      }
+      return inner.fetchHtml(url);
+    },
+  };
+  return f;
+}
+
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+/** A run as if it were `ms` from now (the lane's own clock). */
+const later = (ms: number) => () => Date.now() + ms;
 
 const id = (key: string) => `${PREFIX}${key}`;
 
@@ -471,18 +509,60 @@ describe("the website address-match lane (real DB)", () => {
     expect(await check("a")).toMatchObject({ verdict: "withheld" });
   });
 
-  it("hides an official confirmation's website when the domain is taken over, and shows it again when healthy", async () => {
+  it("hides an official confirmation's website only when two checks a day apart find it taken over, and shows it again when healthy", async () => {
     const spam = {
       ...PAGES,
       "https://holycross.example.org/": "<title>Dewi11 slot gacor hari ini</title>",
     };
-    const out = await runParishWebsiteMatch(prisma, { fetcher: fetcher(spam), limit: 50 });
+    // The first reading: a suspicion, recorded; the website stays shown.
+    const first = await runParishWebsiteMatch(prisma, { fetcher: fetcher(spam), limit: 50 });
+    expect(first).toMatchObject({ suspected: 1, suppressed: 0 });
+    expect((await payloadOf("c")).payload.verifiedFields).toEqual([
+      "address",
+      "postalCode",
+      "website",
+    ]);
+    expect(await health("c")).toMatchObject({
+      verdict: "suspect",
+      value: expect.objectContaining({
+        suspect: expect.objectContaining({ verdict: "hijacked" }),
+      }),
+    });
+    expect(
+      await prisma.humanReviewQueue.count({
+        where: { contentTitle: `${CHECKLIST}-c`, proposedAction: "PARISH_WEBSITE_SUPPRESSED" },
+      }),
+    ).toBe(0);
+    let summary = await readParishWebsiteMatchSummary(prisma);
+    expect(summary.suspect.find((h) => h.slug === `${CHECKLIST}-c`)).toMatchObject({
+      verdict: "hijacked",
+      website: "https://holycross.example.org/",
+    });
+    expect(summary.hidden.some((h) => h.slug === `${CHECKLIST}-c`)).toBe(false);
+
+    // Within the day it is not read again.
+    const soon = fetcher(spam);
+    await runParishWebsiteMatch(prisma, { fetcher: soon, limit: 50, now: later(12 * HOUR) });
+    expect(soon.asked).not.toContain("https://holycross.example.org/");
+
+    // A day later, taken over still: hidden.
+    const out = await runParishWebsiteMatch(prisma, {
+      fetcher: fetcher(spam),
+      limit: 50,
+      now: later(25 * HOUR),
+    });
     expect(out.suppressed).toBe(1);
     const c = await payloadOf("c");
     expect(c.payload.verifiedFields).toEqual(["address", "postalCode"]);
     expect(c.payload.website).toBe("https://holycross.example.org/"); // the data stays
     expect(await check("c")).toMatchObject({ method: "scrape", verdict: "confirmed" });
-    expect(await health("c")).toMatchObject({ verdict: "hijacked" });
+    expect(await health("c")).toMatchObject({
+      verdict: "hijacked",
+      value: expect.objectContaining({
+        firstFoundAt: expect.any(String),
+        suppressedAt: expect.any(String),
+      }),
+    });
     expect(
       await prisma.publishedContentVersion.count({
         where: { publishedContentId: id("c"), reason: "parish-website-suppressed" },
@@ -493,8 +573,9 @@ describe("the website address-match lane (real DB)", () => {
         where: { contentTitle: `${CHECKLIST}-c`, proposedAction: "PARISH_WEBSITE_SUPPRESSED" },
       }),
     ).toBe(1);
-    const summary = await readParishWebsiteMatchSummary(prisma);
+    summary = await readParishWebsiteMatchSummary(prisma);
     expect(summary.hidden.some((h) => h.slug === `${CHECKLIST}-c`)).toBe(true);
+    expect(summary.suspect.some((h) => h.slug === `${CHECKLIST}-c`)).toBe(false);
 
     // Thirty days on, the site is the parish's again: shown again.
     await prisma.parishFieldVerification.update({
@@ -512,6 +593,93 @@ describe("the website address-match lane (real DB)", () => {
     expect(await health("c")).toMatchObject({ verdict: "healthy" });
   });
 
+  it("clears the suspicion when the site is healthy again before the second check", async () => {
+    const spam = {
+      ...PAGES,
+      "https://holycross.example.org/": "<title>Dewi11 slot gacor hari ini</title>",
+    };
+    await runParishWebsiteMatch(prisma, { fetcher: fetcher(spam), limit: 50 });
+    const healthy = await runParishWebsiteMatch(prisma, {
+      fetcher: fetcher(PAGES),
+      limit: 50,
+      now: later(25 * HOUR),
+    });
+    expect(healthy).toMatchObject({ healthChecked: 1, suppressed: 0 });
+    expect(await health("c")).toMatchObject({ verdict: "healthy" });
+    expect((await health("c"))?.value).not.toHaveProperty("suspect");
+    // Bad again at its next check (thirty days after the healthy one): a first reading
+    // again, not a second. Still shown.
+    const again = await runParishWebsiteMatch(prisma, {
+      fetcher: fetcher(spam),
+      limit: 50,
+      now: later(25 * HOUR + 30 * DAY + HOUR),
+    });
+    expect(again).toMatchObject({ suspected: 1, suppressed: 0 });
+    expect((await payloadOf("c")).payload.verifiedFields).toContain("website");
+  });
+
+  it("keeps the suspicion through a site that did not answer, and hides on the next bad reading", async () => {
+    const spam = {
+      ...PAGES,
+      "https://holycross.example.org/": "<title>Dewi11 slot gacor hari ini</title>",
+    };
+    const down = { ...PAGES };
+    delete down["https://holycross.example.org/"];
+    await runParishWebsiteMatch(prisma, { fetcher: fetcher(spam), limit: 50 });
+    const silent = await runParishWebsiteMatch(prisma, {
+      fetcher: fetcher(down),
+      limit: 50,
+      now: later(25 * HOUR),
+    });
+    expect(silent).toMatchObject({ healthChecked: 1, suppressed: 0 });
+    expect(await health("c")).toMatchObject({ verdict: "suspect" });
+    expect((await payloadOf("c")).payload.verifiedFields).toContain("website");
+    const out = await runParishWebsiteMatch(prisma, {
+      fetcher: fetcher(spam),
+      limit: 50,
+      now: later(49 * HOUR),
+    });
+    expect(out.suppressed).toBe(1);
+    expect((await payloadOf("c")).payload.verifiedFields).toEqual(["address", "postalCode"]);
+  });
+
+  it("never hides an official website that does not answer, and reads it again after two days, not thirty", async () => {
+    const down = { ...PAGES };
+    delete down["https://holycross.example.org/"];
+    await runParishWebsiteMatch(prisma, { fetcher: fetcher(down), limit: 50 });
+    expect(await health("c")).toMatchObject({ verdict: "unknown" });
+    expect((await payloadOf("c")).payload.verifiedFields).toContain("website");
+
+    const nextDay = fetcher(down);
+    await runParishWebsiteMatch(prisma, { fetcher: nextDay, limit: 50, now: later(DAY) });
+    expect(nextDay.asked).not.toContain("https://holycross.example.org/");
+
+    const twoDays = fetcher(down);
+    await runParishWebsiteMatch(prisma, {
+      fetcher: twoDays,
+      limit: 50,
+      now: later(2 * DAY + 5 * 60 * 1000),
+    });
+    expect(twoDays.asked).toContain("https://holycross.example.org/");
+    expect(await health("c")).toMatchObject({ verdict: "unknown" });
+    expect((await payloadOf("c")).payload.verifiedFields).toContain("website");
+
+    // Answering again: healthy, and then the usual thirty days.
+    await runParishWebsiteMatch(prisma, {
+      fetcher: fetcher(PAGES),
+      limit: 50,
+      now: later(4 * DAY + 10 * 60 * 1000),
+    });
+    expect(await health("c")).toMatchObject({ verdict: "healthy" });
+    const afterHealthy = fetcher(PAGES);
+    await runParishWebsiteMatch(prisma, {
+      fetcher: afterHealthy,
+      limit: 50,
+      now: later(7 * DAY),
+    });
+    expect(afterHealthy.asked).not.toContain("https://holycross.example.org/");
+  });
+
   it("never shows again a website the owner hid himself, however healthy the site", async () => {
     const { payload } = await payloadOf("c");
     await prisma.publishedContent.update({
@@ -523,7 +691,7 @@ describe("the website address-match lane (real DB)", () => {
     expect((await payloadOf("c")).payload.verifiedFields).toEqual(["address", "postalCode"]);
   });
 
-  it("hides an address-match confirmation whose domain is taken over", async () => {
+  it("hides an address-match confirmation only when two checks a day apart find its domain taken over", async () => {
     await runParishWebsiteMatch(prisma, { fetcher: fetcher(PAGES), limit: 50 });
     expect((await payloadOf("a")).payload.verifiedFields).toEqual(["website"]);
     await prisma.parishFieldVerification.update({
@@ -532,10 +700,44 @@ describe("the website address-match lane (real DB)", () => {
     });
     await prisma.adminWorkerMemory.deleteMany({ where: { memoryKey: "parish-website-match" } });
     const spam = { ...PAGES, "https://stbrigid.example.org/": "<p>This domain is for sale!</p>" };
-    const out = await runParishWebsiteMatch(prisma, { fetcher: fetcher(spam), limit: 50 });
-    expect(out.suppressed).toBe(1);
+
+    // The first reading: recorded, still confirmed and shown.
+    const first = await runParishWebsiteMatch(prisma, { fetcher: fetcher(spam), limit: 50 });
+    expect(first).toMatchObject({ suspected: 1, suppressed: 0 });
+    expect((await payloadOf("a")).payload.verifiedFields).toEqual(["website"]);
+    expect(await check("a")).toMatchObject({
+      verdict: "confirmed",
+      value: expect.objectContaining({
+        outcome: "parked",
+        suspect: expect.objectContaining({ verdict: "parked" }),
+      }),
+    });
+    expect(await health("a")).toBeNull();
+    expect(
+      (await readParishWebsiteMatchSummary(prisma)).suspect.some(
+        (h) => h.slug === `${CHECKLIST}-a`,
+      ),
+    ).toBe(true);
+
+    // A day later the confirming page would answer "unchanged" (304) while the home page is
+    // still for sale: a suspect site is read in full, never by that shortcut. Hidden.
+    await prisma.adminWorkerMemory.deleteMany({ where: { memoryKey: "parish-website-match" } });
+    resetSharedHostCache();
+    const f = answering304(spam);
+    const second = await runParishWebsiteMatch(prisma, {
+      fetcher: f,
+      limit: 50,
+      now: later(25 * HOUR),
+    });
+    expect(f.conditional).toBe(0);
+    expect(second.suppressed).toBe(1);
     expect((await payloadOf("a")).payload.verifiedFields).toEqual([]);
-    expect(await health("a")).toMatchObject({ verdict: "parked" });
+    expect(await health("a")).toMatchObject({
+      verdict: "parked",
+      value: expect.objectContaining({ firstFoundAt: expect.any(String) }),
+    });
+    expect(await check("a")).toMatchObject({ verdict: "stale" });
+    expect((await check("a"))?.value).not.toHaveProperty("suspect");
   });
 
   it("does nothing when switched off", async () => {

@@ -63,6 +63,29 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
   app updates any stored slug. A merged duplicate answers 308 to the row kept, not 410,
   by slug and by id alike (`/items/by-id/{id}` of a duplicate answers 308 to
   `/items/by-id/{keptId}`): an app replaces the stored `id`, `type` and `slug` with `moved`'s.
+- **Moved items are followed as the website's pages follow them.** The slug routes
+  (`/items/{type}/{slug}`, `/items/{type}/{slug}/offline`, `/parishes/{slug}`) answer the same
+  `308` with `{ "moved": { "id", "type", "slug" } }` when the slug is:
+  - an old slug (above);
+  - nearly right: typed in capitals or carried off with the end of a sentence (a full stop,
+    comma, bracket, quotation mark or space): `/items/prayer/Hail-Mary.` →
+    `/items/prayer/hail-mary`;
+  - the slug of an item now filed under another kind (a re-filed item keeps its slug):
+    `/items/prayer/the-holy-rosary` → `/items/devotion/the-holy-rosary`. The `Location`
+    names the new type and `moved.type` says it: an app compares `type` as well as `slug`
+    and updates both. Another kind's old slugs are followed too. A withdrawn item whose slug
+    is live under another kind is moved, not withdrawn.
+
+  `Location` is always the same endpoint (the `/offline` bundle stays a bundle), query kept.
+  Parishes never cross kinds: a parish slug only ever leads to a parish (a merged or
+  successor parish, above), and no other kind's slug leads into the parish directory.
+
+- **A missing item is never redirected.** A slug that names nothing, after all of the above,
+  answers a real `404` with the error body `{ "error": { "code": "not_found", … } }`; a
+  withdrawn item that nothing took the place of answers `410` `withdrawn` (§1.5). Only those
+  two bodies mean the item is gone: any other 404 (a proxy's page, no JSON) is the service
+  being unavailable, so keep the saved copy and try again. A nearly right slug that leads to
+  nothing live is refused as before (`400 invalid_request`).
 - **Stable links:** `https://etviafidei.com/i/{id}` answers 308 to the item's current page,
   however its slug changes; use it in notifications and anywhere only the id is known.
 - **Universal links / App Links:** `https://etviafidei.com/.well-known/apple-app-site-association`
@@ -87,7 +110,9 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
   `/saints/today` comes to the app as well, which opens its first page for it. Both files are
   JSON, served directly (no redirect, no cookie).
 - The website's detail pages answer a real `404` for a missing item and `308` for an old
-  slug, so link checkers and the apps' share sheets can rely on the status.
+  slug, so link checkers and the apps' share sheets can rely on the status. (For an item
+  filed under another kind they answer `307`, the API `308`; both are cached for minutes
+  only, so should an item of the asked kind ever take that slug, it is found again.)
 
 ### 1.4 Caching and conditional requests
 
@@ -124,7 +149,7 @@ applies to the API):
 | Status | `code`            | When                                                                                                                                                                            |
 | ------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 400    | `invalid_request` | a parameter failed validation; `error.issues: [{ path, message }]` lists which                                                                                                  |
-| 308    | (none)            | an old slug: `Location` and `{ moved: { id, type, slug } }` (§1.3)                                                                                                              |
+| 308    | (none)            | an old, nearly right or re-filed slug: `Location` and `{ moved: { id, type, slug } }` (§1.3); never for a missing item                                                          |
 | 401    | `unauthorized`    | no, expired or revoked token (`error.reason`: `missing_token`, `invalid_token`); `WWW-Authenticate: Bearer`                                                                     |
 | 403    | `forbidden`       | refused on purpose, `error.reason` says why (registration, §7)                                                                                                                  |
 | 404    | `not_found`       | unknown type, slug, id, section, or no audio exists for this text                                                                                                               |
@@ -620,9 +645,12 @@ as /history shows it. History is not machine-translated: every row says `"lang":
 
 ### 4.4 `GET /api/v1/items/{type}/{slug}` and `GET /api/v1/items/by-id/{id}`
 
-The item detail (§3.2) with the type's body (§5). 404 `not_found` for an unknown type or
-slug, 400 for a malformed slug, 410 `withdrawn` (with `error.id` and `error.type`) for an
-item that was published and withdrawn. A parish withdrawn on official evidence also carries
+The item detail (§3.2) with the type's body (§5). 308 to the item's current address for an
+old, nearly right or re-filed slug (§1.3: the new `type` in `Location` and `moved` when the
+item is now another kind). 404 `not_found` for an unknown type or for a slug nothing means
+(never redirected), 400 for a malformed slug that leads to nothing, 410 `withdrawn` (with
+`error.id` and `error.type`) for an item that was published and withdrawn and has no new
+address. A parish withdrawn on official evidence also carries
 `error.reason`: `closed`, `not_in_communion` (e.g. a chapel of the Society of Saint Pius X),
 `not_catholic` or `duplicate`; it is absent when no reason is recorded, and an app shows a
 generic "no longer listed" for any value it does not know. A withdrawn parish whose place
@@ -929,7 +957,9 @@ Byzantine Churches, the region's most likely first). Apps read their Church list
     number of rows already shown. The order is by distance, and between two parishes at the same
     distance always the same, so no parish comes twice and none is left out. An `offset` past the
     last one answers no rows and the true `total`; it never looks in a wider circle.
-- `GET /api/v1/parishes/{slug}`: the parish detail; identical to `/api/v1/items/parish/{slug}`.
+- `GET /api/v1/parishes/{slug}`: the parish detail; identical to `/api/v1/items/parish/{slug}`,
+  moves included (§1.3): a nearly right slug, an old one or a withdrawn parish's successor
+  answers 308 to `/api/v1/parishes/{slug}` of the parish, never to another kind of item.
 
 ### 4.9 `GET /api/v1/changes`
 
@@ -1020,14 +1050,22 @@ for a Rosary guide; default all four), `weekday`.
   inside changed.
 - `clips` is the distinct list of every clip URL. Only `ready: true` clips carry `?v=`:
   download those (immutable). Re-fetch the bundle later for the rest.
+- Each `playlist` is exactly §4.11's answer, each clip's `part` included. With `chosen`, the
+  playlists are in that prayer language: a reader who prays in Latin or Greek fetches the
+  bundle once with it and once without, to have both offline.
 - `rate` does not change the audio; it is echoed so the app plays at that speed.
 
 ### 4.11 `GET /api/v1/pray-along`
 
 Query: `kind` (`prayer|novena|rosary|guide`), `slug` (all but `rosary`), `day` (novena,
-1-based, required for a novena), `set`, `chosen` (`la`, `el`, …), `lang`, `voice`, `rate`.
+1-based, required for a novena), `set`, `chosen`, `lang`, `voice`, `rate`.
 Cookies are never read. In part 2 an `Authorization: Bearer` token supplies the member's
 saved voice and speed when the parameters are absent.
+
+- `chosen` is the reader's prayer language: a code of two or three lower-case letters (`la`
+  for Latin, `el` for Greek, or a vernacular such as `es`); anything else is a 400. Send it
+  whenever the reader picked one (the apps' `prayerLanguage`). A language the text lacks is
+  said in the reader's own (`lang`), so sending it is always safe.
 
 ```jsonc
 {
@@ -1040,13 +1078,32 @@ saved voice and speed when the parameters are absent.
   "ready": 41,
   "missing": 0,
   "items": [
-    { "type": "clip", "url": "https://etviafidei.com/api/pray-along/clip/…?v=…", "ready": true },
+    {
+      "type": "clip",
+      "url": "https://etviafidei.com/api/pray-along/clip/…?v=…",
+      "ready": true,
+      "part": 0,
+    },
     { "type": "pause", "ms": 3000, "reason": "intention" },
     { "type": "pause", "ms": 1100 },
+    {
+      "type": "clip",
+      "url": "https://etviafidei.com/api/pray-along/clip/…",
+      "ready": false,
+      "part": 1,
+    },
   ],
 }
 ```
 
+- `part` (on clips): the part of the prayer the clip belongs to, numbered 0, 1, 2, … in the
+  order said: the opening Sign of the Cross, then each prayer, announcement or bead as it comes.
+  A text's parts are numbered alike in every language. When the reader changes the prayer
+  language while praying, ask again with the new `chosen`, then go on at the first clip of the
+  part being said (the next clip's `part`, or the last one's at the end), as the website's
+  player does: keep praying the old words until the new playlist is in, and start the new one
+  from its beginning when the two playlists' highest `part` differ or a clip carries none
+  (an answer made before parts were numbered). Pauses carry no part.
 - Honour every `pause.ms` exactly, the 3,000 ms intention pause in particular (the website
   rounds it down; apps must not).
 - A clip with `ready: false` has no `?v=`: poll the playlist every 2.5 s (at most 120 s of

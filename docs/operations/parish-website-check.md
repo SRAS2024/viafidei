@@ -109,8 +109,9 @@ Sources and dates never enter the payload.
 - `"website"` joins `verifiedFields` (other confirmed fields stay);
 - `version` and `updatedAt` move, so the apps' change feed carries the change.
 
-Nothing is ever hidden or removed by this check (the owner's rule: no fix may reduce content
-without his yes).
+Nothing is ever removed by this check (the owner's rule: no fix may reduce content without his
+yes). The one thing it hides is a website whose site two checks at least a day apart found
+taken over, parked or moved away (below), and the website value itself always stays.
 
 **To hide a website the check confirmed (the owner's decision):**
 
@@ -127,6 +128,8 @@ and put it back.
 | Confirmed                                                 | Website shown                                                                                                                              | 90 days, first as one conditional request (If-None-Match / If-Modified-Since); a 304 keeps it |
 | Re-check: site down                                       | Kept confirmed                                                                                                                             | 7 days                                                                                        |
 | Re-check: down twice, or address gone                     | Check marked `stale`, website still shown, listed on the Diagnostics page (and logged as review item `PARISH_WEBSITE_NO_LONGER_CONFIRMED`) | 30 days                                                                                       |
+| Re-check: taken over, parked or moved away (first time)   | Recorded as a suspicion (`suspect` in the check's value); still confirmed and shown; listed on the Diagnostics page                        | 1 day, read in full (no conditional request)                                                  |
+| The same again, at least 24 h after the first             | Hidden (below); check marked `stale`                                                                                                       | 30 days                                                                                       |
 | Address matches, nothing else agrees                      | `single-signal`, not shown                                                                                                                 | 120 days                                                                                      |
 | Not confirmed: site down, 5xx or 403                      | Recorded                                                                                                                                   | 7 days, doubling up to 120                                                                    |
 | Not confirmed: address not on the site                    | Recorded                                                                                                                                   | 120 days                                                                                      |
@@ -151,9 +154,11 @@ communion check) do not spare it either (`officiallyConfirmedFields`).
 
 ## Taken-over websites are hidden, whoever confirmed them
 
-Each run also looks at up to 40 websites confirmed by an official directory, every 30 days
-each (never checked first, then the oldest). This is not tied to the catalog cursor, so a
-taken-over site is found within days. Any confirmation is hidden when its site:
+Each run also looks at up to 40 websites confirmed by an official directory (never checked
+first, then those found bad once, then the oldest): every 30 days each, after 2 days when
+the last check could not tell (`unknown`: the site did not answer, was walled off or showed
+a placeholder), and a day after a first bad reading. This is not tied to the catalog cursor,
+so a taken-over site is found within days. A site is bad when it:
 
 - now carries spam (a taken-over domain: gambling, pills): `hijacked`;
 - is parked or for sale: `parked`;
@@ -161,11 +166,30 @@ taken-over site is found within days. Any confirmation is hidden when its site:
 
 The same applies when a re-check of an address-match confirmation finds any of these.
 
+**Two bad checks, at least 24 hours apart (the owner's decision for 1.5):**
+
+| What a check finds                                             | What happens                                                                                                    |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Bad, the website shown, no suspicion standing                  | Recorded as a suspicion (health verdict `suspect`, or `suspect` in an address-match check's value). Still shown |
+| Bad again, 24 h or more after the first                        | Hidden (below)                                                                                                  |
+| Bad again, under 24 h after the first                          | Does not count; the first reading's time is kept                                                                |
+| Not readable (`unknown`, or a site down for the address check) | Never hides. A suspicion stays waiting; without one, an official site is looked at again after 2 days, not 30   |
+| Healthy, or the parish's address confirmed on the site         | The suspicion is cleared: a later bad reading is a first one again                                              |
+| The website on file changed                                    | A fresh start                                                                                                   |
+| A week with no second bad reading                              | The suspicion is forgotten (a site that stays silent is not read every day for ever)                            |
+
+A suspect site is read in full: the conditional request for the confirming page is skipped,
+since a taken-over site can leave that page unchanged (304) while its home page carries
+spam. Diagnostics lists the websites found bad once ("still shown; hidden only if a second
+check a day or more later finds the same"), and the cron's JSON line counts them
+(`suspected`) beside `suppressed` and `restored`.
+
 **What hiding does:**
 
 - The row is snapshotted (`parish-website-suppressed`), and "website" leaves `verifiedFields`.
 - The website value and the official confirmation's record stay as they are.
-- The finding goes to ParishFieldVerification (field `websiteHealth`, method `health-check`).
+- The finding goes to ParishFieldVerification (field `websiteHealth`, method `health-check`),
+  with when it was first found (`firstFoundAt`) and when it was hidden (`suppressedAt`).
 - A review item is logged (`PARISH_WEBSITE_SUPPRESSED`), and Diagnostics lists the hidden
   websites.
 

@@ -552,6 +552,47 @@ describe("the apps' account API (real DB)", () => {
     expect(after.items).toHaveLength(0);
   });
 
+  it("follows a nearly right slug and an item filed under another kind (308), never a missing one", async () => {
+    // A prayer re-filed as a guide: the prayer row withdrawn, the guide live, the same slug.
+    const slug = `${PREFIX}-litany-of-trust`;
+    const old = await seedItem("PRAYER", slug);
+    await prisma.publishedContent.update({ where: { id: old.id }, data: { isPublished: false } });
+    const guide = await seedItem("GUIDE", slug);
+    const refiled = await itemGet(
+      call(`/api/v1/items/prayer/${slug}?lang=es`),
+      params({ type: "prayer", slug }),
+    );
+    expect(refiled.status).toBe(308);
+    expect(refiled.headers.get("location")).toBe(`/api/v1/items/guide/${slug}?lang=es`);
+    expect((await refiled.json()).moved).toEqual({ id: guide.id, type: "guide", slug });
+
+    // Typed in capitals, with the full stop of the sentence it ended.
+    const shouted = `${slug.toUpperCase()}.`;
+    const nearly = await itemGet(
+      call(`/api/v1/items/guide/${encodeURIComponent(shouted)}`),
+      params({ type: "guide", slug: shouted }),
+    );
+    expect(nearly.status).toBe(308);
+    expect(nearly.headers.get("location")).toBe(`/api/v1/items/guide/${slug}`);
+
+    // A slug nothing means: a real 404 with the API's error body, never a redirect.
+    const nothing = `${PREFIX}-no-such-prayer`;
+    const missing = await itemGet(
+      call(`/api/v1/items/prayer/${nothing}`),
+      params({ type: "prayer", slug: nothing }),
+    );
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get("location")).toBeNull();
+    expect((await missing.json()).error.code).toBe("not_found");
+
+    // A parish's slug only ever means a parish.
+    const asParish = await itemGet(
+      call(`/api/v1/items/parish/${slug}`),
+      params({ type: "parish", slug }),
+    );
+    expect(asParish.status).toBe(404);
+  });
+
   it("moves favorites of a merged duplicate to the row kept", async () => {
     const dup = await seedItem("PARISH", `${PREFIX}-st-mary-dup`);
     const kept = await seedItem("PARISH", `${PREFIX}-st-mary`);
