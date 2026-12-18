@@ -397,12 +397,21 @@ describe("an address-match confirmation: hidden only on a second bad reading a d
     expect(again).toMatchObject({ suppress: false, result: "suspected" });
   });
 
-  it("starts afresh when the website on file changes", () => {
+  it("starts afresh when the website on file changes, without the old site's confirmation", () => {
     const changed = { ...suspect, website: "https://www.stbrigid-new.org/" };
-    expect(planCheck(changed, reading("parked"), new Date(NOW + 25 * HOUR))).toMatchObject({
+    const plan = planCheck(changed, reading("parked"), new Date(NOW + 25 * HOUR));
+    expect(plan).toMatchObject({
       suppress: false,
       result: "suspected",
-      value: { suspect: { at: iso(NOW + 25 * HOUR) } },
+      // Stale at once, as any hand-changed website that does not confirm (the owner is asked).
+      verdict: "stale",
+      becameStale: true,
+      value: {
+        url: "https://www.stbrigid-new.org/",
+        page: null,
+        validators: null,
+        suspect: { at: iso(NOW + 25 * HOUR) },
+      },
     });
   });
 });

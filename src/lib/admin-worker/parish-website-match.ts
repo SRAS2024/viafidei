@@ -673,11 +673,12 @@ export function planCheck(row: CandidateRow, check: WebsiteCheck, now: Date): Pl
   if (confirmed) {
     verdict = "confirmed";
     failures = 0;
-  } else if (held) {
+  } else if (held && wasConfirmed && sameSite) {
     // One bad reading of a shown website hides nothing: the check stays as it was (its
-    // evidence kept) and the site is read again, in full, a day later.
-    verdict = wasConfirmed ? (prior!.verdict as "confirmed" | "stale") : "unconfirmable";
-    failures = sameSite ? (prior?.value?.failures ?? 0) : 0;
+    // evidence kept) and the site is read again, in full, a day later. (A website changed
+    // by hand is stale at once, as below: the old site's confirmation is not carried over.)
+    verdict = prior!.verdict as "confirmed" | "stale";
+    failures = prior!.value?.failures ?? 0;
   } else if (wasConfirmed) {
     failures = sameSite ? (prior!.value?.failures ?? 0) + 1 : 1;
     // A site that is down keeps its confirmation for a second try; an address gone from it
