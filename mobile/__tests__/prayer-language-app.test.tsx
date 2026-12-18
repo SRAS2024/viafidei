@@ -194,6 +194,19 @@ describe("a chip pressed while the prayer is prayed", () => {
     expect(screen.queryByTestId("pray-along-language-note")).toBeNull();
   });
 
+  it("a note that comes without a chip (Profile, another device) waits a moment first", async () => {
+    await openAt("/prayers/hail-mary");
+    await praying();
+    await settle();
+    quiet();
+    await act(async () => usePlayer.setState({ chosen: "la", note: note(1, "wait") }));
+    // The screen reader may still be saying what changed on its own.
+    await act(async () => jest.advanceTimersByTimeAsync(LANGUAGE_NOTE_AFTER_MS - 100));
+    expect(said()).toEqual([]);
+    await settle(HEARD_MS);
+    expect(said()).toEqual([WAIT]);
+  });
+
   it("not to be had: said, and kept under the boxes", async () => {
     following(() => ({ note: note(1, "none") }));
     await openAt("/prayers/hail-mary");

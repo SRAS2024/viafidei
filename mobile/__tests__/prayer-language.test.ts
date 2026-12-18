@@ -191,11 +191,14 @@ function rig(opts: {
   };
   const engine = new PrayAlongEngine(backend, source, clock);
   const states: PlayerState[] = [];
+  /** Each note told, once per telling (a note told again is said again: never twice). */
   const notes: string[] = [];
+  let told = 0;
   engine.subscribe((s) => {
     if (states.at(-1) !== s.state) states.push(s.state);
-    const n = s.note ? `${s.note.kind} ${s.note.language} ${s.note.current}` : null;
-    if (n && notes.at(-1) !== n) notes.push(n);
+    if (!s.note || s.note.n === told) return;
+    told = s.note.n;
+    notes.push(`${s.note.kind} ${s.note.language} ${s.note.current}`);
   });
   return {
     engine,
