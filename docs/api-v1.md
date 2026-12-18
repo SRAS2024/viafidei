@@ -1020,14 +1020,22 @@ for a Rosary guide; default all four), `weekday`.
   inside changed.
 - `clips` is the distinct list of every clip URL. Only `ready: true` clips carry `?v=`:
   download those (immutable). Re-fetch the bundle later for the rest.
+- Each `playlist` is exactly §4.11's answer, each clip's `part` included. With `chosen`, the
+  playlists are in that prayer language: a reader who prays in Latin or Greek fetches the
+  bundle once with it and once without, to have both offline.
 - `rate` does not change the audio; it is echoed so the app plays at that speed.
 
 ### 4.11 `GET /api/v1/pray-along`
 
 Query: `kind` (`prayer|novena|rosary|guide`), `slug` (all but `rosary`), `day` (novena,
-1-based, required for a novena), `set`, `chosen` (`la`, `el`, …), `lang`, `voice`, `rate`.
+1-based, required for a novena), `set`, `chosen`, `lang`, `voice`, `rate`.
 Cookies are never read. In part 2 an `Authorization: Bearer` token supplies the member's
 saved voice and speed when the parameters are absent.
+
+- `chosen` is the reader's prayer language: a code of two or three lower-case letters (`la`
+  for Latin, `el` for Greek, or a vernacular such as `es`); anything else is a 400. Send it
+  whenever the reader picked one (the apps' `prayerLanguage`). A language the text lacks is
+  said in the reader's own (`lang`), so sending it is always safe.
 
 ```jsonc
 {
@@ -1040,13 +1048,32 @@ saved voice and speed when the parameters are absent.
   "ready": 41,
   "missing": 0,
   "items": [
-    { "type": "clip", "url": "https://etviafidei.com/api/pray-along/clip/…?v=…", "ready": true },
+    {
+      "type": "clip",
+      "url": "https://etviafidei.com/api/pray-along/clip/…?v=…",
+      "ready": true,
+      "part": 0,
+    },
     { "type": "pause", "ms": 3000, "reason": "intention" },
     { "type": "pause", "ms": 1100 },
+    {
+      "type": "clip",
+      "url": "https://etviafidei.com/api/pray-along/clip/…",
+      "ready": false,
+      "part": 1,
+    },
   ],
 }
 ```
 
+- `part` (on clips): the part of the prayer the clip belongs to, numbered 0, 1, 2, … in the
+  order said: the opening Sign of the Cross, then each prayer, announcement or bead as it comes.
+  A text's parts are numbered alike in every language. When the reader changes the prayer
+  language while praying, ask again with the new `chosen`, then go on at the first clip of the
+  part being said (the next clip's `part`, or the last one's at the end), as the website's
+  player does: keep praying the old words until the new playlist is in, and start the new one
+  from its beginning when the two playlists' highest `part` differ or a clip carries none
+  (an answer made before parts were numbered). Pauses carry no part.
 - Honour every `pause.ms` exactly, the 3,000 ms intention pause in particular (the website
   rounds it down; apps must not).
 - A clip with `ready: false` has no `?v=`: poll the playlist every 2.5 s (at most 120 s of

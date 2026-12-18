@@ -120,13 +120,16 @@ vi.mock("@/lib/pray-along/store", () => ({
   buildManifest: async (_script: unknown, voice: string) => ({
     lang: "en",
     voice,
-    total: 2,
+    total: 3,
     ready: 1,
-    missing: 0,
+    missing: 1,
     items: [
-      { type: "clip", key: "a".repeat(40), ready: true, version: "v1" },
+      { type: "clip", key: "a".repeat(40), ready: true, version: "v1", part: 0 },
       { type: "pause", ms: 3000 },
-      { type: "clip", key: "b".repeat(40), ready: false, version: null },
+      { type: "clip", key: "b".repeat(40), ready: false, version: null, part: 1 },
+      { type: "clip", key: "c".repeat(40), ready: false, version: null, missing: true, part: 1 },
+      // A manifest made before parts were numbered: the clip goes out without one.
+      { type: "clip", key: "d".repeat(40), ready: true, version: "v2" },
     ],
   }),
 }));
@@ -489,10 +492,18 @@ describe("items", () => {
     expect(body.audio).toHaveLength(9);
     expect(body.audio[0].playlist.voice).toBe("male");
     expect(body.rate).toBe(1.25);
+    // Every distinct clip but the one that can never be said; no part in this list.
     expect(body.clips).toEqual([
       { url: `https://etviafidei.com/api/pray-along/clip/${"a".repeat(40)}?v=v1`, ready: true },
       { url: `https://etviafidei.com/api/pray-along/clip/${"b".repeat(40)}`, ready: false },
+      { url: `https://etviafidei.com/api/pray-along/clip/${"d".repeat(40)}?v=v2`, ready: true },
     ]);
+    // The day's playlists are §4.11's, parts included.
+    expect(
+      body.audio[0].playlist.items.map((i: { type: string; part?: number }) =>
+        i.type === "clip" ? (i.part ?? null) : "pause",
+      ),
+    ).toEqual([0, "pause", 1, 1, null]);
     expect(body.prayers.map((p: { slug: string }) => p.slug)).toEqual(["our-father", "hail-mary"]);
     expect(JSON.stringify(body)).not.toContain("SECRET");
   });
@@ -1049,6 +1060,68 @@ describe("pray-along", () => {
       /^https:\/\/etviafidei\.com\/api\/pray-along\/clip\/a{40}\?v=v1$/,
     );
     expect(scriptFor).toHaveBeenCalledWith("prayer", "hail-mary", null, "fr", "fr");
+  });
+
+  it("numbers each clip's part of the prayer, as the website's player has them", async () => {
+    const body = await (
+      await prayAlongGet(req("/api/v1/pray-along?kind=prayer&slug=hail-mary"))
+    ).json();
+    expect(body.items).toEqual([
+      {
+        type: "clip",
+        url: `https://etviafidei.com/api/pray-along/clip/${"a".repeat(40)}?v=v1`,
+        ready: true,
+        part: 0,
+      },
+      { type: "pause", ms: 3000, reason: "intention" },
+      {
+        type: "clip",
+        url: `https://etviafidei.com/api/pray-along/clip/${"b".repeat(40)}`,
+        ready: false,
+        part: 1,
+      },
+      // A line that can never be said keeps its part too.
+      {
+        type: "clip",
+        url: `https://etviafidei.com/api/pray-along/clip/${"c".repeat(40)}`,
+        ready: false,
+        missing: true,
+        part: 1,
+      },
+      // No part known: none is sent (an app then starts a new language from the beginning).
+      {
+        type: "clip",
+        url: `https://etviafidei.com/api/pray-along/clip/${"d".repeat(40)}?v=v2`,
+        ready: true,
+      },
+    ]);
+  });
+
+  it("prays in the prayer language chosen, Latin or Greek, whatever the reader's language", async () => {
+    const la = await prayAlongGet(
+      req("/api/v1/pray-along?kind=prayer&slug=litany-of-humility&chosen=la&lang=en"),
+    );
+    expect(la.status).toBe(200);
+    expect(scriptFor).toHaveBeenLastCalledWith("prayer", "litany-of-humility", "la", "en", "en");
+    await prayAlongGet(req("/api/v1/pray-along?kind=rosary&set=sorrowful&chosen=el&lang=es"));
+    expect(scriptFor).toHaveBeenLastCalledWith("rosary", "sorrowful", "el", "es", "es");
+    await prayAlongGet(
+      req("/api/v1/pray-along?kind=novena&slug=novena-to-saint-joseph&day=3&chosen=la"),
+    );
+    expect(scriptFor).toHaveBeenLastCalledWith(
+      "novena",
+      "novena-to-saint-joseph",
+      2,
+      "la",
+      "en",
+      "en",
+    );
+    // A chosen that is not a language code is refused, not guessed at.
+    const bad = await prayAlongGet(
+      req("/api/v1/pray-along?kind=prayer&slug=hail-mary&chosen=LATIN"),
+    );
+    expect(bad.status).toBe(400);
+    expect((await bad.json()).error.issues[0].path).toBe("chosen");
   });
 
   it("gives the Rosary a title in the reader's language", async () => {

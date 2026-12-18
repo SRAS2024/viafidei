@@ -39,8 +39,14 @@ export interface PlaylistRequest {
   rate: Rate;
 }
 
+/**
+ * A clip or a pause. A clip carries the part of the prayer it belongs to (0, 1, 2, … in the
+ * order said; script.ts ScriptItem), numbered alike in every language, so an app that
+ * changes the prayer language mid-prayer goes on at the start of the same part, as the
+ * website's player does (docs/api-v1.md §4.11).
+ */
 export type PlaylistItem =
-  | { type: "clip"; url: string; ready: boolean; missing?: true }
+  | { type: "clip"; url: string; ready: boolean; missing?: true; part?: number }
   | { type: "pause"; ms: number; reason?: "intention" };
 
 export interface Playlist {
@@ -117,6 +123,8 @@ export async function buildPlaylist(req: PlaylistRequest): Promise<Playlist> {
             url: clipUrl(item.key, item.version),
             ready: item.ready,
             ...(item.missing ? { missing: true as const } : {}),
+            // Its part of the prayer: a change of language goes on at the same part.
+            ...(item.part !== undefined ? { part: item.part } : {}),
           },
     ),
   };
