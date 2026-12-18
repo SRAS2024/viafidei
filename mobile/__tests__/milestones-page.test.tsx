@@ -198,9 +198,13 @@ describe("the page", () => {
       "Baptism",
       "Confirmation",
       "First Holy Communion",
-      "First Reconciliation",
+      // 1.5: shown as First Confession (stored as First Reconciliation), and Holy Orders by its
+      // order, as on the website.
+      "First Confession",
       "Anointing of the Sick",
-      "Holy Orders",
+      "Holy Orders: Deacon",
+      "Holy Orders: Priest",
+      "Holy Orders: Bishop",
       "Matrimony",
       "Recorded milestones",
     ]);

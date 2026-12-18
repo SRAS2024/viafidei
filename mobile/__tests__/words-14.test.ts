@@ -672,6 +672,10 @@ describe("nothing is said of anybody that may not be true of them", () => {
       "myContent.uncompleteNamed",
       "myContent.said.done",
       "myContent.said.undone",
+      // 1.5: a sacrament added on its page, or removed.
+      "sacraments.said.added",
+      "sacraments.said.removed",
+      "sacraments.removeQuestion",
     ];
     /** A participle or an adjective right after the name, with or without "is" or "was". */
     const agrees: Partial<Record<Locale, RegExp>> = {

@@ -3,7 +3,7 @@ import type { V14FDict } from "./en";
 export const v14ffr: V14FDict = {
   "milestones.toggle": "Étapes à afficher",
   "milestones.preset.first-communion": "Première communion",
-  "milestones.preset.reconciliation": "Première réconciliation",
+  "milestones.preset.reconciliation": "Première confession",
   "milestones.preset.pilgrimage": "Pèlerinage",
   "milestones.preset.consecration-mary": "Consécration à la Vierge Marie",
   "milestones.preset.retreat": "Retraite spirituelle",
