@@ -79,7 +79,10 @@ export async function presentSummaries(
       ...(excerpt ? { excerpt } : {}),
       ...(meta.length ? { meta } : {}),
       url: itemUrl(item.contentType, item.slug),
-      translated: overlay?.machineTranslated === true || (!!overlay && title !== item.title),
+      translated:
+        overlay?.translated === true ||
+        overlay?.machineTranslated === true ||
+        (!!overlay && title !== item.title),
     };
   });
 }

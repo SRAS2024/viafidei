@@ -28,7 +28,7 @@ export const dynamic = "force-dynamic";
  * `clientId` is the app's own id for this request. Sent again with the same words, because the
  * first answer was lost, it is the same request: one at the desk, with the number it had.
  *
- * Answers (JSON, docs/api-v1.md §7.13): 201 { ok: true, outcome: "filed", number } · 202
+ * Answers (JSON, docs/api-v1.md §7.13): 201 { ok: true, outcome: "filed", number, label? } · 202
  * { ok: true, outcome: "queued" } (stored; reaches the desk shortly) · 400 { ok: false,
  * outcome: "invalid", field } · 413 { ok: false, outcome: "too_large" } · 429 { ok: false,
  * outcome: "rate" | "busy" } with Retry-After · 503 { ok: false, outcome: "server" }.
@@ -39,13 +39,24 @@ const MAX_BODY_BYTES = 32 * 1024;
 /** An app's own id for a request. One that is not of this shape is left out, never refused. */
 const CLIENT_ID = /^[A-Za-z0-9_-]{16,64}$/;
 
+/** Whether the app that asks says it is 1.4 or later (`ViaFidei/1.4.0 (ios; 18.1)`). */
+function readsLabels(userAgent: string | null): boolean {
+  const match = /^ViaFidei\/(\d{1,4})\.(\d{1,4})/.exec(userAgent ?? "");
+  if (!match) return false;
+  const [major, minor] = [Number(match[1]), Number(match[2])];
+  return major > 1 || (major === 1 && minor >= 4);
+}
+
 /**
- * The request's number as the desk gives it, a JSON number (@/lib/support/desk keeps it as
- * text for the website's page). The apps tell the member a number and nothing else: sent as
- * text, none of them ever did.
+ * The request's number ("V3") for the app that asks. The apps before 1.4 tell the member a
+ * JSON number and nothing else: sent as text, they would show none. They, and whatever does
+ * not say which app it is, get the number without its letter, and the label beside it.
  */
-function forApps(number: string): number | string {
-  return /^\d{1,15}$/.test(number) ? Number(number) : number;
+function forApps(number: string, userAgent: string | null): Record<string, number | string> {
+  if (/^\d{1,15}$/.test(number)) return { number: Number(number) };
+  const digits = /^[A-Z](\d{1,9})$/.exec(number)?.[1];
+  if (digits === undefined || readsLabels(userAgent)) return { number };
+  return { number: Number(digits), label: number };
 }
 
 function json(
@@ -109,7 +120,7 @@ export async function POST(req: NextRequest) {
       {
         ok,
         outcome: result.outcome,
-        ...(result.number ? { number: forApps(result.number) } : {}),
+        ...(result.number ? forApps(result.number, req.headers.get("user-agent")) : {}),
         ...(result.field ? { field: result.field } : {}),
       },
       statusFor(result.outcome),

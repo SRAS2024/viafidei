@@ -90,6 +90,10 @@ export async function register() {
       // time did not go out (lib/auth/new-accounts).
       const { startNewAccountsTimer } = await import("./lib/auth/new-accounts-timer");
       startNewAccountsTimer();
+      // Logs the heap limit once, then the memory peaks of every half hour
+      // (lib/observability/memory-timer).
+      const { startMemoryTimer } = await import("./lib/observability/memory-timer");
+      startMemoryTimer();
     } catch (e) {
       console.error(
         JSON.stringify({

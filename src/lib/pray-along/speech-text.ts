@@ -1776,7 +1776,10 @@ export function spokenSteps(text: string, opts: SpokenOptions): SpokenStep[] {
     }
     const blank = !rule && !shown;
     const translated = aligned && shown !== rule;
-    let lang: AudioLang = aligned && opts.lang !== "en" && !translated ? "en" : opts.lang;
+    // "Amen." is the same word in French, Polish or Vietnamese: said in the text's own voice.
+    const sameWord = /^Amen[.!]?$/.test(shown);
+    let lang: AudioLang =
+      aligned && opts.lang !== "en" && !translated && !sameWord ? "en" : opts.lang;
     // A line of Latin in English words (or left in Latin by a translation) is said in Latin.
     if (lang === "en" && !translated && isLatinLine(shown)) lang = "la";
     const line: DocLine = {

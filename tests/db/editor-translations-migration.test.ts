@@ -12,7 +12,9 @@ import { EDITOR_TRANSLATIONS_2026_11_28 } from "@/lib/translation/editor/2026-11
 import { EDITOR_TRANSLATIONS_2026_12_06 } from "@/lib/translation/editor/2026-12-06";
 import {
   CONFESSION_CLOSING,
+  CORE_PRAYERS_MODEL,
   changedUnits,
+  corePrayerRows,
   editorTranslationRows,
   editorTranslationSql,
   litanyChangedUnits,
@@ -91,6 +93,53 @@ describe("migration 0195_the_litany_of_humility_in_spanish", () => {
       expect(row.lang).toBe("es");
       expect(row.text).toMatch(/, líbrame, Jesús\.$/);
       expect(row.text).not.toContain("oh Jesús");
+    }
+  });
+});
+
+describe("migration 0198_the_first_prayers_in_every_language", () => {
+  const coreRaw = readFileSync(
+    join(
+      process.cwd(),
+      "prisma",
+      "migrations",
+      "0198_the_first_prayers_in_every_language",
+      "migration.sql",
+    ),
+    "utf8",
+  );
+  const rows = corePrayerRows();
+
+  it("is certified re-runnable and bounds its locks before anything else", () => {
+    expect(coreRaw).toContain("@idempotent-recoverable");
+    expect(coreRaw.replace(/^--[^\n]*$/gm, "").trim()).toMatch(/^SET LOCAL lock_timeout/);
+  });
+
+  it("is exactly the statement the code generates", () => {
+    expect(coreRaw).toContain(
+      editorTranslationSql(rows, CORE_PRAYERS_MODEL, { claimSameText: true }),
+    );
+  });
+
+  it("gives each name and kind in all ten languages, with no row empty or doubled", () => {
+    expect(new Set(rows.map((r) => `${r.lang}:${r.hash}`)).size).toBe(rows.length);
+    for (const r of rows) expect(r.text.trim(), r.unit.source).not.toBe("");
+    const titles = rows.filter((r) => r.unit.kind === "title");
+    const languages = new Map<string, Set<string>>();
+    for (const r of titles) {
+      languages.set(r.unit.source, (languages.get(r.unit.source) ?? new Set()).add(r.lang));
+    }
+    for (const name of ["Our Father", "Litany of Saint Joseph", "Baptism", "Divine Mercy Novena"]) {
+      expect(languages.get(name)?.size, name).toBe(MT_TARGET_LOCALES.length);
+    }
+  });
+
+  it("keeps the Latin name a title gives in brackets", () => {
+    const latin = ["Salve Regina", "Requiem Aeternam", "Sub Tuum Praesidium", "Tantum Ergo"];
+    for (const r of rows.filter((x) => x.unit.kind === "title")) {
+      for (const name of latin) {
+        if (r.unit.source.includes(name)) expect(r.text, r.lang).toContain(name);
+      }
     }
   });
 });

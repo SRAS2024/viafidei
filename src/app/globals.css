@@ -3856,9 +3856,10 @@
   }
 
   /* The month stands on one line beside its year: in larger text on a phone its words grow
-     until they fill the field, as a title's do, and stay whole. */
+     until they fill the field, as a title's do, and stay whole. Some room is left over:
+     the same words are a little wider on some systems. */
   .vf-birth-date > .vf-field-pair select.vf-input {
-    font-size: min(1rem, 6.8vw);
+    font-size: min(1rem, 6.4vw);
   }
 
   /* A password's Show control shares the label's line but follows the field in
@@ -6837,8 +6838,8 @@
      the five links, Give, Support, Sources, Terms and Privacy, stay on one line. So the
      space between them, their side padding and their type narrow with the screen: 2 px
      apart in 12 px type on a 320 px screen (a small iPhone, Display Zoom, or a page zoomed
-     in), 6.5 px apart in 13 px type at 375 px, and the full 20 px apart in 14 px type from
-     540 px. In English the row has some 45 px to spare at 320 px; in Polish, the longest
+     in), 4 px apart in 13 px type at 375 px, and the full 20 px apart in 14 px type from
+     570 px. In English the row has some 45 px to spare at 320 px; in Polish, the longest
      words that still fit, it is one line from 340 px up. The bounds are in rem, so enlarged
      text still grows. On a narrower screen, with enlarged text or in a language with longer
      words, the row wraps between links rather than running off the screen, and a word too
@@ -6847,7 +6848,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0 clamp(0.125rem, 8.4vw - 1.56rem, 1.25rem);
+    gap: 0 clamp(0.125rem, 8.4vw - 1.72rem, 1.25rem);
     margin: 0;
     padding: 0;
     list-style: none;

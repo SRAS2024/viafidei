@@ -19,8 +19,12 @@ export interface DisplayOverlay {
   subtitle: string | null;
   /** The payload with its translated prose; undefined when only the title changed. */
   payload?: Record<string, unknown>;
-  /** At least one unit came from the machine-translation engine. */
+  /** Something of the item is shown in the reader's language. */
+  translated?: boolean;
+  /** Some of the words shown came from the machine-translation engine. */
   machineTranslated: boolean;
+  /** The fields ("title", "payload.body") whose shown translation is all the editors' own. */
+  editorFields?: ReadonlySet<string>;
   /** Units still waiting for the translator (shown in English meanwhile). */
   pendingUnits: number;
 }
@@ -77,11 +81,13 @@ export function displayPrayerVariants(
   const stored = item.payload.body ?? item.payload.prayerText;
   const translated = shown.payload.body ?? shown.payload.prayerText;
   if (translated === stored || first.text !== translated) return variants;
+  const field = shown.payload.body != null ? "payload.body" : "payload.prayerText";
   return [
     {
       ...first,
       label: LOCALE_LABELS[overlay.locale],
       lang: OUTPUT_LANG[overlay.locale] ?? overlay.locale,
+      ...(overlay.editorFields?.has(field) ? { received: true } : {}),
     },
     ...variants.slice(1),
   ];

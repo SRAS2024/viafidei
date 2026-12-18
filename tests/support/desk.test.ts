@@ -106,6 +106,20 @@ describe("the desk's answers", () => {
     });
   });
 
+  it("prefers the label, the number with Via Fidei's letter", async () => {
+    const number = async (body: unknown) => {
+      const answer = await readDeskAnswer(reply(201, body));
+      return answer.kind === "accepted" ? answer.number : undefined;
+    };
+    expect(await number({ ok: true, number: 3, label: "V3" })).toBe("V3");
+    expect(await number({ ok: true, duplicate: true, number: 3, label: "V3" })).toBe("V3");
+    // Only a label is one: anything else leaves the number as it was.
+    for (const label of ["#V3", "v3", "V", "VF-3", "<b>", 3, null]) {
+      expect(await number({ ok: true, number: 3, label })).toBe("3");
+    }
+    expect(await number({ ok: true })).toBeNull();
+  });
+
   it("reads how many conversations an erase deleted", async () => {
     expect(await readDeskAnswer(reply(200, { ok: true, deleted: 3 }))).toEqual({
       kind: "accepted",

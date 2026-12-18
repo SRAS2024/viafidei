@@ -337,6 +337,8 @@ export interface AssembledItem {
   translated: number;
   /** Units still waiting for one. */
   missing: number;
+  /** The fields shown translated, each with the units its translated lines are made of. */
+  shown: ReadonlyArray<{ path: FieldPath; units: readonly number[] }>;
 }
 
 /**
@@ -392,15 +394,20 @@ export function assembleItem(
   const copies = new WeakSet<object>([doc]);
   let translated = 0;
   let missing = 0;
+  const shown: Array<{ path: FieldPath; units: readonly number[] }> = [];
   const counted = new Set<number>();
   for (const field of plan.fields) {
     const original = getAt(doc, field.path);
     if (typeof original !== "string") continue;
     const sourceLines = original.split(/\r?\n+/);
     let out = "";
+    let lines = 0;
+    const ready: number[][] = [];
     field.lines.forEach((line, i) => {
       const units = line.pieces.filter((p): p is Extract<Piece, { unit: number }> => "unit" in p);
       const complete = units.every((p) => translations.has(p.unit));
+      if (units.length) lines++;
+      if (complete && units.length) ready.push(units.map((p) => p.unit));
       for (const p of units) {
         if (counted.has(p.unit)) continue;
         counted.add(p.unit);
@@ -417,7 +424,13 @@ export function assembleItem(
       }
       if (i < field.breaks.length) out += field.breaks[i];
     });
+    // A few words many prayers share ("Amen.", "Let us pray:") do not make a translated
+    // prayer: until more than half of its lines are ready, its text stays as written.
+    const prayerText =
+      item.contentType === "PRAYER" && /^payload\.(?:body|prayerText)$/.test(field.path.join("."));
+    if (ready.length === 0 || (prayerText && lines > 1 && ready.length * 2 <= lines)) continue;
     setAt(doc, field.path, out, copies);
+    shown.push({ path: field.path, units: ready.flat() });
   }
   return {
     title: doc.title as string,
@@ -425,5 +438,6 @@ export function assembleItem(
     payload: doc.payload as Record<string, unknown>,
     translated,
     missing,
+    shown,
   };
 }

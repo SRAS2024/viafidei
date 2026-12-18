@@ -76,6 +76,8 @@ export function resetTranslationStoreState(): void {
   demand.clear();
   if (flushTimer) clearTimeout(flushTimer);
   flushTimer = null;
+  if (sweepTimer) clearInterval(sweepTimer);
+  sweepTimer = null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -91,7 +93,10 @@ export const LOOKUP_TIMEOUT_MS = 400;
 export const BATCH_LOOKUP_TIMEOUT_MS = 60_000;
 let lookupTimeoutMs = LOOKUP_TIMEOUT_MS;
 
-type CacheEntry = { text: string | null; at: number };
+/** The model label of a row the editors wrote by hand (src/lib/translation/editor). */
+const EDITORS_MODEL_RE = /^editors@/;
+
+type CacheEntry = { text: string | null; at: number; editors?: boolean };
 const cache = new Map<string, CacheEntry>();
 
 function cacheGet(key: string, now: number): CacheEntry | undefined {
@@ -108,10 +113,11 @@ function cacheGet(key: string, now: number): CacheEntry | undefined {
   return hit;
 }
 
-function cacheSet(key: string, text: string | null, now: number): void {
+function cacheSet(key: string, text: string | null, now: number, editors = false): void {
   cache.delete(key);
-  cache.set(key, { text, at: now });
+  cache.set(key, editors ? { text, at: now, editors } : { text, at: now });
   while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value!);
+  startCacheSweep();
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -131,11 +137,14 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 /**
  * Finished translations for `hashes` in `lang` (hash → raw model output).
  * Never throws and never waits longer than `LOOKUP_TIMEOUT_MS` on the database (a
- * batch job: `BATCH_LOOKUP_TIMEOUT_MS`).
+ * batch job: `BATCH_LOOKUP_TIMEOUT_MS`). `editorWritten`, when given, collects the
+ * hashes whose words the editors wrote: they are shown as written, and are not called
+ * a machine translation.
  */
 export async function readTranslations(
   lang: string,
   hashes: readonly string[],
+  editorWritten?: Set<string>,
 ): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   if (translationDisabled() || hashes.length === 0) return out;
@@ -144,14 +153,19 @@ export async function readTranslations(
   for (const hash of new Set(hashes)) {
     const hit = cacheGet(`${lang}:${hash}`, now);
     if (hit === undefined) missing.push(hash);
-    else if (hit.text !== null) out.set(hash, hit.text);
+    else if (hit.text !== null) {
+      out.set(hash, hit.text);
+      if (hit.editors) editorWritten?.add(hash);
+    }
   }
   if (missing.length === 0 || translationsPaused(now)) return out;
   try {
     const client = await db();
     const rows = await withTimeout(
-      client.$queryRaw<Array<{ sourceHash: string; text: string }>>(Prisma.sql`
-        SELECT "sourceHash", "text" FROM "ContentTranslation"
+      client.$queryRaw<
+        Array<{ sourceHash: string; text: string; model?: string | null }>
+      >(Prisma.sql`
+        SELECT "sourceHash", "text", "model" FROM "ContentTranslation"
         WHERE "lang" = ${lang}
           AND "sourceHash" = ANY(${missing}::text[])
           AND "status" = 'done' AND "text" IS NOT NULL`),
@@ -162,7 +176,9 @@ export async function readTranslations(
     for (const row of rows) {
       found.add(row.sourceHash);
       out.set(row.sourceHash, row.text);
-      cacheSet(`${lang}:${row.sourceHash}`, row.text, at);
+      const editors = EDITORS_MODEL_RE.test(row.model ?? "");
+      if (editors) editorWritten?.add(row.sourceHash);
+      cacheSet(`${lang}:${row.sourceHash}`, row.text, at, editors);
     }
     for (const hash of missing) if (!found.has(hash)) cacheSet(`${lang}:${hash}`, null, at);
   } catch (err) {
@@ -251,6 +267,7 @@ export async function flushDemand(): Promise<number> {
       const now = Date.now();
       for (const row of batch) filed.set(`${row.lang}:${row.hash}`, now);
       while (filed.size > CACHE_MAX) filed.delete(filed.keys().next().value!);
+      startCacheSweep();
       written += batch.length;
     } catch (err) {
       noteFailure(err);
@@ -259,6 +276,46 @@ export async function flushDemand(): Promise<number> {
     }
   }
   return written;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Web: sweeping out what can no longer be used                      */
+/* ------------------------------------------------------------------ */
+
+/** How often the sweep runs (lazily started by the first entry, on an unref'd timer). */
+export const CACHE_SWEEP_INTERVAL_MS = 10 * 60_000;
+let sweepTimer: ReturnType<typeof setInterval> | null = null;
+
+/**
+ * Removes what no lookup or filing can use again, and returns how many entries went:
+ * looked-up translations past their age (`cacheGet` would only delete them on the next
+ * lookup) and demand filed longer ago than `FILED_TTL_MS` (`fileDemand` already files
+ * such a unit again). Without it a full cache held some 60,000 entries of which only the
+ * last half hour's could ever be served, until the size limit pushed them out.
+ */
+export function sweepTranslationCache(now: number = Date.now()): number {
+  let swept = 0;
+  for (const [key, hit] of cache) {
+    const ttl = hit.text === null ? NEGATIVE_TTL_MS : POSITIVE_TTL_MS;
+    if (now - hit.at > ttl) {
+      cache.delete(key);
+      swept += 1;
+    }
+  }
+  for (const [key, at] of filed) {
+    if (now - at >= FILED_TTL_MS) {
+      filed.delete(key);
+      swept += 1;
+    }
+  }
+  return swept;
+}
+
+function startCacheSweep(): void {
+  if (sweepTimer || process.env.NODE_ENV === "test") return;
+  sweepTimer = setInterval(() => sweepTranslationCache(), CACHE_SWEEP_INTERVAL_MS);
+  // Never the reason the process stays alive.
+  sweepTimer.unref?.();
 }
 
 /* ------------------------------------------------------------------ */

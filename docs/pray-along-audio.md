@@ -106,6 +106,17 @@ unless `VIAFIDEI_ALLOW_LOCAL_DB=1`. Logs: `~/Library/Logs/ViaFidei/voice-engine.
 Once it has nothing left to make, the engine runs the planner again by itself once a day,
 so prayers published and pages translated since are made before anyone presses play. The
 planner reads the translations the pages have and never asks the translator for more.
+The engine runs it with `--if-changed`: when no code, voice, prayer, novena, guide or
+finished translation has changed since the last full plan, it logs "nothing changed since
+…; skipped" and stops. A full plan still runs at least once a week, and a full plan that
+filed everything without an error records itself in `.cache/pray-along-plan/last.json`
+(git-ignored; `scripts/voice/plan-fingerprint.ts`). A clip a listener asks for never waits
+for a plan.
+
+"A day" is measured on the wall clock: the Mac's monotonic clock stands still while the
+Mac sleeps, and with it a daily plan ran once in five days (2026-12-13 to 2026-12-18). A
+plan that fails, usually because the Wi-Fi dropped the database mid-run, is tried again an
+hour later; what it filed before failing stays filed.
 
 ## Voices
 

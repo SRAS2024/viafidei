@@ -54,6 +54,9 @@ MAX_ATTEMPTS = 5
 IDLE_POLL_S = 4.0
 TABLE = '"PrayerAudioClip"'
 REPLAN_EVERY_S = 24 * 3600
+# A plan that failed (this Mac's Wi-Fi dropped the database mid-run, as on 2026-12-13) is
+# tried again an hour later, not a day later. Filing is idempotent: what it filed stays.
+REPLAN_RETRY_S = 3600
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -350,22 +353,38 @@ def make_one(db: DB, eng, me: str, row: dict) -> str:
 
 
 def replan_due(last: Optional[float], now: float, every_s: float = REPLAN_EVERY_S) -> bool:
-    """True when this run has not planned yet, or last planned a day ago or more."""
-    return last is None or now - last >= every_s
+    """True when this run has not planned yet, or last planned `every_s` ago or more.
+
+    `last` and `now` are wall-clock times (time.time()). Not time.monotonic(): on a Mac it
+    stands still while the Mac sleeps, and this Mac sleeps most of the day, so a monotonic
+    "day" lasted a week (no plan ran from 2026-12-13 to 2026-12-18). A clock set back
+    makes a plan due at once rather than never."""
+    return last is None or now < last or now - last >= every_s
+
+
+def plan_interval_after(returncode: int) -> float:
+    """How long after a plan started the next one is due: a day after a plan that worked,
+    an hour after one that failed."""
+    return REPLAN_EVERY_S if returncode == 0 else REPLAN_RETRY_S
 
 
 def start_replan() -> Optional[subprocess.Popen]:
     """Starts the website's own planner (scripts/pray-along-plan.ts) in the background,
     so prayers published and pages translated since the last plan are made before anyone
     presses play. It writes to this worker's log; listeners' clips go on being made while
-    it runs."""
+    it runs. With --if-changed the planner stops at once ("nothing changed since ...;
+    skipped") when no code, voice, prayer, novena, guide or finished translation has
+    changed since its last full plan and that plan is under seven days old
+    (scripts/voice/plan-fingerprint.ts)."""
     tsx = PROJECT_DIR / "node_modules" / ".bin" / "tsx"
     plan = PROJECT_DIR / "scripts" / "pray-along-plan.ts"
     if not (tsx.exists() and plan.exists()):
         log.warning("cannot plan again: %s or %s is missing", tsx, plan)
         return None
     try:
-        proc = subprocess.Popen([str(tsx), str(plan)], cwd=str(PROJECT_DIR), stdin=subprocess.DEVNULL)
+        proc = subprocess.Popen(
+            [str(tsx), str(plan), "--if-changed"], cwd=str(PROJECT_DIR), stdin=subprocess.DEVNULL
+        )
     except OSError as e:
         log.warning("cannot plan again: %s", e)
         return None
@@ -419,20 +438,25 @@ def main() -> int:
     me = args.worker_id
     voice_ids = list(eng.registry.keys())
     made = 0
-    last_plan: Optional[float] = None
+    last_plan: Optional[float] = None  # wall clock, see replan_due
+    plan_every = REPLAN_EVERY_S
     planner: Optional[subprocess.Popen] = None
     log.info("voice worker %s started (%d voices)", me, len(eng.registry))
     try:
         while not STOP.soft:
             if planner is not None and planner.poll() is not None:
                 log.info("planning finished (exit %d)", planner.returncode)
+                plan_every = plan_interval_after(planner.returncode)
+                if planner.returncode != 0:
+                    log.warning("the plan failed; planning again in %d minutes", plan_every // 60)
                 planner = None
             row = claim(db, me, args.demand_only, args.lang, voice_ids, args.voice)
             if row is None:
                 if args.once or args.exit_when_idle:
                     break
-                if args.replan_daily and planner is None and replan_due(last_plan, time.monotonic()):
-                    last_plan = time.monotonic()
+                if args.replan_daily and planner is None and replan_due(last_plan, time.time(), plan_every):
+                    last_plan = time.time()
+                    plan_every = REPLAN_EVERY_S
                     planner = start_replan()
                 time.sleep(IDLE_POLL_S)
                 continue

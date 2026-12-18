@@ -71,7 +71,7 @@ export const MT_LOCALE_NAMES: Record<MtLocale, string> = {
 /**
  * Does the engine have a model that translates content into `locale`? All of
  * the ten do except Korean (see engine/models.ts for why): a Korean reader is
- * served the content as published.
+ * served the content as published, but for what the editors wrote in Korean.
  */
 export function hasContentModel(locale: unknown): locale is MtLocale {
   return isMtLocale(locale) && candidatesFor(`en>${locale}`).length > 0;

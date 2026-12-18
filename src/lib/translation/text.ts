@@ -587,6 +587,15 @@ function fixTerms(source: string, out: string, lang: MtLocale): string {
 }
 
 /**
+ * Words the editors wrote, set in the target language's typography and otherwise left
+ * exactly as they are: an official prayer keeps its capitals, its spelling and its names.
+ */
+export function typesetEditorText(text: string, lang: MtLocale): string {
+  const out = smartQuotes(text.replace(/\s+/g, " ").trim(), lang);
+  return lang === "fr" ? frenchSpacing(out) : out;
+}
+
+/**
  * Final touches on one translated sentence: whitespace, the source's casing
  * of the first letter and its lack of final punctuation (for fragments and
  * labels), and target-language quotation marks and spacing.

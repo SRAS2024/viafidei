@@ -80,7 +80,8 @@ Erase body: `{ v: 1, member: { id: <User.id> } }`.
 The exact JSON is pinned in `tests/support/contract.test.ts` and, with the same strings,
 in Help's `web/tests/support-viafidei-contract.test.ts`; change both together.
 
-Answers: 201 `{ number }` / 200 `{ duplicate: true, number }` (a retry of a filed id
-answers the same number) · the erase answers 200 `{ deleted: <count> }` · 400
+Answers: 201 `{ number, label }` / 200 `{ duplicate: true, number, label }` (a retry of a filed
+id answers the same number). `label` is the number with Via Fidei's letter, `"V3"`: it is what
+the person is told; without one, `number` is. Neither: the person is thanked without a number · the erase answers 200 `{ deleted: <count> }` · 400
 `{ error: "invalid", field }` (dropped) · 429 (the person is told to try later; from the
 outbox, retried) · anything else, including 401, 404, 409, 5xx, a network failure or a 10 s timeout: retried.

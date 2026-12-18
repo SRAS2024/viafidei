@@ -24,7 +24,8 @@ and never machine-translated; English is the source.
 Korean has **no working model**. The only English→Korean OPUS-MT model on
 Hugging Face (`Helsinki-NLP/opus-mt-tc-big-en-ko`) was trained with separate
 vocabularies and converted with one, so it answers English with unrelated
-Korean. Korean readers get the interface in Korean and the content as
+Korean. Korean readers get the interface in Korean, the editors' own Korean where
+there is some (below), and the rest of the content as
 published. Pin a working model in `src/lib/translation/engine/models.ts`
 (`"en>ko"`) to turn Korean on.
 
@@ -92,6 +93,27 @@ words a language no longer uses for a thing that has another name on every page.
   built from the stored record and stay as they are rather than mix two
   languages in one line, and a composed saint biography loses its closing
   source pointer before it is localized.
+
+## What the editors write
+
+Some translations are written by hand and stored by a migration (`src/lib/translation/editor`,
+migrations 0193, 0195 and 0198). Such a row carries the model label `editors@<date>`:
+
+- It is shown as written. Only quotation marks and spacing are set for the language; the first
+  letter, the full stop and the saints' names are not changed, so a title can say "San Miguel
+  Arcángel" where the machine must keep "Saint Michael the Archangel".
+- It is not called a machine translation. `language.machineTranslated` in the API is true only
+  when some shown words came from the engine, and a prayer whose text is all the editors' has the
+  status `received`.
+- Korean readers see these rows too, although the engine has no Korean model.
+
+A prayer's text is shown translated only when more than half of its lines are ready, so it is not
+shown in English with "Amen." alone in the reader's language.
+
+To add some: write them in a new dated file beside the others, make the rows in `units.ts`, print
+the statement with `scripts/translation/editor-translations-sql.ts` and put it in a migration.
+An official prayer is given in the language's own received wording with its source, never
+translated.
 
 ## How it runs
 

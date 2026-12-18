@@ -362,12 +362,42 @@ describe("localizeParishes (rule b)", () => {
     expect(j!.country).toBe("Japon");
   });
 
-  it("serves Korean readers the content as published, with no lookup", async () => {
-    const { db } = fakeDb();
+  it("serves Korean readers the content as published, and asks no translator for it", async () => {
+    const { db, inserts } = fakeDb();
     setTranslationDb(db);
     const [out] = await localizeItems([devotion], { locale: "ko" });
     expect(out).toBe(devotion);
-    expect(db.$queryRaw).not.toHaveBeenCalled();
+    await flushDemand();
+    expect(inserts).toEqual([]);
+  });
+
+  it("shows the editors' own words as they wrote them, saints' names included", async () => {
+    const source = "St. Margaret Mary saw the Sacred Heart.";
+    for (const [locale, text] of [
+      ["es", "Santa Margarita María vio el Sagrado Corazón."],
+      ["ko", "성녀 마르가리타 마리아는 예수 성심을 뵈었다."],
+    ] as const) {
+      const row = { sourceHash: hashOf(devotion, locale, source), text };
+      for (const model of ["editors@2026-12-12", "opus-mt"]) {
+        resetTranslationStoreState();
+        setTranslationDb({
+          $queryRaw: vi.fn(async () => [{ ...row, model }]),
+          $executeRaw: vi.fn(async () => 0),
+        } as unknown as Db);
+        // Read from the table, then from memory: the same either time.
+        for (let i = 0; i < 2; i++) {
+          const [out] = await localizeItems([devotion], { locale });
+          const shown = model.startsWith("editors@");
+          expect(displayItem(out!).payload!.background).toBe(shown ? text : source);
+          if (shown) {
+            expect(displayOverlay(out)).toMatchObject({
+              translated: true,
+              machineTranslated: false,
+            });
+          }
+        }
+      }
+    }
   });
 
   it("maps English country names to codes and back into each language", () => {

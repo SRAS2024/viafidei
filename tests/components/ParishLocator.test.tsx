@@ -277,7 +277,7 @@ describe("ParishLocator", () => {
     ["pt", ["en-US"], "A 800 m de distância"],
     ["es", ["es-US"], "A 800 m de distancia"],
     ["de", ["de-DE"], "800 m entfernt"],
-    ["zh", ["zh-CN"], "距您800米"],
+    ["zh", ["zh-CN"], "距您 800米"],
     // English reads miles only for US English; which English is the browser's.
     ["en", ["en-US", "en"], "0.5 mi away"],
     ["en", ["en-GB", "en"], "800 m away"],

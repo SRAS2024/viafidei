@@ -441,7 +441,7 @@ describe("the sign-up form, the acceptance page and the notice of an update, in 
     const menu = firstRule(".vf-birth-date > .vf-field-pair select.vf-input");
     // 16px at the normal size (iOS zooms the page into anything smaller), then up to the
     // largest that holds "Choisissez un mois".
-    expect(menu).toMatch(/font-size: min\(1rem, 6\.8vw\);/);
+    expect(menu).toMatch(/font-size: min\(1rem, 6\.4vw\);/);
   });
 });
 
@@ -470,13 +470,13 @@ describe("the Agreement's pages on a phone, at 400% zoom and in larger text", ()
 
 describe("the footer's links on a phone (the owner, 2026-12-05)", () => {
   // On an iPhone the fourth link had dropped to a second line: 20px apart in 14px type the
-  // five needed 385px, and a 320px screen has 288px. The gap is the widest that still holds
-  // the Polish row ("Wesprzyj … Regulamin, Prywatność") on one line at 375px.
+  // five needed 385px, and a 320px screen has 288px. The gap holds the Polish row
+  // ("Wesprzyj … Regulamin, Prywatność") on one line at 375px with some room to spare.
   // e2e/footer.spec.ts measures the row in a browser at each phone width.
   it("narrows the space between the links, their padding and their type with the screen", () => {
     const row = firstRule(".vf-footer-links");
     expect(row).toMatch(/flex-wrap: wrap;/);
-    expect(row).toMatch(/gap: 0 clamp\(0\.125rem, 8\.4vw - 1\.56rem, 1\.25rem\);/);
+    expect(row).toMatch(/gap: 0 clamp\(0\.125rem, 8\.4vw - 1\.72rem, 1\.25rem\);/);
     const link = firstRule(".vf-footer-link");
     expect(link).toMatch(/padding-inline: clamp\(0\.125rem, 3\.2vw - 0\.5rem, 0\.25rem\);/);
     // 12px at 320px, 14px from 430px; the bounds are in rem, so enlarged text still grows.
