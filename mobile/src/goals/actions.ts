@@ -72,6 +72,9 @@ async function asMember<T>(
 
 // --- Reading -------------------------------------------------------------------------------------
 
+/** The goals that wait as gone from the account. */
+const missingGoals = () => store().waiting.flatMap((w) => (w.why === "missing" ? [w.id] : []));
+
 /**
  * One of the two lists, from the server; the phone's copy stays when it cannot be had. What was
  * changed here after it was asked stays as it was changed. A goal that is in neither list any
@@ -83,8 +86,11 @@ export async function refreshGoals(list: GoalList): Promise<Outcome> {
   const result = await asMember(
     () => getGoalsApi().list(list),
     (goals) => {
+      const missing = missingGoals();
       store().setList(list, goals, asked);
       store().setUnavailable(false);
+      // 1.5: what waited as gone from the account, which lists it after all, goes now.
+      if (missing.some((id) => !missingGoals().includes(id))) void sendWaitingGoals();
     },
     undefined,
     true,
@@ -212,7 +218,21 @@ async function sendSaved(id: string): Promise<Saved<GoalHere>> {
 export async function sendGoalAgain(id: string): Promise<Saved<GoalHere>> {
   if (!claim()) return SIGNED_OUT;
   const own = waitingOf(id);
-  if (own?.why === "missing") store().wait(own);
+  if (own?.why === "missing") {
+    // 1.5: asked for by its id first, as a journal is (src/journal/actions.ts, sendAgain): the
+    // account that has it after all makes it a change of it again, with its steps.
+    const read = await asMember(
+      () => getGoalsApi().get(id),
+      (goal) => store().keep(goal, "read"),
+    );
+    if (!read.ok) {
+      if (read.failure === "signed_out") return SIGNED_OUT;
+      if (read.failure === "agreement") return { ok: false, failure: "agreement", id };
+      // Not answered (offline, for one): it stays as it was, and the member is told.
+      if (read.failure !== "missing") return { ok: false, failure: "offline", id };
+      store().wait(own);
+    }
+  }
   const { id: last, refused } = await sendAllOf(id);
   return stands(last, refused);
 }

@@ -109,9 +109,11 @@ export function useWaits({
       return;
     }
     // The button has gone with its notice; where that stays, it hands the screen reader on
-    // itself, and a new reason says itself too.
+    // itself, and a new reason says itself too. No answer came (1.5): the notice stays as it was,
+    // and only these words say what became of the press.
     if (shown.current && !still) page.focusHeading(250);
-    if (result.ok || !still || words === text) announceAfterClosing(words);
+    const unanswered = !result.ok && result.failure === "offline";
+    if (result.ok || !still || words === text || unanswered) announceAfterClosing(words);
     if (!result.ok && result.failure === "agreement") {
       // Shown now; once they are accepted, what waits goes on.
       const { id: savedAs } = result;

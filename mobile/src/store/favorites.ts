@@ -123,6 +123,16 @@ function cleanSynced(persisted: unknown): string[] {
 
 export const favoriteKey = (type: string, slug: string) => `${type}:${slug}`;
 
+/** Pure: two favorites that say the same (a move to where it is already changes nothing). */
+const sameFavorite = (a: Favorite, b: Favorite): boolean =>
+  a.id === b.id &&
+  a.type === b.type &&
+  a.slug === b.slug &&
+  a.title === b.title &&
+  a.subtitle === b.subtitle &&
+  a.savedAt === b.savedAt &&
+  !a.withdrawn === !b.withdrawn;
+
 export const useFavorites = create<FavoritesState>()(
   persist(
     (set, get) => ({
@@ -156,14 +166,12 @@ export const useFavorites = create<FavoritesState>()(
       replaceAll: (items, synced, pending) =>
         set({ items: cleanFavorites({ items }), synced, pending }),
       markWithdrawn: (type, slug, reason) => {
-        if (!get().items.some((x) => x.type === type && x.slug === slug)) return;
-        set({
-          items: get().items.map((x) =>
-            x.type === type && x.slug === slug
-              ? { ...x, withdrawn: { reason: reason ? reason.slice(0, 40) : null } }
-              : x,
-          ),
-        });
+        const withdrawn = { reason: reason ? reason.slice(0, 40) : null };
+        const at = get().items.find((x) => x.type === type && x.slug === slug);
+        // 1.5: marked so already, nothing is written again (the offline keeper asks once a day,
+        // and a store that changed for nothing would start it again: src/offline/keep.ts).
+        if (!at || (at.withdrawn && at.withdrawn.reason === withdrawn.reason)) return;
+        set({ items: get().items.map((x) => (x === at ? { ...x, withdrawn } : x)) });
       },
       clearWithdrawn: (type, slug) => {
         if (!get().items.some((x) => x.type === type && x.slug === slug && x.withdrawn)) return;
@@ -191,6 +199,11 @@ export const useFavorites = create<FavoritesState>()(
         };
         const at = get().items.indexOf(old);
         rest.splice(Math.min(at, rest.length), 0, moved);
+        // 1.5: where it is already, as it is, nothing is written again.
+        const items = get().items;
+        const same = (x: Favorite, i: number) =>
+          x === items[i] || (x === moved && sameFavorite(moved, items[i]!));
+        if (rest.length === items.length && rest.every(same)) return;
         set({
           items: rest,
           // The account follows the move itself; a waiting change keyed by the old slug is

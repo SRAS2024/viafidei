@@ -7,6 +7,10 @@
  * 410 (with `{ error: { … } }`), or the website's own "not found" page for an address that an older
  * website does not have, says that something is not there. Moved items (§1.3) are followed: the
  * copy is kept under the new address too, and the move is reported for what the phone keeps.
+ *
+ * 1.5 review (fallback-header-resends-writes-on-5xx): Railway's fallback header says "never
+ * reached" on a 404 or 410 only. Its 502 or 503 may come after the website was reached (a crash, a
+ * timeout), so a write is not sent again by itself then: the 5xx is the website's, as in 1.4.
  */
 import { MemoryCache } from "@/api/cache";
 import { ApiClient, type FetchLike } from "@/api/client";
@@ -87,10 +91,15 @@ function setup(replies: (Response | (() => Response))[], maxAttempts = 3) {
 const headers = (h: Record<string, string>) => new Headers(h);
 
 describe("hostRefused: whose answer it is", () => {
-  it("Railway's fallback is the host's, whatever its status", () => {
-    for (const status of [404, 410, 502, 503]) {
-      const seen = { status, headers: headers({ "x-railway-fallback": "true" }), json: {} };
-      expect(hostRefused(seen)).toBe(true);
+  it("Railway's fallback is the host's on a 404 or 410 only; its 5xx is the website's (1.4)", () => {
+    const fallback = headers({ "x-railway-fallback": "true" });
+    for (const status of [404, 410]) {
+      expect(hostRefused({ status, headers: fallback, json: {} })).toBe(true);
+    }
+    // A 5xx may come after the website was reached: never taken for "it never got there".
+    for (const status of [500, 502, 503, 504]) {
+      expect(hostRefused({ status, headers: fallback, json: {} })).toBe(false);
+      expect(hostRefused({ status, headers: fallback, json: undefined })).toBe(false);
     }
   });
 
@@ -217,6 +226,50 @@ describe("send(): a host's refusal is sent again, then certainly not done", () =
       code: "not_found",
     });
     expect(calls).toHaveLength(1);
+  });
+
+  it("a 5xx with Railway's fallback header is not sent again: it may have been done (1.4)", async () => {
+    for (const [status, code] of [
+      [502, "server_error"],
+      [500, "server_error"],
+      [504, "server_error"],
+      [503, "unavailable"],
+    ] as const) {
+      const { client, calls, sleeps } = setup([railway(status), ok({ done: true })]);
+      const failed = await client
+        .send("POST", "/me/journal", { title: "x" })
+        .catch((e: unknown) => e);
+      expect(calls).toHaveLength(1);
+      expect(sleeps).toEqual([]);
+      expect(failed).toBeInstanceOf(ApiError);
+      // Not "certainly not done": what waits here is not taken for unsent.
+      expect(failed).toMatchObject({ code, status, notSent: false });
+    }
+  });
+
+  it("Railway's 404 with its header is still sent again, then 'unavailable', not sent", async () => {
+    const { client, calls } = setup([railway(404), railway(404), railway(404)]);
+    const failed = await client.send("POST", "/me/goals", { title: "x" }).catch((e: unknown) => e);
+    expect(calls).toHaveLength(3);
+    expect(failed).toMatchObject({ code: "unavailable", status: 503, notSent: true });
+  });
+});
+
+describe("GET: Railway's 5xx with its header is the website's failure, as in 1.4", () => {
+  it("asked again as any 502 is, then the saved copy, which stays", async () => {
+    const { client, calls, cache } = setup([
+      ok({ type: "prayer", slug: "memorare", id: "p1", title: "Memorare" }),
+      railway(502),
+      railway(502),
+      railway(502),
+    ]);
+    await client.get("/items/prayer/memorare", { keep: true });
+    const r = await client.get("/items/prayer/memorare", { keep: true });
+    expect(calls).toHaveLength(4);
+    expect(r.source).toBe("cache");
+    expect(r.why).toMatchObject({ code: "server_error", status: 502, notSent: false });
+    expect(r.why?.reason).not.toBe(HOST_REFUSED);
+    expect(await cache.get("/items/prayer/memorare?lang=en")).not.toBeNull();
   });
 });
 

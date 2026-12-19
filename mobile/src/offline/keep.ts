@@ -13,10 +13,21 @@
  *    6.7 MB a language, under the 10 MB that decides between the library and CORE alone.
  *
  * Politely: two questions at a time, with a pause after each, only while the app is in front and
- * online; a refusal (too many requests, the website down) stops it until later. Resumable: what
- * this phone has in the language is not asked for again until its time (the response cache says
- * what it has, under each language). Low Power Mode cannot be read without a native module the
- * app does not have: it is not followed (the library waits for Wi-Fi all the same).
+ * online, each saying that it is asked ahead of time (`X-VF-Prefetch`: the website files no
+ * translation for it, as it does for a page a member opens). A refusal (too many requests, the
+ * website down) stops it until later; one page that fails by itself (a 500 for it alone) rests,
+ * longer each time, and the rest goes on. A page the website says is not there (a withdrawn
+ * Saved item) is asked again once a day at most. Resumable: what this phone has in the language
+ * is not asked for again until its time (the response cache says what it has, under each
+ * language). The library goes on only while the phone is on Wi-Fi (looked at before each of its
+ * questions), and again when it is back on it. Low Power Mode cannot be read without a native
+ * module the app does not have: it is not followed (the library waits for Wi-Fi all the same).
+ *
+ * Kept in the language the app is read in: the library of a language it is no longer read in is
+ * let go (letOtherLanguagesGo), but for what is Saved, prayed by a reminder, or downloaded.
+ *
+ * Only a change of what is kept starts it again (a heart pressed, a reminder that prays another
+ * item, another language, My parish): its own marks ("no longer listed") change nothing it keeps.
  */
 import { AppState } from "react-native";
 
@@ -33,11 +44,13 @@ import { noteWithdrawn } from "@/screens/myParish";
 import { SECTION_KEYS } from "@/screens/sections";
 import { useFavorites } from "@/store/favorites";
 import { storesRead, whenStoresRead } from "@/store/phone";
+import type { PrayedItem, Reminder } from "@/reminders/model";
 import { useReminders } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
+import { useDownloads } from "./downloads";
 import { HISTORY_LIST_PATH, historyListQuery, sectionListPath, sectionListQuery } from "./lists";
 import { byIdPath, followMove } from "./moves";
-import { networkNow, useConnection } from "./network";
+import { networkNow, useConnection, useNetworkKind } from "./network";
 
 const DAY_MS = 86_400_000;
 
@@ -104,19 +117,33 @@ const LIBRARY_PAGE = 100;
 /** Nobody answers (the website down, no internet): asked again this much later at the latest. */
 const LATER_MS = 10 * 60_000;
 /**
+ * A page that fails by itself (a 500 for it alone) rests this long before it is asked again, twice
+ * as long after each failure, a day at most. So many failures in a row, of pages that each fail
+ * by themselves, say that the website itself is in trouble: the pass stops until later.
+ */
+export const REST_MS = 10 * 60_000;
+const REST_MAX_MS = DAY_MS;
+export const FAILS_IN_A_ROW = 3;
+/**
+ * A page the website says is not there (withdrawn, not found, refused) is asked again at most this
+ * often: a Saved item marked "no longer listed" is listed again a day after it is at the latest.
+ */
+export const NOT_THERE_EVERY_MS = DAY_MS;
+/**
  * When each tier was last kept whole, in each language: a copy of its own in the response cache
- * (no store of the phone's: it is nobody's content, and goes with the copies it speaks of).
+ * (no store of the phone's: it is nobody's content, and goes with the copies it speaks of). Each
+ * language that a pass has begun in is named in it, whatever it has kept there.
  */
 const STAMPS = "/offline/kept";
 const STAMPS_AT = { noLang: true, keep: true } as const;
+/** When each page (by its cache key) was last said not to be there, the same way. */
+const NOT_THERE = "/offline/not-there";
 
-/** What says nothing of the page asked for: the others would fare no better now. */
-const NOBODY_ANSWERS: ReadonlySet<string> = new Set([
-  "offline",
-  "rate_limited",
-  "unavailable",
-  "server_error",
-]);
+/**
+ * What says nothing of the page asked for: the others would fare no better now. (A server error
+ * is the page's own: it rests, and the rest goes on.)
+ */
+const NOBODY_ANSWERS: ReadonlySet<string> = new Set(["offline", "rate_limited", "unavailable"]);
 
 /** The language the website is asked in now (the client's own choice). */
 function readerLocale(): string {
@@ -145,8 +172,76 @@ async function stamp(lang: string, tier: Tier, at: number): Promise<void> {
   await getApiClient().store(STAMPS, STAMPS_AT, all);
 }
 
+/** The pages the website said were not there, by cache key, and when (read once a run). */
+let notThere: Map<string, number> | null = null;
+let notThereChanged = false;
+
+async function readNotThere(): Promise<Map<string, number>> {
+  const kept = await getApiClient()
+    .cached<unknown>(NOT_THERE, STAMPS_AT)
+    .catch(() => null);
+  const all = kept && typeof kept === "object" && !Array.isArray(kept) ? kept : {};
+  return new Map(
+    Object.entries(all).filter((e): e is [string, number] => typeof e[1] === "number"),
+  );
+}
+
+/** What is told of the pages that are not there is kept for the next run (a day's worth). */
+async function keepNotThere(now: number): Promise<void> {
+  if (!notThere || !notThereChanged) return;
+  notThereChanged = false;
+  const recent = [...notThere].filter(([, at]) => !dueAgain(at, NOT_THERE_EVERY_MS, now));
+  await getApiClient().store(NOT_THERE, STAMPS_AT, Object.fromEntries(recent));
+}
+
+/** Whether the website said, less than a day ago, that the page under `key` is not there. */
+const saidNotThere = (key: string): boolean => {
+  const at = notThere?.get(key);
+  return at !== undefined && !dueAgain(at, NOT_THERE_EVERY_MS, Date.now());
+};
+
+/** Pages that failed by themselves (a 500 for them alone), by cache key: how often, and until when. */
+const resting = new Map<string, { fails: number; until: number }>();
+let failsInARow = 0;
+/** A page of the tier that is going was not kept (it failed, or rests): the tier is not whole. */
+let unfinished = false;
+
+/** The page under `key` is there, or (`there` false) the website says it is not. */
+function answered(key: string, there: boolean): void {
+  resting.delete(key);
+  if (there ? notThere?.delete(key) : notThere?.set(key, Date.now())) notThereChanged = true;
+}
+
+/** The page under `key` failed by itself: it rests, longer each time. */
+function failed(key: string): void {
+  failsInARow += 1;
+  unfinished = true;
+  const fails = (resting.get(key)?.fails ?? 0) + 1;
+  const rest = Math.min(REST_MAX_MS, REST_MS * 2 ** (fails - 1));
+  resting.set(key, { fails, until: Date.now() + rest });
+}
+
+const rests = (key: string): boolean => (resting.get(key)?.until ?? 0) > Date.now();
+
+/** Whether the page under `key` may be asked for now: it does not rest, and is not said to be gone. */
+const mayAsk = (key: string): boolean => !rests(key) && !saidNotThere(key);
+
 /** Something saved on this phone whose page is kept, with what is known of it. */
 type SavedThing = ItemAt & { id?: string; withdrawn?: boolean };
+
+/** The items a prayer of My Content prays. */
+const prayed = (reminders: readonly Reminder[]): PrayedItem[] =>
+  reminders.flatMap((r) => (r.kind === "prayer" && r.prayer ? [r.prayer] : []));
+
+/**
+ * Pure: what `items` are, as one key that changes only when the items do (not their marks, titles
+ * or order): the keeper starts again only for that.
+ */
+export const keyOfItems = (items: readonly ItemAt[]): string =>
+  items
+    .map(({ type, slug }) => `${type}:${slug}`)
+    .sort()
+    .join("\n");
 
 /** What is saved here, each once: a Saved item, the item a prayer of My Content prays, My parish. */
 export function savedThings(): SavedThing[] {
@@ -161,14 +256,8 @@ export function savedThings(): SavedThing[] {
   for (const f of useFavorites.getState().items) {
     add({ type: f.type, slug: f.slug, id: f.id, withdrawn: Boolean(f.withdrawn) });
   }
-  for (const r of useReminders.getState().items) {
-    if (r.kind === "prayer" && r.prayer) {
-      add({
-        type: r.prayer.type,
-        slug: r.prayer.slug,
-        ...(r.prayer.id ? { id: r.prayer.id } : null),
-      });
-    }
+  for (const prayer of prayed(useReminders.getState().items)) {
+    add({ type: prayer.type, slug: prayer.slug, ...(prayer.id ? { id: prayer.id } : null) });
   }
   const mine = useSettings.getState().myParish;
   if (mine?.slug) add({ type: "parish", slug: mine.slug, id: mine.id });
@@ -184,6 +273,10 @@ class Stop extends Error {
 
 let again = false;
 let going: Promise<void> | null = null;
+/** Counts the runs (resetKeeping): a pass of an earlier one ends at its next question. */
+let run = 0;
+/** The run of the pass that is going. */
+let passOf = 0;
 let later: ReturnType<typeof setTimeout> | undefined;
 /** When a pass last went through everything (the app coming to the front looks again after a while). */
 let lastWhole = 0;
@@ -193,8 +286,17 @@ const inFront = () => appIsActive(AppState.currentState);
 
 /** Stops the pass when it should not go on: asked again, the app left, the phone offline. */
 function goOn(): void {
-  if (again) throw new Stop(null);
+  if (again || passOf !== run) throw new Stop(null);
   if (!inFront() || useConnection.getState().offline) throw new Stop(null);
+}
+
+/**
+ * The library goes on only while the phone is on Wi-Fi (or a cable): the network is looked at
+ * again before each of its questions, and one that cannot be read counts as a phone network.
+ */
+async function onWifi(): Promise<void> {
+  if (!(await networkNow()).unmetered) throw new Stop(null);
+  goOn();
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -202,31 +304,56 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 /** Whether a question went out to the website (a copy young enough is the answer by itself). */
 const wentOut = (r: ApiResult<unknown> | null): boolean => r?.source !== "recent";
 
-/** What one question came to: an answer, or the website's own word that the page is not there. */
-type Asked<T> = { result: ApiResult<T> } | { gone: ApiError };
+/**
+ * What one question came to: an answer; the website's own word that the page is not there; or a
+ * failure of the page's own (a 500), after which it rests.
+ */
+type Asked<T> = { result: ApiResult<T> } | { gone: ApiError } | { failed: ApiError };
 
 /**
- * One question, kept: the website's answer (or this phone's copy, when it is younger than the
- * `maxAgeMs` asked for), or why the website has none for the page. A refusal that says nothing of
- * the page stops the pass (Stop).
+ * One question, kept, and asked ahead of time (`prefetch`): the website's answer (or this phone's
+ * copy, when it is younger than the `maxAgeMs` asked for), or why the website has none for the
+ * page. A refusal that says nothing of the page stops the pass (Stop), and so do FAILS_IN_A_ROW
+ * failures in a row. `wifi`: a question of the library, asked only while the phone is on Wi-Fi.
  */
-async function question<T>(path: string, opts: GetOptions): Promise<Asked<T>> {
+async function question<T>(path: string, opts: GetOptions, wifi = false): Promise<Asked<T>> {
   goOn();
+  if (wifi) await onWifi();
+  const key = keyOf(path, opts);
   try {
-    const result = await getApiClient().get<T>(path, { keep: true, patienceMs: 0, ...opts });
+    const result = await getApiClient().get<T>(path, {
+      keep: true,
+      patienceMs: 0,
+      ...opts,
+      prefetch: true,
+    });
     if (result.why) throw result.why;
+    // Only an answer of the website's says that it answers again.
+    if (result.source !== "recent") failsInARow = 0;
+    answered(key, true);
     return { result };
   } catch (e) {
     if (e instanceof Stop) throw e;
     const error = e instanceof ApiError ? e : new ApiError("offline", 0);
     if (NOBODY_ANSWERS.has(error.code)) throw new Stop(error);
+    if (error.code === "server_error") {
+      failed(key);
+      if (failsInARow >= FAILS_IN_A_ROW) throw new Stop(error);
+      return { failed: error };
+    }
+    failsInARow = 0;
+    answered(key, false);
     return { gone: error };
   }
 }
 
-/** The answer alone: null where the website has none for the page. */
-async function ask<T>(path: string, opts: GetOptions = {}): Promise<ApiResult<T> | null> {
-  const asked = await question<T>(path, opts);
+/** The answer alone: null where the website has none for the page (or it failed). */
+async function ask<T>(
+  path: string,
+  opts: GetOptions = {},
+  wifi = false,
+): Promise<ApiResult<T> | null> {
+  const asked = await question<T>(path, opts, wifi);
   return "result" in asked ? asked.result : null;
 }
 
@@ -269,6 +396,8 @@ async function keepSaved(thing: SavedThing): Promise<boolean> {
     if (thing.withdrawn) useFavorites.getState().clearWithdrawn(thing.type, thing.slug);
     return wentOut(asked.result);
   }
+  // It failed by itself: it rests, and is asked again after that.
+  if ("failed" in asked) return true;
   const { gone } = asked;
   if (gone.code === "withdrawn") {
     noteWithdrawn(thing.type, thing.slug, gone.reason ?? null);
@@ -300,11 +429,19 @@ type Pass = (seen: Seen, due: boolean) => Promise<void>;
 
 const keyOf = (path: string, opts?: GetOptions) => getApiClient().cacheKey(path, opts);
 
-/** Whether the page under `key` is to be asked for now; if so, it counts as asked. */
+/**
+ * Whether the page under `key` is to be asked for now; if so, it counts as asked. Not one that
+ * failed by itself and still rests (its tier is not whole then), nor one that the website said
+ * less than a day ago is not there.
+ */
 function toAsk({ have, asked }: Seen, key: string, due: boolean): boolean {
   if (asked.has(key) || (!due && have.has(key))) return false;
   asked.add(key);
-  return true;
+  if (rests(key)) {
+    unfinished = true;
+    return false;
+  }
+  return !saidNotThere(key);
 }
 
 const savedPass: Pass = async (seen, due) => {
@@ -348,30 +485,39 @@ const listsPass: Pass = async (seen, due) => {
 async function libraryList(): Promise<ItemAt[]> {
   const all: ItemAt[] = [];
   for (let page = 1; ; page++) {
-    const r = await ask<{ items: ItemSummary[]; page: PageInfo }>(sectionListPath("prayers"), {
+    const opts = {
       query: { page, pageSize: LIBRARY_PAGE },
       keep: false,
       maxAgeMs: EVERY_MS.library,
-    });
+    };
+    const path = sectionListPath("prayers");
+    // A page of the list that failed rests too: the library is not whole until it has been read.
+    if (!mayAsk(keyOf(path, opts))) {
+      unfinished = true;
+      break;
+    }
+    const r = await ask<{ items: ItemSummary[]; page: PageInfo }>(path, opts, true);
     for (const i of r?.data.items ?? []) {
       if (i.type && i.slug) all.push({ type: i.type, slug: i.slug });
     }
+    if (!r) unfinished = true;
     if (!r || r.data.page.number >= r.data.page.count) break;
     if (wentOut(r)) await sleep(BETWEEN_MS);
   }
   return all;
 }
 
-/** The pages at `items` that are to be asked for now, kept. */
+/** The pages at `items` that are to be asked for now, kept (`wifi`: while on Wi-Fi only). */
 async function keepPages(
   seen: Seen,
   items: readonly ItemAt[],
   due: boolean,
   maxAgeMs: number,
+  wifi = false,
 ): Promise<void> {
   await inTurn(
     items.filter((at) => toAsk(seen, keyOf(itemPath(at)), due)),
-    async (at) => wentOut(await ask(itemPath(at), { maxAgeMs })),
+    async (at) => wentOut(await ask(itemPath(at), { maxAgeMs }, wifi)),
   );
 }
 
@@ -386,8 +532,56 @@ const libraryPass: Pass = async (seen, due) => {
   if (!due) return;
   const core = new Set(CORE.map((at) => `${at.type}:${at.slug}`));
   const library = (await libraryList()).filter((at) => !core.has(`${at.type}:${at.slug}`));
-  await keepPages(seen, library, due, EVERY_MS.library);
+  await keepPages(seen, library, due, EVERY_MS.library, true);
 };
+
+/** CORE's guides (the rest of the library is the prayers). */
+const CORE_GUIDES: ReadonlySet<string> = new Set(
+  CORE.filter((at) => at.type !== "prayer").map(itemPath),
+);
+
+/**
+ * Pure and tested: whether `key` (a cache key) is a page of the prayer library (CORE with it) in
+ * one of `langs`, which is not among the pages that `stay`.
+ */
+export function libraryCopyIn(
+  key: string,
+  langs: ReadonlySet<string>,
+  stay: ReadonlySet<string>,
+): boolean {
+  const q = key.indexOf("?");
+  const path = q < 0 ? key : key.slice(0, q);
+  const lang = new URLSearchParams(q < 0 ? "" : key.slice(q + 1)).get("lang");
+  if (lang === null || !langs.has(lang) || stay.has(path)) return false;
+  return /^\/items\/prayer\/[^/?]+$/.test(path) || CORE_GUIDES.has(path);
+}
+
+/**
+ * The prayer library is kept in the language the app is read in only (`lang`). That of the others
+ * that a pass was made in is let go: its copies go as other copies go (src/api/cache.ts), but for
+ * what is Saved, prayed by a reminder, My parish, or downloaded, which stays in every language.
+ * The stamps of those languages go with it: read in one of them again, its library is kept anew,
+ * and the copies that are still here are taken as they are (nothing is asked for them).
+ */
+async function letOtherLanguagesGo(lang: string): Promise<void> {
+  const client = getApiClient();
+  const all = await readStamps();
+  const others = new Set(Object.keys(all).filter((l) => l !== lang));
+  if (lang in all && !others.size) return;
+  if (others.size) {
+    const stay = new Set(
+      [...savedThings(), ...useDownloads.getState().items].map((at) => itemPath(at)),
+    );
+    const keys = [
+      ...(await client.copies("/items/prayer/")),
+      ...(await client.copies("/items/guide/")),
+    ];
+    await client.release(keys.filter((key) => libraryCopyIn(key, others, stay)));
+    for (const other of others) delete all[other];
+  }
+  all[lang] ??= {};
+  await client.store(STAMPS, STAMPS_AT, all);
+}
 
 /**
  * One pass over everything that is kept, in the language the app is read in now. Never throws;
@@ -397,12 +591,16 @@ export async function keepNow(now: () => number = Date.now): Promise<void> {
   // One that stopped early comes to the front again at the next look.
   lastWhole = 0;
   if (!storesRead() || !inFront()) return;
+  passOf = run;
+  const lang = readerLocale();
+  // Also offline: what is let go needs no answer.
+  await letOtherLanguagesGo(lang).catch(() => undefined);
   const net = await networkNow();
   if (!net.online) return;
   clearTimeout(later);
-  const lang = readerLocale();
   const client = getApiClient();
   try {
+    notThere ??= await readNotThere();
     const stamps = (await readStamps())[lang] ?? {};
     const have = new Set([
       ...(await client.copies("/items/")),
@@ -420,8 +618,10 @@ export async function keepNow(now: () => number = Date.now): Promise<void> {
     ];
     for (const [tier, pass] of tiers) {
       const due = dueAgain(stamps[tier], EVERY_MS[tier], now());
+      unfinished = false;
       await pass(seen, due);
-      if (due && readerLocale() === lang) await stamp(lang, tier, now());
+      // A tier with a page that failed is not whole: the next pass looks at it again.
+      if (due && !unfinished && readerLocale() === lang) await stamp(lang, tier, now());
     }
     lastWhole = now();
   } catch (e) {
@@ -431,6 +631,8 @@ export async function keepNow(now: () => number = Date.now): Promise<void> {
       const ms = againInMs(e.after) ?? LATER_MS;
       later = setTimeout(() => void keepSoon(0), ms);
     }
+  } finally {
+    await keepNotThere(now()).catch(() => undefined);
   }
 }
 
@@ -440,45 +642,72 @@ export async function keepNow(now: () => number = Date.now): Promise<void> {
  */
 export function keepSoon(calmMs: number = CALM_MS): Promise<void> {
   again = true;
+  const mine = run;
   going ??= (async () => {
     await sleep(calmMs);
-    while (again) {
+    while (again && mine === run) {
       again = false;
       await keepNow().catch(() => undefined);
     }
   })().finally(() => {
-    going = null;
+    if (mine === run) going = null;
   });
   return going;
 }
 
-let started = false;
+/** What startKeeping listens to, to be let go (resetKeeping); null before it has begun. */
+let started: (() => void)[] | null = null;
 
-/** Once per run, from the root layout: what is kept follows what is saved from then on. */
+/**
+ * Once per run, from the root layout: what is kept follows what is saved from then on. Only what
+ * is kept starts it again (keyOfItems): not the marks it makes itself, nor a title that changed.
+ */
 export function startKeeping(): void {
   if (started) return;
-  started = true;
-  whenStoresRead(() => void keepSoon(START_AFTER_MS));
-  useFavorites.subscribe((s, prev) => {
-    if (s.items !== prev.items) void keepSoon();
-  });
-  useReminders.subscribe((s, prev) => {
-    if (s.items !== prev.items) void keepSoon();
-  });
-  useSettings.subscribe((s, prev) => {
-    if (s.locale !== prev.locale || s.myParish?.slug !== prev.myParish?.slug) void keepSoon();
-  });
-  useConnection.subscribe((s, prev) => {
-    if (prev.offline && !s.offline) void keepSoon();
-  });
-  AppState.addEventListener("change", (state) => {
+  const front = AppState.addEventListener("change", (state) => {
     if (state === "active" && Date.now() - lastWhole > LOOK_AGAIN_MS) void keepSoon();
   });
+  started = [
+    whenStoresRead(() => void keepSoon(START_AFTER_MS)),
+    useFavorites.subscribe((s, prev) => {
+      if (s.items !== prev.items && keyOfItems(s.items) !== keyOfItems(prev.items)) {
+        void keepSoon();
+      }
+    }),
+    useReminders.subscribe((s, prev) => {
+      if (
+        s.items !== prev.items &&
+        keyOfItems(prayed(s.items)) !== keyOfItems(prayed(prev.items))
+      ) {
+        void keepSoon();
+      }
+    }),
+    useSettings.subscribe((s, prev) => {
+      if (s.locale !== prev.locale || s.myParish?.slug !== prev.myParish?.slug) void keepSoon();
+    }),
+    useConnection.subscribe((s, prev) => {
+      if (prev.offline && !s.offline) void keepSoon();
+    }),
+    // Back on Wi-Fi: the library goes on where it was.
+    useNetworkKind.subscribe((s, prev) => {
+      if (s.unmetered && !prev.unmetered) void keepSoon();
+    }),
+    () => front.remove(),
+  ];
 }
 
-/** Tests: as at launch. */
+/** Tests: as at launch (a new run: what the last one listened to, and its pass, are let go). */
 export function resetKeeping(): void {
+  for (const stop of started ?? []) stop();
+  started = null;
+  run += 1;
+  going = null;
   clearTimeout(later);
   again = false;
   lastWhole = 0;
+  notThere = null;
+  notThereChanged = false;
+  resting.clear();
+  failsInARow = 0;
+  unfinished = false;
 }

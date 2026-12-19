@@ -45,8 +45,8 @@ type ConnectionState = {
   /** The phone has been without the internet for OFFLINE_AFTER_MS (and is still). */
   offline: boolean;
   /**
-   * It has been so since the app opened: nothing was lost while it was used. The pages say for
-   * themselves what they do not have, so going offline is said only when it happens in use.
+   * It has been so since the app opened: nothing was lost while it was used. (1.5 review: the
+   * line is said then too, once the first page has been named: OfflineVoice.)
    */
   sinceLaunch: boolean;
 };
@@ -76,14 +76,27 @@ export function heardNetwork(online: boolean): void {
   );
 }
 
+/**
+ * Whether the network costs nothing to use much of (Wi-Fi, a cable), as the system said last: the
+ * prayer library, kept on Wi-Fi only, goes on when the phone is back on it (src/offline/keep.ts).
+ * Taken at once (it starts nothing that cannot stop again); false until the system has said it.
+ */
+export const useNetworkKind = create<{ unmetered: boolean }>()(() => ({ unmetered: false }));
+
+function heardState(state: NetworkLike): void {
+  heardNetwork(reachable(state));
+  const now = unmetered(state);
+  if (useNetworkKind.getState().unmetered !== now) useNetworkKind.setState({ unmetered: now });
+}
+
 let watching: { remove: () => void } | null = null;
 
 /** Once per run (the root layout): the app follows the network from then on. */
 export function watchConnection(): void {
   if (watching) return;
-  watching = Network.addNetworkStateListener((state) => heardNetwork(reachable(state)));
+  watching = Network.addNetworkStateListener(heardState);
   void Network.getNetworkStateAsync()
-    .then((state) => heardNetwork(reachable(state)))
+    .then(heardState)
     .catch(() => undefined);
 }
 
@@ -95,4 +108,5 @@ export function resetConnection(): void {
   heard = null;
   wasOnline = false;
   useConnection.setState({ offline: false, sinceLaunch: false });
+  useNetworkKind.setState({ unmetered: false });
 }
