@@ -20,9 +20,8 @@ supports.
   milestones, shown only to that member, and removable one by one and with the account. They are religious
   information about the member, so they are declared as such, optional, with every other answer as it is:
   - **Apple:** Sensitive Info, linked to the user, App Functionality, not used for tracking: 10 linked
-    types and the same 2 not linked, 12 in all. The app's privacy manifest (`mobile/app.config.ts`) must list
-    it too (`NSPrivacyCollectedDataTypeSensitiveInfo`, linked, not tracking, App Functionality) before the
-    build is archived.
+    types and the same 2 not linked, 12 in all. The app's privacy manifest (`mobile/app.config.ts`) lists
+    it too (`NSPrivacyCollectedDataTypeSensitiveInfo`, linked, not tracking, App Functionality).
   - **Google:** Personal info › Political or religious beliefs: collected, not shared, not ephemeral,
     optional, App functionality: 13 types.
 - The Agreement of 2026-12-12 already covers them: section 31(c) names milestones, and the explicit consent

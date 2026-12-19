@@ -224,9 +224,8 @@ collected; the age question is not collected for Apple and is "Personal info: Ot
 beliefs for Google, collected, not shared, optional, App functionality. That makes 12 types for Apple and 13 for
 Google, the same in the legal lane's file. Each file ends with the table of the differences there were and the
 reason for each answer. The app's privacy manifest (`app.config.ts`) mirrors the Apple answers, and
-`config.test.ts` holds the two together: **the manifest still lists 11 types**, and
-`NSPrivacyCollectedDataTypeSensitiveInfo` (linked, App Functionality) must join it, with the test's count, in the
-app branch before the 1.5.0 (11) build is made.
+`config.test.ts` holds the two together: **the manifest lists 12 types** since 44f8f37c (`claude/vf-apps-1.5`),
+`NSPrivacyCollectedDataTypeSensitiveInfo` (linked, App Functionality) among them, and the test counts 12.
 
 ## Open items (for the orchestrator or the owner)
 
