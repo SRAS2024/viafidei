@@ -175,8 +175,8 @@ the retired word for "favorite" of any of the eleven languages, in every field a
 
 ## Counts quoted (live numbers)
 
-Read from https://etviafidei.com/api/v1/catalog on **2026-12-12**: prayers **1,028**, saints **3,752**,
-novenas 104, guides 103, parishes 271,749. The texts say "more than 1,000 prayers" and "more than 3,700 saints,
+Read from https://etviafidei.com/api/v1/catalog on **2026-12-12**, and again on 2026-12-18 with the same
+numbers: prayers **1,028**, saints **3,752**, novenas 104, guides 103, parishes 271,749. The texts say "more than 1,000 prayers" and "more than 3,700 saints,
 blesseds and other witnesses to the faith" (caption 4: "saints and holy people", the menu's own name for the
 group, or "saints and witnesses of the faith"). Novena, guide and parish numbers are deliberately not used.
 
