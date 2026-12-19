@@ -164,7 +164,7 @@ describe("iOS: an iPad window's controls stay clear of the header", () => {
     // A compact-width window only: a regular-width one has the floating tab bar on top, clear
     // of the controls, and the header below it, which must not move.
     expect(out).toMatch(
-      /if window\.traitCollection\.userInterfaceIdiom == \.pad \{\n\s+let adapted[^\n]*\n\s+let controls[^\n]*\n\s+if window\.traitCollection\.horizontalSizeClass == \.compact \{\n\s+extra = controls\n\s+\} else \{\n\s+uncovered = controls\n\s+\}/,
+      /if window\.traitCollection\.userInterfaceIdiom == \.pad \{\n\s+let adapted[^\n]*\n\s+let controls[^\n]*\n\s+let fillsScreen[^\n]*\n\s+if window\.traitCollection\.horizontalSizeClass == \.compact \{\n\s+extra = controls\n\s+\} else if !fillsScreen \{\n\s+uncovered = controls\n\s+\}/,
     );
     expect(out).not.toMatch(/additionalSafeAreaInsets\.(left|right|bottom)/);
   });
@@ -173,6 +173,12 @@ describe("iOS: an iPad window's controls stay clear of the header", () => {
     // Signed out at about half the screen (742 pt, landscape) Back sat under the dots: the safe
     // area there is left alone (the tab bar must not move), so React is told how far down to go.
     expect(out).toContain("var uncovered: CGFloat = 0");
+    // Not when the window is as large as the screen: no controls are drawn over the app there,
+    // and its corner-adapted top (21 pt more, the screen's rounded corner) moved the signed-out
+    // headers down at full screen.
+    expect(out).toContain(
+      "let fillsScreen = window.windowScene.map { window.bounds.size == $0.screen.bounds.size } ?? true",
+    );
     expect(out).toMatch(
       /root\.additionalSafeAreaInsets\.top = extra\n\s+\}\n\s+WindowControls\.setUncoveredTop\(Double\(uncovered\)\)\n\s+\}/,
     );

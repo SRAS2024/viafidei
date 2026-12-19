@@ -20,8 +20,9 @@
 // safe area is left alone and the same height is handed to React through the
 // local module modules/window-controls (WindowControls.setUncoveredTop): a
 // header with no tab bar above it (signed out: Log in, Create account) adds it
-// itself (src/shell/windowControls.ts). Where there are no controls (the full
-// screen, iPadOS before 26) the two insets are the same and nothing changes; an
+// itself (src/shell/windowControls.ts). A window as large as the screen hands
+// React nothing (no controls are drawn over it; its corner-adapted top only
+// clears the screen's rounded corner). Before iPadOS 26 nothing changes; an
 // iPhone is never touched.
 //
 // `ios/` is generated (CNG): this plugin writes the code into Expo's generated
@@ -85,15 +86,19 @@ const CODE = `
     // tab bar there, which UIKit keeps clear of the controls, and the header
     // below it, so extra safe area would only move the tab bar and the page
     // down. There the height goes to React (modules/window-controls), and only
-    // a header with no tab bar above it moves.
+    // a header with no tab bar above it moves. A window as large as the screen
+    // (full screen, or a window zoomed to fill it) shows no controls over the
+    // app, yet its corner-adapted top still clears the screen's rounded corner
+    // (21 pt on the iPad): nothing moves there.
     var extra: CGFloat = 0
     var uncovered: CGFloat = 0
     if window.traitCollection.userInterfaceIdiom == .pad {
       let adapted = window.edgeInsets(for: .safeArea(cornerAdaptation: .vertical))
       let controls = max(0, adapted.top - window.safeAreaInsets.top)
+      let fillsScreen = window.windowScene.map { window.bounds.size == $0.screen.bounds.size } ?? true
       if window.traitCollection.horizontalSizeClass == .compact {
         extra = controls
-      } else {
+      } else if !fillsScreen {
         uncovered = controls
       }
     }
