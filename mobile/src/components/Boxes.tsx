@@ -38,6 +38,7 @@ export function Box({
   ref,
   label,
   spokenLabel,
+  value,
   hint,
   icon,
   onPress,
@@ -57,6 +58,11 @@ export function Box({
   /** The drawn words (and the spoken name unless `spokenLabel` says more). */
   label: string;
   spokenLabel?: string;
+  /**
+   * What the box stands at, said after its name and never drawn (Holy Orders' degree beside
+   * "Change Ordination"): Voice Control still finds it by the drawn words alone.
+   */
+  value?: string;
   hint?: string;
   icon?: IconName;
   onPress: () => void;
@@ -98,6 +104,7 @@ export function Box({
       testID={testID}
       accessibilityRole={pressed === undefined ? "button" : "togglebutton"}
       accessibilityLabel={spokenLabel ?? label}
+      accessibilityValue={value ? { text: value } : undefined}
       accessibilityHint={hint}
       accessibilityState={{
         ...(pressed === undefined ? null : { checked: on }),

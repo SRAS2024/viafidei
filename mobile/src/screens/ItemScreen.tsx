@@ -58,8 +58,9 @@ import { ParishDetailExtras } from "@/parish/ParishDetailExtras";
 import { openExternal, pathForItem, SEGMENT_TYPES, TITLE_MAX } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { CHAPLET_PATH, isDailyItemType, ROSARY_PATH } from "@/reminders/model";
+import { SacramentBox } from "@/sacraments/SacramentBox";
 import { followMovedItem, noteWithdrawn } from "@/screens/myParish";
-import { sectionForItem } from "@/screens/sections";
+import { matchSacrament, sectionForItem } from "@/screens/sections";
 import { useMysteries } from "@/screens/useMysteries";
 import { withdrawnReason } from "@/screens/withdrawn";
 import { useFavorites } from "@/store/favorites";
@@ -549,6 +550,12 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
   const parish = d?.type === "parish" ? (d as ItemDetail<ParishBody>) : null;
   const rosary = Boolean(guide?.body.rosary?.sets.length);
   const ownPrayAlong = d && !rosary ? prayAlongOf(d) : null;
+  // 1.5: each of the seven sacraments' pages adds the sacrament to the member's own instead of
+  // saving the page.
+  const sacrament =
+    d && segment === "sacraments" && d.type === "sacrament"
+      ? matchSacrament(d.slug, d.title)
+      : null;
   const entry = d
     ? { id: d.id, type: d.type, slug: d.slug, title: d.title, subtitle: d.subtitle }
     : null;
@@ -612,6 +619,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
                 item={entry}
                 url={d.share?.url ?? d.url}
                 path={path}
+                save={sacrament ? <SacramentBox sacrament={sacrament} /> : undefined}
                 prayAlong={
                   ownPrayAlong
                     ? {

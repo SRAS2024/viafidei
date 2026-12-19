@@ -278,16 +278,18 @@ export function PrayDailyBox({ target }: { target: DailyTarget }) {
  * A page's actions in the website's row of boxes (.vf-detail-actions), under its title, as
  * the website places them: Pray along (the megaphone, with the app's speed box), Share and
  * Favorite. `children` come first (a parish's Directions); `after` comes last, right after
- * Favorite (a parish's Set as my parish, which the owner likened to the Favorite box). The
- * state of a prayer under way is written under the row. The app's other boxes are at the
- * page's foot (FootActions): the owner's rule since 1.0 is the title, then the content, then
- * the actions, except where the website puts a box.
+ * Favorite (a parish's Set as my parish, which the owner likened to the Favorite box). `save`
+ * takes Favorite's place (a sacrament's "+ Baptism", 1.5). The state of a prayer under way is
+ * written under the row. The app's other boxes are at the page's foot (FootActions): the
+ * owner's rule since 1.0 is the title, then the content, then the actions, except where the
+ * website puts a box.
  */
 export function ItemActions({
   item,
   url,
   path,
   prayAlong,
+  save,
   children,
   after,
 }: {
@@ -296,6 +298,8 @@ export function ItemActions({
   path: string;
   /** The page's pray-along (its megaphone leads the row, as on the website). */
   prayAlong?: { target: PrayAlongTarget; title: string; anchorId?: string } | null;
+  /** In Favorite's place. */
+  save?: ReactNode;
   children?: ReactNode;
   /** Boxes after Favorite, in the same row. */
   after?: ReactNode;
@@ -320,7 +324,7 @@ export function ItemActions({
           />
         ) : null}
         <ShareBox title={item.title} link={link} />
-        <FavoriteBox item={item} />
+        {save ?? <FavoriteBox item={item} />}
         {after}
       </BoxRow>
       {prayAlong ? <PrayAlongNote target={prayAlong.target} title={prayAlong.title} /> : null}
