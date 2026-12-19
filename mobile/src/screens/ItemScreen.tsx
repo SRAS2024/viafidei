@@ -48,6 +48,7 @@ import {
   lineWords,
   mysteryWords,
   pageLang,
+  partLang,
   phraseWords,
   prayersHeadingWords,
   rosaryDaysSentence,
@@ -578,7 +579,8 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
     (failure ? t(failureTitle(failure)) : t("site:common.loading"));
   const titlePending = !d?.title && !handed && !keptTitle && !failure;
   const body = (d?.body ?? {}) as Body;
-  // The page's own words are in English where the website has not translated them.
+  // The page's own words are in English where the website has not translated them. Its parts may
+  // name their own (1.5: a half-translated page): ItemBody reads each part in its language.
   const lang = pageLang(t.locale, d);
   const showSubtitle = d && d.subtitle && !NO_SUBTITLE.has(d.type) && !body.eyebrow && !body.lede;
   const path = `/${segment}/${d?.slug ?? slug ?? ""}`;
@@ -674,7 +676,12 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
               />
             </View>
             {d.type !== "prayer" && body.lede ? (
-              <Text variant="lede" tone="soft" lang={lang} style={{ marginTop: space.gutter }}>
+              <Text
+                variant="lede"
+                tone="soft"
+                lang={partLang(t.locale, body.ledeLang, lang)}
+                style={{ marginTop: space.gutter }}
+              >
                 {body.lede}
               </Text>
             ) : null}

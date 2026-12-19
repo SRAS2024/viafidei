@@ -23,6 +23,7 @@ import {
   isReceived,
   ITEM_SLUG,
   nameKey,
+  ORDERS_NAME,
   ordersPreset,
   presetOf,
   receivedName,
@@ -33,9 +34,12 @@ import {
   type OneOnly,
 } from "@/sacraments/received";
 import { sacramentPath, teachingOf } from "@/sacraments/SacramentCard";
+import { CAPTION_WIDTH } from "@/sacraments/SacramentTile";
 import { addedWords } from "@/sacraments/useSacramentWrites";
-import { matchSacrament, type SacramentKey } from "@/screens/sections";
+import { matchSacrament, SACRAMENT_CARDS, type SacramentKey } from "@/screens/sections";
+import { type as typeScale } from "@/theme/tokens";
 import type { Why } from "@/waiting/model";
+import { fontWidths } from "./support/fontWidths";
 
 let made = 0;
 /** A milestone as the account has it (or, with `waits`, as it stands on this phone). */
@@ -253,6 +257,48 @@ describe("their names and drawings", () => {
     }
   });
 
+  it("Holy Orders has one name in every language, the one each of its orders begins with", () => {
+    // The box on its page, the sheet of the three orders, and 1.4's Holy Orders without its
+    // order. Spanish and Polish once said "the priesthood" there, for a deacon to press.
+    const own: Record<Locale, string> = {
+      en: "Holy Orders",
+      es: "Orden sagrado",
+      fr: "Ordre",
+      it: "Ordine sacro",
+      de: "Weihesakrament",
+      pt: "Ordem",
+      pl: "Sakrament święceń",
+      la: "Ordo",
+      tl: "Banal na Orden",
+      vi: "Truyền Chức Thánh",
+      ko: "성품성사",
+      zh: "圣秩",
+    };
+    for (const locale of SUPPORTED_LOCALES) {
+      const t = translatorFor(locale);
+      const name = t(ORDERS_NAME);
+      expect([locale, name]).toEqual([locale, own[locale]]);
+      expect([locale, receivedName(received("HOLY_ORDERS"), t)]).toEqual([locale, name]);
+      for (const d of DEGREES) {
+        const order = receivedName(received("HOLY_ORDERS", d), t);
+        expect([locale, order.startsWith(name)]).toEqual([locale, true]);
+        expect([locale, order.slice(name.length)]).toEqual([
+          locale,
+          expect.stringMatching(/^\s?[:：]\s?\S/u),
+        ]);
+      }
+    }
+    // The Sacraments page keeps its own title for it, as the owner asked: the same words but in
+    // Spanish and Polish.
+    const titled = SUPPORTED_LOCALES.filter(
+      (l) => translate(l, SACRAMENT_CARDS.HOLY_ORDERS.title) !== own[l],
+    ).map((l) => [l, translate(l, SACRAMENT_CARDS.HOLY_ORDERS.title)]);
+    expect(titled).toEqual([
+      ["es", "Orden sacerdotal"],
+      ["pl", "Kapłaństwo"],
+    ]);
+  });
+
   it("each shows one of the owner's nine drawings; Holy Orders without its order, the deacon's", () => {
     expect(
       SACRAMENT_ORDER.filter((k) => k !== "HOLY_ORDERS").map((k) => iconOf(received(k))),
@@ -263,6 +309,72 @@ describe("their names and drawings", () => {
       "priest",
       "bishop",
     ]);
+  });
+});
+
+describe("the captions under the medallions", () => {
+  // Inter, as the caption draws it (the meta role), and as iOS Bold Text draws it (Text.tsx).
+  const FONTS = path.join(__dirname, "..", "assets", "fonts");
+  const faces = [
+    ["Inter-Regular", fontWidths(path.join(FONTS, "Inter-Regular.ttf"))],
+    ["Inter-Medium", fontWidths(path.join(FONTS, "Inter-Medium.ttf"))],
+  ] as const;
+  /** Inter has no Korean or Chinese letters: the phone draws them in its own, a size wide. */
+  const IN_INTER = SUPPORTED_LOCALES.filter((l) => l !== "ko" && l !== "zh");
+  /**
+   * What a line may not end inside: a word, with the stops that cling to it (no line begins with
+   * a colon: "Ordre : Diacre" holds "Ordre :").
+   */
+  const unbroken = (name: string): string[] =>
+    name
+      .split(/[^\S\u00a0\u202f]+/u)
+      .reduce<string[]>(
+        (units, word) =>
+          /^[:;!?»)\]]/u.test(word) && units.length
+            ? [...units.slice(0, -1), `${units.at(-1)} ${word}`]
+            : [...units, word],
+        [],
+      );
+  const NAMES = [
+    ...SACRAMENT_ORDER.map((key) => ({ key, degree: null })),
+    ...DEGREES.map((degree) => ({ key: "HOLY_ORDERS" as const, degree })),
+  ];
+
+  it("hold every word of every name whole at the usual text size, Bold Text too: no line begins with a colon", () => {
+    expect(unbroken("Ordre : Diacre")).toEqual(["Ordre :", "Diacre"]);
+    const size = typeScale.meta.size;
+    const tooWide: string[] = [];
+    for (const locale of IN_INTER) {
+      const t = translatorFor(locale);
+      for (const name of NAMES.map((r) => receivedName(r, t))) {
+        for (const unit of unbroken(name)) {
+          for (const [face, width] of faces) {
+            const drawn = width(unit, size);
+            expect([unit, face, Number.isNaN(drawn)]).toEqual([unit, face, false]);
+            if (drawn > CAPTION_WIDTH)
+              tooWide.push(`${locale} ${face} “${unit}” ${drawn.toFixed(1)}`);
+          }
+        }
+      }
+    }
+    expect(tooWide).toEqual([]);
+    // Korean and Chinese letters are as wide as the type is high.
+    for (const locale of ["ko", "zh"] as const) {
+      const t = translatorFor(locale);
+      for (const name of NAMES.map((r) => receivedName(r, t))) {
+        for (const unit of unbroken(name)) {
+          expect([unit, [...unit].length * size <= CAPTION_WIDTH]).toEqual([unit, true]);
+        }
+      }
+    }
+  });
+
+  it("the German orders are what the caption had no room for: “Weihesakrament:” is wider than the medallion and its old margin", () => {
+    const [, regular] = faces[0];
+    const [, medium] = faces[1];
+    expect(regular("Weihesakrament:", typeScale.meta.size)).toBeGreaterThan(120);
+    expect(medium("Weihesakrament", typeScale.meta.size)).toBeGreaterThan(120);
+    expect(CAPTION_WIDTH).toBeGreaterThanOrEqual(medium("Weihesakrament:", typeScale.meta.size));
   });
 });
 

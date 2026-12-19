@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { focusAfterSheet, loadingA11y, moveCursor, useReduceMotion, type ViewRef } from "@/a11y";
@@ -6,7 +6,7 @@ import { useApiResource } from "@/api/hooks";
 import type { BodySection, ItemBody, ItemDetail } from "@/api/types";
 import { Focusable, Icon, SectionBody, Text } from "@/components";
 import { useT } from "@/i18n";
-import { pageLang } from "@/i18n/content";
+import { pageLang, partLang } from "@/i18n/content";
 import { useTheme } from "@/theme";
 import { liturgical, siteRadius, space } from "@/theme/tokens";
 import { ITEM_SLUG, receivedName, type Received } from "./received";
@@ -40,8 +40,8 @@ export function teachingOf(body: ItemBody | undefined): BodySection | null {
  * It closes with the X, a tap outside it, Escape, Android's Back and the screen reader's escape
  * (two-finger Z). The screen reader starts on its heading, the sacrament's name (not drawn: the
  * medallion under it says it), reads the description, then reaches Close; nothing behind it is
- * reachable. Closed, the screen reader goes back to the medallion that opened it. With Reduce
- * Motion it appears and goes without fading.
+ * reachable. Closed, the screen reader goes back to the medallion that opened it. It fades out
+ * as it faded in; with Reduce Motion it appears and goes without fading.
  */
 export function SacramentCard({
   received,
@@ -55,6 +55,11 @@ export function SacramentCard({
 }) {
   const reduceMotion = useReduceMotion();
   const open = received !== null;
+  // The card stays in its window while the window fades out. iOS keeps a closing window, and
+  // draws what it is given, until its fade has ended (onDismiss): emptied at once, the card and
+  // its dimming vanished and an empty window faded. Android closes the window itself.
+  const [kept, setKept] = useState<Received | null>(received);
+  if (received !== null && received !== kept) setKept(received);
   const wasOpen = useRef(open);
   useEffect(() => {
     if (wasOpen.current && !open) focusAfterSheet(opener);
@@ -66,9 +71,12 @@ export function SacramentCard({
       transparent
       animationType={reduceMotion ? "none" : "fade"}
       onRequestClose={onClose}
+      // Asked for as the fade ends: a card opened again meanwhile stays.
+      onDismiss={open ? undefined : () => setKept(null)}
       statusBarTranslucent
+      testID="sacrament-card-window"
     >
-      {received ? <Card received={received} onClose={onClose} /> : null}
+      {kept ? <Card received={kept} onClose={onClose} /> : null}
     </Modal>
   );
 }
@@ -81,8 +89,12 @@ function Card({ received, onClose }: { received: Received; onClose: () => void }
   const page = useApiResource<ItemDetail>(sacramentPath(received), SACRAMENT_PAGE_OPTIONS);
   const d = page.data;
   const teaching = teachingOf(d?.body as ItemBody | undefined);
-  const lang = pageLang(t.locale, d);
-  const machine = Boolean(d?.language?.machineTranslated);
+  // In the language it is written in: the website names it (1.5), for the page may say it is in
+  // the reader's language while this part is still English; else the page's.
+  const lang = partLang(t.locale, teaching?.lang, pageLang(t.locale, d));
+  // The note is for a text the reader is given in their language by a machine, not for one that
+  // is still in its own.
+  const machine = Boolean(d?.language?.machineTranslated) && lang === undefined;
   useEffect(() => moveCursor(() => headingRef.current, HEADING_MS), []);
 
   const body = teaching ? (

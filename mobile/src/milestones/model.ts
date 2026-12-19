@@ -84,12 +84,14 @@ export const MILESTONE_PRESETS: Readonly<Record<PresetTier, readonly MilestonePr
 
 /**
  * Holy Orders with no degree, as 1.4 recorded it: the website keeps it (1.4 apps still send it)
- * and it is still named, but it is no longer offered: the degree is recorded instead.
+ * and it is still named, but it is no longer offered: the degree is recorded instead. Its name is
+ * Holy Orders' own, which begins each degree's name ("Orden sagrado: Diácono"); the Sacraments
+ * page keeps its own title (sacrament.holyOrders).
  */
 export const ORDERS_WITHOUT_DEGREE: MilestonePreset = sacrament(
   "holy-orders",
   "Holy Orders",
-  "sacrament.holyOrders",
+  "milestones.preset.holy-orders",
 );
 
 /** Every preset the website knows of a kind: the ones offered, and those only named. */

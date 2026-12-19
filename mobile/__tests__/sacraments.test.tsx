@@ -19,6 +19,7 @@ import { signedInForTests } from "@/onboarding/gate";
 import { SACRAMENT_ICONS } from "@/sacraments/icons";
 import { SacramentBox } from "@/sacraments/SacramentBox";
 import { useAccount } from "@/store/account";
+import { SACRAMENT_CARDS } from "@/screens/sections";
 import { useFavorites } from "@/store/favorites";
 import { forgetMilestones, milestonesHere, useMilestones } from "@/store/milestones";
 import { useSettings } from "@/store/settings";
@@ -38,7 +39,7 @@ import {
   stayedInTheApp,
 } from "./support/app";
 import { internet } from "./support/network";
-import { choicesIn, stands } from "./support/reader";
+import { choicesIn, readIn, stands } from "./support/reader";
 import { SAVED } from "./support/waits";
 
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
@@ -81,12 +82,16 @@ const en = (key: MessageKey, vars?: Record<string, string | number>) => translat
 const ADD_HINT = en("sacraments.addHint");
 const RECEIVED_HINT = en("sacraments.receivedHint");
 
-/** One of the seven pages as the API gives it: its teaching first (docs/api-v1.md §5). */
+/**
+ * One of the seven pages as the API gives it: its teaching first (docs/api-v1.md §5).
+ * `teachingLang`: the language a 1.5 website names for the teaching (an older one names none).
+ */
 const sacrament = (
   slug: string,
   title: string,
   teaching: string,
   language = { requested: "en", shown: "en", machineTranslated: false },
+  teachingLang?: string,
 ) => ({
   id: `c-${slug}`,
   type: "sacrament",
@@ -101,6 +106,7 @@ const sacrament = (
         id: "theologicalOverview",
         heading: "What the Church teaches",
         headingLang: "en",
+        ...(teachingLang ? { lang: teachingLang } : null),
         content: { kind: "blocks", blocks: [{ kind: "text", text: teaching }] },
       },
       {
@@ -243,6 +249,62 @@ describe("each sacrament's page: the box in Favorite's place", () => {
     const control = await screen.findByTestId("received-anointing-of-the-sick");
     expect(control.props.accessibilityLabel).toBe("Unción de los enfermos recibida");
     expect(control.props.accessibilityHint).toBe(translate("es", "sacraments.addHint"));
+  });
+});
+
+describe("a sacrament's page half translated (1.5)", () => {
+  it("each part is read in the language it is in, though the page says it is the reader's", async () => {
+    await act(async () => useSettings.setState({ locale: "ko" }));
+    // The website in Korean today: the title and one part translated, the page said to be
+    // Korean, "What the Church teaches" and the lede still English, each marked as such; one
+    // part from before the marks takes the page's.
+    mockSite.pages.set("/items/sacrament/baptism", {
+      ...sacrament(
+        "baptism",
+        "세례성사",
+        "Baptism is the basis of the whole Christian life.",
+        { requested: "ko", shown: "ko", machineTranslated: false },
+        "en",
+      ),
+      body: {
+        lede: "The gateway to the other sacraments.",
+        ledeLang: "en",
+        sections: [
+          {
+            id: "theologicalOverview",
+            heading: "What the Church teaches",
+            headingLang: "en",
+            lang: "en",
+            content: {
+              kind: "blocks",
+              blocks: [{ kind: "text", text: "Baptism is the basis of the whole Christian life." }],
+            },
+          },
+          {
+            id: "effects",
+            heading: "효과",
+            headingLang: "ko",
+            lang: "ko",
+            content: { kind: "list", items: ["원죄의 용서"] },
+          },
+          {
+            id: "preparation",
+            heading: "준비",
+            headingLang: "ko",
+            content: { kind: "list", items: ["교리 교육"] },
+          },
+        ],
+      },
+    });
+    await openAt("/sacraments/baptism");
+    await screen.findByTestId("received-baptism");
+    const voice = new Map(readIn(screen.root).map(({ name, language }) => [name, language]));
+    expect(String(voice.get("Baptism is the basis of the whole Christian life."))).toMatch(/^en/);
+    expect(String(voice.get("The gateway to the other sacraments."))).toMatch(/^en/);
+    // In the reader's own voice: the translated part, and the unmarked one, as the page says.
+    expect([voice.has("원죄의 용서"), voice.get("원죄의 용서")]).toEqual([true, undefined]);
+    expect([voice.has("교리 교육"), voice.get("교리 교육")]).toEqual([true, undefined]);
+    expect([voice.has("세례성사"), voice.get("세례성사")]).toEqual([true, undefined]);
   });
 });
 
@@ -440,6 +502,53 @@ describe("Holy Orders: one of the three orders", () => {
     await settle();
     expect(recorded()).toEqual(["holy-orders-deacon"]);
     expect(said()).toEqual(["Ordination changed: Deacon."]);
+  });
+
+  it.each([
+    ["es", "Orden sagrado", "Diácono", "Orden sacerdotal"],
+    ["pl", "Sakrament święceń", "Diakon", "Kapłaństwo"],
+  ] as const)(
+    "in “%s” it has one name, the one its orders begin with (“%s”): the box, the sheet, what is said",
+    async (locale, name, deacon, sacramentsTitle) => {
+      await act(async () => useSettings.setState({ locale }));
+      await openAt("/sacraments/holy-orders");
+      const control = await screen.findByTestId("received-holy-orders");
+      // Named as drawn (Voice Control): never “Priesthood” for a deacon to press.
+      expect(control.props.accessibilityLabel).toBe(name);
+      expect(within(control).getByText(name)).toBeTruthy();
+      quiet();
+      await press("received-holy-orders");
+      await settle();
+      expect(orders().getByRole("header", { name })).toBeTruthy();
+      await press("orders-deacon");
+      await settle();
+      expect(said()).toEqual([
+        translate(locale, "sacraments.said.added", { title: `${name}: ${deacon}` }),
+      ]);
+      expect(box("holy-orders").props.accessibilityValue).toEqual({ text: deacon });
+      // The Sacraments page keeps its own title for it, as the owner asked.
+      expect(translate(locale, SACRAMENT_CARDS.HOLY_ORDERS.title)).toBe(sacramentsTitle);
+    },
+  );
+
+  it("1.4's Holy Orders without its order is called by that one name too, on the box, in Saved and in Profile", async () => {
+    mockServer.add("sacrament", "holy-orders", "Holy Orders");
+    await act(async () => useSettings.setState({ locale: "es" }));
+    await openAt("/sacraments/holy-orders");
+    await waitFor(() =>
+      expect(box("holy-orders").props.accessibilityValue).toEqual({ text: "Orden sagrado" }),
+    );
+    expect(box("holy-orders").props.accessibilityLabel).toBe("Cambiar ordenación");
+    await act(async () => router.push("/saved/sacraments"));
+    await settle();
+    expect(screen.getByTestId("sacrament-tile-deacon").props.accessibilityLabel).toBe(
+      "Orden sagrado",
+    );
+    await act(async () => router.navigate("/profile"));
+    await settle();
+    expect(screen.getByTestId("profile-sacraments").props.accessibilityLabel).toBe(
+      translate("es", "profile.sacraments.spoken", { list: "Orden sagrado" }),
+    );
   });
 
   it("a website from before 1.5 refuses the order: it is said, and the Holy Orders recorded before stays", async () => {
@@ -727,6 +836,88 @@ describe("Saved › Sacraments", () => {
     const text = screen.getByText("Matrimony is a covenant.");
     expect(String(text.props.accessibilityLanguage)).toMatch(/^en/);
     expect(screen.queryByTestId("sacrament-card-machine")).toBeNull();
+  });
+
+  it("a teaching the website marks as still English is read in English, though the page says it is the reader's language; unmarked, as the page says (1.5)", async () => {
+    mockServer.add("sacrament", "baptism", "Baptism");
+    mockServer.add("sacrament", "confirmation", "Confirmation");
+    mockServer.add("sacrament", "matrimony", "Matrimony");
+    await act(async () => useSettings.setState({ locale: "ko" }));
+    const korean = { requested: "ko", shown: "ko", machineTranslated: false };
+    // As the website answers in nine languages: the title is translated, so the whole page is
+    // said to be Korean, while "What the Church teaches" is still the English it was written in.
+    mockSite.pages.set(
+      "/items/sacrament/baptism",
+      sacrament(
+        "baptism",
+        "세례성사",
+        "Baptism is the basis of the whole Christian life.",
+        korean,
+        "en",
+      ),
+    );
+    mockSite.pages.set(
+      "/items/sacrament/confirmation",
+      sacrament("confirmation", "견진성사", "견진성사는 세례의 은총을 완성합니다.", korean, "ko"),
+    );
+    // A website from before 1.5 names no part's language: the page's, as before.
+    mockSite.pages.set(
+      "/items/sacrament/matrimony",
+      sacrament("matrimony", "혼인성사", "혼인은 계약입니다.", korean),
+    );
+    await openSaved();
+    const voiceOf = async (tile: string, text: string) => {
+      await press(`sacrament-tile-${tile}`);
+      await settle();
+      const voice = screen.getByText(text).props.accessibilityLanguage as string | undefined;
+      expect([tile, screen.queryByTestId("sacrament-card-machine")]).toEqual([tile, null]);
+      await press("sacrament-card-close");
+      await settle();
+      return voice;
+    };
+    expect(await voiceOf("baptism", "Baptism is the basis of the whole Christian life.")).toMatch(
+      /^en/,
+    );
+    expect(await voiceOf("confirmation", "견진성사는 세례의 은총을 완성합니다.")).toBeUndefined();
+    expect(await voiceOf("matrimony", "혼인은 계약입니다.")).toBeUndefined();
+  });
+
+  it("the machine note is for a teaching a machine put into the reader's language, not for one still in English (1.5)", async () => {
+    mockServer.add("sacrament", "baptism", "Baptism");
+    mockServer.add("sacrament", "matrimony", "Matrimony");
+    await act(async () => useSettings.setState({ locale: "es" }));
+    const byMachine = { requested: "es", shown: "es", machineTranslated: true };
+    // The title came from the machine; the teaching is still English.
+    mockSite.pages.set(
+      "/items/sacrament/baptism",
+      sacrament(
+        "baptism",
+        "Bautismo",
+        "Baptism is the basis of the whole Christian life.",
+        byMachine,
+        "en",
+      ),
+    );
+    mockSite.pages.set(
+      "/items/sacrament/matrimony",
+      sacrament("matrimony", "Matrimonio", "El matrimonio es una alianza.", byMachine, "es"),
+    );
+    await openSaved();
+    await press("sacrament-tile-baptism");
+    await settle();
+    const english = screen.getByText("Baptism is the basis of the whole Christian life.");
+    expect(String(english.props.accessibilityLanguage)).toMatch(/^en/);
+    expect(screen.queryByTestId("sacrament-card-machine")).toBeNull();
+    await press("sacrament-card-close");
+    await settle();
+    await press("sacrament-tile-matrimony");
+    await settle();
+    expect(
+      screen.getByText("El matrimonio es una alianza.").props.accessibilityLanguage,
+    ).toBeUndefined();
+    expect(screen.getByTestId("sacrament-card-machine")).toHaveTextContent(
+      translate("es", "item.machineTranslated"),
+    );
   });
 
   it("offline, the description kept on this phone shows; without one the card says it comes once online", async () => {
