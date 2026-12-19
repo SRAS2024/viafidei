@@ -47,7 +47,10 @@ GEBETE UND ANLEITUNGEN
 • Andachten, die Sakramente, Unsere Liebe Frau, das geistliche Leben, Geschichte und Dokumente der Kirche, die Päpste und die Kirchenlehrer
 
 MITBETEN
-Eine ruhige, synthetische Stimme betet viele Gebete, Novenen und den Rosenkranz laut mit Ihnen. Wählen Sie eine weibliche oder männliche Stimme und das Tempo 1×, 1,25× oder 1,5×. Das Gebet läuft auch bei gesperrtem Bildschirm weiter.
+Eine ruhige, synthetische Stimme betet viele Gebete, Novenen und den Rosenkranz laut mit Ihnen. Wählen Sie eine weibliche oder männliche Stimme und das Tempo 1×, 1,25× oder 1,5×. Das Gebet läuft auch bei gesperrtem Bildschirm weiter. Auf Wunsch betet die Stimme auch auf Latein oder Griechisch.
+
+IHRE SAKRAMENTE
+Tragen Sie Ihre empfangenen Sakramente ein, auch die Weihe als Diakon, Priester oder Bischof. Sie stehen unter Ihrem Namen und unter „Gespeichert“. Das ist freiwillig und privat.
 
 HEILIGE
 Über 3.700 Heilige, Selige und andere Glaubenszeugen, jeweils mit einer kurzen Lebensbeschreibung und, soweit bekannt, mit Gedenktag, Lebensdaten und Patronat.
@@ -62,16 +65,16 @@ ERINNERUNGEN
 Erinnerungen kommen von Ihrem Gerät zu den gewählten Zeiten, auch ohne Internet: jeden Morgen die Tageslesungen, der Rosenkranz, der Barmherzigkeitsrosenkranz oder ein Gebet Ihrer Wahl.
 
 OFFLINE
-Laden Sie Gebete, Anleitungen und Novenen samt Gebetsaudio herunter und öffnen Sie sie im Flugmodus. Solange die Erinnerung an die Tageslesungen eingeschaltet ist, bleibt eine Woche Lesungen auf Ihrem Gerät.
+Laden Sie Gebete, Anleitungen und Novenen samt Gebetsaudio herunter und öffnen Sie sie im Flugmodus. Alles Gespeicherte bleibt auch auf Ihrem Gerät. Solange die Erinnerung an die Tageslesungen eingeschaltet ist, bleibt eine Woche Lesungen auf Ihrem Gerät.
 
 FÜR ALLE
 • Gestaltet für VoiceOver, mit großer Schrift, dunklem Modus und reduzierter Bewegung
 • Suche in allen Inhalten, genaue Treffer zuerst
 • In 12 Sprachen: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 und 中文. Die Seiten sind auf Englisch verfasst; wo eine maschinelle Übersetzung erscheint, ist sie deutlich gekennzeichnet.
-• Ein Konto ist erforderlich und kostenlos. Sie legen es beim ersten Öffnen von Via Fidei an oder melden sich an, und es bringt Ihre Favoriten, Ziele, Meilensteine, Gebetsserie, Tagebücher, gespeicherten Lesungen, Einstellungen und Meine Pfarrei auf all Ihre Geräte. Sie können Ihr Konto jederzeit in der App löschen.
+• Ein Konto ist erforderlich und kostenlos. Sie legen es beim ersten Öffnen von Via Fidei an oder melden sich an, und es bringt Ihre gespeicherten Inhalte und Lesungen, Sakramente, Ziele, Meilensteine, Gebetsserie, Tagebücher, Einstellungen und Meine Pfarrei auf all Ihre Geräte. Sie können Ihr Konto jederzeit in der App löschen.
 
 KOSTENLOS, OHNE WERBUNG
-Via Fidei ist kostenlos. Es gibt keine Werbung, keine Abos, keine In-App-Käufe und kein Tracking.
+Via Fidei ist kostenlos, ohne Werbung, Abos, In-App-Käufe und Tracking.
 
 Via Fidei wird von Averentium LLC entwickelt. Es ist keine offizielle Veröffentlichung des Heiligen Stuhls oder eines Bistums. Bitte erfragen Sie Gottesdienstzeiten und örtliche Feste bei Ihrer Pfarrei.
 
@@ -88,7 +91,7 @@ katholisch,gebete,rosenkranz,novene,messe,tageslesungen,liturgie,kalender,kirche
 ### What's New
 
 ```text
-Via Fidei 1.4: Ziele und Meilensteine sind jetzt in der App, und eine Gebetsserie zählt, wie viele Tage in Folge Sie beten. Das Profil ist einfacher, mit eigenen Seiten für Ihre Einstellungen und Ihr Konto, und Sie können sich auf allen Geräten zugleich abmelden. Das Menü zeigt zuerst die Arten von Inhalten, dann deren Bereiche. Die Türen der Kathedrale öffnen sich nach jeder Anmeldung, auch mit VoiceOver. Passwörter brauchen jetzt mindestens 8 statt 12 Zeichen.
+Via Fidei 1.5: Tragen Sie Ihre Sakramente ein (die Weihe als Diakon, Priester oder Bischof); sie stehen unter Ihrem Namen und unter „Gespeichert“. Ziele, Meilensteine und Gebetsserie stehen im Profil. Mit der neuen Schaltfläche Speichern bleiben Gebete, Heilige und Lesungen auch offline verfügbar. Mitbeten betet auch auf Latein und Griechisch. Gespeicherte und geplante Gebete öffnen sich wieder, Erinnerungen verschwinden nach dem Gebet, und Pfarrei-Websites laden zuverlässiger.
 ```
 
 ## Google Play
@@ -128,7 +131,10 @@ GEBETE UND ANLEITUNGEN
 • Andachten, die Sakramente, Unsere Liebe Frau, das geistliche Leben, Geschichte und Dokumente der Kirche, die Päpste und die Kirchenlehrer
 
 MITBETEN
-Eine ruhige, synthetische Stimme betet viele Gebete, Novenen und den Rosenkranz laut mit Ihnen. Wählen Sie eine weibliche oder männliche Stimme und das Tempo 1×, 1,25× oder 1,5×. Das Gebet läuft auch bei gesperrtem Bildschirm weiter.
+Eine ruhige, synthetische Stimme betet viele Gebete, Novenen und den Rosenkranz laut mit Ihnen. Wählen Sie eine weibliche oder männliche Stimme und das Tempo 1×, 1,25× oder 1,5×. Das Gebet läuft auch bei gesperrtem Bildschirm weiter. Auf Wunsch betet die Stimme auch auf Latein oder Griechisch.
+
+IHRE SAKRAMENTE
+Tragen Sie Ihre empfangenen Sakramente ein, auch die Weihe als Diakon, Priester oder Bischof. Sie stehen unter Ihrem Namen und unter „Gespeichert“. Das ist freiwillig und privat.
 
 HEILIGE
 Über 3.700 Heilige, Selige und andere Glaubenszeugen, jeweils mit einer kurzen Lebensbeschreibung und, soweit bekannt, mit Gedenktag, Lebensdaten und Patronat.
@@ -143,16 +149,16 @@ ERINNERUNGEN
 Erinnerungen kommen von Ihrem Gerät zu den gewählten Zeiten, auch ohne Internet: jeden Morgen die Tageslesungen, der Rosenkranz, der Barmherzigkeitsrosenkranz oder ein Gebet Ihrer Wahl.
 
 OFFLINE
-Laden Sie Gebete, Anleitungen und Novenen samt Gebetsaudio herunter und öffnen Sie sie im Flugmodus. Solange die Erinnerung an die Tageslesungen eingeschaltet ist, bleibt eine Woche Lesungen auf Ihrem Gerät.
+Laden Sie Gebete, Anleitungen und Novenen samt Gebetsaudio herunter und öffnen Sie sie im Flugmodus. Alles Gespeicherte bleibt auch auf Ihrem Gerät. Solange die Erinnerung an die Tageslesungen eingeschaltet ist, bleibt eine Woche Lesungen auf Ihrem Gerät.
 
 FÜR ALLE
 • Gestaltet für TalkBack, mit großer Schrift, dunklem Modus und reduzierter Bewegung
 • Suche in allen Inhalten, genaue Treffer zuerst
 • In 12 Sprachen: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 und 中文. Die Seiten sind auf Englisch verfasst; wo eine maschinelle Übersetzung erscheint, ist sie deutlich gekennzeichnet.
-• Ein Konto ist erforderlich und kostenlos. Sie legen es beim ersten Öffnen von Via Fidei an oder melden sich an, und es bringt Ihre Favoriten, Ziele, Meilensteine, Gebetsserie, Tagebücher, gespeicherten Lesungen, Einstellungen und Meine Pfarrei auf all Ihre Geräte. Sie können Ihr Konto jederzeit in der App löschen.
+• Ein Konto ist erforderlich und kostenlos. Sie legen es beim ersten Öffnen von Via Fidei an oder melden sich an, und es bringt Ihre gespeicherten Inhalte und Lesungen, Sakramente, Ziele, Meilensteine, Gebetsserie, Tagebücher, Einstellungen und Meine Pfarrei auf all Ihre Geräte. Sie können Ihr Konto jederzeit in der App löschen.
 
 KOSTENLOS, OHNE WERBUNG
-Via Fidei ist kostenlos. Es gibt keine Werbung, keine Abos, keine In-App-Käufe und kein Tracking.
+Via Fidei ist kostenlos, ohne Werbung, Abos, In-App-Käufe und Tracking.
 
 Via Fidei wird von Averentium LLC entwickelt. Es ist keine offizielle Veröffentlichung des Heiligen Stuhls oder eines Bistums. Bitte erfragen Sie Gottesdienstzeiten und örtliche Feste bei Ihrer Pfarrei.
 
@@ -163,7 +169,7 @@ Datenschutzerklärung: https://etviafidei.com/privacy
 ### Release notes
 
 ```text
-Via Fidei 1.4: Ziele und Meilensteine sind jetzt in der App, und eine Gebetsserie zählt, wie viele Tage in Folge Sie beten. Das Profil ist einfacher, mit eigenen Seiten für Ihre Einstellungen und Ihr Konto, und Sie können sich auf allen Geräten zugleich abmelden. Das Menü zeigt zuerst die Arten von Inhalten, dann deren Bereiche. Die Türen der Kathedrale öffnen sich nach jeder Anmeldung, auch mit TalkBack. Passwörter brauchen jetzt mindestens 8 statt 12 Zeichen.
+Via Fidei 1.5: Tragen Sie Ihre Sakramente ein (die Weihe als Diakon, Priester oder Bischof); sie stehen unter Ihrem Namen und unter „Gespeichert“. Ziele, Meilensteine und Gebetsserie stehen im Profil. Mit der neuen Schaltfläche Speichern bleiben Gebete, Heilige und Lesungen auch offline verfügbar. Mitbeten betet auch auf Latein und Griechisch. Gespeicherte und geplante Gebete öffnen sich wieder, Erinnerungen verschwinden nach dem Gebet, und Pfarrei-Websites laden zuverlässiger.
 ```
 
 ## Screenshot captions

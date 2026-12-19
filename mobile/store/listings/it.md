@@ -33,7 +33,7 @@ QUATTRO SCHEDE
 • Esplora: la celebrazione, le letture e i santi del giorno, con tutte le sezioni di Via Fidei nel suo menu
 • Mia parrocchia: la tua parrocchia e il suo sito, direttamente nell’app
 • Salvati: le tue preghiere e devozioni con i loro promemoria, letture salvate, santi, sacramenti e diari
-• Profilo: i tuoi obiettivi, le tue tappe e la tua serie di preghiera, con le impostazioni e l’account
+• Profilo: i tuoi sacramenti, i tuoi obiettivi, le tue tappe e la tua serie di preghiera, con le impostazioni e l’account
 
 OGGI
 • La celebrazione del giorno, il tempo liturgico e il colore liturgico, sempre indicato anche a parole
@@ -47,7 +47,10 @@ PREGHIERE E GUIDE
 • Devozioni, i sacramenti, la Madonna, la vita spirituale, la storia e i documenti della Chiesa, i papi e i Dottori della Chiesa
 
 PREGARE INSIEME
-Una voce sintetizzata e serena recita ad alta voce con te molte preghiere, novene e il Rosario. Scegli una voce femminile o maschile e la velocità 1×, 1,25× o 1,5×. La preghiera continua anche a schermo bloccato.
+Una voce sintetizzata e serena recita ad alta voce con te molte preghiere, novene e il Rosario. Scegli una voce femminile o maschile e la velocità 1×, 1,25× o 1,5×. La preghiera continua anche a schermo bloccato. Se scegli il latino o il greco in una preghiera, la voce la recita in quella lingua.
+
+I TUOI SACRAMENTI
+Registra i sacramenti che hai ricevuto, compreso l’Ordine sacro come diacono, sacerdote o vescovo. Compaiono sotto il tuo nome e in Salvati. Registrarli è facoltativo e privato.
 
 SANTI
 Più di 3700 santi, beati e altri testimoni della fede, ciascuno con una breve biografia e, quando sono noti, la festa, le date e il patronato.
@@ -59,16 +62,16 @@ PARROCCHIE
 Trova una parrocchia cattolica vicino a te, oppure cercala per nome o luogo in tutto il mondo. Imposta la tua come Mia parrocchia e apri le indicazioni stradali nell’app delle mappe. La tua posizione viene arrotondata a circa un chilometro e usata solo per trovare le parrocchie vicine.
 
 PROMEMORIA
-I promemoria arrivano dal tuo dispositivo agli orari che scegli, anche senza internet: le letture del giorno ogni mattina, il Rosario, la Coroncina della Divina Misericordia o qualsiasi preghiera tu scelga.
+I promemoria arrivano dal tuo dispositivo agli orari che scegli, anche senza internet: le letture del giorno ogni mattina, il Rosario, la Coroncina della Divina Misericordia o qualsiasi preghiera tu scelga. Un promemoria sparisce una volta pregata la sua preghiera.
 
 OFFLINE
-Scarica preghiere, guide e novene con il loro audio di preghiera e aprile in modalità aereo. Finché il promemoria delle letture è attivo, una settimana di letture resta sul tuo dispositivo.
+Scarica preghiere, guide e novene con il loro audio di preghiera e aprile in modalità aereo. Tutto ciò che salvi resta anche sul tuo dispositivo. Finché il promemoria delle letture è attivo, una settimana di letture resta sul tuo dispositivo.
 
 PER TUTTI
 • Pensata per VoiceOver, con testo grande, modalità scura e movimento ridotto
 • Cerca in tutto, con le corrispondenze esatte per prime
 • In 12 lingue: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 e 中文. Le pagine sono scritte in inglese; quando compare una traduzione automatica, è indicata chiaramente.
-• È necessario un account, ed è gratuito. Lo crei o accedi la prima volta che apri Via Fidei, e porta preferiti, obiettivi, tappe, serie di preghiera, diari, letture salvate, impostazioni e Mia parrocchia su tutti i tuoi dispositivi. Puoi eliminare il tuo account dall’app in qualsiasi momento.
+• È necessario un account, ed è gratuito. Lo crei o accedi la prima volta che apri Via Fidei, e porta contenuti salvati, sacramenti, obiettivi, tappe, serie di preghiera, diari, letture salvate, impostazioni e Mia parrocchia su tutti i tuoi dispositivi. Puoi eliminare il tuo account dall’app in qualsiasi momento.
 
 GRATUITA, SENZA PUBBLICITÀ
 Via Fidei è gratuita. Non ha pubblicità, abbonamenti, acquisti in-app né tracciamento.
@@ -88,7 +91,7 @@ preghiere,cattoliche,rosario,novena,messa,vangelo,giorno,liturgia,coroncina,mise
 ### What's New
 
 ```text
-Via Fidei 1.4: Obiettivi e Tappe ora sono nell’app, e una serie di preghiera conta i giorni di fila in cui preghi. Il Profilo è più semplice, con pagine separate per le impostazioni e per l’account, e puoi uscire da tutti i dispositivi in una volta sola. Il menu mostra prima i tipi di contenuto, poi le sezioni di ciascuno. Le porte della cattedrale si aprono dopo ogni accesso, anche con VoiceOver. Le password richiedono ora almeno 8 caratteri invece di 12.
+Via Fidei 1.5: registra i tuoi sacramenti (l’Ordine sacro come diacono, sacerdote o vescovo); compaiono sotto il tuo nome e in Salvati. Obiettivi, tappe e una serie di preghiera sono nel tuo Profilo. Il nuovo pulsante Salva conserva preghiere, santi e letture, che si aprono anche offline. Pregare insieme prega anche in latino e in greco. Le preghiere salvate e programmate si aprono di nuovo, ogni promemoria sparisce dopo la preghiera e i siti delle parrocchie si caricano meglio.
 ```
 
 ## Google Play
@@ -114,7 +117,7 @@ QUATTRO SCHEDE
 • Esplora: la celebrazione, le letture e i santi del giorno, con tutte le sezioni di Via Fidei nel suo menu
 • Mia parrocchia: la tua parrocchia e il suo sito, direttamente nell’app
 • Salvati: le tue preghiere e devozioni con i loro promemoria, letture salvate, santi, sacramenti e diari
-• Profilo: i tuoi obiettivi, le tue tappe e la tua serie di preghiera, con le impostazioni e l’account
+• Profilo: i tuoi sacramenti, i tuoi obiettivi, le tue tappe e la tua serie di preghiera, con le impostazioni e l’account
 
 OGGI
 • La celebrazione del giorno, il tempo liturgico e il colore liturgico, sempre indicato anche a parole
@@ -128,7 +131,10 @@ PREGHIERE E GUIDE
 • Devozioni, i sacramenti, la Madonna, la vita spirituale, la storia e i documenti della Chiesa, i papi e i Dottori della Chiesa
 
 PREGARE INSIEME
-Una voce sintetizzata e serena recita ad alta voce con te molte preghiere, novene e il Rosario. Scegli una voce femminile o maschile e la velocità 1×, 1,25× o 1,5×. La preghiera continua anche a schermo bloccato.
+Una voce sintetizzata e serena recita ad alta voce con te molte preghiere, novene e il Rosario. Scegli una voce femminile o maschile e la velocità 1×, 1,25× o 1,5×. La preghiera continua anche a schermo bloccato. Se scegli il latino o il greco in una preghiera, la voce la recita in quella lingua.
+
+I TUOI SACRAMENTI
+Registra i sacramenti che hai ricevuto, compreso l’Ordine sacro come diacono, sacerdote o vescovo. Compaiono sotto il tuo nome e in Salvati. Registrarli è facoltativo e privato.
 
 SANTI
 Più di 3700 santi, beati e altri testimoni della fede, ciascuno con una breve biografia e, quando sono noti, la festa, le date e il patronato.
@@ -140,16 +146,16 @@ PARROCCHIE
 Trova una parrocchia cattolica vicino a te, oppure cercala per nome o luogo in tutto il mondo. Imposta la tua come Mia parrocchia e apri le indicazioni stradali nell’app delle mappe. La tua posizione viene arrotondata a circa un chilometro e usata solo per trovare le parrocchie vicine.
 
 PROMEMORIA
-I promemoria arrivano dal tuo dispositivo agli orari che scegli, anche senza internet: le letture del giorno ogni mattina, il Rosario, la Coroncina della Divina Misericordia o qualsiasi preghiera tu scelga.
+I promemoria arrivano dal tuo dispositivo agli orari che scegli, anche senza internet: le letture del giorno ogni mattina, il Rosario, la Coroncina della Divina Misericordia o qualsiasi preghiera tu scelga. Un promemoria sparisce una volta pregata la sua preghiera.
 
 OFFLINE
-Scarica preghiere, guide e novene con il loro audio di preghiera e aprile in modalità aereo. Finché il promemoria delle letture è attivo, una settimana di letture resta sul tuo dispositivo.
+Scarica preghiere, guide e novene con il loro audio di preghiera e aprile in modalità aereo. Tutto ciò che salvi resta anche sul tuo dispositivo. Finché il promemoria delle letture è attivo, una settimana di letture resta sul tuo dispositivo.
 
 PER TUTTI
 • Pensata per TalkBack, con testo grande, modalità scura e movimento ridotto
 • Cerca in tutto, con le corrispondenze esatte per prime
 • In 12 lingue: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 e 中文. Le pagine sono scritte in inglese; quando compare una traduzione automatica, è indicata chiaramente.
-• È necessario un account, ed è gratuito. Lo crei o accedi la prima volta che apri Via Fidei, e porta preferiti, obiettivi, tappe, serie di preghiera, diari, letture salvate, impostazioni e Mia parrocchia su tutti i tuoi dispositivi. Puoi eliminare il tuo account dall’app in qualsiasi momento.
+• È necessario un account, ed è gratuito. Lo crei o accedi la prima volta che apri Via Fidei, e porta contenuti salvati, sacramenti, obiettivi, tappe, serie di preghiera, diari, letture salvate, impostazioni e Mia parrocchia su tutti i tuoi dispositivi. Puoi eliminare il tuo account dall’app in qualsiasi momento.
 
 GRATUITA, SENZA PUBBLICITÀ
 Via Fidei è gratuita. Non ha pubblicità, abbonamenti, acquisti in-app né tracciamento.
@@ -163,7 +169,7 @@ Informativa sulla privacy: https://etviafidei.com/privacy
 ### Release notes
 
 ```text
-Via Fidei 1.4: Obiettivi e Tappe ora sono nell’app, e una serie di preghiera conta i giorni di fila in cui preghi. Il Profilo è più semplice, con pagine separate per le impostazioni e per l’account, e puoi uscire da tutti i dispositivi in una volta sola. Il menu mostra prima i tipi di contenuto, poi le sezioni di ciascuno. Le porte della cattedrale si aprono dopo ogni accesso, anche con TalkBack. Le password richiedono ora almeno 8 caratteri invece di 12.
+Via Fidei 1.5: registra i tuoi sacramenti (l’Ordine sacro come diacono, sacerdote o vescovo); compaiono sotto il tuo nome e in Salvati. Obiettivi, tappe e una serie di preghiera sono nel tuo Profilo. Il nuovo pulsante Salva conserva preghiere, santi e letture, che si aprono anche offline. Pregare insieme prega anche in latino e in greco. Le preghiere salvate e programmate si aprono di nuovo, ogni promemoria sparisce dopo la preghiera e i siti delle parrocchie si caricano meglio.
 ```
 
 ## Screenshot captions

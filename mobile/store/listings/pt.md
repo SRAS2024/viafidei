@@ -34,7 +34,7 @@ QUATRO ABAS
 • Explorar: a celebração, as leituras e os santos do dia, com todo o conteúdo do Via Fidei no menu
 • Minha paróquia: a sua paróquia e o site dela, dentro do Via Fidei
 • Salvos: as orações e devoções com os lembretes, as leituras salvas, santos, sacramentos e diários
-• Perfil: as metas, os marcos e a sequência de oração, com as configurações e a conta
+• Perfil: os sacramentos, as metas, os marcos e a sequência de oração, com as configurações e a conta
 
 HOJE
 • A celebração do dia, o tempo litúrgico e a cor litúrgica, sempre indicada também por extenso
@@ -48,7 +48,10 @@ ORAÇÕES E GUIAS
 • Devoções, os sacramentos, Nossa Senhora, a vida espiritual, a história e os documentos da Igreja, os papas e os Doutores da Igreja
 
 REZAR JUNTO
-Uma voz sintetizada e serena reza em voz alta muitas orações, novenas e o Rosário. Escolha voz feminina ou masculina e a velocidade 1×, 1,25× ou 1,5×. A oração continua mesmo com o dispositivo bloqueado.
+Uma voz sintetizada e serena reza em voz alta muitas orações, novenas e o Rosário. Escolha voz feminina ou masculina e a velocidade 1×, 1,25× ou 1,5×. A oração continua mesmo com o dispositivo bloqueado. Ao escolher latim ou grego para uma oração, a voz reza nessa língua.
+
+SACRAMENTOS RECEBIDOS
+Adicione os sacramentos recebidos, incluindo a Ordem como diácono, sacerdote ou bispo. Eles aparecem abaixo do nome e em Salvos. É opcional e privado.
 
 SANTOS
 Mais de 3700 santos, beatos e outras testemunhas da fé, sempre com uma breve biografia e, quando se conhecem, com a festa, as datas e aquilo de que são padroeiros.
@@ -60,16 +63,16 @@ PARÓQUIAS
 Encontre paróquias católicas próximas, ou procure por nome ou local em todo o mundo. Defina a sua como Minha paróquia e abra o trajeto nos mapas do dispositivo. A localização é arredondada a cerca de 1 km e usada apenas para encontrar paróquias próximas.
 
 LEMBRETES
-Os lembretes chegam do próprio dispositivo nos horários escolhidos, mesmo sem internet: as leituras do dia todas as manhãs, o Rosário, o Terço da Divina Misericórdia ou qualquer oração à escolha.
+Os lembretes chegam do próprio dispositivo nos horários escolhidos, mesmo sem internet: as leituras do dia todas as manhãs, o Rosário, o Terço da Divina Misericórdia ou qualquer oração à escolha. Cada lembrete desaparece depois de rezada a sua oração.
 
 OFFLINE
-Guarde orações, guias e novenas no dispositivo, com o áudio de oração, e abra-os no modo avião. Enquanto o lembrete das leituras estiver ativado, uma semana de leituras fica guardada no dispositivo.
+Guarde orações, guias e novenas no dispositivo, com o áudio de oração, e abra-os no modo avião. Tudo o que é salvo também fica no dispositivo. Enquanto o lembrete das leituras estiver ativado, uma semana de leituras fica guardada no dispositivo.
 
 PARA TODOS
 • Pensado para VoiceOver, com texto grande, modo escuro e movimento reduzido
 • Pesquisa em todo o conteúdo, com as correspondências exatas primeiro
 • Em 12 idiomas: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 e 中文. As páginas são escritas em inglês; quando aparece uma tradução automática, ela vem claramente indicada.
-• É necessário ter uma conta, e ela é gratuita. Cria-se a conta, ou entra-se nela, ao abrir o Via Fidei pela primeira vez, e ela leva os favoritos, as metas, os marcos, a sequência de oração, os diários, as leituras salvas, as configurações e Minha paróquia a todos os dispositivos. A conta pode ser apagada a qualquer momento, no próprio Via Fidei.
+• É necessário ter uma conta, e ela é gratuita. Cria-se a conta, ou entra-se nela, ao abrir o Via Fidei pela primeira vez, e ela leva o conteúdo salvo, os sacramentos, as metas, os marcos, a sequência de oração, os diários, as leituras salvas, as configurações e Minha paróquia a todos os dispositivos. A conta pode ser apagada a qualquer momento, no próprio Via Fidei.
 
 GRATUITO, SEM ANÚNCIOS
 O Via Fidei é gratuito: sem anúncios, sem assinaturas, sem compras e sem rastreamento.
@@ -89,7 +92,7 @@ orações,católica,terço,rosário,novena,missa,evangelho,liturgia,diária,mise
 ### What's New
 
 ```text
-O Via Fidei 1.4 passa a incluir as Metas e os Marcos, e uma sequência de oração conta os dias seguidos em que se reza. O Perfil é mais simples, com páginas separadas para as configurações e para a conta, e é possível sair de todos os dispositivos de uma só vez. O menu mostra primeiro os tipos de conteúdo e depois as partes de cada um. As portas da catedral abrem sempre que se entra na conta, também com o VoiceOver. As senhas agora precisam de pelo menos 8 caracteres, em vez de 12.
+O Via Fidei 1.5 permite adicionar os sacramentos recebidos (a Ordem como diácono, sacerdote ou bispo), que aparecem abaixo do nome e em Salvos. As metas, os marcos e a sequência de oração estão no Perfil. O novo botão Salvar guarda orações, santos e leituras, que abrem mesmo offline. Rezar junto também reza em latim e grego. As orações salvas e agendadas voltam a abrir, cada lembrete desaparece depois de rezada a oração e os sites das paróquias carregam melhor.
 ```
 
 ## Google Play
@@ -115,7 +118,7 @@ QUATRO ABAS
 • Explorar: a celebração, as leituras e os santos do dia, com todo o conteúdo do Via Fidei no menu
 • Minha paróquia: a sua paróquia e o site dela, dentro do Via Fidei
 • Salvos: as orações e devoções com os lembretes, as leituras salvas, santos, sacramentos e diários
-• Perfil: as metas, os marcos e a sequência de oração, com as configurações e a conta
+• Perfil: os sacramentos, as metas, os marcos e a sequência de oração, com as configurações e a conta
 
 HOJE
 • A celebração do dia, o tempo litúrgico e a cor litúrgica, sempre indicada também por extenso
@@ -129,7 +132,10 @@ ORAÇÕES E GUIAS
 • Devoções, os sacramentos, Nossa Senhora, a vida espiritual, a história e os documentos da Igreja, os papas e os Doutores da Igreja
 
 REZAR JUNTO
-Uma voz sintetizada e serena reza em voz alta muitas orações, novenas e o Rosário. Escolha voz feminina ou masculina e a velocidade 1×, 1,25× ou 1,5×. A oração continua mesmo com o dispositivo bloqueado.
+Uma voz sintetizada e serena reza em voz alta muitas orações, novenas e o Rosário. Escolha voz feminina ou masculina e a velocidade 1×, 1,25× ou 1,5×. A oração continua mesmo com o dispositivo bloqueado. Ao escolher latim ou grego para uma oração, a voz reza nessa língua.
+
+SACRAMENTOS RECEBIDOS
+Adicione os sacramentos recebidos, incluindo a Ordem como diácono, sacerdote ou bispo. Eles aparecem abaixo do nome e em Salvos. É opcional e privado.
 
 SANTOS
 Mais de 3700 santos, beatos e outras testemunhas da fé, sempre com uma breve biografia e, quando se conhecem, com a festa, as datas e aquilo de que são padroeiros.
@@ -141,16 +147,16 @@ PARÓQUIAS
 Encontre paróquias católicas próximas, ou procure por nome ou local em todo o mundo. Defina a sua como Minha paróquia e abra o trajeto nos mapas do dispositivo. A localização é arredondada a cerca de 1 km e usada apenas para encontrar paróquias próximas.
 
 LEMBRETES
-Os lembretes chegam do próprio dispositivo nos horários escolhidos, mesmo sem internet: as leituras do dia todas as manhãs, o Rosário, o Terço da Divina Misericórdia ou qualquer oração à escolha.
+Os lembretes chegam do próprio dispositivo nos horários escolhidos, mesmo sem internet: as leituras do dia todas as manhãs, o Rosário, o Terço da Divina Misericórdia ou qualquer oração à escolha. Cada lembrete desaparece depois de rezada a sua oração.
 
 OFFLINE
-Guarde orações, guias e novenas no dispositivo, com o áudio de oração, e abra-os no modo avião. Enquanto o lembrete das leituras estiver ativado, uma semana de leituras fica guardada no dispositivo.
+Guarde orações, guias e novenas no dispositivo, com o áudio de oração, e abra-os no modo avião. Tudo o que é salvo também fica no dispositivo. Enquanto o lembrete das leituras estiver ativado, uma semana de leituras fica guardada no dispositivo.
 
 PARA TODOS
 • Pensado para TalkBack, com texto grande, modo escuro e movimento reduzido
 • Pesquisa em todo o conteúdo, com as correspondências exatas primeiro
 • Em 12 idiomas: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 e 中文. As páginas são escritas em inglês; quando aparece uma tradução automática, ela vem claramente indicada.
-• É necessário ter uma conta, e ela é gratuita. Cria-se a conta, ou entra-se nela, ao abrir o Via Fidei pela primeira vez, e ela leva os favoritos, as metas, os marcos, a sequência de oração, os diários, as leituras salvas, as configurações e Minha paróquia a todos os dispositivos. A conta pode ser apagada a qualquer momento, no próprio Via Fidei.
+• É necessário ter uma conta, e ela é gratuita. Cria-se a conta, ou entra-se nela, ao abrir o Via Fidei pela primeira vez, e ela leva o conteúdo salvo, os sacramentos, as metas, os marcos, a sequência de oração, os diários, as leituras salvas, as configurações e Minha paróquia a todos os dispositivos. A conta pode ser apagada a qualquer momento, no próprio Via Fidei.
 
 GRATUITO, SEM ANÚNCIOS
 O Via Fidei é gratuito: sem anúncios, sem assinaturas, sem compras e sem rastreamento.
@@ -164,7 +170,7 @@ Política de Privacidade: https://etviafidei.com/privacy
 ### Release notes
 
 ```text
-O Via Fidei 1.4 passa a incluir as Metas e os Marcos, e uma sequência de oração conta os dias seguidos em que se reza. O Perfil é mais simples, com páginas separadas para as configurações e para a conta, e é possível sair de todos os dispositivos de uma só vez. O menu mostra primeiro os tipos de conteúdo e depois as partes de cada um. As portas da catedral abrem sempre que se entra na conta, também com o TalkBack. As senhas agora precisam de pelo menos 8 caracteres, em vez de 12.
+O Via Fidei 1.5 permite adicionar os sacramentos recebidos (a Ordem como diácono, sacerdote ou bispo), que aparecem abaixo do nome e em Salvos. As metas, os marcos e a sequência de oração estão no Perfil. O novo botão Salvar guarda orações, santos e leituras, que abrem mesmo offline. Rezar junto também reza em latim e grego. As orações salvas e agendadas voltam a abrir, cada lembrete desaparece depois de rezada a oração e os sites das paróquias carregam melhor.
 ```
 
 ## Screenshot captions

@@ -1,5 +1,33 @@
 # Store screenshots
 
+## 1.5 (2026-12-18): the set to take, from the 1.5.0 (11) build
+
+The 1.4 set was taken from build 9 (masters in `store/screenshots-1.4.0/` in the session notes; their upload copies
+were lost). Only English reached the consoles: App Store iPhone and iPad, Google Play phone and both tablets. The
+other 14 Play locales still show 1.1's phone and tablet pictures. Nothing was sent. In 1.4's pictures the Hail Mary
+(scenes 2 and 10) has the FAVORITE chip and scene 9 is 1.4's Profile. For 1.5 (the release's decisions and map, §7):
+
+- **Retake every picture from the 1.5.0 (11) test build**, in every language, App Store and Google Play, in one
+  round, so that every picture shows one build. The English sets already in both consoles are replaced too, and
+  Google Play's 1.1 tablet pictures in the 14 other locales are replaced or removed.
+- **The captions stay** word for word in every language: they were read again for 1.5, and none names the old
+  Favorite (the checker now refuses it in captions too). Caption 9, "Goals, milestones and a prayer streak",
+  stays true.
+- **Scenes 2 and 10** (the Hail Mary): the Save chip, in each language's words ("Save", "Guardar",
+  "Enregistrer", "Salva", "Speichern", "Salvar", "Zapisz", "I-save", "Lưu", "저장", "保存"), where FAVORITE was.
+- **Scene 9 is 1.5's Profile**: Emma Dawson's photo and name, her sacraments as a line of medallions under the
+  name, the prayer streak, then Goals, Milestones, Profile settings, Account management, **Sources** and Log out.
+- The picture accounts get, besides 1.4's state (a streak, goals, a milestone, journals, downloads, reminders),
+  saved items and **the sacraments Baptism, First Confession, First Holy Communion and Confirmation**, so that the
+  Profile medallions and Saved › Sacraments show. **Never Holy Orders on a picture account**: the Deacon, Priest
+  and Bishop choice is tested on a spare account that is never pictured.
+- Chinese scenes 2 and 10 showed the Latin Ave Maria while the Chinese text was a machine translation (see below).
+  The website has had the Church's Chinese 圣母经 since December 2026, so they are taken with 中文.
+- The capture tools may look for ids or labels that 1.5 renamed: grep them for `favorite` and `favourite` before the
+  round.
+- Upload copies as in 1.4: JPEG RGB without alpha, at most 1.5 MB, named in order; Play's self-explaining copies
+  are named `v15-<lang>-phone-<scene>.jpg`.
+
 ## 1.4 (2026-12-11): the set to take, from the 1.4.0 (10) build
 
 The last set (`viafidei-apps/store/screenshots-1.3.1/` in the session notes: 300 App Store pictures in ten
@@ -69,18 +97,18 @@ The app's own pages, signed out, with production content read live on 2026-12-05
 the 1st Week of Advent). Each language's set uses the app's own Language setting (then Profile › Language;
 since 1.4 Profile › Profile settings › Language).
 
-| #   | Scene                                                                                                                                                                                            | Caption (English)                      | Google Play    |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- | -------------- |
-| 1   | Today: the day's celebration, the date, season and rank, "Liturgical colour: Violet" in words, the readings starting                                                                             | Each day with the Church               | yes            |
-| 2   | A prayer: Hail Mary, the title then the prayer, its English, Latin and Greek choices                                                                                                             | More than 1,000 prayers                | yes            |
-| 3   | Pray along on "How to Pray the Holy Rosary", playing: Pause \| Stop halves, "Praying along.", speed 1×, female voice                                                                             | A voice that prays with you            | yes            |
-| 4   | The Saints list: search, filter and the first saints with patronage and feast (3,752 saints live)                                                                                                | More than 3,700 saints and holy people | yes            |
-| 5   | The Divine Mercy Novena with Day 1 open (its intention, prayers and its own Pray along)                                                                                                          | Novenas, day by day                    | no             |
-| 6   | Parish: My parish (Holy Name Cathedral, Chicago), then Near me results with distances in miles                                                                                                   | Find a parish near you                 | yes            |
-| 7   | Reminders: Daily reading reminder on (8:00 a.m.), the Rosary daily at 8:00 PM, the Divine Mercy Chaplet daily at 3:00 PM                                                                         | Reminders when you choose              | yes            |
-| 8   | Downloads for offline: four items with their audio and the total; on Android taken in real airplane mode                                                                                         | Ready in airplane mode                 | yes            |
-| 9   | 1.4: Profile: Emma Dawson's photo, name and prayer streak, then Goals, Milestones, Profile settings, Account management and Log out (until 1.3.1: the account, "Your favorites on every device") | Goals, milestones and a prayer streak  | no             |
-| 10  | The Hail Mary in dark appearance at the largest accessibility text size (iOS AX5, Android font scale 2.0)                                                                                        | Made for VoiceOver and large text      | yes (TalkBack) |
+| #   | Scene                                                                                                                                                                                                                                                                              | Caption (English)                      | Google Play    |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | -------------- |
+| 1   | Today: the day's celebration, the date, season and rank, "Liturgical colour: Violet" in words, the readings starting                                                                                                                                                               | Each day with the Church               | yes            |
+| 2   | A prayer: Hail Mary, the title then the prayer, its English, Latin and Greek choices                                                                                                                                                                                               | More than 1,000 prayers                | yes            |
+| 3   | Pray along on "How to Pray the Holy Rosary", playing: Pause \| Stop halves, "Praying along.", speed 1×, female voice                                                                                                                                                               | A voice that prays with you            | yes            |
+| 4   | The Saints list: search, filter and the first saints with patronage and feast (3,752 saints live)                                                                                                                                                                                  | More than 3,700 saints and holy people | yes            |
+| 5   | The Divine Mercy Novena with Day 1 open (its intention, prayers and its own Pray along)                                                                                                                                                                                            | Novenas, day by day                    | no             |
+| 6   | Parish: My parish (Holy Name Cathedral, Chicago), then Near me results with distances in miles                                                                                                                                                                                     | Find a parish near you                 | yes            |
+| 7   | Reminders: Daily reading reminder on (8:00 a.m.), the Rosary daily at 8:00 PM, the Divine Mercy Chaplet daily at 3:00 PM                                                                                                                                                           | Reminders when you choose              | yes            |
+| 8   | Downloads for offline: four items with their audio and the total; on Android taken in real airplane mode                                                                                                                                                                           | Ready in airplane mode                 | yes            |
+| 9   | 1.5: Profile: Emma Dawson's photo and name, her sacraments as a line of medallions, the prayer streak, then Goals, Milestones, Profile settings, Account management, Sources and Log out (1.4: without the medallions and Sources; until 1.3.1: the account and its old sync line) | Goals, milestones and a prayer streak  | no             |
+| 10  | The Hail Mary in dark appearance at the largest accessibility text size (iOS AX5, Android font scale 2.0)                                                                                                                                                                          | Made for VoiceOver and large text      | yes (TalkBack) |
 
 Changed from the plan: scene 4 is the Saints list (each saint's own page holds only a short life, so it
 said less about 3,700 entries than the list does); scene 6 is in Chicago (see "Location"); the Near me

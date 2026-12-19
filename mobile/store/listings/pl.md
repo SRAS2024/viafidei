@@ -34,7 +34,7 @@ CZTERY KARTY
 • Odkrywaj: obchód dnia, czytania i święci, a w menu wszystkie działy Via Fidei
 • Moja parafia: Twoja parafia i jej własna strona internetowa, bezpośrednio w aplikacji
 • Zapisane: modlitwy i nabożeństwa z przypomnieniami, zapisane czytania, święci, sakramenty i dzienniki
-• Profil: Twoje cele, kamienie milowe i seria modlitwy, a także ustawienia i konto
+• Profil: Twoje sakramenty, cele, kamienie milowe i seria modlitwy, a także ustawienia i konto
 
 DZIŚ
 • Obchód dnia, okres liturgiczny i kolor liturgiczny, zawsze podany także słowami
@@ -48,7 +48,10 @@ MODLITWY I PRZEWODNIKI
 • Nabożeństwa, sakramenty, Matka Boża, życie duchowe, historia i dokumenty Kościoła, papieże i doktorzy Kościoła
 
 MÓDL SIĘ RAZEM
-Spokojny, syntetyczny głos odmawia razem z Tobą wiele modlitw, nowenny i różaniec. Wybierz głos kobiecy lub męski oraz tempo 1×, 1,25× lub 1,5×. Modlitwa trwa także przy zablokowanym ekranie.
+Spokojny, syntetyczny głos odmawia razem z Tobą wiele modlitw, nowenny i różaniec. Wybierz głos kobiecy lub męski oraz tempo 1×, 1,25× lub 1,5×. Modlitwa trwa także przy zablokowanym ekranie. Gdy wybierzesz przy modlitwie łacinę lub grekę, głos odmawia ją w tym języku.
+
+TWOJE SAKRAMENTY
+Zaznacz przyjęte sakramenty, także święcenia jako diakon, kapłan lub biskup. Pokazują się pod Twoim imieniem i na karcie „Zapisane”. Jest to dobrowolne i prywatne.
 
 ŚWIĘCI
 Ponad 3700 świętych, błogosławionych i innych świadków wiary, każdy z krótkim życiorysem oraz, jeśli są znane, z dniem wspomnienia, datami życia i patronatem.
@@ -60,16 +63,16 @@ PARAFIE
 Znajdź parafię katolicką w pobliżu albo wyszukaj ją na całym świecie według nazwy lub miejscowości. Ustaw swoją jako Moją parafię i otwórz trasę w aplikacji map. Twoja lokalizacja jest zaokrąglana do około kilometra i służy wyłącznie do znalezienia pobliskich parafii.
 
 PRZYPOMNIENIA
-Przypomnienia przychodzą z Twojego urządzenia o wybranych porach, nawet bez internetu: czytania dnia każdego ranka, różaniec, Koronka do Miłosierdzia Bożego lub dowolna wybrana modlitwa.
+Przypomnienia przychodzą z Twojego urządzenia o wybranych porach, nawet bez internetu: czytania dnia każdego ranka, różaniec, Koronka do Miłosierdzia Bożego lub dowolna wybrana modlitwa. Przypomnienie znika, gdy odmówisz jego modlitwę.
 
 OFFLINE
-Pobieraj modlitwy, przewodniki i nowenny razem z audio modlitwy i otwieraj je w trybie samolotowym. Gdy przypomnienie o czytaniach jest włączone, na urządzeniu zapisany jest tydzień czytań.
+Pobieraj modlitwy, przewodniki i nowenny razem z audio modlitwy i otwieraj je w trybie samolotowym. Wszystko, co zapiszesz, jest też przechowywane na urządzeniu. Gdy przypomnienie o czytaniach jest włączone, na urządzeniu zapisany jest tydzień czytań.
 
 DLA WSZYSTKICH
 • Zaprojektowana z myślą o VoiceOver, z dużym tekstem, trybem ciemnym i ograniczeniem ruchu
 • Wyszukiwanie we wszystkich treściach, z dokładnymi trafieniami na początku
 • W 12 językach: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 i 中文. Strony są pisane po angielsku; tłumaczenie maszynowe, gdy się pojawia, jest wyraźnie oznaczone.
-• Konto jest wymagane i bezpłatne. Zakładasz je lub logujesz się przy pierwszym otwarciu Via Fidei, a ono przenosi Twoje ulubione, cele, kamienie milowe, dzienniki, zapisane czytania i ustawienia oraz serię modlitwy i Moją parafię na wszystkie Twoje urządzenia. Konto możesz w każdej chwili usunąć w aplikacji.
+• Konto jest wymagane i bezpłatne. Zakładasz je lub logujesz się przy pierwszym otwarciu Via Fidei, a ono przenosi Twoje zapisane treści, sakramenty, cele, kamienie milowe, dzienniki, zapisane czytania i ustawienia oraz serię modlitwy i Moją parafię na wszystkie Twoje urządzenia. Konto możesz w każdej chwili usunąć w aplikacji.
 
 BEZPŁATNA, BEZ REKLAM
 Via Fidei jest bezpłatna. Nie ma reklam, subskrypcji, zakupów w aplikacji ani śledzenia.
@@ -89,7 +92,7 @@ modlitwy,katolickie,różaniec,nowenna,msza,ewangelia,liturgia,dziś,koronka,mi�
 ### What's New
 
 ```text
-Via Fidei 1.4: Cele i Kamienie milowe są teraz w aplikacji, a seria modlitwy liczy, ile dni z rzędu się modlisz. Profil jest prostszy: ustawienia i konto mają osobne strony, a ze wszystkich urządzeń możesz wylogować się naraz. Menu pokazuje najpierw rodzaje treści, a potem ich działy. Drzwi katedry otwierają się po każdym zalogowaniu, także z VoiceOver. Hasło musi mieć teraz co najmniej 8 znaków zamiast 12.
+Via Fidei 1.5: zaznacz przyjęte sakramenty (także święcenia jako diakon, kapłan lub biskup); pokazują się pod Twoim imieniem i na karcie „Zapisane”. Cele, kamienie milowe i seria modlitwy są w Twoim Profilu. Nowy przycisk Zapisz zachowuje modlitwy, świętych i czytania, dostępne także offline. Głos w Módl się razem modli się też po łacinie i po grecku. Zapisane i zaplanowane modlitwy znów się otwierają, przypomnienie znika po odmówieniu modlitwy, a strony parafii ładują się pewniej.
 ```
 
 ## Google Play
@@ -115,7 +118,7 @@ CZTERY KARTY
 • Odkrywaj: obchód dnia, czytania i święci, a w menu wszystkie działy Via Fidei
 • Moja parafia: Twoja parafia i jej własna strona internetowa, bezpośrednio w aplikacji
 • Zapisane: modlitwy i nabożeństwa z przypomnieniami, zapisane czytania, święci, sakramenty i dzienniki
-• Profil: Twoje cele, kamienie milowe i seria modlitwy, a także ustawienia i konto
+• Profil: Twoje sakramenty, cele, kamienie milowe i seria modlitwy, a także ustawienia i konto
 
 DZIŚ
 • Obchód dnia, okres liturgiczny i kolor liturgiczny, zawsze podany także słowami
@@ -129,7 +132,10 @@ MODLITWY I PRZEWODNIKI
 • Nabożeństwa, sakramenty, Matka Boża, życie duchowe, historia i dokumenty Kościoła, papieże i doktorzy Kościoła
 
 MÓDL SIĘ RAZEM
-Spokojny, syntetyczny głos odmawia razem z Tobą wiele modlitw, nowenny i różaniec. Wybierz głos kobiecy lub męski oraz tempo 1×, 1,25× lub 1,5×. Modlitwa trwa także przy zablokowanym ekranie.
+Spokojny, syntetyczny głos odmawia razem z Tobą wiele modlitw, nowenny i różaniec. Wybierz głos kobiecy lub męski oraz tempo 1×, 1,25× lub 1,5×. Modlitwa trwa także przy zablokowanym ekranie. Gdy wybierzesz przy modlitwie łacinę lub grekę, głos odmawia ją w tym języku.
+
+TWOJE SAKRAMENTY
+Zaznacz przyjęte sakramenty, także święcenia jako diakon, kapłan lub biskup. Pokazują się pod Twoim imieniem i na karcie „Zapisane”. Jest to dobrowolne i prywatne.
 
 ŚWIĘCI
 Ponad 3700 świętych, błogosławionych i innych świadków wiary, każdy z krótkim życiorysem oraz, jeśli są znane, z dniem wspomnienia, datami życia i patronatem.
@@ -141,16 +147,16 @@ PARAFIE
 Znajdź parafię katolicką w pobliżu albo wyszukaj ją na całym świecie według nazwy lub miejscowości. Ustaw swoją jako Moją parafię i otwórz trasę w aplikacji map. Twoja lokalizacja jest zaokrąglana do około kilometra i służy wyłącznie do znalezienia pobliskich parafii.
 
 PRZYPOMNIENIA
-Przypomnienia przychodzą z Twojego urządzenia o wybranych porach, nawet bez internetu: czytania dnia każdego ranka, różaniec, Koronka do Miłosierdzia Bożego lub dowolna wybrana modlitwa.
+Przypomnienia przychodzą z Twojego urządzenia o wybranych porach, nawet bez internetu: czytania dnia każdego ranka, różaniec, Koronka do Miłosierdzia Bożego lub dowolna wybrana modlitwa. Przypomnienie znika, gdy odmówisz jego modlitwę.
 
 OFFLINE
-Pobieraj modlitwy, przewodniki i nowenny razem z audio modlitwy i otwieraj je w trybie samolotowym. Gdy przypomnienie o czytaniach jest włączone, na urządzeniu zapisany jest tydzień czytań.
+Pobieraj modlitwy, przewodniki i nowenny razem z audio modlitwy i otwieraj je w trybie samolotowym. Wszystko, co zapiszesz, jest też przechowywane na urządzeniu. Gdy przypomnienie o czytaniach jest włączone, na urządzeniu zapisany jest tydzień czytań.
 
 DLA WSZYSTKICH
 • Zaprojektowana z myślą o TalkBack, z dużym tekstem, trybem ciemnym i ograniczeniem ruchu
 • Wyszukiwanie we wszystkich treściach, z dokładnymi trafieniami na początku
 • W 12 językach: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 i 中文. Strony są pisane po angielsku; tłumaczenie maszynowe, gdy się pojawia, jest wyraźnie oznaczone.
-• Konto jest wymagane i bezpłatne. Zakładasz je lub logujesz się przy pierwszym otwarciu Via Fidei, a ono przenosi Twoje ulubione, cele, kamienie milowe, dzienniki, zapisane czytania i ustawienia oraz serię modlitwy i Moją parafię na wszystkie Twoje urządzenia. Konto możesz w każdej chwili usunąć w aplikacji.
+• Konto jest wymagane i bezpłatne. Zakładasz je lub logujesz się przy pierwszym otwarciu Via Fidei, a ono przenosi Twoje zapisane treści, sakramenty, cele, kamienie milowe, dzienniki, zapisane czytania i ustawienia oraz serię modlitwy i Moją parafię na wszystkie Twoje urządzenia. Konto możesz w każdej chwili usunąć w aplikacji.
 
 BEZPŁATNA, BEZ REKLAM
 Via Fidei jest bezpłatna. Nie ma reklam, subskrypcji, zakupów w aplikacji ani śledzenia.
@@ -164,7 +170,7 @@ Polityka prywatności: https://etviafidei.com/privacy
 ### Release notes
 
 ```text
-Via Fidei 1.4: Cele i Kamienie milowe są teraz w aplikacji, a seria modlitwy liczy, ile dni z rzędu się modlisz. Profil jest prostszy: ustawienia i konto mają osobne strony, a ze wszystkich urządzeń możesz wylogować się naraz. Menu pokazuje najpierw rodzaje treści, a potem ich działy. Drzwi katedry otwierają się po każdym zalogowaniu, także z TalkBack. Hasło musi mieć teraz co najmniej 8 znaków zamiast 12.
+Via Fidei 1.5: zaznacz przyjęte sakramenty (także święcenia jako diakon, kapłan lub biskup); pokazują się pod Twoim imieniem i na karcie „Zapisane”. Cele, kamienie milowe i seria modlitwy są w Twoim Profilu. Nowy przycisk Zapisz zachowuje modlitwy, świętych i czytania, dostępne także offline. Głos w Módl się razem modli się też po łacinie i po grecku. Zapisane i zaplanowane modlitwy znów się otwierają, przypomnienie znika po odmówieniu modlitwy, a strony parafii ładują się pewniej.
 ```
 
 ## Screenshot captions

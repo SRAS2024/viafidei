@@ -23,16 +23,16 @@ Mga panalanging Katoliko, santo, pagbasa sa Misa, nobena at parokya.
 ### Full description
 
 ```text
-Ang Via Fidei, “ang landas ng pananampalataya”, ay isang tahimik na kasama sa pagdarasal at sa pagkilala sa pananampalatayang Katoliko. Malinaw ang lahat, walang ingay o abala, para makapagdasal, matuto at bumalik ka araw-araw.
+Ang Via Fidei, “ang landas ng pananampalataya”, ay isang tahimik na kasama sa pagdarasal at pagkilala sa pananampalatayang Katoliko. Malinaw ang lahat, walang ingay o abala, para makapagdasal, matuto at bumalik ka araw-araw.
 
 APAT NA TAB
-• Galugarin: ang pagdiriwang, ang mga pagbasa at ang mga santo ng araw, kasama ang bawat bahagi ng Via Fidei sa menu nito
+• Galugarin: ang pagdiriwang, mga pagbasa at mga santo ng araw, at bawat bahagi ng Via Fidei sa menu
 • Parokya Ko: ang iyong parokya at ang sarili nitong website, sa loob mismo ng app
-• Naka-save: ang iyong mga panalangin at debosyon kasama ang mga paalala, mga naka-save na pagbasa, mga santo, mga sakramento at mga talaarawan
+• Naka-save: ang iyong mga panalangin at debosyon kasama ang mga paalala, naka-save na pagbasa, santo, sakramento at talaarawan
 • Profile: ang iyong mga layunin, milestone at sunod-sunod na panalangin, kasama ang iyong mga setting at account
 
 NGAYON
-• Ang pagdiriwang ng araw, ang panahong liturhiko at ang kulay liturhiko, laging nakasulat din sa salita
+• Ang pagdiriwang ng araw, ang panahon at kulay liturhiko, laging nakasulat din sa salita
 • Ang mga pagbasa sa Misa ng araw
 • Ang mga santo ng araw at isang panalangin para sa araw
 
@@ -40,10 +40,13 @@ MGA PANALANGIN AT GABAY
 • Mahigit isang libong panalangin ng Simbahan, mula sa Aba Ginoong Maria hanggang sa mga litanya, at marami ang may tekstong Latin o Griyego na ipinasa ng Simbahan
 • Mga gabay na hakbang-hakbang: pagdarasal ng Rosaryo at ng Koronilya ng Banal na Awa, paghahanda sa Kumpisal, at iba pa
 • Mga nobena, araw-araw
-• Mga debosyon, ang mga sakramento, ang Mahal na Birhen, ang buhay espirituwal, ang kasaysayan at mga dokumento ng Simbahan, ang mga papa at ang mga Doktor ng Simbahan
+• Mga debosyon, mga sakramento, ang Mahal na Birhen, buhay espirituwal, kasaysayan at mga dokumento ng Simbahan, mga papa at mga Doktor ng Simbahan
 
 SABAYAN SA PAGDARASAL
 Isang mahinahong synthesized na boses ang nagdarasal nang malakas kasabay mo: maraming panalangin, mga nobena at ang Rosaryo. Pumili ng boses ng babae o lalaki at ng bilis na 1×, 1.25× o 1.5×. Tuloy ang pagdarasal kahit naka-lock ang screen.
+
+MGA SAKRAMENTO MO
+Itala ang mga sakramentong natanggap mo, pati ang Banal na Orden bilang diyakono, pari o obispo. Makikita ang mga ito sa ilalim ng pangalan mo at sa Naka-save. Opsyonal at pribado ito.
 
 MGA SANTO
 Mahigit 3,700 santo, beato at iba pang saksi ng pananampalataya, bawat isa ay may maikling talambuhay, at kung nalalaman, ang kapistahan, mga petsa ng buhay, at kung saan o kanino siya patron.
@@ -55,7 +58,7 @@ MGA PAROKYA
 Maghanap ng parokyang Katoliko na malapit sa iyo, o ayon sa pangalan o lugar saanman sa mundo. Gawing Parokya Ko ang iyong parokya at kumuha ng direksiyon sa Maps. Tinatayang lokasyon mo lamang (mga 1 km) ang ginagamit, at para lang maghanap ng mga kalapit na parokya.
 
 MGA PAALALA
-Darating ang mga paalala mula sa iyong device sa mga oras na pipiliin mo, kahit walang internet: ang mga pagbasa ng araw tuwing umaga, ang Rosaryo, ang Koronilya ng Banal na Awa, o anumang panalanging pipiliin mo.
+Darating ang mga paalala mula sa iyong device sa mga oras na pipiliin mo, kahit walang internet: ang mga pagbasa ng araw tuwing umaga, ang Rosaryo, ang Koronilya ng Banal na Awa o anumang panalangin.
 
 OFFLINE
 I-download ang mga panalangin, gabay at nobena kasama ang audio ng pagdarasal, at buksan ang mga ito kahit naka-airplane mode. Habang naka-on ang paalala ng mga pagbasa, may isang linggo ng mga pagbasa na naka-save sa iyong device.
@@ -64,7 +67,7 @@ PARA SA LAHAT
 • Idinisenyo para sa TalkBack, may malalaking titik, dark mode at reduced motion
 • Maghanap sa lahat, una ang mga eksaktong tugma
 • Sa 12 wika: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 at 中文. Nakasulat sa Ingles ang mga pahina; kapag may machine translation, malinaw itong may marka.
-• Kailangan ng account para magamit ang app, at libre ito. Gagawin mo ito o magla-log in ka sa unang pagbukas ng Via Fidei, at dinadala nito ang iyong mga paborito, layunin, milestone, sunod-sunod na panalangin, talaarawan, naka-save na pagbasa, setting at Parokya Ko sa lahat ng iyong device. Maaari mong burahin ang iyong account sa app anumang oras.
+• Kailangan ng libreng account para magamit ang app. Gagawin mo ito o magla-log in ka sa unang pagbukas ng Via Fidei, at dinadala nito ang iyong mga naka-save, sakramento, layunin, milestone, sunod-sunod na panalangin, talaarawan, naka-save na pagbasa, setting at Parokya Ko sa lahat ng iyong device. Maaari mong burahin ang account mo sa app anumang oras.
 
 LIBRE, WALANG ADS
 Libre ang Via Fidei. Walang ads, subscription, in-app purchase o tracking.
@@ -78,7 +81,7 @@ Patakaran sa Privacy: https://etviafidei.com/privacy
 ### Release notes
 
 ```text
-Via Fidei 1.4: nasa app na ang Mga Layunin at Mga milestone, at binibilang ng sunod-sunod na panalangin ang magkakasunod na araw ng pagdarasal mo. Mas simple ang Profile, may hiwalay na pahina ang mga setting at ang account, at puwede kang mag-log out sa lahat ng device nang sabay-sabay. Ipinapakita ng menu ang mga uri ng nilalaman, saka ang mga bahagi ng bawat isa. Bumubukas ang mga pinto ng katedral sa bawat pag-log in, pati sa TalkBack. Sapat na ang 8 character sa password, hindi na 12.
+Via Fidei 1.5: itala ang mga sakramento mo (Banal na Orden bilang diyakono, pari o obispo); makikita ang mga ito sa Profile, kasama ang mga layunin, milestone at sunod-sunod na panalangin. Itinatago ng bagong button na I-save ang mga panalangin, santo at pagbasa, kahit offline. Nagdarasal din sa Latin at Griyego ang Sabayan sa pagdarasal. Muling bumubukas ang mga naka-save at naka-iskedyul na panalangin, nawawala ang paalala kapag nadasal na, at mas maaasahan ang website ng parokya.
 ```
 
 ## Screenshot captions
