@@ -32,7 +32,7 @@ import { deviceLocaleTags, type Translate } from "@/i18n";
 import { resolveLocale } from "@/i18n/locales";
 import { persist } from "@/store/phone";
 import { useSettings } from "@/store/settings";
-import { deleteClip, downloadClip } from "./clips";
+import { clearPartFiles, deleteClip, downloadClip } from "./clips";
 
 export type Download = {
   type: string;
@@ -216,16 +216,28 @@ async function bundleIn(
   }
 }
 
+/** Each item being downloaded (by key): asked for again meanwhile, the same download is given. */
+const underWay = new Map<string, Promise<Download>>();
+
 /**
  * Downloads (or refreshes) one item for offline use. Resolves with the saved record; rejects when
- * the website could not be asked, also when the phone has the bundle of an earlier download.
+ * the website could not be asked, also when the phone has the bundle of an earlier download. One
+ * at a time for each item: asked again while it runs (a press while the downloads are looked at
+ * again), the download under way is given, never a second beside it (1.5 review, PA-2).
  */
-export async function downloadItem(it: {
-  type: string;
-  slug: string;
-  title: string;
-}): Promise<Download> {
+export function downloadItem(it: { type: string; slug: string; title: string }): Promise<Download> {
   const key = downloadKey(it.type, it.slug);
+  const running = underWay.get(key);
+  if (running) return running;
+  const download = fetchItem(it, key).finally(() => underWay.delete(key));
+  underWay.set(key, download);
+  return download;
+}
+
+async function fetchItem(
+  it: { type: string; slug: string; title: string },
+  key: string,
+): Promise<Download> {
   const st = useDownloads.getState();
   st.setBusy(key, true);
   try {
@@ -356,6 +368,7 @@ export function removeDownload(type: string, slug: string): void {
 
 /** At launch: put every download back into the cache; finish ones that waited for clips. */
 export async function restoreDownloads(): Promise<void> {
+  clearPartFiles();
   for (const d of useDownloads.getState().items) {
     try {
       const f = bundleFile(d.type, d.slug);
@@ -386,12 +399,38 @@ const lacksPrayerLanguage = (d: Download) => {
   return chosen !== undefined && d.chosen !== chosen;
 };
 
+/** The look at the downloads under way (one at a time), and what is to be looked for after it. */
+let looking: Promise<void> | null = null;
+let lookFor: ((d: Download) => boolean)[] = [];
+
 /**
  * Those downloads once more, one after another: all at once, many of them would crowd the phone
- * and the server would refuse the rest. Each as it is when its turn comes (it may be gone).
+ * and the server would refuse the rest. One look at a time (1.5 review, PA-2): asked again while
+ * one runs (the voice or the prayer language changed again), it looks once more when that ends,
+ * as the settings are then; the promise ends with the last look.
  */
-async function downloadAgain(which: (d: Download) => boolean): Promise<void> {
+function downloadAgain(which: (d: Download) => boolean): Promise<void> {
+  lookFor.push(which);
+  looking ??= (async () => {
+    try {
+      while (lookFor.length) {
+        const checks = lookFor;
+        lookFor = [];
+        await downloadEach((d) => checks.some((check) => check(d)));
+      }
+    } finally {
+      looking = null;
+    }
+  })();
+  return looking;
+}
+
+/** Each download that `which` picks, as it is when its turn comes (it may be gone). */
+async function downloadEach(which: (d: Download) => boolean): Promise<void> {
   for (const { type, slug } of useDownloads.getState().items) {
+    // Being downloaded meanwhile (a press): that is waited for, and the item looked at as it is
+    // then, so it is never downloaded twice at once nor left in a language no longer chosen.
+    await underWay.get(downloadKey(type, slug))?.catch(() => undefined);
     const d = useDownloads.getState().items.find((x) => x.type === type && x.slug === slug);
     if (d && which(d)) await downloadItem(d).catch(() => undefined);
   }

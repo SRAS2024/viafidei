@@ -18,6 +18,8 @@ import {
   useNowPrayingStore,
 } from "@/audio/nowPraying";
 import { NowPraying, PrayAlongPlayer } from "@/components";
+import { nowPrayingLabel, nowPrayingNote } from "@/components/NowPraying";
+import { translatorFor } from "@/i18n";
 import { useSettings } from "@/store/settings";
 
 const mockPlayer = {
@@ -39,6 +41,11 @@ const mockRouter = {
   dismissTo: jest.fn(),
   canGoBack: () => true,
 };
+/** Where the iOS 26 tab bar puts its accessory: regular, or inline (the tab bar minimized). */
+let mockPlacement: "regular" | "inline" = "regular";
+jest.mock("expo-router/native-tabs", () => ({
+  NativeTabs: { BottomAccessory: { usePlacement: () => mockPlacement } },
+}));
 jest.mock("expo-router", () => {
   const React = jest.requireActual("react");
   return {
@@ -58,7 +65,14 @@ const action = (name: string) => ({ nativeEvent: { actionName: name } }) as neve
 
 beforeEach(() => {
   jest.clearAllMocks();
-  usePlayer.setState({ key: null, state: "idle", title: "", error: null, otherVoice: false });
+  usePlayer.setState({
+    key: null,
+    state: "idle",
+    title: "",
+    error: null,
+    otherVoice: false,
+    note: null,
+  });
   useNowPrayingStore.setState({ onScreen: {}, origin: null });
 });
 
@@ -177,6 +191,77 @@ describe("the mini-player", () => {
     await showBar();
     await fireEvent.press(screen.getByTestId("now-praying-open", { includeHiddenElements: true }));
     expect(mockRouter.navigate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("what became of the prayer's language, in the mini-player (PA-8)", () => {
+  const t = translatorFor("en");
+  const WAIT_NOTE = { n: 1, kind: "wait" as const, language: "la", current: "en" };
+  const WAIT =
+    "The Latin audio is being prepared. Until it is ready, the prayer goes on in English.";
+  const placed = (placement: "accessory" | "bar") =>
+    render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <NowPraying placement={placement} />
+      </SafeAreaProvider>,
+    );
+  afterEach(() => void (mockPlacement = "regular"));
+
+  it("the same words as under the prayer's boxes, while it is under way", () => {
+    for (const state of ["playing", "waiting", "paused"] as const) {
+      expect(nowPrayingNote(t, state, WAIT_NOTE)).toBe(WAIT);
+    }
+    for (const state of ["idle", "preparing", "finished", "stopped", "error"] as const) {
+      expect(nowPrayingNote(t, state, WAIT_NOTE)).toBe("");
+    }
+    expect(nowPrayingNote(t, "playing", null)).toBe("");
+    expect(nowPrayingLabel(t, "Hail Mary", "paused", WAIT)).toBe(
+      `Now praying, Hail Mary, paused. ${WAIT}`,
+    );
+    expect(nowPrayingLabel(t, "Hail Mary", "paused")).toBe("Now praying, Hail Mary, paused");
+  });
+
+  it("the bar shows it on a line of its own under the state, and its one name ends with it", async () => {
+    usePlayer.setState({ key: KEY, state: "playing", title: "Hail Mary", note: WAIT_NOTE });
+    await placed("bar");
+    const el = screen.getByTestId("now-praying");
+    expect(el.props.accessibilityLabel).toBe(`Now praying, Hail Mary, praying. ${WAIT}`);
+    // Drawn for the eye; the screen reader has it in the element's name (never a second stop).
+    expect(screen.queryByTestId("now-praying-note")).toBeNull();
+    const note = screen.getByTestId("now-praying-note", { includeHiddenElements: true });
+    expect(note).toHaveTextContent(WAIT);
+    expect(note.props.numberOfLines).toBe(3);
+    expect(screen.getByText("Praying", { includeHiddenElements: true })).toBeTruthy();
+    // Here now: the words change; nothing told, nothing drawn.
+    const now = { n: 2, kind: "now" as const, language: "la", current: "la" };
+    await act(async () => usePlayer.setState({ note: now }));
+    expect(screen.getByTestId("now-praying").props.accessibilityLabel).toBe(
+      "Now praying, Hail Mary, praying. The prayer now goes on in Latin.",
+    );
+    await act(async () => usePlayer.setState({ note: null }));
+    expect(screen.getByTestId("now-praying").props.accessibilityLabel).toBe(
+      "Now praying, Hail Mary, praying",
+    );
+    expect(screen.queryByTestId("now-praying-note", { includeHiddenElements: true })).toBeNull();
+  });
+
+  it("the iOS 26 accessory shows it in place of the state; minimized, only its name has it", async () => {
+    usePlayer.setState({ key: KEY, state: "paused", title: "Hail Mary", note: WAIT_NOTE });
+    await placed("accessory");
+    const note = screen.getByTestId("now-praying-note", { includeHiddenElements: true });
+    expect(note).toHaveTextContent(WAIT);
+    expect(note.props.numberOfLines).toBe(1);
+    expect(screen.queryByText("Paused", { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByTestId("now-praying").props.accessibilityLabel).toBe(
+      `Now praying, Hail Mary, paused. ${WAIT}`,
+    );
+    await screen.unmount();
+    mockPlacement = "inline";
+    await placed("accessory");
+    expect(screen.queryByTestId("now-praying-note", { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByTestId("now-praying").props.accessibilityLabel).toBe(
+      `Now praying, Hail Mary, paused. ${WAIT}`,
+    );
   });
 });
 

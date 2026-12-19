@@ -1,4 +1,5 @@
 import { waitFor } from "@testing-library/react-native";
+import { Directory, File } from "expo-file-system";
 
 import { ApiClient } from "@/api/client";
 import { MemoryCache } from "@/api/cache";
@@ -14,6 +15,8 @@ const net = {
   asked: [] as string[],
   /** The website cannot give the prayers in Latin or Greek. */
   chosenFails: false,
+  /** Called as each bundle is asked for, while it is under way. */
+  onAsk: null as ((url: string) => void) | null,
 };
 const bundle = {
   item: { id: "p1", type: "prayer", slug: "memorare", title: "Memorare", url: "", body: {} },
@@ -68,6 +71,7 @@ const mockClient = new ApiClient({
     if (net.busy) return new Response("{}", { status: 429, headers: { "Retry-After": "600" } });
     if (url.includes("/offline")) {
       net.mostAtOnce = Math.max(net.mostAtOnce, ++net.atOnce);
+      net.onAsk?.(url);
       await new Promise((r) => setTimeout(r, 1));
       net.atOnce--;
       net.asked.push(url);
@@ -101,7 +105,12 @@ import { prayAlongQuery } from "@/audio";
 // eslint-disable-next-line import/first
 import { useSettings } from "@/store/settings";
 // eslint-disable-next-line import/first
-import { localClipFor } from "@/offline/clips";
+import { deleteClip, downloadClip, localClipFor } from "@/offline/clips";
+
+/** The files on the phone (the expo-file-system mock's). */
+const files = () => ((globalThis as { __vfFiles?: Set<string> }).__vfFiles ??= new Set<string>());
+type Downloader = (url: string, to: { uri: string }, o?: unknown) => Promise<unknown>;
+const fs = File as unknown as { downloadFileAsync: Downloader };
 
 describe("downloads for offline", () => {
   it("airplane mode opens the page and its playlist, and plays the clip from the phone", async () => {
@@ -272,6 +281,185 @@ describe("downloads for offline", () => {
       useSettings.setState({ prayerLanguage: null });
       await new Promise((r) => setTimeout(r, 20));
       expect(net.asked).toHaveLength(asked);
+    });
+  });
+
+  describe("one at a time (1.5 review, PA-2)", () => {
+    const MEMORARE = { type: "prayer", slug: "memorare", title: "Memorare" };
+    const realDownload = fs.downloadFileAsync;
+    beforeEach(() => {
+      net.offline = net.busy = net.chosenFails = false;
+      net.asked = [];
+      net.mostAtOnce = 0;
+    });
+    afterEach(() => {
+      net.onAsk = null;
+      fs.downloadFileAsync = realDownload;
+      useSettings.setState({ prayerLanguage: null });
+    });
+
+    it("the prayer language changed again while the downloads are looked at: one look at a time, and all end in the last", async () => {
+      const slugs = Array.from({ length: 5 }, (_, i) => `prayer-${i}`);
+      for (const slug of slugs) await downloadItem({ type: "prayer", slug, title: slug });
+      net.asked = [];
+      net.mostAtOnce = 0;
+      followPrayerLanguage();
+      // Greek chosen while the first item is being asked for in Latin.
+      net.onAsk = (url) => {
+        if (!url.includes("chosen=la")) return;
+        net.onAsk = null;
+        useSettings.setState({ prayerLanguage: "el" });
+      };
+      useSettings.setState({ prayerLanguage: "la" });
+      await waitFor(() => {
+        expect(useDownloads.getState().items.map((d) => d.chosen)).toEqual(slugs.map(() => "el"));
+        expect(useDownloads.getState().busy).toEqual([]);
+      });
+      await new Promise((r) => setTimeout(r, 30));
+      // Never two at once (the server would refuse the rest), and each asked for in Greek once.
+      expect(net.mostAtOnce).toBe(1);
+      const inGreek = net.asked.filter((u) => u.includes("chosen=el"));
+      expect(inGreek.map((u) => new URL(u).pathname.split("/").at(-2)).sort()).toEqual(slugs);
+      for (const slug of slugs) removeDownload("prayer", slug);
+    });
+
+    it("Update pressed, then Latin chosen while it runs: the item ends with its prayers in Latin too", async () => {
+      await downloadItem(MEMORARE);
+      net.asked = [];
+      followPrayerLanguage();
+      // Latin chosen while the press's download is asked for in the reader's own language.
+      net.onAsk = (url) => {
+        if (url.includes("chosen=")) return;
+        net.onAsk = null;
+        useSettings.setState({ prayerLanguage: "la" });
+      };
+      await downloadItem(MEMORARE);
+      await waitFor(() =>
+        expect(useDownloads.getState().items[0]).toMatchObject({ chosen: "la", complete: true }),
+      );
+      expect(net.mostAtOnce).toBe(1);
+      removeDownload("prayer", "memorare");
+    });
+
+    it("an item asked for again while it is downloaded is downloaded once", async () => {
+      const [a, b] = await Promise.all([downloadItem(MEMORARE), downloadItem(MEMORARE)]);
+      expect(b).toBe(a);
+      expect(net.asked).toHaveLength(1);
+      expect(net.mostAtOnce).toBe(1);
+      // Asked for once it has ended: downloaded again.
+      await downloadItem(MEMORARE);
+      expect(net.asked).toHaveLength(2);
+      removeDownload("prayer", "memorare");
+    });
+
+    it("a clip asked for twice at once is downloaded once, and neither loses its file", async () => {
+      const url = "https://etviafidei.com/api/pray-along/clip/twice?v=1";
+      const into: string[] = [];
+      // As on the phone: the download writes into its file from the start, and fails when that
+      // file is taken away under it; a file is never moved onto one that is there.
+      fs.downloadFileAsync = async (_url, to) => {
+        into.push(to.uri);
+        files().add(to.uri);
+        await new Promise((r) => setTimeout(r, 5));
+        if (!files().has(to.uri)) throw new Error("its file was deleted under it");
+        return to;
+      };
+      const move = jest.spyOn(File.prototype, "move").mockImplementation(async function (
+        this: File,
+        to: Directory | File,
+      ) {
+        if (files().has(to.uri)) throw new Error("a file is there already");
+        files().delete(this.uri);
+        files().add(to.uri);
+      });
+      try {
+        await expect(Promise.all([downloadClip(url), downloadClip(url)])).resolves.toEqual([
+          1000, 1000,
+        ]);
+        expect(into).toHaveLength(1);
+        expect(localClipFor(url)).toMatch(/^file:/);
+        expect([...files()].filter((f) => f.includes(".part"))).toEqual([]);
+      } finally {
+        move.mockRestore();
+        deleteClip(url);
+      }
+    });
+
+    it("a clip that could not be downloaded leaves nothing half-written behind", async () => {
+      const url = "https://etviafidei.com/api/pray-along/clip/cut-short?v=1";
+      fs.downloadFileAsync = async (_url, to) => {
+        files().add(to.uri);
+        throw new Error("the connection went");
+      };
+      await expect(downloadClip(url)).rejects.toThrow("the connection went");
+      expect([...files()].filter((f) => f.includes(".part"))).toEqual([]);
+      expect(localClipFor(url)).toBeNull();
+    });
+
+    it("each download writes into a part file of its own", async () => {
+      const url = "https://etviafidei.com/api/pray-along/clip/own-part?v=1";
+      const into: string[] = [];
+      fs.downloadFileAsync = async (u, to, o) => {
+        into.push(to.uri);
+        return realDownload(u, to, o);
+      };
+      await downloadClip(url);
+      deleteClip(url);
+      await downloadClip(url);
+      expect(into).toHaveLength(2);
+      expect(into[0]).not.toBe(into[1]);
+      deleteClip(url);
+    });
+
+    it("at launch, a part file left by a download cut short goes; one being written stays", async () => {
+      const proto = Directory.prototype as unknown as Record<string, unknown>;
+      // What the phone's file system gives: a directory's files, each with its name.
+      Object.defineProperty(proto, "list", {
+        configurable: true,
+        value(this: { uri: string }) {
+          return [...files()]
+            .filter(
+              (f) => f.startsWith(`${this.uri}/`) && !f.slice(this.uri.length + 1).includes("/"),
+            )
+            .map((f) => new File(f));
+        },
+      });
+      Object.defineProperty(proto, "name", {
+        configurable: true,
+        get(this: { uri: string }) {
+          return this.uri.split("/").at(-1);
+        },
+      });
+      const left = "file:///doc/clips/0123456789abcdef.m4a.part-1-mbx1";
+      const old = "file:///doc/clips/fedcba9876543210.m4a.part";
+      const clip = "file:///doc/clips/0123456789abcdef.m4a";
+      let release = () => undefined as void;
+      fs.downloadFileAsync = async (u, to, o) => {
+        files().add(to.uri);
+        await new Promise<void>((r) => (release = r));
+        return realDownload(u, to, o);
+      };
+      try {
+        files().add(left).add(old).add(clip);
+        const url = "https://etviafidei.com/api/pray-along/clip/being-written?v=1";
+        const running = downloadClip(url);
+        await new Promise((r) => setTimeout(r, 1));
+        const writing = [...files()].filter((f) => f.includes(".part-") && f !== left);
+        expect(writing).toHaveLength(1);
+        await restoreDownloads();
+        expect(files().has(left)).toBe(false);
+        expect(files().has(old)).toBe(false);
+        expect(files().has(clip)).toBe(true);
+        expect(files().has(writing[0]!)).toBe(true);
+        release();
+        await expect(running).resolves.toBe(1000);
+        expect(localClipFor(url)).toMatch(/^file:/);
+        deleteClip(url);
+      } finally {
+        delete proto.list;
+        delete proto.name;
+        files().delete(clip);
+      }
     });
   });
 

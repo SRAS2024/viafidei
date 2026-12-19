@@ -9,7 +9,7 @@ import { languageNoteWords, prayerLanguageName } from "@/audio/words";
 import { translatorFor } from "@/i18n";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 
-const KINDS: LanguageNoteKind[] = ["wait", "now", "none", "offline"];
+const KINDS: LanguageNoteKind[] = ["wait", "now", "none", "offline", "noAnswer"];
 const latinFor = (locale: Locale, kind: LanguageNoteKind) =>
   languageNoteWords(translatorFor(locale), { kind, language: "la", current: locale });
 
@@ -27,6 +27,10 @@ describe("the prayer's language, in words", () => {
     );
     expect(note("offline")).toBe(
       "You're offline, and this prayer's Latin audio is not downloaded, so it plays in English.",
+    );
+    // Online, no answer came in two minutes: never "offline" (1.5 review, PA-4).
+    expect(note("noAnswer")).toBe(
+      "No answer came back for this prayer's Latin audio, so it goes on in English.",
     );
     expect(languageNoteWords(t, { kind: "now", language: "el", current: "la" })).toBe(
       "The prayer now goes on in Greek.",
@@ -71,6 +75,9 @@ describe("the prayer's language, in words", () => {
     );
     expect(languageNoteWords(t, { kind: "none", language: "el", current: "ko" })).toContain(
       "그리스어로 소리 내어",
+    );
+    expect(languageNoteWords(t, { kind: "noAnswer", language: "la", current: "ko" })).toBe(
+      "이 기도의 라틴어 음성에 대한 응답을 받지 못해 한국어로 계속 기도합니다.",
     );
   });
 

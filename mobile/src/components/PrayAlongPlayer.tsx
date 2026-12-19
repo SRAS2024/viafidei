@@ -110,10 +110,12 @@ function usePrayAlong(target: PrayAlongTarget, title: string, path: string | und
   const voiceNote =
     mine && snap.otherVoice && state !== "error" ? t("prayAlong.otherVoiceOffline") : "";
   const active = state === "playing" || state === "waiting";
-  // The prayer's language, while it is not the one asked for (being prepared, or not to be had):
-  // the eye reads what the screen reader is told (PrayAlongVoice).
+  // The prayer's language (being prepared, now here, or not to be had): the eye reads what the
+  // screen reader is told (PrayAlongVoice). "Now" stays too, in the same place, until the prayer
+  // ends or the language changes again: a screen reader resting on the note keeps its place when
+  // the new language comes, and only the words change.
   const note = mine && (active || state === "paused") ? snap.note : null;
-  const languageNote = note && note.kind !== "now" ? languageNoteWords(t, note) : "";
+  const languageNote = note ? languageNoteWords(t, note) : "";
   const start = () => {
     haptics.light();
     noteOrigin(key, path ?? pathForTarget(target));
@@ -168,8 +170,9 @@ function usePrayAlong(target: PrayAlongTarget, title: string, path: string | und
  * The state of a pray-along in words, for the eye (the screen reader hears them as they
  * change): small print on a line of its own under the row of boxes, as the website's
  * .vf-pray-along-note, so the boxes beside the megaphone never move. What became of the prayer's
- * language (being prepared, not to be had) is said once too, and stays here for the screen reader
- * to find again: it holds as long as the prayer goes on so.
+ * language (being prepared, now here, not to be had) is said once too, and stays here for the
+ * screen reader to find again: one line whose words change as it changes, never taken away under
+ * the screen reader while the prayer goes on.
  */
 export function PrayAlongNote({
   target,

@@ -51,6 +51,7 @@ const PARTS = [
   "v15inbox",
   "v15parish",
   "v15fixsac",
+  "v15fixpa",
 ] as const;
 const LANGS: readonly string[] = SUPPORTED_LOCALES;
 
