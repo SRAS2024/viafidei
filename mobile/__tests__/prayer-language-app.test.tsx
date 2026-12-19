@@ -7,7 +7,7 @@
  * change, never taken away under it; PA-1), and in the Now praying bar away from the prayer's page
  * (PA-8).
  */
-import { act, screen } from "expo-router/testing-library";
+import { act, fireEvent, screen } from "expo-router/testing-library";
 
 import {
   getPlayer,
@@ -141,11 +141,21 @@ describe("a chip pressed while the prayer is prayed", () => {
     await praying();
     await settle();
     quiet();
+    // VoiceOver's double tap is the press: the chips offer no action of their own (one would be
+    // offered in VoiceOver's Actions rotor; TalkBack's is below).
+    for (const code of ["la", "el"]) {
+      const chip = screen.getByTestId(`language-${code}`);
+      expect(chip.props.accessibilityActions).toBeUndefined();
+      expect(chip.props.onAccessibilityAction).toBeUndefined();
+    }
     await press("language-la");
     expect(follow).toHaveBeenLastCalledWith("la");
     await settle(HEARD_MS);
-    // Ready at once: the chip's word, and nothing more.
+    // Ready at once: the chip's word, and nothing more (its new state is the chip's value).
     expect(said()).toEqual(["Latin"]);
+    expect(screen.getByTestId("language-la").props.accessibilityValue).toEqual({
+      text: t("a11y.on"),
+    });
     expect(screen.getByTestId("pray-along-main").props.accessibilityLabel).toBe(
       t("site:prayAlong.pause", { title: "Hail Mary" }),
     );
@@ -247,6 +257,61 @@ describe("a chip pressed while the prayer is prayed", () => {
       await settle(HEARD_MS);
       // Two announcements, not one joined (TalkBack would cut the first for the second).
       expect(said()).toEqual(["Latin", WAIT]);
+    });
+  });
+
+  // 1.5, round 4 (Pixel F6): TalkBack's double tap came to a chip as Android's click, which said the
+  // state the chip had ("off") before the language and its new state ("on") whenever the app was a
+  // moment slow. It comes as the chip's "activate" action now, which Android takes for the click
+  // without saying anything of it: the chip's word, then its one new state (said by Android as the
+  // state changes, as before). VoiceOver has no such click (above: no action there).
+  it("with TalkBack, a double tap comes as the chip's activate action: one press, one state", async () => {
+    const follow = following();
+    const activate = async (testID: string) => {
+      await act(async () =>
+        fireEvent(screen.getByTestId(testID), "accessibilityAction", {
+          nativeEvent: { actionName: "activate" },
+        }),
+      );
+      await settle(HEARD_MS);
+    };
+    await onDevice({ os: "android", width: 412, height: 915 }, async () => {
+      await openAt("/prayers/hail-mary");
+      await praying();
+      await settle();
+      quiet();
+      for (const code of ["la", "el"]) {
+        expect(screen.getByTestId(`language-${code}`).props.accessibilityActions).toEqual([
+          { name: "activate" },
+        ]);
+      }
+      await activate("language-la");
+      expect(follow).toHaveBeenCalledTimes(1);
+      expect(follow).toHaveBeenLastCalledWith("la");
+      expect(said()).toEqual(["Latin"]);
+      expect(screen.getByTestId("language-la").props.accessibilityState).toMatchObject({
+        checked: true,
+      });
+      // Activated again: back to the reader's own, once.
+      await activate("language-la");
+      expect(follow).toHaveBeenCalledTimes(2);
+      expect(follow).toHaveBeenLastCalledWith(null);
+      expect(said()).toEqual(["Latin", "English"]);
+      expect(screen.getByTestId("language-la").props.accessibilityState).toMatchObject({
+        checked: false,
+      });
+      // Another action (none is offered) does nothing.
+      await act(async () =>
+        fireEvent(screen.getByTestId("language-el"), "accessibilityAction", {
+          nativeEvent: { actionName: "magicTap" },
+        }),
+      );
+      expect(follow).toHaveBeenCalledTimes(2);
+      // A touch still presses it.
+      await press("language-el");
+      await settle(HEARD_MS);
+      expect(follow).toHaveBeenLastCalledWith("el");
+      expect(said()).toEqual(["Latin", "English", "Greek"]);
     });
   });
 

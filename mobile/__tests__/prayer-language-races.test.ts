@@ -21,6 +21,7 @@ import {
   type PlayerState,
   type PrayAlongTarget,
 } from "@/audio";
+import { PAGE_WAITS_MS } from "@/api/again";
 
 const flush = () => new Promise((r) => setImmediate(r));
 
@@ -80,8 +81,15 @@ const OUR_FATHER: PrayAlongTarget = { kind: "prayer", slug: "our-father" };
 
 type Lang = "own" | "la" | "el";
 type Failure = { code: string; status?: number; retryAfter?: number };
-/** The phone's copy, which comes in place of an answer the website could not give (DOWN). */
-type Copy = { copy: Playlist; why: { code: "server_error"; status: number } };
+/**
+ * The phone's copy, which comes in place of an answer the website could not give, with why, as
+ * src/api/client.ts gives it: the website down (DOWN: 503 is "unavailable"), or a refusal the
+ * client did not wait out (429, with the Retry-After it named, or none).
+ */
+type Copy = {
+  copy: Playlist;
+  why: { code: "unavailable" | "rate_limited"; status: number; retryAfter?: number };
+};
 /**
  * What the website does when asked: answers with a playlist, says why there is none, never
  * answers (the question is given up only when aborted), or answers when the test gives it (held:
@@ -95,6 +103,8 @@ function rig(opts: {
   local?: Set<string>;
   otherVoice?: Partial<Record<Lang, Playlist>>;
   saved?: Partial<Record<Lang, Playlist>>;
+  /** Downloaded only at this moment (ms): before it, there is no saved copy in that language. */
+  savedAt?: Partial<Record<Lang, number>>;
 }) {
   let t = 0;
   const timers: { at: number; fn: () => void; id: number }[] = [];
@@ -198,7 +208,10 @@ function rig(opts: {
     localClip: (u) => (opts.local?.has(u) ? `file:///${u.split("/").pop()}` : null),
     isOffline: () => net.offline,
     otherVoice: async (target) => opts.otherVoice?.[langOf(target)] ?? null,
-    saved: async (target) => opts.saved?.[langOf(target)] ?? null,
+    saved: async (target) => {
+      const lang = langOf(target);
+      return t >= (opts.savedAt?.[lang] ?? 0) ? (opts.saved?.[lang] ?? null) : null;
+    },
   };
   const engine = new PrayAlongEngine(backend, source, clock);
   const states: PlayerState[] = [];
@@ -265,8 +278,11 @@ const RATE_LIMITED = (retryAfter: number): Failure => ({
   retryAfter,
 });
 
-/** The website down (503): the phone's copy comes in place of its answer (src/api/client.ts). */
-const DOWN = (copy: Playlist): Copy => ({ copy, why: { code: "server_error", status: 503 } });
+/**
+ * The website down (503): the phone's copy comes in place of its answer, why "unavailable"
+ * (src/api/client.ts, client.test.ts).
+ */
+const DOWN = (copy: Playlist): Copy => ({ copy, why: { code: "unavailable", status: 503 } });
 
 /**
  * A long prayer (a Rosary, say): `n` lines with the prayer's pause after each, made alike in each
@@ -1077,6 +1093,108 @@ describe("a refusal of an earlier prayer holds nothing of the next (1.5 polish)"
     expect(r.engine.state).toMatchObject({ state: "playing", chosen: "la", busy: false });
     expect(r.notes).toEqual([]);
   });
+
+  // 1.5, round 4 (round-3 verifier, probe P5): the next prayer's own refusal named no turn to wait
+  // for (a 429 with no Retry-After, as an edge proxy may send, or one too long), and the phone's copy
+  // began it. That refusal held nothing, but the earlier prayer's turn was left standing for it:
+  // Latin was asked only at 90 s, the prayer going on in English meanwhile with no word of why.
+  it("the next prayer refused with no turn named, begun from the phone's copy: a chip asks at once", async () => {
+    const HAIL_MARY: PrayAlongTarget = { kind: "prayer", slug: "hail-mary" };
+    const r = rig({
+      answers: {
+        own: [
+          RATE_LIMITED(90),
+          {
+            copy: { ...list(longList(20), "en"), title: "Hail Mary" },
+            why: { code: "rate_limited", status: 429 },
+          },
+        ],
+        la: [{ ...list(longList(20, "la"), "la"), title: "Hail Mary" }],
+      },
+    });
+    void r.engine.start(OUR_FATHER, "Our Father", 1);
+    await flush();
+    await r.advance(1000);
+    r.engine.stop();
+    await r.engine.start(HAIL_MARY, "Hail Mary", 1);
+    expect(r.engine.state).toMatchObject({ state: "playing", busy: false });
+    await r.advance(4000);
+    await r.follow("la");
+    expect(r.asked.map((a) => `${a.lang} @${a.at}`)).toEqual(["own @0", "own @1000", "la @5000"]);
+    await r.lineEnds();
+    await r.advance(PRAYER);
+    expect(r.said()).toEqual(["en-l0", "la-l1"]);
+    expect(r.engine.state).toMatchObject({ state: "playing", chosen: "la", busy: false });
+    expect(r.notes).toEqual([]);
+  });
+
+  // Round-3 verifier, probe P3: the earlier prayer's refusal (90 s) stands while the next is prayed
+  // from the phone's copy (the website down), and the chip's Latin got its own 503: given up, it is
+  // asked again by itself at the first line 30 s on (35.5 s), not at that earlier turn.
+  it("the chip's own 503, the earlier prayer's refusal standing: Latin is asked again quietly 30 s on", async () => {
+    const HAIL_MARY: PrayAlongTarget = { kind: "prayer", slug: "hail-mary" };
+    const r = rig({
+      answers: {
+        own: [RATE_LIMITED(90), DOWN({ ...list(longList(80), "en"), title: "Hail Mary" })],
+        la: [
+          { code: "unavailable", status: 503 },
+          { ...list(longList(80, "la"), "la"), title: "Hail Mary" },
+        ],
+      },
+    });
+    void r.engine.start(OUR_FATHER, "Our Father", 1);
+    await flush();
+    await r.advance(1000);
+    r.engine.stop();
+    await r.engine.start(HAIL_MARY, "Hail Mary", 1);
+    await r.advance(4000);
+    await r.follow("la");
+    // Not to be had now: said once, and the prayer goes on in English.
+    expect(r.notes).toEqual(["none la en"]);
+    await r.lineEnds();
+    await r.advance(PRAYER);
+    await linesSaid(r, 45);
+    expect(r.asked.filter((a) => a.lang === "la").map((a) => a.at)).toEqual([5000, 35_500]);
+    expect(r.said().find((l) => l.startsWith("la-"))).toBe("la-l16");
+    expect(r.said().at(-1)).toMatch(/^la-l/);
+    expect(r.notes).toEqual(["none la en", "now la la"]);
+    expect(r.engine.state).toMatchObject({ state: "playing", chosen: "la", busy: false });
+  });
+
+  // Round-3 verifier, probe P4: the next prayer's own 429 (Retry-After 60) came with the phone's
+  // copy, which began it. That refusal is this prayer's own: a chip waits for its turn, 61 s (the
+  // refusal came at 1 s), and not a moment more or less.
+  it("the next prayer's own refusal (Retry-After 60), begun from the phone's copy: a chip waits for that turn", async () => {
+    const HAIL_MARY: PrayAlongTarget = { kind: "prayer", slug: "hail-mary" };
+    const r = rig({
+      answers: {
+        own: [
+          RATE_LIMITED(90),
+          {
+            copy: { ...list(longList(80), "en"), title: "Hail Mary" },
+            why: { code: "rate_limited", status: 429, retryAfter: 60 },
+          },
+        ],
+        la: [{ ...list(longList(80, "la"), "la"), title: "Hail Mary" }],
+      },
+    });
+    void r.engine.start(OUR_FATHER, "Our Father", 1);
+    await flush();
+    await r.advance(1000);
+    r.engine.stop();
+    await r.engine.start(HAIL_MARY, "Hail Mary", 1);
+    expect(r.engine.state).toMatchObject({ state: "playing", busy: false });
+    await r.advance(4000);
+    await r.follow("la");
+    expect(r.langs()).toEqual(["own", "own"]);
+    await r.lineEnds();
+    await r.advance(PRAYER);
+    await linesSaid(r, 45);
+    expect(r.asked.filter((a) => a.lang === "la").map((a) => a.at)).toEqual([61_000]);
+    expect(r.said().find((l) => l.startsWith("la-"))).toBe("la-l28");
+    expect(r.notes).toEqual([]);
+    expect(r.engine.state).toMatchObject({ state: "playing", chosen: "la", busy: false });
+  });
 });
 
 describe("never offline while the phone is online (1.5 polish)", () => {
@@ -1169,11 +1287,14 @@ describe("begun with no answer in two minutes: a copy on the phone is prayed (1.
     expect(r.engine.state).toMatchObject({ state: "playing", error: null, otherVoice: false });
   });
 
+  // Downloaded while it waited, after its last question was asked: one there from the start is
+  // prayed after a page's patience (1.5, round 4: see "downloaded as it is asked for" below).
   it("the prayer as it was downloaded, in the language asked for, comes first: prayed with nothing to tell of its language", async () => {
     const r = rig({
       answers: { la: ["never"] },
       local: new Set([...urls(latin()), ...urls(english())]),
       saved: { la: list(latin(), "la"), own: list(english(), "en") },
+      savedAt: { la: 110_000 },
     });
     void r.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
     await r.advance(POLL_MAX_MS);
@@ -1194,6 +1315,8 @@ describe("begun with no answer in two minutes: a copy on the phone is prayed (1.
         answers: { own: ["never"] },
         local: new Set(urls(english())),
         saved: { own: list(english(), "en") },
+        // Downloaded while it waited (as above).
+        savedAt: { own: 110_000 },
       });
       void r.engine.start(OUR_FATHER, "Our Father", 1);
       await r.advance(110_000);
@@ -1242,5 +1365,239 @@ describe("begun with no answer in two minutes: a copy on the phone is prayed (1.
     await offline.advance(10_000);
     expect(offline.engine.state).toMatchObject({ state: "playing", otherVoice: true });
     expect(offline.said()).toEqual(["la-sign"]);
+  });
+});
+
+// 1.5, round 4 (Pixel F10): online with the website silent, a prayer downloaded in the language and
+// voice asked for was held two minutes by "Preparing the audio…" before it was prayed. Downloaded as
+// it is asked for, it is prayed from the phone after a page's patience (PAGE_WAITS_MS: how long a
+// page waits before it shows the phone's copy), with nothing more said. The two minutes stand only
+// where no download matches what was asked for: the website may be making it.
+describe("downloaded as it is asked for: a website that does not answer does not hold it (1.5, round 4)", () => {
+  const ENGLISH = () => list(english(), "en");
+
+  it("online, the website silent: the download is prayed after a page's patience, with nothing more said", async () => {
+    const r = rig({
+      answers: { own: ["never"] },
+      local: new Set(urls(english())),
+      saved: { own: ENGLISH() },
+    });
+    const started = r.engine.start(OUR_FATHER, "Our Father", 1);
+    await flush();
+    await r.advance(PAGE_WAITS_MS - 1);
+    expect(r.engine.state).toMatchObject({ state: "preparing", busy: false });
+    // Nothing plays meanwhile (start() stops whatever played before).
+    expect(r.log).toEqual(["stop"]);
+    await r.advance(1);
+    await started;
+    expect(r.log).toEqual(["stop", "lock Our Father", "en-sign"]);
+    expect(r.engine.state).toMatchObject({
+      state: "playing",
+      count: 7,
+      otherVoice: false,
+      error: null,
+      note: null,
+    });
+    expect(r.states).toEqual(["preparing", "playing"]);
+    expect(r.notes).toEqual([]);
+    // One question, given up as the download began, and nothing asked again.
+    expect(r.count("own")).toBe(1);
+    expect(r.asked[0]!.signal?.aborted).toBe(true);
+    await linesSaid(r, 3);
+    expect(r.said()).toEqual(["en-sign", "en-1a", "en-1b", "en-sign"]);
+    expect(r.count("own")).toBe(1);
+  });
+
+  it("the website's answer within that patience is prayed; the download only once it has gone by", async () => {
+    const answered = rig({
+      answers: { own: ["held"] },
+      local: new Set(urls(english())),
+      saved: { own: ENGLISH() },
+    });
+    void answered.engine.start(OUR_FATHER, "Our Father", 1);
+    await flush();
+    await answered.advance(PAGE_WAITS_MS - 1);
+    answered.held[0]!.give({ ...list(longList(3), "en"), title: "Our Father" });
+    await flush();
+    await answered.advance(ANSWER_MAX_MS);
+    expect(answered.said()).toEqual(["en-l0"]);
+    expect(answered.states).toEqual(["preparing", "playing"]);
+    expect(answered.engine.state).toMatchObject({ state: "playing", count: 6 });
+    // A moment later, the download.
+    const silent = rig({
+      answers: { own: ["held"] },
+      local: new Set(urls(english())),
+      saved: { own: ENGLISH() },
+    });
+    void silent.engine.start(OUR_FATHER, "Our Father", 1);
+    await flush();
+    await silent.advance(PAGE_WAITS_MS);
+    expect(silent.said()).toEqual(["en-sign"]);
+    expect(silent.engine.state).toMatchObject({ state: "playing", count: 7 });
+  });
+
+  it("an answer that comes after the download began neither begins the prayer again nor doubles it", async () => {
+    const r = rig({
+      answers: { own: ["held"] },
+      local: new Set(urls(english())),
+      saved: { own: ENGLISH() },
+    });
+    void r.engine.start(OUR_FATHER, "Our Father", 1);
+    await flush();
+    await r.advance(PAGE_WAITS_MS);
+    expect(r.said()).toEqual(["en-sign"]);
+    const log = [...r.log];
+    r.held[0]!.give({ ...list(longList(3), "en"), title: "Our Father" });
+    await flush();
+    await r.advance(ANSWER_MAX_MS);
+    expect(r.log).toEqual(log);
+    expect(r.states).toEqual(["preparing", "playing"]);
+    expect(r.engine.state).toMatchObject({ state: "playing", index: 0, count: 7 });
+    expect(r.count("own")).toBe(1);
+    // It goes on as it was downloaded.
+    await r.lineEnds();
+    await r.advance(PRAYER);
+    expect(r.said()).toEqual(["en-sign", "en-1a"]);
+  });
+
+  it("a refusal that comes after the download began holds nothing: a chip asks at once", async () => {
+    const r = rig({
+      answers: { own: ["held"], la: [list(latin(), "la")] },
+      local: new Set(urls(english())),
+      saved: { own: ENGLISH() },
+    });
+    void r.engine.start(OUR_FATHER, "Our Father", 1);
+    await flush();
+    await r.advance(PAGE_WAITS_MS);
+    expect(r.said()).toEqual(["en-sign"]);
+    r.held[0]!.give(RATE_LIMITED(60));
+    await flush();
+    expect(r.engine.state).toMatchObject({ state: "playing", busy: false });
+    await r.advance(1000);
+    await r.follow("la");
+    expect(r.asked.map((a) => `${a.lang} @${a.at}`)).toEqual(["own @0", "la @5000"]);
+    await r.lineEnds();
+    await r.advance(PRAYER);
+    expect(r.said()).toEqual(["en-sign", "la-1a"]);
+    expect(r.notes).toEqual([]);
+  });
+
+  it("the Latin asked for has a line that cannot be said: the reader's own, as downloaded, after the patience, and it says why", async () => {
+    const r = rig({
+      answers: { la: [list(withMissing(latin(), 2), "la")], own: ["never"] },
+      local: new Set(urls(english())),
+      saved: { own: ENGLISH() },
+    });
+    void r.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
+    await flush();
+    await r.advance(PAGE_WAITS_MS - 1);
+    expect(r.engine.state).toMatchObject({ state: "preparing", note: null });
+    await r.advance(1);
+    expect(r.said()).toEqual(["en-sign"]);
+    expect(r.langs()).toEqual(["la", "own"]);
+    expect(r.notes).toEqual(["none la en"]);
+    expect(r.engine.state).toMatchObject({ state: "playing", chosen: "la" });
+  });
+
+  it("paused while it prepares: nothing begins while paused, and after Resume the patience counts from its question", async () => {
+    const r = rig({
+      answers: { own: ["never", "never"] },
+      local: new Set(urls(english())),
+      saved: { own: ENGLISH() },
+    });
+    void r.engine.start(OUR_FATHER, "Our Father", 1);
+    await flush();
+    await r.advance(2000);
+    r.engine.pause();
+    await r.advance(10_000);
+    expect(r.engine.state.state).toBe("paused");
+    expect(r.said()).toEqual([]);
+    r.engine.resume();
+    await flush();
+    await r.advance(PAGE_WAITS_MS - 1);
+    expect(r.engine.state.state).toBe("preparing");
+    expect(r.said()).toEqual([]);
+    await r.advance(1);
+    expect(r.said()).toEqual(["en-sign"]);
+    expect(r.asked.map((a) => a.at)).toEqual([0, 12_000]);
+    expect(r.states).toEqual(["preparing", "paused", "preparing", "playing"]);
+    expect(r.notes).toEqual([]);
+  });
+
+  // Nothing waits on a JS timer alone (engine.ts): behind the lock screen Android fires none, and the
+  // player's updates (silence plays while clips are being made) end the patience as they end a poll.
+  it("behind the lock screen, the download stands in at the player's first update after the patience", async () => {
+    // The website is making a newer version of the prayer (its clips are not the downloaded ones),
+    // then stops answering.
+    const newer = english(false).map((i) =>
+      i.type === "clip" ? { ...i, url: i.url.replace("?v=1", "?v=2") } : i,
+    );
+    const r = rig({
+      answers: { own: [list(newer, "en"), "never"] },
+      local: new Set(urls(english())),
+      saved: { own: ENGLISH() },
+    });
+    void r.engine.start(OUR_FATHER, "Our Father", 1);
+    await flush();
+    expect(r.log).toEqual(["stop", "lock Our Father", "silence"]);
+    // Asked again at 2.5 s (a player's update), and silent: the download at 6.5 s, not before.
+    await r.locked(POLL_MS + PAGE_WAITS_MS - 250);
+    expect(r.asked.map((a) => a.at)).toEqual([0, POLL_MS]);
+    expect(r.engine.state.state).toBe("preparing");
+    await r.locked(250);
+    expect(r.engine.state).toMatchObject({ state: "playing", count: 7, note: null });
+    expect(r.log).toEqual(["stop", "lock Our Father", "silence", "en-sign"]);
+    expect(r.asked[1]!.signal?.aborted).toBe(true);
+    expect(r.notes).toEqual([]);
+  });
+
+  it("only a download as asked stands in: asked in Latin, an English one waits the two minutes", async () => {
+    const own = ENGLISH();
+    const englishOnly = rig({
+      answers: { la: ["never"] },
+      local: new Set(urls(english())),
+      saved: { own },
+    });
+    void englishOnly.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
+    await flush();
+    await englishOnly.advance(ANSWER_MAX_MS + PAGE_WAITS_MS);
+    expect(englishOnly.engine.state).toMatchObject({ state: "preparing", note: null });
+    expect(englishOnly.said()).toEqual([]);
+    // One with a clip not on the phone, or one only in the other voice: neither stands in.
+    const partial = rig({
+      answers: { own: ["never"] },
+      local: new Set(urls(english()).filter((u) => !u.includes("/en-1b"))),
+      saved: { own },
+    });
+    const otherVoice = rig({
+      answers: { own: ["never"] },
+      local: new Set(urls(english())),
+      otherVoice: { own },
+    });
+    for (const r of [partial, otherVoice]) {
+      void r.engine.start(OUR_FATHER, "Our Father", 1);
+      await flush();
+      await r.advance(ANSWER_MAX_MS + PAGE_WAITS_MS);
+      expect(r.engine.state.state).toBe("preparing");
+      expect(r.said()).toEqual([]);
+    }
+    // Downloaded in Latin: prayed in Latin after a page's patience, with nothing to tell.
+    const latinToo = rig({
+      answers: { la: ["never"] },
+      local: new Set([...urls(latin()), ...urls(english())]),
+      saved: { la: list(latin(), "la"), own },
+    });
+    void latinToo.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
+    await flush();
+    await latinToo.advance(PAGE_WAITS_MS);
+    expect(latinToo.said()).toEqual(["la-sign"]);
+    expect(latinToo.engine.state).toMatchObject({
+      state: "playing",
+      chosen: "la",
+      count: 9,
+      note: null,
+    });
+    expect(latinToo.langs()).toEqual(["la"]);
+    expect(latinToo.notes).toEqual([]);
   });
 });

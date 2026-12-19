@@ -104,7 +104,9 @@ export function getPlayer(): PrayAlongEngine {
         getApiClient().cached<Playlist>("/pray-along", {
           query: prayAlongQuery(target, otherVoiceOf(useSettings.getState().voice)),
         }),
-      // Downloaded before Latin or Greek was chosen: the saved copy in the reader's own language.
+      // The saved copy in this voice: the prayer as it was downloaded (prayed when the website does
+      // not answer, engine.ts), and in the reader's own language, downloaded before Latin or Greek
+      // was chosen.
       saved: (target) =>
         getApiClient().cached<Playlist>("/pray-along", {
           query: prayAlongQuery(target, useSettings.getState().voice),
