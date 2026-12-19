@@ -108,6 +108,11 @@ async function main(): Promise<number> {
         unchanged: out.unchanged,
         stale: out.stale,
         unconfirmed: out.unconfirmed,
+        healthChecked: out.healthChecked,
+        // Found bad once and still shown (read again a day later); hidden on a second reading.
+        suspected: out.suspected,
+        suppressed: out.suppressed,
+        restored: out.restored,
         errors: out.errors,
         stoppedBy: out.stoppedBy,
         outcomes: out.outcomes,

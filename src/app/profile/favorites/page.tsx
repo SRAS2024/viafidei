@@ -21,7 +21,7 @@ export async function generateMetadata() {
 }
 
 /**
- * The chips over the favorites, in the site's tab order: each group's content types and
+ * The chips over the saved content, in the site's tab order: each group's content types and
  * the dictionary key of its name (the navigation's own words, in every language).
  */
 const GROUPS: ReadonlyArray<{

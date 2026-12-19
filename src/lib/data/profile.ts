@@ -282,6 +282,8 @@ export async function listBadgesForUser(userId: string) {
   });
   return milestones.map((m) => ({
     id: m.id,
+    /** Which milestone: a sacrament's ("baptism", "holy-orders-priest") says which it is. */
+    slug: m.slug,
     title: m.title,
     description: m.description,
     tier: m.tier as "SACRAMENT" | "SPIRITUAL" | "PERSONAL",

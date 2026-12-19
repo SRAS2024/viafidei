@@ -81,11 +81,46 @@ describe("the sacraments", () => {
   it("name the group and what is recorded already", async () => {
     const { container } = render(section("SACRAMENT", [BAPTISM]));
     const group = screen.getByRole("group", { name: "Record milestone: Sacraments" });
-    expect(within(group).getAllByRole("button")).toHaveLength(7);
+    // Holy Orders by the order received; the one Holy Orders of before is not offered.
+    expect(
+      within(group)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual([
+      "✓Baptism",
+      "Confirmation",
+      "First Holy Communion",
+      "First Confession",
+      "Anointing of the Sick",
+      "Holy Orders: Deacon",
+      "Holy Orders: Priest",
+      "Holy Orders: Bishop",
+      "Matrimony",
+    ]);
     expect(button("Baptism: Already recorded")).toHaveAttribute("aria-disabled", "true");
     expect(button("Confirmation")).toHaveAttribute("aria-disabled", "false");
     expect(button("Remove: Baptism")).toBeInTheDocument();
     expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it("record an order of Holy Orders under its stored title, beside the Holy Orders of before", async () => {
+    const calls = server(200);
+    const before: MilestoneView = {
+      id: "m3",
+      slug: "holy-orders",
+      name: "Holy Orders",
+      description: null,
+    };
+    render(section("SACRAMENT", [before]));
+    // A record of the one Holy Orders does not stand for any order: each can still be recorded.
+    expect(button("Holy Orders: Deacon")).toHaveAttribute("aria-disabled", "false");
+    expect(rows()).toEqual([expect.stringContaining("Holy Orders")]);
+    await userEvent.click(button("Holy Orders: Priest"));
+    expect(calls[0]).toEqual({
+      method: "POST",
+      url: "/api/milestones",
+      body: { tier: "SACRAMENT", slug: "holy-orders-priest", title: "Holy Orders (Priest)" },
+    });
   });
 
   it("are recorded with one press, under the website's title, and say so", async () => {

@@ -55,27 +55,27 @@ const FILTERS: FavoriteFilter[] = [
 
 const DEFAULT_LABELS = {
   /** The chips' group, and the folded filter's button while nothing is chosen. */
-  filter: "Filter favorites by type",
+  filter: "Filter saved content by type",
   trigger: "Filter",
   remove: "Remove",
   cancel: "Cancel",
   removeTitle: "Remove saved item",
   removeBody: "Remove “{name}” from your saved items?",
-  removeFailed: "Could not remove that favorite. Please try again.",
+  removeFailed: "Could not remove that item. Please try again.",
   signedOut:
     "You have been logged out, so nothing was changed. Log in again in a new tab, then come back and try again.",
   logInNewTab: "Log in (opens in a new tab)",
-  /** "{count} favorites", in each plural form the reader's language has. */
-  counts: { one: "{count} favorite", other: "{count} favorites" } as Record<string, string>,
+  /** "{count} saved items", in each plural form the reader's language has. */
+  counts: { one: "{count} saved item", other: "{count} saved items" } as Record<string, string>,
   locale: "en",
-  /** Every type with a Favorite control is named, parishes and novenas included: left out,
-      they would read as things that cannot be favorited. */
+  /** Every type with a Save control is named, parishes and novenas included: left out,
+      they would read as things that cannot be saved. */
   empty:
-    "You have not favorited anything yet. Press “Favorite” on any prayer, saint, devotion, apparition, novena or parish to keep it here.",
-  emptyFilter: "No favorites of this type.",
+    "You have not saved anything yet. Press “Save” on any prayer, saint, devotion, apparition, novena or parish to keep it here.",
+  emptyFilter: "Nothing saved of this type.",
 };
 
-/** The address of the favorites with this filter: `?type=SAINT`, or none for "All". */
+/** The address of the saved content with this filter: `?type=SAINT`, or none for "All". */
 export function favoritesFilterHref(path: string, search: string, filter: Filter): string {
   const params = new URLSearchParams(search);
   if (filter === "ALL") params.delete("type");
@@ -107,7 +107,7 @@ export function FavoritesBrowser({
   const { refresh } = useRouter();
   const known = (key: string | null | undefined): Filter =>
     key && filters.some((f) => f.key === key) ? key : "ALL";
-  // The chosen filter lives in the address (`?type=`), so Back from a favorite, Forward,
+  // The chosen filter lives in the address (`?type=`), so Back from a saved item, Forward,
   // a reload and a shared link all come back to it. It is read from the address, not
   // from what the server rendered: Back restores the page Next keeps for that entry,
   // rendered for the address it was first opened at, before a chip rewrote it.
@@ -144,7 +144,7 @@ export function FavoritesBrowser({
   // Which card to land on once a removed one has gone from the page.
   const focusAfterRemoval = useRef<number | null>(null);
 
-  // The chip the reader has chosen stays while they are here, also when the last favorite
+  // The chip the reader has chosen stays while they are here, also when the last saved item
   // under it has gone and the page, read again, no longer offers it.
   const chosen = useRef<FavoriteFilter>(undefined);
   const offered = filters.find((f) => f.key === filter);
@@ -187,7 +187,7 @@ export function FavoritesBrowser({
         if (res.ok) {
           focusAfterRemoval.current = Math.max(index, 0);
           markDeleted(item.id);
-          // For the pages Back leads to: the item's own still says "Favorited".
+          // For the pages Back leads to: the item's own still says "Saved".
           noteSaved(item.kind, item.slug, false);
           refresh();
         } else {

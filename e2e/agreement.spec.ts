@@ -394,7 +394,7 @@ test("a member who has not agreed to this version is asked once at sign-in, then
   await expect(page).toHaveURL(/\/agreement\/accept\?next=%2Fprofile%2Fjournal/);
   await page.goto("/profile/settings");
   await expect(page).toHaveURL(/\/profile\/settings$/);
-  // Saving a favorite from a content page waits too: the button opens the page, then
+  // Saving a page from its own page waits too: the button opens the page, then
   // comes back to this one (sections 29 and 36: nothing is kept before the consent).
   const saint = await page.request.get("/saints");
   const saintPath = /href="(\/saints\/[a-z0-9-]+)"/.exec(await saint.text())?.[1];
@@ -404,7 +404,7 @@ test("a member who has not agreed to this version is asked once at sign-in, then
     page.waitForURL(
       (url) => url.pathname === "/agreement/accept" && url.searchParams.get("next") === saintPath,
     ),
-    page.getByRole("button", { name: "Favorite" }).first().click(),
+    page.getByRole("button", { name: "Save", exact: true }).first().click(),
   ]);
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
   await page.goto("/agreement/accept?next=/profile/favorites");

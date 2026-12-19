@@ -23,7 +23,10 @@ import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { publicRouteFor } from "@/lib/admin-worker/public-routes";
 import { prisma } from "@/lib/db/client";
 
-import { liveItemForSlug } from "./slug-aliases";
+import { liveItemForSlug, tidySlug } from "./slug-aliases";
+
+// The API's item lookup tidies a nearly right slug the same way (src/lib/api-v1/items.ts).
+export { tidySlug };
 
 /** No published slug comes near this long (the worker's slugify stops at 80). */
 const MAX_SLUG_LENGTH = 300;
@@ -31,18 +34,6 @@ const MAX_SLUG_LENGTH = 300;
 export interface DetailGateOptions {
   /** Slugs of another type that this route sends on (e.g. old /spiritual-life guides). */
   movedTo?: ReadonlyArray<{ contentType: ChecklistContentType; base: string }>;
-}
-
-/**
- * A slug as it was meant: lower case, without what a sentence or a copy left at its end
- * (a full stop, a comma, a closing bracket or quotation mark, a space). Slugs are only
- * ever lower-case letters, digits and hyphens.
- */
-export function tidySlug(slug: string): string {
-  return slug
-    .trim()
-    .toLowerCase()
-    .replace(/[\s.,;:!?'"’”»)\]}>]+$/u, "");
 }
 
 export async function gateDetailRoute(

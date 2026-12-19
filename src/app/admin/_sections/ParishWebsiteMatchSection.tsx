@@ -73,7 +73,9 @@ export function ParishWebsiteMatchSection({ summary }: { summary: ParishWebsiteM
         shows the parish&apos;s own address and something that tells this parish from its neighbours
         agrees too (its phone number, its name in the page&apos;s headings, or a map pin within 200
         metres). Only confirmed websites are shown in the apps and on the site; the others show the
-        parish card. Nothing is hidden by this check.{" "}
+        parish card. A shown website is hidden only when two checks at least a day apart find its
+        site taken over, parked or moved away; a site that does not answer is never hidden, and is
+        looked at again after two days.{" "}
         {run?.paused === true
           ? `The check is paused (seen ${when(run.pausedSeenAt)}).`
           : run
@@ -119,7 +121,7 @@ export function ParishWebsiteMatchSection({ summary }: { summary: ParishWebsiteM
           <dd className="font-mono">
             {when(run?.at)}
             {run?.at
-              ? ` · ${n(num(run.checked))} checked, ${n(num(run.confirmed))} confirmed, ${n(num(run.stale))} stale, ${n(num(run.requests))} requests`
+              ? ` · ${n(num(run.checked))} checked, ${n(num(run.confirmed))} confirmed, ${n(num(run.stale))} stale, ${n(num(run.suspected))} found bad once, ${n(num(run.suppressed))} hidden, ${n(num(run.requests))} requests`
               : ""}
           </dd>
         </div>
@@ -166,6 +168,39 @@ export function ParishWebsiteMatchSection({ summary }: { summary: ParishWebsiteM
                   {OUTCOME_LABELS[outcome] ?? outcome}
                 </th>
                 <td className="text-right font-mono">{n(count)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      {summary.suspect.length > 0 && (
+        <table className="mt-4 w-full text-xs">
+          <caption className="text-left font-display text-base text-ink">
+            Websites one check found taken over, parked or moved away (still shown; hidden only if a
+            second check a day or more later finds the same)
+          </caption>
+          <thead>
+            <tr className="text-left uppercase text-ink-soft">
+              <th scope="col" className="py-1">
+                Parish
+              </th>
+              <th scope="col">Website</th>
+              <th scope="col">Found</th>
+              <th scope="col">First found</th>
+              <th scope="col">Last checked</th>
+            </tr>
+          </thead>
+          <tbody>
+            {summary.suspect.map((row) => (
+              <tr key={row.slug} className="border-t">
+                <th scope="row" className="py-1 text-left font-normal">
+                  {row.title}
+                </th>
+                <td className="break-all">{row.website}</td>
+                <td>{row.detail || (OUTCOME_LABELS[row.verdict] ?? row.verdict)}</td>
+                <td className="font-mono">{when(row.since)}</td>
+                <td className="font-mono">{when(row.checkedAt)}</td>
               </tr>
             ))}
           </tbody>

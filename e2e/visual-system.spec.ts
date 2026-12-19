@@ -78,7 +78,7 @@ test.describe("a phone with enlarged text", () => {
     expect(await lineCount(page, ".vf-header-bar .vf-wordmark")).toBe(1);
   });
 
-  test("sets Get directions at the size of Share and Favorite beside it", async ({ page }) => {
+  test("sets Get directions at the size of Share and Save beside it", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await enlargeText(page, 200);
     await page.goto("/parishes");

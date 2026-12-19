@@ -5,7 +5,7 @@
  * Favouriting a PARISH, end to end from the button.
  *
  * A parish must be favouritable exactly like a prayer or a saint, and a
- * signed-out visitor who taps Favorite must get the sign-in / create-account
+ * signed-out visitor who taps Save must get the sign-in / create-account
  * popup — not a silent no-op, and not a raw 401 string beside the button.
  *
  * The long-slug case is the one that was actually broken: the worker slugifies
@@ -95,25 +95,22 @@ describe("SaveContentButton maps PARISH like every other saveable type", () => {
     ]);
   });
 
-  it("renders the Favorite control for a signed-out visitor (not nothing)", async () => {
+  it("renders the Save control for a signed-out visitor (not nothing)", async () => {
     render(await SaveContentButton({ contentType: "PARISH", slug: LONG_PARISH_SLUG }));
-    const button = screen.getByRole("button", { name: "Favorite" });
+    const button = screen.getByRole("button", { name: "Save" });
     expect(button).toBeInTheDocument();
     expect(button).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("shows an already-favorited parish as Favorited for a signed-in user", async () => {
+  it("shows an already-saved parish as Saved for a signed-in user", async () => {
     server.user = { id: "user-1" };
     server.saved = true;
     render(await SaveContentButton({ contentType: "PARISH", slug: LONG_PARISH_SLUG }));
-    expect(screen.getByRole("button", { name: "Favorited" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("button", { name: "Saved" })).toHaveAttribute("aria-pressed", "true");
   });
 });
 
-describe("a signed-out tap on a parish Favorite", () => {
+describe("a signed-out tap on a parish Save", () => {
   it("opens the login-required popup instead of calling the API", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
@@ -126,7 +123,7 @@ describe("a signed-out tap on a parish Favorite", () => {
         isAuthed={false}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Favorite" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("You must have an account for this action.");
@@ -146,7 +143,7 @@ describe("a signed-out tap on a parish Favorite", () => {
         isAuthed={false}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Favorite" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     fireEvent.click(await screen.findByRole("button", { name: "Log In" }));
 
     expect(assign).toHaveBeenCalledWith(
@@ -163,7 +160,7 @@ describe("a signed-out tap on a parish Favorite", () => {
         isAuthed={false}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Favorite" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     fireEvent.click(await screen.findByRole("button", { name: "Create Account" }));
 
     expect(assign).toHaveBeenCalledWith(
@@ -172,15 +169,15 @@ describe("a signed-out tap on a parish Favorite", () => {
   });
 });
 
-describe("a signed-in tap on a parish Favorite", () => {
-  it("POSTs the full slug to /api/saved/parishes and flips to Favorited", async () => {
+describe("a signed-in tap on a parish Save", () => {
+  it("POSTs the full slug to /api/saved/parishes and flips to Saved", async () => {
     const fetchMock = vi.fn(
       async () => ({ ok: true, text: async () => "" }) as unknown as Response,
     );
     vi.stubGlobal("fetch", fetchMock);
 
     render(<SaveButton kind="parishes" entityId={LONG_PARISH_SLUG} initiallySaved={false} />);
-    fireEvent.click(screen.getByRole("button", { name: "Favorite" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -191,21 +188,18 @@ describe("a signed-in tap on a parish Favorite", () => {
     expect(LONG_PARISH_SLUG.length).toBe(80);
 
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Favorited" })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      ),
+      expect(screen.getByRole("button", { name: "Saved" })).toHaveAttribute("aria-pressed", "true"),
     );
   });
 
-  it("unfavourites via DELETE after the dialog, and returns the control to Favorite", async () => {
+  it("unsaves via DELETE after the dialog, and returns the control to Save", async () => {
     const fetchMock = vi.fn(
       async () => ({ ok: true, text: async () => "" }) as unknown as Response,
     );
     vi.stubGlobal("fetch", fetchMock);
 
     render(<SaveButton kind="parishes" entityId={LONG_PARISH_SLUG} initiallySaved={true} />);
-    fireEvent.click(screen.getByRole("button", { name: "Favorited" }));
+    fireEvent.click(screen.getByRole("button", { name: "Saved" }));
     expect(fetchMock).not.toHaveBeenCalled();
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Remove" }));
 
@@ -215,24 +209,21 @@ describe("a signed-in tap on a parish Favorite", () => {
     expect(init.method).toBe("DELETE");
 
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Favorite" })).toHaveAttribute(
-        "aria-pressed",
-        "false",
-      ),
+      expect(screen.getByRole("button", { name: "Save" })).toHaveAttribute("aria-pressed", "false"),
     );
   });
 
-  it("keeps the parish favorited when the removal is cancelled", () => {
+  it("keeps the parish saved when the removal is cancelled", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
     render(<SaveButton kind="parishes" entityId={LONG_PARISH_SLUG} initiallySaved={true} />);
-    fireEvent.click(screen.getByRole("button", { name: "Favorited" }));
+    fireEvent.click(screen.getByRole("button", { name: "Saved" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Favorited" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Saved" })).toBeInTheDocument();
   });
 
   it("explains a failed save in words, not the server's raw reply", async () => {
@@ -241,7 +232,7 @@ describe("a signed-in tap on a parish Favorite", () => {
       vi.fn(async () => ({ ok: false, text: async () => '{"error":"x"}' }) as unknown as Response),
     );
     render(<SaveButton kind="parishes" entityId={LONG_PARISH_SLUG} initiallySaved={false} />);
-    fireEvent.click(screen.getByRole("button", { name: "Favorite" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not save. Please try again.");
   });
   it("opens the acceptance screen, then this page, when the Agreement is not accepted yet", async () => {
@@ -257,24 +248,21 @@ describe("a signed-in tap on a parish Favorite", () => {
     });
     try {
       render(<SaveButton kind="parishes" entityId={LONG_PARISH_SLUG} initiallySaved={false} />);
-      fireEvent.click(screen.getByRole("button", { name: "Favorite" }));
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
       await waitFor(() =>
         expect(assign).toHaveBeenCalledWith(
           `/agreement/accept?next=${encodeURIComponent("/parishes/x?a=1")}`,
         ),
       );
       // Nothing was saved, so nothing claims it was.
-      expect(screen.getByRole("button", { name: "Favorite" })).toHaveAttribute(
-        "aria-pressed",
-        "false",
-      );
+      expect(screen.getByRole("button", { name: "Save" })).toHaveAttribute("aria-pressed", "false");
     } finally {
       Object.defineProperty(window, "location", { configurable: true, value: original });
     }
   });
 });
 
-describe("the Favorite control after Back, which brings a page as it was last read", () => {
+describe("the Save control after Back, which brings a page as it was last read", () => {
   const button = (name: string) => screen.getByRole("button", { name });
   /** What the server says now; kept, it is what Back brings again. */
   const read = async (slug: string, saved: boolean) => {
@@ -296,65 +284,60 @@ describe("the Favorite control after Back, which brings a page as it was last re
   it("says what was pressed since, and not what the page was read with", async () => {
     const page = await read("st-mary", false);
     show(page);
-    fireEvent.click(button("Favorite"));
-    await waitFor(() => expect(button("Favorited")).toHaveAttribute("aria-pressed", "true"));
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(button("Saved")).toHaveAttribute("aria-pressed", "true"));
     show(page);
-    expect(button("Favorited")).toHaveAttribute("aria-pressed", "true");
+    expect(button("Saved")).toHaveAttribute("aria-pressed", "true");
 
-    fireEvent.click(button("Favorited"));
+    fireEvent.click(button("Saved"));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Remove" }));
-    await waitFor(() => expect(button("Favorite")).toHaveAttribute("aria-pressed", "false"));
+    await waitFor(() => expect(button("Save")).toHaveAttribute("aria-pressed", "false"));
     show(page);
-    expect(button("Favorite")).toHaveAttribute("aria-pressed", "false");
+    expect(button("Save")).toHaveAttribute("aria-pressed", "false");
   });
 
   it("leaves the last word to a page that was read after the press", async () => {
     show(await read("st-john", false));
-    fireEvent.click(button("Favorite"));
-    await waitFor(() => expect(button("Favorited")).toBeInTheDocument());
+    fireEvent.click(button("Save"));
+    await waitFor(() => expect(button("Saved")).toBeInTheDocument());
     // Removed on another device, and the page then opened anew.
     show(await read("st-john", false));
-    expect(button("Favorite")).toHaveAttribute("aria-pressed", "false");
+    expect(button("Save")).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("knows what was removed in Profile > Favorites", async () => {
+  it("knows what was removed in Profile > Saved content", async () => {
     const page = await read("st-luke", true);
     const other = await read("st-mark", true);
     show(page);
     show(other);
     noteSaved("parishes", "st-luke", false);
     show(page);
-    expect(button("Favorite")).toHaveAttribute("aria-pressed", "false");
+    expect(button("Save")).toHaveAttribute("aria-pressed", "false");
     show(other);
-    expect(button("Favorited")).toHaveAttribute("aria-pressed", "true");
+    expect(button("Saved")).toHaveAttribute("aria-pressed", "true");
   });
 });
 
-describe("the Favorite control and its popup, in the reader's language", () => {
+describe("the Save control and its popup, in the reader's language", () => {
   it.each([
-    ["de", "Favorit", "Für diese Aktion brauchen Sie ein Konto.", "Anmelden", "Konto erstellen"],
-    ["pl", "Do ulubionych", "Do tej czynności potrzebujesz konta.", "Zaloguj się", "Utwórz konto"],
-    ["tl", "Paborito", "Kailangan mo ng account para rito.", "Mag-log in", "Gumawa ng account"],
-  ] as const)(
-    "speaks %s, with no English left",
-    async (locale, favorite, needed, logIn, create) => {
-      reader.locale = locale;
-      render(await SaveContentButton({ contentType: "PARISH", slug: LONG_PARISH_SLUG }));
-      fireEvent.click(screen.getByRole("button", { name: favorite }));
-      const dialog = await screen.findByRole("dialog", { name: needed });
-      expect(within(dialog).getByRole("button", { name: logIn })).toBeInTheDocument();
-      expect(within(dialog).getByRole("button", { name: create })).toBeInTheDocument();
-      // Filipino says "Mag-log in"; a bare "Log in" would be the English button.
-      expect(dialog).not.toHaveTextContent(/(?<!Mag-)log in|create account|account is required/i);
-      expect(
-        within(dialog).getByRole("button", { name: /schließen|zamknij|isara/i }),
-      ).toBeVisible();
-    },
-  );
+    ["de", "Speichern", "Für diese Aktion brauchen Sie ein Konto.", "Anmelden", "Konto erstellen"],
+    ["pl", "Zapisz", "Do tej czynności potrzebujesz konta.", "Zaloguj się", "Utwórz konto"],
+    ["tl", "I-save", "Kailangan mo ng account para rito.", "Mag-log in", "Gumawa ng account"],
+  ] as const)("speaks %s, with no English left", async (locale, save, needed, logIn, create) => {
+    reader.locale = locale;
+    render(await SaveContentButton({ contentType: "PARISH", slug: LONG_PARISH_SLUG }));
+    fireEvent.click(screen.getByRole("button", { name: save }));
+    const dialog = await screen.findByRole("dialog", { name: needed });
+    expect(within(dialog).getByRole("button", { name: logIn })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: create })).toBeInTheDocument();
+    // Filipino says "Mag-log in"; a bare "Log in" would be the English button.
+    expect(dialog).not.toHaveTextContent(/(?<!Mag-)log in|create account|account is required/i);
+    expect(within(dialog).getByRole("button", { name: /schließen|zamknij|isara/i })).toBeVisible();
+  });
 
   it("is what it always said in English", async () => {
     render(await SaveContentButton({ contentType: "PARISH", slug: LONG_PARISH_SLUG }));
-    fireEvent.click(screen.getByRole("button", { name: "Favorite" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     const dialog = await screen.findByRole("dialog", {
       name: "You must have an account for this action.",
     });

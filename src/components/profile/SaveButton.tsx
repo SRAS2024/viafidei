@@ -52,11 +52,11 @@ type Props = {
 };
 
 const DEFAULT_LABELS = {
-  save: "Favorite",
-  saved: "Favorited",
+  save: "Save",
+  saved: "Saved",
   remove: "Remove",
   cancel: "Cancel",
-  confirmRemove: "Remove this from your favorites?",
+  confirmRemove: "Remove this from your saved content?",
   loginRequired: "You must have an account for this action.",
   loginCta: "Log In",
   registerCta: "Create Account",

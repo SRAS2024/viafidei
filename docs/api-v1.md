@@ -44,6 +44,13 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
   and English where it does not yet; Korean has no machine-translation model and gets
   English; Latin readers get the received Latin where a prayer has it and English otherwise.
   **The API always says which is which** (§3.3); an app must show the flag, never hide it.
+- Asking for a page in a language it is not translated into yet asks the translator for it:
+  what readers open is what gets translated. What an app fetches ahead of its reader (its
+  library, offline copies, the lists it keeps up to date) must not ask: send
+  `X-VF-Prefetch: 1` on those requests, on any endpoint (item, list, search, today, offline
+  bundle). The answer is the same, in the same language, with whatever is translated already;
+  only the asking is left out, to the reader who opens the page (that request, without the
+  header, asks as before). Any other value, or none, is an ordinary request.
 - Parish names are never translated; names in a script the reader does not read come
   transliterated with the original beside them (`titleOriginal`).
 - Person names (saints, popes, doctors) are never machine-translated.
@@ -63,6 +70,29 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
   app updates any stored slug. A merged duplicate answers 308 to the row kept, not 410,
   by slug and by id alike (`/items/by-id/{id}` of a duplicate answers 308 to
   `/items/by-id/{keptId}`): an app replaces the stored `id`, `type` and `slug` with `moved`'s.
+- **Moved items are followed as the website's pages follow them.** The slug routes
+  (`/items/{type}/{slug}`, `/items/{type}/{slug}/offline`, `/parishes/{slug}`) answer the same
+  `308` with `{ "moved": { "id", "type", "slug" } }` when the slug is:
+  - an old slug (above);
+  - nearly right: typed in capitals or carried off with the end of a sentence (a full stop,
+    comma, bracket, quotation mark or space): `/items/prayer/Hail-Mary.` →
+    `/items/prayer/hail-mary`;
+  - the slug of an item now filed under another kind (a re-filed item keeps its slug):
+    `/items/prayer/the-holy-rosary` → `/items/devotion/the-holy-rosary`. The `Location`
+    names the new type and `moved.type` says it: an app compares `type` as well as `slug`
+    and updates both. Another kind's old slugs are followed too. A withdrawn item whose slug
+    is live under another kind is moved, not withdrawn.
+
+  `Location` is always the same endpoint (the `/offline` bundle stays a bundle), query kept.
+  Parishes never cross kinds: a parish slug only ever leads to a parish (a merged or
+  successor parish, above), and no other kind's slug leads into the parish directory.
+
+- **A missing item is never redirected.** A slug that names nothing, after all of the above,
+  answers a real `404` with the error body `{ "error": { "code": "not_found", … } }`; a
+  withdrawn item that nothing took the place of answers `410` `withdrawn` (§1.5). Only those
+  two bodies mean the item is gone: any other 404 (a proxy's page, no JSON) is the service
+  being unavailable, so keep the saved copy and try again. A nearly right slug that leads to
+  nothing live is refused as before (`400 invalid_request`).
 - **Stable links:** `https://etviafidei.com/i/{id}` answers 308 to the item's current page,
   however its slug changes; use it in notifications and anywhere only the id is known.
 - **Universal links / App Links:** `https://etviafidei.com/.well-known/apple-app-site-association`
@@ -87,7 +117,9 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
   `/saints/today` comes to the app as well, which opens its first page for it. Both files are
   JSON, served directly (no redirect, no cookie).
 - The website's detail pages answer a real `404` for a missing item and `308` for an old
-  slug, so link checkers and the apps' share sheets can rely on the status.
+  slug, so link checkers and the apps' share sheets can rely on the status. (For an item
+  filed under another kind they answer `307`, the API `308`; both are cached for minutes
+  only, so should an item of the asked kind ever take that slug, it is found again.)
 
 ### 1.4 Caching and conditional requests
 
@@ -110,7 +142,11 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
 The server itself keeps a public answer (one asked for without an `Authorization` header) for a
 moment and gives the same to the next who asks for the same address in the same language: 60
 seconds, search 30, the pray-along playlist 2; parishes near and changes not at all. What is
-published, changed or withdrawn empties it at once.
+published, changed or withdrawn empties it at once. An answer fetched ahead (`X-VF-Prefetch: 1`,
+§1.2) is kept apart from the others, so a reader's own request still asks for what is missing.
+For the same reason such an answer comes with `Cache-Control: private, no-store` where the table
+says `public`, so no cache on its way (the phone's own URL cache included) hands it to the
+reader's own request; its body and `ETag` are the same as without the header.
 
 ### 1.5 Errors
 
@@ -124,7 +160,7 @@ applies to the API):
 | Status | `code`            | When                                                                                                                                                                            |
 | ------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 400    | `invalid_request` | a parameter failed validation; `error.issues: [{ path, message }]` lists which                                                                                                  |
-| 308    | (none)            | an old slug: `Location` and `{ moved: { id, type, slug } }` (§1.3)                                                                                                              |
+| 308    | (none)            | an old, nearly right or re-filed slug: `Location` and `{ moved: { id, type, slug } }` (§1.3); never for a missing item                                                          |
 | 401    | `unauthorized`    | no, expired or revoked token (`error.reason`: `missing_token`, `invalid_token`); `WWW-Authenticate: Bearer`                                                                     |
 | 403    | `forbidden`       | refused on purpose, `error.reason` says why (registration, §7)                                                                                                                  |
 | 404    | `not_found`       | unknown type, slug, id, section, or no audio exists for this text                                                                                                               |
@@ -350,7 +386,7 @@ parish summary of §6.1 instead.
   "share": { "url": "…", "title": "Saint Agnes of Rome" },
   "language": {
     "requested": "es", // the language asked for
-    "shown": "es", // "es" once any of the text is translated, else "en"
+    "shown": "es", // "es" once any of the text is translated, else "en" (each part's own: §5)
     "machineTranslated": true, // some text is a machine translation (false when the editors wrote all of it)
     "pending": 3, // units still waiting for the translator (shown in English meanwhile)
   },
@@ -373,6 +409,13 @@ parish summary of §6.1 instead.
   "canonical": { "slug": "…" }, // only on a saint published twice: the record the lists show
 }
 ```
+
+`language.shown` speaks for the page as a whole: the reader's language once any of it is
+translated, which may be the title alone. What each part is in is said beside it (§5): every
+section's `lang`, each novena day's `lang` and the lede's `ledeLang`. Read a part aloud, and set
+its `accessibilityLanguage` / `xml:lang`, by those, never by `language.shown`: a French reader's
+Baptism page has its title in French and its teaching still in English while that waits for the
+translator.
 
 `credit`, when present, must be shown at the foot of the item: it is the licence's own
 condition.
@@ -620,9 +663,12 @@ as /history shows it. History is not machine-translated: every row says `"lang":
 
 ### 4.4 `GET /api/v1/items/{type}/{slug}` and `GET /api/v1/items/by-id/{id}`
 
-The item detail (§3.2) with the type's body (§5). 404 `not_found` for an unknown type or
-slug, 400 for a malformed slug, 410 `withdrawn` (with `error.id` and `error.type`) for an
-item that was published and withdrawn. A parish withdrawn on official evidence also carries
+The item detail (§3.2) with the type's body (§5). 308 to the item's current address for an
+old, nearly right or re-filed slug (§1.3: the new `type` in `Location` and `moved` when the
+item is now another kind). 404 `not_found` for an unknown type or for a slug nothing means
+(never redirected), 400 for a malformed slug that leads to nothing, 410 `withdrawn` (with
+`error.id` and `error.type`) for an item that was published and withdrawn and has no new
+address. A parish withdrawn on official evidence also carries
 `error.reason`: `closed`, `not_in_communion` (e.g. a chapel of the Society of Saint Pius X),
 `not_catholic` or `duplicate`; it is absent when no reason is recorded, and an app shows a
 generic "no longer listed" for any value it does not know. A withdrawn parish whose place
@@ -929,7 +975,9 @@ Byzantine Churches, the region's most likely first). Apps read their Church list
     number of rows already shown. The order is by distance, and between two parishes at the same
     distance always the same, so no parish comes twice and none is left out. An `offset` past the
     last one answers no rows and the true `total`; it never looks in a wider circle.
-- `GET /api/v1/parishes/{slug}`: the parish detail; identical to `/api/v1/items/parish/{slug}`.
+- `GET /api/v1/parishes/{slug}`: the parish detail; identical to `/api/v1/items/parish/{slug}`,
+  moves included (§1.3): a nearly right slug, an old one or a withdrawn parish's successor
+  answers 308 to `/api/v1/parishes/{slug}` of the parish, never to another kind of item.
 
 ### 4.9 `GET /api/v1/changes`
 
@@ -1020,14 +1068,22 @@ for a Rosary guide; default all four), `weekday`.
   inside changed.
 - `clips` is the distinct list of every clip URL. Only `ready: true` clips carry `?v=`:
   download those (immutable). Re-fetch the bundle later for the rest.
+- Each `playlist` is exactly §4.11's answer, each clip's `part` included. With `chosen`, the
+  playlists are in that prayer language: a reader who prays in Latin or Greek fetches the
+  bundle once with it and once without, to have both offline.
 - `rate` does not change the audio; it is echoed so the app plays at that speed.
 
 ### 4.11 `GET /api/v1/pray-along`
 
 Query: `kind` (`prayer|novena|rosary|guide`), `slug` (all but `rosary`), `day` (novena,
-1-based, required for a novena), `set`, `chosen` (`la`, `el`, …), `lang`, `voice`, `rate`.
+1-based, required for a novena), `set`, `chosen`, `lang`, `voice`, `rate`.
 Cookies are never read. In part 2 an `Authorization: Bearer` token supplies the member's
 saved voice and speed when the parameters are absent.
+
+- `chosen` is the reader's prayer language: a code of two or three lower-case letters (`la`
+  for Latin, `el` for Greek, or a vernacular such as `es`); anything else is a 400. Send it
+  whenever the reader picked one (the apps' `prayerLanguage`). A language the text lacks is
+  said in the reader's own (`lang`), so sending it is always safe.
 
 ```jsonc
 {
@@ -1040,13 +1096,32 @@ saved voice and speed when the parameters are absent.
   "ready": 41,
   "missing": 0,
   "items": [
-    { "type": "clip", "url": "https://etviafidei.com/api/pray-along/clip/…?v=…", "ready": true },
+    {
+      "type": "clip",
+      "url": "https://etviafidei.com/api/pray-along/clip/…?v=…",
+      "ready": true,
+      "part": 0,
+    },
     { "type": "pause", "ms": 3000, "reason": "intention" },
     { "type": "pause", "ms": 1100 },
+    {
+      "type": "clip",
+      "url": "https://etviafidei.com/api/pray-along/clip/…",
+      "ready": false,
+      "part": 1,
+    },
   ],
 }
 ```
 
+- `part` (on clips): the part of the prayer the clip belongs to, numbered 0, 1, 2, … in the
+  order said: the opening Sign of the Cross, then each prayer, announcement or bead as it comes.
+  A text's parts are numbered alike in every language. When the reader changes the prayer
+  language while praying, ask again with the new `chosen`, then go on at the first clip of the
+  part being said (the next clip's `part`, or the last one's at the end), as the website's
+  player does: keep praying the old words until the new playlist is in, and start the new one
+  from its beginning when the two playlists' highest `part` differ or a clip carries none
+  (an answer made before parts were numbered). Pauses carry no part.
 - Honour every `pause.ms` exactly, the 3,000 ms intention pause in particular (the website
   rounds it down; apps must not).
 - A clip with `ready: false` has no `?v=`: poll the playlist every 2.5 s (at most 120 s of
@@ -1196,6 +1271,7 @@ Every page-like type shares one shape, the website's detail page in order:
   // woman), or null: also where that language has no word true of the person ("Blessed")
   "eyebrow": "Bishop · Doctor of the Church",
   "lede": "…", // the summary under the title when no section repeats it, or null
+  "ledeLang": "en", // the language the lede is in ("en" until it is translated); null with no lede
   "facts": [
     {
       "label": "Feast day",
@@ -1211,6 +1287,7 @@ Every page-like type shares one shape, the website's detail page in order:
       "id": "background",
       "heading": null,
       "headingLang": "en",
+      "lang": "en", // the language of the section's own words (its heading's is headingLang)
       "content": {
         "kind": "blocks",
         "blocks": [
@@ -1227,15 +1304,24 @@ A fact's `label` is in the reader's language. `valueLang` says which language it
 for the values that are translated (a practice's tradition and when it is kept, when a novena is
 kept, the visionaries), `en` again while such a translation is pending.
 
+A section's `lang` says which language its words are in, judged section by section as the
+website's page marks each one: the reader's own once that section is translated, `en` while it
+is still the stored English (a page can hold both, its title translated and a long section
+waiting for the translator), and `la` for a text in Latin (a sacrament's form as the Church
+keeps it), which must not be read in an English or French voice; on the Latin site that is
+`la` too, and English there is `en`. The `days` of a novena are judged one by one as well: each
+day carries its own `lang`, since a novena whose first days are translated keeps the rest in
+English. `ledeLang` says the same of the lede. On the English site all of them are `en`.
+
 `content.kind` is one of:
 
-| kind          | shape                                                                                                                                                                                         |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `blocks`      | `{ blocks: Block[] }` (§3.4)                                                                                                                                                                  |
-| `list`        | `{ items: string[], ordered: boolean }`                                                                                                                                                       |
-| `pairs`       | `{ pairs: [{ label, value }] }` (a sacrament's matter then form)                                                                                                                              |
-| `disclosures` | `{ items: [{ eyebrow, title, body: Block[], prayAlong?, authorizedTextUrl? }], dayTitlesAreIntentions? }`: accordions (novena days; the two novena fields are described under `novena` below) |
-| `steps`       | `{ steps: [{ order, title, body: Block[] }] }`: open, numbered steps (guides, a liturgical rite's order)                                                                                      |
+| kind          | shape                                                                                                                                                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `blocks`      | `{ blocks: Block[] }` (§3.4)                                                                                                                                                                                                |
+| `list`        | `{ items: string[], ordered: boolean }`                                                                                                                                                                                     |
+| `pairs`       | `{ pairs: [{ label, value }] }` (a sacrament's matter then form)                                                                                                                                                            |
+| `disclosures` | `{ items: [{ eyebrow, title, body: Block[], lang, prayAlong?, authorizedTextUrl? }], dayTitlesAreIntentions? }`: accordions (novena days, each in its own `lang`; the two novena fields are described under `novena` below) |
+| `steps`       | `{ steps: [{ order, title, body: Block[] }] }`: open, numbered steps (guides, a liturgical rite's order)                                                                                                                    |
 
 Fact labels and headings are in the reader's language where the dictionaries have them
 (`headingLang` says which); fact values are the stored record's words (English today).
@@ -1265,11 +1351,13 @@ Fact labels and headings are in the reader's language where the dictionaries hav
   "kind": "rosary",
   "eyebrow": "Rosary",
   "lede": "Pray the Rosary step by step.",
+  "ledeLang": "en",
   "stepCount": 7,
   "durationMinutes": 20,
   "durationLabel": "About 20 minutes",
   "sections": [
-    { "id": "guide-intro", "heading": null, "content": { "kind": "blocks" } },
+    // each with headingLang and its own lang, as in §5
+    { "id": "guide-intro", "heading": null, "lang": "en", "content": { "kind": "blocks" } },
     { "id": "guide-what-you-need", "heading": "What you need", "content": { "kind": "list" } },
     { "id": "guide-when", "heading": "When to pray it", "content": { "kind": "blocks" } },
     { "id": "guide-steps", "heading": "Steps", "content": { "kind": "steps" } },
@@ -2186,10 +2274,18 @@ Profile > Milestones. All routes are 🔒; none is ever cached.
 - `description`: the member's own words, or `null`.
 - `goalId`: the finished goal that earned it, or `null` (also once that goal is deleted).
 
-| `tier`      | `slug` of each preset, in the website's order                                                           |
-| ----------- | ------------------------------------------------------------------------------------------------------- |
-| `sacrament` | `baptism`, `confirmation`, `first-communion`, `reconciliation`, `anointing`, `holy-orders`, `matrimony` |
-| `spiritual` | `pilgrimage`, `consecration-mary`, `retreat`, `rosary-daily`, `scripture-reading`, `divine-mercy`       |
+| `tier`      | `slug` of each preset, in the website's order                                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sacrament` | `baptism`, `confirmation`, `first-communion`, `reconciliation`, `anointing`, `holy-orders`, `holy-orders-deacon`, `holy-orders-priest`, `holy-orders-bishop`, `matrimony` |
+| `spiritual` | `pilgrimage`, `consecration-mary`, `retreat`, `rosary-daily`, `scripture-reading`, `divine-mercy`                                                                         |
+
+- `reconciliation` is shown as First Confession (its stored title stays "First Reconciliation").
+- Holy Orders is recorded by the order received: `holy-orders-deacon`, `holy-orders-priest` or
+  `holy-orders-bishop`, titled "Holy Orders (Deacon)", "(Priest)" and "(Bishop)". `holy-orders`,
+  with no order, is still accepted and listed (the 1.4 apps send it), but the website no longer
+  offers it. A member may hold more than one of the four for a while, as when an order is changed
+  offline; wherever one Holy Orders is shown, show the highest: bishop, then priest, then deacon,
+  then `holy-orders`.
 
 **List.** `GET /me/milestones?page=&pageSize=` (50 to a page, at most 100) answers
 `{ items: [Milestone], page }`: the sacraments, then the spiritual ones, then the personal ones,

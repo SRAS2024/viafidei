@@ -27,6 +27,7 @@ import {
   type RatePolicyName,
 } from "@/lib/security/rate-limit";
 import { getClientIpOrNull, getEdgeClientIp } from "@/lib/security/request";
+import { withDemandFiling } from "@/lib/translation/store";
 import { authenticateAccessToken } from "@/lib/auth/app-session";
 import { AccountGoneError } from "@/lib/db/member";
 import type { AppSession, User } from "@prisma/client";
@@ -72,22 +73,68 @@ export class V1Error extends Error {
 export const notFound = (message: string) => new V1Error("not_found", message);
 
 /**
- * An item asked for by an old slug (renamed, or merged into another): 308 to the same
- * endpoint with the current slug, and the move in the body for apps that update a
- * stored link (docs/api-v1.md §1.3).
+ * An item asked for by an old slug (renamed, or merged into another), a nearly right one
+ * (capitals, a full stop a sentence left) or under the kind it was filed under before: 308
+ * to the same endpoint at the item's current address, and the move in the body for apps
+ * that update a stored link (docs/api-v1.md §1.3).
  */
 export class V1Moved extends Error {
   /**
-   * `from` is the path segment to replace: the old slug, or (`segment: "id"`) the id of
-   * a merged duplicate looked up by id, which then answers with the kept row's id.
+   * `from` is the path segment to replace: the slug as asked for, or (`segment: "id"`) the
+   * id of a merged duplicate looked up by id, which then answers with the kept row's id.
+   * `fromType` is the type it was asked for under, when the path names one: the segment
+   * before the slug is replaced too when the item is now filed under another type.
    */
   constructor(
     readonly fromSlug: string,
     readonly to: { id: string; type: string; slug: string },
     readonly segment: "slug" | "id" = "slug",
+    readonly fromType: string | null = null,
   ) {
     super("moved");
   }
+}
+
+/** A path segment as the route reads it (Next decodes it); the raw text when it cannot. */
+function decodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+/**
+ * Where a move sends the request: the same endpoint (and query) with the old slug or id
+ * replaced, and the type before it when the item is now filed under another. Null when the
+ * path does not hold what was asked for (never a redirect to the same address).
+ */
+export function movedLocation(url: URL, moved: V1Moved): string | null {
+  const segments = url.pathname.split("/");
+  const same = (segment: string | undefined, value: string) =>
+    segment !== undefined &&
+    (segment === encodeURIComponent(value) || decodeSegment(segment) === value);
+  // The segment asked for, nearest the end; the one right after its type when the path
+  // names one (an item whose slug is "offline" or its own type's name is still found).
+  const matches: number[] = [];
+  for (let i = segments.length - 1; i > 0; i -= 1) {
+    if (same(segments[i], moved.fromSlug)) matches.push(i);
+  }
+  const fromType = moved.fromType;
+  const at =
+    (fromType ? matches.find((i) => same(segments[i - 1], fromType)) : undefined) ??
+    matches[0] ??
+    -1;
+  if (at <= 0) return null;
+  segments[at] = encodeURIComponent(moved.segment === "id" ? moved.to.id : moved.to.slug);
+  if (fromType && fromType !== moved.to.type) {
+    // Now filed under another type: that type's address (a path with no type segment to
+    // change, such as /parishes/{slug}, has none: the caller sends it to /items instead).
+    if (!same(segments[at - 1], fromType)) return null;
+    segments[at - 1] = encodeURIComponent(moved.to.type);
+  }
+  const location = `${segments.join("/")}${url.search}`;
+  return location === `${url.pathname}${url.search}` ? null : location;
 }
 
 /** Cache-Control by endpoint group (§1.4). */
@@ -153,6 +200,29 @@ export function appClientPlatform(req: Pick<NextRequest, "headers">): "ios" | "a
 
 /** The Vary of an answer that also differs by the app's X-Client header. */
 export const VARY_APP_CLIENT = "Accept-Language, Authorization, X-Client";
+
+/**
+ * The header an app sends on what it fetches ahead of the reader, its library and offline
+ * copies (docs/api-v1.md §1.2): `X-VF-Prefetch: 1`. Such a request asks the translator for
+ * nothing; the answer is the same as without it.
+ */
+export const PREFETCH_HEADER = "x-vf-prefetch";
+
+/** Whether the request is an app fetching ahead of the reader (PREFETCH_HEADER). */
+export function isPrefetch(req: Pick<NextRequest, "headers">): boolean {
+  return req.headers.get(PREFETCH_HEADER)?.trim() === "1";
+}
+
+/**
+ * How caches may keep an answer fetched ahead of the reader (PREFETCH_HEADER): never on its
+ * way, the phone's own URL cache included. Kept, it could answer the reader's own request for
+ * the same address, which then would not reach the website to ask the translator for what is
+ * missing (docs/api-v1.md §1.4). Only a public answer changes; the app keeps its own copy as
+ * ever, and the server's own short-lived cache keeps such answers apart (v1Core).
+ */
+export function prefetchCacheControl(cacheControl: string): string {
+  return cacheControl.startsWith("public") ? CACHE.none : cacheControl;
+}
 
 /** The raw bearer token, or null. Cookies are never read on /api/v1. */
 export function bearerOf(req: Pick<NextRequest, "headers">): string | null {
@@ -344,9 +414,20 @@ function answerOf(result: V1Ok, cacheControl: string, locale: Locale): Answer {
   };
 }
 
-/** The answer to one request: 304 when the app has it already, and the request's own limits. */
-function send(req: NextRequest, answer: Answer, limitHeaders: Record<string, string>): Response {
+/**
+ * The answer to one request: 304 when the app has it already, and the request's own limits.
+ * One fetched ahead of the reader is kept by no cache on its way (prefetchCacheControl).
+ */
+function send(
+  req: NextRequest,
+  answer: Answer,
+  limitHeaders: Record<string, string>,
+  prefetch = false,
+): Response {
   const headers = { ...answer.headers, ...limitHeaders };
+  if (prefetch && headers["cache-control"]) {
+    headers["cache-control"] = prefetchCacheControl(headers["cache-control"]);
+  }
   if (
     answer.status === 200 &&
     answer.etag &&
@@ -400,9 +481,14 @@ function v1Core<P>(options: V1RouteOptions<P>, handler: Handler<P>) {
         );
       }
     }
+    // Fetched ahead of the reader: what is not translated yet is not asked for (the reader
+    // who opens it asks), and no cache on the way keeps the answer (prefetchCacheControl).
+    const prefetch = isPrefetch(req);
     try {
       const locale = requestLocale(req, url);
       const ctx: V1Context = { req, url, locale, ip, auth, bearerSent: bearer !== null };
+      // Each call names its own (prefetch), wherever it is run from.
+      const run = () => withDemandFiling(!prefetch, () => handler(ctx, params));
       // An answer to a signed-in request may be the member's own: never a shared cache's.
       const cacheControl =
         bearer !== null && CACHE[options.cache].startsWith("public")
@@ -412,10 +498,13 @@ function v1Core<P>(options: V1RouteOptions<P>, handler: Handler<P>) {
       const seconds = options.sharedSeconds ?? SHARED_SECONDS[options.cache];
       if (reading && bearer === null && seconds > 0) {
         // All an answer to a request without a token may differ by: what Vary names, the app
-        // that asked (VARY_APP_CLIENT) and the address asked for.
-        const key = `${appClientPlatform(req) ?? "web"} ${locale} ${url.pathname}${url.search}`;
+        // that asked (VARY_APP_CLIENT) and the address asked for. One fetched ahead is kept
+        // apart: made without asking the translator, it must not stand for a reader's own,
+        // which asks for what is missing.
+        const platform = appClientPlatform(req) ?? "web";
+        const key = `${platform}${prefetch ? " prefetch" : ""} ${locale} ${url.pathname}${url.search}`;
         const make = async () => {
-          const result = await handler(ctx, params);
+          const result = await run();
           if (result.kind === "raw") throw new Error("a raw answer is never shared");
           return answerOf(result, cacheControl, locale);
         };
@@ -431,36 +520,42 @@ function v1Core<P>(options: V1RouteOptions<P>, handler: Handler<P>) {
           },
           make,
         );
-        return send(req, answer, limitHeaders);
+        return send(req, answer, limitHeaders, prefetch);
       }
-      const result = await (reading
-        ? inTurn(who, () => handler(ctx, params))
-        : handler(ctx, params));
+      const result = await (reading ? inTurn(who, run) : run());
       if (result.kind === "raw") {
         for (const [key, value] of Object.entries(limitHeaders)) {
           result.response.headers.set(key, value);
         }
         return result.response;
       }
-      return send(req, answerOf(result, cacheControl, locale), limitHeaders);
+      return send(req, answerOf(result, cacheControl, locale), limitHeaders, prefetch);
     } catch (err) {
       if (err instanceof V1Error) return errorResponse(err, limitHeaders);
       // Deleted by the member's other request while this one was on its way.
       if (err instanceof AccountGoneError) return errorResponse(invalidToken(), limitHeaders);
       if (err instanceof V1Moved) {
-        const segments = url.pathname.split("/");
-        const at = segments.lastIndexOf(encodeURIComponent(err.fromSlug));
-        if (at > 0) {
-          segments[at] = encodeURIComponent(err.segment === "id" ? err.to.id : err.to.slug);
+        // The item's own v1 address when the path cannot be rewritten (no route makes that
+        // happen), and never a redirect back to the address asked for.
+        const location =
+          movedLocation(url, err) ??
+          (err.segment === "id"
+            ? `/api/v1/items/by-id/${encodeURIComponent(err.to.id)}${url.search}`
+            : `/api/v1/items/${encodeURIComponent(err.to.type)}/${encodeURIComponent(err.to.slug)}${url.search}`);
+        if (location !== `${url.pathname}${url.search}`) {
+          return Response.json(
+            { moved: err.to },
+            {
+              status: 308,
+              headers: {
+                location,
+                "cache-control": prefetch ? prefetchCacheControl(CACHE.content) : CACHE.content,
+                ...limitHeaders,
+              },
+            },
+          );
         }
-        const location = `${segments.join("/")}${url.search}`;
-        return Response.json(
-          { moved: err.to },
-          {
-            status: 308,
-            headers: { location, "cache-control": CACHE.content, ...limitHeaders },
-          },
-        );
+        console.error("[api/v1] a move led back to the address asked for:", url.pathname);
       }
       console.error("[api/v1] handler failed:", (err as Error)?.message ?? err);
       return errorResponse(new V1Error("server_error", "Something went wrong."), limitHeaders);

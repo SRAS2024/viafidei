@@ -13,6 +13,9 @@ export const SUMMARY_KEY = "parish-website-match:last-run";
 /** AdminWorkerMemory key of the requests spent today (the daily budget). */
 export const DAY_KEY = "parish-website-match:day";
 
+/** How long a first bad reading waits for a second (parish-website-match.ts SUSPECT_LAPSE_MS). */
+export const SUSPICION_STANDS_MS = 7 * 24 * 60 * 60 * 1000;
+
 /** False when the check is paused (PARISH_WEBSITE_CHECK=off on the cron service). */
 export function websiteMatchEnabled(): boolean {
   const v = (process.env.PARISH_WEBSITE_CHECK ?? "").trim().toLowerCase();
@@ -47,6 +50,20 @@ export interface ParishWebsiteMatchSummary {
   lastRun: Record<string, unknown> | null;
   stale: Array<{ slug: string; title: string; website: string; checkedAt: Date; outcome: string }>;
   recent: Array<{ slug: string; title: string; website: string; checkedAt: Date; page: string }>;
+  /**
+   * Shown websites one check found taken over, parked or moved away, waiting for a second
+   * check at least a day later before anything is hidden (either kind of confirmation).
+   */
+  suspect: Array<{
+    slug: string;
+    title: string;
+    website: string;
+    checkedAt: Date;
+    /** What the first check found (hijacked, parked, moved-away), and when. */
+    verdict: string;
+    since: string;
+    detail: string;
+  }>;
   /** Websites hidden because the site was taken over, parked or moved away (any confirmation). */
   hidden: Array<{
     slug: string;
@@ -62,7 +79,7 @@ export interface ParishWebsiteMatchSummary {
 export async function readParishWebsiteMatchSummary(
   prisma: PrismaClient,
 ): Promise<ParishWebsiteMatchSummary> {
-  const [verdicts, outcomes, recentCounts, official, stale, recent, lastRun, hidden] =
+  const [verdicts, outcomes, recentCounts, official, stale, recent, lastRun, hidden, suspect] =
     await Promise.all([
       prisma.$queryRawUnsafe<Array<{ verdict: string; n: number }>>(
         `SELECT "verdict", count(*)::int AS n FROM "ParishFieldVerification"
@@ -111,6 +128,23 @@ export async function readParishWebsiteMatchSummary(
         WHERE h."field" = 'websiteHealth' AND h."verdict" IN ('hijacked', 'parked', 'moved-away')
         ORDER BY h."checkedAt" DESC LIMIT 25`,
       ),
+      prisma.$queryRawUnsafe<ParishWebsiteMatchSummary["suspect"]>(
+        `SELECT c."slug", c."title", coalesce(c."payload"->>'website', '') AS website,
+              v."checkedAt" AS "checkedAt",
+              coalesce(v."value"->'suspect'->>'verdict', '') AS verdict,
+              coalesce(v."value"->'suspect'->>'at', '') AS since,
+              coalesce(v."value"->'suspect'->>'detail', '') AS detail
+         FROM "ParishFieldVerification" v JOIN "PublishedContent" c ON c."id" = v."contentId"
+        WHERE c."isPublished"
+          AND ((v."field" = 'websiteHealth' AND v."verdict" = 'suspect')
+            OR (v."field" = 'website' AND v."method" = $1
+                AND jsonb_typeof(v."value"->'suspect') = 'object'))
+          -- A suspicion stands for a week (both are ISO strings, so they compare as text).
+          AND coalesce(v."value"->'suspect'->>'at', '') > $2
+        ORDER BY v."checkedAt" DESC LIMIT 25`,
+        WEBSITE_MATCH_METHOD,
+        new Date(Date.now() - SUSPICION_STANDS_MS).toISOString(),
+      ),
     ]);
   return {
     withWebsite: typeof lastRun?.withWebsite === "number" ? lastRun.withWebsite : null,
@@ -122,6 +156,7 @@ export async function readParishWebsiteMatchSummary(
     lastRun,
     stale,
     recent,
+    suspect,
     hidden,
   };
 }

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { visibleText } from "@/lib/content-shared/plain-text";
+import { UNOFFERED_PRESETS } from "@/lib/data/milestone-presets";
 import { fill } from "@/lib/i18n/fill";
 import { colon } from "@/lib/i18n/typography";
 import { GOAL_DESCRIPTION_MAX, GOAL_TITLE_MAX } from "../goals/limits";
@@ -19,7 +20,10 @@ type Props = {
   tier: Tier;
   /** That kind's name, for the group of presets. */
   heading: string;
-  /** What can be recorded with one press. Personal milestones have none, and a form. */
+  /**
+   * What can be recorded with one press. Personal milestones have none, and a form. A preset
+   * no longer offered (the one Holy Orders of before its three orders) gets no chip.
+   */
   presets: NamedPreset[];
   existingSlugs: string[];
   labels: MilestoneLabels;
@@ -127,27 +131,31 @@ export function MilestoneCreator({
     return (
       <>
         <div role="group" aria-label={`${labels.record}${sep}${heading}`} className="vf-chip-row">
-          {presets.map((preset) => {
-            const recorded = existingSlugs.includes(preset.slug);
-            const busy = saving.has(preset.slug);
-            // Not `disabled`: focus would fall off a chip the moment it records.
-            return (
-              <button
-                key={preset.slug}
-                type="button"
-                aria-disabled={recorded || busy}
-                aria-busy={busy}
-                aria-label={recorded ? `${preset.name}${sep}${labels.alreadyRecorded}` : undefined}
-                onClick={() => {
-                  if (!recorded && !busy) void recordPreset(preset);
-                }}
-                className={`vf-chip ${recorded ? "vf-filter-active" : ""}`}
-              >
-                {recorded ? <span aria-hidden="true">✓</span> : null}
-                <span>{preset.name}</span>
-              </button>
-            );
-          })}
+          {presets
+            .filter((preset) => !UNOFFERED_PRESETS.has(preset.slug))
+            .map((preset) => {
+              const recorded = existingSlugs.includes(preset.slug);
+              const busy = saving.has(preset.slug);
+              // Not `disabled`: focus would fall off a chip the moment it records.
+              return (
+                <button
+                  key={preset.slug}
+                  type="button"
+                  aria-disabled={recorded || busy}
+                  aria-busy={busy}
+                  aria-label={
+                    recorded ? `${preset.name}${sep}${labels.alreadyRecorded}` : undefined
+                  }
+                  onClick={() => {
+                    if (!recorded && !busy) void recordPreset(preset);
+                  }}
+                  className={`vf-chip ${recorded ? "vf-filter-active" : ""}`}
+                >
+                  {recorded ? <span aria-hidden="true">✓</span> : null}
+                  <span>{preset.name}</span>
+                </button>
+              );
+            })}
         </div>
         {alert("mt-3")}
       </>

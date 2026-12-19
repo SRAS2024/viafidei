@@ -15,13 +15,19 @@ import type { Locale } from "@/lib/i18n/locales";
 import { isRate, type Rate } from "@/lib/pray-along/rate";
 import type { Voice } from "@/lib/pray-along/voice-choice";
 
-import { followSlugAlias, followSuccessor } from "@/lib/data/slug-aliases";
+import {
+  followSlugAlias,
+  followSuccessor,
+  liveItemForSlug,
+  tidySlug,
+  type LiveTarget,
+} from "@/lib/data/slug-aliases";
 
-import { notFound, V1Error, V1Moved } from "./http";
+import { notFound, parseWith, V1Error, V1Moved, zSlug } from "./http";
 import { buildPlaylist, type Playlist } from "./pray-along";
 import { presentItem, type ApiItemDetail, type PrayAlongTarget } from "./present/item";
 import type { ApiPrayerText } from "./present/prayer-text";
-import { apiTypeOf, contentTypeOf, type ApiType } from "./types";
+import { API_TYPES, apiTypeOf, contentTypeOf, type ApiType } from "./types";
 
 type Row = {
   id: string;
@@ -98,21 +104,77 @@ async function resolve(
   return { ...item, updatedAt: row.updatedAt };
 }
 
-export async function itemByTypeAndSlug(type: ApiType, slug: string) {
+/** A path segment longer than this is no slug, nearly right or not (none comes near 80). */
+const MAX_ASKED_SLUG = 300;
+
+/**
+ * The slug a path segment nearly is (in capitals, or with the full stop, comma or bracket of
+ * the sentence it was copied from), or null when it is a slug already or not nearly one.
+ */
+function nearlyRight(asked: string): string | null {
+  if (asked.length > MAX_ASKED_SLUG || zSlug.safeParse(asked).success) return null;
+  const tidy = tidySlug(asked);
+  return tidy !== asked && zSlug.safeParse(tidy).success ? tidy : null;
+}
+
+/**
+ * The live item a slug names under another kind, when this kind has none: an item filed
+ * under another kind keeps its slug and changes its address, and the website's detail pages
+ * follow it there (detail-gate.ts, `movedElsewhere`), through the other kinds' old slugs
+ * too. Never to or from a parish: a parish's slug only ever means a parish, so an app's My
+ * parish can never turn into another kind of item, nor a prayer into a parish.
+ */
+async function liveElsewhere(type: ApiType, slug: string): Promise<LiveTarget | null> {
+  if (type === "parish") return null;
+  const others = API_TYPES.filter((t) => t !== type && t !== "parish").map(contentTypeOf);
+  const found = await liveItemForSlug(others, slug);
+  if (!found || String(found.contentType) === "PARISH") return null;
+  // Never itself: the address asked for is not a move.
+  if (found.contentType === contentTypeOf(type) && found.slug === slug) return null;
+  return found;
+}
+
+/** The answer for an item that lives at another address: 308 there (§1.3). */
+function movedTo(asked: string, type: ApiType, target: LiveTarget): V1Moved {
+  return new V1Moved(
+    asked,
+    { id: target.id, type: apiTypeOf(target.contentType), slug: target.slug },
+    "slug",
+    type,
+  );
+}
+
+/**
+ * The item a type and slug name, as the website's detail pages find it (detail-gate.ts):
+ *
+ *   - a live item of this type with this slug: it;
+ *   - an old slug of one (renamed, a duplicate merged into it, a parish whose place another
+ *     took), a slug nearly right (`Hail-Mary`, `memorare.`), or an item now filed under
+ *     another kind with the same slug: a 308 to its current v1 address (V1Moved);
+ *   - otherwise the refusal an app can act on: 410 for a withdrawn item, a real 404 for a
+ *     slug nothing means (never a redirect), 400 for a segment that is no slug at all.
+ *
+ * `asked` is the path segment as the route read it, not yet checked.
+ */
+export async function itemByTypeAndSlug(type: ApiType, asked: string) {
   const contentType = contentTypeOf(type);
+  const tidy = nearlyRight(asked);
+  if (tidy) {
+    // Nearly right: the live item it means, permanently.
+    const meant = (await liveItemForSlug([contentType], tidy)) ?? (await liveElsewhere(type, tidy));
+    if (meant) throw movedTo(asked, type, meant);
+  }
+  // A segment that is no slug, and leads to nothing live, is refused as it always was (400).
+  const slug = parseWith(zSlug, asked);
   const row = await loadRow({ contentType, slug });
   if (!row || !row.isPublished) {
-    // An old slug of a live item (renamed, or a duplicate merged into it): 308 there.
+    // An old slug of a live item (renamed, or a duplicate merged into it), or an item now
+    // filed under another kind: 308 there.
     const moved =
       (await followSlugAlias([contentType], slug).catch(() => null)) ??
-      (row && String(contentType) === "PARISH" ? await parishSuccessor(row.id, null) : null);
-    if (moved) {
-      throw new V1Moved(slug, {
-        id: moved.id,
-        type: apiTypeOf(moved.contentType),
-        slug: moved.slug,
-      });
-    }
+      (row && String(contentType) === "PARISH" ? await parishSuccessor(row.id, null) : null) ??
+      (await liveElsewhere(type, slug));
+    if (moved) throw movedTo(asked, type, moved);
   }
   return resolve(row, `${type} has this slug`);
 }
