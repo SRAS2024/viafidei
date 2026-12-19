@@ -16,6 +16,7 @@ import { Icon } from "@/components/Icon";
 import { translate, type MessageKey } from "@/i18n";
 import { resetMilestonesForTests } from "@/milestones/actions";
 import { signedInForTests } from "@/onboarding/gate";
+import { captionFloor, captionSize } from "@/sacraments/captionFit";
 import { SACRAMENT_ICONS } from "@/sacraments/icons";
 import { SacramentBox } from "@/sacraments/SacramentBox";
 import { CAPTION_WIDTH } from "@/sacraments/SacramentTile";
@@ -41,7 +42,7 @@ import {
   stayedInTheApp,
 } from "./support/app";
 import { internet } from "./support/network";
-import { choicesIn, readIn, stands } from "./support/reader";
+import { choicesIn, readIn, stands, stopsIn, talkBackStartIn } from "./support/reader";
 import { SAVED } from "./support/waits";
 
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
@@ -471,7 +472,7 @@ describe("Holy Orders: one of the three orders", () => {
     expect(said()).toEqual(["Added to your sacraments: Holy Orders: Priest."]);
   });
 
-  it("r4 sac (Pixel F5), Android: TalkBack says the sheet's title first, as the window's title, and nothing moves it after (round 2); each order says one state, checked", async () => {
+  it("r4 sac (Pixel F5), Android: TalkBack starts on the sheet's title, a heading, by itself, and nothing moves it (round 3); each order says one state, checked", async () => {
     mockServer.add("sacrament", "holy-orders-priest", "Holy Orders (Priest)");
     await onDevice({ os: "android", width: 411, height: 914 }, async () => {
       await openAt("/sacraments/holy-orders");
@@ -481,15 +482,25 @@ describe("Holy Orders: one of the three orders", () => {
       quiet();
       await press("received-holy-orders");
       await settle();
-      // The window's first text is the title, a heading: TalkBack's window title. Then TalkBack
-      // starts on Close by itself; moved to the title 600 ms after the window was shown, it was
-      // cut off at faster speech (round 2), so nothing is moved.
+      // The window's first text, TalkBack's title for the window, is a word joiner it does not
+      // hear; so TalkBack starts on the first stop that does not say it, the title, a heading
+      // (round 3). With the title as the window's (round 2), it passed over the heading and
+      // started on Close; moved to the title after that, it was cut off at faster speech.
       const sheet = screen.getByTestId("orders-sheet");
       const heading = screen.getByTestId("orders-sheet-heading");
-      expect(within(sheet).getAllByText(/./)[0]).toBe(heading);
+      const all = { includeHiddenElements: true } as const;
+      const [first] = within(sheet).getAllByText(/./, all);
+      expect(first).toBe(screen.getByTestId("orders-sheet-window-title", all));
+      expect(first!.props.children).toBe("\u2060");
       expect([heading.props.accessibilityRole, heading.props.children]).toEqual([
         "header",
         "Holy Orders",
+      ]);
+      expect(talkBackStartIn(sheet, "\u2060")).toBe("Holy Orders");
+      expect(stopsIn(sheet).slice(0, 3)).toEqual([
+        "Holy Orders",
+        "Close",
+        "Which order did you receive?",
       ]);
       await act(async () => {
         (windowOf(sheet).props.onShow as (() => void) | undefined)?.();
@@ -917,6 +928,97 @@ describe("Saved › Sacraments", () => {
       expect(new Set(sizes).size).toBe(1);
       for (const [icon, name] of TILES) {
         expect(cut(laidOut(name, tileWidth(icon), 1))).toBe(false);
+      }
+    });
+  });
+
+  it("r4 sac, round 3: a word too wide even for the whole row draws every caption smaller together, at one size, with no word cut at it", async () => {
+    mockServer.add("sacrament", "baptism", "Baptism");
+    mockServer.add("sacrament", "reconciliation", "First Reconciliation");
+    mockServer.add("sacrament", "matrimony", "Matrimony");
+    await onDevice({ os: "ios", width: 375, height: 812, fontScale: 3.571 }, async () => {
+      await openSaved();
+      const TILES = [
+        ["baptism", "Baptism"],
+        ["confession", "First Confession"],
+        ["matrimony", "Matrimony"],
+      ] as const;
+      const caption = (icon: string, name: string) =>
+        within(screen.getByTestId(`sacrament-tile-${icon}`)).getByText(name);
+      const tileWidth = (icon: string) =>
+        StyleSheet.flatten(
+          (screen.getByTestId(`sacrament-tile-${icon}`).parent as Shown).props.style,
+        ).width as number;
+      const sizeOf = (icon: string, name: string) =>
+        StyleSheet.flatten(caption(icon, name).props.style).fontSize as number | undefined;
+      // The engine at the largest size, in a face wider than Inter: 40 points a letter at the
+      // caption's usual size, so "Confession" (400) is wider than the whole row (343). Whole words
+      // on each line; a word wider than the line cut into pieces as wide as it can be.
+      const laidOut = (name: string, width: number, factor: number) => {
+        const letter = 40 * factor;
+        const lines: { text: string; width: number }[] = [];
+        let line = "";
+        const put = (text: string) => lines.push({ text, width: text.trimEnd().length * letter });
+        for (const word of name.split(" ")) {
+          const joined = line ? `${line} ${word}` : word;
+          if (joined.length * letter <= width) {
+            line = joined;
+            continue;
+          }
+          if (line) put(`${line} `);
+          let rest = word;
+          const most = Math.max(1, Math.floor(width / letter));
+          while (rest.length > most) {
+            put(rest.slice(0, most));
+            rest = rest.slice(most);
+          }
+          line = rest;
+        }
+        put(line);
+        return lines;
+      };
+      const cut = (lines: { text: string }[]) =>
+        lines.some((l, i) => i + 1 < lines.length && !/\s$/u.test(l.text));
+      const ROOM = 375 - 32;
+      expect(cut(laidOut("First Confession", ROOM, 1))).toBe(true);
+      // The row, 375 points wide with its margins inside it; then the engine tells of each caption
+      // as it lays it out, once, and again only when it is drawn anew.
+      await act(async () => {
+        (screen.getByTestId("sacrament-tiles").props.onLayout as (e: unknown) => void)({
+          nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 600 } },
+        });
+      });
+      await settle();
+      const told = new Map<string, unknown>();
+      for (let round = 0; round < 40; round++) {
+        let any = false;
+        for (const [icon, name] of TILES) {
+          const text = caption(icon, name);
+          if (told.get(icon) === text) continue;
+          told.set(icon, text);
+          any = true;
+          const lines = laidOut(name, tileWidth(icon), (sizeOf(icon, name) ?? 15) / 15);
+          await act(async () => {
+            (text.props.onTextLayout as (e: unknown) => void)({ nativeEvent: { lines } });
+          });
+        }
+        if (!any) break;
+        await settle();
+      }
+      // Every tile the whole row wide, every caption one smaller size: captionSize's, its line
+      // with it, never under the floor.
+      expect(TILES.map(([icon]) => tileWidth(icon))).toEqual([ROOM, ROOM, ROOM]);
+      const sizes = TILES.map(([icon, name]) => sizeOf(icon, name));
+      expect(new Set(sizes).size).toBe(1);
+      const size = sizes[0]!;
+      expect(size).toBeLessThan(15);
+      expect(size).toBeGreaterThanOrEqual(15 * captionFloor(3.571));
+      for (const [icon, name] of TILES) {
+        expect(StyleSheet.flatten(caption(icon, name).props.style)).toMatchObject(
+          captionSize(size / 15),
+        );
+        // And at that size no word is cut.
+        expect([name, cut(laidOut(name, tileWidth(icon), size / 15))]).toEqual([name, false]);
       }
     });
   });

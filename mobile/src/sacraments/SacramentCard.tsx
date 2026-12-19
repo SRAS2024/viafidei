@@ -46,9 +46,9 @@ export function teachingOf(body: ItemBody | undefined): BodySection | null {
  * it); the X comes before the heading in the swipe order, then the description (r4 sac: iOS
  * orders by place, and React Native 0.88 has no working order of its own, so Android has it so
  * too). VoiceOver starts on the heading. TalkBack says the name first, as the window's title (its
- * first text, drawn unseen), then starts on the X by itself: it picks a window's first control
- * however the window is laid out, and moving it to the heading after that cut "Close" off at
- * faster speech (r4 sac, round 2). Nothing behind the card is reachable. Closed, the screen reader
+ * first text, drawn unseen), then starts by itself on the first thing that does not say that
+ * title, the X (r4 sac, rounds 2 and 3); moving it to the heading after that cut "Close" off at
+ * faster speech. Nothing behind the card is reachable. Closed, the screen reader
  * goes back to the medallion that opened it (TalkBack by itself, once the window has gone). A key
  * does not stop TalkBack's speech as a touch does, so Back and Escape first tell TalkBack the X
  * has the focus: it says "Close", which stops what it was reading in the card

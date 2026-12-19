@@ -67,13 +67,13 @@ export const MODAL_HEADING_MS = 120;
  * Puts VoiceOver on a modal window's heading MODAL_HEADING_MS after the window is drawn. Returns
  * a cancel.
  *
- * Android: nothing (r4 sac, round 2). TalkBack says the window's title, its first text (the card's
- * name, a sheet's title), then starts by itself on the window's first control, Close. TalkBack 15
- * picks that control however the window is laid out: heard on the Pixel with the heading before
- * the X in the tree, with the heading reaching the left edge, without its heading role, and with
- * the heading holding the window's input focus. A move to the heading after TalkBack's own choice,
- * made at any fixed time, cut "Close" off at faster speech (two and three times the speed) and
- * named the window twice.
+ * Android: nothing (r4 sac, round 2). TalkBack says the window's title, its first text, then
+ * starts by itself on the first thing in the window that does not say that title (heard on the
+ * Pixel, TalkBack 15, round 3). The gold card's title is the sacrament's name, so TalkBack starts
+ * on its X, the first by place; a sheet's title is one TalkBack does not hear (Sheet.tsx,
+ * SILENT_WINDOW_TITLE), so it starts on the sheet's heading. A move to the heading after
+ * TalkBack's own choice, made at any fixed time, cut "Close" off at faster speech (two and three
+ * times the speed) and named the window twice.
  */
 export function focusModalHeading(
   heading: RefObject<ViewRef | null>,
