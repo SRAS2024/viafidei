@@ -19,6 +19,7 @@ import {
 } from "@/audio/nowPraying";
 import { useLanguageNoteHeard } from "@/audio/PrayAlongVoice";
 import { NowPraying, PrayAlongPlayer } from "@/components";
+import { roundSide } from "@/components/Boxes";
 import { accessoryNote, nowPrayingLabel, nowPrayingNote } from "@/components/NowPraying";
 import { translatorFor } from "@/i18n";
 import { useSettings } from "@/store/settings";
@@ -440,8 +441,13 @@ describe("the in-page player", () => {
     );
     const idle = screen.getByTestId("pray-along-main");
     expect(idle.props.accessibilityLabel).toBe("Pray along: Hail Mary");
-    // An icon alone in a circle: its name is only spoken.
-    expect(StyleSheet.flatten(idle.props.style)).toMatchObject({ width: 44, borderRadius: 999 });
+    // An icon alone in a circle: its name is only spoken. As tall as a box of one line beside it at
+    // the text size (React Native's test window has a font scale of 2: 18 × 2 + 14), round 5.
+    expect(StyleSheet.flatten(idle.props.style)).toMatchObject({
+      width: 50,
+      height: 50,
+      borderRadius: 999,
+    });
     expect(screen.queryByTestId("pray-along-stop")).toBeNull();
     expect(screen.getByRole("button", { name: "Voice and speed, 1×" })).toBeTruthy();
     await act(async () => usePlayer.setState({ key: KEY, state: "paused", title: "Hail Mary" }));
@@ -470,5 +476,21 @@ describe("the in-page player", () => {
     expect(screen.getByRole("button", { name: "1×" })).toBeSelected();
     await act(async () => sheet.props.onAccessibilityEscape());
     expect(screen.queryByTestId("pray-along-sheet")).toBeNull();
+  });
+});
+
+// 1.5 round 5 (iPad F8): at the largest text sizes the round megaphone stayed 44 pt beside 1x,
+// Share and Saved at 78 pt. It is as tall as a box with one line of words beside it (18 pt line,
+// 6 pt above and below, a 1 pt edge), and never under the least target.
+describe("the round boxes grow with the text (1.5, round 5)", () => {
+  it.each([
+    ["iOS, usual size", 44, 1, 44],
+    ["iOS, smaller than usual", 44, 0.82, 44],
+    ["iOS, AX5 (the iPad's 78 pt boxes)", 44, 3.571, 78],
+    ["iOS, 200 %", 44, 2, 50],
+    ["Android, usual size", 48, 1, 48],
+    ["Android, 200 %", 48, 2, 50],
+  ])("%s", (_how, minTarget, fontScale, side) => {
+    expect(roundSide(minTarget, fontScale)).toBe(side);
   });
 });

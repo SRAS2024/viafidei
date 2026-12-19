@@ -15,15 +15,21 @@
  *   is not held by a website that does not answer: with no answer after a page's patience
  *   (PAGE_WAITS_MS, src/api/again.ts, as a page shows the phone's copy) it is prayed from the
  *   phone, with nothing more said; an answer that comes after that does nothing (1.5, round 4).
- *   An answer that says its clips are still being made in the download's language (a newer text)
- *   is no answer to wait for: the download is prayed at once. Meanwhile silence plays and the lock
- *   screen shows the prayer, so on a phone locked right after the press that patience ends there
- *   too. Offline, the download is prayed whatever answer the phone kept since in its place. A
- *   change of its language goes on in the download of that language the same way, unless that
- *   download holds only the words being said (made before the prayer had that language). The two
- *   minutes stand only where no download matches what was asked for (Latin asked, only English
+ *   An answer that says its clips are still being made (a newer text) is no answer to wait for:
+ *   the download is prayed at once (in the reader's own language any download of the prayer, one
+ *   made before the prayer gained a text in that language too; in Latin or Greek one in the
+ *   language being made, 1.5 round 5). Meanwhile silence plays and the lock screen shows the
+ *   prayer, so on a phone locked right after the press that patience ends there too. Offline, the
+ *   download is prayed whatever answer the phone kept since in its place. A change of its language
+ *   goes on in the download of that language the same way, unless that download holds only the
+ *   words being said or the reader's own words (made before the prayer had that language). The
+ *   two minutes stand only where no download matches what was asked for (Latin asked, only English
  *   downloaded; a Latin download of the prayer's own words while the website makes its Latin):
- *   the website may be making it.
+ *   the website may be making it. A Latin or Greek still being made after them gives way to the
+ *   reader's own language, prayed whole with why, as one that cannot be had (round 5). Asked at
+ *   the press in Latin or Greek, a download known to hold only the reader's own words (the same
+ *   words as they were downloaded or said) is prayed as what it is, their own language, with why
+ *   (no answer came about the Latin), and the Latin is asked for again later by itself.
  * - Pauses are honoured exactly (the 3,000 ms intention pause included). During a pause a
  *   silent clip plays, so the phone keeps the app awake behind the lock screen.
  * - Refused because too many ask at once (a parish hall that prays together), it asks again by
@@ -251,6 +257,19 @@ function sameLanguage(a: Playlist, b: Playlist): boolean {
 }
 
 /**
+ * Pure: the prayer's name while it is prayed (Now praying, the voice): the page's, as it was
+ * pressed, when that names more than the website's title (a Rosary guide's set: "How to Pray the
+ * Holy Rosary, Joyful Mysteries"), else the website's. So the name is the same while it is
+ * prepared and once it is prayed, whatever language it was asked in at the press or after
+ * (1.5 round 5, iPhone F9).
+ */
+export function nameOf(p: Pick<Playlist, "title">, pressed: string): string {
+  const site = (p.title || "").trim();
+  if (!site) return pressed;
+  return pressed.length > site.length && pressed.startsWith(site) ? pressed : site;
+}
+
+/**
  * What the reader is told of the prayer's language (1.5): the language asked for is being prepared
  * and the prayer goes on in the one it is said in meanwhile (wait); it now goes on in it (now,
  * after a wait, or once a language given up on is had after all); it cannot be had (none);
@@ -369,7 +388,8 @@ type Change = {
    * Asked for again by itself, after the language was given up on: the wait it came after (null:
    * the reader's own change). It asks one question, never a poll; not ready, it is asked again
    * after twice the wait (askAgain). It tells only what is new: the words of the note standing are
-   * put right where they stand, and the prayer going on in the language is said.
+   * put right where they stand (never back to "being prepared": still being made is nothing new,
+   * round 5), and the prayer going on in the language is said.
    */
   retried: number | null;
   /** The new words, ready: the prayer goes on in them at the end of the line being said. */
@@ -401,6 +421,12 @@ export class PrayAlongEngine {
   private itemsIn: string | undefined = undefined;
   /** The language its words are said in (the playlist's own), or null. */
   private itemsLang: string | null = null;
+  /**
+   * The reader's own words of the prayer being prayed, as said in them (scriptSignature), or null
+   * (not said in them yet): a Latin or Greek copy with these words holds no Latin or Greek
+   * (ownWordsIn, 1.5 round 5).
+   */
+  private ownSig: string | null = null;
   /** A change of its language under way, or null. */
   private change: Change | null = null;
   /** A language given up on, to be asked for again by itself (askAgain), or null. */
@@ -666,6 +692,8 @@ export class PrayAlongEngine {
     const { target } = prep;
     // Looked for first, before the answer can be kept in its place (src/api/client.ts).
     const download = this.downloadedAsAsked(target);
+    // A Latin or Greek downloaded before the prayer had it holds the reader's own words.
+    const ownWords = download.then((p) => (p ? this.ownWordsIn(target, p) : false));
     const answer = await this.loadWithin(target, abort, "prayer", download, (p) =>
       this.hush(prep, p),
     );
@@ -674,8 +702,17 @@ export class PrayAlongEngine {
     if ("downloaded" in answer) {
       // No answer within a page's patience, and the prayer is on the phone as it was asked for: it
       // is prayed from there, and nothing more is said (it is the prayer asked for). Its question
-      // is given up: an answer that comes after all does nothing (live()).
+      // is given up: an answer that comes after all does nothing (live()). A Latin or Greek copy
+      // that holds only the reader's own words is prayed as what it is, the reader's own language,
+      // with why (no answer came about the Latin), and the Latin is asked for again later by
+      // itself (1.5 round 5).
       abort?.abort();
+      const own = await ownWords;
+      if (!live()) return;
+      if (own && prep.target.chosen) {
+        this.begin(answer.downloaded, prep.title, false, undefined);
+        return this.insteadOf("noAnswer", prep.target.chosen);
+      }
       return this.beginAsked(prep, answer.downloaded);
     }
     if ("late" in answer) {
@@ -707,17 +744,27 @@ export class PrayAlongEngine {
     }
     if (problem !== "notReady") return this.fail(problem);
     // Clips are being made (a newer text than the one downloaded, when there is a download). On the
-    // phone as it was asked for, in the language being made, the prayer is prayed from there at
-    // once: an answer that says the clips are being made is no answer to wait for (1.5, round 4).
-    // Its download as it was when the question was asked: this answer is kept in its place now. A
-    // download in another language is not: one asked in Latin before the prayer had Latin holds the
-    // prayer's own words, and the website is making its Latin now (asked again, as before).
+    // phone as it was asked for, the prayer is prayed from there at once: an answer that says the
+    // clips are being made is no answer to wait for (1.5, round 4). Its download as it was when the
+    // question was asked: this answer is kept in its place now. In the reader's own language, any
+    // such download (one made before the prayer gained a text in the reader's language is still the
+    // prayer, round 5). Asked in Latin or Greek, only one in the language being made, with words of
+    // that language: one asked in Latin before the prayer had Latin holds the prayer's own words,
+    // and the website is making its Latin now (asked again, as before).
     const local = await download;
+    const own = await ownWords;
     if (!live()) return;
-    if (local && sameLanguage(local, p)) return this.beginAsked(prep, local);
+    if (local && (!prep.target.chosen || (sameLanguage(local, p) && !own))) {
+      return this.beginAsked(prep, local);
+    }
     prep.lock = { title: p.title || prep.title, album: p.album };
     if (turn !== undefined) return this.refused(prep, turn);
-    if (!this.askIn(prep, POLL_MS, false)) this.fail("unavailable");
+    if (this.askIn(prep, POLL_MS, false)) return;
+    // Two minutes and the Latin or Greek still being made: the reader's own language is asked for
+    // and prayed whole in its place, with why, as for one that cannot be had (fallBack; its own
+    // download stands in for its clips being made too); the Latin is asked for again later.
+    if (prep.target.chosen) return this.fallBack(prep);
+    this.fail("unavailable");
   }
 
   /**
@@ -851,10 +898,11 @@ export class PrayAlongEngine {
     this.items = p.items;
     this.itemsIn = itemsIn;
     this.itemsLang = p.lang || null;
+    if (itemsIn === undefined) this.ownSig = scriptSignature(p.items);
     this.album = p.album;
     this.resumeAt = 0;
     this.set({
-      title: p.title || title,
+      title: nameOf(p, title),
       count: p.items.length,
       index: 0,
       state: "playing",
@@ -876,6 +924,35 @@ export class PrayAlongEngine {
     } catch {
       return null;
     }
+  }
+
+  /**
+   * The reader's own words of the prayer (scriptSignature): as they were said in this prayer, else
+   * as they were downloaded (null: not known).
+   */
+  private async ownWordsOf(target: PrayAlongTarget): Promise<string | null> {
+    if (this.ownSig !== null && this.target && targetKey(this.target) === targetKey(target)) {
+      return this.ownSig;
+    }
+    try {
+      const p = (await this.source.saved?.(withChosen(target, undefined))) ?? null;
+      return p ? scriptSignature(p.items) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * As far as the phone knows (1.5 round 5): `p`, a copy of `target` asked in Latin or Greek,
+   * holds only the reader's own words: it was downloaded before the prayer had that language, so it
+   * is no copy of that language, and the website may have it now. Its words are the reader's own
+   * words as they were said in this prayer or downloaded. False when that is not known (nothing
+   * said or downloaded in them: a Latin download alone cannot be told from its own words).
+   */
+  private async ownWordsIn(target: PrayAlongTarget, p: Playlist): Promise<boolean> {
+    if (!target.chosen) return false;
+    const own = await this.ownWordsOf(target);
+    return own !== null && own === scriptSignature(p.items);
   }
 
   /**
@@ -919,7 +996,10 @@ export class PrayAlongEngine {
       }
       if (!live()) return false;
       if (!p || playlistProblem(p, (u) => this.source.localClip(u), true) !== null) continue;
-      const inOwnLanguage = copyOf === own;
+      // A Latin or Greek copy of the reader's own words is prayed as their own language (round 5).
+      const ownWords = copyOf === target && (await this.ownWordsIn(target, p));
+      if (!live()) return false;
+      const inOwnLanguage = copyOf === own || ownWords;
       this.begin(p, prep.title, otherVoice, inOwnLanguage ? undefined : target.chosen);
       if (inOwnLanguage && target.chosen) this.insteadOf(why, target.chosen);
       else if (prep.fallback) this.insteadOf("none", prep.fallback);
@@ -1118,6 +1198,7 @@ export class PrayAlongEngine {
     this.target = null;
     this.itemsIn = undefined;
     this.itemsLang = null;
+    this.ownSig = null;
     this.retryUntil = 0;
     this.resumeAt = 0;
     this.reload = false;
@@ -1243,14 +1324,16 @@ export class PrayAlongEngine {
     const quiet = change.retried !== null;
     // Looked for first, before the answer can be kept in its place (src/api/client.ts).
     const download = this.downloadedAsAsked(change.target);
-    // A Latin or Greek downloaded before the prayer had it holds the words the prayer is saying: it
-    // does not stand in for a website that does not answer, which may have it now (asked again for
-    // the two minutes, as before). Back to the reader's own language, those are the words asked.
-    const standsIn = download.then((p) =>
-      p && change.chosen !== undefined && scriptSignature(p.items) === scriptSignature(this.items)
-        ? null
-        : p,
-    );
+    // A Latin or Greek downloaded before the prayer had it holds the words the prayer is saying, or
+    // the reader's own words (from Latin to a Greek of the own words, round 5): it does not stand in
+    // for a website that does not answer, which may have it now (asked again for the two minutes,
+    // as before), nor for one out of reach. Back to the reader's own language, those are the words
+    // asked.
+    const noNewWords = async (p: Playlist): Promise<boolean> =>
+      change.chosen !== undefined &&
+      (scriptSignature(p.items) === scriptSignature(this.items) ||
+        (await this.ownWordsIn(change.target, p)));
+    const standsIn = download.then(async (p) => (p && (await noNewWords(p)) ? null : p));
     const answer = await this.loadWithin(change.target, abort, "change", standsIn);
     if (!live()) return;
     change.abort = null;
@@ -1281,36 +1364,46 @@ export class PrayAlongEngine {
     if ("error" in answer) {
       const why = (answer.error ?? {}) as NoAnswer;
       if (why.code === "rate_limited") return this.changeLater(change, this.turnIn(why));
-      if (why.code === "offline") return this.changeOffline(change, live, "offline", download);
+      if (why.code === "offline") return this.changeOffline(change, live, "offline", standsIn);
       return this.giveUp(change, "none");
     }
     const { playlist: p, why } = answer.loaded;
     // The website answered (not the phone's copy): its turn has come.
     if (!why) this.refusedUntil = 0;
     const offline = this.source.isOffline() || why?.code === "offline";
-    if (this.changeWith(change, p, offline, quiet)) return;
-    if (offline) return this.changeOffline(change, live, "offline", download);
+    // The phone's copy in place of an answer (offline, or the website out of reach) that holds no
+    // words of that language (a download made before the prayer had it) is no answer about it: not
+    // "nothing to change" (round 5, probe PT4). The prayer goes on as it is and says why.
+    const copyOfNothing = offline && why !== undefined && (await noNewWords(p));
+    if (!live()) return;
+    if (!copyOfNothing && this.changeWith(change, p, offline, quiet)) return;
+    if (offline) return this.changeOffline(change, live, "offline", standsIn);
     // Being made. On the phone as it was downloaded in the language being made, with words of its
     // own there, the prayer goes on in that at once: an answer that says the clips are being made
     // is no answer to wait for (1.5, round 4). Its download as it was when the question was asked:
     // this answer is kept in its place now. (A download in another language, or with only the words
     // the prayer is saying, made before the prayer had words in that language, is not gone on to:
     // the website is making them.)
+    // Back to the reader's own language, any download of the prayer goes on (one made before the
+    // prayer gained a text in the reader's language too: round 5, probe PT6).
     const local = await download;
+    const fresh = local !== null && (change.chosen === undefined || !(await noNewWords(local)));
     if (!live()) return;
     if (
       local &&
-      sameLanguage(local, p) &&
-      scriptSignature(local.items) !== scriptSignature(this.items) &&
+      fresh &&
+      (change.chosen === undefined || sameLanguage(local, p)) &&
       this.changeWith(change, local, false, quiet)
     ) {
       return;
     }
     // Being made: the prayer goes on in the words it is saying meanwhile, and asks again (the
-    // reader's change; one asked again by itself waits for its next time, changeLater).
-    if (!change.toldWait) {
+    // reader's change; one asked again by itself waits for its next time, changeLater, and keeps the
+    // note standing as it was told: it said why the language could not be had, and nothing new is
+    // known; round 5, iPhone F8).
+    if (!change.toldWait && !quiet) {
       change.toldWait = true;
-      this.tell("wait", change.chosen ?? (p.lang || null), this.itemsLang, quiet);
+      this.tell("wait", change.chosen ?? (p.lang || null), this.itemsLang);
     }
     this.changeLater(change, why?.code === "rate_limited" ? this.turnIn(why) : POLL_MS);
   }
@@ -1446,6 +1539,7 @@ export class PrayAlongEngine {
     this.items = p.items;
     this.itemsIn = change.chosen;
     this.itemsLang = p.lang || null;
+    if (change.chosen === undefined) this.ownSig = scriptSignature(p.items);
     const paused = this.snap.state === "paused";
     // Told it was being prepared, or that it could not be had: told it is here (at once, the chip
     // and the voice say it).

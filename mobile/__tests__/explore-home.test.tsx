@@ -575,7 +575,8 @@ describe("the main page as drawn", () => {
     // The same boxes as on the prayer's own page (F44): the website's round megaphone, then
     // Voice and speed; never a pill.
     const main = screen.getByTestId("home-pray-along-main");
-    expect(StyleSheet.flatten(main.props.style)).toMatchObject({ width: 44, borderRadius: 999 });
+    // As tall as a box of one line beside it at the test window's font scale of 2 (round 5).
+    expect(StyleSheet.flatten(main.props.style)).toMatchObject({ width: 50, borderRadius: 999 });
     expect(
       within(screen.getByTestId("home-pray-along-row")).getByRole("button", {
         name: "Voice and speed, 1×",

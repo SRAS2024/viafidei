@@ -20,6 +20,7 @@ import {
   type PlaylistSource,
   type PlayerState,
   type PrayAlongTarget,
+  nameOf,
 } from "@/audio";
 import { PAGE_WAITS_MS } from "@/api/again";
 
@@ -659,9 +660,10 @@ describe("a language given up on is asked for again (PA-6)", () => {
     await r.lineEnds();
     await r.advance(PRAYER);
     expect(r.count("la")).toBe(asked + 1);
-    // Still being made: the note's words are put right where they stand, and not said again.
+    // Still being made: nothing is said, and the note stands as it was said (1.5 round 5, iPhone
+    // F8: it went back to "being prepared", so a swipe to it read what was never said).
     expect(r.notes).toEqual(["wait la en", "none la en"]);
-    expect(r.engine.state.note).toMatchObject({ kind: "wait", n: 2 });
+    expect(r.engine.state.note).toMatchObject({ kind: "none", n: 2 });
     // Made meanwhile. That one question was all: nothing is asked again before twice the wait,
     // neither by a poll nor at the next line.
     r.answers.la = [list(longList(40, "la"), "la")];
@@ -941,10 +943,10 @@ describe("a language asked for again by itself asks one question each time (1.5 
       moment = at + gap;
     }
     expect(times).toHaveLength(55);
-    // Said twice in all: being prepared, then not to be had; the first time asked again put the
-    // note's words right where they stand (being prepared), once and quietly.
+    // Said twice in all: being prepared, then not to be had; the times asked again change nothing
+    // of it (round 5, iPhone F8: the first one put "being prepared" back where it stood).
     expect(r.notes).toEqual(["wait la en", "none la en"]);
-    expect(r.standing).toEqual([null, "wait", "none", "wait"]);
+    expect(r.standing).toEqual([null, "wait", "none"]);
     expect(r.engine.state).toMatchObject({ state: "playing", chosen: "la" });
     expect(r.said().every((s) => s.startsWith("en-"))).toBe(true);
   });
@@ -989,7 +991,8 @@ describe("a language asked for again by itself asks one question each time (1.5 
     expect(times[2]).toBeGreaterThanOrEqual(refusedAt + 80_000);
     expect(times[2]).toBeLessThan(refusedAt + 80_000 + LINE_MS);
     expect(r.notes).toEqual(["none la en"]);
-    expect(r.engine.state.note).toMatchObject({ kind: "wait", n: 1 });
+    // Being made when asked again: the note stands as it was said (round 5, iPhone F8).
+    expect(r.engine.state.note).toMatchObject({ kind: "none", n: 1 });
   });
 
   // 1.5 polish, round 2: a time asked again whose one question had no answer in 20 s once went on
@@ -2055,3 +2058,247 @@ describe("downloaded as it is asked for, round 3: offline after being made, a do
     expect(r.said()).toEqual(["en-sign", "en-1a"]);
   });
 });
+
+// 1.5, round 5 (the round-4 verifier on 9c617940, probes PT1 to PT6 and PT11; iPhone F8 and F9). The
+// language the download holds decides what it stands in for only where Latin or Greek was asked:
+// in the reader's own language every download of the prayer is the prayer.
+describe("round 5: a usable download prays promptly; the note stands as it was said (1.5, round 5)", () => {
+  /** The reader's language (Spanish), gained by the prayer after it was downloaded (lang "en"). */
+  const spanish = (items: PlaylistItem[], ready = true): PlaylistItem[] =>
+    items.map((i) =>
+      i.type === "clip" ? { ...i, url: i.url.replace("/clip/en-", "/clip/es-"), ready } : i,
+    );
+
+  it("PT1: the reader's own language, the website making a translation the download did not have: the download is prayed at once, one question, nothing said", async () => {
+    const r = rig({
+      answers: { own: [list(spanish(english(), false), "es")] },
+      local: new Set(urls(english())),
+      saved: { own: list(english(), "en") },
+    });
+    await r.engine.start(OUR_FATHER, "Our Father", 1);
+    expect(r.engine.state).toMatchObject({ state: "playing", count: 7, error: null, note: null });
+    expect(r.said()).toEqual(["en-sign"]);
+    await r.advance(POLL_MAX_MS + ANSWER_MAX_MS);
+    await linesSaid(r, 3);
+    expect(r.said()).toEqual(["en-sign", "en-1a", "en-1b", "en-sign"]);
+    expect(r.count("own")).toBe(1);
+    expect(r.notes).toEqual([]);
+  });
+
+  it("PT6: praying Latin, the chip back to the reader's own language while the website makes its translation: the next line is the own download's, one question, nothing said", async () => {
+    const own = list(longList(40), "en");
+    const la = list(longList(40, "la"), "la");
+    const r = rig({
+      answers: { la: [la], own: [list(spanish(longList(40), false), "es")] },
+      local: new Set([...urls(own.items), ...urls(la.items)]),
+      saved: { own },
+    });
+    await r.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
+    await linesSaid(r, 2);
+    await r.follow(null);
+    await r.lineEnds();
+    await r.advance(PRAYER);
+    expect(r.said()).toEqual(["la-l0", "la-l1", "la-l2", "en-l3"]);
+    expect(r.notes).toEqual([]);
+    expect(r.engine.state).toMatchObject({ state: "playing", chosen: null, note: null });
+    await linesSaid(r, 60);
+    expect(r.count("own")).toBe(1);
+    expect(
+      r
+        .said()
+        .slice(3)
+        .every((l) => l.startsWith("en-")),
+    ).toBe(true);
+  });
+
+  it("guards: in Latin, a Latin download of the own words while the website makes its Latin is still not prayed at once; a Latin download is", async () => {
+    // (Round 3's rule, which the own-language case above no longer follows.)
+    const r = rig({
+      answers: { la: [list(latin(false), "la"), list(latin(), "la")] },
+      local: new Set(urls(english())),
+      saved: { la: ENGLISH_LIST(), own: ENGLISH_LIST() },
+    });
+    void r.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
+    await flush();
+    expect(r.engine.state.state).toBe("preparing");
+    await r.advance(POLL_MS);
+    expect(r.said()).toEqual(["la-sign"]);
+    expect(r.notes).toEqual([]);
+  });
+
+  it("PT2: two minutes of the Latin being made: the reader's own language is prayed in its place (its download), says why once, and Latin is asked again later by itself", async () => {
+    const r = rig({
+      answers: { la: [list(latin(false), "la")], own: ["never"] },
+      local: new Set(urls(english())),
+      saved: { la: ENGLISH_LIST(), own: ENGLISH_LIST() },
+    });
+    void r.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
+    await flush();
+    await r.advance(POLL_MAX_MS - POLL_MS);
+    expect(r.engine.state.state).toBe("preparing");
+    await r.advance(POLL_MS + PAGE_WAITS_MS);
+    expect(r.engine.state).toMatchObject({ state: "playing", chosen: "la", error: null });
+    expect(r.said()).toEqual(["en-sign"]);
+    expect(r.notes).toEqual(["none la en"]);
+    // Nothing downloaded and the website's own language ready: prayed from it, the same note.
+    const site = rig({ answers: { la: [list(latin(false), "la")], own: [ENGLISH_LIST()] } });
+    void site.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
+    await flush();
+    await site.advance(POLL_MAX_MS + 1);
+    expect(site.engine.state).toMatchObject({ state: "playing", error: null });
+    expect(site.notes).toEqual(["none la en"]);
+    expect(site.count("own")).toBe(1);
+  });
+
+  it("PT3: asked in Latin, the website silent, the Latin download only the own words: prayed after a page's patience as the own language, the no-answer note said once, Latin asked again later by itself", async () => {
+    const own = list(longList(120), "en");
+    const r = rig({
+      answers: { la: ["never"] },
+      local: new Set(urls(own.items)),
+      saved: { la: { ...own }, own },
+    });
+    void r.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
+    await flush();
+    await r.advance(PAGE_WAITS_MS);
+    expect(r.engine.state).toMatchObject({ state: "playing", chosen: "la" });
+    expect(r.said()).toEqual(["en-l0"]);
+    expect(r.notes).toEqual(["noAnswer la en"]);
+    await linesSaid(r, Math.ceil((LANGUAGE_RETRY_MS + ANSWER_MAX_MS) / (1000 + PRAYER)) + 2);
+    expect(r.count("la")).toBe(2);
+    expect(r.notes).toEqual(["noAnswer la en"]);
+    // A Latin download (its own Latin words): it stands in with nothing said, as in round 1.
+    const la = list(longList(120, "la"), "la");
+    const latinToo = rig({
+      answers: { la: ["never"] },
+      local: new Set([...urls(own.items), ...urls(la.items)]),
+      saved: { la, own },
+    });
+    void latinToo.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
+    await flush();
+    await latinToo.advance(PAGE_WAITS_MS);
+    expect(latinToo.said()).toEqual(["la-l0"]);
+    expect(latinToo.notes).toEqual([]);
+  });
+
+  it("PT4: a change to Latin, the website out of reach, the copy kept the own-words Latin download: not 'nothing to change', the note said once, Latin asked again later", async () => {
+    const own = list(longList(120), "en");
+    const r = rig({
+      answers: {
+        own: [own],
+        la: [
+          { copy: { ...own }, why: { code: "offline", status: 0 } },
+          list(longList(120, "la"), "la"),
+        ],
+      },
+      local: new Set(urls(own.items)),
+      saved: { la: { ...own } },
+    });
+    await r.engine.start(OUR_FATHER, "Our Father", 1);
+    await r.follow("la");
+    // Offline words while the website is out of reach until the offline lane's silence() is merged.
+    expect(r.notes).toHaveLength(1);
+    expect(r.notes[0]).toMatch(/^(offline|noAnswer) la en$/);
+    await linesSaid(r, 40);
+    expect(r.count("la")).toBe(2);
+    expect(r.said().at(-1)).toMatch(/^la-l/);
+    expect(r.notes.at(-1)).toBe("now la la");
+  });
+
+  it("PT5: from Latin to a Greek download of the own words, the website silent: it does not stand in; the prayer goes on in Latin and says no answer came", async () => {
+    const own = list(longList(120), "en");
+    const la = list(longList(120, "la"), "la");
+    const r = rig({
+      answers: { la: [la], el: ["never"] },
+      local: new Set([...urls(own.items), ...urls(la.items)]),
+      saved: { el: { ...own }, own },
+    });
+    await r.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
+    await r.follow("el");
+    await linesSaid(r, 60);
+    expect(r.said().every((l) => l.startsWith("la-"))).toBe(true);
+    expect(r.notes).toEqual(["noAnswer el la"]);
+    expect(r.engine.state).toMatchObject({ state: "playing", chosen: "el" });
+  });
+
+  it("PT11: a change to Latin offline, Latin downloaded in both voices: this voice's download is gone on to first", async () => {
+    const own = list(longList(20), "en");
+    const la = list(longList(20, "la"), "la");
+    const laOther = list(
+      longList(20, "la").map((i) =>
+        i.type === "clip" ? { ...i, url: i.url.replace("?v=1", "?v=m") } : i,
+      ),
+      "la",
+    );
+    const r = rig({
+      answers: { own: [own], la: [list(newer(longList(20, "la")), "la")] },
+      local: new Set([...urls(own.items), ...urls(la.items), ...urls(laOther.items)]),
+      saved: { la },
+      otherVoice: { la: laOther },
+    });
+    await r.engine.start(OUR_FATHER, "Our Father", 1);
+    r.net.offline = true;
+    await r.follow("la");
+    await r.lineEnds();
+    await r.advance(PRAYER);
+    expect(r.engine.state).toMatchObject({ state: "playing", otherVoice: false });
+    expect(r.log.at(-1)).toBe("la-l1");
+  });
+
+  it("iPhone F8: after 'cannot be prayed aloud in Latin right now', a later time asked again that answers 'being made' leaves the name and note as they were said", async () => {
+    const r = rig({
+      answers: { own: [list(longList(200), "en")], la: [list(longList(200, "la", false), "la")] },
+    });
+    await r.engine.start(OUR_FATHER, "Our Father", 1);
+    await r.follow("la");
+    await linesSaid(r, Math.ceil(POLL_MAX_MS / (1000 + PRAYER)) + 1);
+    expect(r.notes).toEqual(["wait la en", "none la en"]);
+    const said = r.engine.state.note;
+    const asked = r.count("la");
+    await linesSaid(r, Math.ceil(LANGUAGE_RETRY_MS / (1000 + PRAYER)) + 2);
+    expect(r.count("la")).toBe(asked + 1);
+    expect(r.engine.state.note).toEqual(said);
+    expect(r.standing).toEqual([null, "wait", "none"]);
+  });
+
+  it("iPhone F9: Latin chosen at the press or later, once English plays for want of it the name, the state and the note are the same; a Rosary set keeps its name", async () => {
+    const set = "How to Pray the Holy Rosary, Joyful Mysteries";
+    const guide = (items: PlaylistItem[], lang: string) => ({
+      ...list(items, lang),
+      title: "How to Pray the Holy Rosary",
+    });
+    const ROSARY: PrayAlongTarget = {
+      kind: "guide",
+      slug: "how-to-pray-the-rosary",
+      set: "joyful",
+    };
+    const snapOf = (r: ReturnType<typeof rig>) => {
+      const s = r.engine.state;
+      return { title: s.title, state: s.state, chosen: s.chosen, note: s.note && s.note.kind };
+    };
+    const atPress = rig({
+      answers: { la: [guide(longList(200, "la", false), "la")], own: [guide(longList(200), "en")] },
+    });
+    void atPress.engine.start({ ...ROSARY, chosen: "la" }, set, 1);
+    await flush();
+    expect(atPress.engine.state).toMatchObject({ title: set, state: "preparing" });
+    await atPress.advance(POLL_MAX_MS + 1);
+    const later = rig({
+      answers: { own: [guide(longList(200), "en")], la: [guide(longList(200, "la", false), "la")] },
+    });
+    await later.engine.start(ROSARY, set, 1);
+    await later.follow("la");
+    await linesSaid(later, Math.ceil(POLL_MAX_MS / (1000 + PRAYER)) + 1);
+    const expected = { title: set, state: "playing", chosen: "la", note: "none" };
+    expect(snapOf(atPress)).toEqual(expected);
+    expect(snapOf(later)).toEqual(expected);
+    // The page's name stands only where it names more than the website's title.
+    expect(nameOf({ title: "How to Pray the Holy Rosary" }, set)).toBe(set);
+    expect(nameOf({ title: "Ave Maria" }, "Hail Mary")).toBe("Ave Maria");
+    expect(nameOf({ title: "" }, "Hail Mary")).toBe("Hail Mary");
+  });
+});
+
+/** The English Our Father, all ready. */
+function ENGLISH_LIST(): Playlist {
+  return list(english(), "en");
+}

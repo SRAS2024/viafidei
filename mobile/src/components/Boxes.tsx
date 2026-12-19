@@ -9,13 +9,28 @@ import {
 
 import type { ViewRef } from "@/a11y";
 import { useTheme } from "@/theme";
-import { radius, site, siteRadius, space } from "@/theme/tokens";
+import { radius, site, siteRadius, space, type as typeScale } from "@/theme/tokens";
 import { useAnchors } from "./anchors";
 import { Focusable } from "./Focusable";
 import { Icon, type IconName } from "./Icon";
 import { useOnePress } from "./onePress";
 import { Text } from "./Text";
 import { useWholeWords, WholeWords } from "./wholeWords";
+
+/** A box's padding above and below its words, and its edge (points). */
+const BOX_PAD_Y = 6;
+const BOX_EDGE = 1;
+
+/**
+ * Pure and tested: the side of a round box (the pray-along megaphone, its Stop): as tall as a box
+ * with one line of words beside it at the reader's text size, so it grows with them (1.5 round 5,
+ * iPad F8: 44 pt beside 78 pt boxes at the largest sizes), and never under the least target.
+ */
+export function roundSide(minTarget: number, fontScale: number): number {
+  const line = Math.round(typeScale.button.size * typeScale.button.line);
+  const oneLine = Math.round(line * Math.max(1, fontScale)) + 2 * (BOX_PAD_Y + BOX_EDGE);
+  return Math.max(minTarget, oneLine);
+}
 
 /**
  * One of the website's small outlined buttons (.vf-btn .vf-btn-sm .vf-btn-ghost): the boxes
@@ -100,6 +115,7 @@ export function Box({
   const newPress = useOnePress();
   const { fontScale } = useWindowDimensions();
   const iconSize = Math.round(18 * Math.min(fontScale, 2));
+  const side = round ? roundSide(minTarget, fontScale) : minTarget;
   const on = pressed === true;
   /** On or off for the screen reader too: a toggle button. */
   const toggle = pressed !== undefined && !named;
@@ -138,15 +154,16 @@ export function Box({
         if (newPress()) onPress();
       }}
       style={({ pressed: touching }) => ({
-        minHeight: minTarget,
-        minWidth: minTarget,
+        minHeight: side,
+        minWidth: side,
         maxWidth: "100%",
         flexShrink: 1,
-        width: round ? minTarget : undefined,
+        width: round ? side : undefined,
+        height: round ? side : undefined,
         paddingHorizontal: round ? 0 : 14,
-        paddingVertical: round ? 0 : 6,
+        paddingVertical: round ? 0 : BOX_PAD_Y,
         borderRadius: round ? radius.round : siteRadius.control,
-        borderWidth: 1,
+        borderWidth: BOX_EDGE,
         borderColor: filled
           ? (colors.accentEdge ?? (touching ? colors.accentPressed : colors.accent))
           : emphasis

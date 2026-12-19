@@ -100,11 +100,17 @@ export function getPlayer(): PrayAlongEngine {
       },
       localClip: localClipFor,
       isOffline: () => offline,
-      // Downloaded before the voice was changed: the saved copy in the other voice.
-      otherVoice: (target) =>
-        getApiClient().cached<Playlist>("/pray-along", {
-          query: prayAlongQuery(target, otherVoiceOf(useSettings.getState().voice)),
-        }),
+      // Downloaded before the voice was changed: the saved copy in the other voice, as it was
+      // downloaded first, as `saved` reads it (a website's answer kept since under the same key
+      // would hide it: round 5, probe PD1n).
+      otherVoice: (target) => {
+        const client = getApiClient();
+        const opts = { query: prayAlongQuery(target, otherVoiceOf(useSettings.getState().voice)) };
+        const downloaded = asDownloaded(client.cacheKey("/pray-along", opts));
+        return downloaded
+          ? Promise.resolve(downloaded)
+          : client.cached<Playlist>("/pray-along", opts);
+      },
       // The saved copy in this voice: the prayer as it was downloaded (prayed when the website does
       // not answer, or answers that its clips are being made, engine.ts; a change of its language
       // too), and in the reader's own language, downloaded before Latin or Greek was chosen. As it

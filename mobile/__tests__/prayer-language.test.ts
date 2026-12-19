@@ -419,11 +419,14 @@ describe("a change of language while a prayer is prayed", () => {
     await r.follow("la");
     expect(r.asked.slice(before)).toEqual(["la"]);
     expect(r.engine.state).toMatchObject({ state: "preparing", chosen: "la" });
-    // Not two more minutes: the first two end it.
+    // Not two more minutes: the first two end it. The reader's own language is asked for once in
+    // place of the Latin still being made (round 5); being made too, and not downloaded: it ends.
     await r.advance(POLL_MAX_MS - 100_000);
     await started;
     expect(r.engine.state).toMatchObject({ state: "error", error: "unavailable" });
-    expect(r.asked.slice(before).every((l) => l === "la")).toBe(true);
+    const after = r.asked.slice(before);
+    expect(after.slice(0, -1).every((l) => l === "la")).toBe(true);
+    expect(after.at(-1)).toBe("own");
   });
 
   it("while preparing, once Latin is ready it begins in Latin", async () => {
