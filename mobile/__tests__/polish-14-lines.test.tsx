@@ -236,11 +236,11 @@ describe("what the engine's lines say (holds.ts)", () => {
     expect(breaksInsideWord(lines("„Weihesakrament", "“ und »Diakon"))).toBe(true);
     expect(breaksInsideWord(lines("„Weihesakrament“ und »Diakon", "«"))).toBe(true);
     // Where a line may end: after the stop, at a space, before an opening mark, after a no-break
-    // space (a hold let go is not a word broken), and between Chinese characters (whose own rules
-    // keep a stop on its line).
+    // space before a word (a hold let go is not a word broken), and between Chinese characters
+    // (whose own rules keep a stop on its line). 1.5 polish: "Ordre\u202f" / ": Diacre" was here as
+    // a line that may end; it is the French colon cut from its word (the next test).
     expect(breaksInsideWord(lines("Weihesakrament: ", "Diakon"))).toBe(false);
     expect(breaksInsideWord(lines("Weihesakrament:", " Diakon"))).toBe(false);
-    expect(breaksInsideWord(lines("Ordre\u202f", ": Diacre"))).toBe(false);
     expect(breaksInsideWord(lines("Ordre", " : Diacre"))).toBe(false);
     expect(breaksInsideWord(lines("성모송", "(라틴어)"))).toBe(false);
     expect(breaksInsideWord(lines("圣秩", "：执事"))).toBe(false);
@@ -251,6 +251,49 @@ describe("what the engine's lines say (holds.ts)", () => {
     expect(factorToFit([line("Weihesakrament", 126), line(": Diakon", 56)])).toBeCloseTo(
       (126 / (126 + 56 / 8)) * 0.97,
     );
+  });
+
+  it("a stop cut from its word inside the no-break space before it is cut too (1.5 polish: “Ordre\u202f” / “: Diacre”)", () => {
+    // French writes a narrow no-break space before its colon (typography.ts). Where "Ordre :" has
+    // no room, the engine cuts it inside that space, and the colon begins the next line.
+    expect(breaksInsideWord(lines("Ordre\u202f", ": Diacre"))).toBe(true);
+    expect(laidOutBroken("Ordre\u202f: Diacre", lines("Ordre\u202f", ": Diacre"))).toBe(true);
+    // The cut on the other side of that space, a no-break space, several, the other marks.
+    expect(breaksInsideWord(lines("Ordre", "\u202f: Diacre"))).toBe(true);
+    expect(breaksInsideWord(lines("Ordre\u00a0", ": Diacre"))).toBe(true);
+    expect(breaksInsideWord(lines("Ordre \u202f", ": Diacre"))).toBe(true);
+    for (const mark of [":", ";", ",", ".", "!", "?", ")", "»", "”", "："]) {
+      expect([mark, breaksInsideWord(lines("Amen\u202f", `${mark} Alléluia`))]).toEqual([
+        mark,
+        true,
+      ]);
+    }
+    expect(breaksInsideWord(lines("«\u202fBénissez\u202f", "»"))).toBe(true);
+    expect(breaksInsideWord(lines("Bonjour\u202f", "!"))).toBe(true);
+    // A line may end at a plain space: the engine puts "?" on the next line there by its own rules
+    // where "écrit ?" had room (a French text with plain spaces, or its holds let go: Text.tsx).
+    expect(breaksInsideWord(lines("Abandonner ce que vous avez écrit ", "?"))).toBe(false);
+    expect(breaksInsideWord(lines("Durée ", ": 1 an"))).toBe(false);
+    expect(breaksInsideWord(lines("Ordre\u202f ", ": Diacre"))).toBe(false);
+    expect(breaksInsideWord(lines("Er sagte ", "»Taufe« und mehr"))).toBe(false);
+    // Nor is it a cut before a » or ” that opens the next word (a hold let go), a word or an
+    // opening mark after a no-break space, a mark after an ellipsis or a Chinese character, or
+    // nothing.
+    expect(breaksInsideWord(lines("w\u00a0", "»Domu« Pana"))).toBe(false);
+    expect(breaksInsideWord(lines("w", "\u00a0»Domu« Pana"))).toBe(false);
+    expect(breaksInsideWord(lines("w\u00a0", "”Domu” Pana"))).toBe(false);
+    expect(breaksInsideWord(lines("w\u00a0", "Kościele"))).toBe(false);
+    expect(breaksInsideWord(lines("Paroisse\u00a0", "« Saint-Jean »"))).toBe(false);
+    expect(breaksInsideWord(lines("Ordre\u202f", "(Diacre)"))).toBe(false);
+    expect(breaksInsideWord(lines("…\u202f", ": Diakon"))).toBe(false);
+    expect(breaksInsideWord(lines("圣秩\u00a0", "：执事"))).toBe(false);
+    expect(breaksInsideWord(lines("Ordre\u202f", ""))).toBe(false);
+    // Drawn smaller by what the colon takes, as for German.
+    const line = (text: string, width: number) => ({ text, width });
+    expect(factorToFit([line("Ordre\u202f", 84), line(": Diacre", 80)])).toBeCloseTo(
+      (84 / (84 + 80 / 8)) * 0.97,
+    );
+    expect(factorToFit([line("Ordre", 84), line("\u202f: Diacre", 80)])).toBeLessThan(1);
   });
 
   it("a Korean or Chinese letter is a whole size wide, others about half", () => {
@@ -433,6 +476,23 @@ describe("a Text's lines (Text.tsx)", () => {
     await act(async () => textSize(1));
     expect(styleOf(words()).fontSize).toBe(type.meta.size);
     expect(words().props.onTextLayout).toBeUndefined();
+  });
+
+  it("so is a French name whose colon was cut from it inside its narrow no-break space (1.5 polish)", async () => {
+    read("fr");
+    textSize(2);
+    await render(
+      <Text testID="t" variant="meta" style={{ textAlign: "center" }}>
+        {"Ordre\u202f: Diacre"}
+      </Text>,
+    );
+    expect(styleOf(words()).fontSize).toBe(type.meta.size);
+    await fireEvent(words(), "textLayout", laidOut(["Ordre\u202f", 84], [": Diacre", 80]));
+    const smaller = styleOf(words()).fontSize;
+    expect(smaller).toBeCloseTo(type.meta.size * (84 / (84 + 80 / 8)) * 0.97);
+    // The colon with its word: it stays so.
+    await fireEvent(words(), "textLayout", laidOut(["Ordre\u202f: ", 82], ["Diacre", 70]));
+    expect(styleOf(words()).fontSize).toBe(smaller);
   });
 
   it("reading text keeps the reader's size, whatever its words; so does a prayer", async () => {

@@ -210,18 +210,53 @@ const IDEOGRAPH = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
  * ("Weihesakrament" / ": Diakon").
  */
 const CLOSING = /[:;,.!?)\]}»«›‹”“：；，。、！？）]/u;
+/**
+ * 1.5 polish: a mark that closes the word before it across a no-break space too: French writes
+ * "Ordre\u202f: Diacre" and "«\u202fAmen\u202f»" (typography.ts).
+ */
+const CLOSING_ACROSS = /[:;,.!?)»”：]/u;
+/** A line's end at a no-break space (U+00A0, U+202F), with the spaces before it. */
+const NO_BREAK_AT_END = /[ \u00a0\u202f]*[\u00a0\u202f]$/u;
+/** The no-break spaces a line begins with. */
+const NO_BREAK_AT_START = /^[\u00a0\u202f]+/u;
 
-/** Whether the second line goes on with the word the first one ends in. */
+/** A letter of a word a line may not end inside (a Chinese or Japanese character may). */
+const inWord = (letter: string) => LETTER.test(letter) && !IDEOGRAPH.test(letter);
+
+/** Whether `text` begins with a mark that closes the word before it (a » or ” may open one). */
+function closesWordBefore(text: string): boolean {
+  const [mark = "", then = ""] = text;
+  if (!CLOSING_ACROSS.test(mark)) return false;
+  return !((mark === "»" || mark === "”") && LETTER.test(then));
+}
+
+/**
+ * Whether the second line goes on with the word the first one ends in. 1.5 polish: also where the
+ * engine cut a word from its mark inside the no-break space between them ("Ordre\u202f" /
+ * ": Diacre", or "Ordre" / "\u202f: Diacre"): no line ends at a no-break space but where nothing
+ * else had room. Not at a plain space: there the engine ends a line before "?", ":" or "»" by its
+ * own rules (a French text with plain spaces), and no word is broken; nor before a » that opens
+ * the next word ("w\u00a0" / "»Domu«": a hold let go).
+ */
 function goesOn(line: LaidOutLine | undefined, next: LaidOutLine | undefined): boolean {
-  const end = [...(line?.text ?? "").replaceAll(JOINER, "")].pop() ?? "";
-  const start = [...(next?.text ?? "").replaceAll(JOINER, "")][0] ?? "";
-  if (!LETTER.test(end) || IDEOGRAPH.test(end)) return false;
-  return CLOSING.test(start) || (LETTER.test(start) && !IDEOGRAPH.test(start));
+  const before = (line?.text ?? "").replaceAll(JOINER, "");
+  const after = (next?.text ?? "").replaceAll(JOINER, "");
+  const end = [...before].pop() ?? "";
+  const start = [...after][0] ?? "";
+  if (inWord(end)) {
+    if (CLOSING.test(start) || inWord(start)) return true;
+    const spaces = NO_BREAK_AT_START.exec(after)?.[0];
+    return spaces !== undefined && closesWordBefore(after.slice(spaces.length));
+  }
+  const spaces = NO_BREAK_AT_END.exec(before)?.[0];
+  if (spaces === undefined) return false;
+  return inWord([...before.slice(0, -spaces.length)].pop() ?? "") && closesWordBefore(after);
 }
 
 /**
  * Pure and tested: whether the engine's lines end inside a word ("COMPARTI" / "R"), or between a
- * word and the stop that closes it ("Weihesakrament" / ": Diakon").
+ * word and the stop that closes it ("Weihesakrament" / ": Diakon"; 1.5 polish: also across the
+ * no-break space before it, "Ordre\u202f" / ": Diacre").
  */
 export function breaksInsideWord(lines: readonly LaidOutLine[]): boolean {
   return lines.some((line, i) => i + 1 < lines.length && goesOn(line, lines[i + 1]));

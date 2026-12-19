@@ -94,6 +94,50 @@ function literal(value: unknown): string {
     .replace(/\u2029/g, "\\u2029");
 }
 
+/**
+ * 1.5 polish: a quiet try loads the parish's site out of sight while the Parish tab shows its card
+ * (app/(tabs)/(parish)/parish.tsx), and the screen reader is on the card. A dialog the site opens
+ * meanwhile (alert, confirm, prompt) would come over the card with the system's own button (in
+ * English), and VoiceOver or TalkBack would be taken into a site nobody sees, at every try. So
+ * while the web view is a quiet try's, injected before the site's own scripts (in front of the
+ * guard, in the main frame), the page's dialogs are answered at once as nobody there can answer
+ * them: alert does nothing, confirm says no (false), prompt gives nothing (null).
+ * DIALOGS_BACK_JS gives them back once the page is on screen: the page's own again (a reference
+ * the site kept meanwhile reaches them too), except where the site has put its own in their place.
+ */
+export const QUIET_DIALOGS_JS = `(function () {
+  "use strict";
+  if (window.__vfDialogs) { return; }
+  var quiet = true;
+  var answers = { alert: undefined, confirm: false, prompt: null };
+  var own = {}, stand = {};
+  Object.keys(answers).forEach(function (name) {
+    var real = window[name];
+    own[name] = real;
+    stand[name] = function () {
+      if (quiet || typeof real !== "function") { return answers[name]; }
+      return real.apply(window, arguments);
+    };
+    try { window[name] = stand[name]; } catch (e) {}
+  });
+  window.__vfDialogs = function () {
+    quiet = false;
+    Object.keys(stand).forEach(function (name) {
+      try { if (window[name] === stand[name]) { window[name] = own[name]; } } catch (e) {}
+    });
+  };
+})();
+`;
+
+/**
+ * The page's own dialogs back, on the page that is on screen now (1.5 polish); nothing where they
+ * were never quieted.
+ */
+export const DIALOGS_BACK_JS = `(function () {
+  if (typeof window.__vfDialogs === "function") { window.__vfDialogs(); }
+})();
+true;`;
+
 /** A fresh nonce for one web view (only its own guard knows it; frames never see it). */
 export function guardNonce(random: () => number = Math.random): string {
   let n = "";

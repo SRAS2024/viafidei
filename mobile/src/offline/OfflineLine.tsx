@@ -143,8 +143,11 @@ export function useSaysOfflineItself(saying: boolean, inFront: () => boolean = a
 /** Whether a page in front says for itself, now, that the phone is offline. */
 const pageSaysOffline = (): boolean => [...sayers].some((inFront) => inFront());
 
-/** The app's own line has said that the phone is offline, and not yet that it is back. */
-const appSaidIt = create<{ said: boolean }>(() => ({ said: false }));
+/**
+ * The app's own line has said that the phone is offline (`at`: when, by Date.now()), and not yet
+ * that it is back.
+ */
+const appSaidIt = create<{ said: boolean; at: number }>(() => ({ said: false, at: 0 }));
 
 /**
  * True while the app's own line (OfflineVoice) has said that the phone is offline and not yet that
@@ -153,6 +156,15 @@ const appSaidIt = create<{ said: boolean }>(() => ({ said: false }));
  */
 export function useOfflineSaidByApp(): boolean {
   return appSaidIt((s) => s.said);
+}
+
+/**
+ * When the app's own line said that the phone is offline (Date.now()), while it has not said yet
+ * that it is back; 0 otherwise. 1.5 polish: said since My Parish's Try again was pressed, the line
+ * was that question's answer, heard; the card's own offline words are not said again over it.
+ */
+export function offlineLineSaidAt(): number {
+  return appSaidIt.getState().at;
 }
 
 /**
@@ -208,7 +220,7 @@ export function OfflineVoice() {
     tNow.current = t;
   }, [t]);
   // Nothing has been said yet in this run.
-  useEffect(() => appSaidIt.setState({ said: false }), []);
+  useEffect(() => appSaidIt.setState({ said: false, at: 0 }), []);
   useEffect(() => {
     if (overAPrayer) return;
     if (offline) {
@@ -222,7 +234,7 @@ export function OfflineVoice() {
             told.current = true;
             // Set as the line is said, not as it is asked for: a page that says it for itself
             // before then is the telling (below), and its words are then said.
-            appSaidIt.setState({ said: true });
+            appSaidIt.setState({ said: true, at: Date.now() });
           },
           false,
           () => {
@@ -264,7 +276,7 @@ export function OfflineVoice() {
     toldByPage.current = false;
     if (!told.current) return;
     told.current = false;
-    appSaidIt.setState({ said: false });
+    appSaidIt.setState({ said: false, at: 0 });
     announce(t("offline.backOnline"));
     // Only a change is said: the language changing meanwhile says nothing again.
     // eslint-disable-next-line react-hooks/exhaustive-deps

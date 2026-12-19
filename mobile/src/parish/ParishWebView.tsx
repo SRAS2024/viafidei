@@ -34,7 +34,13 @@ import { restoreStatusBar } from "@/shell/statusBar";
 import { useTheme } from "@/theme";
 import { useOpenOutside } from "./openOutside";
 import { FIRST_LOAD_MAX_MS, FIRST_LOAD_TIMEOUT_MS } from "./web/config";
-import { buildGuardJs, guardNonce, readGuardMessage } from "./web/guard";
+import {
+  buildGuardJs,
+  DIALOGS_BACK_JS,
+  guardNonce,
+  QUIET_DIALOGS_JS,
+  readGuardMessage,
+} from "./web/guard";
 import { notConnectedError } from "./web/probe";
 import {
   decide,
@@ -142,7 +148,9 @@ export type CantShow = {
  * view and rules, to learn whether its first page is there. Meanwhile it says nothing, opens
  * nothing outside and leaves Back alone. Once its page is there this same web view comes on
  * screen (`trial` false), with the page it has: nothing is loaded again, and the page is said
- * then, once.
+ * then, once. 1.5 polish: meanwhile the site's own dialogs (alert, confirm, prompt) are answered
+ * by nobody (guard.ts QUIET_DIALOGS_JS), so none comes over the card; on screen they are the
+ * page's own again, and the pages it loads from then on are not quieted at all.
  */
 export function ParishWebView({
   parishName,
@@ -208,6 +216,8 @@ export function ParishWebView({
   const announced = useRef<string | null>(null);
   /** The page that loaded while out of sight: said once it is on screen. */
   const endedAway = useRef<{ url: string; title: string } | null>(null);
+  /** It began as a quiet try's, its pages' dialogs quieted while out of sight (1.5 polish). */
+  const quieted = useRef(trial);
   const sayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** The last load that ended (Android reports a failed load's end first, then its error). */
   const ended = useRef<{ url: string; at: number; loadedBefore: boolean } | null>(null);
@@ -561,6 +571,8 @@ export function ParishWebView({
       endedAway.current = { url, title };
       return;
     }
+    // A page that began just as the view came on screen may still have its dialogs quieted.
+    if (quieted.current) web.current?.injectJavaScript(DIALOGS_BACK_JS);
     sayLoaded(url, title);
   };
 
@@ -568,6 +580,9 @@ export function ParishWebView({
   // screen it is on puts the screen reader on the parish's name first (say waits for that move).
   useEffect(() => {
     if (trial) return;
+    // 1.5 polish: on screen, the page's own dialogs are its own again (QUIET_DIALOGS_JS is no
+    // longer injected before the pages it loads from now on: the WebView's prop below).
+    if (quieted.current) web.current?.injectJavaScript(DIALOGS_BACK_JS);
     const page = endedAway.current;
     endedAway.current = null;
     if (page && loadedOnce.current) sayLoaded(page.url, page.title);
@@ -649,7 +664,9 @@ export function ParishWebView({
       source={html ? { html, baseUrl: startUrl } : { uri: startUrl }}
       originWhitelist={["*"]}
       onShouldStartLoadWithRequest={onShouldStart}
-      injectedJavaScriptBeforeContentLoaded={guard}
+      // Out of sight, the site's own dialogs are answered by nobody (1.5 polish): never a system
+      // dialog over the card, nor the screen reader taken into a site nobody sees.
+      injectedJavaScriptBeforeContentLoaded={trial ? QUIET_DIALOGS_JS + guard : guard}
       onMessage={onMessage}
       setSupportMultipleWindows={false}
       javaScriptCanOpenWindowsAutomatically={false}
