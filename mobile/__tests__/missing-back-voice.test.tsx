@@ -14,6 +14,9 @@
  * never sent by itself over the entry the account lists, nor when Save as a new journal finds it
  * there: the page says once that this device can't tell whether it was changed there, never that
  * it was, nor that the account's version is newer, and offers the member's choice.
+ *
+ * Round 4: the same from its form (Edit): Save, and Save as a new journal there, ask for it by its
+ * id first, as the page does; said once, and the member's words are never lost.
  */
 import { router } from "expo-router";
 import { act, renderRouter, screen, within } from "expo-router/testing-library";
@@ -76,6 +79,9 @@ const TOO_MANY_CHANGES =
   "That was too many changes in a short time. Wait a minute, then try again.";
 const UNSURE =
   "This journal is in your account, but this device can't tell whether it was changed there after you wrote this. What you wrote is still here, and the version in your account has not been replaced.";
+/** What its form says of it as it opens, while it waits as gone. */
+const GONE =
+  "This journal is no longer in your account. What you wrote is still here, and you can save it as a new journal.";
 const ID = "caaaaaaaaaaaaaaaaaaaaaaaa";
 const WAS_OS = Platform.OS;
 
@@ -314,4 +320,142 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
     expect(server.asked("PATCH")).toEqual([]);
     expect(server.entries).toMatchObject([{ id: ID, title: "Retreat", body: "Quiet days." }]);
   });
+
+  /** Edit, from the journal's page: the system's sheet on the iPhone, the app's menu on Android. */
+  async function openEdit() {
+    quiet();
+    if (os === "ios") {
+      const sheet = jest
+        .spyOn(ActionSheetIOS, "showActionSheetWithOptions")
+        .mockImplementation(() => undefined);
+      await press("journal-more");
+      const [config, pick] = sheet.mock.lastCall!;
+      await act(async () => pick((config.options as string[]).indexOf("Edit")));
+    } else {
+      await settle();
+      await press("journal-more");
+      await settle(500);
+      await press("journal-menu-edit");
+    }
+    // The form says once why it waits, as it opens: on Android once what was said before it has
+    // been heard (src/a11y/heard.ts: TalkBack tells nothing of its end).
+    for (let s = 0; s < 15 && !said().length; s++) await settle(1000);
+    expect(said()).toEqual([GONE]);
+  }
+
+  it.each([
+    ["Save as a new journal", "journal-as-new"],
+    ["Save", "journal-save"],
+  ])(
+    "kept by 1.4, %s on its form finds it in the account: nothing is sent; the form says once only what is known (round 4)",
+    async (_, button) => {
+      await changedDuringTheOutage(false, os);
+      await keptBy14();
+      server.log = [];
+      await settle(3000);
+      await openEdit();
+      expect(screen.getByTestId("journal-title")).toHaveDisplayValue("Silent retreat");
+      expect(screen.getByTestId("journal-waits")).toHaveTextContent(
+        /no longer in your account.*Save as a new journal$/,
+      );
+      quiet();
+      await press(button);
+      await settle(3000);
+      expect(said()).toEqual([UNSURE]);
+      // The form stays, with the member's words, and their choice.
+      expect(screen.getByTestId("journal-title")).toHaveDisplayValue("Silent retreat");
+      expect(screen.getByTestId("journal-waits")).toHaveTextContent(
+        `${UNSURE}Keep my version as a new journalOpen the version in your account`,
+      );
+      expect(server.log).toEqual([`GET /me/journal/${ID}`]);
+      expect(server.entries).toMatchObject([{ id: ID, title: "Retreat", body: "Quiet days." }]);
+      expect(journals().waiting).toMatchObject([
+        { id: ID, fields: { title: "Silent retreat" }, why: "unsure" },
+      ]);
+    },
+  );
+
+  it.each([
+    ["Save as a new journal", "journal-as-new"],
+    ["Save", "journal-save"],
+  ])(
+    "%s on its form, the account has it: the form's words arrive as a change, and it is said once (round 4)",
+    async (_, button) => {
+      await changedDuringTheOutage(false, os);
+      server.log = [];
+      await settle(3000);
+      await openEdit();
+      await type("journal-body", "Quiet days, in silence.");
+      quiet();
+      await press(button);
+      await settle(3000);
+      expect(said()).toEqual(["Journal saved."]);
+      expect(server.log[0]).toBe(`GET /me/journal/${ID}`);
+      expect(server.asked("POST")).toEqual([]);
+      expect(server.entries).toMatchObject([
+        { id: ID, title: "Silent retreat", body: "Quiet days, in silence." },
+      ]);
+      expect(server.entries).toHaveLength(1);
+      expect(journals().waiting).toEqual([]);
+    },
+  );
+
+  it.each([
+    ["Save as a new journal", "journal-as-new"],
+    ["Save", "journal-save"],
+  ])(
+    "%s on its form without the internet: it still waits as gone, with the form's words, and says once that it needs the internet (round 4)",
+    async (_, button) => {
+      await changedDuringTheOutage(true, os);
+      await settle(3000);
+      await openEdit();
+      await type("journal-body", "Quiet days, in silence.");
+      quiet();
+      await press(button);
+      await settle(3000);
+      expect(said()).toEqual([NEEDS_INTERNET]);
+      expect(screen.getByTestId("journal-waits")).toHaveTextContent(/no longer in your account/);
+      expect(journals().waiting).toMatchObject([
+        {
+          ...{ id: ID, why: "missing", base: null },
+          fields: { title: "Silent retreat", body: "Quiet days, in silence." },
+        },
+      ]);
+      // Online again, the list is read: the words go, as a change; nothing is made anew.
+      server.down = null;
+      await act(async () => void (await refreshJournals()));
+      await settle(3000);
+      expect(server.entries).toMatchObject([
+        { id: ID, title: "Silent retreat", body: "Quiet days, in silence." },
+      ]);
+      expect(server.asked("POST")).toEqual([]);
+      expect(journals().waiting).toEqual([]);
+    },
+  );
+
+  it.each([
+    ["a fault of the server", new ApiError("server_error", 500), SOMETHING_WRONG],
+    ["too many at once", TOO_MANY, TOO_MANY_CHANGES],
+  ] as const)(
+    "Save on its form while the look-up is refused for %s: it stays, and says once why, never that it goes by itself (round 4)",
+    async (_, refusal, words) => {
+      await changedDuringTheOutage(refusal, os);
+      await settle(3000);
+      await openEdit();
+      quiet();
+      await press("journal-save");
+      await settle(3000);
+      expect(said()).toEqual([words]);
+      expect(screen.getByTestId("journal-waits")).toHaveTextContent(/no longer in your account/);
+      expect(server.asked("POST")).toEqual([]);
+      // Answered again, pressed again: the words arrive.
+      server.down = null;
+      quiet();
+      await press("journal-save");
+      await settle(3000);
+      expect(said()).toEqual(["Journal saved."]);
+      expect(server.entries).toMatchObject([{ id: ID, title: "Silent retreat" }]);
+      expect(server.asked("POST")).toEqual([]);
+    },
+  );
 });

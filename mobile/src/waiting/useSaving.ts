@@ -6,16 +6,16 @@ import { announceAfterClosing, useAnnounced } from "@/a11y";
 import { useWhileSignedIn } from "@/account/useMember";
 import type { ScreenHandle } from "@/components/Screen";
 import { haptics } from "@/feedback/haptics";
-import type { MessageKey } from "@/i18n";
+import { useT, type MessageKey } from "@/i18n";
 import { useAccount } from "@/store/account";
 import { useNotKept, type NamedStore } from "@/store/phone";
 import { sameWords } from "./compare";
 import { whyNow, type Why } from "./model";
-import { isUnkept, type Saved } from "./send";
+import { isUnkept, leftAsItWas, type Saved } from "./send";
 import { useOnceAccepted } from "./useOnceAccepted";
 import type { NotThere } from "./useWaits";
 import { isWatched } from "./watched";
-import { toldReason } from "./words";
+import { pressReason, toldReason } from "./words";
 
 /** A store in which things wait (src/waiting/model.ts). */
 type Keeps = { waiting: readonly { id: string; why: Why | null }[] };
@@ -37,7 +37,9 @@ export type Form<F> = {
  * says why, and the next save changes the same thing and does not make another. Where the Terms &
  * Conditions wait they are shown, and once they are accepted it is saved, also when the form was
  * left before the answer came. When what was refused goes by itself after all, with nothing
- * written since, the form closes as after any save.
+ * written since, the form closes as after any save. A save that sent nothing, for what had to be
+ * asked first got no answer (leftAsItWas), stays open with its notice as it was, and says only
+ * what became of the press.
  */
 export function useSaving<F extends object, T>({
   store,
@@ -75,6 +77,7 @@ export function useSaving<F extends object, T>({
   /** It is saved: closes the form. */
   done: (saved: T) => void;
 }) {
+  const t = useT();
   const onceAccepted = useOnceAccepted();
   const [me] = useState(() => useAccount.getState().user?.id ?? null);
   const [id, setId] = useState(first);
@@ -139,8 +142,14 @@ export function useSaving<F extends object, T>({
     setId(result.id);
     setOpened(fields);
     setRefused(true);
-    // That the phone cannot keep it says itself, as it comes to stand there (NotKeptNotice).
-    if (failure !== "notKept" || unkept) {
+    if (leftAsItWas(result)) {
+      // Nothing was sent: what had to be asked first got no answer, or was refused for too many
+      // at once or a fault of the server (one that waits as gone from the account is asked for by
+      // its id first: polish lane data, round 4). Its notice stays as it was; only the words of
+      // the press say what became of it, never that it goes by itself (as on its page: useWaits).
+      announceAfterClosing(t(pressReason(failure)));
+    } else if (failure !== "notKept" || unkept) {
+      // That the phone cannot keep it says itself, as it comes to stand there (NotKeptNotice).
       announceAfterClosing(reason(toldReason(failure, isUnkept(store))));
     }
     if (failure === "agreement") {

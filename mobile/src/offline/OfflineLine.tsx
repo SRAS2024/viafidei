@@ -7,9 +7,8 @@
  * page has been named (1.5 review: the page's own "saved copy" notice gives way to the line, and
  * the line comes before the heading, where the screen reader is not put). It is said only where
  * saved copies are shown: on the pages of the tabs, not on the landing nor on the sign-in pages
- * (polish lane data). Signed out, the line drawn there says only what holds on those pages: "You're
- * offline. Connect to the internet and try again." (round 3: Log in and Create account show no
- * saved copies).
+ * (polish lane data). A page that shows no saved copy draws what holds there instead: "You're
+ * offline. Connect to the internet and try again." (OfflineWords: the page says which).
  */
 import { useSegments } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -25,7 +24,6 @@ import { Text } from "@/components/Text";
 import { useT } from "@/i18n";
 import { useAskedOver, useOnboarding } from "@/onboarding/plan";
 import { welcomePending, whenWelcomeHeard } from "@/onboarding/welcome";
-import { useAccount } from "@/store/account";
 import { useTheme } from "@/theme";
 import { border, space } from "@/theme/tokens";
 import { useConnection } from "./network";
@@ -56,16 +54,25 @@ function NoCloud({ size, color }: { size: number; color: string }) {
   );
 }
 
+/**
+ * What the line says, as the page has it (Screen's `offline`). "saved", the app's own line, where
+ * the page shows saved copies: every page of the tabs (as OfflineVoice says it there), and the
+ * Terms & Conditions and Privacy Policy with this device's copy. "connect" where it shows none,
+ * and needs the internet: Log in, Create account, Forgot password and Verify email, outside the
+ * tabs, and the Terms & Conditions or Privacy Policy before any copy was kept. Polish lane data,
+ * round 4: chosen by the sign-in state (round 3), the line said "Connect to the internet and try
+ * again" over the Terms' saved copy, signed out.
+ */
+export type OfflineWords = "saved" | "connect";
+
 /** The line itself, while the phone is offline; nothing otherwise. */
-export function OfflineLine() {
+export function OfflineLine({ words = "saved" }: { words?: OfflineWords }) {
   const t = useT();
   const offline = useConnection((s) => s.offline);
-  // Signed out, only the landing's own pages are there (src/onboarding/gate.ts): no saved copies.
-  const signedOut = useAccount((s) => s.user === null);
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
   if (!offline) return null;
-  const text = t(signedOut ? "account.offline" : "offline.line");
+  const text = t(words === "connect" ? "account.offline" : "offline.line");
   return (
     <View
       testID="offline-line"

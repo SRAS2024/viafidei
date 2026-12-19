@@ -178,12 +178,21 @@ function toWait(save: GoalSave): Parameters<ReturnType<typeof store>["wait"]>[0]
  * Only what was changed is sent, so a change made elsewhere to the rest stays. One that the
  * account refuses keeps its words and why (src/waiting/model.ts), so the form, or its page later,
  * says so and goes on from there.
+ *
+ * One that waits as gone from the account ("missing") keeps that reason with the form's words,
+ * and goes as Save as a new goal on its page does (sendGoalAgain): asked for by its id first.
+ * Polish lane data, round 4: the form's Save and Save as a new goal made it a new one, made anew
+ * under its id; the account that has it after all answered with the goal as it stood, and the
+ * words written here were lost (without the internet, by itself later, with no word).
  */
 export async function saveGoal(save: GoalSave): Promise<Saved<GoalHere>> {
   if (!claim()) return SIGNED_OUT;
   const waiting = toWait(save);
-  if (waiting) store().wait(waiting);
+  const gone = waiting !== null && waitingOf(waiting.id)?.why === "missing";
+  if (gone) store().rewrite(waiting.id, waiting.fields);
+  else if (waiting) store().wait(waiting);
   store().setDraft(save.id ?? NEW_GOAL, null);
+  if (gone) return sendGoalAgain(waiting.id);
   if (waiting) return sendSaved(waiting.id);
   return { ok: true, value: findGoal(store(), save.id!) ?? save.goal! };
 }
@@ -213,7 +222,7 @@ async function sendSaved(id: string): Promise<Saved<GoalHere>> {
 
 /**
  * Sends what waits of a goal now, with its steps: Try again. One that has gone from the account
- * goes as a new one.
+ * goes as a new one (Save as a new goal, on its page or its form: saveGoal).
  */
 export async function sendGoalAgain(id: string): Promise<Saved<GoalHere>> {
   if (!claim()) return SIGNED_OUT;

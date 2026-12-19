@@ -22,6 +22,11 @@
  * written over). The member says which words stand, and is told only what is known: that this
  * device cannot tell ("unsure"), never that it was changed elsewhere, nor that the account's
  * version is newer.
+ *
+ * Round 4: its form (Save, and Save as a new journal or goal there) made it a new one, made anew
+ * under its id: the account that has it answered with it as it stood, and the words written here
+ * were lost; without the internet, by itself later, with no word. It goes as the page's Save as
+ * a new one does now: asked for by its id first, waiting as gone until then.
  */
 import {
   addStep,
@@ -32,6 +37,7 @@ import {
   saveGoal,
   saveMine,
   sendGoalAgain,
+  setArchived,
   writeStep,
 } from "@/goals/actions";
 import { fieldsOf, type GoalFields } from "@/goals/model";
@@ -557,6 +563,121 @@ describe("a journal that waited as gone while the website was down", () => {
     expect(server.asked("POST")).toEqual(["POST /me/journal"]);
     expect(server.entries).toMatchObject([{ id: ID, title: "Silent retreat" }]);
   });
+
+  /**
+   * Its form, opened while it waits as gone (Edit, or Open on its row): the member's words, with
+   * Save as a new journal under them and Save in the bar, which both save what the form has
+   * (src/journal/JournalForm.tsx). Round 4: they made it a new one, made anew under its id, which
+   * the account that has it answered with the entry as it stood: the words were lost.
+   */
+  const fromItsForm = (changes: Partial<JournalFields> = {}) => {
+    const mine = state().waiting[0]!.fields;
+    return saveJournal({
+      ...{ entry: findJournal(state(), ID)!, id: ID, goalId: null, key: ID },
+      ...{ fields: { ...mine, ...changes }, opened: mine },
+    });
+  };
+
+  it("saved from its form before the list was read: asked for by its id, the form's words arrive as a change (round 4)", async () => {
+    await outage();
+    expect(await fromItsForm({ body: "Quiet days, in silence." })).toMatchObject({
+      ok: true,
+      value: { title: "Silent retreat", body: "Quiet days, in silence." },
+    });
+    expect(server.log[0]).toBe(`GET /me/journal/${ID}`);
+    expect(server.asked("POST")).toEqual([]);
+    expect(server.asked("PATCH")).toEqual([`PATCH /me/journal/${ID}`]);
+    expect(server.entries).toMatchObject([
+      { id: ID, title: "Silent retreat", body: "Quiet days, in silence." },
+    ]);
+    expect(server.entries).toHaveLength(1);
+    expect(state().waiting).toEqual([]);
+    expect(findJournal(state(), ID)).not.toHaveProperty("waits");
+  });
+
+  it("kept by 1.4, saved from its form before the list was read: nothing is sent; the member chooses, with the form's words (round 4)", async () => {
+    await outage();
+    keptBy14();
+    expect(await fromItsForm({ body: "Quiet days, in silence." })).toEqual({
+      ok: false,
+      failure: "unsure",
+      id: ID,
+    });
+    expect(server.log).toEqual([`GET /me/journal/${ID}`]);
+    expect(server.entries).toMatchObject([{ id: ID, title: "Retreat", body: "Quiet days." }]);
+    expect(findJournal(state(), ID)).toMatchObject({
+      ...{ title: "Retreat", body: "Quiet days." },
+      waits: { is: "change", why: "unsure" },
+    });
+    expect(state().waiting).toMatchObject([
+      {
+        id: ID,
+        fields: { title: "Silent retreat", body: "Quiet days, in silence." },
+        why: "unsure",
+      },
+    ]);
+  });
+
+  it("really gone, saved from its form: asked for by its id first, then made anew, once (round 4)", async () => {
+    await outage();
+    server.entries = [];
+    expect(await fromItsForm()).toMatchObject({ ok: true, value: { title: "Silent retreat" } });
+    expect(server.log).toEqual([`GET /me/journal/${ID}`, "POST /me/journal"]);
+    expect(server.entries).toMatchObject([{ id: ID, title: "Silent retreat" }]);
+    expect(state().waiting).toEqual([]);
+  });
+
+  it("saved from its form without the internet: it still waits as gone, with the form's words; nothing makes it anew under its id (round 4)", async () => {
+    await outage();
+    server.down = OFFLINE;
+    expect(await fromItsForm({ body: "Quiet days, in silence." })).toEqual({
+      ok: false,
+      failure: "offline",
+      id: ID,
+    });
+    expect(state().waiting).toMatchObject([
+      {
+        ...{ id: ID, why: "missing", base: null },
+        fields: { title: "Silent retreat", body: "Quiet days, in silence." },
+      },
+    ]);
+    expect(findJournal(state(), ID)).toMatchObject({
+      ...{ title: "Silent retreat", body: "Quiet days, in silence." },
+      waits: { is: "new", why: "missing" },
+    });
+    // Back online, a round leaves it to the list; read, the list makes it a change, and it goes.
+    server.down = null;
+    await sendWaitingJournals();
+    expect(server.log.filter((l) => !l.startsWith("GET "))).toEqual([]);
+    await refreshJournals();
+    await after();
+    await sendWaitingJournals();
+    expect(server.entries).toMatchObject([
+      { id: ID, title: "Silent retreat", body: "Quiet days, in silence." },
+    ]);
+    expect(server.entries).toHaveLength(1);
+    expect(server.asked("POST")).toEqual([]);
+    expect(state().waiting).toEqual([]);
+  });
+
+  it.each([
+    ["a fault of the server", new ApiError("server_error", 500), "server"],
+    ["too many at once", TOO_MANY, "rate_limited"],
+  ] as const)(
+    "saved from its form while the look-up is refused for %s: it stays as it was, with the form's words (round 4)",
+    async (_, refusal, failure) => {
+      await outage();
+      server.down = refusal;
+      expect(await fromItsForm({ body: "Quiet days, in silence." })).toEqual({
+        ...{ ok: false, failure, id: ID },
+        asItWas: true,
+      });
+      expect(server.log).toEqual([`GET /me/journal/${ID}`]);
+      expect(state().waiting).toMatchObject([
+        { id: ID, why: "missing", base: null, fields: { body: "Quiet days, in silence." } },
+      ]);
+    },
+  );
 });
 
 describe("a goal that waited as gone while the website was down", () => {
@@ -815,6 +936,177 @@ describe("a goal that waited as gone while the website was down", () => {
       expect(server.asked("POST", "/me/goals")).toEqual([]);
     },
   );
+
+  /**
+   * Its form, opened while it waits as gone (Edit): the member's words, with Save as a new goal
+   * under them and Save, which both save what the form has (src/goals/GoalForm.tsx). Round 4:
+   * they made it a new one, made anew under its id, which the account that has it answered with
+   * the goal as it stood: its new step went in, its words were lost.
+   */
+  const fromItsForm = (changes: Partial<GoalFields> = {}) => {
+    const mine = fieldsOf(state().waiting[0]!.fields);
+    const fields = { ...mine, ...changes };
+    return saveGoal({ fields, opened: mine, goal: here(ID), id: ID, completed: false });
+  };
+
+  it("saved from its form before the list was read: asked for by its id, the form's words and its new step arrive (round 4)", async () => {
+    await outage();
+    expect(await fromItsForm({ description: "Fridays in Lent" })).toMatchObject({
+      ok: true,
+      value: { title: "Fast in Lent", description: "Fridays in Lent" },
+    });
+    expect(server.log[0]).toBe(`GET /me/goals/${ID}`);
+    expect(server.asked("POST", "/me/goals")).toEqual([]);
+    expect(server.asked("PATCH", `/me/goals/${ID}`)).toEqual([`PATCH /me/goals/${ID}`]);
+    expect(server.rows).toHaveLength(1);
+    expect(server.rows[0]).toMatchObject({
+      ...{ id: ID, title: "Fast in Lent", description: "Fridays in Lent" },
+      checklist: [{ label: "Fish" }, { label: "Bread" }],
+    });
+    expect(state().waiting).toEqual([]);
+    expect(state().waitingSteps).toEqual([]);
+    expect(here(ID)).not.toHaveProperty("waits");
+  });
+
+  it("kept by 1.4, saved from its form before the list was read: its words are not sent; the member chooses, with the form's words (round 4)", async () => {
+    await outage();
+    keptBy14();
+    expect(await fromItsForm({ description: "Fridays in Lent" })).toEqual({
+      ok: false,
+      failure: "unsure",
+      id: ID,
+    });
+    expect(server.log[0]).toBe(`GET /me/goals/${ID}`);
+    expect(server.asked("PATCH", `/me/goals/${ID}`)).toEqual([]);
+    expect(server.asked("POST", "/me/goals")).toEqual([]);
+    expect(server.rows).toHaveLength(1);
+    expect(server.rows[0]).toMatchObject({ id: ID, title: "Fast", description: "Fridays" });
+    expect(here(ID)).toMatchObject({
+      ...{ title: "Fast", description: "Fridays" },
+      waits: { is: "change", why: "unsure" },
+    });
+    expect(state().waiting).toMatchObject([
+      {
+        ...{ id: ID, why: "unsure" },
+        fields: { title: "Fast in Lent", description: "Fridays in Lent" },
+      } as WaitingGoal,
+    ]);
+  });
+
+  it("really gone, saved from its form: asked for by its id first, then made anew with its steps, once (round 4)", async () => {
+    await outage();
+    server.rows = [];
+    expect(await fromItsForm()).toMatchObject({ ok: true, value: { title: "Fast in Lent" } });
+    expect(server.log[0]).toBe(`GET /me/goals/${ID}`);
+    expect(server.asked("POST", "/me/goals")).toEqual(["POST /me/goals"]);
+    expect(server.rows).toHaveLength(1);
+    expect(server.rows[0]).toMatchObject({
+      ...{ id: ID, title: "Fast in Lent" },
+      checklist: [{ label: "Fish" }, { label: "Bread" }],
+    });
+    expect(state().waiting).toEqual([]);
+  });
+
+  it("saved from its form without the internet: it still waits as gone, with the form's words; nothing makes it anew under its id (round 4)", async () => {
+    await outage();
+    server.down = OFFLINE;
+    expect(await fromItsForm({ description: "Fridays in Lent" })).toEqual({
+      ok: false,
+      failure: "offline",
+      id: ID,
+    });
+    expect(state().waiting).toMatchObject([
+      {
+        ...{ id: ID, why: "missing", base: null },
+        fields: { title: "Fast in Lent", description: "Fridays in Lent" },
+      } as WaitingGoal,
+    ]);
+    expect(here(ID)).toMatchObject({
+      ...{ title: "Fast in Lent", description: "Fridays in Lent" },
+      waits: { is: "new", why: "missing" },
+    });
+    // Back online, a round leaves it to the list; read, the list makes it a change, and it goes.
+    server.down = null;
+    await sendWaitingGoals();
+    expect(server.asked("POST", "/me/goals")).toEqual([]);
+    await refreshGoals("current");
+    await after();
+    await sendWaitingGoals();
+    expect(server.rows).toHaveLength(1);
+    expect(server.rows[0]).toMatchObject({
+      ...{ id: ID, title: "Fast in Lent", description: "Fridays in Lent" },
+      checklist: [{ label: "Fish" }, { label: "Bread" }],
+    });
+    expect(server.asked("POST", "/me/goals")).toEqual([]);
+    expect(state().waiting).toEqual([]);
+  });
+
+  it.each([
+    ["a fault of the server", new ApiError("server_error", 500), "server"],
+    ["too many at once", TOO_MANY, "rate_limited"],
+  ] as const)(
+    "saved from its form while the look-up is refused for %s: it stays as it was, with the form's words (round 4)",
+    async (_, refusal, failure) => {
+      await outage();
+      server.down = refusal;
+      expect(await fromItsForm({ description: "Fridays in Lent" })).toEqual({
+        ...{ ok: false, failure, id: ID },
+        asItWas: true,
+      });
+      expect(server.log).toEqual([`GET /me/goals/${ID}`]);
+      expect(state().waiting).toMatchObject([
+        { id: ID, why: "missing", base: null, fields: { description: "Fridays in Lent" } },
+      ] as WaitingGoal[]);
+    },
+  );
+
+  it("kept by 1.4: Archive goes, and the member's words still wait with what is known (round 4)", async () => {
+    await outage();
+    keptBy14();
+    await refreshGoals("current");
+    await after();
+    expect(await setArchived(ID, true)).toMatchObject({ ok: true });
+    expect(server.asked("POST", `/me/goals/${ID}/archive`)).toHaveLength(1);
+    expect(server.asked("PATCH", `/me/goals/${ID}`)).toEqual([]);
+    expect(server.rows[0]).toMatchObject({ title: "Fast", description: "Fridays" });
+    expect(server.rows[0]!.status).toBe("archived");
+    expect(here(ID)).toMatchObject({
+      ...{ title: "Fast", status: "archived" },
+      waits: { is: "change", why: "unsure" },
+    });
+    expect(state().waiting).toMatchObject([
+      { id: ID, fields: { title: "Fast in Lent" }, why: "unsure" } as WaitingGoal,
+    ]);
+  });
+
+  it("kept by 1.4, changed there and read again before Keep my version from its form: the member's choice stands, and is not asked again (round 4)", async () => {
+    await outage();
+    keptBy14();
+    await refreshGoals("current");
+    await after();
+    // On the website, after the list was read: the title is changed again; the phone reads it.
+    server.reword(ID, { title: "Fast on Fridays" });
+    await refreshGoals("current");
+    await after();
+    expect(here(ID)).toMatchObject({
+      title: "Fast on Fridays",
+      waits: { is: "change", why: "unsure" },
+    });
+    // The form opens with the member's words (src/goals/GoalForm.tsx): Keep my version there.
+    const mine = fieldsOf(state().waiting[0]!.fields);
+    const saved = await saveMine({
+      fields: mine,
+      opened: mine,
+      goal: here(ID),
+      id: ID,
+      completed: false,
+    });
+    expect(saved).toMatchObject({ ok: true, value: { title: "Fast in Lent" } });
+    expect(server.asked("PATCH", `/me/goals/${ID}`)).toEqual([`PATCH /me/goals/${ID}`]);
+    expect(server.rows[0]).toMatchObject({ title: "Fast in Lent", description: "Fridays" });
+    expect(state().waiting).toEqual([]);
+    expect(here(ID)).not.toHaveProperty("waits");
+  });
 });
 
 describe("words for what was pressed without an answer", () => {

@@ -93,6 +93,7 @@ export default function ForgotPasswordScreen() {
       title={t("site:auth.forgot.title")}
       lede={t("site:auth.forgot.subtitle")}
       testID="screen-forgot"
+      offline="connect"
     >
       <FormPanel>
         {sent ? (

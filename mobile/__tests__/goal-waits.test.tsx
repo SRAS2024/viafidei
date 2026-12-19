@@ -896,6 +896,166 @@ describe("a goal that has gone from the account, or was finished there", () => {
       expect(server.goal(G)).toMatchObject({ title: "Fast well", description: "On Fridays." });
       expect(goals().waiting).toEqual([]);
     });
+
+    /**
+     * Fast, changed to Fast well while the website was down (its answers said the goal was not
+     * there, as 1.4 read them); back on the goal's page with the website back (kept as 1.4 kept
+     * it, `by14`), and its form opened again with Edit: the member's words, with Save as a new
+     * goal under them, said once as it opens (on Android once what was said before has been heard).
+     */
+    async function goneOnItsForm(by14 = false) {
+      await renderRouter(routesOn(os), { initialUrl: "/" });
+      await settle();
+      await act(async () => router.navigate(LIST));
+      await settle();
+      quiet();
+      await edit("Fast", "Fast well");
+      const kept = server.rows;
+      server.rows = [];
+      await press("goal-save");
+      await settle();
+      await back();
+      server.rows = kept;
+      server.log = [];
+      if (by14) {
+        await act(async () =>
+          useGoals.setState((s) => ({
+            waiting: s.waiting.map(({ was: _was, seen: _seen, ...w }) => w),
+          })),
+        );
+      }
+      quiet();
+      await press("goal-edit");
+      for (let n = 0; n < 15 && !said().length; n++) await settle(1000);
+      expect(said()).toEqual([MISSING]);
+      expect(screen.getByTestId("goal-form-title")).toHaveDisplayValue("Fast well");
+      expect(screen.getByTestId("goal-form-waits")).toHaveTextContent(
+        `${MISSING}Save as a new goal`,
+      );
+    }
+
+    it.each([
+      ["Save as a new goal", "goal-form-as-new"],
+      ["Save", "goal-save"],
+    ])(
+      "kept by 1.4, %s on its form finds it in the account: nothing is sent; the form says once only what is known (polish lane data, round 4)",
+      async (_, button) => {
+        await goneOnItsForm(true);
+        quiet();
+        await press(button);
+        await settle(3000);
+        expect(said()).toEqual([UNSURE]);
+        // The form stays, with the member's words, and their choice.
+        expect(screen.getByTestId("goal-form-title")).toHaveDisplayValue("Fast well");
+        expect(screen.getByTestId("goal-form-waits")).toHaveTextContent(
+          `${UNSURE}Keep my versionOpen the version in your account`,
+        );
+        expect(server.log).toEqual([`GET /me/goals/${G}`]);
+        expect(server.rows).toHaveLength(1);
+        expect(server.goal(G)).toMatchObject({ title: "Fast", description: "On Fridays." });
+        expect(goals().waiting).toMatchObject([
+          { id: G, fields: { title: "Fast well" }, why: "unsure" },
+        ]);
+      },
+    );
+
+    it.each([
+      ["Save as a new goal", "goal-form-as-new"],
+      ["Save", "goal-save"],
+    ])(
+      "%s on its form, the account has it: the form's words arrive as a change, and it is said once (polish lane data, round 4)",
+      async (_, button) => {
+        await goneOnItsForm();
+        await type("goal-form-description", "On Fridays in Lent.");
+        quiet();
+        await press(button);
+        await settle(3000);
+        expect(said()).toEqual(["Goal saved."]);
+        expect(server.log[0]).toBe(`GET /me/goals/${G}`);
+        expect(server.asked("POST", "/me/goals")).toEqual([]);
+        expect(server.rows).toHaveLength(1);
+        expect(server.goal(G)).toMatchObject({
+          ...{ title: "Fast well", description: "On Fridays in Lent." },
+          checklist: [{ label: "Fish" }, { label: "Water" }],
+        });
+        expect(goals().waiting).toEqual([]);
+      },
+    );
+
+    it.each([
+      ["Save as a new goal", "goal-form-as-new"],
+      ["Save", "goal-save"],
+    ])(
+      "%s on its form without the internet: it still waits as gone, with the form's words, and says once that it needs the internet (polish lane data, round 4)",
+      async (_, button) => {
+        await goneOnItsForm();
+        await type("goal-form-description", "On Fridays in Lent.");
+        server.down = OFFLINE;
+        quiet();
+        await press(button);
+        await settle(3000);
+        expect(said()).toEqual([
+          "This needs the internet, and no answer came back. Check your connection, then try again.",
+        ]);
+        expect(screen.getByTestId("goal-form-waits")).toHaveTextContent(
+          `${MISSING}Save as a new goal`,
+        );
+        expect(goals().waiting).toMatchObject([
+          {
+            ...{ id: G, why: "missing", base: null },
+            fields: { title: "Fast well", description: "On Fridays in Lent." },
+          },
+        ]);
+        // Online again, the list is read: the words go, as a change; nothing is made anew.
+        server.down = null;
+        await act(async () => void (await refreshGoals("current")));
+        await settle(3000);
+        expect(server.rows).toHaveLength(1);
+        expect(server.goal(G)).toMatchObject({
+          title: "Fast well",
+          description: "On Fridays in Lent.",
+        });
+        expect(server.asked("POST", "/me/goals")).toEqual([]);
+        expect(goals().waiting).toEqual([]);
+      },
+    );
+
+    it.each([
+      [
+        "a fault of the server",
+        new ApiError("server_error", 500),
+        "Something went wrong. Please try again.",
+      ],
+      [
+        "too many at once",
+        TOO_MANY,
+        "That was too many changes in a short time. Wait a minute, then try again.",
+      ],
+    ] as const)(
+      "Save on its form while the look-up is refused for %s: it stays, and says once why, never that it goes by itself (polish lane data, round 4)",
+      async (_, refusal, words) => {
+        await goneOnItsForm();
+        server.down = refusal;
+        quiet();
+        await press("goal-save");
+        await settle(3000);
+        expect(said()).toEqual([words]);
+        expect(screen.getByTestId("goal-form-waits")).toHaveTextContent(
+          `${MISSING}Save as a new goal`,
+        );
+        expect(goals().waiting).toMatchObject([{ id: G, why: "missing" }]);
+        expect(server.log).toEqual([`GET /me/goals/${G}`]);
+        // Answered again, pressed again: the words arrive.
+        server.down = null;
+        quiet();
+        await press("goal-save");
+        await settle(3000);
+        expect(said()).toEqual(["Goal saved."]);
+        expect(server.rows).toHaveLength(1);
+        expect(server.goal(G)).toMatchObject({ title: "Fast well" });
+        expect(server.asked("POST", "/me/goals")).toEqual([]);
+      },
+    );
   });
 
   it("finished there: the page says so, with what was written, which can be a journal", async () => {

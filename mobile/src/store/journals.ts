@@ -90,6 +90,12 @@ type JournalsState = Changes &
     setDraft: (key: string, draft: JournalDraft | null) => void;
     /** Saved here: it waits from now on, in the place of what waited under its id. */
     wait: (journal: Pick<WaitingJournal, "id" | "fields" | "base" | "goalId">) => void;
+    /**
+     * What waits under `id` takes these words and waits as it did: one that waits as gone from
+     * the account keeps that reason, and what it was written over (polish lane data, round 4:
+     * saveJournal).
+     */
+    rewrite: (id: string, fields: JournalFields) => void;
     /** The member lets go of what waits under `id`: a change, or a new one. */
     drop: (id: string) => void;
     setWhy: (id: string, why: Why | null) => void;
@@ -231,6 +237,8 @@ export const useJournals = create<JournalsState>()(
           const { at, sent } = before ?? { at: isoNow(), sent: [] };
           return { waiting: withThing(s.waiting, { ...journal, at, sent, why: null }) };
         }),
+      rewrite: (id, fields) =>
+        set((s) => ({ waiting: changeThing(s.waiting, id, () => ({ fields })) })),
       drop: (id) =>
         set((s) => {
           const own = s.waiting.find((w) => w.id === id);

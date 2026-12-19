@@ -6,8 +6,10 @@
  * without a network (under two seconds) says nothing. What a page says of a saved copy is not
  * said a second time under the line. The words are in all twelve languages.
  *
- * Polish lane data, round 3: signed out, where no saved copies are shown (Log in, Create
- * account), the line drawn says the sign-in pages' own sentence instead.
+ * Polish lane data, round 3: where no saved copies are shown (Log in, Create account), the line
+ * drawn says the sign-in pages' own sentence instead. Round 4: the page says which (Screen's
+ * `offline`), not the sign-in: signed out, the Terms & Conditions show this device's copy, and the
+ * line said "Connect to the internet and try again" over it.
  */
 import { render, renderHook, screen as drawn } from "@testing-library/react-native";
 import { router } from "expo-router";
@@ -210,26 +212,37 @@ describe("the line", () => {
     }
   });
 
-  it("signed out, where no saved copies are shown: the sign-in pages' own sentence, in every language (round 3)", async () => {
+  it("on a page that shows no saved copy: what holds there instead, in every language, signed in or out (round 4)", async () => {
     useConnection.setState({ offline: true });
-    useAccount.setState({ user: null });
-    for (const locale of SUPPORTED_LOCALES) {
-      useSettings.setState({ locale });
-      const { unmount } = await render(<OfflineLine />);
-      const line = drawn.getByTestId("offline-line");
-      expect(line.props).toMatchObject({
-        accessible: true,
-        accessibilityRole: "text",
-        accessibilityLabel: translate(locale, "account.offline"),
-      });
-      expect(translate(locale, "account.offline")).not.toBe(translate(locale, "offline.line"));
+    for (const user of [null, { id: "u1" }]) {
+      await act(async () => useAccount.setState({ user: user as never }));
+      for (const locale of SUPPORTED_LOCALES) {
+        useSettings.setState({ locale });
+        const { unmount } = await render(<OfflineLine words="connect" />);
+        const line = drawn.getByTestId("offline-line");
+        expect(line.props).toMatchObject({
+          accessible: true,
+          accessibilityRole: "text",
+          accessibilityLabel: translate(locale, "account.offline"),
+        });
+        expect(translate(locale, "account.offline")).not.toBe(translate(locale, "offline.line"));
+        await unmount();
+      }
+    }
+  });
+
+  it("signed out, a page that shows saved copies says so: the sign-in does not pick the words (round 4)", async () => {
+    useConnection.setState({ offline: true });
+    await act(async () => useAccount.setState({ user: null }));
+    for (const words of [undefined, "saved"] as const) {
+      const { unmount } = await render(<OfflineLine words={words} />);
+      expect(drawn.getByTestId("offline-line").props.accessibilityLabel).toBe(LINE);
+      // Signed in meanwhile: the same page, the same words.
+      await act(async () => signedInForTests());
+      expect(drawn.getByTestId("offline-line").props.accessibilityLabel).toBe(LINE);
+      await act(async () => useAccount.setState({ user: null }));
       await unmount();
     }
-    // Signed in again: saved copies are shown, and the line says so.
-    useSettings.setState({ locale: "en" });
-    await render(<OfflineLine />);
-    await act(async () => signedInForTests());
-    expect(drawn.getByTestId("offline-line").props.accessibilityLabel).toBe(LINE);
   });
 });
 

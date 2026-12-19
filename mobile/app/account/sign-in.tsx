@@ -108,6 +108,7 @@ export default function SignInScreen() {
       title={t("site:auth.signIn")}
       lede={t("site:auth.signInSubtitle")}
       testID="screen-sign-in"
+      offline="connect"
     >
       {/* The website's log-in: the form on its card, Show password on the label's line,
           Forgot password and Create account at the two ends of the line under it. */}

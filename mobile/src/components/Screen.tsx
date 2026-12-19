@@ -50,7 +50,7 @@ import { useWindowClass } from "@/theme";
 import { useSafeInsets } from "@/theme/layout";
 import { layout, space } from "@/theme/tokens";
 import { AnchorContext, behindKeyboard, type Anchors } from "./anchors";
-import { OfflineLine } from "@/offline/OfflineLine";
+import { OfflineLine, type OfflineWords } from "@/offline/OfflineLine";
 import { AppBar, type AppBarMode, type BellState, type HeaderAction } from "./AppBar";
 import { Columns, columnsShown, type ColumnsSpec } from "./Columns";
 import { NowPraying, useNowPrayingVisible } from "./NowPraying";
@@ -241,6 +241,11 @@ export type ScreenProps<T = unknown> = {
   wide?: boolean;
   /** A page to read (an item page): the 680 pt reading column on a wide window. */
   reading?: boolean;
+  /**
+   * What the line under the bar says while the phone is offline (src/offline/OfflineLine.tsx):
+   * "saved" (the default) where the page shows saved copies, "connect" where it shows none.
+   */
+  offline?: OfflineWords;
 };
 
 /**
@@ -294,6 +299,7 @@ export function Screen<T = unknown>({
   away = false,
   wide = false,
   reading = false,
+  offline,
   searchSection,
   home = false,
   onBack,
@@ -659,7 +665,7 @@ export function Screen<T = unknown>({
             >
               {appBar}
               {/* 1.5: while the phone is offline, one line says so under every page's bar. */}
-              <OfflineLine />
+              <OfflineLine words={offline} />
             </View>
           ) : null}
           {list ? (

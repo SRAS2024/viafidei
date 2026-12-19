@@ -405,7 +405,12 @@ export default function SignUpScreen() {
   if (refused) {
     const text = t("account.age.tooYoung", { min: AGE_MIN });
     return (
-      <Screen header={header} title={t("site:auth.register")} testID="screen-sign-up">
+      <Screen
+        header={header}
+        title={t("site:auth.register")}
+        testID="screen-sign-up"
+        offline="connect"
+      >
         <View style={{ paddingHorizontal: space.gutter }}>
           <View ref={refusedRef} accessible accessibilityLabel={text} testID="sign-up-under13">
             <Notice text={text} />
@@ -416,7 +421,12 @@ export default function SignUpScreen() {
   }
 
   return (
-    <Screen header={header} title={t("site:auth.register")} testID="screen-sign-up">
+    <Screen
+      header={header}
+      title={t("site:auth.register")}
+      testID="screen-sign-up"
+      offline="connect"
+    >
       {/* The website's register form on its card; Show password on the password's line. */}
       <FormPanel>
         <TextField

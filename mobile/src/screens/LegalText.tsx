@@ -409,7 +409,16 @@ function LegalPage({
   // the reader for something, so they are said as they appear, with Try again.
   const calm = why === "saved" || why === "outdated";
   return (
-    <Screen header={place} align="start" title={title} handle={handle} testID={`screen-${part}`}>
+    <Screen
+      header={place}
+      align="start"
+      title={title}
+      handle={handle}
+      testID={`screen-${part}`}
+      // Offline, the line under the bar says what this page shows: the copy kept on this device,
+      // or (none was ever kept) nothing yet (polish lane data, round 4).
+      offline={doc === null && !loading ? "connect" : "saved"}
+    >
       <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
         {privacyPage ? (
           // Before an account exists this is the only way to it (App Review 5.1.1), so it is

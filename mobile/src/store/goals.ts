@@ -102,6 +102,12 @@ type GoalsState = Changes &
     setUnavailable: (unavailable: boolean) => void;
     /** Saved here: it waits from now on, in the place of what waited under its id. */
     wait: (goal: Pick<WaitingGoal, "id" | "fields" | "base" | "completed">) => void;
+    /**
+     * What waits under `id` takes these words and waits as it did: one that waits as gone from
+     * the account keeps that reason, and what it was written over (polish lane data, round 4:
+     * saveGoal).
+     */
+    rewrite: (id: string, fields: GoalWords) => void;
     waitStep: (step: Pick<WaitingStep, "id" | "goalId" | "label">) => void;
     /** The member removes what is only here: a new goal with all that is in it, or a new step. */
     drop: (id: string) => void;
@@ -265,6 +271,8 @@ export const useGoals = create<GoalsState>()(
           const { at, sent, finishing } = before ?? { at: isoNow(), sent: [], finishing: false };
           return { waiting: withThing(s.waiting, { ...goal, at, sent, finishing, why: null }) };
         }),
+      rewrite: (id, fields) =>
+        set((s) => ({ waiting: changeThing(s.waiting, id, () => ({ fields })) })),
       waitStep: ({ id, goalId, label }) =>
         set((s) => {
           const title = findGoal(s, goalId)?.title ?? "";

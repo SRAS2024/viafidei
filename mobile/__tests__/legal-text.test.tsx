@@ -11,7 +11,9 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import type { AgreementCheck, AgreementDoc, SavedAgreement } from "@/api/account";
 import { ApiError } from "@/api/errors";
 import { translate, type Locale } from "@/i18n";
+import { useConnection } from "@/offline/network";
 import { legalParts, LegalText, type AgreementTextPart } from "@/screens/LegalText";
+import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
 import PrivacyScreen from "../app/account/privacy";
 import TermsScreen from "../app/account/terms";
@@ -506,6 +508,69 @@ describe("signed out, offline, and when the server cannot answer", () => {
       expect(saidWords()).toEqual([words]);
       expect(words).toContain("English");
       expect(words).not.toContain("{");
+    },
+  );
+});
+
+/**
+ * Polish lane data, round 4: signed out and offline, the Terms & Conditions and the Privacy Policy
+ * show this device's copy, and the line under the bar says so, as wherever saved copies are shown
+ * (round 3 said "Connect to the internet and try again" over the text, for the sign-in). With no
+ * copy kept, the page has nothing to read, and the line says what holds there.
+ */
+describe("the offline line on these pages, signed out (round 4)", () => {
+  beforeEach(async () => {
+    await act(async () => {
+      useAccount.setState({ user: null, agreementRequired: false });
+      useConnection.setState({ offline: true });
+    });
+  });
+  afterEach(async () => {
+    await act(async () => useConnection.setState({ offline: false }));
+  });
+  /** What the line drawn under the bar says, to the eye and to the screen reader. */
+  const lines = () =>
+    screen
+      .queryAllByTestId("offline-line", { includeHiddenElements: true })
+      .flatMap((l) => [l.props.accessibilityLabel as string, textOf(l)]);
+
+  it.each([
+    ["Terms & Conditions", () => <TermsScreen />, "The terms."],
+    ["Privacy Policy", () => <PrivacyScreen />, "What is kept."],
+  ])(
+    "%s with this device's copy: the text, and the line says saved copies are shown",
+    async (_, page, text) => {
+      mockServer.answers = [{ doc: DOC, state: "live", saved: true }];
+      mockKept.copy = { doc: DOC, locale: "en" };
+      await show(page());
+      expect(screen.getByText(text)).toBeTruthy();
+      expect(screen.getByTestId("agreement-notice")).toHaveTextContent(en("offline.showingSaved"));
+      expect(new Set(lines())).toEqual(new Set([en("offline.line")]));
+      // Nothing of it is said over the page's name: it asks nothing of the reader.
+      expect(saidWords()).toEqual([]);
+    },
+  );
+
+  it("with a copy in another language only: that copy, and the line says saved copies are shown", async () => {
+    mockServer.answers = [offline];
+    mockKept.copy = { doc: SPANISH, locale: "es" };
+    await show(<TermsScreen />);
+    expect(screen.getByText("Las condiciones.")).toBeTruthy();
+    expect(new Set(lines())).toEqual(new Set([en("offline.line")]));
+  });
+
+  it.each([
+    ["Terms & Conditions", () => <TermsScreen />],
+    ["Privacy Policy", () => <PrivacyScreen />],
+  ])(
+    "%s with no copy kept: nothing to read, and the line says what holds there",
+    async (_, page) => {
+      mockServer.answers = [offline];
+      await show(page());
+      expect(screen.getByTestId("agreement-notice")).toHaveTextContent(
+        new RegExp(en("terms.needsInternet").slice(0, 40)),
+      );
+      expect(new Set(lines())).toEqual(new Set([en("account.offline")]));
     },
   );
 });

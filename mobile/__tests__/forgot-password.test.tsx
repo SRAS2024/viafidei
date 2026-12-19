@@ -10,6 +10,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { carryEmail } from "@/account/typedEmail";
 import { ApiError } from "@/api/errors";
 import { translate, type MessageKey } from "@/i18n";
+import { useConnection } from "@/offline/network";
+import { useAccount } from "@/store/account";
 
 import { pressOf } from "./support/app";
 
@@ -230,4 +232,18 @@ it("the address typed at Log in stands in the field already, and is never cut", 
   expect(field.props.maxLength).toBeUndefined();
   await send();
   expect(mockForgot.mock.calls).toEqual([["emma@example.org"]]);
+});
+
+it("offline, signed in or out: the line under the bar says what holds here, never that saved copies are shown (polish lane data, round 4)", async () => {
+  await act(async () => useConnection.setState({ offline: true }));
+  for (const user of [null, { id: "u1" }]) {
+    await act(async () => useAccount.setState({ user: user as never }));
+    await open();
+    expect(screen.getByTestId("offline-line").props.accessibilityLabel).toBe(en("account.offline"));
+    await screen.unmount();
+  }
+  await act(async () => {
+    useConnection.setState({ offline: false });
+    useAccount.setState({ user: null });
+  });
 });
