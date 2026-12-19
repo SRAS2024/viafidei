@@ -262,6 +262,14 @@ const PAGES: Page[] = [
     stack: ["profile", "profile/settings/index", "profile/settings/email"],
     member: { emailVerified: false },
   },
+  {
+    // 1.5: the website's sources, as Explore opens them, in the Profile tab's own stack.
+    rows: ["profile-sources"],
+    path: "/sources",
+    testID: "screen-sources",
+    heading: "Sources",
+    stack: ["profile", "sources/index"],
+  },
 ];
 
 /** Presses the rows that lead to a page, as a member does, one page at a time. */
@@ -278,7 +286,8 @@ async function openPage(r: { getPathname: () => string }, page: Page) {
 }
 /** The page under it, and the test id of the row that was pressed there. */
 const under = (page: Page) => ({
-  path: page.path.split("/").slice(0, -1).join("/"),
+  // Profile itself, under a page of another section that it opens (/sources).
+  path: page.path.split("/").slice(0, -1).join("/") || "/profile",
   row: `focus:${page.rows.at(-1)}`,
 });
 
@@ -566,7 +575,12 @@ describe("signed out while one of these pages is open", () => {
    * the login has ended: this is what the eye and the screen reader meet in the moment before
    * the landing has taken over.
    */
-  const DRAWN = ["profile", ...PAGES.map((p) => p.stack.at(-1)!), "profile/account/delete"];
+  const DRAWN = [
+    "profile",
+    // The Profile tab's own pages (Sources is Explore's too, and asks the website for all it has).
+    ...PAGES.filter((p) => p.path.startsWith("/profile/")).map((p) => p.stack.at(-1)!),
+    "profile/account/delete",
+  ];
   type Drawn = { type: string; props: Record<string, unknown>; children: unknown[] | null };
   const parts = (node: unknown): string[] => {
     if (Array.isArray(node)) return node.flatMap(parts);
@@ -661,6 +675,7 @@ describe("tablets and large text", () => {
           "profile-milestones",
           "profile-settings",
           "profile-account",
+          "profile-sources",
           "account-sign-out",
         ]);
         await openPage(r, PAGES[3]!);

@@ -1776,7 +1776,7 @@ describe("Profile", () => {
     mockAccountApi.deleteAccount.mockResolvedValue(undefined);
   });
 
-  it("1.4 (D1): the photo, the name, then five centred rows, and nothing else", async () => {
+  it("1.4 (D1), 1.5: the photo, the name, then six centred rows, and nothing else", async () => {
     await signIn();
     await renderRouter(APP, { initialUrl: "/profile" });
     // The name is the page's one heading.
@@ -1786,7 +1786,8 @@ describe("Profile", () => {
     ]);
     const avatar = screen.getByRole("button", { name: "Profile photo" });
     expect(avatar.props.accessibilityValue).toEqual({ text: "none" });
-    // The owner's order, Log out last: a button, where the four above open a page.
+    // The owner's order, Sources before Log out (1.5), Log out last: a button, where the five
+    // above open a page.
     const ids = [
       "avatar",
       "profile-name",
@@ -1794,6 +1795,7 @@ describe("Profile", () => {
       "profile-milestones",
       "profile-settings",
       "profile-account",
+      "profile-sources",
       "account-sign-out",
     ];
     expect(order("screen-profile", ids)).toEqual(ids);
@@ -1807,6 +1809,7 @@ describe("Profile", () => {
       ["link", "Milestones", undefined],
       ["link", "Profile settings", undefined],
       ["link", "Account management", undefined],
+      ["link", "Sources", undefined],
       ["button", "Log out", undefined],
     ]);
     // Every word on the page: no email, no counts, no notice, no version, no sentence, one Log
@@ -1819,10 +1822,11 @@ describe("Profile", () => {
       "Milestones",
       "Profile settings",
       "Account management",
+      "Sources",
       "Log out",
     ]);
     expect(screen.queryByTestId("cathedral", { includeHiddenElements: true })).toBeNull();
-    // No row is the website's: nothing here leaves the app.
+    // No row is the website's: nothing here leaves the app (Sources is the app's own page).
     expect(page.queryByTestId(/external/)).toBeNull();
   });
 

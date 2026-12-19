@@ -9,8 +9,10 @@ import { Button, Screen, Text } from "@/components";
 import { MenuRows } from "@/explore/MenuRows";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
+import { refreshMilestones } from "@/milestones/actions";
 import { Avatar } from "@/profile/Avatar";
 import { PrayerStreak } from "@/profile/PrayerStreak";
+import { SacramentLine } from "@/profile/SacramentLine";
 import { useNav } from "@/routes/nav";
 import { space } from "@/theme/tokens";
 
@@ -20,11 +22,12 @@ const AVATAR = 88;
 const BUTTON_MAX = 400;
 
 /**
- * Profile (1.4, the owner; design D1): the member's photo (change or remove), their name, the
- * prayer streak while there is one, and under them one list of centred rows in the look of the
- * ≡ menu: Goals, Milestones, Profile settings, Account management and, last, Log out. Nothing
- * else: what was here has a page of its own, slid in from the right with the Back arrow
- * (app/(tabs)/(profile)/profile/…), where Back brings the screen reader to the row pressed.
+ * Profile (1.4, the owner; design D1): the member's photo (change or remove), their name, their
+ * sacraments (1.5) and the prayer streak while there are any, and under them one list of centred
+ * rows in the look of the ≡ menu: Goals, Milestones, Profile settings, Account management, Sources
+ * (1.5, the website's /sources) and, last, Log out. Nothing else: what was here has a page of its
+ * own, slid in from the right with the Back arrow (app/(tabs)/(profile)/profile/…), where Back
+ * brings the screen reader to the row pressed.
  *
  * The screen reader starts on the name, the page's heading. Log out is a button: it signs out
  * at once, and the landing takes over and says so (src/onboarding/farewell.ts). Until it has,
@@ -35,6 +38,8 @@ export default function ProfileScreen() {
   useFocusEffect(
     useCallback(() => {
       void refreshMe();
+      // The sacraments under the name, as the account has them now.
+      void refreshMilestones();
     }, []),
   );
   return user ? <SignedIn user={user} /> : <SignedOut />;
@@ -85,6 +90,7 @@ function SignedIn({ user }: { user: Member }) {
             {name}
           </Text>
         </View>
+        <SacramentLine />
         <PrayerStreak />
       </View>
       <MenuRows
@@ -109,6 +115,11 @@ function SignedIn({ user }: { user: Member }) {
             key: "account",
             label: t("profile.accountManagement"),
             onPress: () => nav.push("/profile/account"),
+          },
+          {
+            key: "sources",
+            label: t("site:sources.title"),
+            onPress: () => nav.push("/sources"),
           },
           {
             key: "log-out",
