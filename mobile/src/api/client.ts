@@ -1,7 +1,8 @@
 import { atMost } from "@/sync/atMost";
-import { ApiError, codeForStatus } from "./errors";
+import { ApiError, codeForStatus, hostRefusal, hostRefused } from "./errors";
 import type { CachedResponse, ResponseCache } from "./cache";
 import { exchange, type Answer, type FetchLike } from "./exchange";
+import { itemMoved, movedBody, moveIn, nextPath, pathUnder } from "./moves";
 
 export type { FetchLike } from "./exchange";
 
@@ -14,6 +15,11 @@ export type { FetchLike } from "./exchange";
  * - Retries: network failures and 500/502/504 back off exponentially (with jitter);
  *   429 and 503 wait for Retry-After (§1.6) when it is short, else fall back to the cache.
  *   Other 4xx are never retried unchanged.
+ * - 1.5: an answer that is the host's, not the API's (hostRefused: Railway's "Application not
+ *   found" while the website is down), is "unavailable": asked again with backoff, then the saved
+ *   copy. Only the API's own 404 or 410 means that a page is not there.
+ * - Moved items (§1.3): the 308 is followed, the copy is kept under the new address too, and the
+ *   move is reported (moves.ts) so that what the phone keeps follows it.
  * - Signed-in calls carry `Authorization: Bearer`, refresh on a 401 about the token they were
  *   sent with (never on `wrong_password`), and are never cached.
  */
@@ -85,6 +91,9 @@ export type ClientOptions = {
 
 /** A form that can go without the member's login waits for it this long. */
 const LOGIN_WAITS_MS = 5000;
+
+/** The most redirects of moved items followed for one request (a move of a move …). */
+const MOVES_MAX = 3;
 
 const RETRY_STATUSES = new Set([500, 502, 504]);
 const WAIT_STATUSES = new Set([429, 503]);
@@ -302,11 +311,19 @@ export class ApiClient {
       const age = this.opts.now() - hit.row.fetchedAt;
       // Under nought, the phone's clock was ahead when it was kept: its age is not known.
       if (age >= 0 && age < opts.maxAgeMs) {
+        // What is to be kept stays, also when nobody had to be asked for it.
+        if (opts.keep && !hit.row.kept) {
+          await cache?.put({ ...hit.row, kept: true }).catch(() => undefined);
+        }
         return { data: hit.data, source: "recent", stale: false };
       }
     }
     const base = (await this.opts.baseUrl()).replace(/\/+$/, "");
-    const url = `${base}${path}${buildQuery(this.withLang(opts))}`;
+    const search = buildQuery(this.withLang(opts));
+    // Where it is asked for now: a moved item's new address once its 308 has been seen.
+    let at = path;
+    let url = `${base}${path}${search}`;
+    let moves = 0;
 
     const login = this.opts.login?.();
     const tried = new Set<"newer" | "renewed">();
@@ -346,23 +363,62 @@ export class ApiClient {
       }
 
       if (res.ok) {
+        const to = res.redirectedTo ? pathUnder(base, res.redirectedTo) : null;
+        const answeredAt = to ?? at;
+        const move = moveIn(path, res.json, answeredAt === path ? null : answeredAt);
+        const etag = res.headers.get("ETag");
         if (cache) {
-          await cache
-            .put({
-              key,
-              etag: res.headers.get("ETag"),
-              body: res.text,
-              fetchedAt: this.opts.now(),
-              kept: Boolean(opts.keep),
-            })
-            .catch(() => undefined);
+          const row = {
+            etag,
+            body: res.text,
+            fetchedAt: this.opts.now(),
+            kept: Boolean(opts.keep),
+          };
+          await cache.put({ key, ...row }).catch(() => undefined);
+          // The new address has it too: the item's page opens there, offline as well.
+          const newPath = move
+            ? answeredAt === path
+              ? nextPath(path, base, null, move.to)
+              : answeredAt
+            : null;
+          if (newPath && newPath !== path) {
+            const kept = row.kept || Boolean(hit?.row.kept);
+            await cache
+              .put({ key: this.cacheKey(newPath, opts), ...row, kept })
+              .catch(() => undefined);
+          }
         }
+        if (move) itemMoved(move);
+        const redirectedTo = res.redirectedTo ?? (at !== path ? `${base}${at}${search}` : null);
         return {
           data: res.json as T,
           source: "network",
           stale: false,
-          ...(res.redirectedTo ? { redirectedTo: res.redirectedTo } : {}),
+          ...(redirectedTo ? { redirectedTo } : {}),
         };
+      }
+
+      // A moved item's 308 that the phone did not follow by itself: followed here (§1.3).
+      if (res.status >= 300 && res.status < 400 && moves < MOVES_MAX) {
+        const next = nextPath(at, base, res.headers.get("Location"), movedBody(res.json));
+        if (next && next !== at) {
+          moves++;
+          at = next;
+          url = `${base}${next}${search}`;
+          attempt--; // following the move is not a failed attempt
+          continue;
+        }
+      }
+
+      // The host's answer, not the API's: nothing is known of the page. Asked again, then the
+      // phone's copy (which stays: a 410 of the host's withdraws nothing).
+      if (hostRefused(res)) {
+        lastError = hostRefusal();
+        if (attempt + 1 < this.opts.maxAttempts) {
+          await this.opts.sleep(backoffMs(attempt, this.opts.random));
+          continue;
+        }
+        break;
       }
 
       const info = refusalOf(res.json);
@@ -409,7 +465,8 @@ export class ApiClient {
 
   /**
    * Part-2 calls (JSON bodies, and the member's own GETs). Never cached, never retried
-   * unchanged: a lost answer is the caller's to ask again.
+   * unchanged: a lost answer is the caller's to ask again. Only the host's refusal (hostRefused),
+   * which the website never saw, is sent again, with backoff.
    */
   async send<T>(
     method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
@@ -419,10 +476,19 @@ export class ApiClient {
   ): Promise<T | null> {
     const login = this.opts.login?.();
     const tried = new Set<"newer" | "renewed">();
+    let hostTries = 0;
     for (;;) {
       const token = opts.auth ? await this.token(login) : undefined;
       const res = await this.sent(method, path, body, token);
       if (res.ok) return res.status === 204 ? null : (res.json as T);
+      // The host's answer (hostRefused): the request never reached the website, so sending it
+      // again does nothing twice. After the last try, it is "unavailable", certainly not done.
+      if (hostRefused(res)) {
+        hostTries++;
+        if (hostTries >= this.opts.maxAttempts) throw hostRefusal();
+        await this.opts.sleep(backoffMs(hostTries - 1, this.opts.random));
+        continue;
+      }
       const info = refusalOf(res.json);
       // Only a token problem is refreshed and sent again (a wrong password is not: §7.4).
       if (await this.otherToken(token, res.status, info.reason, tried)) continue;

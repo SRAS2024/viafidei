@@ -73,6 +73,48 @@ export function codeForStatus(status: number): ApiErrorCode {
   return BY_STATUS[status] ?? (status >= 500 ? "server_error" : "invalid_request");
 }
 
+/** The reason of an "unavailable" that the host gave in the API's place (hostRefused). */
+export const HOST_REFUSED = "host";
+
+/** What a refusal came with: enough to tell the API's own answer from the host's. */
+export type RefusalSeen = {
+  status: number;
+  headers: Pick<Headers, "get">;
+  /** The answer's JSON; undefined where it had none (an HTML page). */
+  json: unknown;
+};
+
+/** The API's own refusal: `{ error: { code, … } }` (docs/api-v1.md §1.5). */
+const fromTheApi = (json: unknown): boolean => {
+  const error = (json as { error?: unknown } | null | undefined)?.error;
+  return Boolean(error) && typeof error === "object";
+};
+
+/**
+ * Pure and tested (1.5): the answer came from what stands in front of Via Fidei, not from it,
+ * and says nothing of what was asked for. While the website is down, Railway's edge answers every
+ * request itself: `404 Application not found`, with `x-railway-fallback`. Taken for "not found",
+ * it made saved pages say they had moved, and dropped what was kept of them (December 2026). Such
+ * an answer is "unavailable": asked again, and the phone's copy is shown meanwhile.
+ *
+ * A 404 or 410 says that something is not there only when the API says it, with its own
+ * `{ error: { … } }`; or when it is the website's own "not found" page (HTML, with the website's
+ * `x-request-id`), the answer of an older website that has no such address at all.
+ */
+export function hostRefused({ status, headers, json }: RefusalSeen): boolean {
+  if (status < 400) return false;
+  const fallback = headers.get("x-railway-fallback");
+  if (fallback !== null && fallback.trim().toLowerCase() !== "false") return true;
+  if (status !== 404 && status !== 410) return false;
+  if (fromTheApi(json)) return false;
+  const html = /\btext\/html\b/i.test(headers.get("Content-Type") ?? "");
+  return !(html && headers.get("x-request-id") !== null);
+}
+
+/** The error that stands for a host's refusal: nothing was done, and it is asked again later. */
+export const hostRefusal = (): ApiError =>
+  new ApiError("unavailable", 503, { reason: HOST_REFUSED, notSent: true });
+
 /**
  * Pure and tested: the server holds this write until the member accepts the current Terms &
  * Conditions (403 `agreement_required`, docs/api-v1.md §7.5).

@@ -172,8 +172,12 @@ describe("the Agreement check tells a server without it from no answer", () => {
     );
   const json = (status: number, data: unknown) => () =>
     new Response(JSON.stringify(data), { status });
+  /** The website's own answer that it has none (§1.5). */
+  const none = json(404, { error: { code: "not_found", message: "No agreement." } });
   it("404 is absent, 200 is live, a 503 or no connection is unknown (and asked again)", async () => {
-    expect((await api(json(404, {})).agreementCheck("en")).state).toBe("absent");
+    expect((await api(none).agreementCheck("en")).state).toBe("absent");
+    // 1.5: the host's 404 while the website is down (no error of the API's) is no answer.
+    expect((await api(json(404, {})).agreementCheck("en")).state).toBe("unknown");
     expect((await api(json(200, DOC)).agreementCheck("en")).state).toBe("live");
     expect((await api(json(503, {})).agreementCheck("en")).state).toBe("unknown");
     const offline = api(() => {
@@ -187,7 +191,7 @@ describe("the Agreement check tells a server without it from no answer", () => {
     expect(await offline.agreement("en")).toBeNull();
     // Why it is not there goes with the answer: the pages say the right thing.
     expect((await api(json(503, {})).agreementCheck("en")).error).toMatchObject({ status: 503 });
-    expect((await api(json(404, {})).agreementCheck("en")).error).toMatchObject({ status: 404 });
+    expect((await api(none).agreementCheck("en")).error).toMatchObject({ status: 404 });
     // An answer that is not the Agreement is no Agreement: an acceptance names its sha256.
     expect(await api(json(200, { hello: "x" })).agreementCheck("en")).toEqual({
       doc: null,

@@ -62,12 +62,8 @@ export async function exchange(
     watch.allow(quietMs + Math.min(SENDING_MAX_MS, sending));
     const res = await Promise.race([ended, fetch(url, { ...init, signal: controller.signal })]);
     const { status, ok, headers } = res;
-    const answer = {
-      status,
-      ok,
-      headers,
-      ...(res.redirected && res.url ? { redirectedTo: res.url } : null),
-    };
+    const redirectedTo = redirectOf(url, res);
+    const answer = { status, ok, headers, ...(redirectedTo ? { redirectedTo } : null) };
     if (status === 204 || status === 304) return { ...answer, text: "", json: undefined };
     const text = await Promise.race([ended, textOf(res, watch, quietMs)]);
     const json = parsed(text);
@@ -81,6 +77,30 @@ export async function exchange(
     watch.stop();
     outer?.removeEventListener?.("abort", giveUp);
   }
+}
+
+/** The path of a URL, decoded, without its query. */
+function pathOf(url: string): string {
+  const path = url.replace(/^[a-z]+:\/\/[^/]+/i, "").split(/[?#]/)[0] ?? "";
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
+
+/**
+ * Pure and tested: the address the answer came from, when the phone followed a redirect to get it
+ * (an old slug, §1.3). React Native's fetch never says `redirected`; the address it ended at does.
+ */
+export function redirectOf(
+  asked: string,
+  res: Pick<Response, "redirected" | "url">,
+): string | undefined {
+  const final = typeof res.url === "string" ? res.url : "";
+  if (!final) return undefined;
+  if (res.redirected === true) return final;
+  return pathOf(final) !== pathOf(asked) ? final : undefined;
 }
 
 type Watch = { allow: (ms: number) => void; stop: () => void };
