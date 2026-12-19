@@ -80,9 +80,13 @@ describe("the sheet's title first", () => {
     const heading = screen.getByTestId("language-sheet-heading");
     expect(heading.props.accessibilityRole).toBe("header");
     expect(heading.props.children).toBe("Language");
-    // The window's first text: never seen, no stop of its own, first by place (the header's top
-    // left corner) and in the tree.
+    // TalkBack's title for the window is its first text; it starts on the first stop that does
+    // not say that title: the title, then Close, then the choices.
     const [first] = textsOf("language-sheet");
+    expect(talkBackStartIn(sheet, first!.props.children as string)).toBe("Language");
+    expect(stopsIn(sheet).slice(0, 2)).toEqual(["Language", "Close"]);
+    // That first text: never seen, no stop of its own, first by place (the header's top left
+    // corner) and in the tree.
     expect(first).toBe(screen.getByTestId("language-sheet-window-title", ALL));
     expect(first!.props.children).toBe("\u2060");
     expect(SILENT_WINDOW_TITLE).toBe("\u2060");
@@ -97,9 +101,6 @@ describe("the sheet's title first", () => {
       top: 0,
       opacity: 0,
     });
-    // TalkBack starts on the title, then Close, then the choices.
-    expect(talkBackStartIn(sheet, "\u2060")).toBe("Language");
-    expect(stopsIn(sheet).slice(0, 2)).toEqual(["Language", "Close"]);
     // Nothing races it.
     await shown("language-sheet");
     for (const ms of [120, 600, 900, 1200, 3000]) {
@@ -184,9 +185,11 @@ describe("the sheet's title first", () => {
         accessibilityRole: "header",
         accessibilityLabel: TITLE,
       });
-      // The window's first text is the word joiner, not the title's first word ("Ordination");
-      // the whole title drawn unseen for TalkBack's window title (round 2) is gone.
+      // TalkBack starts on the heading: the window's first text, its title, is the word joiner,
+      // not the title's first word ("Ordination") nor the whole title drawn unseen (round 2).
       const texts = textsOf("orders-sheet");
+      expect(talkBackStartIn(sheet, texts[0]!.props.children as string)).toBe(TITLE);
+      expect(stopsIn(sheet).slice(0, 2)).toEqual([TITLE, "Close"]);
       expect(texts.map((t) => t.props.children).slice(0, 3)).toEqual([
         "\u2060",
         "Ordination",
@@ -195,8 +198,6 @@ describe("the sheet's title first", () => {
       expect(texts[0]).toBe(screen.getByTestId("orders-sheet-window-title", ALL));
       expect(screen.queryByTestId("orders-sheet-title", ALL)).toBeNull();
       expect(screen.queryAllByText(TITLE, ALL)).toEqual([]);
-      expect(talkBackStartIn(sheet, "\u2060")).toBe(TITLE);
-      expect(stopsIn(sheet).slice(0, 2)).toEqual([TITLE, "Close"]);
       await shown("orders-sheet");
       await passing(3000);
       expect(moves()).toEqual([]);

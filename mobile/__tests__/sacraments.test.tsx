@@ -490,17 +490,17 @@ describe("Holy Orders: one of the three orders", () => {
       const heading = screen.getByTestId("orders-sheet-heading");
       const all = { includeHiddenElements: true } as const;
       const [first] = within(sheet).getAllByText(/./, all);
+      expect(talkBackStartIn(sheet, first!.props.children as string)).toBe("Holy Orders");
+      expect(stopsIn(sheet).slice(0, 3)).toEqual([
+        "Holy Orders",
+        "Close",
+        "Which order did you receive?",
+      ]);
       expect(first).toBe(screen.getByTestId("orders-sheet-window-title", all));
       expect(first!.props.children).toBe("\u2060");
       expect([heading.props.accessibilityRole, heading.props.children]).toEqual([
         "header",
         "Holy Orders",
-      ]);
-      expect(talkBackStartIn(sheet, "\u2060")).toBe("Holy Orders");
-      expect(stopsIn(sheet).slice(0, 3)).toEqual([
-        "Holy Orders",
-        "Close",
-        "Which order did you receive?",
       ]);
       await act(async () => {
         (windowOf(sheet).props.onShow as (() => void) | undefined)?.();
