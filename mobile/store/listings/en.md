@@ -40,7 +40,7 @@ FOUR TABS
 • Explore: the day’s celebration, readings and saints, with every section of Via Fidei in its menu
 • My Parish: your parish and its own website, right in the app
 • Saved: your prayers and devotions with their reminders, saved readings, saints, sacraments and journals
-• Profile: your goals, milestones and prayer streak, with your settings and account
+• Profile: your sacraments, goals, milestones and prayer streak, with your settings and account
 
 TODAY
 • The day’s celebration, liturgical season and liturgical color, always named in words
@@ -54,7 +54,10 @@ PRAYERS AND GUIDES
 • Devotions, the sacraments, Our Lady, the spiritual life, Church history and documents, the popes and the Doctors of the Church
 
 PRAY ALONG
-A calm, synthesized voice prays aloud with you: many prayers, novenas and the Rosary. Choose a female or male voice and a speed of 1×, 1.25× or 1.5×. Praying along continues with the screen locked.
+A calm, synthesized voice prays aloud with you: many prayers, novenas and the Rosary. Choose a female or male voice and a speed of 1×, 1.25× or 1.5×. Praying along continues with the screen locked. Choose Latin or Greek on a prayer, and the voice prays it in that language.
+
+YOUR SACRAMENTS
+Record the sacraments you have received, including Holy Orders as a deacon, priest or bishop. They show under your name and in Saved. Recording them is optional and private.
 
 SAINTS
 More than 3,700 saints, blesseds and other witnesses to the faith, each with a short biography, and with feast day, dates and patronage where they are known.
@@ -66,16 +69,16 @@ PARISHES
 Find a Catholic parish near you, or search by name or place anywhere in the world. Set yours as My Parish and get directions in Maps. Your location is rounded to about a kilometer and used only to find nearby parishes.
 
 REMINDERS
-Reminders come from your device at the times you choose, even without the internet: the day’s readings each morning, the Rosary, the Divine Mercy Chaplet or any prayer you choose.
+Reminders come from your device at the times you choose, even without the internet: the day’s readings each morning, the Rosary, the Divine Mercy Chaplet or any prayer you choose. A reminder clears once you have prayed its prayer.
 
 OFFLINE
-Download prayers, guides and novenas with their pray-along audio, and open them in airplane mode. While the daily reading reminder is on, a week of readings is kept on your device.
+Download prayers, guides and novenas with their pray-along audio, and open them in airplane mode. Everything you save is kept on your device too. While the daily reading reminder is on, a week of readings is kept on your device.
 
 FOR EVERYONE
 • Designed for VoiceOver, with large text, dark mode and Reduce Motion
 • Search everything, with exact matches first
 • In 12 languages: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 and 中文. Pages are written in English; where a machine translation is shown, it is clearly marked.
-• An account is required, and it is free. You create it or log in when you first open Via Fidei, and it keeps your favorites, goals, milestones, prayer streak, journals, saved readings, settings and My Parish on all your devices. You can delete your account in the app at any time.
+• An account is required, and it is free. You create it or log in when you first open Via Fidei, and it keeps your saved content, sacraments, goals, milestones, prayer streak, journals, saved readings, settings and My Parish on all your devices. You can delete your account in the app at any time.
 
 FREE, WITH NO ADS
 Via Fidei is free. It has no ads, no subscriptions, no in-app purchases and no tracking.
@@ -95,7 +98,7 @@ catholic,prayer,rosary,novena,mass,gospel,daily,liturgical,calendar,divine,mercy
 ### What's New
 
 ```text
-Via Fidei 1.4: Goals and Milestones are now in the app, and a prayer streak counts the days you pray in a row. Profile is simpler, with separate pages for your settings and your account, and you can log out of every device at once. The menu now lists the types of content, each with its own sections. The cathedral’s doors open every time you log in, with VoiceOver too. Passwords now need at least 8 characters instead of 12.
+Via Fidei 1.5: Record your sacraments (Holy Orders as deacon, priest or bishop); they show under your name and in Saved. Goals, milestones and a prayer streak are on your Profile. The new Save button keeps prayers, saints and readings, and they open offline. Pray along can pray in Latin and Greek. Saved and scheduled prayers open again, reminders clear once prayed, and parish websites load more reliably.
 ```
 
 ## Google Play
@@ -121,7 +124,7 @@ FOUR TABS
 • Explore: the day’s celebration, readings and saints, with every section of Via Fidei in its menu
 • My Parish: your parish and its own website, right in the app
 • Saved: your prayers and devotions with their reminders, saved readings, saints, sacraments and journals
-• Profile: your goals, milestones and prayer streak, with your settings and account
+• Profile: your sacraments, goals, milestones and prayer streak, with your settings and account
 
 TODAY
 • The day’s celebration, liturgical season and liturgical color, always named in words
@@ -135,7 +138,10 @@ PRAYERS AND GUIDES
 • Devotions, the sacraments, Our Lady, the spiritual life, Church history and documents, the popes and the Doctors of the Church
 
 PRAY ALONG
-A calm, synthesized voice prays aloud with you: many prayers, novenas and the Rosary. Choose a female or male voice and a speed of 1×, 1.25× or 1.5×. Praying along continues with the screen locked.
+A calm, synthesized voice prays aloud with you: many prayers, novenas and the Rosary. Choose a female or male voice and a speed of 1×, 1.25× or 1.5×. Praying along continues with the screen locked. Choose Latin or Greek on a prayer, and the voice prays it in that language.
+
+YOUR SACRAMENTS
+Record the sacraments you have received, including Holy Orders as a deacon, priest or bishop. They show under your name and in Saved. Recording them is optional and private.
 
 SAINTS
 More than 3,700 saints, blesseds and other witnesses to the faith, each with a short biography, and with feast day, dates and patronage where they are known.
@@ -147,16 +153,16 @@ PARISHES
 Find a Catholic parish near you, or search by name or place anywhere in the world. Set yours as My Parish and get directions in Maps. Your location is rounded to about a kilometer and used only to find nearby parishes.
 
 REMINDERS
-Reminders come from your device at the times you choose, even without the internet: the day’s readings each morning, the Rosary, the Divine Mercy Chaplet or any prayer you choose.
+Reminders come from your device at the times you choose, even without the internet: the day’s readings each morning, the Rosary, the Divine Mercy Chaplet or any prayer you choose. A reminder clears once you have prayed its prayer.
 
 OFFLINE
-Download prayers, guides and novenas with their pray-along audio, and open them in airplane mode. While the daily reading reminder is on, a week of readings is kept on your device.
+Download prayers, guides and novenas with their pray-along audio, and open them in airplane mode. Everything you save is kept on your device too. While the daily reading reminder is on, a week of readings is kept on your device.
 
 FOR EVERYONE
 • Designed for TalkBack, with large text, dark mode and reduced motion
 • Search everything, with exact matches first
 • In 12 languages: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 and 中文. Pages are written in English; where a machine translation is shown, it is clearly marked.
-• An account is required, and it is free. You create it or log in when you first open Via Fidei, and it keeps your favorites, goals, milestones, prayer streak, journals, saved readings, settings and My Parish on all your devices. You can delete your account in the app at any time.
+• An account is required, and it is free. You create it or log in when you first open Via Fidei, and it keeps your saved content, sacraments, goals, milestones, prayer streak, journals, saved readings, settings and My Parish on all your devices. You can delete your account in the app at any time.
 
 FREE, WITH NO ADS
 Via Fidei is free. It has no ads, no subscriptions, no in-app purchases and no tracking.
@@ -170,7 +176,7 @@ Privacy Policy: https://etviafidei.com/privacy
 ### Release notes
 
 ```text
-Via Fidei 1.4: Goals and Milestones are now in the app, and a prayer streak counts the days you pray in a row. Profile is simpler, with separate pages for your settings and your account, and you can log out of every device at once. The menu now lists the types of content, each with its own sections. The cathedral’s doors open every time you log in, with TalkBack too. Passwords now need at least 8 characters instead of 12.
+Via Fidei 1.5: Record your sacraments (Holy Orders as deacon, priest or bishop); they show under your name and in Saved. Goals, milestones and a prayer streak are on your Profile. The new Save button keeps prayers, saints and readings, and they open offline. Pray along can pray in Latin and Greek. Saved and scheduled prayers open again, reminders clear once prayed, and parish websites load more reliably.
 ```
 
 ## Screenshot captions

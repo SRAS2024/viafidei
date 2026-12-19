@@ -34,7 +34,7 @@ BỐN THẺ
 • Khám phá: lễ, bài đọc và các thánh trong ngày, cùng mọi mục của Via Fidei trong menu
 • Giáo xứ tôi: giáo xứ của bạn và website riêng của giáo xứ, ngay trong ứng dụng
 • Đã lưu: kinh nguyện và lòng sùng kính kèm lời nhắc, bài đọc đã lưu, các thánh, các bí tích và nhật ký
-• Hồ sơ: mục tiêu, cột mốc và chuỗi cầu nguyện của bạn, cùng cài đặt và tài khoản
+• Hồ sơ: các bí tích, mục tiêu, cột mốc và chuỗi cầu nguyện của bạn, cùng cài đặt và tài khoản
 
 HÔM NAY
 • Lễ trong ngày, mùa phụng vụ và màu phụng vụ, luôn được ghi cả bằng chữ
@@ -48,7 +48,10 @@ KINH NGUYỆN VÀ HƯỚNG DẪN
 • Lòng sùng kính, các bí tích, Đức Mẹ, đời sống thiêng liêng, lịch sử và văn kiện của Giáo Hội, các Đức Giáo Hoàng và các Tiến sĩ Hội Thánh
 
 CẦU NGUYỆN CÙNG
-Một giọng đọc tổng hợp, êm dịu, cầu nguyện thành tiếng cùng bạn: nhiều kinh nguyện, các tuần cửu nhật và Kinh Mân Côi. Chọn giọng nữ hoặc giọng nam và tốc độ 1×, 1,25× hoặc 1,5×. Lời cầu nguyện vẫn tiếp tục khi màn hình đã khóa.
+Một giọng đọc tổng hợp, êm dịu, cầu nguyện thành tiếng cùng bạn: nhiều kinh nguyện, các tuần cửu nhật và Kinh Mân Côi. Chọn giọng nữ hoặc giọng nam và tốc độ 1×, 1,25× hoặc 1,5×. Lời cầu nguyện vẫn tiếp tục khi màn hình đã khóa. Khi bạn chọn tiếng Latinh hoặc tiếng Hy Lạp cho một kinh nguyện, giọng đọc cũng cầu nguyện bằng ngôn ngữ đó.
+
+BÍ TÍCH CỦA BẠN
+Ghi lại các bí tích bạn đã lãnh nhận, kể cả Truyền Chức Thánh ở bậc phó tế, linh mục hay giám mục. Các bí tích hiện dưới tên bạn và trong “Đã lưu”. Việc này là tùy chọn và riêng tư.
 
 CÁC THÁNH
 Hơn 3.700 vị thánh, chân phước và chứng nhân đức tin khác, mỗi vị kèm tiểu sử ngắn và, nếu có thông tin, ngày lễ kính, niên đại cùng những nơi, những giới nhận ngài làm bổn mạng.
@@ -60,16 +63,16 @@ GIÁO XỨ
 Tìm giáo xứ Công giáo gần bạn, hoặc theo tên hay địa danh ở bất cứ nơi nào trên thế giới. Đặt giáo xứ của bạn làm Giáo xứ tôi và mở chỉ đường trong ứng dụng bản đồ. Vị trí của bạn được làm tròn đến khoảng 1 km và chỉ dùng để tìm các giáo xứ gần đó.
 
 LỜI NHẮC
-Lời nhắc đến từ thiết bị của bạn vào giờ bạn chọn, kể cả khi không có internet: các bài đọc trong ngày mỗi sáng, Kinh Mân Côi, Chuỗi Lòng Chúa Thương Xót hoặc bất kỳ kinh nguyện nào bạn chọn.
+Lời nhắc đến từ thiết bị của bạn vào giờ bạn chọn, kể cả khi không có internet: các bài đọc trong ngày mỗi sáng, Kinh Mân Côi, Chuỗi Lòng Chúa Thương Xót hoặc bất kỳ kinh nguyện nào bạn chọn. Lời nhắc sẽ biến mất khi bạn đã cầu nguyện xong.
 
 NGOẠI TUYẾN
-Tải kinh nguyện, hướng dẫn và tuần cửu nhật cùng âm thanh cầu nguyện, rồi mở chúng ở chế độ máy bay. Khi lời nhắc bài đọc hằng ngày đang bật, một tuần bài đọc được lưu trên thiết bị của bạn.
+Tải kinh nguyện, hướng dẫn và tuần cửu nhật cùng âm thanh cầu nguyện, rồi mở chúng ở chế độ máy bay. Mọi thứ bạn lưu cũng được giữ trên thiết bị. Khi lời nhắc bài đọc hằng ngày đang bật, một tuần bài đọc được lưu trên thiết bị của bạn.
 
 CHO MỌI NGƯỜI
 • Thiết kế cho VoiceOver, có chữ lớn, chế độ tối và giảm chuyển động
 • Tìm kiếm trong mọi nội dung, kết quả khớp chính xác hiện trước
 • Bằng 12 ngôn ngữ: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 và 中文. Các trang được viết bằng tiếng Anh; khi hiển thị bản dịch máy, bản dịch đó được đánh dấu rõ ràng.
-• Cần có tài khoản để dùng ứng dụng, và tài khoản là miễn phí. Bạn tạo hoặc đăng nhập khi mở Via Fidei lần đầu, và tài khoản mang mục yêu thích, mục tiêu, cột mốc, chuỗi cầu nguyện, nhật ký, bài đọc đã lưu, cài đặt và Giáo xứ tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
+• Cần có tài khoản để dùng ứng dụng, và tài khoản là miễn phí. Bạn tạo hoặc đăng nhập khi mở Via Fidei lần đầu, và tài khoản mang nội dung đã lưu, các bí tích, mục tiêu, cột mốc, chuỗi cầu nguyện, nhật ký, bài đọc đã lưu, cài đặt và Giáo xứ tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
 
 MIỄN PHÍ, KHÔNG QUẢNG CÁO
 Via Fidei miễn phí. Không quảng cáo, không gói đăng ký, không mua hàng trong ứng dụng và không theo dõi.
@@ -89,7 +92,7 @@ công giáo,kinh nguyện,mân côi,tuần cửu nhật,thánh lễ,phụng vụ
 ### What's New
 
 ```text
-Via Fidei 1.4: Mục tiêu và Cột mốc nay có ngay trong ứng dụng, và chuỗi cầu nguyện đếm số ngày bạn cầu nguyện liên tiếp. Hồ sơ gọn hơn, có trang riêng cho cài đặt và cho tài khoản, và bạn có thể đăng xuất khỏi mọi thiết bị cùng một lúc. Menu hiện các loại nội dung trước, rồi các mục của từng loại. Cửa nhà thờ chính tòa mở ra sau mỗi lần đăng nhập, cả khi dùng VoiceOver. Mật khẩu nay cần ít nhất 8 ký tự, thay vì 12.
+Via Fidei 1.5: Ghi lại các bí tích bạn đã lãnh nhận (Truyền Chức Thánh theo bậc phó tế, linh mục hay giám mục); các bí tích hiện dưới tên bạn và trong “Đã lưu”. Mục tiêu, cột mốc và chuỗi cầu nguyện có trong Hồ sơ. Nút Lưu mới giữ kinh nguyện, các thánh và bài đọc, mở được cả khi ngoại tuyến. Cầu nguyện cùng nay cầu nguyện cả bằng tiếng Latinh và tiếng Hy Lạp. Kinh nguyện đã lưu và đã lên lịch lại mở được, lời nhắc biến mất khi đã cầu nguyện, và website giáo xứ tải ổn định hơn.
 ```
 
 ## Google Play
@@ -115,7 +118,7 @@ BỐN THẺ
 • Khám phá: lễ, bài đọc và các thánh trong ngày, cùng mọi mục của Via Fidei trong menu
 • Giáo xứ tôi: giáo xứ của bạn và website riêng của giáo xứ, ngay trong ứng dụng
 • Đã lưu: kinh nguyện và lòng sùng kính kèm lời nhắc, bài đọc đã lưu, các thánh, các bí tích và nhật ký
-• Hồ sơ: mục tiêu, cột mốc và chuỗi cầu nguyện của bạn, cùng cài đặt và tài khoản
+• Hồ sơ: các bí tích, mục tiêu, cột mốc và chuỗi cầu nguyện của bạn, cùng cài đặt và tài khoản
 
 HÔM NAY
 • Lễ trong ngày, mùa phụng vụ và màu phụng vụ, luôn được ghi cả bằng chữ
@@ -129,7 +132,10 @@ KINH NGUYỆN VÀ HƯỚNG DẪN
 • Lòng sùng kính, các bí tích, Đức Mẹ, đời sống thiêng liêng, lịch sử và văn kiện của Giáo Hội, các Đức Giáo Hoàng và các Tiến sĩ Hội Thánh
 
 CẦU NGUYỆN CÙNG
-Một giọng đọc tổng hợp, êm dịu, cầu nguyện thành tiếng cùng bạn: nhiều kinh nguyện, các tuần cửu nhật và Kinh Mân Côi. Chọn giọng nữ hoặc giọng nam và tốc độ 1×, 1,25× hoặc 1,5×. Lời cầu nguyện vẫn tiếp tục khi màn hình đã khóa.
+Một giọng đọc tổng hợp, êm dịu, cầu nguyện thành tiếng cùng bạn: nhiều kinh nguyện, các tuần cửu nhật và Kinh Mân Côi. Chọn giọng nữ hoặc giọng nam và tốc độ 1×, 1,25× hoặc 1,5×. Lời cầu nguyện vẫn tiếp tục khi màn hình đã khóa. Khi bạn chọn tiếng Latinh hoặc tiếng Hy Lạp cho một kinh nguyện, giọng đọc cũng cầu nguyện bằng ngôn ngữ đó.
+
+BÍ TÍCH CỦA BẠN
+Ghi lại các bí tích bạn đã lãnh nhận, kể cả Truyền Chức Thánh ở bậc phó tế, linh mục hay giám mục. Các bí tích hiện dưới tên bạn và trong “Đã lưu”. Việc này là tùy chọn và riêng tư.
 
 CÁC THÁNH
 Hơn 3.700 vị thánh, chân phước và chứng nhân đức tin khác, mỗi vị kèm tiểu sử ngắn và, nếu có thông tin, ngày lễ kính, niên đại cùng những nơi, những giới nhận ngài làm bổn mạng.
@@ -141,16 +147,16 @@ GIÁO XỨ
 Tìm giáo xứ Công giáo gần bạn, hoặc theo tên hay địa danh ở bất cứ nơi nào trên thế giới. Đặt giáo xứ của bạn làm Giáo xứ tôi và mở chỉ đường trong ứng dụng bản đồ. Vị trí của bạn được làm tròn đến khoảng 1 km và chỉ dùng để tìm các giáo xứ gần đó.
 
 LỜI NHẮC
-Lời nhắc đến từ thiết bị của bạn vào giờ bạn chọn, kể cả khi không có internet: các bài đọc trong ngày mỗi sáng, Kinh Mân Côi, Chuỗi Lòng Chúa Thương Xót hoặc bất kỳ kinh nguyện nào bạn chọn.
+Lời nhắc đến từ thiết bị của bạn vào giờ bạn chọn, kể cả khi không có internet: các bài đọc trong ngày mỗi sáng, Kinh Mân Côi, Chuỗi Lòng Chúa Thương Xót hoặc bất kỳ kinh nguyện nào bạn chọn. Lời nhắc sẽ biến mất khi bạn đã cầu nguyện xong.
 
 NGOẠI TUYẾN
-Tải kinh nguyện, hướng dẫn và tuần cửu nhật cùng âm thanh cầu nguyện, rồi mở chúng ở chế độ máy bay. Khi lời nhắc bài đọc hằng ngày đang bật, một tuần bài đọc được lưu trên thiết bị của bạn.
+Tải kinh nguyện, hướng dẫn và tuần cửu nhật cùng âm thanh cầu nguyện, rồi mở chúng ở chế độ máy bay. Mọi thứ bạn lưu cũng được giữ trên thiết bị. Khi lời nhắc bài đọc hằng ngày đang bật, một tuần bài đọc được lưu trên thiết bị của bạn.
 
 CHO MỌI NGƯỜI
 • Thiết kế cho TalkBack, có chữ lớn, chế độ tối và giảm chuyển động
 • Tìm kiếm trong mọi nội dung, kết quả khớp chính xác hiện trước
 • Bằng 12 ngôn ngữ: English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 và 中文. Các trang được viết bằng tiếng Anh; khi hiển thị bản dịch máy, bản dịch đó được đánh dấu rõ ràng.
-• Cần có tài khoản để dùng ứng dụng, và tài khoản là miễn phí. Bạn tạo hoặc đăng nhập khi mở Via Fidei lần đầu, và tài khoản mang mục yêu thích, mục tiêu, cột mốc, chuỗi cầu nguyện, nhật ký, bài đọc đã lưu, cài đặt và Giáo xứ tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
+• Cần có tài khoản để dùng ứng dụng, và tài khoản là miễn phí. Bạn tạo hoặc đăng nhập khi mở Via Fidei lần đầu, và tài khoản mang nội dung đã lưu, các bí tích, mục tiêu, cột mốc, chuỗi cầu nguyện, nhật ký, bài đọc đã lưu, cài đặt và Giáo xứ tôi đến mọi thiết bị của bạn. Bạn có thể xóa tài khoản ngay trong ứng dụng bất cứ lúc nào.
 
 MIỄN PHÍ, KHÔNG QUẢNG CÁO
 Via Fidei miễn phí. Không quảng cáo, không gói đăng ký, không mua hàng trong ứng dụng và không theo dõi.
@@ -164,7 +170,7 @@ Chính sách quyền riêng tư: https://etviafidei.com/privacy
 ### Release notes
 
 ```text
-Via Fidei 1.4: Mục tiêu và Cột mốc nay có ngay trong ứng dụng, và chuỗi cầu nguyện đếm số ngày bạn cầu nguyện liên tiếp. Hồ sơ gọn hơn, có trang riêng cho cài đặt và cho tài khoản, và bạn có thể đăng xuất khỏi mọi thiết bị cùng một lúc. Menu hiện các loại nội dung trước, rồi các mục của từng loại. Cửa nhà thờ chính tòa mở ra sau mỗi lần đăng nhập, cả khi dùng TalkBack. Mật khẩu nay cần ít nhất 8 ký tự, thay vì 12.
+Via Fidei 1.5: Ghi lại các bí tích bạn đã lãnh nhận (Truyền Chức Thánh theo bậc phó tế, linh mục hay giám mục); các bí tích hiện dưới tên bạn và trong “Đã lưu”. Mục tiêu, cột mốc và chuỗi cầu nguyện có trong Hồ sơ. Nút Lưu mới giữ kinh nguyện, các thánh và bài đọc, mở được cả khi ngoại tuyến. Cầu nguyện cùng nay cầu nguyện cả bằng tiếng Latinh và tiếng Hy Lạp. Kinh nguyện đã lưu và đã lên lịch lại mở được, lời nhắc biến mất khi đã cầu nguyện, và website giáo xứ tải ổn định hơn.
 ```
 
 ## Screenshot captions

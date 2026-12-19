@@ -132,6 +132,26 @@ GIVING = [
     r"abuloy", r"donasyon", r"handog", r"quyên góp", r"ủng hộ", r"stripe", r"/give",
 ]
 GIVING_CJK = ["후원", "기부", "헌금", "捐", "奉献", "献金", "赞助"]
+# "Favorite" is retired as the save action (1.5, the owner's decision): the stores say Save and
+# Saved as the apps do, and an account keeps "saved content". Each language's word until 1.4, as
+# mobile/__tests__/save-words.test.tsx has it. Every text is checked against all of them, because a
+# word can come in from another language (Filipino borrows English ones).
+RETIRED = {
+    "en": [r"favou?rit\w*"],
+    "es": [r"favorit\w*"],
+    "fr": [r"favori\w*"],
+    "it": [r"preferit\w*"],
+    "de": [r"favorit\w*"],
+    "pt": [r"favorit\w*"],
+    "pl": [r"ulubion\w*"],
+    "tl": [r"paborito\w*"],
+    "vi": [r"yêu thích"],
+    "ko": [],
+    "zh": [],
+}
+RETIRED_CJK = {"ko": ["즐겨찾기"], "zh": ["收藏"]}
+RETIRED_ALL = sorted({p for words in RETIRED.values() for p in words})
+RETIRED_ALL_CJK = sorted({c for words in RETIRED_CJK.values() for c in words})
 # Price or ranking words are not allowed in names, subtitles, keywords or screenshots
 # (App Store Review Guideline 2.3.7; Google Play metadata policy, screenshots).
 PROMO = [
@@ -280,6 +300,9 @@ def main():
             hits = words_in(text, GIVING, GIVING_CJK)
             if hits:
                 problems.append(f"{where}: mentions giving ({', '.join(hits)})")
+            retired = words_in(text, RETIRED_ALL, RETIRED_ALL_CJK)
+            if retired:
+                problems.append(f"{where}: a retired word, Save replaced it ({', '.join(retired)})")
             if field in ("Name", "Subtitle", "Keywords", "Title"):
                 promo = words_in(text, PROMO, PROMO_CJK)
                 if promo:
@@ -340,6 +363,8 @@ def main():
                 bad = words_in(c, PROMO + GIVING, PROMO_CJK + GIVING_CJK)
                 if bad:
                     problems.append(f"{lang}: caption has price, ranking or giving words: {c}")
+                if words_in(c, RETIRED_ALL, RETIRED_ALL_CJK):
+                    problems.append(f"{lang}: caption has a retired word, Save replaced it: {c}")
             entry["captions"] = items
             # Google Play's own captions (by scene number) replace these there.
             play_caps = doc.get("Screenshot captions", {}).get("Google Play captions")
@@ -353,7 +378,11 @@ def main():
                     problems.append(f"{lang}: Google Play caption {n} has no scene")
                 if len(c) > CAPTION_MAX:
                     problems.append(f"{lang}: caption over {CAPTION_MAX} chars: {c}")
-                if words_in(c, PROMO + GIVING + OTHER_PLATFORM["Google Play"], PROMO_CJK + GIVING_CJK):
+                if words_in(
+                    c,
+                    PROMO + GIVING + RETIRED_ALL + OTHER_PLATFORM["Google Play"],
+                    PROMO_CJK + GIVING_CJK + RETIRED_ALL_CJK,
+                ):
                     problems.append(f"{lang}: Google Play caption breaks a rule: {c}")
                 for flaw in typography(lang, c):
                     problems.append(f"{lang}: Google Play caption with {flaw}: {c}")

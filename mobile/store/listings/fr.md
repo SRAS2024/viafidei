@@ -49,7 +49,10 @@ PRIÈRES ET GUIDES
 • Les dévotions, les sacrements, Notre-Dame, la vie spirituelle, l’histoire et les documents de l’Église, les papes et les docteurs de l’Église
 
 PRIER ENSEMBLE
-Une voix de synthèse paisible récite à voix haute avec vous de nombreuses prières, des neuvaines et le Rosaire. Choisissez une voix féminine ou masculine et une vitesse de 1×, 1,25× ou 1,5×. La prière continue même écran verrouillé.
+Une voix de synthèse paisible récite à voix haute avec vous de nombreuses prières, des neuvaines et le Rosaire. Choisissez une voix féminine ou masculine et une vitesse de 1×, 1,25× ou 1,5×. La prière continue même écran verrouillé. La voix prie aussi en latin ou en grec si vous les choisissez.
+
+VOS SACREMENTS
+Ajoutez les sacrements reçus, dont l’Ordre comme diacre, prêtre ou évêque. Ils s’affichent sous votre nom et dans Enregistrés. C’est facultatif et privé.
 
 SAINTS
 Plus de 3 700 saints, bienheureux et autres témoins de la foi, chacun avec une courte biographie et, lorsqu’ils sont connus, sa fête, ses dates et son patronage.
@@ -58,7 +61,7 @@ CALENDRIER
 Le calendrier liturgique jour après jour, avec les lectures de chaque jour. Allez à la date de votre choix, de 1970 à 2099.
 
 PAROISSES
-Trouvez une paroisse catholique près de vous, ou cherchez-la par nom ou par lieu partout dans le monde. Choisissez la vôtre comme Ma paroisse et ouvrez l’itinéraire dans votre app de cartes. Votre position est arrondie à environ un kilomètre et sert uniquement à trouver les paroisses proches.
+Trouvez une paroisse catholique près de vous, ou cherchez-la par nom ou par lieu partout dans le monde. Choisissez la vôtre comme Ma paroisse et obtenez l’itinéraire. Votre position est arrondie à environ un kilomètre et sert uniquement à trouver les paroisses proches.
 
 RAPPELS
 Les rappels viennent de votre appareil aux heures que vous choisissez, même sans Internet : les lectures du jour chaque matin, le Rosaire, le Chapelet de la Divine Miséricorde ou toute prière de votre choix.
@@ -70,10 +73,10 @@ POUR TOUS
 • Conçue pour VoiceOver, avec grands caractères, mode sombre et animations réduites
 • Recherchez dans tout le contenu, les correspondances exactes en premier
 • En 12 langues : English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 et 中文. Les pages sont rédigées en anglais ; lorsqu’une traduction automatique est affichée, elle est clairement signalée.
-• Un compte est obligatoire, et il est gratuit. Vous le créez ou vous vous connectez à la première ouverture de Via Fidei, et il conserve vos favoris, vos objectifs, vos étapes, votre série de prières, vos journaux, vos lectures enregistrées, vos paramètres et Ma paroisse sur tous vos appareils. Vous pouvez supprimer votre compte dans l’app à tout moment.
+• Un compte est obligatoire, et il est gratuit. Vous le créez ou vous vous connectez à la première ouverture de Via Fidei, et il conserve votre contenu enregistré, vos sacrements, objectifs, étapes, série de prières, journaux, lectures enregistrées, paramètres et Ma paroisse sur tous vos appareils. Vous pouvez supprimer votre compte dans l’app à tout moment.
 
 GRATUITE, SANS PUBLICITÉ
-L’app Via Fidei est gratuite. Elle n’a ni publicité, ni abonnement, ni achat intégré, ni pistage.
+Via Fidei est gratuite, sans publicité, abonnement, achat intégré ni pistage.
 
 Via Fidei est réalisée par Averentium LLC. Ce n’est pas une publication officielle du Saint-Siège ni d’aucun diocèse. Vérifiez les horaires des messes et les fêtes locales auprès de votre paroisse.
 
@@ -90,7 +93,7 @@ prière,catholique,chapelet,rosaire,neuvaine,messe,évangile,jour,liturgie,misé
 ### What's New
 
 ```text
-Via Fidei 1.4 : Objectifs et Étapes sont désormais dans l’app, et une série de prières compte vos jours de prière consécutifs. Le Profil est plus simple, avec des pages séparées pour vos paramètres et votre compte, et vous pouvez vous déconnecter de tous les appareils à la fois. Le menu présente les types de contenu, puis leurs rubriques. Les portes de la cathédrale s’ouvrent après chaque connexion, y compris avec VoiceOver. Les mots de passe demandent au moins 8 caractères au lieu de 12.
+Via Fidei 1.5 : ajoutez vos sacrements (l’Ordre comme diacre, prêtre ou évêque) ; ils s’affichent sous votre nom et dans Enregistrés. Objectifs, étapes et série de prières sont dans votre Profil. Le nouveau bouton Enregistrer garde prières, saints et lectures, consultables hors ligne. Prier ensemble prie aussi en latin et en grec. Les prières enregistrées et programmées s’ouvrent de nouveau, un rappel disparaît une fois sa prière priée et les sites des paroisses se chargent mieux.
 ```
 
 ## Google Play
@@ -130,7 +133,10 @@ PRIÈRES ET GUIDES
 • Les dévotions, les sacrements, Notre-Dame, la vie spirituelle, l’histoire et les documents de l’Église, les papes et les docteurs de l’Église
 
 PRIER ENSEMBLE
-Une voix de synthèse paisible récite à voix haute avec vous de nombreuses prières, des neuvaines et le Rosaire. Choisissez une voix féminine ou masculine et une vitesse de 1×, 1,25× ou 1,5×. La prière continue même écran verrouillé.
+Une voix de synthèse paisible récite à voix haute avec vous de nombreuses prières, des neuvaines et le Rosaire. Choisissez une voix féminine ou masculine et une vitesse de 1×, 1,25× ou 1,5×. La prière continue même écran verrouillé. La voix prie aussi en latin ou en grec si vous les choisissez.
+
+VOS SACREMENTS
+Ajoutez les sacrements reçus, dont l’Ordre comme diacre, prêtre ou évêque. Ils s’affichent sous votre nom et dans Enregistrés. C’est facultatif et privé.
 
 SAINTS
 Plus de 3 700 saints, bienheureux et autres témoins de la foi, chacun avec une courte biographie et, lorsqu’ils sont connus, sa fête, ses dates et son patronage.
@@ -139,7 +145,7 @@ CALENDRIER
 Le calendrier liturgique jour après jour, avec les lectures de chaque jour. Allez à la date de votre choix, de 1970 à 2099.
 
 PAROISSES
-Trouvez une paroisse catholique près de vous, ou cherchez-la par nom ou par lieu partout dans le monde. Choisissez la vôtre comme Ma paroisse et ouvrez l’itinéraire dans votre app de cartes. Votre position est arrondie à environ un kilomètre et sert uniquement à trouver les paroisses proches.
+Trouvez une paroisse catholique près de vous, ou cherchez-la par nom ou par lieu partout dans le monde. Choisissez la vôtre comme Ma paroisse et obtenez l’itinéraire. Votre position est arrondie à environ un kilomètre et sert uniquement à trouver les paroisses proches.
 
 RAPPELS
 Les rappels viennent de votre appareil aux heures que vous choisissez, même sans Internet : les lectures du jour chaque matin, le Rosaire, le Chapelet de la Divine Miséricorde ou toute prière de votre choix.
@@ -151,10 +157,10 @@ POUR TOUS
 • Conçue pour TalkBack, avec grands caractères, mode sombre et animations réduites
 • Recherchez dans tout le contenu, les correspondances exactes en premier
 • En 12 langues : English, Español, Français, Italiano, Deutsch, Português, Polski, Latina, Filipino, Tiếng Việt, 한국어 et 中文. Les pages sont rédigées en anglais ; lorsqu’une traduction automatique est affichée, elle est clairement signalée.
-• Un compte est obligatoire, et il est gratuit. Vous le créez ou vous vous connectez à la première ouverture de Via Fidei, et il conserve vos favoris, vos objectifs, vos étapes, votre série de prières, vos journaux, vos lectures enregistrées, vos paramètres et Ma paroisse sur tous vos appareils. Vous pouvez supprimer votre compte dans l’app à tout moment.
+• Un compte est obligatoire, et il est gratuit. Vous le créez ou vous vous connectez à la première ouverture de Via Fidei, et il conserve votre contenu enregistré, vos sacrements, objectifs, étapes, série de prières, journaux, lectures enregistrées, paramètres et Ma paroisse sur tous vos appareils. Vous pouvez supprimer votre compte dans l’app à tout moment.
 
 GRATUITE, SANS PUBLICITÉ
-L’app Via Fidei est gratuite. Elle n’a ni publicité, ni abonnement, ni achat intégré, ni pistage.
+Via Fidei est gratuite, sans publicité, abonnement, achat intégré ni pistage.
 
 Via Fidei est réalisée par Averentium LLC. Ce n’est pas une publication officielle du Saint-Siège ni d’aucun diocèse. Vérifiez les horaires des messes et les fêtes locales auprès de votre paroisse.
 
@@ -165,7 +171,7 @@ Politique de confidentialité : https://etviafidei.com/privacy
 ### Release notes
 
 ```text
-Via Fidei 1.4 : Objectifs et Étapes sont désormais dans l’app, et une série de prières compte vos jours de prière consécutifs. Le Profil est plus simple, avec des pages séparées pour vos paramètres et votre compte, et vous pouvez vous déconnecter de tous les appareils à la fois. Le menu présente les types de contenu, puis leurs rubriques. Les portes de la cathédrale s’ouvrent après chaque connexion, y compris avec TalkBack. Les mots de passe demandent au moins 8 caractères au lieu de 12.
+Via Fidei 1.5 : ajoutez vos sacrements (l’Ordre comme diacre, prêtre ou évêque) ; ils s’affichent sous votre nom et dans Enregistrés. Objectifs, étapes et série de prières sont dans votre Profil. Le nouveau bouton Enregistrer garde prières, saints et lectures, consultables hors ligne. Prier ensemble prie aussi en latin et en grec. Les prières enregistrées et programmées s’ouvrent de nouveau, un rappel disparaît une fois sa prière priée et les sites des paroisses se chargent mieux.
 ```
 
 ## Screenshot captions
