@@ -7,10 +7,12 @@
  *
  * Polish lane data (save-as-new-5xx): pressed while the website refuses the look-up by its id
  * for a fault of its own or for too many at once, it keeps it as it is too, and says once what
- * stood in the way, in the words there are for those: not that it needs the internet.
+ * stood in the way, in the words there are for those: not that it needs the internet. On the
+ * iPhone (VoiceOver) and on Android (TalkBack, where Edit is in the app's own menu).
  */
-import { act, screen, within } from "expo-router/testing-library";
-import { ActionSheetIOS } from "react-native";
+import { router } from "expo-router";
+import { act, renderRouter, screen, within } from "expo-router/testing-library";
+import { AccessibilityInfo, ActionSheetIOS, Platform } from "react-native";
 
 import { resetAgreementPrompt } from "@/account/agreementPrompt";
 import { signedInForTests } from "@/onboarding/gate";
@@ -24,6 +26,7 @@ import { ApiError } from "@/api/errors";
 
 import { AGREEMENT, listen, openAt, press, quiet, said, settle, type } from "./support/app";
 import { GoalsServer, OFFLINE, TOO_MANY } from "./support/goals-server";
+import { routesOn } from "./support/routes";
 import { back } from "./support/waits";
 
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
@@ -66,6 +69,7 @@ const SOMETHING_WRONG = "Something went wrong. Please try again.";
 const TOO_MANY_CHANGES =
   "That was too many changes in a short time. Wait a minute, then try again.";
 const ID = "caaaaaaaaaaaaaaaaaaaaaaaa";
+const WAS_OS = Platform.OS;
 
 const journals = () => useJournals.getState();
 let server: GoalsServer;
@@ -107,16 +111,33 @@ const rows = () =>
  * with the entry as it was; or (`offline`) the phone has no internet by then, or (an ApiError)
  * the website refuses everything so.
  */
-async function changedDuringTheOutage(offline: boolean | ApiError = false): Promise<void> {
+async function changedDuringTheOutage(
+  offline: boolean | ApiError = false,
+  os: "ios" | "android" = "ios",
+): Promise<void> {
   server.write({ id: ID, title: "Retreat", date: "2026-11-20", body: "Quiet days." });
-  await openAt("/saved/journals");
+  if (os === "ios") await openAt("/saved/journals");
+  else {
+    // Android: its own routes, and the journal's menu is the app's own sheet, not the system's.
+    await renderRouter(routesOn("android"), { initialUrl: "/" });
+    await settle();
+    await act(async () => router.navigate("/saved/journals"));
+    await settle();
+  }
   await press(`journal-${ID}`);
-  const sheet = jest
-    .spyOn(ActionSheetIOS, "showActionSheetWithOptions")
-    .mockImplementation(() => undefined);
-  await press("journal-more");
-  const [config, pick] = sheet.mock.lastCall!;
-  await act(async () => pick((config.options as string[]).indexOf("Edit")));
+  if (os === "ios") {
+    const sheet = jest
+      .spyOn(ActionSheetIOS, "showActionSheetWithOptions")
+      .mockImplementation(() => undefined);
+    await press("journal-more");
+    const [config, pick] = sheet.mock.lastCall!;
+    await act(async () => pick((config.options as string[]).indexOf("Edit")));
+  } else {
+    await settle();
+    await press("journal-more");
+    await settle(500);
+    await press("journal-menu-edit");
+  }
   await settle();
   await type("journal-title", "Silent retreat");
   const kept = server.entries;
@@ -169,34 +190,49 @@ it("Save as a new journal without the internet: it stays, and says once that it 
   expect(server.asked("POST")).toEqual([]);
 });
 
-it.each([
-  ["a fault of the server", new ApiError("server_error", 500), SOMETHING_WRONG],
-  ["too many at once", TOO_MANY, TOO_MANY_CHANGES],
-] as const)(
-  "Save as a new journal while the look-up is refused for %s: it stays, and says once why",
-  async (_, refusal, words) => {
-    // Back on the journal's page, in the same app (another would hear its own words too); the
-    // website is in trouble by then, and the journal cannot be read by its id either.
-    await changedDuringTheOutage(refusal);
-    await settle(3000);
-    expect(screen.getByTestId("journal-waits")).toHaveTextContent(/no longer in your account/);
-    quiet();
-    await press("journal-as-new");
-    await settle(3000);
-    expect(said()).toEqual([words]);
-    expect(screen.getByTestId("journal-waits")).toHaveTextContent(/no longer in your account/);
-    expect(findJournal(journals(), ID)).toMatchObject({
-      title: "Silent retreat",
-      waits: { is: "new", why: "missing" },
-    });
-    expect(server.asked("POST")).toEqual([]);
-    // Answered again, pressed again: the words arrive.
-    server.down = null;
-    quiet();
-    await press("journal-as-new");
-    await settle(3000);
-    expect(said()).toEqual(["Journal saved."]);
-    expect(server.entries).toMatchObject([{ id: ID, title: "Silent retreat" }]);
-    expect(server.asked("POST")).toEqual([]);
-  },
-);
+describe.each(["ios", "android"] as const)("on %s", (os) => {
+  beforeEach(() => {
+    Object.defineProperty(Platform, "OS", { value: os, configurable: true });
+    // TalkBack's own call: heard as the same words.
+    jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation((text) =>
+        AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true }),
+      );
+  });
+  afterEach(() => {
+    Object.defineProperty(Platform, "OS", { value: WAS_OS, configurable: true });
+  });
+
+  it.each([
+    ["a fault of the server", new ApiError("server_error", 500), SOMETHING_WRONG],
+    ["too many at once", TOO_MANY, TOO_MANY_CHANGES],
+  ] as const)(
+    "Save as a new journal while the look-up is refused for %s: it stays, and says once why",
+    async (_, refusal, words) => {
+      // Back on the journal's page, in the same app (another would hear its own words too); the
+      // website is in trouble by then, and the journal cannot be read by its id either.
+      await changedDuringTheOutage(refusal, os);
+      await settle(3000);
+      expect(screen.getByTestId("journal-waits")).toHaveTextContent(/no longer in your account/);
+      quiet();
+      await press("journal-as-new");
+      await settle(3000);
+      expect(said()).toEqual([words]);
+      expect(screen.getByTestId("journal-waits")).toHaveTextContent(/no longer in your account/);
+      expect(findJournal(journals(), ID)).toMatchObject({
+        title: "Silent retreat",
+        waits: { is: "new", why: "missing" },
+      });
+      expect(server.asked("POST")).toEqual([]);
+      // Answered again, pressed again: the words arrive.
+      server.down = null;
+      quiet();
+      await press("journal-as-new");
+      await settle(3000);
+      expect(said()).toEqual(["Journal saved."]);
+      expect(server.entries).toMatchObject([{ id: ID, title: "Silent retreat" }]);
+      expect(server.asked("POST")).toEqual([]);
+    },
+  );
+});

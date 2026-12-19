@@ -15,7 +15,9 @@
  * phone's clock: a phone whose clock was ahead sent what was written here over newer words, one
  * whose clock was behind asked the member about nothing. What it is a change of is what it was
  * written over (`was`), not the thing as it is listed now. One kept by 1.4 without such a time
- * goes the safe way: the member says.
+ * (repair round) goes by the phone's clock of its saving, with a day to spare: the account's time
+ * a day or more before it, it goes by itself, as the outage's did; nearer than that, the member
+ * says.
  */
 import { addStep, refreshGoals, saveGoal, sendGoalAgain, writeStep } from "@/goals/actions";
 import { fieldsOf, type GoalFields } from "@/goals/model";
@@ -29,7 +31,7 @@ import { useAccount } from "@/store/account";
 import { findGoal, forgetGoals, sendWaitingGoals, useGoals } from "@/store/goals";
 import { findJournal, forgetJournals, sendWaitingJournals, useJournals } from "@/store/journals";
 import { ApiError } from "@/api/errors";
-import { backInTheList, lastKnown, listedAgain } from "@/waiting/listed";
+import { BY_THE_PHONE_MS, backInTheList, lastKnown, listedAgain } from "@/waiting/listed";
 import { leftAsItWas } from "@/waiting/send";
 import { commonReason, pressReason } from "@/waiting/words";
 
@@ -122,6 +124,29 @@ describe("listedAgain (pure)", () => {
     );
     const unreadable = gone("Silent retreat", { seen: "soon" });
     expect(listedAgain(JOURNAL_WORDS, unreadable, listed)).toMatchObject({ why: "changed" });
+  });
+
+  it("kept by 1.4, saved here a day or more after the account's time: it goes by itself (repair round)", () => {
+    // 1.4 kept only the phone's clock of its saving; a day to spare covers a clock off by less.
+    expect(BY_THE_PHONE_MS).toBe(DAY * 60_000);
+    for (const at of [later(AT, DAY), later(AT, 14 * DAY)]) {
+      expect(listedAgain(JOURNAL_WORDS, waits("j1", "Silent retreat", { at }), listed)).toEqual(
+        waits("j1", "Silent retreat", { at, base: listed, why: null }),
+      );
+    }
+  });
+
+  it("kept by 1.4, nearer than a day, a clock behind, or no time: the member says (repair round)", () => {
+    const asked = (w: WaitingJournal, thing: JournalEntry) =>
+      expect(listedAgain(JOURNAL_WORDS, w, thing)).toMatchObject({ base: thing, why: "changed" });
+    asked(waits("j1", "Silent retreat", { at: later(AT, DAY - 1) }), listed);
+    // Saved at AT by a phone clock 23 hours ahead, changed on the website half an hour later:
+    // the change made there afterwards is not taken for an older one.
+    asked(waits("j1", "Silent retreat", { at: later(AT, 23 * 60) }), newer);
+    // A phone clock a month behind: asked, never sent over anything.
+    asked(waits("j1", "Silent retreat", { at: later(AT, -30 * DAY) }), listed);
+    asked(waits("j1", "Silent retreat", { at: "" }), listed);
+    asked(waits("j1", "Silent retreat", { at: later(AT, DAY) }), { ...listed, updatedAt: "" });
   });
 
   it("the account has its words already: nothing waits", () => {
@@ -284,18 +309,62 @@ describe("a journal that waited as gone while the website was down", () => {
     expect(state().waiting).toEqual([]);
   });
 
-  it("kept by 1.4, without the account's time: the member says which words stand", async () => {
-    await outage();
-    // As 1.4 kept it: the same copy without what this phone last had of the account.
+  /**
+   * As 1.4 kept it: the same copy without what this phone last had of the account; saved here by
+   * the phone's clock at `at` (as it was, if not given).
+   */
+  const keptBy14 = (at?: (w: WaitingJournal) => string) =>
     useJournals.setState((s) => ({
-      waiting: s.waiting.map(({ was: _was, seen: _seen, ...w }) => w),
+      waiting: s.waiting.map(({ was: _was, seen: _seen, ...w }) => ({ ...w, at: at?.(w) ?? w.at })),
     }));
+
+  it("kept by 1.4, saved here days after the account's time: the words go by themselves (repair round)", async () => {
+    await outage();
+    keptBy14();
+    // The website's time of the entry: weeks before the phone's of the saving here.
+    expect(
+      Date.parse(state().waiting[0]!.at) - Date.parse(server.entries[0]!.updatedAt),
+    ).toBeGreaterThan(BY_THE_PHONE_MS);
+    await refreshJournals();
+    await after();
+    await sendWaitingJournals();
+    expect(server.entries).toMatchObject([
+      { id: ID, title: "Silent retreat", body: "Quiet days." },
+    ]);
+    expect(server.asked("POST")).toEqual([]);
+    expect(server.asked("PATCH")).toEqual([`PATCH /me/journal/${ID}`]);
+    expect(state().waiting).toEqual([]);
+    expect(findJournal(state(), ID)).not.toHaveProperty("waits");
+  });
+
+  it("kept by 1.4, saved here within a day of the account's time: the member says which words stand (repair round)", async () => {
+    await outage();
+    keptBy14(() => later(server.entries[0]!.updatedAt, 60));
     await refreshJournals();
     await after();
     await sendWaitingJournals();
     expect(server.entries).toMatchObject([{ title: "Retreat" }]);
     expect(server.asked("PATCH")).toEqual([]);
     expect(findJournal(state(), ID)).toMatchObject({ waits: { is: "change", why: "changed" } });
+  });
+
+  it("kept by 1.4, changed there after it was saved here: nothing newer is replaced (repair round)", async () => {
+    await outage();
+    keptBy14();
+    server.revise(ID, {
+      title: "Retreat at the abbey",
+      updatedAt: later(state().waiting[0]!.at, 5),
+    });
+    await refreshJournals();
+    await after();
+    await sendWaitingJournals();
+    expect(server.entries).toMatchObject([{ title: "Retreat at the abbey" }]);
+    expect(server.asked("PATCH")).toEqual([]);
+    expect(findJournal(state(), ID)).toMatchObject({
+      title: "Retreat at the abbey",
+      waits: { is: "change", why: "changed" },
+    });
+    expect(state().waiting).toMatchObject([{ fields: { title: "Silent retreat" } }]);
   });
 
   it("the account has the same words: nothing waits, and nothing is sent", async () => {
@@ -464,6 +533,41 @@ describe("a goal that waited as gone while the website was down", () => {
     expect(state().waiting).toMatchObject([
       { fields: { title: "Fast in Lent" }, base: { title: "Fast" } } as WaitingGoal,
     ]);
+  });
+
+  /** As 1.4 kept it: without what this phone last had of the account; saved at `at`, if given. */
+  const keptBy14 = (at?: (w: WaitingGoal) => string) =>
+    useGoals.setState((s) => ({
+      waiting: s.waiting.map(({ was: _was, seen: _seen, ...w }) => ({ ...w, at: at?.(w) ?? w.at })),
+    }));
+
+  it("kept by 1.4, saved here days after the account's time: its words and new step go by themselves (repair round)", async () => {
+    await outage();
+    keptBy14();
+    await refreshGoals("current");
+    await after();
+    await sendWaitingGoals();
+    expect(server.rows).toHaveLength(1);
+    expect(server.rows[0]).toMatchObject({
+      ...{ id: ID, title: "Fast in Lent", description: "Fridays" },
+      checklist: [{ label: "Fish" }, { label: "Bread" }],
+    });
+    expect(server.asked("POST", "/me/goals")).toEqual([]);
+    expect(state().waiting).toEqual([]);
+    expect(state().waitingSteps).toEqual([]);
+    expect(here(ID)).not.toHaveProperty("waits");
+  });
+
+  it("kept by 1.4, saved here within a day of the account's time: the member says (repair round)", async () => {
+    await outage();
+    keptBy14(() => later(server.goal(ID)!.updatedAt, 60));
+    await refreshGoals("current");
+    await after();
+    await sendWaitingGoals();
+    expect(server.rows[0]).toMatchObject({ title: "Fast", description: "Fridays" });
+    expect(server.asked("PATCH", `/me/goals/${ID}`)).toEqual([]);
+    expect(here(ID)).toMatchObject({ waits: { is: "change", why: "changed" } });
+    expect(state().waiting).toMatchObject([{ fields: { title: "Fast in Lent" } } as WaitingGoal]);
   });
 
   it("Save as a new goal, before the list was read: asked for by its id, it arrives whole", async () => {

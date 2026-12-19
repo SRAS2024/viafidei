@@ -21,6 +21,8 @@ import { usePlayer } from "@/audio";
 import { isActiveState } from "@/audio/nowPraying";
 import { Text } from "@/components/Text";
 import { useT } from "@/i18n";
+import { useAskedOver, useOnboarding } from "@/onboarding/plan";
+import { welcomePending, whenWelcomeHeard } from "@/onboarding/welcome";
 import { useTheme } from "@/theme";
 import { border, space } from "@/theme/tokens";
 import { useConnection } from "./network";
@@ -148,10 +150,11 @@ export function useOfflineSaidByApp(): boolean {
  * has been named since the member came in (useNamedSince), after the name of the page that is in
  * front by then: opened offline (1.5 review), and also signed out, where it waits until the member
  * is inside (polish lane data: the landing and the sign-in pages have no saved copies; on a sheet
- * over the tabs it waits until the sheet is closed). Where the page in front has said for itself
- * that the phone is offline (useSaysOfflineItself), that is the telling: nothing more is said of
- * it. What is in front is looked at as the words would be said. Mounted once, in the root layout;
- * it draws nothing.
+ * over the tabs it waits until the sheet is closed, and under a question of the first entry until
+ * it is answered). Just signed in, it waits until the welcome has been heard (whenWelcomeHeard).
+ * Where the page in front has said for itself that the phone is offline (useSaysOfflineItself),
+ * that is the telling: nothing more is said of it. What is in front is looked at as the words
+ * would be said. Mounted once, in the root layout; it draws nothing.
  */
 export function OfflineVoice() {
   const t = useT();
@@ -164,8 +167,13 @@ export function OfflineVoice() {
   if (front === "(tabs)" && cameIn === null) setCameIn(namesSoFar());
   if (front === "landing" && cameIn !== null) setCameIn(null);
   const namedInside = useNamedSince(cameIn);
-  /** A page of the tabs is in front, and one has been named since the member came in. */
-  const inside = front === "(tabs)" && namedInside;
+  // A question of the first entry over the tabs (location, notifications) shows no saved copy.
+  const askedOver = useAskedOver(segments);
+  /**
+   * A page of the tabs is in front, with nothing asked over it, and one has been named since the
+   * member came in.
+   */
+  const inside = front === "(tabs)" && namedInside && !askedOver;
   const praying = usePlayer((s) => isActiveState(s.state));
   const overAPrayer = praying || prayedOn(segments);
   /** Over a prayer now, inside now: looked at again as the words would be said. */
@@ -181,6 +189,11 @@ export function OfflineVoice() {
   const toldByPage = useRef(false);
   /** "You're offline" is on its way: its cancel. */
   const coming = useRef<(() => void) | null>(null);
+  /** The words in the language of the moment they are said (the welcome may come first). */
+  const tNow = useRef(t);
+  useEffect(() => {
+    tNow.current = t;
+  }, [t]);
   // Nothing has been said yet in this run.
   useEffect(() => appSaidIt.setState({ said: false }), []);
   useEffect(() => {
@@ -188,30 +201,49 @@ export function OfflineVoice() {
     if (offline) {
       // Not before a page of the tabs has been named (and then after its name).
       if (!inside || told.current || toldByPage.current || coming.current) return;
-      coming.current = say(
-        t("offline.line"),
-        () => {
-          coming.current = null;
-          told.current = true;
-          // Set as the line is said, not as it is asked for: a page that says it for itself
-          // before then is the telling (below), and its words are then said.
-          appSaidIt.setState({ said: true });
-        },
-        false,
-        () => {
-          // A prayer came in front meanwhile, or the tabs were left: said once that is over.
-          if (prayerNow.current || !insideNow.current) {
+      const line = () =>
+        say(
+          tNow.current("offline.line"),
+          () => {
             coming.current = null;
-            return false;
-          }
-          if (pageSaysOffline()) {
-            coming.current = null;
-            toldByPage.current = true;
-            return false;
-          }
-          return true;
-        },
-      );
+            told.current = true;
+            // Set as the line is said, not as it is asked for: a page that says it for itself
+            // before then is the telling (below), and its words are then said.
+            appSaidIt.setState({ said: true });
+          },
+          false,
+          () => {
+            // A prayer came in front meanwhile, or the tabs were left, or a question of the first
+            // entry came over them (it may come with the end of the welcome): said once that is
+            // over.
+            if (prayerNow.current || !insideNow.current || useOnboarding.getState().step !== null) {
+              coming.current = null;
+              return false;
+            }
+            if (pageSaysOffline()) {
+              coming.current = null;
+              toldByPage.current = true;
+              return false;
+            }
+            return true;
+          },
+        );
+      if (!welcomePending()) {
+        coming.current = line();
+        return;
+      }
+      // Just signed in: "Welcome, Emma. You're logged in." is on its way, by a timer of its own.
+      // The line waits until it has been heard: said on its heels, TalkBack would cut one off
+      // for the other, and the line is said only once (polish lane data).
+      let given = false;
+      let cancel: (() => void) | null = null;
+      coming.current = () => {
+        given = true;
+        cancel?.();
+      };
+      void whenWelcomeHeard().then(() => {
+        if (!given) cancel = line();
+      });
       return;
     }
     coming.current?.();

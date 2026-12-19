@@ -32,6 +32,11 @@ export type Welcome = {
    * reader is running (nobody hears it); otherwise when it has been said and spoken through.
    */
   heard: () => Promise<void>;
+  /**
+   * Whether a welcome is on its way, or being said, and has not been heard yet: heard() waits
+   * for it then (polish lane data: the offline line, which TalkBack would cut off for it).
+   */
+  pending: () => boolean;
 };
 
 /**
@@ -42,6 +47,7 @@ export type Welcome = {
 export function createWelcome(deps: WelcomeDeps): Welcome {
   let heard: Promise<void> = Promise.resolve();
   let cancelCurrent: () => void = () => undefined;
+  let pendingNow: () => boolean = () => false;
 
   return {
     say: (text, delayMs = WELCOME_SAID_AFTER_MS) => {
@@ -52,6 +58,7 @@ export function createWelcome(deps: WelcomeDeps): Welcome {
       heard = new Promise<void>((r) => {
         resolve = r;
       });
+      pendingNow = () => !settled;
       let stopListening: () => void = () => undefined;
       let cancelWait: () => void = () => undefined;
       let reader: boolean | null = null;
@@ -101,11 +108,15 @@ export function createWelcome(deps: WelcomeDeps): Welcome {
       cancelCurrent = () => undefined;
     },
     heard: () => heard,
+    pending: () => pendingNow(),
   };
 }
 
 const welcome = createWelcome({
-  os: Platform.OS,
+  // Read as the welcome is said (one test file runs as both phones).
+  get os() {
+    return Platform.OS;
+  },
   screenReaderOn: () => AccessibilityInfo.isScreenReaderEnabled(),
   say: announce,
   onFinished: (listener) => {
@@ -123,3 +134,4 @@ const welcome = createWelcome({
 export const sayWelcome = welcome.say;
 export const cancelWelcome = welcome.cancel;
 export const whenWelcomeHeard = welcome.heard;
+export const welcomePending = welcome.pending;

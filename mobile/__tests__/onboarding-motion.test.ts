@@ -746,4 +746,33 @@ describe("the welcome after a sign-in, and when it has been heard (F32)", () => 
     await r.advance(0);
     expect(r.isHeard()).toBe(true);
   });
+
+  it("pending while it is on its way or being said, until it has been heard (polish lane data)", async () => {
+    const r = rig("android", true);
+    expect(r.w.pending()).toBe(false);
+    r.w.say(WELCOME);
+    r.watch();
+    expect(r.w.pending()).toBe(true);
+    await r.advance(WELCOME_SAID_AFTER_MS + WELCOME_HEARD_ANDROID_MS - 1);
+    expect([r.w.pending(), r.isHeard()]).toEqual([true, false]);
+    await r.advance(1);
+    expect([r.w.pending(), r.isHeard()]).toEqual([false, true]);
+    // VoiceOver: until it says that it finished.
+    const ios = rig("ios", true);
+    ios.w.say(WELCOME);
+    await ios.advance(WELCOME_SAID_AFTER_MS + 1000);
+    expect(ios.w.pending()).toBe(true);
+    ios.finish(WELCOME);
+    await ios.advance(0);
+    expect(ios.w.pending()).toBe(false);
+    // No screen reader: nobody waits for it. Cancelled: nothing waits.
+    const none = rig("ios", false);
+    none.w.say(WELCOME);
+    await none.advance(0);
+    expect(none.w.pending()).toBe(false);
+    const cancelled = rig("ios", true);
+    cancelled.w.say(WELCOME);
+    cancelled.w.cancel();
+    expect(cancelled.w.pending()).toBe(false);
+  });
 });

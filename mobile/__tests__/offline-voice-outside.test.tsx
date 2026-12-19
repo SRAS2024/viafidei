@@ -5,6 +5,10 @@
  * shown: not on the landing, nor on Log in or Create account; and once the member is inside, it
  * is said there, once, after the name of the first page. Coming back online says nothing where
  * the line was never said. The whole app, on iOS (VoiceOver) and Android (TalkBack).
+ *
+ * Repair round: let in with a screen reader on, the line waits until "Welcome, Emma. You're
+ * logged in." has been heard (said on its heels, TalkBack cut the line off for it, and the line is
+ * said once), and under a question of the first entry until it is answered.
  */
 import { act, renderRouter, screen } from "expo-router/testing-library";
 import { AccessibilityInfo, Platform } from "react-native";
@@ -12,6 +16,8 @@ import { AccessibilityInfo, Platform } from "react-native";
 import { skipBootForTests } from "@/account";
 import { OFFLINE_AFTER_MS } from "@/offline/network";
 import { useGate } from "@/onboarding/gate";
+import { useOnboarding } from "@/onboarding/plan";
+import { WELCOME_HEARD_ANDROID_MS, WELCOME_HEARD_CAP_MS } from "@/onboarding/welcome";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
 import { heardAll, listen, press, said, settle } from "./support/app";
@@ -19,6 +25,23 @@ import { internet } from "./support/network";
 import { routesOn } from "./support/routes";
 
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
+/** Location was never asked on this phone: the first entry asks for it (else as the preset has it). */
+let mockNeverAsked = false;
+jest.mock("expo-location", () => {
+  const actual = jest.requireActual("expo-location");
+  const answer = (status: string) => ({ granted: false, status, canAskAgain: status !== "denied" });
+  return {
+    ...actual,
+    getForegroundPermissionsAsync: (...a: unknown[]) =>
+      mockNeverAsked
+        ? Promise.resolve(answer("undetermined"))
+        : actual.getForegroundPermissionsAsync(...a),
+    requestForegroundPermissionsAsync: (...a: unknown[]) =>
+      mockNeverAsked
+        ? Promise.resolve(answer("denied"))
+        : actual.requestForegroundPermissionsAsync(...a),
+  };
+});
 /** What the app asks with (its query). */
 type MockOpts = { query?: Record<string, string | number | null | undefined> };
 /** The website cannot be reached; this phone has a saved copy of today (Explore). */
@@ -66,6 +89,9 @@ const MEMBER = {
   ...{ firstName: "Emma", lastName: "Dawson" },
 };
 const BACK = "You're back online.";
+const WELCOME = "Welcome, Emma. You're logged in.";
+/** VoiceOver has said a sentence to its end by then, and tells so. */
+const SENTENCE_MS = 2000;
 const was = Platform.OS;
 
 describe.each(["ios", "android"] as const)("signed out, on %s", (os) => {
@@ -154,5 +180,107 @@ describe.each(["ios", "android"] as const)("signed out, on %s", (os) => {
     await internet(true);
     await settle(OFFLINE_AFTER_MS + 2000);
     expect(holding(BACK)).toBe(1);
+  });
+
+  /**
+   * A screen reader is on: the welcome is waited for only then. VoiceOver tells when a sentence
+   * has been said to its end; TalkBack tells nothing. What is announced, and when.
+   */
+  function readerOn(): { text: string; at: number }[] {
+    jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(true);
+    const toldOfTheEnd = new Set<(e: { announcement: string }) => void>();
+    jest.spyOn(AccessibilityInfo, "addEventListener").mockImplementation((event, run) => {
+      const listener = run as unknown as (e: { announcement: string }) => void;
+      if (event === "announcementFinished") toldOfTheEnd.add(listener);
+      return { remove: () => void toldOfTheEnd.delete(listener) } as never;
+    });
+    const when: { text: string; at: number }[] = [];
+    const announced = jest.mocked(AccessibilityInfo.announceForAccessibilityWithOptions);
+    const heardBy = announced.getMockImplementation();
+    announced.mockImplementation((text, options) => {
+      when.push({ text, at: Date.now() });
+      heardBy?.(text, options as never);
+      if (os !== "ios") return;
+      setTimeout(() => {
+        for (const tell of [...toldOfTheEnd]) tell({ announcement: text });
+      }, SENTENCE_MS);
+    });
+    return when;
+  }
+  /**
+   * The welcome, then the line, each by itself, with nothing between them or with them; the
+   * line not before the welcome has been heard (TalkBack would cut the one off for the other).
+   */
+  function welcomeThenLine(when: { text: string; at: number }[]) {
+    const words = when.map((w) => w.text);
+    const welcome = words.indexOf(WELCOME);
+    expect(welcome).toBeGreaterThanOrEqual(0);
+    expect(words.slice(welcome)).toEqual([WELCOME, LINE]);
+    const gap = when[welcome + 1]!.at - when[welcome]!.at;
+    expect(gap).toBeGreaterThanOrEqual(os === "ios" ? SENTENCE_MS : WELCOME_HEARD_ANDROID_MS);
+    expect(gap).toBeLessThan(WELCOME_HEARD_CAP_MS);
+  }
+
+  it("let in with the screen reader on, still offline: the welcome, then the line, each by itself (repair round)", async () => {
+    const when = readerOn();
+    await launch(true);
+    await act(async () => useAccount.setState({ user: MEMBER }));
+    for (let i = 0; i < 12; i++) await settle(1000);
+    expect(screen.getByTestId("home-title")).toBeTruthy();
+    welcomeThenLine(when);
+    // After the first page's name, as before.
+    const named = heardAll().indexOf("focus:home-title");
+    expect(named).toBeGreaterThan(firstFocus());
+    expect(heardAll().findIndex((h) => h.includes(LINE))).toBeGreaterThan(named);
+    await settle(5000);
+    expect(holding(LINE)).toBe(1);
+  });
+
+  it("let in online, the connection gone a moment later: the line still waits for the welcome (repair round)", async () => {
+    const when = readerOn();
+    await launch(false);
+    await act(async () => useAccount.setState({ user: MEMBER }));
+    await internet(false);
+    for (let i = 0; i < 14; i++) await settle(1000);
+    welcomeThenLine(when);
+    expect(holding(LINE)).toBe(1);
+  });
+
+  it("let in on a new phone, offline: the welcome, the question, and the line once it is answered (repair round)", async () => {
+    const when = readerOn();
+    const was = {
+      settings: { ...useSettings.getState() },
+      onboarding: { ...useOnboarding.getState() },
+    };
+    // Location was never asked on this phone: the first entry asks for it over the tabs.
+    mockNeverAsked = true;
+    try {
+      await act(async () => {
+        useSettings.setState({ onboardingDone: false, onboardingAnswered: [] });
+        useOnboarding.setState({ plan: null, step: null });
+      });
+      await launch(true);
+      await act(async () => useAccount.setState({ user: MEMBER }));
+      for (let i = 0; i < 12; i++) await settle(1000);
+      // The welcome, then the question's heading; nothing of saved copies over the question.
+      expect(screen.getByTestId("onboarding-location")).toBeTruthy();
+      expect(heardAll().slice(-3)).toEqual(["focus:home-title", `said:${WELCOME}`, "focus:?"]);
+      expect(holding(LINE)).toBe(0);
+      await press("onboarding-continue");
+      for (let i = 0; i < 8; i++) await settle(1000);
+      // Answered: the tabs are named again, and the line follows, once, whole.
+      expect(screen.queryByTestId("first-entry")).toBeNull();
+      expect(heardAll().slice(-2)).toEqual(["focus:home-title", `said:${LINE}`]);
+      expect(when.map((w) => w.text)).toEqual([WELCOME, LINE]);
+    } finally {
+      mockNeverAsked = false;
+      await act(async () => {
+        useSettings.setState({
+          onboardingDone: was.settings.onboardingDone,
+          onboardingAnswered: was.settings.onboardingAnswered,
+        });
+        useOnboarding.setState({ plan: was.onboarding.plan, step: was.onboarding.step });
+      });
+    }
   });
 });
