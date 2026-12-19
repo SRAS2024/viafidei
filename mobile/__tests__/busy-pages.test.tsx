@@ -44,6 +44,16 @@ jest.mock("expo-location", () => ({
 
 jest.setTimeout(60_000);
 
+/**
+ * The file's clock starts at one fixed hour, far from the website's day changing at 00:00 UTC, and
+ * runs on from test to test (renderRouter keeps it): Explore takes a new day as a new day's
+ * library, so a run that crossed midnight UTC (18:00 in Chicago) asked for it again, and "asks
+ * nothing more" failed. The last part sets its own days.
+ */
+beforeAll(() => {
+  jest.useFakeTimers({ now: new Date("2026-12-18T15:00:00Z") });
+});
+
 const SOON = "Too many requests. This page will try again by itself in a moment.";
 const WAIT = "Too many requests. Please wait a moment and try again.";
 
