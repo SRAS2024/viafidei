@@ -22,7 +22,7 @@ import { useSettings } from "@/store/settings";
 import { syncNow } from "@/sync/account";
 import { BROKEN, MilestonesServer, OFFLINE, OLDER, TOO_MANY } from "./milestonesServer";
 import { stands } from "./support/reader";
-import { SAVED } from "./support/waits";
+import { SAVED_NO_ANSWER } from "./support/waits";
 
 let mockServer: MilestonesServer;
 jest.mock("@/api/index", () => jest.requireActual("./milestonesServer").apiOf(() => mockServer));
@@ -318,7 +318,10 @@ describe("Save", () => {
     await pressSave();
     await at(r, LIST);
     await settle(2000);
-    expect(heard.slice(0, 2)).toEqual(["focus:milestone-add", `said:My wedding. ${SAVED}`]);
+    expect(heard.slice(0, 2)).toEqual([
+      "focus:milestone-add",
+      `said:My wedding. ${SAVED_NO_ANSWER}`,
+    ]);
     expect(cards()).toEqual(["My wedding, Not in your account yet. In May"]);
     expect(draft()).toBeNull();
     // The next one starts empty.

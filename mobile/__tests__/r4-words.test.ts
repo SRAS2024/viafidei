@@ -7,20 +7,23 @@
  */
 import { SUPPORTED_LOCALES, translate, type Locale } from "@/i18n";
 
-/** Each language's word for "offline" (as its own offline sentences have it). */
+/**
+ * Each language's word for "offline" (as its own offline sentences have it), and since round 2 for
+ * the connection too ("Check your connection"), which round 1 left out.
+ */
 const OFFLINE: Record<Locale, RegExp> = {
-  en: /offline|internet/i,
-  de: /offline|Internet/i,
+  en: /offline|internet|connection/i,
+  de: /offline|Internet|Verbindung/i,
   es: /conexión|internet/i,
-  fr: /hors ligne|internet/i,
-  it: /offline|internet/i,
-  pt: /offline|internet/i,
+  fr: /hors ligne|internet|connexion/i,
+  it: /offline|internet|connessione/i,
+  pt: /offline|internet|conexão/i,
   pl: /offline|połącz|internet/i,
   la: /conex|interret/i,
-  tl: /offline|internet/i,
-  vi: /ngoại tuyến|mạng|internet/i,
-  ko: /오프라인|인터넷/,
-  zh: /离线|网络|互联网/,
+  tl: /offline|internet|koneksyon/i,
+  vi: /ngoại tuyến|mạng|internet|kết nối/i,
+  ko: /오프라인|인터넷|연결/,
+  zh: /离线|网络|互联网|连接|联网/,
 };
 
 const NO_ANSWER = [
@@ -93,6 +96,30 @@ describe("the unsure sentence says what the English says (round 4)", () => {
         const text = translate(locale, key);
         const { replaced, changed } = REPLACED[locale];
         // The first part says this device cannot tell whether it was changed there.
+        expect([locale, key, changed.test(text)]).toEqual([locale, key, true]);
+        const last = lastSentence(text);
+        if (!replaced.test(last) || changed.test(last)) wrong.push(`${locale} ${key}: ${last}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+});
+
+/**
+ * Round 4, round 2 (verifier: noticed in round 1, now fixed): the 1.4 "changed elsewhere too"
+ * sentences say in every language that the newer version "has not been replaced", as the English
+ * does. Korean said that it "was not changed either" (바뀌지 않았습니다), Latin "nor was the newer
+ * text changed" (neque textus recentior mutatus est), right after saying it was changed elsewhere.
+ */
+describe("the changed-elsewhere sentence says what the English says (round 4, round 2)", () => {
+  it("in every language, the newer version has not been replaced, not that it was not changed", () => {
+    const wrong: string[] = [];
+    for (const locale of SUPPORTED_LOCALES) {
+      for (const key of ["waits.changed.journal", "waits.changed.goal"] as const) {
+        const text = translate(locale, key);
+        const replaced = REPLACED[locale].replaced;
+        const changed = new RegExp(REPLACED[locale].changed.source, "i");
+        // The first sentence says it was changed elsewhere too.
         expect([locale, key, changed.test(text)]).toEqual([locale, key, true]);
         const last = lastSentence(text);
         if (!replaced.test(last) || changed.test(last)) wrong.push(`${locale} ${key}: ${last}`);

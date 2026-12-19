@@ -40,7 +40,9 @@ import {
 } from "./support/app";
 import { internet } from "./support/network";
 import { choicesIn, readIn, stands } from "./support/reader";
-import { SAVED } from "./support/waits";
+// The phone stays online where only the website is down: Via Fidei gives no answer (round 4,
+// round 2), and the words say so.
+import { SAVED_NO_ANSWER as SAVED } from "./support/waits";
 
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
 let mockServer: MilestonesServer;
@@ -583,7 +585,9 @@ describe("Holy Orders: one of the three orders", () => {
     await settle();
     // The new order stands here at once; the one before could not be removed yet.
     expect(box("holy-orders").props.accessibilityValue).toEqual({ text: "Priest" });
-    expect(said()).toEqual([`Ordination changed: Priest. ${SAVED} ${en("waits.needsInternet")}`]);
+    expect(said()).toEqual([
+      `Ordination changed: Priest. ${SAVED} ${en("noAnswer.nothingChanged")}`,
+    ]);
     mockServer.down = null;
     await internet(true);
     await settle(3000);

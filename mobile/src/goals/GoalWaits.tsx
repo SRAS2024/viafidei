@@ -68,7 +68,7 @@ function leftOver(t: ReturnType<typeof useT>, goal: GoalHere) {
  */
 export function GoalWaits({
   goal,
-  words: { waits, why, text, live, doing, pressed, letGo },
+  words: { waits, why, text, live, sayKey, doing, pressed, letGo },
   disabled,
 }: {
   goal: GoalHere;
@@ -140,6 +140,7 @@ export function GoalWaits({
       why={why}
       text={text}
       live={live}
+      sayKey={sayKey}
       written={left && [left.title, left.body].filter(Boolean).join("\n\n")}
       ways={why ? ways[why] : undefined}
       doing={doing}

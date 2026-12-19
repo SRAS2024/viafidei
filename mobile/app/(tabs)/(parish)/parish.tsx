@@ -2,7 +2,7 @@ import { useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router"
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import { AppState, TextInput, View } from "react-native";
 
-import { announceAfterClosing, type ViewRef } from "@/a11y";
+import { announceAfterClosing, useInFront, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import type { ItemDetail, ParishBody } from "@/api/types";
 import {
@@ -22,6 +22,7 @@ import { noAnswerWords } from "@/offline/words";
 import {
   offlineLineSaidAt,
   useOfflineSaidByApp,
+  useOfflineWordsHere,
   useSaysOfflineItself,
 } from "@/offline/OfflineLine";
 import { askChangeOrRemove, MANAGE_PATH, removeMyParish, useParishChange } from "@/parish/manage";
@@ -617,7 +618,9 @@ function MineState({ parish }: { parish: MyParish }) {
  * Round 4, `page`: there is no site yet, and it is the parish's page in Via Fidei that got no
  * answer. Online, Via Fidei is not answering, and nothing says that the phone is offline; it says
  * for itself that the phone is offline (useSaysOfflineItself) only once its words have said so,
- * until the phone is back. A site that could not be reached is the phone's (failureKind).
+ * until the phone is back; going offline after "Via Fidei isn't answering", the app's line says it
+ * in the card's offline words (round 2). A site that could not be reached is the phone's
+ * (failureKind).
  */
 function OfflineNotice({
   askOffline,
@@ -631,6 +634,7 @@ function OfflineNotice({
   const t = useT();
   const [told] = useState(said);
   const focused = useIsFocused();
+  const inFront = useInFront();
   const offline = useOfflineNow();
   const words = (off: boolean) => (page ? noAnswerWords(t, off) : t("account.offline"));
   const toldOffline = useRef(false);
@@ -639,6 +643,10 @@ function OfflineNotice({
   }, [offline]);
   const saysOffline = useCallback(() => toldOffline.current, []);
   useSaysOfflineItself(focused && page, saysOffline);
+  // Round 4, round 2: offline after its words said that Via Fidei was not answering, the app's
+  // line says so in the card's words, once ("Connect to the internet and try again"), never
+  // "Showing saved copies" over a card that shows no site.
+  useOfflineWordsHere(page ? "account.offline" : null, inFront);
   return (
     <View style={{ padding: space.gutter, paddingTop: space.wide }}>
       <TryAgain

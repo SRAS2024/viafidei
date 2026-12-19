@@ -3,6 +3,7 @@
  * and what the website's answer means.
  */
 import { emailAddress } from "@/account/email";
+import type { MessageKey } from "@/i18n";
 import { storableJournalText } from "@/journal/model";
 
 export const SUPPORT_ADDRESS = "support@averentium.com";
@@ -54,7 +55,7 @@ export type SupportOutcome =
   | { kind: "filed"; number: number | string | null }
   | { kind: "queued" }
   /** Not there. `key` is why; `field` the one the website found wrong. */
-  | { kind: "error"; key: `site:${string}`; field?: SupportField };
+  | { kind: "error"; key: MessageKey; field?: SupportField };
 
 /**
  * Pure and tested: what an answer of POST /support means. 201 filed (with its number, which

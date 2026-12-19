@@ -4,6 +4,7 @@ import { locale } from "@/account";
 import { supportArrived } from "@/account/shelf";
 import { getApiClient } from "@/api";
 import { newId } from "@/api/ids";
+import { offlineNow } from "@/offline/network";
 import { messageWith, supportLinesFor } from "@/parish/web/memory";
 import { useAccount } from "@/store/account";
 import { useSupport } from "@/store/support";
@@ -63,6 +64,11 @@ export async function sendSupport(
     }
     return outcome;
   } catch {
-    return { kind: "error", key: "site:support.error.offline" };
+    // No answer came: "check your internet connection" only while the phone is offline (round 4,
+    // round 2: src/offline/network.ts); online, Via Fidei is not answering.
+    return {
+      kind: "error",
+      key: offlineNow() ? "site:support.error.offline" : "noAnswer.support",
+    };
   }
 }

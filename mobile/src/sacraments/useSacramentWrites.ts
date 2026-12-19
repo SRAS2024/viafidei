@@ -9,10 +9,11 @@ import { recordPreset, removeMilestone, sendMilestoneAgain } from "@/milestones/
 import type { MilestonePreset } from "@/milestones/model";
 import type { MilestoneHere } from "@/milestones/unsent";
 import { removeFailure, whyNotThere } from "@/milestones/words";
+import { offlineNow } from "@/offline/network";
 import { milestonesHere, useMilestones } from "@/store/milestones";
 import { showAgreement } from "@/sync/account";
 import { isUnkept, type Saved } from "@/waiting/send";
-import { toldReason } from "@/waiting/words";
+import { asNetworkIs, toldReason } from "@/waiting/words";
 import { degreeOf, degreeSlug, isOrders, ordersPreset, type Degree } from "./received";
 
 type Place = RefObject<ViewRef | null>;
@@ -28,12 +29,13 @@ export function addedWords(
   preset: MilestonePreset,
   milestone: Pick<MilestoneHere, "waits">,
   changed = false,
+  offline = offlineNow(),
 ): string {
   const degree = changed ? degreeOf(preset.slug) : null;
   const said = degree
     ? t("sacraments.orders.changed", { degree: t(`site:label.role.${degree}`) })
     : t("sacraments.said.added", { title: t(preset.name) });
-  return milestone.waits ? `${said} ${t("waits.saved")}` : said;
+  return milestone.waits ? `${said} ${t(asNetworkIs("waits.saved", offline))}` : said;
 }
 
 /** Removes the member's other degrees of Holy Orders (and 1.4's without one); why one stayed. */

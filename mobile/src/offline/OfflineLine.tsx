@@ -21,7 +21,7 @@ import { namesSoFar, say, useNamedSince } from "@/a11y/voice";
 import { usePlayer } from "@/audio";
 import { isActiveState } from "@/audio/nowPraying";
 import { Text } from "@/components/Text";
-import { useT } from "@/i18n";
+import { useT, type MessageKey } from "@/i18n";
 import { useAskedOver, useOnboarding } from "@/onboarding/plan";
 import { welcomePending, whenWelcomeHeard } from "@/onboarding/welcome";
 import { useTheme } from "@/theme";
@@ -82,6 +82,41 @@ function wordsInFront(): OfflineWords {
 /** The line's words, as the page has them. */
 export const offlineLineKey = (words: OfflineWords) =>
   words === "connect" ? "account.offline" : "offline.line";
+
+/**
+ * The words a part of a page draws for the phone being offline, where the line's would contradict
+ * it (round 4, round 2), each with whether its page is in front: "You're offline, and this hasn't
+ * been saved on this device yet." where nothing is saved (LoadProblem), "You're offline. Connect to
+ * the internet and try again." on My Parish's card with no site yet.
+ */
+const partsWords = new Map<object, { inFront: () => boolean; key: MessageKey }>();
+
+/**
+ * While `key` is given, the part that calls it draws the phone's being offline in those words, on
+ * its page (`inFront`). Where the app's line is said with that page in front (the part said until
+ * then that Via Fidei was not answering, and the phone has gone offline since), it is said in
+ * them: never "Showing saved copies" over a page that shows nothing saved (polish lane data,
+ * held-line-over-unsaved-page). Pure bookkeeping: nothing is drawn or said here.
+ */
+export function useOfflineWordsHere(key: MessageKey | null, inFront: () => boolean): void {
+  const [mine] = useState(() => ({}));
+  // As plain text for the effect: TypeScript cannot follow every key of the app through it.
+  const words: string | null = key;
+  useEffect(() => {
+    if (!words) return undefined;
+    partsWords.set(mine, { inFront, key: words as MessageKey });
+    return () => void partsWords.delete(mine);
+  }, [mine, words, inFront]);
+}
+
+/**
+ * The words the app's line is said in, as the page in front has them when it is said: a part's
+ * own (useOfflineWordsHere), else the line that page draws.
+ */
+function lineKeyInFront(): MessageKey {
+  for (const { inFront, key } of partsWords.values()) if (inFront()) return key;
+  return offlineLineKey(wordsInFront());
+}
 
 /** The line itself, while the phone is offline; nothing otherwise. */
 export function OfflineLine({ words = "saved" }: { words?: OfflineWords }) {
@@ -205,8 +240,9 @@ export function offlineLineSaidAt(): number {
  * that is the telling: nothing more is said of it. What is in front is looked at as the words
  * would be said, and the words are those of the line that page draws (round 4: "You're offline.
  * Connect to the internet and try again." where it shows no saved copy, as the Terms & Conditions
- * with none kept, when a prayer that held the line ends there). Mounted once, in the root layout;
- * it draws nothing.
+ * with none kept, when a prayer that held the line ends there), or a part's own where the line's
+ * would contradict it (round 2, useOfflineWordsHere: "You're offline, and this hasn't been saved
+ * on this device yet." where nothing is saved). Mounted once, in the root layout; it draws nothing.
  */
 export function OfflineVoice() {
   const t = useT();
@@ -254,10 +290,11 @@ export function OfflineVoice() {
       // Not before a page of the tabs has been named (and then after its name).
       if (!inside || told.current || toldByPage.current || coming.current) return;
       // Round 4: in the words of the page in front as it is said (its line's words: "Connect to
-      // the internet and try again" where it shows no saved copy), not of the page it was held on.
+      // the internet and try again" where it shows no saved copy; round 2: a part's own, where
+      // nothing is saved), not of the page it was held on.
       const line = () =>
         say(
-          () => tNow.current(offlineLineKey(wordsInFront())),
+          () => tNow.current(lineKeyInFront()),
           () => {
             coming.current = null;
             told.current = true;

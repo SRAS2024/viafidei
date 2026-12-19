@@ -25,6 +25,7 @@ import {
 import { TermsCheck } from "@/components/TermsCheck";
 import { haptics } from "@/feedback/haptics";
 import { useT, type MessageKey } from "@/i18n";
+import { offlineNow } from "@/offline/network";
 import { useAccountHeader } from "@/onboarding/gate";
 import { holdCodePage } from "@/onboarding/heldLink";
 import { todayHere } from "@/reminders/useToday";
@@ -295,7 +296,12 @@ export default function SignUpScreen() {
    */
   const create = async (): Promise<void> => {
     const { doc } = await getAccountApi().agreementCheck(locale(), outdated.current !== null);
-    if (!doc || doc.sha256 === outdated.current) return fail(t("account.agreementUnreachable"));
+    // Round 4, round 2: "Check your connection" only while the phone is offline; online, the
+    // Terms could not be had from Via Fidei (no answer, or a fault of the website).
+    const unreachable = offlineNow()
+      ? "account.agreementUnreachable"
+      : "noAnswer.agreementUnreachable";
+    if (!doc || doc.sha256 === outdated.current) return fail(t(unreachable));
     if (outdated.current !== null) {
       outdated.current = null;
       setAgreed(false);

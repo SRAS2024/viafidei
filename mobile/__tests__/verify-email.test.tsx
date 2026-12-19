@@ -307,6 +307,26 @@ describe("the code screen", () => {
     },
   );
 
+  it("not answered, online, then the phone goes offline: the words change where they stand, and nothing more is said (round 4, round 2)", async () => {
+    mockApi.verifyEmail.mockRejectedValueOnce(new ApiError("offline", 0));
+    await show(<VerifyEmailScreen />);
+    await typeCode("123456");
+    await pressVerify();
+    await wait(80);
+    const online = translate("en", "noAnswer.tryAgain");
+    const offline = translate("en", "account.offline");
+    expect(screen.getByTestId("verify-error")).toHaveTextContent(online);
+    expect(said()).toEqual([online]);
+    await act(async () => useConnection.setState({ offline: true }));
+    await wait(2000);
+    expect(screen.getByTestId("verify-error")).toHaveTextContent(offline);
+    expect(said()).toEqual([online]);
+    await act(async () => useConnection.setState({ offline: false }));
+    await wait(2000);
+    expect(screen.getByTestId("verify-error")).toHaveTextContent(online);
+    expect(said()).toEqual([online]);
+  });
+
   it("answered under another page: the refusal is said there, and the cursor stays where the person is", async () => {
     let refuse: (e: ApiError) => void = () => undefined;
     mockApi.verifyEmail.mockImplementationOnce(

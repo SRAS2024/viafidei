@@ -4,6 +4,8 @@
  * In Italian, Spanish, Tagalog or German, or with a longer first name, the line came while the
  * welcome was still being said, and TalkBack cut its end off. Now it waits as long as the app
  * reckons the sentence takes (src/a11y/heard.ts: 400 ms and 60 ms a letter), never less than 2.5 s.
+ * Round 2 (verifier): a Hangul or Chinese character is a whole syllable, 220 ms; counted as a
+ * letter, the Korean welcome (twice as long to say as the English one) got the English 2.5 s.
  *
  * The whole app on Android (TalkBack): let in with the screen reader on, the connection gone a
  * second later.
@@ -105,12 +107,23 @@ describe("let in on Android with TalkBack, the connection gone a second later (r
     return when;
   }
 
+  /**
+   * The sentence's time, reckoned here on its own: 400 ms, 60 ms a letter, 220 ms for a Hangul or
+   * Chinese character (a syllable).
+   */
+  const takesMs = (text: string) =>
+    [...text].reduce((ms, ch) => ms + (/[\uac00-\ud7a3\u4e00-\u9fff]/.test(ch) ? 220 : 60), 400);
+
   it.each([
     ["it", "Emma"],
     ["es", "Emma"],
     ["tl", "Emma"],
     ["de", "Emma"],
     ["en", "Maximiliana"],
+    // Round 2: Korean with a short and a long first name, and Chinese with the long one.
+    ["ko", "Emma"],
+    ["ko", "Maximiliana"],
+    ["zh", "Maximiliana"],
   ] as const)(
     "%s, %s: the line comes only once the whole welcome has been heard, and is said once",
     async (locale, name) => {
@@ -132,7 +145,7 @@ describe("let in on Android with TalkBack, the connection gone a second later (r
       const l = words.indexOf(line);
       expect(l).toBeGreaterThan(w);
       // Longer than the English sentence's 2.5 s (src/a11y/heard.ts): as long as this one takes.
-      const takes = 400 + welcome.length * 60;
+      const takes = takesMs(welcome);
       expect(takes).toBeGreaterThan(WELCOME_HEARD_ANDROID_MS);
       expect(when[l]!.at - when[w]!.at).toBeGreaterThanOrEqual(takes);
     },

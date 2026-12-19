@@ -17,6 +17,7 @@ import { act, renderRouter, screen } from "expo-router/testing-library";
 import { AccessibilityInfo, Dimensions, Platform } from "react-native";
 
 import type { Problem } from "@/api/errors";
+import { usePlayer } from "@/audio";
 import { useCopyShown } from "@/components/LoadProblem";
 import { SUPPORTED_LOCALES, translate } from "@/i18n";
 import {
@@ -315,6 +316,7 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     });
   });
   afterEach(async () => {
+    await act(async () => usePlayer.setState({ state: "idle" } as never));
     await internet(true);
     await settle(5000);
     Object.defineProperty(Platform, "OS", { value: was, configurable: true });
@@ -398,21 +400,39 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
   /**
    * Round 4: online, the page's own words said that Via Fidei was not answering (no answer came),
    * never that the phone was offline. Going offline then is said once, by the line; the page's
-   * words now say so where they stand, and are not said again.
+   * words now say so where they stand, and are not said again. Round 2 (verifier, new problem 1):
+   * the line is said in the page's own offline words, never "Showing saved copies" over a page
+   * that shows nothing saved (polish lane data, held-line-over-unsaved-page).
    */
-  it("offline in use on a page with nothing saved: online, Via Fidei is not answering; offline, the line says so once (round 4)", async () => {
+  it("offline in use on a page with nothing saved: online, Via Fidei is not answering; offline, the line says the page's own words once (round 4)", async () => {
     await open();
     expect(screen.getByTestId("load-problem")).toHaveTextContent(
       new RegExp(`^${en("noAnswer.nothingSaved")}`),
     );
     await offline();
     expect(lines()).toHaveLength(1);
-    expect(said()).toEqual([LINE]);
+    expect(said()).toEqual([en("offline.nothingSaved")]);
     expect(screen.getByTestId("load-problem")).toHaveTextContent(
       new RegExp(`^${en("offline.nothingSaved")}`),
     );
     await backOnline();
-    expect([times(LINE), times(BACK)]).toEqual([1, 1]);
+    expect([times(LINE), times(en("offline.nothingSaved")), times(BACK)]).toEqual([0, 1, 1]);
+  });
+
+  // Round 4, round 2: the same page, the line held over Pray along and said when the prayer ends.
+  it("offline in use on a page with nothing saved, held over Pray along: said in the page's own words as the prayer ends, never 'Showing saved copies' (round 4)", async () => {
+    await open();
+    await act(async () => usePlayer.setState({ state: "playing" } as never));
+    await offline();
+    expect(screen.getByTestId("load-problem")).toHaveTextContent(
+      new RegExp(`^${en("offline.nothingSaved")}`),
+    );
+    // Never over a prayer.
+    expect(said()).toEqual([]);
+    await act(async () => usePlayer.setState({ state: "idle" } as never));
+    await settle(4000);
+    expect(said()).toEqual([en("offline.nothingSaved")]);
+    expect(times(LINE)).toBe(0);
   });
 
   it("offline in use on a page with nothing saved: its own words told it; the line is not said", async () => {

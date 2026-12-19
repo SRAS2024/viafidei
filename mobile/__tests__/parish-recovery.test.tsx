@@ -1471,8 +1471,12 @@ describe("nothing of the parish's page on this phone, and no answer (E with no s
     expect(tries()).toBe(0);
   });
 
-  // Round 4: Via Fidei not answering while the phone is online; then the phone goes offline.
-  it("Via Fidei not answering, then the phone offline: the card's words of now where they stand, not said; the app's line says it once, and its return (round 4)", async () => {
+  /**
+   * Round 4: Via Fidei not answering while the phone is online; then the phone goes offline.
+   * Round 2 (verifier, new problem 1): the app's line is said in the card's own offline words,
+   * never "Showing saved copies" over a card that shows no site.
+   */
+  it("Via Fidei not answering, then the phone offline: the card's words of now where they stand, not said; the app's line says the card's words once, and its return (round 4)", async () => {
     const LINE = "You're offline. Showing saved copies.";
     const BACK = "You're back online.";
     website.failing = "offline";
@@ -1486,14 +1490,36 @@ describe("nothing of the parish's page on this phone, and no answer (E with no s
     // At once, the words of now, and nothing is said for that.
     expect(screen.getByTestId("parish-offline")).toHaveTextContent(OFFLINE, { exact: false });
     expect(heardAll()).toEqual([]);
-    // Taken as offline: the app's line, once (the card never said the phone was offline).
+    // Taken as offline: the app's line, once, in the card's words (it never said them itself).
     await settle(5_000);
-    expect(heardAll()).toEqual([`said:${LINE}`]);
+    expect(heardAll()).toEqual([`said:${OFFLINE}`]);
+    expect(said()).not.toContain(LINE);
     quiet();
     await internet(true);
     await settle(5_000);
     expect(said()).toEqual([BACK]);
     expect(screen.getByTestId("parish-offline")).toHaveTextContent(NO_ANSWER, { exact: false });
+  });
+
+  // Round 4, round 2: the same, the line held over Pray along and said as the prayer ends here.
+  it("Via Fidei not answering, the phone offline while Pray along prays: said in the card's words as the prayer ends, never 'Showing saved copies' (round 4)", async () => {
+    const LINE = "You're offline. Showing saved copies.";
+    website.failing = "offline";
+    await openMine();
+    await settle();
+    expect(said()).toEqual([NO_ANSWER]);
+    quiet();
+    // Prayed aloud (the player's own words are not this test's: no prayer is named).
+    await act(async () => usePlayer.setState({ state: "playing" }));
+    await internet(false);
+    await settle(5_000);
+    expect(screen.getByTestId("parish-offline")).toHaveTextContent(OFFLINE, { exact: false });
+    // Held over the prayer.
+    expect(said()).toEqual([]);
+    await act(async () => usePlayer.setState({ state: "idle" }));
+    await settle(4_000);
+    expect(said()).toEqual([OFFLINE]);
+    expect(said()).not.toContain(LINE);
   });
 
   it("the page comes by itself with its website: the site shows, and the reader is put on its name", async () => {

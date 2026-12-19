@@ -1,8 +1,9 @@
 import { counted, type MessageKey, type Translate } from "@/i18n";
 import type { JournalFields } from "@/journal/model";
+import { offlineNow } from "@/offline/network";
 import { formatDate } from "@/screens/time";
 import type { NotThere } from "@/waiting/useWaits";
-import { commonReason } from "@/waiting/words";
+import { asNetworkIs, commonReason } from "@/waiting/words";
 import type { GoalProblem } from "./actions";
 import {
   completedDay,
@@ -37,11 +38,14 @@ export function stepsLine(t: Translate, goal: Pick<Goal, "checklist">): string |
   return count ? counted(t, "goals.stepsDone", count, { done: stepsDone(goal) }) : null;
 }
 
-/** Pure and tested: why something asked on a goal's page was not done. */
-export function actionFailure(failure: GoalProblem): MessageKey {
+/**
+ * Pure and tested: why something asked on a goal's page was not done. `offline`: the phone is
+ * offline now (asNetworkIs).
+ */
+export function actionFailure(failure: GoalProblem, offline = offlineNow()): MessageKey {
   switch (failure) {
     case "offline":
-      return "waits.needsInternet";
+      return asNetworkIs("waits.needsInternet", offline);
     case "unavailable":
       return "goals.unavailable";
     case "missing":
@@ -61,8 +65,8 @@ export function actionFailure(failure: GoalProblem): MessageKey {
   }
 }
 
-/** Pure and tested: why what was written of a goal is not in the account. */
-export function saveFailure(why: NotThere): MessageKey {
+/** Pure and tested: why what was written of a goal is not in the account (`offline` as above). */
+export function saveFailure(why: NotThere, offline = offlineNow()): MessageKey {
   switch (why) {
     case "unavailable":
       return "goals.unavailable";
@@ -77,18 +81,18 @@ export function saveFailure(why: NotThere): MessageKey {
     case "invalid":
       return "waits.invalid";
     default:
-      return commonReason(why);
+      return commonReason(why, offline);
   }
 }
 
 /** Pure and tested: why a step that was added is not in the account. */
-export function stepFailure(why: NotThere): MessageKey {
-  return why === "invalid" ? "site:profile.goals.stepAddFailed" : saveFailure(why);
+export function stepFailure(why: NotThere, offline = offlineNow()): MessageKey {
+  return why === "invalid" ? "site:profile.goals.stepAddFailed" : saveFailure(why, offline);
 }
 
 /** What is said once what was written of a goal is saved: in the account, or here so far. */
-export const savedWords = (t: Translate, goal: GoalHere): string =>
-  t(waitsOf(goal) ? "waits.saved" : "goals.saved");
+export const savedWords = (t: Translate, goal: GoalHere, offline = offlineNow()): string =>
+  t(waitsOf(goal) ? asNetworkIs("waits.saved", offline) : "goals.saved");
 
 /**
  * Pure and tested: what was written for a goal that was finished meanwhile, as an entry of its

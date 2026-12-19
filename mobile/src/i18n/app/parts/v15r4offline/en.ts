@@ -24,6 +24,44 @@ export const v15r4offlineen = {
    */
   "noAnswer.nothingChanged":
     "Via Fidei isn't answering right now, so nothing was changed. Please try again in a little while.",
+  /**
+   * Round 2: the screens that still told the member to check the connection while it was there.
+   * Create account, the Terms & Conditions could not be had (account.agreementUnreachable,
+   * offline): no answer, or a fault of the website.
+   */
+  "noAnswer.agreementUnreachable":
+    "The Terms & Conditions could not be loaded from Via Fidei right now, so no account was made yet. Please try again in a little while.",
+  /** The Agreement page, its text could not be had (terms.notLoaded, offline). */
+  "noAnswer.termsNotLoaded":
+    "The Terms & Conditions could not be loaded from Via Fidei right now. Please try again in a little while.",
+  /** Log out of every device went out, and no answer came (account.everywhere.noAnswer, offline). */
+  "noAnswer.everywhere":
+    "Via Fidei isn't answering right now, so your devices may still be logged in. Please try again in a little while.",
+  /** Support's Send got no answer (site:support.error.offline, offline). */
+  "noAnswer.support":
+    "Via Fidei isn't answering right now, so your request could not be sent. Please try again in a little while. Your message is still here.",
+  /** Download for offline (downloads.failed, offline): no answer, or a fault of the website. */
+  "noAnswer.downloadFailed":
+    "{title} could not be downloaded from Via Fidei right now. Please try again in a little while.",
+  /**
+   * What waits on this device for want of an answer (the waits.* words, offline): it is sent again
+   * by itself, and goes to the account once Via Fidei answers again.
+   */
+  "noAnswer.waits.saved":
+    "Saved on this device. It goes to your account once Via Fidei answers again.",
+  "noAnswer.waits.newPage":
+    "This is only on this device so far. It goes to your account by itself once Via Fidei answers again.",
+  "noAnswer.waits.changePage":
+    "Your changes are only on this device so far. They go to your account by themselves once Via Fidei answers again.",
+  "noAnswer.waits.notKept":
+    "This is not in your account yet, and this device cannot keep it right now. Its storage may be full. Leave the app open until Via Fidei answers again, or free some space.",
+  /**
+   * Pray along, a line's audio did not come while it prays (prayAlong.waitingNetwork, offline): it
+   * is asked for again, and the prayer goes on when it comes. The first sentence is
+   * prayAlong.noAnswer's.
+   */
+  "prayAlong.waitingNoAnswer":
+    "No answer came back for this prayer's audio. Praying along continues as soon as it comes.",
 } as const;
 
 export type V15R4OfflineDict = Record<keyof typeof v15r4offlineen, string>;

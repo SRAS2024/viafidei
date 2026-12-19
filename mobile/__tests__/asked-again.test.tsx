@@ -14,7 +14,18 @@ import { counted, pluralMessage, translate, translatorFor } from "@/i18n";
 import { signedInForTests } from "@/onboarding/gate";
 import { useShowMore } from "@/screens/showMore";
 import { useSettings } from "@/store/settings";
-import { APP, comeBack, landedOn, listen, openAt, press, quiet, said, settle } from "./support/app";
+import {
+  APP,
+  comeBack,
+  heardAll,
+  landedOn,
+  listen,
+  openAt,
+  press,
+  quiet,
+  said,
+  settle,
+} from "./support/app";
 import { internet } from "./support/network";
 import { stands } from "./support/reader";
 import { asked, hold, item, newSite, site } from "./support/site";
@@ -368,6 +379,28 @@ describe("Show more", () => {
     },
   );
 
+  it("no answer, then the phone goes offline: its words change where they stand, and only the app's line is heard (round 4, round 2)", async () => {
+    site.pages = 3;
+    await openAt("/explore/prayers");
+    site.failing = "offline";
+    quiet();
+    await press("show-more");
+    await settle();
+    expect(said()).toEqual([en("noAnswer.tryAgain")]);
+    const failed = () => screen.getByTestId("more-failed");
+    expect(failed()).toHaveTextContent(en("noAnswer.tryAgain"));
+    quiet();
+    await internet(false);
+    await settle(3000);
+    expect(failed()).toHaveTextContent(en("account.offline"));
+    expect(heardAll()).toEqual([`said:${en("offline.line")}`]);
+    quiet();
+    await internet(true);
+    await settle(3000);
+    expect(failed()).toHaveTextContent(en("noAnswer.tryAgain"));
+    expect(said().filter((s) => s.includes("try again"))).toEqual([]);
+  });
+
   it("nothing moves once the member has gone on to another page", async () => {
     site.pages = 2;
     await openAt("/explore/prayers");
@@ -529,6 +562,29 @@ describe("the parishes near the phone", () => {
         expect(said()).toEqual([words.looking, "2 parishes near you."]);
       },
     );
+
+    it("no answer, then the phone goes offline: the words change where they stand, and only the app's line is heard (round 4, round 2)", async () => {
+      await openAt(url);
+      quiet();
+      site.failing = "offline";
+      await press(button);
+      await settle();
+      expect(said()).toEqual([words.looking, words.offline]);
+      const startsWith = (text: string) => new RegExp(`^${text.replace(/[().?]/g, ".")}`);
+      expect(reason()).toHaveTextContent(startsWith(words.offline));
+      quiet();
+      await internet(false);
+      await settle(3000);
+      expect(reason()).toHaveTextContent(startsWith(en("account.offline")));
+      // The page's own line says the phone is offline, once; the notice says nothing more.
+      const line = screen.getByTestId("offline-line").props.accessibilityLabel as string;
+      expect(heardAll()).toEqual([`said:${line}`]);
+      quiet();
+      await internet(true);
+      await settle(3000);
+      expect(reason()).toHaveTextContent(startsWith(words.offline));
+      expect(said().filter((s) => s === words.offline || s === en("account.offline"))).toEqual([]);
+    });
 
     it("refused for good: Settings, which moves nothing here; allowed there, they are looked for", async () => {
       const refused = { status: "denied", canAskAgain: false };

@@ -9,6 +9,7 @@ import { useOnePress } from "@/components/onePress";
 import { Screen, useScreenHandle } from "@/components/Screen";
 import { haptics } from "@/feedback/haptics";
 import { useLocale, useT } from "@/i18n";
+import { useOfflineNow } from "@/offline/network";
 import { useNav } from "@/routes/nav";
 import { formatDate } from "@/screens/time";
 import { findJournal, idNow, useJournals } from "@/store/journals";
@@ -43,6 +44,8 @@ export function JournalPage({ id: opened, place }: { id: string; place: JournalP
   /** Why it was not deleted, when it was asked for last. */
   const [failure, setFailure] = useState<JournalFailure | null>(null);
   const newPress = useOnePress();
+  // Its words follow the network, drawn (round 4, round 2: src/waiting/words.ts asNetworkIs).
+  const offline = useOfflineNow();
 
   /** Deleting asks the server; a failure says why, and the journal stays where it was. */
   const remove = async () => {
@@ -118,7 +121,7 @@ export function JournalPage({ id: opened, place }: { id: string; place: JournalP
             <FailureNotice
               testID="journal-delete"
               failure={failure}
-              text={t(deleteFailure(failure))}
+              text={t(deleteFailure(failure, offline))}
               busy={leaving !== null}
               again={() => {
                 if (newPress()) void remove();

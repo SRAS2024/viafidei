@@ -22,8 +22,9 @@ export const WELCOME_HEARD_ANDROID_MS = 2500;
 /**
  * Pure and tested: how long the welcome is waited for on Android from when it is begun. Round 4:
  * as long as the app reckons that sentence takes (src/a11y/heard.ts), in its language and with
- * the member's own first name (Italian, Spanish, Tagalog and German take longer than English),
- * never less than WELCOME_HEARD_ANDROID_MS: else the offline line cut the end of it off.
+ * the member's own first name (Italian, Spanish, Tagalog and German take longer than English; so
+ * does Korean, each Hangul character a syllable: round 2), never less than
+ * WELCOME_HEARD_ANDROID_MS: else the offline line cut the end of it off.
  */
 export function welcomeHeardMs(text: string): number {
   return Math.max(WELCOME_HEARD_ANDROID_MS, spokenMs(text));

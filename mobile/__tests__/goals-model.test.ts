@@ -359,8 +359,12 @@ describe("why something was not done", () => {
   });
 
   it("each is said in words that fit what was asked", () => {
-    expect(en(actionFailure("offline"))).toBe(
+    expect(en(actionFailure("offline", true))).toBe(
       "This needs the internet, and no answer came back. Check your connection, then try again.",
+    );
+    // Round 4, round 2: the phone online, Via Fidei is not answering.
+    expect(en(actionFailure("offline", false))).toBe(
+      "Via Fidei isn't answering right now, so nothing was changed. Please try again in a little while.",
     );
     expect(en(actionFailure("agreement"))).toBe(
       "To change your goals, accept the current Terms & Conditions first.",
@@ -455,8 +459,13 @@ describe("the words on a goal", () => {
     }
     expect(dayWords(t, "2026-12-24")).toMatch(/24/);
     const said = [
-      ...([...WHYS, "offline"] as const).map(actionFailure),
-      ...([...WHYS, "notKept"] as const).flatMap((why) => [saveFailure(why), stepFailure(why)]),
+      ...([...WHYS, "offline"] as const).flatMap((why) => [
+        actionFailure(why, true),
+        actionFailure(why, false),
+      ]),
+      ...([...WHYS, "notKept"] as const).flatMap((why) =>
+        [true, false].flatMap((offline) => [saveFailure(why, offline), stepFailure(why, offline)]),
+      ),
     ];
     for (const key of said) {
       expect(t(key)).not.toMatch(/[{}]/);

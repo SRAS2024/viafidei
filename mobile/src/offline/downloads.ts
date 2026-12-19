@@ -33,6 +33,7 @@ import { resolveLocale } from "@/i18n/locales";
 import { persist } from "@/store/phone";
 import { useSettings } from "@/store/settings";
 import { clearPartFiles, deleteClip, downloadClip } from "./clips";
+import { offlineNow } from "./network";
 
 export type Download = {
   type: string;
@@ -311,11 +312,19 @@ async function fetchItem(it: Asked, key: string): Promise<Download> {
   }
 }
 
-/** Pure and tested: why an item could not be downloaded, as the reader is told it. */
-export function downloadFailure(t: Translate, title: string, e: unknown): string {
-  return e instanceof ApiError && e.code === "rate_limited"
-    ? t("site:auth.error.rateLimited")
-    : t("downloads.failed", { title });
+/**
+ * Pure and tested: why an item could not be downloaded, as the reader is told it. "Check your
+ * connection" only while the phone is offline (`offline`, src/offline/network.ts); online it could
+ * not be had from Via Fidei, which did not answer or failed (round 4, round 2).
+ */
+export function downloadFailure(
+  t: Translate,
+  title: string,
+  e: unknown,
+  offline = offlineNow(),
+): string {
+  if (e instanceof ApiError && e.code === "rate_limited") return t("site:auth.error.rateLimited");
+  return t(offline ? "downloads.failed" : "noAnswer.downloadFailed", { title });
 }
 
 const naming = new Set<string>();

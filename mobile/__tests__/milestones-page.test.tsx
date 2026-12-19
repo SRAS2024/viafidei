@@ -770,7 +770,7 @@ describe("Remove", () => {
     await answerRemove();
     await settle(2000);
     // What the account has is removed with the internet only, and the page says so.
-    expect(said().at(-1)).toBe(translate("en", "waits.needsInternet"));
+    expect(said().at(-1)).toBe(translate("en", "noAnswer.nothingChanged"));
     expect(cards()).toEqual(["Confirmation", "Baptism"]);
     mockServer.down = null;
     heard = [];

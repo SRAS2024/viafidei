@@ -61,7 +61,7 @@ import {
   WELCOME_SAID_AFTER_MS,
   welcomeHeardMs,
 } from "@/onboarding/welcome";
-import { spokenMs } from "@/a11y/heard";
+import { isSyllable, spokenMs } from "@/a11y/heard";
 import { translate } from "@/i18n";
 
 describe("the landing's two animations, as numbers", () => {
@@ -783,6 +783,32 @@ describe("the welcome after a sign-in, and when it has been heard (F32)", () => 
     expect([spokenMs(polish), welcomeHeardMs(polish)]).toEqual([1900, WELCOME_HEARD_ANDROID_MS]);
   });
 
+  /**
+   * Round 4, round 2 (verifier): a Hangul, Chinese or Japanese character is said as a whole
+   * syllable, so it counts 220 ms, not a letter's 60 ms. Counted as letters, the Korean welcome
+   * (about 1.7 times as long to say as the English one) was reckoned shorter than it, and got the
+   * English 2.5 s whatever the first name.
+   */
+  it("the welcome's time in Korean and Chinese: 220 ms a syllable, letters 60 ms, never less than 2.5 s (round 4)", () => {
+    const ko = (name: string) => translate("ko", "landing.welcome", { name });
+    // "Emma님, 환영합니다. 로그인되었습니다.": 14 Hangul syllables and 9 letters, spaces and stops.
+    expect(ko("Emma")).toBe("Emma님, 환영합니다. 로그인되었습니다.");
+    expect([spokenMs(ko("Emma")), welcomeHeardMs(ko("Emma"))]).toEqual([4020, 4020]);
+    // A long first name, in letters or in Hangul, takes longer still.
+    expect(welcomeHeardMs(ko("Maximiliana"))).toBe(4440);
+    expect(welcomeHeardMs(ko("김민준"))).toBe(4440);
+    // "欢迎，Emma。您已登录。": 6 characters, 7 letters and stops; shorter than 2.5 s.
+    const zh = (name: string) => translate("zh", "landing.welcome", { name });
+    expect([spokenMs(zh("Emma")), welcomeHeardMs(zh("Emma"))]).toEqual([2140, 2500]);
+    expect(welcomeHeardMs(zh("Maximiliana"))).toBe(2560);
+    // What is a syllable: Hangul, Chinese and Japanese characters, kana; not letters nor stops.
+    const syllables = [..."환ㄱ欢あア𠀀"].map((c) => isSyllable(c.codePointAt(0)!));
+    const letters = [..."Eé，。 .ạ"].map((c) => isSyllable(c.codePointAt(0)!));
+    expect([syllables.every(Boolean), letters.some(Boolean)]).toEqual([true, false]);
+    // Latin letters as before (the Italian welcome above).
+    expect(spokenMs("Emma")).toBe(400 + 4 * 60);
+  });
+
   // Each longer than the English sentence (whose 2.5 s the tests above hold).
   it.each([
     ["en", "Maximiliana"],
@@ -790,11 +816,14 @@ describe("the welcome after a sign-in, and when it has been heard (F32)", () => 
     ["es", "Emma"],
     ["tl", "Emma"],
     ["de", "Emma"],
+    // Round 2: Korean, its Hangul counted as syllables.
+    ["ko", "Emma"],
+    ["ko", "Maximiliana"],
   ] as const)(
     "Android with TalkBack, %s, %s: heard after as long as the sentence takes, never less than 2.5 s (round 4)",
     async (locale, name) => {
       const text = translate(locale, "landing.welcome", { name });
-      const ms = 400 + text.length * 60;
+      const ms = [...text].reduce((t, c) => t + (/[\uac00-\ud7a3]/.test(c) ? 220 : 60), 400);
       expect(ms).toBeGreaterThan(WELCOME_HEARD_ANDROID_MS);
       // Held behind the name of the page a moment, as the voice does: timed from when it is begun.
       const r = rig("android", true, 300);

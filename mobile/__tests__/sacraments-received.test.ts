@@ -472,8 +472,12 @@ describe("what is said", () => {
     expect(addedWords(en, baptism, {})).toBe("Added to your sacraments: Baptism.");
     expect(addedWords(en, priest, {})).toBe("Added to your sacraments: Holy Orders: Priest.");
     expect(addedWords(en, priest, {}, true)).toBe("Ordination changed: Priest.");
-    expect(addedWords(en, baptism, { waits: { is: "new", why: null } })).toBe(
+    expect(addedWords(en, baptism, { waits: { is: "new", why: null } }, false, true)).toBe(
       `Added to your sacraments: Baptism. ${translate("en", "waits.saved")}`,
+    );
+    // Round 4, round 2: the phone online, it goes once Via Fidei answers again.
+    expect(addedWords(en, baptism, { waits: { is: "new", why: null } }, false, false)).toBe(
+      `Added to your sacraments: Baptism. ${translate("en", "noAnswer.waits.saved")}`,
     );
     expect(translate("en", "sacraments.said.removed", { title: "Baptism" })).toBe(
       "Removed from your sacraments: Baptism.",

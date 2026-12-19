@@ -72,8 +72,9 @@ jest.mock("@/api/index", () => {
 jest.setTimeout(60_000);
 
 const NOT_THERE = "Not in your account. Open it to see why.";
-const NEEDS_INTERNET =
-  "This needs the internet, and no answer came back. Check your connection, then try again.";
+/** The phone stays online in these tests: Via Fidei gives no answer (round 4, round 2). */
+const NOTHING_CHANGED =
+  "Via Fidei isn't answering right now, so nothing was changed. Please try again in a little while.";
 const SOMETHING_WRONG = "Something went wrong. Please try again.";
 const TOO_MANY_CHANGES =
   "That was too many changes in a short time. Wait a minute, then try again.";
@@ -196,7 +197,7 @@ it("Save as a new journal without the internet: it stays, and says once that it 
   quiet();
   await press("journal-as-new");
   await settle(3000);
-  expect(said().filter((s) => s === NEEDS_INTERNET)).toHaveLength(1);
+  expect(said().filter((s) => s === NOTHING_CHANGED)).toHaveLength(1);
   expect(findJournal(journals(), ID)).toMatchObject({
     title: "Silent retreat",
     waits: { is: "new", why: "missing" },
@@ -413,7 +414,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       quiet();
       await press(button);
       await settle(3000);
-      expect(said()).toEqual([NEEDS_INTERNET]);
+      expect(said()).toEqual([NOTHING_CHANGED]);
       expect(screen.getByTestId("journal-waits")).toHaveTextContent(/no longer in your account/);
       expect(journals().waiting).toMatchObject([
         {

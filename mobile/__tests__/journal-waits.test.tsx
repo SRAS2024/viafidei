@@ -38,7 +38,14 @@ import {
 } from "./support/app";
 import { GoalsServer, OFFLINE, TOO_MANY } from "./support/goals-server";
 import { internet } from "./support/network";
-import { back, CHANGES_HERE, onFullPhone, ONLY_HERE, SAVED, TODAY } from "./support/waits";
+import {
+  back,
+  CHANGES_HERE_NO_ANSWER,
+  onFullPhone,
+  ONLY_HERE_NO_ANSWER,
+  SAVED_NO_ANSWER,
+  TODAY,
+} from "./support/waits";
 
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
 const mockSend = jest.fn();
@@ -178,7 +185,7 @@ describe("Save without internet", () => {
     server.down = OFFLINE;
     await write("Gratitude", "Thank you, Lord.");
     expect(app.getPathname()).toBe("/saved/journals");
-    expect(said()).toEqual([SAVED, SHOWN_SAVED]);
+    expect(said()).toEqual([SAVED_NO_ANSWER, SHOWN_SAVED]);
     expect(rows()).toEqual([
       `Gratitude. ${TODAY}. Not in your account yet`,
       "Retreat. November 20, 2026",
@@ -195,7 +202,7 @@ describe("Save without internet", () => {
     server.down = OFFLINE;
     for (let i = 1; i <= 8; i++) await write(`Day ${i}`, `Words ${i}`);
     // The last one too says only that it is saved: that the phone is offline was said before.
-    expect(said()).toEqual([SAVED]);
+    expect(said()).toEqual([SAVED_NO_ANSWER]);
     expect(rows()).toHaveLength(8);
     server.log = [];
     await online();
@@ -229,13 +236,13 @@ describe("Save without internet", () => {
     await openList();
     server.lose = 1;
     await write("Day 1", "Bread.");
-    expect(said()).toEqual([SAVED]);
+    expect(said()).toEqual([SAVED_NO_ANSWER]);
     expect(server.entries).toHaveLength(1);
     server.down = OFFLINE;
     await edit("Day 1", "The first day");
     await press("journal-save");
     await settle();
-    expect(said()).toEqual([SAVED]);
+    expect(said()).toEqual([SAVED_NO_ANSWER]);
     await online();
     expect(server.entries).toMatchObject([{ title: "The first day", body: "Bread." }]);
     expect(server.asked("POST", "/me/journal").length).toBeGreaterThan(1);
@@ -252,7 +259,7 @@ describe("Save without internet", () => {
     expect(screen.getByRole("header", { name: "Gratitude" })).toBeTruthy();
     expect(screen.getByLabelText("Thank you, Lord.")).toBeTruthy();
     // That it waits is on its page, over the words; nothing is the matter, so nothing is said.
-    expect(screen.getByTestId("journal-waits")).toHaveTextContent(ONLY_HERE);
+    expect(screen.getByTestId("journal-waits")).toHaveTextContent(ONLY_HERE_NO_ANSWER);
     expect(said()).toEqual([]);
     expect(screen.queryByTestId("journal-retry")).toBeNull();
     await choose("Edit");
@@ -326,9 +333,9 @@ describe("Save without internet", () => {
     await edit("Retreat", "Silent retreat");
     await press("journal-save");
     await settle();
-    expect(said()).toEqual([SAVED]);
+    expect(said()).toEqual([SAVED_NO_ANSWER]);
     expect(app.getPathname()).toBe("/saved/journals/j1");
-    expect(screen.getByTestId("journal-waits")).toHaveTextContent(CHANGES_HERE);
+    expect(screen.getByTestId("journal-waits")).toHaveTextContent(CHANGES_HERE_NO_ANSWER);
     await back();
     expect(rows()).toEqual([
       "Silent retreat. November 20, 2026. Your changes are not in your account yet",
@@ -681,7 +688,7 @@ describe("a journal that was changed elsewhere too", () => {
     server.lose = 1;
     await press("journal-save");
     await settle();
-    expect(said()).toEqual([SAVED]);
+    expect(said()).toEqual([SAVED_NO_ANSWER]);
     await online();
     expect(journals().waiting).toEqual([]);
     expect(server.entries).toMatchObject([{ title: "Silent retreat" }]);

@@ -17,10 +17,12 @@ import {
 } from "@/components";
 import { useT } from "@/i18n";
 import { neighbour } from "@/mycontent/removal";
+import { offlineNow } from "@/offline/network";
 import { useAccount } from "@/store/account";
 import { useGoals } from "@/store/goals";
 import { space } from "@/theme/tokens";
 import type { PageWaits } from "@/waiting/useWaits";
+import { asNetworkIs } from "@/waiting/words";
 import { ActionFailure } from "./ActionFailure";
 import { addStep, removeStep, sendGoalAgain, tickStep, writeStep } from "./actions";
 import { GOAL_STEP_MAX, storableGoalText, type Goal, type GoalStep } from "./model";
@@ -118,7 +120,7 @@ export function GoalChecklist({
       run: () => addStep(goal.id),
       saved: ({ checklist }) =>
         checklist.some((s) => s.waits && s.label === label)
-          ? `${added}. ${t("waits.saved")}`
+          ? `${added}. ${t(asNetworkIs("waits.saved", offlineNow()))}`
           : added,
       again: sendGoalAgain,
       control: field,

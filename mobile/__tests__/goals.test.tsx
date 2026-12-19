@@ -95,7 +95,8 @@ const inWords = (date: string) =>
   );
 const step = (id: string, label: string, isCompleted = false) => ({ id, label, isCompleted });
 /** What is said when something that only the internet can do gets no answer. */
-const NEEDS_INTERNET = translate("en", "waits.needsInternet");
+/** No answer while the phone is online (the website is down in these tests): round 4, round 2. */
+const NOTHING_CHANGED = translate("en", "noAnswer.nothingChanged");
 
 let server: GoalsServer;
 let stopSync: () => void;
@@ -527,7 +528,7 @@ describe("a double press", () => {
     await settle(200);
     await press("goal-retry");
     await settle();
-    expect(said()).toEqual([NEEDS_INTERNET]);
+    expect(said()).toEqual([NOTHING_CHANGED]);
   });
 
   it("on Remove due date does not start the goal, whose button comes up in its place", async () => {
@@ -815,7 +816,7 @@ describe("the checklist", () => {
     await press("step-add");
     await settle();
     expect(said()).toEqual([
-      "Step added: Salt. Saved on this device. It goes to your account when you are online again.",
+      "Step added: Salt. Saved on this device. It goes to your account once Via Fidei answers again.",
     ]);
     expect(screen.getByTestId("step-new")).toHaveDisplayValue("");
     const { id } = useGoals.getState().waitingSteps[0]!;
@@ -1010,14 +1011,14 @@ describe("Mark complete", () => {
     await answer("Mark complete");
     await settle();
     expect(app.getPathname()).toBe(`${LIST}/g1`);
-    expect(said()).toEqual([NEEDS_INTERNET]);
-    expect(screen.getByTestId("goal-failure")).toHaveTextContent(/^This needs the internet/);
+    expect(said()).toEqual([NOTHING_CHANGED]);
+    expect(screen.getByTestId("goal-failure")).toHaveTextContent(`${NOTHING_CHANGED}Try again`);
     // It failed again: said again, and the button keeps its place.
     server.down = OFFLINE;
     quiet();
     await press("goal-retry");
     await settle();
-    expect(said()).toEqual([NEEDS_INTERNET]);
+    expect(said()).toEqual([NOTHING_CHANGED]);
     expect(screen.getByTestId("goal-retry")).toBeTruthy();
     server.down = null;
     await press("goal-retry");
@@ -1222,7 +1223,7 @@ describe("Archive, Restore and Delete", () => {
     server.down = OFFLINE;
     await press("goal-archive");
     await settle();
-    expect(said()).toEqual([NEEDS_INTERNET]);
+    expect(said()).toEqual([NOTHING_CHANGED]);
     expect(server.goal("g1")!.status).toBe("active");
     server.down = null;
     quiet();
@@ -1481,10 +1482,10 @@ describe("New goal", () => {
     await settle();
     const { id } = useGoals.getState().waiting[0]!;
     expect(app.getPathname()).toBe(`${LIST}/${id}`);
-    expect(said()).toEqual([translate("en", "waits.saved")]);
+    expect(said()).toEqual([translate("en", "noAnswer.waits.saved")]);
     expect(landedOn()).toBe("screen-title");
     expect(screen.getByTestId("goal-words-waits")).toHaveTextContent(
-      translate("en", "waits.new.page"),
+      translate("en", "noAnswer.waits.newPage"),
     );
     quiet();
     await internet(true);

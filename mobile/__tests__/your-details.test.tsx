@@ -455,8 +455,10 @@ describe("Log out of every device", () => {
     const { r } = await openApp(["profile-settings"]);
     server.fail(LOGOUT_ALL, "answer lost");
     await press();
+    // Round 4, round 2: the phone is online, so Via Fidei is not answering; never "Check your
+    // connection" (that only while the phone is offline: r4-network-words.test.ts).
     await refusedWith(
-      "No answer came back, so your devices may still be logged in. Check your connection, then try again.",
+      "Via Fidei isn't answering right now, so your devices may still be logged in. Please try again in a little while.",
     );
     await press();
     await landingSays(r, "account.everywhere.done");
@@ -480,7 +482,7 @@ describe("Log out of every device", () => {
     const { r } = await openApp(["profile-settings"]);
     server.fail(LOGOUT_ALL, "unreachable");
     await press();
-    await refusedWith(t("account.everywhere.noAnswer"));
+    await refusedWith(t("noAnswer.everywhere"));
     // The app hears from the server in this login: it had not been ended.
     await act(async () => resetRefreshMe());
     await fireEvent.press(

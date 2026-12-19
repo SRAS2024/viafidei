@@ -37,12 +37,13 @@ export function networkHeldText(t: Translate, retryAfterSeconds: number | undefi
  * Pure and tested: why "Log out of every device" did not (src/account/index.ts
  * signOutEverywhere). Only what never went out certainly changed nothing. `offline`: the phone is
  * offline now (src/offline/network.ts); online, what could not go out is Via Fidei's not
- * answering (round 4), never "You're offline".
+ * answering (round 4), never "You're offline"; and what went out without an answer never says to
+ * check the connection (round 2).
  */
 export function everywhereErrorText(t: Translate, e: unknown, offline = offlineNow()): string {
   if (e instanceof ApiError) {
     if (e.code === "offline") {
-      if (!e.notSent) return t("account.everywhere.noAnswer");
+      if (!e.notSent) return t(offline ? "account.everywhere.noAnswer" : "noAnswer.everywhere");
       const phone = offline || e.reason === PHONE_OFFLINE;
       return t(phone ? "account.everywhere.offline" : "noAnswer.nothingChanged");
     }

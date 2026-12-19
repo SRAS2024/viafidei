@@ -295,7 +295,9 @@ describe("the calls", () => {
     // Another 403 is not the Agreement's.
     expect(milestoneFailure(new ApiError("forbidden", 403))).toBe("server");
     expect(milestoneFailure(new Error("a bug"))).toBe("server");
-    expect(en(removeFailure("offline"))).toMatch(/^This needs the internet/);
+    expect(en(removeFailure("offline", true))).toMatch(/^This needs the internet/);
+    // Round 4, round 2: the phone online, Via Fidei is not answering.
+    expect(en(removeFailure("offline", false))).toMatch(/^Via Fidei isn't answering right now/);
     expect(en(removeFailure("server"))).toBe("Could not remove that milestone. Please try again.");
     // Saving the member's words: each sentence says that they are still there.
     for (const why of ["agreement", "invalid"] as const) {
@@ -312,8 +314,11 @@ describe("the calls", () => {
 
   it("says where one was recorded: in the account, or on this phone so far", () => {
     expect(savedWords(en, milestone())).toBe("“Baptism” has been recorded.");
-    expect(savedWords(en, { ...milestone(), waits: { is: "new", why: null } })).toBe(
+    expect(savedWords(en, { ...milestone(), waits: { is: "new", why: null } }, true)).toBe(
       "Baptism. Saved on this device. It goes to your account when you are online again.",
+    );
+    expect(savedWords(en, { ...milestone(), waits: { is: "new", why: null } }, false)).toBe(
+      "Baptism. Saved on this device. It goes to your account once Via Fidei answers again.",
     );
   });
 

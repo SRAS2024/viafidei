@@ -4,6 +4,7 @@ import { ActivityIndicator, useWindowDimensions, View } from "react-native";
 import type { ViewRef } from "@/a11y";
 import { FailureNotice, Focusable, Icon, Text } from "@/components";
 import { useT } from "@/i18n";
+import { useOfflineNow } from "@/offline/network";
 import { useMilestones } from "@/store/milestones";
 import { useNotKept } from "@/store/phone";
 import { useTheme } from "@/theme";
@@ -85,6 +86,8 @@ function PresetRow({
   const name = t(preset.name);
   const waits = recorded?.waits;
   const unkept = useNotKept(useMilestones);
+  // Its words follow the network, drawn (round 4, round 2: src/waiting/words.ts asNetworkIs).
+  const offline = useOfflineNow();
   const why = waits ? whyNow(waits.why, held) : null;
   const state = recorded
     ? t(waits ? "waits.new" : "site:profile.milestones.alreadyRecorded")
@@ -159,7 +162,7 @@ function PresetRow({
           <FailureNotice
             testID={testID}
             failure={why}
-            text={t(whyNotThere(preset.tier, toldReason(why, unkept)))}
+            text={t(whyNotThere(preset.tier, toldReason(why, unkept), offline))}
             busy={busy}
             again={() => recording.again(preset, ref)}
           />

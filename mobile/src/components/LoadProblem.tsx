@@ -8,7 +8,11 @@ import { type ApiError, problemIn, type Problem } from "@/api/errors";
 import type { ResourceState } from "@/api/hooks";
 import { useT, type Translate } from "@/i18n";
 import { offlineNow, useConnection, useOfflineNow } from "@/offline/network";
-import { useOfflineSaidByApp, useSaysOfflineItself } from "@/offline/OfflineLine";
+import {
+  useOfflineSaidByApp,
+  useOfflineWordsHere,
+  useSaysOfflineItself,
+} from "@/offline/OfflineLine";
 import { askedOnce, useBackInFront, useBackOnline, useWhenShown } from "@/routes/whenShown";
 import { space } from "@/theme/tokens";
 import { Button } from "./Button";
@@ -261,6 +265,10 @@ export function LoadProblem({
   }, [offline]);
   const saysOffline = useCallback(() => inFront() && toldOffline.current, [inFront]);
   useSaysOfflineItself(problem === "offline" && !appSaidIt, saysOffline);
+  // Round 4, round 2: going offline after its words said that Via Fidei was not answering, the
+  // app's line says so in this page's offline words, where nothing is saved: never "Showing saved
+  // copies" (polish lane data), and once, by the line.
+  useOfflineWordsHere(problem === "offline" && !saved ? "offline.nothingSaved" : null, inFront);
   /** Its words, with the phone offline (`off`) or online. */
   const words = (off: boolean) =>
     problemWords(t, problem, { saved, server: serverWords, offline: off });

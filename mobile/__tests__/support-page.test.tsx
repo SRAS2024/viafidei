@@ -22,7 +22,10 @@ import { forgetSupport, useSupport } from "@/store/support";
 import { sendSupport } from "@/support/send";
 
 import { landedOn, listen, openAt, press, pressOf, quiet, said, settle, type } from "./support/app";
+import { internet } from "./support/network";
 import { stands } from "./support/reader";
+
+jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
 
 const mockToken = jest.fn<Promise<string | null>, []>();
 const mockFetch = jest.fn<ReturnType<FetchLike>, Parameters<FetchLike>>();
@@ -63,6 +66,10 @@ const FILED = { status: 201, body: { ok: true, outcome: "filed", number: 41 } };
 const noLine = async (): Promise<never> => {
   throw new TypeError("Network request failed");
 };
+/** No answer while the phone is online (round 4, round 2): Via Fidei is not answering. */
+const NO_ANSWER =
+  "Via Fidei isn't answering right now, so your request could not be sent. Please try again in a little while. Your message is still here.";
+/** No answer while the phone is offline: the connection's words, only then. */
 const OFFLINE =
   "Your request could not be sent. Please check your internet connection and try again. Your message is still here.";
 const BACK = "What you wrote is back, as you left it.";
@@ -211,8 +218,8 @@ it("not sent: said once, written by the button, every word still here; again, it
   answer = noLine;
   await writeARequest();
   await send();
-  expect(said()).toEqual(["Sending your request…", OFFLINE]);
-  expect(screen.getByTestId("support-error")).toHaveTextContent(OFFLINE);
+  expect(said()).toEqual(["Sending your request…", NO_ANSWER]);
+  expect(screen.getByTestId("support-error")).toHaveTextContent(NO_ANSWER);
   expect(message()).toHaveDisplayValue(" They ring at night. ");
   expect(subject()).toHaveDisplayValue(" The bells ");
   answer = async () => FILED;
@@ -224,6 +231,26 @@ it("not sent: said once, written by the button, every word still here; again, it
   expect(screen.getByTestId("support-done")).toBeTruthy();
 });
 
+it("not sent while the phone is offline: only then the connection's words; online, Via Fidei is not answering (round 4, round 2)", async () => {
+  answer = noLine;
+  await writeARequest();
+  await internet(false);
+  await settle(3000);
+  quiet();
+  await send();
+  expect(screen.getByTestId("support-error")).toHaveTextContent(OFFLINE);
+  expect(said()).toContain(OFFLINE);
+  expect(said()).not.toContain(NO_ANSWER);
+  // Online again, the website still silent: never "check your internet connection".
+  await internet(true);
+  await settle(3000);
+  quiet();
+  await send();
+  expect(screen.getByTestId("support-error")).toHaveTextContent(NO_ANSWER);
+  expect(said()).toEqual(["Sending your request…", NO_ANSWER]);
+  expect(message()).toHaveDisplayValue(" They ring at night. ");
+});
+
 it("an answer that never comes: the form is free again after its time, and says so", async () => {
   mockFetch.mockImplementation(() => new Promise<never>(() => undefined));
   await writeARequest();
@@ -232,7 +259,7 @@ it("an answer that never comes: the form is free again after its time, and says 
   expect(screen.getByTestId("support-submit")).toBeDisabled();
   expect(message().props.editable).toBe(false);
   await settle(10_000);
-  expect(screen.getByTestId("support-error")).toHaveTextContent(OFFLINE);
+  expect(screen.getByTestId("support-error")).toHaveTextContent(NO_ANSWER);
   expect(screen.getByTestId("support-submit")).toBeEnabled();
   expect(message().props.editable).toBe(true);
   expect(message()).toHaveDisplayValue(" They ring at night. ");
@@ -396,7 +423,7 @@ describe("what is written stays on the phone", () => {
 
   it.each<[string, () => Promise<{ status: number; body: unknown }>, string]>([
     ["sent", async () => FILED, THANKS],
-    ["not sent", noLine, OFFLINE],
+    ["not sent", noLine, NO_ANSWER],
     [
       "refused for one field",
       async () => ({ status: 400, body: { ok: false, outcome: "invalid", field: "subject" } }),
