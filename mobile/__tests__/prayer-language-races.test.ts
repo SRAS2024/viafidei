@@ -2126,7 +2126,7 @@ describe("round 5: a usable download prays promptly; the note stands as it was s
     expect(r.notes).toEqual([]);
   });
 
-  it("a prayer with no Latin, downloaded with Latin chosen, while the website makes a newer text of it (its own words, lang and all): prayed at once; a novena's own words while it makes its Latin are not", async () => {
+  it("a prayer with no Latin, downloaded with Latin chosen, while the website makes a newer text of it (its own words, lang and all): prayed at once; so is a novena's Latin download (lang 'la', as the website always answers a novena asked in Latin)", async () => {
     const r = rig({
       answers: { la: [list(newer(english()), "en")] },
       local: new Set(urls(english())),
@@ -2136,22 +2136,23 @@ describe("round 5: a usable download prays promptly; the note stands as it was s
     expect(r.engine.state).toMatchObject({ state: "playing", chosen: "la", note: null });
     expect(r.said()).toEqual(["en-sign"]);
     expect(r.count("la")).toBe(1);
-    // A novena keeps the page's language with Latin chosen, so its lang cannot tell: the copy of
-    // the reader's own words waits for the Latin being made (here made at the third question).
+    // A novena asked in Latin always answers lang "la", its Sign of the Cross in Latin
+    // (src/lib/pray-along/script.ts signLang), so its Latin download is in the language being made
+    // and is prayed at once (round 5 repair: the novena's own guard could never act).
+    const day = (items: PlaylistItem[]) => list([...latin().slice(0, 2), ...items.slice(2)], "la");
     const novena = rig({
-      answers: { la: [list(latin(false), "en"), list(latin(false), "en"), list(latin(), "en")] },
-      local: new Set(urls(english())),
-      saved: { la: ENGLISH_LIST(), own: ENGLISH_LIST() },
+      answers: { la: [day(newer(english()))] },
+      local: new Set(urls(day(english()).items)),
+      saved: { la: day(english()), own: ENGLISH_LIST() },
     });
-    void novena.engine.start(
+    await novena.engine.start(
       { kind: "novena", slug: "divine-mercy", day: 1, chosen: "la" },
       "Day 1",
       1,
     );
-    await flush();
-    expect(novena.engine.state.state).toBe("preparing");
-    await novena.advance(2 * POLL_MS);
+    expect(novena.engine.state).toMatchObject({ state: "playing", chosen: "la", note: null });
     expect(novena.said()).toEqual(["la-sign"]);
+    expect(novena.count("la")).toBe(1);
   });
 
   it("PT2: two minutes of the Latin being made: the reader's own language is prayed in its place (its download), says why once, and Latin is asked again later by itself", async () => {
@@ -2322,7 +2323,154 @@ describe("round 5: a usable download prays promptly; the note stands as it was s
     // The page's name stands only where it names more than the website's title.
     expect(nameOf({ title: "How to Pray the Holy Rosary" }, set)).toBe(set);
     expect(nameOf({ title: "Ave Maria" }, "Hail Mary")).toBe("Ave Maria");
+    // Longer, but not the website's title with more: the website's title wins.
+    expect(nameOf({ title: "Pater Noster" }, "The Lord's Prayer (Our Father)")).toBe(
+      "Pater Noster",
+    );
     expect(nameOf({ title: "" }, "Hail Mary")).toBe("Hail Mary");
+  });
+});
+
+// 1.5, round 5 repair (the round-5 verifier on 87bb10d8: probes VR1, VR4, VR6 and VR7, and the PT3
+// limit). Each fails on 87bb10d8 or on a mutant of it that the round-5 tests let through.
+describe("round 5 repair: own words told apart, and an offline note put right (1.5, round 5 repair)", () => {
+  /** Lines enough to cover `ms` of praying. */
+  const lines = (ms: number) => Math.ceil(ms / (1000 + PRAYER)) + 2;
+
+  it("VR1: Latin chosen offline, then online: the quiet retry answers 'being made', and the note no longer says the phone is offline (put right where it stands, not said again)", async () => {
+    const own = list(longList(300), "en");
+    const r = rig({
+      answers: { own: [own], la: [list(longList(300, "la", false), "la")] },
+      local: new Set(urls(own.items)),
+    });
+    await r.engine.start(OUR_FATHER, "Our Father", 1);
+    r.net.offline = true;
+    await r.follow("la");
+    expect(r.notes).toEqual(["offline la en"]);
+    const n = r.engine.state.note!.n;
+    r.net.offline = false;
+    await linesSaid(r, 3);
+    expect(r.count("la")).toBe(2);
+    expect(r.engine.state.note).toMatchObject({ n, kind: "none", language: "la", current: "en" });
+    expect(r.notes).toEqual(["offline la en"]);
+    expect(r.standing).toEqual([null, "offline", "none"]);
+    expect(r.said().every((l) => l.startsWith("en-"))).toBe(true);
+  });
+
+  it("VR1b: the same after 'no answer came': the website answers 'being made' at the retry, and the note says it cannot be had right now, never 'being prepared'", async () => {
+    const own = list(longList(300), "en");
+    const r = rig({
+      answers: { own: [own], la: ["never"] },
+      local: new Set(urls(own.items)),
+    });
+    await r.engine.start(OUR_FATHER, "Our Father", 1);
+    await r.follow("la");
+    await linesSaid(r, lines(POLL_MAX_MS + ANSWER_MAX_MS));
+    expect(r.notes).toEqual(["noAnswer la en"]);
+    // At the next time asked again by itself, the website answers that the Latin is being made.
+    r.answers.la!.splice(0, r.answers.la!.length, list(longList(300, "la", false), "la"));
+    await linesSaid(r, lines(LANGUAGE_RETRY_MS + ANSWER_MAX_MS));
+    expect(r.engine.state.note).toMatchObject({ kind: "none", language: "la" });
+    expect(r.notes).toEqual(["noAnswer la en"]);
+    expect(r.standing).toEqual([null, "noAnswer", "none"]);
+  });
+
+  it("VR4: praying Latin after English (no own download), a change to a Greek copy of the own words, the website silent: it does not stand in (own words known only as said)", async () => {
+    const own = list(longList(200), "en");
+    const la = list(longList(200, "la"), "la");
+    const r = rig({
+      answers: { own: [own], la: [la], el: ["never"] },
+      local: new Set([...urls(own.items), ...urls(la.items)]),
+      // A Greek download made before the prayer had Greek, without a lang (an older copy): known
+      // only by its words, as said in English at the start.
+      saved: { el: { ...own, lang: "" } },
+    });
+    await r.engine.start(OUR_FATHER, "Our Father", 1);
+    await r.follow("la");
+    await linesSaid(r, 3);
+    expect(r.said().at(-1)).toMatch(/^la-/);
+    await r.follow("el");
+    await linesSaid(r, lines(POLL_MAX_MS + ANSWER_MAX_MS));
+    expect(
+      r
+        .said()
+        .slice(4)
+        .every((l) => l.startsWith("la-")),
+    ).toBe(true);
+    expect(r.notes).toEqual(["noAnswer el la"]);
+  });
+
+  it("VR6: Latin at the press offline, the Latin download only the own words: prayed as the own language with the offline note", async () => {
+    const own = list(longList(200), "en");
+    const r = rig({
+      answers: { la: [list(longList(200, "la"), "la")] },
+      offline: true,
+      local: new Set(urls(own.items)),
+      saved: { la: { ...own }, own },
+    });
+    await r.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
+    expect(r.engine.state).toMatchObject({ state: "playing", chosen: "la" });
+    expect(r.said()).toEqual(["en-l0"]);
+    expect(r.notes).toEqual(["offline la en"]);
+  });
+
+  it("VR7: a change to Latin, the website out of reach (no copy), the Latin download only the own words: not 'nothing to change'; a note, and Latin asked again later", async () => {
+    const own = list(longList(200), "en");
+    const r = rig({
+      answers: {
+        own: [own],
+        la: [{ code: "offline", status: 0 }, list(longList(200, "la"), "la")],
+      },
+      local: new Set(urls(own.items)),
+      saved: { la: { ...own } },
+    });
+    await r.engine.start(OUR_FATHER, "Our Father", 1);
+    await r.follow("la");
+    expect(r.notes).toHaveLength(1);
+    expect(r.notes[0]).toMatch(/^(offline|noAnswer) la en$/);
+    await linesSaid(r, lines(LANGUAGE_RETRY_MS + ANSWER_MAX_MS));
+    expect(r.count("la")).toBe(2);
+    expect(r.said().at(-1)).toMatch(/^la-/);
+    expect(r.notes.at(-1)).toBe("now la la");
+  });
+
+  it("PT3 limit closed: asked in Latin, the website silent, nothing downloaded or said in the own words, a Latin download whose lang is English: prayed as the own language with the no-answer note, Latin asked again later", async () => {
+    const own = list(longList(120), "en");
+    const r = rig({
+      answers: { la: ["never"] },
+      local: new Set(urls(own.items)),
+      saved: { la: { ...own } },
+    });
+    void r.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
+    await flush();
+    await r.advance(PAGE_WAITS_MS);
+    expect(r.engine.state).toMatchObject({ state: "playing", chosen: "la" });
+    expect(r.said()).toEqual(["en-l0"]);
+    expect(r.notes).toEqual(["noAnswer la en"]);
+    await linesSaid(r, lines(LANGUAGE_RETRY_MS + ANSWER_MAX_MS));
+    expect(r.count("la")).toBe(2);
+    // Offline at the press: the same copy is prayed as the own language with the offline note.
+    const off = rig({
+      answers: { la: [list(longList(120, "la"), "la")] },
+      offline: true,
+      local: new Set(urls(own.items)),
+      saved: { la: { ...own } },
+    });
+    await off.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
+    expect(off.engine.state).toMatchObject({ state: "playing", chosen: "la" });
+    expect(off.notes).toEqual(["offline la en"]);
+    // From Latin to Greek, the Greek download in English (lang "en"): it does not stand in either.
+    const la = list(longList(120, "la"), "la");
+    const toGreek = rig({
+      answers: { la: [la], el: ["never"] },
+      local: new Set([...urls(own.items), ...urls(la.items)]),
+      saved: { el: { ...own } },
+    });
+    await toGreek.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
+    await toGreek.follow("el");
+    await linesSaid(toGreek, lines(POLL_MAX_MS + ANSWER_MAX_MS));
+    expect(toGreek.said().every((l) => l.startsWith("la-"))).toBe(true);
+    expect(toGreek.notes).toEqual(["noAnswer el la"]);
   });
 });
 

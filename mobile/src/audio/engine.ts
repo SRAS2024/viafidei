@@ -27,9 +27,10 @@
  *   downloaded; a Latin download of the prayer's own words while the website makes its Latin):
  *   the website may be making it. A Latin or Greek still being made after them gives way to the
  *   reader's own language, prayed whole with why, as one that cannot be had (round 5). Asked at
- *   the press in Latin or Greek, a download known to hold only the reader's own words (the same
- *   words as they were downloaded or said) is prayed as what it is, their own language, with why
- *   (no answer came about the Latin), and the Latin is asked for again later by itself.
+ *   the press in Latin or Greek, a download known to hold only the reader's own words (its `lang`
+ *   not the one asked, or the same words as they were downloaded or said) is prayed as what it
+ *   is, their own language, with why (no answer came about the Latin), and the Latin is asked for
+ *   again later by itself.
  * - Pauses are honoured exactly (the 3,000 ms intention pause included). During a pause a
  *   silent clip plays, so the phone keeps the app awake behind the lock screen.
  * - Refused because too many ask at once (a parish hall that prays together), it asks again by
@@ -748,17 +749,16 @@ export class PrayAlongEngine {
     // clips are being made is no answer to wait for (1.5, round 4). Its download as it was when the
     // question was asked: this answer is kept in its place now. In the reader's own language, any
     // such download (one made before the prayer gained a text in the reader's language is still the
-    // prayer, round 5). Asked in Latin or Greek, only one in the language being made, with words of
-    // that language: one asked in Latin before the prayer had Latin holds the prayer's own words,
-    // and the website is making its Latin now (asked again, as before). The website's `lang` tells
-    // them apart, but a novena's keeps the page's language with Latin chosen: there a copy known to
-    // hold the reader's own words is not taken for its Latin either (round 5). (A prayer that has
-    // no Latin is answered in its own words, `lang` and all: its download is prayed at once.)
+    // prayer, round 5). Asked in Latin or Greek, only one in the language being made (the website's
+    // `lang`): one asked in Latin before the prayer had Latin holds the prayer's own words, `lang`
+    // and all, and the website is making its Latin now (asked again, as before). A prayer that has
+    // no Latin is answered in its own words, `lang` and all: its download is prayed at once. (A
+    // novena, guide, Rosary, plan or sequence asked in Latin always answers `lang` "la", its Sign
+    // of the Cross in Latin, src/lib/pray-along/script.ts signLang: its download is in the language
+    // asked, round 5.)
     const local = await download;
-    const own = await ownWords;
     if (!live()) return;
-    const novenaOwn = prep.target.kind === "novena" && own;
-    if (local && (!prep.target.chosen || (sameLanguage(local, p) && !novenaOwn))) {
+    if (local && (!prep.target.chosen || sameLanguage(local, p))) {
       return this.beginAsked(prep, local);
     }
     prep.lock = { title: p.title || prep.title, album: p.album };
@@ -949,12 +949,15 @@ export class PrayAlongEngine {
   /**
    * As far as the phone knows (1.5 round 5): `p`, a copy of `target` asked in Latin or Greek,
    * holds only the reader's own words: it was downloaded before the prayer had that language, so it
-   * is no copy of that language, and the website may have it now. Its words are the reader's own
-   * words as they were said in this prayer or downloaded. False when that is not known (nothing
-   * said or downloaded in them: a Latin download alone cannot be told from its own words).
+   * is no copy of that language, and the website may have it now. Known by its `lang`: a prayer
+   * asked in Latin that has no Latin text answers in the language its text is shown in (the
+   * website's prayerScript, shown.lang), while whatever has Latin, and every novena, guide, Rosary,
+   * plan and sequence asked in Latin, answers "la" (signLang). Or known by its words: the reader's
+   * own words as they were said in this prayer or downloaded (a copy without a `lang`).
    */
   private async ownWordsIn(target: PrayAlongTarget, p: Playlist): Promise<boolean> {
     if (!target.chosen) return false;
+    if (p.lang && p.lang !== target.chosen) return true;
     const own = await this.ownWordsOf(target);
     return own !== null && own === scriptSignature(p.items);
   }
@@ -1390,14 +1393,12 @@ export class PrayAlongEngine {
     // the website is making them.)
     // Back to the reader's own language, any download of the prayer goes on (one made before the
     // prayer gained a text in the reader's language too: round 5, probe PT6).
-    // In Latin or Greek, not one holding the words being said, nor (a novena, whose `lang` cannot
-    // tell) the reader's own words.
+    // In Latin or Greek, not one holding the words being said, and only one in the language being
+    // made (the website's `lang`: a copy of the reader's own words keeps theirs).
     const local = await download;
     const fresh =
       local !== null &&
-      (change.chosen === undefined ||
-        (scriptSignature(local.items) !== scriptSignature(this.items) &&
-          !(change.target.kind === "novena" && (await this.ownWordsIn(change.target, local)))));
+      (change.chosen === undefined || scriptSignature(local.items) !== scriptSignature(this.items));
     if (!live()) return;
     if (
       local &&
@@ -1408,10 +1409,22 @@ export class PrayAlongEngine {
       return;
     }
     // Being made: the prayer goes on in the words it is saying meanwhile, and asks again (the
-    // reader's change; one asked again by itself waits for its next time, changeLater, and keeps the
-    // note standing as it was told: it said why the language could not be had, and nothing new is
-    // known; round 5, iPhone F8).
-    if (!change.toldWait && !quiet) {
+    // reader's change; one asked again by itself waits for its next time, changeLater). Asked again
+    // by itself, the note standing is never turned back to "being prepared" (round 5, iPhone F8):
+    // "cannot be prayed aloud right now" stays; one that says the phone is offline or that no answer
+    // came is no longer true (the website answered), so its words are put right where they stand,
+    // to "cannot be prayed aloud right now", and not said again (round 5 repair, probe VR1).
+    if (quiet) {
+      const was = this.snap.note;
+      const chosen = change.chosen ?? null;
+      if (
+        chosen !== null &&
+        was?.language === chosen &&
+        (was.kind === "offline" || was.kind === "noAnswer")
+      ) {
+        this.tell("none", chosen, this.itemsLang, true);
+      }
+    } else if (!change.toldWait) {
       change.toldWait = true;
       this.tell("wait", change.chosen ?? (p.lang || null), this.itemsLang);
     }
