@@ -6,7 +6,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { targetKey, usePlayer, type PlayerState } from "@/audio";
+import { targetKey, usePlayer, type PlayerState, type PrayAlongTarget } from "@/audio";
 import { magicTapProps, togglePrayAlong } from "@/audio/magicTap";
 import {
   noteOrigin,
@@ -18,6 +18,7 @@ import {
   useNowPrayingStore,
 } from "@/audio/nowPraying";
 import { NowPraying, PrayAlongPlayer } from "@/components";
+import { useSettings } from "@/store/settings";
 
 const mockPlayer = {
   start: jest.fn(async () => undefined),
@@ -77,7 +78,7 @@ describe("when the mini-player shows", () => {
     expect(nowPrayingVisible({ key: KEY, state }, {})).toBe(under);
     expect(nowPrayingVisible({ key: KEY, state }, { [KEY]: 1 })).toBe(false);
     // Another prayer's page on screen does not hide it.
-    expect(nowPrayingVisible({ key: KEY, state }, { "prayer|our-father||||": 1 })).toBe(under);
+    expect(nowPrayingVisible({ key: KEY, state }, { "prayer|our-father|||": 1 })).toBe(under);
   });
 
   it("never without a prayer", () => {
@@ -110,7 +111,6 @@ describe("which page it opens", () => {
       slug: "n",
       day: 2,
       set: undefined,
-      chosen: undefined,
     });
   });
 
@@ -230,6 +230,46 @@ describe("the in-page player", () => {
     expect(
       nowPrayingVisible({ key: KEY, state: "playing" }, useNowPrayingStore.getState().onScreen),
     ).toBe(false);
+  });
+
+  // 1.5: every page's Pray along (a prayer, a novena's day, a Rosary set, Explore's and Today's
+  // prayer of the day) starts here, in the reader's Latin or Greek.
+  it.each<[PrayAlongTarget, string | null, PrayAlongTarget]>([
+    [HAIL_MARY, "la", { ...HAIL_MARY, chosen: "la" }],
+    [
+      { kind: "novena", slug: "divine-mercy-novena", day: 3 },
+      "el",
+      { kind: "novena", slug: "divine-mercy-novena", day: 3, chosen: "el" },
+    ],
+    [
+      { kind: "rosary", slug: "how-to-pray-the-rosary", set: "joyful" },
+      "la",
+      { kind: "rosary", slug: "how-to-pray-the-rosary", set: "joyful", chosen: "la" },
+    ],
+    [
+      { kind: "guide", slug: "examination-of-conscience" },
+      "el",
+      { kind: "guide", slug: "examination-of-conscience", chosen: "el" },
+    ],
+    [HAIL_MARY, "pl", HAIL_MARY],
+    [HAIL_MARY, null, HAIL_MARY],
+  ])("asks for %o in the reader's prayer language (%s)", async (target, language, asked) => {
+    useSettings.setState({ prayerLanguage: language as never });
+    try {
+      await render(
+        <SafeAreaProvider initialMetrics={METRICS}>
+          <PrayAlongPlayer target={target} title="A prayer" />
+        </SafeAreaProvider>,
+      );
+      await fireEvent.press(screen.getByTestId("pray-along-main"));
+      expect(mockPlayer.start).toHaveBeenCalledWith(asked, "A prayer", 1);
+      const [sent] = mockPlayer.start.mock.calls[0] as unknown as [PrayAlongTarget];
+      expect("chosen" in sent).toBe("chosen" in asked);
+      // The page knows it as the same prayer, whatever its language.
+      expect(useNowPrayingStore.getState().onScreen[targetKey(target)]).toBe(1);
+    } finally {
+      useSettings.setState({ prayerLanguage: null });
+    }
   });
 
   it("the website's round megaphone while idle; Pause or Resume with a round Stop while praying", async () => {

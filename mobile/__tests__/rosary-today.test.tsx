@@ -182,7 +182,7 @@ describe("without the internet", () => {
       await open();
       expect(rosary()).toEqual(all(key));
       await press("pray-along-main");
-      expect(usePlayer.getState().key).toBe(`guide|${SLUG}||${key}|`);
+      expect(usePlayer.getState().key).toBe(`guide|${SLUG}||${key}`);
     },
   );
 
@@ -256,11 +256,11 @@ describe("while the Rosary is prayed", () => {
     await open();
     await press("pray-along-main");
     await settle();
-    expect(usePlayer.getState()).toMatchObject({ key: `guide|${SLUG}||joyful|`, state: "playing" });
+    expect(usePlayer.getState()).toMatchObject({ key: `guide|${SLUG}||joyful`, state: "playing" });
     await settle(20 * MINUTE);
     expect(rosary()).toEqual(shown("joyful", "sorrowful"));
     // Prayed on past three in the morning, they stay as well.
-    await playerIs({ state: "playing", key: `guide|${SLUG}||joyful|` });
+    await playerIs({ state: "playing", key: `guide|${SLUG}||joyful` });
     jest.setSystemTime(noonOn(MONDAY) + 15 * HOUR);
     await settle(2 * MINUTE);
     await playerIs({ state: "finished" });

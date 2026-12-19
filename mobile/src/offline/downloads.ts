@@ -8,6 +8,11 @@
  * A download follows the chosen voice: changing it downloads each item again in the new
  * voice (when online). Until that is done, offline pray-along plays the voice it was
  * downloaded in (the player says so); the old voice's clips go once the new set is complete.
+ *
+ * And the reader's prayer language (1.5): with Latin or Greek chosen, the prayers' playlists and
+ * clips come in it too (/offline with `chosen`), beside the reader's own language. Choosing one
+ * downloads each item again (when online); until then, offline, a prayer plays in the reader's
+ * own language (the player says so).
  */
 import { Directory, File, Paths } from "expo-file-system";
 import { create } from "zustand";
@@ -15,7 +20,14 @@ import { create } from "zustand";
 import { getApiClient } from "@/api";
 import { ApiError } from "@/api/errors";
 import type { ItemDetail } from "@/api/types";
-import { prayAlongQuery, type Playlist, type PrayAlongTarget } from "@/audio";
+import {
+  prayAlongQuery,
+  prayerChosen,
+  withChosen,
+  type ChosenLanguage,
+  type Playlist,
+  type PrayAlongTarget,
+} from "@/audio";
 import { deviceLocaleTags, type Translate } from "@/i18n";
 import { resolveLocale } from "@/i18n/locales";
 import { persist } from "@/store/phone";
@@ -38,6 +50,8 @@ export type Download = {
   /** Every clip of every playlist is on the phone (false: some were not ready yet). */
   complete: boolean;
   voice: "female" | "male";
+  /** The Latin or Greek its prayers were downloaded in too (the reader's prayer language then). */
+  chosen?: ChosenLanguage;
 };
 
 /** The language the API is asked in now (the client's own choice: the app's, or the phone's). */
@@ -62,12 +76,20 @@ function cleanTitles(v: unknown): Record<string, string> | undefined {
   return Object.keys(out).length ? out : undefined;
 }
 
+type BundleAudio = { target: PrayAlongTarget & { kind: string }; playlist: Playlist | null }[];
+type BundleClips = { url: string; ready: boolean }[];
+
 type Bundle = {
   item: ItemDetail;
   prayers?: unknown[];
-  audio?: { target: PrayAlongTarget & { kind: string }; playlist: Playlist | null }[];
-  clips?: { url: string; ready: boolean }[];
+  audio?: BundleAudio;
+  clips?: BundleClips;
   voice?: "female" | "male";
+  /**
+   * The same prayers' playlists and clips in the reader's Latin or Greek (the app's own, 1.5: the
+   * answer of /offline with `chosen`), kept in the bundle's file to be put back at each launch.
+   */
+  also?: { chosen: ChosenLanguage; audio?: BundleAudio; clips?: BundleClips };
 };
 
 type DownloadsState = {
@@ -133,6 +155,7 @@ export const useDownloads = create<DownloadsState>()(
             ...d,
             clips: Array.isArray(d.clips) ? d.clips : [],
             titles: cleanTitles(d.titles),
+            chosen: prayerChosen(d.chosen),
           })),
         };
       },
@@ -163,6 +186,34 @@ async function fillCache(b: Bundle, voice: "female" | "male", atLaunch = false):
     const query = prayAlongQuery(target, voice);
     await client.store("/pray-along", { query, keep: true }, a.playlist);
   }
+  // In the reader's Latin or Greek: under the key Pray along asks with it.
+  const chosen = prayerChosen(b.also?.chosen);
+  for (const a of (chosen && b.also?.audio) || []) {
+    if (!a.playlist) continue;
+    const query = prayAlongQuery(withChosen(a.target as PrayAlongTarget, chosen), voice);
+    await client.store("/pray-along", { query, keep: true }, a.playlist);
+  }
+}
+
+/**
+ * The item's prayers in the reader's Latin or Greek too (/offline with `chosen`), or null when it
+ * could not be had: the download is then not complete, and is finished at the next launch.
+ */
+async function bundleIn(
+  path: string,
+  voice: "female" | "male",
+  chosen: ChosenLanguage,
+): Promise<Bundle["also"] | null> {
+  try {
+    const { data, why } = await getApiClient().get<Bundle>(path, {
+      query: { voice, chosen },
+      keep: true,
+    });
+    if (why) return null;
+    return { chosen, audio: data.audio, clips: data.clips };
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -179,25 +230,35 @@ export async function downloadItem(it: {
   st.setBusy(key, true);
   try {
     const voice = useSettings.getState().voice;
+    const chosen = prayerChosen(useSettings.getState().prayerLanguage);
     // The bundle comes in the reader's language: its title is kept as that language's.
     const lang = readerLocale();
-    const { data: b, why } = await getApiClient().get<Bundle>(
-      `/items/${it.type}/${encodeURIComponent(it.slug)}/offline`,
-      { query: { voice }, keep: true },
-    );
+    const path = `/items/${it.type}/${encodeURIComponent(it.slug)}/offline`;
+    const { data: own, why } = await getApiClient().get<Bundle>(path, {
+      query: { voice },
+      keep: true,
+    });
     if (why) throw why;
+    const also = chosen ? await bundleIn(path, voice, chosen) : null;
+    const b: Bundle = also ? { ...own, also } : own;
     await fillCache(b, voice);
     let bytes = 0;
     const urls: string[] = [];
-    let complete = true;
-    for (const c of b.clips ?? []) {
-      if (!c.ready) {
+    // Not all there while the prayers in the reader's Latin or Greek could not be had.
+    let complete = !chosen || Boolean(also);
+    // Each clip once: the two languages share the lines they say alike.
+    const clips = new Map<string, boolean>();
+    for (const c of [...(own.clips ?? []), ...(also?.clips ?? [])]) {
+      clips.set(c.url, (clips.get(c.url) ?? false) || c.ready);
+    }
+    for (const [url, ready] of clips) {
+      if (!ready) {
         complete = false;
         continue;
       }
       try {
-        bytes += await downloadClip(c.url);
-        urls.push(c.url);
+        bytes += await downloadClip(url);
+        urls.push(url);
       } catch {
         complete = false;
       }
@@ -220,6 +281,7 @@ export async function downloadItem(it: {
       clips: urls,
       complete,
       voice,
+      ...(also ? { chosen: also.chosen } : {}),
     };
     useDownloads.getState().put(d);
     // Clips this item no longer uses (another voice, a changed text): only once the new set
@@ -303,15 +365,26 @@ export async function restoreDownloads(): Promise<void> {
     }
   }
   followVoice();
+  followPrayerLanguage();
   const week = 7 * 86_400_000;
-  // Clips that were not ready yet, another voice chosen since, and a weekly look for changes
-  // (an unchanged bundle is a 304).
+  // Clips that were not ready yet, another voice or Latin or Greek chosen since, and a weekly
+  // look for changes (an unchanged bundle is a 304).
   await downloadAgain(
-    (d) => !d.complete || inOtherVoice(d) || Date.now() - Date.parse(d.savedAt) > week,
+    (d) =>
+      !d.complete ||
+      inOtherVoice(d) ||
+      lacksPrayerLanguage(d) ||
+      Date.now() - Date.parse(d.savedAt) > week,
   );
 }
 
 const inOtherVoice = (d: Download) => d.voice !== useSettings.getState().voice;
+
+/** Latin or Greek is chosen, and the download's prayers are not in it (yet). */
+const lacksPrayerLanguage = (d: Download) => {
+  const chosen = prayerChosen(useSettings.getState().prayerLanguage);
+  return chosen !== undefined && d.chosen !== chosen;
+};
 
 /**
  * Those downloads once more, one after another: all at once, many of them would crowd the phone
@@ -332,5 +405,22 @@ export function followVoice(): void {
   following = true;
   useSettings.subscribe((s, prev) => {
     if (s.voice !== prev.voice) void downloadAgain(inOtherVoice);
+  });
+}
+
+let followingLanguage = false;
+
+/**
+ * Once per run: choosing Latin or Greek as the prayer language downloads every item again with its
+ * prayers in it too (when online). Back to the reader's own language nothing is asked: the other
+ * clips go at the item's next refresh.
+ */
+export function followPrayerLanguage(): void {
+  if (followingLanguage) return;
+  followingLanguage = true;
+  useSettings.subscribe((s, prev) => {
+    if (s.prayerLanguage !== prev.prayerLanguage && prayerChosen(s.prayerLanguage)) {
+      void downloadAgain(lacksPrayerLanguage);
+    }
   });
 }

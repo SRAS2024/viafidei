@@ -306,7 +306,7 @@ describe("playing", () => {
     const r = rig([list([clip(1)]), list([clip(9)], { title: "Our Father" })]);
     await r.engine.start({ kind: "prayer", slug: "a" }, "A", 1);
     await r.engine.start({ kind: "prayer", slug: "b" }, "B", 1);
-    expect(r.engine.state.key).toBe("prayer|b|||");
+    expect(r.engine.state.key).toBe("prayer|b||");
     expect(r.log.filter((l) => l === "stop").length).toBeGreaterThanOrEqual(2);
   });
 
@@ -870,7 +870,7 @@ describe("behind the lock screen (no JS timers)", () => {
     await r.locked(5000);
     await r.unlock();
     expect(r.engine.state).toMatchObject({
-      key: "prayer|our-father|||",
+      key: "prayer|our-father||",
       state: "playing",
       index: 0,
     });
@@ -898,7 +898,7 @@ describe("behind the lock screen (no JS timers)", () => {
     await p.unlock();
     expect(p.loads()).toBe(3);
     expect(p.engine.state).toMatchObject({
-      key: "prayer|our-father|||",
+      key: "prayer|our-father||",
       state: "playing",
       index: 0,
     });

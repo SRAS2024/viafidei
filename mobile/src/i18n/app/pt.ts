@@ -30,6 +30,7 @@ import { v14voicept } from "./parts/v14voice/pt";
 import { v14wpt } from "./parts/v14w/pt";
 import { v15spt } from "./parts/v15s/pt";
 import { v15savept } from "./parts/v15save/pt";
+import { v15papt } from "./parts/v15pa/pt";
 
 const base: BaseDict = {
   "tabs.today": "Hoje",
@@ -339,4 +340,5 @@ export const pt: AppDict = {
   ...v14wpt,
   ...v15spt,
   ...v15savept,
+  ...v15papt,
 };

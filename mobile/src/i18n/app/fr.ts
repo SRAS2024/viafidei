@@ -30,6 +30,7 @@ import { v14voicefr } from "./parts/v14voice/fr";
 import { v14wfr } from "./parts/v14w/fr";
 import { v15sfr } from "./parts/v15s/fr";
 import { v15savefr } from "./parts/v15save/fr";
+import { v15pafr } from "./parts/v15pa/fr";
 
 const base: BaseDict = {
   "tabs.today": "Aujourd'hui",
@@ -342,4 +343,5 @@ export const fr: AppDict = {
   ...v14wfr,
   ...v15sfr,
   ...v15savefr,
+  ...v15pafr,
 };
