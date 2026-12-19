@@ -77,7 +77,8 @@ beforeEach(() => {
   useSettings.setState({ locale: "en" });
   useInbox.setState({ entries: [], checkedAt: null });
   useCompletions.setState({ items: [] });
-  useReminders.setState({ items: [] });
+  // The bell's entries are of these two, in Saved (1.5 round 4: one removed takes its entries).
+  useReminders.setState({ items: [rosary("am", 7), rosary("pm", 18)] });
   usePlayer.setState({ key: null, state: "idle", title: "" });
   useNowPrayingStore.setState({ onScreen: {}, origin: null });
 });
