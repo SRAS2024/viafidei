@@ -13,7 +13,7 @@ export const v15svi: V15SDict = {
   "sacraments.orders.addHint": "Mở ba cấp: phó tế, linh mục và giám mục.",
   "sacraments.orders.changeHint": "Mở ba cấp, để đổi hoặc bỏ cấp của bạn.",
   "sacraments.orders.lede": "Bạn đã lãnh nhận cấp nào?",
-  "sacraments.orders.remove": "Bỏ Truyền Chức Thánh",
+  "sacraments.orders.remove": "Xóa Truyền Chức Thánh",
   "sacraments.orders.changed": "Đã đổi chức thánh: {degree}.",
   "sacraments.signInTitle": "Các bí tích của bạn",
   "sacraments.signIn":

@@ -879,11 +879,13 @@ describe("Saved › Sacraments (1.5; the page itself: sacraments.test.tsx)", () 
     expect(screen.queryByRole("link", { name: "Matrimony" })).toBeNull();
     // Where every saved page is, they still are.
     await act(async () => router.navigate("/my-content"));
-    await fireEvent.press(await screen.findByRole("button", { name: "All saved content (2)" }));
+    await fireEvent.press(
+      await screen.findByRole("button", { name: translate("en", "saved.all", { count: 2 }) }),
+    );
     await waitFor(() => expect(r.getPathname()).toBe("/favorites"));
-    expect(
-      await screen.findByRole("button", { name: "Remove Matrimony from favorites" }),
-    ).toBeTruthy();
+    // Its words are the Save lane's to change ("from saved content"): asked by their key.
+    const remove = translate("en", "favorites.removeNamed", { title: "Matrimony" });
+    expect(await screen.findByRole("button", { name: remove })).toBeTruthy();
     expect(useFavorites.getState().items).toEqual(pages);
   });
 });

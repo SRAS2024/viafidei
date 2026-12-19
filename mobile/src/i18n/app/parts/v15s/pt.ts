@@ -12,7 +12,7 @@ export const v15spt: V15SDict = {
   "sacraments.orders.addHint": "Abre os três graus: diácono, sacerdote e bispo.",
   "sacraments.orders.changeHint": "Abre os três graus, para alterar ou remover o seu.",
   "sacraments.orders.lede": "Qual grau você recebeu?",
-  "sacraments.orders.remove": "Remover Ordem",
+  "sacraments.orders.remove": "Remover a Ordem",
   "sacraments.orders.changed": "Ordenação alterada: {degree}.",
   "sacraments.signInTitle": "Seus sacramentos",
   "sacraments.signIn":
