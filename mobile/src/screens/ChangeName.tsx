@@ -4,7 +4,7 @@ import { TextInput } from "react-native";
 import { announceAfterClosing } from "@/a11y";
 import { saveName } from "@/account";
 import { focusField, nameProblem } from "@/account/forms";
-import { accountErrorText } from "@/account/messages";
+import { accountChangeErrorText } from "@/account/messages";
 import { ApiError, refusedField } from "@/api/errors";
 import { Button, FormPanel, Notice, Screen, TextField } from "@/components";
 import { haptics } from "@/feedback/haptics";
@@ -63,7 +63,7 @@ export function ChangeName() {
         e instanceof ApiError && e.reason === "placeholder_name"
           ? "first"
           : refusedField(e, { firstName: "first", lastName: "last" } as const);
-      const text = noName ? t("account.error.placeholderName") : accountErrorText(t, e);
+      const text = noName ? t("account.error.placeholderName") : accountChangeErrorText(t, e);
       if (pageNow() === "gone") return void announceAfterClosing(text);
       if (noName) return refuse(noName, text);
       haptics.error();

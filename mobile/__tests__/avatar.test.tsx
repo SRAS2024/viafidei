@@ -319,7 +319,9 @@ describe("the avatar", () => {
 
   it("offline: refused with the offline words each time, and the picker never opens", async () => {
     const offline = { isConnected: false, isInternetReachable: false };
-    const why = "You're offline. Connect to the internet and try again.";
+    // 1.5: the sentence of an account change that could not go: nothing was changed.
+    const why =
+      "You're offline. This change needs the internet, so nothing was changed. Connect to the internet and try again.";
     await ui(<Avatar member={{ ...EMMA, photoUrl: "https://x.org/p" }} size={112} />);
     for (let tries = 1; tries <= 3; tries++) {
       Network.getNetworkStateAsync.mockResolvedValueOnce(offline);
