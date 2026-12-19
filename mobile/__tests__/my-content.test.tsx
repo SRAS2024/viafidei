@@ -1111,7 +1111,13 @@ describe("the reminder editor and a novena's nine days (F47)", () => {
       expect(useReminders.getState().items.filter((r) => r.kind === "prayer")).toEqual([
         expect.objectContaining({
           until: ninth,
-          prayer: { type: "novena", slug: "divine-mercy-novena", title: "Divine Mercy Novena" },
+          // 1.5: with the item's id, so that it finds the novena again if its slug goes.
+          prayer: {
+            type: "novena",
+            slug: "divine-mercy-novena",
+            title: "Divine Mercy Novena",
+            id: "divine-mercy-novena",
+          },
         }),
       ]),
     );

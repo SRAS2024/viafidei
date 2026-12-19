@@ -41,6 +41,7 @@ import {
   Text,
   useAnchors,
 } from "@/components";
+import { useCopyShown } from "@/components/LoadProblem";
 import { counted, type MessageKey, useT } from "@/i18n";
 import {
   headingWords,
@@ -58,7 +59,8 @@ import { ParishDetailExtras } from "@/parish/ParishDetailExtras";
 import { openExternal, pathForItem, SEGMENT_TYPES, TITLE_MAX } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { CHAPLET_PATH, isDailyItemType, ROSARY_PATH } from "@/reminders/model";
-import { followMovedItem, noteWithdrawn } from "@/screens/myParish";
+import { byIdPath, followMove, knownIdOf } from "@/offline/moves";
+import { noteWithdrawn } from "@/screens/myParish";
 import { sectionForItem } from "@/screens/sections";
 import { useMysteries } from "@/screens/useMysteries";
 import { withdrawnReason } from "@/screens/withdrawn";
@@ -231,13 +233,19 @@ function prayAlongOf(d: ItemDetail): PrayAlongTarget | null {
  * prayer, a novena or a devotion (its reminder opens this page), the Rosary or the Chaplet.
  */
 export function dailyTargetFor(
-  d: Pick<ItemDetail, "type" | "slug" | "title">,
+  d: Pick<ItemDetail, "type" | "slug" | "title"> & { id?: string },
   path: string,
 ): DailyTarget | null {
   if (path === ROSARY_PATH) return { kind: "rosary" };
   if (path === CHAPLET_PATH) return { kind: "chaplet" };
   if (isDailyItemType(d.type)) {
-    return { kind: "prayer", type: d.type, slug: d.slug, title: d.title };
+    return {
+      kind: "prayer",
+      type: d.type,
+      slug: d.slug,
+      title: d.title,
+      ...(d.id ? { id: d.id } : null),
+    };
   }
   return null;
 }
@@ -466,14 +474,39 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
   const types = SEGMENT_TYPES[segment];
   const [typeIndex, setTypeIndex] = useState(0);
   const type = types[Math.min(typeIndex, types.length - 1)];
+  // 1.5: a slug that the website no longer knows, with no move to follow: the item is asked for
+  // by the id the phone keeps of it (its Saved entry, a reminder, My parish, its saved page).
+  const [sought, setSought] = useState<{
+    slug: string;
+    known: { id: string; type: string } | null;
+  } | null>(null);
+  const known = sought && sought.slug === slug ? sought.known : null;
+  const byId = known?.id ?? null;
+  // The type the item was kept as: what the phone keeps of it is found under that one.
+  const keptType = known?.type ?? type;
   const item = useApiResource<ItemDetail>(
-    slug ? `/items/${type}/${encodeURIComponent(slug)}` : null,
+    slug ? (byId ? byIdPath(byId) : `/items/${type}/${encodeURIComponent(slug)}`) : null,
     { keep: true },
   );
 
-  const tryNext =
-    item.status === "error" && item.error?.code === "not_found" && typeIndex + 1 < types.length;
+  const notFound = item.status === "error" && item.error?.code === "not_found";
+  const tryNext = !byId && notFound && typeIndex + 1 < types.length;
   if (tryNext) setTypeIndex(typeIndex + 1);
+  // Until the phone has looked for an id, "Page not found" is not said: it may yet be found.
+  const lostSlug = notFound && !tryNext && slug && sought?.slug !== slug ? slug : null;
+  useEffect(() => {
+    if (!lostSlug) return undefined;
+    let live = true;
+    void knownIdOf(types, lostSlug).then(
+      (found) => live && setSought({ slug: lostSlug, known: found }),
+      () => live && setSought({ slug: lostSlug, known: null }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [lostSlug, types]);
+  const seeking = lostSlug !== null;
+  const copyShown = useCopyShown(item.copy);
 
   const d = item.data;
   // Never an unnamed heading: the page's own title, else the one the list handed over,
@@ -503,8 +536,11 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
   }
   const movedNote = moved && moved.from === movedFrom ? moved.note : null;
   useEffect(() => {
-    if (movedFrom && d) followMovedItem({ type: d.type, slug: movedFrom }, d);
-  }, [movedFrom, d]);
+    if (!movedFrom || !d) return;
+    // What the phone keeps follows: Saved, My parish, the reminders that pray it, its download.
+    const to = { id: d.id, type: d.type, slug: d.slug, title: d.title, subtitle: d.subtitle };
+    followMove({ type: keptType, slug: movedFrom }, to, d);
+  }, [movedFrom, d, keptType]);
 
   // Withdrawn (410): a favorite stays, marked; My parish becomes the Parish tab's notice.
   const withdrawn = item.status === "error" && item.error?.code === "withdrawn" ? item.error : null;
@@ -523,14 +559,15 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
     withdrawnKey && mineWhenWithdrawn?.key === withdrawnKey && mineWhenWithdrawn.mine,
   );
   useEffect(() => {
-    if (withdrawn && slug) noteWithdrawn(type, slug, withdrawn.reason ?? null);
-  }, [withdrawn, slug, type]);
+    if (withdrawn && slug) noteWithdrawn(keptType, slug, withdrawn.reason ?? null);
+  }, [withdrawn, slug, keptType]);
   const keptTitle = useFavorites(
     (s) => s.items.find((x) => x.type === type && x.slug === (slug ?? ""))?.title ?? null,
   );
   const isFavorite = keptTitle !== null;
   const removeFavorite = useFavorites((s) => s.remove);
-  const failure = item.status === "error" && item.error && !tryNext ? item.error.code : null;
+  const failure =
+    item.status === "error" && item.error && !tryNext && !seeking ? item.error.code : null;
   const title =
     d?.title ||
     handed ||
@@ -589,7 +626,11 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
         testID="item-header"
       >
         {d && (item.copy || movedNote) ? (
-          <View style={{ marginTop: space.close, gap: space.close }}>{notices}</View>
+          <View
+            style={copyShown || movedNote ? { marginTop: space.close, gap: space.close } : null}
+          >
+            {notices}
+          </View>
         ) : null}
         {parish ? (
           <View style={{ marginTop: space.close }}>
@@ -646,14 +687,14 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
           </>
         ) : null}
       </DetailHeader>
-      {item.status === "loading" ? (
+      {item.status === "loading" || seeking ? (
         <Skeleton
           what={titlePending ? undefined : title}
           layout={segment === "prayers" ? "prayer" : "detail"}
           rows={8}
         />
       ) : null}
-      {item.status === "error" && item.error && !withdrawn ? (
+      {item.status === "error" && item.error && !withdrawn && !seeking ? (
         <View style={{ paddingHorizontal: space.gutter }}>
           <AnswerProblem answer={item} />
         </View>

@@ -43,6 +43,11 @@ type FavoritesState = {
   /** Its page answered 410: kept, marked "no longer listed" (with the parish's reason). */
   markWithdrawn: (type: string, slug: string, reason: string | null) => void;
   /**
+   * 1.5: its page answered after all; "no longer listed" was not so (an answer of the host's,
+   * taken by 1.4 for the website's). Not a change of the member's: nothing is sent.
+   */
+  clearWithdrawn: (type: string, slug: string) => void;
+  /**
    * The item now lives at another slug (an old slug, or a duplicate merged into the row kept:
    * a 308 the app followed): the favorite follows it. Not a change of the member's, so
    * nothing is sent (the account moved it too).
@@ -158,6 +163,16 @@ export const useFavorites = create<FavoritesState>()(
               ? { ...x, withdrawn: { reason: reason ? reason.slice(0, 40) : null } }
               : x,
           ),
+        });
+      },
+      clearWithdrawn: (type, slug) => {
+        if (!get().items.some((x) => x.type === type && x.slug === slug && x.withdrawn)) return;
+        set({
+          items: get().items.map((x) => {
+            if (x.type !== type || x.slug !== slug) return x;
+            const { withdrawn: _was, ...listed } = x;
+            return listed;
+          }),
         });
       },
       moveTo: (from, to) => {

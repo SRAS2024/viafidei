@@ -145,7 +145,7 @@ export function DownloadBox({ item }: { item: Item }) {
  * devotion: its type gives the page its reminder opens), the Rosary, the Chaplet, or an Hour.
  */
 export type DailyTarget =
-  | { kind: "prayer"; type: ItemType; slug: string; title: string }
+  | { kind: "prayer"; type: ItemType; slug: string; title: string; id?: string }
   | { kind: "rosary" }
   | { kind: "chaplet" }
   | { kind: "hour"; hourKey: HourKey };
@@ -205,7 +205,12 @@ export function dailyReminder(
     repeat: { kind: "daily" },
     prayer:
       target.kind === "prayer"
-        ? { type: target.type, slug: target.slug, title: target.title.slice(0, 200) }
+        ? {
+            type: target.type,
+            slug: target.slug,
+            title: target.title.slice(0, 200),
+            ...(target.id ? { id: target.id } : null),
+          }
         : undefined,
     ...(isNovenaTarget(target) ? { until: novenaEnd(today) } : null),
   };

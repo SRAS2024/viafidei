@@ -66,8 +66,11 @@ export type Reminder = {
   until?: string;
 };
 
-/** The item a "prayer" reminder prays (Reminder.prayer). */
-export type PrayedItem = { type: string; slug: string; title: string };
+/**
+ * The item a "prayer" reminder prays (Reminder.prayer). 1.5: with the item's id where it is known,
+ * so that a reminder whose slug has gone finds the item again (/items/by-id, src/offline/moves.ts).
+ */
+export type PrayedItem = { type: string; slug: string; title: string; id?: string };
 
 /**
  * The kinds of item whose page offers "Pray this daily" (and that Add a prayer offers from the

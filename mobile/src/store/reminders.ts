@@ -4,6 +4,7 @@ import {
   HOURS,
   prayedItemType,
   type HourKey,
+  type PrayedItem,
   type ReadingDay,
   type Reminder,
 } from "@/reminders/model";
@@ -35,10 +36,17 @@ export type RemindersState = {
   stopPraying: (id: string) => void;
   setReadings: (patch: Partial<RemindersState["readings"]>) => void;
   setScheduledTz: (tz: string | null) => void;
+  /**
+   * 1.5: the item a prayer reminder prays lives at another address now (an old slug, a merged
+   * duplicate): the reminder follows it, and is scheduled again with the new link.
+   */
+  moveItem: (from: { type: string; slug: string }, to: Required<PrayedItem>) => void;
 };
 
 export const REMINDERS_STORAGE_KEY = "viafidei-reminders";
 const SLUG = /^[a-z0-9][a-z0-9-]{0,199}$/i;
+/** An item's id, as the API gives it (a cuid). */
+const ID = /^[a-z0-9_-]{1,64}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** The seven Hours, off until chosen, at their customary times. */
@@ -101,6 +109,9 @@ export function cleanReminders(persisted: unknown): Reminder[] {
               type: prayedItemType(r.prayer.type),
               slug: r.prayer.slug,
               title: r.prayer.title,
+              ...(typeof r.prayer.id === "string" && ID.test(r.prayer.id)
+                ? { id: r.prayer.id }
+                : null),
             },
           }
         : rest;
@@ -164,6 +175,28 @@ export const useReminders = create<RemindersState>()(
       },
       setReadings: (patch) => set({ readings: { ...get().readings, ...patch } }),
       setScheduledTz: (scheduledTz) => set({ scheduledTz }),
+      moveItem: (from, to) => {
+        const prays = (r: Reminder) =>
+          r.kind === "prayer" &&
+          r.prayer?.slug === from.slug &&
+          prayedItemType(r.prayer.type) === prayedItemType(from.type);
+        if (!SLUG.test(to.slug) || !get().items.some(prays)) return;
+        set({
+          items: get().items.map((r) =>
+            prays(r) && r.prayer
+              ? {
+                  ...r,
+                  prayer: {
+                    type: prayedItemType(to.type),
+                    slug: to.slug,
+                    title: to.title || r.prayer.title,
+                    id: to.id,
+                  },
+                }
+              : r,
+          ),
+        });
+      },
     }),
     {
       name: REMINDERS_STORAGE_KEY,

@@ -25,6 +25,7 @@ import { PrayAlongVoice } from "@/audio/PrayAlongVoice";
 import { probeHours } from "@/hours/availability";
 import { startSavedDays } from "@/mycontent/savedDays";
 import { restoreDownloads } from "@/offline/downloads";
+import { startFollowingMoves } from "@/offline/moves";
 import { watchConnection } from "@/offline/network";
 import { OfflineVoice } from "@/offline/OfflineLine";
 import { FirstEntry } from "@/onboarding/FirstEntry";
@@ -114,8 +115,9 @@ function AccountGate({ done }: { done: boolean }) {
     startSavedDays();
     void restoreDownloads();
     void probeHours();
-    // 1.5 offline: the app follows the network.
+    // 1.5 offline: the app follows the network and moved items.
     watchConnection();
+    startFollowingMoves();
   }, []);
   // A reminder's tap opens its screen (src/inbox/useNotificationTaps, stream D in 1.2).
   useNotificationTaps(router);
