@@ -8,6 +8,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { factorToFit, laidOutBroken } from "@/components/holds";
+import { MAX_SCALE, SMALLEST } from "@/components/Text";
 import { SUPPORTED_LOCALES, translate, translatorFor, type Locale } from "@/i18n";
 import { MILESTONE_PRESETS, milestoneName, type Milestone } from "@/milestones/model";
 import type { MilestoneHere } from "@/milestones/unsent";
@@ -39,7 +41,7 @@ import { addedWords } from "@/sacraments/useSacramentWrites";
 import { matchSacrament, SACRAMENT_CARDS, type SacramentKey } from "@/screens/sections";
 import { type as typeScale } from "@/theme/tokens";
 import type { Why } from "@/waiting/model";
-import { fontWidths } from "./support/fontWidths";
+import { fontWidths, type Measure } from "./support/fontWidths";
 
 let made = 0;
 /** A milestone as the account has it (or, with `waits`, as it stands on this phone). */
@@ -375,6 +377,90 @@ describe("the captions under the medallions", () => {
     expect(regular("Weihesakrament:", typeScale.meta.size)).toBeGreaterThan(120);
     expect(medium("Weihesakrament", typeScale.meta.size)).toBeGreaterThan(120);
     expect(CAPTION_WIDTH).toBeGreaterThanOrEqual(medium("Weihesakrament:", typeScale.meta.size));
+  });
+
+  it("at every larger text size a colon the engine put on the next line goes back to its word: the caption is drawn a little smaller (Text)", () => {
+    // Each letter's width, once (the font files are read letter by letter).
+    const quick = (measure: Measure): Measure => {
+      const widths = new Map<string, number>();
+      return (text, size) => {
+        let units = 0;
+        for (const letter of text) {
+          if (!widths.has(letter)) widths.set(letter, measure(letter, 1));
+          units += widths.get(letter)!;
+        }
+        return units * size;
+      };
+    };
+    /**
+     * The engine's lines, as near as the font's widths tell: a line ends at a space (not a
+     * no-break one), and a word with no room even on a line of its own is cut where the line is
+     * full; the space a line ends at is reported with it, and not measured.
+     */
+    const layOut = (text: string, size: number, width: Measure) => {
+      const lines: { text: string; width: number }[] = [];
+      const put = (line: string) => lines.push({ text: line, width: width(line.trimEnd(), size) });
+      let line = "";
+      for (const word of text.split(/(?<=[^\S\u00a0\u202f])/u)) {
+        if (width((line + word).trimEnd(), size) <= CAPTION_WIDTH) {
+          line += word;
+          continue;
+        }
+        if (line) put(line);
+        line = word;
+        while (width(line.trimEnd(), size) > CAPTION_WIDTH) {
+          const letters = [...line];
+          let fits = letters.length - 1;
+          while (fits > 1 && width(letters.slice(0, fits).join(""), size) > CAPTION_WIDTH) fits--;
+          put(letters.slice(0, fits).join(""));
+          line = letters.slice(fits).join("");
+        }
+      }
+      if (line) put(line);
+      return lines;
+    };
+    const size = typeScale.meta.size;
+    const largest = MAX_SCALE.meta!;
+    /**
+     * As the caption's Text does with the lines it reads: drawn smaller while they cut a word,
+     * never under SMALLEST.
+     */
+    const settled = (name: string, grown: number, width: Measure) => {
+      let factor = 1;
+      let lines = layOut(name, size * grown, width);
+      for (let tries = 0; tries < 10 && laidOutBroken(name, lines); tries++) {
+        const next = factor * factorToFit(lines);
+        if (next * Math.max(grown, 1) < SMALLEST) break;
+        factor = next;
+        lines = layOut(name, size * factor * grown, width);
+      }
+      return lines;
+    };
+    const words = (text: string) => text.split(/[^\S\u00a0\u202f]+/u).filter(Boolean);
+    const cut: string[] = [];
+    let germanColon = 0;
+    for (const [face, measure] of faces) {
+      const width = quick(measure);
+      for (const locale of IN_INTER) {
+        const t = translatorFor(locale);
+        for (const name of NAMES.map((r) => receivedName(r, t))) {
+          for (let step = 100; step <= Math.round(largest * 100); step++) {
+            const grown = step / 100;
+            // Before the Text sees it, the German orders' colon is on the next line here.
+            if (locale === "de" && /^:/u.test(layOut(name, size * grown, width)[1]?.text ?? "")) {
+              germanColon++;
+            }
+            const lines = settled(name, grown, width);
+            // Every line ends at a space, so its words are the name's, whole and in order.
+            if (words(lines.map((l) => l.text).join(" ")).join(" ") !== words(name).join(" ")) {
+              cut.push(`${locale} ${face} ${grown}: ${lines.map((l) => l.text).join(" / ")}`);
+            }
+          }
+        }
+      }
+    }
+    expect(germanColon).toBeGreaterThan(0);
+    expect(cut).toEqual([]);
   });
 });
 

@@ -203,16 +203,26 @@ export function holdWords(
 const LETTER = /[\p{L}\p{M}\p{N}'’]/u;
 /** Chinese and Japanese characters: a line may end between any two. */
 const IDEOGRAPH = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+/**
+ * A stop, a closing bracket, or a quotation mark written right after a word (which closes it:
+ * "„Taufe“", "»Taufe«"): it belongs to the word it follows, and no line begins with it. The
+ * engine puts one at the start of a line only where the word it closes did not fit with it
+ * ("Weihesakrament" / ": Diakon").
+ */
+const CLOSING = /[:;,.!?)\]}»«›‹”“：；，。、！？）]/u;
 
 /** Whether the second line goes on with the word the first one ends in. */
 function goesOn(line: LaidOutLine | undefined, next: LaidOutLine | undefined): boolean {
   const end = [...(line?.text ?? "").replaceAll(JOINER, "")].pop() ?? "";
   const start = [...(next?.text ?? "").replaceAll(JOINER, "")][0] ?? "";
-  if (!LETTER.test(end) || !LETTER.test(start)) return false;
-  return !(IDEOGRAPH.test(end) || IDEOGRAPH.test(start));
+  if (!LETTER.test(end) || IDEOGRAPH.test(end)) return false;
+  return CLOSING.test(start) || (LETTER.test(start) && !IDEOGRAPH.test(start));
 }
 
-/** Pure and tested: whether the engine's lines end inside a word ("COMPARTI" / "R"). */
+/**
+ * Pure and tested: whether the engine's lines end inside a word ("COMPARTI" / "R"), or between a
+ * word and the stop that closes it ("Weihesakrament" / ": Diakon").
+ */
 export function breaksInsideWord(lines: readonly LaidOutLine[]): boolean {
   return lines.some((line, i) => i + 1 < lines.length && goesOn(line, lines[i + 1]));
 }

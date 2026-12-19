@@ -60,9 +60,19 @@ export function SacramentCard({
   // its dimming vanished and an empty window faded. Android closes the window itself.
   const [kept, setKept] = useState<Received | null>(received);
   if (received !== null && received !== kept) setKept(received);
+  // Each opening is a card of its own, and the screen reader starts on its heading: opened again
+  // before the last one's window had gone (iOS), it would else still be that card.
+  const [opening, setOpening] = useState({ open, count: 0 });
+  if (opening.open !== open) setOpening({ open, count: opening.count + (open ? 1 : 0) });
   const wasOpen = useRef(open);
+  const goingBack = useRef<(() => void) | null>(null);
   useEffect(() => {
-    if (wasOpen.current && !open) focusAfterSheet(opener);
+    if (wasOpen.current && !open) goingBack.current = focusAfterSheet(opener);
+    // Opened again before the screen reader was put back on the medallion: it stays in the card.
+    if (!wasOpen.current && open) {
+      goingBack.current?.();
+      goingBack.current = null;
+    }
     wasOpen.current = open;
   }, [open, opener]);
   return (
@@ -76,7 +86,7 @@ export function SacramentCard({
       statusBarTranslucent
       testID="sacrament-card-window"
     >
-      {kept ? <Card received={kept} onClose={onClose} /> : null}
+      {kept ? <Card key={opening.count} received={kept} onClose={onClose} /> : null}
     </Modal>
   );
 }

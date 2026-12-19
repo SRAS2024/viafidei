@@ -14,7 +14,8 @@ import { SacramentMedallion } from "./SacramentMedallion";
  * The caption may take the medallion's width and a little more on each side: enough for the
  * longest word of a name with what clings to it, at the usual text size, Bold Text too
  * ("Weihesakrament:", 125 pt in Inter Medium), so no line begins with a name's colon or the end
- * of a word. A larger text size draws a word too wide for it a little smaller (Text).
+ * of a word. A larger text size draws a word too wide for it a little smaller (Text), and so a
+ * word whose colon would begin the next line ("Orders" / ": Priest" at the largest sizes).
  */
 export const CAPTION_WIDTH = MEDALLION.large + 32;
 

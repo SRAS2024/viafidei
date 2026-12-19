@@ -19,7 +19,7 @@ import { forgetMilestones } from "@/store/milestones";
 import { useSettings } from "@/store/settings";
 import { resetSync, startAccountSync } from "@/sync/account";
 import { MilestonesServer } from "./milestonesServer";
-import { landedOn, listen, openAt, press, quiet, settle } from "./support/app";
+import { heardAll, landedOn, listen, openAt, press, quiet, settle } from "./support/app";
 
 jest.mock("react-native/Libraries/Modal/Modal", () =>
   jest.requireActual("react-native/Libraries/Modal/Modal"),
@@ -179,6 +179,48 @@ describe("the gold card goes as it came", () => {
     expect(theCard()).toBeNull();
     await settle();
     expect(landedOn()).toBe("sacrament-tile-baptism");
+  });
+
+  it("opened again before its fade has ended, it is a new card too: the screen reader starts on its name, not on the medallion behind it", async () => {
+    mockServer.add("sacrament", "baptism", "Baptism");
+    mockServer.add("sacrament", "confirmation", "Confirmation");
+    await openSaved();
+    await press("sacrament-tile-baptism");
+    await settle();
+    expect(landedOn()).toBe("sacrament-card-heading");
+    for (const [tile, title] of [
+      ["baptism", "Baptism"],
+      ["confirmation", "Confirmation"],
+    ] as const) {
+      await press("sacrament-card-close");
+      await partOfTheFade();
+      // The window is still fading (no onDismiss yet), and the screen reader is not yet back on
+      // the medallion (iOS: 650 ms after the close).
+      expect([tile, theWindow()?.props.visible, theCard() !== null]).toEqual([tile, false, true]);
+      quiet();
+      await press(`sacrament-tile-${tile}`);
+      await settle();
+      expect([tile, theWindow()?.props.visible]).toEqual([tile, true]);
+      // Its heading is its name, and the screen reader is put there once, and nowhere else.
+      expect(screen.getByTestId("sacrament-card-heading", ALL).props.accessibilityLabel).toBe(
+        title,
+      );
+      expect([tile, heardAll().filter((h) => h.startsWith("focus:"))]).toEqual([
+        tile,
+        ["focus:sacrament-card-heading"],
+      ]);
+      expect(within(theCard()!).getByText(TEACHES(title), ALL)).toBeTruthy();
+      expect(within(theCard()!).queryAllByText(/is a sacrament of the Church/, ALL)).toHaveLength(
+        1,
+      );
+    }
+    // The phone says only now that a close's fade has ended, the card open again: it stays.
+    await fadeEnds();
+    expect([theWindow()?.props.visible, theCard() !== null]).toEqual([true, true]);
+    // Closed for good: back on the medallion that opened it last.
+    await press("sacrament-card-close");
+    await settle();
+    expect(landedOn()).toBe("sacrament-tile-confirmation");
   });
 
   it("opened again once it has gone, it is a new card: the screen reader starts on its name", async () => {

@@ -115,7 +115,7 @@ export const MAX_SCALE: Partial<Record<TypeRole, number>> = {
 const READING: ReadonlySet<TypeRole> = new Set(["body", "prayer", "note"]);
 const LONGEST_NAME = 100;
 /** A text is never drawn under this much of its usual size to keep a word whole. */
-const SMALLEST = 0.8;
+export const SMALLEST = 0.8;
 /** A phone's width: in a wider window the columns text stands in are about as wide. */
 const PHONE = 400;
 /** A group of words is held together up to this share of the width (holds.ts). */
