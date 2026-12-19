@@ -25,7 +25,10 @@ export function retryGap(failed: number): number {
   return RETRY_GAPS_MS[Math.min(Math.max(0, Math.floor(failed)), last)] ?? RETRY_GAPS_MS[last];
 }
 
-/** Asked for twice within this long (the app and the internet back together): one try. */
+/**
+ * Asked for twice within this long (the app and the internet back together): one try. Also how
+ * long quick flips hold the next try back (useQuietRetries).
+ */
 export const SAME_TRY_MS = 3_000;
 
 /**
@@ -64,7 +67,11 @@ export async function whenCalm(signal: AbortSignal): Promise<void> {
  * after the last try (n: the tries made since the wait began), at once when the tab is shown
  * again or the app comes back to the front, and when the internet is back. A try on its way when
  * the tab is hidden or the app goes to the back is called off (its signal), and is not counted:
- * the return tries at once all the same, however soon it comes.
+ * the return tries at once all the same, however soon it comes. Only quick flips wait (1.5
+ * polish): when the try called off was not the one its gap brought (it was begun on a return, as
+ * the internet came back, or after such a wait), the next one waits until SAME_TRY_MS after that
+ * leave, so going away and back again and again loads the site once in those 3 s, not on every
+ * return.
  * `since` is when the site last failed (that was a try too); 0: the waiting is counted from when
  * it began. The wait is `wait`: the same one, however often the waiting stops and starts again,
  * until it changes (the page shown, another site), when the tries are counted from none again.
@@ -103,15 +110,21 @@ export function useQuietRetries({
     last.current = Math.max(last.current, since || Date.now());
   }, [waiting, since, wait]);
   const going = useRef<AbortController | null>(null);
+  /** The try on its way is the one its gap brought (begun by the timer as the gap ended). */
+  const gapTry = useRef(false);
+  /** Quick flips (1.5 polish): no try begins before this. */
+  const held = useRef(0);
   /** A try has ended: the next one is counted from then. */
   const [ended, setEnded] = useState(0);
 
-  const run = useCallback(() => {
+  const run = useCallback((gap = false) => {
     const { waiting: still, focused: here } = shown.current;
     if (!still || !here || !front.current) return;
     if (going.current || Date.now() - last.current < SAME_TRY_MS) return;
+    if (Date.now() < held.current) return;
     const now = new AbortController();
     going.current = now;
+    gapTry.current = gap;
     // `last` moves only once a try has ended (`going` keeps a second one off meanwhile): a try
     // called off because the tab or the app was left was no try, so neither its start nor its
     // end holds back the try that the return makes at once (1.5 polish: back within 2 s, the
@@ -128,11 +141,12 @@ export function useQuietRetries({
       });
   }, []);
 
-  // The tab shown again: tried at once (nothing moves unless the site answers).
+  // The tab shown again: tried at once (nothing moves unless the site answers), unless it was left
+  // a moment ago as a try begun at once was on its way (quick flips: held).
   useEffect(() => {
     if (focused) run();
   }, [focused, run]);
-  // Back in front: tried at once (the reader comes back to the tab as it was).
+  // Back in front: tried at once (the reader comes back to the tab as it was), held as above.
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {
       front.current = state !== "background";
@@ -143,17 +157,26 @@ export function useQuietRetries({
   }, [run]);
 
   const active = waiting && focused && inFront;
-  // Hidden, in the back, or no longer waiting: nothing is tried, and a try on its way stops.
+  // Hidden, in the back, or no longer waiting: nothing is tried, and a try on its way stops. One
+  // its gap brought is made up at once on the return; any other (begun on a return a moment ago,
+  // as the internet came back, or after such a wait) holds the next try back for SAME_TRY_MS
+  // from now: away and back again and again is one try in those 3 s, not one on every return.
   useEffect(() => {
     if (active) return undefined;
+    if (going.current && !gapTry.current) held.current = Date.now() + SAME_TRY_MS;
     going.current?.abort();
     going.current = null;
     return undefined;
   }, [active]);
   useEffect(() => () => going.current?.abort(), []);
+  // The next try: its gap after the last, or, held by quick flips, once the hold has passed (a
+  // return that was held is tried then, if the tab is still shown). `held` changes only as
+  // `active` turns false, so it is read afresh each time it turns true again.
   useEffect(() => {
     if (!active) return undefined;
-    const id = setTimeout(run, Math.max(0, last.current + retryGap(tries.current) - Date.now()));
+    const gapEnds = last.current + retryGap(tries.current);
+    const at = Math.max(gapEnds, held.current);
+    const id = setTimeout(() => run(at === gapEnds), Math.max(0, at - Date.now()));
     return () => clearTimeout(id);
   }, [active, ended, run]);
   useBackOnline(run, waiting);

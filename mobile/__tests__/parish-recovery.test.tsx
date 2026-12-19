@@ -690,6 +690,110 @@ describe("a site that does not answer (W)", () => {
     expect(tries()).toBe(6);
   });
 
+  // 1.5 polish, round 2 (the verifier's PS-flips and PS-app-twice): with a try called off counted
+  // as no try, every return made a new one, and with it a new page loaded out of sight: five quick
+  // flips, five tries. A try begun at once (not the one its gap brought) that is called off holds
+  // the next one back until 3 s after that leave. The first return still makes up the gap's own
+  // try at once; then it is one try in each 3 s, and a return that was held is tried as the 3 s
+  // end, if the tab is still shown.
+  /** The tries still on their way: from the fourth on (the first three failed at once). */
+  const live = () =>
+    tried
+      .filter((t) => t.url.startsWith("https://btccjax.org"))
+      .slice(3)
+      .filter((t) => !t.init.signal?.aborted).length;
+  it("quick flips of the tab (a second away, a second back): tried at once, then once in each 3 s", async () => {
+    await openMine();
+    const at = await siteFails();
+    await stepUntil(at, 80_010);
+    answer = { hangs: true };
+    await stepUntil(at, 380_010);
+    expect(tries()).toBe(4);
+    quiet();
+    const counts: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      await away.tab.leave();
+      await settle(1_000);
+      await away.tab.back();
+      await settle(1_000);
+      counts.push(tries());
+    }
+    // Was [5, 6, 7, 8, 9].
+    expect(counts).toEqual([5, 5, 6, 6, 7]);
+    // One try on its way, quietly, and the card stays.
+    expect(live()).toBe(1);
+    expect(said()).toEqual([]);
+    expect(screen.getByTestId("parish-waiting")).toBeTruthy();
+  });
+
+  it("the app sent to the back twice in a second: tried at once, then as the 3 s end; the gaps go on", async () => {
+    await openMine();
+    const at = await siteFails();
+    await stepUntil(at, 80_010);
+    answer = { hangs: true };
+    await stepUntil(at, 380_010);
+    expect(tries()).toBe(4);
+    quiet();
+    await goAway();
+    await settle(200);
+    await comeBack();
+    await settle(200);
+    // The gap's own try, called off, made up at once.
+    expect(tries()).toBe(5);
+    await goAway();
+    const left = Date.now();
+    await settle(200);
+    await comeBack();
+    await settle(1_000);
+    // Held: not a third try within the second (it was).
+    expect(tries()).toBe(5);
+    expect(live()).toBe(0);
+    answer = { fails: true };
+    await until(left, SAME_TRY_MS - 10);
+    expect(tries()).toBe(5);
+    // Still in front as the 3 s end: tried then, once, quietly.
+    await until(left, SAME_TRY_MS + 10);
+    expect(tries()).toBe(6);
+    expect(said()).toEqual([]);
+    expect(screen.getByTestId("parish-waiting")).toBeTruthy();
+    // It was a try like any other: the next comes 5 minutes after it.
+    const tried6 = Date.now();
+    await stepUntil(tried6, 295_000);
+    expect(tries()).toBe(6);
+    await stepUntil(tried6, 305_000);
+    expect(tries()).toBe(7);
+  });
+
+  it("back within 3 s of leaving a try begun at once, then away again before they end: nothing held is left behind", async () => {
+    await openMine();
+    const at = await siteFails();
+    await stepUntil(at, 80_010);
+    answer = { hangs: true };
+    await stepUntil(at, 380_010);
+    quiet();
+    await away.tab.leave();
+    await settle(1_000);
+    await away.tab.back();
+    await settle(500);
+    expect(tries()).toBe(5);
+    await away.tab.leave();
+    await settle(1_000);
+    await away.tab.back();
+    await settle(1_000);
+    // Held (it was tried here).
+    expect(tries()).toBe(5);
+    await away.tab.leave();
+    // Hidden as the 3 s end: nothing is tried while hidden.
+    await settle(10_000);
+    expect(tries()).toBe(5);
+    // Back after they have passed: tried at once.
+    await away.tab.back();
+    await settle();
+    expect(tries()).toBe(6);
+    expect(live()).toBe(1);
+    expect(said()).toEqual([]);
+  });
+
   it("the internet back: it is tried at once (twice in a moment is one try)", async () => {
     await openMine();
     const at = await siteFails();
