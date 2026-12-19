@@ -513,12 +513,13 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
   // else what is happening (loading, or why there is nothing to show).
   const handed = typeof passedTitle === "string" ? passedTitle.trim().slice(0, TITLE_MAX) : "";
 
-  // The item answered from another slug (a 308 the app followed: an old slug, a merged
-  // duplicate, a parish whose place another took): what the phone keeps follows it, and a
-  // parish that now has another name says so. The name it had here is read on the render
-  // that first sees the move, before the phone's copies follow (React's "storing
-  // information from previous renders").
-  const movedFrom = d && slug && d.slug && d.slug !== slug ? slug : null;
+  // The item answered from another slug, or as another kind (a 308 the app followed: an old
+  // slug, a merged duplicate, an item filed under another kind with its slug kept, a parish
+  // whose place another took): what the phone keeps follows it, and a parish that now has
+  // another name says so. The name it had here is read on the render that first sees the move,
+  // before the phone's copies follow (React's "storing information from previous renders").
+  const movedFrom =
+    d && slug && d.slug && (d.slug !== slug || (d.type && d.type !== keptType)) ? slug : null;
   const [moved, setMoved] = useState<{ from: string; note: string | null } | null>(null);
   if (movedFrom && d && moved?.from !== movedFrom) {
     const mine = useSettings.getState().myParish;

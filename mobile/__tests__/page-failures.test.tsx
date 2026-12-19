@@ -223,6 +223,21 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       ]);
     });
 
+    it("filed under another kind with its slug kept (a 308 followed): Saved follows it there", async () => {
+      await saved("p9");
+      mockAnswer = async (path) => {
+        if (path === "/items/prayer/old-name") {
+          return { ...RENAMED, type: "devotion", slug: "old-name", title: "Old Name" };
+        }
+        throw new ApiError("not_found", 404);
+      };
+      await openAt("/(tabs)/(explore)/prayers/old-name");
+      expect(heading()).toBe("Old Name");
+      expect(useFavorites.getState().items).toEqual([
+        expect.objectContaining({ id: "p9", type: "devotion", slug: "old-name" }),
+      ]);
+    });
+
     it.each([
       ["no id known", ""],
       ["none found by it", "p9"],

@@ -64,6 +64,16 @@ async function followDownload(from: ItemAt, to: MovedItem): Promise<void> {
 export function followMove(from: ItemAt, to: MovedItem, detail?: ItemDetail | null): void {
   if (from.type === to.type && from.slug === to.slug) return;
   const title = to.title || detail?.title || "";
+  const subtitle = to.subtitle ?? detail?.subtitle ?? null;
+  // Saved follows a new slug or a new kind (followMovedItem, below, follows a new slug only).
+  useFavorites.getState().moveTo(from, {
+    id: to.id,
+    type: to.type as ItemType,
+    slug: to.slug,
+    title,
+    ...(subtitle ? { subtitle } : null),
+  });
+  // My parish keeps its address from the parish's page.
   if (detail) {
     followMovedItem(from, {
       ...detail,
@@ -71,14 +81,6 @@ export function followMove(from: ItemAt, to: MovedItem, detail?: ItemDetail | nu
       type: to.type as ItemType,
       slug: to.slug,
       title,
-    });
-  } else {
-    useFavorites.getState().moveTo(from, {
-      id: to.id,
-      type: to.type as ItemType,
-      slug: to.slug,
-      title,
-      ...(to.subtitle ? { subtitle: to.subtitle } : null),
     });
   }
   useReminders.getState().moveItem(from, { id: to.id, type: to.type, slug: to.slug, title });

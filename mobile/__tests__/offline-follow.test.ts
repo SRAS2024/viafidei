@@ -144,6 +144,24 @@ describe("followMove", () => {
     ]);
   });
 
+  it("filed under another kind, its slug kept: Saved and the reminder follow it there", () => {
+    useFavorites.setState({ items: [favorite("prayer", "old-name", { id: "p9" })] } as never);
+    useReminders.setState({
+      items: [reminder("r1", { type: "prayer", slug: "old-name", title: "Old Name" })] as never,
+    });
+    const devotion = { ...NEW, type: "devotion", slug: "old-name" };
+    followMove(OLD, devotion, detail({ type: "devotion", slug: "old-name" } as never));
+    expect(useFavorites.getState().items).toEqual([
+      expect.objectContaining({ id: "p9", type: "devotion", slug: "old-name", savedAt: SAVED_AT }),
+    ]);
+    expect(useReminders.getState().items[0]?.prayer).toEqual({
+      type: "devotion",
+      slug: "old-name",
+      title: "New Name",
+      id: "p9",
+    });
+  });
+
   it("an item that has not moved, or one the phone does not keep: nothing changes", async () => {
     const items = [favorite("prayer", "memorare")];
     useFavorites.setState({ items } as never);
