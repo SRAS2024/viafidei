@@ -27,7 +27,7 @@ import type {
   WebViewNavigation,
 } from "react-native-webview/lib/WebViewTypes";
 
-import { announce, type ViewRef } from "@/a11y";
+import { announce, useScreenReaderOn, type ViewRef } from "@/a11y";
 import { namesSoFar, useNamedSince } from "@/a11y/voice";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
@@ -246,6 +246,9 @@ export function ParishWebView({
   });
   const [progress, setProgress] = useState(0);
   const outOfReach = useOutOfReachUntilNamed(trial);
+  // Drawn transparent while out of reach only for a screen reader (the box, below): nothing of
+  // the site is kept from sight otherwise.
+  const readerOn = useScreenReaderOn();
   /** Android: the guard says the site is at its very top, so it may be pulled to reload. */
   const [pullable, setPullable] = useState(false);
   /** Android: a reload a person pulled for (the circle turns until the page has loaded). */
@@ -758,10 +761,14 @@ export function ParishWebView({
         style={{ height: 1, alignSelf: "stretch" }}
       />
       <View
-        // Out of TalkBack's reach until the page is named (Android): drawn transparent then too, for
-        // TalkBack goes to no view that is not visible to the user, and the web view, holding the
-        // input focus, was the first it went to even out of reach (1.5 round 4, round 2).
-        style={{ flex: 1, paddingBottom: bottom, ...(outOfReach ? { opacity: 0 } : null) }}
+        // Out of TalkBack's reach until the page is named (Android): drawn transparent then too, with
+        // TalkBack on, for it goes to no view that is not visible to the user, and the web view,
+        // holding the input focus, was the first it went to even out of reach (1.5 round 4, round 2).
+        style={{
+          flex: 1,
+          paddingBottom: bottom,
+          ...(outOfReach && readerOn ? { opacity: 0 } : null),
+        }}
         testID="parish-webview-box"
         onAccessibilityEscape={escape}
         importantForAccessibility={outOfReach ? "no-hide-descendants" : undefined}
@@ -807,7 +814,8 @@ export function ParishWebView({
  * (VoiceOver said nothing before the name). Round 2: "out of reach" (no-hide-descendants) did not
  * keep TalkBack from the web view when the name came late (a first launch): it goes to the view
  * holding the input focus whatever its parents say, but never to one that is not visible to the
- * user, so the site is also drawn transparent meanwhile (the box). True while it is.
+ * user, so the site is also drawn transparent meanwhile while a screen reader is on (the box).
+ * True while it is.
  */
 function useOutOfReachUntilNamed(trial: boolean): boolean {
   // The names made so far as the site came on screen: the next is the page's.

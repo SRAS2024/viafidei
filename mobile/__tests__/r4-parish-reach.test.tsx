@@ -60,6 +60,8 @@ const named = () =>
 const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
 const setOS = (os: string) =>
   Object.defineProperty(Platform, "OS", { value: os, configurable: true });
+/** The preset's own mock of whether a screen reader is on (off unless a test says). */
+const reader = AccessibilityInfo.isScreenReaderEnabled as unknown as jest.Mock;
 
 let os: string;
 beforeEach(() => {
@@ -73,6 +75,7 @@ afterEach(async () => {
   await cleanup();
   setOS(os);
   jest.restoreAllMocks();
+  reader.mockResolvedValue(false);
   jest.useRealTimers();
 });
 
@@ -126,6 +129,7 @@ it("Android: a quiet try's page that comes on screen is out of reach again until
 // the name at 396 ms, out of reach as it was): TalkBack goes to the view that holds the input focus
 // whatever its parents say, but to nothing that is not visible to the user.
 it("Android: drawn transparent while out of reach (named, or 1.5 s); never on iPhone and iPad", async () => {
+  reader.mockResolvedValue(true);
   setOS("android");
   await render(site());
   expect(opacity()).toBe(0);
@@ -142,5 +146,29 @@ it("Android: drawn transparent while out of reach (named, or 1.5 s); never on iP
   await cleanup();
   setOS("ios");
   await render(site());
+  expect(opacity()).toBe(1);
+});
+
+it("Android with no screen reader: never drawn transparent (out of reach of nothing, nothing kept from sight)", async () => {
+  reader.mockResolvedValue(false);
+  setOS("android");
+  await render(site());
+  expect(reach()).toBe("no-hide-descendants");
+  expect(opacity()).toBe(1);
+  await wait(400);
+  expect(opacity()).toBe(1);
+  await named();
+  expect(opacity()).toBe(1);
+});
+
+it("Android: a quiet try's page that comes on screen with TalkBack on is transparent until it is named", async () => {
+  reader.mockResolvedValue(true);
+  setOS("android");
+  const view = await render(site(true));
+  expect(opacity()).toBe(1);
+  await wait(5_000);
+  await view.rerender(site(false));
+  expect(opacity()).toBe(0);
+  await named();
   expect(opacity()).toBe(1);
 });

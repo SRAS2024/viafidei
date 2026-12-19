@@ -1861,7 +1861,10 @@ describe("Parish tab", () => {
      * From the press on, every 25 ms for 4 s: each move of the screen reader (the site's heading
      * says its host after the name; the stand-in has none) and each sentence, with when it came.
      */
-    const pressAndListen = async (box: Parameters<typeof fireEvent.press>[0]) => {
+    const pressAndListen = async (
+      box: Parameters<typeof fireEvent.press>[0],
+      onFocus?: () => void,
+    ) => {
       const log: string[] = [];
       let from = 0;
       const when = () => Date.now() - from;
@@ -1871,6 +1874,7 @@ describe("Parish tab", () => {
           const props = (node as unknown as { props?: Record<string, unknown> })?.props ?? {};
           const host = (props.accessibilityValue as { text?: string } | undefined)?.text;
           log.push(`${when()} focus:${String(props.testID)}${host ? ` (${host})` : ""}`);
+          onFocus?.();
         });
       const ios = jest
         .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
@@ -1893,7 +1897,7 @@ describe("Parish tab", () => {
       return log;
     };
     /** Set as my parish on the parish's card in Explore › Parishes, its details `ms` away. */
-    const onCard = async (slug: string, title: string, ms: number) => {
+    const onCard = async (slug: string, title: string, ms: number, onFocus?: () => void) => {
       FIXTURES["/parishes"] = () => ({
         items: [
           {
@@ -1912,7 +1916,7 @@ describe("Parish tab", () => {
       await act(async () => {
         jest.advanceTimersByTime(1500);
       });
-      return pressAndListen(box);
+      return pressAndListen(box, onFocus);
     };
     const moves = (log: string[]) => log.filter((e) => e.includes(" focus:"));
     const at = (entry: string | undefined) => Number(entry?.split(" ")[0]);
@@ -1928,7 +1932,19 @@ describe("Parish tab", () => {
 
     it("Android, a site whose details come in 300 ms: one move, on the site's heading, never on the stand-in", async () => {
       on("android");
-      const log = await onCard("holy-name-cathedral", "Holy Name Cathedral", 300);
+      // The preset's own mock (a spy would be the same one): TalkBack on, and off again after.
+      const reader = AccessibilityInfo.isScreenReaderEnabled as unknown as jest.Mock;
+      reader.mockResolvedValue(true);
+      undo.push(() => reader.mockResolvedValue(false));
+      const site = () => screen.getByTestId("parish-webview-box", { includeHiddenElements: true });
+      /** How the site stood as the screen reader was put on its heading. */
+      const asNamed: unknown[] = [];
+      const log = await onCard("holy-name-cathedral", "Holy Name Cathedral", 300, () =>
+        asNamed.push([
+          site().props.importantForAccessibility,
+          StyleSheet.flatten(site().props.style).opacity,
+        ]),
+      );
       namedOnce(
         log,
         `focus:parish-web-heading (${HOST})`,
@@ -1936,10 +1952,11 @@ describe("Parish tab", () => {
         449,
         "Holy Name Cathedral is now your parish.",
       );
-      // The site is in reach once named, and drawn.
-      const box = screen.getByTestId("parish-webview-box");
-      expect(box.props.importantForAccessibility).toBeUndefined();
-      expect(StyleSheet.flatten(box.props.style).opacity ?? 1).toBe(1);
+      // Out of TalkBack's reach and transparent until then (round 2: TalkBack goes to nothing that
+      // is not visible); in reach once named, and drawn.
+      expect(asNamed).toEqual([["no-hide-descendants", 0]]);
+      expect(site().props.importantForAccessibility).toBeUndefined();
+      expect(StyleSheet.flatten(site().props.style).opacity ?? 1).toBe(1);
     });
 
     it("Android, the same from the parish's own page while its details come again: the site's heading, once", async () => {
