@@ -22,35 +22,77 @@ export function sideBySide(room: number, natural: readonly number[], gap: number
   return Math.max(...natural) * natural.length + gap * (natural.length - 1) <= room + 0.5;
 }
 
+/** Pure and tested: whether a box measured `width` wide in `room` may have been held to it. */
+export function heldToRoom(width: number, room: number): boolean {
+  return width >= room - 1.5;
+}
+
+/**
+ * A card's room and its boxes' own widths, as measured (EvenBoxes): `widths` for `key` (the text
+ * size, the words, how many boxes), measured in `measuredIn` (0 until the card's width is known).
+ */
+export type Measure = { room: number; key: string; widths: number[]; measuredIn: number };
+
+const complete = (widths: readonly number[], count: number) =>
+  widths.length === count && widths.every((w) => w > 0);
+
+/**
+ * Pure and tested: the card's room becomes `width`. The boxes' widths are kept (side by side or
+ * not is decided again from them), unless one may have been held to a narrower room before and
+ * the room has grown: then they are measured again.
+ */
+export function roomIs(m: Measure, width: number, count: number): Measure {
+  if (Math.abs(m.room - width) < 0.5) return m;
+  if (!complete(m.widths, count)) return { ...m, room: width };
+  // Measured in the same layout pass as this room (its onLayout came after theirs).
+  if (m.measuredIn <= 0) return { ...m, room: width, measuredIn: width };
+  const held = m.widths.some((w) => heldToRoom(w, m.measuredIn));
+  if (width > m.measuredIn + 0.5 && held) return { ...m, room: width, widths: [] };
+  return { ...m, room: width };
+}
+
+/**
+ * Pure and tested: box `i` measured `width` wide at its own width (for `key`); `count` boxes in
+ * all.
+ */
+export function boxIs(m: Measure, key: string, i: number, width: number, count: number): Measure {
+  if (i < 0 || i >= count) return m;
+  const widths = m.key === key ? [...m.widths] : [];
+  if (widths[i] === width && m.measuredIn === m.room) return m;
+  widths[i] = width;
+  return { ...m, key, widths, measuredIn: m.room };
+}
+
 /**
  * A card's boxes at one width (1.5 round 5, tablet F11): side by side, each as wide as the widest,
  * where they fit so; else one under another, each the card's width, so each has the most room to
  * keep its words on one line. On the 600 dp tablet the maps box was wrapped on two lines and
  * narrower than Set as my parish under it. Each box is measured at its own width first (`words`
  * says when to measure again), so the order and the stops stay as drawn.
+ *
+ * Round 5 repair: the card's width and the boxes' come in one layout pass on a device, and the
+ * boxes' were thrown away with the old width (they were kept by it), so the card stayed in the
+ * measuring row, its boxes at their own widths. Now their widths outlast a change of the card's
+ * width, which only decides again; they are measured again only where one may have been held to a
+ * narrower card. While measuring, each box is at most a point narrower than the card, so its
+ * frame always changes from the stacked one, and its onLayout always comes.
  */
 function EvenBoxes({ words, children }: { words: string; children: ReactNode }) {
   const { fontScale } = useWindowDimensions();
   const boxes = Children.toArray(children);
-  const [room, setRoom] = useState(0);
-  const key = `${room}|${fontScale}|${words}|${boxes.length}`;
-  const [natural, setNatural] = useState<{ key: string; widths: number[] }>({ key, widths: [] });
-  const widths = natural.key === key ? natural.widths : [];
-  const measured = boxes.length > 1 && widths.filter((w) => w > 0).length === boxes.length;
+  const count = boxes.length;
+  const key = `${fontScale}|${words}|${count}`;
+  const [m, setM] = useState<Measure>({ room: 0, key, widths: [], measuredIn: 0 });
+  const room = m.room;
+  const widths = m.key === key ? m.widths : [];
+  const measured = count > 1 && room > 0 && complete(widths, count);
   const side = measured && sideBySide(room, widths, site.actionsGap);
-  const note = (i: number, width: number) =>
-    setNatural((was) => {
-      const next = was.key === key ? [...was.widths] : [];
-      if (next[i] === width) return was;
-      next[i] = width;
-      return { key, widths: next };
-    });
   return (
     <View
       testID="parish-card-boxes"
       onLayout={(e) => {
         const w = e.nativeEvent.layout.width;
-        setRoom((v) => (Math.abs(v - w) < 0.5 ? v : w));
+        setM((was) => roomIs(was, w, count));
       }}
       style={
         measured
@@ -62,8 +104,18 @@ function EvenBoxes({ words, children }: { words: string; children: ReactNode }) 
         <View
           key={i}
           testID={`parish-card-box-${i}`}
-          onLayout={measured ? undefined : (e) => note(i, e.nativeEvent.layout.width)}
-          style={measured ? (side ? { flex: 1 } : null) : { maxWidth: "100%", flexShrink: 1 }}
+          // Always listened to (a view given onLayout afresh, its frame the same, is not told).
+          onLayout={(e) => {
+            const w = e.nativeEvent.layout.width;
+            if (!measured && count > 1) setM((was) => boxIs(was, key, i, w, count));
+          }}
+          style={
+            measured
+              ? side
+                ? { flex: 1 }
+                : null
+              : { maxWidth: count > 1 && room > 1 ? room - 1 : "100%", flexShrink: 1 }
+          }
         >
           {box}
         </View>

@@ -5,7 +5,7 @@ import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
 import { navColors } from "./colors";
 import { RAIL_WIDTH } from "./lockupFrame";
-import { NavItem, tabItems } from "./NavItem";
+import { navLabelScale, NavItem, tabItems } from "./NavItem";
 
 export { RAIL_WIDTH };
 const BUTTON = 56;
@@ -23,6 +23,11 @@ export function M3NavigationRail(props: BottomTabBarProps) {
   const c = navColors(theme);
   const items = tabItems(props, t);
   const { insets } = props;
+  // One size for the four labels, each word whole in the rail (1.5 round 5 repair, 7c).
+  const labelScale = navLabelScale(
+    items.map((item) => item.label),
+    RAIL_WIDTH,
+  );
   return (
     <View
       testID="nav-rail"
@@ -47,6 +52,7 @@ export function M3NavigationRail(props: BottomTabBarProps) {
             <NavItem
               key={item.key}
               item={item}
+              labelScale={labelScale}
               style={{ width: RAIL_WIDTH, minHeight: BUTTON, paddingVertical: 4 }}
             />
           ))}

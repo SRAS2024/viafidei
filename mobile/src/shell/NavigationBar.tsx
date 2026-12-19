@@ -1,12 +1,12 @@
 import { usePathname } from "expo-router";
 import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from "expo-router/js-tabs";
 import { use, useEffect, useState } from "react";
-import { Keyboard, View } from "react-native";
+import { Keyboard, useWindowDimensions, View } from "react-native";
 
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
 import { navColors } from "./colors";
-import { NavItem, tabItems } from "./NavItem";
+import { navLabelScale, NavItem, tabItems } from "./NavItem";
 import { barStepsAside } from "./tabs";
 
 /** The Material 3 Expressive "flexible" navigation bar: 64 dp plus the system inset. */
@@ -41,9 +41,15 @@ export function M3NavigationBar(props: BottomTabBarProps) {
   const reportHeight = use(BottomTabBarHeightCallbackContext);
   // The bookshelf menu covers the whole screen (this bar is drawn on phones only).
   const menu = barStepsAside(usePathname(), true);
+  const { width } = useWindowDimensions();
   if (keyboard || menu) return null;
   const items = tabItems(props, t);
   const { insets } = props;
+  // One size for the four labels, each word whole in its item (1.5 round 5 repair, 7c).
+  const labelScale = navLabelScale(
+    items.map((item) => item.label),
+    (width - insets.left - insets.right) / Math.max(1, items.length),
+  );
   return (
     <View
       testID="nav-bar"
@@ -64,6 +70,7 @@ export function M3NavigationBar(props: BottomTabBarProps) {
         <NavItem
           key={item.key}
           item={item}
+          labelScale={labelScale}
           style={{
             flex: 1,
             minHeight: NAV_BAR_HEIGHT,

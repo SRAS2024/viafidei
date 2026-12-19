@@ -5,15 +5,27 @@
  * chooser's part one stop (Pixel F-timestepper). The rest of the lane is in sacraments.test.tsx
  * ("round 5") and voice-dates.test.tsx.
  */
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo, Keyboard, Platform, StyleSheet } from "react-native";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react-native";
+import { useLayoutEffect, useRef } from "react";
+import { AccessibilityInfo, Keyboard, Platform, StyleSheet, View } from "react-native";
+import { SafeAreaInsetsContext, SafeAreaProvider } from "react-native-safe-area-context";
 
-import { hush, hushedNow } from "@/a11y/hush";
+import type { ViewRef } from "@/a11y";
+import { hush, hushedNow, useHushed } from "@/a11y/hush";
 import type { ParishSummary } from "@/api/types";
+import { bandOf, bandPadding } from "@/components/pageBand";
+import { Screen } from "@/components/Screen";
+import { Sheet } from "@/components/Sheet";
 import { TimeStepper } from "@/components/TimeStepper";
 import { FormatBarHost } from "@/journal/FormatBar";
-import { ParishListCard, sideBySide } from "@/screens/ParishListCard";
+import {
+  boxIs,
+  heldToRoom,
+  type Measure,
+  ParishListCard,
+  roomIs,
+  sideBySide,
+} from "@/screens/ParishListCard";
 import { useSettings } from "@/store/settings";
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), navigate: jest.fn() };
@@ -31,6 +43,8 @@ jest.mock("@/account", () => ({ signIn: async () => ({ agreement: null }) }));
 
 // eslint-disable-next-line import/first
 import SignInScreen from "../app/account/sign-in";
+// eslint-disable-next-line import/first
+import { onDevice } from "./support/app";
 
 const pass = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
 const flat = (id: string) =>
@@ -135,6 +149,9 @@ describe("tablet F11: a parish card's boxes", () => {
     fireEvent(screen.getByTestId("parish-card-boxes"), "layout", {
       nativeEvent: { layout: { x: 0, y: 0, width, height: 100 } },
     });
+  const layoutOf = (width: number) => ({
+    nativeEvent: { layout: { x: 0, y: 0, width, height: 48 } },
+  });
   const natural = (i: number, width: number) =>
     fireEvent(screen.getByTestId(`parish-card-box-${i}`), "layout", {
       nativeEvent: { layout: { x: 0, y: 0, width, height: 48 } },
@@ -193,16 +210,75 @@ describe("tablet F11: a parish card's boxes", () => {
     expect(flat("parish-card-box-1")).toMatchObject({ flex: 1 });
   });
 
-  it("measured again when the card's width changes", async () => {
+  it("the card's width changes: decided again from the widths it has, nothing measured again", async () => {
     await card();
     await room(480);
     await natural(0, 212);
     await natural(1, 172);
+    // Narrower: one under another at once (the boxes' frames, stretched, say nothing new).
     await room(300);
-    expect(flat("parish-card-boxes")).toMatchObject({ flexWrap: "wrap" });
-    await natural(0, 212);
+    expect(flat("parish-card-boxes")).toMatchObject({ flexDirection: "column" });
+    // Wide again: side by side again, with no new measure either.
+    await room(480);
+    expect(flat("parish-card-boxes")).toMatchObject({ flexDirection: "row" });
+  });
+
+  it.each(["the card first", "the boxes first"] as const)(
+    "round 5 repair: the card's width and both boxes' in one layout pass (as on a device), %s: one width, one under another",
+    async (order) => {
+      await card();
+      // One native layout pass: every onLayout of it is told before React draws again.
+      await act(async () => {
+        const width = () => screen.getByTestId("parish-card-boxes").props.onLayout(layoutOf(295));
+        if (order === "the card first") width();
+        screen.getByTestId("parish-card-box-0").props.onLayout(layoutOf(212));
+        screen.getByTestId("parish-card-box-1").props.onLayout(layoutOf(172));
+        if (order === "the boxes first") width();
+      });
+      // Nothing lays out again (the boxes' frames did not change), as on the device.
+      expect(flat("parish-card-boxes")).toMatchObject({ flexDirection: "column" });
+      expect(flat("parish-card-boxes").flexWrap).toBeUndefined();
+    },
+  );
+
+  it("round 5 repair: a box held to a narrow card is measured again when the card grows, each box a point narrower than the card meanwhile (so its frame changes, and its onLayout comes)", async () => {
+    await card();
+    await room(184);
+    // The maps box was held to the card's width (its words wrapped).
+    await natural(0, 184);
     await natural(1, 172);
     expect(flat("parish-card-boxes")).toMatchObject({ flexDirection: "column" });
+    await room(480);
+    expect(flat("parish-card-boxes")).toMatchObject({ flexWrap: "wrap" });
+    expect(flat("parish-card-box-0")).toMatchObject({ maxWidth: 479 });
+    expect(flat("parish-card-box-1")).toMatchObject({ maxWidth: 479 });
+    await natural(0, 212);
+    await natural(1, 172);
+    expect(flat("parish-card-boxes")).toMatchObject({ flexDirection: "row" });
+  });
+
+  it("round 5 repair, pure: widths outlast the card's width; measured again only where one was held to a narrower card", () => {
+    const fresh: Measure = { room: 0, key: "k", widths: [], measuredIn: 0 };
+    // Boxes told first in a pass, then the card.
+    let m = boxIs(boxIs(fresh, "k", 0, 212, 2), "k", 1, 172, 2);
+    expect(m.measuredIn).toBe(0);
+    m = roomIs(m, 295, 2);
+    expect(m).toEqual({ room: 295, key: "k", widths: [212, 172], measuredIn: 295 });
+    // Narrower, then wider again: kept.
+    expect(roomIs(m, 200, 2).widths).toEqual([212, 172]);
+    expect(roomIs(m, 600, 2).widths).toEqual([212, 172]);
+    // One held to the card's width, then a wider card: measured again.
+    const held = roomIs(
+      boxIs(boxIs(roomIs(fresh, 184, 2), "k", 0, 184, 2), "k", 1, 172, 2),
+      480,
+      2,
+    );
+    expect(held.widths).toEqual([]);
+    expect(held.room).toBe(480);
+    // Another text size or other words: measured afresh.
+    expect(boxIs(m, "k2", 0, 230, 2).widths).toEqual([230]);
+    expect(heldToRoom(183, 184)).toBe(true);
+    expect(heldToRoom(172, 184)).toBe(false);
   });
 });
 
@@ -213,6 +289,163 @@ describe("polish leftover 3: the hush, only while a screen reader is on", () => 
     const end = hush(1000);
     expect(hushedNow()).toBe(false);
     end();
+  });
+
+  /** The system's screenReaderChanged, as the app's root listens to it (useHushed). */
+  async function listening(onAtStart: boolean) {
+    jest.replaceProperty(Platform, "OS", "android");
+    let changed: ((on: boolean) => void) | null = null;
+    jest.spyOn(AccessibilityInfo, "isScreenReaderEnabled").mockResolvedValue(onAtStart);
+    jest.spyOn(AccessibilityInfo, "addEventListener").mockImplementation(((
+      name: string,
+      fn: (on: boolean) => void,
+    ) => {
+      if (name === "screenReaderChanged") changed = fn;
+      return { remove: () => undefined };
+    }) as never);
+    const root = await renderHook(() => useHushed());
+    await act(async () => undefined);
+    return {
+      root,
+      readerTurned: async (on: boolean) => {
+        expect(changed).not.toBeNull();
+        await act(async () => changed!(on));
+      },
+    };
+  }
+
+  it("round 5 repair: TalkBack turned on after the app started: the next sheet's close hushes it", async () => {
+    const { root, readerTurned } = await listening(false);
+    hush(1000);
+    expect(hushedNow()).toBe(false);
+    await readerTurned(true);
+    let end: () => void = () => undefined;
+    await act(async () => {
+      end = hush(1000);
+    });
+    expect(hushedNow()).toBe(true);
+    // The app's root draws out of reach.
+    expect(root.result.current).toBe(true);
+    await act(async () => end());
+    expect(root.result.current).toBe(false);
+    root.unmount();
+  });
+
+  it("round 5 repair: TalkBack turned off in the middle of a hush: in reach again at once, the app's root told", async () => {
+    const { root, readerTurned } = await listening(true);
+    let end: () => void = () => undefined;
+    await act(async () => {
+      end = hush(1000);
+    });
+    expect(root.result.current).toBe(true);
+    await readerTurned(false);
+    expect(hushedNow()).toBe(false);
+    expect(root.result.current).toBe(false);
+    // And no new hush while it is off.
+    hush(1000);
+    expect(hushedNow()).toBe(false);
+    end();
+    root.unmount();
+  });
+
+  it("round 5 repair: the app is out of reach in the very commit that closes a sheet (before its window is drawn gone), not after", async () => {
+    const { root } = await listening(true);
+    const seen: { open: boolean; hushed: boolean }[] = [];
+    /** Drawn after the sheet: its layout effects run after the sheet's in the same commit. */
+    function After({ open }: { open: boolean }) {
+      useLayoutEffect(() => {
+        seen.push({ open, hushed: hushedNow() });
+      }, [open]);
+      return null;
+    }
+    function Page({ open }: { open: boolean }) {
+      const opener = useRef<ViewRef>(null);
+      return (
+        <>
+          <View ref={opener} accessible testID="opener" />
+          <Sheet visible={open} title="Holy Orders" onClose={() => undefined} opener={opener}>
+            <View />
+          </Sheet>
+          <After open={open} />
+        </>
+      );
+    }
+    await act(async () => useSettings.setState({ locale: "en" }));
+    const metrics = {
+      frame: { x: 0, y: 0, width: 411, height: 914 },
+      insets: { top: 24, left: 0, right: 0, bottom: 24 },
+    };
+    const page = await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <Page open />
+      </SafeAreaProvider>,
+    );
+    await page.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <Page open={false} />
+      </SafeAreaProvider>,
+    );
+    expect(seen.at(-1)).toEqual({ open: false, hushed: true });
+    await pass(2000);
+    expect(hushedNow()).toBe(false);
+    root.unmount();
+  });
+});
+
+describe("iPad F4: beside the iPad's sidebar (the page's left inset), a sheet centres on the page", () => {
+  it("pure: the sidebar is taken from the page's band, and the band's padding is the sidebar", () => {
+    const band = bandOf({ x: 0, width: 1376 }, { left: 280, right: 0 });
+    expect(band).toEqual({ left: 280, width: 1096 });
+    expect(bandPadding(band, 1376)).toEqual({ paddingLeft: 280, paddingRight: 0 });
+    // The Android rail stands beside the page: the page's frame starts after it.
+    expect(bandPadding(bandOf({ x: 96, width: 1184 }, { left: 0, right: 0 }), 1280)).toEqual({
+      paddingLeft: 96,
+      paddingRight: 0,
+    });
+    // A phone held sideways, cut out on both sides: even.
+    expect(bandPadding(bandOf({ x: 0, width: 932 }, { left: 59, right: 59 }), 932)).toEqual({
+      paddingLeft: 59,
+      paddingRight: 59,
+    });
+    expect(bandPadding(null, 1376)).toEqual({ paddingLeft: 0, paddingRight: 0 });
+  });
+
+  it("a page under the sidebar: its sheet's room is padded by the sidebar's width", async () => {
+    const { measureInWindow } = View.prototype as unknown as { measureInWindow: jest.Mock };
+    measureInWindow.mockImplementation(function (
+      this: { props?: { testID?: string } },
+      done: (x: number, y: number, w: number, h: number) => void,
+    ) {
+      // The page's frame is the whole window; the sidebar covers its left 280 pt.
+      if (this.props?.testID === "screen-band") done(0, 0, 1376, 1032);
+    });
+    try {
+      await act(async () => useSettings.setState({ locale: "en" }));
+      await onDevice({ os: "ios", width: 1376, height: 1032 }, async () => {
+        const page = (open: boolean) => (
+          <SafeAreaInsetsContext.Provider value={{ top: 24, left: 280, right: 0, bottom: 20 }}>
+            <Screen title="Holy Orders" header="stack" testID="screen-band">
+              <Sheet
+                visible={open}
+                title="Holy Orders"
+                onClose={() => undefined}
+                testID="band-sheet"
+              >
+                <View />
+              </Sheet>
+            </Screen>
+          </SafeAreaInsetsContext.Provider>
+        );
+        // The page first, then the sheet opened over it.
+        const shown = await render(page(false));
+        await pass(1000);
+        await shown.rerender(page(true));
+        await pass(100);
+        expect(flat("band-sheet-room")).toMatchObject({ paddingLeft: 280, paddingRight: 0 });
+      });
+    } finally {
+      measureInWindow.mockReset();
+    }
   });
 });
 
