@@ -29,6 +29,7 @@ import {
   withThing,
   type Changes,
 } from "@/waiting/kept";
+import { backInTheList } from "@/waiting/listed";
 import type { Why } from "@/waiting/model";
 import { remembered } from "@/waiting/remembered";
 import { leftOf } from "@/waiting/send";
@@ -138,12 +139,19 @@ export const useJournals = create<JournalsState>()(
         set((s) => {
           const own = changedSince(s, asked);
           const there = new Set(entries.map((e) => e.id));
+          // 1.5: one that waited as gone from the account, and is in its list after all, is a
+          // change of it again (src/waiting/listed.ts).
+          const back = backInTheList(
+            JOURNAL_WORDS,
+            s.waiting,
+            entries.filter((e) => !own(e.id)),
+          );
           // What was written in entries that the account does not have any more stays.
           const written = [
-            ...s.waiting.map((w) => w.id),
+            ...back.map((w) => w.id),
             ...Object.keys(s.drafts).filter((key) => !isNewDraft(key)),
           ].filter((id) => !there.has(id) && !own(id));
-          const { drafts, waiting } = written.reduce(withoutEntry, s);
+          const { drafts, waiting } = written.reduce(withoutEntry, { ...s, waiting: back });
           return {
             drafts,
             waiting,
@@ -162,6 +170,12 @@ export const useJournals = create<JournalsState>()(
           // something was written in it here, the whole list says whether it is.
           const written = (id: string) => id in s.drafts || s.waiting.some((w) => w.id === id);
           return {
+            // 1.5: as in the whole list, one that waited as gone is a change of it again.
+            waiting: backInTheList(
+              JOURNAL_WORDS,
+              s.waiting,
+              entries.filter((e) => !own(e.id)),
+            ),
             entries: sortJournals([
               ...entries.filter((e) => !own(e.id)),
               ...s.entries.filter(
@@ -191,6 +205,8 @@ export const useJournals = create<JournalsState>()(
             : {
                 entries: sortJournals([...withoutThing(s.entries, entry.id), entry]),
                 ...change(s, entry.id),
+                // 1.5: one that waited as gone from the account, which has it, is a change of it.
+                waiting: backInTheList(JOURNAL_WORDS, s.waiting, [entry]),
               },
         ),
       remove: (id) =>

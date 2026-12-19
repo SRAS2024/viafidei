@@ -1,0 +1,160 @@
+/**
+ * 1.5 review (outage-missing-journal-goal-state-not-cleared), through the whole app and the
+ * screen reader: a journal whose change waited as "no longer in your account" since the website
+ * was down. Once the account lists it again, Saved › Journals sends the change by itself and its
+ * row no longer says why it is not there; Save as a new journal without the internet keeps it as
+ * it is and says once that it needs the internet.
+ */
+import { act, screen, within } from "expo-router/testing-library";
+import { ActionSheetIOS } from "react-native";
+
+import { resetAgreementPrompt } from "@/account/agreementPrompt";
+import { signedInForTests } from "@/onboarding/gate";
+import { useAccount } from "@/store/account";
+import { forgetGoals } from "@/store/goals";
+import { findJournal, forgetJournals, journalsHere, useJournals } from "@/store/journals";
+import { useSettings } from "@/store/settings";
+import { resetSync, startAccountSync } from "@/sync/account";
+
+import { AGREEMENT, listen, openAt, press, quiet, said, settle, type } from "./support/app";
+import { GoalsServer, OFFLINE } from "./support/goals-server";
+import { back } from "./support/waits";
+
+jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
+const mockSend = jest.fn();
+const mockAgreement = () => AGREEMENT;
+jest.mock("@/api/index", () => {
+  const { ApiError: Err } = jest.requireActual("@/api/errors");
+  return {
+    getApiClient: () => ({
+      cached: async () => null,
+      get: async () => {
+        throw new Err("offline", 0);
+      },
+      store: async () => undefined,
+      send: (...a: unknown[]) => mockSend(...a),
+    }),
+    getAccountApi: () => ({
+      agreement: async () => mockAgreement(),
+      agreementCheck: async () => ({ doc: mockAgreement(), state: "live" }),
+      acceptAgreement: async () => undefined,
+      me: async () => null,
+      logout: async () => undefined,
+      settings: async () => null,
+      patchSettings: async () => null,
+      favorites: async () => [],
+      savedReadings: async () => [],
+    }),
+    getSession: () => ({ signedIn: async () => false }),
+    setOnSignedOut: () => undefined,
+    accountErrorKey: () => "site:auth.error.generic",
+  };
+});
+
+jest.setTimeout(60_000);
+
+const NOT_THERE = "Not in your account. Open it to see why.";
+const NEEDS_INTERNET =
+  "This needs the internet, and no answer came back. Check your connection, then try again.";
+const ID = "caaaaaaaaaaaaaaaaaaaaaaaa";
+
+const journals = () => useJournals.getState();
+let server: GoalsServer;
+let stopSync: () => void;
+beforeEach(async () => {
+  server = new GoalsServer();
+  mockSend.mockReset().mockImplementation(server.send);
+  resetAgreementPrompt();
+  listen();
+  await act(async () => {
+    useSettings.setState({ appearance: "light", locale: null, church: "roman" });
+    signedInForTests();
+    useAccount.setState({ previous: null });
+    forgetGoals();
+    forgetJournals();
+    resetSync();
+    stopSync = startAccountSync();
+  });
+});
+afterEach(async () => {
+  stopSync();
+  await act(async () => {
+    forgetGoals();
+    forgetJournals();
+    useAccount.setState({ user: null, previous: null, agreementRequired: false });
+  });
+  jest.restoreAllMocks();
+});
+
+/** The rows of Saved › Journals as they are spoken. */
+const rows = () =>
+  within(screen.getByTestId("screen-journals"))
+    .getAllByTestId(/^journal-(?!new$)[a-z0-9]+$/)
+    .map((c) => c.props.accessibilityLabel as string);
+
+/**
+ * Retreat, changed to Silent retreat while the website was down: 1.4 took the host's answers
+ * for the account's, and the change waits as gone from the account. Then the website is back,
+ * with the entry as it was; or (`offline`) the phone has no internet by then.
+ */
+async function changedDuringTheOutage(offline = false): Promise<void> {
+  server.write({ id: ID, title: "Retreat", date: "2026-11-20", body: "Quiet days." });
+  await openAt("/saved/journals");
+  await press(`journal-${ID}`);
+  const sheet = jest
+    .spyOn(ActionSheetIOS, "showActionSheetWithOptions")
+    .mockImplementation(() => undefined);
+  await press("journal-more");
+  const [config, pick] = sheet.mock.lastCall!;
+  await act(async () => pick((config.options as string[]).indexOf("Edit")));
+  await settle();
+  await type("journal-title", "Silent retreat");
+  const kept = server.entries;
+  server.entries = [];
+  await press("journal-save");
+  await settle();
+  expect(findJournal(journals(), ID)).toMatchObject({ waits: { why: "missing" } });
+  server.entries = kept;
+  if (offline) server.down = OFFLINE;
+  await back();
+}
+
+it("the account lists it again: the change goes by itself, and the row says nothing more", async () => {
+  await changedDuringTheOutage();
+  quiet();
+  // Back on Saved › Journals, opened anew: its list is read.
+  await back();
+  await openAt("/saved/journals");
+  await settle(3000);
+  expect(server.entries).toMatchObject([{ id: ID, title: "Silent retreat", body: "Quiet days." }]);
+  expect(server.asked("POST")).toEqual([]);
+  expect(journals().waiting).toEqual([]);
+  expect(rows()).toHaveLength(1);
+  expect(rows()[0]).toContain("Silent retreat");
+  expect(rows()[0]).not.toContain(NOT_THERE);
+});
+
+it("Save as a new journal without the internet: it stays, and says once that it needs it", async () => {
+  await changedDuringTheOutage(true);
+  await openAt("/saved/journals");
+  await settle(3000);
+  expect(rows()).toEqual([expect.stringContaining(NOT_THERE)]);
+  await press(`journal-${journalsHere(journals())[0]!.id}`);
+  quiet();
+  await press("journal-as-new");
+  await settle(3000);
+  expect(said().filter((s) => s === NEEDS_INTERNET)).toHaveLength(1);
+  expect(findJournal(journals(), ID)).toMatchObject({
+    title: "Silent retreat",
+    waits: { is: "new", why: "missing" },
+  });
+  expect(server.asked("POST")).toEqual([]);
+  // Online again, pressed again: asked for by its id, and the words arrive.
+  server.down = null;
+  quiet();
+  await press("journal-as-new");
+  await settle(3000);
+  expect(said()).toContain("Journal saved.");
+  expect(server.entries).toMatchObject([{ id: ID, title: "Silent retreat" }]);
+  expect(server.asked("POST")).toEqual([]);
+});

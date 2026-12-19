@@ -100,12 +100,16 @@ const fromTheApi = (json: unknown): boolean => {
  * A 404 or 410 says that something is not there only when the API says it, with its own
  * `{ error: { … } }`; or when it is the website's own "not found" page (HTML, with the website's
  * `x-request-id`), the answer of an older website that has no such address at all.
+ *
+ * Only a 404 or 410 is the host's in this sense, with `x-railway-fallback` or without the API's
+ * body. Railway puts the same header on a 502 ("Application failed to respond"), which may come
+ * after the website has had the request, and done it: that is the website's own failure, as in
+ * 1.4 (a write is not sent again by itself, and may have been done).
  */
 export function hostRefused({ status, headers, json }: RefusalSeen): boolean {
-  if (status < 400) return false;
+  if (status !== 404 && status !== 410) return false;
   const fallback = headers.get("x-railway-fallback");
   if (fallback !== null && fallback.trim().toLowerCase() !== "false") return true;
-  if (status !== 404 && status !== 410) return false;
   if (fromTheApi(json)) return false;
   const html = /\btext\/html\b/i.test(headers.get("Content-Type") ?? "");
   return !(html && headers.get("x-request-id") !== null);

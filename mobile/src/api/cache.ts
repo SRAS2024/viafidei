@@ -3,7 +3,8 @@
  * token is never written here (the API marks those private, no-store).
  *
  * - `kept` entries are what the person opened (item pages), downloaded or saved: none is ever
- *   dropped, however many there are.
+ *   dropped, however many there are, until it is let go (`release`: 1.5, the prayer library kept
+ *   for offline reading in a language the app is no longer read in, src/offline/keep.ts).
  * - other entries (lists, search, the days) go once they are older than ROLLING_MS, except the
  *   newest ROLLING_MAX of them.
  */
@@ -21,6 +22,8 @@ export interface ResponseCache {
   keys(prefix: string): Promise<string[]>;
   put(entry: CachedResponse): Promise<void>;
   delete(key: string): Promise<void>;
+  /** The entries under `keys` are kept no longer: they go as the others go, in their time. */
+  release(keys: readonly string[]): Promise<void>;
   clear(): Promise<void>;
 }
 
@@ -56,6 +59,13 @@ export class MemoryCache implements ResponseCache {
     this.rows.delete(key);
   }
 
+  async release(keys: readonly string[]) {
+    for (const key of keys) {
+      const row = this.rows.get(key);
+      if (row?.kept) this.rows.set(key, { ...row, kept: false });
+    }
+  }
+
   async clear() {
     this.rows.clear();
   }
@@ -81,6 +91,9 @@ const ONE_COPY_OF_A_GUIDE = `
   UPDATE OR REPLACE responses
      SET key = substr(key, 1, length(key) - length('&weekday=0')), kept = 1
    WHERE ${A_DAYS_COPY};`;
+
+/** Keys let go in one statement (well under SQLite's limit of the values one may name). */
+const RELEASED_AT_ONCE = 200;
 
 /** SQLite on the phone (expo-sqlite): survives restarts, works with no network. */
 export class SqliteCache implements ResponseCache {
@@ -165,6 +178,17 @@ export class SqliteCache implements ResponseCache {
   async delete(key: string) {
     const db = await this.db();
     await db.runAsync("DELETE FROM responses WHERE key = ?", key);
+  }
+
+  async release(keys: readonly string[]) {
+    const db = await this.db();
+    for (let at = 0; at < keys.length; at += RELEASED_AT_ONCE) {
+      const some = keys.slice(at, at + RELEASED_AT_ONCE);
+      await db.runAsync(
+        `UPDATE responses SET kept = 0 WHERE kept = 1 AND key IN (${some.map(() => "?").join(", ")})`,
+        ...some,
+      );
+    }
   }
 
   async clear() {

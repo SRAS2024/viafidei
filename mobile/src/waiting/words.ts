@@ -39,6 +39,8 @@ export function commonReason(why: NotThere): MessageKey {
       return "waits.tooMany";
     case "notKept":
       return "waits.notKept";
+    case "offline":
+      return "waits.needsInternet";
     default:
       return "waits.server";
   }

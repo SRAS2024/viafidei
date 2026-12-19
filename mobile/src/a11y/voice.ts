@@ -5,6 +5,7 @@
  * their way have been made and the name of where they lead has begun: each is heard once, and
  * whole. Nothing in the app moves the screen reader or speaks in another way.
  */
+import { useSyncExternalStore } from "react";
 import { AccessibilityInfo, Platform } from "react-native";
 
 import { beingSaid, forgetWhatWasSaid } from "./heard";
@@ -25,9 +26,27 @@ let moves: Move[] = [];
 /** The name of where it was put last has not begun yet. */
 let naming: ReturnType<typeof setTimeout> | null = null;
 
-/** `answer`: it tells what came of what the member did. */
-type Words = { text: string; said?: () => void; answer: boolean };
+/**
+ * `answer`: it tells what came of what the member did. `stillToSay`: asked as the words would be
+ * said; false lets them go unsaid (what they say is no longer to be said then).
+ */
+type Words = { text: string; said?: () => void; answer: boolean; stillToSay?: () => boolean };
 let waiting: Words[] = [];
+
+/**
+ * Whether the screen reader has been put on something since the app opened: the first page has
+ * been named. What the app says of itself at launch waits for it (1.5: OfflineVoice), and is then
+ * said after that name, as everything is.
+ */
+let namedOnce = false;
+const hearingNamed = new Set<() => void>();
+const onNamed = (heard: () => void) => {
+  hearingNamed.add(heard);
+  return () => void hearingNamed.delete(heard);
+};
+const namedYet = () => namedOnce;
+/** The same, for a component: it draws again once the first page has been named. */
+export const useNamedOnce = (): boolean => useSyncExternalStore(onNamed, namedYet, namedYet);
 
 /**
  * Makes the moves whose time has come, as one: while a later one is on its way they wait for it
@@ -45,6 +64,10 @@ function arrive(): void {
     made ||= Boolean(node);
   }
   if (!made) return speak();
+  if (!namedOnce) {
+    namedOnce = true;
+    for (const heard of [...hearingNamed]) heard();
+  }
   if (naming) clearTimeout(naming);
   naming = setTimeout(() => {
     naming = null;
@@ -55,8 +78,10 @@ function arrive(): void {
 function speak(): void {
   if (moves.length || naming || !waiting.length) return;
   // What came of what the member did is heard before what the page says of itself.
-  const words = [...waiting.filter((w) => w.answer), ...waiting.filter((w) => !w.answer)];
+  const all = [...waiting.filter((w) => w.answer), ...waiting.filter((w) => !w.answer)];
   waiting = [];
+  const words = all.filter((w) => w.stillToSay?.() ?? true);
+  if (!words.length) return;
   if (Platform.OS === "ios" && "announceForAccessibilityWithOptions" in AccessibilityInfo) {
     // Each behind what is being said, and in the app's language where it is not the phone's.
     for (const { text } of words) {
@@ -93,10 +118,16 @@ export function moveCursor(to: Move["to"], delayMs: number, over?: Move["over"])
 
 /**
  * Says `text`, at once when the screen reader stands still, else once it does; `said` is told
- * when it is, and an `answer` goes before what else waits. Returns a cancel, for words that are no
- * longer true before they were said.
+ * when it is, and an `answer` goes before what else waits. `stillToSay` is asked as it would be
+ * said (1.5: OfflineVoice, which is not to follow a page that has said it for itself). Returns a
+ * cancel, for words that are no longer true before they were said.
  */
-export function say(text: string, said?: () => void, answer = false): () => void {
+export function say(
+  text: string,
+  said?: () => void,
+  answer = false,
+  stillToSay?: () => boolean,
+): () => void {
   if (!text) return () => undefined;
   const words: Words = {
     text,
@@ -105,6 +136,7 @@ export function say(text: string, said?: () => void, answer = false): () => void
       said?.();
     },
     answer,
+    stillToSay,
   };
   waiting.push(words);
   // What is asked for together with the words may be a move.
@@ -120,5 +152,7 @@ export function forgetTheVoice(): void {
   waiting = [];
   if (naming) clearTimeout(naming);
   naming = null;
+  // As at launch; what is still drawn of the last test is not drawn again for it.
+  namedOnce = false;
   forgetWhatWasSaid();
 }

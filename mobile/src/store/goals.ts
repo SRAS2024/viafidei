@@ -38,6 +38,7 @@ import {
   withThing,
   type Changes,
 } from "@/waiting/kept";
+import { backInTheList } from "@/waiting/listed";
 import type { Why } from "@/waiting/model";
 import { remembered } from "@/waiting/remembered";
 import { leftOf } from "@/waiting/send";
@@ -159,7 +160,8 @@ function withGoal(s: GoalsState, goal: Goal, how: How): Partial<GoalsState> {
         : [goal, ...withoutThing(s[list], goal.id)],
     [other(list)]: withoutThing(s[other(list)], goal.id),
     ...(how === "read" ? null : change(s, goal.id)),
-    ...settled(s, goal),
+    // 1.5: one that waited as gone from the account, which has it, is a change of it again.
+    ...settled({ ...s, waiting: backInTheList(GOAL_WORDS, s.waiting, [goal]) }, goal),
   };
 }
 
@@ -183,8 +185,11 @@ export const useGoals = create<GoalsState>()(
           // itself (refreshGoals): until then nothing of it is lost.
           const written = writtenFor(s);
           const stays = ({ id }: Goal) => own(id) || (written.has(id) && !here.has(id));
+          // 1.5: one that waited as gone from the account, and is in its list after all, is a
+          // change of it again (src/waiting/listed.ts); then settled as any other.
+          const back = { ...s, waiting: backInTheList(GOAL_WORDS, s.waiting, fresh) };
           return {
-            ...fresh.reduce(settled, s),
+            ...fresh.reduce(settled, back),
             [list]: [...s[list].filter(stays), ...fresh],
             // A goal is in one list only: finished elsewhere, it leaves the other.
             [other(list)]: s[other(list)].filter((g) => !here.has(g.id)),

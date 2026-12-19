@@ -36,6 +36,9 @@ export function keepDraft(userId: string | null, key: string, draft: JournalDraf
   if (draft?.opened && !findJournal(store(), now)) store().lost(now);
 }
 
+/** The journals that wait as gone from the account. */
+const missingJournals = () => store().waiting.flatMap((w) => (w.why === "missing" ? [w.id] : []));
+
 /**
  * Asks the server for the list. A failure keeps what is on the phone: offline says so (the
  * page shows the copy it has), and a server with no journal routes yet says so calmly. What was
@@ -48,8 +51,11 @@ export async function refreshJournals(): Promise<Outcome> {
   try {
     const entries = await getJournalApi().list();
     if (!stillMine(me)) return SIGNED_OUT;
+    const missing = missingJournals();
     store().setList(entries, asked);
     store().setUnavailable(false);
+    // 1.5: what waited as gone from the account, which lists it after all, goes now.
+    if (missing.some((id) => !missingJournals().includes(id))) void sendWaitingJournals();
     return { ok: true, value: undefined };
   } catch (e) {
     if (!stillMine(me)) return SIGNED_OUT;
@@ -67,7 +73,10 @@ export async function refreshGoalJournals(goalId: string): Promise<Outcome> {
   try {
     const entries = await getJournalApi().list(goalId);
     if (!stillMine(me)) return SIGNED_OUT;
+    const missing = missingJournals();
     store().setGoalList(goalId, entries, asked);
+    // 1.5: as from the whole list (refreshJournals).
+    if (missing.some((id) => !missingJournals().includes(id))) void sendWaitingJournals();
     return { ok: true, value: undefined };
   } catch (e) {
     return stillMine(me) ? { ok: false, failure: journalFailure(e, true) } : SIGNED_OUT;
@@ -191,11 +200,31 @@ async function sendSaved(id: string): Promise<Saved<JournalHere>> {
   return refused.why === "signed_out" ? SIGNED_OUT : { ok: false, failure: refused.why, id: last };
 }
 
-/** Sends one that waits now: Try again; one that has gone from the account goes as a new one. */
+/**
+ * Sends one that waits now: Try again; one that has gone from the account goes as a new one.
+ * 1.5: that one is asked for by its id first. The account that has it after all (1.4 took the
+ * host's answer while the website was down for its own) makes it a change of it again
+ * (src/waiting/listed.ts), sent as any other: made anew under its id, it would be answered with
+ * the entry as it stands, and what was written here would be lost. Not asked (offline, for one),
+ * it stays as it was, and the member is told why.
+ */
 export async function sendAgain(id: string): Promise<Saved<JournalHere>> {
-  if (!claim()) return SIGNED_OUT;
+  const me = claim();
+  if (!me) return SIGNED_OUT;
   const own = waitingOf(id);
-  if (own?.why === "missing") store().wait(own);
+  if (own?.why === "missing") {
+    try {
+      const entry = await getJournalApi().get(id);
+      if (!stillMine(me)) return SIGNED_OUT;
+      store().upsert(entry);
+    } catch (e) {
+      if (!stillMine(me)) return SIGNED_OUT;
+      const failure = journalFailure(e, false);
+      if (failure === "agreement") return { ok: false, failure, id };
+      if (failure !== "missing") return { ok: false, failure: "offline", id };
+      store().wait(own);
+    }
+  }
   return sendSaved(id);
 }
 

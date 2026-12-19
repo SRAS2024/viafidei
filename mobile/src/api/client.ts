@@ -47,6 +47,12 @@ export type GetOptions = {
   patienceMs?: number;
   /** A copy this phone has that is younger than this (ms) is the answer: nobody is asked. */
   maxAgeMs?: number;
+  /**
+   * 1.5: asked ahead of time, for offline reading (src/offline/keep.ts), not by a member who
+   * opened the page: `X-VF-Prefetch: 1` says so, and the website files no translation for it (it
+   * does for a page that a member opens). An older website does not read it.
+   */
+  prefetch?: boolean;
   signal?: AbortSignal;
 };
 
@@ -297,6 +303,11 @@ export class ApiClient {
     await this.opts.cache?.delete(key);
   }
 
+  /** The copies under `keys` are no longer kept for good: they go as other copies go (cache.ts). */
+  async release(keys: readonly string[]): Promise<void> {
+    if (keys.length) await this.opts.cache?.release(keys);
+  }
+
   /** The cached copy alone (to draw instantly before revalidating). */
   async cached<T>(path: string, opts: GetOptions = {}): Promise<T | null> {
     if (opts.auth) return null;
@@ -335,6 +346,7 @@ export class ApiClient {
         Accept: "application/json",
         "Accept-Language": this.opts.locale(),
         ...(opts.fresh ? { "Cache-Control": "no-cache" } : null),
+        ...(opts.prefetch ? { "X-VF-Prefetch": "1" } : null),
         ...this.opts.headers(),
       };
       if (hit?.row.etag) headers["If-None-Match"] = hit.row.etag;

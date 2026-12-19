@@ -189,12 +189,14 @@ export function withSent<F extends object>(
  * How a save ended. It is the account's now, or (with `waits` on it) it stands on this phone
  * until it can go; or it was refused, and waits under this `id`, so that the next save changes it
  * instead of making another. "notKept": it can only wait, and the phone does not take it either
- * (its storage is full, for one), so it is safe only as long as the app is open. "signed_out":
- * the member has gone, and there is nobody to tell.
+ * (its storage is full, for one), so it is safe only as long as the app is open. "offline": what
+ * was asked needs an answer of the account first, and none came; it stays as it was (1.5: one
+ * that waits as gone is asked for by its id before it is saved anew). "signed_out": the member
+ * has gone, and there is nobody to tell.
  */
 export type Saved<T> =
   | { ok: true; value: T }
-  | { ok: false; failure: Why | "notKept"; id: string }
+  | { ok: false; failure: Why | "notKept" | "offline"; id: string }
   | { ok: false; failure: "signed_out" };
 
 /** Whether the phone does not take what `store` has to keep, asked once (useNotKept). */
