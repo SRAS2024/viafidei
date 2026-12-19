@@ -1,6 +1,9 @@
+import { useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
 
 import { Button } from "@/components";
+import { SESSION_ID } from "@/inbox/completions";
+import { CARD_PARAM, OPENED_PARAM } from "@/inbox/open";
 import { useT } from "@/i18n";
 import { FavoriteCard } from "@/mycontent/cards";
 import { PrayingCard } from "@/mycontent/PrayingCard";
@@ -19,11 +22,20 @@ import { useFavorites } from "@/store/favorites";
  * day's readings), in the order of the day, each with its schedule, today's state, its reminder's
  * switch, Complete, Edit and Remove; then the prayers, devotions, novenas, guides and practices
  * they saved, newest first. Add a prayer at the foot (under the words when there is none).
+ * 1.5 round 5 (lane bell): opened from the bell for a moment of prayer (`?card=<reminderId>`,
+ * src/inbox/open.ts), the screen reader is put on that reminder's card as the page opens.
  */
 export default function PrayersAndDevotions() {
   const t = useT();
   const nav = useNav();
   const today = useToday();
+  const params = useLocalSearchParams<{ [CARD_PARAM]?: string; [OPENED_PARAM]?: string }>();
+  const asked = params[CARD_PARAM];
+  const opened = params[OPENED_PARAM];
+  const card =
+    typeof asked === "string" && SESSION_ID.test(asked)
+      ? { id: asked, asked: typeof opened === "string" ? opened.slice(0, 20) : undefined }
+      : undefined;
   const praying = usePrayingList();
   const favorites = useFavorites((s) => s.items);
   const entries = useMemo(() => prayersAndDevotions(praying, favorites), [praying, favorites]);
@@ -56,6 +68,7 @@ export default function PrayersAndDevotions() {
       empty={{ text: t("saved.empty.prayers"), testID: "prayers-empty", action: add }}
       above={<ReminderNotices anyOn={praying.some((p) => p.notify)} />}
       below={add}
+      landOn={card}
     />
   );
 }

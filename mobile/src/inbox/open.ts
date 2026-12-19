@@ -14,6 +14,26 @@ import type { InboxEntry } from "./store";
  */
 const IN_MY_CONTENT = "/(tabs)/(content)";
 const DATED = /^\d{4}-\d{2}-\d{2}$/;
+/** Saved › Prayers & Devotions, in the Saved tab (src/mycontent/saved.ts SAVED_PAGES.prayers). */
+const PRAYERS_IN_SAVED = `${IN_MY_CONTENT}/saved/prayers-devotions`;
+/** The card Prayers & Devotions puts the screen reader on as it opens (`?card=<reminderId>`). */
+export const CARD_PARAM = "card";
+/**
+ * When that was asked (`&opened=<ms>`): the page already open in the Saved tab is the one shown
+ * again (its words change, it is not opened anew), and each opening puts the reader on the card.
+ */
+export const OPENED_PARAM = "opened";
+
+/**
+ * Pure and tested (1.5 round 5, lane bell): a reminder with no page of its own (a moment of
+ * prayer) opened from the bell: its own card on Saved › Prayers & Devotions, which the screen
+ * reader is put on as the page opens (in place of the heading), with Saved's first page under
+ * it. Saved's first page itself would put the reader back on what was last pressed there.
+ */
+export function cardHref(reminderId: string): string {
+  if (!SESSION_ID.test(reminderId)) return PRAYERS_IN_SAVED;
+  return `${PRAYERS_IN_SAVED}?${CARD_PARAM}=${encodeURIComponent(reminderId)}`;
+}
 
 /**
  * Pure and tested: what a notification request id says (the scheduler's ids, model.ts):
@@ -102,7 +122,8 @@ export function notificationRoute(
 
 /**
  * The page an inbox entry opens (1.2 contract, refined by stream D): a reminder's prayer opens
- * in My Content as its session (Back + Complete), the readings on the calendar; anything else at
+ * in My Content as its session (Back + Complete), the readings on the calendar, a moment of
+ * prayer at its own card on Saved › Prayers & Devotions (1.5 round 5); anything else at
  * its own page, in the tab that shows it. Null for an entry with no page of its own: tapping it
  * only closes the panel (it never opens a second main page).
  */
@@ -110,7 +131,8 @@ export function inboxHref(entry: InboxEntry): string | null {
   if (entry.kind === "readings") return readingsSessionHref();
   const path = safePath(entry.url);
   if (entry.reminderId && SESSION_ID.test(entry.reminderId)) {
-    if (!path || path === MY_CONTENT_PATH) return MY_CONTENT_PATH;
+    // A moment of prayer: its own card (1.5 round 5), not Saved's first page.
+    if (!path || path === MY_CONTENT_PATH) return cardHref(entry.reminderId);
     // An item's reminder (a prayer, a novena, a devotion) is titled with the item's name.
     const named = entry.kind === "prayer" || path.startsWith("/prayers/");
     return sessionHref(path, entry.reminderId, named ? entry.title : undefined);
@@ -126,6 +148,10 @@ export function inboxHref(entry: InboxEntry): string | null {
 export function openInboxEntry(nav: Pick<Nav, "push">, entry: InboxEntry): boolean {
   const href = inboxHref(entry);
   if (!href) return false;
-  nav.push(hourOrFirstPage(href), { withAnchor: true });
+  // A card asked for: each opening is its own (1.5 round 5).
+  const opened = href.startsWith(`${PRAYERS_IN_SAVED}?${CARD_PARAM}=`)
+    ? `${href}&${OPENED_PARAM}=${Date.now()}`
+    : href;
+  nav.push(hourOrFirstPage(opened), { withAnchor: true });
   return true;
 }

@@ -26,7 +26,7 @@ import { civil, clockAt } from "@/reminders/model";
 import { useToday, useZone } from "@/reminders/useToday";
 import { addDays, deviceTimeZone, formatDate } from "@/screens/time";
 import { useTheme } from "@/theme";
-import { motion, space } from "@/theme/tokens";
+import { layout, motion, space } from "@/theme/tokens";
 
 /** The panel's opening: the page "turns down" from under the header (E6). */
 export const PANEL_MS = motion.normal + 60;
@@ -76,10 +76,18 @@ export function entryLabel(entry: InboxEntry, when: string, t: Translate): strin
  * a tap on the dimmed page, the screen reader's escape (two-finger Z) or Android's Back; with
  * Reduce Motion it appears and goes without moving. While open, it is the only thing the
  * screen reader reaches (the Screen hides the rest), and its heading takes the focus.
+ *
+ * 1.5 round 5 (iPad F1, tablet F5): the panel stands in the page's column (`column`, as the
+ * Screen places its content): beside the iPad sidebar and the Android rail, never under them,
+ * and never wider than a column to read, so a row's words and its chevron stay together. On a
+ * phone held upright that is the whole width, as before. Narrower than the screen, it has a
+ * hairline at each side (`edged`); the dimmed page around it still closes it.
  */
 export function NotificationsPanel({
   open,
   top,
+  column = null,
+  edged = false,
   onClose,
   onOpenEntry,
   onShown,
@@ -87,6 +95,10 @@ export function NotificationsPanel({
   open: boolean;
   /** Where the header ends (the panel starts under it). */
   top: number;
+  /** Where the page's column stands (Screen `columnFrame`); null until the screen is measured. */
+  column?: { width: number; marginLeft: number } | null;
+  /** The column is narrower than the screen: a hairline at each side. */
+  edged?: boolean;
   onClose: () => void;
   onOpenEntry: (entry: InboxEntry) => void;
   /** The entries it shows while open (each time they change): the ones read once it closes. */
@@ -166,13 +178,27 @@ export function NotificationsPanel({
         />
       </Animated.View>
       {/* The panel unrolls from the header's edge: it is clipped there as it moves down. */}
-      <View style={{ overflow: "hidden" }}>
+      <View
+        testID="notifications-column"
+        style={[
+          { overflow: "hidden" },
+          column ?? { width: "100%", maxWidth: layout.column, alignSelf: "center" },
+        ]}
+      >
         <Animated.View
           onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
           style={{
             backgroundColor: colors.paper,
             borderBottomWidth: 1,
             borderBottomColor: colors.ruleStrong,
+            ...(edged
+              ? {
+                  borderLeftWidth: 1,
+                  borderRightWidth: 1,
+                  borderLeftColor: colors.ruleStrong,
+                  borderRightColor: colors.ruleStrong,
+                }
+              : null),
             transform: [
               {
                 translateY: progress.interpolate({

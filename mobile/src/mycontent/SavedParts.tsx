@@ -2,6 +2,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   type ReactElement,
   type ReactNode,
   type RefObject,
@@ -17,7 +18,7 @@ import { useReminders } from "@/store/reminders";
 import { useTheme } from "@/theme";
 import { site, space } from "@/theme/tokens";
 import { prayingList, type PrayingItem } from "./praying";
-import { RemovablePart } from "./removal";
+import { cardPlace, RemovablePart } from "./removal";
 
 /**
  * The prayers the member prays (the reminders they keep, the Hours they chose once the website
@@ -55,6 +56,7 @@ export function SavedPage<T>({
   empty,
   above,
   below,
+  landOn,
 }: {
   title: string;
   lede?: string;
@@ -68,15 +70,29 @@ export function SavedPage<T>({
   above?: ReactNode;
   /** Under the last card. */
   below?: ReactNode;
+  /**
+   * 1.5 round 5 (lane bell): the card (by its id) the screen reader is put on as the page opens,
+   * in the heading's place (a bell row of a moment of prayer, src/inbox/open.ts `cardHref`), and
+   * again at each new ask (`asked`) while the page stays open.
+   */
+  landOn?: { id: string; asked?: string };
 }) {
   const words = useRef<ViewRef>(null);
   const ids = useMemo(() => items.map(idOf), [items, idOf]);
+  const [cards] = useState(() => new Map<string, RefObject<ViewRef | null>>());
+  const landId = landOn?.id;
+  const landAsked = landOn?.asked;
+  const landing = useMemo(
+    () => (landId ? cardPlace(cards, landId, landAsked) : undefined),
+    [cards, landId, landAsked],
+  );
   const side = { paddingHorizontal: space.gutter };
   return (
-    <RemovablePart ids={ids} heading={words}>
+    <RemovablePart ids={ids} heading={words} cards={cards}>
       <Screen
         header="stack"
         title={title}
+        landOn={landing}
         lede={lede}
         ledeTestID={ledeTestID}
         testID={testID}

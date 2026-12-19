@@ -255,6 +255,14 @@ export type ScreenProps<T = unknown> = {
    */
   headingComing?: boolean;
   /**
+   * 1.5 round 5 (lane bell): what the screen reader is put on, in the heading's place, as the page
+   * comes in front (a bell row's own card on Saved › Prayers & Devotions, src/inbox/open.ts
+   * `cardHref`): one move, as the heading's would be, once for each `landOn` given (a page shown
+   * again for another ask is given a new one). When it is not there by then (its reminder was
+   * removed), the heading. Back on the page later, as any page.
+   */
+  landOn?: RefObject<ViewRef | null>;
+  /**
    * A grid of cards (the Prayers hub, a list of novenas): on a wide window the content takes
    * the wide column (1080) instead of the reading column (736).
    */
@@ -319,6 +327,7 @@ export function Screen<T = unknown>({
   away = false,
   namedAtOnce = false,
   headingComing = false,
+  landOn,
   wide = false,
   reading = false,
   offline,
@@ -409,6 +418,8 @@ export function Screen<T = unknown>({
   const asked = useAskedOver(segments);
   // Read as the page comes in front (kept up to date before the focus effect below runs).
   const atOnce = useRef(namedAtOnce);
+  // Put on `landOn` once for each ask (a new `landOn`), as the page comes in front.
+  const landed = useRef<RefObject<ViewRef | null> | undefined>(undefined);
   const coming = useRef(headingComing);
   useEffect(() => {
     atOnce.current = namedAtOnce;
@@ -418,7 +429,9 @@ export function Screen<T = unknown>({
     useCallback(() => {
       // Out of sight, it is not in front: it is named once it comes (`away` false).
       if (asked || away) return undefined;
-      const back = returnFocus ? returnTo.current : null;
+      const firstLanding = landOn && landed.current !== landOn ? landOn : null;
+      landed.current = landOn;
+      const back = (returnFocus ? returnTo.current : null) ?? firstLanding;
       returnTo.current = null;
       lastPress.current = null;
       const leaves = comesToFront(screenFocus);
@@ -441,7 +454,7 @@ export function Screen<T = unknown>({
           markShownRead();
         }
       };
-    }, [asked, away, focusTarget, naming, returnFocus, markShownRead, screenFocus]),
+    }, [asked, away, focusTarget, naming, returnFocus, markShownRead, screenFocus, landOn]),
   );
   const lastTopKey = useRef(scrollTopKey);
   useEffect(() => {
@@ -586,6 +599,9 @@ export function Screen<T = unknown>({
     screenWidth > 0
       ? columnFrame(screenWidth, insets, columnMax)
       : ({ width: "100%", maxWidth: columnMax, alignSelf: "center" } as const);
+  // 1.5 round 5 (iPad F1, tablet F5): the bell's panel stands in the page's own column, beside
+  // the iPad sidebar or the Android rail, never under them, as wide as a column to read.
+  const panelColumn = screenWidth > 0 ? columnFrame(screenWidth, insets, layout.column) : null;
   const head = (
     <>
       {hero}
@@ -783,6 +799,8 @@ export function Screen<T = unknown>({
             <NotificationsPanel
               open={bellOpen}
               top={barBottom}
+              column={panelColumn}
+              edged={panelColumn !== null && panelColumn.width < screenWidth - 0.5}
               onClose={closeBell}
               onOpenEntry={openEntry}
               onShown={noteShownInBell}

@@ -33,7 +33,17 @@ import { usePrayerDays } from "@/store/prayerDays";
 import { hourReminders, useReminders } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
 import { streakHere } from "@/streak/useStreak";
-import { answer, listen, press, question, said, settle } from "./support/app";
+import {
+  answer,
+  heardAll,
+  landedOn,
+  listen,
+  press,
+  question,
+  quiet,
+  said,
+  settle,
+} from "./support/app";
 import { reminderResponse, tap } from "./support/outside";
 import { routesOn, type Rendered } from "./support/routes";
 
@@ -120,6 +130,20 @@ const MORNING = prayer("rem-am", "hail-mary", "Hail Mary", 7);
 const EVENING = prayer("rem-pm", "hail-mary", "Hail Mary", 21);
 
 const OFF = { enabled: false, days: [], church: null, unavailable: false };
+// A moment of prayer (a reminder with no page of its own), at 2:55.
+const MOMENT: Reminder = {
+  id: "rem-moment",
+  kind: "general",
+  enabled: true,
+  hour: 2,
+  minute: 55,
+  repeat: { kind: "daily" },
+};
+/** Morning Prayer chosen (the Hours are served), with the other six as they are. */
+const MORNING_HOUR = () => {
+  const hours = hourReminders().map((h) => (h.id === "hour-morning" ? { ...h, enabled: true } : h));
+  return { hours, morning: hours.find((h) => h.id === "hour-morning")! };
+};
 
 type Notice = {
   date: number;
@@ -433,6 +457,192 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
     await settle(3000);
     expect(screen.getByTestId("session-complete")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Complete" })).toBeTruthy();
+  });
+});
+
+describe.each(["ios", "android"] as const)("1.5 round 5 (lane bell) on %s", (os) => {
+  beforeEach(() => Object.defineProperty(Platform, "OS", { value: os, configurable: true }));
+
+  it("a moment of prayer's bell row opens its own card on Prayers & Devotions: the reader is put on that card, once, never back on Saved's first link (Pixel r2 F-bellrow)", async () => {
+    useReminders.setState({ items: [...hourReminders(), ROSARY, MOMENT] });
+    center = [came(ROSARY), came(MOMENT, "A moment of prayer")];
+    const r = await launch(os, time(3, 10));
+    // As on the device: Saved's first page was left by its Prayers & Devotions card earlier, and
+    // that page was still open in the Saved tab when Explore was chosen.
+    await go("/my-content");
+    await press("saved-prayers");
+    await settle();
+    await openBell();
+    quiet();
+    await press(`inbox-r:${MOMENT.id}@${DAY}`);
+    await settle(1500);
+    expect(r.getPathname()).toBe("/saved/prayers-devotions");
+    const focus = heardAll().filter((h) => h.startsWith("focus:"));
+    // One move, onto the moment's own card (not the Rosary's, not the heading, not a link of
+    // Saved's first page); nothing said twice.
+    expect(focus).toEqual([`focus:praying-${MOMENT.id}-open`]);
+    expect(landedOn()).toBe(`praying-${MOMENT.id}-open`);
+    expect(new Set(said()).size).toBe(said().length);
+    // Back returns to Saved's first page.
+    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
+    // Opened again from the bell, the page still open in the Saved tab: on the card again.
+    await openBell();
+    quiet();
+    await press(`inbox-r:${MOMENT.id}@${DAY}`);
+    await settle(1500);
+    expect(heardAll().filter((h) => h.startsWith("focus:"))).toEqual([
+      `focus:praying-${MOMENT.id}-open`,
+    ]);
+  });
+
+  it("a prayer with two reminders stays saved while one of them is left; the question says so, then the last one's says what goes (Pixel r2 F-unsave-with-reminder)", async () => {
+    useReminders.setState({ items: [...hourReminders(), MORNING, EVENING] });
+    await act(async () =>
+      useFavorites.setState({
+        items: [
+          {
+            id: "hail-mary",
+            type: "prayer",
+            slug: "hail-mary",
+            title: "Hail Mary",
+            savedAt: "2026-12-01T00:00:00.000Z",
+          },
+        ],
+      }),
+    );
+    await launch(os, time(9));
+    await openPrayers();
+    await removeOnCard(MORNING.id);
+    expect(question().body).toBe("Only this reminder will be removed. “Hail Mary” stays in Saved.");
+    expect(useFavorites.getState().items.map((f) => f.slug)).toEqual(["hail-mary"]);
+    expect(screen.getByTestId(`praying-${EVENING.id}`)).toBeTruthy();
+    await removeOnCard(EVENING.id);
+    expect(question().body).toBe(
+      "“Hail Mary” will be removed from Saved, with its reminder. Your downloads stay.",
+    );
+    expect(useFavorites.getState().items).toEqual([]);
+  });
+
+  it("Remove asks of downloads only where there are downloads to speak of: not for a moment of prayer, an Hour or the readings (Pixel r2 F-general-remove-body)", async () => {
+    const { hours, morning } = MORNING_HOUR();
+    useReminders.setState({
+      items: [...hours, MOMENT, HAIL_MARY],
+      readings: { ...OFF, enabled: true },
+    });
+    await launch(os, time(9));
+    await act(async () => useHours.setState({ available: true }));
+    await openPrayers();
+    await removeOnCard(MOMENT.id);
+    expect(question().body).toBe(
+      "“A moment of prayer” will be removed from Saved, with its reminder.",
+    );
+    await removeOnCard(morning.id);
+    expect(question().body).not.toMatch(/download/i);
+    await removeOnCard(READINGS_SESSION);
+    expect(question().body).not.toMatch(/download/i);
+    await removeOnCard(HAIL_MARY.id);
+    expect(question().body).toBe(
+      "“Hail Mary” will be removed from Saved, with its reminder. Your downloads stay.",
+    );
+  });
+
+  it("an Hour removed after it rang and chosen again for later the same day: its new ring is listed in the bell (round 4 inbox nit 1)", async () => {
+    const { hours, morning } = MORNING_HOUR();
+    useReminders.setState({ items: [...hours, ROSARY] });
+    center = [came(morning, "Morning Prayer"), came(ROSARY)];
+    await launch(os, time(7, 30));
+    await act(async () => useHours.setState({ available: true }));
+    await openPrayers();
+    await removeOnCard(morning.id);
+    expect(inCenter()).toEqual([`r:${ROSARY.id}`]);
+    // Chosen again, at 8:00 today (the reminder form's Save).
+    const later = { ...morning, enabled: true, hour: 8, minute: 0 };
+    await act(async () => useReminders.getState().save(later));
+    await settle();
+    // A look at Notification Center that was under way lists the 7:00 one again: it stays gone.
+    await act(async () => recordNotifications([came(morning, "Morning Prayer")]));
+    await settle();
+    expect(await openBell()).toEqual([bellWith(1), true]);
+    expect(rows()).toEqual([`r:${ROSARY.id}@${DAY}`]);
+    await closeBell();
+    // 8:00 comes while the app is open: the system shows it and the received listener lists it.
+    const again = came(later, "Morning Prayer");
+    center = [...center, again];
+    await act(async () => {
+      jest.setSystemTime(time(8, 1));
+      recordNotifications([again]);
+    });
+    await settle();
+    expect(await openBell()).toEqual([bellWith(1), true]);
+    expect(rows()).toEqual(
+      expect.arrayContaining([`r:hour-morning@${DAY}`, `r:${ROSARY.id}@${DAY}`]),
+    );
+    await closeBell();
+    // Notification Center listing the old one again (it fired before the removal) brings back
+    // nothing: the new ring stands, once.
+    await act(async () => recordNotifications([came(morning, "Morning Prayer")]));
+    await settle();
+    expect(await openBell()).toEqual([bellWith(0), false]);
+    expect(rows().filter((id) => id.startsWith("r:hour-morning"))).toHaveLength(1);
+    await closeBell();
+  });
+
+  it("the same, the app closed when it rings again: the next look lists it", async () => {
+    const { hours, morning } = MORNING_HOUR();
+    useReminders.setState({ items: [...hours, ROSARY] });
+    center = [came(morning, "Morning Prayer"), came(ROSARY)];
+    await launch(os, time(7, 30));
+    await act(async () => useHours.setState({ available: true }));
+    await openPrayers();
+    await removeOnCard(morning.id);
+    const later = { ...morning, enabled: true, hour: 8, minute: 0 };
+    await act(async () => useReminders.getState().save(later));
+    await settle();
+    center = [...center, came(later, "Morning Prayer")];
+    await act(async () => {
+      jest.setSystemTime(time(8, 5));
+      await checkInbox();
+    });
+    await settle();
+    expect(await openBell()).toEqual([bellWith(2), true]);
+    expect(rows()).toEqual(
+      expect.arrayContaining([`r:hour-morning@${DAY}`, `r:${ROSARY.id}@${DAY}`]),
+    );
+    await closeBell();
+  });
+
+  it("the readings removed after today's notice came, then turned on again the same day: today's old row stays out (round 4 inbox test gap 2)", async () => {
+    useReminders.setState({
+      items: [...hourReminders(), ROSARY],
+      readings: { ...OFF, enabled: true },
+    });
+    center = [readingsCame(), came(ROSARY)];
+    await launch(os, time(9));
+    await openPrayers();
+    await removeOnCard(READINGS_SESSION);
+    expect(inCenter()).toEqual([`r:${ROSARY.id}`]);
+    await act(async () => useReminders.getState().setReadings({ enabled: true }));
+    await settle();
+    expect(await openBell()).toEqual([bellWith(1), true]);
+    expect(rows()).toEqual([`r:${ROSARY.id}@${DAY}`]);
+    await closeBell();
+  });
+
+  it("an old notification of an Hour no longer chosen opens with Back and no Complete; chosen again, Complete is back (round 4 inbox test gap 3)", async () => {
+    const { hours, morning } = MORNING_HOUR();
+    useReminders.setState({ items: [...hours, ROSARY] });
+    center = [came(morning, "Morning Prayer"), came(ROSARY)];
+    await launch(os, time(7, 30));
+    await act(async () => useHours.setState({ available: true }));
+    await openPrayers();
+    await removeOnCard(morning.id);
+    await tap(reminderResponse(morning.id, "Morning Prayer", pathFor(morning), { kind: "hour" }));
+    await settle(3000);
+    expect(screen.queryByTestId("session-complete", hidden)).toBeNull();
+    // Chosen again while its page is in front: Complete comes back.
+    await act(async () => useReminders.getState().save({ ...morning, enabled: true }));
+    await settle();
+    expect(screen.getByTestId("session-complete")).toBeTruthy();
   });
 });
 

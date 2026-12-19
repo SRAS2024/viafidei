@@ -27,6 +27,7 @@ import { useLocale, useT, type MessageKey } from "@/i18n";
 import { contentLang } from "@/i18n/content";
 import { DangerLink } from "@/mycontent/EntryCard";
 import { kindWords, lineRepeatsTitle } from "@/mycontent/kinds";
+import { useShownTitles } from "@/mycontent/titles";
 import { downloadItem } from "@/offline/downloads";
 import {
   addDays,
@@ -60,6 +61,11 @@ const WEEKDAYS: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
 
 /** What can be added to Praying: a reminder's kinds, and the day's readings. */
 type Choice = ReminderKind | "readings";
+
+/** A reminder's prayer as the saved item it is (its page's type), to be named (1.5 round 5). */
+function shownPrayer(p: NonNullable<Reminder["prayer"]>) {
+  return { type: prayedItemType(p.type), slug: p.slug, title: p.title };
+}
 
 /** The next date (from today) that falls on `weekday`, as the every-two-weeks anchor. */
 export function nextOn(weekday: Weekday, from = todayHere()): string {
@@ -167,6 +173,17 @@ export default function EditReminderScreen() {
         prayer: preset,
       },
   );
+  // 1.5 round 5 (lane bell): saved prayers named in the language the app is read in now.
+  const existingPrayer = existing?.prayer;
+  const named = useShownTitles(
+    useMemo(
+      () => [...favoritePrayers, ...(existingPrayer ? [shownPrayer(existingPrayer)] : [])],
+      [favoritePrayers, existingPrayer],
+    ),
+  );
+  /** A reminder's name, its prayer's as its page has it now. */
+  const titleOf = (x: Reminder) =>
+    x.kind === "prayer" && x.prayer ? named(shownPrayer(x.prayer)).title : reminderTitle(x, t);
   const [choice, setChoice] = useState<Choice>(
     () => existing?.kind ?? (preset ? "prayer" : "general"),
   );
@@ -286,7 +303,7 @@ export default function EditReminderScreen() {
   const onRemove = () => {
     if (!existing || busy.current) return;
     busy.current = true;
-    const title = reminderTitle(existing, t);
+    const title = titleOf(existing);
     // Its notices go with it, prayed or not, and nothing it prayed comes back (1.5 round 4).
     stopPrayingSession(existing.id);
     router.back();
@@ -307,7 +324,7 @@ export default function EditReminderScreen() {
   return (
     <Screen
       header="stack"
-      title={existing ? reminderTitle(r, t) : t("myContent.add")}
+      title={existing ? titleOf(r) : t("myContent.add")}
       testID="screen-reminder-edit"
     >
       {/* Choices are full-width rows under their name (the website's .vf-label over a rule). */}
@@ -330,7 +347,8 @@ export default function EditReminderScreen() {
         <View accessibilityRole="radiogroup" accessibilityLabel={t("reminders.choosePrayer")}>
           <GroupLabel>{t("reminders.choosePrayer")}</GroupLabel>
           {unchosen > 0 && !r.prayer ? <NotChosen asked={unchosen} /> : null}
-          {favoritePrayers.map((f) => {
+          {favoritePrayers.map((saved) => {
+            const f = { ...saved, title: named(saved).title };
             // A novena or a devotion says what it is, unless its name already does.
             const kind = f.type === "prayer" ? null : kindWords(t, f);
             return (

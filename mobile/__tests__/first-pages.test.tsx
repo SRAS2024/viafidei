@@ -148,7 +148,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
     });
   });
 
-  it("the bell's “A moment of prayer”, with a page open in Saved", async () => {
+  it("the bell's “A moment of prayer”, with a page open in Saved: its own card, over Saved's one first page", async () => {
     // Its reminder is in Saved (1.5 round 4: one removed takes its entries out of the bell).
     useReminders.setState({
       items: [
@@ -182,8 +182,16 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
     await settle();
     await press("inbox-r:moment:2026-12-12");
     await settle();
-    expect(r.getPathname()).toBe("/my-content");
-    expect(stackOf(r, "(content)")).toEqual(["my-content"]);
+    // 1.5 round 5 (lane bell, Pixel r2 F-bellrow): its own card on Prayers & Devotions, the
+    // reader put on it, with Saved's one first page under it (never a second one).
+    expect(r.getPathname()).toBe("/saved/prayers-devotions");
+    const stack = stackOf(r, "(content)")!;
+    expect([stack[0], stack.at(-1), stack.filter((p) => p === "my-content").length]).toEqual([
+      "my-content",
+      "saved/prayers-devotions",
+      1,
+    ]);
+    expect(landedOn()).toBe("praying-moment-open");
     useReminders.setState({ items: hourReminders() });
   });
 

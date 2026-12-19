@@ -39,6 +39,7 @@ import { v15fixpavi } from "./parts/v15fixpa/vi";
 import { v15polishpavi } from "./parts/v15polishpa/vi";
 import { v15polishdatavi } from "./parts/v15polishdata/vi";
 import { v15r4polishvi } from "./parts/v15r4polish/vi";
+import { v15r5bellvi } from "./parts/v15r5bell/vi";
 
 const base: BaseDict = {
   "tabs.today": "Hôm nay",
@@ -356,4 +357,5 @@ export const vi: AppDict = {
   ...v15polishpavi,
   ...v15polishdatavi,
   ...v15r4polishvi,
+  ...v15r5bellvi,
 };

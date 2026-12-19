@@ -454,7 +454,9 @@ describe("Complete (Pixel F6)", () => {
     }
   });
 
-  it("Android: named by how it stands, never selected; the mark taken off is heard as TalkBack says its new name, and the app adds nothing", async () => {
+  // 1.5 round 5 (lane bell, Pixel r2 F-undo): TalkBack says nothing of the focused button's new
+  // name, so the app says that the mark came off, once (it said nothing before).
+  it("Android: named by how it stands, never selected; the mark taken off is said once by the app", async () => {
     await onDevice({ os: "android", width: 411 }, async () => {
       await act(async () => useCompletions.getState().complete("rem-1", todayHere()));
       await open();
@@ -464,9 +466,24 @@ describe("Complete (Pixel F6)", () => {
       await act(async () => fireEvent.press(button()));
       await settle();
       expect(isDone(useCompletions.getState().items, "rem-1", todayHere())).toBe(false);
-      expect(said()).toEqual([]);
+      expect(said()).toEqual(["Marked as not prayed."]);
       expect(button().props.accessibilityLabel).toBe("Complete");
       expect(selected()).toBeUndefined();
+      await cleanup();
+    });
+  });
+
+  it("iPhone: the mark taken off is said once too, and the button stands unselected (1.5 round 5)", async () => {
+    await onDevice({ os: "ios", width: 402 }, async () => {
+      await act(async () => useCompletions.getState().complete("rem-1", todayHere()));
+      await open();
+      expect(selected()).toBe(true);
+      quiet();
+      await act(async () => fireEvent.press(button()));
+      await settle();
+      expect(said()).toEqual(["Marked as not prayed."]);
+      expect(button().props.accessibilityLabel).toBe("Complete");
+      expect(selected()).toBe(false);
       await cleanup();
     });
   });
