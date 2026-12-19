@@ -1,5 +1,13 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 
 import {
   focusAfterSheet,
@@ -12,16 +20,35 @@ import {
 import { useApiResource } from "@/api/hooks";
 import type { BodySection, ItemBody, ItemDetail } from "@/api/types";
 import { Focusable, Icon, SectionBody, Text } from "@/components";
+import { bandPadding, usePageBand, type Band } from "@/components/pageBand";
 import { useT } from "@/i18n";
 import { pageLang, partLang } from "@/i18n/content";
 import { useTheme } from "@/theme";
-import { liturgical, siteRadius, space } from "@/theme/tokens";
+import { layout, liturgical, siteRadius, space } from "@/theme/tokens";
 import { ITEM_SLUG, receivedName, type Received } from "./received";
 
 /** The sacrament page's part the card shows: "What the Church teaches". */
 export const TEACHING = "theologicalOverview";
 /** The card's width at most (the website's small dialog). */
-const CARD_MAX = 340;
+export const CARD_MAX = 340;
+/**
+ * 1.5 round 5 (iPad F5, decided): above this text size the card may grow wider than CARD_MAX.
+ * Above iOS's largest ordinary size (Extra Extra Extra Large, 1.35) are its accessibility sizes;
+ * on Android from 1.5 up. At AX5 the teaching ran two or three words a line in a tall strip.
+ */
+export const CARD_GROWS_ABOVE = 1.4;
+
+/**
+ * Pure and tested: the card's width at most, at text size `fontScale` in `room` (the page's width,
+ * or the window's). CARD_MAX at the ordinary sizes, as designed; above them it grows with the text
+ * (CARD_MAX times the size), up to the page's column less its margins, never past what the room
+ * holds.
+ */
+export function cardMaxWidth(fontScale: number, room: number): number {
+  if (fontScale <= CARD_GROWS_ABOVE) return CARD_MAX;
+  const column = Math.min(layout.column, room) - 2 * space.gutter;
+  return Math.max(CARD_MAX, Math.min(column, Math.round(CARD_MAX * fontScale)));
+}
 /** The X: its line and its target. */
 const CLOSE_ICON = 18;
 /** Each sacrament's page, as the page itself asks for it (so the copy it kept is the card's). */
@@ -49,7 +76,8 @@ export function teachingOf(body: ItemBody | undefined): BodySection | null {
  * first text, drawn unseen), then starts by itself on the first thing that does not say that
  * title, the X (r4 sac, rounds 2 and 3); moving it to the heading after that cut "Close" off at
  * faster speech. Nothing behind the card is reachable. Closed, the screen reader
- * goes back to the medallion that opened it (TalkBack by itself, once the window has gone). A key
+ * goes back to the medallion that opened it (focusAfterSheet; on Android once the window has gone,
+ * with the app out of TalkBack's reach meanwhile, so TalkBack's own return lands nowhere). A key
  * does not stop TalkBack's speech as a touch does, so Back and Escape first tell TalkBack the X
  * has the focus: it says "Close", which stops what it was reading in the card
  * (stopReadingOnBack). It fades out as it faded in; with Reduce Motion it appears and goes without
@@ -80,11 +108,16 @@ export function SacramentCard({
   const goingBack = useRef<(() => void) | null>(null);
   const headingRef = useRef<ViewRef>(null);
   const closeRef = useRef<ViewRef>(null);
-  useEffect(() => {
+  // Centred on the page beside the iPad's sidebar or the Android rail (1.5 round 5, iPad F4,
+  // tablet F6); the dimming covers the whole window.
+  const band = usePageBand(open);
+  // In the commit that closes the window (1.5 round 5): on Android the app is out of TalkBack's
+  // reach before the window goes (focusAfterSheet).
+  useLayoutEffect(() => {
     if (wasOpen.current && !open) {
-      // Android (r4 sac, Pixel F1): TalkBack goes back to the medallion by itself, once the
-      // window has gone, and says it whole ("Via Fidei", then the medallion), with the X, a tap
-      // outside and Back alike; moved there besides, it was named twice or said shorter.
+      // Android (round 5, tablet F3): put back on the medallion once the window has gone, every
+      // time, with the X, a tap outside and Back alike; TalkBack's own return, which was not sure,
+      // finds nothing meanwhile ("Via Fidei", then the medallion, once).
       goingBack.current = focusAfterSheet(opener);
     }
     // Opened again before the screen reader was put back on the medallion: it stays in the card.
@@ -117,6 +150,7 @@ export function SacramentCard({
           onClose={onClose}
           headingRef={headingRef}
           closeRef={closeRef}
+          band={band}
         />
       ) : null}
     </Modal>
@@ -128,14 +162,19 @@ function Card({
   onClose,
   headingRef,
   closeRef,
+  band,
 }: {
   received: Received;
   onClose: () => void;
   headingRef: RefObject<ViewRef | null>;
   closeRef: RefObject<ViewRef | null>;
+  /** The page's room across the window, when known. */
+  band: Band | null;
 }) {
   const t = useT();
   const { colors, minTarget } = useTheme();
+  const { width: windowWidth, fontScale } = useWindowDimensions();
+  const side = bandPadding(band, windowWidth);
   const name = receivedName(received, t);
   const page = useApiResource<ItemDetail>(sacramentPath(received), SACRAMENT_PAGE_OPTIONS);
   const d = page.data;
@@ -173,7 +212,16 @@ function Card({
   );
 
   return (
-    <View style={styles.centre}>
+    <View
+      style={[
+        styles.centre,
+        {
+          paddingLeft: side.paddingLeft + space.gutter,
+          paddingRight: side.paddingRight + space.gutter,
+        },
+      ]}
+      testID="sacrament-card-room"
+    >
       {/* A tap outside the card closes it; the screen reader has Close and its escape. */}
       <Pressable
         testID="sacrament-card-outside"
@@ -189,7 +237,7 @@ function Card({
         onAccessibilityEscape={onClose}
         style={{
           width: "100%",
-          maxWidth: CARD_MAX,
+          maxWidth: cardMaxWidth(fontScale, band?.width ?? windowWidth),
           maxHeight: "70%",
           backgroundColor: colors.paperBright,
           borderColor: liturgical.gold,

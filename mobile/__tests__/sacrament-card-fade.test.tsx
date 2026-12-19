@@ -327,10 +327,11 @@ describe("Android: TalkBack meets the name first, and Back stops what it was rea
     expect(theCard()).toBeNull();
     expect(moves()).toEqual(["focus:sacrament-card-close"]);
     expect(at).toEqual([true]);
-    // TalkBack goes back to the medallion by itself once the window has gone, and says it whole.
-    // Moved there besides, it was named twice ("Baptism", "Via Fidei", the medallion again).
+    // Then back on the medallion once the window has gone, once (1.5 round 5, tablet F3: TalkBack's
+    // own return found nothing 2 times in 4; while the window goes the app is out of TalkBack's
+    // reach, so it is not named twice either: r5-layout / sacraments.test.tsx "round 5").
     await settle(3000);
-    expect(moves()).toEqual(["focus:sacrament-card-close"]);
+    expect(moves()).toEqual(["focus:sacrament-card-close", "focus:sacrament-tile-baptism"]);
     // Opened again: the same, each time.
     quiet();
     await press("sacrament-tile-baptism");
@@ -340,10 +341,10 @@ describe("Android: TalkBack meets the name first, and Back stops what it was rea
     expect(moves()).toEqual([]);
     await back();
     await settle(3000);
-    expect(moves()).toEqual(["focus:sacrament-card-close"]);
+    expect(moves()).toEqual(["focus:sacrament-card-close", "focus:sacrament-tile-baptism"]);
   });
 
-  it("the X, a tap outside and the screen reader's escape move nothing (a touch stops TalkBack by itself)", async () => {
+  it("the X, a tap outside and the screen reader's escape: back on the medallion, once (a touch stops TalkBack by itself)", async () => {
     setOs("android");
     mockServer.add("sacrament", "baptism", "Baptism");
     await openSaved();
@@ -364,7 +365,7 @@ describe("Android: TalkBack meets the name first, and Back stops what it was rea
       await settle(1000);
       await act(async () => close());
       await settle(3000);
-      expect([way, theCard(), moves()]).toEqual([way, null, []]);
+      expect([way, theCard(), moves()]).toEqual([way, null, ["focus:sacrament-tile-baptism"]]);
     }
   });
 

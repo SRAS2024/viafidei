@@ -1,8 +1,9 @@
-import { useEffect, useImperativeHandle, useRef, type ReactNode, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import {
   ActivityIndicator,
   type AccessibilityActionEvent,
   type AccessibilityActionInfo,
+  type TextLayoutEvent,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -53,6 +54,7 @@ export function Box({
   accessibilityActions,
   onAccessibilityAction,
   anchorId,
+  oneLine = false,
   testID,
 }: {
   ref?: Ref<ViewRef | null>;
@@ -89,6 +91,12 @@ export function Box({
   onAccessibilityAction?: (e: AccessibilityActionEvent) => void;
   /** An "On this page" link's target: the jump puts the cursor on this box (the website's jump control). */
   anchorId?: string;
+  /**
+   * 1.5 round 5 (tablet F11): its words keep to one line where the box can hold them so: where
+   * they wrap beside the icon, the icon goes above them and the box's sides come in to the
+   * least, so the words have its whole width.
+   */
+  oneLine?: boolean;
   testID?: string;
 }) {
   const { colors, minTarget } = useTheme();
@@ -107,6 +115,16 @@ export function Box({
   const ink = filled ? colors.onAccent : emphasis ? colors.link : colors.ink;
   const words = drawn ?? label;
   const fit = useWholeWords(words);
+  const line = useOneLine(words, oneLine && Boolean(icon) && !round);
+  /** The icon stands above the words: a word would break, or the words keep to one line. */
+  const above = fit.whole || line.above;
+  const onTextLayout =
+    fit.onTextLayout || line.onTextLayout
+      ? (e: TextLayoutEvent) => {
+          fit.onTextLayout?.(e);
+          line.onTextLayout?.(e);
+        }
+      : undefined;
   return (
     <Focusable
       ref={own}
@@ -133,7 +151,7 @@ export function Box({
         maxWidth: "100%",
         flexShrink: 1,
         width: round ? minTarget : undefined,
-        paddingHorizontal: round ? 0 : 14,
+        paddingHorizontal: round ? 0 : line.above ? space.hair : 14,
         paddingVertical: round ? 0 : 6,
         borderRadius: round ? radius.round : siteRadius.control,
         borderWidth: 1,
@@ -151,8 +169,9 @@ export function Box({
           : touching
             ? colors.surfacePressed
             : "transparent",
-        // Words drawn one by one stand under the icon (wholeWords.tsx).
-        flexDirection: fit.whole ? "column" : "row",
+        // Words drawn one by one stand under the icon (wholeWords.tsx), and words kept to one
+        // line (oneLine).
+        flexDirection: above ? "column" : "row",
         alignItems: "center",
         justifyContent: "center",
         gap: space.tight,
@@ -179,7 +198,7 @@ export function Box({
           variant="button"
           weight="medium"
           uppercase
-          onTextLayout={fit.onTextLayout}
+          onTextLayout={onTextLayout}
           style={{ color: ink, textAlign: "center", flexShrink: 1 }}
         >
           {words}
@@ -187,6 +206,30 @@ export function Box({
       )}
     </Focusable>
   );
+}
+
+/**
+ * Whether a box's words, which wrapped beside its icon, are drawn under it (Box `oneLine`): from
+ * the moment its text is seen on more than one line. It starts over when the words, the text size
+ * or the window's width change, as useWholeWords does.
+ */
+function useOneLine(
+  text: string,
+  on: boolean,
+): { above: boolean; onTextLayout: ((e: TextLayoutEvent) => void) | undefined } {
+  const { fontScale, width } = useWindowDimensions();
+  const key = `${fontScale}|${width}|${text}`;
+  const [wrappedAt, setWrappedAt] = useState<string | null>(null);
+  const above = on && wrappedAt === key;
+  return {
+    above,
+    onTextLayout:
+      !on || above
+        ? undefined
+        : (e) => {
+            if (e.nativeEvent.lines.length > 1) setWrappedAt(key);
+          },
+  };
 }
 
 /**

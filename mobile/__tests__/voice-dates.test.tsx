@@ -116,8 +116,12 @@ const FORMS = [
 describe.each(["ios", "android"] as const)("%s", (os) => {
   const onPhone = (test: () => Promise<void>) => onDevice({ os, width: 402, height: 874 }, test);
   const onTablet = (test: () => Promise<void>) => onDevice({ os, width: 1194, height: 834 }, test);
-  /** Where the sheet closed, the cursor is asked for on iOS only: TalkBack goes back by itself. */
-  const back = (field: string) => (os === "ios" ? [`focus:${field}`] : []);
+  /**
+   * Where the sheet closed, the cursor is put back, on Android too (1.5 round 5, tablet F3):
+   * TalkBack's own return was not sure, so it is out of reach while the window goes, then put on
+   * the field (focusAfterSheet).
+   */
+  const back = (field: string) => [`focus:${field}`];
   /** What the field says: on Android its date is part of the name (stateInWords). */
   const value = (field: string): string => {
     const { accessibilityLabel, accessibilityValue } = screen.getByTestId(field).props;

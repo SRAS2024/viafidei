@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import {
   Animated,
   Easing,
@@ -8,15 +16,17 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { focusAfterSheet, useReduceMotion, type ViewRef } from "@/a11y";
+import { focusAfterSheet, stopReadingOnBack, useReduceMotion, type ViewRef } from "@/a11y";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
 import { layout, motion, radius, space } from "@/theme/tokens";
 import { Button } from "./Button";
+import { bandPadding, usePageBand } from "./pageBand";
 import { Text } from "./Text";
 import { useWholeWords, WholeWords } from "./wholeWords";
 
@@ -118,7 +128,10 @@ export function Sheet({
     }).start();
   }, [visible, reduceMotion, rise, pull]);
   const wasOpen = useRef(visible);
-  useEffect(() => {
+  // In the commit that closes the window (1.5 round 5): on Android the app is out of TalkBack's
+  // reach before the window goes, and TalkBack is put back on the opener once it has gone
+  // (focusAfterSheet).
+  useLayoutEffect(() => {
     if (wasOpen.current && !visible && opener) focusAfterSheet(opener);
     wasOpen.current = visible;
   }, [visible, opener]);
@@ -144,15 +157,30 @@ export function Sheet({
     [onClose, pull, reduceMotion],
   );
   const words = useWholeWords(title);
+  const closeRef = useRef<ViewRef>(null);
+  // Centred on the page's column beside the iPad's sidebar or the Android rail (1.5 round 5);
+  // the dimming covers the whole window.
+  const band = usePageBand(visible);
+  const windowWidth = useWindowDimensions().width;
   return (
     <Modal
       visible={visible}
       transparent
       animationType={reduceMotion ? "none" : "fade"}
-      onRequestClose={onClose}
+      // Android's Back or Escape key, or TalkBack's Back gesture (1.5 round 5, Pixel sac nit 1): a
+      // key does not stop TalkBack's speech as a touch does, and it read the closing sheet's rows
+      // on ("Diakon", the lede) before the page behind. Told Close has the focus, it says "Close",
+      // which stops it, as the sacrament card does (stopReadingOnBack).
+      onRequestClose={() => {
+        stopReadingOnBack(closeRef);
+        onClose();
+      }}
       statusBarTranslucent
     >
-      <View style={{ flex: 1, justifyContent: "flex-end" }}>
+      <View
+        style={{ flex: 1, justifyContent: "flex-end", ...bandPadding(band, windowWidth) }}
+        testID={testID ? `${testID}-room` : undefined}
+      >
         <Pressable
           style={{
             position: "absolute",
@@ -175,7 +203,7 @@ export function Sheet({
           style={{
             transform: [{ translateY: shift }],
             maxHeight: "85%",
-            // On a wide screen the sheet keeps the page's column, centred.
+            // On a wide screen the sheet keeps the page's column, centred on the page.
             width: "100%",
             maxWidth: layout.column,
             alignSelf: "center",
@@ -253,7 +281,13 @@ export function Sheet({
                   {title}
                 </Text>
               )}
-              <Button label={closeLabel ?? t("nav.close")} variant="quiet" onPress={onClose} />
+              <Button
+                ref={closeRef}
+                label={closeLabel ?? t("nav.close")}
+                variant="quiet"
+                onPress={onClose}
+                testID={testID ? `${testID}-close` : undefined}
+              />
             </View>
           </View>
           <ScrollView
