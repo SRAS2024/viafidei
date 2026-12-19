@@ -7,6 +7,11 @@
  * over a prayer; coming back is said once too. A page that says for itself that the phone is
  * offline (nothing of it saved: heard-whole.test.tsx) is the telling, as in use. The whole app,
  * on iOS and Android.
+ *
+ * Polish lane data (held-line-over-unsaved-page): the line that waited over a prayer, opened
+ * offline or gone offline in use, is not said on the page that comes next when nothing of it is
+ * saved: "Showing saved copies" would contradict "this hasn't been saved on this device yet",
+ * which is the telling there. 1.5 said both.
  */
 import { router } from "expo-router";
 import { act, renderRouter, screen } from "expo-router/testing-library";
@@ -83,6 +88,7 @@ jest.setTimeout(60_000);
 
 const LINE = "You're offline. Showing saved copies.";
 const BACK = "You're back online.";
+const NOTHING_SAVED = "You're offline, and this hasn't been saved on this device yet.";
 const was = Platform.OS;
 
 describe.each(["ios", "android"] as const)("opened offline, on %s", (os) => {
@@ -176,5 +182,81 @@ describe.each(["ios", "android"] as const)("opened offline, on %s", (os) => {
     await act(async () => usePlayer.setState({ state: "idle" } as never));
     await settle(2000);
     expect([times(LINE), times(BACK)]).toEqual([0, 0]);
+  });
+});
+
+describe.each(["ios", "android"] as const)("the line waited over a prayer, on %s", (os) => {
+  beforeEach(async () => {
+    Object.defineProperty(Platform, "OS", { value: os, configurable: true });
+    jest.useFakeTimers();
+    listen();
+    jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation((text) =>
+        AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true }),
+      );
+    await act(async () => {
+      useSettings.setState({ locale: "en", onboarded: true, myParish: null } as never);
+      signedInForTests();
+    });
+  });
+  afterEach(async () => {
+    await internet(true);
+    await settle(5000);
+    Object.defineProperty(Platform, "OS", { value: was, configurable: true });
+    jest.restoreAllMocks();
+  });
+
+  /** Whatever was said that holds `words` (TalkBack may hear two in one). */
+  const holding = (words: string) => said().filter((s) => s.includes(words)).length;
+
+  it("gone offline in use: the next page has nothing saved, and says only its own words", async () => {
+    await internet(true);
+    await renderRouter(routesOn(os), { initialUrl: "/" });
+    await settle(3000);
+    await act(async () => router.navigate("/prayers/our-father"));
+    await settle(3000);
+    await internet(false);
+    await settle(OFFLINE_AFTER_MS + 3000);
+    expect(said()).toEqual([]);
+    await act(async () => router.navigate("/saints/no-copy-here"));
+    await settle(4000);
+    expect(said()).toEqual([NOTHING_SAVED]);
+    // The page's words were the telling: not said again on a saved copy's page, nor when back.
+    await act(async () => router.navigate("/saints/saint-joseph"));
+    await settle(3000);
+    expect(screen.getByText("Saint Joseph")).toBeTruthy();
+    expect(holding(LINE)).toBe(0);
+    await internet(true);
+    await settle(OFFLINE_AFTER_MS + 1000);
+    expect(said()).toEqual([NOTHING_SAVED]);
+  });
+
+  it("opened offline on the prayer: the same", async () => {
+    await internet(false);
+    await renderRouter(routesOn(os), { initialUrl: "/prayers/our-father" });
+    await settle(OFFLINE_AFTER_MS + 3000);
+    expect(said()).toEqual([]);
+    await act(async () => router.navigate("/saints/no-copy-here"));
+    await settle(4000);
+    expect(said()).toEqual([NOTHING_SAVED]);
+  });
+
+  it("a saved copy's page next: the line is said there, once", async () => {
+    await internet(true);
+    await renderRouter(routesOn(os), { initialUrl: "/" });
+    await settle(3000);
+    await act(async () => router.navigate("/prayers/our-father"));
+    await settle(3000);
+    await internet(false);
+    await settle(OFFLINE_AFTER_MS + 3000);
+    await act(async () => router.navigate("/saints/saint-joseph"));
+    await settle(4000);
+    expect(said()).toEqual([LINE]);
+    // On a page with nothing saved after that, its own words are said as it opens.
+    await act(async () => router.navigate("/saints/no-copy-here"));
+    await settle(4000);
+    expect(holding(LINE)).toBe(1);
+    expect(holding(NOTHING_SAVED)).toBe(1);
   });
 });

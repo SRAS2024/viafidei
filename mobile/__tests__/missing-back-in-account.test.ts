@@ -9,6 +9,13 @@
  * Now, when the account lists it (or answers for it by its id), it is a change of it again
  * (src/waiting/listed.ts), and goes as any other: the words arrive, once, and nothing is made
  * twice. Changed there after it was written here, the member says which words stand.
+ *
+ * Polish lane data (revived-overwrite): whether it was changed there is known from the account's
+ * own times alone, the one it lists against the newest this phone had (`seen`), never from the
+ * phone's clock: a phone whose clock was ahead sent what was written here over newer words, one
+ * whose clock was behind asked the member about nothing. What it is a change of is what it was
+ * written over (`was`), not the thing as it is listed now. One kept by 1.4 without such a time
+ * goes the safe way: the member says.
  */
 import { addStep, refreshGoals, saveGoal, sendGoalAgain, writeStep } from "@/goals/actions";
 import { fieldsOf, type GoalFields } from "@/goals/model";
@@ -21,10 +28,12 @@ import { saveFailure as journalSaveFailure } from "@/journal/words";
 import { useAccount } from "@/store/account";
 import { findGoal, forgetGoals, sendWaitingGoals, useGoals } from "@/store/goals";
 import { findJournal, forgetJournals, sendWaitingJournals, useJournals } from "@/store/journals";
-import { backInTheList, listedAgain } from "@/waiting/listed";
-import { commonReason } from "@/waiting/words";
+import { ApiError } from "@/api/errors";
+import { backInTheList, lastKnown, listedAgain } from "@/waiting/listed";
+import { leftAsItWas } from "@/waiting/send";
+import { commonReason, pressReason } from "@/waiting/words";
 
-import { GoalsServer, OFFLINE } from "./support/goals-server";
+import { GoalsServer, OFFLINE, TOO_MANY } from "./support/goals-server";
 
 const mockSend = jest.fn();
 jest.mock("@/api/index", () => ({
@@ -50,25 +59,89 @@ const waits = (id: string, title: string, more: Partial<WaitingJournal> = {}): W
 });
 const later = (iso: string, minutes: number) =>
   new Date(Date.parse(iso) + minutes * 60_000).toISOString();
+/** The phone's clock set to `iso`, as on a phone set wrong: all else stays real. */
+const phoneClockAt = (iso: string) =>
+  jest.useFakeTimers({
+    now: Date.parse(iso),
+    doNotFake: [
+      "hrtime",
+      "nextTick",
+      "performance",
+      "queueMicrotask",
+      "requestAnimationFrame",
+      "cancelAnimationFrame",
+      "requestIdleCallback",
+      "cancelIdleCallback",
+      "setImmediate",
+      "clearImmediate",
+      "setInterval",
+      "clearInterval",
+      "setTimeout",
+      "clearTimeout",
+    ],
+  });
 
 describe("listedAgain (pure)", () => {
   const listed = entry("j1", "Retreat");
+  /** Taken for gone over `listed`, as this phone last had it (withoutEntry). */
+  const gone = (title: string, more: Partial<WaitingJournal> = {}) =>
+    waits("j1", title, { was: listed, seen: AT, ...more });
+  const newer = { ...listed, title: "Retreat at the abbey", updatedAt: later(AT, 30) };
+  const DAY = 24 * 60;
 
-  it("one that waited as gone is a change of the listed one, sent as any other", () => {
-    expect(listedAgain(JOURNAL_WORDS, waits("j1", "Silent retreat"), listed)).toEqual(
+  it("one that waited as gone, not changed there since: a change of it, sent as any other", () => {
+    expect(listedAgain(JOURNAL_WORDS, gone("Silent retreat"), listed)).toEqual(
       waits("j1", "Silent retreat", { base: listed, why: null }),
     );
   });
 
-  it("changed there after it was written here: the member says which words stand", () => {
-    const newer = { ...listed, title: "Retreat at the abbey", updatedAt: later(AT, 30) };
-    expect(listedAgain(JOURNAL_WORDS, waits("j1", "Silent retreat"), newer)).toEqual(
-      waits("j1", "Silent retreat", { base: newer, why: "changed" }),
+  it("changed there after this phone last had it: the member says which words stand", () => {
+    // A change of what it was written over: what the member changed is told apart from the rest.
+    expect(listedAgain(JOURNAL_WORDS, gone("Silent retreat"), newer)).toEqual(
+      waits("j1", "Silent retreat", { base: listed, why: "changed" }),
     );
+  });
+
+  it("the phone's clock a month ahead: changed there is changed all the same (polish lane data)", () => {
+    const ahead = gone("Silent retreat", { at: later(AT, 30 * DAY) });
+    expect(listedAgain(JOURNAL_WORDS, ahead, newer)).toEqual(
+      waits("j1", "Silent retreat", { at: later(AT, 30 * DAY), base: listed, why: "changed" }),
+    );
+  });
+
+  it("the phone's clock a month behind: not changed there, it goes by itself (polish lane data)", () => {
+    const behind = gone("Silent retreat", { at: later(AT, -30 * DAY) });
+    expect(listedAgain(JOURNAL_WORDS, behind, listed)).toEqual(
+      waits("j1", "Silent retreat", { at: later(AT, -30 * DAY), base: listed, why: null }),
+    );
+  });
+
+  it("kept without the account's time (by 1.4): the member says; nothing newer is replaced", () => {
+    expect(listedAgain(JOURNAL_WORDS, waits("j1", "Silent retreat"), listed)).toEqual(
+      waits("j1", "Silent retreat", { base: listed, why: "changed" }),
+    );
+    const unreadable = gone("Silent retreat", { seen: "soon" });
+    expect(listedAgain(JOURNAL_WORDS, unreadable, listed)).toMatchObject({ why: "changed" });
   });
 
   it("the account has its words already: nothing waits", () => {
     expect(listedAgain(JOURNAL_WORDS, waits("j1", "Retreat"), listed)).toBeNull();
+    expect(listedAgain(JOURNAL_WORDS, gone("Retreat at the abbey"), newer)).toBeNull();
+  });
+
+  it("nothing of the words was changed here: the account's newer words stand, and nothing waits", () => {
+    expect(listedAgain(JOURNAL_WORDS, gone("Retreat"), newer)).toBeNull();
+  });
+
+  it("lastKnown: what it was written over, and the newest of the account's times this phone had", () => {
+    const later30 = { ...listed, updatedAt: later(AT, 30) };
+    expect(lastKnown(listed, later30)).toEqual({ was: listed, seen: later(AT, 30) });
+    expect(lastKnown(later30, listed)).toEqual({ was: later30, seen: later(AT, 30) });
+    expect(lastKnown(listed, undefined, { id: "j1", updatedAt: "" })).toEqual({
+      was: listed,
+      seen: AT,
+    });
+    expect(lastKnown(null, null)).toEqual({});
   });
 
   it("anything else stays as it is: a change, another reason, another id", () => {
@@ -81,7 +154,7 @@ describe("listedAgain (pure)", () => {
   });
 
   it("backInTheList: only what the list has; the same array when nothing changes", () => {
-    const all = [waits("j1", "Silent retreat"), waits("j2", "Lent"), waits("j3", "Retreat")];
+    const all = [gone("Silent retreat"), waits("j2", "Lent"), waits("j3", "Retreat")];
     const back = backInTheList(JOURNAL_WORDS, all, [listed, entry("j3", "Retreat")]);
     expect(back).toEqual([waits("j1", "Silent retreat", { base: listed, why: null }), all[1]]);
     const none = [waits("j2", "Lent")];
@@ -165,6 +238,66 @@ describe("a journal that waited as gone while the website was down", () => {
     expect(state().waiting).toMatchObject([{ fields: { title: "Silent retreat" } }]);
   });
 
+  it("changed there during the outage, by a website clock behind the phone's: nothing newer is replaced (polish lane data)", async () => {
+    await outage();
+    expect(state().waiting).toMatchObject([
+      { why: "missing", was: { title: "Retreat" }, seen: server.entries[0]!.updatedAt },
+    ]);
+    // The website's own clock: weeks behind the phone's (the test server's begins on December 1).
+    server.revise(ID, { title: "Retreat at the abbey" });
+    expect(Date.parse(server.entries[0]!.updatedAt)).toBeLessThan(Date.now());
+    await refreshJournals();
+    await after();
+    await sendWaitingJournals();
+    expect(server.entries).toMatchObject([{ title: "Retreat at the abbey" }]);
+    expect(server.asked("PATCH")).toEqual([]);
+    expect(findJournal(state(), ID)).toMatchObject({
+      title: "Retreat at the abbey",
+      waits: { is: "change", why: "changed" },
+    });
+    expect(state().waiting).toMatchObject([
+      { fields: { title: "Silent retreat" }, base: { title: "Retreat" } },
+    ]);
+  });
+
+  it("the phone's clock a month behind the website's: not changed there, the words go by themselves (polish lane data)", async () => {
+    // Written anew with the phone's clock a month behind the website's.
+    forgetJournals();
+    phoneClockAt("2026-11-01T09:00:00.000Z");
+    try {
+      await refreshJournals();
+      server.down = OFFLINE;
+      await changing(ID, { title: "Silent retreat" });
+      server.down = null;
+      expect(state().waiting).toMatchObject([{ at: "2026-11-01T09:00:00.000Z" }]);
+      await outage();
+      await refreshJournals();
+      await after();
+      await sendWaitingJournals();
+    } finally {
+      jest.useRealTimers();
+    }
+    expect(server.entries).toMatchObject([
+      { id: ID, title: "Silent retreat", body: "Quiet days." },
+    ]);
+    expect(server.asked("PATCH")).toEqual([`PATCH /me/journal/${ID}`]);
+    expect(state().waiting).toEqual([]);
+  });
+
+  it("kept by 1.4, without the account's time: the member says which words stand", async () => {
+    await outage();
+    // As 1.4 kept it: the same copy without what this phone last had of the account.
+    useJournals.setState((s) => ({
+      waiting: s.waiting.map(({ was: _was, seen: _seen, ...w }) => w),
+    }));
+    await refreshJournals();
+    await after();
+    await sendWaitingJournals();
+    expect(server.entries).toMatchObject([{ title: "Retreat" }]);
+    expect(server.asked("PATCH")).toEqual([]);
+    expect(findJournal(state(), ID)).toMatchObject({ waits: { is: "change", why: "changed" } });
+  });
+
   it("the account has the same words: nothing waits, and nothing is sent", async () => {
     await outage();
     server.entries[0]!.title = "Silent retreat";
@@ -201,6 +334,28 @@ describe("a journal that waited as gone while the website was down", () => {
     expect(server.entries).toMatchObject([{ id: ID, title: "Silent retreat" }]);
     expect(server.asked("POST")).toEqual([]);
   });
+
+  it.each([
+    ["a fault of the server", new ApiError("server_error", 500), "server"],
+    ["too many at once", TOO_MANY, "rate_limited"],
+  ] as const)(
+    "pressed while the look-up is refused for %s: it stays as it was, and says so (polish lane data)",
+    async (_, refusal, failure) => {
+      await outage();
+      server.down = refusal;
+      expect(await sendAgain(ID)).toEqual({ ok: false, failure, id: ID, asItWas: true });
+      expect(server.log).toEqual([`GET /me/journal/${ID}`]);
+      expect(findJournal(state(), ID)).toMatchObject({
+        title: "Silent retreat",
+        waits: { is: "new", why: "missing" },
+      });
+      // Pressed again once it answers: asked for by its id, the words arrive as a change.
+      server.down = null;
+      expect(await sendAgain(ID)).toMatchObject({ ok: true, value: { title: "Silent retreat" } });
+      expect(server.entries).toMatchObject([{ id: ID, title: "Silent retreat" }]);
+      expect(server.asked("POST")).toEqual([]);
+    },
+  );
 
   it("a goal's own list has it: the same, from the goal's page", async () => {
     server.add({ id: "gaaaaaaaaaaaaaaaaaaaaaaaa", title: "Lent" });
@@ -296,6 +451,21 @@ describe("a goal that waited as gone while the website was down", () => {
     expect(state().waiting).toMatchObject([{ fields: { title: "Fast in Lent" } } as WaitingGoal]);
   });
 
+  it("changed there during the outage, by a website clock behind the phone's: nothing newer is replaced (polish lane data)", async () => {
+    await outage();
+    server.reword(ID, { title: "Fast on Fridays" });
+    expect(Date.parse(server.goal(ID)!.updatedAt)).toBeLessThan(Date.now());
+    await refreshGoals("current");
+    await after();
+    await sendWaitingGoals();
+    expect(server.rows[0]).toMatchObject({ title: "Fast on Fridays", description: "Fridays" });
+    expect(server.asked("PATCH", `/me/goals/${ID}`)).toEqual([]);
+    expect(here(ID)).toMatchObject({ waits: { is: "change", why: "changed" } });
+    expect(state().waiting).toMatchObject([
+      { fields: { title: "Fast in Lent" }, base: { title: "Fast" } } as WaitingGoal,
+    ]);
+  });
+
   it("Save as a new goal, before the list was read: asked for by its id, it arrives whole", async () => {
     await outage();
     expect(await sendGoalAgain(ID)).toMatchObject({ ok: true });
@@ -315,6 +485,29 @@ describe("a goal that waited as gone while the website was down", () => {
     expect(here(ID)).toMatchObject({ title: "Fast in Lent", waits: { is: "new", why: "missing" } });
     expect(useGoals.getState().waiting).toMatchObject([{ id: ID, why: "missing" }]);
   });
+
+  it.each([
+    ["a fault of the server", new ApiError("server_error", 500), "server"],
+    ["too many at once", TOO_MANY, "rate_limited"],
+  ] as const)(
+    "pressed while the look-up is refused for %s: it stays as it was, and says so (polish lane data)",
+    async (_, refusal, failure) => {
+      await outage();
+      server.down = refusal;
+      expect(await sendGoalAgain(ID)).toEqual({ ok: false, failure, id: ID, asItWas: true });
+      expect(server.log).toEqual([`GET /me/goals/${ID}`]);
+      expect(here(ID)).toMatchObject({
+        title: "Fast in Lent",
+        waits: { is: "new", why: "missing" },
+      });
+      expect(useGoals.getState().waiting).toMatchObject([{ id: ID, why: "missing" }]);
+      server.down = null;
+      expect(await sendGoalAgain(ID)).toMatchObject({ ok: true });
+      expect(server.rows).toHaveLength(1);
+      expect(server.rows[0]).toMatchObject({ title: "Fast in Lent" });
+      expect(server.asked("POST", "/me/goals")).toEqual([]);
+    },
+  );
 });
 
 describe("words for what was pressed without an answer", () => {
@@ -322,5 +515,21 @@ describe("words for what was pressed without an answer", () => {
     expect(commonReason("offline")).toBe("waits.needsInternet");
     expect(journalSaveFailure("offline")).toBe("waits.needsInternet");
     expect(goalSaveFailure("offline")).toBe("waits.needsInternet");
+  });
+
+  it("pressReason: the internet only for no answer; the words there are for the refusals", () => {
+    expect(pressReason("offline")).toBe("waits.needsInternet");
+    expect(pressReason("rate_limited")).toBe("error.tooManyChanges");
+    expect(pressReason("server")).toBe("error.generic");
+    expect(pressReason("invalid")).toBe("error.generic");
+  });
+
+  it("leftAsItWas: no answer, or a look-up refused; not a refusal of what was sent", () => {
+    expect(leftAsItWas({ ok: false, failure: "offline", id: "j1" })).toBe(true);
+    expect(leftAsItWas({ ok: false, failure: "server", id: "j1", asItWas: true })).toBe(true);
+    expect(leftAsItWas({ ok: false, failure: "rate_limited", id: "j1", asItWas: true })).toBe(true);
+    expect(leftAsItWas({ ok: false, failure: "server", id: "j1" })).toBe(false);
+    expect(leftAsItWas({ ok: false, failure: "signed_out" })).toBe(false);
+    expect(leftAsItWas({ ok: true, value: null })).toBe(false);
   });
 });

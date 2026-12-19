@@ -53,6 +53,14 @@ export type Waiting<Fields extends object, Thing> = {
   sent: Partial<Fields>[];
   /** Why the account did not take it; null while nothing but the internet was in the way. */
   why: Why | null;
+  /**
+   * For one taken for gone from the account ("missing"): what it was written over, as this phone
+   * had it, and the account's own time of the newest version this phone had (polish lane data).
+   * When the account lists it again, a later time there says that it was changed elsewhere
+   * meanwhile (src/waiting/listed.ts): the phone's clock is never compared with the account's.
+   */
+  was?: Thing;
+  seen?: string;
 };
 
 /** What a list and a page say of a thing that waits. */

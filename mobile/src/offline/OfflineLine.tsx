@@ -5,16 +5,18 @@
  * 200 %, and is never a button. Going offline is said once, for the whole app (OfflineVoice), not
  * by every page that shows the line; coming back too. Opened offline, it is said once the first
  * page has been named (1.5 review: the page's own "saved copy" notice gives way to the line, and
- * the line comes before the heading, where the screen reader is not put).
+ * the line comes before the heading, where the screen reader is not put). It is said only where
+ * saved copies are shown: on the pages of the tabs, not on the landing nor on the sign-in pages
+ * (polish lane data).
  */
 import { useSegments } from "expo-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import Svg, { Line, Path } from "react-native-svg";
 import { create } from "zustand";
 
 import { announce } from "@/a11y";
-import { say, useNamedOnce } from "@/a11y/voice";
+import { namesSoFar, say, useNamedSince } from "@/a11y/voice";
 import { usePlayer } from "@/audio";
 import { isActiveState } from "@/audio/nowPraying";
 import { Text } from "@/components/Text";
@@ -142,24 +144,37 @@ export function useOfflineSaidByApp(): boolean {
  * Says, once for the whole app, that the phone is offline, and then that it is back: politely,
  * behind what is being said and never over the name of a page (src/a11y/voice.ts), and never over
  * a prayer: on a prayer's page, or while Pray along prays, it waits, and what is over by then is
- * not said at all. Opened offline, it is said once the first page has been named (useNamedOnce),
- * after the name of the page that is in front by then (1.5 review). Where the page in front has
- * said for itself that the phone is offline (useSaysOfflineItself), that is the telling: nothing
- * more is said of it. What is in front is looked at as the words would be said. Mounted once, in
- * the root layout; it draws nothing.
+ * not said at all. It is said only on a page of the tabs, where saved copies are shown, once one
+ * has been named since the member came in (useNamedSince), after the name of the page that is in
+ * front by then: opened offline (1.5 review), and also signed out, where it waits until the member
+ * is inside (polish lane data: the landing and the sign-in pages have no saved copies; on a sheet
+ * over the tabs it waits until the sheet is closed). Where the page in front has said for itself
+ * that the phone is offline (useSaysOfflineItself), that is the telling: nothing more is said of
+ * it. What is in front is looked at as the words would be said. Mounted once, in the root layout;
+ * it draws nothing.
  */
 export function OfflineVoice() {
   const t = useT();
   const offline = useConnection((s) => s.offline);
-  const named = useNamedOnce();
   const segments = useSegments() as readonly string[];
+  const front = segments[0];
+  // How often the screen reader had been put on something as the tabs came in front; null while
+  // the member is outside (on the landing, signed out).
+  const [cameIn, setCameIn] = useState<number | null>(null);
+  if (front === "(tabs)" && cameIn === null) setCameIn(namesSoFar());
+  if (front === "landing" && cameIn !== null) setCameIn(null);
+  const namedInside = useNamedSince(cameIn);
+  /** A page of the tabs is in front, and one has been named since the member came in. */
+  const inside = front === "(tabs)" && namedInside;
   const praying = usePlayer((s) => isActiveState(s.state));
   const overAPrayer = praying || prayedOn(segments);
-  /** Over a prayer now: looked at again as the words would be said. */
+  /** Over a prayer now, inside now: looked at again as the words would be said. */
   const prayerNow = useRef(overAPrayer);
+  const insideNow = useRef(inside);
   useEffect(() => {
     prayerNow.current = overAPrayer;
-  }, [overAPrayer]);
+    insideNow.current = inside;
+  }, [overAPrayer, inside]);
   /** "You're offline" has been said, and not yet that it is back. */
   const told = useRef(false);
   /** A page in front said it for itself, this time the phone is offline. */
@@ -171,8 +186,8 @@ export function OfflineVoice() {
   useEffect(() => {
     if (overAPrayer) return;
     if (offline) {
-      // Opened offline: not before the first page has been named (and then after its name).
-      if (!named || told.current || toldByPage.current || coming.current) return;
+      // Not before a page of the tabs has been named (and then after its name).
+      if (!inside || told.current || toldByPage.current || coming.current) return;
       coming.current = say(
         t("offline.line"),
         () => {
@@ -184,8 +199,8 @@ export function OfflineVoice() {
         },
         false,
         () => {
-          // A prayer came in front meanwhile: said once it is left.
-          if (prayerNow.current) {
+          // A prayer came in front meanwhile, or the tabs were left: said once that is over.
+          if (prayerNow.current || !insideNow.current) {
             coming.current = null;
             return false;
           }
@@ -208,7 +223,7 @@ export function OfflineVoice() {
     announce(t("offline.backOnline"));
     // Only a change is said: the language changing meanwhile says nothing again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offline, named, overAPrayer]);
+  }, [offline, inside, overAPrayer]);
   useEffect(() => () => coming.current?.(), []);
   return null;
 }

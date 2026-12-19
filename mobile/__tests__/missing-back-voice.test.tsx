@@ -4,6 +4,10 @@
  * was down. Once the account lists it again, Saved › Journals sends the change by itself and its
  * row no longer says why it is not there; Save as a new journal without the internet keeps it as
  * it is and says once that it needs the internet.
+ *
+ * Polish lane data (save-as-new-5xx): pressed while the website refuses the look-up by its id
+ * for a fault of its own or for too many at once, it keeps it as it is too, and says once what
+ * stood in the way, in the words there are for those: not that it needs the internet.
  */
 import { act, screen, within } from "expo-router/testing-library";
 import { ActionSheetIOS } from "react-native";
@@ -16,8 +20,10 @@ import { findJournal, forgetJournals, journalsHere, useJournals } from "@/store/
 import { useSettings } from "@/store/settings";
 import { resetSync, startAccountSync } from "@/sync/account";
 
+import { ApiError } from "@/api/errors";
+
 import { AGREEMENT, listen, openAt, press, quiet, said, settle, type } from "./support/app";
-import { GoalsServer, OFFLINE } from "./support/goals-server";
+import { GoalsServer, OFFLINE, TOO_MANY } from "./support/goals-server";
 import { back } from "./support/waits";
 
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
@@ -56,6 +62,9 @@ jest.setTimeout(60_000);
 const NOT_THERE = "Not in your account. Open it to see why.";
 const NEEDS_INTERNET =
   "This needs the internet, and no answer came back. Check your connection, then try again.";
+const SOMETHING_WRONG = "Something went wrong. Please try again.";
+const TOO_MANY_CHANGES =
+  "That was too many changes in a short time. Wait a minute, then try again.";
 const ID = "caaaaaaaaaaaaaaaaaaaaaaaa";
 
 const journals = () => useJournals.getState();
@@ -95,9 +104,10 @@ const rows = () =>
 /**
  * Retreat, changed to Silent retreat while the website was down: 1.4 took the host's answers
  * for the account's, and the change waits as gone from the account. Then the website is back,
- * with the entry as it was; or (`offline`) the phone has no internet by then.
+ * with the entry as it was; or (`offline`) the phone has no internet by then, or (an ApiError)
+ * the website refuses everything so.
  */
-async function changedDuringTheOutage(offline = false): Promise<void> {
+async function changedDuringTheOutage(offline: boolean | ApiError = false): Promise<void> {
   server.write({ id: ID, title: "Retreat", date: "2026-11-20", body: "Quiet days." });
   await openAt("/saved/journals");
   await press(`journal-${ID}`);
@@ -115,7 +125,7 @@ async function changedDuringTheOutage(offline = false): Promise<void> {
   await settle();
   expect(findJournal(journals(), ID)).toMatchObject({ waits: { why: "missing" } });
   server.entries = kept;
-  if (offline) server.down = OFFLINE;
+  if (offline) server.down = offline === true ? OFFLINE : offline;
   await back();
 }
 
@@ -158,3 +168,35 @@ it("Save as a new journal without the internet: it stays, and says once that it 
   expect(server.entries).toMatchObject([{ id: ID, title: "Silent retreat" }]);
   expect(server.asked("POST")).toEqual([]);
 });
+
+it.each([
+  ["a fault of the server", new ApiError("server_error", 500), SOMETHING_WRONG],
+  ["too many at once", TOO_MANY, TOO_MANY_CHANGES],
+] as const)(
+  "Save as a new journal while the look-up is refused for %s: it stays, and says once why",
+  async (_, refusal, words) => {
+    // Back on the journal's page, in the same app (another would hear its own words too); the
+    // website is in trouble by then, and the journal cannot be read by its id either.
+    await changedDuringTheOutage(refusal);
+    await settle(3000);
+    expect(screen.getByTestId("journal-waits")).toHaveTextContent(/no longer in your account/);
+    quiet();
+    await press("journal-as-new");
+    await settle(3000);
+    expect(said()).toEqual([words]);
+    expect(screen.getByTestId("journal-waits")).toHaveTextContent(/no longer in your account/);
+    expect(findJournal(journals(), ID)).toMatchObject({
+      title: "Silent retreat",
+      waits: { is: "new", why: "missing" },
+    });
+    expect(server.asked("POST")).toEqual([]);
+    // Answered again, pressed again: the words arrive.
+    server.down = null;
+    quiet();
+    await press("journal-as-new");
+    await settle(3000);
+    expect(said()).toEqual(["Journal saved."]);
+    expect(server.entries).toMatchObject([{ id: ID, title: "Silent retreat" }]);
+    expect(server.asked("POST")).toEqual([]);
+  },
+);

@@ -118,10 +118,20 @@ describe("an entry that has gone from the account", () => {
     const own = waits("j1", "Fast well", {
       ...{ base: entry("j1", "Fast"), sent: [{ title: "Fast w" }], why: "server", goalId: "g1" },
     });
-    expect(withoutEntry(all({ waiting: [own] }), "j1")).toEqual(
+    // What it was written over, and the account's time of the newest version here (polish lane
+    // data: src/waiting/listed.ts).
+    const listed = entry("j1", "Fast", { goalId: "g1", updatedAt: "2026-12-01T08:05:00.000Z" });
+    expect(
+      withoutEntry(all({ entries: [listed, entry("j2", "Pray")], waiting: [own] }), "j1"),
+    ).toEqual(
       all({
         entries: [entry("j2", "Pray")],
-        waiting: [waits("j1", "Fast well", { why: "missing", goalId: "g1" })],
+        waiting: [
+          waits("j1", "Fast well", {
+            ...{ why: "missing", goalId: "g1" },
+            ...{ was: entry("j1", "Fast"), seen: "2026-12-01T08:05:00.000Z" },
+          }),
+        ],
       }),
     );
   });
@@ -137,8 +147,22 @@ describe("an entry that has gone from the account", () => {
         ...waits("j1", "Fast", { why: "missing", goalId: "g1" }),
         fields: words("Fast", { body: "Bread." }),
         at: expect.any(String),
+        // Written over the entry with the words the form opened with.
+        was: entry("j1", "Fast", { goalId: "g1" }),
+        seen: AT,
       },
     ]);
+  });
+
+  it("taken for gone and read back (polish lane data): what it was written over, and when", () => {
+    const own = waits("j1", "Fast well", {
+      ...{ why: "missing", was: entry("j1", "Fast"), seen: AT },
+    });
+    const read = unsentJournalsFrom({ waiting: [own, { ...own, id: "j2", was: { id: 2 } }] }, []);
+    expect(read.waiting).toEqual([own, waits("j2", "Fast well", { why: "missing", seen: AT })]);
+    // Kept by 1.4, without them: read as it was.
+    const old = waits("j3", "Lent", { why: "missing" });
+    expect(unsentJournalsFrom({ waiting: [old] }, []).waiting).toEqual([old]);
   });
 
   it("one that the account never had cannot have gone from there", () => {

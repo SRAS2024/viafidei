@@ -2,16 +2,21 @@
  * What this phone keeps of the website's answers (src/api/cache.ts), in memory and in the phone's
  * database (the same SQL here, on Node's SQLite): what was opened, downloaded or saved is never
  * dropped, and the rest goes only once it is both old and beyond the newest few hundred.
+ *
+ * Polish lane data (language-release-keeps-opened): only a copy that the offline keeper kept by
+ * itself is ever let go (`release`); one the member opened, downloaded or saved never is, also
+ * when the keeper asked for it too, before or after (1.5 let go whatever was kept).
  */
 import {
   MemoryCache,
   ROLLING_MAX,
   ROLLING_MS,
   SqliteCache,
+  together,
   type CachedResponse,
   type ResponseCache,
 } from "@/api/cache";
-import { ApiClient } from "@/api/client";
+import { ApiClient, type GetOptions } from "@/api/client";
 
 jest.mock(
   "expo-sqlite",
@@ -86,6 +91,104 @@ describe.each(caches)("%s", (_where, make) => {
     expect(await cache.get(client.cacheKey("/items/prayer/x"))).toMatchObject({ kept: true });
   });
 
+  it("only what the keeper kept by itself is let go: never what the member opened (polish lane data)", async () => {
+    const cache = make();
+    const keepers = { kept: true, keeper: true };
+    await cache.put(entry("keeper's", keepers));
+    await cache.put(entry("member's", { kept: true }));
+    // The keeper first, then the member opened it; and the other way round.
+    await cache.put(entry("opened after", keepers));
+    await cache.put(entry("opened after", { kept: true, fetchedAt: NOW + 1 }));
+    await cache.put(entry("opened before", { kept: true }));
+    await cache.put(entry("opened before", { ...keepers, fetchedAt: NOW + 1 }));
+    // A list asked for the keeper's copy again: the keeper's still.
+    await cache.put(entry("listed", keepers));
+    await cache.put(entry("listed", { body: "2" }));
+    await cache.put(entry("never kept"));
+    expect(await cache.get("keeper's")).toMatchObject({ kept: true, keeper: true });
+    expect(await cache.get("listed")).toMatchObject({ kept: true, keeper: true, body: "2" });
+    for (const key of ["member's", "opened after", "opened before"]) {
+      expect(await cache.get(key)).toMatchObject({ kept: true });
+      expect((await cache.get(key))?.keeper).toBeUndefined();
+    }
+    const all = ["keeper's", "member's", "opened after", "opened before", "listed", "never kept"];
+    await cache.release([...all, "nothing"]);
+    const kept = await Promise.all(all.map(async (key) => (await cache.get(key))?.kept));
+    expect(Object.fromEntries(all.map((key, i) => [key, kept[i]]))).toEqual({
+      "keeper's": false,
+      "member's": true,
+      "opened after": true,
+      "opened before": true,
+      listed: false,
+      "never kept": false,
+    });
+    expect((await cache.get("keeper's"))?.keeper).toBeUndefined();
+    // Asked for by the keeper again, after it was let go: the keeper's again, and let go again.
+    await cache.put(entry("keeper's", { ...keepers, fetchedAt: NOW + 2 }));
+    expect(await cache.get("keeper's")).toMatchObject({ kept: true, keeper: true });
+  });
+
+  it("a page the member opens is theirs, however its copy came (polish lane data)", async () => {
+    const cache = make();
+    let answer: () => Response = () => new Response(JSON.stringify({ t: 1 }), { status: 200 });
+    const client = new ApiClient({
+      baseUrl: () => "https://etviafidei.com/api/v1",
+      locale: () => "en",
+      cache,
+      now: () => NOW,
+      maxAttempts: 1,
+      sleep: async () => undefined,
+      fetch: async () => answer(),
+    });
+    const keeper: GetOptions = { keep: true, prefetch: true };
+    const copy = async (path: string) => cache.get(client.cacheKey(path));
+    const keepersCopy = async (path: string, more: GetOptions = {}) => {
+      await client.get(path, { ...keeper, ...more });
+      expect(await copy(path)).toMatchObject({ kept: true, keeper: true });
+    };
+    // Answered (200).
+    await keepersCopy("/items/prayer/a");
+    await client.get("/items/prayer/a", { keep: true });
+    expect((await copy("/items/prayer/a"))?.keeper).toBeUndefined();
+    // Unchanged (304).
+    answer = () =>
+      new Response(JSON.stringify({ t: 1 }), { status: 200, headers: { ETag: '"1"' } });
+    await keepersCopy("/items/prayer/b");
+    answer = () => new Response(null, { status: 304 });
+    await client.get("/items/prayer/b", { keep: true });
+    expect((await copy("/items/prayer/b"))?.keeper).toBeUndefined();
+    // Young enough to be the answer by itself, and without the internet.
+    answer = () => new Response(JSON.stringify({ t: 1 }), { status: 200 });
+    await keepersCopy("/items/prayer/c");
+    await client.get("/items/prayer/c", { keep: true, maxAgeMs: DAY });
+    expect((await copy("/items/prayer/c"))?.keeper).toBeUndefined();
+    await keepersCopy("/items/prayer/d");
+    answer = () => {
+      throw new TypeError("Network request failed");
+    };
+    expect(await client.get("/items/prayer/d", { keep: true })).toMatchObject({ source: "cache" });
+    expect((await copy("/items/prayer/d"))?.keeper).toBeUndefined();
+    // A download put back (ApiClient.keep).
+    answer = () => new Response(JSON.stringify({ t: 1 }), { status: 200 });
+    await keepersCopy("/items/prayer/e");
+    await client.keep("/items/prayer/e");
+    expect((await copy("/items/prayer/e"))?.keeper).toBeUndefined();
+    // The keeper asking for what the member has, after: the member's still.
+    await client.get("/items/prayer/a", keeper);
+    await client.get("/items/prayer/c", { ...keeper, maxAgeMs: DAY });
+    await client.store("/items/prayer/e", keeper, { t: 2 });
+    for (const path of ["a", "b", "c", "d", "e"].map((x) => `/items/prayer/${x}`)) {
+      expect(await copy(path)).toMatchObject({ kept: true });
+      expect((await copy(path))?.keeper).toBeUndefined();
+    }
+    await cache.release(
+      ["a", "b", "c", "d", "e"].map((x) => client.cacheKey(`/items/prayer/${x}`)),
+    );
+    for (const path of ["a", "b", "c", "d", "e"].map((x) => `/items/prayer/${x}`)) {
+      expect(await copy(path)).toMatchObject({ kept: true });
+    }
+  });
+
   it("copies are found by what their names begin with, and go one by one", async () => {
     const client = new ApiClient({
       baseUrl: () => "",
@@ -105,6 +208,20 @@ describe.each(caches)("%s", (_where, make) => {
     expect(await client.cached("/saved/ž/b")).toEqual({ name: "/saved/ž/b" });
     expect(await client.copies("/")).toHaveLength(6);
   });
+});
+
+it("together: kept while either is; the keeper's alone while neither was the member's", () => {
+  const keepers = entry("a", { kept: true, keeper: true });
+  const members = entry("a", { kept: true });
+  const neither = entry("a");
+  expect(together(undefined, keepers)).toEqual(keepers);
+  expect(together(neither, keepers)).toEqual(keepers);
+  expect(together(keepers, neither)).toEqual(keepers);
+  expect(together(members, keepers)).toEqual(members);
+  expect(together(keepers, members)).toEqual(members);
+  expect(together(null, neither)).toEqual(neither);
+  // Kept by nobody: not the keeper's either.
+  expect(together(null, entry("a", { keeper: true }))).toEqual(neither);
 });
 
 it("a phone that takes no copy says so, and the answer is there all the same", async () => {

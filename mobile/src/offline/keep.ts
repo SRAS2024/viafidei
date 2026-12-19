@@ -23,8 +23,9 @@
  * questions), and again when it is back on it. Low Power Mode cannot be read without a native
  * module the app does not have: it is not followed (the library waits for Wi-Fi all the same).
  *
- * Kept in the language the app is read in: the library of a language it is no longer read in is
- * let go (letOtherLanguagesGo), but for what is Saved, prayed by a reminder, or downloaded.
+ * Kept in the language the app is read in: the library of a language it has not been read in for
+ * a month is let go (letOtherLanguagesGo), but for what is Saved, prayed by a reminder, or
+ * downloaded, and for every page the member opened: only a copy the keeper kept by itself goes.
  *
  * Only a change of what is kept starts it again (a heart pressed, a reminder that prays another
  * item, another language, My parish): its own marks ("no longer listed") change nothing it keeps.
@@ -130,9 +131,15 @@ export const FAILS_IN_A_ROW = 3;
  */
 export const NOT_THERE_EVERY_MS = DAY_MS;
 /**
+ * Polish lane data: the library of a language the app has not been read in for this long is let
+ * go. Read in it again sooner, nothing of it has gone and nothing of it is asked for anew.
+ */
+export const LET_GO_AFTER_MS = 30 * DAY_MS;
+/**
  * When each tier was last kept whole, in each language: a copy of its own in the response cache
  * (no store of the phone's: it is nobody's content, and goes with the copies it speaks of). Each
- * language that a pass has begun in is named in it, whatever it has kept there.
+ * language that a pass has begun in is named in it, whatever it has kept there, with when the app
+ * was last read in it (`used`: letOtherLanguagesGo).
  */
 const STAMPS = "/offline/kept";
 const STAMPS_AT = { noLang: true, keep: true } as const;
@@ -157,7 +164,7 @@ export function dueAgain(at: number | undefined, every: number, now: number): bo
   return at === undefined || now - at >= every || now < at;
 }
 
-type Stamps = Record<string, Partial<Record<Tier, number>>>;
+type Stamps = Record<string, Partial<Record<Tier | "used", number>>>;
 
 async function readStamps(): Promise<Stamps> {
   const kept = await getApiClient()
@@ -409,7 +416,8 @@ async function keepSaved(thing: SavedThing): Promise<boolean> {
   const found = await ask<ItemDetail>(byIdPath(thing.id), { keep: false });
   const d = found?.data;
   if (!d?.slug || !d.type || (d.slug === thing.slug && d.type === thing.type)) return true;
-  await getApiClient().store(itemPath(d), { keep: true }, d);
+  // Kept by the keeper itself, as what it asks for is (CachedResponse.keeper).
+  await getApiClient().store(itemPath(d), { keep: true, prefetch: true }, d);
   followMove(thing, { id: d.id, type: d.type, slug: d.slug, title: d.title }, d);
   return true;
 }
@@ -557,17 +565,39 @@ export function libraryCopyIn(
 }
 
 /**
- * The prayer library is kept in the language the app is read in only (`lang`). That of the others
- * that a pass was made in is let go: its copies go as other copies go (src/api/cache.ts), but for
- * what is Saved, prayed by a reminder, My parish, or downloaded, which stays in every language.
- * The stamps of those languages go with it: read in one of them again, its library is kept anew,
- * and the copies that are still here are taken as they are (nothing is asked for them).
+ * Pure and tested: the stamps as of `now`, read in `lang`, and the languages whose library is to
+ * be let go: those the app has not been read in for LET_GO_AFTER_MS. One without a time (kept so
+ * by an earlier 1.5), or with one after `now` (a clock put back), counts from now.
  */
-async function letOtherLanguagesGo(lang: string): Promise<void> {
+export function languagesToLetGo(
+  stamps: Stamps,
+  lang: string,
+  now: number,
+): { stamps: Stamps; others: Set<string> } {
+  const next: Stamps = {};
+  const others = new Set<string>();
+  for (const [l, tiers] of Object.entries(stamps)) {
+    const used = tiers?.used;
+    const known = typeof used === "number" && Number.isFinite(used) && used <= now;
+    if (l !== lang && known && now - used >= LET_GO_AFTER_MS) others.add(l);
+    else next[l] = { ...tiers, used: l === lang || !known ? now : used };
+  }
+  next[lang] ??= { used: now };
+  return { stamps: next, others };
+}
+
+/**
+ * The prayer library is kept in the language the app is read in (`lang`). That of a language it
+ * has not been read in for a month (languagesToLetGo) is let go: the copies the keeper kept of it
+ * by itself go as other copies go (src/api/cache.ts); every page the member opened stays, and so
+ * does what is Saved, prayed by a reminder, My parish, or downloaded, in every language. The
+ * stamps of that language go with it: read in it again, its library is kept anew, and the copies
+ * that are still here are taken as they are (nothing is asked for them). Read in it again within
+ * the month, nothing of it has gone (polish lane data: 1.5 let it go at once, opened pages too).
+ */
+async function letOtherLanguagesGo(lang: string, now: number): Promise<void> {
   const client = getApiClient();
-  const all = await readStamps();
-  const others = new Set(Object.keys(all).filter((l) => l !== lang));
-  if (lang in all && !others.size) return;
+  const { stamps, others } = languagesToLetGo(await readStamps(), lang, now);
   if (others.size) {
     const stay = new Set(
       [...savedThings(), ...useDownloads.getState().items].map((at) => itemPath(at)),
@@ -577,10 +607,8 @@ async function letOtherLanguagesGo(lang: string): Promise<void> {
       ...(await client.copies("/items/guide/")),
     ];
     await client.release(keys.filter((key) => libraryCopyIn(key, others, stay)));
-    for (const other of others) delete all[other];
   }
-  all[lang] ??= {};
-  await client.store(STAMPS, STAMPS_AT, all);
+  await client.store(STAMPS, STAMPS_AT, stamps);
 }
 
 /**
@@ -590,11 +618,13 @@ async function letOtherLanguagesGo(lang: string): Promise<void> {
 export async function keepNow(now: () => number = Date.now): Promise<void> {
   // One that stopped early comes to the front again at the next look.
   lastWhole = 0;
+  // Each pass counts its own failures in a row: two at the end of the last one are not two of this.
+  failsInARow = 0;
   if (!storesRead() || !inFront()) return;
   passOf = run;
   const lang = readerLocale();
   // Also offline: what is let go needs no answer.
-  await letOtherLanguagesGo(lang).catch(() => undefined);
+  await letOtherLanguagesGo(lang, now()).catch(() => undefined);
   const net = await networkNow();
   if (!net.online) return;
   clearTimeout(later);

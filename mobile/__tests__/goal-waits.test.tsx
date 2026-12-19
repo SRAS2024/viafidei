@@ -776,6 +776,48 @@ describe("a goal that has gone from the account, or was finished there", () => {
     expect(screen.queryByTestId("goal-words-waits")).toBeNull();
   });
 
+  it.each([
+    [
+      "a fault of the server",
+      new ApiError("server_error", 500),
+      "Something went wrong. Please try again.",
+    ],
+    [
+      "too many at once",
+      TOO_MANY,
+      "That was too many changes in a short time. Wait a minute, then try again.",
+    ],
+  ] as const)(
+    "deleted there, and Save as a new goal while the look-up is refused for %s: it stays, and says once why (polish lane data)",
+    async (_, refusal, words) => {
+      await openList();
+      await edit("Fast", "Fast well");
+      server.rows = [];
+      await press("goal-save");
+      await settle();
+      await back();
+      expect(screen.getByTestId("goal-words-waits")).toHaveTextContent(
+        `${MISSING}Save as a new goal`,
+      );
+      server.down = refusal;
+      quiet();
+      await press("goal-words-as-new");
+      await settle();
+      expect(said()).toEqual([words]);
+      expect(screen.getByTestId("goal-words-waits")).toHaveTextContent(
+        `${MISSING}Save as a new goal`,
+      );
+      expect(goals().waiting).toMatchObject([{ id: G, why: "missing" }]);
+      expect(server.rows).toEqual([]);
+      server.down = null;
+      quiet();
+      await press("goal-words-as-new");
+      await settle();
+      expect(said()).toEqual(["Goal saved."]);
+      expect(server.rows).toMatchObject([{ title: "Fast well" }]);
+    },
+  );
+
   it("finished there: the page says so, with what was written, which can be a journal", async () => {
     const app = await openList();
     await open("Fast");

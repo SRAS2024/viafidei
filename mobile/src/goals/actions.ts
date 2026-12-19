@@ -228,8 +228,11 @@ export async function sendGoalAgain(id: string): Promise<Saved<GoalHere>> {
     if (!read.ok) {
       if (read.failure === "signed_out") return SIGNED_OUT;
       if (read.failure === "agreement") return { ok: false, failure: "agreement", id };
-      // Not answered (offline, for one): it stays as it was, and the member is told.
-      if (read.failure !== "missing") return { ok: false, failure: "offline", id };
+      // Not answered (offline), or refused for too many at once or a fault of the server: it stays
+      // as it was, and the member is told why (polish lane data: 1.5 said "offline" for all).
+      if (read.failure === "offline") return { ok: false, failure: "offline", id };
+      if (read.failure !== "missing")
+        return { ok: false, failure: read.failure, id, asItWas: true };
       store().wait(own);
     }
   }

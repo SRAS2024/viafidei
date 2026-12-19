@@ -30,13 +30,40 @@ import { internet } from "./support/network";
 import { routesOn } from "./support/routes";
 
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
-/** The website: nothing comes (the pages say so for themselves; the line is the phone's). */
+/** What the app asks with (its query). */
+type MockOpts = { query?: Record<string, string | number | null | undefined> };
+/**
+ * Whether this phone has saved copies of today (Explore) and of the prayer library's list. Polish
+ * lane data: the line is not said over a page that has nothing saved, which says so for itself
+ * ("this hasn't been saved on this device yet"); where it is said, it is said on pages that show
+ * saved copies.
+ */
+let mockSaved = false;
+/**
+ * The website: nothing comes (the pages say so for themselves; the line is the phone's), but
+ * what this phone has saved (`mockSaved`).
+ */
 jest.mock("@/api/index", () => {
   const { ApiError } = jest.requireActual<typeof import("@/api/errors")>("@/api/errors");
+  const LIBRARY = { items: [], page: { number: 1, size: 0, total: 0, count: 1 } };
+  const copyOf = (path: string, { query = {} }: MockOpts = {}) => {
+    if (!mockSaved) return null;
+    if (path === "/sections/prayers/items") return LIBRARY;
+    if (path !== "/today") return null;
+    return {
+      date: query.date,
+      calendar: { church: query.church, available: true, id: null, name: null },
+      ...{ day: null, readings: null, saints: [], prayerOfTheDay: null },
+    };
+  };
   return {
     getApiClient: () => ({
-      cached: async () => null,
-      get: async () => {
+      cached: async (path: string, opts?: MockOpts) => copyOf(path, opts),
+      get: async (path: string, opts?: MockOpts) => {
+        const copy = copyOf(path, opts);
+        if (copy) {
+          return { data: copy, source: "cache", stale: true, why: new ApiError("offline", 0) };
+        }
         throw new ApiError("offline", 0);
       },
       store: async () => undefined,
@@ -62,6 +89,7 @@ const CHANGE =
 
 beforeEach(() => {
   resetConnection();
+  mockSaved = false;
 });
 
 describe("what the app takes from the network", () => {
@@ -274,6 +302,7 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
   }
 
   it("offline in use: the line under the bar, said once for the whole app, and back once", async () => {
+    mockSaved = true;
     await open();
     expect(lines()).toHaveLength(0);
     await offline();
@@ -301,7 +330,20 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     expect([times(LINE), times(BACK)]).toEqual([0, 0]);
   });
 
+  it("offline in use on a page with nothing saved: its own words told it; the line is not said", async () => {
+    await open();
+    expect(screen.getByTestId("load-problem")).toHaveTextContent(
+      new RegExp(`^${en("offline.nothingSaved")}`),
+    );
+    await offline();
+    expect(lines()).toHaveLength(1);
+    expect(said()).toEqual([]);
+    await backOnline();
+    expect([times(LINE), times(BACK)]).toEqual([0, 0]);
+  });
+
   it("never over a prayer: the line shows, and it is said once the prayer is left", async () => {
+    mockSaved = true;
     await open("/prayers/our-father");
     await offline();
     expect(lines()).toHaveLength(1);

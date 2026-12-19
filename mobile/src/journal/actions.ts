@@ -205,8 +205,9 @@ async function sendSaved(id: string): Promise<Saved<JournalHere>> {
  * 1.5: that one is asked for by its id first. The account that has it after all (1.4 took the
  * host's answer while the website was down for its own) makes it a change of it again
  * (src/waiting/listed.ts), sent as any other: made anew under its id, it would be answered with
- * the entry as it stands, and what was written here would be lost. Not asked (offline, for one),
- * it stays as it was, and the member is told why.
+ * the entry as it stands, and what was written here would be lost. Not answered (offline), or
+ * refused for too many at once or a fault of the server, it stays as it was, and the member is
+ * told why (polish lane data: 1.5 said that it needs the internet for those too).
  */
 export async function sendAgain(id: string): Promise<Saved<JournalHere>> {
   const me = claim();
@@ -221,7 +222,8 @@ export async function sendAgain(id: string): Promise<Saved<JournalHere>> {
       if (!stillMine(me)) return SIGNED_OUT;
       const failure = journalFailure(e, false);
       if (failure === "agreement") return { ok: false, failure, id };
-      if (failure !== "missing") return { ok: false, failure: "offline", id };
+      if (failure === "offline") return { ok: false, failure, id };
+      if (failure !== "missing") return { ok: false, failure, id, asItWas: true };
       store().wait(own);
     }
   }

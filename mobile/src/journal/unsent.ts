@@ -6,6 +6,7 @@
  */
 import { isText } from "@/store/stored";
 import { isoNow, without, withoutThing, withThing } from "@/waiting/kept";
+import { lastKnown } from "@/waiting/listed";
 import type { Waiting } from "@/waiting/model";
 import { raw, waitingFrom } from "@/waiting/stored";
 import {
@@ -93,7 +94,9 @@ type Journals = Pick<UnsentJournals, "drafts" | "waiting"> & { entries: JournalE
 /**
  * What is left of an entry that has gone from the account. What was written in it here and did
  * not arrive, saved or not, becomes a journal that waits for the member to say what is to become
- * of it.
+ * of it. It keeps what it was written over, and the account's time of the newest version this
+ * phone had (lastKnown): should the account list it again, that says whether it was changed there
+ * meanwhile (src/waiting/listed.ts).
  */
 export function withoutEntry<J extends Journals>(j: J, id: string): J {
   const entry = j.entries.find((e) => e.id === id);
@@ -102,12 +105,19 @@ export function withoutEntry<J extends Journals>(j: J, id: string): J {
   // One that the account never had cannot have gone from it.
   if (waiting && !waiting.base) return j;
   if (waiting) {
-    const alone = { ...waiting, base: null, sent: [], why: "missing" as const };
+    const alone = {
+      ...waiting,
+      base: null,
+      sent: [],
+      why: "missing" as const,
+      ...lastKnown(waiting.base, entry),
+    };
     return { ...j, entries, waiting: withThing(j.waiting, alone) };
   }
   const draft = j.drafts[id];
   if (!draft) return { ...j, entries };
   const title = draft.title.trim() || entry?.title || draft.opened?.title || "";
+  const over = entry && JOURNAL_WORDS.on(entry, draft.opened ?? JOURNAL_WORDS.of(entry));
   const alone: WaitingJournal = {
     id,
     fields: { ...JOURNAL_WORDS.of(draft), title },
@@ -116,6 +126,7 @@ export function withoutEntry<J extends Journals>(j: J, id: string): J {
     sent: [],
     why: "missing",
     goalId: entry?.goalId ?? null,
+    ...lastKnown(over, entry),
   };
   return { ...j, entries, drafts: without(j.drafts, id), waiting: [...j.waiting, alone] };
 }

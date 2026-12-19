@@ -28,6 +28,8 @@ export function waitingFrom<F extends object, T, More extends object>(
     // A change without what it changes could only write over the account's words.
     if (!w || !isText(w.id) || !words || (w.base && !base)) return [];
     const sent = Array.isArray(w.sent) ? w.sent.flatMap((s) => partOf(s, words)) : [];
+    // Taken for gone: what it was written over, and when the account had last changed it.
+    const was = w.was ? thing(w.was) : null;
     return [
       {
         id: w.id,
@@ -36,6 +38,8 @@ export function waitingFrom<F extends object, T, More extends object>(
         at: isText(w.at) ? w.at : "",
         sent,
         why: whyFrom(w.why),
+        ...(was ? { was } : null),
+        ...(isText(w.seen) ? { seen: w.seen } : null),
         ...more(w),
       },
     ];

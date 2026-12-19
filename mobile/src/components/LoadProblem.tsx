@@ -8,7 +8,7 @@ import { type ApiError, problemIn, type Problem } from "@/api/errors";
 import type { ResourceState } from "@/api/hooks";
 import { useT, type Translate } from "@/i18n";
 import { useConnection } from "@/offline/network";
-import { useSaysOfflineItself } from "@/offline/OfflineLine";
+import { useOfflineSaidByApp, useSaysOfflineItself } from "@/offline/OfflineLine";
 import { askedOnce, useBackInFront, useBackOnline, useWhenShown } from "@/routes/whenShown";
 import { space } from "@/theme/tokens";
 import { Button } from "./Button";
@@ -229,10 +229,12 @@ export function LoadProblem({
   const t = useT();
   const screen = useScreenFocus();
   const inFront = useInFront();
-  // 1.5 review: opened offline, "You're offline, and this hasn't been saved…" is this page's own
-  // telling that the phone is offline: the app's line is not said after it (OfflineVoice).
-  const openedOffline = useConnection((s) => s.sinceLaunch);
-  useSaysOfflineItself(problem === "offline" && openedOffline, inFront);
+  // 1.5 review: "You're offline, and this hasn't been saved…" is this page's own telling that the
+  // phone is offline: the app's line is not said after it (OfflineVoice), whenever it has not been
+  // said yet. Opened offline, and also where the line waited over a prayer and this page came next:
+  // "Showing saved copies" would be wrong here (polish lane data).
+  const appSaidIt = useOfflineSaidByApp();
+  useSaysOfflineItself(problem === "offline" && !appSaidIt, inFront);
   const came =
     onCame ??
     (saved

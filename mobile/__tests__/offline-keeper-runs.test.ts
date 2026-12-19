@@ -10,8 +10,10 @@
  * - The library stops when the phone leaves Wi-Fi, and goes on where it was when it is back.
  * - Every question of the keeper says that it is asked ahead of time (X-VF-Prefetch: 1); a page
  *   a member opens does not.
- * - The library is kept in the language the app is read in only: after a change of language the
- *   other's goes (what is Saved stays), and coming back takes what is still here.
+ * - The library is kept in the language the app is read in. Polish lane data: that of another
+ *   language goes only once the app has not been read in it for a month, and then only what the
+ *   keeper kept by itself: every page the member opened stays, and what is Saved. Back in it within
+ *   the month, nothing has gone and nothing is asked. (1.5 let it go at once, opened pages too.)
  */
 import { AppState, type AppStateStatus } from "react-native";
 
@@ -23,6 +25,8 @@ import {
   FAILS_IN_A_ROW,
   keepNow,
   keyOfItems,
+  languagesToLetGo,
+  LET_GO_AFTER_MS,
   libraryCopyIn,
   NOT_THERE_EVERY_MS,
   resetKeeping,
@@ -97,6 +101,7 @@ jest.setTimeout(120_000);
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 const item = (type: string, slug: string) => ({
   ...{ id: `id-${slug}`, type, slug, title: slug, subtitle: null },
   ...{ url: `https://etviafidei.com/${slug}`, body: {} },
@@ -412,6 +417,37 @@ describe("one page that fails by itself", () => {
     for (const at of CORE) expect(await kept(`/items/${at.type}/${at.slug}`)).toBe(true);
   });
 
+  it("failures at the end of one pass are not counted in the next (polish lane data)", async () => {
+    // A pass with everything kept, then two new Saved pages that each fail by themselves, the last
+    // questions of their pass: two failures in a row when that pass ends.
+    useFavorites.setState({ items: [] } as never);
+    mockSite = (path, query) => (/\/broken-/.test(path) ? broken : website(path, query));
+    await pass();
+    useFavorites.setState({
+      items: [favorite("prayer", "broken-one"), favorite("prayer", "broken-two")],
+    } as never);
+    mockAsked = [];
+    await pass();
+    expect(paths().sort()).toEqual(["/items/prayer/broken-one", "/items/prayer/broken-two"]);
+    // The next pass: one more page fails by itself, first, then four that answer. One failure is
+    // not three in a row: the pass goes on, and keeps them all (1.5 stopped at the first).
+    const GOOD = ["saved-one", "saved-two", "saved-three", "saved-four"];
+    useFavorites.setState({
+      items: [
+        favorite("prayer", "broken-three"),
+        ...GOOD.map((slug) => favorite("prayer", slug)),
+        favorite("prayer", "broken-one"),
+        favorite("prayer", "broken-two"),
+      ],
+    } as never);
+    mockAsked = [];
+    await pass();
+    expect(times("/items/prayer/broken-three")).toBe(1);
+    for (const slug of GOOD) expect(await kept(`/items/prayer/${slug}`)).toBe(true);
+    // The two that failed before still rest.
+    expect(times("/items/prayer/broken-one") + times("/items/prayer/broken-two")).toBe(0);
+  });
+
   it("when every page fails, the website is in trouble: the pass stops after a few", async () => {
     mockSite = () => broken;
     await pass();
@@ -504,31 +540,70 @@ describe("the library in the language the app is read in", () => {
     mockLanguage = lang;
   };
 
-  it("another language: the other's library goes; what is Saved stays", async () => {
+  /** The phone's clock goes on by `ms` (days, between two passes). */
+  const daysLater = (ms: number) => jest.setSystemTime(Date.now() + ms);
+  /** A page the member opens, as an item's page asks for it. */
+  const opens = async (path: string) => {
+    const opened = mockClient.get(path, { keep: true });
+    await jest.advanceTimersByTimeAsync(500);
+    await opened;
+  };
+
+  it("another language: the other's library stays a month, then goes; what the member opened and Saved stays (polish lane data)", async () => {
     await pass();
     expect(await keptIn("en", "/items/prayer/library-prayer-5")).toBe(true);
+    await opens("/items/prayer/library-prayer-7");
     read("es");
     await pass();
     expect(await keptIn("es", "/items/prayer/library-prayer-5")).toBe(true);
-    // The English library, CORE's prayers and guides with it, are let go.
+    // A day short of a month in Spanish: the English library is all here, kept.
+    daysLater(LET_GO_AFTER_MS - DAY);
+    await pass();
+    expect(await keptIn("en", "/items/prayer/library-prayer-5")).toBe(true);
+    expect(await keptIn("en", "/items/prayer/our-father")).toBe(true);
+    // A month: the English library, CORE's prayers and guides with it, is let go.
+    daysLater(DAY);
+    await pass();
     expect(await keptIn("en", "/items/prayer/library-prayer-5")).toBe(false);
     expect(await keptIn("en", "/items/prayer/our-father")).toBe(false);
     expect(await keptIn("en", "/items/guide/how-to-pray-the-rosary")).toBe(false);
-    // What is Saved stays, in every language; and the lists are no library.
+    // The page the member opened stays; what is Saved too, in every language; the lists are no library.
+    expect(await keptIn("en", "/items/prayer/library-prayer-7")).toBe(true);
     expect(await keptIn("en", "/items/prayer/library-prayer-3")).toBe(true);
     expect((await mockCopies.get("/catalog?lang=en"))?.kept).toBe(true);
-    // Back in English: kept again, and nothing is asked for what is still here.
+    // Back in English: kept anew; the Spanish one, read in until now, stays.
+    read("en");
+    await pass();
+    expect(await keptIn("en", "/items/prayer/library-prayer-5")).toBe(true);
+    expect(await keptIn("en", "/items/prayer/our-father")).toBe(true);
+    expect(await keptIn("es", "/items/prayer/library-prayer-5")).toBe(true);
+  });
+
+  it("back within the month: nothing of it has gone, and nothing is asked for it (polish lane data)", async () => {
+    await pass();
+    read("es");
+    await pass();
+    daysLater(2 * DAY);
     mockAsked = [];
     read("en");
     await pass();
     expect(mockAsked).toEqual([]);
     expect(await keptIn("en", "/items/prayer/library-prayer-5")).toBe(true);
-    expect(await keptIn("es", "/items/prayer/library-prayer-5")).toBe(false);
+    expect(await keptIn("en", "/items/guide/how-to-pray-the-rosary")).toBe(true);
+    // And to and fro: neither is let go, nothing is asked.
+    read("es");
+    await pass();
+    read("en");
+    await pass();
+    expect(mockAsked).toEqual([]);
+    expect(await keptIn("es", "/items/prayer/library-prayer-5")).toBe(true);
+    expect(await keptIn("en", "/items/prayer/library-prayer-5")).toBe(true);
   });
 
   it("let go also offline, and what has gone by then is asked for again", async () => {
     await pass();
     read("es");
+    daysLater(LET_GO_AFTER_MS);
     mockNetwork = { isConnected: false, isInternetReachable: false, type: "NONE" };
     await pass();
     expect(mockAsked.every((a) => a.startsWith("en "))).toBe(true);
@@ -539,7 +614,37 @@ describe("the library in the language the app is read in", () => {
     mockNetwork = { isConnected: true, isInternetReachable: true, type: "WIFI" };
     mockAsked = [];
     await pass();
-    expect(paths()).toEqual(["/items/prayer/library-prayer-5"]);
+    // A month on, the library's time has come too: each page once, that one with them.
+    expect(times("/items/prayer/library-prayer-5")).toBe(1);
+    expect(await keptIn("en", "/items/prayer/library-prayer-5")).toBe(true);
+  });
+
+  it("languagesToLetGo: a month unread; one without a time, or a clock put back, counts from now", () => {
+    const now = Date.UTC(2026, 11, 18);
+    const { stamps, others } = languagesToLetGo(
+      {
+        en: { core: now - DAY, used: now - DAY },
+        es: { library: now - 40 * DAY, used: now - LET_GO_AFTER_MS },
+        fr: { used: now - LET_GO_AFTER_MS + 1 },
+        it: { core: now - 50 * DAY },
+        pt: { used: now + 5 * DAY },
+      },
+      "de",
+      now,
+    );
+    expect([...others]).toEqual(["es"]);
+    expect(stamps).toEqual({
+      en: { core: now - DAY, used: now - DAY },
+      fr: { used: now - LET_GO_AFTER_MS + 1 },
+      it: { core: now - 50 * DAY, used: now },
+      pt: { used: now },
+      de: { used: now },
+    });
+    // The language read in now is never let go, however long since.
+    expect(languagesToLetGo({ en: { used: now - 90 * DAY } }, "en", now)).toEqual({
+      stamps: { en: { used: now } },
+      others: new Set(),
+    });
   });
 
   it("libraryCopyIn: a prayer's or one of CORE's guides' page in a language let go", () => {
@@ -559,20 +664,28 @@ describe("the library in the language the app is read in", () => {
 
   it("in the phone's database too: a copy let go is no longer kept, and goes in its time", async () => {
     const db = new SqliteCache();
+    // Kept by the keeper alone (polish lane data: only such a copy is let go).
     const row = (key: string, kept: boolean) => ({
       key,
       etag: null,
       body: "{}",
       fetchedAt: Date.UTC(2026, 11, 1),
       kept,
+      keeper: kept,
     });
     await db.put(row("/items/prayer/a?lang=en", true));
     await db.put(row("/items/prayer/b?lang=en", true));
     await db.put(row("/items/prayer/c?lang=en", false));
-    await db.release(["/items/prayer/a?lang=en", "/items/prayer/c?lang=en", "/nothing"]);
+    // One the member opened.
+    await db.put({ ...row("/items/prayer/d?lang=en", true), keeper: false });
+    await db.release([
+      ...["/items/prayer/a?lang=en", "/items/prayer/c?lang=en", "/items/prayer/d?lang=en"],
+      "/nothing",
+    ]);
     expect((await db.get("/items/prayer/a?lang=en"))?.kept).toBe(false);
     expect((await db.get("/items/prayer/b?lang=en"))?.kept).toBe(true);
     expect((await db.get("/items/prayer/c?lang=en"))?.kept).toBe(false);
+    expect((await db.get("/items/prayer/d?lang=en"))?.kept).toBe(true);
     // Asked for again later, as an opened page is: kept again.
     await db.put({ ...row("/items/prayer/a?lang=en", true), fetchedAt: Date.UTC(2026, 11, 2) });
     expect((await db.get("/items/prayer/a?lang=en"))?.kept).toBe(true);

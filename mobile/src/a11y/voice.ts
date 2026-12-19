@@ -34,19 +34,27 @@ type Words = { text: string; said?: () => void; answer: boolean; stillToSay?: ()
 let waiting: Words[] = [];
 
 /**
- * Whether the screen reader has been put on something since the app opened: the first page has
- * been named. What the app says of itself at launch waits for it (1.5: OfflineVoice), and is then
- * said after that name, as everything is.
+ * How often the screen reader has been put on something since the app opened (a page named, for
+ * one). What the app says of itself waits for such a name (1.5: OfflineVoice, opened offline;
+ * polish lane data: once a page of the tabs has been named), and is then said after it, as
+ * everything is.
  */
-let namedOnce = false;
+let names = 0;
 const hearingNamed = new Set<() => void>();
 const onNamed = (heard: () => void) => {
   hearingNamed.add(heard);
   return () => void hearingNamed.delete(heard);
 };
-const namedYet = () => namedOnce;
-/** The same, for a component: it draws again once the first page has been named. */
-export const useNamedOnce = (): boolean => useSyncExternalStore(onNamed, namedYet, namedYet);
+/** How often the screen reader has been put on something so far: a mark for useNamedSince. */
+export const namesSoFar = (): number => names;
+/**
+ * For a component: whether the screen reader has been put on something since `mark` (namesSoFar
+ * then); false while there is no mark. It draws again when that changes.
+ */
+export function useNamedSince(mark: number | null): boolean {
+  const since = () => mark !== null && names > mark;
+  return useSyncExternalStore(onNamed, since, since);
+}
 
 /**
  * Makes the moves whose time has come, as one: while a later one is on its way they wait for it
@@ -64,10 +72,8 @@ function arrive(): void {
     made ||= Boolean(node);
   }
   if (!made) return speak();
-  if (!namedOnce) {
-    namedOnce = true;
-    for (const heard of [...hearingNamed]) heard();
-  }
+  names += 1;
+  for (const heard of [...hearingNamed]) heard();
   if (naming) clearTimeout(naming);
   naming = setTimeout(() => {
     naming = null;
@@ -153,6 +159,6 @@ export function forgetTheVoice(): void {
   if (naming) clearTimeout(naming);
   naming = null;
   // As at launch; what is still drawn of the last test is not drawn again for it.
-  namedOnce = false;
+  names = 0;
   forgetWhatWasSaid();
 }
