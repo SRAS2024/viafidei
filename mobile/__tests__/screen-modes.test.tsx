@@ -15,6 +15,7 @@ import { registerOnScreen, useNowPrayingStore } from "@/audio/nowPraying";
 import { Screen, Text } from "@/components";
 import { barModeFor, columnFrame } from "@/components/Screen";
 import { useInbox, type InboxEntry } from "@/inbox/store";
+import { useReminders } from "@/store/reminders";
 import { availableWidth, windowClassFor } from "@/theme/layout";
 import { type } from "@/theme/tokens";
 
@@ -87,6 +88,13 @@ beforeEach(() => {
   mockRoute.params = {};
   jest.clearAllMocks();
   useInbox.setState({ entries: [] });
+  // The reminder the sessions and the bell's entries here are of, in Saved (1.5 round 4: one
+  // removed has no Complete and no entry in the bell).
+  useReminders.setState({
+    items: [
+      { id: "r1", kind: "rosary", enabled: true, hour: 7, minute: 0, repeat: { kind: "daily" } },
+    ],
+  });
   usePlayer.setState({ key: null, state: "idle", title: "" });
   useNowPrayingStore.setState({ onScreen: {}, origin: null });
 });

@@ -3,8 +3,8 @@ import { Platform, Switch } from "react-native";
 import { announce } from "@/a11y";
 import { askFirst, Button, formatTime } from "@/components";
 import { haptics } from "@/feedback/haptics";
-import { READINGS_SESSION, useCompletions, useDone } from "@/inbox/completions";
-import { completeSession, undoSession } from "@/inbox/session";
+import { READINGS_SESSION, useDone } from "@/inbox/completions";
+import { completeSession, stopPrayingSession, undoSession } from "@/inbox/session";
 import { counted, useLocale, useT } from "@/i18n";
 import { contentLang } from "@/i18n/content";
 import { askToRemind } from "@/reminders/ask";
@@ -47,7 +47,6 @@ export function PrayingCard({
   const done = useDone(item.id, today);
   const setNotifyOf = useReminders((s) => s.setNotify);
   const setReadings = useReminders((s) => s.setReadings);
-  const stopPraying = useReminders((s) => s.stopPraying);
   const readings = item.id === READINGS_SESSION;
   const removal = useRemovableCard(item.id);
 
@@ -124,10 +123,9 @@ export function PrayingCard({
       body: t("saved.removeBody", { title }),
       yes: t("site:profile.saved.remove"),
       onYes: () => {
-        if (readings) setReadings({ enabled: false, days: [], unavailable: false });
-        else stopPraying(item.id);
+        // Its notices go with it, prayed or not, and nothing it prayed comes back (1.5 round 4).
+        stopPrayingSession(item.id);
         if (favorite) useFavorites.getState().remove(favorite.type, favorite.slug);
-        useCompletions.getState().forget(item.id);
         removal.removed(t("saved.said.removed", { title }));
       },
     });

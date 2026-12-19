@@ -16,6 +16,7 @@ import { siteRadius, space } from "@/theme/tokens";
 import { SESSION_ID, useDone } from "./completions";
 import { noteSessionInFront } from "./prayedAlong";
 import { completeSession, undoSession } from "./session";
+import { useStillPrayed } from "./visible";
 
 /** The bar's own words grow this far (Text.tsx). */
 const BAR_MAX = MAX_SCALE.compactTitle ?? 1.5;
@@ -34,6 +35,10 @@ const BAR_MAX = MAX_SCALE.compactTitle ?? 1.5;
  *
  * 1.5: Pray along prayed to its end on this page marks it prayed too (./prayedAlong.ts): while
  * the page is in front, a prayer begun on it is this session's. The button then reads "Prayed".
+ *
+ * 1.5 round 4: a reminder removed from Saved has no session any more. Its page opened anyway (an
+ * old notification still in Notification Center) is the prayer itself, with Back and no Complete,
+ * and a prayer begun there is nobody's session.
  */
 export function SessionCompleteButton({ reminderId }: { reminderId: string }) {
   const t = useT();
@@ -42,8 +47,11 @@ export function SessionCompleteButton({ reminderId }: { reminderId: string }) {
   const { colors, minTarget } = useTheme();
   const iconSize = Math.round(18 * Math.min(useWindowDimensions().fontScale, BAR_MAX));
   const done = useDone(reminderId, today);
-  useFocusEffect(useCallback(() => noteSessionInFront(reminderId), [reminderId]));
-  if (!SESSION_ID.test(reminderId)) return null;
+  const prayed = useStillPrayed(reminderId);
+  useFocusEffect(
+    useCallback(() => (prayed ? noteSessionInFront(reminderId) : undefined), [reminderId, prayed]),
+  );
+  if (!SESSION_ID.test(reminderId) || !prayed) return null;
   const onPress = () => {
     if (!completeSession(reminderId)) {
       undoSession(reminderId);

@@ -16,6 +16,7 @@ import { resetHoursProbe, useHours } from "@/hours/availability";
 import { useInbox } from "@/inbox/store";
 import { signedInForTests } from "@/onboarding/gate";
 import { holdLink, takeHeldLink } from "@/onboarding/heldLink";
+import { hourReminders, useReminders } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
 import { redirectSystemPath } from "../app/+native-intent";
 import { listen, press, settle } from "./support/app";
@@ -125,6 +126,11 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
     });
 
     it("an Hour among the bell's notifications opens Saved itself", async () => {
+      // Morning Prayer was chosen, and came (1.5 round 4: an Hour no longer chosen takes its
+      // entries out of the bell).
+      useReminders.setState({
+        items: hourReminders().map((h) => (h.id === "hour-morning" ? { ...h, enabled: true } : h)),
+      });
       useInbox.setState({
         entries: [
           {
@@ -143,6 +149,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       await press("inbox-r:hour-morning:2026-12-12");
       await settle();
       await savedStays(r);
+      useReminders.setState({ items: hourReminders() });
     });
   });
 

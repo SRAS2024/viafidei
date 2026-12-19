@@ -15,6 +15,7 @@ import { signedInForTests } from "@/onboarding/gate";
 import { holdLink, takeHeldLink } from "@/onboarding/heldLink";
 import { useParishChange } from "@/parish/manage";
 import { resetParishChecks } from "@/screens/myParish";
+import { hourReminders, useReminders } from "@/store/reminders";
 import { useSettings, type MyParish } from "@/store/settings";
 import { answer, landedOn, listen, press, quiet, said, settle } from "./support/app";
 import { rootOf, routesOn, stackOf, type Rendered } from "./support/routes";
@@ -148,6 +149,19 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
   });
 
   it("the bell's “A moment of prayer”, with a page open in Saved", async () => {
+    // Its reminder is in Saved (1.5 round 4: one removed takes its entries out of the bell).
+    useReminders.setState({
+      items: [
+        {
+          id: "moment",
+          kind: "general",
+          enabled: true,
+          hour: 7,
+          minute: 0,
+          repeat: { kind: "daily" },
+        },
+      ],
+    });
     useInbox.setState({
       entries: [
         {
@@ -170,6 +184,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
     await settle();
     expect(r.getPathname()).toBe("/my-content");
     expect(stackOf(r, "(content)")).toEqual(["my-content"]);
+    useReminders.setState({ items: hourReminders() });
   });
 
   it("“Choose another parish” on the page of a parish that is no longer listed", async () => {
