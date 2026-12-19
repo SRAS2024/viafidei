@@ -15,12 +15,15 @@
  *   is not held by a website that does not answer: with no answer after a page's patience
  *   (PAGE_WAITS_MS, src/api/again.ts, as a page shows the phone's copy) it is prayed from the
  *   phone, with nothing more said; an answer that comes after that does nothing (1.5, round 4).
- *   An answer that says its clips are still being made (a newer text) is no answer to wait for:
- *   the download is prayed at once. Meanwhile silence plays and the lock screen shows the prayer,
- *   so on a phone locked right after the press that patience ends there too. A change of its
- *   language goes on in the download of that language the same way. The two minutes stand only
- *   where no download matches what was asked for (Latin asked, only English downloaded): the
- *   website may be making it.
+ *   An answer that says its clips are still being made in the download's language (a newer text)
+ *   is no answer to wait for: the download is prayed at once. Meanwhile silence plays and the lock
+ *   screen shows the prayer, so on a phone locked right after the press that patience ends there
+ *   too. Offline, the download is prayed whatever answer the phone kept since in its place. A
+ *   change of its language goes on in the download of that language the same way, unless that
+ *   download holds only the words being said (made before the prayer had that language). The two
+ *   minutes stand only where no download matches what was asked for (Latin asked, only English
+ *   downloaded; a Latin download of the prayer's own words while the website makes its Latin):
+ *   the website may be making it.
  * - Pauses are honoured exactly (the 3,000 ms intention pause included). During a pause a
  *   silent clip plays, so the phone keeps the app awake behind the lock screen.
  * - Refused because too many ask at once (a parish hall that prays together), it asks again by
@@ -169,8 +172,8 @@ export interface PlaylistSource {
    * The playlist downloaded in the chosen voice, or null. Asked for the prayer itself with each of
    * its questions, and for its new language with each question of a change (with every clip on the
    * phone, it is prayed when the website has not answered within a page's patience, or has answered
-   * that its clips are being made, 1.5 round 4), and when no answer came in two minutes; and for
-   * the reader's own language, offline or then, when the Latin or Greek asked for was not
+   * that its clips are being made, 1.5 round 4), offline, and when no answer came in two minutes;
+   * and for the reader's own language, offline or then, when the Latin or Greek asked for was not
    * downloaded (1.5). The download as it was, never a website's answer kept since under the same
    * cache key (src/offline/asDownloaded.ts); asked as each question is asked all the same, before
    * its answer can be kept where the download was read until then (src/api/client.ts).
@@ -236,6 +239,15 @@ export function playlistProblem(
   if (offline) return clips.every((c) => localClip(c.url)) ? null : "offline";
   if (clips.some((c) => !c.ready && !localClip(c.url))) return "notReady";
   return null;
+}
+
+/**
+ * Pure: two playlists say their words in the same language (the website's `lang`). A Latin or
+ * Greek asked for before the prayer had it was answered in the prayer's own words, in the reader's
+ * own language (1.5).
+ */
+function sameLanguage(a: Playlist, b: Playlist): boolean {
+  return (a.lang || null) === (b.lang || null);
 }
 
 /**
@@ -635,11 +647,12 @@ export class PrayAlongEngine {
    * Asks for the playlist once and acts on the answer: begins, waits and asks again (clips are
    * being made, or too many ask), or says why it cannot. Downloaded as it is asked for, the prayer
    * is prayed from the phone when no answer has come within a page's patience (loadWithin), with
-   * silence playing and the lock screen showing it meanwhile (hush), or at once when the answer
-   * says its clips are being made. An answer not here after ANSWER_MAX_MS is given up and asked for
-   * again, within the two minutes (the wait for it ends behind the lock screen too while anything
-   * plays, see after()); then a copy on the phone with every clip is prayed, or the prayer is
-   * offline when the phone is, and otherwise says that no answer came (never "offline" while the
+   * silence playing and the lock screen showing it meanwhile (hush), at once when the answer says
+   * its clips are being made in the download's language, and offline whatever copy of the answer
+   * the phone kept (playDownloaded). An answer not here after ANSWER_MAX_MS is given up and asked
+   * for again, within the two minutes (the wait for it ends behind the lock screen too while
+   * anything plays, see after()); then a copy on the phone with every clip is prayed, or the prayer
+   * is offline when the phone is, and otherwise says that no answer came (never "offline" while the
    * phone is online).
    */
   private async ask(): Promise<void> {
@@ -673,7 +686,7 @@ export class PrayAlongEngine {
       // the phone is; online, that no answer came, and never a copy said to be prayed "offline"
       // (in another voice: prayAlong.otherVoiceOffline).
       const kind = this.source.isOffline() ? "offline" : "noAnswer";
-      if (await this.playDownloaded(prep, live, kind, true)) return;
+      if (await this.playDownloaded(prep, live, kind)) return;
       if (!live()) return;
       return this.fail(kind);
     }
@@ -694,12 +707,14 @@ export class PrayAlongEngine {
     }
     if (problem !== "notReady") return this.fail(problem);
     // Clips are being made (a newer text than the one downloaded, when there is a download). On the
-    // phone as it was asked for, the prayer is prayed from there at once: an answer that says the
-    // clips are being made is no answer to wait for (1.5, round 4). Its download as it was when the
-    // question was asked: this answer is kept in its place now.
+    // phone as it was asked for, in the language being made, the prayer is prayed from there at
+    // once: an answer that says the clips are being made is no answer to wait for (1.5, round 4).
+    // Its download as it was when the question was asked: this answer is kept in its place now. A
+    // download in another language is not: one asked in Latin before the prayer had Latin holds the
+    // prayer's own words, and the website is making its Latin now (asked again, as before).
     const local = await download;
     if (!live()) return;
-    if (local) return this.beginAsked(prep, local);
+    if (local && sameLanguage(local, p)) return this.beginAsked(prep, local);
     prep.lock = { title: p.title || prep.title, album: p.album };
     if (turn !== undefined) return this.refused(prep, turn);
     if (!this.askIn(prep, POLL_MS, false)) this.fail("unavailable");
@@ -865,20 +880,22 @@ export class PrayAlongEngine {
 
   /**
    * Plays a copy on the phone in place of the website's answer, when every clip of it is there.
-   * `why`: the phone is offline, or online no answer came in two minutes (noAnswer). `late`: no
-   * answer came at all, so first the prayer itself as it was downloaded (downloaded meanwhile:
-   * one there from the start was prayed after a page's patience, ask(); otherwise the answer was
-   * already the phone's copy of it, src/api/client.ts). Then, offline only, in the other voice
-   * (downloaded before the voice was changed: the player says it is prayed offline); then, asked
-   * in Latin or Greek, in the reader's own language (downloaded before they were chosen), in this
-   * voice, and offline in the other. The reader's own language in place of the one asked for says
-   * why (offline, or that no answer came: never "offline" while the phone is online, 1.5 polish).
+   * `why`: the phone is offline, or online no answer came in two minutes (noAnswer). First the
+   * prayer itself as it was downloaded, whenever the website's answer could not be had: the copy
+   * the client gives in its place is the last answer it kept under the download's key, perhaps one
+   * that said the clips were being made, none of them on the phone (src/api/client.ts), so the
+   * download as it was is looked for apart from it (asDownloaded.ts, 1.5 round 4); after two
+   * minutes, one downloaded meanwhile (one there from the start was prayed after a page's
+   * patience, ask()). Then, offline only, in the other voice (downloaded before the voice was
+   * changed: the player says it is prayed offline); then, asked in Latin or Greek, in the reader's
+   * own language (downloaded before they were chosen), in this voice, and offline in the other.
+   * The reader's own language in place of the one asked for says why (offline, or that no answer
+   * came: never "offline" while the phone is online, 1.5 polish).
    */
   private async playDownloaded(
     prep: Prep,
     live: () => boolean,
     why: "offline" | "noAnswer",
-    late = false,
   ): Promise<boolean> {
     const { target } = prep;
     const offline = why === "offline";
@@ -886,7 +903,7 @@ export class PrayAlongEngine {
     // In order: a copy of which prayer (null: none to try), in the other voice or not, and whether
     // it is tried.
     const copies: { copyOf: PrayAlongTarget | null; otherVoice: boolean; tried: boolean }[] = [
-      { copyOf: target, otherVoice: false, tried: late },
+      { copyOf: target, otherVoice: false, tried: true },
       { copyOf: target, otherVoice: true, tried: offline },
       { copyOf: own, otherVoice: false, tried: true },
       { copyOf: own, otherVoice: true, tried: offline },
@@ -1209,8 +1226,10 @@ export class PrayAlongEngine {
    * Asks for the prayer in the new language once, and acts on the answer. A change the reader made
    * asks again while it is being made (changeLater); one asked again by itself asks only this once.
    * Downloaded in that language as it is asked for, the prayer goes on in the download when no
-   * answer has come within a page's patience (loadWithin), or at once when the answer says its
-   * clips are being made (1.5, round 4): the two minutes stand only where no download matches.
+   * answer has come within a page's patience (loadWithin), at once when the answer says its clips
+   * are being made in that language, and offline whatever copy of the answer the phone kept
+   * (changeOffline) (1.5, round 4): the two minutes stand only where no download matches. Online, a
+   * Latin or Greek download that holds only the words being said stands in for nothing.
    */
   private async askChange(change: Change): Promise<void> {
     if (this.change !== change) return;
@@ -1224,7 +1243,15 @@ export class PrayAlongEngine {
     const quiet = change.retried !== null;
     // Looked for first, before the answer can be kept in its place (src/api/client.ts).
     const download = this.downloadedAsAsked(change.target);
-    const answer = await this.loadWithin(change.target, abort, "change", download);
+    // A Latin or Greek downloaded before the prayer had it holds the words the prayer is saying: it
+    // does not stand in for a website that does not answer, which may have it now (asked again for
+    // the two minutes, as before). Back to the reader's own language, those are the words asked.
+    const standsIn = download.then((p) =>
+      p && change.chosen !== undefined && scriptSignature(p.items) === scriptSignature(this.items)
+        ? null
+        : p,
+    );
+    const answer = await this.loadWithin(change.target, abort, "change", standsIn);
     if (!live()) return;
     change.abort = null;
     if ("downloaded" in answer) {
@@ -1254,7 +1281,7 @@ export class PrayAlongEngine {
     if ("error" in answer) {
       const why = (answer.error ?? {}) as NoAnswer;
       if (why.code === "rate_limited") return this.changeLater(change, this.turnIn(why));
-      if (why.code === "offline") return this.changeOffline(change, live, "offline");
+      if (why.code === "offline") return this.changeOffline(change, live, "offline", download);
       return this.giveUp(change, "none");
     }
     const { playlist: p, why } = answer.loaded;
@@ -1262,16 +1289,18 @@ export class PrayAlongEngine {
     if (!why) this.refusedUntil = 0;
     const offline = this.source.isOffline() || why?.code === "offline";
     if (this.changeWith(change, p, offline, quiet)) return;
-    if (offline) return this.changeOffline(change, live, "offline");
-    // Being made. On the phone as it was downloaded in that language, with words of its own there,
-    // the prayer goes on in that at once: an answer that says the clips are being made is no answer
-    // to wait for (1.5, round 4). Its download as it was when the question was asked: this answer
-    // is kept in its place now. (A download with only the words the prayer is saying, made before
-    // the prayer had words in that language, is not gone on to: the website is making them.)
+    if (offline) return this.changeOffline(change, live, "offline", download);
+    // Being made. On the phone as it was downloaded in the language being made, with words of its
+    // own there, the prayer goes on in that at once: an answer that says the clips are being made
+    // is no answer to wait for (1.5, round 4). Its download as it was when the question was asked:
+    // this answer is kept in its place now. (A download in another language, or with only the words
+    // the prayer is saying, made before the prayer had words in that language, is not gone on to:
+    // the website is making them.)
     const local = await download;
     if (!live()) return;
     if (
       local &&
+      sameLanguage(local, p) &&
       scriptSignature(local.items) !== scriptSignature(this.items) &&
       this.changeWith(change, local, false, quiet)
     ) {
@@ -1341,18 +1370,27 @@ export class PrayAlongEngine {
   }
 
   /**
-   * Offline, or no answer in two minutes: offline, the new language's copy downloaded in the other
-   * voice, when what is left of the prayer is all on the phone; else the prayer goes on as it is,
-   * and says why: offline only when the phone or the answer said so, else that no answer came.
-   * Online, the other voice's copy is not gone on to: it is said to be prayed "offline"
-   * (prayAlong.otherVoiceOffline), and the phone is not.
+   * Offline, or no answer in two minutes: first the new language as it was downloaded in this
+   * voice, when the website's answer could not be had (`download`, looked for with the question:
+   * the copy the client gives in place of the answer may be a website's answer kept since under its
+   * key, src/api/client.ts); then, offline, its copy downloaded in the other voice, when what is
+   * left of the prayer is all on the phone; else the prayer goes on as it is, and says why: offline
+   * only when the phone or the answer said so, else that no answer came. Online, the other voice's
+   * copy is not gone on to: it is said to be prayed "offline" (prayAlong.otherVoiceOffline), and
+   * the phone is not.
    */
   private async changeOffline(
     change: Change,
     live: () => boolean,
     why: "offline" | "noAnswer",
+    download?: Promise<Playlist | null>,
   ): Promise<void> {
     const offline = why === "offline" || this.source.isOffline();
+    if (download) {
+      const local = await download;
+      if (!live()) return;
+      if (local && this.changeWith(change, local, true, change.retried !== null)) return;
+    }
     let p: Playlist | null = null;
     try {
       p = offline ? ((await this.source.otherVoice?.(change.target)) ?? null) : null;

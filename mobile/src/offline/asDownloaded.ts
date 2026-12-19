@@ -4,8 +4,10 @@
  * has them too, but the website's answers are kept there under the same keys: one that says the
  * prayer's clips are being made (a newer text) took the download's place for the rest of the
  * session, and the prayer on the phone was no longer found to pray in its place (1.5, round 4).
- * Here each stays as it was downloaded until its download is downloaded again or removed. Pray
- * along looks here first for the prayer as it was downloaded (src/audio/index.ts).
+ * Here each stays as it was downloaded until its download is downloaded again whole or removed:
+ * downloaded again while the website makes a newer text, the one before stays (its clips stay on
+ * the phone) until every clip of the new one is there too (downloads.ts keepPlaylists). Pray along
+ * looks here first for the prayer as it was downloaded (src/audio/index.ts).
  *
  * In memory: filled with the cache at each launch (restoreDownloads) and at each download.
  */
@@ -19,7 +21,7 @@ export function keepAsDownloaded(download: string, key: string, playlist: Playli
   playlists.set(key, { download, playlist });
 }
 
-/** The download `download` (downloadKey) is downloaded again, or removed: its playlists go. */
+/** The download `download` (downloadKey) is downloaded again whole or removed: its playlists go. */
 export function forgetDownloaded(download: string): void {
   for (const [key, kept] of playlists) if (kept.download === download) playlists.delete(key);
 }

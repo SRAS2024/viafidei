@@ -21,6 +21,7 @@ import { getApiClient } from "@/api";
 import { ApiError } from "@/api/errors";
 import type { ItemDetail } from "@/api/types";
 import {
+  playlistProblem,
   prayAlongQuery,
   prayerChosen,
   withChosen,
@@ -32,8 +33,8 @@ import { deviceLocaleTags, type Translate } from "@/i18n";
 import { resolveLocale } from "@/i18n/locales";
 import { persist } from "@/store/phone";
 import { useSettings } from "@/store/settings";
-import { forgetDownloaded, keepAsDownloaded } from "./asDownloaded";
-import { clearPartFiles, deleteClip, downloadClip } from "./clips";
+import { asDownloaded, forgetDownloaded, keepAsDownloaded } from "./asDownloaded";
+import { clearPartFiles, deleteClip, downloadClip, localClipFor } from "./clips";
 
 export type Download = {
   type: string;
@@ -170,17 +171,11 @@ function bundleFile(type: string, slug: string): File {
   return new File(dir, `${type}--${slug}.json`);
 }
 
-/**
- * The cache keys the screens ask for. `atLaunch`, the page is put back only where the phone has no
- * copy of it: one that is there came with the download or after it, perhaps in another language.
- * The playlists always are: theirs are the clips that are on the phone. They are also kept as they
- * were downloaded, where the website's answers do not take their place (asDownloaded.ts).
- */
-async function fillCache(b: Bundle, voice: "female" | "male", atLaunch = false): Promise<void> {
-  const client = getApiClient();
-  const { type, slug } = b.item;
-  const path = `/items/${type}/${encodeURIComponent(slug)}`;
-  const playlists: { query: ReturnType<typeof prayAlongQuery>; playlist: Playlist }[] = [];
+type BundlePlaylists = { query: ReturnType<typeof prayAlongQuery>; playlist: Playlist }[];
+
+/** A bundle's pray-along playlists, each with the query Pray along asks for it with. */
+function playlistsOf(b: Bundle, voice: "female" | "male"): BundlePlaylists {
+  const playlists: BundlePlaylists = [];
   for (const a of b.audio ?? []) {
     if (!a.playlist) continue;
     playlists.push({
@@ -195,11 +190,41 @@ async function fillCache(b: Bundle, voice: "female" | "male", atLaunch = false):
     const query = prayAlongQuery(withChosen(a.target as PrayAlongTarget, chosen), voice);
     playlists.push({ query, playlist: a.playlist });
   }
-  const download = downloadKey(type, slug);
-  forgetDownloaded(download);
+  return playlists;
+}
+
+/**
+ * The download's playlists as they were downloaded, where the website's answers do not take their
+ * place (asDownloaded.ts), under the cache's keys. `complete`: every clip of the new set is on the
+ * phone, and the clips of the set before go (fetchItem): the new playlists take the place of all
+ * those kept before. Not complete, the set before keeps its clips on the phone, and its playlists
+ * stay here: a new one takes the place of the one kept under its key only once every clip of it is
+ * on the phone. So a refresh while the website makes a newer text leaves the prayer as it was
+ * downloaded, which Pray along prays meanwhile (1.5, round 4).
+ */
+function keepPlaylists(download: string, playlists: BundlePlaylists, complete: boolean): void {
+  const client = getApiClient();
+  if (complete) forgetDownloaded(download);
   for (const { query, playlist } of playlists) {
-    keepAsDownloaded(download, client.cacheKey("/pray-along", { query }), playlist);
+    const key = client.cacheKey("/pray-along", { query });
+    const whole = playlistProblem(playlist, localClipFor, true) === null;
+    if (complete || whole || !asDownloaded(key)) keepAsDownloaded(download, key, playlist);
   }
+}
+
+/**
+ * The cache keys the screens ask for. `atLaunch`, the page is put back only where the phone has no
+ * copy of it: one that is there came with the download or after it, perhaps in another language.
+ * The playlists always are: theirs are the clips that are on the phone. At launch they are also
+ * kept as they were downloaded (keepPlaylists); a download keeps them once its clips are on the
+ * phone (fetchItem).
+ */
+async function fillCache(b: Bundle, voice: "female" | "male", atLaunch = false): Promise<void> {
+  const client = getApiClient();
+  const { type, slug } = b.item;
+  const path = `/items/${type}/${encodeURIComponent(slug)}`;
+  const playlists = playlistsOf(b, voice);
+  if (atLaunch) keepPlaylists(downloadKey(type, slug), playlists, false);
   if (atLaunch && (await client.cached(path))) await client.keep(path);
   else await client.store(path, { keep: true }, b.item);
   for (const { query, playlist } of playlists) {
@@ -290,6 +315,10 @@ async function fetchItem(it: Asked, key: string): Promise<Download> {
         complete = false;
       }
     }
+    // Kept as downloaded now that its clips are on the phone: in the place of all of the set before
+    // only when the new set is complete (keepPlaylists), as the clips of the set before stay on the
+    // phone until then.
+    keepPlaylists(downloadKey(b.item.type, b.item.slug), playlistsOf(b, voice), complete);
     const text = JSON.stringify(b);
     try {
       bundleFile(it.type, it.slug).write(text);
@@ -305,7 +334,9 @@ async function fetchItem(it: Asked, key: string): Promise<Download> {
       titles: b.item.title ? { ...prev?.titles, [sentIn]: b.item.title } : prev?.titles,
       savedAt: new Date().toISOString(),
       bytes: bytes + text.length,
-      clips: urls,
+      // Not complete, the clips of the set before stay on the phone (and its playlists are prayed,
+      // keepPlaylists): still this download's, so they go with it, or once a new set is complete.
+      clips: complete || !prev ? urls : [...new Set([...urls, ...prev.clips])],
       complete,
       voice,
       ...(also ? { chosen: also.chosen } : {}),
