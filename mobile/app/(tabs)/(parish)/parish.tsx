@@ -484,7 +484,10 @@ function MineState({ parish }: { parish: MyParish }) {
     const same =
       was.kind === state.kind && (was.kind !== "offline" || (was.url === null) === alone);
     if (same || !onCard(was) || !onCard(state)) return;
-    if (focused && AppState.currentState !== "background") card.focusHeading(250);
+    // 1.5 round 5 (pixel-r2 F-transient): on Android before TalkBack puts itself elsewhere (the
+    // notice, or the Try again it stood on, went), as when the card comes (`swapped` below).
+    const ms = Platform.OS === "android" ? NAMED_AT_ONCE_MS : 250;
+    if (focused && AppState.currentState !== "background") card.focusHeading(ms);
   });
 
   // 1.5 round 4 (Pixel F8): Set as my parish brought the tab in front, and TalkBack lost the box
@@ -511,7 +514,25 @@ function MineState({ parish }: { parish: MyParish }) {
     if (!standing && setNow !== null && focused) setOwnFrom(namesSoFar());
   }
   const namedSince = useNamedSince(ownFrom);
-  const namedAtOnce = setNow !== null && !namedSince;
+  // 1.5 round 5 (pixel-r2 F-transient): the card and the site's screen take each other's place
+  // with the tab in front (the site failed: W, E; Try again or a quiet try brought it back). The
+  // screen the reader stood on goes with TalkBack's cursor, and TalkBack put its own on the first
+  // thing it found about 250 ms later ("Via Fidei, Home. Button", or the header's Back) before
+  // the page was named the usual way. On Android the screen that comes is named at once too, from
+  // the swap until it has been named (by then or elsewhere: the tab left meanwhile, the page that
+  // comes is named, and this one is named as any page is when it is come back to).
+  const onScreen = state.kind === "web" || state.kind === "loading";
+  const [wasOnScreen, setWasOnScreen] = useState(onScreen);
+  const [swapFrom, setSwapFrom] = useState<number | null>(null);
+  // Kept from an earlier render (React's own pattern for it): the screens swapped while in front.
+  if (wasOnScreen !== onScreen) {
+    setWasOnScreen(onScreen);
+    const inFront = focused && AppState.currentState !== "background";
+    setSwapFrom(Platform.OS === "android" && inFront ? namesSoFar() : null);
+  }
+  const swapNamed = useNamedSince(swapFrom);
+  const swapped = swapFrom !== null && !swapNamed;
+  const namedAtOnce = (setNow !== null && !namedSince) || swapped;
 
   // "{name} is now your parish", said after the parish's name (the heading) is focused. On
   // Android the name came sooner (namedAtOnce), and so does this, as long after the name as on
@@ -555,7 +576,6 @@ function MineState({ parish }: { parish: MyParish }) {
   // under the slim bar. 1.5 review (PARISH-1): while a quiet try loads the site, this same screen
   // is drawn out of sight over the card (Screen `away`: nobody sees it, touches it or reads it);
   // once its page is there it comes in the card's place as it is, with its web view and its page.
-  const onScreen = state.kind === "web" || state.kind === "loading";
   const away = onScreen ? null : trial;
   const site = state.kind === "web" ? state : away;
   const siteScreen =

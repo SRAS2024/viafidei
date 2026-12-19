@@ -82,6 +82,13 @@ const NO_DATA_DETECTORS: ["none"] = ["none"];
 /** Out of sight (a quiet try), nothing opens outside the app: nobody asked for it. */
 const NOTHING = (): void => undefined;
 
+/** The site out of sight and out of reach (1.5 round 5): its web view keeps loading meanwhile. */
+const COVERED = { flex: 1, opacity: 0 } as const;
+const UNCOVERED = { flex: 1 } as const;
+
+/** Android: a load stopped on purpose (a stop, a redirect taken elsewhere), which draws no page. */
+const ABORTED = "net::ERR_ABORTED";
+
 /**
  * Where a refused load went, for the device's log and Support: its host (or its kind, about: or
  * data:), never the whole address (1.5 review, PARISH-6).
@@ -177,7 +184,10 @@ export function ParishWebView({
    */
   startUrl: string;
   scope: Scope;
-  /** The first page cannot be shown: why. */
+  /**
+   * The first page cannot be shown: why. Android, 1.5 round 5: also a later page that failed
+   * (Chromium draws its own error page in the site's place; the site is covered meanwhile).
+   */
   onCantShow: (why: CantShow) => void;
   /** The first page is on screen (drawn or loaded): once. */
   onShown?: () => void;
@@ -234,9 +244,29 @@ export function ParishWebView({
   const retried = useRef(false);
   /** onShown has been told. */
   const toldShown = useRef(false);
+  /**
+   * 1.5 round 5 (pixel-r2 F-errorpage): the first page is known to be drawn (the guard's word,
+   * or its load end with no error after it). Until then, on Android, the web view is covered:
+   * what it draws may be Chromium's own error page ("Webpage not available", in English), which
+   * it draws by itself for a load that fails, whatever the library is told.
+   */
+  const [drawn, setDrawn] = useState(false);
+  /**
+   * This start's page failed (an error; an HTTP 5xx before the site was there): what the web
+   * view draws for it now is no page of the site (the browser's error page, a server's own), so
+   * it is covered and out of reach, on both platforms, until another start or the card. A ref
+   * too: that page's own word that it is drawn, or its load's end, counts for nothing.
+   */
+  const [erredStart, setErredStart] = useState<number | null>(null);
+  const erredNow = useRef(false);
   const shownTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [nonce] = useState(() => guardNonce());
   const [remountKey, setRemountKey] = useState(0);
+  /** What this start's web view draws is not the site (it failed): covered from now (round 5). */
+  const markErred = () => {
+    erredNow.current = true;
+    setErredStart(remountKey);
+  };
   const [guard, setGuard] = useState(() => buildGuardJs([scope], platform, nonce));
   const [page, setPage] = useState({
     url: startUrl,
@@ -268,6 +298,8 @@ export function ParishWebView({
   const cantShow = (kind: CantShow["kind"], why: string, how: Partial<CantShow> = {}) => {
     if (failed.current) return;
     failed.current = true;
+    // Whatever stands in the web view now is not the site: covered until the card comes (round 5).
+    markErred();
     console.warn(
       `[parish-web] ${trial ? "quiet try: " : ""}can't show ${startUrl} (${kind}): ${why}`,
     );
@@ -280,6 +312,7 @@ export function ParishWebView({
   const nowShown = () => {
     if (toldShown.current || failed.current) return;
     toldShown.current = true;
+    setDrawn(true);
     onShown?.();
   };
 
@@ -301,6 +334,8 @@ export function ParishWebView({
   useEffect(() => {
     shown.current = false;
     waitedMs.current = 0;
+    // The web view that failed has gone with its page (and its late events with it).
+    erredNow.current = false;
   }, [remountKey]);
   // A first page from which nothing has come in a minute on screen is not answering (W). The
   // clock starts again each time the tab is shown or the app comes back (a hidden web view may
@@ -520,6 +555,8 @@ export function ParishWebView({
       return;
     }
     if (m.kind === "shown") {
+      // A page that failed (a server's error page) is not the site shown.
+      if (erredNow.current) return;
       shown.current = true;
       nowShown();
       return;
@@ -562,6 +599,8 @@ export function ParishWebView({
     if (failed.current) return;
     // The error's own end (onError has dealt with it): no page ended here.
     if (typeof e.nativeEvent.code === "number") return;
+    // The end of a page that failed (an HTTP 5xx before the site was there): no page of the site.
+    if (erredNow.current) return;
     const url = e.nativeEvent.url ?? "";
     ended.current = { url, at: Date.now(), loadedBefore: loadedOnce.current };
     loadedOnce.current = true;
@@ -604,7 +643,8 @@ export function ParishWebView({
     preventDefault?: () => void;
     nativeEvent: { url?: string; code?: unknown; domain?: unknown; description?: unknown };
   }) => {
-    // Never the library's own (English) error page: the site stays, or state D shows.
+    // Never the library's own (English) error page: the site stays, or the card shows. (Nor the
+    // browser's own, which this does not stop: the cover below, 1.5 round 5.)
     e.preventDefault?.();
     const n = e.nativeEvent;
     // Android reports the failed load's end before its error: that end was no page.
@@ -623,13 +663,23 @@ export function ParishWebView({
     setPage((p) => (p.loading ? { ...p, loading: false } : p));
     // Android's own name for it ("net::ERR_NAME_NOT_RESOLVED") says more than its number.
     const named = typeof n.description === "string" && /^net::ERR_[A-Z_]+$/.test(n.description);
-    firstLoadFailed(
-      ["error", n.domain, n.code, named ? n.description : null]
-        .filter((part) => part !== undefined && part !== null && part !== "")
-        .map(String)
-        .join(" "),
-      { answered: false, notConnected: notConnectedError(n) },
-    );
+    const why = ["error", n.domain, n.code, named ? n.description : null]
+      .filter((part) => part !== undefined && part !== null && part !== "")
+      .map(String)
+      .join(" ");
+    const how = { answered: false, notConnected: notConnectedError(n) };
+    if (!settled()) {
+      // 1.5 round 5 (pixel-r2 F-errorpage): never the browser's own error page, nor the screen
+      // reader in it: covered at once, while the page is tried once more or the card comes.
+      markErred();
+      firstLoadFailed(why, how);
+      return;
+    }
+    // A later page of a site that showed: iOS keeps the page it was on (WKWebView draws no error
+    // page). Android draws its own error page in the site's place, so the site is covered at once
+    // and goes as a site that did not answer goes: the card, and the quiet tries bring it back.
+    if (platform !== "android" || n.description === ABORTED) return;
+    cantShow("unreachable", why, how);
   };
 
   const host = displayHost(parseUrl(page.url)?.hostname ?? parseUrl(startUrl)?.hostname ?? "");
@@ -727,7 +777,9 @@ export function ParishWebView({
       onLoadEnd={onLoadEnd}
       onError={onError}
       onHttpError={(e) => {
-        if (e.nativeEvent.statusCode >= 500) {
+        if (e.nativeEvent.statusCode >= 500 && !settled()) {
+          // The server's own error page is no page of the site: covered, as the browser's is.
+          markErred();
           firstLoadFailed(`HTTP ${e.nativeEvent.statusCode}`, {
             answered: true,
             notConnected: false,
@@ -739,6 +791,11 @@ export function ParishWebView({
       style={{ flex: 1, backgroundColor: colors.paper }}
     />
   );
+
+  // 1.5 round 5: what the web view draws is covered (out of sight and out of reach) while it may be
+  // an error page: always once its page failed, and on Android until its first page is drawn.
+  const erred = erredStart === remountKey;
+  const covered = erred || (platform === "android" && !drawn);
 
   // One shape out of sight and on screen: the same web view comes on screen with its page.
   return (
@@ -773,14 +830,23 @@ export function ParishWebView({
         onAccessibilityEscape={escape}
         importantForAccessibility={outOfReach ? "no-hide-descendants" : undefined}
       >
-        <PullToReload
-          on={platform === "android"}
-          enabled={pullable || pulled}
-          refreshing={pulled}
-          onRefresh={pullToReload}
+        <View
+          testID="parish-webview-cover"
+          style={covered ? COVERED : UNCOVERED}
+          pointerEvents={covered ? "none" : "auto"}
+          importantForAccessibility={covered ? "no-hide-descendants" : undefined}
+          accessibilityElementsHidden={covered}
+          aria-hidden={covered || undefined}
         >
-          {webView}
-        </PullToReload>
+          <PullToReload
+            on={platform === "android"}
+            enabled={pullable || pulled}
+            refreshing={pulled}
+            onRefresh={pullToReload}
+          >
+            {webView}
+          </PullToReload>
+        </View>
         {page.loading ? (
           <View
             testID="parish-web-progress"

@@ -901,7 +901,9 @@ describe("parishes that were withdrawn or moved", () => {
 describe("Parish tab", () => {
   const keep = (slug: string, title: string) =>
     act(async () => useSettings.getState().setMyParish(mine(slug, title)));
-  const webview = () => screen.getByTestId("parish-webview");
+  // As it is drawn, reached by the screen reader or not (1.5 round 5: on Android the site is
+  // covered until its first page is drawn).
+  const webview = () => screen.getByTestId("parish-webview", { includeHiddenElements: true });
   /** The page guard's own message (it carries this web view's nonce) from the parish's site. */
   const fromGuard = (data: Record<string, unknown>, url = "https://www.holynamecathedral.org/") => {
     const guard = webview().props.injectedJavaScriptBeforeContentLoaded as string;
@@ -1265,6 +1267,11 @@ describe("Parish tab", () => {
     try {
       await keep("holy-name-cathedral", "Holy Name Cathedral");
       await renderRouter(APP, { initialUrl: "/parish" });
+      // 1.5 round 5: on Android the site is covered (out of sight and reach) until its first page
+      // is drawn, the guard's word: no error page of the browser's is ever seen or reached.
+      await screen.findByTestId("parish-webview", { includeHiddenElements: true });
+      expect(screen.queryByTestId("parish-webview")).toBeNull();
+      await fromGuard({ shown: 1 });
       await screen.findByTestId("parish-webview");
       // Nothing to go back to yet: the site adds no Back of its own.
       const before = added.mock.calls.length;
@@ -1295,6 +1302,11 @@ describe("Parish tab", () => {
     try {
       await keep("holy-name-cathedral", "Holy Name Cathedral");
       await renderRouter(APP, { initialUrl: "/parish" });
+      // 1.5 round 5: on Android the site is covered (out of sight and reach) until its first page
+      // is drawn, the guard's word: no error page of the browser's is ever seen or reached.
+      await screen.findByTestId("parish-webview", { includeHiddenElements: true });
+      expect(screen.queryByTestId("parish-webview")).toBeNull();
+      await fromGuard({ shown: 1 });
       await screen.findByTestId("parish-webview");
       const holder = () => screen.getByTestId("parish-web-pull");
       const pull = () =>
@@ -1829,6 +1841,8 @@ describe("Parish tab", () => {
         "focus:parish-web-heading",
       ]);
       expect(box().props.importantForAccessibility).toBeUndefined();
+      // 1.5 round 5: and drawn (on Android it is covered until its first page is).
+      await fromGuard({ shown: 1 });
       expect(screen.getByTestId("parish-webview")).toBeTruthy();
       expect(log.slice(before)).toContain("said:Holy Name Cathedral is now your parish.");
     } finally {
@@ -2206,6 +2220,89 @@ describe("Parish tab", () => {
       ).toHaveLength(1);
       // What was done was not said before the tab was left, and is not said long after: it was
       // said for the press, as when the tab is left before its time comes.
+      for (let t = 0; t < 3000; t += 25) {
+        await act(async () => {
+          jest.advanceTimersByTime(25);
+        });
+      }
+      expect(log.filter((e) => e.includes("is now your parish"))).toEqual([]);
+    });
+
+    // 1.5 round 5 (the round-4 polish verifier's nit): round 3 made what was done wait for the
+    // parish's own page on iPhone and iPad too, untested there. Kept on purpose: said while the
+    // stand-in stood alone (round 2: 1.8 s), the site's heading that came at 3.1 s cut it off.
+    it("iOS, details that take 3 s: the stand-in after 1.5 s, the site's heading as it comes, then what was done, once and whole", async () => {
+      on("ios");
+      const log = await onCard("holy-name-cathedral", "Holy Name Cathedral", 3000);
+      expect(moves(log).map((e) => e.replace(/^\d+ /, ""))).toEqual([
+        "focus:parish-web-heading",
+        `focus:parish-web-heading (${HOST})`,
+      ]);
+      expect(at(moves(log)[0])).toBe(1500);
+      expect(at(moves(log)[1])).toBeGreaterThanOrEqual(3000);
+      expect(at(moves(log)[1])).toBeLessThanOrEqual(3150);
+      const said = log.filter((e) => e.endsWith("Holy Name Cathedral is now your parish."));
+      expect(said).toHaveLength(1);
+      expect(log.indexOf(said[0]!)).toBeGreaterThan(log.indexOf(moves(log)[1]!));
+      // Nothing moves the reader after it (it is heard whole).
+      expect(at(said[0])).toBeGreaterThanOrEqual(at(moves(log).at(-1)));
+    });
+
+    it("iOS: the tab left while it waits, come back once its details have come: named as any page is (450 ms), and what was done is never said then", async () => {
+      on("ios");
+      const slug = "holy-name-cathedral";
+      FIXTURES["/parishes"] = () => ({
+        items: [
+          {
+            ...PARISH_ROW,
+            id: `p-${slug}`,
+            slug,
+            title: "Holy Name Cathedral",
+            url: `https://etviafidei.com/parishes/${slug}`,
+          },
+        ],
+        page: page(1, 1),
+      });
+      mockNet.delay.set(`/items/parish/${slug}`, 2500);
+      await renderRouter(APP, { initialUrl: "/parishes" });
+      const box = await screen.findByTestId(`pin-parish-${slug}`);
+      await act(async () => {
+        jest.advanceTimersByTime(1500);
+      });
+      const log: string[] = [];
+      const focus = jest
+        .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+        .mockImplementation((node) => {
+          const id = (node as unknown as { props?: { testID?: string } })?.props?.testID;
+          log.push(`focus:${String(id)}`);
+        });
+      const said = jest
+        .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+        .mockImplementation((text) => void log.push(`said:${text}`));
+      undo.push(() => {
+        focus.mockRestore();
+        said.mockRestore();
+      });
+      await fireEvent.press(box);
+      await act(async () => {
+        jest.advanceTimersByTime(600);
+      });
+      await fireEvent.press(screen.getByTestId("tab-my-content"));
+      for (let t = 0; t < 3000; t += 25) {
+        await act(async () => {
+          jest.advanceTimersByTime(25);
+        });
+      }
+      log.splice(0);
+      await fireEvent.press(screen.getByTestId("tab-parish"));
+      await act(async () => {
+        jest.advanceTimersByTime(400);
+      });
+      expect(log).toEqual([]);
+      await act(async () => {
+        jest.advanceTimersByTime(100);
+      });
+      expect(log).toEqual(["focus:parish-web-heading"]);
       for (let t = 0; t < 3000; t += 25) {
         await act(async () => {
           jest.advanceTimersByTime(25);

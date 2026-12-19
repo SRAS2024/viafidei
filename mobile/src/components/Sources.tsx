@@ -25,6 +25,11 @@ export function editionLine(s: Pick<ApiSource, "author" | "edition" | "publisher
   return [s.author, s.edition, s.publisher, s.year].filter(Boolean).join(" · ");
 }
 
+/** Pure and tested: the source's title is its site's own name ("andina.pe", "aciprensa.com"). */
+export function titledByItsSite(source: Pick<ApiSource, "title" | "url">): boolean {
+  return hostOf(source.url).toLowerCase() === source.title.trim().toLowerCase();
+}
+
 /**
  * Pure and tested: what a screen reader says for a source, in one stop: its title, edition,
  * note and credit, then its site (left out when it is the title itself, as "andina.pe").
@@ -36,7 +41,7 @@ export function sourceLabel(source: ApiSource): string {
     editionLine(source),
     source.note,
     source.credit,
-    host.toLowerCase() === source.title.trim().toLowerCase() ? null : host,
+    titledByItsSite(source) ? null : host,
   ];
   return spoken(
     parts
@@ -94,6 +99,9 @@ export function SourceEntry({ source }: { source: ApiSource }) {
   const edition = editionLine(source);
   const host = hostOf(source.url);
   const label = sourceLabel(source);
+  // 1.5 round 5 (tablet F8): a title that is the site's own name is drawn once, as the link.
+  const titleIsLink = titledByItsSite(source);
+  const linkStyle = { textDecorationLine: "underline", color: colors.link } as const;
   return (
     <View
       testID={`source-${source.key}`}
@@ -117,7 +125,12 @@ export function SourceEntry({ source }: { source: ApiSource }) {
           backgroundColor: pressed ? colors.surfacePressed : "transparent",
         })}
       >
-        <Text variant="cardTitle" lang={source.titleLang ?? english}>
+        <Text
+          variant="cardTitle"
+          lang={source.titleLang ?? english}
+          tone={titleIsLink ? "link" : undefined}
+          style={titleIsLink ? linkStyle : undefined}
+        >
           {source.title}
         </Text>
         {edition ? (
@@ -135,13 +148,11 @@ export function SourceEntry({ source }: { source: ApiSource }) {
             {source.credit}
           </Text>
         ) : null}
-        <Text
-          variant="meta"
-          tone="link"
-          style={{ textDecorationLine: "underline", color: colors.link }}
-        >
-          {host}
-        </Text>
+        {titleIsLink ? null : (
+          <Text variant="meta" tone="link" style={linkStyle}>
+            {host}
+          </Text>
+        )}
       </Focusable>
       <LicenceLine source={source} testID={`source-${source.key}-licence`} />
     </View>
