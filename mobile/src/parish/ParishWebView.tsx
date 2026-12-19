@@ -245,7 +245,7 @@ export function ParishWebView({
     loading: true,
   });
   const [progress, setProgress] = useState(0);
-  const reach = useOutOfReachUntilNamed(trial);
+  const outOfReach = useOutOfReachUntilNamed(trial);
   /** Android: the guard says the site is at its very top, so it may be pulled to reload. */
   const [pullable, setPullable] = useState(false);
   /** Android: a reload a person pulled for (the circle turns until the page has loaded). */
@@ -758,10 +758,13 @@ export function ParishWebView({
         style={{ height: 1, alignSelf: "stretch" }}
       />
       <View
-        style={{ flex: 1, paddingBottom: bottom }}
+        // Out of TalkBack's reach until the page is named (Android): drawn transparent then too, for
+        // TalkBack goes to no view that is not visible to the user, and the web view, holding the
+        // input focus, was the first it went to even out of reach (1.5 round 4, round 2).
+        style={{ flex: 1, paddingBottom: bottom, ...(outOfReach ? { opacity: 0 } : null) }}
         testID="parish-webview-box"
         onAccessibilityEscape={escape}
-        {...reach}
+        importantForAccessibility={outOfReach ? "no-hide-descendants" : undefined}
       >
         <PullToReload
           on={platform === "android"}
@@ -801,9 +804,12 @@ export function ParishWebView({
  * name. Out of its reach, TalkBack takes the first thing on screen instead (the header's Back),
  * so that tab also names its page sooner then (Screen `namedAtOnce`, app/(tabs)/(parish)). Out of
  * sight (`trial`) the whole screen is out of reach already; iPhone and iPad are left as they are
- * (VoiceOver said nothing before the name).
+ * (VoiceOver said nothing before the name). Round 2: "out of reach" (no-hide-descendants) did not
+ * keep TalkBack from the web view when the name came late (a first launch): it goes to the view
+ * holding the input focus whatever its parents say, but never to one that is not visible to the
+ * user, so the site is also drawn transparent meanwhile (the box). True while it is.
  */
-function useOutOfReachUntilNamed(trial: boolean) {
+function useOutOfReachUntilNamed(trial: boolean): boolean {
   // The names made so far as the site came on screen: the next is the page's.
   const [cameAt, setCameAt] = useState<number | null>(() => (trial ? null : namesSoFar()));
   const [wasTrial, setWasTrial] = useState(trial);
@@ -819,8 +825,7 @@ function useOutOfReachUntilNamed(trial: boolean) {
     const id = setTimeout(() => setOverAt(cameAt), OUT_OF_REACH_MAX_MS);
     return () => clearTimeout(id);
   }, [cameAt, named]);
-  const out = Platform.OS === "android" && cameAt !== null && !named && overAt !== cameAt;
-  return out ? { importantForAccessibility: "no-hide-descendants" as const } : null;
+  return Platform.OS === "android" && cameAt !== null && !named && overAt !== cameAt;
 }
 
 /**

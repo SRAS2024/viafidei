@@ -108,7 +108,13 @@ export function useScreenReaderOn(): boolean {
 
 export { useA11yFlag, useA11yFlags, startA11yFlags, resetA11yFlags, type A11yFlags } from "./flags";
 export { mainLanguage } from "./language";
-export { createNaming, HEADING_FOCUS_MS, NAMED_AT_ONCE_MS, type Naming } from "./naming";
+export {
+  createNaming,
+  HEADING_FOCUS_MS,
+  HEADING_WAIT_MAX_MS,
+  NAMED_AT_ONCE_MS,
+  type Naming,
+} from "./naming";
 export { loadingA11y, stateInWords } from "./state";
 export { useSpokenLanguage, useVoiceFor } from "./useLanguage";
 export { moveCursor } from "./voice";

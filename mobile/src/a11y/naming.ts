@@ -13,6 +13,14 @@ export const HEADING_FOCUS_MS = 450;
  * Back): named before that, nothing else is stood on before the page's name.
  */
 export const NAMED_AT_ONCE_MS = 150;
+/**
+ * 1.5 round 4, round 2: a page whose heading is still to come (open's `coming`: the Parish tab
+ * while its parish's details load) is named on it once it comes, and waits this long at most;
+ * then on what stands in for it, and on the heading again when that comes.
+ */
+export const HEADING_WAIT_MAX_MS = 1500;
+/** A heading that came in its stand-in's place is drawn by then (and named). */
+export const CAME_DRAWN_MS = 100;
 /** A name that came while the page was shown has been drawn by then. */
 const NAME_DRAWN_MS = 250;
 /** A page that was named this short a time ago is not named again for the same name. */
@@ -29,13 +37,20 @@ export type Naming = {
   title: (name: string) => void;
   /**
    * The page is in front: the screen reader is put on `back`, or on the heading, `delayMs` after
-   * (HEADING_FOCUS_MS unless said).
+   * (HEADING_FOCUS_MS unless said). `coming` (1.5 round 4, round 2): the heading drawn now only
+   * stands in for the page's own, which comes in another place (`came`). With nowhere to go back
+   * to, the move then waits for it (HEADING_WAIT_MAX_MS at most) and is made on it, as soon as it
+   * is drawn and no sooner than `delayMs`: one move, never on the stand-in that goes. What is to
+   * be said waits for that move meanwhile, as for any.
    */
   open: (
     back: RefObject<ViewRef | null> | null,
     heading: RefObject<ViewRef | null>,
     delayMs?: number,
+    coming?: boolean,
   ) => void;
+  /** The heading the page was waiting for (open's `coming`) has come in its stand-in's place. */
+  came: (heading: RefObject<ViewRef | null>) => void;
   /** Another page is in front now. */
   leave: () => void;
   inFront: () => boolean;
@@ -60,6 +75,13 @@ export function createNaming(): Naming {
   let due: { targets: Target[]; at: number; cancel: () => void } | null = null;
   /** What the screen reader was put on last: the heading, by this name, or (null) something else. */
   let last: { name: string | null; at: number } | null = null;
+  /** The first move, waiting for the heading (open's `coming`): its places, and when it was due. */
+  let waiting: { targets: Target[]; at: number } | null = null;
+  /**
+   * The wait ran out with the page not named on its heading (but on the stand-in, or nowhere): the
+   * heading is named when it comes.
+   */
+  let owed = false;
 
   const move = (targets: Target[], delayMs: number) => {
     due?.cancel();
@@ -78,6 +100,11 @@ export function createNaming(): Naming {
           // Put somewhere else on purpose, it is not taken away for the name either.
           const heading = end === "made" && on?.heading;
           if (end !== "nowhere") last = { name: heading ? name : null, at: Date.now() };
+          // Its time ran out while the heading was still to come.
+          if (waiting?.targets === targets) {
+            waiting = null;
+            owed = end === "nowhere" || Boolean(heading);
+          }
         },
       ),
     };
@@ -93,20 +120,39 @@ export function createNaming(): Naming {
     title: (now) => {
       name = now;
     },
-    open: (back, heading, delayMs = HEADING_FOCUS_MS) => {
+    open: (back, heading, delayMs = HEADING_FOCUS_MS, coming = false) => {
       inFront = true;
       last = null;
-      move(
-        [
-          { ref: back, heading: false },
-          { ref: heading, heading: true },
-        ],
-        delayMs,
-      );
+      owed = false;
+      const targets = [
+        { ref: back, heading: false },
+        { ref: heading, heading: true },
+      ];
+      const waits = coming && !back;
+      waiting = waits ? { targets, at: Date.now() + delayMs } : null;
+      move(targets, waits ? Math.max(delayMs, HEADING_WAIT_MAX_MS) : delayMs);
       shown.start();
+    },
+    came: (heading) => {
+      const wait = waiting;
+      waiting = null;
+      if (!inFront) return;
+      if (wait) {
+        // Still waiting for it, with nothing else asked for meanwhile: on it once it is drawn.
+        if (due?.targets === wait.targets) {
+          move(wait.targets, Math.max(wait.at - Date.now(), CAME_DRAWN_MS));
+        }
+        return;
+      }
+      if (!owed) return;
+      owed = false;
+      // The stand-in, named, has gone with the screen reader's place (or nothing was named).
+      move([{ ref: heading, heading: true }], CAME_DRAWN_MS);
     },
     leave: () => {
       inFront = false;
+      waiting = null;
+      owed = false;
       due?.cancel();
       due = null;
       shown.end();

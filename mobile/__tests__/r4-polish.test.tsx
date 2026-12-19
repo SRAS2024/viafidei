@@ -166,12 +166,46 @@ describe("the saved card's question (iPhone F3, Pixel F4)", () => {
       body: "Remove “The Angelus” from your saved content?",
       buttons: [
         ["Cancel", "cancel"],
-        [en("site:profile.saved.remove"), "destructive"],
+        ["Remove", "destructive"],
       ],
     });
     await answer("Cancel");
     expect(useFavorites.getState().items).toHaveLength(2);
   });
+
+  // Round 2 (verify r4-polish r1, nit): the Vietnamese question asked "Xóa …?" and its yes said
+  // "Bỏ" (the card's own button, the website's profile word). Its yes is the Save box's, the
+  // question's own word; in the other 11 languages the two are one word.
+  it("Vietnamese: the question's yes is its own word, “Xóa”, as the Save box's question's is", async () => {
+    await act(async () => {
+      useSettings.setState({ locale: "vi" });
+      useFavorites.setState({ items: [saved("prayer", "the-angelus", "The Angelus")] as never });
+    });
+    await openAt("/favorites");
+    quiet();
+    await press("favorite-remove-prayer-the-angelus");
+    const asked = question();
+    // Answered first (its yes, whatever it says), so no question is left standing for the next.
+    await answer(asked.buttons[1]![0]);
+    expect(useFavorites.getState().items).toHaveLength(0);
+    expect([asked.title, asked.body]).toEqual([
+      "Xóa khỏi nội dung đã lưu",
+      "Xóa “The Angelus” khỏi nội dung đã lưu?",
+    ]);
+    expect(asked.buttons[1]).toEqual(["Xóa", "destructive"]);
+    expect(asked.buttons[1]![0]).toBe(translate("vi", "site:save.remove"));
+    // The card's own Remove stays the website's word for it.
+    expect(translate("vi", "site:profile.saved.remove")).toBe("Bỏ");
+  });
+
+  it.each(SUPPORTED_LOCALES.filter((l) => l !== "vi"))(
+    "%s: the Save box's yes and the card's are one word, so only Vietnamese changed",
+    (locale) => {
+      expect(translate(locale, "site:save.remove")).toBe(
+        translate(locale, "site:profile.saved.remove"),
+      );
+    },
+  );
 });
 
 describe("a chip group's name (iPhone F4)", () => {

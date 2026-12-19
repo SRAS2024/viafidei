@@ -33,9 +33,11 @@ export function SetParishBox({ parish, named = false }: { parish: MyParish; name
   const setMyParish = useSettings((s) => s.setMyParish);
   const pinned = myParish?.id === parish.id || myParish?.slug === parish.slug;
   const makeMine = () => {
+    // Noted first: the Parish tab's page for it is made as it is set, and reads it then
+    // (app/(tabs)/(parish)/parish.tsx: named at once on Android).
+    noteNowYours(parish.id, parish.title);
     setMyParish(parish);
     haptics.success();
-    noteNowYours(parish.id, parish.title);
     router.navigate("/parish");
   };
   return (

@@ -9,6 +9,7 @@ import {
   NAMED_AT_ONCE_MS,
   type ViewRef,
 } from "@/a11y";
+import { namesSoFar, useNamedSince } from "@/a11y/voice";
 import { useApiResource } from "@/api/hooks";
 import type { ItemDetail, ParishBody } from "@/api/types";
 import {
@@ -489,8 +490,16 @@ function MineState({ parish }: { parish: MyParish }) {
   // 1.5 round 4 (Pixel F8): Set as my parish brought the tab in front, and TalkBack lost the box
   // it stood on with the page it was on. It puts itself on the first thing it finds about 300 ms
   // later (the web view, which said "Webview", or the header's Back), so on Android the parish's
-  // name is focused before that (Screen `namedAtOnce`). iOS is named as any page is.
-  const namedAtOnce = Platform.OS === "android" && waitsNowYours(parish.id);
+  // name is focused before that (Screen `namedAtOnce`). iOS is named as any page is. Round 2: from
+  // the press (this page is made for the parish as it is set, and "… is now your parish" waits)
+  // until the parish's page has been named, whichever of its screens that is. The screen that
+  // stands while the parish's details come is not named on its stand-in (`headingComing` below);
+  // the card that may come in its place is named at once too.
+  const [setNow] = useState(() =>
+    Platform.OS === "android" && waitsNowYours(parish.id) ? namesSoFar() : null,
+  );
+  const namedSince = useNamedSince(setNow);
+  const namedAtOnce = setNow !== null && !namedSince;
 
   // "{name} is now your parish", said after the parish's name (the heading) is focused. On
   // Android the name came sooner (namedAtOnce), and so does this, as long after the name as on
@@ -543,6 +552,9 @@ function MineState({ parish }: { parish: MyParish }) {
         scroll="fill"
         headingRef={webHeading}
         namedAtOnce={namedAtOnce}
+        // While the parish's details come, its heading is a stand-in (below), which the site's own
+        // takes the place of: the page is named on that one, once (1.5 round 4, round 2).
+        headingComing={state.kind === "loading"}
         testID={onScreen ? "screen-parish" : "parish-web-trial"}
       >
         {site && opened ? (

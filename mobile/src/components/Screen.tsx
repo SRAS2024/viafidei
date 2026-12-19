@@ -244,6 +244,15 @@ export type ScreenProps<T = unknown> = {
    */
   namedAtOnce?: boolean;
   /**
+   * 1.5 round 4, round 2: the heading drawn now only stands in for the page's own, which comes in
+   * another place once what the page shows has come (the Parish tab while its parish's details
+   * load: the site's heading takes the stand-in's place). The page is not named on the stand-in
+   * as it comes: the screen reader is put on the heading once it is there, as soon as it is drawn
+   * (and never sooner than the page would have been named), one move; after HEADING_WAIT_MAX_MS
+   * on the stand-in, and on the heading again when it comes (naming.ts `came`).
+   */
+  headingComing?: boolean;
+  /**
    * A grid of cards (the Prayers hub, a list of novenas): on a wide window the content takes
    * the wide column (1080) instead of the reading column (736).
    */
@@ -307,6 +316,7 @@ export function Screen<T = unknown>({
   handle,
   away = false,
   namedAtOnce = false,
+  headingComing = false,
   wide = false,
   reading = false,
   offline,
@@ -397,9 +407,11 @@ export function Screen<T = unknown>({
   const asked = useAskedOver(segments);
   // Read as the page comes in front (kept up to date before the focus effect below runs).
   const atOnce = useRef(namedAtOnce);
+  const coming = useRef(headingComing);
   useEffect(() => {
     atOnce.current = namedAtOnce;
-  }, [namedAtOnce]);
+    coming.current = headingComing;
+  }, [namedAtOnce, headingComing]);
   useFocusEffect(
     useCallback(() => {
       // Out of sight, it is not in front: it is named once it comes (`away` false).
@@ -408,7 +420,12 @@ export function Screen<T = unknown>({
       returnTo.current = null;
       lastPress.current = null;
       const leaves = comesToFront(screenFocus);
-      naming.open(back, focusTarget, atOnce.current ? NAMED_AT_ONCE_MS : HEADING_FOCUS_MS);
+      naming.open(
+        back,
+        focusTarget,
+        atOnce.current ? NAMED_AT_ONCE_MS : HEADING_FOCUS_MS,
+        coming.current,
+      );
       return () => {
         leaves();
         naming.leave();
@@ -429,6 +446,13 @@ export function Screen<T = unknown>({
     scrollRef.current?.scrollTo({ y: 0, animated: false });
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
   }, [scrollTopKey]);
+  // The heading the page waited for has come (`headingComing`): it is named now, if it was not.
+  const wasComing = useRef(headingComing);
+  useEffect(() => {
+    if (wasComing.current === headingComing) return;
+    wasComing.current = headingComing;
+    if (!headingComing) naming.came(focusTarget);
+  }, [headingComing, focusTarget, naming]);
   const wasPending = useRef(titlePending);
   useEffect(() => {
     if (wasPending.current === titlePending) return;

@@ -7,7 +7,7 @@
  * whole path, from Set as my parish: profile-parish.test.tsx.
  */
 import { act, cleanup, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo, Platform } from "react-native";
+import { AccessibilityInfo, Platform, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { forgetTheVoice, moveCursor } from "@/a11y/voice";
@@ -46,6 +46,11 @@ const site = (trial = false) => (
 const reach = () =>
   screen.getByTestId("parish-webview-box", { includeHiddenElements: true }).props
     .importantForAccessibility as string | undefined;
+/** How the site is drawn: transparent (0) while it is out of reach (round 2), else as it is (1). */
+const opacity = () =>
+  (StyleSheet.flatten(
+    screen.getByTestId("parish-webview-box", { includeHiddenElements: true }).props.style,
+  ).opacity ?? 1) as number;
 /** The screen reader is put on the parish's name, as the screen does a moment after it opens. */
 const named = () =>
   act(async () => {
@@ -115,4 +120,27 @@ it("Android: a quiet try's page that comes on screen is out of reach again until
   expect(reach()).toBe("no-hide-descendants");
   await named();
   expect(reach()).toBeUndefined();
+});
+
+// Round 2 (verify r4-polish r1, a first launch: TalkBack went to the web view at 362 ms, before
+// the name at 396 ms, out of reach as it was): TalkBack goes to the view that holds the input focus
+// whatever its parents say, but to nothing that is not visible to the user.
+it("Android: drawn transparent while out of reach (named, or 1.5 s); never on iPhone and iPad", async () => {
+  setOS("android");
+  await render(site());
+  expect(opacity()).toBe(0);
+  await wait(400);
+  expect(opacity()).toBe(0);
+  await named();
+  expect(opacity()).toBe(1);
+  await cleanup();
+  await render(site());
+  await wait(OUT_OF_REACH_MAX_MS - 10);
+  expect(opacity()).toBe(0);
+  await wait(20);
+  expect(opacity()).toBe(1);
+  await cleanup();
+  setOS("ios");
+  await render(site());
+  expect(opacity()).toBe(1);
 });

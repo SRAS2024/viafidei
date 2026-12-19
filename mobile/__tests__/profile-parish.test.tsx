@@ -16,7 +16,14 @@
 import { Stack } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import path from "node:path";
-import { AccessibilityInfo, Alert, Linking, Share, type AlertButton } from "react-native";
+import {
+  AccessibilityInfo,
+  Alert,
+  Linking,
+  Share,
+  StyleSheet,
+  type AlertButton,
+} from "react-native";
 
 import { ApiError } from "@/api/errors";
 
@@ -652,12 +659,21 @@ const mockAccountApi = {
   deleteAccount: jest.fn(async (_password: string) => undefined),
   resendVerification: jest.fn(async () => ({ email: "emma.dawson@example.com" })),
 };
-/** The network switch, and what this "phone" has saved (as the real client keeps it). */
-const mockNet = { offline: false, saved: new Map<string, unknown>() };
+/**
+ * The network switch, what this "phone" has saved (as the real client keeps it), and how long an
+ * answer takes, by path (none: at once).
+ */
+const mockNet = {
+  offline: false,
+  saved: new Map<string, unknown>(),
+  delay: new Map<string, number>(),
+};
 jest.mock("@/api/index", () => {
   const { ApiError } = jest.requireActual("@/api/errors");
   const get = async (p: string, opts: { query?: Q } = {}) => {
     calls.push({ path: p, query: opts.query ?? {} });
+    const slow = mockNet.delay.get(p);
+    if (slow) await new Promise((r) => setTimeout(r, slow));
     const k = `${p}|${JSON.stringify(opts.query ?? {})}`;
     if (mockNet.offline) {
       if (mockNet.saved.has(k)) return { data: mockNet.saved.get(k), source: "cache", stale: true };
@@ -718,6 +734,7 @@ beforeEach(async () => {
   calls.length = 0;
   mockNet.offline = false;
   mockNet.saved.clear();
+  mockNet.delay.clear();
   await act(async () => {
     useSettings.setState({
       appearance: "light",
@@ -1815,6 +1832,191 @@ describe("Parish tab", () => {
       said.mockRestore();
       Object.defineProperty(Platform, "OS", { value: os, configurable: true });
     }
+  });
+
+  // 1.5 round 4, round 2 (verify r4-polish r1: item 4, new problems 1 and 2). Set as my parish on a
+  // card of the directory or a search, whose parish's details this phone never had: while they
+  // came, the tab stood with a stand-in heading, which the at-once naming put the reader on; the
+  // site's own heading took its place a moment later, and the name was lost (Holy Name Cathedral)
+  // or said twice (Cathedral of Saint Joseph). And a parish with no website was never named at
+  // once: the screen that stood while its details came had spent the press.
+  describe("Set as my parish while its parish's details come", () => {
+    const { Platform } = jest.requireActual("react-native") as typeof import("react-native");
+    /** The host the site's heading says after the name (the address's, without www). */
+    const HOST = "holynamecathedral.org";
+    const directory = FIXTURES["/parishes"]!;
+    const undo: (() => void)[] = [];
+    let os: string;
+    beforeEach(() => {
+      os = Platform.OS;
+    });
+    afterEach(() => {
+      for (const one of undo.splice(0)) one();
+      FIXTURES["/parishes"] = directory;
+      Object.defineProperty(Platform, "OS", { value: os, configurable: true });
+    });
+    const on = (system: "ios" | "android") =>
+      Object.defineProperty(Platform, "OS", { value: system, configurable: true });
+    /**
+     * From the press on, every 25 ms for 4 s: each move of the screen reader (the site's heading
+     * says its host after the name; the stand-in has none) and each sentence, with when it came.
+     */
+    const pressAndListen = async (box: Parameters<typeof fireEvent.press>[0]) => {
+      const log: string[] = [];
+      let from = 0;
+      const when = () => Date.now() - from;
+      const focus = jest
+        .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+        .mockImplementation((node) => {
+          const props = (node as unknown as { props?: Record<string, unknown> })?.props ?? {};
+          const host = (props.accessibilityValue as { text?: string } | undefined)?.text;
+          log.push(`${when()} focus:${String(props.testID)}${host ? ` (${host})` : ""}`);
+        });
+      const ios = jest
+        .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
+        .mockImplementation((text) => void log.push(`${when()} said:${text}`));
+      const android = jest
+        .spyOn(AccessibilityInfo, "announceForAccessibility")
+        .mockImplementation((text) => void log.push(`${when()} said:${text}`));
+      undo.push(() => {
+        focus.mockRestore();
+        ios.mockRestore();
+        android.mockRestore();
+      });
+      from = Date.now();
+      await fireEvent.press(box);
+      for (let t = 0; t < 4000; t += 25) {
+        await act(async () => {
+          jest.advanceTimersByTime(25);
+        });
+      }
+      return log;
+    };
+    /** Set as my parish on the parish's card in Explore › Parishes, its details `ms` away. */
+    const onCard = async (slug: string, title: string, ms: number) => {
+      FIXTURES["/parishes"] = () => ({
+        items: [
+          {
+            ...PARISH_ROW,
+            id: `p-${slug}`,
+            slug,
+            title,
+            url: `https://etviafidei.com/parishes/${slug}`,
+          },
+        ],
+        page: page(1, 1),
+      });
+      mockNet.delay.set(`/items/parish/${slug}`, ms);
+      await renderRouter(APP, { initialUrl: "/parishes" });
+      const box = await screen.findByTestId(`pin-parish-${slug}`);
+      await act(async () => {
+        jest.advanceTimersByTime(1500);
+      });
+      return pressAndListen(box);
+    };
+    const moves = (log: string[]) => log.filter((e) => e.includes(" focus:"));
+    const at = (entry: string | undefined) => Number(entry?.split(" ")[0]);
+    /** One move, on `target`, in [from, to] ms after the press; what was done said once, after it. */
+    const namedOnce = (log: string[], target: string, from: number, to: number, said: string) => {
+      expect(moves(log).map((e) => e.replace(/^\d+ /, ""))).toEqual([target]);
+      expect(at(moves(log)[0])).toBeGreaterThanOrEqual(from);
+      expect(at(moves(log)[0])).toBeLessThanOrEqual(to);
+      const sentences = log.filter((e) => e.endsWith(said));
+      expect(sentences).toHaveLength(1);
+      expect(log.indexOf(sentences[0]!)).toBeGreaterThan(log.indexOf(moves(log)[0]!));
+    };
+
+    it("Android, a site whose details come in 300 ms: one move, on the site's heading, never on the stand-in", async () => {
+      on("android");
+      const log = await onCard("holy-name-cathedral", "Holy Name Cathedral", 300);
+      namedOnce(
+        log,
+        `focus:parish-web-heading (${HOST})`,
+        300,
+        449,
+        "Holy Name Cathedral is now your parish.",
+      );
+      // The site is in reach once named, and drawn.
+      const box = screen.getByTestId("parish-webview-box");
+      expect(box.props.importantForAccessibility).toBeUndefined();
+      expect(StyleSheet.flatten(box.props.style).opacity ?? 1).toBe(1);
+    });
+
+    it("Android, the same from the parish's own page while its details come again: the site's heading, once", async () => {
+      on("android");
+      await renderRouter(APP, { initialUrl: "/parishes/holy-name-cathedral" });
+      const box = await screen.findByRole("togglebutton", { name: "Set as my parish" });
+      await act(async () => {
+        jest.advanceTimersByTime(1500);
+      });
+      mockNet.delay.set("/items/parish/holy-name-cathedral", 300);
+      const log = await pressAndListen(box);
+      namedOnce(
+        log,
+        `focus:parish-web-heading (${HOST})`,
+        300,
+        449,
+        "Holy Name Cathedral is now your parish.",
+      );
+    });
+
+    it.each(["android", "ios"] as const)(
+      "%s, details in 600 ms: the site's heading as it comes (once), not the stand-in before it",
+      async (system) => {
+        on(system);
+        const log = await onCard("holy-name-cathedral", "Holy Name Cathedral", 600);
+        namedOnce(
+          log,
+          `focus:parish-web-heading (${HOST})`,
+          600,
+          750,
+          "Holy Name Cathedral is now your parish.",
+        );
+      },
+    );
+
+    it("details that take 3 s: the stand-in after 1.5 s (the name, then what was done), the site's heading as it comes", async () => {
+      on("android");
+      const log = await onCard("holy-name-cathedral", "Holy Name Cathedral", 3000);
+      expect(moves(log).map((e) => e.replace(/^\d+ /, ""))).toEqual([
+        "focus:parish-web-heading",
+        `focus:parish-web-heading (${HOST})`,
+      ]);
+      expect(at(moves(log)[0])).toBe(1500);
+      expect(at(moves(log)[1])).toBeGreaterThanOrEqual(3000);
+      expect(at(moves(log)[1])).toBeLessThanOrEqual(3150);
+      const said = log.findIndex((e) => e.endsWith("Holy Name Cathedral is now your parish."));
+      expect(said).toBeGreaterThan(log.indexOf(moves(log)[0]!));
+    });
+
+    it("Android, no website: the card's name at once (by 200 ms), the only move", async () => {
+      on("android");
+      const log = await onCard("saint-no-site", "Saint No Site", 0);
+      namedOnce(log, "focus:my-parish-title", 100, 200, "Saint No Site is now your parish.");
+    });
+
+    it("Android, no website, its details 300 ms away: the card's name at once as it comes, the only move", async () => {
+      on("android");
+      const log = await onCard("saint-no-site", "Saint No Site", 300);
+      namedOnce(log, "focus:my-parish-title", 300, 499, "Saint No Site is now your parish.");
+    });
+
+    it.each([
+      [
+        "a site",
+        "holy-name-cathedral",
+        "Holy Name Cathedral",
+        `focus:parish-web-heading (${HOST})`,
+      ],
+      ["a card", "saint-no-site", "Saint No Site", "focus:my-parish-title"],
+    ])(
+      "iOS is named as any page is: %s whose details are here, at 450 ms",
+      async (_, slug, title, target) => {
+        on("ios");
+        const log = await onCard(slug, title, 0);
+        namedOnce(log, target, 450, 450, `${title} is now your parish.`);
+      },
+    );
   });
 });
 
