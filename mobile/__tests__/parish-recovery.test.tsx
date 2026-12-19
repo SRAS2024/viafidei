@@ -49,6 +49,7 @@ import { useSettings, type MyParish } from "@/store/settings";
 import {
   comeBack,
   goAway,
+  heardAll,
   landedOn,
   listen,
   openAt,
@@ -58,7 +59,7 @@ import {
   settle,
 } from "./support/app";
 import { internet } from "./support/network";
-import { site as website, newSite } from "./support/site";
+import { asked, site as website, newSite } from "./support/site";
 
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
 jest.mock("expo-location", () => ({
@@ -609,17 +610,25 @@ describe("offline (E)", () => {
     expect(landedOn()).toBe("parish-web-heading");
   });
 
-  it("no answer and the phone says it is offline: offline; it says it is online: not answering", async () => {
+  it("no answer and the phone says it is offline: offline; online again with the site still silent: not answering, said after the parish's name", async () => {
     await openMine();
     await internet(false);
     await act(async () => webview().props.onError({ nativeEvent: { url: SITE, code: -1001 } }));
     await act(async () => webview().props.onError({ nativeEvent: { url: SITE, code: -1001 } }));
     await settle();
     expect(screen.getByTestId("parish-offline")).toBeTruthy();
-    // The quiet try finds the phone online again, and the site still silent.
+    // The quiet try finds the phone online again, and the site still silent: a new reason.
     await settle(SAME_TRY_MS);
+    quiet();
     await internet(true);
     await settle();
+    expect(screen.getByTestId("parish-waiting")).toBeTruthy();
+    expect([landedOn(), said()]).toEqual(["my-parish-title", [NOT_ANSWERING]]);
+    expect(heardAll().slice(-2)).toEqual(["focus:my-parish-title", `said:${NOT_ANSWERING}`]);
+    // Failing the same way again changes nothing, and says nothing.
+    quiet();
+    await settle(400_000);
+    expect([landedOn(), said()]).toEqual([undefined, []]);
     expect(screen.getByTestId("parish-waiting")).toBeTruthy();
   });
 });
@@ -738,6 +747,99 @@ describe("a site that showed on this phone in the last 30 days", () => {
     website.failing = "offline";
     await openMine();
     expect(screen.queryByTestId("parish-webview")).toBeNull();
+    expect(screen.getByTestId("parish-offline")).toHaveTextContent(OFFLINE, { exact: false });
+  });
+});
+
+describe("nothing of the parish's page on this phone, and no answer (E with no site yet)", () => {
+  it("the card and the offline notice, said once after its name; the page is asked again quietly after 5 s, 15 s, a minute, 5 minutes", async () => {
+    website.failing = "offline";
+    // The page is asked for as the tab opens, and gets no answer at once.
+    const at = Date.now();
+    await openMine();
+    await settle();
+    expect(screen.getByTestId("parish-offline")).toHaveTextContent(OFFLINE, { exact: false });
+    expect(landedOn()).toBe("my-parish-title");
+    expect(said()).toEqual([OFFLINE]);
+    const first = asked(DETAILS);
+    quiet();
+    const expected: [number, number][] = [
+      [4_900, 0],
+      [5_200, 1],
+      [19_900, 1],
+      [20_300, 2],
+      [79_900, 2],
+      [80_300, 3],
+      [379_900, 3],
+      [380_300, 4],
+      [680_300, 5],
+    ];
+    for (const [ms, count] of expected) {
+      await until(at, ms);
+      expect([ms, asked(DETAILS) - first]).toEqual([ms, count]);
+    }
+    expect([landedOn(), said()]).toEqual([undefined, []]);
+    // Nothing of the site is tried: there is none yet.
+    expect(tries()).toBe(0);
+  });
+
+  it("the page comes by itself with its website: the site shows, and the reader is put on its name", async () => {
+    website.failing = "offline";
+    await openMine();
+    await settle();
+    const at = Date.now();
+    quiet();
+    website.failing = null;
+    await until(at, 5_010);
+    await settle();
+    expect(webview().props.source).toEqual({ uri: SITE });
+    expect(landedOn()).toBe("parish-web-heading");
+    expect(said()).toEqual([]);
+  });
+
+  it("it comes with no website: the notice goes, and the reader is put on the parish's name", async () => {
+    website.failing = "offline";
+    website.answers[DETAILS] = details(null);
+    await openMine();
+    await settle();
+    quiet();
+    website.failing = null;
+    await internet(false);
+    await internet(true);
+    await settle();
+    expect(screen.queryByTestId("parish-offline")).toBeNull();
+    expect(screen.getByTestId("parish-no-website")).toBeTruthy();
+    expect(landedOn()).toBe("my-parish-title");
+  });
+
+  it("Try again asks for the page: no answer again is said again; another reason speaks for itself, after the parish's name", async () => {
+    website.failing = "offline";
+    await openMine();
+    await settle();
+    quiet();
+    await press("parish-retry");
+    await settle();
+    expect([landedOn(), said()]).toEqual([undefined, [OFFLINE]]);
+    quiet();
+    website.failing = "server_error";
+    await press("parish-retry");
+    await settle();
+    expect(screen.queryByTestId("parish-offline")).toBeNull();
     expect(screen.getByTestId("load-problem")).toBeTruthy();
+    expect(landedOn()).toBe("my-parish-title");
+    expect(said()).toHaveLength(1);
+  });
+
+  it("nothing is asked while the tab is hidden; shown again, at once", async () => {
+    website.failing = "offline";
+    await openMine();
+    await settle(3_500);
+    const first = asked(DETAILS);
+    await fireEvent.press(screen.getByRole("tab", { name: "Explore" }));
+    await settle(600_000);
+    expect(asked(DETAILS)).toBe(first);
+    await fireEvent.press(screen.getByRole("tab", { name: "My Parish" }));
+    await settle();
+    expect(asked(DETAILS)).toBe(first + 1);
   });
 });

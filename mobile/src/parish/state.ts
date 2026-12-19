@@ -12,7 +12,9 @@
  * - waiting (1.5): the site did not answer (an error, a 5xx, nothing in a minute): the card,
  *   why, Open website and Try again, while it is tried again by itself;
  * - offline (E): the site was tried and the phone has no connection: the card and the offline
- *   notice, while it is tried again by itself.
+ *   notice, while it is tried again by itself. With `url: null`: nothing of the parish's page is
+ *   on this phone and asking for it got no answer at all, so there is no site to try yet; the
+ *   page is asked for again by itself.
  *
  * 1.5: the phone's own word that it is offline never stops the site from being tried (on some
  * networks it says so wrongly); a site that showed on this phone within the last 30 days
@@ -36,6 +38,7 @@ export type ParishWebState =
   | { kind: "elsewhere"; url: string; host: string }
   | ({ kind: "waiting" } & Site)
   | ({ kind: "offline" } & Site)
+  | { kind: "offline"; url: null }
   | ({ kind: "web" } & Site);
 
 /** Pure and tested: the site an address keeps to, as one key (two addresses of one site agree). */
@@ -60,6 +63,8 @@ export function parishWebState(input: {
   failure: { kind: WebFailureKind; site: string } | null;
   /** The site that showed on this phone for this parish in the last 30 days (memory.ts). */
   trusted: string | null;
+  /** The parish's page, asked for, got no answer at all (and there is no copy of it here). */
+  pageOffline?: boolean;
   /** PARISH_WEB_IN_APP (src/parish/web/config.ts). */
   inApp: boolean;
 }): ParishWebState {
@@ -73,6 +78,7 @@ export function parishWebState(input: {
         ? { url: trusted, secure: true }
         : undefined;
   if (w === undefined) {
+    if (!body && input.pageOffline) return { kind: "offline", url: null };
     return !body && input.loading ? { kind: "loading" } : { kind: "unknown" };
   }
   if (!w || typeof w.url !== "string") return { kind: "none" };

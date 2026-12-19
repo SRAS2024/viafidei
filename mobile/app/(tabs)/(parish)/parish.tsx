@@ -1,6 +1,6 @@
 import { useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
-import { TextInput, View } from "react-native";
+import { AppState, TextInput, View } from "react-native";
 
 import { announceAfterClosing, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
@@ -14,6 +14,7 @@ import {
   Skeleton,
   Text,
   TryAgain,
+  useScreenHandle,
 } from "@/components";
 import { useT } from "@/i18n";
 import { askChangeOrRemove, MANAGE_PATH, removeMyParish, useParishChange } from "@/parish/manage";
@@ -58,14 +59,17 @@ import { space } from "@/theme/tokens";
  *
  * 1.5 (src/parish/state.ts, web/recovery.ts, web/memory.ts): a site that did not answer is never
  * given up for the run. While the tab is shown (and the app in front) it is tried again quietly,
- * by asking the site whether it answers (web/probe.ts), so nothing moves on the screen until it
- * does; the web view loads it then. Try again loads it at once. A site that showed on this phone
- * within 30 days shows before the parish's page has answered. The last failures are kept for
- * Support (support.tsx).
+ * by asking the site whether it answers (web/probe.ts): nothing is said and nothing moves while it
+ * fails as before, and the web view loads it once it answers. A new reason (the phone back online
+ * and the site still silent, or the other way) puts the reader on the parish's name, and the new
+ * notice says itself. E with nothing of the parish's page on this phone asks for that page again
+ * the same way. Try again loads the site at once. A site that showed on this phone within 30 days
+ * shows before the parish's page has answered. The last failures are kept for Support
+ * (support.tsx).
  */
 
-/** How the last try of the site ended, when it failed; `streak`: failures in a row. */
-type Failure = { site: string; kind: WebFailureKind; at: number; streak: number };
+/** How the last try of the site ended, when it failed. */
+type Failure = { site: string; kind: WebFailureKind; at: number };
 
 /** The parish's details are asked for again (quietly) when the phone's copy is this old. */
 const DETAILS_FRESH_MS = 24 * 60 * 60 * 1000;
@@ -212,7 +216,12 @@ function MineState({ parish }: { parish: MyParish }) {
     failure,
     trusted,
     inApp: PARISH_WEB_IN_APP,
+    // Asked for, and no answer at all: E, with no site to try yet (its error is there only
+    // while nothing of the page is).
+    pageOffline: detail.error?.code === "offline",
   });
+  /** E before anything of the parish's page is here: the page itself is what is asked again. */
+  const alone = state.kind === "offline" && state.url === null;
 
   // The parish's details, asked for again quietly when this phone has only its copy, or one
   // from more than a day ago (the app may have been kept for days): what is shown stays.
@@ -220,14 +229,14 @@ function MineState({ parish }: { parish: MyParish }) {
   useEffect(() => {
     if (detail.data && !detail.copy) fetched.current = Date.now();
   }, [detail.data, detail.copy]);
-  const details = useRef({ detail, kind: state.kind });
+  const details = useRef({ detail, kind: state.kind, alone });
   useEffect(() => {
-    details.current = { detail, kind: state.kind };
+    details.current = { detail, kind: state.kind, alone };
   });
   const refreshDetails = useCallback(() => {
-    const { detail: now, kind } = details.current;
-    // Nothing of it to show: its notice asks again by itself (AnswerProblem).
-    if (kind === "unknown" && now.error) return;
+    const { detail: now, kind, alone: offline } = details.current;
+    // Nothing of it to show: its notice asks again by itself (AnswerProblem, or E's quiet tries).
+    if ((kind === "unknown" || offline) && now.error) return;
     const stale = fetched.current > 0 && Date.now() - fetched.current > DETAILS_FRESH_MS;
     if (now.copy || (now.error && now.error.code !== "withdrawn") || stale) void now.reload();
   }, []);
@@ -256,13 +265,7 @@ function MineState({ parish }: { parish: MyParish }) {
     const kind = failureKind(fail, asks ? await onlineNow() : true);
     if (!live.current) return kind;
     noteFailure(parish.id, { host: parseUrl(url)?.hostname ?? "?", kind, why: fail.why });
-    const site = siteKey(scope);
-    setFailure((was) => ({
-      site,
-      kind,
-      at: Date.now(),
-      streak: was?.site === site ? was.streak + 1 : 1,
-    }));
+    setFailure({ site: siteKey(scope), kind, at: Date.now() });
     return kind;
   };
 
@@ -279,16 +282,39 @@ function MineState({ parish }: { parish: MyParish }) {
     return failedNow(url, scope, { ...answer, why: `probe: ${answer.why}`, notConnected: false });
   };
 
-  const waiting = state.kind === "waiting" || state.kind === "offline";
+  /** E's Try again with no site yet: the parish's page is asked for again. */
+  const askPage = async (): Promise<"offline" | null | undefined> => {
+    const failed = await detail.reload();
+    if (!live.current || failed === undefined) return undefined;
+    if (failed === null) return null;
+    return failed.code === "offline" ? "offline" : undefined;
+  };
+
   useQuietRetries({
-    waiting,
-    failed: failure ? failure.streak - 1 : 0,
+    waiting: state.kind === "waiting" || state.kind === "offline",
     since: failure?.at ?? 0,
     tryNow: async (signal) => {
-      if (state.kind === "waiting" || state.kind === "offline") {
-        await ask(state.url, state.scope, signal);
-      }
+      if (state.kind !== "waiting" && state.kind !== "offline") return;
+      if (state.url === null) await detail.reload();
+      else await ask(state.url, state.scope, signal);
     },
+  });
+
+  // What stands under the card changes there (E came to an end, the site answered with another
+  // reason, the parish's page came): the notice the screen reader may have been on has gone, so it
+  // is put on the parish's name, and what stands there now speaks for itself. The web view's
+  // screen names itself.
+  const card = useScreenHandle();
+  const focused = useIsFocused();
+  const before = useRef(state);
+  useEffect(() => {
+    const was = before.current;
+    before.current = state;
+    const onCard = (s: ParishWebState) => s.kind !== "web" && s.kind !== "loading";
+    const same =
+      was.kind === state.kind && (was.kind !== "offline" || (was.url === null) === alone);
+    if (same || !onCard(was) || !onCard(state)) return;
+    if (focused && AppState.currentState !== "background") card.focusHeading(250);
   });
 
   // "{name} is now your parish", said after the parish's name (the heading) is focused.
@@ -363,6 +389,7 @@ function MineState({ parish }: { parish: MyParish }) {
   return (
     <Screen
       key="card"
+      handle={card}
       title={parish.title}
       titleHidden
       headingRef={headingRef}
@@ -387,6 +414,7 @@ function MineState({ parish }: { parish: MyParish }) {
         retry={retry}
         askOffline={async () => {
           if (state.kind !== "offline") return undefined;
+          if (state.url === null) return askPage();
           const now = await ask(state.url, state.scope);
           return now === "offline" ? "offline" : now === null ? null : undefined;
         }}
@@ -405,7 +433,10 @@ function StateContent({
   state: ParishWebState;
   openOutside: (url: string) => void;
   retry: () => Promise<unknown>;
-  /** Offline's Try again: the site is asked whether it answers (the card stays meanwhile). */
+  /**
+   * Offline's Try again: the site is asked whether it answers, or with no site yet the parish's
+   * page (the card stays meanwhile).
+   */
   askOffline: () => Promise<"offline" | null | undefined>;
 }) {
   const t = useT();
@@ -421,7 +452,8 @@ function StateContent({
             testID="parish-offline"
             buttonTestID="parish-retry"
             again={askOffline}
-            // The site's own page takes its place, and is named (its heading).
+            // What takes its place is named: the site's own screen its heading, on the card the
+            // parish's name (MineState).
             onWorked={() => undefined}
           />
         </View>
