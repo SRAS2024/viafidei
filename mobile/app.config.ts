@@ -142,8 +142,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       // functions. Linked to the member: the account (name, email, account id), the app
       // installation's keyed fingerprint kept for sign-in security (Agreement 31(e)), Support,
       // favorites, journals, goals, milestones and synced settings, server error and security
-      // records, (1.1) the profile photo the member chooses, and (1.4) the days the member prayed,
-      // the dates only, which make the prayer streak.
+      // records, (1.1) the profile photo the member chooses, (1.4) the days the member prayed,
+      // the dates only, which make the prayer streak, and (1.5) the sacraments the member chooses
+      // to record (Holy Orders with its order): religious information, Apple's Sensitive Info.
       NSPrivacyCollectedDataTypes: [
         ...(
           [
@@ -156,6 +157,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
             "NSPrivacyCollectedDataTypeOtherDiagnosticData",
             "NSPrivacyCollectedDataTypePhotosorVideos",
             "NSPrivacyCollectedDataTypeOtherUsageData",
+            "NSPrivacyCollectedDataTypeSensitiveInfo",
           ] as const
         ).map((type) => ({
           NSPrivacyCollectedDataType: type,
