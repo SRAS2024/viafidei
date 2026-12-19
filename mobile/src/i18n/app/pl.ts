@@ -28,6 +28,7 @@ import { v14keeppl } from "./parts/v14keep/pl";
 import { v14formspl } from "./parts/v14forms/pl";
 import { v14voicepl } from "./parts/v14voice/pl";
 import { v14wpl } from "./parts/v14w/pl";
+import { v15datapl } from "./parts/v15data/pl";
 
 const base: BaseDict = {
   "tabs.today": "Dziś",
@@ -339,4 +340,5 @@ export const pl: AppDict = {
   ...v14formspl,
   ...v14voicepl,
   ...v14wpl,
+  ...v15datapl,
 };

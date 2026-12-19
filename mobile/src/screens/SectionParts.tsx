@@ -29,6 +29,7 @@ import {
   Skeleton,
   Text,
 } from "@/components";
+import { useCopyShown } from "@/components/LoadProblem";
 import { haptics } from "@/feedback/haptics";
 import { type MessageKey, type Translate, useT } from "@/i18n";
 import { contentLang, filterWords, historyLinkWords, historyWords } from "@/i18n/content";
@@ -359,10 +360,11 @@ export function ListNotices({
   cards: boolean;
 }) {
   const t = useT();
+  const copyShown = useCopyShown(list.copy);
   return (
     <>
       {list.copy ? (
-        <View style={{ padding: space.gutter }}>
+        <View style={copyShown ? { padding: space.gutter } : null}>
           <SavedCopy answer={list} testID="list-offline" />
         </View>
       ) : null}

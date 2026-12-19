@@ -17,6 +17,7 @@ import {
   SavedCopy,
   useCardFrame,
 } from "@/components";
+import { useCopyShown } from "@/components/LoadProblem";
 import { useHours } from "@/hours/availability";
 import { useT, type MessageKey } from "@/i18n";
 import { contentLang, lineWords } from "@/i18n/content";
@@ -82,6 +83,7 @@ export function DayNotices({
   inset?: number;
 }) {
   const t = useT();
+  const copyShown = useCopyShown(day.copy);
   return (
     <>
       {failed ? (
@@ -97,7 +99,7 @@ export function DayNotices({
         </View>
       ) : null}
       {shown && day.copy ? (
-        <View style={{ paddingHorizontal: inset, paddingTop: space.close }}>
+        <View style={copyShown ? { paddingHorizontal: inset, paddingTop: space.close } : null}>
           <SavedCopy answer={day} testID="day-offline" />
         </View>
       ) : null}
