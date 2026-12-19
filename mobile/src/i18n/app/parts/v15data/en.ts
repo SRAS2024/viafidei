@@ -8,7 +8,7 @@
 export const v15dataen = {
   /** The app-wide line while the phone is offline (src/offline/OfflineLine.tsx). */
   "offline.line": "You're offline. Showing saved copies.",
-  /** Said once when the phone is online again after the line was shown. */
+  /** Said once when the phone is online again, if going offline was said (OfflineVoice). */
   "offline.backOnline": "You're back online.",
   /** An account change (name, password, photo, …) tried while offline: nothing was changed. */
   "offline.changesNeedInternet":
