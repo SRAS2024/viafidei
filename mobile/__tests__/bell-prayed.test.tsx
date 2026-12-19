@@ -125,6 +125,58 @@ describe("the bell on Explore's main page", () => {
     expect(screen.getByRole("link", { name: /^The Rosary \(pm\)\. / })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /^The Rosary \(am\)\. / })).toBeNull();
   });
+
+  // 1.5 review (INBOX-2): what the panel did not show was not seen. "Mark as not prayed" brings
+  // such a notice back unread: the red dot, the bell's "Unread: 1" and the row's "Unread".
+  const readAt = (id: string) =>
+    useInbox.getState().entries.find((e) => e.reminderId === id)!.readAt;
+  const dot = () => Boolean(screen.queryByTestId("header-bell-dot", hidden));
+  const bell = () => screen.getByRole("button", { name: "Notifications", ...hidden });
+
+  it("prayed, then the bell opened (nothing to show) and closed: Mark as not prayed brings it back unread, with its dot", async () => {
+    useInbox.setState({ entries: [entry("pm")] });
+    await home();
+    expect([value(), dot()]).toEqual(["collapsed, Unread: 1", true]);
+    await act(async () => void completeSession("pm"));
+    expect([value(), dot()]).toEqual(["collapsed", false]);
+    await fireEvent.press(bell());
+    expect(screen.getByTestId("notifications-empty")).toBeTruthy();
+    await fireEvent.press(bell());
+    expect(readAt("pm")).toBeUndefined();
+    await act(async () => undoSession("pm"));
+    expect([value(), dot()]).toEqual(["collapsed, Unread: 1", true]);
+    await fireEvent.press(bell());
+    expect(
+      screen.getByRole("link", { name: /^The Rosary \(pm\)\. / }).props.accessibilityLabel,
+    ).toMatch(/ Unread$/);
+  });
+
+  it("closed by Close, by a tap on an entry or by leaving the page: only what it showed is read", async () => {
+    useInbox.setState({ entries: [entry("am"), entry("pm")] });
+    prayedToday("am");
+    await home();
+    // Close.
+    await fireEvent.press(bell());
+    await fireEvent.press(screen.getByTestId("notifications-close"));
+    expect([readAt("pm") !== undefined, readAt("am")]).toEqual([true, undefined]);
+    expect([value(), dot()]).toEqual(["collapsed", false]);
+    await act(async () => undoSession("am"));
+    expect([value(), dot()]).toEqual(["collapsed, Unread: 1", true]);
+    // A tap on the entry it showed.
+    useInbox.setState({ entries: [entry("am"), entry("pm")] });
+    prayedToday("pm");
+    await fireEvent.press(bell());
+    await fireEvent.press(screen.getByRole("link", { name: /^The Rosary \(am\)\. / }));
+    expect([readAt("am") !== undefined, readAt("pm")]).toEqual([true, undefined]);
+    await act(async () => undoSession("pm"));
+    expect([value(), dot()]).toEqual(["collapsed, Unread: 1", true]);
+    // The page left with the panel open.
+    useInbox.setState({ entries: [entry("am"), entry("pm")] });
+    prayedToday("am");
+    await fireEvent.press(bell());
+    await act(async () => void screen.unmount());
+    expect([readAt("pm") !== undefined, readAt("am")]).toEqual([true, undefined]);
+  });
 });
 
 describe("the bell's panel", () => {

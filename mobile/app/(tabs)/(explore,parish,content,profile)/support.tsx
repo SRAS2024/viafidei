@@ -90,10 +90,10 @@ export default function SupportScreen() {
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Arrived | null>(null);
-  // 1.5: the times My Parish's website could not be shown, when the app has noted any (sent
-  // unless the box is unticked).
-  const parishTimesNoted = useHasSupportLines();
-  const [parishTimes, setParishTimes] = useState(true);
+  // 1.5: the times My Parish's website could not be shown, when the app has noted any. 1.5 review
+  // (owner, PARISH-3): offered to a signed-in member only, and sent only when they tick the box.
+  const parishTimesOffered = useHasSupportLines() && user !== null;
+  const [parishTimes, setParishTimes] = useState(false);
   const [inputs] = useState(formInputs);
   /** The field to put the cursor in, once the page is drawn as it then is. */
   const [cursor, setCursor] = useState<{ in: SupportField } | null>(null);
@@ -151,7 +151,7 @@ export default function SupportScreen() {
       user
         ? { ...words, name: nameOf(user).slice(0, SUPPORT_LIMITS.name), email: user.email }
         : words,
-      { parishTimes: parishTimesNoted && parishTimes },
+      { parishTimes: parishTimesOffered && parishTimes },
     );
     sending.current = false;
     setBusy(false);
@@ -276,7 +276,7 @@ export default function SupportScreen() {
               onSubmitEditing={() => inputs.message.current?.focus()}
             />
             <TextField {...field("message")} multiline textAlignVertical="top" />
-            {parishTimesNoted ? (
+            {parishTimesOffered ? (
               <Checkbox
                 testID="support-parish-times"
                 label={t("support.parishTimes")}

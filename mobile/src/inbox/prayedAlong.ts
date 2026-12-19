@@ -4,13 +4,21 @@
  * Its notifications leave the bell and Notification Center, Saved says "Prayed today", and "Mark
  * as not prayed" takes it back.
  *
- * Which of the member's prayers it was (sessionPrayedAlong):
+ * Which of the member's prayers it was (sessionPrayedAlong). 1.5 review (owner, INBOX-1): only the
+ * latest of that prayer's reminders whose time today has already come and that is still to pray;
+ * never one still to come today, which still comes and shows (the Angelus at 6, 12 and 18 prayed
+ * along at 10:00 is the 6 o'clock one's; the Chaplet at 3 PM prayed along at 8:00 is nobody's):
  * - the reminder whose page it was begun on, when that page was opened from it (`?session=`),
- *   or none when that one is marked prayed already;
- * - else the reminder of that prayer that comes round today nearest in time to now, not prayed
- *   today yet: prayed at 6:50 AM it is the 7:00 AM reminder's; at 5:55 PM, the 6:00 PM one's,
- *   not the morning's;
- * - a prayer of no reminder today: the one whose notification still waits in the bell.
+ *   once its time today has come; none when it is marked prayed already, or still to come;
+ * - else the latest reminder of that prayer whose time today has come, not prayed today yet:
+ *   prayed at 12:30 it is the 7:00 AM reminder's, at 6:30 PM the 6:00 PM one's; at 6:50 AM,
+ *   before both, nobody's;
+ * - a prayer of no reminder that has come today: the one whose notification still waits in the
+ *   bell. One that comes again later today is marked prayed on the day its waiting notice came,
+ *   not today (round 1, a nit: the Rosary at 11:30 PM prayed along at 12:10 AM is last night's,
+ *   and tonight's still comes and shows); begun on its own page, opened from that notice, the same.
+ * Complete on a reminder's own page is the member's own choice for that one reminder: pressed
+ * before its time, its notice that day is not shown (src/inbox/visible.ts).
  *
  * The player is only watched, through its own store (src/audio usePlayer): the engine is not
  * touched, and nothing here may slow, stop or change a prayer, so nothing waits, nothing is said
@@ -25,7 +33,7 @@ import { useReminders } from "@/store/reminders";
 import { isDone, SESSION_ID, useCompletions, type Completion } from "./completions";
 import { markPrayedAlong } from "./session";
 import { useInbox, type InboxEntry } from "./store";
-import { sessionOf, stillToPray } from "./visible";
+import { entryDay, sessionOf, stillToPray } from "./visible";
 
 /** Pure and tested: a page as reminders name it: no query, no trailing slash, its slug read. */
 export function plainPage(path: string): string {
@@ -42,12 +50,15 @@ function prayerOf(key: string): string {
   return key.split("|").slice(0, 4).join("|");
 }
 
+/** What a prayer prayed along to its end marks prayed: a session, and the day it is marked on. */
+export type PrayedOccurrence = { id: string; day: string };
+
 /**
- * Pure and tested: the session a prayer prayed along to its end marks prayed, or null (none of
- * the member's prayers is that one). `pages`: the pages the prayer is (its own, and the one it
- * was begun on); `startedIn`: the session whose page it was begun on, if it was.
+ * Pure and tested: what a prayer prayed along to its end marks prayed, or null (none of the
+ * member's prayers is that one). `pages`: the pages the prayer is (its own, and the one it was
+ * begun on); `startedIn`: the session whose page it was begun on, if it was.
  */
-export function sessionPrayedAlong(p: {
+export function occurrencePrayedAlong(p: {
   pages: readonly string[];
   reminders: readonly Reminder[];
   entries: readonly InboxEntry[];
@@ -55,7 +66,7 @@ export function sessionPrayedAlong(p: {
   now: Date;
   tz?: string;
   startedIn?: string | null;
-}): string | null {
+}): PrayedOccurrence | null {
   const pages = new Set(p.pages.map(plainPage));
   const today = civil(p.now, p.tz);
   const open = p.reminders.filter(
@@ -66,25 +77,54 @@ export function sessionPrayedAlong(p: {
       !isDone(p.done, r.id, today),
   );
   if (!open.length) return null;
-  // Begun on its own session's page: that session's, or nobody's when it is marked prayed
-  // already (Complete pressed first): the evening's Rosary is not the morning's.
+  const t = p.now.getTime();
+  const moment = (r: Reminder) => at(today, r.hour, r.minute, p.tz).getTime();
+  /** It comes round today and its time has not come yet: marked today, it would not show. */
+  const ahead = (r: Reminder) => comesRound(r, today) && moment(r) > t;
+  /** The bell's entries still to pray, newest first. */
+  const waiting = stillToPray(p.entries, p.done);
+  /**
+   * For a reminder: its notice still waiting in the bell, marked on its own day; or, for one
+   * still to come today, null unless that notice came on an earlier day (marked on that day,
+   * today's notice still comes).
+   */
+  const occurrence = (r: Reminder, e: InboxEntry): PrayedOccurrence | null => {
+    if (!ahead(r)) return { id: r.id, day: today };
+    const day = entryDay(e, p.tz);
+    return day < today ? { id: r.id, day } : null;
+  };
+  // Begun on its own session's page: that session's once its time has come, or nobody's when it
+  // is marked prayed already (Complete pressed first): the evening's Rosary is not the morning's.
+  // Still to come today, it is the notice it was opened from, of an earlier day, still waiting.
   const begunOn = p.startedIn ? p.reminders.find((r) => r.id === p.startedIn) : undefined;
   if (begunOn && pages.has(plainPage(pathFor(begunOn)))) {
-    return open.includes(begunOn) ? begunOn.id : null;
+    if (!open.includes(begunOn)) return null;
+    if (!ahead(begunOn)) return { id: begunOn.id, day: today };
+    for (const e of waiting) {
+      if (sessionOf(e) !== begunOn.id) continue;
+      const found = occurrence(begunOn, e);
+      if (found) return found;
+    }
+    return null;
   }
-  const t = p.now.getTime();
-  const todays = open
-    .filter((r) => comesRound(r, today))
-    .map((r) => {
-      const moment = at(today, r.hour, r.minute, p.tz).getTime();
-      return { id: r.id, far: Math.abs(moment - t), came: moment <= t };
-    })
-    // Nearest first; of two as near, the one that has come.
-    .sort((a, b) => a.far - b.far || Number(b.came) - Number(a.came));
-  if (todays[0]) return todays[0].id;
-  const ids = new Set(open.map((r) => r.id));
-  const waiting = stillToPray(p.entries, p.done).find((e) => ids.has(sessionOf(e) ?? ""));
-  return waiting ? sessionOf(waiting) : null;
+  // The latest whose time today has come.
+  const came = open
+    .filter((r) => comesRound(r, today) && moment(r) <= t)
+    .sort((a, b) => moment(b) - moment(a));
+  if (came[0]) return { id: came[0].id, day: today };
+  // None has come today: the newest still waiting in the bell.
+  const byId = new Map(open.map((r) => [r.id, r] as const));
+  for (const e of waiting) {
+    const r = byId.get(sessionOf(e) ?? "");
+    const found = r ? occurrence(r, e) : null;
+    if (found) return found;
+  }
+  return null;
+}
+
+/** Pure and tested: the session a prayer prayed along to its end marks prayed, or null. */
+export function sessionPrayedAlong(p: Parameters<typeof occurrencePrayedAlong>[0]): string | null {
+  return occurrencePrayedAlong(p)?.id ?? null;
 }
 
 /** The session page in front (its Complete button is drawn while it is focused). */
@@ -116,7 +156,7 @@ function pagesOf(key: string): string[] {
 /** The prayer `key` was prayed to its end now: its session, if any, is marked prayed. */
 function prayedToTheEnd(key: string, startedIn: string | null): void {
   const now = new Date();
-  const id = sessionPrayedAlong({
+  const prayed = occurrencePrayedAlong({
     pages: pagesOf(key),
     reminders: useReminders.getState().items,
     entries: useInbox.getState().entries,
@@ -125,7 +165,7 @@ function prayedToTheEnd(key: string, startedIn: string | null): void {
     tz: deviceTimeZone(),
     startedIn,
   });
-  if (id) markPrayedAlong(id, now);
+  if (prayed) markPrayedAlong(prayed.id, now, prayed.day);
 }
 
 /**

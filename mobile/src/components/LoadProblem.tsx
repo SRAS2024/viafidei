@@ -77,10 +77,10 @@ export function useLoading(
 }
 
 /**
- * Why something is not here, with Try again. It is said when it appears. It stays while it is tried
- * again, so the screen reader keeps its place on the button, and is said again when that ends the
- * same way. When it works the notice goes, and its button with it: the screen reader is moved to
- * the page's heading, or where `onWorked` puts it.
+ * Why something is not here, with Try again. It is said when it appears (unless `told`). It stays
+ * while it is tried again, so the screen reader keeps its place on the button, and is said again
+ * when that ends the same way. When it works the notice goes, and its button with it: the screen
+ * reader is moved to the page's heading, or where `onWorked` puts it.
  */
 export function TryAgain<P extends string>({
   problem,
@@ -91,12 +91,18 @@ export function TryAgain<P extends string>({
   onWorked,
   testID,
   buttonTestID,
+  told = false,
 }: {
   problem: P;
   text: string;
   tone?: "error" | "offline" | "info";
   /** What the button says, when it is not Try again. */
   label?: string;
+  /**
+   * What it says has just been said otherwise (the app's own offline line): it appears to be
+   * read, and is not said again as it does. Try again's answer is said all the same.
+   */
+  told?: boolean;
   /**
    * Resolves with what stands in the way now: null once it has worked, undefined when the page
    * shows something else by then.
@@ -124,7 +130,7 @@ export function TryAgain<P extends string>({
   };
   return (
     <Notice
-      live
+      live={!told}
       testID={testID}
       tone={tone}
       text={text}

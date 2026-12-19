@@ -17,6 +17,7 @@
 import { act, fireEvent, screen } from "expo-router/testing-library";
 
 import type { ParishWebsite } from "@/api/types";
+import { usePlayer } from "@/audio";
 import { signedInForTests } from "@/onboarding/gate";
 import { parishWebState, sameSite, siteKey, type ParishWebState } from "@/parish/state";
 import {
@@ -44,7 +45,8 @@ import {
   PROBE_TIMEOUT_MS,
   probeSite,
 } from "@/parish/web/probe";
-import { RETRY_GAPS_MS, retryGap, SAME_TRY_MS } from "@/parish/web/recovery";
+import { FIRST_LOAD_MAX_MS, FIRST_LOAD_TIMEOUT_MS } from "@/parish/web/config";
+import { prayerHeard, RETRY_GAPS_MS, retryGap, SAME_TRY_MS } from "@/parish/web/recovery";
 import { useSettings, type MyParish } from "@/store/settings";
 import {
   comeBack,
@@ -146,6 +148,21 @@ afterEach(() => {
 });
 
 const webview = () => screen.getByTestId("parish-webview");
+/**
+ * 1.5 review (PARISH-1): a quiet try that finds the site answering loads it out of sight first;
+ * its page is there (its load end), and only then does it take the card's place: once what was
+ * said before has been heard (src/a11y/heard.ts), drawn at the end of a settle and named in the
+ * next.
+ */
+async function drawnOutOfSight() {
+  const tried = screen.getByTestId("parish-webview-trial", { includeHiddenElements: true });
+  expect(tried.props.source).toEqual({ uri: SITE });
+  await act(async () =>
+    tried.props.onLoadEnd({ nativeEvent: { url: SITE, title: "Blessed Trinity" } }),
+  );
+  for (let s = 0; s < 12 && !screen.queryByTestId("parish-webview"); s++) await settle();
+  await settle();
+}
 /** Blessed Trinity is My Parish, and the tab is opened. */
 async function openMine() {
   await act(async () => useSettings.setState({ myParish: MINE }));
@@ -171,6 +188,20 @@ describe("the rules (pure)", () => {
       5_000, 15_000, 60_000, 300_000, 300_000, 300_000, 5_000,
     ]);
     expect(SAME_TRY_MS).toBe(3_000);
+  });
+
+  it("a prayer prayed aloud holds the site back; a paused one does not (nothing of it is heard)", () => {
+    const states = [
+      "idle",
+      "preparing",
+      "playing",
+      "paused",
+      "waiting",
+      "finished",
+      "stopped",
+      "error",
+    ] as const;
+    expect(states.filter(prayerHeard)).toEqual(["preparing", "playing", "waiting"]);
   });
 
   it("what a failure is: the rules' own, the site's, or the phone's connection", () => {
@@ -245,7 +276,8 @@ describe("the rules (pure)", () => {
     answer = { hangs: true };
     const late = probeSite(SITE, scopes);
     await act(async () => jest.advanceTimersByTimeAsync(PROBE_TIMEOUT_MS));
-    expect(await late).toMatchObject({ ok: false, why: "no answer in 20 s", answered: false });
+    // 1.5 review (PARISH-4): as long as the web view's first page.
+    expect(await late).toMatchObject({ ok: false, why: "no answer in 60 s", answered: false });
     const stop = new AbortController();
     const off = probeSite(SITE, scopes, stop.signal);
     stop.abort();
@@ -358,6 +390,48 @@ describe("the rules (pure)", () => {
         "its first page was refused (ads.example)",
       );
       expect(plainWhy(`  error\n  ${"x".repeat(200)}`)).toHaveLength(WHY_MAX);
+    });
+
+    // 1.5 review (PARISH-6): an address with a ")" in its path kept its query and fragment.
+    it("never an address's query or fragment, whatever its path holds; not even one kept before", () => {
+      const refused = "its first page was refused (x.example)";
+      expect(
+        plainWhy("its first page was refused (https://x.example/p(1)?email=a@b.example&t=abc#me)"),
+      ).toBe(refused);
+      expect(plainWhy("its first page was refused (http://x.example/a(b)c/d)e?f=g)")).toBe(refused);
+      // What 1.5's first builds kept: cleaned as it is sent.
+      const kept = "its first page was refused (x.example)?email=a@b.example&t=abc)";
+      expect(plainWhy(kept)).toBe(refused);
+      const lines = failureLines([
+        { at: NOW, last: NOW, times: 1, host: "x.example", kind: "blocked", why: kept },
+      ]);
+      expect(lines).toEqual([`[parish-web] 2026-12-18T16:02Z x.example blocked: ${refused}`]);
+      // The reasons the app gives are left as they are, with the "?" of an address it could not
+      // read (round 1, a nit: that "?" and the bracket after it were taken for a query).
+      for (const why of [
+        "HTTP 503",
+        "error NSURLErrorDomain -1004",
+        "error -2 net::ERR_NAME_NOT_RESOLVED",
+        "probe: no answer in 60 s",
+        "a start redirect to www.facebook.com stays outside",
+        "its https address sends it back to http",
+        "nothing from the site in 60 s",
+        "its first page not there in 5 min",
+        "its first page was refused (?)",
+        "a start redirect to ? stays outside",
+        "its first page was refused (about:)",
+      ]) {
+        expect(plainWhy(why)).toBe(why);
+      }
+      // A query or a fragment is still never kept, whatever comes in it or after it.
+      for (const [kept, sent] of [
+        ["its first page was refused (x.example)?email=a@b.example)", refused],
+        ["its first page was refused (x.example)?q=(1)&email=a@b.example)", refused],
+        ["its first page was refused (x.example)#me", refused],
+        ["refused (?email=a@b.example)", "refused ("],
+      ]) {
+        expect(plainWhy(kept!)).toBe(sent);
+      }
     });
 
     it("a message carries the lines that fit under it, newest first; the member's words are never cut", () => {
@@ -479,8 +553,11 @@ describe("a site that does not answer (W)", () => {
     answer = { status: 200 };
     await until(at, 20_010);
     expect(tries()).toBe(2);
+    // Loaded out of sight first: the card stays, and nothing is said or moved meanwhile.
+    expect(screen.getByTestId("parish-waiting")).toBeTruthy();
+    expect([landedOn(), said()]).toEqual([undefined, []]);
+    await drawnOutOfSight();
     expect(webview().props.source).toEqual({ uri: SITE });
-    await settle();
     expect(landedOn()).toBe("parish-web-heading");
     await act(async () =>
       webview().props.onLoadEnd({ nativeEvent: { url: SITE, title: "Blessed Trinity" } }),
@@ -555,6 +632,7 @@ describe("a site that does not answer (W)", () => {
     await settle(SAME_TRY_MS);
     await internet(true);
     await settle();
+    await drawnOutOfSight();
     expect(webview()).toBeTruthy();
   });
 
@@ -591,10 +669,19 @@ describe("offline (E)", () => {
   it("the site tried with no connection: the offline notice; Try again asks the site and says it again; the internet back shows it", async () => {
     await internet(false);
     await openMine();
+    // 1.5 join of the fix lanes data and inboxparish: offline from the start, the app's own line
+    // is said once the page has been named (data: launch-offline-copy-not-told-to-screen-reader),
+    // here after My Parish's name. E, coming by itself after it on this tab, then stands to be
+    // read and is not said again (PARISH-2): "You're offline" is heard once, and the cursor is put
+    // on the parish's name.
+    expect(heardAll()).toEqual([
+      "focus:parish-web-heading",
+      "said:You're offline. Showing saved copies.",
+    ]);
     quiet();
     await siteFails({ code: -1009 });
     expect(screen.getByTestId("parish-offline")).toHaveTextContent(OFFLINE, { exact: false });
-    expect(said()).toEqual([OFFLINE]);
+    expect(heardAll()).toEqual(["focus:my-parish-title"]);
     expect(memory().failures[0]).toMatchObject({ kind: "offline" });
     quiet();
     await press("parish-retry");
@@ -606,6 +693,7 @@ describe("offline (E)", () => {
     await settle(SAME_TRY_MS);
     await internet(true);
     await settle();
+    await drawnOutOfSight();
     expect(webview().props.source).toEqual({ uri: SITE });
     expect(landedOn()).toBe("parish-web-heading");
   });
@@ -660,6 +748,136 @@ describe("E and the app's own offline line", () => {
     expect(said()).not.toContain(BACK);
   });
 
+  // 1.5 review (PARISH-2): the site already not answering (W), then the phone goes offline.
+  it("W, then the phone goes offline: said once, by the app's line; the cursor stays, and the card too; its return said once", async () => {
+    await openMine();
+    const at = await siteFails();
+    // Past the tries at 5 s and 20 s: the next is a minute away.
+    await until(at, 25_000);
+    quiet();
+    await internet(false);
+    for (let s = 0; s < 120; s++) await settle(1000);
+    // The try at 80 s found the phone offline: kept for Support as it was, said by nobody.
+    expect(tries()).toBe(3);
+    expect(memory().failures.at(-1)).toMatchObject({ kind: "offline" });
+    expect(heardAll()).toEqual([`said:${LINE}`]);
+    expect(screen.getByTestId("parish-waiting")).toBeTruthy();
+    expect(screen.queryByTestId("parish-offline")).toBeNull();
+    quiet();
+    await internet(true);
+    await settle(5_000);
+    expect(heardAll()).toEqual([`said:${BACK}`]);
+    expect(screen.getByTestId("parish-waiting")).toBeTruthy();
+  });
+
+  // Round 1 (PARISH-2's other path): the site's first page still coming, the phone goes offline.
+  // The app's line said it at 2 s; a minute later E came and said it again, with the cursor moved.
+  it("the first page still coming, the phone goes offline: said once, by the app's line; E comes when the minute is out, with the cursor on the parish's name, and is not said again", async () => {
+    await openMine();
+    quiet();
+    await settle(1_000);
+    await internet(false);
+    for (let s = 0; s < 70; s++) await settle(1_000);
+    expect(screen.getByTestId("parish-offline")).toHaveTextContent(OFFLINE, { exact: false });
+    expect(memory().failures[0]).toMatchObject({
+      kind: "offline",
+      why: "nothing from the site in 60 s",
+    });
+    expect(heardAll()).toEqual([`said:${LINE}`, "focus:my-parish-title"]);
+    // Try again is the member's own question: its answer is said.
+    quiet();
+    await press("parish-retry");
+    await settle();
+    expect(said()).toEqual([OFFLINE]);
+    // Its answer is said also when the site answers its question and then, on screen, is offline.
+    answer = { status: 200 };
+    quiet();
+    await press("parish-retry");
+    await settle();
+    expect(landedOn()).toBe("parish-web-heading");
+    await siteFails({ code: -1009 });
+    await settle(2_000);
+    expect(screen.getByTestId("parish-offline")).toBeTruthy();
+    expect(heardAll()).toEqual([
+      "focus:parish-web-heading",
+      "focus:my-parish-title",
+      `said:${OFFLINE}`,
+    ]);
+  });
+
+  it("the same with an error that does not name the connection (a time-out) half a minute in", async () => {
+    await openMine();
+    quiet();
+    await internet(false);
+    await settle(30_000);
+    for (let i = 0; i < 2; i++) {
+      await act(async () =>
+        webview().props.onError({
+          nativeEvent: { url: SITE, domain: "NSURLErrorDomain", code: -1001 },
+        }),
+      );
+    }
+    await settle(5_000);
+    expect(screen.getByTestId("parish-offline")).toBeTruthy();
+    expect(heardAll()).toEqual([`said:${LINE}`, "focus:my-parish-title"]);
+  });
+
+  it("but the line said on another tab is not said here: E coming on this tab says it, once", async () => {
+    await act(async () => useSettings.setState({ myParish: MINE }));
+    await openAt("/");
+    await internet(false);
+    await settle(5_000);
+    expect(said()).toEqual([LINE]);
+    quiet();
+    await fireEvent.press(screen.getByRole("tab", { name: "My Parish" }));
+    await settle();
+    await siteFails({ code: -1004 });
+    await settle(5_000);
+    expect(screen.getByTestId("parish-offline")).toBeTruthy();
+    expect(said()).toEqual([OFFLINE]);
+  });
+
+  // 1.5 join of the fix lanes data and inboxparish: the app's line counts as said (for E) only
+  // once it is said, not as it is asked for. E coming while the line still waits behind the
+  // parish's name is the telling: E is said, and the line is not. Never neither.
+  it("E coming while the app's line still waits behind the parish's name: E says it, once, and the line does not", async () => {
+    await act(async () => useSettings.setState({ myParish: MINE }));
+    await openAt("/");
+    quiet();
+    await internet(false);
+    // The phone's word stands after 2 s (OFFLINE_AFTER_MS): My Parish opens just before, so its
+    // name is still to come when the line is asked for, and the line waits behind it.
+    await act(async () => jest.advanceTimersByTimeAsync(1_900));
+    await act(async () => fireEvent.press(screen.getByRole("tab", { name: "My Parish" })));
+    await act(async () => jest.advanceTimersByTimeAsync(200));
+    expect(said()).toEqual([]);
+    await siteFails({ code: -1009 });
+    await settle(5_000);
+    expect(screen.getByTestId("parish-offline")).toHaveTextContent(OFFLINE, { exact: false });
+    expect(screen.getByTestId("offline-line")).toHaveTextContent(LINE);
+    expect(said()).toEqual([OFFLINE]);
+    expect(heardAll().filter((h) => h.startsWith("said:"))).toEqual([`said:${OFFLINE}`]);
+  });
+
+  it("W, offline, then Try again: E is its answer, said (the member asked)", async () => {
+    await openMine();
+    const at = await siteFails();
+    await until(at, 25_000);
+    await internet(false);
+    await settle(10_000);
+    quiet();
+    await press("parish-retry");
+    await settle();
+    await siteFails({ code: -1009 });
+    await settle(2_000);
+    expect(screen.getByTestId("parish-offline")).toBeTruthy();
+    expect(heardAll()).toEqual([
+      "focus:parish-web-heading",
+      "focus:my-parish-title",
+      `said:${OFFLINE}`,
+    ]);
+  });
+
   it("with the parish's website shown, going offline is said once by the app, as on any page, and so is its return", async () => {
     await openMine();
     await act(async () =>
@@ -707,6 +925,22 @@ describe("refused by the app's own rules (D)", () => {
     expect(webview()).toBeTruthy();
   });
 
+  it("a refused first page is kept for Support by its host alone: never its query or fragment (PARISH-6)", async () => {
+    await openMine();
+    // The site's own redirect, nobody tapping: http, to another site, with a ")" in its path.
+    await redirectTo("http://ads.example/track(1)?email=a@b.example&t=abc#me");
+    await settle();
+    expect(screen.getByText(CANT_SHOW)).toBeTruthy();
+    expect(memory().failures[0]).toMatchObject({
+      kind: "blocked",
+      why: "its first page was refused (ads.example)",
+    });
+    const lines = supportLinesFor("request-parish-6");
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/ blocked: its first page was refused \(ads\.example\)$/);
+    expect(lines.join("\n")).not.toMatch(/[?#@]|email|track/);
+  });
+
   it("a site that showed here lately: taken for a passing refusal (W), tried again until its own site answers", async () => {
     noteShown(MINE.id, SITE, Date.now() - 3 * DAY);
     await openMine();
@@ -720,6 +954,7 @@ describe("refused by the app's own rules (D)", () => {
     expect(screen.getByTestId("parish-waiting")).toBeTruthy();
     answer = { status: 200 };
     await until(at, 20_010);
+    await drawnOutOfSight();
     expect(webview()).toBeTruthy();
   });
 });
@@ -885,5 +1120,419 @@ describe("nothing of the parish's page on this phone, and no answer (E with no s
     await fireEvent.press(screen.getByRole("tab", { name: "My Parish" }));
     await settle();
     expect(asked(DETAILS)).toBe(first + 1);
+  });
+});
+
+/**
+ * 1.5 review (PARISH-1, PARISH-2, PARISH-4): a site whose page answers the quiet try but still does
+ * not show in the web view is never a loop between the card and the site. A quiet try that finds
+ * it answering loads it out of sight (nobody sees or reaches that web view, and it says nothing);
+ * only a page that is there takes the card's place. Within one wait the card is said once and the
+ * cursor moved once; the gaps grow, and start again only once the page has shown. Load progress
+ * is life for the first page's minute; the quiet try waits as long as the first load does. Each
+ * case runs for ten minutes and more, and what was said, where the cursor went and when the site
+ * was tried are counted.
+ */
+describe("no loop between the card and the site (ten minutes and more)", () => {
+  const error = { url: SITE, domain: "NSURLErrorDomain", code: -1004 };
+  /** The site's web view tried out of sight, if any. */
+  const trial = () => screen.queryByTestId("parish-webview-trial", { includeHiddenElements: true });
+  const shownView = () => screen.queryByTestId("parish-webview");
+  type View = ReturnType<typeof trial>;
+  type Meet = (kind: "shown" | "tried", n: number, get: () => View) => Promise<void>;
+  /**
+   * Lets `seconds` pass a second at a time. Each web view of the site that comes is met once by
+   * `meet` (as the site would: it fails, or its page draws): the one on screen, or one tried out
+   * of sight, with when it came (in seconds from the start).
+   */
+  async function run(seconds: number, meet: Meet = async () => undefined) {
+    const from = Date.now();
+    const at = { shown: [] as number[], tried: [] as number[] };
+    const met = new Set<unknown>();
+    for (let s = 0; s < seconds; s++) {
+      for (const [kind, get] of [
+        ["shown", shownView],
+        ["tried", trial],
+      ] as const) {
+        const view = get();
+        const handle = view?.props.handle as unknown;
+        if (!view || met.has(handle)) continue;
+        met.add(handle);
+        at[kind].push(Math.round((Date.now() - from) / 1000));
+        await meet(kind, at[kind].length, get);
+      }
+      await settle(1000);
+    }
+    const heard = heardAll();
+    return {
+      ...at,
+      said: heard.filter((h) => h.startsWith("said:")).map((h) => h.slice(5)),
+      moves: heard.filter((h) => h.startsWith("focus:")).map((h) => h.slice(6)),
+    };
+  }
+  /** Each time within `slack` seconds of the one expected. */
+  const near = (times: number[], expected: number[], slack = 4) => {
+    expect(times).toHaveLength(expected.length);
+    times.forEach((t, i) => expect([i, Math.abs(t - expected[i]!) <= slack]).toEqual([i, true]));
+  };
+  const fails = async (get: () => View) => {
+    for (let i = 0; i < 2; i++) {
+      const view = get();
+      if (view) await act(async () => view.props.onError({ nativeEvent: error }));
+    }
+  };
+  const draws = (view: NonNullable<View>) =>
+    act(async () => view.props.onLoadEnd({ nativeEvent: { url: SITE, title: "Blessed Trinity" } }));
+
+  it("its HTML answers, its page never draws: 'not answering' once, the cursor moved once, the gaps grow; out of sight, nobody reaches it", async () => {
+    answer = { status: 200 };
+    await openMine();
+    quiet();
+    const r = await run(660);
+    // The site on screen once; then tried out of sight 5 s, 15 s, a minute and 5 minutes after
+    // each try's minute ran out.
+    expect(r.shown).toEqual([0]);
+    near(r.tried, [65, 140, 260, 620]);
+    expect(tries()).toBe(4);
+    expect(r.said).toEqual([NOT_ANSWERING]);
+    expect(r.moves).toEqual(["my-parish-title"]);
+    expect(screen.getByTestId("parish-waiting")).toBeTruthy();
+    expect(memory().failures).toEqual([
+      expect.objectContaining({
+        kind: "unreachable",
+        why: "nothing from the site in 60 s",
+        times: 4,
+      }),
+    ]);
+    // The one tried now is out of the screen reader's reach, and of the finger's.
+    expect(screen.queryByTestId("parish-webview-trial")).toBeNull();
+    const box = screen.getByTestId("parish-web-trial", { includeHiddenElements: true });
+    expect(box.props).toMatchObject({
+      accessibilityElementsHidden: true,
+      importantForAccessibility: "no-hide-descendants",
+      pointerEvents: "none",
+    });
+    expect(trial()!.props.source).toEqual({ uri: SITE });
+    // Its page draws at last: only now does the site take the card's place, as it is (the same
+    // web view, its page not loaded again); the cursor goes to its name, and then its page is said,
+    // once (the page drawn out of sight said nothing).
+    quiet();
+    const drawn = trial()!;
+    const handle = drawn.props.handle as { reload: jest.Mock };
+    await draws(drawn);
+    await settle();
+    await settle();
+    expect(webview().props.handle).toBe(handle);
+    expect(webview().props.source).toEqual({ uri: SITE });
+    expect(trial()).toBeNull();
+    expect(heardAll()).toEqual(["focus:parish-web-heading", "said:Blessed Trinity loaded"]);
+    // Its page ending again says nothing more; nothing was loaded again.
+    await draws(webview());
+    await settle();
+    expect(said()).toEqual(["Blessed Trinity loaded"]);
+    expect(handle.reload).not.toHaveBeenCalled();
+    expect(memory().shown).toMatchObject({ url: SITE });
+  });
+
+  it("the web view fails twice each time while its HTML answers: said once, moved once, and the gaps grow", async () => {
+    answer = { status: 200 };
+    await openMine();
+    quiet();
+    const r = await run(660, (_kind, _n, get) => fails(get));
+    expect(r.shown).toEqual([0]);
+    near(r.tried, [5, 20, 80, 380]);
+    expect(r.said).toEqual([NOT_ANSWERING]);
+    expect(r.moves).toEqual(["my-parish-title"]);
+    expect(screen.getByTestId("parish-waiting")).toBeTruthy();
+  });
+
+  it("a site that showed lately, sent elsewhere by its own script each time: it keeps W calmly (said once, moved once, the gaps grow)", async () => {
+    noteShown(MINE.id, SITE, Date.now() - 3 * DAY);
+    answer = { status: 200 };
+    await openMine();
+    quiet();
+    const r = await run(660, async (_kind, _n, get) => {
+      const view = get();
+      if (!view) return;
+      await act(async () => {
+        view.props.onShouldStartLoadWithRequest({
+          url: "https://www.facebook.com/btccjax",
+          isTopFrame: true,
+          navigationType: "other",
+        });
+      });
+    });
+    expect(r.shown).toEqual([0]);
+    near(r.tried, [5, 20, 80, 380]);
+    expect(r.said).toEqual([NOT_ANSWERING]);
+    expect(r.moves).toEqual(["my-parish-title"]);
+    expect(screen.getByTestId("parish-waiting")).toBeTruthy();
+    expect(screen.queryByText(CANT_SHOW)).toBeNull();
+    // Nothing opened by itself.
+    expect(memory().failures.at(-1)).toMatchObject({ kind: "blocked" });
+  });
+
+  it("the site still silent to the quiet try: the same (the control)", async () => {
+    await openMine();
+    quiet();
+    const r = await run(660, async (kind, _n, get) => {
+      if (kind === "shown") await fails(get);
+    });
+    expect(r.shown).toEqual([0]);
+    expect(r.tried).toEqual([]);
+    expect(tries()).toBe(4);
+    expect(r.said).toEqual([NOT_ANSWERING]);
+    expect(r.moves).toEqual(["my-parish-title"]);
+  });
+
+  // The adversarial verifier's case (round 1, T1): each page loaded on screen fails, and each page
+  // tried out of sight draws. The page drawn out of sight was thrown away and loaded on screen a
+  // second time, which failed there: the card came back, "not answering" said again and the
+  // cursor moved again, every round (6 times in 15 minutes, for as long as the tab stayed open).
+  it("drawn out of sight, it comes on screen as it is, never loaded again: said once, moved once to the card and once to the site (15 minutes)", async () => {
+    answer = { status: 200 };
+    await openMine();
+    quiet();
+    const drawn: unknown[] = [];
+    const r = await run(900, async (kind, _n, get) => {
+      const view = get();
+      if (!view) return;
+      if (kind === "tried") {
+        drawn.push(view.props.handle);
+        await draws(view);
+      } else await fails(get);
+    });
+    // On screen once, at the start (it failed); tried out of sight once, 5 s later, and that very
+    // web view is the site on screen from then on: no page of it was loaded on screen again.
+    expect(r.shown).toEqual([0]);
+    near(r.tried, [5]);
+    expect(tries()).toBe(1);
+    expect(drawn).toHaveLength(1);
+    expect(webview().props.handle).toBe(drawn[0]);
+    expect(r.said).toEqual([NOT_ANSWERING, "Blessed Trinity loaded"]);
+    expect(r.moves).toEqual(["my-parish-title", "parish-web-heading"]);
+    expect(screen.queryByTestId("parish-waiting")).toBeNull();
+    expect(memory().shown).toMatchObject({ url: SITE });
+  });
+
+  // Round 1, T1b: a flaky site. A try out of sight that fails says nothing and moves nothing; the
+  // next that draws comes on screen as it is.
+  it("a try out of sight that fails changes nothing; the next that draws comes on screen as it is", async () => {
+    answer = { status: 200 };
+    await openMine();
+    quiet();
+    const r = await run(600, async (kind, n, get) => {
+      const view = get();
+      if (!view) return;
+      if (kind === "shown") return fails(get);
+      if (n > 1) return draws(view);
+      for (let i = 0; i < 2; i++) {
+        const now = get();
+        if (now) {
+          await act(async () =>
+            now.props.onHttpError({ nativeEvent: { url: SITE, statusCode: 503 } }),
+          );
+        }
+      }
+    });
+    expect(r.shown).toEqual([0]);
+    near(r.tried, [5, 20]);
+    expect(r.said).toEqual([NOT_ANSWERING, "Blessed Trinity loaded"]);
+    expect(r.moves).toEqual(["my-parish-title", "parish-web-heading"]);
+    expect(memory().failures.at(-1)).toMatchObject({ kind: "unreachable", why: "HTTP 503" });
+  });
+
+  it("Try again while a try loads the site out of sight: the site at once, from its start (the try is called off)", async () => {
+    answer = { status: 200 };
+    await openMine();
+    const at = await siteFails();
+    await until(at, 5_010);
+    const out = trial()!;
+    expect(out).toBeTruthy();
+    quiet();
+    await press("parish-retry");
+    await settle();
+    expect(trial()).toBeNull();
+    expect(webview().props.handle).not.toBe(out.props.handle);
+    expect(webview().props.source).toEqual({ uri: SITE });
+    expect(landedOn()).toBe("parish-web-heading");
+  });
+
+  it.each(["answers", "never answers"] as const)(
+    "E's Try again, and the site comes meanwhile out of sight; its question then %s: nothing changes (never loaded twice, never the card over it)",
+    async (late) => {
+      answer = { status: 200 };
+      await openMine();
+      // Not connected: E, tried again by itself out of sight 5 s later.
+      const at = await siteFails({ code: -1009 });
+      expect(screen.getByTestId("parish-offline")).toBeTruthy();
+      await until(at, 5_010);
+      const out = trial()!;
+      expect(out).toBeTruthy();
+      // The member's own question is still on its way when the page drawn out of sight comes.
+      let release: () => void = () => undefined;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      const plain = globalThis.fetch as jest.Mock;
+      const base = plain.getMockImplementation()!;
+      plain.mockImplementation(async (url: unknown, init?: RequestInit) => {
+        if (late === "never answers" || !String(url).startsWith("https://btccjax.org")) {
+          return base(url, init);
+        }
+        await held;
+        return { status: 200, url: String(url) } as Response;
+      });
+      if (late === "never answers") answer = { hangs: true };
+      quiet();
+      await press("parish-retry");
+      await draws(out);
+      for (let s = 0; s < 12 && !shownView(); s++) await settle();
+      await settle();
+      expect(webview().props.handle).toBe(out.props.handle);
+      release();
+      await settle(61_000);
+      // The same web view, its page said once, the cursor on its name once; no card again.
+      expect(webview().props.handle).toBe(out.props.handle);
+      expect(screen.queryByTestId("parish-offline")).toBeNull();
+      expect(screen.queryByTestId("parish-waiting")).toBeNull();
+      expect(heardAll()).toEqual(["focus:parish-web-heading", "said:Blessed Trinity loaded"]);
+    },
+  );
+
+  it("W's Try again while a page drawn out of sight waits for a prayer: what it had is not brought over the member's own load", async () => {
+    await openMine();
+    const at = await siteFails();
+    answer = { status: 200 };
+    await until(at, 5_010);
+    await act(async () =>
+      usePlayer.setState({ key: "rosary||joyful|", title: "The Rosary", state: "playing" }),
+    );
+    await draws(trial()!);
+    await settle(5_000);
+    expect(shownView()).toBeNull();
+    await press("parish-retry");
+    await settle();
+    const fresh = webview();
+    // The prayer ends: the page drawn out of sight is gone with its try, and nothing is noted
+    // shown before the member's own load has shown.
+    await act(async () => usePlayer.setState({ key: null, title: "", state: "idle" }));
+    await settle(2_000);
+    expect(webview().props.handle).toBe(fresh.props.handle);
+    expect(memory().shown).toBeFalsy();
+    await draws(webview());
+    await settle();
+    expect(memory().shown).toMatchObject({ url: SITE });
+  });
+
+  it("Try again that fails again: the quiet tries go on from where they were", async () => {
+    await openMine();
+    const at = await siteFails();
+    await until(at, 20_010);
+    expect(tries()).toBe(2);
+    await press("parish-retry");
+    await settle();
+    expect(webview()).toBeTruthy();
+    const again = await siteFails();
+    await until(again, 59_000);
+    expect(tries()).toBe(2);
+    await until(again, 61_000);
+    expect(tries()).toBe(3);
+  });
+
+  it("a first page that keeps coming, slowly, is waited for: its progress is life; a minute after the last, W", async () => {
+    await openMine();
+    quiet();
+    for (let i = 1; i <= 4; i++) {
+      await settle(50_000);
+      await act(async () => webview().props.onLoadProgress({ nativeEvent: { progress: i / 10 } }));
+    }
+    // 200 s: never cut off while it came.
+    expect(screen.queryByTestId("parish-waiting")).toBeNull();
+    expect([landedOn(), said()]).toEqual([undefined, []]);
+    await settle(59_000);
+    expect(screen.queryByTestId("parish-waiting")).toBeNull();
+    await settle(1_000);
+    expect(screen.getByTestId("parish-waiting")).toBeTruthy();
+    expect(memory().failures[0]).toMatchObject({ why: "nothing from the site in 60 s" });
+  });
+
+  // Round 1 (a nit): progress as life had no end, so a page that only trickled kept a blank web
+  // view on screen, with nothing said, for as long as it trickled.
+  it("…but not for good: a page that only trickles, still not there after 5 minutes on screen in all, is W (the tab hidden meanwhile is not counted)", async () => {
+    expect(FIRST_LOAD_MAX_MS).toBe(5 * 60_000);
+    await openMine();
+    quiet();
+    const more = (p: number) =>
+      act(async () => webview().props.onLoadProgress({ nativeEvent: { progress: p } }));
+    // 250 s on screen, a little more of it every 50 s.
+    for (let i = 1; i <= 5; i++) {
+      await settle(50_000);
+      await more(i / 100);
+    }
+    // Ten minutes on another tab: not counted.
+    await fireEvent.press(screen.getByRole("tab", { name: "Explore" }));
+    await settle(600_000);
+    await fireEvent.press(screen.getByRole("tab", { name: "My Parish" }));
+    await settle(20_000);
+    await more(0.06);
+    // 271 s on screen in all: still waited for.
+    await settle(27_000);
+    expect(screen.queryByTestId("parish-waiting")).toBeNull();
+    await settle(3_000);
+    expect(screen.getByTestId("parish-waiting")).toBeTruthy();
+    expect(memory().failures[0]).toMatchObject({
+      kind: "unreachable",
+      why: "its first page not there in 5 min",
+    });
+    // Said once, after its name, as W always is.
+    await settle();
+    expect(heardAll().slice(-2)).toEqual(["focus:my-parish-title", `said:${NOT_ANSWERING}`]);
+    expect(said()).toEqual([NOT_ANSWERING]);
+  });
+
+  it("drawn out of sight while a prayer is prayed aloud: the site waits (never over a prayer); paused, nothing of it is heard, and the site comes", async () => {
+    await openMine();
+    const at = await siteFails();
+    answer = { status: 200 };
+    await until(at, 5_010);
+    await act(async () =>
+      usePlayer.setState({ key: "rosary||joyful|", title: "The Rosary", state: "playing" }),
+    );
+    quiet();
+    await draws(trial()!);
+    await settle(60_000);
+    expect(screen.getByTestId("parish-waiting")).toBeTruthy();
+    expect(shownView()).toBeNull();
+    expect(heardAll().filter((h) => h.startsWith("focus:"))).toEqual([]);
+    // Waiting for its next line, or getting it ready: still being prayed aloud.
+    for (const state of ["waiting", "preparing", "playing"] as const) {
+      await act(async () => usePlayer.setState({ state }));
+      await settle(5_000);
+      expect([state, shownView()]).toEqual([state, null]);
+    }
+    // Round 1 (a nit): paused, it held the site back for as long as it stayed paused (15 minutes
+    // and more), the card saying the site was not answering though it had drawn.
+    await act(async () => usePlayer.setState({ state: "paused" }));
+    await settle();
+    await settle();
+    expect(webview().props.source).toEqual({ uri: SITE });
+    expect(landedOn()).toBe("parish-web-heading");
+    // One try, on its way all along: none more meanwhile.
+    expect(tries()).toBe(1);
+  });
+
+  it("the quiet try waits for the site as long as the first page does (a minute)", async () => {
+    expect(PROBE_TIMEOUT_MS).toBe(FIRST_LOAD_TIMEOUT_MS);
+    await openMine();
+    const at = await siteFails();
+    // The site's HTML takes 50 s on a slow line: the try still finds it, and loads it.
+    answer = { hangs: true };
+    await until(at, 5_010);
+    expect(tries()).toBe(1);
+    const asked = tried.at(-1)!;
+    await settle(50_000);
+    expect(asked.init.signal!.aborted).toBe(false);
+    await settle(10_500);
+    expect(asked.init.signal!.aborted).toBe(true);
+    expect(memory().failures.at(-1)).toMatchObject({ why: "probe: no answer in 60 s" });
   });
 });

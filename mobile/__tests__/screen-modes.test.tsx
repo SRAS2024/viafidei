@@ -4,7 +4,7 @@
  * Complete, Back's own action. Assertions are on the accessibility tree.
  */
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { createRef } from "react";
+import { createRef, useEffect } from "react";
 import { AccessibilityInfo, Dimensions, StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -108,6 +108,84 @@ describe('scroll="fill"', () => {
       expect(spy).not.toHaveBeenCalled();
       await act(async () => jest.advanceTimersByTime(1));
       expect(spy).toHaveBeenCalledWith(heading.current, "focus");
+    } finally {
+      spy.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+});
+
+/**
+ * 1.5 review (PARISH-1): My Parish's site, loaded out of sight while its card is in front, then in
+ * the card's place as it is (app/(tabs)/(parish)/parish.tsx).
+ */
+describe("a screen away", () => {
+  it("is out of sight and out of reach, and names nothing; once it comes it is named, and what it holds is the same", async () => {
+    jest.useFakeTimers();
+    const spy = jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent");
+    try {
+      const heading = createRef<ViewRef>();
+      const made = jest.fn();
+      function Held() {
+        useEffect(() => made(), []);
+        return <View testID="held" />;
+      }
+      const page = (away: boolean) => (
+        <SafeAreaProvider initialMetrics={METRICS}>
+          <Screen
+            title="Parish"
+            header="stack"
+            backShown
+            scroll="fill"
+            headingRef={heading}
+            away={away}
+            testID="site"
+          >
+            <View ref={heading} accessible accessibilityRole="header" testID="site-heading" />
+            <Held />
+          </Screen>
+        </SafeAreaProvider>
+      );
+      const { rerender } = await render(page(true));
+      const root = screen.getByTestId("site", hidden);
+      const reach = ({ props: p }: typeof root) => ({
+        pointerEvents: p.pointerEvents,
+        hidden: p.accessibilityElementsHidden,
+        important: p.importantForAccessibility,
+        escape: typeof p.onAccessibilityEscape,
+        position: flat(p.style).position,
+        opacity: flat(p.style).opacity,
+      });
+      expect(reach(root)).toEqual({
+        pointerEvents: "none",
+        hidden: true,
+        important: "no-hide-descendants",
+        escape: "undefined",
+        position: "absolute",
+        opacity: 0,
+      });
+      // Nothing of it is reached, and the screen reader is not put on it.
+      expect(screen.queryByTestId("site-heading")).toBeNull();
+      await act(async () => jest.advanceTimersByTime(2_000));
+      expect(spy).not.toHaveBeenCalled();
+      // It comes: named as any screen that opens (its heading at 450 ms), holding the same.
+      await rerender(page(false));
+      const shown = screen.getByTestId("site");
+      expect(reach(shown)).toEqual({
+        pointerEvents: undefined,
+        hidden: undefined,
+        important: undefined,
+        escape: "function",
+        position: undefined,
+        opacity: undefined,
+      });
+      expect(flat(shown.props.style).flex).toBe(1);
+      await act(async () => jest.advanceTimersByTime(449));
+      expect(spy).not.toHaveBeenCalled();
+      await act(async () => jest.advanceTimersByTime(1));
+      expect(spy).toHaveBeenCalledWith(heading.current, "focus");
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(made).toHaveBeenCalledTimes(1);
     } finally {
       spy.mockRestore();
       jest.useRealTimers();

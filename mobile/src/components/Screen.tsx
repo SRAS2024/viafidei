@@ -121,6 +121,16 @@ export function barModeFor(
 /** How far content must scroll before the bar takes its ground. */
 const SCROLLED_AT = 2;
 
+/** A screen `away`: over the page in front, the same size, and never drawn. */
+const AWAY = { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, opacity: 0 } as const;
+/** …and out of reach: no touch reaches it, and no screen reader (VoiceOver, TalkBack). */
+const OUT_OF_REACH = {
+  pointerEvents: "none",
+  "aria-hidden": true,
+  accessibilityElementsHidden: true,
+  importantForAccessibility: "no-hide-descendants",
+} as const;
+
 /** The screen's focus helpers, for a component drawn inside a Screen. */
 export function useScreenFocus(): ScreenFocus | null {
   return use(ScreenFocusContext);
@@ -218,6 +228,13 @@ export type ScreenProps<T = unknown> = {
   /** The focus helpers for the component that draws this Screen (useScreenHandle). */
   handle?: ScreenHandle;
   /**
+   * 1.5 review (PARISH-1): drawn out of sight and out of reach, over the page in front: nobody
+   * sees it, touches it or reads it, and it names nothing. Once `away` is false it comes as any
+   * screen comes (the screen reader is put on its heading), and what it holds is the same (the
+   * Parish tab's site, loaded out of sight, comes in the card's place without loading again).
+   */
+  away?: boolean;
+  /**
    * A grid of cards (the Prayers hub, a list of novenas): on a wide window the content takes
    * the wide column (1080) instead of the reading column (736).
    */
@@ -274,6 +291,7 @@ export function Screen<T = unknown>({
   returnFocus = true,
   onClose,
   handle,
+  away = false,
   wide = false,
   reading = false,
   searchSection,
@@ -313,7 +331,17 @@ export function Screen<T = unknown>({
   const bellShown = mode === "explore" && home;
   // 1.5: its red dot counts only what is still to pray (a prayer marked prayed leaves the bell).
   const unread = useUnreadToPray();
-  const markAllRead = useInbox((st) => st.markAllRead);
+  // What the panel showed while open (1.5 review, INBOX-2): read once it closes, and nothing
+  // else (an entry whose prayer was marked prayed is not shown, so not read).
+  const shownInBell = useRef(new Set<string>());
+  const noteShownInBell = useCallback((ids: readonly string[]) => {
+    for (const id of ids) shownInBell.current.add(id);
+  }, []);
+  const markShownRead = useCallback(() => {
+    const seen = [...shownInBell.current];
+    shownInBell.current.clear();
+    if (seen.length) useInbox.getState().markSeen(seen);
+  }, []);
   const [bellOpen, setBellOpen] = useState(false);
   const bellOpenRef = useRef(false);
   useEffect(() => {
@@ -353,7 +381,8 @@ export function Screen<T = unknown>({
   const asked = useAskedOver(segments);
   useFocusEffect(
     useCallback(() => {
-      if (asked) return undefined;
+      // Out of sight, it is not in front: it is named once it comes (`away` false).
+      if (asked || away) return undefined;
       const back = returnFocus ? returnTo.current : null;
       returnTo.current = null;
       lastPress.current = null;
@@ -367,10 +396,10 @@ export function Screen<T = unknown>({
         if (bellOpenRef.current) {
           bellOpenRef.current = false;
           setBellOpen(false);
-          markAllRead();
+          markShownRead();
         }
       };
-    }, [asked, focusTarget, naming, returnFocus, markAllRead, screenFocus]),
+    }, [asked, away, focusTarget, naming, returnFocus, markShownRead, screenFocus]),
   );
   const lastTopKey = useRef(scrollTopKey);
   useEffect(() => {
@@ -542,10 +571,10 @@ export function Screen<T = unknown>({
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const closeBell = useCallback(() => {
     setBellOpen(false);
-    markAllRead();
+    markShownRead();
     // Back to the bell, which says it is collapsed now.
     moveCursor(() => bellRef.current, 200);
-  }, [markAllRead]);
+  }, [markShownRead]);
   const openEntry = useCallback(
     (entry: InboxEntry) => {
       // An entry with no page of its own only closes the panel, back at the bell.
@@ -554,10 +583,10 @@ export function Screen<T = unknown>({
         return;
       }
       setBellOpen(false);
-      markAllRead();
+      markShownRead();
       openInboxEntry(router, entry);
     },
-    [closeBell, markAllRead, router],
+    [closeBell, markShownRead, router],
   );
   const bell: BellState | undefined = bellShown
     ? {
@@ -613,10 +642,11 @@ export function Screen<T = unknown>({
     <ScreenFocusContext value={screenFocus}>
       <AnchorContext value={anchors}>
         <View
-          style={{ flex: 1 }}
+          style={away ? AWAY : { flex: 1 }}
           testID={testID}
-          onAccessibilityEscape={escape}
+          onAccessibilityEscape={away ? undefined : escape}
           onLayout={onRootLayout}
+          {...(away ? OUT_OF_REACH : null)}
         >
           <Paper />
           {appBar ? (
@@ -706,6 +736,7 @@ export function Screen<T = unknown>({
               top={barBottom}
               onClose={closeBell}
               onOpenEntry={openEntry}
+              onShown={noteShownInBell}
             />
           ) : null}
         </View>

@@ -71,7 +71,8 @@ export function entryLabel(entry: InboxEntry, when: string, t: Translate): strin
  * The notifications the bell shows (E6): under the header, the page "turns down" (the panel
  * unrolls from the header's edge, the page behind dims), listing every notification whose prayer
  * is still to pray (1.5: one marked prayed leaves the list, src/inbox/visible.ts), newest first,
- * the unread ones marked. A tap opens what it was for. It closes with the bell, Close,
+ * the unread ones marked (what it showed is read once it closes: `onShown`, 1.5 review INBOX-2).
+ * A tap opens what it was for. It closes with the bell, Close,
  * a tap on the dimmed page, the screen reader's escape (two-finger Z) or Android's Back; with
  * Reduce Motion it appears and goes without moving. While open, it is the only thing the
  * screen reader reaches (the Screen hides the rest), and its heading takes the focus.
@@ -81,12 +82,15 @@ export function NotificationsPanel({
   top,
   onClose,
   onOpenEntry,
+  onShown,
 }: {
   open: boolean;
   /** Where the header ends (the panel starts under it). */
   top: number;
   onClose: () => void;
   onOpenEntry: (entry: InboxEntry) => void;
+  /** The entries it shows while open (each time they change): the ones read once it closes. */
+  onShown?: (ids: readonly string[]) => void;
 }) {
   const t = useT();
   const { colors, minTarget } = useTheme();
@@ -223,8 +227,10 @@ export function NotificationsPanel({
           </View>
           {/* The panel never covers the whole page: some of it stays dimmed below, to tap. */}
           <Entries
+            open={open}
             maxHeight={Math.max(160, (windowHeight - top) * 0.8 - minTarget)}
             onOpenEntry={onOpenEntry}
+            onShown={onShown}
           />
         </Animated.View>
       </View>
@@ -258,15 +264,23 @@ function Empty({ prayed }: { prayed: boolean }) {
 
 /** The notifications themselves, each with when it came as it is said now and here. */
 function Entries({
+  open,
   maxHeight,
   onOpenEntry,
+  onShown,
 }: {
+  open: boolean;
   maxHeight: number;
   onOpenEntry: (entry: InboxEntry) => void;
+  onShown?: (ids: readonly string[]) => void;
 }) {
   const t = useT();
   const { colors } = useTheme();
   const entries = useBellEntries();
+  // What the panel shows is what is read as it closes; never what it does not show.
+  useEffect(() => {
+    if (open) onShown?.(entries.map((e) => e.id));
+  }, [open, entries, onShown]);
   const anyCame = useInbox((s) => s.entries.length > 0);
   const today = useToday();
   const zone = useZone();

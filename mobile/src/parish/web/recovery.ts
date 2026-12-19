@@ -3,13 +3,17 @@
  * parish's page is on this phone, that page) has not answered, it is tried again by itself, a
  * little less often each time, as the tab is shown again, as the app comes back to the front, and
  * as soon as the internet is back. Never while the tab is hidden or the app is in the back, and
- * never aloud: a try that fails changes nothing on the screen. Tested in
- * __tests__/parish-recovery.test.tsx.
+ * never aloud: a try that fails changes nothing on the screen. 1.5 review (owner, PARISH-1): the
+ * gaps go on growing for the whole wait, through a try that found the site answering but could
+ * not show its page, and through Try again; they start again from the first only once the page
+ * has shown (or for another site). Tested in __tests__/parish-recovery.test.tsx.
  */
 import { useIsFocused } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
+import { whenHeard } from "@/a11y/heard";
+import { usePlayer, type PlayerState } from "@/audio";
 import { useBackOnline } from "@/routes/whenShown";
 
 /** The gaps between the tries: 5 s, 15 s, a minute, then every 5 minutes. */
@@ -25,20 +29,55 @@ export function retryGap(failed: number): number {
 export const SAME_TRY_MS = 3_000;
 
 /**
+ * Pure and tested: a prayer is being prayed aloud now (its voice is heard, or about to be, or it
+ * waits for its next line). A paused prayer is not: nothing of it is heard until it is taken up.
+ */
+export function prayerHeard(state: PlayerState): boolean {
+  return state === "preparing" || state === "playing" || state === "waiting";
+}
+
+/**
+ * Ends once what comes over the tab by itself may come (1.5 review): nothing is being said (it
+ * would be cut off: src/a11y/heard.ts), and no prayer is being prayed aloud (never over a prayer;
+ * a paused one holds nothing back: 1.5 review), or once `signal` calls the try off.
+ */
+export async function whenCalm(signal: AbortSignal): Promise<void> {
+  for (;;) {
+    await whenHeard();
+    if (signal.aborted || !prayerHeard(usePlayer.getState().state)) return;
+    await new Promise<void>((resolve) => {
+      const done = () => {
+        stop();
+        signal.removeEventListener("abort", done);
+        resolve();
+      };
+      const stop = usePlayer.subscribe((p) => {
+        if (!prayerHeard(p.state)) done();
+      });
+      signal.addEventListener("abort", done);
+    });
+  }
+}
+
+/**
  * While `waiting` with the tab shown and the app in front, `tryNow` runs by itself: retryGap(n)
- * after the last try (n: the tries made since the waiting began), at once when the tab is shown
+ * after the last try (n: the tries made since the wait began), at once when the tab is shown
  * again or the app comes back to the front, and when the internet is back. A try on its way when
  * the tab is hidden or the app goes to the back is called off (its signal), and is not counted.
  * `since` is when the site last failed (that was a try too); 0: the waiting is counted from when
- * it began.
+ * it began. The wait is `wait`: the same one, however often the waiting stops and starts again,
+ * until it changes (the page shown, another site), when the tries are counted from none again.
  */
 export function useQuietRetries({
   waiting,
   since,
+  wait,
   tryNow,
 }: {
   waiting: boolean;
   since: number;
+  /** Which wait this is (src: the site's key and the times its page has shown). */
+  wait: string;
   /** One try; it ends when its answer has been taken in. */
   tryNow: (signal: AbortSignal) => Promise<void>;
 }): void {
@@ -52,12 +91,16 @@ export function useQuietRetries({
   const [inFront, setInFront] = useState(() => AppState.currentState !== "background");
   const front = useRef(inFront);
   const last = useRef(since);
-  /** The tries made since the waiting began. */
+  /** The tries made in this wait. */
   const tries = useRef(0);
+  const counted = useRef(wait);
   useEffect(() => {
-    if (waiting) last.current = Math.max(last.current, since || Date.now());
-    else tries.current = 0;
-  }, [waiting, since]);
+    if (!waiting) return;
+    // A new wait starts from the first gap; the same one goes on where it was.
+    if (counted.current !== wait) tries.current = 0;
+    counted.current = wait;
+    last.current = Math.max(last.current, since || Date.now());
+  }, [waiting, since, wait]);
   const going = useRef<AbortController | null>(null);
   /** A try has ended: the next one is counted from then. */
   const [ended, setEnded] = useState(0);

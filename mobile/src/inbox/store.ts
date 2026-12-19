@@ -42,8 +42,11 @@ type InboxState = {
   checkedAt: string | null;
   /** Adds entries (a known id is left as it is); the list is kept newest first. */
   add: (...entries: InboxEntry[]) => void;
-  /** Every entry read now (the panel opened). */
-  markAllRead: () => void;
+  /**
+   * These entries read now: the ones the bell's panel showed (1.5 review, INBOX-2: one it did not
+   * show, its prayer marked prayed, is not read; "Mark as not prayed" brings it back unread).
+   */
+  markSeen: (ids: Iterable<string>) => void;
   /** One entry read now (its notification was tapped). */
   markRead: (id: string) => void;
   /** Moves the last look forward (never back). */
@@ -82,9 +85,15 @@ export const useInbox = create<InboxState>()(
             .filter((e, i) => i < INBOX_LONG || e.firedAt > oldest),
         });
       },
-      markAllRead: () => {
+      markSeen: (ids) => {
+        const seen = new Set(ids);
+        if (!get().entries.some((e) => !e.readAt && seen.has(e.id))) return;
         const now = new Date().toISOString();
-        set({ entries: get().entries.map((e) => (e.readAt ? e : { ...e, readAt: now })) });
+        set({
+          entries: get().entries.map((e) =>
+            e.readAt || !seen.has(e.id) ? e : { ...e, readAt: now },
+          ),
+        });
       },
       markRead: (id) => {
         const now = new Date().toISOString();

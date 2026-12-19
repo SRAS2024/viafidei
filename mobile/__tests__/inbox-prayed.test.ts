@@ -4,7 +4,9 @@
  * its red dot, "Mark as not prayed" brings them back as they were, a notice for several prayers
  * goes once all of them are prayed, Notification Center is cleared at launch and on each return,
  * and a reminder that comes after its prayer was prayed that day is not shown, while whatever
- * fails there shows it.
+ * fails there shows it. 1.5 review (INBOX-1): Pray along marks only the latest of the prayer's
+ * reminders whose time has come today and is still to pray, never one still to come, so a later
+ * reminder the same day (the Angelus at noon, the Chaplet at 3 PM) still comes and shows.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -18,6 +20,7 @@ import { isDone, READINGS_SESSION, useCompletions, type Completion } from "@/inb
 import { checkInbox } from "@/inbox/feed";
 import {
   noteSessionInFront,
+  occurrencePrayedAlong,
   plainPage,
   sessionPrayedAlong,
   startPrayedAlong,
@@ -27,6 +30,7 @@ import { clearPrayed, completeSession, markPrayedAlong, undoSession } from "@/in
 import { useInbox, type InboxEntry } from "@/inbox/store";
 import {
   deliveredAt,
+  entryDay,
   noticeParts,
   noticePrayed,
   notificationBehavior,
@@ -137,6 +141,13 @@ describe("which prayer a notification is for", () => {
     // A reminder id the app would not write is read from the request instead.
     expect(sessionOf(entry("r:b@2026-12-06", iso(8), { reminderId: "../x" }))).toBe("b");
     expect(sessionOf(entry("n1", iso(8), { kind: "general" }))).toBeNull();
+  });
+
+  it("the day an entry came: its id's, else its time's in the phone's zone", () => {
+    expect(entryDay(entry("r:rem-1@2026-12-05", iso(0, 10)), TZ)).toBe("2026-12-05");
+    // 11:30 PM in Chicago is the next day in UTC.
+    expect(entryDay(entry("n1", iso(23, 30, "2026-12-05")), TZ)).toBe("2026-12-05");
+    expect(entryDay(entry("r:rem-1@x", iso(23, 30, "2026-12-05")), TZ)).toBe("2026-12-05");
   });
 });
 
@@ -398,27 +409,92 @@ describe("Pray along prayed to its end marks its prayer prayed", () => {
     expect(plainPage("")).toBe("/");
   });
 
-  it("the reminder of that prayer nearest in time today, not prayed yet", () => {
-    expect(rosary(6, 50)).toBe("r-am");
-    expect(rosary(17, 55)).toBe("r-pm");
-    expect(rosary(12, 0, { done: [mark("r-am", 7)] })).toBe("r-pm");
-    expect(rosary(19, 0, { done: [mark("r-am", 7), mark("r-pm", 18)] })).toBeNull();
-    // Of two as near, the one that has come.
+  it("the latest reminder of that prayer whose time has come today, not prayed yet; never one still to come", () => {
+    // 1.5 review (INBOX-1): a reminder still ahead is never marked, so it still comes and shows.
+    expect(rosary(6, 50)).toBeNull();
+    expect(rosary(7, 0)).toBe("r-am");
     expect(rosary(12, 30)).toBe("r-am");
+    expect(rosary(17, 55)).toBe("r-am");
+    expect(rosary(12, 0, { done: [mark("r-am", 7)] })).toBeNull();
+    expect(rosary(17, 55, { done: [mark("r-am", 7)] })).toBeNull();
+    // Both have come: the latest; once it is prayed, the one before it.
+    expect(rosary(18, 30)).toBe("r-pm");
+    expect(rosary(19, 0, { done: [mark("r-pm", 18, 5)] })).toBe("r-am");
+    expect(rosary(19, 0, { done: [mark("r-am", 7), mark("r-pm", 18)] })).toBeNull();
     // Another prayer's page is not the Rosary's.
     expect(sessionPrayedAlong({ ...base, pages: [CHAPLET_PATH], now: time(7) })).toBeNull();
     expect(
       sessionPrayedAlong({ ...base, pages: ["/prayers/hail-mary?session=x"], now: time(21) }),
     ).toBe("r-hm");
+    expect(
+      sessionPrayedAlong({ ...base, pages: ["/prayers/hail-mary?session=x"], now: time(7, 59) }),
+    ).toBeNull();
   });
 
-  it("begun on a reminder's own page: that one's, or nobody's once it is prayed", () => {
-    expect(rosary(6, 50, { startedIn: "r-pm" })).toBe("r-pm");
+  it("the Angelus at 6, 12 and 18, prayed along at 10:00: the 6 o'clock one only; noon and 6 PM still come and show", async () => {
+    const ANGELUS = { type: "prayer", slug: "angelus", title: "The Angelus" };
+    const angelus = (id: string, hour: number) =>
+      reminder({ id, kind: "prayer", hour, prayer: ANGELUS });
+    const reminders = [angelus("a6", 6), angelus("a12", 12), angelus("a18", 18)];
+    const six = entry("r:a6@2026-12-06", iso(6), { reminderId: "a6", url: "/prayers/angelus" });
+    const id = sessionPrayedAlong({
+      pages: ["/prayers/angelus"],
+      reminders,
+      entries: [six],
+      done: [],
+      now: time(10),
+      tz: TZ,
+    });
+    expect(id).toBe("a6");
+    const done = [mark("a6", 10)];
+    // The notice they answered leaves the bell (and Notification Center).
+    expect(stillToPray([six], done)).toEqual([]);
+    expect(noticePrayed(notice("r:a6", time(6).getTime()), done, TZ)).toBe(true);
+    // Noon and 6 PM are not prayed: they come, and show, banner, sound and all.
+    expect(noticePrayed(notice("r:a12", time(12).getTime()), done, TZ)).toBe(false);
+    expect(noticePrayed(notice("r:a18", time(18).getTime()), done, TZ)).toBe(false);
+    useCompletions.setState({ items: done });
+    jest.useFakeTimers({ now: time(12) });
+    await expect(notificationBehavior(notice("r:a12", time(12).getTime()))).resolves.toEqual({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    });
+  });
+
+  it("the Chaplet at 3 PM, prayed along at 8:00: nothing is marked, and the 3 PM reminder comes and shows", async () => {
+    const chaplet = reminder({ id: "c15", kind: "chaplet", hour: 15 });
+    const p = { pages: [CHAPLET_PATH], reminders: [chaplet], entries: [], done: [], tz: TZ };
+    expect(sessionPrayedAlong({ ...p, now: time(8) })).toBeNull();
+    jest.useFakeTimers({ now: time(15) });
+    await expect(notificationBehavior(notice("r:c15", time(15).getTime()))).resolves.toEqual({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    });
+    // Prayed along once its time has come: it is the 3 PM one's.
+    expect(sessionPrayedAlong({ ...p, now: time(15, 30) })).toBe("c15");
+  });
+
+  it("begun on a reminder's own page: that one's once its time has come, or nobody's (prayed already, or still to come)", () => {
+    expect(rosary(18, 30, { startedIn: "r-pm" })).toBe("r-pm");
+    // Begun on the morning's page in the evening: the morning's, the page's own.
+    expect(rosary(19, 0, { startedIn: "r-am" })).toBe("r-am");
+    // Begun on the evening's page in the morning: its time has not come, so it still comes.
+    expect(rosary(6, 50, { startedIn: "r-pm" })).toBeNull();
+    expect(rosary(12, 0, { startedIn: "r-pm" })).toBeNull();
     // Complete pressed on the morning's page, then prayed along to the end there: the evening's
     // reminder still comes.
     expect(rosary(7, 30, { startedIn: "r-am", done: [mark("r-am", 7, 5)] })).toBeNull();
+    expect(rosary(18, 30, { startedIn: "r-am", done: [mark("r-am", 7, 5)] })).toBeNull();
     // Begun on another prayer's session page: that page's session is not this prayer's.
-    expect(rosary(6, 50, { startedIn: "r-hm" })).toBe("r-am");
+    expect(rosary(7, 30, { startedIn: "r-hm" })).toBe("r-am");
+    // A reminder of another day of the week, begun on its page: it does not come today, so
+    // marking it hides nothing still to come.
+    const friday = reminder({ id: "r-fri", hour: 20, repeat: { kind: "weekly", weekday: 5 } });
+    expect(rosary(9, 0, { reminders: [am, pm, friday], startedIn: "r-fri" })).toBe("r-fri");
   });
 
   it("one that does not come today: the one still waiting in the bell, else none", () => {
@@ -428,6 +504,24 @@ describe("Pray along prayed to its end marks its prayer prayed", () => {
     const p = { reminders: [sunday], done: [], tz: TZ, pages: [ROSARY_PATH], now };
     expect(sessionPrayedAlong({ ...p, entries: [waiting] })).toBe("r-sun");
     expect(sessionPrayedAlong({ ...p, entries: [] })).toBeNull();
+    // Yesterday's evening Rosary still waits in the bell, and tonight's has not come yet: marked
+    // today, tonight's would be hidden, so it is marked on yesterday's day (round 1, a nit).
+    const evening = entry("r:r-pm@2026-12-06", iso(18), { reminderId: "r-pm" });
+    expect(
+      occurrencePrayedAlong({
+        ...base,
+        reminders: [pm],
+        entries: [evening],
+        pages: [ROSARY_PATH],
+        now,
+      }),
+    ).toEqual({ id: "r-pm", day: "2026-12-06" });
+    // Its notice of today itself waiting (its time moved later after it came): not marked, so
+    // the one still to come today shows.
+    const moved = entry("r:r-pm@2026-12-07", iso(9, 0, monday), { reminderId: "r-pm" });
+    expect(
+      sessionPrayedAlong({ ...base, reminders: [pm], entries: [moved], pages: [ROSARY_PATH], now }),
+    ).toBeNull();
     // Off, or not one the app would write: never.
     expect(
       sessionPrayedAlong({
@@ -447,6 +541,43 @@ describe("Pray along prayed to its end marks its prayer prayed", () => {
     ).toBeNull();
   });
 
+  // Round 1 (a nit): with INBOX-1's rule (never a reminder still to come today), the Rosary at
+  // 11:30 PM prayed along at 12:10 AM was nobody's: last night's notice stayed in the bell.
+  it("prayed along just after midnight: last night's notice, marked on its own day; tonight's still comes and shows", () => {
+    const late = reminder({ id: "r-late", hour: 23, minute: 30 });
+    const lastNight = entry("r:r-late@2026-12-05", iso(23, 30, "2026-12-05"), {
+      reminderId: "r-late",
+    });
+    const p = {
+      reminders: [late],
+      entries: [lastNight],
+      done: [],
+      tz: TZ,
+      pages: [ROSARY_PATH],
+      now: time(0, 10),
+    };
+    const lastNights = { id: "r-late", day: "2026-12-05" };
+    expect(occurrencePrayedAlong(p)).toEqual(lastNights);
+    // Begun on its page, opened from that notice: the same.
+    expect(occurrencePrayedAlong({ ...p, startedIn: "r-late" })).toEqual(lastNights);
+    // Nothing of it waiting in the bell: nothing is marked, begun on its page or not.
+    expect(occurrencePrayedAlong({ ...p, entries: [] })).toBeNull();
+    expect(occurrencePrayedAlong({ ...p, entries: [], startedIn: "r-late" })).toBeNull();
+    // Its time come today: today's, as before.
+    expect(occurrencePrayedAlong({ ...p, now: time(23, 40) })).toEqual({
+      id: "r-late",
+      day: DAY,
+    });
+    // So marked, last night's leaves the bell and Notification Center; tonight's is not prayed.
+    const done = [{ id: "r-late", date: "2026-12-05", at: iso(0, 10) }];
+    expect(stillToPray([lastNight], done)).toEqual([]);
+    expect(noticePrayed(notice("r:r-late", time(23, 30, "2026-12-05").getTime()), done, TZ)).toBe(
+      true,
+    );
+    expect(noticePrayed(notice("r:r-late", time(23, 30).getTime()), done, TZ)).toBe(false);
+    expect(isDone(done, "r-late", DAY)).toBe(false);
+  });
+
   describe("watched on the player", () => {
     const key = targetKey({ kind: "rosary", set: "joyful", chosen: "en" });
     const prayed = () =>
@@ -461,7 +592,8 @@ describe("Pray along prayed to its end marks its prayer prayed", () => {
     };
 
     beforeEach(() => {
-      jest.useFakeTimers({ now: time(6, 50) });
+      // The morning's Rosary (7:00) has come; the Hail Mary (8:00) and the evening's (18:00) not.
+      jest.useFakeTimers({ now: time(7, 20) });
       useReminders.setState({ items: [am, pm, hail] });
     });
 
@@ -476,6 +608,123 @@ describe("Pray along prayed to its end marks its prayer prayed", () => {
       expect(prayed()).toEqual(["r-am"]);
     });
 
+    it("to its end before any of its reminders has come today: nothing is marked, and they all still come", async () => {
+      jest.setSystemTime(time(6, 50));
+      pray(watchPrayedAlong());
+      expect(prayed()).toEqual([]);
+      jest.setSystemTime(time(7));
+      await expect(notificationBehavior(notice("r:r-am", Date.now()))).resolves.toMatchObject({
+        shouldShowBanner: true,
+        shouldPlaySound: true,
+      });
+    });
+
+    it("begun on the page of a reminder still to come today: nothing is marked, and it still comes", async () => {
+      const seen = watchPrayedAlong();
+      const left = noteSessionInFront("r-pm");
+      pray(seen);
+      left();
+      expect(prayed()).toEqual([]);
+      jest.setSystemTime(time(18));
+      await expect(notificationBehavior(notice("r:r-pm", Date.now()))).resolves.toMatchObject({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
+      });
+    });
+
+    it("just after midnight: last night's notice goes from the bell and Notification Center; tonight's comes and shows", async () => {
+      const late = reminder({ id: "r-late", hour: 23, minute: 30 });
+      useReminders.setState({ items: [late] });
+      const lastNight = time(23, 30, "2026-12-05");
+      useInbox.setState({
+        entries: [
+          entry("r:r-late@2026-12-05", lastNight.toISOString(), {
+            reminderId: "r-late",
+            url: ROSARY_PATH,
+          }),
+        ],
+      });
+      for (const startedIn of [null, "r-late"]) {
+        useCompletions.setState({ items: [] });
+        N.dismissNotificationAsync.mockClear();
+        N.getPresentedNotificationsAsync.mockResolvedValue([
+          notice("r:r-late", lastNight.getTime()),
+        ]);
+        jest.setSystemTime(time(0, 10));
+        const seen = watchPrayedAlong();
+        // Opened from last night's notice, or not.
+        const left = startedIn ? noteSessionInFront(startedIn) : () => undefined;
+        pray(seen);
+        left();
+        expect(useCompletions.getState().items).toEqual([
+          { id: "r-late", date: "2026-12-05", at: time(0, 10).toISOString() },
+        ]);
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(0);
+        });
+        expect(stillToPray(useInbox.getState().entries, useCompletions.getState().items)).toEqual(
+          [],
+        );
+        expect(N.dismissNotificationAsync.mock.calls.map(([id]) => id)).toEqual(["r:r-late"]);
+        // Not prayed today: tonight's comes, banner, sound and all.
+        expect(isDone(useCompletions.getState().items, "r-late", DAY)).toBe(false);
+        jest.setSystemTime(time(23, 30));
+        await expect(notificationBehavior(notice("r:r-late", Date.now()))).resolves.toEqual({
+          shouldShowBanner: true,
+          shouldShowList: true,
+          shouldPlaySound: true,
+          shouldSetBadge: false,
+        });
+      }
+    });
+
+    it("the Angelus at 6, 12 and 18 prayed along at 10:00: the 6 o'clock notice goes, noon's still comes and shows", async () => {
+      const ANGELUS = { type: "prayer", slug: "angelus", title: "The Angelus" };
+      const angelus = (id: string, hour: number) =>
+        reminder({ id, kind: "prayer", hour, prayer: ANGELUS });
+      useReminders.setState({ items: [angelus("a6", 6), angelus("a12", 12), angelus("a18", 18)] });
+      const six = entry("r:a6@2026-12-06", iso(6), {
+        reminderId: "a6",
+        url: "/prayers/angelus",
+      });
+      useInbox.setState({ entries: [six] });
+      N.getPresentedNotificationsAsync.mockResolvedValue([notice("r:a6", time(6).getTime())]);
+      jest.setSystemTime(time(10));
+      pray(watchPrayedAlong(), targetKey({ kind: "prayer", slug: "angelus" }));
+      expect(prayed()).toEqual(["a6"]);
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(0);
+      });
+      // Gone from the bell and from Notification Center.
+      expect(stillToPray(useInbox.getState().entries, useCompletions.getState().items)).toEqual([]);
+      expect(N.dismissNotificationAsync.mock.calls.map(([id]) => id)).toEqual(["r:a6"]);
+      jest.setSystemTime(time(12));
+      await expect(notificationBehavior(notice("r:a12", Date.now()))).resolves.toEqual({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
+        shouldSetBadge: false,
+      });
+    });
+
+    it("the Chaplet at 3 PM prayed along at 8:00: nothing is marked; at 3 PM its reminder shows", async () => {
+      useReminders.setState({ items: [reminder({ id: "c15", kind: "chaplet", hour: 15 })] });
+      jest.setSystemTime(time(8));
+      pray(
+        watchPrayedAlong(),
+        targetKey({ kind: "guide", slug: "how-to-pray-the-divine-mercy-chaplet" }),
+      );
+      expect(prayed()).toEqual([]);
+      jest.setSystemTime(time(15));
+      await expect(notificationBehavior(notice("r:c15", Date.now()))).resolves.toEqual({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
+        shouldSetBadge: false,
+      });
+    });
+
     it("stopped, or failed, before its end: nothing", () => {
       const seen = watchPrayedAlong();
       for (const end of ["stopped", "error", "idle"] as const) {
@@ -487,6 +736,8 @@ describe("Pray along prayed to its end marks its prayer prayed", () => {
     });
 
     it("begun on a session's page: that session's, also once the page is left and after a pause", () => {
+      // Evening: both Rosaries have come.
+      jest.setSystemTime(time(18, 30));
       const seen = watchPrayedAlong();
       const left = noteSessionInFront("r-pm");
       seen({ key, state: "preparing" });
@@ -502,6 +753,7 @@ describe("Pray along prayed to its end marks its prayer prayed", () => {
     });
 
     it("its language changed on the way is the same prayer; another prayer is its own", () => {
+      jest.setSystemTime(time(18, 30));
       const seen = watchPrayedAlong();
       const left = noteSessionInFront("r-pm");
       seen({ key, state: "preparing" });

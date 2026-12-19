@@ -7,7 +7,8 @@
  *   the tab tries again by itself instead of saying that the site cannot be shown.
  * - The last LOG_MAX times the website could not be shown (when, its host, what kind of failure
  *   and why, never a whole address), for Support: a member who writes to Support while signed
- *   in may send them with the request (src/support/send.ts).
+ *   in may send them with the request, by ticking the box that offers them (unticked as it
+ *   comes: support.tsx, src/support/send.ts).
  *
  * All of it belongs to the parish that is My Parish now. Another parish, or none (removed, or
  * another member signed in on this phone), and it is gone; after Log out it stays, as the
@@ -125,17 +126,46 @@ export function recentFailures(
     .reverse();
 }
 
-/** What a reason keeps of an address in it: its host. */
-const ADDRESS = /[a-z][a-z0-9+.-]*:\/\/[^\s)]+/gi;
+/**
+ * An address in a reason, to the next space: its path may hold a ")" (1.5 review, PARISH-6: one
+ * that stopped there kept the query and fragment after it).
+ */
+const ADDRESS = /[a-z][a-z0-9+.-]*:\/\/\S+/gi;
+/** Its host, when the address itself cannot be read. */
+const HOST = /^[a-z][a-z0-9+.-]*:\/\/(?:[^/?#@\s]*@)?([^/?#:\s()]+)/i;
+/**
+ * A query or a fragment that is left of an address (as 1.5's first builds kept some), with all
+ * that follows it to the next space. A lone "?" (an address that could not be read: "(?)", "to ?
+ * stays") is no query, and stays.
+ */
+const LEFT_OVER = /[?#](?=[^\s)])\S*/g;
 /** The longest reason kept. */
 export const WHY_MAX = 80;
 
-/** Pure and tested: a reason as it is kept: an address in it by its host alone, and short. */
+const count = (text: string, char: string) => text.split(char).length - 1;
+
+/**
+ * An address by its host alone. What ends it and is not of it stays: the ")" of brackets opened
+ * before it (its own close in its path), and a sentence's stop.
+ */
+function hostOf(token: string): string {
+  const tail = /[).,;:!]*$/.exec(token)?.[0] ?? "";
+  const address = token.slice(0, token.length - tail.length);
+  let open = count(address, "(") - count(address, ")");
+  let after = "";
+  for (const c of tail) {
+    if (c === ")" && open > 0) open -= 1;
+    else after += c;
+  }
+  return `${parseUrl(address)?.hostname || HOST.exec(address)?.[1] || "?"}${after}`;
+}
+
+/**
+ * Pure and tested: a reason as it is kept and sent: an address in it by its host alone (never its
+ * path, query or fragment), and short.
+ */
 export function plainWhy(why: string): string {
-  const plain = why
-    .replace(ADDRESS, (url) => parseUrl(url)?.hostname || "?")
-    .replace(/\s+/g, " ")
-    .trim();
+  const plain = why.replace(ADDRESS, hostOf).replace(LEFT_OVER, "").replace(/\s+/g, " ").trim();
   return plain.length > WHY_MAX ? `${plain.slice(0, WHY_MAX - 1)}…` : plain;
 }
 
@@ -150,7 +180,8 @@ const minute = (ms: number) => `${new Date(ms).toISOString().slice(0, 16)}Z`;
 export function failureLines(failures: readonly ParishWebFailure[]): string[] {
   return failures.map((f) => {
     const when = f.times > 1 ? `${minute(f.at)}..${minute(f.last)} x${f.times}` : minute(f.at);
-    return `[parish-web] ${when} ${f.host} ${f.kind}: ${f.why}`;
+    // Made plain again as it is sent: a reason kept by an earlier build may hold more.
+    return `[parish-web] ${when} ${f.host} ${f.kind}: ${plainWhy(f.why)}`;
   });
 }
 

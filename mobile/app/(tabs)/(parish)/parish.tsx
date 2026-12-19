@@ -17,7 +17,7 @@ import {
   useScreenHandle,
 } from "@/components";
 import { useT } from "@/i18n";
-import { useSaysOfflineItself } from "@/offline/OfflineLine";
+import { useOfflineSaidByApp, useSaysOfflineItself } from "@/offline/OfflineLine";
 import { askChangeOrRemove, MANAGE_PATH, removeMyParish, useParishChange } from "@/parish/manage";
 import { MyParishCard } from "@/parish/MyParishCard";
 import { ParishChooser, WithdrawnNotice } from "@/parish/ParishChooser";
@@ -36,7 +36,7 @@ import {
 } from "@/parish/web/memory";
 import type { Scope } from "@/parish/web/policy";
 import { failureKind, probeSite, type ProbeAnswer } from "@/parish/web/probe";
-import { useQuietRetries } from "@/parish/web/recovery";
+import { useQuietRetries, whenCalm } from "@/parish/web/recovery";
 import { parseUrl } from "@/parish/web/url";
 import { pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
@@ -61,16 +61,40 @@ import { space } from "@/theme/tokens";
  * 1.5 (src/parish/state.ts, web/recovery.ts, web/memory.ts): a site that did not answer is never
  * given up for the run. While the tab is shown (and the app in front) it is tried again quietly,
  * by asking the site whether it answers (web/probe.ts): nothing is said and nothing moves while it
- * fails as before, and the web view loads it once it answers. A new reason (the phone back online
- * and the site still silent, or the other way) puts the reader on the parish's name, and the new
- * notice says itself. E with nothing of the parish's page on this phone asks for that page again
- * the same way. Try again loads the site at once. A site that showed on this phone within 30 days
- * shows before the parish's page has answered. The last failures are kept for Support
- * (support.tsx).
+ * fails as before. 1.5 review (owner, PARISH-1): a site that answers is then loaded out of sight
+ * (a web view nobody sees or reaches, which says nothing), and only a page that is there takes the
+ * card's place; one that still does not show changes nothing, and the gaps go on growing. Round 1:
+ * that page takes the card's place as it is: the same web view comes on screen (the site's own
+ * screen, drawn away until then), never loaded again, so it cannot fail there and bring the card
+ * back, round after round. Within one wait the card is said once and the reader put on the
+ * parish's name once: a new reason (the phone back online and the site still silent) is said once
+ * more; the phone going offline while the site is not answering keeps W (the app's own line says
+ * it, once: PARISH-2), and E coming by itself after that line was said on this tab is not said
+ * again; a site that showed here lately keeps W calmly. E with nothing of the parish's page on
+ * this phone asks for that page again the same way. Try again loads the site at once (a try out
+ * of sight is called off). A site that showed on this phone within 30 days shows before the
+ * parish's page has answered. The last failures are kept for Support (support.tsx).
  */
 
 /** How the last try of the site ended, when it failed. */
-type Failure = { site: string; kind: WebFailureKind; at: number };
+type Failure = {
+  site: string;
+  kind: WebFailureKind;
+  at: number;
+  /** It is what the member's Try again brought: its notice is that question's answer, said. */
+  answer?: boolean;
+};
+
+/** A quiet try's load of the site out of sight (1.5 review, PARISH-1), and how it ends. */
+type Trial = {
+  n: number;
+  url: string;
+  scope: Scope;
+  /** Its first page is there. */
+  shown: () => void;
+  /** It cannot be shown: why. */
+  failed: (why: CantShow) => void;
+};
 
 /** The parish's details are asked for again (quietly) when the phone's copy is this old. */
 const DETAILS_FRESH_MS = 24 * 60 * 60 * 1000;
@@ -195,7 +219,11 @@ function MineState({ parish }: { parish: MyParish }) {
   const router = useNav();
   const openOutside = useOpenOutside();
   const opened = useOpenedOnce();
-  const headingRef = useRef<ViewRef>(null);
+  // The card's heading (the parish's name on its card) and the site's (the one-point strip over
+  // the site): two screens, each with its own, since the site's may be drawn out of sight while
+  // the card is in front (PARISH-1).
+  const cardHeading = useRef<ViewRef>(null);
+  const webHeading = useRef<ViewRef>(null);
   const detail = useApiResource<ItemDetail<ParishBody>>(
     `/items/parish/${encodeURIComponent(parish.slug)}`,
     { keep: true },
@@ -210,6 +238,19 @@ function MineState({ parish }: { parish: MyParish }) {
   );
   const trusted = useParishWeb((memory) => shownLately(memory, parish.id, Date.now()));
   const [failure, setFailure] = useState<Failure | null>(null);
+  /** The quiet try's load of the site out of sight, while one is on its way. */
+  const [trial, setTrial] = useState<Trial | null>(null);
+  const trialNow = useRef<number | null>(null);
+  /**
+   * Which web view of the site this is (its key): a new one for each quiet try and for Try again;
+   * the one a quiet try loaded out of sight keeps its number as it comes on screen (PARISH-1).
+   */
+  const views = useRef(0);
+  const [view, setView] = useState(0);
+  /** How often the site's page has shown on screen here: a wait after one is a new wait. */
+  const [shownTimes, setShownTimes] = useState(0);
+  /** Try again was pressed, and what it brings has not come yet: that is its answer. */
+  const answering = useRef(false);
   const body = detail.data?.body ?? null;
   const state = parishWebState({
     body,
@@ -253,34 +294,121 @@ function MineState({ parish }: { parish: MyParish }) {
     [],
   );
 
+  /** W has stood on the card in this wait (until the site is on screen again). */
+  const waited = useRef(false);
+  useEffect(() => {
+    if (state.kind === "waiting") waited.current = true;
+    else if (state.kind === "web") waited.current = false;
+  }, [state.kind]);
+
   /**
    * A try of the site failed: what that means now (the phone is asked whether it is online only
-   * when the site gave no answer at all), and a line in the log Support may be sent.
+   * when the site gave no answer at all), and a line in the log Support may be sent. `still`:
+   * the try it was is still the one that counts (a try out of sight that was called off meanwhile
+   * changes nothing on the screen). `quiet`: a quiet try's, never what Try again brought.
    */
   const failedNow = async (
     url: string,
     scope: Scope,
     fail: Pick<CantShow, "kind" | "why" | "answered" | "notConnected">,
+    still: () => boolean = () => true,
+    quiet = false,
   ): Promise<WebFailureKind> => {
     const asks = fail.kind === "unreachable" && !fail.answered && !fail.notConnected;
     const kind = failureKind(fail, asks ? await onlineNow() : true);
     if (!live.current) return kind;
     noteFailure(parish.id, { host: parseUrl(url)?.hostname ?? "?", kind, why: fail.why });
-    setFailure({ site: siteKey(scope), kind, at: Date.now() });
+    if (!still()) return kind;
+    // 1.5 review (PARISH-2): the site not answering, and now the phone offline: W stays, and the
+    // app's own line says once that the phone is offline (nothing moves, nothing is said twice).
+    const shown = kind === "offline" && waited.current ? "unreachable" : kind;
+    const answer = !quiet && answering.current;
+    if (!quiet) answering.current = false;
+    setFailure({ site: siteKey(scope), kind: shown, at: Date.now(), answer });
     return kind;
   };
 
-  /** Asks the site quietly whether it answers; it shows again when it does. */
-  const ask = async (url: string, scope: Scope, signal?: AbortSignal) => {
+  /** The site's page is on screen: trusted from now, and the wait is over (the next starts anew). */
+  const shownOnScreen = (url: string) => {
+    noteShown(parish.id, url);
+    setShownTimes((n) => n + 1);
+    answering.current = false;
+  };
+
+  /**
+   * 1.5 review (PARISH-1): the site loaded out of sight, on its own screen drawn where nobody sees
+   * or reaches it (the screen reader never goes there, and it says nothing). Once its first page
+   * is there, and the site may come over the card (nothing being said, no prayer being prayed
+   * aloud: whenCalm), that same screen and web view come in the card's place with the page they
+   * have, in the same change as the try's end: nothing is loaded again, so nothing can fail again
+   * on screen. True then; false when it fails (noted as every failure is, and what it means stands
+   * on the card), or when the try is called off (Try again loads the site afresh meanwhile: what
+   * the try had is not brought over it).
+   */
+  const outOfSight = (url: string, scope: Scope, signal: AbortSignal) =>
+    new Promise<boolean>((resolve) => {
+      if (signal.aborted) {
+        resolve(false);
+        return;
+      }
+      const n = ++views.current;
+      let over = false;
+      const end = (shown: boolean) => {
+        if (over) return;
+        over = true;
+        signal.removeEventListener("abort", calledOff);
+        const current = trialNow.current === n;
+        if (current) trialNow.current = null;
+        if (shown && current) {
+          shownOnScreen(url);
+          const site = siteKey(scope);
+          setFailure((was) => (was?.site === site ? null : was));
+        }
+        setTrial((was) => (was?.n === n ? null : was));
+        resolve(shown && current);
+      };
+      const calledOff = () => end(false);
+      signal.addEventListener("abort", calledOff);
+      trialNow.current = n;
+      setView(n);
+      setTrial({
+        n,
+        url,
+        scope,
+        shown: () => void whenCalm(signal).then(() => end(true)),
+        failed: (why) =>
+          void failedNow(url, scope, why, () => trialNow.current === n, true).finally(() =>
+            end(false),
+          ),
+      });
+    });
+
+  /**
+   * Asks the site whether it answers; it shows again when it does. A quiet try (`quiet`, with its
+   * signal) loads it out of sight first: only a page that is there takes the card's place, and it
+   * is that very page. Asked by the member (E's Try again), it is loaded on screen at once.
+   */
+  const ask = async (url: string, scope: Scope, quiet?: { signal: AbortSignal }) => {
     refreshDetails();
+    const signal = quiet?.signal;
     const answer: ProbeAnswer | null = await probeSite(url, [scope], signal);
     if (!answer || signal?.aborted || !live.current) return undefined;
+    // Asked by the member, and the site came meanwhile (a try out of sight brought it): that is
+    // the answer, whatever this question's own; it is never loaded twice, nor covered by the card.
+    if (!signal && details.current.kind === "web") return null;
     if (answer.ok) {
+      if (signal) return (await outOfSight(url, scope, signal)) ? null : undefined;
+      // E's Try again: the site on screen at once (a try out of sight is called off), and what it
+      // brings is the answer.
       const site = siteKey(scope);
+      trialNow.current = null;
+      answering.current = true;
+      setView(++views.current);
       setFailure((was) => (was?.site === site ? null : was));
       return null;
     }
-    return failedNow(url, scope, { ...answer, why: `probe: ${answer.why}`, notConnected: false });
+    const why = `probe: ${answer.why}`;
+    return failedNow(url, scope, { ...answer, why, notConnected: false }, undefined, !!signal);
   };
 
   /** E's Try again with no site yet: the parish's page is asked for again. */
@@ -291,13 +419,16 @@ function MineState({ parish }: { parish: MyParish }) {
     return failed.code === "offline" ? "offline" : undefined;
   };
 
+  const waiting = state.kind === "waiting" || state.kind === "offline";
   useQuietRetries({
-    waiting: state.kind === "waiting" || state.kind === "offline",
+    waiting,
     since: failure?.at ?? 0,
+    // One wait for one site (or for the parish's page), until its page has shown on screen.
+    wait: `${!waiting ? "" : state.url === null ? "page" : siteKey(state.scope)}#${shownTimes}`,
     tryNow: async (signal) => {
       if (state.kind !== "waiting" && state.kind !== "offline") return;
       if (state.url === null) await detail.reload();
-      else await ask(state.url, state.scope, signal);
+      else await ask(state.url, state.scope, { signal });
     },
   });
 
@@ -310,6 +441,18 @@ function MineState({ parish }: { parish: MyParish }) {
   // E says for itself that the phone is offline, and what to do: the app's own "You're offline"
   // (src/offline/OfflineLine.tsx) is not said again over it, nor once the phone is back.
   useSaysOfflineItself(focused && state.kind === "offline");
+  // 1.5 review (PARISH-2): the other way round, the app's own line has said it already, on this
+  // tab, this time the phone is offline (the site's first page was still coming): E, coming by
+  // itself after it, stands to be read and is not said again. As the answer to Try again it is.
+  const saidByApp = useOfflineSaidByApp();
+  const [saidHere, setSaidHere] = useState(false);
+  const [saidSeen, setSaidSeen] = useState(saidByApp);
+  // Kept from an earlier render (React's own pattern for it): said while this tab was in front.
+  if (saidSeen !== saidByApp) {
+    setSaidSeen(saidByApp);
+    setSaidHere(saidByApp && focused);
+  }
+  const offlineSaid = saidHere && !failure?.answer;
   const before = useRef(state);
   useEffect(() => {
     const was = before.current;
@@ -334,18 +477,30 @@ function MineState({ parish }: { parish: MyParish }) {
       pathForItem({ type: "parish", slug: parish.slug, title: parish.title }) ?? "/parish",
     );
   const manage = () => askChangeOrRemove(t, () => router.push(MANAGE_PATH));
-  /** Try again: the site itself, at once (and the parish's details). */
+  /**
+   * Try again: the site itself, at once, from its start (and the parish's details); a quiet try
+   * still loading it out of sight is called off.
+   */
   const retry = () => {
+    trialNow.current = null;
+    answering.current = true;
+    setView(++views.current);
     setFailure(null);
     return detail.reload();
   };
 
-  // B (and while the parish's page loads, which is most often B): literally just the
-  // website under the slim bar.
-  if (state.kind === "web" || state.kind === "loading") {
-    return (
+  // B (and while the parish's page loads, which is most often B): literally just the website
+  // under the slim bar. 1.5 review (PARISH-1): while a quiet try loads the site, this same screen
+  // is drawn out of sight over the card (Screen `away`: nobody sees it, touches it or reads it);
+  // once its page is there it comes in the card's place as it is, with its web view and its page.
+  const onScreen = state.kind === "web" || state.kind === "loading";
+  const away = onScreen ? null : trial;
+  const site = state.kind === "web" ? state : away;
+  const siteScreen =
+    onScreen || away ? (
       <Screen
         key="web"
+        away={!onScreen}
         header="stack"
         backShown
         onBack={manage}
@@ -354,25 +509,28 @@ function MineState({ parish }: { parish: MyParish }) {
         title={parish.title}
         titleHidden
         scroll="fill"
-        headingRef={headingRef}
-        testID="screen-parish"
+        headingRef={webHeading}
+        testID={onScreen ? "screen-parish" : "parish-web-trial"}
       >
-        {state.kind === "web" && opened ? (
+        {site && opened ? (
           <ParishWebView
-            // One web view for one site: the parish's details coming again never reload it.
-            key={siteKey(state.scope)}
+            // One web view for one site (the parish's details coming again never reload it), and
+            // for one load of it: the one a quiet try loaded out of sight comes on screen as it is.
+            key={`${siteKey(site.scope)}#${view}`}
+            trial={away !== null}
             parishName={parish.title}
-            startUrl={state.url}
-            scope={state.scope}
-            headingRef={headingRef}
+            startUrl={site.url}
+            scope={site.scope}
+            headingRef={webHeading}
             onManage={manage}
-            onShown={() => noteShown(parish.id, state.url)}
-            onCantShow={(why) => void failedNow(state.url, state.scope, why)}
+            // On screen: the wait is over, and the next one starts from the first gap.
+            onShown={away ? away.shown : () => shownOnScreen(site.url)}
+            onCantShow={away ? away.failed : (why) => void failedNow(site.url, site.scope, why)}
           />
         ) : (
           <>
             <View
-              ref={headingRef}
+              ref={webHeading}
               accessible
               accessibilityRole="header"
               accessibilityLabel={parish.title}
@@ -388,42 +546,80 @@ function MineState({ parish }: { parish: MyParish }) {
           </>
         )}
       </Screen>
-    );
-  }
+    ) : null;
   return (
-    <Screen
-      key="card"
-      handle={card}
-      title={parish.title}
-      titleHidden
-      headingRef={headingRef}
-      testID="screen-parish"
-    >
-      <MyParishCard
-        parish={parish}
-        body={body}
-        headingRef={headingRef}
-        onOpenPage={openPage}
-        onChoose={() => useParishChange.getState().begin(parish.id)}
-        onRemove={() => removeMyParish(t, parish)}
+    <>
+      {onScreen ? null : (
+        <Screen
+          key="card"
+          handle={card}
+          title={parish.title}
+          titleHidden
+          headingRef={cardHeading}
+          testID="screen-parish"
+        >
+          <MyParishCard
+            parish={parish}
+            body={body}
+            headingRef={cardHeading}
+            onOpenPage={openPage}
+            onChoose={() => useParishChange.getState().begin(parish.id)}
+            onRemove={() => removeMyParish(t, parish)}
+          />
+          {state.kind === "unknown" && detail.error && detail.error.code !== "withdrawn" ? (
+            <View style={{ padding: space.gutter, paddingTop: space.wide }}>
+              <AnswerProblem answer={detail} serverWords={t("error.generic")} />
+            </View>
+          ) : null}
+          <StateContent
+            state={state}
+            openOutside={openOutside}
+            retry={retry}
+            offlineSaid={offlineSaid}
+            askOffline={async () => {
+              if (state.kind !== "offline") return undefined;
+              if (state.url === null) return askPage();
+              const now = await ask(state.url, state.scope);
+              return now === "offline" ? "offline" : now === null ? null : undefined;
+            }}
+          />
+        </Screen>
+      )}
+      {siteScreen}
+    </>
+  );
+}
+
+/**
+ * E's notice: offline, with Try again. Said as it comes, unless `said` is true then (1.5 review,
+ * PARISH-2: the app's own line has said it on this tab already): it stands to be read, and stays
+ * unsaid while it stands, whatever the line does meanwhile. Try again's answer is said.
+ */
+function OfflineNotice({
+  askOffline,
+  said,
+}: {
+  askOffline: () => Promise<"offline" | null | undefined>;
+  said: boolean;
+}) {
+  const t = useT();
+  const [told] = useState(said);
+  return (
+    <View style={{ padding: space.gutter, paddingTop: space.wide }}>
+      <TryAgain
+        problem="offline"
+        tone="offline"
+        text={t("account.offline")}
+        label={t("parish.web.tryAgain")}
+        testID="parish-offline"
+        buttonTestID="parish-retry"
+        again={askOffline}
+        told={told}
+        // What takes its place is named: the site's own screen its heading, on the card the
+        // parish's name (MineState).
+        onWorked={() => undefined}
       />
-      {state.kind === "unknown" && detail.error && detail.error.code !== "withdrawn" ? (
-        <View style={{ padding: space.gutter, paddingTop: space.wide }}>
-          <AnswerProblem answer={detail} serverWords={t("error.generic")} />
-        </View>
-      ) : null}
-      <StateContent
-        state={state}
-        openOutside={openOutside}
-        retry={retry}
-        askOffline={async () => {
-          if (state.kind !== "offline") return undefined;
-          if (state.url === null) return askPage();
-          const now = await ask(state.url, state.scope);
-          return now === "offline" ? "offline" : now === null ? null : undefined;
-        }}
-      />
-    </Screen>
+    </View>
   );
 }
 
@@ -433,6 +629,7 @@ function StateContent({
   openOutside,
   retry,
   askOffline,
+  offlineSaid,
 }: {
   state: ParishWebState;
   openOutside: (url: string) => void;
@@ -442,26 +639,13 @@ function StateContent({
    * page (the card stays meanwhile).
    */
   askOffline: () => Promise<"offline" | null | undefined>;
+  /** The app's own line has said here that the phone is offline (E, coming now, is not said). */
+  offlineSaid: boolean;
 }) {
   const t = useT();
   switch (state.kind) {
     case "offline":
-      return (
-        <View style={{ padding: space.gutter, paddingTop: space.wide }}>
-          <TryAgain
-            problem="offline"
-            tone="offline"
-            text={t("account.offline")}
-            label={t("parish.web.tryAgain")}
-            testID="parish-offline"
-            buttonTestID="parish-retry"
-            again={askOffline}
-            // What takes its place is named: the site's own screen its heading, on the card the
-            // parish's name (MineState).
-            onWorked={() => undefined}
-          />
-        </View>
-      );
+      return <OfflineNotice askOffline={askOffline} said={offlineSaid} />;
     case "waiting":
       // Said once as it comes; the quiet tries say nothing, and change nothing until the site
       // answers. Try again loads it at once.
