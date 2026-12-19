@@ -3,9 +3,11 @@ import { View, type AccessibilityActionEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { pageInFront } from "@/a11y";
+import { spokenTogether } from "@/a11y/words";
 import { getPlayer, usePlayer, type LanguageNote, type PlayerState } from "@/audio";
 import { togglePrayAlong } from "@/audio/magicTap";
 import { nowPrayingVisible, originFor, useNowPrayingStore } from "@/audio/nowPraying";
+import { useLanguageNoteHeard } from "@/audio/PrayAlongVoice";
 import { languageNoteWords } from "@/audio/words";
 import { useT, type Translate } from "@/i18n";
 import { inTab, useNav } from "@/routes/nav";
@@ -46,7 +48,7 @@ export function nowPrayingNote(
 /**
  * Pure and tested: the one element's name ("Now praying, Hail Mary, praying"), and after it what
  * is told of the prayer's language, when anything is ("… praying. The prayer now goes on in
- * Latin.").
+ * Latin."), each its own sentence in the reader's language (Chinese ends the first with 。).
  */
 export function nowPrayingLabel(
   t: Translate,
@@ -61,7 +63,24 @@ export function nowPrayingLabel(
   ]
     .filter(Boolean)
     .join(", ");
-  return [name, note].filter(Boolean).join(". ");
+  return spokenTogether(name, note);
+}
+
+/**
+ * Pure and tested: what of the prayer's language the iOS 26 tab accessory draws in place of the
+ * state, and what its spoken name ends with ("" when nothing). The accessory is one row: it draws a
+ * note only while it explains why the prayer goes on as it does (being prepared, not to be had,
+ * offline, no answer); once the prayer goes on in the new language ("now") the state ("Praying",
+ * "Paused") is drawn again, and the name keeps "now" only until PrayAlongVoice has said it. The
+ * bar (Android, iOS < 26) keeps its own note line and name as they are (nowPrayingNote).
+ */
+export function accessoryNote(
+  words: string,
+  note: Pick<LanguageNote, "kind"> | null,
+  heard: boolean,
+): { drawn: string; spoken: string } {
+  if (!words || note?.kind !== "now") return { drawn: words, spoken: words };
+  return { drawn: "", spoken: heard ? "" : words };
 }
 
 /**
@@ -80,8 +99,9 @@ export function nowPrayingLabel(
  * What became of the prayer's language (the chips, Profile, the website: being prepared, now
  * here, not to be had) is shown here too, in the same words as under the prayer's boxes, so a
  * reader who changed it away from the prayer's page sees why it goes on as it does: in the bar on
- * a line of its own, in the accessory in place of the state. The screen reader finds it at the end
- * of the element's name; it is said once, by PrayAlongVoice, never by the bar.
+ * a line of its own, in the accessory in place of the state while it explains why (once it is
+ * "now", the state comes back: accessoryNote). The screen reader finds it at the end of the
+ * element's name; it is said once, by PrayAlongVoice, never by the bar.
  */
 export function NowPraying({ placement }: { placement: "accessory" | "bar" }): ReactElement | null {
   const visible = useNowPrayingVisible();
@@ -107,11 +127,15 @@ function NowPrayingView({ look }: { look: "bar" | "accessory" | "inline" }) {
   const key = usePlayer((s) => s.key);
   const title = usePlayer((s) => s.title);
   const state = usePlayer((s) => s.state);
-  const note = nowPrayingNote(
-    t,
-    state,
-    usePlayer((s) => s.note),
-  );
+  const languageNote = usePlayer((s) => s.note);
+  const heard = useLanguageNoteHeard((s) => s.note !== null && s.note === languageNote);
+  const words = nowPrayingNote(t, state, languageNote);
+  const bar = look === "bar";
+  const inline = look === "inline";
+  // The bar keeps its note line; the accessory's one row draws the state again once it is "now".
+  const { drawn: note, spoken } = bar
+    ? { drawn: words, spoken: words }
+    : accessoryNote(words, languageNote, heard);
   const paused = state === "paused";
   const openPrayer = () => {
     const path = originFor(key);
@@ -140,15 +164,13 @@ function NowPrayingView({ look }: { look: "bar" | "accessory" | "inline" }) {
         break;
     }
   };
-  const bar = look === "bar";
-  const inline = look === "inline";
   const icon = Math.round(22);
   return (
     <View
       testID="now-praying"
       accessible
       accessibilityRole="button"
-      accessibilityLabel={nowPrayingLabel(t, title, state, note)}
+      accessibilityLabel={nowPrayingLabel(t, title, state, spoken)}
       accessibilityHint={t("player.openPrayer")}
       accessibilityActions={[
         { name: "activate", label: t("player.openPrayer") },

@@ -17,8 +17,9 @@ import {
   targetFromKey,
   useNowPrayingStore,
 } from "@/audio/nowPraying";
+import { useLanguageNoteHeard } from "@/audio/PrayAlongVoice";
 import { NowPraying, PrayAlongPlayer } from "@/components";
-import { nowPrayingLabel, nowPrayingNote } from "@/components/NowPraying";
+import { accessoryNote, nowPrayingLabel, nowPrayingNote } from "@/components/NowPraying";
 import { translatorFor } from "@/i18n";
 import { useSettings } from "@/store/settings";
 
@@ -74,6 +75,7 @@ beforeEach(() => {
     note: null,
   });
   useNowPrayingStore.setState({ onScreen: {}, origin: null });
+  useLanguageNoteHeard.setState({ note: null });
 });
 
 describe("when the mini-player shows", () => {
@@ -261,6 +263,79 @@ describe("what became of the prayer's language, in the mini-player (PA-8)", () =
     expect(screen.queryByTestId("now-praying-note", { includeHiddenElements: true })).toBeNull();
     expect(screen.getByTestId("now-praying").props.accessibilityLabel).toBe(
       `Now praying, Hail Mary, paused. ${WAIT}`,
+    );
+  });
+
+  // 1.5 polish: a "now" note once stood in the accessory in place of the state for the rest of
+  // the prayer, so "Praying" or "Paused" was never drawn again there.
+  const NOW_NOTE = { n: 2, kind: "now" as const, language: "la", current: "la" };
+  const NOW = "The prayer now goes on in Latin.";
+
+  it("the accessory draws a note only while it explains why; once it is 'now', the state again (1.5 polish)", () => {
+    for (const kind of ["wait", "none", "offline", "noAnswer"] as const) {
+      for (const heard of [false, true]) {
+        expect(accessoryNote("Why.", { kind }, heard)).toEqual({ drawn: "Why.", spoken: "Why." });
+      }
+    }
+    expect(accessoryNote(NOW, NOW_NOTE, false)).toEqual({ drawn: "", spoken: NOW });
+    expect(accessoryNote(NOW, NOW_NOTE, true)).toEqual({ drawn: "", spoken: "" });
+    expect(accessoryNote("", null, false)).toEqual({ drawn: "", spoken: "" });
+    expect(accessoryNote("", NOW_NOTE, false)).toEqual({ drawn: "", spoken: "" });
+  });
+
+  it("in the accessory, 'now' gives the state's line back, and its one name keeps 'now' until it is heard (1.5 polish)", async () => {
+    usePlayer.setState({ key: KEY, state: "playing", title: "Hail Mary", note: WAIT_NOTE });
+    await placed("accessory");
+    const el = () => screen.getByTestId("now-praying");
+    expect(screen.queryByText("Praying", { includeHiddenElements: true })).toBeNull();
+    await act(async () => usePlayer.setState({ note: NOW_NOTE }));
+    expect(screen.getByText("Praying", { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId("now-praying-note", { includeHiddenElements: true })).toBeNull();
+    // Not said yet: the one name ends with it, for a reader who finds it first.
+    expect(el().props.accessibilityLabel).toBe(`Now praying, Hail Mary, praying. ${NOW}`);
+    // Said by PrayAlongVoice: the name is what is drawn.
+    await act(async () => useLanguageNoteHeard.setState({ note: NOW_NOTE }));
+    expect(el().props.accessibilityLabel).toBe("Now praying, Hail Mary, praying");
+    await act(async () => usePlayer.setState({ state: "paused" }));
+    expect(screen.getByText("Paused", { includeHiddenElements: true })).toBeTruthy();
+    expect(el().props.accessibilityLabel).toBe("Now praying, Hail Mary, paused");
+    // Still one stop for the screen reader: what is drawn is in its name, nothing of its own.
+    expect(screen.queryByText("Paused")).toBeNull();
+    expect(screen.getAllByTestId("now-praying")).toHaveLength(1);
+    // Minimized, the same name.
+    await screen.unmount();
+    mockPlacement = "inline";
+    await act(async () => useLanguageNoteHeard.setState({ note: null }));
+    await placed("accessory");
+    expect(el().props.accessibilityLabel).toBe(`Now praying, Hail Mary, paused. ${NOW}`);
+    await act(async () => useLanguageNoteHeard.setState({ note: NOW_NOTE }));
+    expect(el().props.accessibilityLabel).toBe("Now praying, Hail Mary, paused");
+  });
+
+  it("the bar keeps its note line and its name, 'now' too, heard or not (1.5 polish)", async () => {
+    usePlayer.setState({ key: KEY, state: "playing", title: "Hail Mary", note: NOW_NOTE });
+    await act(async () => useLanguageNoteHeard.setState({ note: NOW_NOTE }));
+    await placed("bar");
+    expect(screen.getByTestId("now-praying").props.accessibilityLabel).toBe(
+      `Now praying, Hail Mary, praying. ${NOW}`,
+    );
+    expect(
+      screen.getByTestId("now-praying-note", { includeHiddenElements: true }),
+    ).toHaveTextContent(NOW);
+    expect(screen.getByText("Praying", { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it("its name and the note are two sentences in the reader's language: Chinese ends the first with 。 (1.5 polish)", () => {
+    const zh = translatorFor("zh");
+    const words = nowPrayingNote(zh, "playing", WAIT_NOTE);
+    expect(words).toMatch(/\S/);
+    const name = nowPrayingLabel(zh, "Hail Mary", "playing");
+    expect(nowPrayingLabel(zh, "Hail Mary", "playing", words)).toBe(`${name}。${words}`);
+    expect(nowPrayingLabel(zh, "Hail Mary", "playing", words)).not.toContain(". ");
+    const ko = translatorFor("ko");
+    const koWords = nowPrayingNote(ko, "playing", WAIT_NOTE);
+    expect(nowPrayingLabel(ko, "Hail Mary", "playing", koWords)).toBe(
+      `${nowPrayingLabel(ko, "Hail Mary", "playing")}. ${koWords}`,
     );
   });
 });

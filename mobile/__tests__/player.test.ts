@@ -786,7 +786,10 @@ describe("behind the lock screen (no JS timers)", () => {
     expect(r.states).not.toContain("stopped");
   });
 
-  it("preparing there, an answer that never comes is asked for again, then it says offline", async () => {
+  // 1.5 polish: this test once ended in "offline" while the phone was online (the 1.4 rule), the
+  // fault: the app said the phone was offline when it was not. Online it says no answer came; the
+  // phone offline by then, it says offline (the next test).
+  it("preparing there, an answer that never comes is asked for again, then, online, it says no answer came", async () => {
     const notYet = list([clip(1), clip(2, false)], { ready: 1 });
     const r = rig([notYet]);
     void r.engine.start({ kind: "prayer", slug: "hail-mary" }, "Hail Mary", 1);
@@ -806,7 +809,7 @@ describe("behind the lock screen (no JS timers)", () => {
     expect(r.engine.state.state).toBe("preparing");
     // Two minutes without an answer: it says so, the silence stops, the lock screen clears.
     await r.locked(POLL_MAX_MS);
-    expect(r.engine.state).toMatchObject({ state: "error", error: "offline" });
+    expect(r.engine.state).toMatchObject({ state: "error", error: "noAnswer" });
     expect(r.log.slice(-2)).toEqual(["stop", "lock off"]);
     expect(r.native.playing).toBe(false);
     expect(r.net.signals[0]?.aborted).toBe(false); // answered
@@ -816,7 +819,51 @@ describe("behind the lock screen (no JS timers)", () => {
     await r.release();
     await r.unlock();
     expect(r.log).toEqual(after);
+    expect(r.engine.state).toMatchObject({ state: "error", error: "noAnswer" });
+  });
+
+  it("preparing there, no answer, and the phone offline by then: it says offline, as in 1.4", async () => {
+    const notYet = list([clip(1), clip(2, false)], { ready: 1 });
+    const phone: { offline?: boolean } = {};
+    const r = rig([notYet], phone);
+    void r.engine.start({ kind: "prayer", slug: "hail-mary" }, "Hail Mary", 1);
+    await flush();
+    r.net.hang = true;
+    await r.locked(60_000);
+    phone.offline = true;
+    await r.locked(POLL_MAX_MS);
     expect(r.engine.state).toMatchObject({ state: "error", error: "offline" });
+  });
+
+  it("online with no answer, a copy downloaded in the other voice is not prayed: it would be said to be offline", async () => {
+    const notYet = list([clip(1), clip(2, false)], { ready: 1 });
+    const female = list([clip(21), clip(22)]);
+    const local = new Set(female.items.map((i) => (i as { url: string }).url));
+    const online = rig([notYet], { local, otherVoice: female });
+    void online.engine.start({ kind: "prayer", slug: "hail-mary" }, "Hail Mary", 1);
+    await flush();
+    online.net.hang = true;
+    await online.locked(POLL_MAX_MS + ANSWER_MAX_MS);
+    expect(online.engine.state).toMatchObject({
+      state: "error",
+      error: "noAnswer",
+      otherVoice: false,
+    });
+    expect(online.log.filter((l) => l.startsWith("clip"))).toEqual([]);
+    // Offline by then, that copy is prayed (and the player says why, in the other voice).
+    const phone: { offline?: boolean; local: Set<string>; otherVoice: Playlist } = {
+      local,
+      otherVoice: female,
+    };
+    const offline = rig([notYet], phone);
+    void offline.engine.start({ kind: "prayer", slug: "hail-mary" }, "Hail Mary", 1);
+    await flush();
+    offline.net.hang = true;
+    await offline.locked(60_000);
+    phone.offline = true;
+    await offline.locked(POLL_MAX_MS);
+    expect(offline.engine.state).toMatchObject({ state: "playing", otherVoice: true });
+    expect(offline.log).toContain("clip 21?v=1 @1");
   });
 
   it("preparing there, once the network is back the question asked again begins it", async () => {

@@ -17,7 +17,7 @@ import {
   type Playlist,
   type PrayAlongTarget,
 } from "@/audio";
-import { LANGUAGE_NOTE_AFTER_MS } from "@/audio/PrayAlongVoice";
+import { LANGUAGE_NOTE_AFTER_MS, useLanguageNoteHeard } from "@/audio/PrayAlongVoice";
 import { translatorFor } from "@/i18n";
 import { signedInForTests } from "@/onboarding/gate";
 import { useSettings } from "@/store/settings";
@@ -292,6 +292,28 @@ describe("changed away from the prayer's page (PA-8)", () => {
     expect(screen.getAllByTestId("now-praying").at(-1)!.props.accessibilityLabel).toBe(
       `Now praying, Hail Mary, praying. ${NOW}`,
     );
+  });
+
+  it("each word is known once it has been said, not before (the iOS 26 accessory's name lets 'now' go then; 1.5 polish)", async () => {
+    following((chosen) => ({ note: chosen ? note(1, "wait", chosen) : null }));
+    await act(async () => useLanguageNoteHeard.setState({ note: null }));
+    await openAt("/saved/prayers-devotions");
+    await praying();
+    await settle();
+    quiet();
+    await act(async () => useSettings.setState({ prayerLanguage: "la" }));
+    expect(useLanguageNoteHeard.getState().note).toBeNull();
+    await settle(HEARD_MS);
+    expect(said()).toEqual([WAIT]);
+    expect(useLanguageNoteHeard.getState().note).toBe(usePlayer.getState().note);
+    // Long enough for those words to have been heard.
+    await settle(HEARD_MS);
+    const now = note(2, "now");
+    await act(async () => usePlayer.setState({ note: now }));
+    expect(useLanguageNoteHeard.getState().note).not.toBe(now);
+    await settle(HEARD_MS);
+    expect(said()).toEqual([WAIT, t("prayAlong.languageNow", { language: "Latin" })]);
+    expect(useLanguageNoteHeard.getState().note).toBe(now);
   });
 });
 

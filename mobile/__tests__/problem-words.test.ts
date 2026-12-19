@@ -88,9 +88,21 @@ describe.each(SUPPORTED_LOCALES)("in %s", (locale) => {
     ];
     for (const state of states) told((t) => prayAlongWords(t, { state, error: null }));
     told((t) => prayAlongWords(t, { state: "preparing", error: null, busy: true }));
-    for (const error of ["missing", "unavailable", "offline", "busy", "failed"] as const) {
+    for (const error of [
+      "missing",
+      "unavailable",
+      "offline",
+      "noAnswer",
+      "busy",
+      "failed",
+    ] as const) {
       told((t) => prayAlongWords(t, { state: "error", error }));
     }
+    // 1.5 polish: online and no answer is never told in the offline words.
+    const t = translatorFor(locale);
+    expect(prayAlongWords(t, { state: "error", error: "noAnswer" })).not.toBe(
+      prayAlongWords(t, { state: "error", error: "offline" }),
+    );
     expect(prayAlongWords(translatorFor(locale), { state: "idle", error: null })).toBe("");
   });
 });

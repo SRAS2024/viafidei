@@ -216,8 +216,14 @@ async function bundleIn(
   }
 }
 
-/** Each item being downloaded (by key): asked for again meanwhile, the same download is given. */
-const underWay = new Map<string, Promise<Download>>();
+type Asked = { type: string; slug: string; title: string };
+
+/**
+ * Each item being downloaded (by key), as it was asked for: asked for again meanwhile, the same
+ * download is given. A first download is here before it is saved, so a look at the downloads finds
+ * it too (downloadEach).
+ */
+const underWay = new Map<string, { it: Asked; download: Promise<Download> }>();
 
 /**
  * Downloads (or refreshes) one item for offline use. Resolves with the saved record; rejects when
@@ -225,19 +231,16 @@ const underWay = new Map<string, Promise<Download>>();
  * at a time for each item: asked again while it runs (a press while the downloads are looked at
  * again), the download under way is given, never a second beside it (1.5 review, PA-2).
  */
-export function downloadItem(it: { type: string; slug: string; title: string }): Promise<Download> {
+export function downloadItem(it: Asked): Promise<Download> {
   const key = downloadKey(it.type, it.slug);
   const running = underWay.get(key);
-  if (running) return running;
+  if (running) return running.download;
   const download = fetchItem(it, key).finally(() => underWay.delete(key));
-  underWay.set(key, download);
+  underWay.set(key, { it: { type: it.type, slug: it.slug, title: it.title }, download });
   return download;
 }
 
-async function fetchItem(
-  it: { type: string; slug: string; title: string },
-  key: string,
-): Promise<Download> {
+async function fetchItem(it: Asked, key: string): Promise<Download> {
   const st = useDownloads.getState();
   st.setBusy(key, true);
   try {
@@ -425,13 +428,27 @@ function downloadAgain(which: (d: Download) => boolean): Promise<void> {
   return looking;
 }
 
-/** Each download that `which` picks, as it is when its turn comes (it may be gone). */
+/**
+ * Each download that `which` picks, as it is when its turn comes (it may be gone): the saved ones,
+ * and one being downloaded for the first time (not saved yet). That one began in the voice and
+ * prayer language of its press: changed while it runs, it is downloaded again in the new ones as
+ * soon as it ends, not at the next launch (1.5 polish), also when it ended before its turn.
+ */
 async function downloadEach(which: (d: Download) => boolean): Promise<void> {
-  for (const { type, slug } of useDownloads.getState().items) {
-    // Being downloaded meanwhile (a press): that is waited for, and the item looked at as it is
-    // then, so it is never downloaded twice at once nor left in a language no longer chosen.
-    await underWay.get(downloadKey(type, slug))?.catch(() => undefined);
-    const d = useDownloads.getState().items.find((x) => x.type === type && x.slug === slug);
+  // By key: a first download keeps its own download, which tells where it was saved (the website's
+  // own address, perhaps not the one asked for) even once it has ended.
+  const each = new Map<string, { it: Asked; first?: Promise<Download> }>();
+  for (const d of useDownloads.getState().items) each.set(downloadKey(d.type, d.slug), { it: d });
+  for (const [key, { it, download }] of underWay) {
+    if (!each.has(key)) each.set(key, { it, first: download });
+  }
+  for (const [key, { it, first }] of each) {
+    // Being downloaded meanwhile (a press, a first download): that is waited for, and the item
+    // looked at as it is then, so it is never downloaded twice at once nor left in a voice or a
+    // language no longer chosen. A first download is saved under the website's own address.
+    const got = await (underWay.get(key)?.download ?? first)?.catch(() => undefined);
+    const at = got ?? it;
+    const d = useDownloads.getState().items.find((x) => x.type === at.type && x.slug === at.slug);
     if (d && which(d)) await downloadItem(d).catch(() => undefined);
   }
 }

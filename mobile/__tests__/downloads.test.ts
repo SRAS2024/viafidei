@@ -17,6 +17,13 @@ const net = {
   chosenFails: false,
   /** Called as each bundle is asked for, while it is under way. */
   onAsk: null as ((url: string) => void) | null,
+  /**
+   * The website's own address for an item asked for under another (as it answers
+   * /items/prayer/Hail-Mary. with hail-mary): asked slug → its slug.
+   */
+  moved: {} as Record<string, string>,
+  /** An item's bundles are answered only once its gate opens (asked slug → gate). */
+  gate: {} as Record<string, Promise<void>>,
 };
 const bundle = {
   item: { id: "p1", type: "prayer", slug: "memorare", title: "Memorare", url: "", body: {} },
@@ -72,10 +79,12 @@ const mockClient = new ApiClient({
     if (url.includes("/offline")) {
       net.mostAtOnce = Math.max(net.mostAtOnce, ++net.atOnce);
       net.onAsk?.(url);
+      const asked = url.split("/").at(-2)!;
       await new Promise((r) => setTimeout(r, 1));
+      await net.gate[asked];
       net.atOnce--;
       net.asked.push(url);
-      const slug = url.split("/").at(-2)!;
+      const slug = net.moved[asked] ?? asked;
       const item = { ...bundle.item, slug, title: slug === "memorare" ? "Memorare" : slug };
       const chosen = new URL(url).searchParams.get("chosen");
       if (chosen) {
@@ -294,8 +303,12 @@ describe("downloads for offline", () => {
     });
     afterEach(() => {
       net.onAsk = null;
+      net.moved = {};
+      net.gate = {};
       fs.downloadFileAsync = realDownload;
       useSettings.setState({ prayerLanguage: null });
+      // Nothing is left for the next test, also when this one failed before removing its own.
+      for (const d of [...useDownloads.getState().items]) removeDownload(d.type, d.slug);
     });
 
     it("the prayer language changed again while the downloads are looked at: one look at a time, and all end in the last", async () => {
@@ -338,6 +351,107 @@ describe("downloads for offline", () => {
         expect(useDownloads.getState().items[0]).toMatchObject({ chosen: "la", complete: true }),
       );
       expect(net.mostAtOnce).toBe(1);
+      removeDownload("prayer", "memorare");
+    });
+
+    // 1.5 polish: a first download (not saved yet) went on in the language of its press, and was
+    // put right only at the next launch: the look at the downloads saw only the saved ones.
+    it("a first download, Latin chosen while it runs: downloaded again with its prayers in Latin as soon as it ends", async () => {
+      expect(useDownloads.getState().items).toEqual([]);
+      followPrayerLanguage();
+      net.onAsk = (url) => {
+        if (url.includes("chosen=")) return;
+        net.onAsk = null;
+        useSettings.setState({ prayerLanguage: "la" });
+      };
+      const first = await downloadItem(MEMORARE);
+      // The press's own download, in the language it began in.
+      expect(first.chosen).toBeUndefined();
+      await waitFor(() =>
+        expect(useDownloads.getState().items[0]).toMatchObject({ chosen: "la", complete: true }),
+      );
+      // One after the other, never two at once; Latin asked for once.
+      expect(net.mostAtOnce).toBe(1);
+      expect(net.asked.filter((u) => u.includes("chosen=la"))).toHaveLength(1);
+      expect(useDownloads.getState().items).toHaveLength(1);
+      expect(localClipFor(LATIN_CLIP)).toMatch(/^file:/);
+      removeDownload("prayer", "memorare");
+    });
+
+    it("a first download, the voice changed while it runs: downloaded again in the new voice as soon as it ends", async () => {
+      expect(useDownloads.getState().items).toEqual([]);
+      followVoice();
+      net.onAsk = () => {
+        net.onAsk = null;
+        useSettings.getState().setVoice("male");
+      };
+      const first = await downloadItem(MEMORARE);
+      expect(first.voice).toBe("female");
+      await waitFor(() =>
+        expect(useDownloads.getState().items[0]).toMatchObject({ voice: "male" }),
+      );
+      expect(net.mostAtOnce).toBe(1);
+      expect(net.asked.filter((u) => u.includes("voice=male"))).toHaveLength(1);
+      removeDownload("prayer", "memorare");
+      useSettings.getState().setVoice("female");
+    });
+
+    /** The saved download whose slug is `slug`, if any. */
+    const savedAs = (slug: string) => useDownloads.getState().items.find((d) => d.slug === slug);
+    /** The slugs whose prayers were asked for in Latin, in order. */
+    const latinAsked = () =>
+      net.asked
+        .filter((u) => u.includes("chosen=la"))
+        .map((u) => new URL(u).pathname.split("/").at(-2));
+
+    it("a first download the website saves under its own address, Latin chosen while it runs: found where it was saved, and downloaded again with Latin", async () => {
+      expect(useDownloads.getState().items).toEqual([]);
+      followPrayerLanguage();
+      // An old address (a reminder's), which the website answers with its own.
+      net.moved = { "Memorare.": "memorare" };
+      net.onAsk = (url) => {
+        if (url.includes("chosen=")) return;
+        net.onAsk = null;
+        useSettings.setState({ prayerLanguage: "la" });
+      };
+      const first = await downloadItem({ type: "prayer", slug: "Memorare.", title: "Memorare" });
+      expect(first).toMatchObject({ slug: "memorare" });
+      expect(first.chosen).toBeUndefined();
+      await waitFor(() =>
+        expect(savedAs("memorare")).toMatchObject({ chosen: "la", complete: true }),
+      );
+      expect(latinAsked()).toEqual(["memorare"]);
+      expect(useDownloads.getState().items).toHaveLength(1);
+      removeDownload("prayer", "memorare");
+    });
+
+    // 1.5 polish, round 2: a first download that ended before the look came to it was looked for
+    // under the address it was asked for; saved under the website's own, it was not found, and kept
+    // no Latin until the next launch.
+    it("a first download under an address the website has moved, ended before its turn: downloaded again with Latin all the same", async () => {
+      await downloadItem({ type: "prayer", slug: "angelus", title: "Angelus" });
+      net.asked = [];
+      followPrayerLanguage();
+      net.moved = { "Memorare.": "memorare" };
+      // The saved download is looked at first, and the website answers it only once the first
+      // download has ended.
+      let answerIt = () => undefined as void;
+      net.gate = { angelus: new Promise<void>((r) => (answerIt = r)) };
+      const first = downloadItem({ type: "prayer", slug: "Memorare.", title: "Memorare" });
+      useSettings.setState({ prayerLanguage: "la" });
+      const saved = await first;
+      // Saved under the website's own address, in the language of its press.
+      expect(saved).toMatchObject({ slug: "memorare" });
+      expect(saved.chosen).toBeUndefined();
+      answerIt();
+      await waitFor(() => {
+        expect(savedAs("angelus")).toMatchObject({ chosen: "la", complete: true });
+        expect(savedAs("memorare")).toMatchObject({ chosen: "la", complete: true });
+      });
+      // Each in Latin once, the first download under the address it was saved at.
+      expect(latinAsked()).toEqual(["angelus", "memorare"]);
+      expect(useDownloads.getState().items).toHaveLength(2);
+      removeDownload("prayer", "angelus");
       removeDownload("prayer", "memorare");
     });
 

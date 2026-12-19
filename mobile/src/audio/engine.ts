@@ -6,16 +6,19 @@
  *   started only once every clip is ready (polled every 2.5 s, at most 120 s), and, offline,
  *   only when every clip is on the phone. While it waits for clips being made, silence plays
  *   and the lock screen shows the prayer, so a locked phone keeps asking. An answer that has
- *   not come after 20 s is asked for again within those two minutes, then the prayer says it
- *   is offline: behind the lock screen a request that failed waits for its next try on a JS
- *   timer, which never fires there.
+ *   not come after 20 s is asked for again within those two minutes (behind the lock screen a
+ *   request that failed waits for its next try on a JS timer, which never fires there); then a
+ *   copy on the phone with every clip is prayed (see below), or the prayer says it is offline
+ *   when the phone is, and otherwise that no answer came (1.5: never "offline" while the phone
+ *   is online).
  * - Pauses are honoured exactly (the 3,000 ms intention pause included). During a pause a
  *   silent clip plays, so the phone keeps the app awake behind the lock screen.
  * - Refused because too many ask at once (a parish hall that prays together), it asks again by
  *   itself as soon as it may (src/api/again.ts), within the two minutes too, and says so. The
  *   phone's copy of the playlist, when every clip of it is made, is prayed at once instead.
  *   Nothing else of that prayer is asked before then either: a change of its language, Resume.
- *   A prayer pressed anew is asked for at once (the phone's copy of it may begin it).
+ *   A prayer pressed anew is asked for at once (the phone's copy of it may begin it), and a
+ *   refusal of an earlier prayer holds nothing of it: only its own refusal makes it wait.
  * - A clip that stops loading (network lost) is tried again every 3 s for up to 2 minutes,
  *   from where it stopped (a second before, so the cut word is heard whole), with silence
  *   playing meanwhile, then the prayer says it could not continue. A clip paused while it
@@ -35,7 +38,9 @@
  *   forward, so setting the phone's time changes no pause.
  * - Offline, a prayer downloaded in the other voice plays in that voice (and says so)
  *   rather than not at all; one downloaded only in the reader's own language, not in the Latin or
- *   Greek asked for, plays in that language (and says so).
+ *   Greek asked for, plays in that language (and says so). Online with no answer in two minutes,
+ *   the prayer as it was downloaded plays, or else its download in the reader's own language (and
+ *   says that no answer came); never one in the other voice, which would be said to be offline.
  * - The prayer language (1.5, follow): the reader's Latin or Greek is asked for with the prayer
  *   (`chosen`). Changed while it is prayed (the chips), the prayer goes on in the new language at
  *   the same part (parts.ts), and until that is ready it goes on in the words it was saying:
@@ -44,7 +49,8 @@
  *   Prayers are always prayed whole: a Latin or Greek with a line that cannot be said is not
  *   begun, the reader's own language is prayed instead and the reader is told so. A language
  *   given up on is asked for again by itself, quietly, at a line's start or at Resume
- *   (LANGUAGE_RETRY_MS), and the prayer goes on in it once it is ready.
+ *   (LANGUAGE_RETRY_MS): one question each time, never polled, and the prayer goes on in it once
+ *   it is ready. Only a change the reader made asks again every 2.5 s for its two minutes.
  * - States are spoken: preparing, praying, paused, finished, stopped, error.
  */
 import { againInMs } from "@/api/again";
@@ -84,7 +90,11 @@ export type PrayAlongTarget = {
 export type PlayerState =
   "idle" | "preparing" | "playing" | "paused" | "waiting" | "finished" | "stopped" | "error";
 
-export type PlayerError = "missing" | "unavailable" | "offline" | "busy" | "failed";
+/**
+ * Why a prayer cannot be prayed. `noAnswer` (1.5 polish): online, no answer about it came in two
+ * minutes; `offline` only when the phone is offline or the answer said so.
+ */
+export type PlayerError = "missing" | "unavailable" | "offline" | "noAnswer" | "busy" | "failed";
 
 /** Why the website's answer could not be had (an ApiError). */
 type NoAnswer = Partial<Pick<ApiError, "code" | "status" | "retryAfter">>;
@@ -143,8 +153,9 @@ export interface PlaylistSource {
    */
   otherVoice?(target: PrayAlongTarget): Promise<Playlist | null>;
   /**
-   * Offline only: the playlist downloaded in the chosen voice, or null. Asked for the reader's
-   * own language when the Latin or Greek asked for was not downloaded (1.5).
+   * The playlist downloaded in the chosen voice, or null. Asked for the prayer itself when no
+   * answer came in two minutes; and for the reader's own language, offline or then, when the Latin
+   * or Greek asked for was not downloaded (1.5).
    */
   saved?(target: PrayAlongTarget): Promise<Playlist | null>;
 }
@@ -169,7 +180,9 @@ export const RETRY_MAX_MS = 120_000;
  * A prayer language given up on (follow) is asked for again by itself at the first line to begin
  * this long after, and after each time it is given up on again twice as long, up to
  * LANGUAGE_RETRY_MAX_MS; at Resume at once. Given up on because the phone was offline, it is asked
- * for again at the first line once the phone is online. Never while the phone is offline.
+ * for again at the first line once the phone is online. Never while the phone is offline, nor
+ * before the turn of a refusal of this prayer. Each time is one question, never a poll: every
+ * question for clips not made yet files a demand with the website (1.5 polish).
  */
 export const LANGUAGE_RETRY_MS = 30_000;
 export const LANGUAGE_RETRY_MAX_MS = 300_000;
@@ -316,8 +329,9 @@ type Change = {
   toldWait: boolean;
   /**
    * Asked for again by itself, after the language was given up on: the wait it came after (null:
-   * the reader's own change). It tells only what is new: the words of the note standing are put
-   * right where they stand, and the prayer going on in the language is said.
+   * the reader's own change). It asks one question, never a poll; not ready, it is asked again
+   * after twice the wait (askAgain). It tells only what is new: the words of the note standing are
+   * put right where they stand, and the prayer going on in the language is said.
    */
   retried: number | null;
   /** The new words, ready: the prayer goes on in them at the end of the line being said. */
@@ -355,9 +369,15 @@ export class PrayAlongEngine {
   private retry: Retry | null = null;
   /**
    * Refused because too many ask at once: nothing is asked for before this moment (the answer's
-   * Retry-After; 0: nothing waits). Kept from one prayer to the next; a real answer ends it.
+   * Retry-After; 0: nothing waits). Kept from one prayer to the next; a real answer ends it. It
+   * holds only the prayer that was refused (refusedThis, turnLeft).
    */
   private refusedUntil = 0;
+  /**
+   * The prayer being prepared or prayed was itself refused (a 429 came for it or its language).
+   * A refusal of an earlier prayer holds nothing of this one: it asks at once, as start() does.
+   */
+  private refusedThis = false;
   /** Counts what the reader is told of the language (LanguageNote.n). */
   private notes = 0;
   private run = 0;
@@ -531,6 +551,8 @@ export class PrayAlongEngine {
   start(target: PrayAlongTarget, title: string, rate: number): Promise<void> {
     this.halt();
     this.target = target;
+    // A new prayer: not refused (yet). A refusal of the one before holds nothing of it.
+    this.refusedThis = false;
     return new Promise<void>((done) => {
       const prep: Prep = {
         target,
@@ -567,7 +589,9 @@ export class PrayAlongEngine {
    * Asks for the playlist once and acts on the answer: begins, waits and asks again (clips are
    * being made, or too many ask), or says why it cannot. An answer not here after ANSWER_MAX_MS
    * is given up and asked for again, within the two minutes (the wait for it ends behind the
-   * lock screen too, see after()), then the prayer is offline.
+   * lock screen too, see after()); then a copy on the phone with every clip is prayed, or the
+   * prayer is offline when the phone is, and otherwise says that no answer came (never "offline"
+   * while the phone is online).
    */
   private async ask(): Promise<void> {
     const prep = this.prep;
@@ -583,7 +607,14 @@ export class PrayAlongEngine {
     if ("late" in answer) {
       abort?.abort();
       if (this.clock.now() - prep.since < POLL_MAX_MS) return this.ask();
-      return this.cannot(prep, live, { code: "offline" });
+      // Two minutes and no answer: a copy on the phone is prayed when it has every clip, first the
+      // prayer itself as it was downloaded (playDownloaded), else it says why. Offline only when
+      // the phone is; online, that no answer came, and never a copy said to be prayed "offline"
+      // (in another voice: prayAlong.otherVoiceOffline).
+      const kind = this.source.isOffline() ? "offline" : "noAnswer";
+      if (await this.playDownloaded(prep, live, kind, true)) return;
+      if (!live()) return;
+      return this.fail(kind);
     }
     if ("error" in answer) return this.cannot(prep, live, (answer.error ?? {}) as NoAnswer);
     const { playlist: p, why } = answer.loaded;
@@ -597,7 +628,7 @@ export class PrayAlongEngine {
       if (prep.fallback) this.insteadOf("none", prep.fallback);
       return;
     }
-    if (problem === "offline" && (await this.playDownloaded(prep, live))) return;
+    if (problem === "offline" && (await this.playDownloaded(prep, live, "offline"))) return;
     if (!live()) return;
     // The Latin or Greek asked for has a line that can never be said: never a partial prayer, the
     // reader's own language is asked for and prayed whole instead (as once under way).
@@ -611,11 +642,23 @@ export class PrayAlongEngine {
     if (!this.askIn(prep, POLL_MS, false)) this.fail("unavailable");
   }
 
-  /** Asks now, or when its turn comes (refused: too many ask at once), silence playing meanwhile. */
+  /**
+   * Asks now, or when its turn comes (this prayer refused: too many ask at once), silence playing
+   * meanwhile. A refusal of an earlier prayer does not hold it (turnLeft).
+   */
   private askPrep(prep: Prep): void {
-    const wait = this.refusedUntil - this.clock.now();
+    const wait = this.turnLeft();
     if (wait <= 0) return void this.ask();
     if (!this.askIn(prep, wait, true)) this.fail("busy");
+  }
+
+  /**
+   * How long until this prayer may ask again (0: now): the turn of a refusal of this prayer, or of
+   * a change of its language. A refusal that came for an earlier prayer holds nothing of this one
+   * (pressed anew, it was asked for at once too: start()).
+   */
+  private turnLeft(): number {
+    return this.refusedThis ? Math.max(0, this.refusedUntil - this.clock.now()) : 0;
   }
 
   /**
@@ -631,9 +674,10 @@ export class PrayAlongEngine {
 
   /**
    * The prayer begun in the reader's own language in place of the `chosen` Latin or Greek asked
-   * for: says why (none, offline), and asks for it again later by itself (askAgain).
+   * for: says why (none; offline; online, no answer about it came), and asks for it again later by
+   * itself (askAgain).
    */
-  private insteadOf(kind: "none" | "offline", chosen: string) {
+  private insteadOf(kind: "none" | "offline" | "noAnswer", chosen: string) {
     this.tell(kind, chosen);
     const at = kind === "offline" ? 0 : this.clock.now() + LANGUAGE_RETRY_MS;
     this.retry = { chosen, at, gap: LANGUAGE_RETRY_MS };
@@ -667,10 +711,12 @@ export class PrayAlongEngine {
 
   /**
    * Refused because too many ask at once: how long until its turn (src/api/again.ts; null: not by
-   * itself). Nothing is asked for before then: not by the prayer, a change of its language or
-   * Resume (a prayer pressed anew is: the phone's copy of it may begin it).
+   * itself). Nothing more of this prayer is asked for before then: not by the prayer, a change of
+   * its language, a language asked for again by itself or Resume (a prayer pressed anew is: the
+   * phone's copy of it may begin it).
    */
   private turnIn(why: NoAnswer): number | null {
+    this.refusedThis = true;
     const ms = againInMs(why);
     if (ms !== null) this.refusedUntil = this.clock.now() + ms;
     return ms;
@@ -680,7 +726,7 @@ export class PrayAlongEngine {
   private async cannot(prep: Prep, live: () => boolean, why: NoAnswer) {
     const { status, code } = why;
     if (code === "rate_limited") return this.refused(prep, this.turnIn(why));
-    if (code === "offline" && (await this.playDownloaded(prep, live))) return;
+    if (code === "offline" && (await this.playDownloaded(prep, live, "offline"))) return;
     if (!live()) return;
     this.fail(status === 404 ? "unavailable" : code === "offline" ? "offline" : "failed");
   }
@@ -715,35 +761,46 @@ export class PrayAlongEngine {
   }
 
   /**
-   * Offline: plays a copy on the phone in place of the one asked for, when every clip of it is
-   * there: in the other voice (downloaded before the voice was changed); then, asked in Latin or
-   * Greek, in the reader's own language (downloaded before they were chosen), in this voice or the
-   * other, and says so.
+   * Plays a copy on the phone in place of the website's answer, when every clip of it is there.
+   * `why`: the phone is offline, or online no answer came in two minutes (noAnswer). `late`: no
+   * answer came at all, so first the prayer itself as it was downloaded (otherwise the answer was
+   * already the phone's copy of it, src/api/client.ts). Then, offline only, in the other voice
+   * (downloaded before the voice was changed: the player says it is prayed offline); then, asked
+   * in Latin or Greek, in the reader's own language (downloaded before they were chosen), in this
+   * voice, and offline in the other. The reader's own language in place of the one asked for says
+   * why (offline, or that no answer came: never "offline" while the phone is online, 1.5 polish).
    */
-  private async playDownloaded(prep: Prep, live: () => boolean): Promise<boolean> {
+  private async playDownloaded(
+    prep: Prep,
+    live: () => boolean,
+    why: "offline" | "noAnswer",
+    late = false,
+  ): Promise<boolean> {
     const { target } = prep;
+    const offline = why === "offline";
     const own = target.chosen ? withChosen(target, undefined) : null;
-    const copies: { copy: () => Promise<Playlist | null> | undefined; otherVoice: boolean }[] = [
-      { copy: () => this.source.otherVoice?.(target), otherVoice: true },
+    // In order: a copy of which prayer (null: none to try), in the other voice or not, and whether
+    // it is tried.
+    const copies: { copyOf: PrayAlongTarget | null; otherVoice: boolean; tried: boolean }[] = [
+      { copyOf: target, otherVoice: false, tried: late },
+      { copyOf: target, otherVoice: true, tried: offline },
+      { copyOf: own, otherVoice: false, tried: true },
+      { copyOf: own, otherVoice: true, tried: offline },
     ];
-    if (own) {
-      copies.push(
-        { copy: () => this.source.saved?.(own), otherVoice: false },
-        { copy: () => this.source.otherVoice?.(own), otherVoice: true },
-      );
-    }
-    for (const [i, { copy, otherVoice }] of copies.entries()) {
+    for (const { copyOf, otherVoice, tried } of copies) {
+      if (!copyOf || !tried) continue;
       let p: Playlist | null = null;
       try {
-        p = (await copy()) ?? null;
+        const copy = otherVoice ? this.source.otherVoice?.(copyOf) : this.source.saved?.(copyOf);
+        p = (await copy) ?? null;
       } catch {
         p = null;
       }
       if (!live()) return false;
       if (!p || playlistProblem(p, (u) => this.source.localClip(u), true) !== null) continue;
-      const inOwnLanguage = i > 0;
+      const inOwnLanguage = copyOf === own;
       this.begin(p, prep.title, otherVoice, inOwnLanguage ? undefined : target.chosen);
-      if (inOwnLanguage && target.chosen) this.insteadOf("offline", target.chosen);
+      if (inOwnLanguage && target.chosen) this.insteadOf(why, target.chosen);
       else if (prep.fallback) this.insteadOf("none", prep.fallback);
       return true;
     }
@@ -956,12 +1013,13 @@ export class PrayAlongEngine {
 
   /**
    * The reader's prayer language changed (the Latin and Greek chips, Profile settings; null: the
-   * reader's own). Preparing, the prayer is asked for in it, its two minutes going on (refused,
-   * when its turn comes). Under way (praying, waiting for a line, paused), it goes on in the words
-   * it is saying until the new ones are ready, then in them from the start of the part it has
-   * reached (parts.ts): never in silence, and never through preparing, finished or idle, so it
-   * stays one prayer for the streak, Now praying, the lock screen and Magic Tap. Anything else is
-   * left alone: the next prayer is asked in it. A language already asked for changes nothing.
+   * reader's own). Preparing, the prayer is asked for in it at once, its two minutes going on (this
+   * prayer refused: when its turn comes). Under way (praying, waiting for a line, paused), it goes
+   * on in the words it is saying until the new ones are ready, then in them from the start of the
+   * part it has reached (parts.ts): never in silence, and never through preparing, finished or
+   * idle, so it stays one prayer for the streak, Now praying, the lock screen and Magic Tap.
+   * Anything else is left alone: the next prayer is asked in it. A language already asked for
+   * changes nothing.
    */
   follow(chosen: string | null): void {
     const want = chosen ?? undefined;
@@ -980,7 +1038,8 @@ export class PrayAlongEngine {
       prep.asked++;
       prep.abort?.abort();
       prep.abort = null;
-      // Refused, its turn not come yet: it asks in it when the turn comes.
+      // At once, unless this prayer was refused and its turn has not come: then when it comes. A
+      // refusal of an earlier prayer holds nothing of this one (turnLeft).
       this.askPrep(prep);
       return;
     }
@@ -1023,12 +1082,15 @@ export class PrayAlongEngine {
 
   /**
    * A language given up on (giveUp, insteadOf) is asked for again by itself, quietly: at a line's
-   * start once its moment has come, at Resume (`atOnce`) at once; never while the phone is offline.
+   * start once its moment has come, at Resume (`atOnce`) at once; never while the phone is offline,
+   * nor before the turn of a refusal of this prayer (the first line after it asks). One question
+   * each time (askChange, changeLater): never a poll.
    */
   private askAgain(atOnce: boolean): void {
     const retry = this.retry;
     if (!retry || this.change || this.source.isOffline()) return;
     if (!atOnce && this.clock.now() < retry.at) return;
+    if (this.turnLeft() > 0) return;
     this.retry = null;
     if (retry.chosen === this.itemsIn) return;
     this.newChange(retry.chosen, retry.gap);
@@ -1039,21 +1101,27 @@ export class PrayAlongEngine {
     return change.spent + (change.since === null ? 0 : this.clock.now() - change.since);
   }
 
-  /** Asks for the prayer in the new language once, and acts on the answer. */
+  /**
+   * Asks for the prayer in the new language once, and acts on the answer. A change the reader made
+   * asks again while it is being made (changeLater); one asked again by itself asks only this once.
+   */
   private async askChange(change: Change): Promise<void> {
     if (this.change !== change) return;
-    // Refused because too many ask at once: nothing is asked before its turn.
-    const turn = this.refusedUntil - this.clock.now();
+    // This prayer refused because too many ask at once: nothing is asked before its turn.
+    const turn = this.turnLeft();
     if (turn > 0) return this.changeLater(change, turn);
     const asked = ++change.asked;
     const live = () => this.change === change && change.asked === asked;
     const abort = typeof AbortController === "function" ? new AbortController() : null;
     change.abort = abort;
+    const quiet = change.retried !== null;
     const answer = await this.loadWithin(change.target, abort, "change");
     if (!live()) return;
     change.abort = null;
     if ("late" in answer) {
       abort?.abort();
+      // Asked again by itself: its one question had no answer (it is asked again later).
+      if (quiet) return this.changeOffline(change, live, "noAnswer");
       // Paused, it asks again for up to two minutes, then waits for Resume (its own two minutes
       // stand still meanwhile).
       if (change.pausedAt !== null) {
@@ -1074,7 +1142,6 @@ export class PrayAlongEngine {
     // The website answered (not the phone's copy): its turn has come.
     if (!why) this.refusedUntil = 0;
     const offline = this.source.isOffline() || why?.code === "offline";
-    const quiet = change.retried !== null;
     // The prayer has no words of its own in that language (no Latin, say): nothing to change.
     if (scriptSignature(p.items) === scriptSignature(this.items)) {
       this.items = p.items;
@@ -1094,7 +1161,8 @@ export class PrayAlongEngine {
       return this.changeTo(change, p, false);
     }
     if (offline) return this.changeOffline(change, live, "offline");
-    // Being made: the prayer goes on in the words it is saying meanwhile, and asks again.
+    // Being made: the prayer goes on in the words it is saying meanwhile, and asks again (the
+    // reader's change; one asked again by itself waits for its next time, changeLater).
     if (!change.toldWait) {
       change.toldWait = true;
       this.tell("wait", change.chosen ?? (p.lang || null), this.itemsLang, quiet);
@@ -1105,10 +1173,14 @@ export class PrayAlongEngine {
   /**
    * Asks again in `ms` (null: not by itself) within the change's two minutes, which stand still
    * while the prayer is paused; past them it gives up. Paused, it asks for up to two minutes more,
-   * then waits for Resume, and never gives up.
+   * then waits for Resume, and never gives up. Only a change the reader made asks again so: one
+   * asked again by itself has asked its one question, and is asked again after twice its wait
+   * (askAgain), the note standing as it is (each question for clips not made yet files a demand
+   * with the website).
    */
   private changeLater(change: Change, ms: number | null): void {
     if (this.change !== change) return;
+    if (change.retried !== null) return this.giveUp(change, null);
     if (ms === null) return this.giveUp(change, "none");
     if (change.pausedAt !== null) {
       if (this.clock.now() - change.pausedAt + ms > POLL_MAX_MS) {
@@ -1122,18 +1194,21 @@ export class PrayAlongEngine {
   }
 
   /**
-   * Offline, or no answer in two minutes: the new language's copy downloaded in the other voice,
-   * when what is left of the prayer is all on the phone; else the prayer goes on as it is, and
-   * says why: offline only when the phone or the answer said so, else that no answer came.
+   * Offline, or no answer in two minutes: offline, the new language's copy downloaded in the other
+   * voice, when what is left of the prayer is all on the phone; else the prayer goes on as it is,
+   * and says why: offline only when the phone or the answer said so, else that no answer came.
+   * Online, the other voice's copy is not gone on to: it is said to be prayed "offline"
+   * (prayAlong.otherVoiceOffline), and the phone is not.
    */
   private async changeOffline(
     change: Change,
     live: () => boolean,
     why: "offline" | "noAnswer",
   ): Promise<void> {
+    const offline = why === "offline" || this.source.isOffline();
     let p: Playlist | null = null;
     try {
-      p = (await this.source.otherVoice?.(change.target)) ?? null;
+      p = offline ? ((await this.source.otherVoice?.(change.target)) ?? null) : null;
     } catch {
       p = null;
     }
@@ -1145,7 +1220,7 @@ export class PrayAlongEngine {
         return this.changeTo(change, p, true);
       }
     }
-    this.giveUp(change, why === "offline" || this.source.isOffline() ? "offline" : "noAnswer");
+    this.giveUp(change, offline || this.source.isOffline() ? "offline" : "noAnswer");
   }
 
   /**
@@ -1212,14 +1287,16 @@ export class PrayAlongEngine {
 
   /**
    * The new language cannot be had: the prayer goes on in the words it is saying, and says why, in
-   * place of what was said before. It is asked for again by itself later (askAgain): offline, once
-   * the phone is online; else after LANGUAGE_RETRY_MS, twice as long after each time again.
+   * place of what was said before (`kind` null: what stands stays, as when a language asked for
+   * again by itself is still being made). It is asked for again by itself later (askAgain):
+   * offline, once the phone is online; else after LANGUAGE_RETRY_MS, twice as long after each time
+   * again.
    */
-  private giveUp(change: Change, kind: "none" | "offline" | "noAnswer"): void {
+  private giveUp(change: Change, kind: "none" | "offline" | "noAnswer" | null): void {
     if (this.change !== change) return;
     this.endChange(true);
     const quiet = change.retried !== null;
-    this.tell(kind, change.chosen ?? null, this.itemsLang, quiet);
+    if (kind) this.tell(kind, change.chosen ?? null, this.itemsLang, quiet);
     const gap =
       change.retried === null
         ? LANGUAGE_RETRY_MS
