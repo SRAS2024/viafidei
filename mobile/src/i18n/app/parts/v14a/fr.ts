@@ -24,7 +24,7 @@ export const v14afr: V14ADict = {
     "Aucune réponse n’est arrivée, mais votre connexion a pris fin : votre compte a très probablement été supprimé. Pour vous en assurer, essayez de vous connecter ; si vous y parvenez encore, recommencez la suppression.",
   "account.passwordMaybeChanged":
     "Ce n’est pas votre mot de passe actuel. Votre dernier essai est resté sans réponse ; il a peut-être abouti : votre nouveau mot de passe est peut-être déjà en service.",
-  "account.signedOut": "Déconnexion effectuée. Vos favoris restent sur cet appareil.",
+  "account.signedOut": "Déconnexion effectuée. Votre contenu enregistré reste sur cet appareil.",
   "prayAlong.offlineNotDownloaded":
     "Vous êtes hors ligne et l’audio de cette prière n’est pas téléchargé. Une fois en ligne, choisissez « Télécharger pour une utilisation hors ligne » sur la page de la prière pour prier hors ligne.",
 };

@@ -9,7 +9,7 @@ export { breaksInsideWord, laidOutBroken, wordsOf, type LaidOutLine } from "./ho
 
 /**
  * 1.3.1: one rule for every labelled button (Button, and the boxes of an item page: Share,
- * Favorite, Pray this daily, Download, the Latin and Greek boxes): a label wraps only between
+ * Save, Pray this daily, Download, the Latin and Greek boxes): a label wraps only between
  * words, never inside one, at every text size and in every language. The store pictures
  * showed "COMPARTI / R", "COMPARTI / LHAR", "UDOSTĘPN / IJ" and "ULUBIONYC / H" at the
  * largest text size on a 402 pt iPhone: the word was wider than the room beside the icon, or

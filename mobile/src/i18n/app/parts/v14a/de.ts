@@ -24,7 +24,7 @@ export const v14ade: V14ADict = {
     "Es kam keine Antwort, aber Ihre Anmeldung ist beendet: Ihr Konto wurde höchstwahrscheinlich gelöscht. Versuchen Sie zur Sicherheit, sich anzumelden. Wenn das noch geht, löschen Sie es noch einmal.",
   "account.passwordMaybeChanged":
     "Das ist nicht Ihr aktuelles Passwort. Auf Ihren letzten Versuch kam keine Antwort; er kann trotzdem gelungen sein: Vielleicht gilt Ihr neues Passwort schon.",
-  "account.signedOut": "Sie sind abgemeldet. Ihre Favoriten bleiben auf diesem Gerät.",
+  "account.signedOut": "Sie sind abgemeldet. Ihre gespeicherten Inhalte bleiben auf diesem Gerät.",
   "prayAlong.offlineNotDownloaded":
     "Sie sind offline, und das Audio dieses Gebets ist nicht geladen. Wählen Sie, sobald Sie wieder online sind, auf der Seite des Gebets „Für offline laden“, um offline mitzubeten.",
 };

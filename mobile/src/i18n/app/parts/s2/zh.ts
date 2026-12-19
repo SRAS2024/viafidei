@@ -18,7 +18,7 @@ export const s2zh: S2Dict = {
   "account.passwordMissing": "请输入您的密码。",
   "account.saved": "已保存",
   "account.deleting": "正在删除…",
-  "account.syncNote": "有了账户，您的收藏、设置和“我的堂区”会同步到您的其他设备和网站。",
+  "account.syncNote": "有了账户，您已保存的内容、设置和“我的堂区”会同步到您的其他设备和网站。",
   "parish.choose.title": "选择您的堂区",
   "parish.choose.lede": "您堂区的页面和网站，就在这里。",
   "parish.nearMe": "我附近的堂区",

@@ -19,7 +19,7 @@ export const v14dit: V14DDict = {
   "account.agreementUnreachable":
     "Non è stato possibile caricare i Termini e condizioni, quindi l’account non è stato ancora creato. Controlla la connessione e riprova.",
   "account.agreementHeld":
-    "Preferiti e impostazioni dell’account sono in pausa finché non accetti i Termini e condizioni attuali.",
+    "Contenuti salvati e impostazioni dell’account sono in pausa finché non accetti i Termini e condizioni attuali.",
   "account.agreementNotNow": "Non ora (esce dall’account)",
   "account.agreementHeldSignedOut":
     "Hai effettuato l’uscita dal tuo account. Per usarlo, accetta i Termini e condizioni quando accedi.",

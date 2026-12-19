@@ -167,18 +167,18 @@ describe("a card that is removed", () => {
     await settle(1100);
   };
 
-  it("on Favorites: the next one has the cursor, then it is said; the last of a filter hands it to the whole list", async () => {
+  it("on All saved content: the next one has the cursor, then it is said; the last of a filter hands it to the whole list", async () => {
     await act(async () => useFavorites.setState({ items: three as never }));
     await openAt("/favorites");
     await remove("prayer-hail-mary");
     expect(landedOn()).toBe("favorite-prayer-glory-be-open");
-    expect(said()).toEqual(["Hail Mary was removed from your favorites."]);
+    expect(said()).toEqual(["Hail Mary was removed from your saved content."]);
     await act(async () => useFavorites.setState({ items: three as never }));
     await fireEvent.press(screen.getByRole("button", { name: /^Saints/ }));
     expect(screen.queryByTestId("favorite-prayer-hail-mary-open")).toBeNull();
     await remove("saint-saint-agnes");
     expect(landedOn()).toBe("favorite-prayer-hail-mary-open");
-    expect(said()).toEqual(["Saint Agnes was removed from your favorites."]);
+    expect(said()).toEqual(["Saint Agnes was removed from your saved content."]);
     await remove("prayer-hail-mary");
     await remove("prayer-glory-be");
     expect(landedOn()).toBe("favorites-empty-words");

@@ -18,7 +18,7 @@ export const v14cde: V14CDict = {
   "streak.erase.doneHere":
     "Ihre Gebetsserie wurde von diesem Gerät gelöscht. Aus Ihrem Konto wird sie gelöscht, sobald dieses Gerät Via Fidei erreicht.",
   "account.delete.onThisPhone":
-    "Auf diesem Gerät entfernt Via Fidei auch Ihre Favoriten, Ihre Pfarrei, Ihre Erinnerungen und Mitteilungen, die von Ihnen als gebetet markierten Gebete, Ihre Gebetsserie sowie Gebetssprache, Stimme und Geschwindigkeit. Erscheinungsbild, Sprache und Downloads bleiben erhalten.",
+    "Auf diesem Gerät entfernt Via Fidei auch Ihre gespeicherten Inhalte, Ihre Pfarrei, Ihre Erinnerungen und Mitteilungen, die von Ihnen als gebetet markierten Gebete, Ihre Gebetsserie sowie Gebetssprache, Stimme und Geschwindigkeit. Erscheinungsbild, Sprache und Downloads bleiben erhalten.",
   "account.deleted":
-    "Ihr Konto wurde gelöscht. Ihre Favoriten, Ihre Pfarrei, Ihre Erinnerungen und Ihre Gebetsserie wurden auch von diesem Gerät entfernt.",
+    "Ihr Konto wurde gelöscht. Ihre gespeicherten Inhalte, Ihre Pfarrei, Ihre Erinnerungen und Ihre Gebetsserie wurden auch von diesem Gerät entfernt.",
 };

@@ -67,8 +67,8 @@ describe("long words and large text (review D3)", () => {
   it("two-up buttons and segments stack from 1.3 (Android's float too) or with a label over 14", () => {
     expect(stackLabels(1, ["Share", "Set a reminder"])).toBe(false);
     expect(stackLabels(1, ["Udostępnij", "Ustaw przypomnienie"])).toBe(true);
-    expect(stackLabels(1.2999999523162842, ["Share", "Favorite"])).toBe(true);
-    expect(stackLabels(1.24, ["Share", "Favorite"])).toBe(false);
+    expect(stackLabels(1.2999999523162842, ["Share", "Save"])).toBe(true);
+    expect(stackLabels(1.24, ["Share", "Save"])).toBe(false);
   });
 
   it("a row's value goes under its name from 1.3 or when it is long", () => {

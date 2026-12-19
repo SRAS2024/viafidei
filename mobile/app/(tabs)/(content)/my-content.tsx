@@ -24,7 +24,7 @@ import { space } from "@/theme/tokens";
  * Saved (1.3, T1; "My Content" in 1.2): the tab's title drawn as the other tabs draw theirs,
  * then five cards, left-justified, in the owner's order, each opening its own page with a quiet
  * count: Prayers & Devotions, Saved Readings, Saints, Sacraments and Journals. Under them one
- * quiet row opens every saved thing of every kind (the favorites page, with its filters).
+ * quiet row opens every saved thing of every kind (All saved content, with its filters).
  * The tab keeps 1.2's path (/my-content): scheduled notifications and the inbox open it.
  */
 export default function Saved() {

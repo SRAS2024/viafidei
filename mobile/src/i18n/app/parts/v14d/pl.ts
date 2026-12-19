@@ -17,7 +17,7 @@ export const v14dpl: V14DDict = {
   "account.agreementUnreachable":
     "Nie udało się wczytać Regulaminu, więc konto nie zostało jeszcze utworzone. Sprawdź połączenie i spróbuj ponownie.",
   "account.agreementHeld":
-    "Ulubione i ustawienia konta są wstrzymane, dopóki nie zaakceptujesz obecnego Regulaminu.",
+    "Zapisane treści i ustawienia konta są wstrzymane, dopóki nie zaakceptujesz obecnego Regulaminu.",
   "account.agreementNotNow": "Nie teraz (wylogowuje z konta)",
   "account.agreementHeldSignedOut":
     "Wylogowano. Zaakceptuj Regulamin przy logowaniu, aby korzystać z konta.",

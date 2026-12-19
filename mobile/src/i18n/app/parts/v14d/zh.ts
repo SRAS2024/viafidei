@@ -13,7 +13,7 @@ export const v14dzh: V14DDict = {
   "terms.savedIn": "这是保存在此设备上的其他语言副本：{language}。",
   "account.agreementChanged": "此页面打开期间条款和条件已更新。请重新同意。",
   "account.agreementUnreachable": "无法加载条款和条件，因此尚未创建账户。请检查网络连接后重试。",
-  "account.agreementHeld": "在您同意当前的条款和条件之前，账户的收藏和设置同步已暂停。",
+  "account.agreementHeld": "在您同意当前的条款和条件之前，账户中已保存的内容和设置同步已暂停。",
   "account.agreementNotNow": "暂不（退出账户）",
   "account.agreementHeldSignedOut": "您已退出登录。登录时同意条款和条件即可使用您的账户。",
 };

@@ -17,7 +17,7 @@ export const v14dvi: V14DDict = {
   "account.agreementUnreachable":
     "Không tải được Điều khoản và Điều kiện, nên tài khoản chưa được tạo. Hãy kiểm tra kết nối và thử lại.",
   "account.agreementHeld":
-    "Mục yêu thích và cài đặt của tài khoản tạm dừng cho đến khi bạn đồng ý với Điều khoản và Điều kiện hiện hành.",
+    "Nội dung đã lưu và cài đặt của tài khoản tạm dừng cho đến khi bạn đồng ý với Điều khoản và Điều kiện hiện hành.",
   "account.agreementNotNow": "Để sau (đăng xuất khỏi tài khoản)",
   "account.agreementHeldSignedOut":
     "Bạn đã đăng xuất. Hãy đồng ý với Điều khoản và Điều kiện khi đăng nhập để dùng tài khoản.",

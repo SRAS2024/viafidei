@@ -25,7 +25,7 @@ export const v14ait: V14ADict = {
   "account.passwordMaybeChanged":
     "Questa non è la tua password attuale. Il tuo ultimo tentativo è rimasto senza risposta, quindi potrebbe essere riuscito: forse la nuova password è già in uso.",
   "account.signedOut":
-    "Hai effettuato l’uscita dal tuo account. I tuoi preferiti restano su questo dispositivo.",
+    "Hai effettuato l’uscita dal tuo account. I tuoi contenuti salvati restano su questo dispositivo.",
   "prayAlong.offlineNotDownloaded":
     "Sei offline e l’audio di questa preghiera non è scaricato. Quando torni online, scegli «Scarica per offline» nella pagina della preghiera per pregare offline.",
 };

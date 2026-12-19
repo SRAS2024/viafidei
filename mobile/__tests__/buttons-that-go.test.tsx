@@ -1,7 +1,7 @@
 /**
  * 1.4: a button that goes when it is pressed hands the screen reader on, to what takes its place
  * or to the page's name, and then what was done is said. One that stays and changes what it does
- * (Favorite, Pray along) is pressed once by a double press.
+ * (Save, Pray along) is pressed once by a double press.
  */
 import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
@@ -116,7 +116,7 @@ describe("what is no longer there is put away", () => {
     expect(said()).toEqual([en("parish.withdrawn.dismissed")]);
   });
 
-  it("a favorite that was withdrawn: the page is named once it is removed", async () => {
+  it("a saved page that was withdrawn: the page is named once it is removed", async () => {
     site.failing = "withdrawn";
     await act(async () =>
       useFavorites.setState({
@@ -221,7 +221,7 @@ describe("pressed twice at once", () => {
       run();
     });
 
-  it("Favorite: it is a favorite, and nothing asks to take it back", async () => {
+  it("Save: it is saved, and nothing asks to take it back", async () => {
     await openAt("/prayers/hail-mary");
     quiet();
     await twice("favorite");

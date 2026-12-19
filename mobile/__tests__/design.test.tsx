@@ -126,7 +126,7 @@ describe("buttons", () => {
         <ButtonRow testID="row">
           <Button variant="secondary" label="Share" onPress={jest.fn()} testID="b1" />
           <Button variant="secondary" label="Download" onPress={jest.fn()} testID="b2" />
-          <Button variant="secondary" label="Favorite" onPress={jest.fn()} testID="b3" />
+          <Button variant="secondary" label="Save" onPress={jest.fn()} testID="b3" />
         </ButtonRow>
       </SafeAreaProvider>,
     );
@@ -168,7 +168,7 @@ describe("buttons", () => {
       <SafeAreaProvider initialMetrics={METRICS}>
         <ButtonRow testID="row">
           <Button variant="secondary" label="Share" onPress={jest.fn()} />
-          <Button variant="secondary" label="Favorite" onPress={jest.fn()} />
+          <Button variant="secondary" label="Save" onPress={jest.fn()} />
         </ButtonRow>
       </SafeAreaProvider>,
     );

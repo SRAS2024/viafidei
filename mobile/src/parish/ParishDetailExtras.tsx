@@ -17,7 +17,7 @@ import { noteNowYours } from "./nowYours";
 
 /**
  * Set as my parish (1.2, E7): the app's box in the website's style, in a parish page's row of
- * boxes right after Favorite (the owner likened it to the website's Favorite box) and on each
+ * boxes right after Save (the owner likened it to the website's Favorite box, Save since 1.5) and on each
  * card of the parish list (there `named`: "Set {name} as my parish" is said,
  * so each card's box says which parish it sets). A toggle button that is on for the parish
  * this phone keeps as its own, drawn and named "My Parish" then. Setting it goes to the first
@@ -70,7 +70,7 @@ export function SetParishBox({ parish, named = false }: { parish: MyParish; name
  * A parish's page under its name, as the website's parish page (ParishCard "detail"): the
  * address ruled off as its one set of facts, then the row of boxes (Get directions, or Look
  * it up in Maps for a listing without a confirmed street, in the website's filled blue with
- * its pin; Share; Favorite; then the app's Set as my parish, beside Favorite), then the
+ * its pin; Share; Save; then the app's Set as my parish, beside Save), then the
  * OpenStreetMap credit its licence asks for. ItemScreen draws it inside the page's header,
  * under the name and the kind of church.
  */

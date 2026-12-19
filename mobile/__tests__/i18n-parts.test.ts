@@ -45,6 +45,7 @@ const PARTS = [
   "v14voice",
   "v14w",
   "v15s",
+  "v15save",
 ] as const;
 const LANGS: readonly string[] = SUPPORTED_LOCALES;
 

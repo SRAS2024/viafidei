@@ -91,7 +91,7 @@ describe("403 agreement_required: what waited is sent once the Agreement is acce
     expect(useFavorites.getState().pending).toEqual([]);
   });
 
-  it("saving a favorite while held shows the Agreement, as the website's save button does", async () => {
+  it("saving a page while held shows the Agreement, as the website's save button does", async () => {
     await act(async () => useAccount.getState().setAgreementRequired(true));
     const shown: string[] = [];
     onAgreementPrompt((why) => shown.push(why));
@@ -101,12 +101,12 @@ describe("403 agreement_required: what waited is sent once the Agreement is acce
         path="/prayers/hail-mary"
       />,
     );
-    await act(async () => fireEvent.press(screen.getByRole("togglebutton", { name: "Favorite" })));
+    await act(async () => fireEvent.press(screen.getByRole("togglebutton", { name: "Save" })));
     expect(useFavorites.getState().items[0]).toMatchObject({ slug: "hail-mary" });
     expect(shown).toEqual(["favorite"]);
   });
 
-  it("signed out, a favorite never asks for the Agreement", async () => {
+  it("signed out, Save never asks for the Agreement", async () => {
     await act(async () => useAccount.setState({ user: null, agreementRequired: false }));
     const shown: string[] = [];
     onAgreementPrompt((why) => shown.push(why));
@@ -116,7 +116,7 @@ describe("403 agreement_required: what waited is sent once the Agreement is acce
         path="/prayers/hail-mary"
       />,
     );
-    await act(async () => fireEvent.press(screen.getByRole("togglebutton", { name: "Favorite" })));
+    await act(async () => fireEvent.press(screen.getByRole("togglebutton", { name: "Save" })));
     expect(shown).toEqual([]);
   });
 });

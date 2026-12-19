@@ -24,7 +24,7 @@ const BAR_MAX = MAX_SCALE.compactTitle ?? 1.5;
  * goes back to My Content and says "Marked as prayed" there. Once prayed it reads "Prayed"
  * (selected); pressing it then takes the mark off again and stays.
  *
- * Drawn as the website's box (the Favorite / Latin / Greek buttons): an outlined button in spaced
+ * Drawn as the website's box (the Save / Latin / Greek buttons): an outlined button in spaced
  * capitals; prayed, it takes the soft blue of a chosen box and the check. 1.4: its words grow as
  * the bar's other words do (and on iPhone a long press shows them large): without that limit the
  * longest ("ĐÃ CẦU NGUYỆN") ran past the edge of the bar at the largest text sizes.

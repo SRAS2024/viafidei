@@ -19,7 +19,7 @@ export const s2pl: S2Dict = {
   "account.saved": "Zapisano",
   "account.deleting": "Usuwanie…",
   "account.syncNote":
-    "Z kontem ulubione, ustawienia i „Moja parafia” są dostępne na innych urządzeniach i na stronie.",
+    "Z kontem zapisane treści, ustawienia i „Moja parafia” są dostępne na innych urządzeniach i na stronie.",
   "parish.choose.title": "Wybierz swoją parafię",
   "parish.choose.lede": "Strona i witryna Twojej parafii, właśnie tutaj.",
   "parish.nearMe": "Parafie w pobliżu",

@@ -23,7 +23,7 @@ export const v14ala: V14ADict = {
     "Nullum responsum venit, sed iam intus non es: ratio tua verisimillime deleta est. Ut certum habeas, ingredi conare: si adhuc potes, eam iterum dele.",
   "account.passwordMaybeChanged":
     "Haec non est tessera tua praesens. Ad conatum tuum postremum nullum responsum venit; fortasse tamen successit: fortasse tessera nova iam valet.",
-  "account.signedOut": "Exiisti. Dilecta tua in hoc instrumento manent.",
+  "account.signedOut": "Exiisti. Res tuae servatae in hoc instrumento manent.",
   "prayAlong.offlineNotDownloaded":
     "Sine conexu es, et sonus huius orationis non est depromptus. Cum conexus redierit, elige «Deprome ad usum sine conexu» in pagina orationis, ut sine conexu ores.",
 };

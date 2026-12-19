@@ -24,7 +24,7 @@ export const v14apt: V14ADict = {
     "Não chegou nenhuma resposta, mas sua sessão terminou, por isso sua conta muito provavelmente foi excluída. Para ter certeza, tente entrar: se ainda conseguir, repita a exclusão.",
   "account.passwordMaybeChanged":
     "Essa não é a sua senha atual. Sua última tentativa ficou sem resposta, por isso pode ter funcionado: talvez sua nova senha já esteja em uso.",
-  "account.signedOut": "Você saiu. Seus favoritos ficam neste dispositivo.",
+  "account.signedOut": "Você saiu. Seu conteúdo salvo fica neste dispositivo.",
   "prayAlong.offlineNotDownloaded":
     "Você está offline e o áudio desta oração não foi baixado. Quando voltar a ter conexão, escolha “Baixar para offline” na página da oração para rezar offline.",
 };

@@ -13,7 +13,7 @@ export type ButtonProps = {
   /** For the screen reader to be put on it (what it stood on has gone). */
   ref?: Ref<ViewRef>;
   label: string;
-  /** What the screen reader says when the drawn label alone is too short ("Remove Hail Mary from favorites"). */
+  /** What the screen reader says when the drawn label alone is too short ("Remove Hail Mary from saved content"). */
   spokenLabel?: string;
   onPress: () => void;
   /**
@@ -170,7 +170,7 @@ export function ButtonRow({
 }) {
   const { fontScale } = useWindowDimensions();
   const items = Children.toArray(children).filter(Boolean);
-  // The drawn words of each button (a Button's label, the Favorite toggle's `drawn`).
+  // The drawn words of each button (a Button's label, the Save toggle's `drawn`).
   const labels = items.flatMap((c) => {
     if (!isValidElement(c)) return [];
     const p = c.props as { label?: unknown; drawn?: unknown };

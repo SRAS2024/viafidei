@@ -24,7 +24,7 @@ export const v14aes: V14ADict = {
     "No llegó ninguna respuesta, pero tu sesión ha terminado, así que lo más probable es que tu cuenta se haya eliminado. Para asegurarte, intenta iniciar sesión: si todavía puedes, vuelve a eliminarla.",
   "account.passwordMaybeChanged":
     "Esa no es tu contraseña actual. Tu último intento se quedó sin respuesta, así que puede que funcionara: quizá tu nueva contraseña ya esté en uso.",
-  "account.signedOut": "Has cerrado sesión. Tus favoritos se quedan en este dispositivo.",
+  "account.signedOut": "Has cerrado sesión. Tu contenido guardado se queda en este dispositivo.",
   "prayAlong.offlineNotDownloaded":
     "No tienes conexión y el audio de esta oración no está descargado. Cuando vuelvas a tener conexión, elige «Descargar para usar sin conexión» en la página de la oración para rezar sin conexión.",
 };

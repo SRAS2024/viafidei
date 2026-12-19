@@ -13,11 +13,12 @@ import { space } from "@/theme/tokens";
 const ALL = "ALL";
 
 /**
- * Favorites, newest first, as the website's favorites page (1.2): its filter chips ("All", then
- * only the kinds something is saved in) and a collection card for each (the name, its kind,
- * Remove in red at the foot, asked first), however many there are. Kept on this phone, and with
- * the account (on the member's other devices and the website) while signed in. One that was
- * withdrawn stays, marked, until the member removes it.
+ * All saved content (the favorites page until 1.4), newest first, as the website's page (1.2):
+ * its filter chips ("All", then only the kinds something is saved in) and a collection card for
+ * each (the name, its kind, Remove in red at the foot, asked first), however many there are.
+ * Its title is the words of the row in Saved that opens it ("All saved content (3)"). Kept on
+ * this phone, and with the account (on the member's other devices and the website) while signed
+ * in. One that was withdrawn stays, marked, until the member removes it.
  */
 export default function FavoritesScreen() {
   const t = useT();
@@ -33,7 +34,7 @@ export default function FavoritesScreen() {
   const shown = active === ALL ? items : items.filter((f) => favoriteGroup(f.type).key === active);
   return (
     <SavedPage
-      title={t("site:profile.section.favorites")}
+      title={t("saved.allTitle")}
       lede={signedIn ? t("favorites.synced") : t("favorites.onThisPhone")}
       ledeTestID="favorites-where"
       testID="screen-favorites"
@@ -46,7 +47,7 @@ export default function FavoritesScreen() {
         groups.length > 1 ? (
           <View style={{ paddingBottom: space.gutter }}>
             <ChipGroup
-              label={t("site:listFilter.favorites")}
+              label={t("saved.filterLabel")}
               align="center"
               value={active}
               onChange={setFilter}

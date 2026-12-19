@@ -18,7 +18,7 @@ export const v14ctl: V14CDict = {
   "streak.erase.doneHere":
     "Nabura na sa device na ito ang iyong rekord ng sunod-sunod na panalangin. Mabubura rin ito sa iyong account sa sandaling makakonekta ang device na ito sa Via Fidei.",
   "account.delete.onThisPhone":
-    "Sa device na ito, inaalis din ng Via Fidei ang iyong mga paborito, parokya, paalala at abiso, ang mga panalanging minarkahan mong nadasal na, ang rekord ng sunod-sunod mong panalangin, at ang wika ng panalangin, tinig at bilis. Mananatili ang hitsura, wika at mga download.",
+    "Sa device na ito, inaalis din ng Via Fidei ang iyong naka-save na nilalaman, parokya, paalala at abiso, ang mga panalanging minarkahan mong nadasal na, ang rekord ng sunod-sunod mong panalangin, at ang wika ng panalangin, tinig at bilis. Mananatili ang hitsura, wika at mga download.",
   "account.deleted":
-    "Nabura na ang iyong account. Inalis na rin sa device na ito ang iyong mga paborito, parokya, paalala at rekord ng sunod-sunod na panalangin.",
+    "Nabura na ang iyong account. Inalis na rin sa device na ito ang iyong naka-save na nilalaman, parokya, paalala at rekord ng sunod-sunod na panalangin.",
 };

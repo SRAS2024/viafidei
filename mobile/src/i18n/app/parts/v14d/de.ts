@@ -20,7 +20,7 @@ export const v14dde: V14DDict = {
   "account.agreementUnreachable":
     "Die Allgemeinen Geschäftsbedingungen konnten nicht geladen werden, daher wurde noch kein Konto erstellt. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
   "account.agreementHeld":
-    "Favoriten und Einstellungen Ihres Kontos ruhen, bis Sie den aktuellen Allgemeinen Geschäftsbedingungen zustimmen.",
+    "Gespeicherte Inhalte und Einstellungen Ihres Kontos ruhen, bis Sie den aktuellen Allgemeinen Geschäftsbedingungen zustimmen.",
   "account.agreementNotNow": "Nicht jetzt (meldet vom Konto ab)",
   "account.agreementHeldSignedOut":
     "Sie sind abgemeldet. Stimmen Sie bei der Anmeldung den Allgemeinen Geschäftsbedingungen zu, um Ihr Konto zu nutzen.",

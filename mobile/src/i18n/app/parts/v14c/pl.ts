@@ -18,7 +18,7 @@ export const v14cpl: V14CDict = {
   "streak.erase.doneHere":
     "Seria modlitwy została skasowana z tego urządzenia. Z Twojego konta zostanie skasowana, gdy tylko to urządzenie połączy się z Via Fidei.",
   "account.delete.onThisPhone":
-    "Na tym urządzeniu Via Fidei usuwa też ulubione, parafię, przypomnienia i powiadomienia, oznaczenia odmówionych modlitw, serię modlitwy oraz język modlitwy, głos i szybkość. Wygląd, język i pobrane materiały zostają.",
+    "Na tym urządzeniu Via Fidei usuwa też zapisane treści, parafię, przypomnienia i powiadomienia, oznaczenia odmówionych modlitw, serię modlitwy oraz język modlitwy, głos i szybkość. Wygląd, język i pobrane materiały zostają.",
   "account.deleted":
-    "Konto zostało usunięte. Ulubione, parafia, przypomnienia i seria modlitwy zostały też usunięte z tego urządzenia.",
+    "Konto zostało usunięte. Zapisane treści, parafia, przypomnienia i seria modlitwy zostały też usunięte z tego urządzenia.",
 };

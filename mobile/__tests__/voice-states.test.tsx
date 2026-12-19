@@ -173,9 +173,9 @@ const CONTROLS: [string, ReactElement][] = [
     <GroupedRow key="1" title="Row" role="radio" selected onPress={noop} />,
   ],
   ["the week", WEEK],
-  ["a box that is on", <Box key="1" label="Favorite" pressed onPress={noop} />],
-  ["a box that is off", <Box key="1" label="Favorite" pressed={false} onPress={noop} />],
-  ["a box under way", <Box key="1" label="Favorite" pressed busy onPress={noop} />],
+  ["a box that is on", <Box key="1" label="Save" pressed onPress={noop} />],
+  ["a box that is off", <Box key="1" label="Save" pressed={false} onPress={noop} />],
+  ["a box under way", <Box key="1" label="Save" pressed busy onPress={noop} />],
   ["a switch", <Toggle key="1" label="Reminder" value onChange={noop} />],
   [
     "a fold-out",
@@ -312,11 +312,10 @@ describe("on iPhone and iPad", () => {
         return named(label);
       };
       expect(
-        (await valueOf(<Box label="Favorite" pressed onPress={noop} />, "Favorite"))
-          ?.accessibilityValue,
+        (await valueOf(<Box label="Save" pressed onPress={noop} />, "Save"))?.accessibilityValue,
       ).toEqual({ text: t("a11y.on") });
       expect(
-        (await valueOf(<Box label="Favorite" pressed={false} onPress={noop} />, "Favorite"))
+        (await valueOf(<Box label="Save" pressed={false} onPress={noop} />, "Save"))
           ?.accessibilityValue,
       ).toEqual({ text: t("a11y.off") });
       expect(
@@ -409,9 +408,9 @@ describe("what a control is told, part by part", () => {
       await show(<ListRow title="Row" role="radio" selected onPress={noop} />);
       expect(named("Row")?.accessibilityRole).toBe("radio");
       expect(screen.getByRole("radio", { name: "Row" })).toBeChecked();
-      await show(<Box label="Favorite" pressed={false} onPress={noop} />);
-      expect(named("Favorite")?.accessibilityRole).toBe("togglebutton");
-      expect(named("Favorite")?.accessibilityState).toMatchObject({ checked: false });
+      await show(<Box label="Save" pressed={false} onPress={noop} />);
+      expect(named("Save")?.accessibilityRole).toBe("togglebutton");
+      expect(named("Save")?.accessibilityState).toMatchObject({ checked: false });
       await show(<Accordion title="Day 1">{null}</Accordion>);
       expect(screen.getByRole("button", { name: "Day 1" })).toBeCollapsed();
       expect(named("Day 1")?.accessibilityValue?.text).toBeUndefined();
