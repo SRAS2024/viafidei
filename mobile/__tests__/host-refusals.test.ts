@@ -266,6 +266,18 @@ describe("moved items (§1.3)", () => {
     expect(moves[0]!.from).toEqual({ type: "prayer", slug: "memorare" });
   });
 
+  it("a loop of moves is followed three times at most, then given up (never asked forever)", async () => {
+    const to = (slug: string) =>
+      new Response(JSON.stringify({ moved: { id: "p1", type: "prayer", slug } }), {
+        status: 308,
+        headers: { location: `/api/v1/items/prayer/${slug}?lang=en` },
+      });
+    const { client, calls } = setup([to("b"), to("a"), to("b"), to("a"), to("b")]);
+    await expect(client.get("/items/prayer/a")).rejects.toBeInstanceOf(ApiError);
+    expect(calls).toHaveLength(4);
+    expect(moves).toEqual([]);
+  });
+
   it("the offline bundle's move is seen in its page", async () => {
     const { client } = setup([ok({ item: MOVED, prayers: [] })]);
     await client.get("/items/prayer/memorare/offline");
