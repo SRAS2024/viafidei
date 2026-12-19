@@ -97,7 +97,8 @@ export function createNaming(): Naming {
 
   const move = (targets: Target[], delayMs: number) => {
     due?.cancel();
-    // Anywhere else the cursor is put must be in reach.
+    // Anywhere else the cursor is put, the heading that came included, is in reach as the move is
+    // asked for (CAME_DRAWN_MS at the soonest before it is made).
     if (targets !== waiting?.targets) inReach();
     let on: Target | undefined;
     const mine = {
@@ -155,8 +156,6 @@ export function createNaming(): Naming {
     came: (heading) => {
       const wait = waiting;
       waiting = null;
-      // The heading has come: in reach before it is named (CAME_DRAWN_MS at the soonest).
-      inReach();
       if (!inFront) return;
       if (wait) {
         // Still waiting for it, with nothing else asked for meanwhile: on it once it is drawn.

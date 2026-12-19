@@ -14,6 +14,7 @@ import * as Network from "expo-network";
 import { act, screen } from "expo-router/testing-library";
 import { createRef, type RefObject } from "react";
 import { AccessibilityInfo, StyleSheet, type View } from "react-native";
+import ts from "typescript";
 
 import { createNaming, HEADING_WAIT_MAX_MS, type Naming, type ViewRef } from "@/a11y";
 import { hush, hushedNow } from "@/a11y/hush";
@@ -22,6 +23,7 @@ import { signedInForTests } from "@/onboarding/gate";
 import { useSettings } from "@/store/settings";
 
 import { heardAll, listen, onDevice, openAt } from "./support/app";
+import { all, parse } from "./support/source";
 
 /** No internet, and nothing of the website's on this phone. */
 jest.mock("@/api/index", () => {
@@ -113,6 +115,24 @@ describe("where Android's input focus rests with TalkBack on (FocusRest)", () =>
       expect(ids).toContain("app-in-reach");
       expect(screen.getAllByRole("tab").length).toBe(4);
     });
+  });
+
+  it("in the source: the first thing the app's root view draws (app/_layout.tsx), before every part that may draw a view", () => {
+    const roots = all(parse("app/_layout.tsx"), ts.isJsxElement).filter((el) =>
+      el.openingElement.attributes.properties.some(
+        (p) => ts.isJsxSpreadAttribute(p) && p.expression.getText() === "magicTap",
+      ),
+    );
+    expect(roots).toHaveLength(1);
+    const drawn = roots[0]!.children.flatMap((c) =>
+      ts.isJsxElement(c)
+        ? [c.openingElement.tagName.getText()]
+        : ts.isJsxSelfClosingElement(c)
+          ? [c.tagName.getText()]
+          : [],
+    );
+    expect(drawn[0]).toBe("FocusRest");
+    expect(drawn.filter((tag) => tag === "FocusRest")).toHaveLength(1);
   });
 
   it.each([
