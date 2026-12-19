@@ -80,12 +80,14 @@ const OUR_FATHER: PrayAlongTarget = { kind: "prayer", slug: "our-father" };
 
 type Lang = "own" | "la" | "el";
 type Failure = { code: string; status?: number; retryAfter?: number };
+/** The phone's copy, which comes in place of an answer the website could not give (DOWN). */
+type Copy = { copy: Playlist; why: { code: "server_error"; status: number } };
 /**
  * What the website does when asked: answers with a playlist, says why there is none, never
  * answers (the question is given up only when aborted), or answers when the test gives it (held:
- * also after the question was given up, as a slow network may).
+ * also after the question was given up, as a slow network may); or the phone's copy comes instead.
  */
-type Reply = Playlist | Failure | "never" | "held";
+type Reply = Playlist | Failure | Copy | "never" | "held";
 
 function rig(opts: {
   answers: Partial<Record<Lang, Reply[]>>;
@@ -190,6 +192,7 @@ function rig(opts: {
         });
       }
       if ("code" in a) return Promise.reject(a);
+      if ("copy" in a) return Promise.resolve({ playlist: a.copy, why: a.why });
       return Promise.resolve(copy(a));
     },
     localClip: (u) => (opts.local?.has(u) ? `file:///${u.split("/").pop()}` : null),
@@ -261,6 +264,9 @@ const RATE_LIMITED = (retryAfter: number): Failure => ({
   status: 429,
   retryAfter,
 });
+
+/** The website down (503): the phone's copy comes in place of its answer (src/api/client.ts). */
+const DOWN = (copy: Playlist): Copy => ({ copy, why: { code: "server_error", status: 503 } });
 
 /**
  * A long prayer (a Rosary, say): `n` lines with the prayer's pause after each, made alike in each
@@ -1038,6 +1044,38 @@ describe("a refusal of an earlier prayer holds nothing of the next (1.5 polish)"
     expect(r.asked.map((a) => a.at)).toEqual([0, 1000, 6000]);
     expect(r.engine.state).toMatchObject({ state: "playing", busy: false });
     expect(r.said()).toEqual(["en-sign"]);
+  });
+
+  // 1.5 polish, round 3: begun from the phone's copy (the website down), the next prayer leaves the
+  // earlier one's refusal standing, as only the website's own answer ends it. A chip pressed while
+  // it is prayed does not wait for that turn: before 1.5 polish, Latin was asked 85 s late here,
+  // the prayer going on in English meanwhile with no word of why.
+  it("a chip pressed while the next prayer is prayed from the phone's copy asks in it at once", async () => {
+    const HAIL_MARY: PrayAlongTarget = { kind: "prayer", slug: "hail-mary" };
+    const r = rig({
+      answers: {
+        own: [RATE_LIMITED(90), DOWN({ ...list(longList(20), "en"), title: "Hail Mary" })],
+        la: [{ ...list(longList(20, "la"), "la"), title: "Hail Mary" }],
+      },
+    });
+    void r.engine.start(OUR_FATHER, "Our Father", 1);
+    await flush();
+    expect(r.engine.state).toMatchObject({ state: "preparing", busy: true });
+    await r.advance(1000);
+    r.engine.stop();
+    // The next prayer: the website is down (503), and the phone's copy begins it.
+    await r.engine.start(HAIL_MARY, "Hail Mary", 1);
+    expect(r.engine.state).toMatchObject({ state: "playing", busy: false });
+    await r.advance(4000);
+    await r.follow("la");
+    expect(r.asked.map((a) => `${a.lang} @${a.at}`)).toEqual(["own @0", "own @1000", "la @5000"]);
+    // Here at once: the line being said goes on to its end, and the next is said in Latin. Nothing
+    // is told, as nothing was said of it being prepared.
+    await r.lineEnds();
+    await r.advance(PRAYER);
+    expect(r.said()).toEqual(["en-l0", "la-l1"]);
+    expect(r.engine.state).toMatchObject({ state: "playing", chosen: "la", busy: false });
+    expect(r.notes).toEqual([]);
   });
 });
 
