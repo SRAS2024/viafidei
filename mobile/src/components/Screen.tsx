@@ -29,6 +29,7 @@ import {
   focusScreenReaderOn,
   HEADING_FOCUS_MS,
   moveCursor,
+  NAMED_AT_ONCE_MS,
   returnTargetOnLeave,
   ScreenFocusContext,
   useReduceMotion,
@@ -235,6 +236,14 @@ export type ScreenProps<T = unknown> = {
    */
   away?: boolean;
   /**
+   * 1.5 round 4 (Pixel F8): named sooner as it comes (NAMED_AT_ONCE_MS, not HEADING_FOCUS_MS).
+   * For a page that came in another tab because a box was pressed on the page before it (Set as
+   * my parish): the screen reader's cursor went with that page, and TalkBack puts its own on the
+   * first thing it finds (the header's Back) before a page is named the usual way. As it was when
+   * the page came in front: a change while it stays in front names nothing again.
+   */
+  namedAtOnce?: boolean;
+  /**
    * A grid of cards (the Prayers hub, a list of novenas): on a wide window the content takes
    * the wide column (1080) instead of the reading column (736).
    */
@@ -297,6 +306,7 @@ export function Screen<T = unknown>({
   onClose,
   handle,
   away = false,
+  namedAtOnce = false,
   wide = false,
   reading = false,
   offline,
@@ -385,6 +395,11 @@ export function Screen<T = unknown>({
   // While a question of the first entry stands over the page, the question has the screen
   // reader; the page is named once the last one has been answered.
   const asked = useAskedOver(segments);
+  // Read as the page comes in front (kept up to date before the focus effect below runs).
+  const atOnce = useRef(namedAtOnce);
+  useEffect(() => {
+    atOnce.current = namedAtOnce;
+  }, [namedAtOnce]);
   useFocusEffect(
     useCallback(() => {
       // Out of sight, it is not in front: it is named once it comes (`away` false).
@@ -393,7 +408,7 @@ export function Screen<T = unknown>({
       returnTo.current = null;
       lastPress.current = null;
       const leaves = comesToFront(screenFocus);
-      naming.open(back, focusTarget);
+      naming.open(back, focusTarget, atOnce.current ? NAMED_AT_ONCE_MS : HEADING_FOCUS_MS);
       return () => {
         leaves();
         naming.leave();

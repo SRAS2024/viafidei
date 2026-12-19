@@ -16,3 +16,8 @@ export function takeNowYours(id: string): string | null {
   pending = null;
   return name;
 }
+
+/** Whether "{name} is now your parish" waits to be said for parish `id` (nothing is taken). */
+export function waitsNowYours(id: string): boolean {
+  return pending?.id === id;
+}

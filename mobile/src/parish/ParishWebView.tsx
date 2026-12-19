@@ -66,7 +66,8 @@ const LOADED_SAY_DELAY_MS = 300;
 const PULL_SPIN_MAX_MS = 10_000;
 /**
  * Android: the site is out of TalkBack's reach, as it comes on screen, until the page has been
- * named, and never longer than this (the page is named HEADING_FOCUS_MS after it appears).
+ * named, and never longer than this (the page is named HEADING_FOCUS_MS after it appears, or
+ * NAMED_AT_ONCE_MS after it when Set as my parish brought it).
  */
 export const OUT_OF_REACH_MAX_MS = 1500;
 /** "ViaFidei/1.1.0" in the web view's user agent: this build's own version. */
@@ -795,9 +796,12 @@ export function ParishWebView({
  * 1.5 round 4 (Android): the site out of TalkBack's reach as it comes on screen, until the page
  * has been named (the screen reader put on the parish's name), and for OUT_OF_REACH_MAX_MS at
  * most. Setting a parish as My Parish from another tab took away what TalkBack stood on (the box
- * pressed), and TalkBack put itself on the web view that had just come, saying "Webview", before
- * the app put it on the parish's name. Out of sight (`trial`) the whole screen is out of reach
- * already; iPhone and iPad are left as they are (VoiceOver said nothing before the name).
+ * pressed), and TalkBack put itself on the web view that had just come (it holds the input
+ * focus, which TalkBack takes first), saying "Webview", before the app put it on the parish's
+ * name. Out of its reach, TalkBack takes the first thing on screen instead (the header's Back),
+ * so that tab also names its page sooner then (Screen `namedAtOnce`, app/(tabs)/(parish)). Out of
+ * sight (`trial`) the whole screen is out of reach already; iPhone and iPad are left as they are
+ * (VoiceOver said nothing before the name).
  */
 function useOutOfReachUntilNamed(trial: boolean) {
   // The names made so far as the site came on screen: the next is the page's.

@@ -6,6 +6,13 @@ import { moveCursor } from "./voice";
 
 /** The heading is focused this long after a page appears (DESIGN-1.1 §9.1-4). */
 export const HEADING_FOCUS_MS = 450;
+/**
+ * 1.5 round 4 (Pixel F8): how soon a page is named that came in another tab because a box was
+ * pressed on the page before it (Screen `namedAtOnce`). The screen reader's cursor went with that
+ * page, and TalkBack puts its own on the first thing it finds about 300 ms later (the header's
+ * Back): named before that, nothing else is stood on before the page's name.
+ */
+export const NAMED_AT_ONCE_MS = 150;
 /** A name that came while the page was shown has been drawn by then. */
 const NAME_DRAWN_MS = 250;
 /** A page that was named this short a time ago is not named again for the same name. */
@@ -20,8 +27,15 @@ const JUST_NAMED_MS = 2000;
 export type Naming = {
   /** What the page is called now, as its heading is drawn. */
   title: (name: string) => void;
-  /** The page is in front: the screen reader is put on `back`, or on the heading. */
-  open: (back: RefObject<ViewRef | null> | null, heading: RefObject<ViewRef | null>) => void;
+  /**
+   * The page is in front: the screen reader is put on `back`, or on the heading, `delayMs` after
+   * (HEADING_FOCUS_MS unless said).
+   */
+  open: (
+    back: RefObject<ViewRef | null> | null,
+    heading: RefObject<ViewRef | null>,
+    delayMs?: number,
+  ) => void;
   /** Another page is in front now. */
   leave: () => void;
   inFront: () => boolean;
@@ -79,7 +93,7 @@ export function createNaming(): Naming {
     title: (now) => {
       name = now;
     },
-    open: (back, heading) => {
+    open: (back, heading, delayMs = HEADING_FOCUS_MS) => {
       inFront = true;
       last = null;
       move(
@@ -87,7 +101,7 @@ export function createNaming(): Naming {
           { ref: back, heading: false },
           { ref: heading, heading: true },
         ],
-        HEADING_FOCUS_MS,
+        delayMs,
       );
       shown.start();
     },

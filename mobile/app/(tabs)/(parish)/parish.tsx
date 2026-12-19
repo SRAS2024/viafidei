@@ -1,6 +1,6 @@
 import { useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
-import { AppState, TextInput, View } from "react-native";
+import { AppState, Platform, TextInput, View } from "react-native";
 
 import { announceAfterClosing, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
@@ -26,7 +26,7 @@ import { askChangeOrRemove, MANAGE_PATH, removeMyParish, useParishChange } from 
 import { MyParishCard } from "@/parish/MyParishCard";
 import { ParishChooser, WithdrawnNotice } from "@/parish/ParishChooser";
 import { ParishWebView, type CantShow } from "@/parish/ParishWebView";
-import { takeNowYours } from "@/parish/nowYours";
+import { takeNowYours, waitsNowYours } from "@/parish/nowYours";
 import { onlineNow } from "@/parish/online";
 import { useOpenOutside } from "@/parish/openOutside";
 import { parishWebState, siteKey, type ParishWebState } from "@/parish/state";
@@ -480,6 +480,12 @@ function MineState({ parish }: { parish: MyParish }) {
     if (focused && AppState.currentState !== "background") card.focusHeading(250);
   });
 
+  // 1.5 round 4 (Pixel F8): Set as my parish brought the tab in front, and TalkBack lost the box
+  // it stood on with the page it was on. It puts itself on the first thing it finds about 300 ms
+  // later (the web view, which said "Webview", or the header's Back), so on Android the parish's
+  // name is focused before that (Screen `namedAtOnce`). iOS is named as any page is.
+  const namedAtOnce = Platform.OS === "android" && waitsNowYours(parish.id);
+
   // "{name} is now your parish", said after the parish's name (the heading) is focused.
   useFocusEffect(
     useCallback(() => {
@@ -526,6 +532,7 @@ function MineState({ parish }: { parish: MyParish }) {
         titleHidden
         scroll="fill"
         headingRef={webHeading}
+        namedAtOnce={namedAtOnce}
         testID={onScreen ? "screen-parish" : "parish-web-trial"}
       >
         {site && opened ? (
@@ -572,6 +579,7 @@ function MineState({ parish }: { parish: MyParish }) {
           title={parish.title}
           titleHidden
           headingRef={cardHeading}
+          namedAtOnce={namedAtOnce}
           testID="screen-parish"
         >
           <MyParishCard
