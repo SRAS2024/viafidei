@@ -8,6 +8,9 @@
  * - the reminder times passed since the app last looked (`checkedAt`), worked out from the
  *   schedule, for the ones the system showed while the app was closed and that were cleared.
  * Nothing is scheduled or sent here, and nothing that fired longer than a week ago is looked for.
+ * 1.5: each look also clears from Notification Center what has been prayed since it came
+ * (./session.ts clearPrayed), and Pray along prayed to its end is watched from here too
+ * (./prayedAlong.ts). The bell lists only what is still to pray (./visible.ts).
  */
 import * as Notifications from "expo-notifications";
 import { AppState } from "react-native";
@@ -32,8 +35,12 @@ import { permissionGranted } from "@/reminders/scheduler";
 import { notificationWords } from "@/reminders/words";
 import { deviceTimeZone } from "@/screens/time";
 import { useReminders } from "@/store/reminders";
+import { useCompletions } from "./completions";
 import { parseRequestId } from "./open";
+import { startPrayedAlong } from "./prayedAlong";
+import { clearPrayed } from "./session";
 import { useInbox, type InboxEntry } from "./store";
+import { deliveredAt } from "./visible";
 
 /** A reminder time that passed: the notification the system showed for it. */
 export type Fired = {
@@ -175,13 +182,6 @@ export function entryFromNotification(
   };
 }
 
-/** When it was delivered (ms; a system that reports seconds is read as seconds). */
-function deliveredAt(n: NotificationLike): number {
-  const { date } = n;
-  if (!(typeof date === "number" && Number.isFinite(date) && date > 0)) return Date.now();
-  return date < 1e11 ? date * 1000 : date;
-}
-
 /** One notice for several reminders (model.ts planSchedule): each of them, as it is now. */
 function severalFired(n: NotificationLike, tz: string): Fired[] {
   const { several } = (n.request?.content?.data ?? {}) as { several?: unknown };
@@ -254,27 +254,39 @@ function hydrated(store: Persisted, capMs = 4000): Promise<void> {
   });
 }
 
-async function addPresented(): Promise<void> {
+/** What Notification Center shows now (null: it could not be read). Listed in the bell. */
+async function addPresented(): Promise<NotificationLike[] | null> {
   const list = (
     Notifications as { getPresentedNotificationsAsync?: () => Promise<NotificationLike[]> }
   ).getPresentedNotificationsAsync;
-  if (typeof list !== "function") return;
+  if (typeof list !== "function") return null;
   try {
-    recordNotifications(await list());
+    const shown = await list();
+    recordNotifications(shown);
+    return shown;
   } catch {
     // Notification Center could not be read: the times passed still are.
+    return null;
   }
 }
 
 let checking: Promise<void> | null = null;
 
-/** Looks now: what is in Notification Center, and the reminder times passed since the last look. */
+/**
+ * Looks now: what is in Notification Center, and the reminder times passed since the last look;
+ * then what of Notification Center has been prayed since it came is cleared from it (1.5).
+ */
 export function checkInbox(now: () => number = Date.now): Promise<void> {
   if (checking) return checking;
   checking = (async () => {
-    await Promise.all([hydrated(useInbox), hydrated(useReminders), hydrated(useHours)]);
+    await Promise.all([
+      hydrated(useInbox),
+      hydrated(useReminders),
+      hydrated(useHours),
+      hydrated(useCompletions),
+    ]);
     permitted = await permissionGranted();
-    await addPresented();
+    const shown = await addPresented();
     const to = now();
     const since = useInbox.getState().checkedAt;
     if (since) {
@@ -282,6 +294,7 @@ export function checkInbox(now: () => number = Date.now): Promise<void> {
       addFired(st.items, st.readings, Date.parse(since), to);
     }
     useInbox.getState().setCheckedAt(new Date(to).toISOString());
+    if (shown?.length) await clearPrayed(shown, to);
   })()
     .catch(() => undefined)
     .finally(() => {
@@ -292,10 +305,14 @@ export function checkInbox(now: () => number = Date.now): Promise<void> {
 
 let started = false;
 
-/** Once per run (useNotificationTaps starts it): look now, on each return, and listen. */
+/**
+ * Once per run (useNotificationTaps starts it): look now, on each return, and listen; and watch
+ * for a prayer prayed along to its end (1.5).
+ */
 export function startInbox(): void {
   if (started) return;
   started = true;
+  startPrayedAlong();
   void checkInbox();
   AppState.addEventListener("change", (s) => {
     if (s === "active" || s === "background") void checkInbox();

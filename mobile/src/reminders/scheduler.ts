@@ -21,6 +21,7 @@ import { AppState, Platform } from "react-native";
 import { remindersInUse, useHours } from "@/hours/availability";
 import { deviceLocaleTags, translate } from "@/i18n";
 import { DEFAULT_LOCALE, resolveLocale } from "@/i18n/locales";
+import { notificationBehavior } from "@/inbox/visible";
 import { deviceTimeZone } from "@/screens/time";
 import { answered, fromPhone } from "@/store/phone";
 import { useReminders } from "@/store/reminders";
@@ -272,14 +273,9 @@ let started = false;
 export function startReminders(): void {
   if (started) return;
   started = true;
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    }),
-  });
+  // A reminder that comes while the app is open is shown, unless its prayer has been prayed
+  // today already (1.5); whatever fails there, it is shown.
+  Notifications.setNotificationHandler({ handleNotification: notificationBehavior });
   // A new zone fetches the readings again (their days are the new zone's); a fetch that failed
   // is asked for again at the next return. The schedule waits for none of it: it is made again
   // when the week comes (the subscription below).

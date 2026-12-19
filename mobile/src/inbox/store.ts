@@ -7,6 +7,8 @@ import { changeKept, persist } from "@/store/phone";
  * The notifications inbox (1.2 contract): what the bell on Explore lists, newest first. Stream D
  * fills it (src/inbox/feed.ts: a reminder that fired, received or tapped, and the reminders due
  * since the app was last open); stream A draws it (the bell's red dot is any entry not yet read).
+ * 1.5: the bell shows only the entries whose prayer is still to pray (./visible.ts); those prayed
+ * stay here, so "Mark as not prayed" brings them back as they were.
  */
 export type InboxEntry = {
   /** Unique: the notification's request id and the time it fired. */
@@ -120,7 +122,10 @@ export function forgetInbox(): void {
   changeKept(useInbox, () => ({ entries: [] }));
 }
 
-/** How many entries the bell has not shown yet (its red dot is any). */
+/**
+ * How many entries the bell has not shown yet, prayed or not. Since 1.5 the bell's red dot counts
+ * only those still to pray (./visible.ts useUnreadToPray).
+ */
 export function useUnreadCount(): number {
   return useInbox((s) => s.entries.reduce((n, e) => (e.readAt ? n : n + 1), 0));
 }

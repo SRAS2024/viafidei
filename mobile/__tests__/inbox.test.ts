@@ -29,6 +29,7 @@ import {
 } from "@/inbox/open";
 import { belongsTo, completeSession, undoSession } from "@/inbox/session";
 import { INBOX_LONG, useInbox, type InboxEntry } from "@/inbox/store";
+import { stillToPray } from "@/inbox/visible";
 import { favoriteGroup, lineRepeatsTitle } from "@/mycontent/kinds";
 import { prayedKindOf, prayingList } from "@/mycontent/praying";
 import {
@@ -462,7 +463,7 @@ describe("Complete (the session's button, and My Content's)", () => {
   const tz = deviceTimeZone();
   const nine = new Date(at("2026-12-06", 9, 0, tz));
 
-  it("marks the prayer prayed today once, reads its entries and clears its notifications", async () => {
+  it("marks the prayer prayed today once: its entries leave the bell and its notifications go", async () => {
     const entry = (id: string, reminderId?: string): InboxEntry => ({
       id,
       ...(reminderId ? { reminderId } : null),
@@ -471,31 +472,33 @@ describe("Complete (the session's button, and My Content's)", () => {
       url: "/prayers/hail-mary",
       firedAt: "2026-12-06T14:00:00.000Z",
     });
-    useInbox.setState({
-      entries: [
-        entry("r:rem-1@2026-12-06", "rem-1"),
-        entry("r:rem-1:2026-12-06@2026-12-06", "rem-1"),
-        entry("r:rem-10@2026-12-06", "rem-10"),
-      ],
-    });
+    const entries = [
+      entry("r:rem-1@2026-12-06", "rem-1"),
+      entry("r:rem-1:2026-12-06@2026-12-06", "rem-1"),
+      entry("r:rem-10@2026-12-06", "rem-10"),
+    ];
+    useInbox.setState({ entries });
     N.getPresentedNotificationsAsync.mockResolvedValueOnce([
       { request: { identifier: "r:rem-1" } },
       { request: { identifier: "r:rem-10" } },
     ]);
     expect(completeSession("rem-1", nine)).toBe(true);
     expect(isDone(useCompletions.getState().items, "rem-1", todayHere(nine))).toBe(true);
-    const read = useInbox
-      .getState()
-      .entries.filter((e) => e.readAt)
-      .map((e) => e.id);
-    expect(read.sort()).toEqual(["r:rem-1:2026-12-06@2026-12-06", "r:rem-1@2026-12-06"]);
+    // 1.5: kept as they were (unread), but no longer the bell's: only rem-10 is still to pray.
+    expect(useInbox.getState().entries).toEqual(entries);
+    const bell = () =>
+      stillToPray(useInbox.getState().entries, useCompletions.getState().items).map((e) => e.id);
+    expect(bell()).toEqual(["r:rem-10@2026-12-06"]);
     await flush();
     expect(N.dismissNotificationAsync.mock.calls).toEqual([["r:rem-1"]]);
     // A second press changes nothing (the button then offers Mark as not prayed).
     expect(completeSession("rem-1", nine)).toBe(false);
     expect(useCompletions.getState().items).toHaveLength(1);
+    // Mark as not prayed: they are in the bell again, exactly as they were, unread.
     undoSession("rem-1", nine);
     expect(isDone(useCompletions.getState().items, "rem-1", todayHere(nine))).toBe(false);
+    expect(bell()).toEqual(entries.map((e) => e.id));
+    expect(useInbox.getState().entries.every((e) => !e.readAt)).toBe(true);
     expect(completeSession("../x", nine)).toBe(false);
   });
 

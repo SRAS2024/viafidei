@@ -48,6 +48,7 @@ const PARTS = [
   "v15save",
   "v15pa",
   "v15data",
+  "v15inbox",
 ] as const;
 const LANGS: readonly string[] = SUPPORTED_LOCALES;
 

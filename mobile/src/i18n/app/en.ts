@@ -31,6 +31,7 @@ import { v15sen } from "./parts/v15s/en";
 import { v15saveen } from "./parts/v15save/en";
 import { v15paen } from "./parts/v15pa/en";
 import { v15dataen } from "./parts/v15data/en";
+import { v15inboxen } from "./parts/v15inbox/en";
 
 /** The 1.0 words. Frozen after M0: a stream changes one by an override in its own part. */
 const base = {
@@ -347,6 +348,7 @@ export const en = {
   ...v15saveen,
   ...v15paen,
   ...v15dataen,
+  ...v15inboxen,
 } as const;
 
 export type AppKey = keyof typeof en;

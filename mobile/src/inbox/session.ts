@@ -2,11 +2,12 @@ import * as Notifications from "expo-notifications";
 
 import { MY_CONTENT_PATH, pathFor, READINGS_PATH } from "@/reminders/model";
 import { todayHere } from "@/reminders/useToday";
+import { deviceTimeZone } from "@/screens/time";
 import { useReminders } from "@/store/reminders";
 import { recordCompleted, takeBackCompleted } from "@/streak/record";
 import { isDone, READINGS_SESSION, SESSION_ID, useCompletions } from "./completions";
 import { parseRequestId } from "./open";
-import { useInbox } from "./store";
+import { noticePrayed, type NoticeLike } from "./visible";
 
 /** Pure and tested: is this notification request (or inbox entry) the session `id`'s? */
 export function belongsTo(requestId: string, id: string): boolean {
@@ -15,43 +16,85 @@ export function belongsTo(requestId: string, id: string): boolean {
   return "readings" in p ? id === READINGS_SESSION : p.reminderId === id;
 }
 
-/** The prayer's notifications still in Notification Center go: it has been prayed. */
-async function dismissDelivered(id: string): Promise<void> {
+type Presented = NoticeLike & { request: { identifier: string } };
+
+/**
+ * Clears from Notification Center each notification whose prayers have all been prayed
+ * (./visible.ts noticePrayed): a notice for several prayers stays while one of them is still to
+ * pray. After Complete and Pray along, and at each launch and return to the app
+ * (src/inbox/feed.ts checkInbox) for the ones that came while it was closed, a reminder that came
+ * after its prayer was prayed among them. `shown`: Notification Center as just read (else it is
+ * read here). Never throws: what cannot be cleared stays, and the prayer is marked all the same.
+ */
+export async function clearPrayed(
+  shown?: readonly NoticeLike[],
+  now: number = Date.now(),
+): Promise<void> {
   const n = Notifications as {
-    getPresentedNotificationsAsync?: () => Promise<{ request: { identifier: string } }[]>;
+    getPresentedNotificationsAsync?: () => Promise<Presented[]>;
     dismissNotificationAsync?: (identifier: string) => Promise<void>;
   };
-  if (typeof n.getPresentedNotificationsAsync !== "function") return;
   if (typeof n.dismissNotificationAsync !== "function") return;
   try {
-    for (const shown of await n.getPresentedNotificationsAsync()) {
-      if (belongsTo(shown.request.identifier, id)) {
-        await n.dismissNotificationAsync(shown.request.identifier);
+    const list =
+      shown ??
+      (typeof n.getPresentedNotificationsAsync === "function"
+        ? await n.getPresentedNotificationsAsync()
+        : []);
+    const done = useCompletions.getState().items;
+    if (!done.length) return;
+    const tz = deviceTimeZone();
+    for (const one of list) {
+      let id: string | null = null;
+      try {
+        const identifier = one.request?.identifier;
+        if (typeof identifier === "string" && noticePrayed(one, done, tz, now)) id = identifier;
+      } catch {
+        id = null; // Not read: it stays.
+      }
+      if (!id) continue;
+      try {
+        await n.dismissNotificationAsync(id);
+      } catch {
+        // This one stays in Notification Center; the others are cleared all the same.
       }
     }
   } catch {
-    // They stay in Notification Center; the prayer is marked all the same.
+    // Notification Center could not be read: they stay; the bell hides them all the same.
   }
 }
 
-/**
- * Marks the session `id` (a reminder, or the readings) prayed today: kept in completions.ts, its
- * entries in the bell's list read, its notifications cleared from Notification Center. Today
- * counts for the prayer streak (1.4, src/streak/record.ts).
- * Returns false when it already was (nothing changes).
- */
-export function completeSession(id: string, now = new Date()): boolean {
+/** Marks `id` prayed today and clears what Notification Center has of it. False if it was. */
+function markPrayed(id: string, now: Date): boolean {
   if (!SESSION_ID.test(id)) return false;
   const day = todayHere(now);
   if (isDone(useCompletions.getState().items, id, day)) return false;
   useCompletions.getState().complete(id, day, now);
-  const inbox = useInbox.getState();
-  for (const e of inbox.entries) {
-    if (!e.readAt && belongsTo(e.id, id)) inbox.markRead(e.id);
-  }
-  void dismissDelivered(id);
+  void clearPrayed(undefined, now.getTime());
+  return true;
+}
+
+/**
+ * Marks the session `id` (a reminder, or the readings) prayed today: kept in completions.ts, so
+ * its entries leave the bell's list (./visible.ts: they are kept, unread or read as they were, for
+ * "Mark as not prayed" to bring back) and its notifications leave Notification Center. Today
+ * counts for the prayer streak (1.4, src/streak/record.ts).
+ * Returns false when it already was (nothing changes).
+ */
+export function completeSession(id: string, now = new Date()): boolean {
+  if (!markPrayed(id, now)) return false;
   recordCompleted(id, now);
   return true;
+}
+
+/**
+ * Pray along reached the end of the session `id`'s prayer (./prayedAlong.ts, 1.5): it is prayed
+ * today as Complete marks it, so its notifications go and Saved says so ("Mark as not prayed"
+ * takes it back). The streak has counted the day already: reaching the end is one of its own
+ * signs (src/streak/record.ts watchPrayAlong). Returns false when it already was.
+ */
+export function markPrayedAlong(id: string, now = new Date()): boolean {
+  return markPrayed(id, now);
 }
 
 /** The page a session's prayer is prayed on, or null (a moment of prayer has none). */
@@ -63,8 +106,8 @@ function pageOf(id: string): string | null {
 }
 
 /**
- * Takes today's mark off again ("Mark as not prayed"). For the streak, the day goes with it only
- * when no other prayer was prayed on it (1.4).
+ * Takes today's mark off again ("Mark as not prayed"): its entries are in the bell again. For the
+ * streak, the day goes with it only when no other prayer was prayed on it (1.4).
  */
 export function undoSession(id: string, now = new Date()): void {
   useCompletions.getState().uncomplete(id, todayHere(now));

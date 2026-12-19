@@ -41,7 +41,8 @@ import type { SectionKey } from "@/api/types";
 import { NotificationsPanel } from "@/explore/NotificationsPanel";
 import { inboxHref, openInboxEntry } from "@/inbox/open";
 import { SessionCompleteButton } from "@/inbox/SessionComplete";
-import { useInbox, useUnreadCount, type InboxEntry } from "@/inbox/store";
+import { useInbox, type InboxEntry } from "@/inbox/store";
+import { useUnreadToPray } from "@/inbox/visible";
 import { useAskedOver } from "@/onboarding/plan";
 import { currentTab, isTabRoot, SESSION_PARAM, useNav } from "@/routes/nav";
 import { useShellChrome } from "@/shell/chrome";
@@ -310,7 +311,8 @@ export function Screen<T = unknown>({
   const showBack = backShown ?? !tabRoot;
   // The bell's panel (Explore's main page only, E6).
   const bellShown = mode === "explore" && home;
-  const unread = useUnreadCount();
+  // 1.5: its red dot counts only what is still to pray (a prayer marked prayed leaves the bell).
+  const unread = useUnreadToPray();
   const markAllRead = useInbox((st) => st.markAllRead);
   const [bellOpen, setBellOpen] = useState(false);
   const bellOpenRef = useRef(false);
