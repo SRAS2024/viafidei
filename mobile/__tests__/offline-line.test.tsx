@@ -362,6 +362,29 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     expect(times(LINE)).toBe(1);
   });
 
+  /**
+   * Round 5: the page for an address the app does not have shows no saved copy, so its line says
+   * what holds there, signed in too; nothing more is said (the app's line was said once, in the
+   * tabs), and back in the tabs the line is the app's own.
+   */
+  it("an address the app does not have: its line says what holds there; back in the tabs, the app's own (round 5)", async () => {
+    mockSaved = true;
+    await open();
+    await offline();
+    expect(said()).toEqual([LINE]);
+    await act(async () => router.navigate("/nowhere-at-all" as never));
+    await settle(3000);
+    expect(screen.getByText(en("notFound.body"))).toBeTruthy();
+    // The line of the page in front (the tabs under it keep their own).
+    expect(lines().at(-1)!.props.accessibilityLabel).toBe(en("account.offline"));
+    expect(said()).toEqual([LINE]);
+    await act(async () => router.back());
+    await settle(3000);
+    expect(screen.queryByText(en("notFound.body"))).toBeNull();
+    expect(lines().at(-1)!.props.accessibilityLabel).toBe(LINE);
+    expect(said()).toEqual([LINE]);
+  });
+
   it("a moment without the network says nothing and shows nothing", async () => {
     await open();
     await internet(false);

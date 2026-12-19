@@ -15,7 +15,10 @@
  * after it, the connection gone part way through the entry). Signed out, the line drawn on Log in
  * and Create account says only what holds there (no saved copies are shown). Signed out again a
  * moment after coming in, the welcome is not said on the landing.
+ *
+ * Round 5: the page for an address the app does not have draws what holds there too.
  */
+import { router } from "expo-router";
 import { act, renderRouter, screen } from "expo-router/testing-library";
 import { AccessibilityInfo, Platform } from "react-native";
 
@@ -173,6 +176,20 @@ describe.each(["ios", "android"] as const)("signed out, on %s", (os) => {
     expect(holding(LINE)).toBe(0);
     // Drawn, it says only what holds there: no saved copies are shown (round 3).
     expect(new Set(drawnLines())).toEqual(new Set([OFFLINE_HERE]));
+  });
+
+  // Round 5: the page for an address the app does not have shows no saved copy either (after
+  // round 4 it said "Showing saved copies" again, signed out).
+  it("an address the app does not have: the line there says what holds, and nothing is said of saved copies (round 5)", async () => {
+    await launch(true);
+    await act(async () => router.navigate("/nowhere-at-all" as never));
+    await settle(3000);
+    expect(screen.getByText("This page isn't in Via Fidei. It may have moved.")).toBeTruthy();
+    // The line of the page in front (a page under it keeps its own).
+    const front = screen.getAllByTestId("offline-line", { includeHiddenElements: true }).at(-1)!;
+    expect([front.props.accessibilityLabel, textOf(front)]).toEqual([OFFLINE_HERE, OFFLINE_HERE]);
+    expect(holding(LINE)).toBe(0);
+    expect(holding(OFFLINE_HERE)).toBe(0);
   });
 
   it("gone offline in use, on Log in: no line", async () => {

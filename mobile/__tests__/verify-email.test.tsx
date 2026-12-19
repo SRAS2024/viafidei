@@ -789,4 +789,18 @@ describe("offline, the line under the bar (round 4)", () => {
     expect(screen.getByTestId("verify-link-result")).toBeTruthy();
     expect(lines()).toEqual([translate("en", "account.offline")]);
   });
+
+  // Round 5: while the link is still being checked too, signed in or out (no test held it).
+  it.each([
+    { who: "signed in", user: { ...EMMA } },
+    { who: "signed out", user: null },
+  ])("the email's link while it is checked, $who: what holds there (round 5)", async ({ user }) => {
+    mockApi.verifyEmailLink.mockImplementationOnce(() => new Promise(() => undefined));
+    await act(async () => useAccount.setState({ user }));
+    holdVerifyToken(`/verify-email?token=${TOKEN}`);
+    await open(<VerifyLinkScreen />);
+    expect(screen.getByTestId("verify-link-checking")).toBeTruthy();
+    expect(screen.queryByTestId("verify-link-result")).toBeNull();
+    expect(lines()).toEqual([translate("en", "account.offline")]);
+  });
 });

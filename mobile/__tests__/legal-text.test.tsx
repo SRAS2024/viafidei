@@ -5,7 +5,7 @@
  * profile-pages.test.tsx.
  */
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { AccessibilityInfo, Linking } from "react-native";
+import { AccessibilityInfo, Linking, Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import type { AgreementCheck, AgreementDoc, SavedAgreement } from "@/api/account";
@@ -30,9 +30,12 @@ jest.mock("expo-router", () => ({
     jest.requireActual<typeof import("react")>("react").useEffect(run, [run]),
 }));
 
-/** The server's answers, in order (the last one stays), and what this device has kept. */
+/**
+ * The server's answers, in order (the last one stays), and what this device has kept (a promise:
+ * its storage is still being read).
+ */
 const mockServer: { answers: (AgreementCheck | Promise<AgreementCheck>)[] } = { answers: [] };
-const mockKept: { copy: SavedAgreement | null } = { copy: null };
+const mockKept: { copy: SavedAgreement | null | Promise<SavedAgreement | null> } = { copy: null };
 const mockCheck = jest.fn(async (_locale: string, _fresh: boolean): Promise<AgreementCheck> =>
   mockServer.answers.length > 1 ? mockServer.answers.shift()! : mockServer.answers[0]!,
 );
@@ -573,4 +576,85 @@ describe("the offline line on these pages, signed out (round 4)", () => {
       expect(new Set(lines())).toEqual(new Set([en("account.offline")]));
     },
   );
+
+  /**
+   * Round 5: while the server is still asked (offline, three tries: about 2 s, the skeleton
+   * drawn), what this device keeps says what the line says: none, and nothing will be shown; a
+   * copy in another language, shown once the server has answered. Round 4 said "Showing saved
+   * copies" until then, and "Connect to the internet and try again" after. On iPhone and Android.
+   */
+  describe.each(["ios", "android"] as const)("while the server is still asked, on %s", (os) => {
+    const was = Platform.OS;
+    let android: jest.SpyInstance;
+    beforeEach(() => {
+      Object.defineProperty(Platform, "OS", { value: os, configurable: true });
+      // Android's own call says the same words.
+      android = jest
+        .spyOn(AccessibilityInfo, "announceForAccessibility")
+        .mockImplementation((text) =>
+          AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true }),
+        );
+    });
+    afterEach(() => {
+      android.mockRestore();
+      Object.defineProperty(Platform, "OS", { value: was, configurable: true });
+    });
+    /** The server's answer, held until a test gives it. */
+    const held = () => {
+      let give: (c: AgreementCheck) => void = () => undefined;
+      mockServer.answers = [new Promise<AgreementCheck>((r) => (give = r))];
+      return (c: AgreementCheck) => act(async () => give(c));
+    };
+
+    it.each([
+      ["Terms & Conditions", () => <TermsScreen />],
+      ["Privacy Policy", () => <PrivacyScreen />],
+    ])("%s with no copy kept: the line says what holds there from the start", async (_, page) => {
+      const answer = held();
+      await show(page());
+      expect(screen.getByRole("progressbar")).toBeTruthy();
+      expect(new Set(lines())).toEqual(new Set([en("account.offline")]));
+      expect(saidWords()).toEqual([]);
+      await answer(offline);
+      await pass(1000);
+      expect(screen.queryByRole("progressbar")).toBeNull();
+      expect(new Set(lines())).toEqual(new Set([en("account.offline")]));
+      // The page's own sentence, once; nothing of the line.
+      expect(saidWords()).toEqual([en("terms.needsInternet")]);
+    });
+
+    it("with a copy in another language only: the line says saved copies are shown, as they will be", async () => {
+      const answer = held();
+      mockKept.copy = { doc: SPANISH, locale: "es" };
+      await show(<TermsScreen />);
+      expect(screen.getByRole("progressbar")).toBeTruthy();
+      expect(screen.queryByText("Las condiciones.")).toBeNull();
+      expect(new Set(lines())).toEqual(new Set([en("offline.line")]));
+      await answer(offline);
+      expect(screen.getByText("Las condiciones.")).toBeTruthy();
+      expect(new Set(lines())).toEqual(new Set([en("offline.line")]));
+    });
+
+    it.each([
+      ["this language's copy", { doc: DOC, locale: "en" }, en("offline.line")],
+      ["no copy", null, en("account.offline")],
+    ] as const)(
+      "before this device's storage has been read, the app's own line; read, with %s, what holds",
+      async (_, copy, then) => {
+        held();
+        let found: (c: SavedAgreement | null) => void = () => undefined;
+        mockKept.copy = new Promise<SavedAgreement | null>((r) => (found = r));
+        await show(<TermsScreen />);
+        expect(mockCheck).not.toHaveBeenCalled();
+        expect(new Set(lines())).toEqual(new Set([en("offline.line")]));
+        await act(async () => found(copy));
+        // Its own copy is the text at once; with none, the server is still being asked.
+        expect(screen.queryAllByText("The terms.")).toHaveLength(copy ? 1 : 0);
+        expect(screen.queryAllByRole("progressbar")).toHaveLength(copy ? 0 : 1);
+        expect(mockCheck).toHaveBeenCalledTimes(1);
+        expect(new Set(lines())).toEqual(new Set([then]));
+        expect(saidWords()).toEqual([]);
+      },
+    );
+  });
 });

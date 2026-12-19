@@ -59,9 +59,10 @@ function NoCloud({ size, color }: { size: number; color: string }) {
  * the page shows saved copies: every page of the tabs (as OfflineVoice says it there), and the
  * Terms & Conditions and Privacy Policy with this device's copy. "connect" where it shows none,
  * and needs the internet: Log in, Create account, Forgot password and Verify email, outside the
- * tabs, and the Terms & Conditions or Privacy Policy before any copy was kept. Polish lane data,
- * round 4: chosen by the sign-in state (round 3), the line said "Connect to the internet and try
- * again" over the Terms' saved copy, signed out.
+ * tabs, the Terms & Conditions or Privacy Policy when this device keeps no copy, and the page for
+ * an address the app does not have (round 5). Polish lane data, round 4: chosen by the sign-in
+ * state (round 3), the line said "Connect to the internet and try again" over the Terms' saved
+ * copy, signed out.
  */
 export type OfflineWords = "saved" | "connect";
 

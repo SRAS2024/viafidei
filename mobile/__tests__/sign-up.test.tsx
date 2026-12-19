@@ -16,6 +16,7 @@ import type { AgreementCheck, AgreementConsent, AgreementDoc, User } from "@/api
 import { ApiError } from "@/api/errors";
 import type { BirthDate } from "@/components";
 import { translate, type MessageKey } from "@/i18n";
+import { useConnection } from "@/offline/network";
 import { holdLink, takeCodePage, takeHeldLink } from "@/onboarding/heldLink";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
@@ -1050,6 +1051,37 @@ describe("the age question (nothing about it is stored)", () => {
     expect(screen.queryByTestId("sign-up-first")).toBeNull();
     expect(screen.queryByTestId("check-agreement")).toBeNull();
     expect(save).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Polish lane data, round 5: offline, the line under the bar says what holds on this page,
+   * which shows no saved copy, the form and what replaces it under 13 alike: "Connect to the
+   * internet and try again", never "Showing saved copies". It is drawn, not said.
+   */
+  it("offline: the line under the bar says what holds there, on the form and under 13", async () => {
+    const textIn = (n: unknown): string =>
+      typeof n === "string"
+        ? n
+        : ((n as { children?: unknown[] }).children ?? []).map(textIn).join("");
+    /** What the line says, to the screen reader and to the eye. */
+    const lines = () =>
+      screen
+        .queryAllByTestId("offline-line", { includeHiddenElements: true })
+        .flatMap((l) => [l.props.accessibilityLabel as string, textIn(l)]);
+    const CONNECT = en("account.offline");
+    await act(async () => useConnection.setState({ offline: true }));
+    try {
+      await open();
+      expect(lines()).toEqual([CONNECT, CONNECT]);
+      await fill({ month: 1, year: 2016, agree: false });
+      await create();
+      expect(screen.getByTestId("sign-up-under13").props.accessibilityLabel).toBe(TOO_YOUNG);
+      expect(focused()).toEqual(["sign-up-under13"]);
+      expect(lines()).toEqual([CONNECT, CONNECT]);
+      expect(heard()).toEqual([]);
+    } finally {
+      await act(async () => useConnection.setState({ offline: false }));
+    }
   });
 
   it("the server's under-13 answer ends the sign-up the same way", async () => {

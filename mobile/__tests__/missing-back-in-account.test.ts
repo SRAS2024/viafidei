@@ -27,6 +27,10 @@
  * under its id: the account that has it answered with it as it stood, and the words written here
  * were lost; without the internet, by itself later, with no word. It goes as the page's Save as
  * a new one does now: asked for by its id first, waiting as gone until then.
+ *
+ * Round 5 (checks that were missing): saved from its form, it is still a change of what it was
+ * written over, so what the website changed of its other words meanwhile stands; and a goal's own
+ * Save on its form, while its words wait for the member's choice, sends the form's words.
  */
 import {
   addStep,
@@ -678,6 +682,38 @@ describe("a journal that waited as gone while the website was down", () => {
       ]);
     },
   );
+
+  /**
+   * Round 5 (the verifier's probe): saved from its form, it is still a change of what it was
+   * written over (`was`), which the form's words do not replace (the store's rewrite). Without
+   * it, the entry as the account has it now stood for that, and the words changed there
+   * meanwhile went back as the member's own: the website's newer body was overwritten.
+   */
+  it("saved from its form after the website changed its body: the member's title and the website's body both stand (round 5)", async () => {
+    await outage();
+    server.bodies = [];
+    server.revise(ID, { body: "Quiet days at the abbey." });
+    const changed = server.entries[0]!.updatedAt;
+    expect(await fromItsForm()).toMatchObject({
+      ok: true,
+      value: { title: "Silent retreat", body: "Quiet days at the abbey." },
+    });
+    expect(server.log).toEqual([`GET /me/journal/${ID}`, `PATCH /me/journal/${ID}`]);
+    // Only what was written here goes, over the entry as the account has it now.
+    expect(server.sent("PATCH", `/me/journal/${ID}`)).toEqual([
+      { title: "Silent retreat", baseUpdatedAt: changed },
+    ]);
+    expect(server.entries).toMatchObject([
+      { id: ID, title: "Silent retreat", body: "Quiet days at the abbey." },
+    ]);
+    expect(server.entries).toHaveLength(1);
+    expect(state().waiting).toEqual([]);
+    expect(findJournal(state(), ID)).toMatchObject({
+      title: "Silent retreat",
+      body: "Quiet days at the abbey.",
+    });
+    expect(findJournal(state(), ID)).not.toHaveProperty("waits");
+  });
 });
 
 describe("a goal that waited as gone while the website was down", () => {
@@ -1105,6 +1141,63 @@ describe("a goal that waited as gone while the website was down", () => {
     expect(server.asked("PATCH", `/me/goals/${ID}`)).toEqual([`PATCH /me/goals/${ID}`]);
     expect(server.rows[0]).toMatchObject({ title: "Fast in Lent", description: "Fridays" });
     expect(state().waiting).toEqual([]);
+    expect(here(ID)).not.toHaveProperty("waits");
+  });
+
+  /**
+   * Round 5: the goal's own Save, at the top of its form, while its copy waits for the member
+   * ("unsure", kept by 1.4 and listed again), as a journal's (`kept by 1.4, then my version kept
+   * from its form…`): the member has chosen. It is no copy taken for gone any more, so it is not
+   * asked for again, nor held for the member's choice: the form's words go.
+   */
+  it("kept by 1.4, then the form's words saved with Save at its top: they go, once, as a change (round 5)", async () => {
+    await outage();
+    keptBy14();
+    await refreshGoals("current");
+    await after();
+    expect(state().waiting).toMatchObject([{ id: ID, why: "unsure" } as WaitingGoal]);
+    server.log = [];
+    expect(await fromItsForm({ description: "Fridays in Lent" })).toMatchObject({
+      ok: true,
+      value: { title: "Fast in Lent", description: "Fridays in Lent" },
+    });
+    expect(server.asked("PATCH", `/me/goals/${ID}`)).toEqual([`PATCH /me/goals/${ID}`]);
+    expect(server.asked("POST", "/me/goals")).toEqual([]);
+    expect(server.rows).toHaveLength(1);
+    expect(server.rows[0]).toMatchObject({
+      ...{ id: ID, title: "Fast in Lent", description: "Fridays in Lent" },
+      checklist: [{ label: "Fish" }, { label: "Bread" }],
+    });
+    expect(state().waiting).toEqual([]);
+    expect(here(ID)).not.toHaveProperty("waits");
+  });
+
+  /**
+   * Round 5 (the verifier's probe), as for a journal: saved from its form, it is still a change
+   * of what it was written over (`was`). Without it, the goal as the account has it now stood
+   * for that, and its description, changed on the website meanwhile, went back as the member's.
+   */
+  it("saved from its form after the website changed its description: the member's title and the website's description both stand (round 5)", async () => {
+    await outage();
+    server.reword(ID, { description: "Fridays at the abbey" });
+    expect(await fromItsForm()).toMatchObject({
+      ok: true,
+      value: { title: "Fast in Lent", description: "Fridays at the abbey" },
+    });
+    expect(server.log[0]).toBe(`GET /me/goals/${ID}`);
+    expect(server.asked("POST", "/me/goals")).toEqual([]);
+    // Only what was written here goes, over the goal as the account has it now.
+    expect(server.sent("PATCH", `/me/goals/${ID}`)).toEqual([
+      { title: "Fast in Lent", baseUpdatedAt: expect.any(String) },
+    ]);
+    expect(server.rows).toHaveLength(1);
+    expect(server.rows[0]).toMatchObject({
+      ...{ id: ID, title: "Fast in Lent", description: "Fridays at the abbey" },
+      checklist: [{ label: "Fish" }, { label: "Bread" }],
+    });
+    expect(state().waiting).toEqual([]);
+    expect(state().waitingSteps).toEqual([]);
+    expect(here(ID)).toMatchObject({ title: "Fast in Lent", description: "Fridays at the abbey" });
     expect(here(ID)).not.toHaveProperty("waits");
   });
 });

@@ -243,6 +243,12 @@ type Reading = {
   /** The server's refusal, or that there is no connection. */
   error: ApiError | null;
   loading: boolean;
+  /**
+   * Whether this device keeps a copy, in any language: null until its storage has been read
+   * (polish lane data, round 5: it says what the line under the bar says while the server is
+   * asked).
+   */
+  kept: boolean | null;
 };
 
 /**
@@ -264,22 +270,30 @@ function useAgreementText(locale: Locale): {
     why: null,
     error: null,
     loading: true,
+    kept: null,
   });
   const here = useRef(true);
   const ask = useCallback(async (): Promise<Reading | undefined> => {
     const api = getAccountApi();
+    const kept = await api.savedAgreement(locale).catch(() => null);
+    const own = kept?.locale === locale ? kept.doc : null;
+    // This language's own copy is the text at once. Without it, what this device keeps is known
+    // while the server is asked (round 5): a copy in another language, shown once it has
+    // answered, or none.
+    if (here.current) {
+      setReading((r) => {
+        if (!r.loading) return r;
+        if (own) return { doc: own, why: null, error: null, loading: false, kept: true };
+        return { ...r, kept: kept !== null };
+      });
+    }
     const show = (doc: AgreementDoc | null, why: Why | null, error: ApiError | null = null) => {
       if (!here.current) return undefined;
-      const now = { doc, why, error, loading: false };
+      const now: Reading = { doc, why, error, loading: false, kept: kept !== null };
       // The same words stay the same: a page being read is not drawn again.
       setReading((r) => (doc && r.doc && sameText(doc, r.doc) ? { ...now, doc: r.doc } : now));
       return now;
     };
-    const kept = await api.savedAgreement(locale).catch(() => null);
-    const own = kept?.locale === locale ? kept.doc : null;
-    if (own && here.current) {
-      setReading((r) => (r.loading ? { doc: own, why: null, error: null, loading: false } : r));
-    }
     const answer = await api.agreementCheck(locale, true, PAGE_WAITS_MS);
     if (answer.doc && !answer.saved) return show(answer.doc, null);
     const error = answer.error ?? (answer.saved ? new ApiError("offline", 0) : null);
@@ -368,7 +382,7 @@ function LegalPage({
   const handle = useScreenHandle();
   const navigation = usePageNavigation();
   const { reading, askAgain } = useAgreementText(t.locale);
-  const { doc, why, error, loading } = reading;
+  const { doc, why, error, loading, kept } = reading;
   const words = noticeWords(t, reading);
   const title = t(part === "terms" ? "terms.title" : "privacy.title");
   const [asking, setAsking] = useState(false);
@@ -416,8 +430,13 @@ function LegalPage({
       handle={handle}
       testID={`screen-${part}`}
       // Offline, the line under the bar says what this page shows: the copy kept on this device,
-      // or (none was ever kept) nothing yet (polish lane data, round 4).
-      offline={doc === null && !loading ? "connect" : "saved"}
+      // or (none was ever kept) nothing yet (polish lane data, round 4). While the server is
+      // asked (about 2 s offline), what this device keeps says it: a copy in another language
+      // is shown once it has answered; none, and nothing will be (round 5: the line said saved
+      // copies were shown until then). Before its storage has been read, a moment, the line
+      // keeps the app's own words: where a copy is kept, as it mostly is, it is drawn then, and
+      // the other words never come and go before it.
+      offline={doc !== null || kept !== false ? "saved" : "connect"}
     >
       <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
         {privacyPage ? (
