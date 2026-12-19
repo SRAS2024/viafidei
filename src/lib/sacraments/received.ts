@@ -144,6 +144,16 @@ export function receivedNameKey(r: Pick<Received, "key" | "degree">): string {
 }
 
 /**
+ * The dictionary key of the words a sacrament's add control draws (SacramentAddButton): its
+ * name as Profile > Milestones gives it, but "Received Anointing of the Sick" for the Anointing
+ * of the Sick. The page's loading placeholder holds the room of the same words
+ * (DetailLoadingSkeleton), so the control lands where it stood.
+ */
+export function addWordsKey(key: SacramentKey): string {
+  return key === "anointing" ? "sacraments.add.anointing" : receivedNameKey({ key, degree: null });
+}
+
+/**
  * The drawing of a received sacrament. The one Holy Orders of before shows the deacon's
  * book and stole, as the apps show it.
  */

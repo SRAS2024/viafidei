@@ -740,6 +740,150 @@ describe("the website address-match lane (real DB)", () => {
     expect((await check("a"))?.value).not.toHaveProperty("suspect");
   });
 
+  // Until 1.5 one bad reading hid a website at once. Those hidden so are read again a day after
+  // their last check (not in 30 days) until a reading settles them.
+  async function hiddenOnOneReading(key: "a" | "c", verdict: string, daysAgo: number) {
+    const at = new Date(Date.now() - daysAgo * DAY);
+    const { payload } = await payloadOf(key);
+    const website = payload.website as string;
+    const shown = ((payload.verifiedFields as string[] | undefined) ?? []).filter(
+      (f) => f !== "website",
+    );
+    await prisma.publishedContent.update({
+      where: { id: id(key) },
+      data: { payload: { ...payload, verifiedFields: shown } as never },
+    });
+    await prisma.parishFieldVerification.create({
+      data: {
+        contentId: id(key),
+        field: "websiteHealth",
+        value: {
+          url: website,
+          finalUrl: website,
+          detail: `${verdict} once`,
+          suppressedAt: at.toISOString(),
+          confirmedBy: key === "c" ? "official directory" : "address-match",
+        },
+        verdict,
+        sourceKind: "parish_site",
+        sourceUrl: website,
+        checkedAt: at,
+        method: "health-check",
+      },
+    });
+    if (key === "a") {
+      // The address check the rule before 1.5 left stale when it hid the website.
+      await prisma.parishFieldVerification.create({
+        data: {
+          contentId: id("a"),
+          field: "website",
+          value: {
+            url: website,
+            address: "59 Main Street",
+            outcome: verdict,
+            finalUrl: website,
+            page: null,
+            locality: null,
+            exactNumber: null,
+            nameFound: false,
+            signals: null,
+            supporting: 0,
+            negatives: [],
+            validators: null,
+            failures: 1,
+            firstConfirmedAt: "2026-12-01T00:00:00.000Z",
+            lastConfirmedAt: "2026-12-01T00:00:00.000Z",
+            detail: `${verdict} once`,
+          },
+          verdict: "stale",
+          sourceKind: "parish_site",
+          sourceUrl: website,
+          checkedAt: at,
+          method: "address-match",
+        },
+      });
+    }
+    return at.toISOString();
+  }
+
+  it("catches up an official website hidden on one reading: a second bad one keeps it hidden on two", async () => {
+    const hiddenAt = await hiddenOnOneReading("c", "parked", 3);
+    const spam = { ...PAGES, "https://holycross.example.org/": "<p>This domain is for sale!</p>" };
+    const f = fetcher(spam);
+    const out = await runParishWebsiteMatch(prisma, { fetcher: f, limit: 50 });
+    // Read now, three days on, not in thirty.
+    expect(f.asked).toContain("https://holycross.example.org/");
+    expect(out).toMatchObject({ suppressed: 0, restored: 0 });
+    expect((await payloadOf("c")).payload.verifiedFields).toEqual(["address", "postalCode"]);
+    expect(await health("c")).toMatchObject({
+      verdict: "parked",
+      value: expect.objectContaining({ suppressedAt: hiddenAt, firstFoundAt: hiddenAt }),
+    });
+    // Settled: the next day it is not read again.
+    resetSharedHostCache();
+    const next = fetcher(spam);
+    await runParishWebsiteMatch(prisma, { fetcher: next, limit: 50, now: later(25 * HOUR) });
+    expect(next.asked).not.toContain("https://holycross.example.org/");
+  });
+
+  it("catches up an official website hidden on one reading: shown when healthy, waiting while silent", async () => {
+    await hiddenOnOneReading("c", "hijacked", 2);
+    const down = { ...PAGES };
+    delete down["https://holycross.example.org/"];
+    const silent = fetcher(down);
+    await runParishWebsiteMatch(prisma, { fetcher: silent, limit: 50 });
+    expect(silent.asked).toContain("https://holycross.example.org/");
+    expect(await health("c")).toMatchObject({ verdict: "hijacked" });
+    expect((await health("c"))?.value).not.toHaveProperty("firstFoundAt");
+    expect((await payloadOf("c")).payload.verifiedFields).toEqual(["address", "postalCode"]);
+    // Answering again the next day, and the parish's own: shown again.
+    resetSharedHostCache();
+    const back = await runParishWebsiteMatch(prisma, {
+      fetcher: fetcher(PAGES),
+      limit: 50,
+      now: later(25 * HOUR),
+    });
+    expect(back.restored).toBe(1);
+    expect((await payloadOf("c")).payload.verifiedFields).toEqual([
+      "address",
+      "postalCode",
+      "website",
+    ]);
+    expect(await health("c")).toMatchObject({ verdict: "healthy" });
+  });
+
+  it("catches up an address-match website hidden on one reading: a second bad one keeps it hidden on two", async () => {
+    const hiddenAt = await hiddenOnOneReading("a", "parked", 3);
+    const spam = { ...PAGES, "https://stbrigid.example.org/": "<p>This domain is for sale!</p>" };
+    const f = fetcher(spam);
+    await runParishWebsiteMatch(prisma, { fetcher: f, limit: 50 });
+    // Read now, three days on, not in thirty.
+    expect(f.asked).toContain("https://stbrigid.example.org/");
+    expect((await payloadOf("a")).payload.verifiedFields).toEqual([]);
+    expect(await check("a")).toMatchObject({ verdict: "stale", method: "address-match" });
+    expect(await health("a")).toMatchObject({
+      verdict: "parked",
+      value: expect.objectContaining({ suppressedAt: hiddenAt, firstFoundAt: hiddenAt }),
+    });
+    // Settled: the next day it is not read again.
+    await prisma.adminWorkerMemory.deleteMany({ where: { memoryKey: "parish-website-match" } });
+    resetSharedHostCache();
+    const next = fetcher(spam);
+    await runParishWebsiteMatch(prisma, { fetcher: next, limit: 50, now: later(25 * HOUR) });
+    expect(next.asked).not.toContain("https://stbrigid.example.org/");
+  });
+
+  it("shows again an address-match website hidden on one reading once its page shows the address", async () => {
+    await hiddenOnOneReading("a", "moved-away", 2);
+    const f = fetcher(PAGES);
+    const out = await runParishWebsiteMatch(prisma, { fetcher: f, limit: 50 });
+    expect(f.asked).toContain("https://stbrigid.example.org/");
+    expect(out.confirmed).toBeGreaterThanOrEqual(1);
+    expect((await payloadOf("a")).payload.verifiedFields).toEqual(["website"]);
+    expect(await check("a")).toMatchObject({ verdict: "confirmed" });
+    expect(await health("a")).toMatchObject({ verdict: "healthy" });
+  });
+
   it("does nothing when switched off", async () => {
     process.env.PARISH_WEBSITE_CHECK = "off";
     try {

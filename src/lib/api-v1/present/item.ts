@@ -86,7 +86,7 @@ import type { Locale } from "@/lib/i18n/locales";
 import { createTranslator, type Translator } from "@/lib/i18n/translator";
 import { displayItem, displayOverlay, displayPrayerVariants } from "@/lib/translation/display";
 import { localizeItem, localizePrayers } from "@/lib/translation/localize";
-import { shownValueLang } from "@/lib/translation/shown-language";
+import { englishWhereUntranslated, shownValueLang } from "@/lib/translation/shown-language";
 
 import { apiTypeOf, itemUrl, type ApiType } from "../types";
 import { presentParish, presentParishSubtitle } from "./parish";
@@ -132,6 +132,12 @@ export type ApiSectionContent =
         eyebrow: string | null;
         title: string;
         body: ApiBlock[];
+        /**
+         * The language this one's words are in, judged on its own as the website's page
+         * judges each novena day: a novena whose first days are translated keeps the rest
+         * in English, and says so (see ApiSection.lang).
+         */
+        lang: string;
         prayAlong?: PrayAlongTarget | null;
         /**
          * A novena day: the https page where those who hold the day's received text
@@ -152,6 +158,15 @@ export interface ApiSection {
   id: string;
   heading: string | null;
   headingLang: string;
+  /**
+   * The language the section's own words are in (its heading says its own in headingLang):
+   * the reader's once they are translated, "en" while they are still the stored English,
+   * "la" for a text in Latin. Judged field by field, as the website's page marks each one
+   * (englishWhereUntranslated): one page can hold both, a French sacrament's title and
+   * preparation translated and "What the Church teaches" still in English, while
+   * `language.shown` says only that some of the page is the reader's.
+   */
+  lang: string;
   content: ApiSectionContent;
 }
 
@@ -378,12 +393,14 @@ export function sectionsFor(opts: SectionOptions): ApiSection[] {
     else {
       const disclosures = toDisclosureItems(value);
       if (disclosures) {
+        const langs = disclosureLangs(locale, value, raw);
         content = {
           kind: "disclosures",
-          items: disclosures.map((d) => ({
+          items: disclosures.map((d, i) => ({
             eyebrow: d.eyebrow ?? null,
             title: d.title,
             body: presentBlocks(d.body, prayers, { matchCase: true }),
+            lang: langs[i] ?? locale,
           })),
         };
       } else {
@@ -394,9 +411,31 @@ export function sectionsFor(opts: SectionOptions): ApiSection[] {
       }
     }
     if (!content) continue;
-    out.push({ id: key, ...head, content });
+    out.push({ id: key, ...head, lang: contentLang(locale, value, raw), content });
   }
   return out;
+}
+
+/**
+ * The language of words the reader sees, judged against the stored words they come from
+ * (PublishedDetail's englishIf): the reader's own once translated, else "en", or "la" for a
+ * text in Latin.
+ */
+function contentLang(locale: Locale, shown: unknown, stored: unknown): string {
+  return englishWhereUntranslated(locale, shown, stored) ?? locale;
+}
+
+/**
+ * Each disclosure's own language: PublishedDetail judges each novena day on its own, so a
+ * novena whose first days are translated keeps the rest in English, and says so. One per
+ * disclosure of the shown value, in order.
+ */
+function disclosureLangs(locale: Locale, shown: unknown, stored: unknown): string[] {
+  const shownItems = toDisclosureItems(shown) ?? [];
+  const whole = englishWhereUntranslated(locale, shown, stored);
+  if (whole) return shownItems.map(() => whole);
+  const storedItems = toDisclosureItems(stored) ?? [];
+  return shownItems.map((d, i) => contentLang(locale, d, storedItems[i]));
 }
 
 /** The summary as a lede unless a shown field already says it (PublishedDetail). */
@@ -415,6 +454,18 @@ function ledeFor(
       foldProse(stored[key] as string).includes(folded),
   );
   return repeated ? null : (str(shown.summary) ?? summary);
+}
+
+/**
+ * The lede with the language it is in (PublishedDetail marks the lede by itself: a summary
+ * still in English under a translated title is English): `ledeLang` is null with no lede.
+ */
+function ledeWithLang(
+  lede: string | null,
+  stored: Record<string, unknown>,
+  locale: Locale,
+): { lede: string | null; ledeLang: string | null } {
+  return { lede, ledeLang: lede === null ? null : contentLang(locale, lede, str(stored.summary)) };
 }
 
 function eyebrowOf(
@@ -508,7 +559,11 @@ function generic(
   const { item, shown, t, ctx } = args;
   return {
     eyebrow: page.eyebrow ?? null,
-    lede: page.lede === false ? null : ledeFor(item.payload, shown.payload, page.keys),
+    ...ledeWithLang(
+      page.lede === false ? null : ledeFor(item.payload, shown.payload, page.keys),
+      item.payload,
+      ctx.locale,
+    ),
     facts: page.facts ?? [],
     sections: sectionsFor({
       stored: item.payload,
@@ -771,7 +826,10 @@ const novenaBody: BodyBuilder = async (args) => {
     },
   );
   const { localized, texts } = await prayerTexts(named, ctx);
-  const days = toDisclosureItems(shown.payload.days) ?? toDisclosureItems(item.payload.days) ?? [];
+  // The reader's days where they read as days, else the stored ones.
+  const shownDays = toDisclosureItems(shown.payload.days) ? shown.payload.days : item.payload.days;
+  const days = toDisclosureItems(shownDays) ?? [];
+  const dayLangs = disclosureLangs(ctx.locale, shownDays, item.payload.days);
   // Read from the stored record, not the translated one: a link is never translated.
   // toDisclosureItems keeps one item per stored day, so the indexes line up.
   const storedDays = Array.isArray(args.stored.payload.days) ? args.stored.payload.days : [];
@@ -803,6 +861,7 @@ const novenaBody: BodyBuilder = async (args) => {
               eyebrow: d.eyebrow ?? null,
               title: d.title,
               body: presentBlocks(d.body, localized, { matchCase: true }),
+              lang: dayLangs[i] ?? ctx.locale,
               prayAlong: { kind: "novena", slug: item.slug, day: i + 1 },
               authorizedTextUrl: authorizedTextUrlOf(storedDays[i]),
             })),
@@ -1026,30 +1085,36 @@ const guideBody: BodyBuilder = async ({ item, shown, t, ctx }) => {
   const tips = strList(shownPayload.tips);
   const rosary = isRosaryGuide(payload);
   const head = (label: string) => headingFor(label, t, ctx.locale);
+  // Each field in the language it is in, as the guide's page marks each one.
+  const langOf = (key: string) => contentLang(ctx.locale, shownPayload[key], payload[key]);
   const sections: ApiSection[] = [];
   if (intro)
     sections.push({
       id: "guide-intro",
       heading: null,
       headingLang: ctx.locale,
+      lang: langOf("intro"),
       content: { kind: "blocks", blocks: presentBlocks(intro, localized) },
     });
   if (whatYouNeed.length)
     sections.push({
       id: "guide-what-you-need",
       ...head("What you need"),
+      lang: langOf("whatYouNeed"),
       content: { kind: "list", items: whatYouNeed, ordered: false },
     });
   if (whenToPray)
     sections.push({
       id: "guide-when",
       ...head("When to pray it"),
+      lang: langOf("whenToPray"),
       content: { kind: "blocks", blocks: presentBlocks(whenToPray, localized) },
     });
   if (steps.length)
     sections.push({
       id: "guide-steps",
       ...head("Steps"),
+      lang: langOf("steps"),
       content: {
         kind: "steps",
         steps: steps.map((s) => ({
@@ -1063,6 +1128,7 @@ const guideBody: BodyBuilder = async ({ item, shown, t, ctx }) => {
     sections.push({
       id: "guide-tips",
       ...head("Tips"),
+      lang: langOf("tips"),
       content: { kind: "list", items: tips, ordered: false },
     });
   const minutes = typeof payload.durationMinutes === "number" ? payload.durationMinutes : null;
@@ -1070,7 +1136,7 @@ const guideBody: BodyBuilder = async ({ item, shown, t, ctx }) => {
     body: {
       kind: str(payload.kind),
       eyebrow: translateDetailLabel(guideEyebrow(payload), t),
-      lede: str(shownPayload.summary),
+      ...ledeWithLang(str(shownPayload.summary), payload, ctx.locale),
       stepCount: steps.length,
       durationMinutes: minutes,
       durationLabel: minutes != null ? formatDurationMinutes(minutes) : null,

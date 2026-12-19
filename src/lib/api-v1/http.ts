@@ -27,6 +27,7 @@ import {
   type RatePolicyName,
 } from "@/lib/security/rate-limit";
 import { getClientIpOrNull, getEdgeClientIp } from "@/lib/security/request";
+import { withDemandFiling } from "@/lib/translation/store";
 import { authenticateAccessToken } from "@/lib/auth/app-session";
 import { AccountGoneError } from "@/lib/db/member";
 import type { AppSession, User } from "@prisma/client";
@@ -199,6 +200,18 @@ export function appClientPlatform(req: Pick<NextRequest, "headers">): "ios" | "a
 
 /** The Vary of an answer that also differs by the app's X-Client header. */
 export const VARY_APP_CLIENT = "Accept-Language, Authorization, X-Client";
+
+/**
+ * The header an app sends on what it fetches ahead of the reader, its library and offline
+ * copies (docs/api-v1.md §1.2): `X-VF-Prefetch: 1`. Such a request asks the translator for
+ * nothing; the answer is the same as without it.
+ */
+export const PREFETCH_HEADER = "x-vf-prefetch";
+
+/** Whether the request is an app fetching ahead of the reader (PREFETCH_HEADER). */
+export function isPrefetch(req: Pick<NextRequest, "headers">): boolean {
+  return req.headers.get(PREFETCH_HEADER)?.trim() === "1";
+}
 
 /** The raw bearer token, or null. Cookies are never read on /api/v1. */
 export function bearerOf(req: Pick<NextRequest, "headers">): string | null {
@@ -449,6 +462,10 @@ function v1Core<P>(options: V1RouteOptions<P>, handler: Handler<P>) {
     try {
       const locale = requestLocale(req, url);
       const ctx: V1Context = { req, url, locale, ip, auth, bearerSent: bearer !== null };
+      // Fetched ahead of the reader: what is not translated yet is not asked for (the
+      // reader who opens it asks). Each call names its own, wherever it is run from.
+      const prefetch = isPrefetch(req);
+      const run = () => withDemandFiling(!prefetch, () => handler(ctx, params));
       // An answer to a signed-in request may be the member's own: never a shared cache's.
       const cacheControl =
         bearer !== null && CACHE[options.cache].startsWith("public")
@@ -458,10 +475,13 @@ function v1Core<P>(options: V1RouteOptions<P>, handler: Handler<P>) {
       const seconds = options.sharedSeconds ?? SHARED_SECONDS[options.cache];
       if (reading && bearer === null && seconds > 0) {
         // All an answer to a request without a token may differ by: what Vary names, the app
-        // that asked (VARY_APP_CLIENT) and the address asked for.
-        const key = `${appClientPlatform(req) ?? "web"} ${locale} ${url.pathname}${url.search}`;
+        // that asked (VARY_APP_CLIENT) and the address asked for. One fetched ahead is kept
+        // apart: made without asking the translator, it must not stand for a reader's own,
+        // which asks for what is missing.
+        const platform = appClientPlatform(req) ?? "web";
+        const key = `${platform}${prefetch ? " prefetch" : ""} ${locale} ${url.pathname}${url.search}`;
         const make = async () => {
-          const result = await handler(ctx, params);
+          const result = await run();
           if (result.kind === "raw") throw new Error("a raw answer is never shared");
           return answerOf(result, cacheControl, locale);
         };
@@ -479,9 +499,7 @@ function v1Core<P>(options: V1RouteOptions<P>, handler: Handler<P>) {
         );
         return send(req, answer, limitHeaders);
       }
-      const result = await (reading
-        ? inTurn(who, () => handler(ctx, params))
-        : handler(ctx, params));
+      const result = await (reading ? inTurn(who, run) : run());
       if (result.kind === "raw") {
         for (const [key, value] of Object.entries(limitHeaders)) {
           result.response.headers.set(key, value);

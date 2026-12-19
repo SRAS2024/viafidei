@@ -137,6 +137,23 @@ describe("their names", () => {
     }
     expect(new Set(names).size).toBe(names.length);
   });
+
+  // Holy Orders is one sacrament in three orders: its name on the add control, the control's
+  // dialog and the milestone of before is the word each order's name begins with. Spanish
+  // called it "Orden sacerdotal" (the priesthood) over "Orden sagrado: Diácono", and Polish
+  // "Kapłaństwo" over "Sakrament święceń: Diakon": a deacon heard two sacraments.
+  it.each(SUPPORTED_LOCALES)(
+    "%s: calls Holy Orders by the word its three orders' names begin with",
+    (locale) => {
+      const t = createTranslator(locale);
+      const generic = t(receivedNameKey({ key: "holyOrders", degree: null }));
+      for (const degree of ["deacon", "priest", "bishop"] as const) {
+        const named = t(receivedNameKey({ key: "holyOrders", degree }));
+        expect(named.startsWith(generic), `${named} / ${generic}`).toBe(true);
+        expect(named.length).toBeGreaterThan(generic.length);
+      }
+    },
+  );
 });
 
 describe("their drawings", () => {

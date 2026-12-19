@@ -11,7 +11,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { isVerifiedParish } from "@/lib/admin-worker/parish-verified";
 import {
   HEALTH_UNKNOWN_RECHECK_MS,
+  hiddenOnOneReading,
   nextCheckAt,
+  ONE_READING_CATCH_UP_MS,
   planCheck,
   planHealth,
   RECHECK_CONFIRMED_MS,
@@ -413,6 +415,204 @@ describe("an address-match confirmation: hidden only on a second bad reading a d
         suspect: { at: iso(NOW + 25 * HOUR) },
       },
     });
+  });
+});
+
+// Until 1.5 one hijacked, parked or moved-away reading hid a website at once. Those hidden so
+// are read again a day after their last check, not in 30 days, until a reading settles them:
+// a second bad one a day or more after the first keeps the website hidden as the rule now says
+// (and records when the first was), a healthy one shows it, one that cannot tell waits.
+describe("a website hidden on one bad reading before 1.5: caught up", () => {
+  const HIDDEN_AT = NOW - 9 * DAY;
+  const official = "https://stjude.example.org/";
+  /** The health record the rule before 1.5 left: hidden at once, no firstFoundAt. */
+  const healthPath = {
+    url: official,
+    finalUrl: official,
+    detail: "a parked domain",
+    confirmedBy: "official directory",
+    suppressedAt: iso(HIDDEN_AT),
+  };
+  const hidden = (over: Partial<HealthRow> = {}): HealthRow => ({
+    id: "p3",
+    slug: "st-jude",
+    title: "Saint Jude Church",
+    website: official,
+    verifiedFields: ["address", "postalCode"],
+    healthVerdict: "parked",
+    healthValue: healthPath,
+    ...over,
+  });
+  const reading = (status: WebsiteHealth, detail: string = status) => ({
+    status,
+    finalUrl: official,
+    detail,
+  });
+
+  it("knows such a record, and no other", () => {
+    expect(hiddenOnOneReading("parked", healthPath, official, NOW)).toBe(iso(HIDDEN_AT));
+    expect(hiddenOnOneReading("moved-away", healthPath, official, NOW)).toBe(iso(HIDDEN_AT));
+    // Hidden since 1.5, on two readings: the record has firstFoundAt.
+    const twice = { ...healthPath, firstFoundAt: iso(HIDDEN_AT - DAY) };
+    expect(hiddenOnOneReading("parked", twice, official, NOW)).toBeNull();
+    // Not hidden, a suspicion, another website, or hidden 30 days ago or more.
+    expect(hiddenOnOneReading("healthy", healthPath, official, NOW)).toBeNull();
+    expect(hiddenOnOneReading("suspect", healthPath, official, NOW)).toBeNull();
+    expect(hiddenOnOneReading("parked", healthPath, "https://new.example.org/", NOW)).toBeNull();
+    const end = HIDDEN_AT + ONE_READING_CATCH_UP_MS;
+    expect(hiddenOnOneReading("parked", healthPath, official, end - 1)).toBe(iso(HIDDEN_AT));
+    expect(hiddenOnOneReading("parked", healthPath, official, end)).toBeNull();
+    expect(hiddenOnOneReading("parked", { url: official }, official, NOW)).toBeNull();
+  });
+
+  it("keeps it hidden on a second bad reading a day or more later, now on two readings", () => {
+    const plan = planHealth(hidden(), reading("hijacked", "spam"), new Date(NOW));
+    expect(plan).toMatchObject({
+      action: "record",
+      verdict: "hijacked",
+      suspected: false,
+      value: { detail: "spam", suppressedAt: iso(HIDDEN_AT), firstFoundAt: iso(HIDDEN_AT) },
+    });
+    // Settled: back to the 30-day round with the others.
+    expect(hiddenOnOneReading(plan!.verdict, plan!.value, official, NOW)).toBeNull();
+  });
+
+  it("shows it again when the site is healthy", () => {
+    expect(planHealth(hidden(), reading("healthy"), new Date(NOW))).toMatchObject({
+      action: "show",
+      verdict: "healthy",
+      value: { restoredAt: iso(NOW) },
+    });
+  });
+
+  it("keeps it hidden and waiting while the site cannot be read", () => {
+    const plan = planHealth(hidden(), reading("unknown"), new Date(NOW));
+    expect(plan).toMatchObject({ action: "record", verdict: "parked", suspected: false });
+    expect(plan!.value).not.toHaveProperty("firstFoundAt");
+    expect(hiddenOnOneReading(plan!.verdict, plan!.value, official, NOW)).toBe(iso(HIDDEN_AT));
+  });
+
+  it("does not count a bad reading less than a day after the hiding", () => {
+    const lately = hidden({ healthValue: { ...healthPath, suppressedAt: iso(NOW - 20 * HOUR) } });
+    const plan = planHealth(lately, reading("parked"), new Date(NOW));
+    expect(plan).toMatchObject({ action: "record", verdict: "parked" });
+    expect(plan!.value).not.toHaveProperty("firstFoundAt");
+    // A day after it, it counts.
+    expect(planHealth(lately, reading("parked"), new Date(NOW + 4 * HOUR))!.value).toMatchObject({
+      firstFoundAt: iso(NOW - 20 * HOUR),
+    });
+  });
+
+  it("keeps when the first reading was on a website hidden since 1.5, whatever it reads next", () => {
+    const twice = hidden({
+      healthVerdict: "hijacked",
+      healthValue: { ...healthPath, firstFoundAt: iso(HIDDEN_AT - DAY) },
+    });
+    for (const r of [reading("hijacked"), reading("parked"), reading("unknown")]) {
+      expect(planHealth(twice, r, new Date(NOW))!.value).toMatchObject({
+        suppressedAt: iso(HIDDEN_AT),
+        firstFoundAt: iso(HIDDEN_AT - DAY),
+      });
+    }
+  });
+
+  // The address path: the rule before 1.5 left the check stale and the health record hidden.
+  const staleCheck = {
+    url: site,
+    address: "59 Main Street",
+    outcome: "parked" as WebsiteOutcome,
+    finalUrl: site,
+    page: `${site}contact`,
+    locality: "town" as const,
+    exactNumber: true,
+    nameFound: true,
+    signals: null,
+    supporting: 1,
+    negatives: [],
+    validators: null,
+    failures: 1,
+    firstConfirmedAt: "2026-08-01T00:00:00.000Z",
+    lastConfirmedAt: "2026-08-01T00:00:00.000Z",
+    detail: "found: parked",
+  };
+  const addressPath = {
+    url: site,
+    finalUrl: site,
+    detail: "found: parked",
+    suppressedAt: iso(HIDDEN_AT),
+    confirmedBy: "address-match",
+  };
+  const byAddress: CandidateRow = {
+    id: "p4",
+    slug: "st-brigid",
+    title: "Saint Brigid Church",
+    website: site,
+    address: "59 Main Street",
+    city: "Millbury",
+    postalCode: "01527",
+    phone: null,
+    diocese: null,
+    latitude: null,
+    longitude: null,
+    verifiedFields: [],
+    verdict: "stale",
+    method: "address-match",
+    checkedAt: new Date(HIDDEN_AT),
+    value: staleCheck,
+    healthVerdict: "parked",
+    healthValue: addressPath,
+  };
+  const check = (outcome: WebsiteOutcome) => notReadCheck(outcome, `found: ${outcome}`);
+  const dueAt = (row: CandidateRow, ms: number) =>
+    websiteMatchDue({
+      website: row.website,
+      address: row.address,
+      verifiedFields: new Set(row.verifiedFields as string[]),
+      prior: {
+        verdict: row.verdict!,
+        method: row.method!,
+        checkedAt: row.checkedAt!,
+        value: row.value,
+      },
+      now: ms,
+      health: { verdict: row.healthVerdict ?? null, value: row.healthValue ?? null },
+    });
+
+  it("reads an address-match website hidden so again a day after its last check, not in 30 days", () => {
+    expect(dueAt(byAddress, HIDDEN_AT + 23 * HOUR)).toBe(false);
+    expect(dueAt(byAddress, HIDDEN_AT + 25 * HOUR)).toBe(true);
+    // Hidden since 1.5 on two readings: a stale check's 30 days, as before.
+    const twice = { ...byAddress, healthValue: { ...addressPath, firstFoundAt: iso(HIDDEN_AT) } };
+    expect(dueAt(twice, HIDDEN_AT + 25 * HOUR)).toBe(false);
+    expect(dueAt(twice, HIDDEN_AT + 31 * DAY)).toBe(true);
+    // Shown again by hand meanwhile: not caught up.
+    expect(dueAt({ ...byAddress, verifiedFields: ["website"] }, HIDDEN_AT + 25 * HOUR)).toBe(false);
+  });
+
+  it("settles it on a second bad reading, shows it on its address, and waits on silence", () => {
+    const later = new Date(HIDDEN_AT + 25 * HOUR);
+    expect(planCheck(byAddress, check("hijacked"), later)).toMatchObject({
+      verdict: "stale",
+      suppress: false,
+      settles: iso(HIDDEN_AT),
+    });
+    expect(planCheck(byAddress, check("hijacked"), new Date(HIDDEN_AT + 20 * HOUR))).toMatchObject({
+      settles: null,
+    });
+    expect(planCheck(byAddress, check("confirmed"), later)).toMatchObject({
+      verdict: "confirmed",
+      confirmsListing: true,
+      settles: null,
+    });
+    const silent = planCheck(byAddress, check("unreachable"), later);
+    expect(silent).toMatchObject({ settles: null, suppress: false });
+    const after = {
+      ...byAddress,
+      verdict: silent!.verdict,
+      value: silent!.value,
+      checkedAt: later,
+    };
+    expect(dueAt(after, later.getTime() + 25 * HOUR)).toBe(true);
   });
 });
 

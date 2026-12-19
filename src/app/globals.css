@@ -5356,6 +5356,27 @@
     margin-top: 1.25rem;
   }
 
+  /* A sacrament's add control not yet there (SacramentAddPlaceholder): the measures of
+     .vf-sacrament-add, its words and its drawn mark, under names of their own as the row's
+     are, so its words wrap where the control's will, after the mark's room. */
+  .vf-skeleton-add {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .vf-skeleton-add-words {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  .vf-skeleton-add-glyph {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-inline-end: 0.5rem;
+    vertical-align: -0.15em;
+  }
+
   /* A title not yet there, in the title's own type and line height. */
   .vf-skeleton-heading {
     font-family: var(--font-display);

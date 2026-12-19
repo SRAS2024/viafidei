@@ -439,6 +439,26 @@ describe("in the reader's language", () => {
     },
   );
 
+  it.each([
+    ["es", "Orden sagrado", "Orden sagrado: Sacerdote"],
+    ["pl", "Sakrament święceń", "Sakrament święceń: Kapłan"],
+  ] as const)(
+    "%s: calls Holy Orders by the word its three orders begin with, on the control and its dialog",
+    async (locale, name, priest) => {
+      reader.locale = locale;
+      await show("holyOrders");
+      // Its name is the words it draws.
+      const button = screen.getByRole("button", { name });
+      expect(button).toHaveTextContent(name);
+      await userEvent.click(button);
+      expect(screen.getByRole("dialog", { name })).toBeVisible();
+      // The order chosen is said under the same word.
+      const t = createTranslator(locale);
+      expect(t("profile.milestones.preset.holy-orders-priest")).toBe(priest);
+      expect(priest.startsWith(name)).toBe(true);
+    },
+  );
+
   it("zh: names Holy Orders' orders in Chinese", async () => {
     reader.locale = "zh";
     server.milestones = [held("holy-orders-bishop", "Holy Orders (Bishop)")];

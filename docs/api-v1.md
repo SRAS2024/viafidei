@@ -44,6 +44,13 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
   and English where it does not yet; Korean has no machine-translation model and gets
   English; Latin readers get the received Latin where a prayer has it and English otherwise.
   **The API always says which is which** (§3.3); an app must show the flag, never hide it.
+- Asking for a page in a language it is not translated into yet asks the translator for it:
+  what readers open is what gets translated. What an app fetches ahead of its reader (its
+  library, offline copies, the lists it keeps up to date) must not ask: send
+  `X-VF-Prefetch: 1` on those requests, on any endpoint (item, list, search, today, offline
+  bundle). The answer is the same, in the same language, with whatever is translated already;
+  only the asking is left out, to the reader who opens the page (that request, without the
+  header, asks as before). Any other value, or none, is an ordinary request.
 - Parish names are never translated; names in a script the reader does not read come
   transliterated with the original beside them (`titleOriginal`).
 - Person names (saints, popes, doctors) are never machine-translated.
@@ -135,7 +142,8 @@ The apps talk only to `https://etviafidei.com/api/v1/*`. The website's own JSON 
 The server itself keeps a public answer (one asked for without an `Authorization` header) for a
 moment and gives the same to the next who asks for the same address in the same language: 60
 seconds, search 30, the pray-along playlist 2; parishes near and changes not at all. What is
-published, changed or withdrawn empties it at once.
+published, changed or withdrawn empties it at once. An answer fetched ahead (`X-VF-Prefetch: 1`,
+§1.2) is kept apart from the others, so a reader's own request still asks for what is missing.
 
 ### 1.5 Errors
 
@@ -375,7 +383,7 @@ parish summary of §6.1 instead.
   "share": { "url": "…", "title": "Saint Agnes of Rome" },
   "language": {
     "requested": "es", // the language asked for
-    "shown": "es", // "es" once any of the text is translated, else "en"
+    "shown": "es", // "es" once any of the text is translated, else "en" (each part's own: §5)
     "machineTranslated": true, // some text is a machine translation (false when the editors wrote all of it)
     "pending": 3, // units still waiting for the translator (shown in English meanwhile)
   },
@@ -398,6 +406,13 @@ parish summary of §6.1 instead.
   "canonical": { "slug": "…" }, // only on a saint published twice: the record the lists show
 }
 ```
+
+`language.shown` speaks for the page as a whole: the reader's language once any of it is
+translated, which may be the title alone. What each part is in is said beside it (§5): every
+section's `lang`, each novena day's `lang` and the lede's `ledeLang`. Read a part aloud, and set
+its `accessibilityLanguage` / `xml:lang`, by those, never by `language.shown`: a French reader's
+Baptism page has its title in French and its teaching still in English while that waits for the
+translator.
 
 `credit`, when present, must be shown at the foot of the item: it is the licence's own
 condition.
@@ -1253,6 +1268,7 @@ Every page-like type shares one shape, the website's detail page in order:
   // woman), or null: also where that language has no word true of the person ("Blessed")
   "eyebrow": "Bishop · Doctor of the Church",
   "lede": "…", // the summary under the title when no section repeats it, or null
+  "ledeLang": "en", // the language the lede is in ("en" until it is translated); null with no lede
   "facts": [
     {
       "label": "Feast day",
@@ -1268,6 +1284,7 @@ Every page-like type shares one shape, the website's detail page in order:
       "id": "background",
       "heading": null,
       "headingLang": "en",
+      "lang": "en", // the language of the section's own words (its heading's is headingLang)
       "content": {
         "kind": "blocks",
         "blocks": [
@@ -1284,15 +1301,24 @@ A fact's `label` is in the reader's language. `valueLang` says which language it
 for the values that are translated (a practice's tradition and when it is kept, when a novena is
 kept, the visionaries), `en` again while such a translation is pending.
 
+A section's `lang` says which language its words are in, judged section by section as the
+website's page marks each one: the reader's own once that section is translated, `en` while it
+is still the stored English (a page can hold both, its title translated and a long section
+waiting for the translator), and `la` for a text in Latin (a sacrament's form as the Church
+keeps it), which must not be read in an English or French voice; on the Latin site that is
+`la` too, and English there is `en`. The `days` of a novena are judged one by one as well: each
+day carries its own `lang`, since a novena whose first days are translated keeps the rest in
+English. `ledeLang` says the same of the lede. On the English site all of them are `en`.
+
 `content.kind` is one of:
 
-| kind          | shape                                                                                                                                                                                         |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `blocks`      | `{ blocks: Block[] }` (§3.4)                                                                                                                                                                  |
-| `list`        | `{ items: string[], ordered: boolean }`                                                                                                                                                       |
-| `pairs`       | `{ pairs: [{ label, value }] }` (a sacrament's matter then form)                                                                                                                              |
-| `disclosures` | `{ items: [{ eyebrow, title, body: Block[], prayAlong?, authorizedTextUrl? }], dayTitlesAreIntentions? }`: accordions (novena days; the two novena fields are described under `novena` below) |
-| `steps`       | `{ steps: [{ order, title, body: Block[] }] }`: open, numbered steps (guides, a liturgical rite's order)                                                                                      |
+| kind          | shape                                                                                                                                                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `blocks`      | `{ blocks: Block[] }` (§3.4)                                                                                                                                                                                                |
+| `list`        | `{ items: string[], ordered: boolean }`                                                                                                                                                                                     |
+| `pairs`       | `{ pairs: [{ label, value }] }` (a sacrament's matter then form)                                                                                                                                                            |
+| `disclosures` | `{ items: [{ eyebrow, title, body: Block[], lang, prayAlong?, authorizedTextUrl? }], dayTitlesAreIntentions? }`: accordions (novena days, each in its own `lang`; the two novena fields are described under `novena` below) |
+| `steps`       | `{ steps: [{ order, title, body: Block[] }] }`: open, numbered steps (guides, a liturgical rite's order)                                                                                                                    |
 
 Fact labels and headings are in the reader's language where the dictionaries have them
 (`headingLang` says which); fact values are the stored record's words (English today).
@@ -1322,11 +1348,13 @@ Fact labels and headings are in the reader's language where the dictionaries hav
   "kind": "rosary",
   "eyebrow": "Rosary",
   "lede": "Pray the Rosary step by step.",
+  "ledeLang": "en",
   "stepCount": 7,
   "durationMinutes": 20,
   "durationLabel": "About 20 minutes",
   "sections": [
-    { "id": "guide-intro", "heading": null, "content": { "kind": "blocks" } },
+    // each with headingLang and its own lang, as in §5
+    { "id": "guide-intro", "heading": null, "lang": "en", "content": { "kind": "blocks" } },
     { "id": "guide-what-you-need", "heading": "What you need", "content": { "kind": "list" } },
     { "id": "guide-when", "heading": "When to pray it", "content": { "kind": "blocks" } },
     { "id": "guide-steps", "heading": "Steps", "content": { "kind": "steps" } },

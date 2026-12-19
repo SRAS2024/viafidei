@@ -1,9 +1,11 @@
 import { getTranslator } from "@/lib/i18n/server";
+import { addWordsKey, ITEM_SLUG, SACRAMENT_KEYS } from "@/lib/sacraments/received";
 
 import { eyebrowClass } from "./eyebrow";
 import { LoadingStatus } from "./LoadingStatus";
 import { heroLabel } from "./PageHero";
 import { gridClass, type GridColumns } from "./PaginatedGrid";
+import { SacramentAddPlaceholder } from "./SacramentAddPlaceholder";
 
 export { LoadingStatus };
 
@@ -172,8 +174,11 @@ export async function TabLoadingSkeleton({
   );
 }
 
-/** A button of the actions row under a reading page's title. */
-export type DetailAction = "prayAlong" | "share" | "favorite";
+/**
+ * A button of the actions row under a reading page's title. `sacramentAdd` is the add control
+ * of the seven sacraments' pages, in place of Save (SacramentAddButton).
+ */
+export type DetailAction = "prayAlong" | "share" | "favorite" | "sacramentAdd";
 
 /**
  * What a reading page's placeholder holds room for: the parts its finished page opens
@@ -245,7 +250,7 @@ export async function DetailLoadingSkeleton({
   body = "reading",
 }: { title?: string } & DetailSkeletonShape) {
   const { t } = await getTranslator();
-  const labels: Record<DetailAction, string> = {
+  const labels: Record<Exclude<DetailAction, "sacramentAdd">, string> = {
     prayAlong: "",
     share: t("share.action"),
     favorite: t("save.favorite"),
@@ -300,6 +305,15 @@ export async function DetailLoadingSkeleton({
                   <span key={action} className="vf-pray-along">
                     <span className="vf-btn vf-btn-sm vf-pray-along-button vf-skeleton-control" />
                   </span>
+                ) : action === "sacramentAdd" ? (
+                  <SacramentAddPlaceholder
+                    key={action}
+                    words={Object.fromEntries(
+                      SACRAMENT_KEYS.map((key) => [ITEM_SLUG[key], t(addWordsKey(key))]),
+                    )}
+                  >
+                    <ControlPlaceholder label={labels.favorite} />
+                  </SacramentAddPlaceholder>
                 ) : (
                   <ControlPlaceholder
                     key={action}

@@ -3,7 +3,13 @@ import { requireUser } from "@/lib/auth";
 import { listMilestones } from "@/lib/data/milestones";
 import { getTranslator } from "@/lib/i18n/server";
 import { logPageError } from "@/lib/observability/page-errors";
-import { ITEM_SLUG, receivedNameKey, slugsOf, type SacramentKey } from "@/lib/sacraments/received";
+import {
+  addWordsKey,
+  ITEM_SLUG,
+  receivedNameKey,
+  slugsOf,
+  type SacramentKey,
+} from "@/lib/sacraments/received";
 
 import type { HeldRecord } from "./received-here";
 import { SacramentAdd, type SacramentAddLabels } from "./SacramentAdd";
@@ -32,7 +38,7 @@ export async function SacramentAddButton({ sacrament }: { sacrament: SacramentKe
   const { t, locale } = await getTranslator();
   const name = t(receivedNameKey({ key: sacrament, degree: null }));
   const labels: SacramentAddLabels = {
-    drawn: sacrament === "anointing" ? t("sacraments.add.anointing") : name,
+    drawn: t(addWordsKey(sacrament)),
     name,
     hint: t("sacraments.add.hint"),
     receivedHint: t("sacraments.add.receivedHint"),

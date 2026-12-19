@@ -14,6 +14,8 @@ import type { DetailSkeletonShape } from "./TabLoadingSkeleton";
  * PublishedDetail pages (label, title, facts, buttons, the summary). A novena's title says
  * "Novena", so its page shows no label over it. Titles of guides, novenas and devotions
  * run to about 31-36 letters: two lines in the reading column from a phone to a desktop.
+ * The seven sacraments' pages show their add control in place of Save, in words far longer
+ * ("Received Anointing of the Sick"), which the placeholder holds for the page it stands for.
  */
 export const DETAIL_SHAPES = {
   prayer: { actions: ["prayAlong", "share", "favorite"], chips: 1, body: "prayer" },
@@ -30,7 +32,7 @@ export const DETAIL_SHAPES = {
   novena: { titleLines: 2, facts: 2, lede: 2 },
   devotion: { eyebrow: true, titleLines: 2, lede: 3 },
   ourLady: { eyebrow: true, facts: 2, lede: 3 },
-  sacrament: { eyebrow: true, lede: 3 },
+  sacrament: { eyebrow: true, actions: ["share", "sacramentAdd"], lede: 3 },
   rite: { facts: 2, lede: 2 },
   practice: { eyebrow: true, facts: 1, lede: 3 },
   liturgyEntry: { eyebrow: true, facts: 2, lede: 3 },

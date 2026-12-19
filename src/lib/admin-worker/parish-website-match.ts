@@ -194,6 +194,48 @@ export function strikeOf(
   return now - Date.parse(suspicion.at) >= STRIKE_GAP_MS ? "second" : "early";
 }
 
+/**
+ * How long after its hiding a website hidden on ONE bad reading is read again every day.
+ * Until 1.5 (2026-12-05 to the 1.5 deploy) one hijacked, parked or moved-away reading hid a
+ * website at once. Those are caught up: read again a day after their last check, as a
+ * suspicion is, until a reading settles them. A second bad reading a day or more after the
+ * first is the second strike the rule asks for: the website stays hidden, and the record
+ * says when the first was (firstFoundAt), which ends the catch-up. A healthy reading (or its
+ * address confirmed again) shows it. One that cannot tell keeps it hidden and waiting. After
+ * this long the hidden website is read with the others, every 30 days, as before.
+ */
+export const ONE_READING_CATCH_UP_MS = 30 * DAY_MS;
+
+/**
+ * When a website was hidden on one bad reading (ONE_READING_CATCH_UP_MS): the health record's
+ * `suppressedAt`, for a hidden verdict whose record has no `firstFoundAt` (every website
+ * hidden since 1.5 has one), made for this website, less than ONE_READING_CATCH_UP_MS ago.
+ * Null for any other record.
+ */
+export function hiddenOnOneReading(
+  verdict: string | null | undefined,
+  value: Record<string, unknown> | null | undefined,
+  website: string | null,
+  now: number,
+): string | null {
+  if (!verdict || !SUPPRESSING.has(verdict) || !value) return null;
+  if (value.firstFoundAt != null) return null;
+  const at = value.suppressedAt;
+  if (typeof at !== "string" || (value.url ?? null) !== website) return null;
+  const hidden = Date.parse(at);
+  if (!Number.isFinite(hidden) || now - hidden >= ONE_READING_CATCH_UP_MS) return null;
+  return at;
+}
+
+/**
+ * A bad reading that settles a website hidden on one reading: the first reading's time when
+ * this one is the second strike (a day or more later), else null.
+ */
+function settledHiding(oneReading: string | null, bad: boolean, now: number): string | null {
+  if (!oneReading || !bad) return null;
+  return now - Date.parse(oneReading) >= STRIKE_GAP_MS ? oneReading : null;
+}
+
 /** Outcomes that say the site is down for now, not that its address is gone. */
 const PASSING: ReadonlySet<WebsiteOutcome> = new Set([
   "unreachable",
@@ -264,6 +306,8 @@ export function websiteMatchDue(args: {
   verifiedFields: ReadonlySet<string>;
   prior: PriorCheck | null;
   now: number;
+  /** The website's health record (field "websiteHealth"), when it has one. */
+  health?: { verdict: string | null; value: Record<string, unknown> | null } | null;
 }): boolean {
   const { website, prior } = args;
   if (!website || !website.trim()) return false;
@@ -280,6 +324,15 @@ export function websiteMatchDue(args: {
   if (prior.verdict === "confirmed" && !args.verifiedFields.has("website")) return true; // heal
   if (prior.verdict !== "confirmed" && prior.verdict !== "stale") {
     if ((prior.value?.address ?? null) !== (args.address ?? null)) return true; // a new address
+  }
+  // Hidden on one bad reading before 1.5: read again a day after its last check, until a
+  // reading settles it (ONE_READING_CATCH_UP_MS).
+  if (
+    !args.verifiedFields.has("website") &&
+    hiddenOnOneReading(args.health?.verdict, args.health?.value, website, args.now) &&
+    prior.checkedAt.getTime() + SUSPECT_RECHECK_MS <= args.now
+  ) {
+    return true;
   }
   return nextCheckAt(prior) <= args.now;
 }
@@ -306,6 +359,9 @@ export interface CandidateRow {
   method: string | null;
   checkedAt: Date | null;
   value: Partial<CheckValue> | null;
+  /** The website's health record (hidden or shown again by a check), when it has one. */
+  healthVerdict?: string | null;
+  healthValue?: Record<string, unknown> | null;
 }
 
 function priorOf(row: CandidateRow): PriorCheck | null {
@@ -492,9 +548,12 @@ async function loadBatch(prisma: PrismaClient, cursorId: string | null, take: nu
             c."payload"->>'phone' AS "phone", c."payload"->>'diocese' AS "diocese",
             c."latitude", c."longitude",
             c."payload"->'verifiedFields' AS "verifiedFields",
-            v."verdict", v."method", v."checkedAt", v."value"
+            v."verdict", v."method", v."checkedAt", v."value",
+            h."verdict" AS "healthVerdict", h."value" AS "healthValue"
        FROM "PublishedContent" c
        LEFT JOIN "ParishFieldVerification" v ON v."contentId" = c."id" AND v."field" = 'website'
+       LEFT JOIN "ParishFieldVerification" h
+         ON h."contentId" = c."id" AND h."field" = '${HEALTH_KEY_FIELD}'
       WHERE c."contentType" = 'PARISH' AND c."isPublished"
         AND c."id" > $1
         AND coalesce(c."payload"->>'website', '') <> ''
@@ -517,11 +576,21 @@ export interface HealthRow {
 }
 
 /**
+ * hiddenOnOneReading in SQL, over the health record `h` and the listing `c` ($6: the oldest
+ * hiding still caught up). Times are compared as the ISO text they are stored as.
+ */
+const ONE_READING_SQL = `(h."verdict" IN ('hijacked', 'parked', 'moved-away')
+      AND h."value"->>'firstFoundAt' IS NULL
+      AND coalesce(h."value"->>'suppressedAt', '') > $6
+      AND h."value"->>'url' = c."payload"->>'website')`;
+
+/**
  * Officially confirmed websites due for a health check, at most `take`: every 30 days, after
  * 2 days when the last check could not tell (`unknown`), a day after a first bad reading
- * (`suspect`), and at once when the website changed. Never checked first, then suspects,
- * then the oldest. Not walked by the cursor, so a taken-over site is found within days, not
- * at the next lap of the catalog.
+ * (`suspect`) and after the last reading of one hidden on one reading before 1.5
+ * (hiddenOnOneReading), and at once when the website changed. Never checked first, then
+ * suspects and those hidden on one reading, then the oldest. Not walked by the cursor, so a
+ * taken-over site is found within days, not at the next lap of the catalog.
  */
 async function loadHealthBatch(prisma: PrismaClient, now: number, take: number) {
   return prisma.$queryRawUnsafe<HealthRow[]>(
@@ -540,8 +609,10 @@ async function loadHealthBatch(prisma: PrismaClient, now: number, take: number) 
              OR h."checkedAt" < ($1::timestamptz AT TIME ZONE 'UTC')
              OR (h."verdict" = 'unknown' AND h."checkedAt" < ($4::timestamptz AT TIME ZONE 'UTC'))
              OR (h."verdict" = 'suspect' AND h."checkedAt" < ($5::timestamptz AT TIME ZONE 'UTC'))
+             OR (${ONE_READING_SQL} AND h."checkedAt" < ($5::timestamptz AT TIME ZONE 'UTC'))
              OR coalesce(h."value"->>'url', '') <> c."payload"->>'website')
-      ORDER BY (h."id" IS NOT NULL), coalesce(h."verdict" = 'suspect', false) DESC,
+      ORDER BY (h."id" IS NOT NULL),
+               coalesce(h."verdict" = 'suspect' OR ${ONE_READING_SQL}, false) DESC,
                h."checkedAt" ASC, c."id"
       LIMIT $2`,
     new Date(now - HEALTH_EVERY_MS).toISOString(),
@@ -549,6 +620,7 @@ async function loadHealthBatch(prisma: PrismaClient, now: number, take: number) 
     WEBSITE_MATCH_METHOD,
     new Date(now - HEALTH_UNKNOWN_RECHECK_MS).toISOString(),
     new Date(now - SUSPECT_RECHECK_MS).toISOString(),
+    new Date(now - ONE_READING_CATCH_UP_MS).toISOString(),
   );
 }
 
@@ -583,12 +655,20 @@ export function planHealth(
   const prior = row.healthValue;
   const suspicion =
     row.healthVerdict === "suspect" ? standingSuspicion(prior, row.website, at) : null;
+  // Hidden on one reading before 1.5, and still hidden: caught up (ONE_READING_CATCH_UP_MS).
+  const oneReading = shown ? null : hiddenOnOneReading(row.healthVerdict, prior, row.website, at);
   const value: Record<string, unknown> = {
     url: row.website,
     finalUrl: health.finalUrl,
     detail: health.detail,
     confirmedBy: "official directory",
-    ...(wasHidden ? { suppressedAt: prior?.suppressedAt ?? null } : {}),
+    // A hidden website keeps when it was hidden, and when it was first found bad.
+    ...(wasHidden
+      ? {
+          suppressedAt: prior?.suppressedAt ?? null,
+          ...(prior?.firstFoundAt != null ? { firstFoundAt: prior.firstFoundAt } : {}),
+        }
+      : {}),
   };
   const sourceUrl = health.finalUrl ?? row.website ?? "";
   const plan = (
@@ -608,6 +688,10 @@ export function planHealth(
       return plan("record", "suspect", { suspect }, true);
     }
     if (strike === "early") return plan("record", "suspect", { suspect: suspicion }, true);
+    // Hidden on one reading before 1.5 and found bad again a day or more later: the second
+    // strike. It stays hidden, now as the rule says, and its catch-up ends.
+    const settled = settledHiding(oneReading, true, at);
+    if (settled) return plan("record", health.status, { firstFoundAt: settled });
     return plan("record", health.status); // not shown: nothing to hide, the finding is kept
   }
   if (health.status === "healthy") {
@@ -645,6 +729,12 @@ export interface PlannedCheck {
   suppress: boolean;
   /** The suspicion the first bad reading left (suppress then holds its date). */
   suspicion: Suspicion | null;
+  /**
+   * A website hidden on one reading before 1.5 (hiddenOnOneReading) that this check found bad
+   * again a day or more later: the first reading's time, which its health record now keeps as
+   * `firstFoundAt` (settleOneReadingHiding). It stays hidden. Null otherwise.
+   */
+  settles: string | null;
   result: RecordResult;
 }
 
@@ -667,6 +757,14 @@ export function planCheck(row: CandidateRow, check: WebsiteCheck, now: Date): Pl
     now.getTime(),
   );
   const held = strike === "first" || strike === "early";
+  // Hidden on one reading before 1.5, still hidden, and found bad again a day or more later.
+  const settles = settledHiding(
+    shown.has("website")
+      ? null
+      : hiddenOnOneReading(row.healthVerdict, row.healthValue, row.website, now.getTime()),
+    !confirmed && SUPPRESSING.has(check.outcome),
+    now.getTime(),
+  );
 
   let verdict: PlannedCheck["verdict"];
   let failures: number;
@@ -738,6 +836,7 @@ export function planCheck(row: CandidateRow, check: WebsiteCheck, now: Date): Pl
     becameStale: verdict === "stale" && prior?.verdict === "confirmed",
     suppress: strike === "second",
     suspicion: strike === "second" ? suspicion : null,
+    settles,
     result: confirmed
       ? "confirmed"
       : held
@@ -1030,6 +1129,37 @@ async function suppressFromCheck(
     await recordSuppression(prisma, row, check.outcome, check.detail, "its own address", passId);
 }
 
+/**
+ * A website hidden on one reading before 1.5, found bad a second time a day or more later
+ * (PlannedCheck.settles): its health record keeps when the first reading was, and the latest
+ * finding. It stays hidden; its catch-up ends.
+ */
+async function settleOneReadingHiding(
+  prisma: PrismaClient,
+  plan: PlannedCheck,
+  now: Date,
+): Promise<void> {
+  if (!plan.settles) return;
+  const { row, check } = plan;
+  await prisma.$executeRawUnsafe(
+    `UPDATE "ParishFieldVerification"
+        SET "verdict" = $3,
+            "value" = "value" || jsonb_build_object('firstFoundAt', $4::text, 'detail', $5::text,
+                                                    'finalUrl', $6::text),
+            "checkedAt" = ${UTC(2)}, "updatedAt" = ${UTC(2)}
+      WHERE "contentId" = $1 AND "field" = '${HEALTH_KEY_FIELD}'
+        AND "verdict" IN ('hijacked', 'parked', 'moved-away')
+        AND "value"->>'firstFoundAt' IS NULL AND "value"->>'url' = $7`,
+    row.id,
+    now.toISOString(),
+    check.outcome,
+    plan.settles,
+    check.detail.slice(0, 300),
+    check.finalUrl,
+    row.website,
+  );
+}
+
 /** A website hidden for a hijack, parking or a move: recorded for the owner. */
 async function recordSuppression(
   prisma: PrismaClient,
@@ -1094,6 +1224,7 @@ export async function recordWebsiteCheck(
   await upsertChecks(prisma, [plan], now);
   if (plan.suppress) await suppressFromCheck(prisma, plan, now, opts.passId);
   else if (plan.becameStale) await afterStale(prisma, plan, opts.passId);
+  await settleOneReadingHiding(prisma, plan, now);
   return plan.result;
 }
 
@@ -1316,6 +1447,7 @@ export async function runParishWebsiteMatch(
         verifiedFields: confirmedParishFields(row.verifiedFields),
         prior: priorOf(row),
         now: started,
+        health: { verdict: row.healthVerdict ?? null, value: row.healthValue ?? null },
       }),
     );
     const due = allDue.slice(0, limit);
@@ -1353,7 +1485,15 @@ export async function runParishWebsiteMatch(
         for (const p of plans) done.delete(p.row.id); // not stored: due again next run
         return;
       }
-      for (const p of plans) if (p.becameStale) await afterStale(prisma, p, opts.passId);
+      for (const p of plans) {
+        if (p.becameStale) await afterStale(prisma, p, opts.passId);
+        if (p.settles) {
+          await settleOneReadingHiding(prisma, p, new Date(nowFn())).catch((err) => {
+            out.errors += 1;
+            lastError = err instanceof Error ? err.message.slice(0, 200) : String(err);
+          });
+        }
+      }
     };
     const stop = (): string | null => {
       if (nowFn() > deadline) return "time budget";

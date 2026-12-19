@@ -197,6 +197,23 @@ check a day or more later finds the same"), and the cron's JSON line counts them
 (`parish-website-restored`). A site that is only down, walled off or a placeholder is
 never hidden. A website the owner hid himself is never shown again by this check.
 
+**Websites hidden on one reading before 1.5 are caught up.** From the check's first run
+(2026-12-05) to the 1.5 deploy, one bad reading hid a website at once. Such a website's
+health record is hidden (`hijacked`, `parked` or `moved-away`) with a `suppressedAt` and no
+`firstFoundAt` (every website hidden since 1.5 has one). For 30 days after its hiding it is
+due again a day after its last check, on the path that hid it: an official confirmation's
+health check takes it first among those due, as it takes a suspicion; the address check
+reads it when its round of the catalog reaches it, as it reads a suspicion.
+
+| What the next reading finds                                  | What happens                                                                                             |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Bad again, 24 h or more after the hiding                     | The second bad check the rule asks for: it stays hidden, and `firstFoundAt` records the first. Caught up |
+| Healthy, or the parish's address confirmed on the site       | Shown again (`parish-website-restored`, or the address confirmation)                                     |
+| Not readable (`unknown`, a site down, the address not found) | Stays hidden, and is read again the next day                                                             |
+
+After those 30 days a website still not settled is read with the others, every 30 days.
+Nothing here hides a website that is shown: it can only show more.
+
 Holy Rosary, Baltimore (official website http://holyrosarypl.org/en/, which redirects to
 an Indonesian slot-spam page) was hidden at once by a correction data file on 2026-12-05,
 before the first health run.

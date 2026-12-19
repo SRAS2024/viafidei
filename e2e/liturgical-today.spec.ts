@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { SUPPORTED_LOCALES } from "../src/lib/i18n/locales";
+import { createTranslator } from "../src/lib/i18n/translator";
 import { choicesNotShownWhole } from "./menus";
 
 // The day the site shows, in a browser: it is the visitor's own, it stays so across
@@ -372,11 +373,18 @@ test.describe("a readings tab opened on another date than the server's", () => {
 });
 
 /**
+ * What /saints/today says when no saint is listed for the day: read from the English
+ * dictionary, as the page reads it, so the words waited for cannot drift from the page's
+ * (they did once, and these tests failed instead of standing aside).
+ */
+const NO_SAINTS_TODAY = createTranslator("en")("saints.today.none");
+
+/**
  * A list to keep one's place in needs saints on the day. A database seeded with only the
  * curated set, as CI's is, has none on most days, so these tests stand aside there.
  */
 async function skipWithoutSaints(page: Page) {
-  const empty = page.getByText("No published feast day saints for today.");
+  const empty = page.getByText(NO_SAINTS_TODAY);
   await expect(page.locator("main .vf-entry-link").first().or(empty)).toBeVisible();
   test.skip(await empty.isVisible(), "no saints on this day in this database");
 }

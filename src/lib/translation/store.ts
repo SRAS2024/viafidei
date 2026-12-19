@@ -11,6 +11,7 @@
  * Translator side: `claimPending`, `existingHashes` and `storeResults`.
  */
 
+import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 
 import { Prisma, type PrismaClient } from "@prisma/client";
@@ -220,13 +221,29 @@ export function setBatchTranslationMode(): void {
   lookupTimeoutMs = BATCH_LOOKUP_TIMEOUT_MS;
 }
 
+/** Whether the work running now may ask the translator for what it did not find. */
+const demandScope = new AsyncLocalStorage<{ files: boolean }>();
+
+/**
+ * Runs `work` as one request: with `files` false nothing it looks up is asked of the
+ * translator, wherever in it a page's words are put into the reader's language. An app
+ * reading ahead for its library (`X-VF-Prefetch: 1`, docs/api-v1.md §1.2) takes what is
+ * translated now, as a batch job does (setBatchTranslationMode), and leaves the asking to
+ * those who open the page; requests in the same process at the same moment file as ever.
+ * Each request names its own: work started in one is never taken for the other's.
+ */
+export function withDemandFiling<T>(files: boolean, work: () => Promise<T>): Promise<T> {
+  return demandScope.run({ files }, work);
+}
+
 /**
  * Ask the translator for units a visitor's page needed and did not find.
  * Buffered and deduplicated in memory; written in batches, never awaited by
  * the page.
  */
 export function fileDemand(rows: readonly DemandRow[]): void {
-  if (demandFilingOff || translationDisabled() || translationsPaused() || rows.length === 0) return;
+  if (demandFilingOff || demandScope.getStore()?.files === false) return;
+  if (translationDisabled() || translationsPaused() || rows.length === 0) return;
   const now = Date.now();
   for (const row of rows) {
     const key = `${row.lang}:${row.hash}`;
