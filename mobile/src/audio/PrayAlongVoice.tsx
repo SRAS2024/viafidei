@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { create } from "zustand";
 import { useShallow } from "zustand/react/shallow";
 
 import { announce } from "@/a11y";
@@ -6,7 +7,7 @@ import { whenHeard } from "@/a11y/heard";
 import { say } from "@/a11y/voice";
 import { useT } from "@/i18n";
 import { useAccount } from "@/store/account";
-import { usePlayer } from "./index";
+import { usePlayer, type LanguageNote } from "./index";
 import { languageNoteWords, prayAlongWords } from "./words";
 
 /**
@@ -15,6 +16,13 @@ import { languageNoteWords, prayAlongWords } from "./words";
  * would cut it off. VoiceOver queues it behind them (src/a11y/voice.ts).
  */
 export const LANGUAGE_NOTE_AFTER_MS = 600;
+
+/**
+ * The latest word about the prayer's language that has been said (the player's own note, as it
+ * stands in its state), or null. The iOS 26 tab accessory ends its name with "now" only until it
+ * has been heard (src/components/NowPraying.tsx accessoryNote).
+ */
+export const useLanguageNoteHeard = create<{ note: LanguageNote | null }>(() => ({ note: null }));
 
 /**
  * Says how the prayer under way goes on, once, wherever the member is by then (app/_layout.tsx):
@@ -67,6 +75,7 @@ export function PrayAlongVoice(): null {
         if (gone) return;
         unsay = say(words, () => {
           noteSaid.current = Math.max(noteSaid.current, note.n);
+          useLanguageNoteHeard.setState({ note });
         });
       });
     }, LANGUAGE_NOTE_AFTER_MS);

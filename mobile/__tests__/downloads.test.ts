@@ -341,6 +341,48 @@ describe("downloads for offline", () => {
       removeDownload("prayer", "memorare");
     });
 
+    // 1.5 polish: a first download (not saved yet) went on in the language of its press, and was
+    // put right only at the next launch: the look at the downloads saw only the saved ones.
+    it("a first download, Latin chosen while it runs: downloaded again with its prayers in Latin as soon as it ends", async () => {
+      expect(useDownloads.getState().items).toEqual([]);
+      followPrayerLanguage();
+      net.onAsk = (url) => {
+        if (url.includes("chosen=")) return;
+        net.onAsk = null;
+        useSettings.setState({ prayerLanguage: "la" });
+      };
+      const first = await downloadItem(MEMORARE);
+      // The press's own download, in the language it began in.
+      expect(first.chosen).toBeUndefined();
+      await waitFor(() =>
+        expect(useDownloads.getState().items[0]).toMatchObject({ chosen: "la", complete: true }),
+      );
+      // One after the other, never two at once; Latin asked for once.
+      expect(net.mostAtOnce).toBe(1);
+      expect(net.asked.filter((u) => u.includes("chosen=la"))).toHaveLength(1);
+      expect(useDownloads.getState().items).toHaveLength(1);
+      expect(localClipFor(LATIN_CLIP)).toMatch(/^file:/);
+      removeDownload("prayer", "memorare");
+    });
+
+    it("a first download, the voice changed while it runs: downloaded again in the new voice as soon as it ends", async () => {
+      expect(useDownloads.getState().items).toEqual([]);
+      followVoice();
+      net.onAsk = () => {
+        net.onAsk = null;
+        useSettings.getState().setVoice("male");
+      };
+      const first = await downloadItem(MEMORARE);
+      expect(first.voice).toBe("female");
+      await waitFor(() =>
+        expect(useDownloads.getState().items[0]).toMatchObject({ voice: "male" }),
+      );
+      expect(net.mostAtOnce).toBe(1);
+      expect(net.asked.filter((u) => u.includes("voice=male"))).toHaveLength(1);
+      removeDownload("prayer", "memorare");
+      useSettings.getState().setVoice("female");
+    });
+
     it("an item asked for again while it is downloaded is downloaded once", async () => {
       const [a, b] = await Promise.all([downloadItem(MEMORARE), downloadItem(MEMORARE)]);
       expect(b).toBe(a);

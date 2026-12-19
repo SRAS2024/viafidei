@@ -5,7 +5,7 @@
  * language's own joining (Korean's particle), and nothing left unfilled.
  */
 import type { LanguageNoteKind } from "@/audio";
-import { languageNoteWords, prayerLanguageName } from "@/audio/words";
+import { languageNoteWords, prayAlongWords, prayerLanguageName } from "@/audio/words";
 import { translatorFor } from "@/i18n";
 import { SUPPORTED_LOCALES, type Locale } from "@/i18n/locales";
 
@@ -78,6 +78,25 @@ describe("the prayer's language, in words", () => {
     );
     expect(languageNoteWords(t, { kind: "noAnswer", language: "la", current: "ko" })).toBe(
       "이 기도의 라틴어 음성에 대한 응답을 받지 못해 한국어로 계속 기도합니다.",
+    );
+  });
+
+  it("pressed while online with no answer in two minutes: no answer came, never offline (1.5 polish)", () => {
+    const t = translatorFor("en");
+    expect(prayAlongWords(t, { state: "error", error: "noAnswer" })).toBe(
+      "No answer came back for this prayer's audio. Please try again in a little while.",
+    );
+    // Offline, the offline words as before.
+    expect(prayAlongWords(t, { state: "error", error: "offline" })).toMatch(/^You're offline/);
+    for (const locale of SUPPORTED_LOCALES) {
+      const words = prayAlongWords(translatorFor(locale), { state: "error", error: "noAnswer" });
+      expect(words).not.toMatch(/[{}]|prayAlong\./);
+      if (locale !== "en") {
+        expect(words).not.toBe(prayAlongWords(t, { state: "error", error: "noAnswer" }));
+      }
+    }
+    expect(prayAlongWords(translatorFor("zh"), { state: "error", error: "noAnswer" })).toBe(
+      "没有收到此祈祷音频的回应。请稍后再试。",
     );
   });
 
