@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 
+import { hush } from "./hush";
 import type { ViewRef } from "./index";
 import { createWhileShown, type WhileShown } from "./returnFocus";
 import { moveCursor } from "./voice";
@@ -41,13 +42,18 @@ export type Naming = {
    * stands in for the page's own, which comes in another place (`came`). With nowhere to go back
    * to, the move then waits for it (HEADING_WAIT_MAX_MS at most) and is made on it, as soon as it
    * is drawn and no sooner than `delayMs`: one move, never on the stand-in that goes. What is to
-   * be said waits for that move meanwhile, as for any.
+   * be said waits for that move meanwhile, as for any. `cursorGone` (1.5 round 4, round 3): the page
+   * came because a box was pressed on the page before it, which went with the screen reader's
+   * cursor (Screen `namedAtOnce`); on Android nothing of the app can be stood on while the move
+   * waits for the heading (hush.ts), so TalkBack, which has nowhere to be, puts itself on nothing
+   * and says nothing meanwhile. In reach again just before the move.
    */
   open: (
     back: RefObject<ViewRef | null> | null,
     heading: RefObject<ViewRef | null>,
     delayMs?: number,
     coming?: boolean,
+    cursorGone?: boolean,
   ) => void;
   /** The heading the page was waiting for (open's `coming`) has come in its stand-in's place. */
   came: (heading: RefObject<ViewRef | null>) => void;
@@ -82,9 +88,17 @@ export function createNaming(): Naming {
    * heading is named when it comes.
    */
   let owed = false;
+  /** Ends the hush the first move's wait holds (open's `cursorGone`), if one does. */
+  let unhush: () => void = nothing;
+  const inReach = () => {
+    unhush();
+    unhush = nothing;
+  };
 
   const move = (targets: Target[], delayMs: number) => {
     due?.cancel();
+    // Anywhere else the cursor is put must be in reach.
+    if (targets !== waiting?.targets) inReach();
     let on: Target | undefined;
     const mine = {
       targets,
@@ -120,22 +134,29 @@ export function createNaming(): Naming {
     title: (now) => {
       name = now;
     },
-    open: (back, heading, delayMs = HEADING_FOCUS_MS, coming = false) => {
+    open: (back, heading, delayMs = HEADING_FOCUS_MS, coming = false, cursorGone = false) => {
       inFront = true;
       last = null;
       owed = false;
+      // Opened again without having been left: what an earlier opening held ends here.
+      inReach();
       const targets = [
         { ref: back, heading: false },
         { ref: heading, heading: true },
       ];
       const waits = coming && !back;
       waiting = waits ? { targets, at: Date.now() + delayMs } : null;
-      move(targets, waits ? Math.max(delayMs, HEADING_WAIT_MAX_MS) : delayMs);
+      const ms = waits ? Math.max(delayMs, HEADING_WAIT_MAX_MS) : delayMs;
+      move(targets, ms);
+      // Out of reach while it waits, and in reach again as soon as the stand-in may be named.
+      if (waits && cursorGone) unhush = hush(ms - CAME_DRAWN_MS);
       shown.start();
     },
     came: (heading) => {
       const wait = waiting;
       waiting = null;
+      // The heading has come: in reach before it is named (CAME_DRAWN_MS at the soonest).
+      inReach();
       if (!inFront) return;
       if (wait) {
         // Still waiting for it, with nothing else asked for meanwhile: on it once it is drawn.
@@ -152,7 +173,7 @@ export function createNaming(): Naming {
     leave: () => {
       inFront = false;
       waiting = null;
-      owed = false;
+      inReach();
       due?.cancel();
       due = null;
       shown.end();

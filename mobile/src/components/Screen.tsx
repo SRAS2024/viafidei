@@ -240,7 +240,9 @@ export type ScreenProps<T = unknown> = {
    * For a page that came in another tab because a box was pressed on the page before it (Set as
    * my parish): the screen reader's cursor went with that page, and TalkBack puts its own on the
    * first thing it finds (the header's Back) before a page is named the usual way. As it was when
-   * the page came in front: a change while it stays in front names nothing again.
+   * the page came in front: a change while it stays in front names nothing again. Round 3: with
+   * `headingComing`, nothing of the app is in TalkBack's reach until the heading has come
+   * (naming.ts `cursorGone`), so it says nothing while the page waits for it.
    */
   namedAtOnce?: boolean;
   /**
@@ -425,6 +427,8 @@ export function Screen<T = unknown>({
         focusTarget,
         atOnce.current ? NAMED_AT_ONCE_MS : HEADING_FOCUS_MS,
         coming.current,
+        // The page before it went with the screen reader's cursor (naming.ts `cursorGone`).
+        atOnce.current,
       );
       return () => {
         leaves();

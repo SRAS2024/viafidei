@@ -424,6 +424,50 @@ describe.each(SYSTEMS)("one voice (%s)", (os) => {
       expect(heardAll()).toHaveLength(2);
     });
 
+    // Round 3 (verify r4-polish r2): how the wait's end decides whether the heading is named when it
+    // comes.
+    it("nothing drawn when the wait ran out: the heading is named as soon as it comes", () => {
+      const p = page("Holy Name Cathedral");
+      const at = createRef<View>() as RefObject<ViewRef | null>;
+      p.open(null, at, 150, true);
+      pass(HEADING_WAIT_MAX_MS);
+      expect(heardAll()).toEqual([]);
+      comes(at);
+      p.came(at);
+      pass(99);
+      expect(heardAll()).toEqual([]);
+      pass(1);
+      expect(heardAll()).toEqual(["focus:heading"]);
+      pass(5000);
+      expect(heardAll()).toHaveLength(1);
+    });
+
+    it("a place asked for meanwhile took the cursor when the wait ran out: the heading that comes is not named over it", () => {
+      const p = page("Holy Name Cathedral");
+      const at = slot();
+      p.open(null, at, 150, true);
+      focusScreenReaderOn(node("field"), 450);
+      pass(HEADING_WAIT_MAX_MS);
+      expect(heardAll()).toEqual(["focus:field"]);
+      comes(at);
+      p.came(at);
+      pass(5000);
+      expect(heardAll()).toEqual(["focus:field"]);
+    });
+
+    it("a place the page itself asks for meanwhile is kept: the heading that comes is not named over it", () => {
+      const p = page("Holy Name Cathedral");
+      const at = slot();
+      p.open(null, at, 150, true);
+      p.focus(node("field"), 200);
+      pass(300);
+      expect(heardAll()).toEqual(["focus:field"]);
+      comes(at);
+      p.came(at);
+      pass(5000);
+      expect(heardAll()).toEqual(["focus:field"]);
+    });
+
     it("nothing waits with somewhere to go back to, nor for a page left meanwhile", () => {
       const back = page("Holy Name Cathedral");
       const at = slot();

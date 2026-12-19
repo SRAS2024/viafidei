@@ -1771,6 +1771,10 @@ describe("Parish tab", () => {
         jest.advanceTimersByTime(300);
       });
       expect(log.slice(before)).toEqual(["focus:parish-web-heading"]);
+      // The same page, come back to (not a new one made for it).
+      expect(
+        screen.getAllByTestId("parish-web-heading", { includeHiddenElements: true }),
+      ).toHaveLength(1);
     } finally {
       focus.mockRestore();
     }
@@ -1834,6 +1838,47 @@ describe("Parish tab", () => {
     }
   });
 
+  // Round 3 (verify r4-polish r2): the at-once naming is for the page that came with the press. Left
+  // and come back to (by its tab: TalkBack stays on the tab meanwhile), it is named as any page is.
+  it("Make this my parish on Android, then the tab left and come back to: named as any page is (450 ms), not at once again", async () => {
+    const { Platform } = jest.requireActual("react-native") as typeof import("react-native");
+    const os = Platform.OS;
+    Object.defineProperty(Platform, "OS", { value: "android", configurable: true });
+    const log: string[] = [];
+    const focus = jest
+      .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+      .mockImplementation((node) => {
+        const id = (node as unknown as { props?: { testID?: string } })?.props?.testID;
+        if (id) log.push(`focus:${id}`);
+      });
+    try {
+      await renderRouter(APP, { initialUrl: "/parishes/holy-name-cathedral" });
+      await fireEvent.press(await screen.findByRole("togglebutton", { name: "Set as my parish" }));
+      await screen.findByTestId("parish-webview", { includeHiddenElements: true });
+      await act(async () => {
+        jest.advanceTimersByTime(900);
+      });
+      expect(log.filter((e) => e === "focus:parish-web-heading")).toHaveLength(1);
+      await fireEvent.press(screen.getByTestId("tab-my-content"));
+      await act(async () => {
+        jest.advanceTimersByTime(900);
+      });
+      const before = log.length;
+      await fireEvent.press(screen.getByTestId("tab-parish"));
+      await act(async () => {
+        jest.advanceTimersByTime(300);
+      });
+      expect(log.slice(before)).toEqual([]);
+      await act(async () => {
+        jest.advanceTimersByTime(150);
+      });
+      expect(log.slice(before)).toEqual(["focus:parish-web-heading"]);
+    } finally {
+      focus.mockRestore();
+      Object.defineProperty(Platform, "OS", { value: os, configurable: true });
+    }
+  });
+
   // 1.5 round 4, round 2 (verify r4-polish r1: item 4, new problems 1 and 2). Set as my parish on a
   // card of the directory or a search, whose parish's details this phone never had: while they
   // came, the tab stood with a stand-in heading, which the at-once naming put the reader on; the
@@ -1864,6 +1909,7 @@ describe("Parish tab", () => {
     const pressAndListen = async (
       box: Parameters<typeof fireEvent.press>[0],
       onFocus?: () => void,
+      every?: (ms: number) => void,
     ) => {
       const log: string[] = [];
       let from = 0;
@@ -1893,11 +1939,18 @@ describe("Parish tab", () => {
         await act(async () => {
           jest.advanceTimersByTime(25);
         });
+        every?.(when());
       }
       return log;
     };
     /** Set as my parish on the parish's card in Explore › Parishes, its details `ms` away. */
-    const onCard = async (slug: string, title: string, ms: number, onFocus?: () => void) => {
+    const onCard = async (
+      slug: string,
+      title: string,
+      ms: number,
+      onFocus?: () => void,
+      every?: (ms: number) => void,
+    ) => {
       FIXTURES["/parishes"] = () => ({
         items: [
           {
@@ -1916,7 +1969,7 @@ describe("Parish tab", () => {
       await act(async () => {
         jest.advanceTimersByTime(1500);
       });
-      return pressAndListen(box, onFocus);
+      return pressAndListen(box, onFocus, every);
     };
     const moves = (log: string[]) => log.filter((e) => e.includes(" focus:"));
     const at = (entry: string | undefined) => Number(entry?.split(" ")[0]);
@@ -1994,7 +2047,9 @@ describe("Parish tab", () => {
       },
     );
 
-    it("details that take 3 s: the stand-in after 1.5 s (the name, then what was done), the site's heading as it comes", async () => {
+    // Round 3 (verify r4-polish r2): what was done is said once the parish's own page has been
+    // named, never while the stand-in stands alone.
+    it("details that take 3 s: the stand-in after 1.5 s, the site's heading as it comes, then what was done", async () => {
       on("android");
       const log = await onCard("holy-name-cathedral", "Holy Name Cathedral", 3000);
       expect(moves(log).map((e) => e.replace(/^\d+ /, ""))).toEqual([
@@ -2004,8 +2059,9 @@ describe("Parish tab", () => {
       expect(at(moves(log)[0])).toBe(1500);
       expect(at(moves(log)[1])).toBeGreaterThanOrEqual(3000);
       expect(at(moves(log)[1])).toBeLessThanOrEqual(3150);
-      const said = log.findIndex((e) => e.endsWith("Holy Name Cathedral is now your parish."));
-      expect(said).toBeGreaterThan(log.indexOf(moves(log)[0]!));
+      const said = log.filter((e) => e.endsWith("Holy Name Cathedral is now your parish."));
+      expect(said).toHaveLength(1);
+      expect(log.indexOf(said[0]!)).toBeGreaterThan(log.indexOf(moves(log)[1]!));
     });
 
     it("Android, no website: the card's name at once (by 200 ms), the only move", async () => {
@@ -2018,6 +2074,156 @@ describe("Parish tab", () => {
       on("android");
       const log = await onCard("saint-no-site", "Saint No Site", 300);
       namedOnce(log, "focus:my-parish-title", 300, 499, "Saint No Site is now your parish.");
+    });
+
+    // Round 3 (verify r4-polish r2): no website, and details slower than HEADING_WAIT_MAX_MS. The
+    // card that takes the stand-in's place was named the usual way (HEADING_FOCUS_MS after it came),
+    // and what was done was said while the stand-in stood alone (2 s): the card is named at once,
+    // and what was done after it.
+    it.each([1600, 2000])(
+      "Android, no website, its details %i ms away: the stand-in at 1.5 s, the card's name at once as it comes, then what was done",
+      async (ms) => {
+        on("android");
+        const log = await onCard("saint-no-site", "Saint No Site", ms);
+        expect(moves(log).map((e) => e.replace(/^\d+ /, ""))).toEqual([
+          "focus:parish-web-heading",
+          "focus:my-parish-title",
+        ]);
+        expect(at(moves(log)[0])).toBe(1500);
+        expect(at(moves(log)[1])).toBeGreaterThanOrEqual(ms);
+        expect(at(moves(log)[1])).toBeLessThanOrEqual(ms + 200);
+        const said = log.filter((e) => e.endsWith("Saint No Site is now your parish."));
+        expect(said).toHaveLength(1);
+        expect(log.indexOf(said[0]!)).toBeGreaterThan(log.indexOf(moves(log)[1]!));
+      },
+    );
+
+    // Round 3 (verify r4-polish r2): the page Set was pressed on has gone with TalkBack's cursor,
+    // and TalkBack stood on the first thing it found while the tab waited for its heading. Nothing of
+    // the app is in its reach meanwhile; all of it again as the heading is named.
+    it("Android: nothing of the app in TalkBack's reach while the tab waits for its heading; all of it as the heading is named", async () => {
+      on("android");
+      const reach = () =>
+        screen.getByTestId("app-in-reach", { includeHiddenElements: true }).props
+          .importantForAccessibility as string;
+      const during: string[] = [];
+      const asNamed: string[] = [];
+      const log = await onCard(
+        "holy-name-cathedral",
+        "Holy Name Cathedral",
+        600,
+        () => void asNamed.push(reach()),
+        (ms) => {
+          if (ms >= 100 && ms <= 550) during.push(reach());
+        },
+      );
+      namedOnce(
+        log,
+        `focus:parish-web-heading (${HOST})`,
+        600,
+        750,
+        "Holy Name Cathedral is now your parish.",
+      );
+      expect(new Set(during)).toEqual(new Set(["no-hide-descendants"]));
+      expect(asNamed).toEqual(["auto"]);
+      expect(reach()).toBe("auto");
+    });
+
+    // Round 3: the at-once naming is for the page as it comes after the press. Left while it waits
+    // (TalkBack on Saved's tab), and come back to by its tab once the details have come, it is named
+    // as any page is.
+    it("Android: the tab left while it waits (the stand-in named), come back to once its details have come: named as any page is (450 ms), not at once", async () => {
+      on("android");
+      const slug = "holy-name-cathedral";
+      FIXTURES["/parishes"] = () => ({
+        items: [
+          {
+            ...PARISH_ROW,
+            id: `p-${slug}`,
+            slug,
+            title: "Holy Name Cathedral",
+            url: `https://etviafidei.com/parishes/${slug}`,
+          },
+        ],
+        page: page(1, 1),
+      });
+      mockNet.delay.set(`/items/parish/${slug}`, 2500);
+      await renderRouter(APP, { initialUrl: "/parishes" });
+      const box = await screen.findByTestId(`pin-parish-${slug}`);
+      await act(async () => {
+        jest.advanceTimersByTime(1500);
+      });
+      const log: string[] = [];
+      const focus = jest
+        .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+        .mockImplementation((node) => {
+          const id = (node as unknown as { props?: { testID?: string } })?.props?.testID;
+          log.push(`focus:${String(id)}`);
+        });
+      const said = jest
+        .spyOn(AccessibilityInfo, "announceForAccessibility")
+        .mockImplementation((text) => void log.push(`said:${text}`));
+      undo.push(() => {
+        focus.mockRestore();
+        said.mockRestore();
+      });
+      const reach = () =>
+        screen.getByTestId("app-in-reach", { includeHiddenElements: true }).props
+          .importantForAccessibility as string;
+      await fireEvent.press(box);
+      await act(async () => {
+        jest.advanceTimersByTime(600);
+      });
+      expect([log, reach()]).toEqual([[], "no-hide-descendants"]);
+      // The stand-in named after 1.5 s, everything in reach again: Saved, before the details come.
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      expect([log, reach()]).toEqual([["focus:parish-web-heading"], "auto"]);
+      // Nothing said over the stand-in either (what is said is in the same log).
+      await fireEvent.press(screen.getByTestId("tab-my-content"));
+      for (let t = 0; t < 3000; t += 25) {
+        await act(async () => {
+          jest.advanceTimersByTime(25);
+        });
+      }
+      expect(
+        screen.queryByTestId("parish-webview", { includeHiddenElements: true }),
+      ).not.toBeNull();
+      log.splice(0);
+      await fireEvent.press(screen.getByTestId("tab-parish"));
+      await act(async () => {
+        jest.advanceTimersByTime(300);
+      });
+      expect(log).toEqual([]);
+      await act(async () => {
+        jest.advanceTimersByTime(200);
+      });
+      expect(log).toEqual(["focus:parish-web-heading"]);
+      // The same page, come back to (not a new one made for it).
+      expect(
+        screen.getAllByTestId("parish-web-heading", { includeHiddenElements: true }),
+      ).toHaveLength(1);
+      // What was done was not said before the tab was left, and is not said long after: it was
+      // said for the press, as when the tab is left before its time comes.
+      for (let t = 0; t < 3000; t += 25) {
+        await act(async () => {
+          jest.advanceTimersByTime(25);
+        });
+      }
+      expect(log.filter((e) => e.includes("is now your parish"))).toEqual([]);
+    });
+
+    it("iOS: never out of reach (VoiceOver says nothing of its own meanwhile)", async () => {
+      on("ios");
+      const seen = new Set<string>();
+      await onCard("holy-name-cathedral", "Holy Name Cathedral", 600, undefined, () => {
+        seen.add(
+          screen.getByTestId("app-in-reach", { includeHiddenElements: true }).props
+            .importantForAccessibility as string,
+        );
+      });
+      expect(seen).toEqual(new Set(["auto"]));
     });
 
     it.each([

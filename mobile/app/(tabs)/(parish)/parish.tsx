@@ -498,20 +498,41 @@ function MineState({ parish }: { parish: MyParish }) {
   const [setNow] = useState(() =>
     Platform.OS === "android" && waitsNowYours(parish.id) ? namesSoFar() : null,
   );
-  const namedSince = useNamedSince(setNow);
+  // Round 3 (verify r4-polish r2): details that took longer than HEADING_WAIT_MAX_MS, the stand-in
+  // named meanwhile. The parish's own page is still to be named at once as it comes (its names
+  // are counted from then): the site's heading (Screen `headingComing`), or the card that takes
+  // the stand-in's place, which was named the usual way, HEADING_FOCUS_MS later.
+  const standing = state.kind === "loading";
+  const [ownFrom, setOwnFrom] = useState(setNow);
+  const [stood, setStood] = useState(standing);
+  // Kept from an earlier render (React's own pattern for it): the stand-in gave way while in front.
+  if (stood !== standing) {
+    setStood(standing);
+    if (!standing && setNow !== null && focused) setOwnFrom(namesSoFar());
+  }
+  const namedSince = useNamedSince(ownFrom);
   const namedAtOnce = setNow !== null && !namedSince;
 
   // "{name} is now your parish", said after the parish's name (the heading) is focused. On
   // Android the name came sooner (namedAtOnce), and so does this, as long after the name as on
-  // iOS: before what the site says of itself ("… loaded"), which waits only for the name.
+  // iOS: before what the site says of itself ("… loaded"), which waits only for the name. Round 3:
+  // never while the stand-in stands alone (only the parish's own page, named, is followed by it).
   useFocusEffect(
     useCallback(() => {
+      if (standing) return undefined;
       const name = takeNowYours(parish.id);
       if (!name) return undefined;
       const sooner = Platform.OS === "android" ? HEADING_FOCUS_MS - NAMED_AT_ONCE_MS : 0;
       return announceAfterClosing(t("parish.nowYours", { name }), AFTER_CLOSING_MS - sooner);
-    }, [parish.id, t]),
+    }, [parish.id, t, standing]),
   );
+  // The tab left before it was said (its details still coming): never said later, as when it was
+  // left before its time came.
+  const onTab = useRef(focused);
+  useEffect(() => {
+    if (onTab.current && !focused) takeNowYours(parish.id);
+    onTab.current = focused;
+  }, [focused, parish.id]);
 
   const openPage = () =>
     router.push(
