@@ -59,12 +59,15 @@ export type PagedState<T, R> = {
 /**
  * A paged list (§1.7): page 1 cache first (offline copy), then "Show more" appends the
  * next page. The website's pagination, as one growing list a screen reader can walk.
+ * `keep` (1.5): every page read stays on this phone for offline reading, however long ago it was
+ * read (the Explore lists; not a search).
  */
 export function usePagedList<T, R extends Paged<T> = Paged<T>>(
   path: string | null,
   query: Query,
+  { keep = false }: { keep?: boolean } = {},
 ): PagedState<T, R> {
-  const first = useApiResource<R>(path, { query });
+  const first = useApiResource<R>(path, keep ? { query, keep } : { query });
   const locale = useLocale();
   const [round, setRound] = useState(0);
   const key = `${path}|${JSON.stringify(query)}|${locale}|${round}`;
@@ -83,7 +86,11 @@ export function usePagedList<T, R extends Paged<T> = Paged<T>>(
     const still = (change: (m: More<T>) => Partial<More<T>>) =>
       setMore((m) => (m.key === key ? { ...m, ...change(m), loading: false } : m));
     getApiClient()
-      .get<R>(path, { query: { ...query, page: page.number + 1 }, patienceMs: PAGE_WAITS_MS })
+      .get<R>(path, {
+        query: { ...query, page: page.number + 1 },
+        patienceMs: PAGE_WAITS_MS,
+        ...(keep ? { keep } : null),
+      })
       .then(
         ({ data }) => still((m) => ({ items: [...m.items, ...data.items], page: data.page })),
         (e: unknown) =>
