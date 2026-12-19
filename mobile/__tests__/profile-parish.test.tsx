@@ -1939,12 +1939,14 @@ describe("Parish tab", () => {
       const site = () => screen.getByTestId("parish-webview-box", { includeHiddenElements: true });
       /** How the site stood as the screen reader was put on its heading. */
       const asNamed: unknown[] = [];
-      const log = await onCard("holy-name-cathedral", "Holy Name Cathedral", 300, () =>
-        asNamed.push([
-          site().props.importantForAccessibility,
-          StyleSheet.flatten(site().props.style).opacity,
-        ]),
-      );
+      const log = await onCard("holy-name-cathedral", "Holy Name Cathedral", 300, () => {
+        const box = screen.queryByTestId("parish-webview-box", { includeHiddenElements: true });
+        asNamed.push(
+          box
+            ? [box.props.importantForAccessibility, StyleSheet.flatten(box.props.style).opacity]
+            : "no site yet",
+        );
+      });
       namedOnce(
         log,
         `focus:parish-web-heading (${HOST})`,
