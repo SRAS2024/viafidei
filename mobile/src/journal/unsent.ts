@@ -7,7 +7,7 @@
 import { isText } from "@/store/stored";
 import { isoNow, without, withoutThing, withThing } from "@/waiting/kept";
 import { lastKnown } from "@/waiting/listed";
-import type { Waiting } from "@/waiting/model";
+import { isChoice, type Waiting } from "@/waiting/model";
 import { raw, waitingFrom } from "@/waiting/stored";
 import {
   JOURNAL_WORDS,
@@ -137,8 +137,9 @@ export function withoutEntry<J extends Journals>(j: J, id: string): J {
 function shown(w: WaitingJournal, entry: JournalEntry | undefined): JournalHere {
   const waits = { is: w.base ? "change" : "new", why: w.why } as const;
   const base = entry ?? w.base;
-  // Changed elsewhere too: the newer words are read, until the member has said which stand.
-  if (base) return { ...base, ...(w.why === "changed" && entry ? null : w.fields), waits };
+  // Changed elsewhere too, or not known not to be (polish lane data, round 3): the account's
+  // words are read, until the member has said which stand.
+  if (base) return { ...base, ...(isChoice(w.why) && entry ? null : w.fields), waits };
   const { id, fields, at, goalId } = w;
   return { id, ...fields, createdAt: at, updatedAt: at, isFavorite: false, goalId, waits };
 }

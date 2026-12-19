@@ -3,7 +3,7 @@ import { newId } from "@/api/ids";
 import { getJournalApi, journalFailure } from "@/api/journal";
 import { sendGoal } from "@/goals/send";
 import { findJournal, idNow, useJournals } from "@/store/journals";
-import { isSettled, type Why } from "@/waiting/model";
+import { isChoice, isSettled, type Why } from "@/waiting/model";
 import { changeOf, savedIn, written, type Saved } from "@/waiting/send";
 import {
   JOURNAL_WORDS,
@@ -158,13 +158,14 @@ export async function saveJournal(save: JournalSave): Promise<Saved<JournalHere>
 }
 
 /**
- * Both stay: the entry as it was changed elsewhere, and the form's words as a new journal. Where
- * the two have come together meanwhile, it is saved like any other.
+ * Both stay: the entry as it was changed elsewhere (or as the account has it, where this phone
+ * cannot tell: "unsure"), and the form's words as a new journal. Where the two have come together
+ * meanwhile, it is saved like any other.
  */
 export async function saveAsNew(save: JournalSave): Promise<Saved<JournalHere>> {
   if (!claim()) return SIGNED_OUT;
   const waiting = toWait(save);
-  if (!waiting || waitingOf(waiting.id)?.why !== "changed") return saveJournal(save);
+  if (!waiting || !isChoice(waitingOf(waiting.id)?.why ?? null)) return saveJournal(save);
   store().wait(waiting);
   store().setDraft(idNow(store(), save.key), null);
   return keepAsNew(waiting.id);
@@ -205,9 +206,11 @@ async function sendSaved(id: string): Promise<Saved<JournalHere>> {
  * 1.5: that one is asked for by its id first. The account that has it after all (1.4 took the
  * host's answer while the website was down for its own) makes it a change of it again
  * (src/waiting/listed.ts), sent as any other: made anew under its id, it would be answered with
- * the entry as it stands, and what was written here would be lost. Not answered (offline), or
- * refused for too many at once or a fault of the server, it stays as it was, and the member is
- * told why (polish lane data: 1.5 said that it needs the internet for those too).
+ * the entry as it stands, and what was written here would be lost. One that 1.4 kept so is not
+ * sent at all: the member says which words stand ("unsure", polish lane data round 3). Not
+ * answered (offline), or refused for too many at once or a fault of the server, it stays as it
+ * was, and the member is told why (polish lane data: 1.5 said that it needs the internet for
+ * those too).
  */
 export async function sendAgain(id: string): Promise<Saved<JournalHere>> {
   const me = claim();

@@ -14,24 +14,47 @@
  * own times alone, the one it lists against the newest this phone had (`seen`), never from the
  * phone's clock: a phone whose clock was ahead sent what was written here over newer words, one
  * whose clock was behind asked the member about nothing. What it is a change of is what it was
- * written over (`was`), not the thing as it is listed now. One kept by 1.4 without such a time
- * (repair round) goes by the phone's clock of its saving, with a day to spare: the account's time
- * a day or more before it, it goes by itself, as the outage's did; nearer than that, the member
- * says.
+ * written over (`was`), not the thing as it is listed now.
+ *
+ * Round 3: one kept by 1.4, without such a time, is never sent by itself over what the account
+ * lists, nor when Save as a new journal (or goal) finds it there: nothing tells it from one that
+ * was changed there since (the phone's copy may even have been behind the account's when it was
+ * written over). The member says which words stand, and is told only what is known: that this
+ * device cannot tell ("unsure"), never that it was changed elsewhere, nor that the account's
+ * version is newer.
  */
-import { addStep, refreshGoals, saveGoal, sendGoalAgain, writeStep } from "@/goals/actions";
+import {
+  addStep,
+  completeGoal,
+  discardMine as discardMyGoal,
+  keepMine,
+  refreshGoals,
+  saveGoal,
+  saveMine,
+  sendGoalAgain,
+  writeStep,
+} from "@/goals/actions";
 import { fieldsOf, type GoalFields } from "@/goals/model";
 import type { WaitingGoal } from "@/goals/unsent";
-import { saveFailure as goalSaveFailure } from "@/goals/words";
-import { refreshGoalJournals, refreshJournals, saveJournal, sendAgain } from "@/journal/actions";
+import { actionFailure, saveFailure as goalSaveFailure } from "@/goals/words";
+import {
+  discardMine,
+  keepAsNew,
+  refreshGoalJournals,
+  refreshJournals,
+  saveAsNew,
+  saveJournal,
+  sendAgain,
+} from "@/journal/actions";
 import { JOURNAL_WORDS, type JournalEntry, type JournalFields } from "@/journal/model";
+import { sendJournal } from "@/journal/send";
 import type { WaitingJournal } from "@/journal/unsent";
 import { saveFailure as journalSaveFailure } from "@/journal/words";
 import { useAccount } from "@/store/account";
 import { findGoal, forgetGoals, sendWaitingGoals, useGoals } from "@/store/goals";
 import { findJournal, forgetJournals, sendWaitingJournals, useJournals } from "@/store/journals";
 import { ApiError } from "@/api/errors";
-import { BY_THE_PHONE_MS, backInTheList, lastKnown, listedAgain } from "@/waiting/listed";
+import { backInTheList, lastKnown, listedAgain } from "@/waiting/listed";
 import { leftAsItWas } from "@/waiting/send";
 import { commonReason, pressReason } from "@/waiting/words";
 
@@ -118,35 +141,26 @@ describe("listedAgain (pure)", () => {
     );
   });
 
-  it("kept without the account's time (by 1.4): the member says; nothing newer is replaced", () => {
+  it("kept without the account's time (by 1.4): the member says, and is not told it was changed (round 3)", () => {
     expect(listedAgain(JOURNAL_WORDS, waits("j1", "Silent retreat"), listed)).toEqual(
-      waits("j1", "Silent retreat", { base: listed, why: "changed" }),
+      waits("j1", "Silent retreat", { base: listed, why: "unsure" }),
     );
+    // A time that this phone kept and cannot read: it may have been changed there, as before.
     const unreadable = gone("Silent retreat", { seen: "soon" });
     expect(listedAgain(JOURNAL_WORDS, unreadable, listed)).toMatchObject({ why: "changed" });
   });
 
-  it("kept by 1.4, saved here a day or more after the account's time: it goes by itself (repair round)", () => {
-    // 1.4 kept only the phone's clock of its saving; a day to spare covers a clock off by less.
-    expect(BY_THE_PHONE_MS).toBe(DAY * 60_000);
-    for (const at of [later(AT, DAY), later(AT, 14 * DAY)]) {
-      expect(listedAgain(JOURNAL_WORDS, waits("j1", "Silent retreat", { at }), listed)).toEqual(
-        waits("j1", "Silent retreat", { at, base: listed, why: null }),
-      );
+  it("kept by 1.4: whatever the phone's clock said of its saving, never sent by itself (round 3)", () => {
+    // The phone's clock is never compared with the account's: days or weeks after the account's
+    // time (the outage's own copies), within a day, a clock behind, or none at all.
+    const ats = [later(AT, DAY), later(AT, 14 * DAY), later(AT, DAY - 1), later(AT, -30 * DAY), ""];
+    for (const at of ats) {
+      for (const thing of [listed, newer, { ...listed, updatedAt: "" }]) {
+        expect(listedAgain(JOURNAL_WORDS, waits("j1", "Silent retreat", { at }), thing)).toEqual(
+          waits("j1", "Silent retreat", { at, base: thing, why: "unsure" }),
+        );
+      }
     }
-  });
-
-  it("kept by 1.4, nearer than a day, a clock behind, or no time: the member says (repair round)", () => {
-    const asked = (w: WaitingJournal, thing: JournalEntry) =>
-      expect(listedAgain(JOURNAL_WORDS, w, thing)).toMatchObject({ base: thing, why: "changed" });
-    asked(waits("j1", "Silent retreat", { at: later(AT, DAY - 1) }), listed);
-    // Saved at AT by a phone clock 23 hours ahead, changed on the website half an hour later:
-    // the change made there afterwards is not taken for an older one.
-    asked(waits("j1", "Silent retreat", { at: later(AT, 23 * 60) }), newer);
-    // A phone clock a month behind: asked, never sent over anything.
-    asked(waits("j1", "Silent retreat", { at: later(AT, -30 * DAY) }), listed);
-    asked(waits("j1", "Silent retreat", { at: "" }), listed);
-    asked(waits("j1", "Silent retreat", { at: later(AT, DAY) }), { ...listed, updatedAt: "" });
   });
 
   it("the account has its words already: nothing waits", () => {
@@ -317,40 +331,43 @@ describe("a journal that waited as gone while the website was down", () => {
     useJournals.setState((s) => ({
       waiting: s.waiting.map(({ was: _was, seen: _seen, ...w }) => ({ ...w, at: at?.(w) ?? w.at })),
     }));
+  /** The member's words, waiting for the member, as the account has the entry: nothing sent. */
+  const choosing = (title: string, body: string) => {
+    expect(server.asked("PATCH")).toEqual([]);
+    expect(server.asked("POST")).toEqual([]);
+    expect(server.entries).toMatchObject([{ id: ID, title, body }]);
+    // The page shows the account's words until the member has chosen (src/journal/unsent.ts).
+    expect(findJournal(state(), ID)).toMatchObject({
+      title,
+      body,
+      waits: { is: "change", why: "unsure" },
+    });
+    expect(state().waiting).toMatchObject([
+      { id: ID, fields: { title: "Silent retreat" }, why: "unsure" },
+    ]);
+  };
 
-  it("kept by 1.4, saved here days after the account's time: the words go by themselves (repair round)", async () => {
+  it("kept by 1.4, and in fact not changed there: not sent by itself; the member chooses (round 3)", async () => {
     await outage();
     keptBy14();
-    // The website's time of the entry: weeks before the phone's of the saving here.
-    expect(
-      Date.parse(state().waiting[0]!.at) - Date.parse(server.entries[0]!.updatedAt),
-    ).toBeGreaterThan(BY_THE_PHONE_MS);
+    // The website's time of the entry is weeks before the phone's of the saving here: that says
+    // nothing (the phone's clock may be anything).
+    expect(Date.parse(state().waiting[0]!.at)).toBeGreaterThan(
+      Date.parse(server.entries[0]!.updatedAt),
+    );
     await refreshJournals();
     await after();
     await sendWaitingJournals();
-    expect(server.entries).toMatchObject([
-      { id: ID, title: "Silent retreat", body: "Quiet days." },
-    ]);
-    expect(server.asked("POST")).toEqual([]);
-    expect(server.asked("PATCH")).toEqual([`PATCH /me/journal/${ID}`]);
-    expect(state().waiting).toEqual([]);
-    expect(findJournal(state(), ID)).not.toHaveProperty("waits");
+    choosing("Retreat", "Quiet days.");
+    // Try again, or a round of its own, still sends nothing: only the member's choice goes.
+    expect(await sendJournal(ID)).toEqual({ id: ID, refused: { why: "unsure" } });
+    await sendWaitingJournals();
+    choosing("Retreat", "Quiet days.");
   });
 
-  it("kept by 1.4, saved here within a day of the account's time: the member says which words stand (repair round)", async () => {
+  it("kept by 1.4, saved here an hour after the account's time, or changed there since: the same (round 3)", async () => {
     await outage();
     keptBy14(() => later(server.entries[0]!.updatedAt, 60));
-    await refreshJournals();
-    await after();
-    await sendWaitingJournals();
-    expect(server.entries).toMatchObject([{ title: "Retreat" }]);
-    expect(server.asked("PATCH")).toEqual([]);
-    expect(findJournal(state(), ID)).toMatchObject({ waits: { is: "change", why: "changed" } });
-  });
-
-  it("kept by 1.4, changed there after it was saved here: nothing newer is replaced (repair round)", async () => {
-    await outage();
-    keptBy14();
     server.revise(ID, {
       title: "Retreat at the abbey",
       updatedAt: later(state().waiting[0]!.at, 5),
@@ -358,13 +375,107 @@ describe("a journal that waited as gone while the website was down", () => {
     await refreshJournals();
     await after();
     await sendWaitingJournals();
-    expect(server.entries).toMatchObject([{ title: "Retreat at the abbey" }]);
+    choosing("Retreat at the abbey", "Quiet days.");
+  });
+
+  it("kept by 1.4 over a copy the website had changed since (verifier's probe): the website's words are not written over (round 3)", async () => {
+    // On the website, before the outage: the body is rewritten; this phone does not read it.
+    forgetJournals();
+    await refreshJournals();
+    server.revise(ID, { body: "Quiet days at the abbey, with the monks." });
+    // The outage: the member changes only the title, over this phone's copy, behind the website's.
+    server.down = OFFLINE;
+    await changing(ID, { title: "Silent retreat" });
+    server.down = null;
+    await outage();
+    keptBy14();
+    await refreshJournals();
+    await after();
+    await sendWaitingJournals();
+    choosing("Retreat", "Quiet days at the abbey, with the monks.");
+  });
+
+  it("kept by 1.4, Save as a new journal pressed (asked for by its id): nothing is sent; the member chooses (round 3)", async () => {
+    forgetJournals();
+    await refreshJournals();
+    server.revise(ID, { body: "Quiet days at the abbey, with the monks." });
+    server.down = OFFLINE;
+    await changing(ID, { title: "Silent retreat" });
+    server.down = null;
+    await outage();
+    keptBy14();
+    expect(await sendAgain(ID)).toEqual({ ok: false, failure: "unsure", id: ID });
+    expect(server.log).toEqual([`GET /me/journal/${ID}`]);
+    choosing("Retreat", "Quiet days at the abbey, with the monks.");
+    // What the page says of it then: only what is known.
+    expect(journalSaveFailure("unsure")).toBe("waits.unsure.journal");
+  });
+
+  it("kept by 1.4, then chosen: each of the member's choices goes, once (round 3)", async () => {
+    await outage();
+    keptBy14();
+    await refreshJournals();
+    await after();
+    // Keep my version as a new journal: the entry stays as the account has it.
+    expect(await keepAsNew(ID)).toMatchObject({ ok: true, value: { title: "Silent retreat" } });
+    expect(server.asked("POST")).toEqual(["POST /me/journal"]);
     expect(server.asked("PATCH")).toEqual([]);
-    expect(findJournal(state(), ID)).toMatchObject({
-      title: "Retreat at the abbey",
-      waits: { is: "change", why: "changed" },
+    expect(server.entries).toMatchObject([
+      { id: ID, title: "Retreat" },
+      { title: "Silent retreat", body: "Quiet days." },
+    ]);
+    expect(state().waiting).toEqual([]);
+  });
+
+  it("kept by 1.4, then my version kept from its form, or let go of: only what the member chose (round 3)", async () => {
+    await outage();
+    keptBy14();
+    await refreshJournals();
+    await after();
+    // Open my version: the form has the member's words; Save there keeps them.
+    const mine = state().waiting[0]!.fields;
+    const now = findJournal(state(), ID)!;
+    const saved = await saveJournal({
+      ...{ entry: now, id: ID, goalId: null, key: ID },
+      ...{ fields: mine, opened: mine },
     });
-    expect(state().waiting).toMatchObject([{ fields: { title: "Silent retreat" } }]);
+    expect(saved).toMatchObject({ ok: true, value: { title: "Silent retreat" } });
+    expect(server.asked("PATCH")).toEqual([`PATCH /me/journal/${ID}`]);
+    expect(server.entries).toMatchObject([{ id: ID, title: "Silent retreat" }]);
+    expect(state().waiting).toEqual([]);
+  });
+
+  it("kept by 1.4, then Keep my version as a new journal from its form: a new one is made, once (round 3)", async () => {
+    await outage();
+    keptBy14();
+    await refreshJournals();
+    await after();
+    const mine = state().waiting[0]!.fields;
+    const saved = await saveAsNew({
+      ...{ entry: findJournal(state(), ID)!, id: ID, goalId: null, key: ID },
+      ...{ fields: mine, opened: mine },
+    });
+    expect(saved).toMatchObject({ ok: true, value: { title: "Silent retreat" } });
+    expect(server.asked("POST")).toEqual(["POST /me/journal"]);
+    expect(server.asked("PATCH")).toEqual([]);
+    expect(server.entries).toMatchObject([
+      { id: ID, title: "Retreat" },
+      { title: "Silent retreat" },
+    ]);
+    expect(state().waiting).toEqual([]);
+  });
+
+  it("kept by 1.4, then the version in the account kept: nothing is sent, and nothing waits (round 3)", async () => {
+    await outage();
+    keptBy14();
+    await refreshJournals();
+    await after();
+    discardMine(ID);
+    expect(state().waiting).toEqual([]);
+    expect(findJournal(state(), ID)).toMatchObject({ title: "Retreat" });
+    expect(findJournal(state(), ID)).not.toHaveProperty("waits");
+    expect(server.asked("PATCH")).toEqual([]);
+    expect(server.asked("POST")).toEqual([]);
   });
 
   it("the account has the same words: nothing waits, and nothing is sent", async () => {
@@ -541,33 +652,125 @@ describe("a goal that waited as gone while the website was down", () => {
       waiting: s.waiting.map(({ was: _was, seen: _seen, ...w }) => ({ ...w, at: at?.(w) ?? w.at })),
     }));
 
-  it("kept by 1.4, saved here days after the account's time: its words and new step go by themselves (repair round)", async () => {
+  /** The member's words, waiting for the member, as the account has the goal: nothing sent. */
+  const choosing = (title: string, description: string) => {
+    expect(server.asked("PATCH", `/me/goals/${ID}`)).toEqual([]);
+    expect(server.asked("POST", "/me/goals")).toEqual([]);
+    expect(server.rows).toHaveLength(1);
+    expect(server.rows[0]).toMatchObject({ id: ID, title, description, status: "active" });
+    // The page shows the account's words until the member has chosen (src/goals/unsent.ts).
+    expect(here(ID)).toMatchObject({ title, description, waits: { is: "change", why: "unsure" } });
+    expect(state().waiting).toMatchObject([
+      { id: ID, fields: { title: "Fast in Lent" }, why: "unsure" } as WaitingGoal,
+    ]);
+  };
+
+  it("kept by 1.4, and in fact not changed there: its words are not sent by themselves; the member chooses (round 3)", async () => {
     await outage();
     keptBy14();
     await refreshGoals("current");
     await after();
     await sendWaitingGoals();
-    expect(server.rows).toHaveLength(1);
-    expect(server.rows[0]).toMatchObject({
-      ...{ id: ID, title: "Fast in Lent", description: "Fridays" },
-      checklist: [{ label: "Fish" }, { label: "Bread" }],
-    });
-    expect(server.asked("POST", "/me/goals")).toEqual([]);
-    expect(state().waiting).toEqual([]);
-    expect(state().waitingSteps).toEqual([]);
-    expect(here(ID)).not.toHaveProperty("waits");
+    choosing("Fast", "Fridays");
+    // Its new step is no change of anything there: it is in the goal, once.
+    expect(server.rows[0]!.checklist).toMatchObject([{ label: "Fish" }, { label: "Bread" }]);
   });
 
-  it("kept by 1.4, saved here within a day of the account's time: the member says (repair round)", async () => {
+  it("kept by 1.4, saved here an hour after the account's time: the same (round 3)", async () => {
     await outage();
     keptBy14(() => later(server.goal(ID)!.updatedAt, 60));
     await refreshGoals("current");
     await after();
     await sendWaitingGoals();
-    expect(server.rows[0]).toMatchObject({ title: "Fast", description: "Fridays" });
-    expect(server.asked("PATCH", `/me/goals/${ID}`)).toEqual([]);
-    expect(here(ID)).toMatchObject({ waits: { is: "change", why: "changed" } });
-    expect(state().waiting).toMatchObject([{ fields: { title: "Fast in Lent" } } as WaitingGoal]);
+    choosing("Fast", "Fridays");
+  });
+
+  it("kept by 1.4 over a copy the website had changed since (verifier's probe): the website's words are not written over (round 3)", async () => {
+    forgetGoals();
+    await refreshGoals("current");
+    // On the website, before the outage: the description is rewritten; this phone does not read it.
+    server.reword(ID, { description: "Fridays and Wednesdays in Lent" });
+    server.down = OFFLINE;
+    await changing(ID, { title: "Fast in Lent" });
+    server.down = null;
+    await outage();
+    keptBy14();
+    await refreshGoals("current");
+    await after();
+    await sendWaitingGoals();
+    choosing("Fast", "Fridays and Wednesdays in Lent");
+  });
+
+  it("kept by 1.4, Save as a new goal pressed (asked for by its id): nothing is sent; the member chooses (round 3)", async () => {
+    forgetGoals();
+    await refreshGoals("current");
+    server.reword(ID, { description: "Fridays and Wednesdays in Lent" });
+    server.down = OFFLINE;
+    await changing(ID, { title: "Fast in Lent" });
+    server.down = null;
+    await outage();
+    keptBy14();
+    expect(await sendGoalAgain(ID)).toEqual({ ok: false, failure: "unsure", id: ID });
+    expect(server.log[0]).toBe(`GET /me/goals/${ID}`);
+    choosing("Fast", "Fridays and Wednesdays in Lent");
+    expect(goalSaveFailure("unsure")).toBe("waits.unsure.goal");
+  });
+
+  it("kept by 1.4: Complete waits for the member's choice too, and says only what is known (round 3)", async () => {
+    await outage();
+    keptBy14();
+    await refreshGoals("current");
+    await after();
+    expect(await completeGoal(ID)).toEqual({ ok: false, failure: "unsure" });
+    expect(actionFailure("unsure")).toBe("waits.unsure.goal");
+    expect(server.asked("POST", `/me/goals/${ID}/complete`)).toEqual([]);
+    choosing("Fast", "Fridays");
+  });
+
+  it("kept by 1.4, then Keep my version: the member's words go, once (round 3)", async () => {
+    await outage();
+    keptBy14();
+    await refreshGoals("current");
+    await after();
+    expect(await keepMine(ID)).toMatchObject({ ok: true, value: { title: "Fast in Lent" } });
+    expect(server.asked("PATCH", `/me/goals/${ID}`)).toEqual([`PATCH /me/goals/${ID}`]);
+    expect(server.rows[0]).toMatchObject({ title: "Fast in Lent", description: "Fridays" });
+    expect(state().waiting).toEqual([]);
+    expect(here(ID)).not.toHaveProperty("waits");
+  });
+
+  it("kept by 1.4, then Keep my version from its form: the form's words go, once (round 3)", async () => {
+    await outage();
+    keptBy14();
+    await refreshGoals("current");
+    await after();
+    // The form opens with the member's words (src/goals/GoalForm.tsx).
+    const mine = fieldsOf(state().waiting[0]!.fields);
+    const saved = await saveMine({
+      fields: mine,
+      opened: mine,
+      goal: here(ID),
+      id: ID,
+      completed: false,
+    });
+    expect(saved).toMatchObject({ ok: true, value: { title: "Fast in Lent" } });
+    expect(server.asked("PATCH", `/me/goals/${ID}`)).toEqual([`PATCH /me/goals/${ID}`]);
+    expect(server.rows[0]).toMatchObject({ title: "Fast in Lent", description: "Fridays" });
+    expect(state().waiting).toEqual([]);
+  });
+
+  it("kept by 1.4, then Keep the version in your account: nothing is sent, and nothing waits (round 3)", async () => {
+    await outage();
+    keptBy14();
+    await refreshGoals("current");
+    await after();
+    await sendWaitingGoals();
+    server.log = [];
+    discardMyGoal(ID);
+    expect(state().waiting).toEqual([]);
+    expect(here(ID)).toMatchObject({ title: "Fast", description: "Fridays" });
+    expect(here(ID)).not.toHaveProperty("waits");
+    expect(server.log).toEqual([]);
   });
 
   it("Save as a new goal, before the list was read: asked for by its id, it arrives whole", async () => {

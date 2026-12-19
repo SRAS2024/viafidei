@@ -9,6 +9,12 @@
  * Repair round: let in with a screen reader on, the line waits until "Welcome, Emma. You're
  * logged in." has been heard (said on its heels, TalkBack cut the line off for it, and the line is
  * said once), and under a question of the first entry until it is answered.
+ *
+ * Round 3: on Android the welcome is heard a phrase's time after TalkBack begins it, not after it
+ * was given to the voice (which held it behind the page's name: the line came 2.06 to 2.31 s
+ * after it, the connection gone part way through the entry). Signed out, the line drawn on Log in
+ * and Create account says only what holds there (no saved copies are shown). Signed out again a
+ * moment after coming in, the welcome is not said on the landing.
  */
 import { act, renderRouter, screen } from "expo-router/testing-library";
 import { AccessibilityInfo, Platform } from "react-native";
@@ -17,7 +23,12 @@ import { skipBootForTests } from "@/account";
 import { OFFLINE_AFTER_MS } from "@/offline/network";
 import { useGate } from "@/onboarding/gate";
 import { useOnboarding } from "@/onboarding/plan";
-import { WELCOME_HEARD_ANDROID_MS, WELCOME_HEARD_CAP_MS } from "@/onboarding/welcome";
+import {
+  cancelWelcome,
+  WELCOME_HEARD_ANDROID_MS,
+  WELCOME_HEARD_CAP_MS,
+  welcomePending,
+} from "@/onboarding/welcome";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
 import { heardAll, listen, press, said, settle } from "./support/app";
@@ -84,6 +95,8 @@ jest.mock("@/api/index", () => {
 jest.setTimeout(60_000);
 
 const LINE = "You're offline. Showing saved copies.";
+/** The line as it is drawn while signed out (round 3): the sentence of the sign-in pages. */
+const OFFLINE_HERE = "You're offline. Connect to the internet and try again.";
 const MEMBER = {
   ...{ id: "test-member", email: "emma.dawson@example.com", emailVerified: true },
   ...{ firstName: "Emma", lastName: "Dawson" },
@@ -122,6 +135,13 @@ describe.each(["ios", "android"] as const)("signed out, on %s", (os) => {
 
   /** Whatever was said that holds `words` (TalkBack may hear two in one). */
   const holding = (words: string) => said().filter((s) => s.includes(words)).length;
+  /** What the offline line drawn on each page says, to the eye and to the screen reader. */
+  const drawnLines = () =>
+    screen
+      .getAllByTestId("offline-line", { includeHiddenElements: true })
+      .flatMap((line) => [line.props.accessibilityLabel as string, textOf(line)]);
+  const textOf = (el: { children: unknown[] }): string =>
+    el.children.map((c) => (typeof c === "string" ? c : textOf(c as typeof el))).join("");
   const firstFocus = () => heardAll().findIndex((h) => h.startsWith("focus:"));
 
   async function launch(offline: boolean) {
@@ -151,6 +171,8 @@ describe.each(["ios", "android"] as const)("signed out, on %s", (os) => {
     await settle(3000);
     expect(screen.getByTestId(field)).toBeTruthy();
     expect(holding(LINE)).toBe(0);
+    // Drawn, it says only what holds there: no saved copies are shown (round 3).
+    expect(new Set(drawnLines())).toEqual(new Set([OFFLINE_HERE]));
   });
 
   it("gone offline in use, on Log in: no line", async () => {
@@ -161,6 +183,7 @@ describe.each(["ios", "android"] as const)("signed out, on %s", (os) => {
     await settle(OFFLINE_AFTER_MS + 3000);
     expect(screen.getByTestId("sign-in-email")).toBeTruthy();
     expect(holding(LINE)).toBe(0);
+    expect(new Set(drawnLines())).toEqual(new Set([OFFLINE_HERE]));
   });
 
   it("inside after that, still offline: said there once, after the first page's name", async () => {
@@ -174,6 +197,8 @@ describe.each(["ios", "android"] as const)("signed out, on %s", (os) => {
     const named = heardAll().indexOf("focus:home-title");
     expect(named).toBeGreaterThan(firstFocus());
     expect(heardAll().findIndex((h) => h.includes(LINE))).toBeGreaterThan(named);
+    // Inside, where saved copies are shown, the line drawn says so (round 3: as before).
+    expect(new Set(drawnLines())).toEqual(new Set([LINE]));
     await settle(5000);
     expect(holding(LINE)).toBe(1);
     // Back online: said once.
@@ -245,6 +270,42 @@ describe.each(["ios", "android"] as const)("signed out, on %s", (os) => {
     welcomeThenLine(when);
     expect(holding(LINE)).toBe(1);
   });
+
+  it.each([1000, 2000, 3000, 3250])(
+    "let in online, the connection gone %i ms into the entry: the line waits until the welcome has been heard (round 3)",
+    async (dropAt) => {
+      const when = readerOn();
+      await launch(false);
+      await act(async () => useAccount.setState({ user: MEMBER }));
+      for (let t = 0; t < dropAt; t += 250) await settle(250);
+      await internet(false);
+      for (let i = 0; i < 16; i++) await settle(1000);
+      // From when it was said, not when it was given to the voice (welcomeThenLine).
+      welcomeThenLine(when);
+      expect(holding(LINE)).toBe(1);
+    },
+  );
+
+  it.each([0, 250, 750])(
+    "signed out again just before the welcome (%i ms after the tabs took over): it is never said (round 3)",
+    async (afterTabs) => {
+      readerOn();
+      // Nothing of an earlier test's welcome is waited for: this one is.
+      cancelWelcome();
+      await launch(false);
+      await act(async () => useAccount.setState({ user: MEMBER }));
+      // In through the doors: the tabs take over, and the welcome is on its way.
+      for (let t = 0; t < 10_000 && !welcomePending(); t += 50) await settle(50);
+      expect(welcomePending()).toBe(true);
+      await settle(afterTabs);
+      expect(holding(WELCOME)).toBe(0);
+      await act(async () => useAccount.setState({ user: null }));
+      for (let i = 0; i < 10; i++) await settle(1000);
+      expect(screen.getByTestId("landing-heading")).toBeTruthy();
+      expect(holding(WELCOME)).toBe(0);
+      expect(welcomePending()).toBe(false);
+    },
+  );
 
   it("let in on a new phone, offline: the welcome, the question, and the line once it is answered (repair round)", async () => {
     const when = readerOn();

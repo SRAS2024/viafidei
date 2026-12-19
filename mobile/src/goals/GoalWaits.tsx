@@ -61,8 +61,10 @@ function leftOver(t: ReturnType<typeof useT>, goal: GoalHere) {
 /**
  * On a goal's page while something of it is not in the account: that it goes there by itself, or
  * why it did not, with the way on. One that was changed elsewhere too shows the newer words, and
- * the member says which stand, theirs or the newer ones; one that was finished elsewhere can keep
- * what was written as a journal.
+ * the member says which stand, theirs or the newer ones; one that this phone cannot tell from a
+ * change made there ("unsure", polish lane data round 3) shows the account's words, and the member
+ * says which stand, theirs or the account's; one that was finished elsewhere can keep what was
+ * written as a journal.
  */
 export function GoalWaits({
   goal,
@@ -98,6 +100,11 @@ export function GoalWaits({
         onYes: () => letGo(() => discardMine(id), t("waits.discarded")),
       }),
   });
+  const keepOwn: Way = {
+    of: "keep-mine",
+    label: t("waits.keepMine"),
+    onPress: press("keep-mine", () => keepMine(id)),
+  };
   const left = why === "completed" ? leftOver(t, goal) : null;
   const ways: Partial<Record<NonNullable<typeof why>, Way[]>> = {
     invalid: goal.waits && [open(t("site:common.edit"))],
@@ -108,15 +115,9 @@ export function GoalWaits({
         onPress: press("as-new", () => sendGoalAgain(id)),
       },
     ],
-    changed: [
-      open(t("waits.openMine")),
-      {
-        of: "keep-mine",
-        label: t("waits.keepMine"),
-        onPress: press("keep-mine", () => keepMine(id)),
-      },
-      letGoOf(t("waits.keepNewer")),
-    ],
+    changed: [open(t("waits.openMine")), keepOwn, letGoOf(t("waits.keepNewer"))],
+    // Not known to be newer: the account's words are not called so.
+    unsure: [open(t("waits.openMine")), keepOwn, letGoOf(t("waits.keepAccount"))],
     completed: left
       ? [
           {

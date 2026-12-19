@@ -154,21 +154,24 @@ export function JournalForm({ entry, place }: { entry: JournalHere | null; place
     void save(of, (form) => as({ ...form, entry, goalId, key: form.id ?? key }));
   };
 
-  /** The newer words are on the journal's page, with what becomes of these. */
-  const openNewer = () => {
+  /** The account's words are on the journal's page, with what becomes of these. */
+  const openAccount = () => {
     if (!newPress()) return;
     if (entry && nav.canGoBack()) nav.back();
     else nav.replace(`${place.base}/${id}`);
   };
+  const keepAsNew: Way = {
+    of: "keep-as-new",
+    label: t("waits.keepAsNew"),
+    onPress: () => pressed("keep-as-new", saveAsNew),
+  };
   const ways: Partial<Record<NonNullable<typeof why>, Way[]>> = {
     missing: [{ of: "as-new", label: t("waits.asNewJournal"), onPress: () => pressed("as-new") }],
-    changed: [
-      {
-        of: "keep-as-new",
-        label: t("waits.keepAsNew"),
-        onPress: () => pressed("keep-as-new", saveAsNew),
-      },
-      { of: "open-newer", label: t("waits.openNewer"), onPress: openNewer },
+    changed: [keepAsNew, { of: "open-newer", label: t("waits.openNewer"), onPress: openAccount }],
+    // Not known to be newer (polish lane data, round 3): the account's words are not called so.
+    unsure: [
+      keepAsNew,
+      { of: "open-account", label: t("waits.openAccount"), onPress: openAccount },
     ],
   };
 

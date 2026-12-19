@@ -50,6 +50,8 @@ export function actionFailure(failure: GoalProblem): MessageKey {
       return "goals.failed.completed";
     case "changed":
       return "waits.changed.goal";
+    case "unsure":
+      return "waits.unsure.goal";
     case "rate_limited":
       return "error.tooManyChanges";
     case "agreement":
@@ -70,6 +72,8 @@ export function saveFailure(why: NotThere): MessageKey {
       return "waits.completed";
     case "changed":
       return "waits.changed.goal";
+    case "unsure":
+      return "waits.unsure.goal";
     case "invalid":
       return "waits.invalid";
     default:

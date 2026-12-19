@@ -9,7 +9,7 @@ import { isText } from "@/store/stored";
 import { sameWords } from "@/waiting/compare";
 import { isoNow, without, withoutThing, withThing } from "@/waiting/kept";
 import { lastKnown } from "@/waiting/listed";
-import { inOrder, type Waiting, type Waits, type Why } from "@/waiting/model";
+import { inOrder, isChoice, type Waiting, type Waits, type Why } from "@/waiting/model";
 import { written } from "@/waiting/send";
 import { raw, waitingFrom, whyFrom } from "@/waiting/stored";
 import {
@@ -326,8 +326,11 @@ export function withoutGoal<S extends GoalLists & UnsentGoals>(
 
 // --- The goals as the pages show them -------------------------------------------------------------
 
-/** Changed or finished elsewhere too: the account's words are read, not this phone's. */
-const readThere = (why: Why | null): boolean => why === "changed" || why === "completed";
+/**
+ * Changed or finished elsewhere too, or not known not to be changed there ("unsure"): the
+ * account's words are read, not this phone's.
+ */
+const readThere = (why: Why | null): boolean => isChoice(why) || why === "completed";
 
 const waitsAs = ({ base, why }: WaitingGoal): Waits => ({ is: base ? "change" : "new", why });
 

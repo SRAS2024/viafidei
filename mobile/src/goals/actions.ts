@@ -17,7 +17,7 @@ import {
 import { useJournals } from "@/store/journals";
 import { sendGoalTicks } from "@/sync/account";
 import { onto } from "@/waiting/compare";
-import { isSettled, type Why } from "@/waiting/model";
+import { isChoice, isSettled, type Why } from "@/waiting/model";
 import { changeOf, savedIn, written, type Saved } from "@/waiting/send";
 import { inTurn } from "./inTurn";
 import {
@@ -220,7 +220,8 @@ export async function sendGoalAgain(id: string): Promise<Saved<GoalHere>> {
   const own = waitingOf(id);
   if (own?.why === "missing") {
     // 1.5: asked for by its id first, as a journal is (src/journal/actions.ts, sendAgain): the
-    // account that has it after all makes it a change of it again, with its steps.
+    // account that has it after all makes it a change of it again, with its steps; one that 1.4
+    // kept so waits for the member to say which words stand ("unsure": it is not sent).
     const read = await asMember(
       () => getGoalsApi().get(id),
       (goal) => store().keep(goal, "read"),
@@ -259,7 +260,7 @@ export async function keepMine(id: string): Promise<Saved<GoalHere>> {
 export async function saveMine(save: GoalSave): Promise<Saved<GoalHere>> {
   if (!claim()) return SIGNED_OUT;
   const waiting = toWait(save);
-  if (!waiting || waitingOf(waiting.id)?.why !== "changed") return saveGoal(save);
+  if (!waiting || !isChoice(waitingOf(waiting.id)?.why ?? null)) return saveGoal(save);
   store().wait(waiting);
   store().setDraft(waiting.id, null);
   return keepMine(waiting.id);
@@ -326,7 +327,9 @@ export async function completeGoal(id: string): Promise<Outcome> {
  */
 export async function setArchived(id: string, archived: boolean): Promise<Outcome> {
   const there = await brought(id);
-  const undecided = !there.ok && (there.failure === "changed" || there.failure === "invalid");
+  const undecided =
+    !there.ok &&
+    (there.failure === "changed" || there.failure === "unsure" || there.failure === "invalid");
   if (!there.ok && !(undecided && !newGoalOf(id))) return there;
   const goalId = there.ok ? there.value : id;
   const api = getGoalsApi();

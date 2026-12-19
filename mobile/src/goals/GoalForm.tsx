@@ -144,22 +144,22 @@ export function GoalForm({ goal }: { goal: GoalHere | null }) {
     confirmComplete(t, storableGoalText(fields.title), () => send("already", saveGoal, true));
   };
 
-  /** The newer words are on the goal's page, with what becomes of these. */
-  const openNewer = () => {
+  /** The account's words are on the goal's page, with what becomes of these. */
+  const openAccount = () => {
     if (!newPress()) return;
     if (goal && nav.canGoBack()) nav.back();
     else nav.replace(goalPath(id ?? ""));
   };
+  const keepOwn: Way = {
+    of: "keep-mine",
+    label: t("waits.keepMine"),
+    onPress: () => pressed("keep-mine", saveMine),
+  };
   const ways: Partial<Record<NonNullable<typeof why>, Way[]>> = {
     missing: [{ of: "as-new", label: t("waits.asNewGoal"), onPress: () => pressed("as-new") }],
-    changed: [
-      {
-        of: "keep-mine",
-        label: t("waits.keepMine"),
-        onPress: () => pressed("keep-mine", saveMine),
-      },
-      { of: "open-newer", label: t("waits.openNewer"), onPress: openNewer },
-    ],
+    changed: [keepOwn, { of: "open-newer", label: t("waits.openNewer"), onPress: openAccount }],
+    // Not known to be newer (polish lane data, round 3): the account's words are not called so.
+    unsure: [keepOwn, { of: "open-account", label: t("waits.openAccount"), onPress: openAccount }],
   };
 
   const discard = () => {

@@ -5,6 +5,9 @@
  * once for the whole app, politely, never over a prayer; coming back is said once too. A moment
  * without a network (under two seconds) says nothing. What a page says of a saved copy is not
  * said a second time under the line. The words are in all twelve languages.
+ *
+ * Polish lane data, round 3: signed out, where no saved copies are shown (Log in, Create
+ * account), the line drawn says the sign-in pages' own sentence instead.
  */
 import { render, renderHook, screen as drawn } from "@testing-library/react-native";
 import { router } from "expo-router";
@@ -24,6 +27,7 @@ import {
 } from "@/offline/network";
 import { OfflineLine, prayedOn } from "@/offline/OfflineLine";
 import { signedInForTests } from "@/onboarding/gate";
+import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
 import { landedOn, listen, quiet, said, settle } from "./support/app";
 import { internet } from "./support/network";
@@ -147,10 +151,13 @@ describe("what the app takes from the network", () => {
 describe("the line", () => {
   beforeEach(() => {
     useSettings.setState({ locale: "en" });
+    // Inside the app, where saved copies are shown.
+    signedInForTests();
   });
   afterEach(async () => {
     const window = { width: 390, height: 844, scale: 3, fontScale: 1 };
     await act(async () => Dimensions.set({ window, screen: window }));
+    useAccount.setState({ user: null });
   });
 
   const cloud = () => drawn.getByTestId("offline-line-cloud", { includeHiddenElements: true });
@@ -201,6 +208,28 @@ describe("the line", () => {
       );
       await unmount();
     }
+  });
+
+  it("signed out, where no saved copies are shown: the sign-in pages' own sentence, in every language (round 3)", async () => {
+    useConnection.setState({ offline: true });
+    useAccount.setState({ user: null });
+    for (const locale of SUPPORTED_LOCALES) {
+      useSettings.setState({ locale });
+      const { unmount } = await render(<OfflineLine />);
+      const line = drawn.getByTestId("offline-line");
+      expect(line.props).toMatchObject({
+        accessible: true,
+        accessibilityRole: "text",
+        accessibilityLabel: translate(locale, "account.offline"),
+      });
+      expect(translate(locale, "account.offline")).not.toBe(translate(locale, "offline.line"));
+      await unmount();
+    }
+    // Signed in again: saved copies are shown, and the line says so.
+    useSettings.setState({ locale: "en" });
+    await render(<OfflineLine />);
+    await act(async () => signedInForTests());
+    expect(drawn.getByTestId("offline-line").props.accessibilityLabel).toBe(LINE);
   });
 });
 

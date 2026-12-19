@@ -36,6 +36,7 @@ import { v15inboxzh } from "./parts/v15inbox/zh";
 import { v15parishzh } from "./parts/v15parish/zh";
 import { v15fixsaczh } from "./parts/v15fixsac/zh";
 import { v15fixpazh } from "./parts/v15fixpa/zh";
+import { v15polishdatazh } from "./parts/v15polishdata/zh";
 
 const base: BaseDict = {
   "tabs.today": "今日",
@@ -334,4 +335,5 @@ export const zh: AppDict = {
   ...v15parishzh,
   ...v15fixsaczh,
   ...v15fixpazh,
+  ...v15polishdatazh,
 };

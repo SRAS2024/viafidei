@@ -19,6 +19,8 @@ export function saveFailure(why: NotThere): MessageKey {
       return "waits.missing.journal";
     case "changed":
       return "waits.changed.journal";
+    case "unsure":
+      return "waits.unsure.journal";
     default:
       return commonReason(why);
   }

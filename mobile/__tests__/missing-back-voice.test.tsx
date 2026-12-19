@@ -9,6 +9,11 @@
  * for a fault of its own or for too many at once, it keeps it as it is too, and says once what
  * stood in the way, in the words there are for those: not that it needs the internet. On the
  * iPhone (VoiceOver) and on Android (TalkBack, where Edit is in the app's own menu).
+ *
+ * Round 3: one that 1.4 kept so (without the account's time of what it was written over) is
+ * never sent by itself over the entry the account lists, nor when Save as a new journal finds it
+ * there: the page says once that this device can't tell whether it was changed there, never that
+ * it was, nor that the account's version is newer, and offers the member's choice.
  */
 import { router } from "expo-router";
 import { act, renderRouter, screen, within } from "expo-router/testing-library";
@@ -18,6 +23,7 @@ import { resetAgreementPrompt } from "@/account/agreementPrompt";
 import { signedInForTests } from "@/onboarding/gate";
 import { useAccount } from "@/store/account";
 import { forgetGoals } from "@/store/goals";
+import { refreshJournals } from "@/journal/actions";
 import { findJournal, forgetJournals, journalsHere, useJournals } from "@/store/journals";
 import { useSettings } from "@/store/settings";
 import { resetSync, startAccountSync } from "@/sync/account";
@@ -68,6 +74,8 @@ const NEEDS_INTERNET =
 const SOMETHING_WRONG = "Something went wrong. Please try again.";
 const TOO_MANY_CHANGES =
   "That was too many changes in a short time. Wait a minute, then try again.";
+const UNSURE =
+  "This journal is in your account, but this device can't tell whether it was changed there after you wrote this. What you wrote is still here, and the version in your account has not been replaced.";
 const ID = "caaaaaaaaaaaaaaaaaaaaaaaa";
 const WAS_OS = Platform.OS;
 
@@ -149,6 +157,14 @@ async function changedDuringTheOutage(
   if (offline) server.down = offline === true ? OFFLINE : offline;
   await back();
 }
+
+/** As 1.4 kept it: without what this phone last had of the account (round 3). */
+const keptBy14 = () =>
+  act(async () =>
+    useJournals.setState((s) => ({
+      waiting: s.waiting.map(({ was: _was, seen: _seen, ...w }) => w),
+    })),
+  );
 
 it("the account lists it again: the change goes by itself, and the row says nothing more", async () => {
   await changedDuringTheOutage();
@@ -235,4 +251,67 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       expect(server.asked("POST")).toEqual([]);
     },
   );
+
+  it("kept by 1.4, Save as a new journal finds it in the account: nothing is sent; the page says once only what is known (round 3)", async () => {
+    await changedDuringTheOutage(false, os);
+    await keptBy14();
+    server.log = [];
+    await settle(3000);
+    expect(screen.getByTestId("journal-waits")).toHaveTextContent(/no longer in your account/);
+    quiet();
+    await press("journal-as-new");
+    await settle(3000);
+    expect(said()).toEqual([UNSURE]);
+    // The member chooses: the words say nothing of a change elsewhere, nor of a newer version.
+    expect(screen.getByTestId("journal-waits")).toHaveTextContent(
+      `${UNSURE}Open my versionKeep my version as a new journalDiscard what I wrote`,
+    );
+    expect(screen.getByTestId("journal-waits")).not.toHaveTextContent(/changed elsewhere|newer/);
+    // The account's words are shown meanwhile; nothing was written over them.
+    expect(screen.getByRole("header", { name: "Retreat" })).toBeTruthy();
+    expect(server.log).toEqual([`GET /me/journal/${ID}`]);
+    expect(server.entries).toMatchObject([{ id: ID, title: "Retreat", body: "Quiet days." }]);
+    expect(findJournal(journals(), ID)).toMatchObject({ waits: { is: "change", why: "unsure" } });
+    expect(journals().waiting).toMatchObject([{ fields: { title: "Silent retreat" } }]);
+  });
+
+  it("kept by 1.4 and in fact unchanged: listed again, nothing is sent, and its page says once only what is known (round 3)", async () => {
+    await changedDuringTheOutage(false, os);
+    await keptBy14();
+    server.log = [];
+    // Back on Saved › Journals, its list read again: the entry is there, as it was.
+    await back();
+    await act(async () => void (await refreshJournals()));
+    await settle(3000);
+    expect(server.asked("PATCH")).toEqual([]);
+    expect(server.asked("POST")).toEqual([]);
+    expect(rows()).toEqual([
+      expect.stringMatching(
+        /^Retreat\..*Your changes are not in your account\. Open it to see why\.$/,
+      ),
+    ]);
+    quiet();
+    await press(`journal-${ID}`);
+    await settle();
+    expect(said()).toEqual([UNSURE]);
+    expect(screen.getByRole("header", { name: "Retreat" })).toBeTruthy();
+    expect(screen.getByTestId("journal-waits")).toHaveTextContent(
+      `${UNSURE}Open my versionKeep my version as a new journalDiscard what I wrote`,
+    );
+    // Open my version: the form has the member's words, and the way back to the account's.
+    quiet();
+    await press("journal-open-mine");
+    await settle();
+    // The form says once why it waits, as it opens.
+    expect(said()).toEqual([UNSURE]);
+    expect(screen.getByTestId("journal-title")).toHaveDisplayValue("Silent retreat");
+    expect(screen.getByTestId("journal-waits")).toHaveTextContent(
+      `${UNSURE}Keep my version as a new journalOpen the version in your account`,
+    );
+    await press("journal-open-account");
+    await settle();
+    expect(screen.getByRole("header", { name: "Retreat" })).toBeTruthy();
+    expect(server.asked("PATCH")).toEqual([]);
+    expect(server.entries).toMatchObject([{ id: ID, title: "Retreat", body: "Quiet days." }]);
+  });
 });

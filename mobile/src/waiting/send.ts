@@ -45,6 +45,12 @@ export class ChangedElsewhere extends Error {}
 /** The member who wrote it is no longer the one here: what was asked for them is for nobody. */
 export class MemberLeft extends Error {}
 
+/**
+ * It is "unsure" (src/waiting/model.ts): nothing tells it apart from a thing changed there since,
+ * so it goes only once the member has said which words stand (polish lane data, round 3).
+ */
+export class MemberChooses extends Error {}
+
 /** How often one thing is gone through at once: it was changed, here or there, each time. */
 const STEPS = 6;
 
@@ -60,7 +66,9 @@ export const refusedOutright = (e: unknown): boolean =>
  * Nothing newer is ever replaced. A change is compared first with what this phone knows the
  * account to have, and only the fields that were changed are sent, with the time of that version:
  * the server refuses them (409) when it has a newer one. Then that one is read, and compared
- * again: where the two do not touch the same field, both stand; else the member is asked.
+ * again: where the two do not touch the same field, both stand; else the member is asked. One
+ * that cannot be compared so ("unsure": kept by 1.4) is not sent at all until the member has
+ * chosen (MemberChooses): what they choose waits anew, without that reason.
  */
 export async function sendThing<F extends object, T extends Kept, W extends Waiting<F, T>>(
   side: Side<F, T, W>,
@@ -77,6 +85,7 @@ export async function sendThing<F extends object, T extends Kept, W extends Wait
   for (let steps = 0; steps < STEPS; steps++) {
     const waiting = side.find(id);
     if (!waiting) return { id };
+    if (waiting.why === "unsure") return { id, error: new MemberChooses() };
     let notTaken: (() => void) | undefined;
     try {
       if (!waiting.base) {

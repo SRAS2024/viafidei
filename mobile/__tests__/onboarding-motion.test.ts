@@ -630,7 +630,11 @@ describe("1.3.1 A2: the landing's own motion", () => {
 });
 
 describe("the welcome after a sign-in, and when it has been heard (F32)", () => {
-  function rig(os: string, reader: boolean) {
+  /**
+   * `held`: how long the voice holds what it is given before it begins it (behind the name of a
+   * page, src/a11y/voice.ts); `said` has what it has begun.
+   */
+  function rig(os: string, reader: boolean, held = 0) {
     const said: string[] = [];
     const timers: { at: number; fn: () => void; live: boolean }[] = [];
     let now = 0;
@@ -638,7 +642,20 @@ describe("the welcome after a sign-in, and when it has been heard (F32)", () => 
     const w = createWelcome({
       os,
       screenReaderOn: async () => reader,
-      say: (text) => said.push(text),
+      say: (text: string, begun?: () => void) => {
+        const t = {
+          at: now + held,
+          fn: () => {
+            said.push(text);
+            begun?.();
+          },
+          live: true,
+        };
+        timers.push(t);
+        return () => {
+          t.live = false;
+        };
+      },
       onFinished: (listener) => {
         finished = listener;
         return () => {
@@ -719,6 +736,46 @@ describe("the welcome after a sign-in, and when it has been heard (F32)", () => 
     await r.advance(1);
     expect(r.isHeard()).toBe(true);
   });
+
+  it("Android with TalkBack: heard a phrase's time after it is begun, not after it was given to the voice (polish lane data, round 3)", async () => {
+    // Held behind the name of the page for most of a second, as the voice does.
+    const r = rig("android", true, 900);
+    r.w.say(WELCOME);
+    r.watch();
+    await r.advance(WELCOME_SAID_AFTER_MS + 899);
+    expect(r.said).toEqual([]);
+    await r.advance(1);
+    expect(r.said).toEqual([WELCOME]);
+    await r.advance(WELCOME_HEARD_ANDROID_MS - 1);
+    expect([r.isHeard(), r.w.pending()]).toEqual([false, true]);
+    await r.advance(1);
+    expect([r.isHeard(), r.w.pending()]).toEqual([true, false]);
+  });
+
+  it("Android: held by the voice past the cap, it is not waited for any longer (round 3)", async () => {
+    const r = rig("android", true, 60_000);
+    r.w.say(WELCOME);
+    r.watch();
+    await r.advance(WELCOME_SAID_AFTER_MS + WELCOME_HEARD_CAP_MS - 1);
+    expect(r.isHeard()).toBe(false);
+    await r.advance(1);
+    expect(r.isHeard()).toBe(true);
+  });
+
+  it.each(["ios", "android"])(
+    "%s: cancelled once given to the voice, before it began: taken back, never said (round 3)",
+    async (os) => {
+      const r = rig(os, true, 500);
+      r.w.say(WELCOME);
+      r.watch();
+      await r.advance(WELCOME_SAID_AFTER_MS + 100);
+      expect(r.said).toEqual([]);
+      r.w.cancel();
+      await r.advance(WELCOME_HEARD_CAP_MS);
+      expect(r.said).toEqual([]);
+      expect([r.isHeard(), r.w.pending()]).toEqual([true, false]);
+    },
+  );
 
   it("no screen reader: nobody waits for it (it is still said)", async () => {
     const r = rig("ios", false);

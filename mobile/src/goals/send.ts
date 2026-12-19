@@ -11,6 +11,7 @@ import { inOrder, isSettled, type Sent } from "@/waiting/model";
 import { refusal, roundsOf, type Refusal } from "@/waiting/rounds";
 import {
   ChangedElsewhere,
+  MemberChooses,
   MemberLeft,
   refusedOutright,
   sendThing,
@@ -110,6 +111,8 @@ async function refused(
     store().setWhy(id, "changed");
     return { why: "changed" };
   }
+  // Kept by 1.4, and the account has it: it waits for the member as it is (sendThing).
+  if (e instanceof MemberChooses) return { why: "unsure" };
   const isNew = id === goalId && !waitingOf(id)?.base;
   const why = goalFailure(e, isNew);
   if (why === "missing") goalGone(goalId);
