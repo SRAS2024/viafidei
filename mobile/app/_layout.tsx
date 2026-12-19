@@ -20,6 +20,8 @@ import {
   useSpokenLanguage,
   type ViewRef,
 } from "@/a11y";
+import { FocusRest } from "@/a11y/FocusRest";
+import { useHushed } from "@/a11y/hush";
 import { useMagicTapPrayAlong } from "@/audio/magicTap";
 import { PrayAlongVoice } from "@/audio/PrayAlongVoice";
 import { probeHours } from "@/hours/availability";
@@ -217,11 +219,16 @@ function Navigation({ gate }: { gate: Gate }) {
   const linkOpen = useEmailLinkOpen();
   const entered = inside && gate.tabsMounted;
   const firstEntry = entered && tabsAlone && step !== null;
+  // A page that waits for its heading after Set as my parish (src/a11y/hush.ts): nothing of the
+  // app is in TalkBack's reach meanwhile (Android).
+  const hushed = useHushed();
   return (
     <NavigationTheme value={navTheme}>
       <AppStatusBar />
       {/* Magic Tap (the two-finger double tap) pauses and resumes Pray along anywhere. */}
       <View style={{ flex: 1 }} {...magicTap}>
+        {/* First of the app's views: where Android's input focus rests while TalkBack is on. */}
+        <FocusRest />
         <AccountGate done={entered && onboardingDone} />
         <TermsNotice ready={entered && onboardingDone} />
         <PrayAlongVoice />
@@ -229,7 +236,8 @@ function Navigation({ gate }: { gate: Gate }) {
         <View
           style={{ flex: 1 }}
           accessibilityElementsHidden={firstEntry}
-          importantForAccessibility={firstEntry ? "no-hide-descendants" : "auto"}
+          importantForAccessibility={firstEntry || hushed ? "no-hide-descendants" : "auto"}
+          testID="app-in-reach"
         >
           <Stack screenOptions={screenOptions}>
             {/* The sign-in wall (1.2): signed out, only the landing (and the account pages it

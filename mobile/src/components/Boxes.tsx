@@ -50,6 +50,7 @@ export function Box({
   emphasis,
   variant = "ghost",
   drawn,
+  named = false,
   accessibilityActions,
   onAccessibilityAction,
   anchorId,
@@ -79,6 +80,12 @@ export function Box({
   variant?: "ghost" | "primary";
   /** Words drawn in place of the label (a speed: "1×"). */
   drawn?: string;
+  /**
+   * Its name says how it stands ("Save", then "Saved"): drawn on or off as `pressed` says, but a
+   * plain button for the screen reader, with no on or off of its own (1.5 round 4, Android: a
+   * press is then heard once, as the box's new name, which TalkBack says by itself).
+   */
+  named?: boolean;
   accessibilityActions?: AccessibilityActionInfo[];
   onAccessibilityAction?: (e: AccessibilityActionEvent) => void;
   /** An "On this page" link's target: the jump puts the cursor on this box (the website's jump control). */
@@ -94,6 +101,8 @@ export function Box({
   const { fontScale } = useWindowDimensions();
   const iconSize = Math.round(18 * Math.min(fontScale, 2));
   const on = pressed === true;
+  /** On or off for the screen reader too: a toggle button. */
+  const toggle = pressed !== undefined && !named;
   const filled = on || variant === "primary";
   const inactive = Boolean(disabled || busy);
   const ink = filled ? colors.onAccent : emphasis ? colors.link : colors.ink;
@@ -103,12 +112,12 @@ export function Box({
     <Focusable
       ref={own}
       testID={testID}
-      accessibilityRole={pressed === undefined ? "button" : "togglebutton"}
+      accessibilityRole={toggle ? "togglebutton" : "button"}
       accessibilityLabel={spokenLabel ?? label}
       accessibilityValue={value ? { text: value } : undefined}
       accessibilityHint={hint}
       accessibilityState={{
-        ...(pressed === undefined ? null : { checked: on }),
+        ...(toggle ? { checked: on } : null),
         busy: Boolean(busy),
         disabled: inactive,
       }}

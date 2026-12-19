@@ -8,7 +8,9 @@ import { changeKept, persist } from "@/store/phone";
  * fills it (src/inbox/feed.ts: a reminder that fired, received or tapped, and the reminders due
  * since the app was last open); stream A draws it (the bell's red dot is any entry not yet read).
  * 1.5: the bell shows only the entries whose prayer is still to pray (./visible.ts); those prayed
- * stay here, so "Mark as not prayed" brings them back as they were.
+ * stay here, so "Mark as not prayed" brings them back as they were. A reminder removed from Saved
+ * takes its entries out of the bell with it, prayed or not, for good (1.5 round 4, ./session.ts):
+ * they stay here as gone, so that one listed again (a known id) does not come back.
  */
 export type InboxEntry = {
   /** Unique: the notification's request id and the time it fired. */
@@ -25,6 +27,11 @@ export type InboxEntry = {
   firedAt: string;
   /** ISO time the bell's panel showed it (unread while absent). */
   readAt?: string;
+  /**
+   * Its reminder was removed from Saved (1.5 round 4, src/inbox/session.ts): never shown again,
+   * prayed or not, and kept only until it is old enough to leave as any other does.
+   */
+  gone?: true;
 };
 
 export const INBOX_STORAGE_KEY = "viafidei-inbox";
@@ -52,6 +59,8 @@ type InboxState = {
   /** Moves the last look forward (never back). */
   setCheckedAt: (iso: string) => void;
   remove: (id: string) => void;
+  /** These entries are not shown again: their reminder was removed (src/inbox/session.ts). */
+  markGone: (ids: Iterable<string>) => void;
 };
 
 export function cleanInbox(persisted: unknown): InboxEntry[] {
@@ -106,6 +115,13 @@ export const useInbox = create<InboxState>()(
         if (!was || was < iso) set({ checkedAt: iso });
       },
       remove: (id) => set({ entries: get().entries.filter((e) => e.id !== id) }),
+      markGone: (ids) => {
+        const gone = new Set(ids);
+        if (!get().entries.some((e) => !e.gone && gone.has(e.id))) return;
+        set({
+          entries: get().entries.map((e) => (e.gone || !gone.has(e.id) ? e : { ...e, gone: true })),
+        });
+      },
     }),
     {
       name: INBOX_STORAGE_KEY,

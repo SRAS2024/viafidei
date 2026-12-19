@@ -190,6 +190,8 @@ describe("the bell's list: only what is still to pray (stillToPray)", () => {
   });
 
   it("kept as they were: Mark as not prayed brings them back, unread, and the dot with them", async () => {
+    // Their reminders are in Saved (1.5 round 4: one removed takes its entries with it).
+    useReminders.setState({ items: [reminder({ id: "a" }), reminder({ id: "b" })] });
     useInbox.setState({ entries: [today, { ...other, readAt: iso(9) }] });
     const hook = await renderHook(() => ({ list: useBellEntries(), unread: useUnreadToPray() }));
     expect(hook.result.current.list.map((e) => e.id)).toEqual([today.id, other.id]);
@@ -254,6 +256,9 @@ describe("a reminder that comes while the app is open (the handler)", () => {
     shouldSetBadge: false,
   };
   const now = () => notice("r:a", Date.now());
+  // The reminders that ring are in Saved (1.5 round 4: one removed is not shown, inbox-removed).
+  const SAVED = [reminder({ id: "a" }), reminder({ id: "b" })];
+  beforeEach(() => useReminders.setState({ items: SAVED }));
 
   it("is shown, with its sound, while its prayer is still to pray", async () => {
     await expect(notificationBehavior(now())).resolves.toEqual(SHOWN);
@@ -287,6 +292,7 @@ describe("a reminder that comes while the app is open (the handler)", () => {
   it("is the one the app gives the system (src/reminders/scheduler.ts)", async () => {
     let handler: ((n: unknown) => Promise<NotificationBehavior>) | null = null;
     let completions: typeof useCompletions | null = null;
+    let reminders: typeof useReminders | null = null;
     const { setInterval: every } = globalThis;
     globalThis.setInterval = (() => 0) as never; // the look at the zone, once a minute
     try {
@@ -299,11 +305,15 @@ describe("a reminder that comes while the app is open (the handler)", () => {
         completions = jest.requireActual<{ useCompletions: typeof useCompletions }>(
           "@/inbox/completions",
         ).useCompletions;
+        reminders = jest.requireActual<{ useReminders: typeof useReminders }>(
+          "@/store/reminders",
+        ).useReminders;
         jest
           .requireActual<{ startReminders: () => void }>("@/reminders/scheduler")
           .startReminders();
       });
-      await ready(completions!);
+      await Promise.all([ready(completions!), ready(reminders!)]);
+      reminders!.setState({ items: SAVED });
       const n = now();
       await expect(handler!(n)).resolves.toEqual(SHOWN);
       completions!.getState().complete("a", todayHere(), new Date());
@@ -325,6 +335,13 @@ describe("Notification Center is cleared of what has been prayed", () => {
     notice("other-app", eight),
   ];
   const dismissed = () => N.dismissNotificationAsync.mock.calls.map(([id]) => id as string);
+  // Their reminders, and the readings, are in Saved (1.5 round 4: one removed lets its go).
+  beforeEach(() =>
+    useReminders.setState({
+      items: [reminder({ id: "a" }), reminder({ id: "b" })],
+      readings: { enabled: true, days: [], church: null, unavailable: false },
+    }),
+  );
 
   it("each one all of whose prayers are prayed; a notice for several waits for the last", async () => {
     useCompletions.setState({ items: [mark("a", 9)] });
@@ -454,6 +471,7 @@ describe("Pray along prayed to its end marks its prayer prayed", () => {
     expect(noticePrayed(notice("r:a12", time(12).getTime()), done, TZ)).toBe(false);
     expect(noticePrayed(notice("r:a18", time(18).getTime()), done, TZ)).toBe(false);
     useCompletions.setState({ items: done });
+    useReminders.setState({ items: reminders });
     jest.useFakeTimers({ now: time(12) });
     await expect(notificationBehavior(notice("r:a12", time(12).getTime()))).resolves.toEqual({
       shouldShowBanner: true,
@@ -467,6 +485,7 @@ describe("Pray along prayed to its end marks its prayer prayed", () => {
     const chaplet = reminder({ id: "c15", kind: "chaplet", hour: 15 });
     const p = { pages: [CHAPLET_PATH], reminders: [chaplet], entries: [], done: [], tz: TZ };
     expect(sessionPrayedAlong({ ...p, now: time(8) })).toBeNull();
+    useReminders.setState({ items: [chaplet] });
     jest.useFakeTimers({ now: time(15) });
     await expect(notificationBehavior(notice("r:c15", time(15).getTime()))).resolves.toEqual({
       shouldShowBanner: true,

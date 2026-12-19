@@ -63,8 +63,8 @@ export function SegmentedControl<K extends string>({
             testID={testID ? `${testID}-${o.key}` : undefined}
             accessibilityRole="radio"
             accessibilityLabel={o.label}
+            // One state (r4 sac): checked; iOS makes it selected (stateInWords).
             aria-checked={selected}
-            aria-selected={selected}
             onPress={() => {
               if (!selected) haptics.selection();
               onChange(o.key);

@@ -233,8 +233,8 @@ export function GroupedRow({
       accessibilityLabel={label}
       accessibilityLanguage={language}
       accessibilityHint={hint}
+      // One state for one of several (r4 sac): checked; iOS makes it selected (stateInWords).
       aria-checked={role === "radio" ? Boolean(selected) : undefined}
-      aria-selected={role === "radio" ? Boolean(selected) : undefined}
       onPress={() => {
         // A choice gives the selection tick (DESIGN-1.1 §9.6); opening a page gives none.
         if (role === "radio" && !selected) haptics.selection();

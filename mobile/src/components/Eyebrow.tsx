@@ -17,6 +17,18 @@ export function eyebrowKind(text: string): "capitals" | "sentence" {
   return text.trim().length > EYEBROW_CAPITALS_MAX ? "sentence" : "capitals";
 }
 
+export type EyebrowKind = ReturnType<typeof eyebrowKind>;
+
+/**
+ * Pure and tested (r4 sac, Pixel F11): one kind for labels of one family, which stand in the same
+ * place on pages of one kind (a sacrament's group over its page's title): spaced capitals only if
+ * every one of them is short enough for it. By the length rule alone the one short label stood in
+ * capitals among its kin ("SACRAMENT OF HEALING" beside "Sacrament of Christian Initiation").
+ */
+export function familyEyebrowKind(family: readonly string[]): EyebrowKind {
+  return family.some((label) => eyebrowKind(label) === "sentence") ? "sentence" : "capitals";
+}
+
 /**
  * The small label over (or under) a title: Inter 500, faint ink. Its words are read as they
  * are written (capitals are only drawn, so the screen reader never spells them out).
@@ -30,9 +42,12 @@ export function Eyebrow({
   accessibilityRole,
   accessibilityLabel,
   hidden = false,
+  kind,
   style,
 }: {
   children: string;
+  /** Its family's kind (familyEyebrowKind); else its own length decides. */
+  kind?: EyebrowKind;
   /** Only drawn: something else already says it to the screen reader. */
   hidden?: boolean;
   tone?: Tone;
@@ -43,7 +58,7 @@ export function Eyebrow({
   accessibilityLabel?: string;
   style?: TextProps["style"];
 }) {
-  const capitals = eyebrowKind(children) === "capitals";
+  const capitals = (kind ?? eyebrowKind(children)) === "capitals";
   const unspaced = UNSPACED.has(useLocale()) || (lang ? UNSPACED.has(lang.slice(0, 2)) : false);
   return (
     <Text

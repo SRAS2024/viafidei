@@ -101,3 +101,11 @@ export function readIn(root: unknown): Stop[] {
 
 /** The same, only by what each stop is called. */
 export const stopsIn = (root: unknown): string[] => readIn(root).map((stop) => stop.name);
+
+/**
+ * Where TalkBack starts in a window it has just opened, by itself (heard on the Pixel, TalkBack 15;
+ * r4 sac, round 3): it says the window's title, the window's first text (`title`), then starts on
+ * the first stop that does not say that title.
+ */
+export const talkBackStartIn = (root: unknown, title: string): string | undefined =>
+  stopsIn(root).find((name) => name !== title);

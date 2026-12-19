@@ -82,8 +82,12 @@ describe.each(["ios", "android"] as const)("%s", (os) => {
         t("reminders.daily"),
       ]);
       await press("repeat-weekly");
-      const day = page().indexOf(group(t("reminders.onDay")));
-      expect(page().slice(day, day + 2)).toEqual([group(t("reminders.onDay")), "Sunday"]);
+      // 1.5 round 4: the day's drawn name is read on both platforms, and its chips carry no name
+      // of their own (TalkBack 15 never said a radio group's name: the Pixel check of 2e033ff9).
+      const onDay = t("reminders.onDay");
+      const day = page().indexOf(onDay);
+      expect(page().slice(day, day + 2)).toEqual([onDay, "Sunday"]);
+      expect(page().filter((s) => s === onDay || s === `(${onDay})`)).toEqual([onDay]);
     }));
 
   it("the week of the Calendar's days", () =>

@@ -61,6 +61,7 @@ import { openExternal, pathForItem, SEGMENT_TYPES, TITLE_MAX } from "@/routes/li
 import { useNav } from "@/routes/nav";
 import { CHAPLET_PATH, isDailyItemType, ROSARY_PATH } from "@/reminders/model";
 import { byIdPath, followMove, knownIdOf } from "@/offline/moves";
+import { groupLabelKind } from "@/sacraments/received";
 import { SacramentBox } from "@/sacraments/SacramentBox";
 import { noteWithdrawn } from "@/screens/myParish";
 import { matchSacrament, sectionForItem } from "@/screens/sections";
@@ -160,6 +161,9 @@ function Mysteries({
       ) : null}
       <ChipGroup
         label={title}
+        // Right under their heading the sets are not named again (1.5 round 4); after the Pray
+        // along box between them, their name comes again as the screen reader reaches them.
+        labelShown={!target}
         options={sets.map((s) => {
           const label = rosarySetName(t, s);
           return {
@@ -628,6 +632,8 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
     >
       <DetailHeader
         eyebrow={eyebrow}
+        // r4 sac (Pixel F11): a sacrament's group in one kind with its kin.
+        eyebrowKind={d?.type === "sacrament" ? groupLabelKind(t) : undefined}
         title={title}
         titleLang={d ? lang : undefined}
         subtitle={subtitle}

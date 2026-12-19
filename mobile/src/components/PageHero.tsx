@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { useVoiceFor, type ViewRef } from "@/a11y";
 import { useTheme } from "@/theme";
 import { site, space, type } from "@/theme/tokens";
-import { Eyebrow } from "./Eyebrow";
+import { Eyebrow, type EyebrowKind } from "./Eyebrow";
 import { Text } from "./Text";
 
 /** Pure and tested: a label that only repeats the title ("Prayers" over "Prayers") says nothing. */
@@ -93,6 +93,7 @@ export function PageHero({
  */
 export function DetailHeader({
   eyebrow,
+  eyebrowKind,
   title,
   subtitle,
   titleLang,
@@ -102,6 +103,8 @@ export function DetailHeader({
   testID,
 }: {
   eyebrow?: string | null;
+  /** The label's family's kind (familyEyebrowKind): a sacrament's group. */
+  eyebrowKind?: EyebrowKind;
   title: string;
   subtitle?: string | null;
   titleLang?: string;
@@ -123,7 +126,11 @@ export function DetailHeader({
         paddingBottom: site.heroBottom,
       }}
     >
-      {label ? <Eyebrow testID={testID ? `${testID}-eyebrow` : undefined}>{label}</Eyebrow> : null}
+      {label ? (
+        <Eyebrow kind={eyebrowKind} testID={testID ? `${testID}-eyebrow` : undefined}>
+          {label}
+        </Eyebrow>
+      ) : null}
       <View
         ref={headingRef}
         accessible
