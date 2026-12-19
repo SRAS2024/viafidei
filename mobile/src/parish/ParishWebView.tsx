@@ -137,6 +137,12 @@ export type CantShow = {
   /** The site itself answered (an HTTP 5xx, a redirect): the phone was online. */
   answered: boolean;
   notConnected: boolean;
+  /**
+   * 1.5 round 5 repair: not the first page but a later one of a site that showed (Android: a
+   * link, a reload), which the member asked for then (Date.now() of its start). Its card is what
+   * that move brought, and says why, as Try again's answer does.
+   */
+  later?: number;
 };
 
 /**
@@ -239,6 +245,8 @@ export function ParishWebView({
   /** The last load that ended (Android reports a failed load's end first, then its error). */
   const ended = useRef<{ url: string; at: number; loadedBefore: boolean } | null>(null);
   const stopped = useRef<{ url: string; at: number } | null>(null);
+  /** The last page asked for (its load's start), and when (round 5 repair: a later page's card). */
+  const started = useRef<{ url: string; at: number } | null>(null);
   const failed = useRef(false);
   /** The first page failed once and was tried again (a second failure is "can't show"). */
   const retried = useRef(false);
@@ -679,7 +687,11 @@ export function ParishWebView({
     // page). Android draws its own error page in the site's place, so the site is covered at once
     // and goes as a site that did not answer goes: the card, and the quiet tries bring it back.
     if (platform !== "android" || n.description === ABORTED) return;
-    cantShow("unreachable", why, how);
+    // Round 5 repair: what the member's own move brought, from its start (or now, when its start
+    // was not seen): E then says why the page went, even if the app's line said before it that
+    // the phone was offline.
+    const asked = started.current?.url === (n.url ?? "") ? started.current.at : Date.now();
+    cantShow("unreachable", why, { ...how, later: asked });
   };
 
   const host = displayHost(parseUrl(page.url)?.hostname ?? parseUrl(startUrl)?.hostname ?? "");
@@ -760,6 +772,7 @@ export function ParishWebView({
       // The site ends above the tab bar (paddingBottom): nothing to adjust for.
       contentInsetAdjustmentBehavior="never"
       onLoadStart={(e) => {
+        started.current = { url: e.nativeEvent.url ?? "", at: Date.now() };
         // Each page's own guard says when it is at its top (until then it is not pulled).
         setPullable(false);
         postCheck(e.nativeEvent.url);

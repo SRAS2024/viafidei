@@ -328,7 +328,7 @@ function MineState({ parish }: { parish: MyParish }) {
   const failedNow = async (
     url: string,
     scope: Scope,
-    fail: Pick<CantShow, "kind" | "why" | "answered" | "notConnected">,
+    fail: Pick<CantShow, "kind" | "why" | "answered" | "notConnected" | "later">,
     still: () => boolean = () => true,
     quiet = false,
   ): Promise<WebFailureKind> => {
@@ -345,8 +345,10 @@ function MineState({ parish }: { parish: MyParish }) {
     // What Try again brought is its answer, and is said (E: OfflineNotice), unless the app's own
     // line has said since the press that the phone is offline (1.5 polish): that was the answer,
     // heard once. E then stands to be read, and the card coming puts the reader on the parish's
-    // name, once.
-    const answer = asked > 0 && offlineLineSaidAt() < asked;
+    // name, once. Round 5 repair: a later page of a site that showed (Android) is the member's own
+    // move too, asked for then: the line said before it was not its answer, so E says why.
+    const pressed = fail.later ?? asked;
+    const answer = pressed > 0 && offlineLineSaidAt() < pressed;
     setFailure({ site: siteKey(scope), kind: shown, at: Date.now(), answer });
     return kind;
   };
@@ -466,7 +468,8 @@ function MineState({ parish }: { parish: MyParish }) {
   useSaysOfflineItself(focused && state.kind === "offline");
   // 1.5 review (PARISH-2): the other way round, the app's own line has said it already, on this
   // tab, this time the phone is offline (the site's first page was still coming): E, coming by
-  // itself after it, stands to be read and is not said again. As the answer to Try again it is.
+  // itself after it, stands to be read and is not said again. As the answer to Try again it is,
+  // and as what a later page of a site that showed brought (round 5 repair, `later`).
   const saidByApp = useOfflineSaidByApp();
   const [saidHere, setSaidHere] = useState(false);
   const [saidSeen, setSaidSeen] = useState(saidByApp);

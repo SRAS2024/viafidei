@@ -2271,6 +2271,116 @@ describe("round 5: the card and the site taking each other's place", () => {
     expect(moves(log).map((e) => e.replace(/^\d+ /, ""))).toEqual(["focus:my-parish-title"]);
     expect(when(moves(log)[0]) - at!).toBeGreaterThanOrEqual(400);
   });
+
+  // Round 5 repair (verify r5-parish): a later page of a site that showed fails on Android (a
+  // link, offline). Its E card is what the member's own move brought: before the repair, the app's
+  // line having said earlier that the phone was offline (PARISH-2's rule, meant for a first page
+  // still coming) kept E's words unsaid, and the member was moved off the page with no reason.
+  const LINE = "You're offline. Showing saved copies.";
+  const LINK = "https://btccjax.org/bulletin";
+  async function siteShown() {
+    // No prayer paused (a test before left Pray along paused: the app's line waits over a prayer).
+    await act(async () => usePlayer.setState({ key: null, title: "", state: "idle" }));
+    await openMine();
+    await act(async () =>
+      drawnView().props.onLoadEnd({ nativeEvent: { url: SITE, title: "Blessed Trinity" } }),
+    );
+    await settle(2_000);
+    expect(screen.queryByTestId("parish-webview")).not.toBeNull();
+  }
+  const linkStarts = () =>
+    act(async () => drawnView().props.onLoadStart({ nativeEvent: { url: LINK } }));
+  /** Android's order: the failed load's end, then its error. */
+  const linkFails = () =>
+    act(async () => {
+      drawnView().props.onLoadEnd({ nativeEvent: { url: LINK, title: "" } });
+      drawnView().props.onError({
+        nativeEvent: { url: LINK, code: -106, description: "net::ERR_INTERNET_DISCONNECTED" },
+      });
+    });
+  /** The phone goes offline while the site is read: the app's own line says so (once). */
+  async function lineSaysOffline() {
+    quiet();
+    await internet(false);
+    await settle(3_000);
+    expect(heardAll()).toEqual([`said:${LINE}`]);
+    quiet();
+  }
+  const heard = (log: string[]) => log.map((e) => e.replace(/^\d+ /, ""));
+
+  it("Android, the app's line said the phone is offline, then a link is tapped and fails: E, the name at once, then E's words once", async () => {
+    await onDevice(PHONE, async () => {
+      await siteShown();
+      await lineSaysOffline();
+      await act(async () => jest.advanceTimersByTimeAsync(1_000));
+      const { log, at } = await timeline(3_000, offlineCard, async () => {
+        await linkStarts();
+        await linkFails();
+      });
+      expect(at).not.toBeNull();
+      expect(screen.queryByTestId("parish-webview")).toBeNull();
+      expect(heard(log)).toEqual(["focus:my-parish-title", `said:${OFFLINE}`]);
+      expect(when(moves(log)[0]) - at!).toBeLessThanOrEqual(200);
+    });
+  });
+
+  it("Android, the same with the link's start never seen: E's words still said once, after the name", async () => {
+    await onDevice(PHONE, async () => {
+      await siteShown();
+      await lineSaysOffline();
+      const { log, at } = await timeline(3_000, offlineCard, linkFails);
+      expect(at).not.toBeNull();
+      expect(heard(log)).toEqual(["focus:my-parish-title", `said:${OFFLINE}`]);
+    });
+  });
+
+  it("Android, the link tapped first, the line said meanwhile, then the link fails: the line was its answer, E stands to be read", async () => {
+    await onDevice(PHONE, async () => {
+      await siteShown();
+      await linkStarts();
+      await lineSaysOffline();
+      const { log, at } = await timeline(3_000, offlineCard, linkFails);
+      expect(at).not.toBeNull();
+      expect(heard(log)).toEqual(["focus:my-parish-title"]);
+    });
+  });
+
+  it("Android, nothing said before it (online as far as the app knows): E's words once, after the name", async () => {
+    await onDevice(PHONE, async () => {
+      await siteShown();
+      quiet();
+      const { log, at } = await timeline(2_000, offlineCard, async () => {
+        await linkStarts();
+        await linkFails();
+      });
+      expect(at).not.toBeNull();
+      expect(heard(log)).toEqual(["focus:my-parish-title", `said:${OFFLINE}`]);
+    });
+  });
+
+  // Verify r5-parish (nit, mutant M13): `&& !settled()` in onHttpError was untested. Without it a
+  // later page answered with an HTTP 500 covered the site for good: blank, unreachable, no card.
+  for (const os of ["ios", "android"] as const) {
+    it(`${os}: a later page answered with an HTTP 500 leaves the site seen and reachable, and no card comes`, async () => {
+      await onDevice({ ...PHONE, os }, async () => {
+        await siteShown();
+        quiet();
+        await act(async () => {
+          drawnView().props.onLoadStart({ nativeEvent: { url: LINK } });
+          drawnView().props.onHttpError({ nativeEvent: { url: LINK, statusCode: 500 } });
+          drawnView().props.onLoadEnd({ nativeEvent: { url: LINK, title: "Error" } });
+        });
+        await settle(2_000);
+        expect(screen.queryByTestId("parish-webview")).not.toBeNull();
+        expect(screen.queryByTestId("parish-waiting")).toBeNull();
+        expect(screen.queryByTestId("parish-offline")).toBeNull();
+        const cover = screen.getByTestId("parish-webview-cover", { includeHiddenElements: true });
+        expect(cover.props.pointerEvents).toBe("auto");
+        expect(cover.props.importantForAccessibility).not.toBe("no-hide-descendants");
+        expect(heardAll().filter((h) => h.startsWith("focus:"))).toEqual([]);
+      });
+    });
+  }
 });
 
 describe("the scheduler itself (useQuietRetries)", () => {
