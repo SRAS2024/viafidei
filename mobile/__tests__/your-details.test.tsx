@@ -962,6 +962,50 @@ describe("Name and Change password", () => {
     ]);
   });
 
+  /** 1.5: the sentence of an account change that could not go: nothing was changed. */
+  const nothingChanged = () => {
+    const words = t("offline.changesNeedInternet");
+    expect(words).toBe(
+      "You're offline. This change needs the internet, so nothing was changed. Connect to the internet and try again.",
+    );
+    return words;
+  };
+
+  it("1.5, offline: a name is not sent, the page says that nothing was changed, and online again it goes", async () => {
+    const words = nothingChanged();
+    const { r } = await openName();
+    await fireEvent.changeText(screen.getByTestId("name-first"), "Anna");
+    online(false);
+    heard = [];
+    await fireEvent.press(screen.getByTestId("name-save"));
+    await settle(900);
+    await settle(20);
+    expect(within(screen.getByTestId("name-error")).getByText(words)).toBeTruthy();
+    expect(said()).toEqual([words]);
+    expect(server.count(SAVE)).toBe(0);
+    expect(useAccount.getState().user?.firstName).not.toBe("Anna");
+    // What was typed stays, and online again it goes.
+    expect(screen.getByTestId("name-first").props.value).toBe("Anna");
+    online(true);
+    await fireEvent.press(screen.getByTestId("name-save"));
+    await settle(900);
+    expect(server.count(SAVE)).toBe(1);
+    await waitFor(() => expect(r.getPathname()).toBe("/profile/settings"));
+  });
+
+  it("1.5, offline: a new password is not sent, and the page says that nothing was changed", async () => {
+    const words = nothingChanged();
+    await openPassword();
+    online(false);
+    heard = [];
+    await fireEvent.press(screen.getByTestId("password-submit"));
+    await settle(900);
+    await settle(20);
+    expect(within(screen.getByTestId("password-error")).getByText(words)).toBeTruthy();
+    expect(said()).toEqual([words]);
+    expect(server.count(CHANGE)).toBe(0);
+  });
+
   it.each([
     ["name-first", "first"],
     ["name-last", "last"],

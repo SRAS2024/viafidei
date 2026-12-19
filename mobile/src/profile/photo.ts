@@ -88,7 +88,8 @@ export function photoErrorKey(
   failed: MessageKey = "site:profile.avatar.error",
 ): MessageKey {
   if (e instanceof ApiError) {
-    if (e.code === "offline") return "account.offline";
+    // Never sent (the phone is offline): nothing changed, and the page says so (1.5).
+    if (e.code === "offline") return e.notSent ? "offline.changesNeedInternet" : "account.offline";
     if (e.status === 413 || e.reason === "too_large" || e.reason === "too_many_pixels") {
       return "site:profile.avatar.tooLarge";
     }

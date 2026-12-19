@@ -13,6 +13,7 @@ import { AccessibilityInfo, Platform } from "react-native";
 
 import { ApiError } from "@/api/errors";
 import { signedInForTests } from "@/onboarding/gate";
+import { useFavorites } from "@/store/favorites";
 import { useSettings } from "@/store/settings";
 import { landedOn, listen, press, quiet, said, settle } from "./support/app";
 import { routesOn, stackOf, type Rendered } from "./support/routes";
@@ -182,5 +183,77 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
     expect(retry()).toBeNull();
     expect(landedOn()).toBe("screen-title");
     expect(r.getPathname()).toBe("/parishes/st-mary");
+  });
+
+  describe("1.5: a Saved page whose slug the website no longer knows", () => {
+    const NOT_FOUND = /^This page isn't in Via Fidei/;
+    const RENAMED = {
+      ...{ id: "p9", type: "prayer", slug: "new-name", title: "New Name", subtitle: null },
+      ...{ url: "https://etviafidei.com/prayers/new-name", body: {} },
+      language: { requested: "en", shown: "en", machineTranslated: false },
+    };
+    const saved = (id: string) =>
+      act(async () =>
+        useFavorites.setState({
+          items: [
+            { id, type: "prayer", slug: "old-name", title: "Old Name", savedAt: "2026-12-01" },
+          ],
+          pending: [],
+        } as never),
+      );
+    afterEach(async () => {
+      await act(async () => useFavorites.setState({ items: [], pending: [] } as never));
+    });
+
+    it("is found by the id the phone keeps: never 'Page not found', and Saved follows it", async () => {
+      await saved("p9");
+      const asked: string[] = [];
+      mockAnswer = async (path) => {
+        asked.push(path);
+        if (path === "/items/by-id/p9") return RENAMED;
+        throw new ApiError("not_found", 404);
+      };
+      await openAt("/(tabs)/(explore)/prayers/old-name");
+      expect(asked.slice(0, 2)).toEqual(["/items/prayer/old-name", "/items/by-id/p9"]);
+      expect(heading()).toBe("New Name");
+      expect(screen.queryByText(NOT_FOUND)).toBeNull();
+      expect(said().filter((s) => NOT_FOUND.test(s))).toEqual([]);
+      expect(useFavorites.getState().items).toEqual([
+        expect.objectContaining({ id: "p9", type: "prayer", slug: "new-name", title: "New Name" }),
+      ]);
+    });
+
+    it("filed under another kind with its slug kept (a 308 followed): Saved follows it there", async () => {
+      await saved("p9");
+      mockAnswer = async (path) => {
+        if (path === "/items/prayer/old-name") {
+          return { ...RENAMED, type: "devotion", slug: "old-name", title: "Old Name" };
+        }
+        throw new ApiError("not_found", 404);
+      };
+      await openAt("/(tabs)/(explore)/prayers/old-name");
+      expect(heading()).toBe("Old Name");
+      expect(useFavorites.getState().items).toEqual([
+        expect.objectContaining({ id: "p9", type: "devotion", slug: "old-name" }),
+      ]);
+    });
+
+    it.each([
+      ["no id known", ""],
+      ["none found by it", "p9"],
+    ])("%s: not found, in the words of 1.4, said once", async (_what, id) => {
+      await saved(id);
+      mockAnswer = async () => {
+        throw new ApiError("not_found", 404);
+      };
+      await openAt("/(tabs)/(explore)/prayers/old-name");
+      // Named as it was saved, and why it cannot be shown.
+      expect(heading()).toBe("Old Name");
+      expect(screen.getByText(NOT_FOUND)).toBeTruthy();
+      expect(said().filter((s) => NOT_FOUND.test(s))).toHaveLength(1);
+      expect(useFavorites.getState().items).toEqual([
+        expect.objectContaining({ slug: "old-name" }),
+      ]);
+    });
   });
 });

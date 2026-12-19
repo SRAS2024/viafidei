@@ -7,6 +7,7 @@ import { hasComeByItself } from "@/api/again";
 import { type ApiError, problemIn, type Problem } from "@/api/errors";
 import type { ResourceState } from "@/api/hooks";
 import { useT, type Translate } from "@/i18n";
+import { useConnection } from "@/offline/network";
 import { askedOnce, useBackInFront, useBackOnline, useWhenShown } from "@/routes/whenShown";
 import { space } from "@/theme/tokens";
 import { Button } from "./Button";
@@ -308,12 +309,22 @@ export function AnswerProblem({
   );
 }
 
+/**
+ * Whether SavedCopy says anything for `copy`: not while the app-wide line says that the phone is
+ * offline (1.5, src/offline/OfflineLine.tsx), which would only be said twice. For what holds it.
+ */
+export function useCopyShown(copy: Problem | null): boolean {
+  const lineShown = useConnection((s) => s.offline);
+  return copy !== null && !(copy === "offline" && lineShown);
+}
+
 /** That what the page shows is this phone's copy, and why; nothing when it is the website's answer. */
 export function SavedCopy({ answer, testID }: { answer: Answer; testID?: string }) {
   const t = useT();
   const { copy, reload } = answer;
   useAsksAgain(reload, copy);
-  if (!copy) return null;
+  const shown = useCopyShown(copy);
+  if (!copy || !shown) return null;
   const tone = copy === "offline" ? "offline" : "info";
   return <Notice tone={tone} text={problemWords(t, copy, { saved: true })} testID={testID} />;
 }

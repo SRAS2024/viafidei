@@ -348,7 +348,7 @@ export default function EditReminderScreen() {
                     ...(r.prayer?.slug === f.slug && prayedItemType(r.prayer.type) === f.type
                       ? r
                       : withoutEnd(r)),
-                    prayer: { type: f.type, slug: f.slug, title: f.title },
+                    prayer: { type: f.type, slug: f.slug, title: f.title, id: f.id },
                   })
                 }
               />

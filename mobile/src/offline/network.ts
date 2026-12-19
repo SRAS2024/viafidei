@@ -1,0 +1,95 @@
+/**
+ * Whether this phone can reach the internet, for the whole app (1.5): the one line that says it
+ * is offline (OfflineLine), what is kept for offline reading (keep.ts), and the account changes
+ * that need the internet (src/account). A change has to last OFFLINE_AFTER_MS before the app
+ * takes it: a moment without a network (a lift, a tunnel, a change of Wi-Fi) says nothing, and
+ * nobody is told of it.
+ */
+import * as Network from "expo-network";
+import { create } from "zustand";
+
+/** How long the network has to be gone (or back) before the app says so. */
+export const OFFLINE_AFTER_MS = 2000;
+
+type NetworkLike = {
+  type?: unknown;
+  isConnected?: boolean | null;
+  isInternetReachable?: boolean | null;
+};
+
+/** Pure and tested: a network state that may reach the internet (unknown counts as yes). */
+export function reachable(state: NetworkLike): boolean {
+  return state.isConnected !== false && state.isInternetReachable !== false;
+}
+
+/** Pure and tested: a network that costs nothing to use much of (Wi-Fi, a cable). */
+export function unmetered(state: NetworkLike): boolean {
+  const type = String(state.type ?? "");
+  return reachable(state) && (type === "WIFI" || type === "ETHERNET");
+}
+
+/** The network now, asked once; one that cannot be asked counts as reachable and metered. */
+export async function networkNow(): Promise<{ online: boolean; unmetered: boolean }> {
+  try {
+    const state = await Network.getNetworkStateAsync();
+    return { online: reachable(state), unmetered: unmetered(state) };
+  } catch {
+    return { online: true, unmetered: false };
+  }
+}
+
+type ConnectionState = {
+  /** The phone has been without the internet for OFFLINE_AFTER_MS (and is still). */
+  offline: boolean;
+  /**
+   * It has been so since the app opened: nothing was lost while it was used. The pages say for
+   * themselves what they do not have, so going offline is said only when it happens in use.
+   */
+  sinceLaunch: boolean;
+};
+
+export const useConnection = create<ConnectionState>()(() => ({
+  offline: false,
+  sinceLaunch: false,
+}));
+
+let timer: ReturnType<typeof setTimeout> | undefined;
+/** What the network said last, before it has lasted long enough to be taken. */
+let heard: boolean | null = null;
+/** The internet has been there in this run. */
+let wasOnline = false;
+
+/** The network said `online`: taken once it has said so for OFFLINE_AFTER_MS. */
+export function heardNetwork(online: boolean): void {
+  if (heard === online) return;
+  heard = online;
+  clearTimeout(timer);
+  if (online) wasOnline = true;
+  if (useConnection.getState().offline === !online) return;
+  const sinceLaunch = !wasOnline;
+  timer = setTimeout(
+    () => useConnection.setState({ offline: !online, sinceLaunch: !online && sinceLaunch }),
+    OFFLINE_AFTER_MS,
+  );
+}
+
+let watching: { remove: () => void } | null = null;
+
+/** Once per run (the root layout): the app follows the network from then on. */
+export function watchConnection(): void {
+  if (watching) return;
+  watching = Network.addNetworkStateListener((state) => heardNetwork(reachable(state)));
+  void Network.getNetworkStateAsync()
+    .then((state) => heardNetwork(reachable(state)))
+    .catch(() => undefined);
+}
+
+/** Tests: as at launch. */
+export function resetConnection(): void {
+  watching?.remove();
+  watching = null;
+  clearTimeout(timer);
+  heard = null;
+  wasOnline = false;
+  useConnection.setState({ offline: false, sinceLaunch: false });
+}

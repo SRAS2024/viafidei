@@ -49,6 +49,7 @@ import { useWindowClass } from "@/theme";
 import { useSafeInsets } from "@/theme/layout";
 import { layout, space } from "@/theme/tokens";
 import { AnchorContext, behindKeyboard, type Anchors } from "./anchors";
+import { OfflineLine } from "@/offline/OfflineLine";
 import { AppBar, type AppBarMode, type BellState, type HeaderAction } from "./AppBar";
 import { Columns, columnsShown, type ColumnsSpec } from "./Columns";
 import { NowPraying, useNowPrayingVisible } from "./NowPraying";
@@ -625,6 +626,8 @@ export function Screen<T = unknown>({
               }}
             >
               {appBar}
+              {/* 1.5: while the phone is offline, one line says so under every page's bar. */}
+              <OfflineLine />
             </View>
           ) : null}
           {list ? (

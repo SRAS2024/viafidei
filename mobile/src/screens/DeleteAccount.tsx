@@ -4,7 +4,7 @@ import { TextInput, View } from "react-native";
 import { announce, announceAfterClosing, type ViewRef } from "@/a11y";
 import { deleteAccount } from "@/account";
 import { focusField, passwordProblem } from "@/account/forms";
-import { accountErrorText } from "@/account/messages";
+import { accountChangeErrorText } from "@/account/messages";
 import { ApiError } from "@/api/errors";
 import { Button, FormPanel, Notice, Screen, Text, TextField } from "@/components";
 import { haptics } from "@/feedback/haptics";
@@ -80,7 +80,7 @@ export function DeleteAccount({ place }: { place: DeleteAccountPlace }) {
       const text =
         e instanceof ApiError && e.status === 429
           ? t("site:account.rateLimited")
-          : accountErrorText(t, e);
+          : accountChangeErrorText(t, e);
       if (pageNow() === "gone") return void announceAfterClosing(text);
       if (e instanceof ApiError && e.reason === "wrong_password") {
         setPassword("");

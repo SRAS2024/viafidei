@@ -30,6 +30,12 @@ import {
   SECTION_KEYS,
   type SacramentKey,
 } from "@/screens/sections";
+import {
+  HISTORY_LIST_PATH,
+  historyListQuery,
+  sectionListPath,
+  sectionListQuery,
+} from "@/offline/lists";
 import { useListState } from "@/store/lists";
 import { gridColumnsFor, useTheme, useWindowClass } from "@/theme";
 import { MULTI_COLUMN_MAX_FONT_SCALE } from "@/theme/layout";
@@ -189,10 +195,12 @@ function ItemsList({ section }: { section: SectionKey }) {
   const [state, setState] = useListState(section);
   const filter = state.filter ?? meta?.defaultFilter ?? null;
   const grouped = section === "sacraments";
-  const list = usePagedList<ItemSummary>(`/sections/${section}/items`, {
-    filter: filter ?? undefined,
-    pageSize: grouped ? 60 : 30,
-  });
+  // Kept on the phone (1.5): the list opens offline as it was last read.
+  const list = usePagedList<ItemSummary>(
+    sectionListPath(section),
+    sectionListQuery(section, filter),
+    { keep: true },
+  );
   const more = useShowMore(list);
   const refreshControl = usePullToRefresh(list.reload, { saved: list.items.length > 0 });
   const filters = meta?.filters ?? [];
@@ -272,11 +280,11 @@ function HistoryList() {
   const catalog = useApiResource<Catalog>("/catalog");
   const [state, setState] = useListState("history");
   const order = state.order ?? "oldest";
-  const list = usePagedList<HistoryEvent, HistoryPage>("/history/events", {
-    theme: state.filter ?? undefined,
-    order,
-    pageSize: 60,
-  });
+  const list = usePagedList<HistoryEvent, HistoryPage>(
+    HISTORY_LIST_PATH,
+    historyListQuery(state.filter, order),
+    { keep: true },
+  );
   const more = useShowMore(list);
   const filters = catalog.data?.sections.find((s) => s.key === "history")?.filters ?? [];
   const refreshControl = usePullToRefresh(list.reload, { saved: list.items.length > 0 });

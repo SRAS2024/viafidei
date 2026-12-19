@@ -4,7 +4,7 @@ import { TextInput } from "react-native";
 import { announceAfterClosing } from "@/a11y";
 import { changePassword, passwordMayHaveChanged } from "@/account";
 import { focusField, newPasswordProblem, PASSWORD_RULES, passwordProblem } from "@/account/forms";
-import { accountErrorText } from "@/account/messages";
+import { accountChangeErrorText } from "@/account/messages";
 import { ApiError } from "@/api/errors";
 import { Button, FormPanel, Notice, Screen, Text, TextField } from "@/components";
 import { haptics } from "@/feedback/haptics";
@@ -81,7 +81,7 @@ export function ChangePassword() {
             ? t("site:auth.weakPassword")
             : e instanceof ApiError && e.status === 429
               ? t("site:account.rateLimited")
-              : accountErrorText(t, e);
+              : accountChangeErrorText(t, e);
       if (pageNow() === "gone") return void announceAfterClosing(text);
       if (reason === "wrong_password") {
         setCurrent("");

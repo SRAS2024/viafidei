@@ -1654,10 +1654,12 @@ describe("Item pages", () => {
           enabled: true,
           repeat: { kind: "daily" },
           until: addDays(today, NOVENA_DAYS - 1),
+          // 1.5: with the item's id, so that it finds the novena again if its slug goes.
           prayer: {
             type: "novena",
             slug: "divine-mercy-novena",
             title: "Divine Mercy Novena",
+            id: "n1",
           },
         }),
       ]),

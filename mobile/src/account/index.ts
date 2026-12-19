@@ -562,8 +562,17 @@ function keepChanged(user: User): void {
   if (current && current.id === user.id) useAccount.getState().setUser(user);
 }
 
+/**
+ * 1.5: an account change is never sent from a phone that is offline: it certainly changes
+ * nothing, and the page says so (offline.changesNeedInternet, src/account/messages.ts).
+ */
+async function onlineFirst(): Promise<void> {
+  if (!(await onlineNow())) throw new ApiError("offline", 0, { notSent: true });
+}
+
 /** §7.2: the member's name, as on the website. */
 export async function saveName(firstName: string, lastName: string): Promise<void> {
+  await onlineFirst();
   const { user } = await getAccountApi().updateName(firstName.trim(), lastName.trim());
   keepChanged(user);
 }
@@ -574,6 +583,7 @@ let unansweredPassword: string | null = null;
 /** §7.2: a new password; every other device and browser is signed out, this one stays. */
 export async function changePassword(current: string, next: string): Promise<void> {
   const id = memberId();
+  await onlineFirst();
   try {
     await getAccountApi().changePassword(current, next);
   } catch (e) {
@@ -594,12 +604,14 @@ export function passwordMayHaveChanged(): boolean {
 
 /** §7.7: the profile photo (a JPEG the app made); the new address is kept at once. */
 export async function setProfilePhoto(jpegBase64: string): Promise<void> {
+  await onlineFirst();
   const { user } = await getAccountApi().setPhoto(jpegBase64);
   keepChanged(user);
 }
 
 /** §7.7: the photo is removed; the initials show again. */
 export async function removeProfilePhoto(): Promise<void> {
+  await onlineFirst();
   const { user } = await getAccountApi().removePhoto();
   keepChanged(user);
 }

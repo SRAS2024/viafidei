@@ -25,6 +25,10 @@ import { PrayAlongVoice } from "@/audio/PrayAlongVoice";
 import { probeHours } from "@/hours/availability";
 import { startSavedDays } from "@/mycontent/savedDays";
 import { restoreDownloads } from "@/offline/downloads";
+import { startKeeping } from "@/offline/keep";
+import { startFollowingMoves } from "@/offline/moves";
+import { watchConnection } from "@/offline/network";
+import { OfflineVoice } from "@/offline/OfflineLine";
 import { FirstEntry } from "@/onboarding/FirstEntry";
 import {
   accountPresentation,
@@ -112,6 +116,10 @@ function AccountGate({ done }: { done: boolean }) {
     startSavedDays();
     void restoreDownloads();
     void probeHours();
+    // 1.5 offline: the app follows the network, moved items, and keeps what opens offline.
+    watchConnection();
+    startFollowingMoves();
+    startKeeping();
   }, []);
   // A reminder's tap opens its screen (src/inbox/useNotificationTaps, stream D in 1.2).
   useNotificationTaps(router);
@@ -217,6 +225,7 @@ function Navigation({ gate }: { gate: Gate }) {
         <AccountGate done={entered && onboardingDone} />
         <TermsNotice ready={entered && onboardingDone} />
         <PrayAlongVoice />
+        <OfflineVoice />
         <View
           style={{ flex: 1 }}
           accessibilityElementsHidden={firstEntry}

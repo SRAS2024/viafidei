@@ -1,0 +1,337 @@
+/**
+ * 1.5, offline A+ (lane app-data): while the phone is offline, one line under the bar of every
+ * page says "You're offline. Showing saved copies." It is one plain text to the screen reader,
+ * stands still, and grows with the text up to 200 %. Going offline while the app is used is said
+ * once for the whole app, politely, never over a prayer; coming back is said once too. A moment
+ * without a network (under two seconds) says nothing. What a page says of a saved copy is not
+ * said a second time under the line. The words are in all twelve languages.
+ */
+import { render, renderHook, screen as drawn } from "@testing-library/react-native";
+import { router } from "expo-router";
+import { act, renderRouter, screen } from "expo-router/testing-library";
+import { AccessibilityInfo, Dimensions, Platform } from "react-native";
+
+import type { Problem } from "@/api/errors";
+import { useCopyShown } from "@/components/LoadProblem";
+import { SUPPORTED_LOCALES, translate } from "@/i18n";
+import {
+  heardNetwork,
+  OFFLINE_AFTER_MS,
+  reachable,
+  resetConnection,
+  unmetered,
+  useConnection,
+} from "@/offline/network";
+import { OfflineLine, prayedOn } from "@/offline/OfflineLine";
+import { signedInForTests } from "@/onboarding/gate";
+import { useSettings } from "@/store/settings";
+import { landedOn, listen, quiet, said, settle } from "./support/app";
+import { internet } from "./support/network";
+import { routesOn } from "./support/routes";
+
+jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
+/** The website: nothing comes (the pages say so for themselves; the line is the phone's). */
+jest.mock("@/api/index", () => {
+  const { ApiError } = jest.requireActual<typeof import("@/api/errors")>("@/api/errors");
+  return {
+    getApiClient: () => ({
+      cached: async () => null,
+      get: async () => {
+        throw new ApiError("offline", 0);
+      },
+      store: async () => undefined,
+      keep: async () => undefined,
+    }),
+    getAccountApi: () => ({
+      agreement: async () => null,
+      agreementCheck: async () => ({ doc: null, state: "absent" }),
+    }),
+    getSession: () => ({ signedIn: async () => false }),
+    setOnSignedOut: () => undefined,
+    accountErrorKey: () => "site:auth.error.generic",
+  };
+});
+
+jest.setTimeout(60_000);
+
+const en = (key: Parameters<typeof translate>[1]) => translate("en", key);
+const LINE = "You're offline. Showing saved copies.";
+const BACK = "You're back online.";
+const CHANGE =
+  "You're offline. This change needs the internet, so nothing was changed. Connect to the internet and try again.";
+
+beforeEach(() => {
+  resetConnection();
+});
+
+describe("what the app takes from the network", () => {
+  it("unknown counts as there; Wi-Fi and a cable cost nothing, a phone network does", () => {
+    expect(reachable({ isConnected: true, isInternetReachable: null })).toBe(true);
+    expect(reachable({ isConnected: false, isInternetReachable: null })).toBe(false);
+    expect(reachable({ isConnected: true, isInternetReachable: false })).toBe(false);
+    expect(unmetered({ type: "WIFI", isConnected: true, isInternetReachable: true })).toBe(true);
+    expect(unmetered({ type: "ETHERNET", isConnected: true })).toBe(true);
+    expect(unmetered({ type: "CELLULAR", isConnected: true, isInternetReachable: true })).toBe(
+      false,
+    );
+    expect(unmetered({ type: "WIFI", isConnected: true, isInternetReachable: false })).toBe(false);
+    expect(unmetered({ isConnected: true })).toBe(false);
+  });
+
+  describe("a change has to last two seconds", () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+    const state = () => useConnection.getState();
+
+    it("a moment without the network is nothing; two seconds of it is offline, and back", () => {
+      heardNetwork(true);
+      heardNetwork(false);
+      jest.advanceTimersByTime(OFFLINE_AFTER_MS - 1);
+      expect(state().offline).toBe(false);
+      heardNetwork(true);
+      jest.advanceTimersByTime(60_000);
+      expect(state()).toEqual({ offline: false, sinceLaunch: false });
+      heardNetwork(false);
+      jest.advanceTimersByTime(OFFLINE_AFTER_MS);
+      // Lost while the app was used.
+      expect(state()).toEqual({ offline: true, sinceLaunch: false });
+      heardNetwork(true);
+      jest.advanceTimersByTime(OFFLINE_AFTER_MS - 1);
+      expect(state().offline).toBe(true);
+      jest.advanceTimersByTime(1);
+      expect(state()).toEqual({ offline: false, sinceLaunch: false });
+    });
+
+    it("offline since the app opened is told apart from offline in use", () => {
+      heardNetwork(false);
+      jest.advanceTimersByTime(OFFLINE_AFTER_MS);
+      expect(state()).toEqual({ offline: true, sinceLaunch: true });
+      heardNetwork(true);
+      jest.advanceTimersByTime(OFFLINE_AFTER_MS);
+      expect(state()).toEqual({ offline: false, sinceLaunch: false });
+      heardNetwork(false);
+      jest.advanceTimersByTime(OFFLINE_AFTER_MS);
+      expect(state()).toEqual({ offline: true, sinceLaunch: false });
+    });
+  });
+});
+
+describe("the line", () => {
+  beforeEach(() => {
+    useSettings.setState({ locale: "en" });
+  });
+  afterEach(async () => {
+    const window = { width: 390, height: 844, scale: 3, fontScale: 1 };
+    await act(async () => Dimensions.set({ window, screen: window }));
+  });
+
+  const cloud = () => drawn.getByTestId("offline-line-cloud", { includeHiddenElements: true });
+
+  it("is not there online; offline it is one plain text, its cloud hidden from the reader", async () => {
+    await render(<OfflineLine />);
+    expect(drawn.queryByTestId("offline-line")).toBeNull();
+    await act(async () => useConnection.setState({ offline: true }));
+    const line = drawn.getByTestId("offline-line");
+    expect(line.props).toMatchObject({
+      accessible: true,
+      accessibilityRole: "text",
+      accessibilityLabel: LINE,
+    });
+    // Never a button, never a live region: it is read where it stands, and said once (below).
+    expect(line.props.accessibilityLiveRegion).toBeUndefined();
+    expect(line.props.onPress).toBeUndefined();
+    expect(drawn.getByText(LINE)).toBeTruthy();
+    expect(cloud().props).toMatchObject({
+      accessible: false,
+      accessibilityElementsHidden: true,
+      importantForAccessibility: "no-hide-descendants",
+    });
+    await act(async () => useConnection.setState({ offline: false }));
+    expect(drawn.queryByTestId("offline-line")).toBeNull();
+  });
+
+  it("grows with the text, its cloud up to twice its size (200 %)", async () => {
+    useConnection.setState({ offline: true });
+    const sizes: number[] = [];
+    for (const fontScale of [1, 1.5, 2, 3]) {
+      const window = { width: 390, height: 844, scale: 3, fontScale };
+      Dimensions.set({ window, screen: window });
+      const { unmount } = await render(<OfflineLine />);
+      sizes.push(cloud().props.width as number);
+      await unmount();
+    }
+    expect(sizes).toEqual([18, 27, 36, 36]);
+  });
+
+  it("in every language", async () => {
+    useConnection.setState({ offline: true });
+    for (const locale of SUPPORTED_LOCALES) {
+      useSettings.setState({ locale });
+      const { unmount } = await render(<OfflineLine />);
+      expect(drawn.getByTestId("offline-line").props.accessibilityLabel).toBe(
+        translate(locale, "offline.line"),
+      );
+      await unmount();
+    }
+  });
+});
+
+describe("the words, in all twelve languages", () => {
+  const KEYS = ["offline.line", "offline.backOnline", "offline.changesNeedInternet"] as const;
+
+  it("in English", () => {
+    expect(KEYS.map(en)).toEqual([LINE, BACK, CHANGE]);
+  });
+
+  it.each(SUPPORTED_LOCALES.filter((l) => l !== "en"))("%s has its own", (locale) => {
+    for (const key of KEYS) {
+      const words = translate(locale, key);
+      expect(words.trim()).not.toBe("");
+      expect(words).not.toBe(key);
+      expect(words).not.toBe(en(key));
+    }
+    // Three different sentences.
+    expect(new Set(KEYS.map((k) => translate(locale, k))).size).toBe(3);
+  });
+});
+
+describe("a page's own saved-copy notice", () => {
+  it("is not said a second time under the line; what the line does not say still is", async () => {
+    const { result, rerender } = await renderHook(
+      ({ copy }: { copy: Problem | null }) => useCopyShown(copy),
+      { initialProps: { copy: "offline" } },
+    );
+    expect(result.current).toBe(true);
+    await act(async () => useConnection.setState({ offline: true }));
+    expect(result.current).toBe(false);
+    await rerender({ copy: "server" });
+    expect(result.current).toBe(true);
+    await rerender({ copy: null });
+    expect(result.current).toBe(false);
+  });
+});
+
+describe("prayedOn", () => {
+  it("is a prayer's page or an Hour, not a list", () => {
+    const at = (...s: string[]) => prayedOn(["(tabs)", "(explore)", ...s]);
+    expect(at("prayers", "[slug]")).toBe(true);
+    expect(at("novenas", "[slug]")).toBe(true);
+    expect(at("devotions", "[slug]")).toBe(true);
+    expect(at("guides", "[slug]")).toBe(true);
+    expect(at("hours", "[hour]")).toBe(true);
+    expect(at("explore")).toBe(false);
+    expect(at("explore", "[section]")).toBe(false);
+    expect(at("saints", "[slug]")).toBe(false);
+    expect(prayedOn([])).toBe(false);
+  });
+});
+
+const was = Platform.OS;
+
+describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
+  beforeEach(async () => {
+    Object.defineProperty(Platform, "OS", { value: os, configurable: true });
+    jest.useFakeTimers();
+    listen();
+    // Android's own call says the same words.
+    jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation((text) =>
+        AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true }),
+      );
+    await act(async () => {
+      useSettings.setState({ locale: "en", onboarded: true, myParish: null } as never);
+      signedInForTests();
+    });
+  });
+  afterEach(async () => {
+    await internet(true);
+    await settle(5000);
+    Object.defineProperty(Platform, "OS", { value: was, configurable: true });
+    jest.restoreAllMocks();
+  });
+
+  const offline = async () => {
+    await internet(false);
+    await settle(OFFLINE_AFTER_MS + 500);
+  };
+  const backOnline = async () => {
+    await internet(true);
+    await settle(OFFLINE_AFTER_MS + 500);
+  };
+  const lines = () => screen.queryAllByTestId("offline-line");
+  const times = (words: string) => said().filter((s) => s === words).length;
+
+  async function open(url = "/") {
+    const app = await renderRouter(routesOn(os), { initialUrl: "/" });
+    await settle();
+    if (url !== "/") {
+      await act(async () => router.navigate(url as never));
+      await settle();
+    }
+    quiet();
+    return app;
+  }
+
+  it("offline in use: the line under the bar, said once for the whole app, and back once", async () => {
+    await open();
+    expect(lines()).toHaveLength(0);
+    await offline();
+    expect(lines()).toHaveLength(1);
+    expect(lines()[0]!.props.accessibilityLabel).toBe(LINE);
+    expect(said()).toEqual([LINE]);
+    // Another page shows the line as well, and does not say it again.
+    await act(async () => router.navigate("/favorites"));
+    await settle(3000);
+    expect(lines()).toHaveLength(1);
+    expect(times(LINE)).toBe(1);
+    await backOnline();
+    expect(lines()).toHaveLength(0);
+    expect(times(BACK)).toBe(1);
+    expect(times(LINE)).toBe(1);
+  });
+
+  it("a moment without the network says nothing and shows nothing", async () => {
+    await open();
+    await internet(false);
+    await settle(OFFLINE_AFTER_MS - 500);
+    await internet(true);
+    await settle(10_000);
+    expect(lines()).toHaveLength(0);
+    expect([times(LINE), times(BACK)]).toEqual([0, 0]);
+  });
+
+  it("never over a prayer: the line shows, and it is said once the prayer is left", async () => {
+    await open("/prayers/our-father");
+    await offline();
+    expect(lines()).toHaveLength(1);
+    expect(said()).toEqual([]);
+    await act(async () => router.back());
+    await settle(3000);
+    expect(times(LINE)).toBe(1);
+    await backOnline();
+    expect(times(BACK)).toBe(1);
+  });
+
+  it("over by the time the prayer is left: nothing is said at all", async () => {
+    await open("/prayers/our-father");
+    await offline();
+    await backOnline();
+    expect(lines()).toHaveLength(0);
+    await act(async () => router.back());
+    await settle(3000);
+    expect([times(LINE), times(BACK)]).toEqual([0, 0]);
+  });
+
+  it("opened offline: the line shows, and the page says for itself what it has", async () => {
+    await internet(false);
+    await renderRouter(routesOn(os), { initialUrl: "/" });
+    await settle(OFFLINE_AFTER_MS + 2000);
+    expect(landedOn()).toBeDefined();
+    expect(lines()).toHaveLength(1);
+    expect(times(LINE)).toBe(0);
+    await backOnline();
+    expect(lines()).toHaveLength(0);
+    expect(times(BACK)).toBe(0);
+  });
+});

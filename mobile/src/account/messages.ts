@@ -53,3 +53,15 @@ export function accountErrorText(t: Translate, e: unknown): string {
   }
   return t(accountErrorKey(e) as MessageKey, { min: AGE_MIN, adult: AGE_ADULT });
 }
+
+/**
+ * The words for a refused account change (a name, a password, the account deleted): as
+ * accountErrorText, but a change that never went out because the phone is offline says that
+ * nothing was changed (1.5). One that went out without an answer may have been made: not that.
+ */
+export function accountChangeErrorText(t: Translate, e: unknown): string {
+  if (e instanceof ApiError && e.code === "offline" && e.notSent) {
+    return t("offline.changesNeedInternet");
+  }
+  return accountErrorText(t, e);
+}
