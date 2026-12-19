@@ -11,7 +11,7 @@ export const v13bde: V13BDict = {
   "saved.readingsHint": "Die Lesungen der Tage, die Sie gespeichert haben.",
   "saved.saintsHint":
     "Heilige, die Gottesmutter, Päpste und Kirchenlehrer, die Sie gespeichert haben.",
-  "saved.sacramentsHint": "Die Sakramente, die Sie gespeichert haben, jedes mit seinem Gemälde.",
+  "saved.sacramentsHint": "Die Sakramente, die Sie empfangen haben.",
   "saved.journalsHint": "Ihre Tagebücher.",
   "saved.all": "Alle gespeicherten Inhalte ({count})",
   "saved.allHint": "Alles, was Sie gespeichert haben, mit Filtern nach Art.",
@@ -41,9 +41,6 @@ export const v13bde: V13BDict = {
   "saved.remindMeDetail":
     "Eine Mitteilung zu dieser Zeit. Auch ohne sie bleibt das Gebet in „Gebete und Andachten“.",
   "saved.addToPrayers": "Zu „Gebete und Andachten“ hinzufügen",
-  "saved.sacramentArt":
-    "{name}: ein Ausschnitt aus den Sieben Sakramenten von Rogier van der Weyden",
-  "saved.sacramentHint": "Öffnet seine Seite.",
   "savedReadings.saveHint": "Legt diese Lesungen in „Gespeicherte Lesungen“ ab, in „Gespeichert“.",
   "savedReadings.savedHint":
     "Sie stehen in „Gespeicherte Lesungen“. Entfernt sie nach einer Rückfrage.",

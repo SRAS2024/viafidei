@@ -31,5 +31,6 @@ to about 400 KB. The priest's black cassock is lifted to a dark charcoal with a 
 shoulders, so it reads on the black medallion; the other eight are as drawn. The tool's header says
 how each drawing is cut out of the sheet.
 
-`src/sacraments/icons.ts` requires them; `__tests__/sacrament-icons.test.ts` holds the files to these
-names and sizes. Decorative: the tile or line that shows them speaks for them.
+`src/sacraments/icons.ts` requires them; `__tests__/sacraments-received.test.ts` ("the owner's
+medallions") holds the files to these names and sizes, and the 54 of them under 450 KB.
+Decorative: the tile or line that shows them speaks for them.

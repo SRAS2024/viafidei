@@ -10,7 +10,7 @@ export const v13bvi: V13BDict = {
   "saved.prayersHint": "Kinh nguyện và lòng sùng kính của bạn, kèm lời nhắc.",
   "saved.readingsHint": "Các bài đọc trong ngày bạn đã lưu.",
   "saved.saintsHint": "Các thánh, Đức Mẹ, các giáo hoàng và tiến sĩ Hội Thánh bạn đã lưu.",
-  "saved.sacramentsHint": "Các bí tích bạn đã lưu, mỗi bí tích kèm một bức họa.",
+  "saved.sacramentsHint": "Các bí tích bạn đã lãnh nhận.",
   "saved.journalsHint": "Nhật ký của bạn.",
   "saved.all": "Tất cả nội dung đã lưu ({count})",
   "saved.allHint": "Mọi thứ bạn đã lưu, có bộ lọc theo loại.",
@@ -40,8 +40,6 @@ export const v13bvi: V13BDict = {
   "saved.remindMeDetail":
     "Một thông báo vào giờ này. Khi tắt, kinh vẫn ở trong Kinh nguyện và Lòng sùng kính.",
   "saved.addToPrayers": "Thêm vào Kinh nguyện và Lòng sùng kính",
-  "saved.sacramentArt": "{name}: một chi tiết trong bức Bảy Bí tích của Rogier van der Weyden",
-  "saved.sacramentHint": "Mở trang của bí tích.",
   "savedReadings.saveHint": "Giữ các bài đọc này trong Bài đọc đã lưu, ở Đã lưu.",
   "savedReadings.savedHint": "Đã có trong Bài đọc đã lưu. Xóa đi, sau khi hỏi.",
   "savedReadings.added": "Đã thêm {title} vào Bài đọc đã lưu.",

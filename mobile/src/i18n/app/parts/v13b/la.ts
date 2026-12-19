@@ -11,7 +11,7 @@ export const v13bla: V13BDict = {
   "saved.readingsHint": "Lectiones dierum quas servavisti.",
   "saved.saintsHint":
     "Sancti, Beata Maria Virgo, pontifices et Ecclesiae doctores quos servavisti.",
-  "saved.sacramentsHint": "Sacramenta quae servavisti, singula cum sua pictura.",
+  "saved.sacramentsHint": "Sacramenta quae accepisti.",
   "saved.journalsHint": "Commentarii tui.",
   "saved.all": "Omnes res servatae ({count})",
   "saved.allHint": "Omnia quae servavisti, per genera digesta.",
@@ -38,8 +38,6 @@ export const v13bla: V13BDict = {
   "saved.remindMeDetail":
     "Nuntius hac hora. Exstincto monito, oratio in Orationibus et devotionibus manet.",
   "saved.addToPrayers": "Adde Orationibus et devotionibus",
-  "saved.sacramentArt": "{name}: pars tabulae Septem Sacramentorum Rogerii van der Weyden",
-  "saved.sacramentHint": "Paginam eius aperit.",
   "savedReadings.saveHint": "Has lectiones in Lectionibus servatis, in Servatis, custodit.",
   "savedReadings.savedHint": "In Lectionibus servatis sunt. Eas tollit, postquam rogavit.",
   "savedReadings.added": "Lectiones servatae: {title}.",
