@@ -308,6 +308,33 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
     expect(inCenter()).toEqual([]);
   });
 
+  it("Remove in the editor, not prayed: its notification leaves Notification Center at once, and an Hour chosen again brings back nothing it rang before", async () => {
+    const hours = hourReminders().map((h) =>
+      h.id === "hour-morning" ? { ...h, enabled: true } : h,
+    );
+    const morning = hours.find((h) => h.id === "hour-morning")!;
+    useReminders.setState({ items: [...hours, HAIL_MARY, ROSARY] });
+    center = [came(HAIL_MARY), came(morning, "Morning Prayer"), came(ROSARY)];
+    await launch(os, time(7, 30));
+    await act(async () => useHours.setState({ available: true }));
+    expect([bellSays(), dot()]).toEqual([bellWith(3), true]);
+    await openPrayers();
+    await removeInEditor(HAIL_MARY.id);
+    await removeInEditor(morning.id);
+    expect(said()).toEqual(
+      expect.arrayContaining([removedWords("Hail Mary"), removedWords("Morning Prayer (Lauds)")]),
+    );
+    // At once, with no return to the app: only the Rosary's is left.
+    expect(inCenter()).toEqual([`r:${ROSARY.id}`]);
+    // Morning Prayer chosen again, as the reminder form's Save does: what it rang before it was
+    // removed stays out of the bell; the Rosary's is there as it was.
+    await act(async () => useReminders.getState().save({ ...morning, enabled: true }));
+    await settle();
+    expect(await openBell()).toEqual([bellWith(1), true]);
+    expect(rows()).toEqual([`r:${ROSARY.id}@${DAY}`]);
+    await closeBell();
+  });
+
   it("the card's Remove: its notification still to pray leaves the bell and Notification Center; the evening Hail Mary keeps its own", async () => {
     useReminders.setState({ items: [...hourReminders(), MORNING, EVENING] });
     center = [came(MORNING), came(EVENING)];
