@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
-import { focusAfterSheet, loadingA11y, moveCursor, useReduceMotion, type ViewRef } from "@/a11y";
+import {
+  focusAfterSheet,
+  focusModalHeading,
+  loadingA11y,
+  stopReadingOnBack,
+  useReduceMotion,
+  type ViewRef,
+} from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import type { BodySection, ItemBody, ItemDetail } from "@/api/types";
 import { Focusable, Icon, SectionBody, Text } from "@/components";
@@ -17,9 +24,6 @@ export const TEACHING = "theologicalOverview";
 const CARD_MAX = 340;
 /** The X: its line and its target. */
 const CLOSE_ICON = 18;
-/** The heading takes the screen reader once the card is there. */
-const HEADING_MS = 120;
-
 /** Each sacrament's page, as the page itself asks for it (so the copy it kept is the card's). */
 export const sacramentPath = (r: Pick<Received, "key">): string =>
   `/items/sacrament/${ITEM_SLUG[r.key]}`;
@@ -38,10 +42,18 @@ export function teachingOf(body: ItemBody | undefined): BodySection | null {
  * It comes from the copy this phone keeps of the page, else from the website.
  *
  * It closes with the X, a tap outside it, Escape, Android's Back and the screen reader's escape
- * (two-finger Z). The screen reader starts on its heading, the sacrament's name (not drawn: the
- * medallion under it says it), reads the description, then reaches Close; nothing behind it is
- * reachable. Closed, the screen reader goes back to the medallion that opened it. It fades out
- * as it faded in; with Reduce Motion it appears and goes without fading.
+ * (two-finger Z). Its heading is the sacrament's name (not drawn: the medallion under it says
+ * it); the X comes before the heading in the swipe order, then the description (r4 sac: iOS
+ * orders by place, and React Native 0.88 has no working order of its own, so Android has it so
+ * too). VoiceOver starts on the heading. TalkBack says the name first, as the window's title (its
+ * first text, drawn unseen), then starts by itself on the first thing that does not say that
+ * title, the X (r4 sac, rounds 2 and 3); moving it to the heading after that cut "Close" off at
+ * faster speech. Nothing behind the card is reachable. Closed, the screen reader
+ * goes back to the medallion that opened it (TalkBack by itself, once the window has gone). A key
+ * does not stop TalkBack's speech as a touch does, so Back and Escape first tell TalkBack the X
+ * has the focus: it says "Close", which stops what it was reading in the card
+ * (stopReadingOnBack). It fades out as it faded in; with Reduce Motion it appears and goes without
+ * fading.
  */
 export function SacramentCard({
   received,
@@ -66,8 +78,15 @@ export function SacramentCard({
   if (opening.open !== open) setOpening({ open, count: opening.count + (open ? 1 : 0) });
   const wasOpen = useRef(open);
   const goingBack = useRef<(() => void) | null>(null);
+  const headingRef = useRef<ViewRef>(null);
+  const closeRef = useRef<ViewRef>(null);
   useEffect(() => {
-    if (wasOpen.current && !open) goingBack.current = focusAfterSheet(opener);
+    if (wasOpen.current && !open) {
+      // Android (r4 sac, Pixel F1): TalkBack goes back to the medallion by itself, once the
+      // window has gone, and says it whole ("Via Fidei", then the medallion), with the X, a tap
+      // outside and Back alike; moved there besides, it was named twice or said shorter.
+      goingBack.current = focusAfterSheet(opener);
+    }
     // Opened again before the screen reader was put back on the medallion: it stays in the card.
     if (!wasOpen.current && open) {
       goingBack.current?.();
@@ -80,21 +99,43 @@ export function SacramentCard({
       visible={open}
       transparent
       animationType={reduceMotion ? "none" : "fade"}
-      onRequestClose={onClose}
+      // Android's Back or Escape key, or TalkBack's Back gesture: TalkBack stops what it was
+      // reading in the card first ("Close"); a key alone did not stop it (r4 sac, round 2).
+      onRequestClose={() => {
+        stopReadingOnBack(closeRef);
+        onClose();
+      }}
       // Asked for as the fade ends: a card opened again meanwhile stays.
       onDismiss={open ? undefined : () => setKept(null)}
       statusBarTranslucent
       testID="sacrament-card-window"
     >
-      {kept ? <Card key={opening.count} received={kept} onClose={onClose} /> : null}
+      {kept ? (
+        <Card
+          key={opening.count}
+          received={kept}
+          onClose={onClose}
+          headingRef={headingRef}
+          closeRef={closeRef}
+        />
+      ) : null}
     </Modal>
   );
 }
 
-function Card({ received, onClose }: { received: Received; onClose: () => void }) {
+function Card({
+  received,
+  onClose,
+  headingRef,
+  closeRef,
+}: {
+  received: Received;
+  onClose: () => void;
+  headingRef: RefObject<ViewRef | null>;
+  closeRef: RefObject<ViewRef | null>;
+}) {
   const t = useT();
   const { colors, minTarget } = useTheme();
-  const headingRef = useRef<ViewRef>(null);
   const name = receivedName(received, t);
   const page = useApiResource<ItemDetail>(sacramentPath(received), SACRAMENT_PAGE_OPTIONS);
   const d = page.data;
@@ -105,7 +146,8 @@ function Card({ received, onClose }: { received: Received; onClose: () => void }
   // The note is for a text the reader is given in their language by a machine, not for one that
   // is still in its own.
   const machine = Boolean(d?.language?.machineTranslated) && lang === undefined;
-  useEffect(() => moveCursor(() => headingRef.current, HEADING_MS), []);
+  // iOS: VoiceOver is put on the heading once the card is drawn (Android: nothing; see above).
+  useEffect(() => focusModalHeading(headingRef), [headingRef]);
 
   const body = teaching ? (
     <>
@@ -156,26 +198,10 @@ function Card({ received, onClose }: { received: Received; onClose: () => void }
           overflow: "hidden",
         }}
       >
-        {/* First for the screen reader: the name, the card's heading, in the X's row. */}
-        <View
-          ref={headingRef}
-          accessible
-          accessibilityRole="header"
-          accessibilityLabel={name}
-          testID="sacrament-card-heading"
-          style={{ height: minTarget, marginLeft: minTarget }}
-        />
-        <ScrollView
-          contentContainerStyle={{
-            paddingHorizontal: space.gutter,
-            paddingBottom: space.gutter,
-            gap: space.close,
-          }}
-        >
-          {body}
-        </ScrollView>
-        {/* The small X at the top left, last for the screen reader (after the description). */}
+        {/* The small X at the top left: first in the swipe order (as iOS orders by place), and
+            where TalkBack starts, after the name. */}
         <Focusable
+          ref={closeRef}
           testID="sacrament-card-close"
           accessibilityRole="button"
           accessibilityLabel={t("nav.close")}
@@ -194,6 +220,44 @@ function Card({ received, onClose }: { received: Received; onClose: () => void }
         >
           <Icon name="close" size={CLOSE_ICON} color={colors.ink} />
         </Focusable>
+        {/* The name, the card's heading, in the X's row: where VoiceOver starts. */}
+        <View
+          ref={headingRef}
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel={name}
+          testID="sacrament-card-heading"
+          style={{
+            height: minTarget,
+            marginLeft: minTarget,
+            justifyContent: "center",
+            overflow: "hidden",
+          }}
+        >
+          {/* The name again, no stop of its own and never seen (opacity 0): the window's first
+              text, which TalkBack says as the window's title (it was the description, read whole
+              first). Heard so on the Pixel. (A "transparent" text colour Android draws black.) */}
+          <Text
+            variant="meta"
+            numberOfLines={1}
+            accessible={false}
+            importantForAccessibility="no"
+            accessibilityElementsHidden
+            style={{ opacity: 0 }}
+            testID="sacrament-card-title"
+          >
+            {name}
+          </Text>
+        </View>
+        <ScrollView
+          contentContainerStyle={{
+            paddingHorizontal: space.gutter,
+            paddingBottom: space.gutter,
+            gap: space.close,
+          }}
+        >
+          {body}
+        </ScrollView>
       </View>
     </View>
   );

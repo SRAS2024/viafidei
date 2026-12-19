@@ -143,8 +143,8 @@ export function WeekStrip({
         testID={`week-day-${d}`}
         accessibilityRole="radio"
         accessibilityLabel={weekDayLabel(t, d, color, isToday)}
+        // One state (r4 sac): checked; iOS makes it selected (stateInWords).
         aria-checked={selected}
-        aria-selected={selected}
         aria-disabled={disabled}
         disabled={disabled}
         onPress={() => {
