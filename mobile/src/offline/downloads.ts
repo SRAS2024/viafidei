@@ -432,18 +432,22 @@ function downloadAgain(which: (d: Download) => boolean): Promise<void> {
  * Each download that `which` picks, as it is when its turn comes (it may be gone): the saved ones,
  * and one being downloaded for the first time (not saved yet). That one began in the voice and
  * prayer language of its press: changed while it runs, it is downloaded again in the new ones as
- * soon as it ends, not at the next launch (1.5 polish).
+ * soon as it ends, not at the next launch (1.5 polish), also when it ended before its turn.
  */
 async function downloadEach(which: (d: Download) => boolean): Promise<void> {
-  const each = new Map<string, Asked>();
-  for (const d of useDownloads.getState().items) each.set(downloadKey(d.type, d.slug), d);
-  for (const [key, { it }] of underWay) if (!each.has(key)) each.set(key, it);
-  for (const [key, { type, slug }] of each) {
+  // By key: a first download keeps its own download, which tells where it was saved (the website's
+  // own address, perhaps not the one asked for) even once it has ended.
+  const each = new Map<string, { it: Asked; first?: Promise<Download> }>();
+  for (const d of useDownloads.getState().items) each.set(downloadKey(d.type, d.slug), { it: d });
+  for (const [key, { it, download }] of underWay) {
+    if (!each.has(key)) each.set(key, { it, first: download });
+  }
+  for (const [key, { it, first }] of each) {
     // Being downloaded meanwhile (a press, a first download): that is waited for, and the item
     // looked at as it is then, so it is never downloaded twice at once nor left in a voice or a
     // language no longer chosen. A first download is saved under the website's own address.
-    const got = await underWay.get(key)?.download.catch(() => undefined);
-    const at = got ?? { type, slug };
+    const got = await (underWay.get(key)?.download ?? first)?.catch(() => undefined);
+    const at = got ?? it;
     const d = useDownloads.getState().items.find((x) => x.type === at.type && x.slug === at.slug);
     if (d && which(d)) await downloadItem(d).catch(() => undefined);
   }

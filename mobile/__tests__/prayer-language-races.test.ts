@@ -961,6 +961,44 @@ describe("a language asked for again by itself asks one question each time (1.5 
     expect(r.notes).toEqual(["none la en"]);
     expect(r.engine.state.note).toMatchObject({ kind: "wait", n: 1 });
   });
+
+  // 1.5 polish, round 2: a time asked again whose one question had no answer in 20 s once went on
+  // asking every 20 s for two minutes (25 questions in 20 minutes where 7 are asked).
+  it("a website that never answers it: no second question within a time, and the note quietly says no answer came", async () => {
+    const r = rig({
+      answers: {
+        own: [list(longList(600), "en")],
+        la: [{ code: "server_error", status: 503 }, "never"],
+      },
+    });
+    await r.engine.start(OUR_FATHER, "Our Father", 1);
+    await r.follow("la");
+    expect(r.notes).toEqual(["none la en"]);
+    await linesSaid(r, 570);
+    expect(r.now()).toBeGreaterThan(19 * 60_000);
+    const times = r.asked.filter((a) => a.lang === "la").map((a) => a.at);
+    // 0: the reader's (503: not to be had). Then one question each time, at the first line after
+    // its moment: 30 s after, then twice the wait after the 20 s its question waited in vain (60,
+    // 120, 240 s, then 300 s each).
+    expect(times[0]).toBe(0);
+    let moment = LANGUAGE_RETRY_MS;
+    let gap = LANGUAGE_RETRY_MS;
+    for (const at of times.slice(1)) {
+      expect(at).toBeGreaterThanOrEqual(moment);
+      expect(at).toBeLessThan(moment + LINE_MS);
+      gap = Math.min(gap * 2, LANGUAGE_RETRY_MAX_MS);
+      moment = at + ANSWER_MAX_MS + gap;
+    }
+    expect(times).toHaveLength(7);
+    // Each of those questions was given up after its 20 s (none is left open).
+    const again = r.asked.filter((a) => a.lang === "la").slice(1);
+    expect(again.every((a) => a.signal?.aborted)).toBe(true);
+    // Said once; then its words put right where they stand (no answer came), the same note.
+    expect(r.notes).toEqual(["none la en"]);
+    expect(r.standing).toEqual([null, "none", "noAnswer"]);
+    expect(r.engine.state.note).toMatchObject({ kind: "noAnswer", n: 1 });
+    expect(r.said().every((s) => s.startsWith("en-"))).toBe(true);
+  });
 });
 
 describe("a refusal of an earlier prayer holds nothing of the next (1.5 polish)", () => {
@@ -1036,5 +1074,135 @@ describe("never offline while the phone is online (1.5 polish)", () => {
     await r.advance(PRAYER);
     expect(r.said()).toEqual(["en-sign", "la-1a"]);
     expect(r.engine.state).toMatchObject({ state: "playing", otherVoice: true });
+  });
+});
+
+// 1.5 polish, round 2: online, two minutes with no answer about the prayer itself once ended in "no
+// answer" with nothing prayed, though the phone had the prayer downloaded (in 1.4 its copy in the
+// reader's own language was prayed, said to be "offline"); and the prayer as it was downloaded was
+// never tried there at all.
+describe("begun with no answer in two minutes: a copy on the phone is prayed (1.5 polish)", () => {
+  beforeEach(() => void jest.spyOn(Math, "random").mockReturnValue(0));
+  afterEach(() => jest.restoreAllMocks());
+
+  it("online, in Latin, downloaded only in the reader's own language: that is prayed, and it says no answer came, never offline", async () => {
+    const own = list(longList(60), "en");
+    const r = rig({
+      answers: {
+        la: [...Array<Reply>(6).fill("never"), list(longList(60, "la"), "la")],
+      },
+      local: new Set(urls(own.items)),
+      saved: { own },
+    });
+    const started = r.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
+    await r.advance(POLL_MAX_MS - 1);
+    expect(r.engine.state.state).toBe("preparing");
+    await r.advance(1);
+    await started;
+    expect(r.count("la")).toBe(6);
+    expect(r.said()).toEqual(["en-l0"]);
+    expect(r.engine.state).toMatchObject({
+      state: "playing",
+      chosen: "la",
+      otherVoice: false,
+      error: null,
+    });
+    expect(r.notes).toEqual(["noAnswer la en"]);
+    expect(r.states).toEqual(["preparing", "playing"]);
+    // Latin is asked for again by itself, once, at the first line 30 s on (not before); made by
+    // then, the prayer goes on in it and says so.
+    await linesSaid(r, 10);
+    expect(r.count("la")).toBe(6);
+    await linesSaid(r, 8);
+    expect(r.count("la")).toBe(7);
+    expect(r.said().at(-1)).toMatch(/^la-l/);
+    expect(r.notes).toEqual(["noAnswer la en", "now la la"]);
+  });
+
+  it("the phone offline by then: the same copy is prayed, and it says offline", async () => {
+    const own = list(english(), "en");
+    const r = rig({ answers: { la: ["never"] }, local: new Set(urls(english())), saved: { own } });
+    void r.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
+    await r.advance(110_000);
+    r.net.offline = true;
+    await r.advance(10_000);
+    expect(r.said()).toEqual(["en-sign"]);
+    expect(r.notes).toEqual(["offline la en"]);
+    expect(r.engine.state).toMatchObject({ state: "playing", error: null, otherVoice: false });
+  });
+
+  it("the prayer as it was downloaded, in the language asked for, comes first: prayed with nothing to tell of its language", async () => {
+    const r = rig({
+      answers: { la: ["never"] },
+      local: new Set([...urls(latin()), ...urls(english())]),
+      saved: { la: list(latin(), "la"), own: list(english(), "en") },
+    });
+    void r.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
+    await r.advance(POLL_MAX_MS);
+    expect(r.said()).toEqual(["la-sign"]);
+    expect(r.engine.state).toMatchObject({
+      state: "playing",
+      chosen: "la",
+      count: 9,
+      otherVoice: false,
+      error: null,
+    });
+    expect(r.notes).toEqual([]);
+  });
+
+  it("asked in the reader's own language: the prayer as it was downloaded, online and with the phone offline by then", async () => {
+    for (const offlineBy of [false, true]) {
+      const r = rig({
+        answers: { own: ["never"] },
+        local: new Set(urls(english())),
+        saved: { own: list(english(), "en") },
+      });
+      void r.engine.start(OUR_FATHER, "Our Father", 1);
+      await r.advance(110_000);
+      r.net.offline = offlineBy;
+      await r.advance(10_000);
+      expect(r.said()).toEqual(["en-sign"]);
+      expect(r.engine.state).toMatchObject({ state: "playing", otherVoice: false, error: null });
+      expect(r.notes).toEqual([]);
+    }
+  });
+
+  it("a copy with a clip not on the phone is not prayed: online it says no answer came", async () => {
+    const own = list(english(), "en");
+    const r = rig({
+      answers: { la: ["never"] },
+      // One line of it was never downloaded.
+      local: new Set(urls(english()).filter((u) => !u.includes("/en-1a"))),
+      saved: { own },
+    });
+    void r.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
+    await r.advance(POLL_MAX_MS);
+    expect(r.engine.state).toMatchObject({ state: "error", error: "noAnswer", note: null });
+    expect(r.said()).toEqual([]);
+  });
+
+  it("online, a copy in the other voice is still not prayed (it would be said to be offline); offline by then, it is", async () => {
+    const opts = () => ({
+      answers: { la: ["never"] as Reply[] },
+      local: new Set([...urls(english()), ...urls(latin())]),
+      otherVoice: { la: list(latin(), "la"), own: list(english(), "en") },
+    });
+    const online = rig(opts());
+    void online.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
+    await online.advance(POLL_MAX_MS);
+    expect(online.engine.state).toMatchObject({
+      state: "error",
+      error: "noAnswer",
+      otherVoice: false,
+    });
+    expect(online.said()).toEqual([]);
+    expect(online.notes).toEqual([]);
+    const offline = rig(opts());
+    void offline.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
+    await offline.advance(110_000);
+    offline.net.offline = true;
+    await offline.advance(10_000);
+    expect(offline.engine.state).toMatchObject({ state: "playing", otherVoice: true });
+    expect(offline.said()).toEqual(["la-sign"]);
   });
 });
