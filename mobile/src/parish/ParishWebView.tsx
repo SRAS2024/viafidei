@@ -66,6 +66,18 @@ export const USER_AGENT_NAME = `ViaFidei/${Constants.expoConfig?.version ?? "1"}
  */
 const NO_DATA_DETECTORS: ["none"] = ["none"];
 
+/** Out of sight (a quiet try), nothing opens outside the app: nobody asked for it. */
+const NOTHING = (): void => undefined;
+
+/**
+ * Where a refused load went, for the device's log and Support: its host (or its kind, about: or
+ * data:), never the whole address (1.5 review, PARISH-6).
+ */
+function whereTo(url: string): string {
+  const u = parseUrl(url);
+  return u?.hostname || u?.protocol || "?";
+}
+
 /** Pure: an address without its fragment (a download's address has none). */
 function withoutHash(url: string): string {
   const at = url.indexOf("#");
@@ -124,6 +136,11 @@ export type CantShow = {
  * and Change or remove parish. VoiceOver's escape inside the site goes back a page, and with
  * none to go back to does what the back arrow does. The web view carries no label of its
  * own, so VoiceOver and TalkBack enter the site's own headings and links.
+ *
+ * 1.5 review (PARISH-1): `trial` is a quiet try's load of the site out of sight (the Parish tab
+ * draws it where nobody sees or reaches it, app/(tabs)/(parish)/parish.tsx): the same web view and
+ * rules, only to learn whether its first page is there. It has no heading, says nothing, opens
+ * nothing outside and leaves Back alone.
  */
 export function ParishWebView({
   parishName,
@@ -134,6 +151,7 @@ export function ParishWebView({
   html,
   headingRef,
   onManage,
+  trial = false,
 }: {
   parishName: string;
   /**
@@ -152,6 +170,8 @@ export function ParishWebView({
   headingRef?: RefObject<ViewRef | null>;
   /** What the back arrow does (the "change or remove" question): an action, and the last escape. */
   onManage?: () => void;
+  /** A quiet try's load out of sight: nothing said, nothing opened, no heading (1.5 review). */
+  trial?: boolean;
 }) {
   const t = useT();
   const { colors } = useTheme();
@@ -163,7 +183,8 @@ export function ParishWebView({
   const bottom = platformBottom(platform, safe.bottom);
   const [startUrl] = useState(givenStart);
   const web = useRef<WebRef>(null);
-  const openOutside = useOpenOutside();
+  const openOutsideApp = useOpenOutside();
+  const openOutside = trial ? NOTHING : openOutsideApp;
   const scopes = useRef<Scope[]>([scope]);
   const loadedOnce = useRef(false);
   /**
@@ -219,7 +240,9 @@ export function ParishWebView({
   const cantShow = (kind: CantShow["kind"], why: string, how: Partial<CantShow> = {}) => {
     if (failed.current) return;
     failed.current = true;
-    console.warn(`[parish-web] can't show ${startUrl} (${kind}): ${why}`);
+    console.warn(
+      `[parish-web] ${trial ? "quiet try: " : ""}can't show ${startUrl} (${kind}): ${why}`,
+    );
     onCantShow({ kind, why, answered: kind === "blocked", notConnected: false, ...how });
   };
   /** Refused by the app's own rules. */
@@ -248,9 +271,10 @@ export function ParishWebView({
   useEffect(() => {
     shown.current = false;
   }, [remountKey]);
-  // A first page from which nothing at all has come in a minute on screen is "can't show"
-  // (state D). The clock starts again each time the tab is shown or the app comes back (a
-  // hidden web view may hold its load), and a page drawn or loaded stops it for good.
+  // A first page from which nothing has come in a minute on screen is not answering (W). The
+  // clock starts again each time the tab is shown or the app comes back (a hidden web view may
+  // hold its load), and each time more of the page comes (its progress is life: 1.5 review,
+  // owner); a page drawn or loaded stops it for good.
   useEffect(() => {
     if (!focused || !inFront || settled() || failed.current) return undefined;
     const id = setTimeout(() => {
@@ -260,7 +284,7 @@ export function ParishWebView({
     }, FIRST_LOAD_TIMEOUT_MS);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [remountKey, focused, inFront]);
+  }, [remountKey, focused, inFront, progress]);
   useEffect(
     () => () => {
       if (sayTimer.current) clearTimeout(sayTimer.current);
@@ -293,13 +317,13 @@ export function ParishWebView({
   const canGoBack = page.canGoBack;
   useFocusEffect(
     useCallback(() => {
-      if (Platform.OS !== "android" || !canGoBack) return undefined;
+      if (trial || Platform.OS !== "android" || !canGoBack) return undefined;
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {
         web.current?.goBack();
         return true;
       });
       return () => sub.remove();
-    }, [canGoBack]),
+    }, [canGoBack, trial]),
   );
 
   const ctx = (): DecideContext => ({
@@ -346,7 +370,7 @@ export function ParishWebView({
     }
     if (d === "block") {
       // The first page's own chain refused: nothing would show.
-      if (top && !settled()) refuse(`its first page was refused (${req.url.slice(0, 80)})`);
+      if (top && !settled()) refuse(`its first page was refused (${whereTo(req.url)})`);
       return false;
     }
     if ("outside" in d) {
@@ -491,7 +515,8 @@ export function ParishWebView({
       }, LOADED_SAY_DELAY_MS);
     }
     setPage((p) => (p.loading ? { ...p, loading: false } : p));
-    if (announced.current === url) return;
+    // Out of sight, nothing is said: the page is said once it is on screen.
+    if (trial || announced.current === url) return;
     const title = (e.nativeEvent.title ?? "").trim();
     if (sayTimer.current) clearTimeout(sayTimer.current);
     sayTimer.current = setTimeout(() => {
@@ -572,6 +597,78 @@ export function ParishWebView({
     else onManage?.();
   };
 
+  const webView = (
+    <WebView
+      ref={web}
+      key={remountKey}
+      testID={trial ? "parish-webview-trial" : "parish-webview"}
+      source={html ? { html, baseUrl: startUrl } : { uri: startUrl }}
+      originWhitelist={["*"]}
+      onShouldStartLoadWithRequest={onShouldStart}
+      injectedJavaScriptBeforeContentLoaded={guard}
+      onMessage={onMessage}
+      setSupportMultipleWindows={false}
+      javaScriptCanOpenWindowsAutomatically={false}
+      onOpenWindow={
+        platform === "android" ? (e) => openDownload(e.nativeEvent.targetUrl) : undefined
+      }
+      onFileDownload={(e) => openDownload(e.nativeEvent.downloadUrl)}
+      downloadingMessage={t("parish.web.downloading")}
+      lackPermissionToDownloadMessage={t("parish.web.lackPermission")}
+      allowsBackForwardNavigationGestures
+      allowsLinkPreview={false}
+      dataDetectorTypes={NO_DATA_DETECTORS}
+      mediaPlaybackRequiresUserAction
+      allowsInlineMediaPlayback
+      allowsAirPlayForMediaPlayback
+      // Left on, every window that opens or closes anywhere in the app (an alert, the
+      // keyboard) puts back the status bar the iPhone had when this web view was made: a
+      // black clock on the charcoal page once the look had changed (shell/statusBar).
+      autoManageStatusBarEnabled={false}
+      allowFileAccess={false}
+      allowFileAccessFromFileURLs={false}
+      allowUniversalAccessFromFileURLs={false}
+      mixedContentMode="never"
+      geolocationEnabled={false}
+      sharedCookiesEnabled={false}
+      thirdPartyCookiesEnabled={false}
+      textZoom={Math.round(100 * Math.min(fontScale, 2))}
+      pullToRefreshEnabled
+      applicationNameForUserAgent={USER_AGENT_NAME}
+      // The site ends above the tab bar (paddingBottom): nothing to adjust for.
+      contentInsetAdjustmentBehavior="never"
+      onLoadStart={(e) => {
+        // Each page's own guard says when it is at its top (until then it is not pulled).
+        setPullable(false);
+        postCheck(e.nativeEvent.url);
+      }}
+      onNavigationStateChange={onNavigation}
+      onLoadProgress={(e) => {
+        const p = e.nativeEvent.progress;
+        setProgress(p);
+        // Only the bar follows the progress: whether a page shows never waits for it.
+        if (p >= 1) {
+          setPage((s) => (s.loading ? { ...s, loading: false } : s));
+          endPull();
+        }
+      }}
+      onLoadEnd={onLoadEnd}
+      onError={onError}
+      onHttpError={(e) => {
+        if (e.nativeEvent.statusCode >= 500) {
+          firstLoadFailed(`HTTP ${e.nativeEvent.statusCode}`, {
+            answered: true,
+            notConnected: false,
+          });
+        }
+      }}
+      onContentProcessDidTerminate={() => web.current?.reload()}
+      onRenderProcessGone={() => setRemountKey((k) => k + 1)}
+      style={{ flex: 1, backgroundColor: colors.paper }}
+    />
+  );
+  if (trial) return webView;
+
   return (
     <View style={{ flex: 1 }} testID="parish-web">
       {/*
@@ -602,74 +699,7 @@ export function ParishWebView({
           refreshing={pulled}
           onRefresh={pullToReload}
         >
-          <WebView
-            ref={web}
-            key={remountKey}
-            testID="parish-webview"
-            source={html ? { html, baseUrl: startUrl } : { uri: startUrl }}
-            originWhitelist={["*"]}
-            onShouldStartLoadWithRequest={onShouldStart}
-            injectedJavaScriptBeforeContentLoaded={guard}
-            onMessage={onMessage}
-            setSupportMultipleWindows={false}
-            javaScriptCanOpenWindowsAutomatically={false}
-            onOpenWindow={
-              platform === "android" ? (e) => openDownload(e.nativeEvent.targetUrl) : undefined
-            }
-            onFileDownload={(e) => openDownload(e.nativeEvent.downloadUrl)}
-            downloadingMessage={t("parish.web.downloading")}
-            lackPermissionToDownloadMessage={t("parish.web.lackPermission")}
-            allowsBackForwardNavigationGestures
-            allowsLinkPreview={false}
-            dataDetectorTypes={NO_DATA_DETECTORS}
-            mediaPlaybackRequiresUserAction
-            allowsInlineMediaPlayback
-            allowsAirPlayForMediaPlayback
-            // Left on, every window that opens or closes anywhere in the app (an alert, the
-            // keyboard) puts back the status bar the iPhone had when this web view was made: a
-            // black clock on the charcoal page once the look had changed (shell/statusBar).
-            autoManageStatusBarEnabled={false}
-            allowFileAccess={false}
-            allowFileAccessFromFileURLs={false}
-            allowUniversalAccessFromFileURLs={false}
-            mixedContentMode="never"
-            geolocationEnabled={false}
-            sharedCookiesEnabled={false}
-            thirdPartyCookiesEnabled={false}
-            textZoom={Math.round(100 * Math.min(fontScale, 2))}
-            pullToRefreshEnabled
-            applicationNameForUserAgent={USER_AGENT_NAME}
-            // The site ends above the tab bar (paddingBottom): nothing to adjust for.
-            contentInsetAdjustmentBehavior="never"
-            onLoadStart={(e) => {
-              // Each page's own guard says when it is at its top (until then it is not pulled).
-              setPullable(false);
-              postCheck(e.nativeEvent.url);
-            }}
-            onNavigationStateChange={onNavigation}
-            onLoadProgress={(e) => {
-              const p = e.nativeEvent.progress;
-              setProgress(p);
-              // Only the bar follows the progress: whether a page shows never waits for it.
-              if (p >= 1) {
-                setPage((s) => (s.loading ? { ...s, loading: false } : s));
-                endPull();
-              }
-            }}
-            onLoadEnd={onLoadEnd}
-            onError={onError}
-            onHttpError={(e) => {
-              if (e.nativeEvent.statusCode >= 500) {
-                firstLoadFailed(`HTTP ${e.nativeEvent.statusCode}`, {
-                  answered: true,
-                  notConnected: false,
-                });
-              }
-            }}
-            onContentProcessDidTerminate={() => web.current?.reload()}
-            onRenderProcessGone={() => setRemountKey((k) => k + 1)}
-            style={{ flex: 1, backgroundColor: colors.paper }}
-          />
+          {webView}
         </PullToReload>
         {page.loading ? (
           <View

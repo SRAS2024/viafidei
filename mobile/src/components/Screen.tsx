@@ -313,7 +313,17 @@ export function Screen<T = unknown>({
   const bellShown = mode === "explore" && home;
   // 1.5: its red dot counts only what is still to pray (a prayer marked prayed leaves the bell).
   const unread = useUnreadToPray();
-  const markAllRead = useInbox((st) => st.markAllRead);
+  // What the panel showed while open (1.5 review, INBOX-2): read once it closes, and nothing
+  // else (an entry whose prayer was marked prayed is not shown, so not read).
+  const shownInBell = useRef(new Set<string>());
+  const noteShownInBell = useCallback((ids: readonly string[]) => {
+    for (const id of ids) shownInBell.current.add(id);
+  }, []);
+  const markShownRead = useCallback(() => {
+    const seen = [...shownInBell.current];
+    shownInBell.current.clear();
+    if (seen.length) useInbox.getState().markSeen(seen);
+  }, []);
   const [bellOpen, setBellOpen] = useState(false);
   const bellOpenRef = useRef(false);
   useEffect(() => {
@@ -367,10 +377,10 @@ export function Screen<T = unknown>({
         if (bellOpenRef.current) {
           bellOpenRef.current = false;
           setBellOpen(false);
-          markAllRead();
+          markShownRead();
         }
       };
-    }, [asked, focusTarget, naming, returnFocus, markAllRead, screenFocus]),
+    }, [asked, focusTarget, naming, returnFocus, markShownRead, screenFocus]),
   );
   const lastTopKey = useRef(scrollTopKey);
   useEffect(() => {
@@ -542,10 +552,10 @@ export function Screen<T = unknown>({
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const closeBell = useCallback(() => {
     setBellOpen(false);
-    markAllRead();
+    markShownRead();
     // Back to the bell, which says it is collapsed now.
     moveCursor(() => bellRef.current, 200);
-  }, [markAllRead]);
+  }, [markShownRead]);
   const openEntry = useCallback(
     (entry: InboxEntry) => {
       // An entry with no page of its own only closes the panel, back at the bell.
@@ -554,10 +564,10 @@ export function Screen<T = unknown>({
         return;
       }
       setBellOpen(false);
-      markAllRead();
+      markShownRead();
       openInboxEntry(router, entry);
     },
-    [closeBell, markAllRead, router],
+    [closeBell, markShownRead, router],
   );
   const bell: BellState | undefined = bellShown
     ? {
@@ -706,6 +716,7 @@ export function Screen<T = unknown>({
               top={barBottom}
               onClose={closeBell}
               onOpenEntry={openEntry}
+              onShown={noteShownInBell}
             />
           ) : null}
         </View>

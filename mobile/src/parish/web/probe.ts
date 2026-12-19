@@ -8,14 +8,18 @@
  * view counts it so too), and a first page that ends on a site the web view would never take in,
  * or back on http, is "blocked". Pure parts are tested in __tests__/parish-recovery.test.tsx.
  */
+import { FIRST_LOAD_TIMEOUT_MS } from "./config";
 import { inScope, widenScopes, type Scope } from "./policy";
 import { parseUrl } from "./url";
 import type { WebFailureKind } from "./memory";
 
-/** A site that has not answered in this long is not answering. */
-export const PROBE_TIMEOUT_MS = 20_000;
+/**
+ * A site that has not answered in this long is not answering: as long as the web view waits for
+ * a first page (1.5 review, PARISH-4: a site slow to answer on a slow line still comes back).
+ */
+export const PROBE_TIMEOUT_MS = FIRST_LOAD_TIMEOUT_MS;
 
-/** How asking ended: the site is there, or why it is not ("HTTP 503", "no answer in 20 s"). */
+/** How asking ended: the site is there, or why it is not ("HTTP 503", "no answer in 60 s"). */
 export type ProbeAnswer =
   | { ok: true }
   | {

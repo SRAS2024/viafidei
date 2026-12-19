@@ -32,7 +32,8 @@ export function keepSupportWords(me: string | null, change: Partial<SupportWords
  * outcome like the others. What was written goes from this phone only once the website has it.
  * `parishTimes` (1.5): the times My Parish's website could not be shown go under the message
  * (src/parish/web/memory.ts), the same ones each time the same request is sent; what is kept of
- * the request on the phone is the member's own words only.
+ * the request on the phone is the member's own words only. Only a member's request carries them
+ * (1.5 review, PARISH-3): never one sent by somebody who is not signed in.
  */
 export async function sendSupport(
   me: string | null,
@@ -43,7 +44,10 @@ export async function sendSupport(
     SUPPORT_FIELDS.map((field) => [field, storableSupportText(words[field])]),
   ) as SupportWords;
   const clientId = stillHere(me) ? useSupport.getState().send(me, sent) : newId();
-  const message = parishTimes ? messageWith(sent.message, supportLinesFor(clientId)) : sent.message;
+  const message =
+    parishTimes && me !== null
+      ? messageWith(sent.message, supportLinesFor(clientId))
+      : sent.message;
   try {
     const { status, json } = await getApiClient().submit("/support", {
       ...sent,

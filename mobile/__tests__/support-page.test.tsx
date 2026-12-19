@@ -11,6 +11,7 @@ import { act, fireEvent, screen } from "expo-router/testing-library";
 
 import { handOver } from "@/account";
 import { aFormIsOpen } from "@/account/lastWords";
+import * as member from "@/account/useMember";
 import type { FetchLike } from "@/api/client";
 import { ApiError } from "@/api/errors";
 import { signedInForTests } from "@/onboarding/gate";
@@ -18,6 +19,7 @@ import { forgetParishWeb, noteFailure } from "@/parish/web/memory";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
 import { forgetSupport, useSupport } from "@/store/support";
+import { sendSupport } from "@/support/send";
 
 import { landedOn, listen, openAt, press, pressOf, quiet, said, settle, type } from "./support/app";
 import { stands } from "./support/reader";
@@ -560,12 +562,13 @@ describe("1.5: the times My Parish's website could not be shown", () => {
     expect(sent[0]!.body.message).toBe("They ring at night.");
   });
 
-  it("noted: a box, ticked as it comes, that says what it sends; the times go under the message, and only there", async () => {
+  it("noted: a box, unticked as it comes, that says what it sends; ticked, the times go under the message, and only there", async () => {
     noted();
     await writeARequest();
     expect(box().props.accessibilityLabel).toBe(WORDS);
     expect(box().props.accessibilityRole).toBe("none");
-    expect(stands(box())).toMatchObject({ checked: true });
+    // 1.5 review (PARISH-3): nothing of it goes unless the member ticks it.
+    expect(stands(box())).toMatchObject({ checked: false });
     // Under the message, before what is said of privacy and Send request.
     const ids = screen
       .getAllByTestId(/^support-(message|parish-times|privacy|submit)$/)
@@ -576,6 +579,8 @@ describe("1.5: the times My Parish's website could not be shown", () => {
       "support-privacy",
       "support-submit",
     ]);
+    await press("support-parish-times");
+    expect(stands(box())).toMatchObject({ checked: true });
     answer = noLine;
     await send();
     const [words, lines] = parts(0);
@@ -591,12 +596,41 @@ describe("1.5: the times My Parish's website could not be shown", () => {
     expect(sent[1]!.body.clientId).toBe(sent[0]!.body.clientId);
   });
 
-  it("unticked: nothing of it goes", async () => {
+  it("left as it comes, or ticked and unticked again: nothing of it goes", async () => {
     noted();
     await writeARequest();
+    await send();
+    expect(sent[0]!.body.message).toBe("They ring at night.");
+    quiet();
+    await press("support-another");
+    await settle();
+    await type("support-subject", "The bells");
+    await type("support-message", "Still ringing.");
+    await press("support-parish-times");
     await press("support-parish-times");
     expect(stands(box())).toMatchObject({ checked: false });
     await send();
-    expect(sent[0]!.body.message).toBe("They ring at night.");
+    expect(sent[1]!.body.message).toBe("Still ringing.");
+  });
+
+  it("a page with nobody signed in never offers it, and a request from nobody signed in never carries it", async () => {
+    noted();
+    // The page as somebody who is not signed in has it (src/account/useMember.ts: null only where
+    // nobody was signed in when it opened): their own name and address are asked for.
+    jest.spyOn(member, "useMember").mockReturnValue(null);
+    await openAt("/support");
+    expect(screen.getByTestId("support-name")).toBeTruthy();
+    expect(screen.queryByTestId("support-parish-times")).toBeNull();
+    // Asked for in code all the same: only a member's request carries them.
+    await act(async () => {
+      const words = {
+        name: "Emma",
+        email: "emma@example.com",
+        subject: "The bells",
+        message: "They ring at night.",
+      };
+      await sendSupport(null, words, { parishTimes: true });
+    });
+    expect(sent[0]!.body).toMatchObject({ name: "Emma", message: "They ring at night." });
   });
 });

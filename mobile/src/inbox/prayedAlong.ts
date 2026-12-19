@@ -4,13 +4,19 @@
  * Its notifications leave the bell and Notification Center, Saved says "Prayed today", and "Mark
  * as not prayed" takes it back.
  *
- * Which of the member's prayers it was (sessionPrayedAlong):
+ * Which of the member's prayers it was (sessionPrayedAlong). 1.5 review (owner, INBOX-1): only the
+ * latest of that prayer's reminders whose time today has already come and that is still to pray;
+ * never one still to come today, which still comes and shows (the Angelus at 6, 12 and 18 prayed
+ * along at 10:00 is the 6 o'clock one's; the Chaplet at 3 PM prayed along at 8:00 is nobody's):
  * - the reminder whose page it was begun on, when that page was opened from it (`?session=`),
- *   or none when that one is marked prayed already;
- * - else the reminder of that prayer that comes round today nearest in time to now, not prayed
- *   today yet: prayed at 6:50 AM it is the 7:00 AM reminder's; at 5:55 PM, the 6:00 PM one's,
- *   not the morning's;
- * - a prayer of no reminder today: the one whose notification still waits in the bell.
+ *   once its time today has come; none when it is marked prayed already, or still to come;
+ * - else the latest reminder of that prayer whose time today has come, not prayed today yet:
+ *   prayed at 12:30 it is the 7:00 AM reminder's, at 6:30 PM the 6:00 PM one's; at 6:50 AM,
+ *   before both, nobody's;
+ * - a prayer of no reminder that has come today: the one whose notification still waits in the
+ *   bell, unless that reminder comes again later today.
+ * Complete on a reminder's own page is the member's own choice for that one reminder: pressed
+ * before its time, its notice that day is not shown (src/inbox/visible.ts).
  *
  * The player is only watched, through its own store (src/audio usePlayer): the engine is not
  * touched, and nothing here may slow, stop or change a prayer, so nothing waits, nothing is said
@@ -66,23 +72,24 @@ export function sessionPrayedAlong(p: {
       !isDone(p.done, r.id, today),
   );
   if (!open.length) return null;
-  // Begun on its own session's page: that session's, or nobody's when it is marked prayed
-  // already (Complete pressed first): the evening's Rosary is not the morning's.
+  const t = p.now.getTime();
+  const moment = (r: Reminder) => at(today, r.hour, r.minute, p.tz).getTime();
+  /** It comes round today and its time has not come yet: marked now, it would not show. */
+  const ahead = (r: Reminder) => comesRound(r, today) && moment(r) > t;
+  // Begun on its own session's page: that session's once its time has come, or nobody's when it
+  // is marked prayed already (Complete pressed first) or still to come: the evening's Rosary is
+  // not the morning's, and an evening's reminder still comes.
   const begunOn = p.startedIn ? p.reminders.find((r) => r.id === p.startedIn) : undefined;
   if (begunOn && pages.has(plainPage(pathFor(begunOn)))) {
-    return open.includes(begunOn) ? begunOn.id : null;
+    return open.includes(begunOn) && !ahead(begunOn) ? begunOn.id : null;
   }
-  const t = p.now.getTime();
-  const todays = open
-    .filter((r) => comesRound(r, today))
-    .map((r) => {
-      const moment = at(today, r.hour, r.minute, p.tz).getTime();
-      return { id: r.id, far: Math.abs(moment - t), came: moment <= t };
-    })
-    // Nearest first; of two as near, the one that has come.
-    .sort((a, b) => a.far - b.far || Number(b.came) - Number(a.came));
-  if (todays[0]) return todays[0].id;
-  const ids = new Set(open.map((r) => r.id));
+  // The latest whose time today has come.
+  const came = open
+    .filter((r) => comesRound(r, today) && moment(r) <= t)
+    .sort((a, b) => moment(b) - moment(a));
+  if (came[0]) return came[0].id;
+  // None has come today: the one still waiting in the bell, if it does not come later today.
+  const ids = new Set(open.filter((r) => !ahead(r)).map((r) => r.id));
   const waiting = stillToPray(p.entries, p.done).find((e) => ids.has(sessionOf(e) ?? ""));
   return waiting ? sessionOf(waiting) : null;
 }
