@@ -42,7 +42,7 @@ import {
   stayedInTheApp,
 } from "./support/app";
 import { internet } from "./support/network";
-import { choicesIn, readIn, stands, stopsIn, talkBackStartIn } from "./support/reader";
+import { choicesIn, readIn, stands } from "./support/reader";
 import { SAVED } from "./support/waits";
 
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
@@ -490,12 +490,11 @@ describe("Holy Orders: one of the three orders", () => {
       const heading = screen.getByTestId("orders-sheet-heading");
       const all = { includeHiddenElements: true } as const;
       const [first] = within(sheet).getAllByText(/./, all);
-      expect(talkBackStartIn(sheet, first!.props.children as string)).toBe("Holy Orders");
-      expect(stopsIn(sheet).slice(0, 3)).toEqual([
-        "Holy Orders",
-        "Close",
-        "Which order did you receive?",
-      ]);
+      // Where TalkBack starts (support/reader.ts, talkBackStartIn): the first stop that does not
+      // say the window's title, its first text.
+      const stops = readIn(sheet).map((stop) => stop.name);
+      expect(stops.find((name) => name !== first!.props.children)).toBe("Holy Orders");
+      expect(stops.slice(0, 3)).toEqual(["Holy Orders", "Close", "Which order did you receive?"]);
       expect(first).toBe(screen.getByTestId("orders-sheet-window-title", all));
       expect(first!.props.children).toBe("\u2060");
       expect([heading.props.accessibilityRole, heading.props.children]).toEqual([
