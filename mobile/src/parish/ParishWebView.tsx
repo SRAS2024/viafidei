@@ -33,7 +33,7 @@ import { useT } from "@/i18n";
 import { restoreStatusBar } from "@/shell/statusBar";
 import { useTheme } from "@/theme";
 import { useOpenOutside } from "./openOutside";
-import { FIRST_LOAD_TIMEOUT_MS } from "./web/config";
+import { FIRST_LOAD_MAX_MS, FIRST_LOAD_TIMEOUT_MS } from "./web/config";
 import { buildGuardJs, guardNonce, readGuardMessage } from "./web/guard";
 import { notConnectedError } from "./web/probe";
 import {
@@ -138,9 +138,11 @@ export type CantShow = {
  * own, so VoiceOver and TalkBack enter the site's own headings and links.
  *
  * 1.5 review (PARISH-1): `trial` is a quiet try's load of the site out of sight (the Parish tab
- * draws it where nobody sees or reaches it, app/(tabs)/(parish)/parish.tsx): the same web view and
- * rules, only to learn whether its first page is there. It has no heading, says nothing, opens
- * nothing outside and leaves Back alone.
+ * draws its screen where nobody sees or reaches it, app/(tabs)/(parish)/parish.tsx): the same web
+ * view and rules, to learn whether its first page is there. Meanwhile it says nothing, opens
+ * nothing outside and leaves Back alone. Once its page is there this same web view comes on
+ * screen (`trial` false), with the page it has: nothing is loaded again, and the page is said
+ * then, once.
  */
 export function ParishWebView({
   parishName,
@@ -170,7 +172,10 @@ export function ParishWebView({
   headingRef?: RefObject<ViewRef | null>;
   /** What the back arrow does (the "change or remove" question): an action, and the last escape. */
   onManage?: () => void;
-  /** A quiet try's load out of sight: nothing said, nothing opened, no heading (1.5 review). */
+  /**
+   * A quiet try's load out of sight: nothing said, nothing opened (1.5 review). False again, it is
+   * on screen with the page it has.
+   */
   trial?: boolean;
 }) {
   const t = useT();
@@ -201,6 +206,8 @@ export function ParishWebView({
   const tapped = useRef<{ urls: string[]; at: number } | null>(null);
   const upgraded = useRef(new Set<string>());
   const announced = useRef<string | null>(null);
+  /** The page that loaded while out of sight: said once it is on screen. */
+  const endedAway = useRef<{ url: string; title: string } | null>(null);
   const sayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** The last load that ended (Android reports a failed load's end first, then its error). */
   const ended = useRef<{ url: string; at: number; loadedBefore: boolean } | null>(null);
@@ -267,22 +274,39 @@ export function ParishWebView({
     setRemountKey((k) => k + 1);
   };
 
-  // Each new start (a retry) waits for its own first page.
+  /** How long this start's first page has been waited for with the tab shown and the app in front. */
+  const waitedMs = useRef(0);
+  // Each new start (a retry) waits for its own first page, with all its time.
   useEffect(() => {
     shown.current = false;
+    waitedMs.current = 0;
   }, [remountKey]);
   // A first page from which nothing has come in a minute on screen is not answering (W). The
   // clock starts again each time the tab is shown or the app comes back (a hidden web view may
   // hold its load), and each time more of the page comes (its progress is life: 1.5 review,
-  // owner); a page drawn or loaded stops it for good.
+  // owner); a page drawn or loaded stops it for good. A page that keeps coming without ever being
+  // there is not waited for past FIRST_LOAD_MAX_MS in all (1.5 review: a blank page is never left
+  // on screen for as long as it trickles).
   useEffect(() => {
     if (!focused || !inFront || settled() || failed.current) return undefined;
-    const id = setTimeout(() => {
-      if (!settled()) {
-        cantShow("unreachable", `nothing from the site in ${FIRST_LOAD_TIMEOUT_MS / 1000} s`);
-      }
-    }, FIRST_LOAD_TIMEOUT_MS);
-    return () => clearTimeout(id);
+    const from = Date.now();
+    const left = Math.max(0, FIRST_LOAD_MAX_MS - waitedMs.current);
+    const id = setTimeout(
+      () => {
+        if (settled()) return;
+        cantShow(
+          "unreachable",
+          left > FIRST_LOAD_TIMEOUT_MS
+            ? `nothing from the site in ${FIRST_LOAD_TIMEOUT_MS / 1000} s`
+            : `its first page not there in ${FIRST_LOAD_MAX_MS / 60_000} min`,
+        );
+      },
+      Math.min(FIRST_LOAD_TIMEOUT_MS, left),
+    );
+    return () => {
+      clearTimeout(id);
+      waitedMs.current += Date.now() - from;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remountKey, focused, inFront, progress]);
   useEffect(
@@ -495,6 +519,22 @@ export function ParishWebView({
     // "block", and a page's own wish to widen the site: nothing.
   };
 
+  /** "{title} loaded", once for a page, once it has not failed (after its heading is named). */
+  const sayLoaded = (url: string, title: string) => {
+    if (announced.current === url) return;
+    if (sayTimer.current) clearTimeout(sayTimer.current);
+    sayTimer.current = setTimeout(() => {
+      sayTimer.current = null;
+      if (failed.current || announced.current === url) return;
+      announced.current = url;
+      announce(
+        title && !/^https?:/i.test(title)
+          ? t("parish.web.loaded", { title })
+          : t("parish.web.loadedNoTitle"),
+      );
+    }, LOADED_SAY_DELAY_MS);
+  };
+
   const onLoadEnd = (e: {
     nativeEvent: { url?: string; title?: string; loading?: boolean; code?: unknown };
   }) => {
@@ -515,21 +555,24 @@ export function ParishWebView({
       }, LOADED_SAY_DELAY_MS);
     }
     setPage((p) => (p.loading ? { ...p, loading: false } : p));
-    // Out of sight, nothing is said: the page is said once it is on screen.
-    if (trial || announced.current === url) return;
     const title = (e.nativeEvent.title ?? "").trim();
-    if (sayTimer.current) clearTimeout(sayTimer.current);
-    sayTimer.current = setTimeout(() => {
-      sayTimer.current = null;
-      if (failed.current || announced.current === url) return;
-      announced.current = url;
-      announce(
-        title && !/^https?:/i.test(title)
-          ? t("parish.web.loaded", { title })
-          : t("parish.web.loadedNoTitle"),
-      );
-    }, LOADED_SAY_DELAY_MS);
+    // Out of sight, nothing is said: the page is said once it is on screen.
+    if (trial) {
+      endedAway.current = { url, title };
+      return;
+    }
+    sayLoaded(url, title);
   };
+
+  // On screen now (1.5 review, PARISH-1): the page that loaded out of sight is said, once. The
+  // screen it is on puts the screen reader on the parish's name first (say waits for that move).
+  useEffect(() => {
+    if (trial) return;
+    const page = endedAway.current;
+    endedAway.current = null;
+    if (page && loadedOnce.current) sayLoaded(page.url, page.title);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trial]);
 
   const onError = (e: {
     preventDefault?: () => void;
@@ -543,6 +586,7 @@ export function ParishWebView({
     if (end && end.url === (n.url ?? "") && Date.now() - end.at < 1500) {
       loadedOnce.current = end.loadedBefore;
       ended.current = null;
+      endedAway.current = null;
       if (sayTimer.current) clearTimeout(sayTimer.current);
       sayTimer.current = null;
       if (shownTimer.current) clearTimeout(shownTimer.current);
@@ -667,8 +711,8 @@ export function ParishWebView({
       style={{ flex: 1, backgroundColor: colors.paper }}
     />
   );
-  if (trial) return webView;
 
+  // One shape out of sight and on screen: the same web view comes on screen with its page.
   return (
     <View style={{ flex: 1 }} testID="parish-web">
       {/*

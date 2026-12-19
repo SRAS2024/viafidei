@@ -44,6 +44,11 @@ export function sessionOf(e: Pick<InboxEntry, "id" | "reminderId">): string | nu
   return sessionOfRequest(splitId(e.id).request);
 }
 
+/** Pure and tested: the civil day an entry of the bell came on (its id's, else its time's). */
+export function entryDay(e: Pick<InboxEntry, "id" | "firedAt">, tz?: string): string {
+  return splitId(e.id).day ?? civil(new Date(e.firedAt), tz);
+}
+
 /** The Prayed marks by session, so a long list is read once, not once per entry. */
 type Marks = ReadonlyMap<string, readonly Completion[]>;
 

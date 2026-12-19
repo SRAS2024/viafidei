@@ -13,8 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
 import { whenHeard } from "@/a11y/heard";
-import { usePlayer } from "@/audio";
-import { isActiveState } from "@/audio/nowPraying";
+import { usePlayer, type PlayerState } from "@/audio";
 import { useBackOnline } from "@/routes/whenShown";
 
 /** The gaps between the tries: 5 s, 15 s, a minute, then every 5 minutes. */
@@ -30,14 +29,22 @@ export function retryGap(failed: number): number {
 export const SAME_TRY_MS = 3_000;
 
 /**
+ * Pure and tested: a prayer is being prayed aloud now (its voice is heard, or about to be, or it
+ * waits for its next line). A paused prayer is not: nothing of it is heard until it is taken up.
+ */
+export function prayerHeard(state: PlayerState): boolean {
+  return state === "preparing" || state === "playing" || state === "waiting";
+}
+
+/**
  * Ends once what comes over the tab by itself may come (1.5 review): nothing is being said (it
- * would be cut off: src/a11y/heard.ts), and no prayer is under way (never over a prayer), or once
- * `signal` calls the try off.
+ * would be cut off: src/a11y/heard.ts), and no prayer is being prayed aloud (never over a prayer;
+ * a paused one holds nothing back: 1.5 review), or once `signal` calls the try off.
  */
 export async function whenCalm(signal: AbortSignal): Promise<void> {
   for (;;) {
     await whenHeard();
-    if (signal.aborted || !isActiveState(usePlayer.getState().state)) return;
+    if (signal.aborted || !prayerHeard(usePlayer.getState().state)) return;
     await new Promise<void>((resolve) => {
       const done = () => {
         stop();
@@ -45,7 +52,7 @@ export async function whenCalm(signal: AbortSignal): Promise<void> {
         resolve();
       };
       const stop = usePlayer.subscribe((p) => {
-        if (!isActiveState(p.state)) done();
+        if (!prayerHeard(p.state)) done();
       });
       signal.addEventListener("abort", done);
     });

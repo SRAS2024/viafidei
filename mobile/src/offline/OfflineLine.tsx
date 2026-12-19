@@ -117,6 +117,18 @@ export function useSaysOfflineItself(saying: boolean): void {
   }, [saying]);
 }
 
+/** The app's own line has said that the phone is offline, and not yet that it is back. */
+const appSaidIt = create<{ said: boolean }>(() => ({ said: false }));
+
+/**
+ * True while the app's own line (OfflineVoice) has said that the phone is offline and not yet that
+ * it is back: a page whose own offline words would only say it again keeps them to be read
+ * (1.5 review, PARISH-2: My Parish's card).
+ */
+export function useOfflineSaidByApp(): boolean {
+  return appSaidIt((s) => s.said);
+}
+
 /**
  * Says, once for the whole app, that the phone has gone offline while it was used, and then that
  * it is back: politely, behind what is being said and never over the name of a page
@@ -136,6 +148,8 @@ export function OfflineVoice() {
   const told = useRef(false);
   /** The page in front said it for itself, this time the phone is offline. */
   const toldByPage = useRef(false);
+  // Nothing has been said yet in this run.
+  useEffect(() => appSaidIt.setState({ said: false }), []);
   useEffect(() => {
     if (overAPrayer) return;
     if (offline && !sinceLaunch && !told.current && !toldByPage.current) {
@@ -144,11 +158,13 @@ export function OfflineVoice() {
         return;
       }
       told.current = true;
+      appSaidIt.setState({ said: true });
       announce(t("offline.line"));
     } else if (!offline) {
       toldByPage.current = false;
       if (!told.current) return;
       told.current = false;
+      appSaidIt.setState({ said: false });
       announce(t("offline.backOnline"));
     }
     // Only a change is said: the language changing meanwhile says nothing again.

@@ -64,10 +64,12 @@ export async function clearPrayed(
   }
 }
 
-/** Marks `id` prayed today and clears what Notification Center has of it. False if it was. */
-function markPrayed(id: string, now: Date): boolean {
-  if (!SESSION_ID.test(id)) return false;
-  const day = todayHere(now);
+/**
+ * Marks `id` prayed on `day` (today, unless said) and clears what Notification Center has of it.
+ * False if it was.
+ */
+function markPrayed(id: string, now: Date, day = todayHere(now)): boolean {
+  if (!SESSION_ID.test(id) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
   if (isDone(useCompletions.getState().items, id, day)) return false;
   useCompletions.getState().complete(id, day, now);
   void clearPrayed(undefined, now.getTime());
@@ -92,9 +94,11 @@ export function completeSession(id: string, now = new Date()): boolean {
  * today as Complete marks it, so its notifications go and Saved says so ("Mark as not prayed"
  * takes it back). The streak has counted the day already: reaching the end is one of its own
  * signs (src/streak/record.ts watchPrayAlong). Returns false when it already was.
+ * `day`: the day of the notice it answered, when that is not today (last night's, prayed after
+ * midnight while tonight's is still to come): that notice goes, and tonight's still comes.
  */
-export function markPrayedAlong(id: string, now = new Date()): boolean {
-  return markPrayed(id, now);
+export function markPrayedAlong(id: string, now = new Date(), day?: string): boolean {
+  return markPrayed(id, now, day);
 }
 
 /** The page a session's prayer is prayed on, or null (a moment of prayer has none). */

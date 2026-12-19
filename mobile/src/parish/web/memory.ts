@@ -133,8 +133,12 @@ export function recentFailures(
 const ADDRESS = /[a-z][a-z0-9+.-]*:\/\/\S+/gi;
 /** Its host, when the address itself cannot be read. */
 const HOST = /^[a-z][a-z0-9+.-]*:\/\/(?:[^/?#@\s]*@)?([^/?#:\s()]+)/i;
-/** A query or a fragment that is left of an address (as 1.5's first builds kept some). */
-const LEFT_OVER = /[?#]\S*/g;
+/**
+ * A query or a fragment that is left of an address (as 1.5's first builds kept some), with all
+ * that follows it to the next space. A lone "?" (an address that could not be read: "(?)", "to ?
+ * stays") is no query, and stays.
+ */
+const LEFT_OVER = /[?#](?=[^\s)])\S*/g;
 /** The longest reason kept. */
 export const WHY_MAX = 80;
 

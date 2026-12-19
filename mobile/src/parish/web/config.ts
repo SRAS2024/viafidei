@@ -16,3 +16,10 @@ export const PARISH_WEB_IN_APP = true;
  * half the progress, showed "can't show" on every first load).
  */
 export const FIRST_LOAD_TIMEOUT_MS = 60_000;
+
+/**
+ * However its progress keeps coming, a first page that is still not there after this long in all
+ * (counted as the minute above: the tab shown, the app in front) is not answering either (1.5
+ * review): a page that only trickles never keeps a blank web view on screen for good.
+ */
+export const FIRST_LOAD_MAX_MS = 5 * 60_000;
