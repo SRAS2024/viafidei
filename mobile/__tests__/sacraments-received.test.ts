@@ -8,6 +8,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { factorToFit, laidOutBroken } from "@/components/holds";
+import { MAX_SCALE, SMALLEST } from "@/components/Text";
 import { SUPPORTED_LOCALES, translate, translatorFor, type Locale } from "@/i18n";
 import { MILESTONE_PRESETS, milestoneName, type Milestone } from "@/milestones/model";
 import type { MilestoneHere } from "@/milestones/unsent";
@@ -23,6 +25,7 @@ import {
   isReceived,
   ITEM_SLUG,
   nameKey,
+  ORDERS_NAME,
   ordersPreset,
   presetOf,
   receivedName,
@@ -33,9 +36,12 @@ import {
   type OneOnly,
 } from "@/sacraments/received";
 import { sacramentPath, teachingOf } from "@/sacraments/SacramentCard";
+import { CAPTION_WIDTH } from "@/sacraments/SacramentTile";
 import { addedWords } from "@/sacraments/useSacramentWrites";
-import { matchSacrament, type SacramentKey } from "@/screens/sections";
+import { matchSacrament, SACRAMENT_CARDS, type SacramentKey } from "@/screens/sections";
+import { type as typeScale } from "@/theme/tokens";
 import type { Why } from "@/waiting/model";
+import { fontWidths, type Measure } from "./support/fontWidths";
 
 let made = 0;
 /** A milestone as the account has it (or, with `waits`, as it stands on this phone). */
@@ -253,6 +259,48 @@ describe("their names and drawings", () => {
     }
   });
 
+  it("Holy Orders has one name in every language, the one each of its orders begins with", () => {
+    // The box on its page, the sheet of the three orders, and 1.4's Holy Orders without its
+    // order. Spanish and Polish once said "the priesthood" there, for a deacon to press.
+    const own: Record<Locale, string> = {
+      en: "Holy Orders",
+      es: "Orden sagrado",
+      fr: "Ordre",
+      it: "Ordine sacro",
+      de: "Weihesakrament",
+      pt: "Ordem",
+      pl: "Sakrament święceń",
+      la: "Ordo",
+      tl: "Banal na Orden",
+      vi: "Truyền Chức Thánh",
+      ko: "성품성사",
+      zh: "圣秩",
+    };
+    for (const locale of SUPPORTED_LOCALES) {
+      const t = translatorFor(locale);
+      const name = t(ORDERS_NAME);
+      expect([locale, name]).toEqual([locale, own[locale]]);
+      expect([locale, receivedName(received("HOLY_ORDERS"), t)]).toEqual([locale, name]);
+      for (const d of DEGREES) {
+        const order = receivedName(received("HOLY_ORDERS", d), t);
+        expect([locale, order.startsWith(name)]).toEqual([locale, true]);
+        expect([locale, order.slice(name.length)]).toEqual([
+          locale,
+          expect.stringMatching(/^\s?[:：]\s?\S/u),
+        ]);
+      }
+    }
+    // The Sacraments page keeps its own title for it, as the owner asked: the same words but in
+    // Spanish and Polish.
+    const titled = SUPPORTED_LOCALES.filter(
+      (l) => translate(l, SACRAMENT_CARDS.HOLY_ORDERS.title) !== own[l],
+    ).map((l) => [l, translate(l, SACRAMENT_CARDS.HOLY_ORDERS.title)]);
+    expect(titled).toEqual([
+      ["es", "Orden sacerdotal"],
+      ["pl", "Kapłaństwo"],
+    ]);
+  });
+
   it("each shows one of the owner's nine drawings; Holy Orders without its order, the deacon's", () => {
     expect(
       SACRAMENT_ORDER.filter((k) => k !== "HOLY_ORDERS").map((k) => iconOf(received(k))),
@@ -263,6 +311,156 @@ describe("their names and drawings", () => {
       "priest",
       "bishop",
     ]);
+  });
+});
+
+describe("the captions under the medallions", () => {
+  // Inter, as the caption draws it (the meta role), and as iOS Bold Text draws it (Text.tsx).
+  const FONTS = path.join(__dirname, "..", "assets", "fonts");
+  const faces = [
+    ["Inter-Regular", fontWidths(path.join(FONTS, "Inter-Regular.ttf"))],
+    ["Inter-Medium", fontWidths(path.join(FONTS, "Inter-Medium.ttf"))],
+  ] as const;
+  /** Inter has no Korean or Chinese letters: the phone draws them in its own, a size wide. */
+  const IN_INTER = SUPPORTED_LOCALES.filter((l) => l !== "ko" && l !== "zh");
+  /**
+   * What a line may not end inside: a word, with the stops that cling to it (no line begins with
+   * a colon: "Ordre : Diacre" holds "Ordre :").
+   */
+  const unbroken = (name: string): string[] =>
+    name
+      .split(/[^\S\u00a0\u202f]+/u)
+      .reduce<string[]>(
+        (units, word) =>
+          /^[:;!?»)\]]/u.test(word) && units.length
+            ? [...units.slice(0, -1), `${units.at(-1)} ${word}`]
+            : [...units, word],
+        [],
+      );
+  const NAMES = [
+    ...SACRAMENT_ORDER.map((key) => ({ key, degree: null })),
+    ...DEGREES.map((degree) => ({ key: "HOLY_ORDERS" as const, degree })),
+  ];
+
+  it("hold every word of every name whole at the usual text size, Bold Text too: no line begins with a colon", () => {
+    expect(unbroken("Ordre : Diacre")).toEqual(["Ordre :", "Diacre"]);
+    const size = typeScale.meta.size;
+    const tooWide: string[] = [];
+    for (const locale of IN_INTER) {
+      const t = translatorFor(locale);
+      for (const name of NAMES.map((r) => receivedName(r, t))) {
+        for (const unit of unbroken(name)) {
+          for (const [face, width] of faces) {
+            const drawn = width(unit, size);
+            expect([unit, face, Number.isNaN(drawn)]).toEqual([unit, face, false]);
+            if (drawn > CAPTION_WIDTH)
+              tooWide.push(`${locale} ${face} “${unit}” ${drawn.toFixed(1)}`);
+          }
+        }
+      }
+    }
+    expect(tooWide).toEqual([]);
+    // Korean and Chinese letters are as wide as the type is high.
+    for (const locale of ["ko", "zh"] as const) {
+      const t = translatorFor(locale);
+      for (const name of NAMES.map((r) => receivedName(r, t))) {
+        for (const unit of unbroken(name)) {
+          expect([unit, [...unit].length * size <= CAPTION_WIDTH]).toEqual([unit, true]);
+        }
+      }
+    }
+  });
+
+  it("the German orders are what the caption had no room for: “Weihesakrament:” is wider than the medallion and its old margin", () => {
+    const [, regular] = faces[0];
+    const [, medium] = faces[1];
+    expect(regular("Weihesakrament:", typeScale.meta.size)).toBeGreaterThan(120);
+    expect(medium("Weihesakrament", typeScale.meta.size)).toBeGreaterThan(120);
+    expect(CAPTION_WIDTH).toBeGreaterThanOrEqual(medium("Weihesakrament:", typeScale.meta.size));
+  });
+
+  it("at every larger text size a colon the engine put on the next line goes back to its word: the caption is drawn a little smaller (Text)", () => {
+    // Each letter's width, once (the font files are read letter by letter).
+    const quick = (measure: Measure): Measure => {
+      const widths = new Map<string, number>();
+      return (text, size) => {
+        let units = 0;
+        for (const letter of text) {
+          if (!widths.has(letter)) widths.set(letter, measure(letter, 1));
+          units += widths.get(letter)!;
+        }
+        return units * size;
+      };
+    };
+    /**
+     * The engine's lines, as near as the font's widths tell: a line ends at a space (not a
+     * no-break one), and a word with no room even on a line of its own is cut where the line is
+     * full; the space a line ends at is reported with it, and not measured.
+     */
+    const layOut = (text: string, size: number, width: Measure) => {
+      const lines: { text: string; width: number }[] = [];
+      const put = (line: string) => lines.push({ text: line, width: width(line.trimEnd(), size) });
+      let line = "";
+      for (const word of text.split(/(?<=[^\S\u00a0\u202f])/u)) {
+        if (width((line + word).trimEnd(), size) <= CAPTION_WIDTH) {
+          line += word;
+          continue;
+        }
+        if (line) put(line);
+        line = word;
+        while (width(line.trimEnd(), size) > CAPTION_WIDTH) {
+          const letters = [...line];
+          let fits = letters.length - 1;
+          while (fits > 1 && width(letters.slice(0, fits).join(""), size) > CAPTION_WIDTH) fits--;
+          put(letters.slice(0, fits).join(""));
+          line = letters.slice(fits).join("");
+        }
+      }
+      if (line) put(line);
+      return lines;
+    };
+    const size = typeScale.meta.size;
+    const largest = MAX_SCALE.meta!;
+    /**
+     * As the caption's Text does with the lines it reads: drawn smaller while they cut a word,
+     * never under SMALLEST.
+     */
+    const settled = (name: string, grown: number, width: Measure) => {
+      let factor = 1;
+      let lines = layOut(name, size * grown, width);
+      for (let tries = 0; tries < 10 && laidOutBroken(name, lines); tries++) {
+        const next = factor * factorToFit(lines);
+        if (next * Math.max(grown, 1) < SMALLEST) break;
+        factor = next;
+        lines = layOut(name, size * factor * grown, width);
+      }
+      return lines;
+    };
+    const words = (text: string) => text.split(/[^\S\u00a0\u202f]+/u).filter(Boolean);
+    const cut: string[] = [];
+    let germanColon = 0;
+    for (const [face, measure] of faces) {
+      const width = quick(measure);
+      for (const locale of IN_INTER) {
+        const t = translatorFor(locale);
+        for (const name of NAMES.map((r) => receivedName(r, t))) {
+          for (let step = 100; step <= Math.round(largest * 100); step++) {
+            const grown = step / 100;
+            // Before the Text sees it, the German orders' colon is on the next line here.
+            if (locale === "de" && /^:/u.test(layOut(name, size * grown, width)[1]?.text ?? "")) {
+              germanColon++;
+            }
+            const lines = settled(name, grown, width);
+            // Every line ends at a space, so its words are the name's, whole and in order.
+            if (words(lines.map((l) => l.text).join(" ")).join(" ") !== words(name).join(" ")) {
+              cut.push(`${locale} ${face} ${grown}: ${lines.map((l) => l.text).join(" / ")}`);
+            }
+          }
+        }
+      }
+    }
+    expect(germanColon).toBeGreaterThan(0);
+    expect(cut).toEqual([]);
   });
 });
 

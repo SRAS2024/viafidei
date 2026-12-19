@@ -157,8 +157,15 @@ describe("the website's presets", () => {
     expect(named("reconciliation", "First Reconciliation")).toBe("First Confession");
     expect(named("holy-orders-priest", "Holy Orders (Priest)")).toBe("Holy Orders: Priest");
     expect(named("holy-orders", "Holy Orders")).toBe("Holy Orders");
+    // Holy Orders' own name, which begins each order's ("Orden sagrado: Diácono"); the
+    // Sacraments page keeps its title ("Orden sacerdotal").
     expect(milestoneName(milestone({ slug: "holy-orders", title: "Holy Orders" }), es)).toBe(
-      translate("es", "sacrament.holyOrders"),
+      "Orden sagrado",
+    );
+    expect(translate("es", "sacrament.holyOrders")).toBe("Orden sacerdotal");
+    const pl = ((key, vars) => translate("pl", key, vars)) as Translate;
+    expect(milestoneName(milestone({ slug: "holy-orders", title: "Holy Orders" }), pl)).toBe(
+      "Sakrament święceń",
     );
     // The website's rule: a preset's slug that was kept with another title shows that title.
     expect(milestoneName(milestone({ title: "My baptism day" }), es)).toBe("My baptism day");

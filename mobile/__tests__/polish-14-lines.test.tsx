@@ -225,6 +225,34 @@ describe("what the engine's lines say (holds.ts)", () => {
     ).toBeCloseTo((1 / 3) * 0.97);
   });
 
+  it("a stop the engine put on the next line is cut from its word (1.5: “Weihesakrament” / “: Diakon”)", () => {
+    // The German Holy Orders caption at a text size a little over the usual one: the engine has
+    // no room for "Weihesakrament:" and puts its colon at the start of the next line.
+    expect(breaksInsideWord(lines("Weihesakrament", ": Diakon"))).toBe(true);
+    expect(laidOutBroken("Weihesakrament: Diakon", lines("Weihesakrament", ": Diakon"))).toBe(true);
+    expect(breaksInsideWord(lines("WEIHESAKRAMENT", ":"))).toBe(true);
+    expect(breaksInsideWord(lines("Sakrament", ", Diakon"))).toBe(true);
+    expect(breaksInsideWord(lines("(Diakon", ")"))).toBe(true);
+    expect(breaksInsideWord(lines("„Weihesakrament", "“ und »Diakon"))).toBe(true);
+    expect(breaksInsideWord(lines("„Weihesakrament“ und »Diakon", "«"))).toBe(true);
+    // Where a line may end: after the stop, at a space, before an opening mark, after a no-break
+    // space (a hold let go is not a word broken), and between Chinese characters (whose own rules
+    // keep a stop on its line).
+    expect(breaksInsideWord(lines("Weihesakrament: ", "Diakon"))).toBe(false);
+    expect(breaksInsideWord(lines("Weihesakrament:", " Diakon"))).toBe(false);
+    expect(breaksInsideWord(lines("Ordre\u202f", ": Diacre"))).toBe(false);
+    expect(breaksInsideWord(lines("Ordre", " : Diacre"))).toBe(false);
+    expect(breaksInsideWord(lines("성모송", "(라틴어)"))).toBe(false);
+    expect(breaksInsideWord(lines("圣秩", "：执事"))).toBe(false);
+    expect(breaksInsideWord(lines("…", ": Diakon"))).toBe(false);
+    // So the text is drawn smaller by what the colon takes: the room "Weihesakrament" has, over
+    // it and its colon (a share of the second line by its letters).
+    const line = (text: string, width: number) => ({ text, width });
+    expect(factorToFit([line("Weihesakrament", 126), line(": Diakon", 56)])).toBeCloseTo(
+      (126 / (126 + 56 / 8)) * 0.97,
+    );
+  });
+
   it("a Korean or Chinese letter is a whole size wide, others about half", () => {
     expect(roughWidth("둘러보기")).toBe(4);
     expect(roughWidth("abcd")).toBeCloseTo(4 * 0.52);
@@ -382,6 +410,29 @@ describe("a Text's lines (Text.tsx)", () => {
     expect(styleOf(words()).fontSize).toBe(type.pageTitle.size);
     await act(async () => textSize(1.2));
     expect(styleOf(words()).fontSize).toBe(type.pageTitle.size);
+  });
+
+  it("a name whose colon went to the next line is drawn just small enough to keep it (1.5: the German Holy Orders caption)", async () => {
+    // Between the usual text size and the next (1.12 on an iPhone, 1.15 on Android):
+    // "Weihesakrament:" has no room in the caption, but "Weihesakrament" has.
+    read("de");
+    textSize(1.05);
+    await render(
+      <Text testID="t" variant="meta" style={{ textAlign: "center" }}>
+        Weihesakrament: Diakon
+      </Text>,
+    );
+    expect(styleOf(words()).fontSize).toBe(type.meta.size);
+    await fireEvent(words(), "textLayout", laidOut(["Weihesakrament", 126], [": Diakon", 56]));
+    const smaller = styleOf(words()).fontSize;
+    expect(smaller).toBeCloseTo(type.meta.size * (126 / (126 + 56 / 8)) * 0.97);
+    // The colon with its word: it stays so.
+    await fireEvent(words(), "textLayout", laidOut(["Weihesakrament: ", 122], ["Diakon", 52]));
+    expect(styleOf(words()).fontSize).toBe(smaller);
+    // At the usual size it fits as it is: its lines are not even read.
+    await act(async () => textSize(1));
+    expect(styleOf(words()).fontSize).toBe(type.meta.size);
+    expect(words().props.onTextLayout).toBeUndefined();
   });
 
   it("reading text keeps the reader's size, whatever its words; so does a prayer", async () => {

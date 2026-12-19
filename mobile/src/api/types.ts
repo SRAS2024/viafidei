@@ -250,6 +250,11 @@ export type Disclosure = {
   authorizedTextUrl?: string | null;
   /** Novena days: the day's intention, when the API sends it apart from the title. */
   intention?: string | null;
+  /**
+   * The language this one's words are in (1.5 websites): a novena whose first days are
+   * translated keeps the rest in English. Older websites omit it; the day takes its part's.
+   */
+  lang?: string;
 };
 
 export type SectionContent =
@@ -263,6 +268,13 @@ export type BodySection = {
   id: string;
   heading?: string | null;
   headingLang?: string;
+  /**
+   * The language this part's words are shown in (1.5 websites). A page can be half translated:
+   * its title in the reader's language while "What the Church teaches" is still English, and
+   * `language.shown` names one language for the whole page. Older websites omit it; the part then
+   * takes the page's language (pageLang).
+   */
+  lang?: string;
   content: SectionContent;
 };
 
@@ -270,6 +282,11 @@ export type BodySection = {
 export type ItemBody = {
   eyebrow?: string | null;
   lede?: string | null;
+  /**
+   * The language the lede is shown in, as `lang` is a part's (1.5 websites; null with no lede;
+   * older websites omit it, and the lede takes the page's).
+   */
+  ledeLang?: string | null;
   facts?: Fact[];
   sections?: BodySection[];
   prayers?: PrayerText[];

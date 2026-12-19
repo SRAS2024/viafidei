@@ -59,6 +59,13 @@ export const presetOf = (key: OneOnly): MilestonePreset => preset(PRESET_SLUG[ke
 /** The preset that records a degree of Holy Orders. */
 export const ordersPreset = (degree: Degree): MilestonePreset => preset(degreeSlug(degree));
 
+/**
+ * Holy Orders' own name, where it names the sacrament as a whole: the box on its page, the sheet
+ * of the three orders, and 1.4's Holy Orders without its order (its tile, Profile's line, the
+ * box's value). Each order's name begins with it ("Holy Orders: Deacon").
+ */
+export const ORDERS_NAME: MessageKey = ORDERS_WITHOUT_DEGREE.name;
+
 /** What a milestone's slug says of Holy Orders: its degree, null for 1.4's without one. */
 export function degreeOf(slug: string): Degree | null | undefined {
   if (slug === ORDERS_WITHOUT_DEGREE.slug) return null;
@@ -116,7 +123,7 @@ export const receivedOne = (
 /** The words a received sacrament is shown and said by: its milestone's name in the app. */
 export function nameKey({ key, degree }: Pick<Received, "key" | "degree">): MessageKey {
   if (key !== "HOLY_ORDERS") return presetOf(key).name;
-  return degree ? ordersPreset(degree).name : ORDERS_WITHOUT_DEGREE.name;
+  return degree ? ordersPreset(degree).name : ORDERS_NAME;
 }
 
 /** Pure and tested: "First Confession", "Holy Orders: Priest", in the reader's language. */

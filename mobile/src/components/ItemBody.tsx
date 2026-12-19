@@ -9,6 +9,7 @@ import {
   factWords,
   headingWords,
   pairLabelWords,
+  partLang,
   prayersHeadingWords,
 } from "@/i18n/content";
 import { openExternal, pathForItem } from "@/routes/links";
@@ -204,9 +205,15 @@ function DayDisclosure({
   );
 }
 
-export function SectionBody({ section, lang }: { section: BodySection; lang?: string }) {
+/**
+ * A part of an item's page, its heading aside. `lang` is the language of the page's words
+ * (pageLang); the part is read in its own where the website names it (1.5: `section.lang`),
+ * for a page can be half translated.
+ */
+export function SectionBody({ section, lang: page }: { section: BodySection; lang?: string }) {
   const t = useT();
   const voice = useVoiceFor();
+  const lang = partLang(t.locale, section.lang, page);
   const c = section.content;
   switch (c.kind) {
     case "blocks":
@@ -245,7 +252,8 @@ export function SectionBody({ section, lang }: { section: BodySection; lang?: st
               key={i}
               d={d}
               intentions={Boolean(c.dayTitlesAreIntentions)}
-              lang={lang}
+              // Each novena day in its own (1.5): the first days translated, the rest English.
+              lang={partLang(t.locale, d.lang, lang)}
             />
           ))}
         </View>
@@ -330,7 +338,9 @@ export function PrayerAccordions({
 
 /**
  * The shared body of §5: eyebrow, lede, facts, then each section in the website's order.
- * `skip` leaves out sections a screen draws itself.
+ * `skip` leaves out sections a screen draws itself. `lang` is the language of the page's words
+ * (pageLang); a part the website names its own language for (1.5: a section's `lang`, the
+ * lede's `ledeLang`) is read in that one: a page can be half translated.
  */
 export function ItemBody({
   body,
@@ -348,7 +358,7 @@ export function ItemBody({
       <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
         {body.eyebrow ? <Eyebrow>{body.eyebrow}</Eyebrow> : null}
         {body.lede ? (
-          <Text variant="lede" tone="soft" lang={lang}>
+          <Text variant="lede" tone="soft" lang={partLang(t.locale, body.ledeLang, lang)}>
             {body.lede}
           </Text>
         ) : null}

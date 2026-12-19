@@ -26,7 +26,7 @@ import {
   romanNumeral,
   weekdayLabel,
 } from "./format";
-import { counted, type Locale, type MessageKey, type Translate } from "./index";
+import { counted, matchLocale, type Locale, type MessageKey, type Translate } from "./index";
 import { referenceWords } from "./scripture";
 import { NO_BREAK } from "./typography";
 
@@ -56,6 +56,23 @@ export function pageLang(
 ): string | undefined {
   const shown = page?.language?.shown;
   return shown && shown !== locale ? shown : undefined;
+}
+
+/**
+ * 1.5: the language of one part of an item's page (a section, the lede). A page can be half
+ * translated: its title in the reader's language while "What the Church teaches" is still the
+ * English it was written in, and the page names one language for all of it, the reader's. So the
+ * website names each part's own (`own`: a section's `lang`), and the part is read in that
+ * language's voice; none where it is the reader's. An older website names none: the part takes
+ * `page`, the page's (pageLang).
+ */
+export function partLang(
+  locale: Locale,
+  own: string | null | undefined,
+  page: string | undefined,
+): string | undefined {
+  if (!own) return page;
+  return matchLocale(own) === locale ? undefined : own;
 }
 
 /** Every whole phrase the website can write, and the words for it. */

@@ -16,6 +16,7 @@ import {
   degreeSlug,
   isOrders,
   ITEM_SLUG,
+  ORDERS_NAME,
   presetOf,
   receivedName,
   receivedOne,
@@ -106,14 +107,8 @@ function HolyOrdersBox() {
         ref={box}
         testID="received-holy-orders"
         icon={received ? "check" : "plus"}
-        label={t(received ? "sacraments.orders.change" : "sacrament.holyOrders")}
-        value={
-          received
-            ? degree
-              ? t(`site:label.role.${degree}`)
-              : t("sacrament.holyOrders")
-            : undefined
-        }
+        label={t(received ? "sacraments.orders.change" : ORDERS_NAME)}
+        value={received ? (degree ? t(`site:label.role.${degree}`) : t(ORDERS_NAME)) : undefined}
         // Filled once added, as the six are.
         variant={received ? "primary" : "ghost"}
         busy={busy}
@@ -122,7 +117,7 @@ function HolyOrdersBox() {
       />
       <Sheet
         visible={open === "orders"}
-        title={t("sacrament.holyOrders")}
+        title={t(ORDERS_NAME)}
         onClose={close}
         opener={box}
         testID="orders-sheet"
