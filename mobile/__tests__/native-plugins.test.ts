@@ -51,10 +51,16 @@ const largeScreens = require("../plugins/withAndroidLargeScreens") as {
   PHONE_MAX_SMALLEST_WIDTH_DP: number;
   addOrientationPolicy: (source: string) => string;
 };
-const windowControls = require("../plugins/withIosWindowControls") as ((
-  config: ExpoConfig,
-) => ExpoConfig) & { MARKER: string; addWindowControls: (source: string) => string };
 /* eslint-enable @typescript-eslint/no-require-imports */
+type WindowControls = ((config: ExpoConfig) => ExpoConfig) & {
+  MARKER: string;
+  addWindowControls: (source: string) => string;
+};
+/** Loaded by each test, so a missing plugin fails each of them on its own. */
+function windowControlsPlugin(): WindowControls {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return require("../plugins/withIosWindowControls") as WindowControls;
+}
 
 describe("Android: phone or tablet by the physical screen", () => {
   const template = templateFile("android/app/src/main/java/com/helloworld/MainActivity.kt");
@@ -106,7 +112,12 @@ describe("Android: phone or tablet by the physical screen", () => {
 
 describe("iOS: an iPad window's controls stay clear of the header", () => {
   const template = templateFile("ios/HelloWorld/SceneDelegate.swift");
-  const out = windowControls.addWindowControls(template);
+  let windowControls: WindowControls;
+  let out: string;
+  beforeEach(() => {
+    windowControls = windowControlsPlugin();
+    out = windowControls.addWindowControls(template);
+  });
 
   it("puts the safe area adapted to the window's corners into the root view controller", () => {
     expect(template).toContain("class SceneDelegate: ExpoAppSceneDelegate {");
@@ -121,7 +132,11 @@ describe("iOS: an iPad window's controls stay clear of the header", () => {
     expect(out).toMatch(
       /guard #available\(iOS 26\.0, \*\), let window = window, let root = window\.rootViewController else \{/,
     );
-    expect(out).toContain("if window.traitCollection.userInterfaceIdiom == .pad {");
+    // A compact-width window only: a regular-width one has the floating tab bar on top, clear
+    // of the controls, and the header below it, which must not move.
+    expect(out).toMatch(
+      /if window\.traitCollection\.userInterfaceIdiom == \.pad,\n\s+window\.traitCollection\.horizontalSizeClass == \.compact\n\s+\{\n\s+let adapted/,
+    );
     expect(out).not.toMatch(/additionalSafeAreaInsets\.(left|right|bottom)/);
   });
 

@@ -11,9 +11,14 @@
 // The safe area adapted to the window's corners clears the controls. What it
 // adds at the top is given to the root view controller as extra safe area, so
 // the safe area React Native reads includes the controls and every header
-// moves below them. Where there are no controls (the full screen, iPadOS
-// before 26) the two are the same and nothing changes; an iPhone is never
-// touched. Brought over from Help's SceneDelegate (clearWindowControls).
+// moves below them. Brought over from Help's SceneDelegate
+// (clearWindowControls), with one difference: only in a compact-width window,
+// where the tab bar is at the bottom and the header at the top. In a
+// regular-width window the system's floating tab bar is at the top, clear of
+// the controls, with the header below it; Help's rule there moved the tab bar
+// and the whole page 43 pt down (seen on the iPad, a 693 pt window). Where there
+// are no controls (the full screen, iPadOS before 26) the two insets are the
+// same and nothing changes; an iPhone is never touched.
 //
 // `ios/` is generated (CNG): this plugin writes the code into Expo's generated
 // SceneDelegate.swift (the one scene of UIApplicationSceneManifest) at every
@@ -31,8 +36,9 @@ const CODE = `
   // a window narrower than the screen. The safe area adapted to the window's
   // corners clears them; what it adds at the top goes to the root view
   // controller as extra safe area, which React Native reads, so the header
-  // (its Back button, the mark) sits below the controls. Full screen, earlier
-  // iPadOS and every iPhone add nothing.
+  // (its Back button, the mark) sits below the controls. Full screen, a
+  // regular-width window (the tab bar on top), earlier iPadOS and every iPhone
+  // add nothing.
   override func scene(
     _ scene: UIScene,
     willConnectTo session: UISceneSession,
@@ -68,9 +74,15 @@ const CODE = `
     guard #available(iOS 26.0, *), let window = window, let root = window.rootViewController else {
       return
     }
-    // Read from the window, which the extra safe area does not change.
+    // Read from the window, which the extra safe area does not change. Only
+    // a compact-width window (about a third of the screen) puts the header at
+    // the top: a regular-width one shows the system's floating tab bar there,
+    // which UIKit keeps clear of the controls, and the header below it, so
+    // extra safe area would only move the tab bar and the page down.
     var extra: CGFloat = 0
-    if window.traitCollection.userInterfaceIdiom == .pad {
+    if window.traitCollection.userInterfaceIdiom == .pad,
+      window.traitCollection.horizontalSizeClass == .compact
+    {
       let adapted = window.edgeInsets(for: .safeArea(cornerAdaptation: .vertical))
       extra = max(0, adapted.top - window.safeAreaInsets.top)
     }
