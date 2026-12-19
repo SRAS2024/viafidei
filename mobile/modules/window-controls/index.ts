@@ -1,4 +1,4 @@
-import { type NativeModule, requireOptionalNativeModule } from "expo";
+import { NativeModule, requireOptionalNativeModule } from "expo";
 
 /**
  * How far an iPad window's controls (iPadOS 26+, the three dots at the top left) reach below the
@@ -11,10 +11,10 @@ export type WindowControlsEvents = {
   onChange(event: { top: number }): void;
 };
 
-export type WindowControlsModule = NativeModule<WindowControlsEvents> & {
+export declare class WindowControlsModule extends NativeModule<WindowControlsEvents> {
   /** Points below the top of the safe area; 0 where the controls cover nothing of the app. */
   uncoveredTop(): number;
-};
+}
 
 /** None on Android, and on an iOS build made before 1.5 (no window controls are cleared there). */
 export const WindowControls = requireOptionalNativeModule<WindowControlsModule>("WindowControls");
