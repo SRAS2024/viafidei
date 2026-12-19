@@ -533,7 +533,8 @@ describe("a change of language while a prayer is prayed", () => {
   });
 
   it.each([
-    [{ code: "offline", status: 0 }, "offline la en"],
+    // Round 4: no answer while the phone is online is not the phone's being offline.
+    [{ code: "offline", status: 0 }, "noAnswer la en"],
     [{ code: "server_error", status: 503 }, "none la en"],
     [{ code: "not_found", status: 404 }, "none la en"],
   ])("Latin could not be had (%o): English goes on, and it says why", async (failure, note) => {
@@ -561,6 +562,22 @@ describe("a change of language while a prayer is prayed", () => {
     await r.lineEnds();
     await r.advance(PRAYER);
     expect(r.said()).toEqual(["en-sign", "la-1a"]);
+  });
+
+  it("Latin with no answer: offline words only while the phone is offline (round 4)", async () => {
+    const noAnswer = { code: "offline", status: 0 } as const;
+    const online = ownThenLatin([noAnswer]);
+    await online.engine.start(OUR_FATHER, "Our Father", 1);
+    await online.follow("la");
+    expect(online.notes).toEqual(["noAnswer la en"]);
+    const offline = rig({
+      answers: { own: [list(english(), "en")], la: [noAnswer] },
+      offline: true,
+      local: new Set(english().flatMap((i) => (i.type === "clip" ? [i.url] : []))),
+    });
+    await offline.engine.start(OUR_FATHER, "Our Father", 1);
+    await offline.follow("la");
+    expect(offline.notes).toEqual(["offline la en"]);
   });
 
   it("offline, the Latin downloaded in the other voice is used", async () => {

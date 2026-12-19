@@ -16,7 +16,7 @@ import type { AgreementCheck, AgreementConsent, AgreementDoc, User } from "@/api
 import { ApiError } from "@/api/errors";
 import type { BirthDate } from "@/components";
 import { translate, type MessageKey } from "@/i18n";
-import { useConnection } from "@/offline/network";
+import { resetConnection, useConnection } from "@/offline/network";
 import { holdLink, takeCodePage, takeHeldLink } from "@/onboarding/heldLink";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
@@ -278,6 +278,7 @@ beforeEach(async () => {
 afterEach(() => {
   jest.restoreAllMocks();
   jest.useRealTimers();
+  resetConnection();
 });
 
 describe("one page", () => {
@@ -891,7 +892,8 @@ describe("the sign-up's token", () => {
     expect(heard()).toEqual([en("site:auth.error.rateLimited")]);
     mockServer.tokenErrors = [offline()];
     await create();
-    expect(heard()).toEqual([en("site:auth.error.rateLimited"), en("account.offline")]);
+    // Round 4: the phone is online, and no answer came: Via Fidei is not answering.
+    expect(heard()).toEqual([en("site:auth.error.rateLimited"), en("noAnswer.tryAgain")]);
     nothingLost();
     await create();
     wentIn();
@@ -900,6 +902,8 @@ describe("the sign-up's token", () => {
 
 describe("the connection", () => {
   it("offline: said once, nothing lost, and the next press sends it all again with a new token", async () => {
+    // The phone is offline (src/offline/network.ts): round 4, only then the offline words.
+    await act(async () => useConnection.setState({ offline: true }));
     mockServer.registerErrors = [offline()];
     await open();
     await fill();
@@ -907,6 +911,7 @@ describe("the connection", () => {
     expect(screen.getByTestId("sign-up-error")).toHaveTextContent(en("account.offline"));
     expect(heard()).toEqual([en("account.offline")]);
     nothingLost();
+    await act(async () => useConnection.setState({ offline: false }));
     await create();
     expect(mockServer.registrations.map((r) => r.registrationToken)).toEqual(["t1", "t2"]);
     wentIn();
@@ -917,7 +922,8 @@ describe("the connection", () => {
     await open();
     await fill();
     await create();
-    expect(heard()).toEqual([en("account.offline")]);
+    // Round 4: the phone is online: Via Fidei is not answering.
+    expect(heard()).toEqual([en("noAnswer.tryAgain")]);
     expect(useAccount.getState().user).toBeNull();
     await create();
     expect(mockServer.accounts.size).toBe(1);

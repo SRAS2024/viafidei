@@ -99,7 +99,15 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
   const retry = () => screen.queryByRole("button", { name: "Try again" });
 
   describe.each([
-    ["offline", 0, "Not saved on this device", /^You're offline, and this hasn't been saved/, true],
+    // Round 4: no answer while the phone tells of its network (jest.setup.js): Via Fidei is not
+    // answering, never "You're offline"; the heading holds either way.
+    [
+      "offline",
+      0,
+      "Not saved on this device",
+      /^Via Fidei isn't answering right now, and this hasn't been saved/,
+      true,
+    ],
     ["withdrawn", 410, "This page could not be opened", /^This page is no longer published/, false],
     ["not_found", 404, "Page not found", /^This page isn't in Via Fidei/, false],
     [

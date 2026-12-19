@@ -445,7 +445,9 @@ describe("Log out of every device", () => {
     // Every try, the background sync's too.
     server.fail(/^POST \/auth\/refresh$/, "unreachable", Infinity);
     await press();
-    await refusedWith(t("account.everywhere.offline"));
+    // Round 4: no answer came to renew the login while the phone is online: Via Fidei is not
+    // answering, and nothing was changed (never "You're offline").
+    await refusedWith(t("noAnswer.nothingChanged"));
     expect(server.count(LOGOUT_ALL)).toBe(0);
   });
 
@@ -631,10 +633,10 @@ describe("Delete account", () => {
     server.fail(DELETE, "answer lost");
     await submit();
     expect(
-      within(await screen.findByTestId("delete-error")).getByText(t("account.offline")),
+      within(await screen.findByTestId("delete-error")).getByText(t("noAnswer.tryAgain")),
     ).toBeTruthy();
     await settle(20);
-    expect(said()).toEqual(["Deleting…", t("account.offline")]);
+    expect(said()).toEqual(["Deleting…", t("noAnswer.tryAgain")]);
     expect(screen.getByTestId("delete-password").props.value).toBe("Aa1!aaaaaaaa");
     expect(useAccount.getState().user?.id).toBe("u1");
     expect(useFavorites.getState().items).toHaveLength(1);
@@ -805,9 +807,9 @@ describe("the email address is not verified yet", () => {
     server.fail(RESEND, "unreachable");
     await resend();
     expect(screen.getByTestId("account-verify-resend-error")).toHaveTextContent(
-      t("account.offline"),
+      t("noAnswer.tryAgain"),
     );
-    expect(said()).toEqual([t("account.offline")]);
+    expect(said()).toEqual([t("noAnswer.tryAgain")]);
     await resend();
     expect(screen.queryByTestId("account-verify-resend-error")).toBeNull();
     expect(screen.getByTestId("account-verify-resend-sent")).toBeTruthy();
@@ -953,7 +955,7 @@ describe("Name and Change password", () => {
     server.fail(SAVE, "unreachable");
     await fireEvent.press(screen.getByTestId("name-save"));
     await settle(100);
-    expect(within(screen.getByTestId("name-error")).getByText(t("account.offline"))).toBeTruthy();
+    expect(within(screen.getByTestId("name-error")).getByText(t("noAnswer.tryAgain"))).toBeTruthy();
     expect(order(/^name-(first|last|error|save)$/)).toEqual([
       "name-first",
       "name-last",
@@ -1056,11 +1058,11 @@ describe("Name and Change password", () => {
     await release();
     await settle(900);
     expect(r.getPathname()).toBe("/");
-    expect(said()).toEqual([t("account.offline")]);
+    expect(said()).toEqual([t("noAnswer.tryAgain")]);
     // Back in Profile, the page is as it was left: the name typed, and the reason under it.
     await act(async () => router.navigate("/profile/settings/name" as never));
     await waitFor(() => expect(r.getPathname()).toBe("/profile/settings/name"));
-    expect(within(screen.getByTestId("name-error")).getByText(t("account.offline"))).toBeTruthy();
+    expect(within(screen.getByTestId("name-error")).getByText(t("noAnswer.tryAgain"))).toBeTruthy();
     expect(screen.getByTestId("name-first").props.value).toBe("Anna");
   });
 
@@ -1086,7 +1088,7 @@ describe("Name and Change password", () => {
     server.fail(SAVE, "unreachable");
     await fireEvent.press(screen.getByTestId("name-save"));
     await settle(100);
-    expect(said()).toEqual([t("account.offline")]);
+    expect(said()).toEqual([t("noAnswer.tryAgain")]);
     expect(screen.getByTestId("name-first").props.value).toBe("Anna");
     await fireEvent.press(screen.getByTestId("name-save"));
     await waitFor(() => expect(r.getPathname()).toBe("/profile/settings"));
@@ -1122,7 +1124,7 @@ describe("Name and Change password", () => {
     server.fail(CHANGE, "answer lost");
     await fireEvent.press(screen.getByTestId("password-submit"));
     await settle(100);
-    expect(said()).toEqual([t("account.offline")]);
+    expect(said()).toEqual([t("noAnswer.tryAgain")]);
     // Nothing typed is lost.
     expect(screen.getByTestId("password-new").props.value).toBe("Bb2!bbbbbbbb");
     await fireEvent.press(screen.getByTestId("password-submit"));
@@ -1140,7 +1142,7 @@ describe("Name and Change password", () => {
     await fireEvent.press(screen.getByTestId("password-submit"));
     await settle(100);
     expect(
-      within(screen.getByTestId("password-error")).getByText(t("account.offline")),
+      within(screen.getByTestId("password-error")).getByText(t("noAnswer.tryAgain")),
     ).toBeTruthy();
     expect(order(/^password-(current|new|again|error|submit)$/)).toEqual([
       "password-current",
@@ -1321,7 +1323,7 @@ describe("the answer to a form", () => {
       await release();
       await settle(1500);
       expect(screen.queryByTestId(page)).toBeNull();
-      expect(heard).toEqual([`focus:${row}`, `said:${t("account.offline")}`]);
+      expect(heard).toEqual([`focus:${row}`, `said:${t("noAnswer.tryAgain")}`]);
     },
   );
 
@@ -1342,15 +1344,15 @@ describe("the answer to a form", () => {
       await release();
       await settle(900);
       expect(r.getPathname()).toBe("/");
-      expect(heard).toEqual([`said:${t("account.offline")}`]);
+      expect(heard).toEqual([`said:${t("noAnswer.tryAgain")}`]);
       // Back there, the page is as it was left: what was typed, and the reason under it.
       await act(async () => router.navigate(at as never));
       await waitFor(() => expect(r.getPathname()).toBe(at));
-      expect(within(screen.getByTestId(whole)).getByText(t("account.offline"))).toBeTruthy();
+      expect(within(screen.getByTestId(whole)).getByText(t("noAnswer.tryAgain"))).toBeTruthy();
       expect(screen.getByTestId(field).props.value).toBe(typed);
       expect(order(new RegExp(`^(${field}|${whole}|${send})$`))).toEqual([field, whole, send]);
       await settle();
-      expect(said()).toEqual([t("account.offline")]);
+      expect(said()).toEqual([t("noAnswer.tryAgain")]);
     },
   );
 

@@ -92,7 +92,7 @@ export type PlayerState =
 
 /**
  * Why a prayer cannot be prayed. `noAnswer` (1.5 polish): online, no answer about it came in two
- * minutes; `offline` only when the phone is offline or the answer said so.
+ * minutes, or (round 4) none came at all; `offline` only when the phone is offline.
  */
 export type PlayerError = "missing" | "unavailable" | "offline" | "noAnswer" | "busy" | "failed";
 
@@ -628,14 +628,17 @@ export class PrayAlongEngine {
       if (prep.fallback) this.insteadOf("none", prep.fallback);
       return;
     }
-    if (problem === "offline" && (await this.playDownloaded(prep, live, "offline"))) return;
+    // Round 4: the phone's copy came for want of an answer, without every clip: offline only when
+    // the phone is; online, no answer came (never a copy said to be prayed "offline" either).
+    const silent = this.silence();
+    if (problem === "offline" && (await this.playDownloaded(prep, live, silent))) return;
     if (!live()) return;
     // The Latin or Greek asked for has a line that can never be said: never a partial prayer, the
     // reader's own language is asked for and prayed whole instead (as once under way).
     if ((problem === "missing" || problem === "unavailable") && prep.target.chosen) {
       return this.fallBack(prep);
     }
-    if (problem !== "notReady") return this.fail(problem);
+    if (problem !== "notReady") return this.fail(problem === "offline" ? silent : problem);
     // Clips are being made.
     prep.lock = { title: p.title || prep.title, album: p.album };
     if (turn !== undefined) return this.refused(prep, turn);
@@ -722,13 +725,27 @@ export class PrayAlongEngine {
     return ms;
   }
 
-  /** No playlist came: offline, a copy downloaded otherwise plays (playDownloaded); else why not. */
+  /**
+   * No playlist came: with no answer, a copy downloaded otherwise plays (playDownloaded); else why
+   * not. Round 4: no answer (the client's "offline") is offline only when the phone is; online,
+   * the website did not answer, and that is what is said (silence).
+   */
   private async cannot(prep: Prep, live: () => boolean, why: NoAnswer) {
     const { status, code } = why;
     if (code === "rate_limited") return this.refused(prep, this.turnIn(why));
-    if (code === "offline" && (await this.playDownloaded(prep, live, "offline"))) return;
+    const silent = code === "offline" ? this.silence() : null;
+    if (silent && (await this.playDownloaded(prep, live, silent))) return;
     if (!live()) return;
-    this.fail(status === 404 ? "unavailable" : code === "offline" ? "offline" : "failed");
+    this.fail(status === 404 ? "unavailable" : (silent ?? "failed"));
+  }
+
+  /**
+   * Round 4: why no answer came, as it is said: "offline" only while the phone is offline (the
+   * source's isOffline); otherwise the website did not answer ("noAnswer"), and the phone is
+   * never said to be offline. The client's ApiError "offline" means only that no answer came.
+   */
+  private silence(): "offline" | "noAnswer" {
+    return this.source.isOffline() ? "offline" : "noAnswer";
   }
 
   /** Preparing is over (begun, failed, stopped): its question is given up, start() returns. */
@@ -1135,7 +1152,7 @@ export class PrayAlongEngine {
     if ("error" in answer) {
       const why = (answer.error ?? {}) as NoAnswer;
       if (why.code === "rate_limited") return this.changeLater(change, this.turnIn(why));
-      if (why.code === "offline") return this.changeOffline(change, live, "offline");
+      if (why.code === "offline") return this.changeOffline(change, live, this.silence());
       return this.giveUp(change, "none");
     }
     const { playlist: p, why } = answer.loaded;
@@ -1160,7 +1177,7 @@ export class PrayAlongEngine {
     if (readyFrom(p.items, at, (u) => this.source.localClip(u), offline)) {
       return this.changeTo(change, p, false);
     }
-    if (offline) return this.changeOffline(change, live, "offline");
+    if (offline) return this.changeOffline(change, live, this.silence());
     // Being made: the prayer goes on in the words it is saying meanwhile, and asks again (the
     // reader's change; one asked again by itself waits for its next time, changeLater).
     if (!change.toldWait) {
@@ -1196,9 +1213,10 @@ export class PrayAlongEngine {
   /**
    * Offline, or no answer in two minutes: offline, the new language's copy downloaded in the other
    * voice, when what is left of the prayer is all on the phone; else the prayer goes on as it is,
-   * and says why: offline only when the phone or the answer said so, else that no answer came.
-   * Online, the other voice's copy is not gone on to: it is said to be prayed "offline"
-   * (prayAlong.otherVoiceOffline), and the phone is not.
+   * and says why: offline only when the phone is (round 4: an answer that did not come is not the
+   * phone's being offline, silence()), else that no answer came. Online, the other voice's copy is
+   * not gone on to: it is said to be prayed "offline" (prayAlong.otherVoiceOffline), and the phone
+   * is not.
    */
   private async changeOffline(
     change: Change,

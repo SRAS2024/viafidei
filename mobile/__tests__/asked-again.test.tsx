@@ -114,9 +114,12 @@ describe.each(PAGES)("%s", (_name, url, path, place, server = en("error.notLoade
   it("offline: it comes by itself once the internet is back", async () => {
     site.failing = "offline";
     await open();
-    expect(notice()).toHaveTextContent(new RegExp(`^${en("offline.nothingSaved")}`));
+    // Round 4: the phone is online, and no answer came: Via Fidei is not answering.
+    expect(notice()).toHaveTextContent(new RegExp(`^${en("noAnswer.nothingSaved")}`));
     const before = asked(path);
     await internet(false);
+    // Now the phone is offline: the same notice says so.
+    expect(notice()).toHaveTextContent(new RegExp(`^${en("offline.nothingSaved")}`));
     expect(asked(path)).toBe(before);
     site.failing = null;
     quiet();
@@ -132,10 +135,11 @@ describe("what a page knows of its answer", () => {
   const open = () => openAt("/prayers/hail-mary");
   const copy = () => screen.queryByTestId("item-offline");
 
-  it("the phone's copy is called that, and why: no internet, or the website's own trouble", async () => {
+  it("the phone's copy is called that, and why: no answer, or the website's own trouble", async () => {
     Object.assign(site, { failing: "offline", copies: true });
     await open();
-    expect(copy()).toHaveTextContent(en("offline.showingSaved"));
+    // Round 4: online, no answer came: Via Fidei is not answering (never "You're offline").
+    expect(copy()).toHaveTextContent(en("noAnswer.showingSaved"));
     expect(notice()).toBeNull();
     // The internet is back, and the website is not.
     site.failing = "server_error";
@@ -161,8 +165,8 @@ describe("what a page knows of its answer", () => {
     site.failing = "offline";
     await press("load-retry");
     await settle();
-    expect(notice()).toHaveTextContent(new RegExp(`^${en("offline.nothingSaved")}`));
-    expect(said()).toEqual([en("offline.nothingSaved")]);
+    expect(notice()).toHaveTextContent(new RegExp(`^${en("noAnswer.nothingSaved")}`));
+    expect(said()).toEqual([en("noAnswer.nothingSaved")]);
   });
 
   it.each([
@@ -257,9 +261,9 @@ describe("pull to refresh", () => {
     quiet();
     await answered();
     expect(spinner().refreshing).toBe(false);
-    expect(screen.getByTestId("list-offline")).toHaveTextContent(en("offline.showingSaved"));
+    expect(screen.getByTestId("list-offline")).toHaveTextContent(en("noAnswer.showingSaved"));
     expect(screen.getByText("Prayer 1")).toBeTruthy();
-    expect(said()).toEqual([en("offline.showingSaved")]);
+    expect(said()).toEqual([en("noAnswer.showingSaved")]);
     site.failing = null;
     quiet();
     await pull();
@@ -352,7 +356,8 @@ describe("Show more", () => {
       site.failing = "offline";
       await press("show-more");
       await settle();
-      expect([landedOn(), said()]).toEqual([undefined, [en("account.offline")]]);
+      // Round 4: the phone is online: Via Fidei is not answering.
+      expect([landedOn(), said()]).toEqual([undefined, [en("noAnswer.tryAgain")]]);
       quiet();
       site.failing = null;
       await press("show-more");
@@ -470,7 +475,8 @@ describe("the parishes near the phone", () => {
     looking: en("site:parishes.locate.locating"),
     denied: en("parish.locationDenied"),
     unplaced: en("site:parishes.locate.unavailable"),
-    offline: en("account.offline"),
+    // Round 4: the phone is online, and no answer came: Via Fidei is not answering.
+    offline: en("noAnswer.tryAgain"),
     failed: en("site:parishes.locate.lookupFailed"),
   };
   const PLACES: [string, string, string][] = [

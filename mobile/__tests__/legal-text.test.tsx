@@ -264,7 +264,12 @@ describe("the Privacy Policy's link at the top of the terms", () => {
 
 describe("signed out, offline, and when the server cannot answer", () => {
   beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
+  afterEach(async () => {
+    jest.useRealTimers();
+    await act(async () => useConnection.setState({ offline: false }));
+  });
+  /** The phone is offline (src/offline/network.ts): round 4, only then the offline words. */
+  const phoneOffline = () => act(async () => useConnection.setState({ offline: true }));
   const settle = (ms = 800) => act(async () => jest.advanceTimersByTimeAsync(ms));
   /** The page, once it has been named. */
   const open = async (page: React.ReactElement) => {
@@ -296,6 +301,7 @@ describe("signed out, offline, and when the server cannot answer", () => {
   });
 
   it("offline, with this language's copy: the text, and the app's usual line about a saved copy", async () => {
+    await phoneOffline();
     mockServer.answers = [{ doc: DOC, state: "live", saved: true }];
     mockKept.copy = { doc: DOC, locale: "en" };
     await open(terms());
@@ -350,6 +356,7 @@ describe("signed out, offline, and when the server cannot answer", () => {
   });
 
   it("offline, with no copy at all: what the page needs, and Try again that says so each time", async () => {
+    await phoneOffline();
     mockServer.answers = [offline, offline, live(DOC)];
     await open(terms());
     const words = en("terms.needsInternet");
@@ -367,6 +374,51 @@ describe("signed out, offline, and when the server cannot answer", () => {
     expect(screen.getByText("The terms.")).toBeTruthy();
     expect(screen.queryByTestId("agreement-notice")).toBeNull();
     expect(saidWords()).toEqual([words, words]);
+    await settle(600);
+  });
+
+  /**
+   * Round 4: the phone is online and Via Fidei does not answer. Never "You're offline", nor that
+   * the page needs the internet: Via Fidei is not answering, and what holds here is said so. Going
+   * offline meanwhile changes the drawn words, and says nothing more.
+   */
+  it("online, no answer, with this language's copy: Via Fidei is not answering, the text is this device's (round 4)", async () => {
+    mockServer.answers = [{ doc: DOC, state: "live", saved: true }];
+    mockKept.copy = { doc: DOC, locale: "en" };
+    await open(terms());
+    expect(screen.getByText("The terms.")).toBeTruthy();
+    const notice = screen.getByTestId("agreement-notice");
+    expect(notice).toHaveTextContent(en("noAnswer.showingSaved"));
+    expect(textOf(notice)).not.toMatch(/offline/i);
+    expect(saidWords()).toEqual([]);
+    await phoneOffline();
+    expect(screen.getByTestId("agreement-notice")).toHaveTextContent(en("offline.showingSaved"));
+    expect(saidWords()).toEqual([]);
+  });
+
+  it("online, no answer, with no copy at all: Via Fidei is not answering, said once; Try again says it again (round 4)", async () => {
+    mockServer.answers = [offline, offline, offline, live(DOC)];
+    await open(terms());
+    const words = en("noAnswer.nothingSaved");
+    expect(screen.getByTestId("agreement-notice")).toHaveTextContent(
+      new RegExp(words.slice(0, 40)),
+    );
+    expect(saidWords()).toEqual([words]);
+    await act(async () => fireEvent.press(screen.getByTestId("agreement-try-again")));
+    expect(saidWords()).toEqual([words, words]);
+    // The phone goes offline: the words change where they stand, and are not said for that.
+    await phoneOffline();
+    await settle();
+    const needs = en("terms.needsInternet");
+    expect(screen.getByTestId("agreement-notice")).toHaveTextContent(
+      new RegExp(needs.slice(0, 40)),
+    );
+    expect(saidWords()).toEqual([words, words]);
+    // Asked again offline, the same reason in the words of now.
+    await act(async () => fireEvent.press(screen.getByTestId("agreement-try-again")));
+    expect(saidWords()).toEqual([words, words, needs]);
+    await act(async () => fireEvent.press(screen.getByTestId("agreement-try-again")));
+    expect(screen.getByText("The terms.")).toBeTruthy();
     await settle(600);
   });
 

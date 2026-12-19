@@ -270,7 +270,8 @@ describe("the list", () => {
     expect(cards()).toEqual(["goal-g1"]);
   });
 
-  it("offline it shows what was saved and says so; Try again says it again, or brings the list", async () => {
+  // Round 4: the phone tells of its network, so no answer is Via Fidei not answering.
+  it("with no answer it shows what was saved and says so; Try again says it again, or brings the list", async () => {
     server.add({ id: "g1", title: "Fast" });
     await openAt(LIST);
     server.add({ id: "g2", title: "Pray" });
@@ -279,12 +280,14 @@ describe("the list", () => {
     await settle();
     expect(cards()).toEqual(["goal-new", "goal-g1"]);
     expect(screen.getByTestId("load-problem")).toHaveTextContent(
-      /You're offline\. Showing what was saved/,
+      /Via Fidei isn't answering right now\. Showing what was saved/,
     );
     quiet();
     await press("load-retry");
     await settle();
-    expect(said()).toEqual([expect.stringMatching(/You're offline\. Showing what was saved/)]);
+    expect(said()).toEqual([
+      expect.stringMatching(/Via Fidei isn't answering right now\. Showing what was saved/),
+    ]);
     expect(landedOn()).toBeUndefined();
     server.down = null;
     quiet();

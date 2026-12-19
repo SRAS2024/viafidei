@@ -4,6 +4,7 @@ import { Linking } from "react-native";
 import { useInFront } from "@/a11y";
 import { TryAgain, useAnchors } from "@/components";
 import { useT } from "@/i18n";
+import { offlineNow, useOfflineNow } from "@/offline/network";
 import { useWhenShown } from "@/routes/whenShown";
 import { mayLocate, nearProblemWords, type NearProblem } from "./near";
 
@@ -24,6 +25,7 @@ export function NearNotice({
   const t = useT();
   const anchors = useAnchors();
   const inFront = useInFront();
+  const offline = useOfflineNow();
   const settings = problem === "denied-final";
   useWhenShown(
     useCallback(() => {
@@ -37,9 +39,14 @@ export function NearNotice({
     <TryAgain
       testID="near-problem"
       buttonTestID="locate-again"
-      tone={problem === "denied" || settings || problem === "offline" ? "offline" : "error"}
+      tone={
+        problem === "denied" || settings || (problem === "offline" && offline) ? "offline" : "error"
+      }
       problem={problem}
-      text={nearProblemWords(t, problem)}
+      // No answer came: offline or not as the phone is now (round 4); said as before, once.
+      text={nearProblemWords(t, problem, offline)}
+      sayKey={nearProblemWords(t, problem, true)}
+      textNow={() => nearProblemWords(t, problem, offlineNow())}
       label={t(settings ? "parish.openSettings" : "site:parishes.locate.tryAgain")}
       again={async () => {
         if (!settings) return locate();

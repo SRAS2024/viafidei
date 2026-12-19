@@ -10,6 +10,8 @@ import { ApiError, refusedField } from "@/api/errors";
 import { Button, FormPanel, Notice, Screen, Text, TextField } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
+import { offlineNow } from "@/offline/network";
+import { noAnswerWords } from "@/offline/words";
 import { useAccountHeader } from "@/onboarding/gate";
 import { usePageNow } from "@/routes/usePageNow";
 import { space } from "@/theme/tokens";
@@ -73,7 +75,7 @@ export default function ForgotPasswordScreen() {
       const text = badAddress
         ? t("site:auth.forgot.invalidAddress")
         : e instanceof ApiError && e.code === "offline"
-          ? t("account.offline")
+          ? noAnswerWords(t, offlineNow())
           : e instanceof ApiError && e.code === "rate_limited"
             ? t("site:auth.forgot.rateLimitedFallback")
             : t("site:auth.forgot.error");

@@ -14,6 +14,7 @@ import {
 import { Button, Notice, Screen, Skeleton } from "@/components";
 import { usePageNavigation, type NavLike } from "@/explore/navigation";
 import { useT } from "@/i18n";
+import { useOfflineNow } from "@/offline/network";
 import { useNav } from "@/routes/nav";
 import { holdVerifyToken, releaseVerifyToken, useVerifyLink } from "@/routes/verifyLink";
 import { VerifyResend } from "@/screens/VerifyResend";
@@ -40,6 +41,7 @@ function overTheCodePage(navigation: NavLike): boolean {
  */
 export default function VerifyLinkScreen() {
   const t = useT();
+  const offline = useOfflineNow();
   const router = useNav();
   const navigation = usePageNavigation();
   const pending = useVerifyLink((s) => s.pending);
@@ -97,7 +99,9 @@ export default function VerifyLinkScreen() {
 
   const ok = state.kind === "verified";
   const resendHere = !ok && linkNeedsNewEmail(state.kind) && signedIn;
-  const text = ok ? t("site:auth.verify.success") : linkRefusalText(t, state.kind, resendHere);
+  const text = ok
+    ? t("site:auth.verify.success")
+    : linkRefusalText(t, state.kind, resendHere, offline);
   const goOn = () => {
     // Pressed again on its way out, the page has been left already.
     if (left.current) return;

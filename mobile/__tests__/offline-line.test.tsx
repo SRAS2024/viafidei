@@ -31,7 +31,7 @@ import { OfflineLine, prayedOn } from "@/offline/OfflineLine";
 import { signedInForTests } from "@/onboarding/gate";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
-import { landedOn, listen, quiet, said, settle } from "./support/app";
+import { landedOn, listen, press, quiet, said, settle } from "./support/app";
 import { internet } from "./support/network";
 import { routesOn } from "./support/routes";
 
@@ -395,14 +395,34 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     expect([times(LINE), times(BACK)]).toEqual([0, 0]);
   });
 
-  it("offline in use on a page with nothing saved: its own words told it; the line is not said", async () => {
+  /**
+   * Round 4: online, the page's own words said that Via Fidei was not answering (no answer came),
+   * never that the phone was offline. Going offline then is said once, by the line; the page's
+   * words now say so where they stand, and are not said again.
+   */
+  it("offline in use on a page with nothing saved: online, Via Fidei is not answering; offline, the line says so once (round 4)", async () => {
     await open();
     expect(screen.getByTestId("load-problem")).toHaveTextContent(
-      new RegExp(`^${en("offline.nothingSaved")}`),
+      new RegExp(`^${en("noAnswer.nothingSaved")}`),
     );
     await offline();
     expect(lines()).toHaveLength(1);
-    expect(said()).toEqual([]);
+    expect(said()).toEqual([LINE]);
+    expect(screen.getByTestId("load-problem")).toHaveTextContent(
+      new RegExp(`^${en("offline.nothingSaved")}`),
+    );
+    await backOnline();
+    expect([times(LINE), times(BACK)]).toEqual([1, 1]);
+  });
+
+  it("offline in use on a page with nothing saved: its own words told it; the line is not said", async () => {
+    await open();
+    await internet(false);
+    // Asked again before the line comes: the page's own words say that the phone is offline.
+    await press("load-retry");
+    await settle(OFFLINE_AFTER_MS + 500);
+    expect(lines()).toHaveLength(1);
+    expect(said()).toEqual([en("offline.nothingSaved")]);
     await backOnline();
     expect([times(LINE), times(BACK)]).toEqual([0, 0]);
   });

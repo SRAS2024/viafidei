@@ -1,5 +1,6 @@
 import { AccessibilityInfo, Platform } from "react-native";
 
+import { spokenMs } from "@/a11y/heard";
 import { say as sayInTurn } from "@/a11y/voice";
 import { useAccount } from "@/store/account";
 
@@ -14,8 +15,19 @@ export const WELCOME_HEARD_CAP_MS = 6000;
 /**
  * Android reports nothing: about the phrase at TalkBack's default rate, from when it is begun
  * (polish lane data, round 3: not from when it is given to the voice, which may hold it a moment).
+ * The least it is waited for: a longer welcome is waited for as long as it takes (welcomeHeardMs).
  */
 export const WELCOME_HEARD_ANDROID_MS = 2500;
+
+/**
+ * Pure and tested: how long the welcome is waited for on Android from when it is begun. Round 4:
+ * as long as the app reckons that sentence takes (src/a11y/heard.ts), in its language and with
+ * the member's own first name (Italian, Spanish, Tagalog and German take longer than English),
+ * never less than WELCOME_HEARD_ANDROID_MS: else the offline line cut the end of it off.
+ */
+export function welcomeHeardMs(text: string): number {
+  return Math.max(WELCOME_HEARD_ANDROID_MS, spokenMs(text));
+}
 
 export type WelcomeDeps = {
   os: string;
@@ -94,7 +106,7 @@ export function createWelcome(deps: WelcomeDeps): Welcome {
           });
           cancelWait = deps.later(settle, WELCOME_HEARD_CAP_MS);
         } else {
-          cancelWait = deps.later(settle, begun ? WELCOME_HEARD_ANDROID_MS : WELCOME_HEARD_CAP_MS);
+          cancelWait = deps.later(settle, begun ? welcomeHeardMs(text) : WELCOME_HEARD_CAP_MS);
         }
       };
       const onBegun = () => {

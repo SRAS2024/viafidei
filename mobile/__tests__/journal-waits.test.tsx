@@ -74,8 +74,11 @@ jest.mock("@/api/index", () => {
 
 jest.setTimeout(60_000);
 
-/** The list page cannot be read anew: it says so once, after what has just been done. */
-const SHOWN_SAVED = "You're offline. Showing what was saved on this device.";
+/**
+ * The list page cannot be read anew: it says so once, after what has just been done. Round 4: no
+ * answer while the phone tells of its network, so Via Fidei is not answering.
+ */
+const SHOWN_SAVED = "Via Fidei isn't answering right now. Showing what was saved on this device.";
 const CHANGED =
   "This journal was changed elsewhere too. What you wrote is still here, and the newer version has not been replaced.";
 const MISSING =

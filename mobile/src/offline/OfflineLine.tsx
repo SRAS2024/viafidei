@@ -16,7 +16,7 @@ import { useWindowDimensions, View } from "react-native";
 import Svg, { Line, Path } from "react-native-svg";
 import { create } from "zustand";
 
-import { announce } from "@/a11y";
+import { announce, useInFront } from "@/a11y";
 import { namesSoFar, say, useNamedSince } from "@/a11y/voice";
 import { usePlayer } from "@/audio";
 import { isActiveState } from "@/audio/nowPraying";
@@ -66,14 +66,38 @@ function NoCloud({ size, color }: { size: number; color: string }) {
  */
 export type OfflineWords = "saved" | "connect";
 
+/** The words of the line, as each page that draws one has them, with whether it is in front. */
+const pagesWords = new Map<object, { inFront: () => boolean; words: OfflineWords }>();
+
+/**
+ * The words of the line on the page in front now: what OfflineVoice says (round 4: a line held
+ * over a prayer is said in the words of the page shown when it is finally said, as that page draws
+ * them). The app's own words where no page in front draws a line.
+ */
+function wordsInFront(): OfflineWords {
+  for (const { inFront, words } of pagesWords.values()) if (inFront()) return words;
+  return "saved";
+}
+
+/** The line's words, as the page has them. */
+export const offlineLineKey = (words: OfflineWords) =>
+  words === "connect" ? "account.offline" : "offline.line";
+
 /** The line itself, while the phone is offline; nothing otherwise. */
 export function OfflineLine({ words = "saved" }: { words?: OfflineWords }) {
   const t = useT();
   const offline = useConnection((s) => s.offline);
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
+  const inFront = useInFront();
+  const [mine] = useState(() => ({}));
+  // Known also while the phone is online: the line may be said as the page comes, offline.
+  useEffect(() => {
+    pagesWords.set(mine, { inFront, words });
+    return () => void pagesWords.delete(mine);
+  }, [mine, inFront, words]);
   if (!offline) return null;
-  const text = t(words === "connect" ? "account.offline" : "offline.line");
+  const text = t(offlineLineKey(words));
   return (
     <View
       testID="offline-line"
@@ -179,7 +203,10 @@ export function offlineLineSaidAt(): number {
  * it is answered). Just signed in, it waits until the welcome has been heard (whenWelcomeHeard).
  * Where the page in front has said for itself that the phone is offline (useSaysOfflineItself),
  * that is the telling: nothing more is said of it. What is in front is looked at as the words
- * would be said. Mounted once, in the root layout; it draws nothing.
+ * would be said, and the words are those of the line that page draws (round 4: "You're offline.
+ * Connect to the internet and try again." where it shows no saved copy, as the Terms & Conditions
+ * with none kept, when a prayer that held the line ends there). Mounted once, in the root layout;
+ * it draws nothing.
  */
 export function OfflineVoice() {
   const t = useT();
@@ -226,9 +253,11 @@ export function OfflineVoice() {
     if (offline) {
       // Not before a page of the tabs has been named (and then after its name).
       if (!inside || told.current || toldByPage.current || coming.current) return;
+      // Round 4: in the words of the page in front as it is said (its line's words: "Connect to
+      // the internet and try again" where it shows no saved copy), not of the page it was held on.
       const line = () =>
         say(
-          tNow.current("offline.line"),
+          () => tNow.current(offlineLineKey(wordsInFront())),
           () => {
             coming.current = null;
             told.current = true;

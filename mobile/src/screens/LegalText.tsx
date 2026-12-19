@@ -25,6 +25,7 @@ import { TextLink } from "@/components/TextLink";
 import { usePageNavigation } from "@/explore/navigation";
 import { translatorFor, useT, type Translate } from "@/i18n";
 import { isLocale, LOCALE_LABELS, type Locale } from "@/i18n/locales";
+import { offlineNow, useOfflineNow } from "@/offline/network";
 import { useNav } from "@/routes/nav";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
@@ -323,22 +324,27 @@ function languageOf(doc: AgreementDoc): string {
   return isLocale(doc.locale) ? LOCALE_LABELS[doc.locale] : doc.locale;
 }
 
-/** What the page says over, or in place of, the text. */
-function noticeWords(t: Translate, { doc, why, error }: Reading): string | null {
+/**
+ * What the page says over, or in place of, the text. No answer came: `offline`, the phone is
+ * offline now (src/offline/network.ts offlineNow); online, Via Fidei is not answering (round 4),
+ * and nothing says that the phone is offline or that the page needs the internet.
+ */
+function noticeWords(t: Translate, { doc, why, error }: Reading, offline: boolean): string | null {
   switch (why) {
     case null:
       return null;
     case "saved":
-      return t("offline.showingSaved");
+      return t(offline ? "offline.showingSaved" : "noAnswer.showingSaved");
     case "outdated":
       return t("error.notUpdated");
     case "otherLanguage":
       return t("terms.savedIn", { language: doc ? languageOf(doc) : "" });
     case "needsInternet":
-      return t("terms.needsInternet");
+      return t(offline ? "terms.needsInternet" : "noAnswer.nothingSaved");
     case "failed":
       return problemWords(t, (error && problemIn(error)) ?? "server", {
         server: t("error.generic"),
+        offline,
       });
   }
 }
@@ -383,7 +389,11 @@ function LegalPage({
   const navigation = usePageNavigation();
   const { reading, askAgain } = useAgreementText(t.locale);
   const { doc, why, error, loading, kept } = reading;
-  const words = noticeWords(t, reading);
+  const offline = useOfflineNow();
+  const words = noticeWords(t, reading, offline);
+  // What makes the notice new: its words offline, as they were before round 4. Words that change
+  // only with the network are drawn anew, not said.
+  const wordsKey = noticeWords(t, reading, true);
   const title = t(part === "terms" ? "terms.title" : "privacy.title");
   const [asking, setAsking] = useState(false);
   const lang = doc?.locale;
@@ -401,10 +411,11 @@ function LegalPage({
     const after = await askAgain().finally(() => setAsking(false));
     if (!after) return;
     // Here at last: the button has gone, so the page is named again and read from its top. Not
-    // yet: a notice that says the same words again is not heard by itself, so they are said.
-    const now = noticeWords(t, after);
+    // yet: a notice that says the same words again is not heard by itself, so they are said, as
+    // they are now (round 4: offline, or Via Fidei not answering).
+    const now = noticeWords(t, after, true);
     if (now === null) handle.focusHeading();
-    else if (now === words) announce(now);
+    else if (now === wordsKey) announce(noticeWords(t, after, offlineNow()) ?? now);
   };
   // Too many asked at once: the text is asked for again by itself, as soon as it may be. When it
   // comes the notice goes, and the screen reader that stood on it is put on the page's heading.
@@ -452,9 +463,10 @@ function LegalPage({
         {loading ? <Skeleton what={title} layout="detail" /> : null}
         {words ? (
           <Notice
-            tone={why === "failed" || why === "outdated" ? "error" : "offline"}
+            tone={why === "failed" || why === "outdated" ? "error" : offline ? "offline" : "info"}
             text={words}
             live={!calm}
+            sayKey={wordsKey ?? undefined}
             testID="agreement-notice"
             action={
               calm ? undefined : (

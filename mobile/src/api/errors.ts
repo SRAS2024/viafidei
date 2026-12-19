@@ -120,6 +120,18 @@ export const hostRefusal = (): ApiError =>
   new ApiError("unavailable", 503, { reason: HOST_REFUSED, notSent: true });
 
 /**
+ * Round 4: why a change was never sent, when this phone asked the system just before and found
+ * itself offline (an account change, the photo, Log out of every device). It is told in the
+ * offline words whatever else is known. A change that never went out because no answer came to
+ * renew the login is the website's not answering, while the phone is online.
+ */
+export const PHONE_OFFLINE = "phone_offline";
+
+/** The error for a change this phone found itself offline to send (PHONE_OFFLINE). */
+export const phoneOffline = (): ApiError =>
+  new ApiError("offline", 0, { reason: PHONE_OFFLINE, notSent: true });
+
+/**
  * Pure and tested: the server holds this write until the member accepts the current Terms &
  * Conditions (403 `agreement_required`, docs/api-v1.md §7.5).
  */

@@ -7,7 +7,7 @@ import { hasComeByItself } from "@/api/again";
 import { type ApiError, problemIn, type Problem } from "@/api/errors";
 import type { ResourceState } from "@/api/hooks";
 import { useT, type Translate } from "@/i18n";
-import { useConnection } from "@/offline/network";
+import { offlineNow, useConnection, useOfflineNow } from "@/offline/network";
 import { useOfflineSaidByApp, useSaysOfflineItself } from "@/offline/OfflineLine";
 import { askedOnce, useBackInFront, useBackOnline, useWhenShown } from "@/routes/whenShown";
 import { space } from "@/theme/tokens";
@@ -92,6 +92,9 @@ export function TryAgain<P extends string>({
   testID,
   buttonTestID,
   told = false,
+  sayKey,
+  textNow,
+  onSay,
 }: {
   problem: P;
   text: string;
@@ -111,6 +114,14 @@ export function TryAgain<P extends string>({
   onWorked?: () => void;
   testID?: string;
   buttonTestID?: string;
+  /**
+   * Round 4, where the words also change with the network alone ("You're offline" or "Via Fidei
+   * isn't answering"): what makes them new (Notice's `sayKey`: that change is drawn, not said), and
+   * the words as they are when a press ends the same way. `onSay` is told whenever they are said.
+   */
+  sayKey?: string;
+  textNow?: () => string;
+  onSay?: (text: string) => void;
 }) {
   const t = useT();
   const screen = useScreenFocus();
@@ -125,8 +136,11 @@ export function TryAgain<P extends string>({
     // The page was left meanwhile: what came is not to move the one that is in front now.
     if (!inFront()) return;
     // Another reason takes this one's place, and speaks for itself.
-    if (now === problem) announce(text);
-    else if (now === null) (onWorked ?? (() => screen?.focusHeading(250)))();
+    if (now === problem) {
+      const words = textNow?.() ?? text;
+      onSay?.(words);
+      announce(words);
+    } else if (now === null) (onWorked ?? (() => screen?.focusHeading(250)))();
   };
   return (
     <Notice
@@ -134,6 +148,8 @@ export function TryAgain<P extends string>({
       testID={testID}
       tone={tone}
       text={text}
+      sayKey={sayKey}
+      onSay={onSay}
       action={
         <Button
           testID={buttonTestID}
@@ -150,14 +166,17 @@ export function TryAgain<P extends string>({
 /**
  * Pure and tested: what a page says about a problem. `saved`: it shows the phone's copy. `server`:
  * in place of "This page could not be loaded…", where it is only a part of the page that is missing.
+ * `offline`: the phone is offline now (src/offline/network.ts offlineNow). Round 4: no answer came
+ * while it is online, and Via Fidei is not answering: never "You're offline" then.
  */
 export function problemWords(
   t: Translate,
   problem: Problem,
-  { saved = false, server }: { saved?: boolean; server?: string } = {},
+  { saved = false, server, offline }: { saved?: boolean; server?: string; offline: boolean },
 ): string {
   switch (problem) {
     case "offline":
+      if (!offline) return t(saved ? "noAnswer.showingSaved" : "noAnswer.nothingSaved");
       return t(saved ? "offline.showingSaved" : "offline.nothingSaved");
     case "busy":
       return t("site:auth.error.rateLimited");
@@ -229,12 +248,22 @@ export function LoadProblem({
   const t = useT();
   const screen = useScreenFocus();
   const inFront = useInFront();
+  const offline = useOfflineNow();
   // 1.5 review: "You're offline, and this hasn't been saved…" is this page's own telling that the
   // phone is offline: the app's line is not said after it (OfflineVoice), whenever it has not been
   // said yet. Opened offline, and also where the line waited over a prayer and this page came next:
-  // "Showing saved copies" would be wrong here (polish lane data).
+  // "Showing saved copies" would be wrong here (polish lane data). Round 4: only once its words
+  // have said so (online, no answer came: "Via Fidei isn't answering"), until the phone is back.
   const appSaidIt = useOfflineSaidByApp();
-  useSaysOfflineItself(problem === "offline" && !appSaidIt, inFront);
+  const toldOffline = useRef(false);
+  useEffect(() => {
+    if (!offline) toldOffline.current = false;
+  }, [offline]);
+  const saysOffline = useCallback(() => inFront() && toldOffline.current, [inFront]);
+  useSaysOfflineItself(problem === "offline" && !appSaidIt, saysOffline);
+  /** Its words, with the phone offline (`off`) or online. */
+  const words = (off: boolean) =>
+    problemWords(t, problem, { saved, server: serverWords, offline: off });
   const came =
     onCame ??
     (saved
@@ -271,8 +300,12 @@ export function LoadProblem({
       testID="load-problem"
       buttonTestID="load-retry"
       problem={problem}
-      tone={problem === "offline" ? "offline" : "error"}
-      text={problemWords(t, problem, { saved, server: serverWords })}
+      tone={problem === "offline" && offline ? "offline" : "error"}
+      text={words(offline)}
+      // Said as before round 4 (the words offline are what they were), in the words of the moment.
+      sayKey={words(true)}
+      textNow={() => words(offlineNow())}
+      onSay={(said) => (toldOffline.current = problem === "offline" && said === words(true))}
       again={() => ask(true)}
       onWorked={onLoaded}
     />
@@ -334,12 +367,15 @@ export function useCopyShown(copy: Problem | null): boolean {
 /** That what the page shows is this phone's copy, and why; nothing when it is the website's answer. */
 export function SavedCopy({ answer, testID }: { answer: Answer; testID?: string }) {
   const t = useT();
+  const offline = useOfflineNow();
   const { copy, reload } = answer;
   useAsksAgain(reload, copy);
   const shown = useCopyShown(copy);
   if (!copy || !shown) return null;
-  const tone = copy === "offline" ? "offline" : "info";
-  return <Notice tone={tone} text={problemWords(t, copy, { saved: true })} testID={testID} />;
+  const tone = copy === "offline" && offline ? "offline" : "info";
+  return (
+    <Notice tone={tone} text={problemWords(t, copy, { saved: true, offline })} testID={testID} />
+  );
 }
 
 /**

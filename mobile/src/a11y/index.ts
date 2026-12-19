@@ -34,18 +34,37 @@ export function announceAfterClosing(text: string, delayMs = AFTER_CLOSING_MS): 
  * front (the tabs are drawn before they are opened) and has been named, and not at all when it is
  * gone again by then. `anywhere`: the answer to what the member asked for on the page is said
  * wherever they are by then.
+ *
+ * Round 4: `key` is what makes it new, when that is not its words: words that change only because
+ * the phone went offline or came back ("You're offline" or "Via Fidei isn't answering") are drawn
+ * anew and not said again. It says the words as they are when it is said. `onSay` is told as they
+ * are given to the screen reader.
  */
-export function useAnnounced(text: string | null, anywhere = false): void {
+export function useAnnounced(
+  text: string | null,
+  anywhere = false,
+  { key, onSay }: { key?: string; onSay?: (text: string) => void } = {},
+): void {
   const whileShown = use(ScreenFocusContext)?.whileShown;
   const said = useRef<string | null>(null);
+  const latest = useRef({ text, onSay });
   useEffect(() => {
-    if (!text) {
+    latest.current = { text, onSay };
+  });
+  const now = text ? (key ?? text) : null;
+  useEffect(() => {
+    if (!now) {
       said.current = null;
       return undefined;
     }
-    const run = () => (said.current === text ? undefined : say(text, () => (said.current = text)));
+    const run = () => {
+      const words = latest.current.text;
+      if (said.current === now || !words) return undefined;
+      latest.current.onSay?.(words);
+      return say(words, () => (said.current = now));
+    };
     return whileShown && !anywhere ? whileShown(run) : run();
-  }, [text, anywhere, whileShown]);
+  }, [now, anywhere, whileShown]);
 }
 
 const always = () => true;

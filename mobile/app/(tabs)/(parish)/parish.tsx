@@ -17,6 +17,8 @@ import {
   useScreenHandle,
 } from "@/components";
 import { useT } from "@/i18n";
+import { offlineNow, useOfflineNow } from "@/offline/network";
+import { noAnswerWords } from "@/offline/words";
 import {
   offlineLineSaidAt,
   useOfflineSaidByApp,
@@ -455,8 +457,9 @@ function MineState({ parish }: { parish: MyParish }) {
   const card = useScreenHandle();
   const focused = useIsFocused();
   // E says for itself that the phone is offline, and what to do: the app's own "You're offline"
-  // (src/offline/OfflineLine.tsx) is not said again over it, nor once the phone is back.
-  useSaysOfflineItself(focused && state.kind === "offline");
+  // (src/offline/OfflineLine.tsx) is not said again over it, nor once the phone is back. With no
+  // site yet, only once its words have said so (round 4: OfflineNotice).
+  useSaysOfflineItself(focused && state.kind === "offline" && state.url !== null);
   // 1.5 review (PARISH-2): the other way round, the app's own line has said it already, on this
   // tab, this time the phone is offline (the site's first page was still coming): E, coming by
   // itself after it, stands to be read and is not said again. As the answer to Try again it is.
@@ -610,22 +613,42 @@ function MineState({ parish }: { parish: MyParish }) {
  * E's notice: offline, with Try again. Said as it comes, unless `said` is true then (1.5 review,
  * PARISH-2: the app's own line has said it on this tab already): it stands to be read, and stays
  * unsaid while it stands, whatever the line does meanwhile. Try again's answer is said.
+ *
+ * Round 4, `page`: there is no site yet, and it is the parish's page in Via Fidei that got no
+ * answer. Online, Via Fidei is not answering, and nothing says that the phone is offline; it says
+ * for itself that the phone is offline (useSaysOfflineItself) only once its words have said so,
+ * until the phone is back. A site that could not be reached is the phone's (failureKind).
  */
 function OfflineNotice({
   askOffline,
   said,
+  page,
 }: {
   askOffline: () => Promise<"offline" | null | undefined>;
   said: boolean;
+  page: boolean;
 }) {
   const t = useT();
   const [told] = useState(said);
+  const focused = useIsFocused();
+  const offline = useOfflineNow();
+  const words = (off: boolean) => (page ? noAnswerWords(t, off) : t("account.offline"));
+  const toldOffline = useRef(false);
+  useEffect(() => {
+    if (!offline) toldOffline.current = false;
+  }, [offline]);
+  const saysOffline = useCallback(() => toldOffline.current, []);
+  useSaysOfflineItself(focused && page, saysOffline);
   return (
     <View style={{ padding: space.gutter, paddingTop: space.wide }}>
       <TryAgain
         problem="offline"
-        tone="offline"
-        text={t("account.offline")}
+        tone={!page || offline ? "offline" : "error"}
+        text={words(offline)}
+        // Said as before round 4 (its words offline are what they were), in the words of now.
+        sayKey={words(true)}
+        textNow={() => words(offlineNow())}
+        onSay={(now) => (toldOffline.current = now === words(true))}
         label={t("parish.web.tryAgain")}
         testID="parish-offline"
         buttonTestID="parish-retry"
@@ -661,7 +684,7 @@ function StateContent({
   const t = useT();
   switch (state.kind) {
     case "offline":
-      return <OfflineNotice askOffline={askOffline} said={offlineSaid} />;
+      return <OfflineNotice askOffline={askOffline} said={offlineSaid} page={state.url === null} />;
     case "waiting":
       // Said once as it comes; the quiet tries say nothing, and change nothing until the site
       // answers. Try again loads it at once.

@@ -4,8 +4,9 @@
  * a network is held after many wrong passwords. And when it did not answer at all.
  */
 import { accountErrorKey } from "@/api/account";
-import { ApiError } from "@/api/errors";
+import { ApiError, PHONE_OFFLINE } from "@/api/errors";
 import { counted, type MessageKey, type Translate } from "@/i18n";
+import { offlineNow } from "@/offline/network";
 
 /** The shared age contract (the website's src/lib/auth/age-gate.ts): accounts from 13, a parent's agreement under 18. */
 export const AGE_MIN = 13;
@@ -34,22 +35,33 @@ export function networkHeldText(t: Translate, retryAfterSeconds: number | undefi
 
 /**
  * Pure and tested: why "Log out of every device" did not (src/account/index.ts
- * signOutEverywhere). Only what never went out certainly changed nothing.
+ * signOutEverywhere). Only what never went out certainly changed nothing. `offline`: the phone is
+ * offline now (src/offline/network.ts); online, what could not go out is Via Fidei's not
+ * answering (round 4), never "You're offline".
  */
-export function everywhereErrorText(t: Translate, e: unknown): string {
+export function everywhereErrorText(t: Translate, e: unknown, offline = offlineNow()): string {
   if (e instanceof ApiError) {
     if (e.code === "offline") {
-      return t(e.notSent ? "account.everywhere.offline" : "account.everywhere.noAnswer");
+      if (!e.notSent) return t("account.everywhere.noAnswer");
+      const phone = offline || e.reason === PHONE_OFFLINE;
+      return t(phone ? "account.everywhere.offline" : "noAnswer.nothingChanged");
     }
     if (e.status === 429) return t("site:account.rateLimited");
   }
   return t("account.everywhere.failed");
 }
 
-/** The words for a refused account call, numbers filled in. */
-export function accountErrorText(t: Translate, e: unknown): string {
+/**
+ * The words for a refused account call, numbers filled in. No answer came: "You're offline…" only
+ * while the phone is (`offline`, src/offline/network.ts); online, Via Fidei is not answering.
+ */
+export function accountErrorText(t: Translate, e: unknown, offline = offlineNow()): string {
   if (e instanceof ApiError && e.reason === "network_held") {
     return networkHeldText(t, e.retryAfter);
+  }
+  // Found offline by this phone before it was sent (PHONE_OFFLINE): the offline words, as is true.
+  if (e instanceof ApiError && e.code === "offline" && !offline && e.reason !== PHONE_OFFLINE) {
+    return t("noAnswer.tryAgain");
   }
   return t(accountErrorKey(e) as MessageKey, { min: AGE_MIN, adult: AGE_ADULT });
 }
@@ -59,9 +71,10 @@ export function accountErrorText(t: Translate, e: unknown): string {
  * accountErrorText, but a change that never went out because the phone is offline says that
  * nothing was changed (1.5). One that went out without an answer may have been made: not that.
  */
-export function accountChangeErrorText(t: Translate, e: unknown): string {
+export function accountChangeErrorText(t: Translate, e: unknown, offline = offlineNow()): string {
   if (e instanceof ApiError && e.code === "offline" && e.notSent) {
-    return t("offline.changesNeedInternet");
+    const phone = offline || e.reason === PHONE_OFFLINE;
+    return t(phone ? "offline.changesNeedInternet" : "noAnswer.nothingChanged");
   }
-  return accountErrorText(t, e);
+  return accountErrorText(t, e, offline);
 }

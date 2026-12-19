@@ -54,8 +54,13 @@ jest.setTimeout(60_000);
 
 const DAY_MS = 86_400_000;
 const NOW = new Date("2026-12-12T15:00:00Z");
-const SHOWN_SAVED = "You're offline. Showing what was saved on this device.";
-const NOT_SAVED = "You're offline, and this hasn't been saved on this device yet.";
+/**
+ * Round 4: the website does not answer (`online` false) while the phone's own network is there,
+ * so Via Fidei is not answering: never "You're offline" then.
+ */
+const SHOWN_SAVED = "Via Fidei isn't answering right now. Showing what was saved on this device.";
+const NOT_SAVED =
+  "Via Fidei isn't answering right now, and this hasn't been saved on this device yet.";
 
 /** What the website was asked for, in order. */
 let asked: { path: string; q: Record<string, string> }[];

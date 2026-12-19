@@ -286,7 +286,8 @@ describe.each(CASES)("%s on %s", (url, os, button, link) => {
       quiet();
       await press("show-more");
       await settle();
-      const failed = translate("en", "account.offline");
+      // Round 4: the phone is online, and no answer came: Via Fidei is not answering.
+      const failed = translate("en", "noAnswer.tryAgain");
       expect(said()).toEqual([failed]);
       expect(screen.getByText(failed)).toBeTruthy();
       expect(listed()).toEqual(rows(25));
@@ -335,7 +336,8 @@ describe.each(CASES)("%s on %s", (url, os, button, link) => {
 
   it.each([
     ["too many requests", new ApiError("rate_limited", 429), "site:auth.error.rateLimited"],
-    ["no connection", new ApiError("offline", 0), "account.offline"],
+    // Round 4: no answer while the phone is online: Via Fidei is not answering.
+    ["no answer", new ApiError("offline", 0), "noAnswer.tryAgain"],
     [
       "the website's trouble",
       new ApiError("server_error", 500),

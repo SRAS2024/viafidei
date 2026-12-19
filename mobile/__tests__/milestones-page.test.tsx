@@ -803,6 +803,10 @@ describe("Remove", () => {
   });
 });
 
+/**
+ * Round 4: here no answer comes while the phone tells of its network (expo-network above): Via
+ * Fidei is not answering, never "You're offline".
+ */
 describe("offline, and when the server is in trouble", () => {
   it("reads what was last there, says so, and is brought up to date with the internet", async () => {
     mockServer.add("sacrament", "baptism", "Baptism");
@@ -811,7 +815,7 @@ describe("offline, and when the server is in trouble", () => {
     await open();
     expect(cards()).toEqual(["Baptism"]);
     expect(rows()).toEqual(SACRAMENTS);
-    const words = translate("en", "offline.showingSaved");
+    const words = translate("en", "noAnswer.showingSaved");
     expect(screen.getByTestId("load-problem")).toHaveTextContent(`${words}Try again`);
     // After the heading, which would cut it off.
     expect(heard).toEqual(["focus:screen-title", `said:${words}`]);
@@ -839,7 +843,7 @@ describe("offline, and when the server is in trouble", () => {
   it("with nothing saved says why, each time Try again does not work, then what came", async () => {
     goOffline();
     await open();
-    const words = translate("en", "offline.nothingSaved");
+    const words = translate("en", "noAnswer.nothingSaved");
     expect(screen.getByTestId("load-problem")).toHaveTextContent(`${words}Try again`);
     expect(heard).toEqual(["focus:screen-title", `said:${words}`]);
     // They can be recorded all the same; what is recorded already is not known.
@@ -883,7 +887,7 @@ describe("offline, and when the server is in trouble", () => {
     goOffline();
     await fireEvent.press(screen.getByTestId("load-retry"));
     await settle(2000);
-    expect(heard).toEqual([`said:${translate("en", "offline.showingSaved")}`]);
+    expect(heard).toEqual([`said:${translate("en", "noAnswer.showingSaved")}`]);
     expect(screen.getByTestId("load-retry")).toBeTruthy();
     await comeOnline();
     expect(screen.queryByTestId("load-problem")).toBeNull();

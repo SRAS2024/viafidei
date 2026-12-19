@@ -12,6 +12,7 @@ import { Button, FormPanel, Notice, Screen, Skeleton, Text, TextActions } from "
 import { TermsCheck } from "@/components/TermsCheck";
 import { haptics } from "@/feedback/haptics";
 import { useT, type MessageKey } from "@/i18n";
+import { offlineNow } from "@/offline/network";
 import { useAccountHeader } from "@/onboarding/gate";
 import { useNav } from "@/routes/nav";
 import { useOnceLinkIsLeft, usePageNow } from "@/routes/usePageNow";
@@ -35,9 +36,14 @@ export function whatIsAsked(
   return { updated: earlier || changes.length > 0, changes };
 }
 
-/** Why the acceptance could not be saved, in the member's words. */
+/**
+ * Why the acceptance could not be saved, in the member's words. No answer came: offline only while
+ * the phone is (round 4); online, Via Fidei is not answering.
+ */
 function refusalKey(e: unknown): MessageKey {
-  if (e instanceof ApiError && e.code === "offline") return "account.offline";
+  if (e instanceof ApiError && e.code === "offline") {
+    return offlineNow() ? "account.offline" : "noAnswer.tryAgain";
+  }
   if (e instanceof ApiError && e.code === "rate_limited") return "site:auth.error.rateLimited";
   return "site:agreement.failed";
 }

@@ -373,7 +373,11 @@ describe.each(SYSTEMS)("a page that opens with a reason (%s)", (os) => {
     await act(async () => router.navigate(url as never));
     await passing(2500);
   };
-  const NOT_HERE = en("offline.nothingSaved");
+  /**
+   * Round 4: no answer while the phone tells of its network (expo-network above): Via Fidei is
+   * not answering, never "You're offline", nor that the page needs the internet.
+   */
+  const NOT_HERE = en("noAnswer.nothingSaved");
 
   it.each([
     ["/calendar", NOT_HERE],
@@ -388,8 +392,8 @@ describe.each(SYSTEMS)("a page that opens with a reason (%s)", (os) => {
     ["/sources", NOT_HERE],
     ["/sources/for/cmttmdec40fpr4kukeflq0txe", NOT_HERE],
     ["/search?q=mary", NOT_HERE],
-    ["/profile/account/terms", en("terms.needsInternet")],
-    ["/profile/account/privacy", en("terms.needsInternet")],
+    ["/profile/account/terms", NOT_HERE],
+    ["/profile/account/privacy", NOT_HERE],
   ])("%s: its name, then why it is empty, each whole and once", (url, reason) =>
     onPhone(async () => {
       await openAt("/favorites");

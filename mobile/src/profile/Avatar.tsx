@@ -11,7 +11,7 @@ import {
 
 import { announce } from "@/a11y";
 import { removeProfilePhoto, setProfilePhoto } from "@/account";
-import { ApiError } from "@/api/errors";
+import { phoneOffline } from "@/api/errors";
 import { askFirst, Focusable, ListRow, Notice, Sheet, Text } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT, type MessageKey } from "@/i18n";
@@ -62,7 +62,7 @@ export function usePhotoActions() {
     let back = backOnThePhoto();
     let over = false;
     try {
-      if (!(await onlineNow())) throw new ApiError("offline", 0, { notSent: true });
+      if (!(await onlineNow())) throw phoneOffline();
       const done = await work({
         closed: () => {
           back = backOnThePhoto();

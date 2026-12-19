@@ -160,13 +160,28 @@ describe("the server's refusals, in the website's words", () => {
     [new ApiError("unavailable", 503, { reason: "busy" }), "Could not save photo"],
     [new Error("decoder"), "Could not save photo"],
   ])("%s", (e, words) => {
-    expect(translate("en", photoErrorKey(e))).toBe(words);
+    // The phone offline (src/offline/network.ts): round 4, only then the offline words.
+    expect(translate("en", photoErrorKey(e, undefined, true))).toBe(words);
+  });
+
+  it("no answer while the phone is online: Via Fidei is not answering, never the offline words (round 4)", () => {
+    expect(translate("en", photoErrorKey(new ApiError("offline", 0), undefined, false))).toBe(
+      "Via Fidei isn't answering right now. Please try again in a little while.",
+    );
+    expect(
+      translate(
+        "en",
+        photoErrorKey(new ApiError("offline", 0, { notSent: true }), undefined, false),
+      ),
+    ).toBe(
+      "Via Fidei isn't answering right now, so nothing was changed. Please try again in a little while.",
+    );
   });
 
   it("one that could not be removed is not told as one that could not be saved", () => {
     const failed = "profile.photo.removeFailed";
     expect(translate("en", photoErrorKey(new Error("x"), failed))).toBe("Could not remove photo");
-    expect(photoErrorKey(new ApiError("offline", 0), failed)).toBe("account.offline");
+    expect(photoErrorKey(new ApiError("offline", 0), failed, true)).toBe("account.offline");
     expect(photoErrorKey(new ApiError("rate_limited", 429), failed)).toBe(
       "site:account.rateLimited",
     );

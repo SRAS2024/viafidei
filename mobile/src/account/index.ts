@@ -7,7 +7,7 @@ import { AppState } from "react-native";
 import { getAccountApi, getSession, setOnSignedOut } from "@/api";
 import type { AgreementConsent, AgreementDoc, BirthAnswer, User } from "@/api/account";
 import { setAsMember } from "@/api/asMember";
-import { ApiError } from "@/api/errors";
+import { ApiError, phoneOffline } from "@/api/errors";
 import { deviceLocaleTags, type MessageKey } from "@/i18n";
 import { resolveLocale } from "@/i18n/locales";
 import { onlineNow } from "@/parish/online";
@@ -537,7 +537,7 @@ export function clearAccountDataHere(): Promise<void> {
 export async function deleteAccount(password: string): Promise<boolean> {
   const id = memberId();
   if (!id) return false;
-  if (!(await onlineNow())) throw new ApiError("offline", 0, { notSent: true });
+  if (!(await onlineNow())) throw phoneOffline();
   const before = unanswered(id);
   const ended = await tryToEnd(id, { deletion: "sent" }, () =>
     getAccountApi().deleteAccount(password),
@@ -567,7 +567,7 @@ function keepChanged(user: User): void {
  * nothing, and the page says so (offline.changesNeedInternet, src/account/messages.ts).
  */
 async function onlineFirst(): Promise<void> {
-  if (!(await onlineNow())) throw new ApiError("offline", 0, { notSent: true });
+  if (!(await onlineNow())) throw phoneOffline();
 }
 
 /** §7.2: the member's name, as on the website. */

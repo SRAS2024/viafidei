@@ -14,10 +14,15 @@ const MOST_MS = 10_000;
 
 let heardAt = 0;
 
+/** Pure and tested: about how long `text` takes to be heard, from when it is given to the voice. */
+export function spokenMs(text: string): number {
+  return BEGINS_MS + text.length * LETTER_MS;
+}
+
 /** `text` is said now, behind whatever else is being said. */
 export function beingSaid(text: string, now = Date.now()): void {
   const from = heardAt > now && heardAt - now < MOST_MS ? heardAt : now;
-  heardAt = from + BEGINS_MS + text.length * LETTER_MS;
+  heardAt = from + spokenMs(text);
 }
 
 /** Ends once everything said until then has been heard; at once when nothing is being said. */

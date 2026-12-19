@@ -6,6 +6,7 @@ import { resendVerificationEmail } from "@/account";
 import { resendRefusalOf, resendRefusalText, type ResendRefusal } from "@/account/verify";
 import { Button, Text } from "@/components";
 import { useT } from "@/i18n";
+import { useOfflineNow } from "@/offline/network";
 import { tabsShowing } from "@/onboarding/gate";
 import { saidElsewhere } from "@/sync/account";
 import { space } from "@/theme/tokens";
@@ -43,6 +44,7 @@ export function VerifyResend({
   testID?: string;
 }) {
   const t = useT();
+  const offline = useOfflineNow();
   const [state, setState] = useState<ResendState>({ kind: "idle" });
   // One email for a press, however quickly it is repeated: the server allows five an hour.
   const sending = useRef(false);
@@ -77,7 +79,7 @@ export function VerifyResend({
 
   const refusal =
     state.kind !== "idle" && state.kind !== "sending" && state.kind !== "sent"
-      ? resendRefusalText(t, state.kind)
+      ? resendRefusalText(t, state.kind, offline)
       : null;
   const button = (
     <Button

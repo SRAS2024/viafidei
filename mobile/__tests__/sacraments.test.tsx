@@ -928,6 +928,8 @@ describe("Saved › Sacraments", () => {
     expect(mockSite.kept.has("/items/sacrament/baptism")).toBe(true);
     mockSite.kept.delete("/items/sacrament/confirmation");
     mockSite.offline = true;
+    // The phone is offline (src/offline/network.ts): round 4, only then the offline words.
+    await internet(false);
     await press("sacrament-tile-baptism");
     await settle();
     expect(screen.getByText(TEACHES("Baptism"))).toBeTruthy();
@@ -938,6 +940,25 @@ describe("Saved › Sacraments", () => {
     expect(screen.getByTestId("sacrament-card-missing")).toHaveTextContent(
       en("saved.sacramentOffline"),
     );
+    await internet(true);
+  });
+
+  it("no answer while the phone is online: the card says Via Fidei is not answering, never that it comes once online (round 4)", async () => {
+    mockServer.add("sacrament", "confirmation", "Confirmation");
+    await openSaved();
+    mockSite.kept.delete("/items/sacrament/confirmation");
+    mockSite.offline = true;
+    await press("sacrament-tile-confirmation");
+    await settle();
+    const missing = screen.getByTestId("sacrament-card-missing");
+    expect(missing).toHaveTextContent(en("noAnswer.tryAgain"));
+    expect(missing).not.toHaveTextContent(en("saved.sacramentOffline"));
+    // The phone goes offline meanwhile: the words of now, where they stand.
+    await internet(false);
+    expect(screen.getByTestId("sacrament-card-missing")).toHaveTextContent(
+      en("saved.sacramentOffline"),
+    );
+    await internet(true);
   });
 
   it("with none received: No Sacraments, and how to add one", async () => {

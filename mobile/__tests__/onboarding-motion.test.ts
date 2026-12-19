@@ -59,7 +59,10 @@ import {
   WELCOME_HEARD_ANDROID_MS,
   WELCOME_HEARD_CAP_MS,
   WELCOME_SAID_AFTER_MS,
+  welcomeHeardMs,
 } from "@/onboarding/welcome";
+import { spokenMs } from "@/a11y/heard";
+import { translate } from "@/i18n";
 
 describe("the landing's two animations, as numbers", () => {
   it("the opening takes about 3.4 s; the entering about 3.9 s after the page slides away", () => {
@@ -761,6 +764,50 @@ describe("the welcome after a sign-in, and when it has been heard (F32)", () => 
     await r.advance(1);
     expect(r.isHeard()).toBe(true);
   });
+
+  /**
+   * Round 4 (lane offline): 2.5 s was the English welcome's time. In the member's language and with
+   * their own first name it is waited for as long as the app reckons it takes to be heard (400 ms
+   * and 60 ms a letter, src/a11y/heard.ts), never less than 2.5 s; else the offline line that waits
+   * for it cut its end off.
+   */
+  it("the welcome's time on Android: 400 ms and 60 ms a letter, never less than 2.5 s (round 4)", () => {
+    // "Ti diamo il benvenuto, Emma. Hai effettuato l'accesso." has 54 letters and spaces.
+    const italian = translate("it", "landing.welcome", { name: "Emma" });
+    expect([italian.length, spokenMs(italian), welcomeHeardMs(italian)]).toEqual([54, 3640, 3640]);
+    // "Welcome, Emma. You're logged in.": 2320 ms by the reckoning, so 2.5 s, as in round 3.
+    const english = translate("en", "landing.welcome", { name: "Emma" });
+    expect([spokenMs(english), welcomeHeardMs(english)]).toEqual([2320, WELCOME_HEARD_ANDROID_MS]);
+    // "Witamy, Emma. Zalogowano.": shorter still, and never waited for less than 2.5 s.
+    const polish = translate("pl", "landing.welcome", { name: "Emma" });
+    expect([spokenMs(polish), welcomeHeardMs(polish)]).toEqual([1900, WELCOME_HEARD_ANDROID_MS]);
+  });
+
+  // Each longer than the English sentence (whose 2.5 s the tests above hold).
+  it.each([
+    ["en", "Maximiliana"],
+    ["it", "Emma"],
+    ["es", "Emma"],
+    ["tl", "Emma"],
+    ["de", "Emma"],
+  ] as const)(
+    "Android with TalkBack, %s, %s: heard after as long as the sentence takes, never less than 2.5 s (round 4)",
+    async (locale, name) => {
+      const text = translate(locale, "landing.welcome", { name });
+      const ms = 400 + text.length * 60;
+      expect(ms).toBeGreaterThan(WELCOME_HEARD_ANDROID_MS);
+      // Held behind the name of the page a moment, as the voice does: timed from when it is begun.
+      const r = rig("android", true, 300);
+      r.w.say(text);
+      r.watch();
+      await r.advance(WELCOME_SAID_AFTER_MS + 300);
+      expect(r.said).toEqual([text]);
+      await r.advance(ms - 1);
+      expect([r.isHeard(), r.w.pending()]).toEqual([false, true]);
+      await r.advance(1);
+      expect([r.isHeard(), r.w.pending()]).toEqual([true, false]);
+    },
+  );
 
   it.each(["ios", "android"])(
     "%s: cancelled once given to the voice, before it began: taken back, never said (round 3)",

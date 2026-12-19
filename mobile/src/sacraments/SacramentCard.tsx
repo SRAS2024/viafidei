@@ -7,6 +7,7 @@ import type { BodySection, ItemBody, ItemDetail } from "@/api/types";
 import { Focusable, Icon, SectionBody, Text } from "@/components";
 import { useT } from "@/i18n";
 import { pageLang, partLang } from "@/i18n/content";
+import { useOfflineNow } from "@/offline/network";
 import { useTheme } from "@/theme";
 import { liturgical, siteRadius, space } from "@/theme/tokens";
 import { ITEM_SLUG, receivedName, type Received } from "./received";
@@ -93,6 +94,7 @@ export function SacramentCard({
 
 function Card({ received, onClose }: { received: Received; onClose: () => void }) {
   const t = useT();
+  const offline = useOfflineNow();
   const { colors, minTarget } = useTheme();
   const headingRef = useRef<ViewRef>(null);
   const name = receivedName(received, t);
@@ -126,7 +128,10 @@ function Card({ received, onClose }: { received: Received; onClose: () => void }
     </View>
   ) : (
     <Text variant="body" tone="soft" testID="sacrament-card-missing">
-      {page.error?.code === "offline" ? t("saved.sacramentOffline") : t("error.generic")}
+      {page.error?.code !== "offline"
+        ? t("error.generic")
+        : // Round 4: online, no answer came because Via Fidei is not answering.
+          t(offline ? "saved.sacramentOffline" : "noAnswer.tryAgain")}
     </Text>
   );
 

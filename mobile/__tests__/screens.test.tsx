@@ -667,6 +667,15 @@ jest.mock("@/api/index", () => {
 
 const APP = path.join(__dirname, "..", "app");
 
+/**
+ * Round 4: `mockNet.offline` is the website not answering while the phone tells of its network
+ * (expo-network, jest.setup.js): Via Fidei is not answering, never "You're offline".
+ */
+const NOT_SAVED_NO_ANSWER =
+  "Via Fidei isn't answering right now, and this hasn't been saved on this device yet.";
+const SAVED_NO_ANSWER =
+  "Via Fidei isn't answering right now. Showing what was saved on this device.";
+
 type HostNode = {
   type?: unknown;
   props: { contentContainerStyle?: unknown };
@@ -893,9 +902,7 @@ describe("Calendar day (Today's parts)", () => {
     ).toBeTruthy();
     mockNet.offline = true;
     await act(async () => useSettings.getState().setChurch("byzantine"));
-    expect(
-      await screen.findByText("You're offline, and this hasn't been saved on this device yet."),
-    ).toBeTruthy();
+    expect(await screen.findByText(NOT_SAVED_NO_ANSWER)).toBeTruthy();
     expect(screen.queryAllByText("Saturday of the 34th Week in Ordinary Time")).toEqual([]);
     expect(screen.queryByText("Roman Calendar for the United States")).toBeNull();
     mockNet.offline = false;
@@ -1282,9 +1289,7 @@ describe("Section lists", () => {
     expect(await screen.findByRole("link", { name: "Hail Mary. Marian" })).toBeTruthy();
     mockNet.offline = true;
     await fireEvent.press(screen.getByRole("button", { name: "Marian, 103" }));
-    expect(
-      await screen.findByText("You're offline, and this hasn't been saved on this device yet."),
-    ).toBeTruthy();
+    expect(await screen.findByText(NOT_SAVED_NO_ANSWER)).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Hail Mary. Marian" })).toBeNull();
   });
 
@@ -1422,9 +1427,7 @@ describe("Item pages", () => {
     mockNet.saved.delete(`/items/prayer/hail-mary|${JSON.stringify({})}`);
     mockNet.offline = true;
     await fireEvent.press(row);
-    expect(
-      await screen.findByText("You're offline, and this hasn't been saved on this device yet."),
-    ).toBeTruthy();
+    expect(await screen.findByText(NOT_SAVED_NO_ANSWER)).toBeTruthy();
     expect(screen.getAllByTestId("screen-title").map((n) => n.props.accessibilityLabel)).toContain(
       "Hail Mary",
     );
@@ -2188,15 +2191,11 @@ describe("Calendar", () => {
     expect(await screen.findByRole("header", feast)).toBeTruthy();
     mockNet.offline = true;
     await fireEvent.press(screen.getByRole("button", { name: "Next week" }));
-    expect(
-      await screen.findByText("You're offline, and this hasn't been saved on this device yet."),
-    ).toBeTruthy();
+    expect(await screen.findByText(NOT_SAVED_NO_ANSWER)).toBeTruthy();
     expect(screen.queryByRole("header", feast)).toBeNull();
     expect(screen.queryByLabelText("Liturgical color: Green")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "Previous week" }));
-    expect(
-      await screen.findByText("You're offline. Showing what was saved on this device."),
-    ).toBeTruthy();
+    expect(await screen.findByText(SAVED_NO_ANSWER)).toBeTruthy();
     expect(screen.getByRole("header", feast)).toBeTruthy();
   });
 

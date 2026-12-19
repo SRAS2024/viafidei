@@ -19,6 +19,7 @@ import type {
 } from "@/api/account";
 import { ApiError } from "@/api/errors";
 import { translate, type MessageKey } from "@/i18n";
+import { resetConnection, useConnection } from "@/offline/network";
 import { useFarewell } from "@/onboarding/farewell";
 import { resetGate, useGate } from "@/onboarding/gate";
 import { useAccount } from "@/store/account";
@@ -249,6 +250,7 @@ beforeEach(async () => {
 afterEach(() => {
   jest.restoreAllMocks();
   jest.useRealTimers();
+  resetConnection();
 });
 
 describe("what the page says first", () => {
@@ -524,13 +526,17 @@ describe("Continue", () => {
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
-  it.each<[string, ApiError, string]>([
-    ["offline", offline(), "account.offline"],
+  it.each<[string, ApiError, string, boolean?]>([
+    ["offline", offline(), "account.offline", true],
+    // Round 4: no answer while the phone is online: Via Fidei is not answering.
+    ["no answer, online", offline(), "noAnswer.tryAgain"],
     ["too many requests", new ApiError("rate_limited", 429), "site:auth.error.rateLimited"],
     ["a server error", new ApiError("server_error", 503), "site:agreement.failed"],
   ])(
     "%s: said once above the button, the box as it was, and the next press goes through",
-    async (_name, error, key) => {
+    async (_name, error, key, phoneOffline = false) => {
+      resetConnection();
+      if (phoneOffline) useConnection.setState({ offline: true });
       mockServer.acceptErrors = [error];
       await open();
       await press("check-agreement");
@@ -704,7 +710,8 @@ describe("the text cannot be loaded", () => {
     await open();
     await press("check-agreement");
     await press("agreement-submit");
-    expect(heard()).toEqual([en("account.offline")]);
+    // Round 4: the phone is online, and no answer came: Via Fidei is not answering.
+    expect(heard()).toEqual([en("noAnswer.tryAgain")]);
   });
 });
 

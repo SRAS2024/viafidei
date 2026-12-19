@@ -12,8 +12,9 @@
 import * as ImagePicker from "expo-image-picker";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 
-import { ApiError } from "@/api/errors";
+import { ApiError, PHONE_OFFLINE } from "@/api/errors";
 import type { MessageKey } from "@/i18n";
+import { offlineNow } from "@/offline/network";
 
 /** The picker's options: one image from the library, as it is (no editor). */
 export const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
@@ -81,15 +82,21 @@ const UNSUPPORTED = new Set(["unsupported_type", "heic_unsupported", "invalid_im
 
 /**
  * Pure and tested: the words for a photo that could not be saved (the old one stays); `failed`
- * are the words where the reason says nothing more, for one that could not be removed.
+ * are the words where the reason says nothing more, for one that could not be removed. `offline`:
+ * the phone is offline now (src/offline/network.ts); online, no answer is Via Fidei's (round 4).
  */
 export function photoErrorKey(
   e: unknown,
   failed: MessageKey = "site:profile.avatar.error",
+  offline = offlineNow(),
 ): MessageKey {
   if (e instanceof ApiError) {
     // Never sent (the phone is offline): nothing changed, and the page says so (1.5).
-    if (e.code === "offline") return e.notSent ? "offline.changesNeedInternet" : "account.offline";
+    if (e.code === "offline" && e.notSent) {
+      const phone = offline || e.reason === PHONE_OFFLINE;
+      return phone ? "offline.changesNeedInternet" : "noAnswer.nothingChanged";
+    }
+    if (e.code === "offline") return offline ? "account.offline" : "noAnswer.tryAgain";
     if (e.status === 413 || e.reason === "too_large" || e.reason === "too_many_pixels") {
       return "site:profile.avatar.tooLarge";
     }

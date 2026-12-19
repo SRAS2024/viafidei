@@ -10,7 +10,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { carryEmail } from "@/account/typedEmail";
 import { ApiError } from "@/api/errors";
 import { translate, type MessageKey } from "@/i18n";
-import { useConnection } from "@/offline/network";
+import { resetConnection, useConnection } from "@/offline/network";
 import { useAccount } from "@/store/account";
 
 import { pressOf } from "./support/app";
@@ -85,6 +85,7 @@ beforeEach(() => {
 afterEach(() => {
   jest.restoreAllMocks();
   jest.useRealTimers();
+  resetConnection();
 });
 
 it.each(["", "emma", "emma@example.org.", "emma@example,org", "o\u2019brien@example.org"])(
@@ -171,7 +172,8 @@ it.each([
 ])(
   "%s while another page is open, or once this one has gone: said there, and the cursor stays",
   async (_name, error) => {
-    const text = error.code === "offline" ? en("account.offline") : BAD_ADDRESS;
+    // Round 4: the phone is online, and no answer came: Via Fidei is not answering.
+    const text = error.code === "offline" ? en("noAnswer.tryAgain") : BAD_ADDRESS;
     for (const where of ["covered", "gone"]) {
       mockInFront = true;
       said.mockClear();
@@ -196,11 +198,16 @@ it.each([
 
 it.each([
   ["offline", new ApiError("offline", 0), "account.offline"],
+  // Round 4: no answer while the phone is online: Via Fidei is not answering.
+  ["no answer, online", new ApiError("offline", 0), "noAnswer.tryAgain"],
   ["too many", new ApiError("rate_limited", 429), "site:auth.forgot.rateLimitedFallback"],
   ["a server error", new ApiError("server_error", 500), "site:auth.forgot.error"],
 ])(
   "%s: said once, directly above the button; the address stays and can be sent again",
-  async (_name, error, key) => {
+  async (name, error, key) => {
+    resetConnection();
+    // The phone is offline (src/offline/network.ts): round 4, only then the offline words.
+    if (name === "offline") useConnection.setState({ offline: true });
     mockForgot.mockRejectedValueOnce(error);
     await open();
     await type("emma@example.org");

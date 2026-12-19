@@ -232,7 +232,8 @@ describe("the list", () => {
     expect(screen.queryByTestId("journal-new")).toBeNull();
   });
 
-  it("reads from the phone's copy when offline", async () => {
+  // Round 4: the phone tells of its network, so no answer is Via Fidei not answering.
+  it("reads from the phone's copy when no answer comes", async () => {
     await act(async () => {
       useJournals.getState().claim(ME);
       useJournals.getState().setList([ADVENT]);
@@ -240,7 +241,9 @@ describe("the list", () => {
     down = new ApiError("offline", 0);
     await open();
     expect(await screen.findByTestId("journal-j1")).toBeTruthy();
-    expect(await screen.findByText(/You're offline\. Showing what was saved/)).toBeTruthy();
+    expect(
+      await screen.findByText(/Via Fidei isn't answering right now\. Showing what was saved/),
+    ).toBeTruthy();
   });
 
   it.each([
