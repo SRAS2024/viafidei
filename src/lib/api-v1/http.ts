@@ -213,6 +213,17 @@ export function isPrefetch(req: Pick<NextRequest, "headers">): boolean {
   return req.headers.get(PREFETCH_HEADER)?.trim() === "1";
 }
 
+/**
+ * How caches may keep an answer fetched ahead of the reader (PREFETCH_HEADER): never on its
+ * way, the phone's own URL cache included. Kept, it could answer the reader's own request for
+ * the same address, which then would not reach the website to ask the translator for what is
+ * missing (docs/api-v1.md §1.4). Only a public answer changes; the app keeps its own copy as
+ * ever, and the server's own short-lived cache keeps such answers apart (v1Core).
+ */
+export function prefetchCacheControl(cacheControl: string): string {
+  return cacheControl.startsWith("public") ? CACHE.none : cacheControl;
+}
+
 /** The raw bearer token, or null. Cookies are never read on /api/v1. */
 export function bearerOf(req: Pick<NextRequest, "headers">): string | null {
   const header = req.headers.get("authorization");
@@ -403,9 +414,20 @@ function answerOf(result: V1Ok, cacheControl: string, locale: Locale): Answer {
   };
 }
 
-/** The answer to one request: 304 when the app has it already, and the request's own limits. */
-function send(req: NextRequest, answer: Answer, limitHeaders: Record<string, string>): Response {
+/**
+ * The answer to one request: 304 when the app has it already, and the request's own limits.
+ * One fetched ahead of the reader is kept by no cache on its way (prefetchCacheControl).
+ */
+function send(
+  req: NextRequest,
+  answer: Answer,
+  limitHeaders: Record<string, string>,
+  prefetch = false,
+): Response {
   const headers = { ...answer.headers, ...limitHeaders };
+  if (prefetch && headers["cache-control"]) {
+    headers["cache-control"] = prefetchCacheControl(headers["cache-control"]);
+  }
   if (
     answer.status === 200 &&
     answer.etag &&
@@ -459,12 +481,13 @@ function v1Core<P>(options: V1RouteOptions<P>, handler: Handler<P>) {
         );
       }
     }
+    // Fetched ahead of the reader: what is not translated yet is not asked for (the reader
+    // who opens it asks), and no cache on the way keeps the answer (prefetchCacheControl).
+    const prefetch = isPrefetch(req);
     try {
       const locale = requestLocale(req, url);
       const ctx: V1Context = { req, url, locale, ip, auth, bearerSent: bearer !== null };
-      // Fetched ahead of the reader: what is not translated yet is not asked for (the
-      // reader who opens it asks). Each call names its own, wherever it is run from.
-      const prefetch = isPrefetch(req);
+      // Each call names its own (prefetch), wherever it is run from.
       const run = () => withDemandFiling(!prefetch, () => handler(ctx, params));
       // An answer to a signed-in request may be the member's own: never a shared cache's.
       const cacheControl =
@@ -497,7 +520,7 @@ function v1Core<P>(options: V1RouteOptions<P>, handler: Handler<P>) {
           },
           make,
         );
-        return send(req, answer, limitHeaders);
+        return send(req, answer, limitHeaders, prefetch);
       }
       const result = await (reading ? inTurn(who, run) : run());
       if (result.kind === "raw") {
@@ -506,7 +529,7 @@ function v1Core<P>(options: V1RouteOptions<P>, handler: Handler<P>) {
         }
         return result.response;
       }
-      return send(req, answerOf(result, cacheControl, locale), limitHeaders);
+      return send(req, answerOf(result, cacheControl, locale), limitHeaders, prefetch);
     } catch (err) {
       if (err instanceof V1Error) return errorResponse(err, limitHeaders);
       // Deleted by the member's other request while this one was on its way.
@@ -524,7 +547,11 @@ function v1Core<P>(options: V1RouteOptions<P>, handler: Handler<P>) {
             { moved: err.to },
             {
               status: 308,
-              headers: { location, "cache-control": CACHE.content, ...limitHeaders },
+              headers: {
+                location,
+                "cache-control": prefetch ? prefetchCacheControl(CACHE.content) : CACHE.content,
+                ...limitHeaders,
+              },
             },
           );
         }

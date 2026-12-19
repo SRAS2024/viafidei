@@ -144,6 +144,9 @@ moment and gives the same to the next who asks for the same address in the same 
 seconds, search 30, the pray-along playlist 2; parishes near and changes not at all. What is
 published, changed or withdrawn empties it at once. An answer fetched ahead (`X-VF-Prefetch: 1`,
 §1.2) is kept apart from the others, so a reader's own request still asks for what is missing.
+For the same reason such an answer comes with `Cache-Control: private, no-store` where the table
+says `public`, so no cache on its way (the phone's own URL cache included) hands it to the
+reader's own request; its body and `ETag` are the same as without the header.
 
 ### 1.5 Errors
 

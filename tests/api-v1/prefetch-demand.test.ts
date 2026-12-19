@@ -89,7 +89,7 @@ import { NextRequest } from "next/server";
 import { GET as offlineGet } from "@/app/api/v1/items/[type]/[slug]/offline/route";
 import { GET as itemGet } from "@/app/api/v1/items/[type]/[slug]/route";
 import { GET as sectionGet } from "@/app/api/v1/sections/[section]/items/route";
-import { PREFETCH_HEADER } from "@/lib/api-v1/http";
+import { CACHE, PREFETCH_HEADER, prefetchCacheControl } from "@/lib/api-v1/http";
 import {
   fileDemand,
   flushDemand,
@@ -217,5 +217,46 @@ describe("withDemandFiling", () => {
   it("files as ever outside any request", async () => {
     fileDemand([row("worker")]);
     expect(await askedFor()).toBe(1);
+  });
+});
+
+describe("an answer fetched ahead is kept by no cache on its way", () => {
+  // Kept by the phone's URL cache, it could answer the reader's own request for the same
+  // address, which then would not reach the website to ask for what is missing.
+  it("comes private, no-store where the reader's own is public, with the same body and ETag", async () => {
+    const fetched = await itemGet(req(`${ITEM}?lang=tl`, ahead), params(NOVENA));
+    const opened = await itemGet(req(`${ITEM}?lang=tl`), params(NOVENA));
+    expect([fetched.status, opened.status]).toEqual([200, 200]);
+    expect(fetched.headers.get("cache-control")).toBe(CACHE.none);
+    expect(opened.headers.get("cache-control")).toBe(CACHE.content);
+    expect(fetched.headers.get("etag")).toBeTruthy();
+    expect(fetched.headers.get("etag")).toBe(opened.headers.get("etag"));
+    expect(await fetched.json()).toEqual(await opened.json());
+  });
+
+  it("stays so on a 304 and on a section's list", async () => {
+    const first = await itemGet(req(`${ITEM}?lang=vi`, ahead), params(NOVENA));
+    const etag = first.headers.get("etag") ?? "";
+    const again = await itemGet(
+      req(`${ITEM}?lang=vi`, { ...ahead, "if-none-match": etag }),
+      params(NOVENA),
+    );
+    expect(again.status).toBe(304);
+    expect(again.headers.get("cache-control")).toBe(CACHE.none);
+    const list = await sectionGet(
+      req("/api/v1/sections/novenas/items?lang=vi", ahead),
+      params({ section: "novenas" }),
+    );
+    expect(list.status).toBe(200);
+    expect(list.headers.get("cache-control")).toBe(CACHE.none);
+  });
+
+  it("changes only an answer a cache could keep", () => {
+    expect(prefetchCacheControl(CACHE.content)).toBe(CACHE.none);
+    expect(prefetchCacheControl(CACHE.search)).toBe(CACHE.none);
+    expect(prefetchCacheControl(CACHE.daily)).toBe(CACHE.none);
+    expect(prefetchCacheControl(CACHE.personal)).toBe(CACHE.personal);
+    expect(prefetchCacheControl(CACHE.revalidate)).toBe(CACHE.revalidate);
+    expect(prefetchCacheControl(CACHE.none)).toBe(CACHE.none);
   });
 });
