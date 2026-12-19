@@ -175,8 +175,9 @@ describe("iOS: an iPad window's controls stay clear of the header", () => {
       fs.writeFileSync(path.join(source, "AppDelegate.swift"), "// generated\n");
       fs.writeFileSync(path.join(source, "SceneDelegate.swift"), template);
       const config = windowControls({ name: "Via Fidei", slug: "viafidei" });
-      const dangerous = (config as { mods: { ios: { dangerous: (c: object) => Promise<object> } } })
-        .mods.ios.dangerous;
+      const dangerous = (
+        config as unknown as { mods: { ios: { dangerous: (c: object) => Promise<object> } } }
+      ).mods.ios.dangerous;
       await dangerous({
         ...config,
         modRequest: {
