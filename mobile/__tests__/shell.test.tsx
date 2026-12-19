@@ -325,8 +325,14 @@ describe("iOS: the system's tab bar (native tabs)", () => {
 
 describe("where the shell puts Now praying (1.2: every page draws its own bar)", () => {
   it("native tabs: the accessory from iOS 26", () => {
-    expect(shellChromeFor({ tabs: "native", ios26: true })).toEqual({ tabAccessory: true });
-    expect(shellChromeFor({ tabs: "native", ios26: false })).toEqual({ tabAccessory: false });
+    expect(shellChromeFor({ tabs: "native", ios26: true })).toEqual({
+      tabAccessory: true,
+      systemTabs: true,
+    });
+    expect(shellChromeFor({ tabs: "native", ios26: false })).toEqual({
+      tabAccessory: false,
+      systemTabs: true,
+    });
   });
 
   it("M3: never an accessory, on every window (the rail carries only the tabs)", () => {
@@ -457,6 +463,6 @@ describe("Android: the M3 navigation bar and rail", () => {
   });
 
   it("outside the tabs there is no rail and no accessory", () => {
-    expect(OUTSIDE_TABS).toEqual({ tabAccessory: false });
+    expect(OUTSIDE_TABS).toEqual({ tabAccessory: false, systemTabs: false });
   });
 });

@@ -16,9 +16,13 @@
 // where the tab bar is at the bottom and the header at the top. In a
 // regular-width window the system's floating tab bar is at the top, clear of
 // the controls, with the header below it; Help's rule there moved the tab bar
-// and the whole page 43 pt down (seen on the iPad, a 693 pt window). Where there
-// are no controls (the full screen, iPadOS before 26) the two insets are the
-// same and nothing changes; an iPhone is never touched.
+// and the whole page 43 pt down (seen on the iPad, a 693 pt window). There the
+// safe area is left alone and the same height is handed to React through the
+// local module modules/window-controls (WindowControls.setUncoveredTop): a
+// header with no tab bar above it (signed out: Log in, Create account) adds it
+// itself (src/shell/windowControls.ts). Where there are no controls (the full
+// screen, iPadOS before 26) the two insets are the same and nothing changes; an
+// iPhone is never touched.
 //
 // `ios/` is generated (CNG): this plugin writes the code into Expo's generated
 // SceneDelegate.swift (the one scene of UIApplicationSceneManifest) at every
@@ -34,11 +38,12 @@ const CODE = `
   ${MARKER}
   // iPadOS 26 and later draw a window's controls over its top-left corner in
   // a window narrower than the screen. The safe area adapted to the window's
-  // corners clears them; what it adds at the top goes to the root view
-  // controller as extra safe area, which React Native reads, so the header
-  // (its Back button, the mark) sits below the controls. Full screen, a
-  // regular-width window (the tab bar on top), earlier iPadOS and every iPhone
-  // add nothing.
+  // corners clears them; in a compact-width window what it adds at the top goes
+  // to the root view controller as extra safe area, which React Native reads,
+  // so the header (its Back button, the mark) sits below the controls. In a
+  // regular-width window (the tab bar on top) it goes to React instead, for the
+  // headers with no tab bar above them. Full screen, earlier iPadOS and every
+  // iPhone add nothing.
   override func scene(
     _ scene: UIScene,
     willConnectTo session: UISceneSession,
@@ -76,19 +81,26 @@ const CODE = `
     }
     // Read from the window, which the extra safe area does not change. Only
     // a compact-width window (about a third of the screen) puts the header at
-    // the top: a regular-width one shows the system's floating tab bar there,
-    // which UIKit keeps clear of the controls, and the header below it, so
-    // extra safe area would only move the tab bar and the page down.
+    // the top of every page: a regular-width one shows the system's floating
+    // tab bar there, which UIKit keeps clear of the controls, and the header
+    // below it, so extra safe area would only move the tab bar and the page
+    // down. There the height goes to React (modules/window-controls), and only
+    // a header with no tab bar above it moves.
     var extra: CGFloat = 0
-    if window.traitCollection.userInterfaceIdiom == .pad,
-      window.traitCollection.horizontalSizeClass == .compact
-    {
+    var uncovered: CGFloat = 0
+    if window.traitCollection.userInterfaceIdiom == .pad {
       let adapted = window.edgeInsets(for: .safeArea(cornerAdaptation: .vertical))
-      extra = max(0, adapted.top - window.safeAreaInsets.top)
+      let controls = max(0, adapted.top - window.safeAreaInsets.top)
+      if window.traitCollection.horizontalSizeClass == .compact {
+        extra = controls
+      } else {
+        uncovered = controls
+      }
     }
     if root.additionalSafeAreaInsets.top != extra {
       root.additionalSafeAreaInsets.top = extra
     }
+    WindowControls.setUncoveredTop(Double(uncovered))
   }
 `;
 
@@ -135,9 +147,12 @@ function addWindowControls(source) {
     );
   }
   let out = source.replace(ANCHOR, `${ANCHOR}${CODE}`);
-  // UIKit by name: the generated file imports only Expo.
-  if (!/^import UIKit$/m.test(out))
-    out = out.replace(/^(internal import Expo\n)/m, "$1import UIKit\n");
+  // UIKit by name: the generated file imports only Expo. WindowControls is the
+  // local module (modules/window-controls), imported as autolinking imports it.
+  out = out.replace(
+    /^(internal import Expo\n)/m,
+    `$1${/^import UIKit$/m.test(out) ? "" : "import UIKit\n"}internal import WindowControls\n`,
+  );
   out = `${out.replace(/\n*$/, "\n")}${WATCHER}`;
   return out;
 }

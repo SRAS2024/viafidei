@@ -36,6 +36,18 @@ function templateFile(suffix: string): string {
   throw new Error(`not in Expo's template: ${suffix}`);
 }
 
+/**
+ * Where a class's body lies in a generated file: from its header to the first closing brace at
+ * the start of a line after it (the members inside are indented).
+ */
+function classBody(source: string, header: string): { from: number; to: number } {
+  const from = source.indexOf(header);
+  expect(from).toBeGreaterThanOrEqual(0);
+  const to = source.indexOf("\n}\n", from);
+  expect(to).toBeGreaterThan(from);
+  return { from: from + header.length, to };
+}
+
 function appConfig(): ExpoConfig {
   let cfg: ExpoConfig | undefined;
   jest.isolateModules(() => {
@@ -87,6 +99,23 @@ describe("Android: phone or tablet by the physical screen", () => {
     );
   });
 
+  it("writes its methods inside MainActivity, before onCreate (Kotlin would not build otherwise)", () => {
+    const body = classBody(out, "class MainActivity : ReactActivity() {\n");
+    const at = (text: string) => out.indexOf(text);
+    for (const member of [
+      largeScreens.MARKER,
+      "private fun applyOrientationPolicy() {",
+      "private fun physicalSmallestWidthDp(): Float {",
+      "override fun onConfigurationChanged(newConfig: Configuration) {",
+    ]) {
+      expect(at(member)).toBeGreaterThan(body.from);
+      expect(at(member)).toBeLessThan(body.to);
+      expect(at(member)).toBeLessThan(at("override fun onCreate("));
+    }
+    // Nothing is left after the class.
+    expect(out.slice(body.to).trim()).toBe("}");
+  });
+
   it("asks before the first frame and again when the screen changes (fold, unfold)", () => {
     expect(out).toMatch(/\n {4}applyOrientationPolicy\(\)\n {4}super\.onCreate\(null\)/);
     expect(out).toMatch(
@@ -125,7 +154,7 @@ describe("iOS: an iPad window's controls stay clear of the header", () => {
     expect(out).toContain(
       "let adapted = window.edgeInsets(for: .safeArea(cornerAdaptation: .vertical))",
     );
-    expect(out).toContain("extra = max(0, adapted.top - window.safeAreaInsets.top)");
+    expect(out).toContain("let controls = max(0, adapted.top - window.safeAreaInsets.top)");
     expect(out).toContain("root.additionalSafeAreaInsets.top = extra");
     // Only where window controls can exist: iPadOS 26 and later, on an iPad. Earlier iOS and
     // every iPhone are left as they were; full screen adds nothing (the two insets agree).
@@ -135,9 +164,50 @@ describe("iOS: an iPad window's controls stay clear of the header", () => {
     // A compact-width window only: a regular-width one has the floating tab bar on top, clear
     // of the controls, and the header below it, which must not move.
     expect(out).toMatch(
-      /if window\.traitCollection\.userInterfaceIdiom == \.pad,\n\s+window\.traitCollection\.horizontalSizeClass == \.compact\n\s+\{\n\s+let adapted/,
+      /if window\.traitCollection\.userInterfaceIdiom == \.pad \{\n\s+let adapted[^\n]*\n\s+let controls[^\n]*\n\s+if window\.traitCollection\.horizontalSizeClass == \.compact \{\n\s+extra = controls\n\s+\} else \{\n\s+uncovered = controls\n\s+\}/,
     );
     expect(out).not.toMatch(/additionalSafeAreaInsets\.(left|right|bottom)/);
+  });
+
+  it("hands a regular-width window's controls to React, for a header with no tab bar above it", () => {
+    // Signed out at about half the screen (742 pt, landscape) Back sat under the dots: the safe
+    // area there is left alone (the tab bar must not move), so React is told how far down to go.
+    expect(out).toContain("var uncovered: CGFloat = 0");
+    expect(out).toMatch(
+      /root\.additionalSafeAreaInsets\.top = extra\n\s+\}\n\s+WindowControls\.setUncoveredTop\(Double\(uncovered\)\)\n\s+\}/,
+    );
+    // The local module, imported as Expo's autolinking imports it, once.
+    expect(out.split("internal import WindowControls\n")).toHaveLength(2);
+    expect(out).toMatch(/^internal import Expo\nimport UIKit\ninternal import WindowControls\n/m);
+    const modules = path.join(__dirname, "../modules/window-controls");
+    const podspec = fs.readFileSync(path.join(modules, "ios/WindowControls.podspec"), "utf8");
+    expect(podspec).toContain("s.name           = 'WindowControls'");
+    const store = fs.readFileSync(path.join(modules, "ios/WindowControls.swift"), "utf8");
+    expect(store).toContain("public enum WindowControls {");
+    expect(store).toContain("public static func setUncoveredTop(_ value: Double) {");
+  });
+
+  it("writes everything inside SceneDelegate, and the watcher after it (Swift would not build otherwise)", () => {
+    const body = classBody(out, "class SceneDelegate: ExpoAppSceneDelegate {\n");
+    const at = (text: string) => out.indexOf(text);
+    for (const member of [
+      `${windowControls.MARKER}\n`,
+      "override func scene(",
+      "override func sceneDidBecomeActive(",
+      "func windowScene(",
+      "private func clearWindowControls() {",
+    ]) {
+      expect(at(member)).toBeGreaterThan(body.from);
+      expect(at(member)).toBeLessThan(body.to);
+    }
+    // The watcher is a class of its own, after SceneDelegate's closing brace, at the file's end.
+    const watcher = at(`${windowControls.MARKER} (the watcher)`);
+    expect(watcher).toBeGreaterThan(body.to);
+    expect(at("private final class ViaFideiSafeAreaWatcher: UIView {")).toBeGreaterThan(watcher);
+    // It calls back, and the call back clears the controls again.
+    expect(out).toMatch(
+      /let watcher = ViaFideiSafeAreaWatcher\(frame: window\.bounds\)\n\s+watcher\.onChange = \{ \[weak self\] in self\?\.clearWindowControls\(\) \}\n\s+window\.insertSubview\(watcher, at: 0\)\n/,
+    );
   });
 
   it("clears them at connection, on becoming active, on every resize and when the safe area settles", () => {
@@ -157,7 +227,7 @@ describe("iOS: an iPad window's controls stay clear of the header", () => {
     expect(out).toContain("isAccessibilityElement = false");
     expect(out).toContain("accessibilityElementsHidden = true");
     expect(out).toMatch(
-      /override func safeAreaInsetsDidChange\(\) \{\n\s+super\.safeAreaInsetsDidChange\(\)\n\s+DispatchQueue\.main\.async/,
+      /override func safeAreaInsetsDidChange\(\) \{\n\s+super\.safeAreaInsetsDidChange\(\)\n\s+DispatchQueue\.main\.async \{ \[weak self\] in self\?\.onChange\?\(\) \}\n/,
     );
     // Once, however often prebuild runs; and never on a file it does not know.
     expect(windowControls.addWindowControls(out)).toBe(out);

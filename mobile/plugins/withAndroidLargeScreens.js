@@ -106,7 +106,10 @@ function addOrientationPolicy(source) {
   out = out.replace(/(\n(\s*)super\.onCreate\()/, "\n$2applyOrientationPolicy()$1");
   // Then the method itself, just inside the class.
   out = out.replace(/(class MainActivity : ReactActivity\(\) \{\n)/, `$1${POLICY}\n`);
-  if (!/applyOrientationPolicy\(\)\n\s*super\.onCreate\(/.test(out) || !out.includes(MARKER)) {
+  if (
+    !/applyOrientationPolicy\(\)\n\s*super\.onCreate\(/.test(out) ||
+    !out.includes(`class MainActivity : ReactActivity() {\n${POLICY}`)
+  ) {
     throw new Error(
       "withAndroidLargeScreens: MainActivity.kt no longer has the shape this plugin edits",
     );
