@@ -9,6 +9,7 @@ import { AccessibilityInfo, Alert, AppState, Dimensions, Linking, Platform } fro
 import type { AlertButton, AppStateStatus } from "react-native";
 
 import { forgetTheVoice } from "@/a11y/voice";
+import { resetConnection } from "@/offline/network";
 
 export const APP = path.join(__dirname, "..", "..", "app");
 
@@ -38,8 +39,13 @@ const inSheet = (el: Control): boolean =>
 let front: ((state: AppStateStatus) => void)[] = [];
 let browser: jest.SpyInstance;
 
-/** Called before each test: nothing has been heard, and the app is in front. */
+/**
+ * Called before each test: nothing has been heard, the app is in front, and the phone's
+ * connection is as at launch (1.5, src/offline/network.ts: a test that ended offline, or before
+ * its return had lasted long enough to be taken, leaves nothing for the next to say).
+ */
 export function listen(): void {
+  resetConnection();
   heard = [];
   saying = null;
   cut = [];

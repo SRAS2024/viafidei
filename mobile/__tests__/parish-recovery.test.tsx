@@ -633,6 +633,50 @@ describe("offline (E)", () => {
   });
 });
 
+/**
+ * 1.5 join of the lanes app-parish and app-data: the app says once, for every page, that the phone
+ * has gone offline (src/offline/OfflineLine.tsx). E says it for itself, with what to do; the app's
+ * own line then shows but is not said again, on this tab or another, nor when the phone is back.
+ */
+describe("E and the app's own offline line", () => {
+  const LINE = "You're offline. Showing saved copies.";
+  const BACK = "You're back online.";
+
+  it("E's words are the telling: the line shows, and is not said over E, on another tab, or when the phone is back", async () => {
+    await openMine();
+    quiet();
+    await internet(false);
+    await siteFails({ code: -1009 });
+    await settle(5_000);
+    expect(screen.getByTestId("parish-offline")).toHaveTextContent(OFFLINE, { exact: false });
+    expect(screen.getByTestId("offline-line")).toHaveTextContent(LINE);
+    expect([landedOn(), said()]).toEqual(["my-parish-title", [OFFLINE]]);
+    await fireEvent.press(screen.getByRole("tab", { name: "Explore" }));
+    await settle(5_000);
+    await internet(true);
+    await settle(5_000);
+    expect(screen.queryByTestId("offline-line")).toBeNull();
+    expect(said()).not.toContain(LINE);
+    expect(said()).not.toContain(BACK);
+  });
+
+  it("with the parish's website shown, going offline is said once by the app, as on any page, and so is its return", async () => {
+    await openMine();
+    await act(async () =>
+      webview().props.onLoadEnd({ nativeEvent: { url: SITE, title: "Blessed Trinity" } }),
+    );
+    await settle();
+    quiet();
+    await internet(false);
+    await settle(5_000);
+    expect(webview().props.source).toEqual({ uri: SITE });
+    expect(said()).toEqual([LINE]);
+    await internet(true);
+    await settle(5_000);
+    expect(said()).toEqual([LINE, BACK]);
+  });
+});
+
 describe("refused by the app's own rules (D)", () => {
   const redirectTo = (url: string) =>
     act(async () =>

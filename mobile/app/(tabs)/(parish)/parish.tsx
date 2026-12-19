@@ -17,6 +17,7 @@ import {
   useScreenHandle,
 } from "@/components";
 import { useT } from "@/i18n";
+import { useSaysOfflineItself } from "@/offline/OfflineLine";
 import { askChangeOrRemove, MANAGE_PATH, removeMyParish, useParishChange } from "@/parish/manage";
 import { MyParishCard } from "@/parish/MyParishCard";
 import { ParishChooser, WithdrawnNotice } from "@/parish/ParishChooser";
@@ -306,6 +307,9 @@ function MineState({ parish }: { parish: MyParish }) {
   // screen names itself.
   const card = useScreenHandle();
   const focused = useIsFocused();
+  // E says for itself that the phone is offline, and what to do: the app's own "You're offline"
+  // (src/offline/OfflineLine.tsx) is not said again over it, nor once the phone is back.
+  useSaysOfflineItself(focused && state.kind === "offline");
   const before = useRef(state);
   useEffect(() => {
     const was = before.current;

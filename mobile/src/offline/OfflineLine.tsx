@@ -10,6 +10,7 @@ import { useSegments } from "expo-router";
 import { useEffect, useRef } from "react";
 import { useWindowDimensions, View } from "react-native";
 import Svg, { Line, Path } from "react-native-svg";
+import { create } from "zustand";
 
 import { announce } from "@/a11y";
 import { usePlayer } from "@/audio";
@@ -96,11 +97,33 @@ export function prayedOn(segments: readonly string[]): boolean {
 }
 
 /**
+ * The pages in front now that say for themselves that the phone is offline, with what to do there
+ * (1.5: My Parish's card when its website could not be reached for want of a connection, "You're
+ * offline. Connect to the internet and try again.").
+ */
+const pagesSayingIt = create<{ count: number }>(() => ({ count: 0 }));
+
+/**
+ * While `saying`, the page in front says for itself that the phone is offline. Going offline then
+ * counts as told: OfflineVoice does not say it again over that page's words (two "You're offline"
+ * in a row would only be said twice), nor elsewhere afterwards, nor that it is back. Pure
+ * bookkeeping: nothing is drawn or said here.
+ */
+export function useSaysOfflineItself(saying: boolean): void {
+  useEffect(() => {
+    if (!saying) return undefined;
+    pagesSayingIt.setState((s) => ({ count: s.count + 1 }));
+    return () => pagesSayingIt.setState((s) => ({ count: s.count - 1 }));
+  }, [saying]);
+}
+
+/**
  * Says, once for the whole app, that the phone has gone offline while it was used, and then that
  * it is back: politely, behind what is being said and never over the name of a page
  * (src/a11y/voice.ts), and never over a prayer: on a prayer's page, or while Pray along prays, it
- * waits, and what is over by then is not said at all. Mounted once, in the root layout; it draws
- * nothing.
+ * waits, and what is over by then is not said at all. Where the page in front says for itself that
+ * the phone is offline (useSaysOfflineItself), that is the telling: nothing more is said of it.
+ * Mounted once, in the root layout; it draws nothing.
  */
 export function OfflineVoice() {
   const t = useT();
@@ -108,19 +131,28 @@ export function OfflineVoice() {
   const segments = useSegments() as readonly string[];
   const praying = usePlayer((s) => isActiveState(s.state));
   const overAPrayer = praying || prayedOn(segments);
+  const pageSaysIt = pagesSayingIt((s) => s.count > 0);
   /** "You're offline" has been said, and not yet that it is back. */
   const told = useRef(false);
+  /** The page in front said it for itself, this time the phone is offline. */
+  const toldByPage = useRef(false);
   useEffect(() => {
     if (overAPrayer) return;
-    if (offline && !sinceLaunch && !told.current) {
+    if (offline && !sinceLaunch && !told.current && !toldByPage.current) {
+      if (pageSaysIt) {
+        toldByPage.current = true;
+        return;
+      }
       told.current = true;
       announce(t("offline.line"));
-    } else if (!offline && told.current) {
+    } else if (!offline) {
+      toldByPage.current = false;
+      if (!told.current) return;
       told.current = false;
       announce(t("offline.backOnline"));
     }
     // Only a change is said: the language changing meanwhile says nothing again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offline, sinceLaunch, overAPrayer]);
+  }, [offline, sinceLaunch, overAPrayer, pageSaysIt]);
   return null;
 }
