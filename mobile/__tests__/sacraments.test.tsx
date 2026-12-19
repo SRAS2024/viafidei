@@ -1,0 +1,855 @@
+/**
+ * The sacraments a member received (1.5), through the whole app as the screen reader meets it:
+ * the box that takes Favorite's place on each of the seven sacrament pages (and Holy Orders'
+ * choice of the three orders), with and without the internet, the Terms & Conditions or a website
+ * from before 1.5; Saved › Sacraments, the owner's medallions and the gold-rimmed card of what
+ * the Church teaches; and the line of medallions under the member's name in Profile.
+ */
+import { router } from "expo-router";
+import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
+import { useEffect, useRef } from "react";
+import { AccessibilityInfo, Image, StyleSheet, Text as RNText, View } from "react-native";
+
+import { focusScreenReaderOn, type ViewRef } from "@/a11y";
+import { resetAgreementPrompt } from "@/account/agreementPrompt";
+import { Icon } from "@/components/Icon";
+import { translate, type MessageKey } from "@/i18n";
+import { resetMilestonesForTests } from "@/milestones/actions";
+import { signedInForTests } from "@/onboarding/gate";
+import { SACRAMENT_ICONS } from "@/sacraments/icons";
+import { SacramentBox } from "@/sacraments/SacramentBox";
+import { useAccount } from "@/store/account";
+import { useFavorites } from "@/store/favorites";
+import { forgetMilestones, milestonesHere, useMilestones } from "@/store/milestones";
+import { useSettings } from "@/store/settings";
+import { resetSync, startAccountSync } from "@/sync/account";
+import { MilestonesServer, OFFLINE } from "./milestonesServer";
+import {
+  answer,
+  landedOn,
+  listen,
+  onDevice,
+  openAt,
+  press,
+  question,
+  quiet,
+  said,
+  settle,
+  stayedInTheApp,
+} from "./support/app";
+import { internet } from "./support/network";
+import { choicesIn, stands } from "./support/reader";
+import { SAVED } from "./support/waits";
+
+jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
+let mockServer: MilestonesServer;
+/** The website's pages, what this phone keeps of them, and whether it is reached. */
+const mockSite = {
+  pages: new Map<string, unknown>(),
+  kept: new Map<string, unknown>(),
+  offline: false,
+};
+jest.mock("@/api/index", () => {
+  const { ApiError } = jest.requireActual("@/api/errors");
+  const base = jest.requireActual("./milestonesServer").apiOf(() => mockServer);
+  return {
+    ...base,
+    getApiClient: () => ({
+      ...base.getApiClient(),
+      cached: async (p: string) => mockSite.kept.get(p) ?? null,
+      get: async (p: string, opts: { keep?: boolean } = {}) => {
+        if (mockSite.offline) {
+          const kept = mockSite.kept.get(p);
+          if (kept) {
+            return { data: kept, source: "cache", stale: true, why: new ApiError("offline", 0) };
+          }
+          throw new ApiError("offline", 0);
+        }
+        const page = mockSite.pages.get(p);
+        if (!page) throw new ApiError("not_found", 404);
+        if (opts.keep) mockSite.kept.set(p, page);
+        return { data: page, source: "network", stale: false };
+      },
+      keep: async () => undefined,
+    }),
+  };
+});
+
+jest.setTimeout(60_000);
+
+const en = (key: MessageKey, vars?: Record<string, string | number>) => translate("en", key, vars);
+const ADD_HINT = en("sacraments.addHint");
+const RECEIVED_HINT = en("sacraments.receivedHint");
+
+/** One of the seven pages as the API gives it: its teaching first (docs/api-v1.md §5). */
+const sacrament = (
+  slug: string,
+  title: string,
+  teaching: string,
+  language = { requested: "en", shown: "en", machineTranslated: false },
+) => ({
+  id: `c-${slug}`,
+  type: "sacrament",
+  slug,
+  title,
+  url: `https://etviafidei.com/sacraments/${slug}`,
+  language,
+  body: {
+    eyebrow: "Sacrament",
+    sections: [
+      {
+        id: "theologicalOverview",
+        heading: "What the Church teaches",
+        headingLang: "en",
+        content: { kind: "blocks", blocks: [{ kind: "text", text: teaching }] },
+      },
+      {
+        id: "effects",
+        heading: "Effects",
+        content: { kind: "list", ordered: false, items: ["Grace"] },
+      },
+    ],
+  },
+});
+/** The seven, by the slug of their page, with the words their box draws. */
+const SEVEN = [
+  ["baptism", "Baptism", "Baptism"],
+  ["confirmation", "Confirmation", "Confirmation"],
+  ["eucharist", "The Holy Eucharist", "First Holy Communion"],
+  ["reconciliation", "Reconciliation", "First Confession"],
+  ["anointing-of-the-sick", "The Anointing of the Sick", "Received Anointing of the Sick"],
+  ["holy-orders", "Holy Orders", "Holy Orders"],
+  ["matrimony", "Matrimony", "Matrimony"],
+] as const;
+const TEACHES = (title: string) => `${title} is a sacrament of the Church.`;
+const SAINT = {
+  id: "s-agnes",
+  type: "saint",
+  slug: "saint-agnes",
+  title: "Saint Agnes",
+  url: "https://etviafidei.com/saints/saint-agnes",
+  body: { sections: [] },
+};
+
+let stopSync: () => void;
+beforeEach(async () => {
+  mockServer = new MilestonesServer();
+  mockSite.pages = new Map<string, unknown>([
+    ...SEVEN.map(
+      ([slug, title]) =>
+        [`/items/sacrament/${slug}`, sacrament(slug, title, TEACHES(title))] as const,
+    ),
+    ["/items/saint/saint-agnes", SAINT],
+  ]);
+  mockSite.kept = new Map();
+  mockSite.offline = false;
+  resetAgreementPrompt();
+  resetMilestonesForTests();
+  listen();
+  await act(async () => {
+    useSettings.setState({ locale: null, appearance: "light", church: "roman" });
+    signedInForTests();
+    useAccount.setState({ previous: null });
+    forgetMilestones();
+    useFavorites.setState({ items: [] });
+    resetSync();
+    stopSync = startAccountSync();
+  });
+});
+afterEach(async () => {
+  stopSync();
+  await act(async () => {
+    forgetMilestones();
+    useAccount.setState({ user: null, previous: null, agreementRequired: false });
+    useFavorites.setState({ items: [] });
+  });
+  jest.restoreAllMocks();
+});
+
+type Shown = ReturnType<typeof screen.getByTestId>;
+type Fiber = {
+  type: unknown;
+  memoizedProps: Record<string, unknown> | null;
+  child: Fiber | null;
+  sibling: Fiber | null;
+};
+/** What is drawn inside `el` of `kind` (an icon, a picture: what the eye alone meets), by props. */
+function partsIn(el: Shown, kind: unknown): Record<string, unknown>[] {
+  const found: Record<string, unknown>[] = [];
+  const walk = (f: Fiber | null): void => {
+    for (; f; f = f.sibling) {
+      if (f.type === kind && f.memoizedProps) found.push(f.memoizedProps);
+      walk(f.child);
+    }
+  };
+  walk((el as unknown as { unstable_fiber?: Fiber }).unstable_fiber?.child ?? null);
+  return found;
+}
+/** The box on the page in front. */
+const box = (slug: string) => screen.getByTestId(`received-${slug}`);
+/** The icon a box draws before its words. */
+const drawnIcon = (el: Shown) => partsIn(el, Icon)[0]?.name;
+/** The window a card or a sheet stands in. */
+function windowOf(el: Shown): Shown {
+  let at: Shown | null = el;
+  while (at && at.type !== "Modal") at = at.parent as Shown | null;
+  if (!at) throw new Error("It stands in no window of its own.");
+  return at;
+}
+const recorded = () => mockServer.items.map((m) => m.slug).sort();
+
+describe("each sacrament's page: the box in Favorite's place", () => {
+  it.each(SEVEN.map(([slug, , words]) => [slug, words] as const))(
+    "/sacraments/%s: a drawn plus and “%s”, after Share, and no Favorite",
+    async (slug, words) => {
+      await openAt(`/sacraments/${slug}`);
+      const control = await screen.findByTestId(`received-${slug}`);
+      expect(screen.queryByTestId("favorite")).toBeNull();
+      // Named as drawn (Voice Control), what it does in its hint.
+      expect(control.props.accessibilityLabel).toBe(words);
+      expect(drawnIcon(control)).toBe("plus");
+      expect(within(control).getByText(words)).toBeTruthy();
+      if (slug === "holy-orders") {
+        expect(control.props.accessibilityRole).toBe("button");
+        expect(control.props.accessibilityHint).toBe(en("sacraments.orders.addHint"));
+      } else {
+        expect(control.props.accessibilityRole).toBe("togglebutton");
+        expect(control.props.accessibilityHint).toBe(ADD_HINT);
+        expect(stands(control)).toMatchObject({ checked: false });
+      }
+      // In the row of boxes where Favorite stood: Share, then it.
+      const row = screen.getByTestId("item-actions-row");
+      const boxes = within(row)
+        .getAllByRole(/^(button|togglebutton)$/)
+        .map((b) => b.props.testID as string);
+      expect(boxes.slice(-2)).toEqual(["share", `received-${slug}`]);
+      // The page itself is as it was, and the account was asked how the box stands.
+      const title = SEVEN.find(([s]) => s === slug)![1];
+      expect(screen.getByText(TEACHES(title))).toBeTruthy();
+      expect(mockServer.asked).toContain("GET /me/milestones");
+      stayedInTheApp();
+    },
+  );
+
+  it("every other page keeps Favorite", async () => {
+    await openAt("/saints/saint-agnes");
+    expect(await screen.findByTestId("favorite")).toBeTruthy();
+    expect(screen.queryByTestId(/^received-/)).toBeNull();
+  });
+
+  it("in the reader's language: the name of the sacrament, and what it does", async () => {
+    await act(async () => useSettings.setState({ locale: "es" }));
+    await openAt("/sacraments/anointing-of-the-sick");
+    const control = await screen.findByTestId("received-anointing-of-the-sick");
+    expect(control.props.accessibilityLabel).toBe("Unción de los enfermos recibida");
+    expect(control.props.accessibilityHint).toBe(translate("es", "sacraments.addHint"));
+  });
+});
+
+describe("one of the six, added and removed", () => {
+  it("one press adds it: the plus becomes a check, the account has it, and it is said", async () => {
+    await openAt("/sacraments/reconciliation");
+    quiet();
+    await press("received-reconciliation");
+    await settle();
+    expect(recorded()).toEqual(["reconciliation"]);
+    // Stored as the website stores it; shown as First Confession.
+    expect(mockServer.items[0]!.title).toBe("First Reconciliation");
+    const control = box("reconciliation");
+    expect(stands(control)).toMatchObject({ checked: true });
+    expect(drawnIcon(control)).toBe("check");
+    expect(control.props.accessibilityLabel).toBe("First Confession");
+    expect(control.props.accessibilityHint).toBe(RECEIVED_HINT);
+    expect(said()).toEqual(["Added to your sacraments: First Confession."]);
+    // The screen reader stays on the box.
+    expect(landedOn()).toBeUndefined();
+  });
+
+  it("taking it away asks first; Cancel leaves it, Remove takes it from the account and says so", async () => {
+    mockServer.add("sacrament", "baptism", "Baptism");
+    await openAt("/sacraments/baptism");
+    await waitFor(() => expect(stands(box("baptism"))).toMatchObject({ checked: true }));
+    quiet();
+    await press("received-baptism");
+    expect(question()).toEqual({
+      title: "Remove “Baptism” from your sacraments?",
+      body: "",
+      buttons: [
+        ["Cancel", "cancel"],
+        ["Remove", "destructive"],
+      ],
+    });
+    await answer("Cancel");
+    await settle();
+    expect(recorded()).toEqual(["baptism"]);
+    await press("received-baptism");
+    await answer("Remove");
+    await settle();
+    expect(recorded()).toEqual([]);
+    expect(stands(box("baptism"))).toMatchObject({ checked: false });
+    expect(drawnIcon(box("baptism"))).toBe("plus");
+    expect(said()).toEqual(["Removed from your sacraments: Baptism."]);
+  });
+
+  it("without the internet it waits on this phone, the box is on, and it goes by itself", async () => {
+    await openAt("/sacraments/matrimony");
+    quiet();
+    mockServer.down = OFFLINE;
+    await press("received-matrimony");
+    await settle();
+    expect(said()).toEqual([`Added to your sacraments: Matrimony. ${SAVED}`]);
+    expect(stands(box("matrimony"))).toMatchObject({ checked: true });
+    expect(recorded()).toEqual([]);
+    mockServer.down = null;
+    await internet(true);
+    await settle(3000);
+    expect(recorded()).toEqual(["matrimony"]);
+    expect(stands(box("matrimony"))).toMatchObject({ checked: true });
+  });
+
+  it("held for the Terms & Conditions: they open; accepted, it is added without another press", async () => {
+    const app = await openAt("/sacraments/confirmation");
+    quiet();
+    mockServer.agreed = false;
+    await press("received-confirmation");
+    await settle(3000);
+    await waitFor(() => expect(app.getPathname()).toBe("/account/agreement"));
+    expect(said()).toContain(en("milestones.held"));
+    await fireEvent.press(await screen.findByTestId("check-agreement"));
+    await fireEvent.press(screen.getByTestId("agreement-submit"));
+    await waitFor(() => expect(app.getPathname()).toBe("/sacraments/confirmation"));
+    await settle(2000);
+    await settle(2000);
+    expect(recorded()).toEqual(["confirmation"]);
+    expect(said()).toContain("Added to your sacraments: Confirmation.");
+    // Back on the box that was pressed, which says it is added.
+    expect(landedOn()).toBe("received-confirmation");
+    expect(stands(box("confirmation"))).toMatchObject({ checked: true });
+  });
+
+  it("while it goes, the box is busy, and a second press does nothing", async () => {
+    await openAt("/sacraments/baptism");
+    quiet();
+    let arrive: () => void = () => undefined;
+    mockServer.wait = (method) =>
+      method === "POST" ? new Promise<void>((go) => (arrive = go)) : undefined;
+    await press("received-baptism");
+    expect(stands(box("baptism"))).toMatchObject({ busy: true });
+    await press("received-baptism");
+    await act(async () => arrive());
+    await settle();
+    expect(mockServer.asked.filter((a) => a === "POST /me/milestones")).toHaveLength(1);
+    expect(stands(box("baptism"))).toMatchObject({ checked: true });
+  });
+});
+
+describe("Holy Orders: one of the three orders", () => {
+  const orders = () => within(screen.getByTestId("orders-sheet"));
+
+  it("the box opens the three orders as one choice; chosen, it reads Change Ordination and says the order", async () => {
+    await openAt("/sacraments/holy-orders");
+    quiet();
+    await press("received-holy-orders");
+    await settle();
+    const sheet = screen.getByTestId("orders-sheet");
+    expect(sheet.props.accessibilityViewIsModal).toBe(true);
+    expect(orders().getByRole("header", { name: "Holy Orders" })).toBeTruthy();
+    expect(orders().getByText("Which order did you receive?")).toBeTruthy();
+    const group = orders().getByLabelText("Which order did you receive?");
+    expect(group.props.accessibilityRole).toBe("radiogroup");
+    const choices = choicesIn(orders());
+    expect(choices.map((c) => [c.props.accessibilityLabel, stands(c).selected])).toEqual([
+      ["Deacon", false],
+      ["Priest", false],
+      ["Bishop", false],
+    ]);
+    // Nothing to remove yet.
+    expect(orders().queryByTestId("orders-remove")).toBeNull();
+
+    await press("orders-priest");
+    await settle();
+    expect(screen.queryByTestId("orders-sheet")).toBeNull();
+    expect(recorded()).toEqual(["holy-orders-priest"]);
+    expect(mockServer.items[0]!.title).toBe("Holy Orders (Priest)");
+    const control = box("holy-orders");
+    // Named as drawn; the order is its value.
+    expect(control.props.accessibilityLabel).toBe("Change Ordination");
+    expect(control.props.accessibilityValue).toEqual({ text: "Priest" });
+    expect(control.props.accessibilityHint).toBe(en("sacraments.orders.changeHint"));
+    expect(drawnIcon(control)).toBe("check");
+    expect(within(control).getByText("Change Ordination")).toBeTruthy();
+    // Back on the box as the sheet closes, then what happened.
+    expect(landedOn()).toBe("received-holy-orders");
+    expect(said()).toEqual(["Added to your sacraments: Holy Orders: Priest."]);
+  });
+
+  it("the highest order wins; another order takes the place of the one before, and Remove asks first", async () => {
+    mockServer.add("sacrament", "holy-orders-deacon", "Holy Orders (Deacon)");
+    mockServer.add("sacrament", "holy-orders-priest", "Holy Orders (Priest)");
+    await openAt("/sacraments/holy-orders");
+    await waitFor(() =>
+      expect(box("holy-orders").props.accessibilityValue).toEqual({ text: "Priest" }),
+    );
+    await press("received-holy-orders");
+    await settle();
+    expect(choicesIn(orders()).map((c) => stands(c).selected)).toEqual([false, true, false]);
+    quiet();
+    await press("orders-bishop");
+    await settle();
+    // Recorded first, then the others go.
+    expect(recorded()).toEqual(["holy-orders-bishop"]);
+    expect(box("holy-orders").props.accessibilityValue).toEqual({ text: "Bishop" });
+    expect(said()).toEqual(["Ordination changed: Bishop."]);
+
+    // The same order again: nothing changes.
+    await press("received-holy-orders");
+    await settle();
+    quiet();
+    await press("orders-bishop");
+    await settle();
+    expect(mockServer.asked.filter((a) => a.startsWith("POST"))).toHaveLength(1);
+    expect(said()).toEqual([]);
+
+    await press("received-holy-orders");
+    await settle();
+    quiet();
+    await press("orders-remove");
+    expect(question().title).toBe("Remove “Holy Orders: Bishop” from your sacraments?");
+    await answer("Remove");
+    await settle();
+    expect(recorded()).toEqual([]);
+    const control = box("holy-orders");
+    expect(control.props.accessibilityLabel).toBe("Holy Orders");
+    expect(control.props.accessibilityValue?.text).toBeUndefined();
+    expect(drawnIcon(control)).toBe("plus");
+    expect(said()).toEqual(["Removed from your sacraments: Holy Orders: Bishop."]);
+  });
+
+  it("1.4's Holy Orders without its order: Change Ordination, no order chosen; an order takes its place", async () => {
+    mockServer.add("sacrament", "holy-orders", "Holy Orders");
+    await openAt("/sacraments/holy-orders");
+    await waitFor(() =>
+      expect(box("holy-orders").props.accessibilityLabel).toBe("Change Ordination"),
+    );
+    expect(box("holy-orders").props.accessibilityValue).toEqual({ text: "Holy Orders" });
+    await press("received-holy-orders");
+    await settle();
+    expect(choicesIn(orders()).map((c) => stands(c).selected)).toEqual([false, false, false]);
+    quiet();
+    await press("orders-deacon");
+    await settle();
+    expect(recorded()).toEqual(["holy-orders-deacon"]);
+    expect(said()).toEqual(["Ordination changed: Deacon."]);
+  });
+
+  it("a website from before 1.5 refuses the order: it is said, and the Holy Orders recorded before stays", async () => {
+    mockServer.before15 = true;
+    mockServer.add("sacrament", "holy-orders", "Holy Orders");
+    await openAt("/sacraments/holy-orders");
+    await waitFor(() =>
+      expect(box("holy-orders").props.accessibilityLabel).toBe("Change Ordination"),
+    );
+    await press("received-holy-orders");
+    await settle();
+    quiet();
+    await press("orders-priest");
+    await settle();
+    expect(said()).toEqual([en("milestones.recordFailed")]);
+    expect(recorded()).toEqual(["holy-orders"]);
+    // Still the Holy Orders of before: the refused order is not received.
+    expect(box("holy-orders").props.accessibilityValue).toEqual({ text: "Holy Orders" });
+  });
+
+  it("without the internet the order waits here, and the one before goes once it is online", async () => {
+    mockServer.add("sacrament", "holy-orders-deacon", "Holy Orders (Deacon)");
+    await openAt("/sacraments/holy-orders");
+    await waitFor(() =>
+      expect(box("holy-orders").props.accessibilityValue).toEqual({ text: "Deacon" }),
+    );
+    await press("received-holy-orders");
+    await settle();
+    quiet();
+    mockServer.down = OFFLINE;
+    await press("orders-priest");
+    await settle();
+    // The new order stands here at once; the one before could not be removed yet.
+    expect(box("holy-orders").props.accessibilityValue).toEqual({ text: "Priest" });
+    expect(said()).toEqual([`Ordination changed: Priest. ${SAVED} ${en("waits.needsInternet")}`]);
+    mockServer.down = null;
+    await internet(true);
+    await settle(3000);
+    expect(recorded()).toEqual(["holy-orders-deacon", "holy-orders-priest"]);
+    // The highest wins wherever both stand (the website too), until the deacon is removed.
+    expect(box("holy-orders").props.accessibilityValue).toEqual({ text: "Priest" });
+  });
+});
+
+/** A page as the app's pages are: the screen reader is put on its heading as it opens. */
+function Page({ name }: { name: string }) {
+  const heading = useRef<ViewRef>(null);
+  useEffect(() => focusScreenReaderOn(heading, 450), []);
+  return (
+    <View ref={heading} accessible accessibilityRole="header" testID={`${name}-page`}>
+      <RNText>{name}</RNText>
+    </View>
+  );
+}
+
+describe("nobody logged in", () => {
+  it("the box opens a sheet to log in or create an account; Log in opens its page", async () => {
+    await act(async () => useAccount.setState({ user: null }));
+    const app = await renderRouter(
+      {
+        index: () => <SacramentBox sacrament="BAPTISM" />,
+        "account/sign-in": () => <Page name="sign-in" />,
+        "account/sign-up": () => <Page name="sign-up" />,
+      },
+      { initialUrl: "/" },
+    );
+    quiet();
+    await press("received-baptism");
+    await settle();
+    const sheet = within(screen.getByTestId("sacraments-sign-in"));
+    expect(sheet.getByRole("header", { name: "Your sacraments" })).toBeTruthy();
+    expect(sheet.getByText(en("sacraments.signIn"))).toBeTruthy();
+    expect(sheet.getByRole("button", { name: "Create account" })).toBeTruthy();
+    // Nothing was sent.
+    expect(mockServer.asked.filter((a) => a.startsWith("POST"))).toEqual([]);
+    await press("sacraments-sign-in-login");
+    await settle();
+    await waitFor(() => expect(app.getPathname()).toBe("/account/sign-in"));
+    await settle();
+    // The page that opened has the screen reader; it is not put back on the box behind it.
+    expect(landedOn()).toBe("sign-in-page");
+  });
+});
+
+describe("Saved › Sacraments", () => {
+  /** Saved › Sacraments, as its card on Saved opens it. */
+  async function openSaved() {
+    const app = await openAt("/my-content");
+    await act(async () => router.push("/saved/sacraments"));
+    await settle();
+    quiet();
+    return app;
+  }
+  const tiles = () =>
+    screen.queryAllByTestId(/^sacrament-tile-/).map((t) => t.props.testID as string);
+
+  it("the sacraments received as the owner's medallions, their names under them, in the Catechism's order", async () => {
+    mockServer.add("sacrament", "matrimony", "Matrimony");
+    mockServer.add("spiritual", "pilgrimage", "Pilgrimage");
+    mockServer.add("sacrament", "holy-orders-priest", "Holy Orders (Priest)");
+    mockServer.add("sacrament", "reconciliation", "First Reconciliation");
+    mockServer.add("sacrament", "holy-orders", "Holy Orders");
+    mockServer.add("sacrament", "baptism", "Baptism");
+    // A sacrament page saved as a favorite is not a sacrament received.
+    await act(async () =>
+      useFavorites.setState({
+        items: [
+          {
+            id: "c-confirmation",
+            type: "sacrament",
+            slug: "confirmation",
+            title: "Confirmation",
+            savedAt: "2026-12-01",
+          },
+        ],
+      }),
+    );
+    await openSaved();
+    expect(screen.getByRole("header", { name: "Sacraments" })).toBeTruthy();
+    expect(tiles()).toEqual([
+      "sacrament-tile-baptism",
+      "sacrament-tile-confession",
+      "sacrament-tile-priest",
+      "sacrament-tile-matrimony",
+    ]);
+    const baptism = screen.getByTestId("sacrament-tile-baptism");
+    // One stop each: a button named as its caption, what it does in its hint.
+    expect(baptism.props).toMatchObject({
+      accessibilityRole: "button",
+      accessibilityLabel: "Baptism",
+      accessibilityHint: "Shows what the Church teaches about it.",
+    });
+    expect(tiles().map((id) => screen.getByTestId(id).props.accessibilityLabel as string)).toEqual([
+      "Baptism",
+      "First Confession",
+      "Holy Orders: Priest",
+      "Matrimony",
+    ]);
+    // The medallion is the picture only: 96 points, never a stop of its own.
+    const [medallion] = partsIn(baptism, Image);
+    expect(medallion).toMatchObject({
+      source: SACRAMENT_ICONS.baptism.large,
+      accessible: false,
+      importantForAccessibility: "no-hide-descendants",
+    });
+    expect(StyleSheet.flatten(medallion!.style as object)).toMatchObject({ width: 96, height: 96 });
+    expect(within(baptism).getByText("Baptism")).toBeTruthy();
+    // Centred in rows.
+    expect(StyleSheet.flatten(screen.getByTestId("sacrament-tiles").props.style)).toMatchObject({
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "center",
+    });
+    expect(screen.queryByTestId(/^favorite-/)).toBeNull();
+    expect(useFavorites.getState().items).toHaveLength(1);
+  });
+
+  it("a medallion opens the gold-rimmed card: its name for the screen reader, the teaching, Close last", async () => {
+    mockServer.add("sacrament", "baptism", "Baptism");
+    await openSaved();
+    await press("sacrament-tile-baptism");
+    await settle();
+    const card = screen.getByTestId("sacrament-card");
+    expect(card.props.accessibilityViewIsModal).toBe(true);
+    expect(StyleSheet.flatten(card.props.style)).toMatchObject({
+      borderColor: "#B68D40",
+      borderWidth: 1.5,
+      maxWidth: 340,
+    });
+    // The screen reader starts on its heading, the sacrament's name.
+    expect(landedOn()).toBe("sacrament-card-heading");
+    const heading = screen.getByTestId("sacrament-card-heading");
+    expect(heading.props).toMatchObject({
+      accessibilityRole: "header",
+      accessibilityLabel: "Baptism",
+    });
+    // Only the description: no other part of the page.
+    expect(within(card).getByText(TEACHES("Baptism"))).toBeTruthy();
+    expect(within(card).queryByText("Grace")).toBeNull();
+    expect(within(card).queryByTestId("sacrament-card-machine")).toBeNull();
+    // The X at the top left, and last for the screen reader.
+    const close = within(card).getByRole("button", { name: "Close" });
+    expect(StyleSheet.flatten(close.props.style)).toMatchObject({
+      position: "absolute",
+      top: 0,
+      left: 0,
+    });
+    expect(drawnIcon(close)).toBe("close");
+    const stops = within(card)
+      .getAllByLabelText(/./)
+      .filter((n) => n.props.accessible !== false)
+      .map((n) => n.props.testID as string | undefined);
+    expect(stops[0]).toBe("sacrament-card-heading");
+    expect(stops.at(-1)).toBe("sacrament-card-close");
+    // Closed, the screen reader is back on the medallion.
+    await press("sacrament-card-close");
+    await settle();
+    expect(screen.queryByTestId("sacrament-card")).toBeNull();
+    expect(landedOn()).toBe("sacrament-tile-baptism");
+  });
+
+  it("the card closes with a tap outside it, the screen reader's escape and Android's Back", async () => {
+    mockServer.add("sacrament", "baptism", "Baptism");
+    await openSaved();
+    const ways: [string, () => Promise<void>][] = [
+      [
+        "outside",
+        // Not for the screen reader (it has Close and its escape): the eye's and the finger's.
+        () =>
+          act(async () => {
+            fireEvent.press(
+              screen.getByTestId("sacrament-card-outside", { includeHiddenElements: true }),
+            );
+          }),
+      ],
+      [
+        "escape",
+        () =>
+          act(async () => {
+            (screen.getByTestId("sacrament-card").props.onAccessibilityEscape as () => void)();
+          }),
+      ],
+      [
+        "back",
+        () =>
+          act(async () => {
+            (windowOf(screen.getByTestId("sacrament-card")).props.onRequestClose as () => void)();
+          }),
+      ],
+    ];
+    for (const [way, close] of ways) {
+      await press("sacrament-tile-baptism");
+      await settle();
+      expect([way, screen.queryByTestId("sacrament-card") !== null]).toEqual([way, true]);
+      await close();
+      await settle();
+      expect([way, screen.queryByTestId("sacrament-card")]).toEqual([way, null]);
+      expect([way, landedOn()]).toEqual([way, "sacrament-tile-baptism"]);
+    }
+  });
+
+  it.each([
+    [false, "fade"],
+    [true, "none"],
+  ])("Reduce Motion %s: the card comes and goes by “%s”", async (still, animation) => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(still);
+    mockServer.add("sacrament", "baptism", "Baptism");
+    await openSaved();
+    await press("sacrament-tile-baptism");
+    await settle();
+    expect(windowOf(screen.getByTestId("sacrament-card")).props.animationType).toBe(animation);
+  });
+
+  it("a machine translation says so; a text not yet translated is read in its own language", async () => {
+    mockServer.add("sacrament", "baptism", "Baptism");
+    mockServer.add("sacrament", "matrimony", "Matrimony");
+    await act(async () => useSettings.setState({ locale: "es" }));
+    mockSite.pages.set(
+      "/items/sacrament/baptism",
+      sacrament("baptism", "Bautismo", "El Bautismo es el fundamento.", {
+        requested: "es",
+        shown: "es",
+        machineTranslated: true,
+      }),
+    );
+    mockSite.pages.set(
+      "/items/sacrament/matrimony",
+      sacrament("matrimony", "Matrimonio", "Matrimony is a covenant.", {
+        requested: "es",
+        shown: "en",
+        machineTranslated: false,
+      }),
+    );
+    await openSaved();
+    await press("sacrament-tile-baptism");
+    await settle();
+    expect(screen.getByTestId("sacrament-card-heading").props.accessibilityLabel).toBe("Bautismo");
+    expect(screen.getByTestId("sacrament-card-machine")).toHaveTextContent(
+      translate("es", "item.machineTranslated"),
+    );
+    await press("sacrament-card-close");
+    await settle();
+    await press("sacrament-tile-matrimony");
+    await settle();
+    const text = screen.getByText("Matrimony is a covenant.");
+    expect(String(text.props.accessibilityLanguage)).toMatch(/^en/);
+    expect(screen.queryByTestId("sacrament-card-machine")).toBeNull();
+  });
+
+  it("offline, the description kept on this phone shows; without one the card says it comes once online", async () => {
+    mockServer.add("sacrament", "baptism", "Baptism");
+    mockServer.add("sacrament", "confirmation", "Confirmation");
+    await openSaved();
+    // Opening the page keeps each description for reading offline.
+    expect(mockSite.kept.has("/items/sacrament/baptism")).toBe(true);
+    mockSite.kept.delete("/items/sacrament/confirmation");
+    mockSite.offline = true;
+    await press("sacrament-tile-baptism");
+    await settle();
+    expect(screen.getByText(TEACHES("Baptism"))).toBeTruthy();
+    await press("sacrament-card-close");
+    await settle();
+    await press("sacrament-tile-confirmation");
+    await settle();
+    expect(screen.getByTestId("sacrament-card-missing")).toHaveTextContent(
+      en("saved.sacramentOffline"),
+    );
+  });
+
+  it("with none received: No Sacraments, and how to add one", async () => {
+    await openSaved();
+    const empty = screen.getByTestId("sacraments-empty");
+    expect(within(empty).getByLabelText("No Sacraments")).toBeTruthy();
+    expect(within(empty).getByTestId("sacraments-how-to")).toHaveTextContent(
+      "Add yours from each sacrament’s page in “Sacraments”.",
+    );
+    expect(tiles()).toEqual([]);
+  });
+
+  it("Saved counts the sacraments received, once the account has said which", async () => {
+    mockServer.add("sacrament", "baptism", "Baptism");
+    mockServer.add("sacrament", "holy-orders-deacon", "Holy Orders (Deacon)");
+    mockServer.add("sacrament", "holy-orders-bishop", "Holy Orders (Bishop)");
+    await openAt("/my-content");
+    await settle();
+    const card = screen.getByTestId("saved-sacraments");
+    // Holy Orders once.
+    expect(card.props.accessibilityValue?.text).toBe("2");
+    expect(card.props.accessibilityHint).toBe("The sacraments you received.");
+  });
+});
+
+describe("Profile: the sacraments under the name", () => {
+  const line = () => screen.queryByTestId("profile-sacraments");
+
+  it("one centred line of medallions, the flame's size, one stop in words, under the name", async () => {
+    mockServer.add("sacrament", "holy-orders-bishop", "Holy Orders (Bishop)");
+    mockServer.add("sacrament", "confirmation", "Confirmation");
+    mockServer.add("sacrament", "baptism", "Baptism");
+    mockServer.add("sacrament", "first-communion", "First Holy Communion");
+    await onDevice({ width: 390, height: 844, fontScale: 1 }, async () => {
+      await openAt("/profile");
+      await settle();
+      await profileLine();
+    });
+  });
+
+  it("with the largest text the medallions grow with it, up to twice", async () => {
+    mockServer.add("sacrament", "baptism", "Baptism");
+    await onDevice({ width: 390, height: 844, fontScale: 3.12 }, async () => {
+      await openAt("/profile");
+      await settle();
+      const [medallion] = partsIn(line()!, Image);
+      expect(StyleSheet.flatten(medallion!.style as object)).toMatchObject({
+        width: 48,
+        height: 48,
+      });
+      // Drawn from the large files, never blurred.
+      expect(medallion!.source).toBe(SACRAMENT_ICONS.baptism.large);
+    });
+  });
+
+  async function profileLine() {
+    const drawn = line()!;
+    expect(drawn.props).toMatchObject({
+      accessible: true,
+      accessibilityRole: "text",
+      accessibilityLabel:
+        "Sacraments: Baptism, Confirmation, First Holy Communion, Holy Orders: Bishop",
+    });
+    expect(StyleSheet.flatten(drawn.props.style)).toMatchObject({
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "center",
+    });
+    const medallions = partsIn(drawn, Image);
+    expect(medallions.map((m) => m.testID)).toEqual([
+      "profile-sacrament-baptism",
+      "profile-sacrament-confirmation",
+      "profile-sacrament-eucharist",
+      "profile-sacrament-bishop",
+    ]);
+    for (const m of medallions) {
+      expect(m.accessible).toBe(false);
+      expect(StyleSheet.flatten(m.style as object)).toMatchObject({ width: 24, height: 24 });
+    }
+    expect(medallions[0]!.source).toBe(SACRAMENT_ICONS.baptism.small);
+    // Right under the name, in the hero, before the rows.
+    const hero = screen.getByTestId("profile-hero");
+    const order = within(hero)
+      .getAllByTestId(/^profile-(name|sacraments)$/)
+      .map((n) => n.props.testID);
+    expect(order).toEqual(["profile-name", "profile-sacraments"]);
+  }
+
+  it("none received: nothing under the name; Profile asks the account again each time it is shown", async () => {
+    await openAt("/profile");
+    await settle();
+    expect(line()).toBeNull();
+    const asks = () => mockServer.asked.filter((a) => a === "GET /me/milestones").length;
+    expect(asks()).toBeGreaterThan(0);
+    // Away to a page that does not ask; meanwhile one is recorded elsewhere (the website).
+    await act(async () => router.push("/profile/account"));
+    await settle();
+    const before = asks();
+    mockServer.add("sacrament", "anointing", "Anointing of the Sick");
+    await act(async () => router.back());
+    await settle();
+    expect(asks()).toBe(before + 1);
+    expect(line()?.props.accessibilityLabel).toBe("Sacraments: Anointing of the Sick");
+    expect(milestonesHere(useMilestones.getState())).toHaveLength(1);
+  });
+});
