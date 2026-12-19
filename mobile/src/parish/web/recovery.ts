@@ -69,9 +69,11 @@ export async function whenCalm(signal: AbortSignal): Promise<void> {
  * the tab is hidden or the app goes to the back is called off (its signal), and is not counted:
  * the return tries at once all the same, however soon it comes. Only quick flips wait (1.5
  * polish): when the try called off was not the one its gap brought (it was begun on a return, as
- * the internet came back, or after such a wait), the next one waits until SAME_TRY_MS after that
- * leave, so going away and back again and again loads the site once in those 3 s, not on every
- * return.
+ * the internet came back, or as such a wait ended), nothing is tried until SAME_TRY_MS after that
+ * leave. A return within those 3 s is tried as they end, whenever the next gap ends (and so is
+ * the internet coming back meanwhile), if the tab is still shown and the app in front: going away
+ * and back again and again loads the site once in each 3 s, not on every return, and a return is
+ * never put off past 3 s after the leave.
  * `since` is when the site last failed (that was a try too); 0: the waiting is counted from when
  * it began. The wait is `wait`: the same one, however often the waiting stops and starts again,
  * until it changes (the page shown, another site), when the tries are counted from none again.
@@ -114,7 +116,7 @@ export function useQuietRetries({
   const gapTry = useRef(false);
   /** Quick flips (1.5 polish): no try begins before this. */
   const held = useRef(0);
-  /** A try has ended: the next one is counted from then. */
+  /** A try has ended, or the one a timer brought could not begin: the next is set from then. */
   const [ended, setEnded] = useState(0);
 
   const run = useCallback((gap = false) => {
@@ -159,8 +161,8 @@ export function useQuietRetries({
   const active = waiting && focused && inFront;
   // Hidden, in the back, or no longer waiting: nothing is tried, and a try on its way stops. One
   // its gap brought is made up at once on the return; any other (begun on a return a moment ago,
-  // as the internet came back, or after such a wait) holds the next try back for SAME_TRY_MS
-  // from now: away and back again and again is one try in those 3 s, not one on every return.
+  // as the internet came back, or as such a wait ended) holds the next try back for SAME_TRY_MS
+  // from now: away and back again and again is one try in each 3 s, not one on every return.
   useEffect(() => {
     if (active) return undefined;
     if (going.current && !gapTry.current) held.current = Date.now() + SAME_TRY_MS;
@@ -169,14 +171,24 @@ export function useQuietRetries({
     return undefined;
   }, [active]);
   useEffect(() => () => going.current?.abort(), []);
-  // The next try: its gap after the last, or, held by quick flips, once the hold has passed (a
-  // return that was held is tried then, if the tab is still shown). `held` changes only as
-  // `active` turns false, so it is read afresh each time it turns true again.
+  // The next try: while quick flips hold the tries back, as the hold ends, whenever the gap ends
+  // (1.5 polish, round 3: a return that was held is tried then, if the tab is still shown and the
+  // app in front; it waited for the gap, up to 5 minutes); otherwise its gap after the last.
+  // `held` changes only as `active` turns false, so it is read afresh each time it turns true
+  // again. A timer whose try cannot begin then (as when a failure that Try again brought came
+  // less than SAME_TRY_MS before it) sets the next from then, so the tries never stop while the
+  // tab waits in front.
   useEffect(() => {
     if (!active) return undefined;
     const gapEnds = last.current + retryGap(tries.current);
-    const at = Math.max(gapEnds, held.current);
-    const id = setTimeout(() => run(at === gapEnds), Math.max(0, at - Date.now()));
+    const at = held.current > Date.now() ? held.current : gapEnds;
+    const id = setTimeout(
+      () => {
+        run(at === gapEnds);
+        if (!going.current) setEnded((n) => n + 1);
+      },
+      Math.max(0, at - Date.now()),
+    );
     return () => clearTimeout(id);
   }, [active, ended, run]);
   useBackOnline(run, waiting);

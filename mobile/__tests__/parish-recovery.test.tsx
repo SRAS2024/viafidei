@@ -695,7 +695,8 @@ describe("a site that does not answer (W)", () => {
   // flips, five tries. A try begun at once (not the one its gap brought) that is called off holds
   // the next one back until 3 s after that leave. The first return still makes up the gap's own
   // try at once; then it is one try in each 3 s, and a return that was held is tried as the 3 s
-  // end, if the tab is still shown.
+  // end, if the tab is still shown and the app in front. Round 3: as the 3 s end whenever the
+  // next gap ends; in round 2 it waited for the gap, up to 5 minutes (the tests after these).
   /** The tries still on their way: from the fourth on (the first three failed at once). */
   const live = () =>
     tried
@@ -792,6 +793,177 @@ describe("a site that does not answer (W)", () => {
     expect(tries()).toBe(6);
     expect(live()).toBe(1);
     expect(said()).toEqual([]);
+  });
+
+  // 1.5 polish, round 3 (the verifier's HN-app, HN-first and HG-net): a return that was held was
+  // tried only as the next gap ended, in the 5-minute phase minutes later (219 s, 234 s and 228 s
+  // after it), not as the 3 s ended. Now it is tried as they end; then the gaps go on.
+  /**
+   * The fourth try failed at 380 s, so its gap brings the next at 680 s. Held since `left`: tried
+   * as the 3 s end, quietly, with the card kept; a try like any other, the next comes 5 minutes
+   * after it.
+   */
+  const triedAsThe3sEnd = async (left: number) => {
+    await until(left, SAME_TRY_MS - 10);
+    expect(tries()).toBe(5);
+    await until(left, SAME_TRY_MS + 10);
+    expect(tries()).toBe(6);
+    expect(said()).toEqual([]);
+    expect(screen.getByTestId("parish-waiting")).toBeTruthy();
+    const tried6 = Date.now();
+    await stepUntil(tried6, 295_000);
+    expect(tries()).toBe(6);
+    await stepUntil(tried6, 305_000);
+    expect(tries()).toBe(7);
+  };
+  it("the app in front a minute after a failed try (5-minute phase), sent back a second after its try began, in front a second later: tried as the 3 s end", async () => {
+    await openMine();
+    const at = await siteFails();
+    await stepUntil(at, 380_010);
+    expect(tries()).toBe(4);
+    await goAway();
+    await stepUntil(at, 440_010);
+    quiet();
+    answer = { hangs: true };
+    await comeBack();
+    await settle(1_000);
+    expect(tries()).toBe(5);
+    const signal = tried.at(-1)!.init.signal!;
+    await goAway();
+    const left = Date.now();
+    await settle(1_000);
+    expect(signal.aborted).toBe(true);
+    answer = { fails: true };
+    await comeBack();
+    await settle(1_000);
+    // Held: not tried at once, but as the 3 s end (not at 680 s, 236 s later).
+    expect(tries()).toBe(5);
+    await triedAsThe3sEnd(left);
+  });
+
+  it("the internet back makes a try (5-minute phase); the tab left a second later and shown again a second after: tried as the 3 s end", async () => {
+    await openMine();
+    const at = await siteFails();
+    await stepUntil(at, 380_010);
+    expect(tries()).toBe(4);
+    await stepUntil(at, 439_010);
+    quiet();
+    // A moment without a network (shorter than OFFLINE_AFTER_MS: nothing is said of it).
+    await internet(false);
+    await settle(1_000);
+    answer = { hangs: true };
+    await internet(true);
+    await settle(1_000);
+    expect(tries()).toBe(5);
+    await away.tab.leave();
+    const left = Date.now();
+    await settle(1_000);
+    answer = { fails: true };
+    await away.tab.back();
+    await settle(1_000);
+    expect(tries()).toBe(5);
+    await triedAsThe3sEnd(left);
+  });
+
+  it("the internet back while a return is held (5-minute phase): tried as the 3 s end too, not when the gap ends", async () => {
+    await openMine();
+    const at = await siteFails();
+    await stepUntil(at, 380_010);
+    await away.tab.leave();
+    await stepUntil(at, 440_010);
+    quiet();
+    answer = { hangs: true };
+    await away.tab.back();
+    await settle(1_000);
+    expect(tries()).toBe(5);
+    await away.tab.leave();
+    const left = Date.now();
+    await settle(1_000);
+    answer = { fails: true };
+    await internet(false);
+    await away.tab.back();
+    await settle(1_000);
+    await internet(true);
+    await settle(500);
+    // The return and the internet's: both held.
+    expect(tries()).toBe(5);
+    await triedAsThe3sEnd(left);
+  });
+
+  // …but a failure that Try again brought is no return: the quiet tries go on from it, as after
+  // any Try again that fails (here the 5-minute gap). A hold that ends within 3 s of it does not
+  // stop them: a timer whose try cannot begin sets the next. (Round 3: timed by the hold's end
+  // alone, that try found the failure too recent, and nothing was ever tried again.)
+  it.each([
+    ["while a return's try is on its way", false],
+    ["while a return is held", true],
+  ] as const)(
+    "W's Try again %s, failing at once: the next quiet try comes 5 minutes after it",
+    async (_name, heldFirst) => {
+      await openMine();
+      const at = await siteFails();
+      await stepUntil(at, 380_010);
+      await away.tab.leave();
+      await stepUntil(at, 440_010);
+      answer = { hangs: true };
+      await away.tab.back();
+      await settle(1_000);
+      expect(tries()).toBe(5);
+      if (heldFirst) {
+        await away.tab.leave();
+        await settle(500);
+        await away.tab.back();
+        await settle(500);
+        expect(tries()).toBe(5);
+      }
+      quiet();
+      await press("parish-retry");
+      await settle(200);
+      expect(webview().props.source).toEqual({ uri: SITE });
+      answer = { fails: true };
+      const failed = await siteFails();
+      expect(screen.getByTestId("parish-waiting")).toBeTruthy();
+      await stepUntil(failed, 295_000);
+      expect(tries()).toBe(5);
+      await stepUntil(failed, 305_000);
+      expect(tries()).toBe(6);
+    },
+  );
+
+  it("E's Try again while a return is held, its asking failing: the next quiet try comes 5 minutes after it (round 2: never)", async () => {
+    await internet(false);
+    await openMine();
+    quiet();
+    const at = await siteFails({ code: -1009 });
+    expect(screen.getByTestId("parish-offline")).toBeTruthy();
+    await stepUntil(at, 80_010);
+    answer = { hangs: true };
+    await stepUntil(at, 380_010);
+    expect(tries()).toBe(4);
+    // The fourth try called off: the gaps go on from the third (80 s), so the hold ends last.
+    await goAway();
+    await settle(1_000);
+    await comeBack();
+    await settle(1_000);
+    expect(tries()).toBe(5);
+    await goAway();
+    await settle(500);
+    await comeBack();
+    await settle(500);
+    expect(tries()).toBe(5);
+    answer = { fails: true };
+    quiet();
+    await press("parish-retry");
+    await settle(200);
+    // E's Try again asks the site itself (a sixth request): no answer, still offline, said so.
+    expect(tries()).toBe(6);
+    expect(said()).toEqual([OFFLINE]);
+    const failed = Date.now();
+    await stepUntil(failed, 295_000);
+    expect(tries()).toBe(6);
+    await stepUntil(failed, 305_000);
+    expect(tries()).toBe(7);
+    expect(screen.getByTestId("parish-offline")).toBeTruthy();
   });
 
   it("the internet back: it is tried at once (twice in a moment is one try)", async () => {
