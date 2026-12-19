@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Share, View } from "react-native";
+import { Platform, Share, View } from "react-native";
 
 import { announce } from "@/a11y";
 import { promptAgreement } from "@/account/agreementPrompt";
@@ -54,11 +54,21 @@ export function ShareBox({ title, link }: { title: string; link: string }) {
   );
 }
 
+/** Android: the Save box is a button named by how it stands, and TalkBack says its new name. */
+const saysItsName = (): boolean => Platform.OS === "android";
+
 /**
  * Save (1.5; "Favorite" until 1.4, which the owner retired): "Save", then "Saved" filled blue,
  * the words the Save readings box draws too. Taking a saved page away asks first ("Remove this
  * from your saved content?"). Kept on this phone at once and with the account once the
  * Agreement is accepted. Its names in the code, the store and the API stay "favorite".
+ *
+ * 1.5 round 4: one press is heard once. On Android it is a plain button named by what it draws
+ * (Box `named`): pressed, TalkBack says its new name, "Saved", by itself. Saying "Hail Mary
+ * saved." besides, and TalkBack's "on" of a toggle after it, made three in a row. So on Android
+ * the app says what was done only where the reader is not on the box then: once the question
+ * that removes it has closed, or with the Agreement coming over it. iPhone and iPad keep the
+ * toggle and the app's sentence.
  */
 export function FavoriteBox({ item }: { item: Item }) {
   const t = useT();
@@ -74,15 +84,18 @@ export function FavoriteBox({ item }: { item: Item }) {
     });
     // Saved: the success feeling (DESIGN-1.1 §9.6); removed: none.
     if (on) haptics.success();
-    announce(
-      on
-        ? t("item.favorited", { title: item.title })
-        : t("item.unfavorited", { title: item.title }),
-    );
     // The account takes it once the Agreement is accepted, which is shown now (as the
     // website's save button does).
     const account = useAccount.getState();
-    if (on && account.user && account.agreementRequired) promptAgreement("favorite");
+    const asks = on && Boolean(account.user) && account.agreementRequired;
+    if (!saysItsName() || !on || asks) {
+      announce(
+        on
+          ? t("item.favorited", { title: item.title })
+          : t("item.unfavorited", { title: item.title }),
+      );
+    }
+    if (asks) promptAgreement("favorite");
   };
   return (
     <Box
@@ -91,6 +104,7 @@ export function FavoriteBox({ item }: { item: Item }) {
       // Control finds it by what is drawn; what a press does is in the hint.
       label={fav ? t("site:common.savedItem") : t("site:common.saveItem")}
       pressed={fav}
+      named={saysItsName()}
       hint={fav ? t("item.savedHint") : t("item.favoriteHint")}
       onPress={() => {
         if (!fav) {

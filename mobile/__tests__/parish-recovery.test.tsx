@@ -14,7 +14,7 @@
  * put (./support/app): every test also holds that nothing said is cut off and nobody is left
  * nowhere.
  */
-import { act, fireEvent, screen } from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
 
 import type { ParishWebsite } from "@/api/types";
 import { usePlayer } from "@/audio";
@@ -47,7 +47,13 @@ import {
 } from "@/parish/web/probe";
 import { FIRST_LOAD_MAX_MS, FIRST_LOAD_TIMEOUT_MS } from "@/parish/web/config";
 import { DIALOGS_BACK_JS, QUIET_DIALOGS_JS } from "@/parish/web/guard";
-import { prayerHeard, RETRY_GAPS_MS, retryGap, SAME_TRY_MS } from "@/parish/web/recovery";
+import {
+  prayerHeard,
+  RETRY_GAPS_MS,
+  retryGap,
+  SAME_TRY_MS,
+  useQuietRetries,
+} from "@/parish/web/recovery";
 import { useSettings, type MyParish } from "@/store/settings";
 import {
   comeBack,
@@ -890,10 +896,58 @@ describe("a site that does not answer (W)", () => {
     await triedAsThe3sEnd(left);
   });
 
-  // …but a failure that Try again brought is no return: the quiet tries go on from it, as after
-  // any Try again that fails (here the 5-minute gap). A hold that ends within 3 s of it does not
-  // stop them: a timer whose try cannot begin sets the next. (Round 3: timed by the hold's end
-  // alone, that try found the failure too recent, and nothing was ever tried again.)
+  // 1.5 round 4 (the verifier's A2b): the try that a hold's end brings is not the one its gap
+  // brought, so leaving it a second after it began holds the next return as any other such leave
+  // does: not tried at once, but as 3 s pass from that leave. (Taken for the gap's own, it was
+  // made up at once on the return, and every other test still passed.)
+  it("a try made as a hold ends, left a second into it and the tab shown a second later: held again, tried as 3 s pass from that leave", async () => {
+    await openMine();
+    const at = await siteFails();
+    await stepUntil(at, 380_010);
+    expect(tries()).toBe(4);
+    await stepUntil(at, 440_000);
+    quiet();
+    await away.tab.leave();
+    await settle(10_000);
+    answer = { hangs: true };
+    await away.tab.back();
+    await settle(1_000);
+    expect(tries()).toBe(5);
+    await away.tab.leave();
+    const left = Date.now();
+    await settle(1_000);
+    await away.tab.back();
+    await settle(500);
+    expect(tries()).toBe(5);
+    // Tried as the 3 s end: a try begun as a hold ends, and still on its way.
+    await until(left, SAME_TRY_MS + 10);
+    expect(tries()).toBe(6);
+    await settle(1_000);
+    await away.tab.leave();
+    const leftAgain = Date.now();
+    await settle(1_000);
+    answer = { fails: true };
+    await away.tab.back();
+    await settle(100);
+    // Held: not at once…
+    expect(tries()).toBe(6);
+    await until(leftAgain, SAME_TRY_MS - 10);
+    expect(tries()).toBe(6);
+    // …but as 3 s pass from that leave, once, quietly, the card kept.
+    await until(leftAgain, SAME_TRY_MS + 10);
+    expect(tries()).toBe(7);
+    expect(said()).toEqual([]);
+    expect(screen.getByTestId("parish-waiting")).toBeTruthy();
+  });
+
+  // …but a failure that Try again brought is no return. W's Try again loads the site afresh (the
+  // wait stops while it is on screen), so when it fails the quiet tries go on from that failure
+  // (here the 5-minute gap). E's Try again only asks the site, the card staying: a quiet try
+  // already due keeps its time (the old gap's end), unless that comes less than 3 s after the
+  // failure; it cannot begin then, and the next is set its gap after the failure (the E tests
+  // below). A hold that ends within 3 s of it does not stop them either: a timer whose try cannot
+  // begin sets the next. (Round 3: timed by the hold's end alone, that try found the failure too
+  // recent, and nothing was ever tried again.)
   it.each([
     ["while a return's try is on its way", false],
     ["while a return is held", true],
@@ -963,6 +1017,41 @@ describe("a site that does not answer (W)", () => {
     expect(tries()).toBe(6);
     await stepUntil(failed, 305_000);
     expect(tries()).toBe(7);
+    expect(screen.getByTestId("parish-offline")).toBeTruthy();
+  });
+
+  // 1.5 round 4 (the verifier's A16): the same with no hold. E's Try again a second before the
+  // fifth quiet try is due, its asking failing: the try due cannot begin (the failure is less than
+  // 3 s old), and the next is set from the failure. Round 3's code never tried again (none in
+  // 700 s), and a guard that sets the next only for a hold's end would not either.
+  it("E's Try again a second before a quiet try is due (no hold), its asking failing: the tries go on, 5 minutes after it and 5 after that", async () => {
+    await internet(false);
+    await openMine();
+    quiet();
+    const at = await siteFails({ code: -1009 });
+    expect(screen.getByTestId("parish-offline")).toBeTruthy();
+    await stepUntil(at, 380_010);
+    expect(tries()).toBe(4);
+    // The fifth is due 5 minutes after the fourth, at 680 s.
+    await stepUntil(at, 679_010);
+    expect(tries()).toBe(4);
+    answer = { fails: true };
+    quiet();
+    await press("parish-retry");
+    await settle(200);
+    // E's Try again asks the site itself (a fifth request): no answer, still offline, said so.
+    expect(tries()).toBe(5);
+    expect(said()).toEqual([OFFLINE]);
+    const failed = Date.now();
+    await stepUntil(failed, 295_000);
+    expect(tries()).toBe(5);
+    await stepUntil(failed, 305_000);
+    expect(tries()).toBe(6);
+    await stepUntil(failed, 595_000);
+    expect(tries()).toBe(6);
+    await stepUntil(failed, 605_000);
+    expect(tries()).toBe(7);
+    expect(said()).toEqual([OFFLINE]);
     expect(screen.getByTestId("parish-offline")).toBeTruthy();
   });
 
@@ -2010,5 +2099,38 @@ describe("the site's own dialogs while a quiet try loads it out of sight", () =>
     expect(
       (view.props.handle as { injectJavaScript: jest.Mock }).injectJavaScript,
     ).not.toHaveBeenCalled();
+  });
+});
+
+describe("the scheduler itself (useQuietRetries)", () => {
+  // 1.5 round 4 (the verifier's third leftover): without `if (!going.current)` after a timer's
+  // try, the timer was set again at 0 ms on every turn while that try was on its way, a busy loop
+  // for as long as a try hangs (up to a minute on a phone). The screen tests could not see it
+  // (each settle draws once, and they all passed), so here the hook is drawn alone and its turns
+  // are counted: one turn of the hook for each time it set its timer again.
+  it("while a try hangs, it sets nothing more: no turn after turn at 0 ms", async () => {
+    let turns = 0;
+    let begun = 0;
+    function Probe() {
+      turns += 1;
+      useQuietRetries({
+        waiting: true,
+        since: 0,
+        wait: "probe",
+        tryNow: () => {
+          begun += 1;
+          return new Promise<void>(() => undefined);
+        },
+      });
+      return null;
+    }
+    await renderRouter({ index: Probe }, { initialUrl: "/" });
+    await settle(RETRY_GAPS_MS[0] + 10);
+    expect(begun).toBe(1);
+    const then = turns;
+    for (let s = 0; s < 30; s++) await settle(1_000);
+    // Still the one try, on its way; the hook not drawn again (it was, at every turn).
+    expect(begun).toBe(1);
+    expect(turns - then).toBeLessThanOrEqual(1);
   });
 });

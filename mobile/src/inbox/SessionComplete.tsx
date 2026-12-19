@@ -1,6 +1,6 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback } from "react";
-import { useWindowDimensions } from "react-native";
+import { useCallback, useState } from "react";
+import { Platform, useWindowDimensions } from "react-native";
 
 import { announce, announceAfterClosing } from "@/a11y";
 import { Focusable } from "@/components/Focusable";
@@ -34,6 +34,15 @@ const BAR_MAX = MAX_SCALE.compactTitle ?? 1.5;
  *
  * 1.5: Pray along prayed to its end on this page marks it prayed too (./prayedAlong.ts): while
  * the page is in front, a prayer begun on it is this session's. The button then reads "Prayed".
+ *
+ * 1.5 round 4: one press is heard once. Pressed to mark it prayed, the button stays as it was,
+ * for the eye and the screen reader, while the page goes back (`leaving`): TalkBack said
+ * "COMPLETE", "Prayed today" and "selected, Prayed today, Button…" over each other as the page
+ * left. Only "Marked as prayed." is said, where the member lands; come back to the page and the
+ * button stands as it is. On Android its name alone says that it is prayed ("Prayed today"),
+ * with no selected state (Android sends "selected" from the button's words as well as from the
+ * button, and React Native says "unselected" when it goes), and taking the mark off says only
+ * what TalkBack says by itself of the button's new name, "Complete".
  */
 export function SessionCompleteButton({ reminderId }: { reminderId: string }) {
   const t = useT();
@@ -41,16 +50,23 @@ export function SessionCompleteButton({ reminderId }: { reminderId: string }) {
   const today = useToday();
   const { colors, minTarget } = useTheme();
   const iconSize = Math.round(18 * Math.min(useWindowDimensions().fontScale, BAR_MAX));
-  const done = useDone(reminderId, today);
+  const prayed = useDone(reminderId, today);
+  /** Pressed to mark it prayed: the page is going back, and the button stays as it was. */
+  const [leaving, setLeaving] = useState(false);
   useFocusEffect(useCallback(() => noteSessionInFront(reminderId), [reminderId]));
+  // In front again (the page was not taken away): the button stands as it is.
+  useFocusEffect(useCallback(() => setLeaving(false), []));
   if (!SESSION_ID.test(reminderId)) return null;
+  const done = prayed && !leaving;
+  const android = Platform.OS === "android";
   const onPress = () => {
     if (!completeSession(reminderId)) {
       undoSession(reminderId);
       haptics.selection();
-      announce(t("myContent.session.undone"));
+      if (!android) announce(t("myContent.session.undone"));
       return;
     }
+    setLeaving(true);
     haptics.success();
     if (nav.canGoBack()) nav.back();
     else nav.navigate(MY_CONTENT_PATH);
@@ -63,7 +79,7 @@ export function SessionCompleteButton({ reminderId }: { reminderId: string }) {
       accessibilityRole="button"
       accessibilityLabel={done ? t("myContent.state.done") : label}
       accessibilityHint={done ? t("myContent.session.undoHint") : t("myContent.session.hint")}
-      accessibilityState={{ selected: done }}
+      accessibilityState={android ? undefined : { selected: done }}
       accessibilityShowsLargeContentViewer
       accessibilityLargeContentTitle={label}
       onPress={onPress}

@@ -1729,6 +1729,46 @@ describe("Parish tab", () => {
     focus.mockRestore();
     said.mockRestore();
   });
+
+  // 1.5 round 4 (Pixel F8, par-02): TalkBack lost the box it stood on, put itself on the web view
+  // that had just come and said "Webview" before the name took it. The site is out of its reach
+  // until the name has the screen reader.
+  it("Make this my parish on Android: nothing of the site can be stood on until the parish's name has the screen reader", async () => {
+    const { Platform } = jest.requireActual("react-native") as typeof import("react-native");
+    const os = Platform.OS;
+    Object.defineProperty(Platform, "OS", { value: "android", configurable: true });
+    const log: string[] = [];
+    const focus = jest
+      .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+      .mockImplementation((node) => {
+        const id = (node as unknown as { props?: { testID?: string } })?.props?.testID;
+        if (id) log.push(`focus:${id}`);
+      });
+    const said = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation((text) => void log.push(`said:${text}`));
+    try {
+      await renderRouter(APP, { initialUrl: "/parishes/holy-name-cathedral" });
+      await fireEvent.press(await screen.findByRole("togglebutton", { name: "Set as my parish" }));
+      await screen.findByTestId("parish-webview", { includeHiddenElements: true });
+      const box = () => screen.getByTestId("parish-webview-box", { includeHiddenElements: true });
+      expect(box().props.importantForAccessibility).toBe("no-hide-descendants");
+      expect(screen.queryByTestId("parish-webview")).toBeNull();
+      const before = log.length;
+      await act(async () => {
+        jest.advanceTimersByTime(900);
+      });
+      // The name first; then the site is in reach, and what was done is said.
+      expect(log.slice(before)[0]).toBe("focus:parish-web-heading");
+      expect(box().props.importantForAccessibility).toBeUndefined();
+      expect(screen.getByTestId("parish-webview")).toBeTruthy();
+      expect(log.slice(before)).toContain("said:Holy Name Cathedral is now your parish.");
+    } finally {
+      focus.mockRestore();
+      said.mockRestore();
+      Object.defineProperty(Platform, "OS", { value: os, configurable: true });
+    }
+  });
 });
 
 describe("Profile", () => {

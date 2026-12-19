@@ -28,6 +28,7 @@ import type {
 } from "react-native-webview/lib/WebViewTypes";
 
 import { announce, type ViewRef } from "@/a11y";
+import { namesSoFar, useNamedSince } from "@/a11y/voice";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { restoreStatusBar } from "@/shell/statusBar";
@@ -63,6 +64,11 @@ const DOWNLOAD_AFTER_TAP_MS = 30_000;
 const LOADED_SAY_DELAY_MS = 300;
 /** Android's pull to reload: the circle turns until the page has loaded, at most this long. */
 const PULL_SPIN_MAX_MS = 10_000;
+/**
+ * Android: the site is out of TalkBack's reach, as it comes on screen, until the page has been
+ * named, and never longer than this (the page is named HEADING_FOCUS_MS after it appears).
+ */
+export const OUT_OF_REACH_MAX_MS = 1500;
 /** "ViaFidei/1.1.0" in the web view's user agent: this build's own version. */
 export const USER_AGENT_NAME = `ViaFidei/${Constants.expoConfig?.version ?? "1"}`;
 /**
@@ -238,6 +244,7 @@ export function ParishWebView({
     loading: true,
   });
   const [progress, setProgress] = useState(0);
+  const reach = useOutOfReachUntilNamed(trial);
   /** Android: the guard says the site is at its very top, so it may be pulled to reload. */
   const [pullable, setPullable] = useState(false);
   /** Android: a reload a person pulled for (the circle turns until the page has loaded). */
@@ -753,6 +760,7 @@ export function ParishWebView({
         style={{ flex: 1, paddingBottom: bottom }}
         testID="parish-webview-box"
         onAccessibilityEscape={escape}
+        {...reach}
       >
         <PullToReload
           on={platform === "android"}
@@ -781,6 +789,34 @@ export function ParishWebView({
       </View>
     </View>
   );
+}
+
+/**
+ * 1.5 round 4 (Android): the site out of TalkBack's reach as it comes on screen, until the page
+ * has been named (the screen reader put on the parish's name), and for OUT_OF_REACH_MAX_MS at
+ * most. Setting a parish as My Parish from another tab took away what TalkBack stood on (the box
+ * pressed), and TalkBack put itself on the web view that had just come, saying "Webview", before
+ * the app put it on the parish's name. Out of sight (`trial`) the whole screen is out of reach
+ * already; iPhone and iPad are left as they are (VoiceOver said nothing before the name).
+ */
+function useOutOfReachUntilNamed(trial: boolean) {
+  // The names made so far as the site came on screen: the next is the page's.
+  const [cameAt, setCameAt] = useState<number | null>(() => (trial ? null : namesSoFar()));
+  const [wasTrial, setWasTrial] = useState(trial);
+  if (wasTrial !== trial) {
+    setWasTrial(trial);
+    setCameAt(trial ? null : namesSoFar());
+  }
+  const named = useNamedSince(cameAt);
+  /** The coming whose time is up: the site is in reach then, named or not. */
+  const [overAt, setOverAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (cameAt === null || named) return undefined;
+    const id = setTimeout(() => setOverAt(cameAt), OUT_OF_REACH_MAX_MS);
+    return () => clearTimeout(id);
+  }, [cameAt, named]);
+  const out = Platform.OS === "android" && cameAt !== null && !named && overAt !== cameAt;
+  return out ? { importantForAccessibility: "no-hide-descendants" as const } : null;
 }
 
 /**
