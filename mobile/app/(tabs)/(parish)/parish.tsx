@@ -2,7 +2,13 @@ import { useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router"
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import { AppState, Platform, TextInput, View } from "react-native";
 
-import { announceAfterClosing, type ViewRef } from "@/a11y";
+import {
+  AFTER_CLOSING_MS,
+  announceAfterClosing,
+  HEADING_FOCUS_MS,
+  NAMED_AT_ONCE_MS,
+  type ViewRef,
+} from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import type { ItemDetail, ParishBody } from "@/api/types";
 import {
@@ -486,11 +492,15 @@ function MineState({ parish }: { parish: MyParish }) {
   // name is focused before that (Screen `namedAtOnce`). iOS is named as any page is.
   const namedAtOnce = Platform.OS === "android" && waitsNowYours(parish.id);
 
-  // "{name} is now your parish", said after the parish's name (the heading) is focused.
+  // "{name} is now your parish", said after the parish's name (the heading) is focused. On
+  // Android the name came sooner (namedAtOnce), and so does this, as long after the name as on
+  // iOS: before what the site says of itself ("… loaded"), which waits only for the name.
   useFocusEffect(
     useCallback(() => {
       const name = takeNowYours(parish.id);
-      return name ? announceAfterClosing(t("parish.nowYours", { name })) : undefined;
+      if (!name) return undefined;
+      const sooner = Platform.OS === "android" ? HEADING_FOCUS_MS - NAMED_AT_ONCE_MS : 0;
+      return announceAfterClosing(t("parish.nowYours", { name }), AFTER_CLOSING_MS - sooner);
     }, [parish.id, t]),
   );
 

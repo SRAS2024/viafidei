@@ -1790,8 +1790,17 @@ describe("Parish tab", () => {
         jest.advanceTimersByTime(200);
       });
       expect(log.slice(before)).toEqual(["focus:parish-web-heading"]);
+      // What was done, as long after the name as on iOS (450 ms in all, not 750 ms): before what
+      // a page that loads at once would say of itself.
       await act(async () => {
-        jest.advanceTimersByTime(700);
+        jest.advanceTimersByTime(300);
+      });
+      expect(log.slice(before)).toEqual([
+        "focus:parish-web-heading",
+        "said:Holy Name Cathedral is now your parish.",
+      ]);
+      await act(async () => {
+        jest.advanceTimersByTime(400);
       });
       // The name first; then the site is in reach, and what was done is said.
       expect(log.slice(before)[0]).toBe("focus:parish-web-heading");

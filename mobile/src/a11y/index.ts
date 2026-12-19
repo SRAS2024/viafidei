@@ -15,7 +15,7 @@ export function announce(text: string): void {
 }
 
 /** Long enough for the page that comes to be named first (HEADING_FOCUS_MS, then its name). */
-const AFTER_CLOSING_MS = 750;
+export const AFTER_CLOSING_MS = 750;
 
 /**
  * Says `text`, what came of what the member did, after a screen, a question or a sheet has
