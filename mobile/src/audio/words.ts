@@ -40,6 +40,7 @@ const NOTE_KEY: Record<LanguageNoteKind, AppKey> = {
   now: "prayAlong.languageNow",
   none: "prayAlong.languageNone",
   offline: "prayAlong.languageOffline",
+  noAnswer: "prayAlong.languageNoAnswer",
 };
 
 /**

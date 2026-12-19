@@ -3,9 +3,10 @@ import { View, type AccessibilityActionEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { pageInFront } from "@/a11y";
-import { getPlayer, usePlayer, type PlayerState } from "@/audio";
+import { getPlayer, usePlayer, type LanguageNote, type PlayerState } from "@/audio";
 import { togglePrayAlong } from "@/audio/magicTap";
 import { nowPrayingVisible, originFor, useNowPrayingStore } from "@/audio/nowPraying";
+import { languageNoteWords } from "@/audio/words";
 import { useT, type Translate } from "@/i18n";
 import { inTab, useNav } from "@/routes/nav";
 import { useTheme } from "@/theme";
@@ -29,11 +30,38 @@ export function nowPrayingState(t: Translate, state: PlayerState): string {
   return t("player.praying");
 }
 
-/** Pure and tested: the one element's name ("Now praying, Hail Mary, praying"). */
-export function nowPrayingLabel(t: Translate, title: string, state: PlayerState): string {
-  return [t("player.nowPraying"), title, nowPrayingState(t, state).toLocaleLowerCase(t.locale)]
+/**
+ * Pure and tested: what the mini-player tells of the prayer's language, the same words as under the
+ * prayer's boxes (PrayAlongNote), while it is under way; "" when nothing is told.
+ */
+export function nowPrayingNote(
+  t: Translate,
+  state: PlayerState,
+  note: Pick<LanguageNote, "kind" | "language" | "current"> | null,
+): string {
+  const underWay = state === "playing" || state === "waiting" || state === "paused";
+  return note && underWay ? languageNoteWords(t, note) : "";
+}
+
+/**
+ * Pure and tested: the one element's name ("Now praying, Hail Mary, praying"), and after it what
+ * is told of the prayer's language, when anything is ("… praying. The prayer now goes on in
+ * Latin.").
+ */
+export function nowPrayingLabel(
+  t: Translate,
+  title: string,
+  state: PlayerState,
+  note = "",
+): string {
+  const name = [
+    t("player.nowPraying"),
+    title,
+    nowPrayingState(t, state).toLocaleLowerCase(t.locale),
+  ]
     .filter(Boolean)
     .join(", ");
+  return [name, note].filter(Boolean).join(". ");
 }
 
 /**
@@ -48,6 +76,12 @@ export function nowPrayingLabel(t: Translate, title: string, state: PlayerState)
  * For the screen reader it is one element, "Now praying, Hail Mary, praying", with the
  * actions Pause (or Resume), Stop and Open prayer, and Magic Tap pauses and resumes. A double
  * tap opens the prayer, as a tap on its title does.
+ *
+ * What became of the prayer's language (the chips, Profile, the website: being prepared, now
+ * here, not to be had) is shown here too, in the same words as under the prayer's boxes, so a
+ * reader who changed it away from the prayer's page sees why it goes on as it does: in the bar on
+ * a line of its own, in the accessory in place of the state. The screen reader finds it at the end
+ * of the element's name; it is said once, by PrayAlongVoice, never by the bar.
  */
 export function NowPraying({ placement }: { placement: "accessory" | "bar" }): ReactElement | null {
   const visible = useNowPrayingVisible();
@@ -73,6 +107,11 @@ function NowPrayingView({ look }: { look: "bar" | "accessory" | "inline" }) {
   const key = usePlayer((s) => s.key);
   const title = usePlayer((s) => s.title);
   const state = usePlayer((s) => s.state);
+  const note = nowPrayingNote(
+    t,
+    state,
+    usePlayer((s) => s.note),
+  );
   const paused = state === "paused";
   const openPrayer = () => {
     const path = originFor(key);
@@ -109,7 +148,7 @@ function NowPrayingView({ look }: { look: "bar" | "accessory" | "inline" }) {
       testID="now-praying"
       accessible
       accessibilityRole="button"
-      accessibilityLabel={nowPrayingLabel(t, title, state)}
+      accessibilityLabel={nowPrayingLabel(t, title, state, note)}
       accessibilityHint={t("player.openPrayer")}
       accessibilityActions={[
         { name: "activate", label: t("player.openPrayer") },
@@ -187,9 +226,20 @@ function NowPrayingView({ look }: { look: "bar" | "accessory" | "inline" }) {
             <Text variant="meta" weight="medium" numberOfLines={1} maxFontSizeMultiplier={1.5}>
               {title}
             </Text>
-            {!inline ? (
+            {!inline && (bar || !note) ? (
               <Text variant="label" tone="faint" numberOfLines={1} maxFontSizeMultiplier={1.5}>
                 {nowPrayingState(t, state)}
+              </Text>
+            ) : null}
+            {!inline && note ? (
+              <Text
+                testID="now-praying-note"
+                variant="label"
+                tone="faint"
+                numberOfLines={bar ? 3 : 1}
+                maxFontSizeMultiplier={1.5}
+              >
+                {note}
               </Text>
             ) : null}
           </View>

@@ -3,17 +3,26 @@
  * the prayer in the language the Latin and Greek chips chose; a chip pressed while it is prayed
  * changes the language it goes on in and nothing else (the same prayer for its button, Now praying
  * and Magic Tap); and what is said of that is heard after the chip's own word, whole and once,
- * and stays under the boxes for the screen reader to find again.
+ * and stays under the boxes for the screen reader to find again (1.5 review: one line whose words
+ * change, never taken away under it; PA-1), and in the Now praying bar away from the prayer's page
+ * (PA-8).
  */
 import { act, screen } from "expo-router/testing-library";
 
-import { getPlayer, targetKey, usePlayer, type LanguageNote, type PrayAlongTarget } from "@/audio";
+import {
+  getPlayer,
+  targetKey,
+  usePlayer,
+  type LanguageNote,
+  type Playlist,
+  type PrayAlongTarget,
+} from "@/audio";
 import { LANGUAGE_NOTE_AFTER_MS } from "@/audio/PrayAlongVoice";
 import { translatorFor } from "@/i18n";
 import { signedInForTests } from "@/onboarding/gate";
 import { useSettings } from "@/store/settings";
 import { listen, onDevice, openAt, press, quiet, said, settle } from "./support/app";
-import { item, newSite, site } from "./support/site";
+import { api, item, newSite, site } from "./support/site";
 
 jest.mock("@/api/index", () => jest.requireActual("./support/site").api);
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
@@ -171,10 +180,17 @@ describe("a chip pressed while the prayer is prayed", () => {
     await act(async () => usePlayer.setState({ index: 2 }));
     await settle(HEARD_MS);
     expect(said()).toEqual(["Latin", WAIT]);
-    // Here: said once, and the line goes.
+    // Here: said once, and the same line says so. The screen reader may be resting on it: only
+    // its words change, it is never taken away from under it.
+    const line = screen.getByTestId("pray-along-language-note");
     await act(async () => usePlayer.setState({ note: note(2, "now") }));
     await settle(HEARD_MS);
-    expect(said()).toEqual(["Latin", WAIT, t("prayAlong.languageNow", { language: "Latin" })]);
+    const NOW = t("prayAlong.languageNow", { language: "Latin" });
+    expect(said()).toEqual(["Latin", WAIT, NOW]);
+    expect(screen.getByTestId("pray-along-language-note")).toBe(line);
+    expect(line).toHaveTextContent(NOW);
+    // Until the prayer ends.
+    await act(async () => usePlayer.setState({ state: "finished", note: null }));
     expect(
       screen.queryByTestId("pray-along-language-note", { includeHiddenElements: true }),
     ).toBeNull();
@@ -247,5 +263,82 @@ describe("a chip pressed while the prayer is prayed", () => {
       "Latín",
       translatorFor("es")("prayAlong.languageWait", { language: "latín", current: "inglés" }),
     ]);
+  });
+});
+
+describe("changed away from the prayer's page (PA-8)", () => {
+  it("the Now praying bar shows what became of it, and the screen reader hears it once", async () => {
+    following((chosen) => ({ note: chosen ? note(1, "wait", chosen) : null }));
+    await openAt("/saved/prayers-devotions");
+    await praying();
+    await settle();
+    quiet();
+    // Profile's Prayer language, or the account from another device: no chip on this page.
+    await act(async () => useSettings.setState({ prayerLanguage: "la" }));
+    await settle(HEARD_MS);
+    const bar = screen.getAllByTestId("now-praying").at(-1)!;
+    expect(bar.props.accessibilityLabel).toBe(`Now praying, Hail Mary, praying. ${WAIT}`);
+    const drawn = screen.getAllByTestId("now-praying-note", { includeHiddenElements: true });
+    expect(drawn.at(-1)).toHaveTextContent(WAIT);
+    expect(said()).toEqual([WAIT]);
+    // Standing a while: never said again.
+    await settle(HEARD_MS);
+    expect(said()).toEqual([WAIT]);
+    // Here: the words change where they stand.
+    await act(async () => usePlayer.setState({ note: note(2, "now") }));
+    await settle(HEARD_MS);
+    const NOW = t("prayAlong.languageNow", { language: "Latin" });
+    expect(said()).toEqual([WAIT, NOW]);
+    expect(screen.getAllByTestId("now-praying").at(-1)!.props.accessibilityLabel).toBe(
+      `Now praying, Hail Mary, praying. ${NOW}`,
+    );
+  });
+});
+
+describe("with the real player (PA-3)", () => {
+  const playlist = (lang: string): Playlist => ({
+    title: "Hail Mary",
+    album: null,
+    lang,
+    voice: "female",
+    rate: 1,
+    total: 1,
+    ready: 1,
+    missing: 0,
+    items: [
+      {
+        type: "clip",
+        url: `https://etviafidei.com/api/pray-along/clip/${lang}-1?v=1`,
+        ready: true,
+      },
+    ],
+  });
+
+  it("the Latina chip pressed while it is prayed asks for the prayer in Latin", async () => {
+    const asked: Record<string, unknown>[] = [];
+    const website = api.getApiClient;
+    jest.spyOn(api, "getApiClient").mockImplementation(() => {
+      const client = website();
+      const get = async (path: string, opts: { query?: Record<string, unknown> } = {}) => {
+        if (path !== "/pray-along") return client.get(path, opts);
+        asked.push(opts.query ?? {});
+        const lang = (opts.query?.chosen as string | undefined) ?? "en";
+        return { data: playlist(lang), source: "network", stale: false };
+      };
+      return { ...client, get } as never;
+    });
+    await openAt("/prayers/hail-mary");
+    await press("pray-along-main");
+    await settle();
+    expect(getPlayer().state).toMatchObject({ key: KEY, state: "playing", chosen: null });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).not.toHaveProperty("chosen", expect.anything());
+    await press("language-la");
+    await settle(HEARD_MS);
+    expect(asked).toHaveLength(2);
+    expect(asked[1]).toMatchObject({ kind: "prayer", slug: "hail-mary", chosen: "la" });
+    // The same prayer for its button, Now praying and Magic Tap.
+    expect(getPlayer().state).toMatchObject({ key: KEY, state: "playing", chosen: "la" });
+    await act(async () => getPlayer().stop());
   });
 });
