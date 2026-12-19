@@ -898,6 +898,19 @@ describe("Parish tab", () => {
       jest.advanceTimersByTime(ms);
     });
   const cantShow = () => screen.queryByText("This parish's website can't be shown in the app.");
+  /** 1.5: a site that did not answer is not given up (W), never "can't show" (D). */
+  const NOT_ANSWERING =
+    "This parish's website isn't answering right now. The app will try again by itself.";
+  // The quiet tries ask the site itself (src/parish/web/probe.ts): here it never answers.
+  const realFetch = globalThis.fetch;
+  beforeEach(() => {
+    globalThis.fetch = jest.fn(async () => {
+      throw new TypeError("Network request failed");
+    }) as typeof fetch;
+  });
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+  });
 
   it("A: no parish chosen: Choose your parish; Near me runs only when tapped; a refusal is graceful", async () => {
     await renderRouter(APP, { initialUrl: "/parish" });
@@ -1051,7 +1064,7 @@ describe("Parish tab", () => {
     open.mockRestore();
   });
 
-  it("B → D: a first page that fails is tried once more; failing again shows Open website and Try again", async () => {
+  it("B → W: a first page that fails is tried once more; failing again says the site is not answering, with Open website and Try again", async () => {
     await keep("holy-name-cathedral", "Holy Name Cathedral");
     await renderRouter(APP, { initialUrl: "/parish" });
     await screen.findByTestId("parish-webview");
@@ -1072,9 +1085,8 @@ describe("Parish tab", () => {
     );
     expect(screen.queryByText(/can't be shown/)).toBeNull();
     await act(async () => webview().props.onError({ nativeEvent: fail, preventDefault }));
-    expect(
-      await screen.findByText("This parish's website can't be shown in the app."),
-    ).toBeTruthy();
+    expect(await screen.findByText(NOT_ANSWERING)).toBeTruthy();
+    expect(cantShow()).toBeNull();
     expect(screen.getByRole("button", { name: "Open website" })).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByTestId("parish-webview")).toBeTruthy();
@@ -1095,11 +1107,12 @@ describe("Parish tab", () => {
     });
     expect(said.mock.calls.map(([text]) => text)).not.toContain("Webpage not available loaded");
     expect(screen.queryByText(/can't be shown/)).toBeNull();
-    // Still the first page: a second failure is "can't show".
+    // Still the first page: a second failure is "not answering" (and never "can't show").
     await act(async () =>
       webview().props.onError({ nativeEvent: { url, code: -2, description: "again" } }),
     );
-    expect(await screen.findByText(/can't be shown in the app/)).toBeTruthy();
+    expect(await screen.findByText(NOT_ANSWERING)).toBeTruthy();
+    expect(cantShow()).toBeNull();
     said.mockRestore();
   });
 
@@ -1347,18 +1360,17 @@ describe("Parish tab", () => {
     expect(cantShow()).toBeNull();
   });
 
-  it("B: only a site that sends nothing at all in a minute on screen is D", async () => {
+  it("B: only a site that sends nothing at all in a minute on screen is W (not answering), never D", async () => {
     expect(FIRST_LOAD_TIMEOUT_MS).toBeGreaterThanOrEqual(60_000);
     await keep("holy-name-cathedral", "Holy Name Cathedral");
     await renderRouter(APP, { initialUrl: "/parish" });
     await screen.findByTestId("parish-webview");
     await act(async () => webview().props.onLoadProgress({ nativeEvent: { progress: 0.9 } }));
     await wait(FIRST_LOAD_TIMEOUT_MS - 1000);
-    expect(cantShow()).toBeNull();
+    expect(screen.queryByText(NOT_ANSWERING)).toBeNull();
     await wait(1000);
-    expect(
-      await screen.findByText("This parish's website can't be shown in the app."),
-    ).toBeTruthy();
+    expect(await screen.findByText(NOT_ANSWERING)).toBeTruthy();
+    expect(cantShow()).toBeNull();
   });
 
   it("B: loaded is the web view's load end: the progress bar goes and Reload is offered, though Android's finish still says loading", async () => {
@@ -1412,11 +1424,10 @@ describe("Parish tab", () => {
     await fireEvent.press(screen.getByRole("tab", { name: "My Parish" }));
     expect(cantShow()).toBeNull();
     expect(webview()).toBeTruthy();
-    // Shown again: a minute more with nothing at all from the site is D.
+    // Shown again: a minute more with nothing at all from the site is "not answering".
     await wait(FIRST_LOAD_TIMEOUT_MS);
-    expect(
-      await screen.findByText("This parish's website can't be shown in the app."),
-    ).toBeTruthy();
+    expect(await screen.findByText(NOT_ANSWERING)).toBeTruthy();
+    expect(cantShow()).toBeNull();
   });
 
   it("B at the largest text: the site fills the screen under the bar, with no scroller around it; the name is said whole", async () => {
@@ -1501,7 +1512,7 @@ describe("Parish tab", () => {
     expect(screen.queryByTestId("parish-webview")).toBeNull();
   });
 
-  it("E: offline: the card from this device's copy and the offline notice with Try again", async () => {
+  it("E: the phone's word that it is offline never stops the site; tried with no connection, the card and the offline notice with Try again", async () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const Network = require("expo-network") as { getNetworkStateAsync: jest.Mock };
     Network.getNetworkStateAsync.mockResolvedValue({
@@ -1511,6 +1522,14 @@ describe("Parish tab", () => {
     try {
       await keep("holy-name-cathedral", "Holy Name Cathedral");
       await renderRouter(APP, { initialUrl: "/parish" });
+      // 1.5: the site is tried all the same (some networks make the phone say so wrongly).
+      expect(await screen.findByTestId("parish-webview")).toBeTruthy();
+      const fail = { url: "https://www.holynamecathedral.org/", code: -1009 };
+      for (let i = 0; i < 2; i++) {
+        await act(async () =>
+          webview().props.onError({ nativeEvent: { ...fail, domain: "NSURLErrorDomain" } }),
+        );
+      }
       expect(
         await screen.findByText("You're offline. Connect to the internet and try again."),
       ).toBeTruthy();

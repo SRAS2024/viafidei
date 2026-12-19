@@ -7,6 +7,7 @@ import { formOpened } from "@/account/lastWords";
 import { nameOf, useMember, useWhileSignedIn } from "@/account/useMember";
 import {
   Button,
+  Checkbox,
   DraftNotice,
   Focusable,
   FormPanel,
@@ -20,6 +21,7 @@ import {
 } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT, type Translate } from "@/i18n";
+import { useHasSupportLines } from "@/parish/web/memory";
 import { usePageNow } from "@/routes/usePageNow";
 import { useSupport } from "@/store/support";
 import {
@@ -88,6 +90,10 @@ export default function SupportScreen() {
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Arrived | null>(null);
+  // 1.5: the times My Parish's website could not be shown, when the app has noted any (sent
+  // unless the box is unticked).
+  const parishTimesNoted = useHasSupportLines();
+  const [parishTimes, setParishTimes] = useState(true);
   const [inputs] = useState(formInputs);
   /** The field to put the cursor in, once the page is drawn as it then is. */
   const [cursor, setCursor] = useState<{ in: SupportField } | null>(null);
@@ -145,6 +151,7 @@ export default function SupportScreen() {
       user
         ? { ...words, name: nameOf(user).slice(0, SUPPORT_LIMITS.name), email: user.email }
         : words,
+      { parishTimes: parishTimesNoted && parishTimes },
     );
     sending.current = false;
     setBusy(false);
@@ -269,6 +276,15 @@ export default function SupportScreen() {
               onSubmitEditing={() => inputs.message.current?.focus()}
             />
             <TextField {...field("message")} multiline textAlignVertical="top" />
+            {parishTimesNoted ? (
+              <Checkbox
+                testID="support-parish-times"
+                label={t("support.parishTimes")}
+                checked={parishTimes}
+                disabled={busy}
+                onChange={setParishTimes}
+              />
+            ) : null}
             <PrivacyNote
               testID="support-privacy"
               before={t("site:support.privacy.before")}

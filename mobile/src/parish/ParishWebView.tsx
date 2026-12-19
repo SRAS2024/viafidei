@@ -35,6 +35,7 @@ import { useTheme } from "@/theme";
 import { useOpenOutside } from "./openOutside";
 import { FIRST_LOAD_TIMEOUT_MS } from "./web/config";
 import { buildGuardJs, guardNonce, readGuardMessage } from "./web/guard";
+import { notConnectedError } from "./web/probe";
 import {
   decide,
   hostInScope,
@@ -93,6 +94,20 @@ function useAppInFront(): boolean {
 type WebAction = "back" | "forward" | "stop" | "reload" | "open" | "manage";
 
 /**
+ * Why the first page cannot be shown (1.5): `blocked` by the app's own rules (it went to a site
+ * that is never shown here, or back to http), or `unreachable`: the site did not answer (an
+ * error, an HTTP 5xx, nothing at all in a minute). `notConnected`: the error said that the phone
+ * has no connection. `why` says it in a few words, for the device's log and Support.
+ */
+export type CantShow = {
+  kind: "blocked" | "unreachable";
+  why: string;
+  /** The site itself answered (an HTTP 5xx, a redirect): the phone was online. */
+  answered: boolean;
+  notConnected: boolean;
+};
+
+/**
  * The parish's own website inside the Parish tab (DESIGN-1.1 §6.3), locked to that site by
  * src/parish/web: every load is decided by policy.ts, the page guard (guard.ts) stops what a
  * script tries, a post-check stops what slips past (Android's 250 ms answer), and anything
@@ -112,19 +127,25 @@ type WebAction = "back" | "forward" | "stop" | "reload" | "open" | "manage";
  */
 export function ParishWebView({
   parishName,
-  startUrl,
+  startUrl: givenStart,
   scope,
   onCantShow,
+  onShown,
   html,
   headingRef,
   onManage,
 }: {
   parishName: string;
-  /** The site's https address. */
+  /**
+   * The site's https address. Taken when the web view is made: a page that showed is never
+   * loaded again because the parish's details came again (with the address written another way).
+   */
   startUrl: string;
   scope: Scope;
-  /** The first page cannot be shown (state D: Open website). */
-  onCantShow: () => void;
+  /** The first page cannot be shown: why. */
+  onCantShow: (why: CantShow) => void;
+  /** The first page is on screen (drawn or loaded): once. */
+  onShown?: () => void;
   /** Development only (the lock-down fixture): a page given as HTML, at `startUrl`. */
   html?: string;
   /** The screen's heading (the parish's name), focused when the screen opens. */
@@ -140,6 +161,7 @@ export function ParishWebView({
   // ends there, as it does above Android's bar, so its own fixed bottom bar stays in view.
   const safe = useSafeAreaInsets();
   const bottom = platformBottom(platform, safe.bottom);
+  const [startUrl] = useState(givenStart);
   const web = useRef<WebRef>(null);
   const openOutside = useOpenOutside();
   const scopes = useRef<Scope[]>([scope]);
@@ -165,6 +187,9 @@ export function ParishWebView({
   const failed = useRef(false);
   /** The first page failed once and was tried again (a second failure is "can't show"). */
   const retried = useRef(false);
+  /** onShown has been told. */
+  const toldShown = useRef(false);
+  const shownTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [nonce] = useState(() => guardNonce());
   const [remountKey, setRemountKey] = useState(0);
   const [guard, setGuard] = useState(() => buildGuardJs([scope], platform, nonce));
@@ -187,19 +212,31 @@ export function ParishWebView({
    */
   const settled = () => loadedOnce.current || shown.current;
 
-  /** State D. `why` names the rule, in the device's log, for a site that will not show. */
-  const cantShow = (why: string) => {
+  /**
+   * The first page cannot be shown. `why` names the rule or the failure, in the device's log, for
+   * a site that will not show.
+   */
+  const cantShow = (kind: CantShow["kind"], why: string, how: Partial<CantShow> = {}) => {
     if (failed.current) return;
     failed.current = true;
-    console.warn(`[parish-web] can't show ${startUrl}: ${why}`);
-    onCantShow();
+    console.warn(`[parish-web] can't show ${startUrl} (${kind}): ${why}`);
+    onCantShow({ kind, why, answered: kind === "blocked", notConnected: false, ...how });
+  };
+  /** Refused by the app's own rules. */
+  const refuse = (why: string) => cantShow("blocked", why);
+
+  /** The first page is on screen: the site is known to show here. */
+  const nowShown = () => {
+    if (toldShown.current || failed.current) return;
+    toldShown.current = true;
+    onShown?.();
   };
 
   /** The first page failed: tried once more from the start, then "can't show". */
-  const firstLoadFailed = (why: string) => {
+  const firstLoadFailed = (why: string, how: Pick<CantShow, "answered" | "notConnected">) => {
     if (failed.current || settled()) return;
     if (retried.current) {
-      cantShow(why);
+      cantShow("unreachable", why, how);
       return;
     }
     retried.current = true;
@@ -217,7 +254,9 @@ export function ParishWebView({
   useEffect(() => {
     if (!focused || !inFront || settled() || failed.current) return undefined;
     const id = setTimeout(() => {
-      if (!settled()) cantShow(`nothing from the site in ${FIRST_LOAD_TIMEOUT_MS / 1000} s`);
+      if (!settled()) {
+        cantShow("unreachable", `nothing from the site in ${FIRST_LOAD_TIMEOUT_MS / 1000} s`);
+      }
     }, FIRST_LOAD_TIMEOUT_MS);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -226,6 +265,7 @@ export function ParishWebView({
     () => () => {
       if (sayTimer.current) clearTimeout(sayTimer.current);
       if (pullTimer.current) clearTimeout(pullTimer.current);
+      if (shownTimer.current) clearTimeout(shownTimer.current);
     },
     [],
   );
@@ -276,7 +316,7 @@ export function ParishWebView({
   const widen = (url: string): boolean => {
     const next = widenScopes(scopes.current, url);
     if (!next) {
-      cantShow(`a start redirect to ${parseUrl(url)?.hostname ?? "?"} stays outside`);
+      refuse(`a start redirect to ${parseUrl(url)?.hostname ?? "?"} stays outside`);
       return false;
     }
     scopes.current = next;
@@ -306,7 +346,7 @@ export function ParishWebView({
     }
     if (d === "block") {
       // The first page's own chain refused: nothing would show.
-      if (top && !settled()) cantShow(`its first page was refused (${req.url.slice(0, 80)})`);
+      if (top && !settled()) refuse(`its first page was refused (${req.url.slice(0, 80)})`);
       return false;
     }
     if ("outside" in d) {
@@ -315,7 +355,7 @@ export function ParishWebView({
     }
     if ("upgrade" in d) {
       if (upgraded.current.has(d.upgrade)) {
-        if (!settled()) cantShow("its https address sends it back to http");
+        if (!settled()) refuse("its https address sends it back to http");
         return false;
       }
       upgraded.current.add(d.upgrade);
@@ -361,7 +401,7 @@ export function ParishWebView({
     }
     if (page.canGoBack) web.current?.goBack();
     else if (settled()) setRemountKey((k) => k + 1);
-    else cantShow(`its first page went to ${u.hostname}`);
+    else refuse(`its first page went to ${u.hostname}`);
     if (typeof d === "object" && "outside" in d) openOutside(d.outside);
   };
 
@@ -412,6 +452,7 @@ export function ParishWebView({
     }
     if (m.kind === "shown") {
       shown.current = true;
+      nowShown();
       return;
     }
     if (m.kind === "top") {
@@ -442,6 +483,13 @@ export function ParishWebView({
     tapped.current = null;
     finished.current = e.nativeEvent;
     endPull();
+    // Known to show once the error that may follow a failed page's end (Android) has not come.
+    if (!toldShown.current && !shownTimer.current) {
+      shownTimer.current = setTimeout(() => {
+        shownTimer.current = null;
+        if (loadedOnce.current) nowShown();
+      }, LOADED_SAY_DELAY_MS);
+    }
     setPage((p) => (p.loading ? { ...p, loading: false } : p));
     if (announced.current === url) return;
     const title = (e.nativeEvent.title ?? "").trim();
@@ -472,11 +520,21 @@ export function ParishWebView({
       ended.current = null;
       if (sayTimer.current) clearTimeout(sayTimer.current);
       sayTimer.current = null;
+      if (shownTimer.current) clearTimeout(shownTimer.current);
+      shownTimer.current = null;
     }
     if (cancelled(n)) return;
     endPull();
     setPage((p) => (p.loading ? { ...p, loading: false } : p));
-    firstLoadFailed(`error ${String(n.domain ?? "")} ${String(n.code ?? "")}`.trim());
+    // Android's own name for it ("net::ERR_NAME_NOT_RESOLVED") says more than its number.
+    const named = typeof n.description === "string" && /^net::ERR_[A-Z_]+$/.test(n.description);
+    firstLoadFailed(
+      ["error", n.domain, n.code, named ? n.description : null]
+        .filter((part) => part !== undefined && part !== null && part !== "")
+        .map(String)
+        .join(" "),
+      { answered: false, notConnected: notConnectedError(n) },
+    );
   };
 
   const host = displayHost(parseUrl(page.url)?.hostname ?? parseUrl(startUrl)?.hostname ?? "");
@@ -602,7 +660,10 @@ export function ParishWebView({
             onError={onError}
             onHttpError={(e) => {
               if (e.nativeEvent.statusCode >= 500) {
-                firstLoadFailed(`HTTP ${e.nativeEvent.statusCode}`);
+                firstLoadFailed(`HTTP ${e.nativeEvent.statusCode}`, {
+                  answered: true,
+                  notConnected: false,
+                });
               }
             }}
             onContentProcessDidTerminate={() => web.current?.reload()}

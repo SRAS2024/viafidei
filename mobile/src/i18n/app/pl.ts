@@ -33,6 +33,7 @@ import { v15savepl } from "./parts/v15save/pl";
 import { v15papl } from "./parts/v15pa/pl";
 import { v15datapl } from "./parts/v15data/pl";
 import { v15inboxpl } from "./parts/v15inbox/pl";
+import { v15parishpl } from "./parts/v15parish/pl";
 
 const base: BaseDict = {
   "tabs.today": "Dziś",
@@ -349,4 +350,5 @@ export const pl: AppDict = {
   ...v15papl,
   ...v15datapl,
   ...v15inboxpl,
+  ...v15parishpl,
 };
