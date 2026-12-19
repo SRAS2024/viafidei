@@ -72,13 +72,6 @@ const SITE_KEYS = [
   ),
 ];
 
-/**
- * The website's own paragraph on Delete account (DeleteAccount.tsx) lists what deleting erases.
- * The website's 1.5 calls it saved content there too, and the app has those words once its copy
- * of the website's words is brought over (npm run i18n:sync; i18n:check fails until it is).
- */
-const THE_WEBSITES_TO_COME = new Set<MessageKey>(["site:account.delete.body"]);
-
 describe("no word calls what is kept a favorite", () => {
   it.each(SUPPORTED_LOCALES)("%s: not one of the app's own words", (locale) => {
     expect(APP_KEYS.length).toBeGreaterThan(1000);
@@ -88,9 +81,7 @@ describe("no word calls what is kept a favorite", () => {
 
   it.each(SUPPORTED_LOCALES)("%s: nor a word of the website's that the app shows", (locale) => {
     expect(SITE_KEYS.length).toBeGreaterThan(100);
-    const found = SITE_KEYS.filter((key) => !THE_WEBSITES_TO_COME.has(key)).filter((key) =>
-      FAVORITE[locale].test(translate(locale, key)),
-    );
+    const found = SITE_KEYS.filter((key) => FAVORITE[locale].test(translate(locale, key)));
     expect(found).toEqual([]);
   });
 });
