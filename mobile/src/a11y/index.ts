@@ -2,7 +2,7 @@ import { use, useEffect, useRef, useState, type ComponentRef, type RefObject } f
 import { AccessibilityInfo, Platform, type View } from "react-native";
 
 import { ScreenFocusContext } from "./returnFocus";
-import { moveCursor, say } from "./voice";
+import { moveCursor, say, stopReadingAt } from "./voice";
 
 export type ViewRef = ComponentRef<typeof View>;
 
@@ -62,32 +62,41 @@ export function focusScreenReaderOn(ref: RefObject<ViewRef | null>, delayMs = 40
 
 /** iOS: a modal window's heading takes VoiceOver this long after it is drawn (the gold card's). */
 export const MODAL_HEADING_MS = 120;
-/**
- * Android (r4 sac): a modal window's heading takes TalkBack this long after the window is shown
- * (the Modal's onShow). TalkBack says the window's title at once (its first text) and puts its own
- * cursor on the window's first control (a sheet's or the card's Close) some 0.6 to 0.9 s after the
- * window is shown, unless its cursor is in the window already. A move made before TalkBack has
- * looked at the window is undone and the heading said a second time; one made after Close was said
- * cuts it off. Heard on the Pixel with TalkBack 15: at 600 ms (and at 900) the title, then the
- * heading, and nothing else; at 0 ms the heading three times; at 1200 ms "Close, but…".
- */
-export const SHOWN_HEADING_MS = 600;
 
 /**
- * Puts the screen reader on a modal window's heading as it opens: on iOS MODAL_HEADING_MS after
- * it is drawn (`when` "drawn"), on Android SHOWN_HEADING_MS after its window is shown (`when`
- * "shown", from the Modal's onShow). Asked at the other moment, it does nothing. Returns a cancel.
+ * Puts VoiceOver on a modal window's heading MODAL_HEADING_MS after the window is drawn. Returns
+ * a cancel.
+ *
+ * Android: nothing (r4 sac, round 2). TalkBack says the window's title, its first text (the card's
+ * name, a sheet's title), then starts by itself on the window's first control, Close. TalkBack 15
+ * picks that control however the window is laid out: heard on the Pixel with the heading before
+ * the X in the tree, with the heading reaching the left edge, without its heading role, and with
+ * the heading holding the window's input focus. A move to the heading after TalkBack's own choice,
+ * made at any fixed time, cut "Close" off at faster speech (two and three times the speed) and
+ * named the window twice.
  */
 export function focusModalHeading(
   heading: RefObject<ViewRef | null>,
-  when: "drawn" | "shown",
   os: string = Platform.OS,
 ): () => void {
-  if (os === "ios" && when === "drawn") return moveCursor(() => heading.current, MODAL_HEADING_MS);
-  if (os === "android" && when === "shown") {
-    return moveCursor(() => heading.current, SHOWN_HEADING_MS);
-  }
-  return () => undefined;
+  return os === "ios" ? moveCursor(() => heading.current, MODAL_HEADING_MS) : () => undefined;
+}
+
+/**
+ * Android (r4 sac, round 2): call it as a modal window closes with Back (the Modal's
+ * onRequestClose: Android's Back or Escape key, or TalkBack's Back gesture), with the window's
+ * Close. TalkBack is told Close has the focus and says "Close" at once, which stops whatever it was
+ * reading in the window. A key does not stop TalkBack as a touch does: it read the closed card's
+ * description on to its end (some 20 s) before it said the page behind. TalkBack then says the
+ * page and goes back to what opened the window by itself, as before: "Close", "Via Fidei", then
+ * the medallion, once (heard on the Pixel at normal speed and at three times the speed). iOS:
+ * nothing (VoiceOver's escape is a gesture, and a gesture stops its speech).
+ */
+export function stopReadingOnBack(
+  close: RefObject<ViewRef | null>,
+  os: string = Platform.OS,
+): void {
+  if (os === "android") stopReadingAt(close.current);
 }
 
 /** A sheet has faded away by then, and the screen reader has looked about on the page behind it. */

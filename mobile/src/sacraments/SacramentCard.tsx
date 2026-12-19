@@ -5,6 +5,7 @@ import {
   focusAfterSheet,
   focusModalHeading,
   loadingA11y,
+  stopReadingOnBack,
   useReduceMotion,
   type ViewRef,
 } from "@/a11y";
@@ -41,15 +42,18 @@ export function teachingOf(body: ItemBody | undefined): BodySection | null {
  * It comes from the copy this phone keeps of the page, else from the website.
  *
  * It closes with the X, a tap outside it, Escape, Android's Back and the screen reader's escape
- * (two-finger Z). The screen reader starts on its heading, the sacrament's name (not drawn: the
- * medallion under it says it), then reads the description; the X comes before the heading in the
- * swipe order (r4 sac: iOS orders by place, and React Native 0.88 has no working order of its
- * own, so Android has it so too). Nothing behind the card is reachable. Closed, the screen reader
- * goes back to the medallion that opened it (TalkBack by itself, once the window has gone). A
- * Back that does not touch the screen (a key) leaves TalkBack reading on whatever it was reading
- * in the card, then the medallion: TalkBack stops for a touch, and without native code the app
- * cannot stop it (r4 sac). It fades out as it faded in; with Reduce Motion it appears and goes
- * without fading.
+ * (two-finger Z). Its heading is the sacrament's name (not drawn: the medallion under it says
+ * it); the X comes before the heading in the swipe order, then the description (r4 sac: iOS
+ * orders by place, and React Native 0.88 has no working order of its own, so Android has it so
+ * too). VoiceOver starts on the heading. TalkBack says the name first, as the window's title (its
+ * first text, drawn unseen), then starts on the X by itself: it picks a window's first control
+ * however the window is laid out, and moving it to the heading after that cut "Close" off at
+ * faster speech (r4 sac, round 2). Nothing behind the card is reachable. Closed, the screen reader
+ * goes back to the medallion that opened it (TalkBack by itself, once the window has gone). A key
+ * does not stop TalkBack's speech as a touch does, so Back and Escape first tell TalkBack the X
+ * has the focus: it says "Close", which stops what it was reading in the card
+ * (stopReadingOnBack). It fades out as it faded in; with Reduce Motion it appears and goes without
+ * fading.
  */
 export function SacramentCard({
   received,
@@ -75,12 +79,9 @@ export function SacramentCard({
   const wasOpen = useRef(open);
   const goingBack = useRef<(() => void) | null>(null);
   const headingRef = useRef<ViewRef>(null);
-  // Android: the move to the heading, on its way once the window is shown.
-  const toHeading = useRef<(() => void) | null>(null);
+  const closeRef = useRef<ViewRef>(null);
   useEffect(() => {
     if (wasOpen.current && !open) {
-      toHeading.current?.();
-      toHeading.current = null;
       // Android (r4 sac, Pixel F1): TalkBack goes back to the medallion by itself, once the
       // window has gone, and says it whole ("Via Fidei", then the medallion), with the X, a tap
       // outside and Back alike; moved there besides, it was named twice or said shorter.
@@ -93,17 +94,16 @@ export function SacramentCard({
     }
     wasOpen.current = open;
   }, [open, opener]);
-  useEffect(() => () => toHeading.current?.(), []);
   return (
     <Modal
       visible={open}
       transparent
       animationType={reduceMotion ? "none" : "fade"}
-      onRequestClose={onClose}
-      // Android (r4 sac, Pixel F1): TalkBack is put on the heading once the window is shown.
-      onShow={() => {
-        toHeading.current?.();
-        toHeading.current = focusModalHeading(headingRef, "shown");
+      // Android's Back or Escape key, or TalkBack's Back gesture: TalkBack stops what it was
+      // reading in the card first ("Close"); a key alone did not stop it (r4 sac, round 2).
+      onRequestClose={() => {
+        stopReadingOnBack(closeRef);
+        onClose();
       }}
       // Asked for as the fade ends: a card opened again meanwhile stays.
       onDismiss={open ? undefined : () => setKept(null)}
@@ -111,7 +111,13 @@ export function SacramentCard({
       testID="sacrament-card-window"
     >
       {kept ? (
-        <Card key={opening.count} received={kept} onClose={onClose} headingRef={headingRef} />
+        <Card
+          key={opening.count}
+          received={kept}
+          onClose={onClose}
+          headingRef={headingRef}
+          closeRef={closeRef}
+        />
       ) : null}
     </Modal>
   );
@@ -121,10 +127,12 @@ function Card({
   received,
   onClose,
   headingRef,
+  closeRef,
 }: {
   received: Received;
   onClose: () => void;
   headingRef: RefObject<ViewRef | null>;
+  closeRef: RefObject<ViewRef | null>;
 }) {
   const t = useT();
   const { colors, minTarget } = useTheme();
@@ -138,8 +146,8 @@ function Card({
   // The note is for a text the reader is given in their language by a machine, not for one that
   // is still in its own.
   const machine = Boolean(d?.language?.machineTranslated) && lang === undefined;
-  // iOS: VoiceOver is put on the heading once the card is drawn.
-  useEffect(() => focusModalHeading(headingRef, "drawn"), [headingRef]);
+  // iOS: VoiceOver is put on the heading once the card is drawn (Android: nothing; see above).
+  useEffect(() => focusModalHeading(headingRef), [headingRef]);
 
   const body = teaching ? (
     <>
@@ -190,8 +198,10 @@ function Card({
           overflow: "hidden",
         }}
       >
-        {/* The small X at the top left: first in the swipe order (as iOS orders by place). */}
+        {/* The small X at the top left: first in the swipe order (as iOS orders by place), and
+            where TalkBack starts, after the name. */}
         <Focusable
+          ref={closeRef}
           testID="sacrament-card-close"
           accessibilityRole="button"
           accessibilityLabel={t("nav.close")}
@@ -210,7 +220,7 @@ function Card({
         >
           <Icon name="close" size={CLOSE_ICON} color={colors.ink} />
         </Focusable>
-        {/* Where the screen reader starts: the name, the card's heading, in the X's row. */}
+        {/* The name, the card's heading, in the X's row: where VoiceOver starts. */}
         <View
           ref={headingRef}
           accessible

@@ -1,12 +1,4 @@
-import {
-  createContext,
-  createElement,
-  use,
-  useState,
-  type ComponentRef,
-  type ReactNode,
-  type Ref,
-} from "react";
+import { createContext, createElement, use, useState, type ReactNode } from "react";
 import {
   Platform,
   StyleSheet,
@@ -168,8 +160,6 @@ export type AppTextProps = TextProps & {
   uppercase?: boolean;
   /** BCP 47 language of this text when it differs from the interface (prayer in Latin, …). */
   lang?: string;
-  /** The text as drawn (React passes it on with the rest): a heading the cursor is put on. */
-  ref?: Ref<ComponentRef<typeof RNText>>;
 };
 
 /** The roles drawn in Cormorant SemiBold whatever the weight asked (the large titles). */

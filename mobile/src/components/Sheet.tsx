@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { focusAfterSheet, focusModalHeading, useReduceMotion, type ViewRef } from "@/a11y";
+import { focusAfterSheet, useReduceMotion, type ViewRef } from "@/a11y";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
 import { layout, motion, radius, space } from "@/theme/tokens";
@@ -46,9 +46,12 @@ export function pullCloses(dy: number, vy: number): boolean {
  * Put the keyboard away (Keyboard.dismiss) in the press that opens a sheet: iOS hands it back
  * to the last text field when the sheet closes. The sheet also puts it away as it opens.
  *
- * r4 sac (Pixel F5): the screen reader starts on the sheet's title, its heading, then Close:
- * TalkBack is put there once the window is shown (it put its own cursor on Close, the window's
- * first control); VoiceOver starts there by itself, as it orders the header's row by place.
+ * Both screen readers say the title first. VoiceOver starts on it, a heading, by itself (it orders
+ * the header's row by place). TalkBack says it as the window's title, the window's first text,
+ * then starts on Close by itself (r4 sac, round 2: TalkBack 15 picks a window's first control
+ * however the window is laid out, and moving it to the title after that cut "Close" off at faster
+ * speech). Where the largest text draws the title's words one by one, the whole title is drawn
+ * unseen before them, so that TalkBack's window title is the whole title, not its first word.
  */
 export function Sheet({
   visible,
@@ -107,17 +110,6 @@ export function Sheet({
     if (wasOpen.current && !visible && opener) focusAfterSheet(opener);
     wasOpen.current = visible;
   }, [visible, opener]);
-  // r4 sac (Pixel F5), Android: TalkBack is put on the title, the sheet's heading, once the
-  // window is shown (onShow); it put its own cursor on Close, the window's first control. iOS
-  // starts on the title by itself (VoiceOver orders the header's row by place), as it always did.
-  const heading = useRef<ViewRef>(null);
-  const toHeading = useRef<(() => void) | null>(null);
-  useEffect(() => {
-    if (visible) return;
-    toHeading.current?.();
-    toHeading.current = null;
-  }, [visible]);
-  useEffect(() => () => toHeading.current?.(), []);
   const grab = useMemo(
     () =>
       PanResponder.create({
@@ -146,10 +138,6 @@ export function Sheet({
       transparent
       animationType={reduceMotion ? "none" : "fade"}
       onRequestClose={onClose}
-      onShow={() => {
-        toHeading.current?.();
-        toHeading.current = focusModalHeading(heading, "shown");
-      }}
       statusBarTranslucent
     >
       <View style={{ flex: 1, justifyContent: "flex-end" }}>
@@ -219,18 +207,29 @@ export function Sheet({
             >
               {words.whole ? (
                 <View
-                  ref={heading}
                   accessible
                   accessibilityRole="header"
                   accessibilityLabel={title}
                   style={{ alignSelf: "stretch" }}
                   testID={testID ? `${testID}-heading` : undefined}
                 >
+                  {/* The whole title again, never seen (opacity 0) and no stop of its own: the
+                      window's first text, which TalkBack says as the window's title (else the
+                      first of the words below, drawn one by one). */}
+                  <Text
+                    variant="subsection"
+                    accessible={false}
+                    importantForAccessibility="no"
+                    accessibilityElementsHidden
+                    style={{ position: "absolute", left: 0, right: 0, opacity: 0 }}
+                    testID={testID ? `${testID}-title` : undefined}
+                  >
+                    {title}
+                  </Text>
                   <WholeWords text={title} variant="subsection" align="start" />
                 </View>
               ) : (
                 <Text
-                  ref={heading}
                   variant="subsection"
                   accessibilityRole="header"
                   onTextLayout={words.onTextLayout}

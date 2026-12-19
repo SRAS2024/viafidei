@@ -471,7 +471,7 @@ describe("Holy Orders: one of the three orders", () => {
     expect(said()).toEqual(["Added to your sacraments: Holy Orders: Priest."]);
   });
 
-  it("r4 sac (Pixel F5), Android: TalkBack starts on the sheet's title, a heading, not on Close; each order says one state, checked", async () => {
+  it("r4 sac (Pixel F5), Android: TalkBack says the sheet's title first, as the window's title, and nothing moves it after (round 2); each order says one state, checked", async () => {
     mockServer.add("sacrament", "holy-orders-priest", "Holy Orders (Priest)");
     await onDevice({ os: "android", width: 411, height: 914 }, async () => {
       await openAt("/sacraments/holy-orders");
@@ -481,20 +481,21 @@ describe("Holy Orders: one of the three orders", () => {
       quiet();
       await press("received-holy-orders");
       await settle();
-      // Not before the sheet's window is shown: TalkBack would undo it.
-      expect(heardAll().filter((h) => h.startsWith("focus:"))).toEqual([]);
-      await act(async () => {
-        (windowOf(screen.getByTestId("orders-sheet")).props.onShow as (() => void) | undefined)?.();
-      });
-      await act(async () => jest.advanceTimersByTimeAsync(590));
-      expect(heardAll().filter((h) => h.startsWith("focus:"))).toEqual([]);
-      await settle(20);
-      expect(landedOn()).toBe("orders-sheet-heading");
+      // The window's first text is the title, a heading: TalkBack's window title. Then TalkBack
+      // starts on Close by itself; moved to the title 600 ms after the window was shown, it was
+      // cut off at faster speech (round 2), so nothing is moved.
+      const sheet = screen.getByTestId("orders-sheet");
       const heading = screen.getByTestId("orders-sheet-heading");
+      expect(within(sheet).getAllByText(/./)[0]).toBe(heading);
       expect([heading.props.accessibilityRole, heading.props.children]).toEqual([
         "header",
         "Holy Orders",
       ]);
+      await act(async () => {
+        (windowOf(sheet).props.onShow as (() => void) | undefined)?.();
+      });
+      await settle(3000);
+      expect(heardAll().filter((h) => h.startsWith("focus:"))).toEqual([]);
       // "checked. Priest. Radio button", no "selected." besides.
       const state = (id: string) => {
         const given = screen.getByTestId(id).props.accessibilityState as Record<string, unknown>;
@@ -504,10 +505,6 @@ describe("Holy Orders: one of the three orders", () => {
         [false, undefined],
         [true, undefined],
         [false, undefined],
-      ]);
-      await settle(2000);
-      expect(heardAll().filter((h) => h.startsWith("focus:"))).toEqual([
-        "focus:orders-sheet-heading",
       ]);
     });
   });
@@ -936,7 +933,8 @@ describe("Saved › Sacraments", () => {
       borderWidth: 1.5,
       maxWidth: 340,
     });
-    // The screen reader starts on its heading, the sacrament's name.
+    // VoiceOver starts on its heading, the sacrament's name (TalkBack says the name as the
+    // window's title, then starts on the X: sacrament-card-fade.test.tsx).
     expect(landedOn()).toBe("sacrament-card-heading");
     const heading = screen.getByTestId("sacrament-card-heading");
     expect(heading.props).toMatchObject({
@@ -948,8 +946,8 @@ describe("Saved › Sacraments", () => {
     expect(within(card).queryByText("Grace")).toBeNull();
     expect(within(card).queryByTestId("sacrament-card-machine")).toBeNull();
     // The X at the top left. r4 sac (iPhone F5): first in the swipe order, as iOS orders by
-    // place (React Native 0.88 has no working order of its own), before the heading where the
-    // screen reader starts.
+    // place (React Native 0.88 has no working order of its own), before the heading where
+    // VoiceOver starts.
     const close = within(card).getByRole("button", { name: "Close" });
     expect(StyleSheet.flatten(close.props.style)).toMatchObject({
       position: "absolute",
