@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { focusAfterSheet, useReduceMotion, type ViewRef } from "@/a11y";
+import { focusAfterSheet, focusModalHeading, useReduceMotion, type ViewRef } from "@/a11y";
 import { useT } from "@/i18n";
 import { useTheme } from "@/theme";
 import { layout, motion, radius, space } from "@/theme/tokens";
@@ -45,6 +45,10 @@ export function pullCloses(dy: number, vy: number): boolean {
  *
  * Put the keyboard away (Keyboard.dismiss) in the press that opens a sheet: iOS hands it back
  * to the last text field when the sheet closes. The sheet also puts it away as it opens.
+ *
+ * r4 sac (Pixel F5): the screen reader starts on the sheet's title, its heading, then Close:
+ * TalkBack is put there once the window is shown (it put its own cursor on Close, the window's
+ * first control); VoiceOver starts there by itself, as it orders the header's row by place.
  */
 export function Sheet({
   visible,
@@ -103,6 +107,17 @@ export function Sheet({
     if (wasOpen.current && !visible && opener) focusAfterSheet(opener);
     wasOpen.current = visible;
   }, [visible, opener]);
+  // r4 sac (Pixel F5), Android: TalkBack is put on the title, the sheet's heading, once the
+  // window is shown (onShow); it put its own cursor on Close, the window's first control. iOS
+  // starts on the title by itself (VoiceOver orders the header's row by place), as it always did.
+  const heading = useRef<ViewRef>(null);
+  const toHeading = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (visible) return;
+    toHeading.current?.();
+    toHeading.current = null;
+  }, [visible]);
+  useEffect(() => () => toHeading.current?.(), []);
   const grab = useMemo(
     () =>
       PanResponder.create({
@@ -131,6 +146,10 @@ export function Sheet({
       transparent
       animationType={reduceMotion ? "none" : "fade"}
       onRequestClose={onClose}
+      onShow={() => {
+        toHeading.current?.();
+        toHeading.current = focusModalHeading(heading, "shown");
+      }}
       statusBarTranslucent
     >
       <View style={{ flex: 1, justifyContent: "flex-end" }}>
@@ -200,19 +219,23 @@ export function Sheet({
             >
               {words.whole ? (
                 <View
+                  ref={heading}
                   accessible
                   accessibilityRole="header"
                   accessibilityLabel={title}
                   style={{ alignSelf: "stretch" }}
+                  testID={testID ? `${testID}-heading` : undefined}
                 >
                   <WholeWords text={title} variant="subsection" align="start" />
                 </View>
               ) : (
                 <Text
+                  ref={heading}
                   variant="subsection"
                   accessibilityRole="header"
                   onTextLayout={words.onTextLayout}
                   style={{ flex: 1 }}
+                  testID={testID ? `${testID}-heading` : undefined}
                 >
                   {title}
                 </Text>

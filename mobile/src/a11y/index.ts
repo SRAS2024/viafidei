@@ -60,6 +60,36 @@ export function focusScreenReaderOn(ref: RefObject<ViewRef | null>, delayMs = 40
   return moveCursor(() => ref.current, delayMs);
 }
 
+/** iOS: a modal window's heading takes VoiceOver this long after it is drawn (the gold card's). */
+export const MODAL_HEADING_MS = 120;
+/**
+ * Android (r4 sac): a modal window's heading takes TalkBack this long after the window is shown
+ * (the Modal's onShow). TalkBack says the window's title at once (its first text) and puts its own
+ * cursor on the window's first control (a sheet's or the card's Close) some 0.6 to 0.9 s after the
+ * window is shown, unless its cursor is in the window already. A move made before TalkBack has
+ * looked at the window is undone and the heading said a second time; one made after Close was said
+ * cuts it off. Heard on the Pixel with TalkBack 15: at 600 ms (and at 900) the title, then the
+ * heading, and nothing else; at 0 ms the heading three times; at 1200 ms "Close, but…".
+ */
+export const SHOWN_HEADING_MS = 600;
+
+/**
+ * Puts the screen reader on a modal window's heading as it opens: on iOS MODAL_HEADING_MS after
+ * it is drawn (`when` "drawn"), on Android SHOWN_HEADING_MS after its window is shown (`when`
+ * "shown", from the Modal's onShow). Asked at the other moment, it does nothing. Returns a cancel.
+ */
+export function focusModalHeading(
+  heading: RefObject<ViewRef | null>,
+  when: "drawn" | "shown",
+  os: string = Platform.OS,
+): () => void {
+  if (os === "ios" && when === "drawn") return moveCursor(() => heading.current, MODAL_HEADING_MS);
+  if (os === "android" && when === "shown") {
+    return moveCursor(() => heading.current, SHOWN_HEADING_MS);
+  }
+  return () => undefined;
+}
+
 /** A sheet has faded away by then, and the screen reader has looked about on the page behind it. */
 const SHEET_CLOSED_MS = 650;
 

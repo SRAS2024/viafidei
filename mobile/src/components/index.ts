@@ -8,7 +8,7 @@ export { askFirst, type Question } from "./askFirst";
 export { Card, cardLines, lineRepeatsTitle, summaryLinesFor, useCardFrame } from "./Card";
 export { Box, BoxRow } from "./Boxes";
 export { DetailHeader, PageHero, heroLabel } from "./PageHero";
-export { Eyebrow, FieldLabel, eyebrowKind } from "./Eyebrow";
+export { Eyebrow, FieldLabel, eyebrowKind, familyEyebrowKind, type EyebrowKind } from "./Eyebrow";
 export { EmptyState, FormPanel, Labelled, TextActions } from "./Layout";
 export { ChipGroup, type ChipOption } from "./Chip";
 export { Focusable, pressedLook } from "./Focusable";

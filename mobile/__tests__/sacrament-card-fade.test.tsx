@@ -8,7 +8,7 @@
  */
 import { router } from "expo-router";
 import { act, fireEvent, screen, within } from "expo-router/testing-library";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, Platform, StyleSheet } from "react-native";
 
 import { resetAgreementPrompt } from "@/account/agreementPrompt";
 import { resetMilestonesForTests } from "@/milestones/actions";
@@ -244,5 +244,93 @@ describe("the gold card goes as it came", () => {
       await fadeEnds();
       await settle();
     }
+  });
+});
+
+/**
+ * r4 sac (Pixel F1): with TalkBack the card said the whole teaching as its window's title, then
+ * "Close. Button", and never the sacrament's name. Now the window's first text is the name (never
+ * drawn), TalkBack is put on the heading once the window is shown, and the X comes before it in
+ * the swipe order. Fails on 230c3158.
+ */
+describe("Android: TalkBack meets the name first", () => {
+  const setOs = (value: string) =>
+    Object.defineProperty(Platform, "OS", { value, configurable: true });
+  const was = Platform.OS;
+  afterEach(() => setOs(was));
+  const moves = () => heardAll().filter((h) => h.startsWith("focus:"));
+  /** The card's window is shown (React Native's Modal, once the phone has shown it). */
+  const shown = () =>
+    act(async () => {
+      (theWindow()!.props.onShow as (() => void) | undefined)?.();
+    });
+
+  it("the window's first text is the name, not drawn; TalkBack is put on the heading 600 ms after the window is shown, once; closed with Back, nothing more is moved", async () => {
+    setOs("android");
+    mockServer.add("sacrament", "baptism", "Baptism");
+    await openSaved();
+    await press("sacrament-tile-baptism");
+    await settle();
+    // Nothing yet: a move before TalkBack has looked at the window is undone (and the name said
+    // twice), and the old one, at 120 ms, was.
+    expect(moves()).toEqual([]);
+    const card = theCard()!;
+    const texts = within(card).getAllByText(/./, ALL);
+    expect(texts[0]!.props.testID).toBe("sacrament-card-title");
+    expect(texts[0]!.props.children).toBe("Baptism");
+    expect(StyleSheet.flatten(texts[0]!.props.style)).toMatchObject({ opacity: 0 });
+    await shown();
+    await act(async () => jest.advanceTimersByTimeAsync(590));
+    expect(moves()).toEqual([]);
+    await settle(20);
+    expect(landedOn()).toBe("sacrament-card-heading");
+    await settle(3000);
+    expect(moves()).toEqual(["focus:sacrament-card-heading"]);
+    // Back: TalkBack goes back to the medallion by itself once the window has gone, and says it
+    // whole. Heard on the Pixel: moved there besides, it was named twice (before TalkBack had seen
+    // the window go) or said shorter (after), and what TalkBack was reading went on either way.
+    await act(async () => {
+      (theWindow()!.props.onRequestClose as () => void)();
+    });
+    expect(theCard()).toBeNull();
+    await settle(3000);
+    expect(moves()).toEqual(["focus:sacrament-card-heading"]);
+  });
+
+  it("closed before the move was due, it is given up; opened again, the heading again", async () => {
+    setOs("android");
+    mockServer.add("sacrament", "baptism", "Baptism");
+    await openSaved();
+    await press("sacrament-tile-baptism");
+    await settle();
+    await shown();
+    await act(async () => jest.advanceTimersByTimeAsync(300));
+    // TalkBack goes back to the medallion by itself (the real Modal is no "Modal" to the
+    // harness's press, which would take that for a cursor left nowhere).
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("sacrament-card-close", ALL));
+    });
+    await settle(3000);
+    expect(moves()).not.toContain("focus:sacrament-card-heading");
+    quiet();
+    await press("sacrament-tile-baptism");
+    await settle();
+    await shown();
+    await settle(700);
+    expect(moves()).toEqual(["focus:sacrament-card-heading"]);
+  });
+
+  it("iOS: VoiceOver still starts on the heading as the card is drawn (120 ms); the name is the window's first text there too", async () => {
+    setOs("ios");
+    mockServer.add("sacrament", "baptism", "Baptism");
+    await openSaved();
+    await press("sacrament-tile-baptism");
+    await act(async () => jest.advanceTimersByTimeAsync(130));
+    expect(moves()).toEqual(["focus:sacrament-card-heading"]);
+    await shown();
+    await settle(2000);
+    expect(moves()).toEqual(["focus:sacrament-card-heading"]);
+    const texts = within(theCard()!).getAllByText(/./, ALL);
+    expect(texts[0]!.props.testID).toBe("sacrament-card-title");
   });
 });

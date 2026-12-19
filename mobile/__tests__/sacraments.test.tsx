@@ -18,6 +18,7 @@ import { resetMilestonesForTests } from "@/milestones/actions";
 import { signedInForTests } from "@/onboarding/gate";
 import { SACRAMENT_ICONS } from "@/sacraments/icons";
 import { SacramentBox } from "@/sacraments/SacramentBox";
+import { CAPTION_WIDTH } from "@/sacraments/SacramentTile";
 import { useAccount } from "@/store/account";
 import { SACRAMENT_CARDS } from "@/screens/sections";
 import { useFavorites } from "@/store/favorites";
@@ -27,6 +28,7 @@ import { resetSync, startAccountSync } from "@/sync/account";
 import { MilestonesServer, OFFLINE } from "./milestonesServer";
 import {
   answer,
+  heardAll,
   landedOn,
   listen,
   onDevice,
@@ -237,6 +239,30 @@ describe("each sacrament's page: the box in Favorite's place", () => {
     },
   );
 
+  it("r4 sac (Pixel F11): a sacrament's group over its title is in sentence case, as its kin are, never in capitals alone", async () => {
+    const healing = sacrament("reconciliation", "Reconciliation", TEACHES("Reconciliation"));
+    mockSite.pages.set("/items/sacrament/reconciliation", {
+      ...healing,
+      body: { ...healing.body, eyebrow: "Sacrament of Healing" },
+    });
+    await openAt("/sacraments/reconciliation");
+    const eyebrow = await screen.findByTestId("item-header-eyebrow");
+    const drawn = StyleSheet.flatten(eyebrow.props.style);
+    // 20 characters: by its length alone it stood in spaced capitals ("SACRAMENT OF HEALING").
+    expect(drawn.textTransform).toBeUndefined();
+    expect(eyebrow.props.accessibilityLabel).toBeUndefined();
+    const initiation = sacrament("baptism", "Baptism", TEACHES("Baptism"));
+    mockSite.pages.set("/items/sacrament/baptism", {
+      ...initiation,
+      body: { ...initiation.body, eyebrow: "Sacrament of Christian Initiation" },
+    });
+    await act(async () => router.navigate("/sacraments/baptism"));
+    await settle();
+    const kin = await screen.findByTestId("item-header-eyebrow");
+    expect(StyleSheet.flatten(kin.props.style).textTransform).toBeUndefined();
+    expect(StyleSheet.flatten(kin.props.style).fontSize).toBe(drawn.fontSize);
+  });
+
   it("every other page keeps Favorite", async () => {
     await openAt("/saints/saint-agnes");
     expect(await screen.findByTestId("favorite")).toBeTruthy();
@@ -443,6 +469,47 @@ describe("Holy Orders: one of the three orders", () => {
     // Back on the box as the sheet closes, then what happened.
     expect(landedOn()).toBe("received-holy-orders");
     expect(said()).toEqual(["Added to your sacraments: Holy Orders: Priest."]);
+  });
+
+  it("r4 sac (Pixel F5), Android: TalkBack starts on the sheet's title, a heading, not on Close; each order says one state, checked", async () => {
+    mockServer.add("sacrament", "holy-orders-priest", "Holy Orders (Priest)");
+    await onDevice({ os: "android", width: 411, height: 914 }, async () => {
+      await openAt("/sacraments/holy-orders");
+      await waitFor(() =>
+        expect(box("holy-orders").props.accessibilityLabel).toBe("Change Ordination, Priest"),
+      );
+      quiet();
+      await press("received-holy-orders");
+      await settle();
+      // Not before the sheet's window is shown: TalkBack would undo it.
+      expect(heardAll().filter((h) => h.startsWith("focus:"))).toEqual([]);
+      await act(async () => {
+        (windowOf(screen.getByTestId("orders-sheet")).props.onShow as (() => void) | undefined)?.();
+      });
+      await act(async () => jest.advanceTimersByTimeAsync(590));
+      expect(heardAll().filter((h) => h.startsWith("focus:"))).toEqual([]);
+      await settle(20);
+      expect(landedOn()).toBe("orders-sheet-heading");
+      const heading = screen.getByTestId("orders-sheet-heading");
+      expect([heading.props.accessibilityRole, heading.props.children]).toEqual([
+        "header",
+        "Holy Orders",
+      ]);
+      // "checked. Priest. Radio button", no "selected." besides.
+      const state = (id: string) => {
+        const given = screen.getByTestId(id).props.accessibilityState as Record<string, unknown>;
+        return [given.checked, given.selected];
+      };
+      expect(["orders-deacon", "orders-priest", "orders-bishop"].map(state)).toEqual([
+        [false, undefined],
+        [true, undefined],
+        [false, undefined],
+      ]);
+      await settle(2000);
+      expect(heardAll().filter((h) => h.startsWith("focus:"))).toEqual([
+        "focus:orders-sheet-heading",
+      ]);
+    });
   });
 
   it("the highest order wins; another order takes the place of the one before, and Remove asks first", async () => {
@@ -706,7 +773,158 @@ describe("Saved › Sacraments", () => {
     expect(useFavorites.getState().items).toHaveLength(1);
   });
 
-  it("a medallion opens the gold-rimmed card: its name for the screen reader, the teaching, Close last", async () => {
+  it("r4 sac (iPhone F2 / Pixel F9): at the largest text size the captions are one size and the tiles one width, as wide as the widest broken word needs", async () => {
+    mockServer.add("sacrament", "baptism", "Baptism");
+    mockServer.add("sacrament", "reconciliation", "First Reconciliation");
+    mockServer.add("sacrament", "matrimony", "Matrimony");
+    await onDevice({ os: "ios", width: 375, height: 812, fontScale: 3.1 }, async () => {
+      await openSaved();
+      // The row as the phone lays it out: 375 points wide, its margins inside it.
+      await act(async () => {
+        const list = screen.getByTestId("sacrament-tiles");
+        (list.props.onLayout as ((e: unknown) => void) | undefined)?.({
+          nativeEvent: { layout: { x: 0, y: 0, width: 375, height: 600 } },
+        });
+      });
+      const TILES = [
+        ["baptism", "Baptism"],
+        ["confession", "First Confession"],
+        ["matrimony", "Matrimony"],
+      ] as const;
+      const caption = (icon: string, name: string) =>
+        within(screen.getByTestId(`sacrament-tile-${icon}`)).getByText(name);
+      // As the engine lays them out at 2.6 times, 128 points wide: each has a word cut.
+      const LINES: Record<string, { text: string; width: number }[]> = {
+        baptism: [
+          { text: "Baptis", width: 128 },
+          { text: "m", width: 25 },
+        ],
+        confession: [
+          { text: "First ", width: 80 },
+          { text: "Confessio", width: 128 },
+          { text: "n", width: 20 },
+        ],
+        matrimony: [
+          { text: "Matrimon", width: 128 },
+          { text: "y", width: 18 },
+        ],
+      };
+      for (const [icon, name] of TILES) {
+        await act(async () => {
+          (caption(icon, name).props.onTextLayout as (e: unknown) => void)({
+            nativeEvent: { lines: LINES[icon] },
+          });
+        });
+      }
+      await settle();
+      const sizes = TILES.map(
+        ([icon, name]) => StyleSheet.flatten(caption(icon, name).props.style).fontSize,
+      );
+      expect(new Set(sizes).size).toBe(1);
+      const widths = TILES.map(
+        ([icon]) =>
+          StyleSheet.flatten(
+            (screen.getByTestId(`sacrament-tile-${icon}`).parent as Shown).props.style,
+          ).width as number,
+      );
+      expect(new Set(widths).size).toBe(1);
+      expect(widths[0]).toBeGreaterThan(CAPTION_WIDTH);
+      expect(widths[0]).toBeLessThanOrEqual(375 - 32);
+    });
+  });
+
+  it("r4 sac (Pixel F9, heard and seen on the Pixel): laid out before the row is measured, as the phone does, the tiles widen until no word is cut", async () => {
+    mockServer.add("sacrament", "baptism", "Baptism");
+    mockServer.add("sacrament", "reconciliation", "First Reconciliation");
+    mockServer.add("sacrament", "matrimony", "Matrimony");
+    await onDevice({ os: "android", width: 411, height: 914, fontScale: 2 }, async () => {
+      await openSaved();
+      const TILES = [
+        ["baptism", "Baptism"],
+        ["confession", "First Confession"],
+        ["matrimony", "Matrimony"],
+      ] as const;
+      const caption = (icon: string, name: string) =>
+        within(screen.getByTestId(`sacrament-tile-${icon}`)).getByText(name);
+      const tileWidth = (icon: string) =>
+        StyleSheet.flatten(
+          (screen.getByTestId(`sacrament-tile-${icon}`).parent as Shown).props.style,
+        ).width as number;
+      // The engine at twice the size: 16 points a letter, 8 a space; whole words on each line, a
+      // word wider than the line cut into pieces as wide as it can be.
+      const laidOut = (name: string, width: number, factor: number) => {
+        const letter = 16 * factor;
+        const lines: { text: string; width: number }[] = [];
+        let line = "";
+        const put = (text: string) => lines.push({ text, width: text.trimEnd().length * letter });
+        for (const word of name.split(" ")) {
+          const joined = line ? `${line} ${word}` : word;
+          if (joined.length * letter <= width) {
+            line = joined;
+            continue;
+          }
+          if (line) put(`${line} `);
+          let rest = word;
+          const most = Math.max(1, Math.floor(width / letter));
+          while (rest.length > most) {
+            put(rest.slice(0, most));
+            rest = rest.slice(most);
+          }
+          line = rest;
+        }
+        put(line);
+        return lines;
+      };
+      const cut = (lines: { text: string }[]) =>
+        lines.some((l, i) => i + 1 < lines.length && !/\s$/u.test(l.text));
+      // The engine tells of a text when it lays it out: once, and again only when it is drawn
+      // anew (another width, or another size).
+      const told = new Map<string, unknown>();
+      const tell = async () => {
+        const said: boolean[] = [];
+        for (const [icon, name] of TILES) {
+          const text = caption(icon, name);
+          if (told.get(icon) === text) continue;
+          told.set(icon, text);
+          const size = (StyleSheet.flatten(text.props.style).fontSize as number | undefined) ?? 15;
+          const lines = laidOut(name, tileWidth(icon), size / 15);
+          said.push(cut(lines));
+          await act(async () => {
+            (text.props.onTextLayout as (e: unknown) => void)({ nativeEvent: { lines } });
+          });
+        }
+        return said;
+      };
+      // First the captions, at 128 points: Confession and Matrimony are cut.
+      expect(TILES.map(([icon]) => tileWidth(icon))).toEqual([128, 128, 128]);
+      expect(await tell()).toEqual([false, true, true]);
+      // Then the row: 411 points wide, its margins inside it.
+      await act(async () => {
+        (screen.getByTestId("sacrament-tiles").props.onLayout as (e: unknown) => void)({
+          nativeEvent: { layout: { x: 0, y: 0, width: 411, height: 600 } },
+        });
+      });
+      await settle();
+      for (let round = 0; round < 12; round++) {
+        const said = await tell();
+        if (!said.length) break;
+        await settle();
+      }
+      const widths = TILES.map(([icon]) => tileWidth(icon));
+      expect(new Set(widths).size).toBe(1);
+      expect(widths[0]).toBeGreaterThanOrEqual(10 * 16);
+      expect(widths[0]).toBeLessThanOrEqual(411 - 32);
+      const sizes = TILES.map(
+        ([icon, name]) => StyleSheet.flatten(caption(icon, name).props.style).fontSize,
+      );
+      expect(new Set(sizes).size).toBe(1);
+      for (const [icon, name] of TILES) {
+        expect(cut(laidOut(name, tileWidth(icon), 1))).toBe(false);
+      }
+    });
+  });
+
+  it("a medallion opens the gold-rimmed card: its name for the screen reader, the teaching; the X first in the swipe order", async () => {
     mockServer.add("sacrament", "baptism", "Baptism");
     await openSaved();
     await press("sacrament-tile-baptism");
@@ -729,7 +947,9 @@ describe("Saved › Sacraments", () => {
     expect(within(card).getByText(TEACHES("Baptism"))).toBeTruthy();
     expect(within(card).queryByText("Grace")).toBeNull();
     expect(within(card).queryByTestId("sacrament-card-machine")).toBeNull();
-    // The X at the top left, and last for the screen reader.
+    // The X at the top left. r4 sac (iPhone F5): first in the swipe order, as iOS orders by
+    // place (React Native 0.88 has no working order of its own), before the heading where the
+    // screen reader starts.
     const close = within(card).getByRole("button", { name: "Close" });
     expect(StyleSheet.flatten(close.props.style)).toMatchObject({
       position: "absolute",
@@ -741,8 +961,23 @@ describe("Saved › Sacraments", () => {
       .getAllByLabelText(/./)
       .filter((n) => n.props.accessible !== false)
       .map((n) => n.props.testID as string | undefined);
-    expect(stops[0]).toBe("sacrament-card-heading");
-    expect(stops.at(-1)).toBe("sacrament-card-close");
+    expect(stops).toEqual(["sacrament-card-close", "sacrament-card-heading"]);
+    // r4 sac (Pixel F1): the window's first text is the name, never drawn and no stop of its own
+    // (TalkBack says it as the window's title; it said the whole teaching).
+    const name = within(heading).getByTestId("sacrament-card-title", {
+      includeHiddenElements: true,
+    });
+    expect(name.props).toMatchObject({
+      children: "Baptism",
+      accessible: false,
+      importantForAccessibility: "no",
+      accessibilityElementsHidden: true,
+      numberOfLines: 1,
+    });
+    // Never seen: opacity 0 (TalkBack says it as the window's title all the same, heard on the
+    // Pixel; a "transparent" text colour Android draws black).
+    expect(StyleSheet.flatten(name.props.style)).toMatchObject({ opacity: 0 });
+    expect(within(card).queryAllByText("Baptism")).toEqual([]);
     // Closed, the screen reader is back on the medallion.
     await press("sacrament-card-close");
     await settle();
