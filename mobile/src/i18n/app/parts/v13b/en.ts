@@ -1,5 +1,6 @@
 /**
  * Lane saved (1.3): the Saved tab, its five cards and their pages, saved readings, the sacrament paintings and the trimmed Profile (T1, R1, K1).
+ * (1.5: the paintings and their words are gone; Saved › Sacraments shows the sacraments received, part v15s.)
  * Spread after the base dictionary, the 1.1 parts and the 1.2 parts (../../en.ts), so a key here wins: a key
  * that changes a base word must be listed in ./overrides.ts. Every language file of this part has exactly
  * these keys (a missing or extra one is a type error).
@@ -14,7 +15,7 @@ export const v13ben = {
   "saved.prayersHint": "Your prayers and devotions, with their reminders.",
   "saved.readingsHint": "The days' readings you saved.",
   "saved.saintsHint": "Saints, Our Lady, popes and Doctors of the Church you saved.",
-  "saved.sacramentsHint": "The sacraments you saved, each with its painting.",
+  "saved.sacramentsHint": "The sacraments you received.",
   "saved.journalsHint": "Your journals.",
   "saved.all": "All saved content ({count})",
   "saved.allHint": "Everything you saved, with filters by kind.",
@@ -42,8 +43,6 @@ export const v13ben = {
   "saved.remindMeDetail":
     "A notification at this time. Off, the prayer stays in Prayers & Devotions.",
   "saved.addToPrayers": "Add to Prayers & Devotions",
-  "saved.sacramentArt": "{name}: a detail of The Seven Sacraments by Rogier van der Weyden",
-  "saved.sacramentHint": "Opens its page.",
   "savedReadings.saveHint": "Keeps these readings in Saved Readings, in Saved.",
   "savedReadings.savedHint": "They are in Saved Readings. Removes them, after asking.",
   "savedReadings.added": "{title} added to Saved Readings.",

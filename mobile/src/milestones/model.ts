@@ -47,7 +47,11 @@ const preset =
 const sacrament = preset("sacrament");
 const spiritual = preset("spiritual");
 
-/** What can be recorded with one press, in the website's order (its milestone-presets.ts). */
+/**
+ * What can be recorded with one press, in the website's order (its milestone-presets.ts). The
+ * stored titles never change: since 1.5 "First Reconciliation" is shown as "First Confession", and
+ * Holy Orders is recorded by its degree (the website's presets of 1.5).
+ */
 export const MILESTONE_PRESETS: Readonly<Record<PresetTier, readonly MilestonePreset[]>> = {
   sacrament: [
     sacrament("baptism", "Baptism", "sacrament.baptism"),
@@ -55,7 +59,9 @@ export const MILESTONE_PRESETS: Readonly<Record<PresetTier, readonly MilestonePr
     sacrament("first-communion", "First Holy Communion", "milestones.preset.first-communion"),
     sacrament("reconciliation", "First Reconciliation", "milestones.preset.reconciliation"),
     sacrament("anointing", "Anointing of the Sick", "sacrament.anointing"),
-    sacrament("holy-orders", "Holy Orders", "sacrament.holyOrders"),
+    sacrament("holy-orders-deacon", "Holy Orders (Deacon)", "milestones.preset.holy-orders-deacon"),
+    sacrament("holy-orders-priest", "Holy Orders (Priest)", "milestones.preset.holy-orders-priest"),
+    sacrament("holy-orders-bishop", "Holy Orders (Bishop)", "milestones.preset.holy-orders-bishop"),
     sacrament("matrimony", "Matrimony", "sacrament.matrimony"),
   ],
   spiritual: [
@@ -77,6 +83,22 @@ export const MILESTONE_PRESETS: Readonly<Record<PresetTier, readonly MilestonePr
 };
 
 /**
+ * Holy Orders with no degree, as 1.4 recorded it: the website keeps it (1.4 apps still send it)
+ * and it is still named, but it is no longer offered: the degree is recorded instead.
+ */
+export const ORDERS_WITHOUT_DEGREE: MilestonePreset = sacrament(
+  "holy-orders",
+  "Holy Orders",
+  "sacrament.holyOrders",
+);
+
+/** Every preset the website knows of a kind: the ones offered, and those only named. */
+const knownPresets = (tier: PresetTier): readonly MilestonePreset[] =>
+  tier === "sacrament"
+    ? [...MILESTONE_PRESETS.sacrament, ORDERS_WITHOUT_DEGREE]
+    : MILESTONE_PRESETS[tier];
+
+/**
  * Pure and tested: the name a milestone is shown by, by the website's own rule: a preset's in the
  * reader's language, any other (and a preset's slug kept with another title) as it is kept.
  */
@@ -86,7 +108,7 @@ export function milestoneName(
 ): string {
   const { tier, slug, title } = milestone;
   if (tier === "personal") return title;
-  const known = MILESTONE_PRESETS[tier].find((p) => p.slug === slug && p.title === title);
+  const known = knownPresets(tier).find((p) => p.slug === slug && p.title === title);
   return known ? t(known.name) : title;
 }
 

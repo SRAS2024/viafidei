@@ -10,7 +10,7 @@ export const v13bes: V13BDict = {
   "saved.prayersHint": "Tus oraciones y devociones, con sus recordatorios.",
   "saved.readingsHint": "Las lecturas de los días que guardaste.",
   "saved.saintsHint": "Santos, la Virgen, papas y Doctores de la Iglesia que guardaste.",
-  "saved.sacramentsHint": "Los sacramentos que guardaste, cada uno con su pintura.",
+  "saved.sacramentsHint": "Los sacramentos que recibiste.",
   "saved.journalsHint": "Tus diarios.",
   "saved.all": "Todo el contenido guardado ({count})",
   "saved.allHint": "Todo lo que guardaste, con filtros por tipo.",
@@ -40,8 +40,6 @@ export const v13bes: V13BDict = {
   "saved.remindMeDetail":
     "Una notificación a esta hora. Si la desactivas, la oración sigue en Oraciones y devociones.",
   "saved.addToPrayers": "Añadir a Oraciones y devociones",
-  "saved.sacramentArt": "{name}: un detalle de Los siete sacramentos, de Rogier van der Weyden",
-  "saved.sacramentHint": "Abre su página.",
   "savedReadings.saveHint": "Guarda estas lecturas en Lecturas guardadas, en Guardados.",
   "savedReadings.savedHint": "Están en Lecturas guardadas. Las quita, después de preguntar.",
   "savedReadings.added": "{title} se añadió a Lecturas guardadas.",

@@ -6,7 +6,11 @@
 import { ApiError } from "@/api/errors";
 import type { Milestone, MilestoneTier } from "@/milestones/model";
 
-/** The website's presets and their English titles (src/lib/data/milestone-presets.ts there). */
+/**
+ * The website's presets and their English titles (src/lib/data/milestone-presets.ts there), as of
+ * 1.5: Holy Orders is recorded by its order, and the one "holy-orders" of 1.4 is still accepted
+ * and named, but no longer offered (UNOFFERED_PRESETS there).
+ */
 export const WEBSITE_PRESETS: Record<"sacrament" | "spiritual", [slug: string, title: string][]> = {
   sacrament: [
     ["baptism", "Baptism"],
@@ -15,6 +19,9 @@ export const WEBSITE_PRESETS: Record<"sacrament" | "spiritual", [slug: string, t
     ["reconciliation", "First Reconciliation"],
     ["anointing", "Anointing of the Sick"],
     ["holy-orders", "Holy Orders"],
+    ["holy-orders-deacon", "Holy Orders (Deacon)"],
+    ["holy-orders-priest", "Holy Orders (Priest)"],
+    ["holy-orders-bishop", "Holy Orders (Bishop)"],
     ["matrimony", "Matrimony"],
   ],
   spiritual: [
@@ -33,6 +40,10 @@ export const TOO_MANY = new ApiError("rate_limited", 429, { retryAfter: 60 });
 export const BROKEN = new ApiError("server_error", 500);
 /** A server from before 1.4 has no such route. */
 export const OLDER = new ApiError("not_found", 404);
+/** The presets the website offers no longer (still accepted, and named). */
+export const UNOFFERED = ["holy-orders"];
+/** Holy Orders by its order: a website from before 1.5 knows none of them (and refuses them, 400). */
+export const ORDERS = ["holy-orders-deacon", "holy-orders-priest", "holy-orders-bishop"];
 
 type Body = { tier?: unknown; slug?: unknown; title?: unknown; description?: unknown };
 
@@ -50,6 +61,8 @@ export class MilestonesServer {
   loseAnswers = 0;
   /** Waited for before an answer is given (a slow server). */
   wait: (method: string) => Promise<void> | void = () => undefined;
+  /** A website from before 1.5: Holy Orders has no orders (they are refused as unknown presets). */
+  before15 = false;
   private made = 0;
 
   /** One recorded already, the newest last. */
@@ -124,7 +137,7 @@ export class MilestonesServer {
     const there = this.items.find((m) => m.slug === slug);
     if (tier === "sacrament" || tier === "spiritual") {
       const preset = WEBSITE_PRESETS[tier].find(([known]) => known === slug);
-      if (!preset) return refused;
+      if (!preset || (this.before15 && ORDERS.includes(slug))) return refused;
       return { milestone: there ?? this.add(tier, slug, preset[1]) };
     }
     const clean = (v: string) => v.replace(/\r\n?/g, "\n").replaceAll("\0", "").trim();

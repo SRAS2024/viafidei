@@ -23,6 +23,7 @@ import {
 import { milestonesChanged } from "@/milestones/changed";
 import {
   MILESTONE_PRESETS,
+  ORDERS_WITHOUT_DEGREE,
   milestoneFrom,
   milestoneName,
   milestoneProblems,
@@ -59,6 +60,7 @@ import {
   OFFLINE,
   OLDER,
   TOO_MANY,
+  UNOFFERED,
   WEBSITE_PRESETS,
 } from "./milestonesServer";
 
@@ -114,16 +116,31 @@ beforeEach(() => {
 });
 
 describe("the website's presets", () => {
-  it("are the same thirteen, in the same order, with the titles it stores", () => {
+  it("are the fifteen it offers, in the same order, with the titles it stores", () => {
     for (const tier of ["sacrament", "spiritual"] as const) {
-      expect(MILESTONE_PRESETS[tier].map((p) => [p.slug, p.title])).toEqual(WEBSITE_PRESETS[tier]);
+      expect(MILESTONE_PRESETS[tier].map((p) => [p.slug, p.title])).toEqual(
+        WEBSITE_PRESETS[tier].filter(([slug]) => !UNOFFERED.includes(slug)),
+      );
       expect(MILESTONE_PRESETS[tier].every((p) => p.tier === tier)).toBe(true);
     }
+    expect(MILESTONE_PRESETS.sacrament.length + MILESTONE_PRESETS.spiritual.length).toBe(15);
+    // 1.4's Holy Orders without its order is still known, by the website's own title.
+    const [slug, title] = WEBSITE_PRESETS.sacrament.find(([known]) => known === "holy-orders")!;
+    expect([ORDERS_WITHOUT_DEGREE.slug, ORDERS_WITHOUT_DEGREE.title]).toEqual([slug, title]);
   });
 
-  it("have a name in each of the 12 languages, their own title in English", () => {
+  it("have a name in each of the 12 languages, their own title in English but where 1.5 renamed it", () => {
     const presets = [...MILESTONE_PRESETS.sacrament, ...MILESTONE_PRESETS.spiritual];
-    for (const { name, title } of presets) expect(translate("en", name)).toBe(title);
+    const renamed = presets
+      .filter(({ name, title }) => translate("en", name) !== title)
+      .map((p) => [p.slug, translate("en", p.name)]);
+    // The stored titles never change; only the words shown do (as on the website).
+    expect(renamed).toEqual([
+      ["reconciliation", "First Confession"],
+      ["holy-orders-deacon", "Holy Orders: Deacon"],
+      ["holy-orders-priest", "Holy Orders: Priest"],
+      ["holy-orders-bishop", "Holy Orders: Bishop"],
+    ]);
     // None of the others falls back on English: French has this one word in common with it.
     const sameAsEnglish = SUPPORTED_LOCALES.filter((l) => l !== "en").flatMap((l) =>
       presets.filter((p) => translate(l, p.name) === p.title).map((p) => `${l} ${p.slug}`),
@@ -134,6 +151,15 @@ describe("the website's presets", () => {
   it("show their name to the reader; what a member wrote stays as it was written", () => {
     const es = ((key, vars) => translate("es", key, vars)) as Translate;
     expect(milestoneName(milestone(), es)).toBe("Bautismo");
+    // 1.5: First Confession, Holy Orders by its order, and 1.4's Holy Orders without one.
+    const en = ((key, vars) => translate("en", key, vars)) as Translate;
+    const named = (slug: string, title: string) => milestoneName(milestone({ slug, title }), en);
+    expect(named("reconciliation", "First Reconciliation")).toBe("First Confession");
+    expect(named("holy-orders-priest", "Holy Orders (Priest)")).toBe("Holy Orders: Priest");
+    expect(named("holy-orders", "Holy Orders")).toBe("Holy Orders");
+    expect(milestoneName(milestone({ slug: "holy-orders", title: "Holy Orders" }), es)).toBe(
+      translate("es", "sacrament.holyOrders"),
+    );
     // The website's rule: a preset's slug that was kept with another title shows that title.
     expect(milestoneName(milestone({ title: "My baptism day" }), es)).toBe("My baptism day");
     expect(milestoneName(milestone({ tier: "spiritual" }), es)).toBe("Baptism");

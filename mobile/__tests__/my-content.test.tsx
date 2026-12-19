@@ -3,8 +3,9 @@
  * cards and All saved content), Prayers & Devotions' accessibility tree (each card one stop: its
  * name, then today's state and schedule, with Complete, the reminder, Edit and Remove as its
  * actions; the drawn duplicates left out while a screen reader runs; one card per item), Saints,
- * Sacraments with their paintings, Saved Readings, what each action does and says, and the
- * Complete button of a prayer opened from a reminder.
+ * Sacraments (1.5: the sacraments received, whose page sacraments.test.tsx holds; the pages saved
+ * stay in All saved content), Saved Readings, what each action does and says, and the Complete
+ * button of a prayer opened from a reminder.
  */
 import * as Haptics from "expo-haptics";
 import * as Notifications from "expo-notifications";
@@ -22,8 +23,8 @@ import { isDone, useCompletions } from "@/inbox/completions";
 import { SessionCompleteButton } from "@/inbox/SessionComplete";
 import { useInbox } from "@/inbox/store";
 import type { JournalEntry } from "@/journal/model";
+import { resetMilestonesForTests } from "@/milestones/actions";
 import { AFTER_REMOVAL_MS, neighbour } from "@/mycontent/removal";
-import { SACRAMENT_ART } from "@/mycontent/sacramentArt";
 import { useDownloads, type Download } from "@/offline/downloads";
 import { signedInForTests } from "@/onboarding/gate";
 import { weekFrom, type Reminder, type Weekday } from "@/reminders/model";
@@ -31,6 +32,7 @@ import { todayHere } from "@/reminders/useToday";
 import { useAccount } from "@/store/account";
 import { useFavorites, type Favorite } from "@/store/favorites";
 import { forgetJournals, useJournals } from "@/store/journals";
+import { forgetMilestones } from "@/store/milestones";
 import { hourReminders, useReminders } from "@/store/reminders";
 import { forgetSavedReadings, useSavedReadings, type SavedReading } from "@/store/savedReadings";
 import { useSettings } from "@/store/settings";
@@ -121,8 +123,13 @@ beforeEach(async () => {
     if (method === "GET" && p.startsWith("/me/journal?")) {
       return { items: journalsServed, page: { hasMore: false } };
     }
+    // No sacrament received (1.5: Saved › Sacraments shows the account's milestones).
+    if (method === "GET" && p.startsWith("/me/milestones?")) {
+      return { items: [], page: { number: 1, size: 100, total: 0, count: 1 } };
+    }
     throw new ApiError("not_found", 404);
   });
+  resetMilestonesForTests();
   say = jest
     .spyOn(AccessibilityInfo, "announceForAccessibilityWithOptions")
     .mockImplementation(() => undefined);
@@ -167,6 +174,7 @@ afterEach(async () => {
     useCompletions.setState({ items: [] });
     forgetSavedReadings();
     forgetJournals();
+    forgetMilestones();
   });
 });
 
@@ -251,14 +259,17 @@ describe("Saved (the tab's first page)", () => {
       "Sacraments",
       "Journals",
     ]);
-    // Hail Mary and the Rosary (prayed) and the Memorare (saved); one reading; Saint Agnes; two
-    // journals.
+    // Hail Mary and the Rosary (prayed) and the Memorare (saved); one reading; Saint Agnes; no
+    // sacrament received, once the account has said so; two journals.
+    await waitFor(() =>
+      expect(screen.getByTestId("saved-sacraments").props.accessibilityValue?.text).toBe("0"),
+    );
     expect(cards.map((c) => c.props.accessibilityValue?.text)).toEqual(["3", "1", "1", "0", "2"]);
     expect(cards.map((c) => c.props.accessibilityHint)).toEqual([
       "Your prayers and devotions, with their reminders.",
       "The days' readings you saved.",
       "Saints, Our Lady, popes and Doctors of the Church you saved.",
-      "The sacraments you saved, each with its painting.",
+      "The sacraments you received.",
       "Your journals.",
     ]);
     expect(screen.getByTestId("saved-saints-count")).toHaveTextContent("1");
@@ -851,106 +862,31 @@ describe("Saved › Prayers & Devotions", () => {
   });
 });
 
-describe("Saved › Sacraments (K1)", () => {
-  const SACRAMENTS: Favorite[] = [
-    { id: "m", type: "sacrament", slug: "matrimony", title: "Matrimony", savedAt: "2026-12-05" },
-    {
-      id: "x",
-      type: "sacrament",
-      slug: "the-seven-sacraments",
-      title: "The Seven Sacraments",
-      savedAt: "2026-12-04",
-    },
-    {
-      id: "e",
-      type: "sacrament",
-      slug: "the-holy-eucharist",
-      title: "The Holy Eucharist",
-      savedAt: "2026-12-03",
-    },
-    { id: "b", type: "sacrament", slug: "baptism", title: "Baptism", savedAt: "2026-12-02" },
-  ];
-  const ART = ": a detail of The Seven Sacraments by Rogier van der Weyden";
-
-  async function openSacraments() {
-    await act(async () => useFavorites.setState({ items: SACRAMENTS }));
+describe("Saved › Sacraments (1.5; the page itself: sacraments.test.tsx)", () => {
+  it("a sacrament's page saved as a favorite is no sacrament received: it stays in All saved content", async () => {
+    const pages: Favorite[] = [
+      { id: "m", type: "sacrament", slug: "matrimony", title: "Matrimony", savedAt: "2026-12-05" },
+      { id: "b", type: "sacrament", slug: "baptism", title: "Baptism", savedAt: "2026-12-02" },
+    ];
+    await act(async () => useFavorites.setState({ items: pages }));
     const r = await openSaved();
+    // Counted as the account's sacraments (none), not as the pages saved.
+    await waitFor(() =>
+      expect(screen.getByTestId("saved-sacraments").props.accessibilityValue?.text).toBe("0"),
+    );
     await act(async () => router.push("/saved/sacraments"));
-    expect(await screen.findByTestId("screen-saved-sacraments")).toBeTruthy();
-    return r;
-  }
-
-  it("each sacrament saved is a large card with its painting, in the Catechism's order, one stop named by its painting", async () => {
-    const r = await openSacraments();
-    expect(screen.getByRole("header", { name: "Sacraments" })).toBeTruthy();
-    expect(cards("(sacrament-art|favorite)")).toEqual([
-      "sacrament-art-baptism-open",
-      "sacrament-art-the-holy-eucharist-open",
-      "sacrament-art-matrimony-open",
-      // A page about the sacraments that is none of the seven: a plain card, after them.
-      "favorite-sacrament-the-seven-sacraments-open",
-    ]);
-    const baptism = screen.getByRole("link", { name: `Baptism${ART}` });
-    expect(baptism.props.accessibilityHint).toBe("Opens its page.");
-    expect(baptism.props.accessibilityActions.map((a: { label: string }) => a.label)).toEqual([
-      "Remove",
-    ]);
-    // The website's name for it ("Holy Communion"), not the published row's.
-    expect(screen.getByRole("link", { name: `Holy Communion${ART}` })).toBeTruthy();
-    expect(screen.getByRole("link", { name: `Matrimony${ART}` })).toBeTruthy();
-    expect(screen.getByTestId("sacrament-art-matrimony")).toHaveTextContent(/Matrimony/);
-    // Its painting: the card's full width, 4:5, inside the card's one stop. The frame holds the
-    // shape and the picture fills it.
-    const painting = screen.getByTestId("sacrament-art-baptism-painting");
-    expect(painting.props.source).toEqual(SACRAMENT_ART.BAPTISM);
-    expect(painting.props.accessible).toBe(false);
-    expect(
-      StyleSheet.flatten(screen.getByTestId("sacrament-art-baptism-frame").props.style),
-    ).toMatchObject({ width: "100%", aspectRatio: 4 / 5 });
-    // React Native draws an Image with its file's own size (1200 × 1500) under the style given;
-    // with that, the picture must still fill the frame (on the simulator a fixed 1500-point
-    // height won over the aspect ratio).
-    expect(StyleSheet.flatten([{ width: 1200, height: 1500 }, painting.props.style])).toMatchObject(
-      { width: "100%", height: "100%" },
+    expect(await screen.findByTestId("sacraments-empty")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Matrimony" })).toBeNull();
+    // Where every saved page is, they still are.
+    await act(async () => router.navigate("/my-content"));
+    await fireEvent.press(
+      await screen.findByRole("button", { name: translate("en", "saved.all", { count: 2 }) }),
     );
-    expect(screen.getByTestId("sacrament-art-the-holy-eucharist-painting").props.source).toEqual(
-      SACRAMENT_ART.EUCHARIST,
-    );
-    expect(screen.getByRole("link", { name: "The Seven Sacraments" })).toBeTruthy();
-    expect(screen.queryByTestId("sacrament-art-the-seven-sacraments")).toBeNull();
-    await fireEvent.press(baptism);
-    await waitFor(() => expect(r.getPathname()).toBe("/sacraments/baptism"));
-  });
-
-  it("Remove asks as the website asks; the cursor goes to the next painting, then it is said", async () => {
-    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
-    await openSacraments();
-    const eucharist = screen.getByRole("link", { name: `Holy Communion${ART}` });
-    await settle();
-    const log = track();
-    await act(async () =>
-      fireEvent(eucharist, "accessibilityAction", { nativeEvent: { actionName: "remove" } }),
-    );
-    const [title, body, buttons] = alert.mock.calls[0]! as [string, string, AlertButton[]];
-    expect(title).toBe("Remove saved item");
-    expect(body).toBe(translate("en", "site:profile.saved.removeBody", { name: "Holy Communion" }));
-    expect(buttons.map((b) => b.text)).toEqual(["Cancel", "Remove"]);
-    await act(async () => buttons.find((b) => b.style === "destructive")!.onPress!());
-    expect(useFavorites.getState().items.map((f) => f.slug)).toEqual([
-      "matrimony",
-      "the-seven-sacraments",
-      "baptism",
-    ]);
-    await afterRemoval();
-    expect(log).toEqual([
-      "focus:sacrament-art-matrimony-open",
-      "said:Holy Communion was removed from your favorites.",
-    ]);
-    // The red link at the foot (left out while a screen reader runs) asks the same.
-    await act(async () =>
-      fireEvent.press(screen.getByRole("button", { name: "Remove Baptism from favorites" })),
-    );
-    expect(alert.mock.calls[1]![0]).toBe("Remove saved item");
+    await waitFor(() => expect(r.getPathname()).toBe("/favorites"));
+    // Its words are the Save lane's to change ("from saved content"): asked by their key.
+    const remove = translate("en", "favorites.removeNamed", { title: "Matrimony" });
+    expect(await screen.findByRole("button", { name: remove })).toBeTruthy();
+    expect(useFavorites.getState().items).toEqual(pages);
   });
 });
 

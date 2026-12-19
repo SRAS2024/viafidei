@@ -1,13 +1,22 @@
-import { useMemo } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useMemo } from "react";
 import { View } from "react-native";
 
 import { Button, Screen } from "@/components";
 import { useT } from "@/i18n";
-import { SAVED_PAGES, savedCounts, savedJournalsCount } from "@/mycontent/saved";
+import { refreshMilestones } from "@/milestones/actions";
+import {
+  SAVED_PAGES,
+  savedCounts,
+  savedJournalsCount,
+  savedSacramentsCount,
+} from "@/mycontent/saved";
 import { SavedNavCard, usePrayingList } from "@/mycontent/SavedParts";
 import { useNav } from "@/routes/nav";
+import { receivedSacraments } from "@/sacraments/received";
 import { useFavorites } from "@/store/favorites";
 import { journalsHere, useJournals } from "@/store/journals";
+import { milestonesHere, useMilestones } from "@/store/milestones";
 import { useSavedReadings } from "@/store/savedReadings";
 import { space } from "@/theme/tokens";
 
@@ -24,9 +33,18 @@ export default function Saved() {
   const praying = usePrayingList();
   const favorites = useFavorites((s) => s.items);
   const readings = useSavedReadings((s) => s.items.length);
+  // The sacraments received (1.5), as the account has them now.
+  const here = useMilestones(milestonesHere);
+  const fetched = useMilestones((s) => s.fetched);
+  const sacraments = savedSacramentsCount(receivedSacraments(here).length, fetched);
+  useFocusEffect(
+    useCallback(() => {
+      void refreshMilestones();
+    }, []),
+  );
   const counts = useMemo(
-    () => savedCounts(praying, favorites, readings),
-    [praying, favorites, readings],
+    () => savedCounts(praying, favorites, readings, sacraments),
+    [praying, favorites, readings, sacraments],
   );
   // The journals kept on this phone (the Journals page brings their list each time it opens).
   const journals = useJournals((s) => savedJournalsCount({ ...s, entries: journalsHere(s) }));

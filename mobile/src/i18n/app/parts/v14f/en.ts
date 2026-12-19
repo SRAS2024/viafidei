@@ -8,7 +8,7 @@ export const v14fen = {
   // The page.
   "milestones.toggle": "Milestones to show",
   "milestones.preset.first-communion": "First Holy Communion",
-  "milestones.preset.reconciliation": "First Reconciliation",
+  "milestones.preset.reconciliation": "First Confession",
   "milestones.preset.pilgrimage": "Pilgrimage",
   "milestones.preset.consecration-mary": "Consecration to Our Lady",
   "milestones.preset.retreat": "Spiritual Retreat",

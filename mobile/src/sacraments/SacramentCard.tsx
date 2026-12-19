@@ -1,0 +1,187 @@
+import { useEffect, useRef, type RefObject } from "react";
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+
+import { focusAfterSheet, loadingA11y, moveCursor, useReduceMotion, type ViewRef } from "@/a11y";
+import { useApiResource } from "@/api/hooks";
+import type { BodySection, ItemBody, ItemDetail } from "@/api/types";
+import { Focusable, Icon, SectionBody, Text } from "@/components";
+import { useT } from "@/i18n";
+import { pageLang } from "@/i18n/content";
+import { useTheme } from "@/theme";
+import { liturgical, siteRadius, space } from "@/theme/tokens";
+import { ITEM_SLUG, receivedName, type Received } from "./received";
+
+/** The sacrament page's part the card shows: "What the Church teaches". */
+export const TEACHING = "theologicalOverview";
+/** The card's width at most (the website's small dialog). */
+const CARD_MAX = 340;
+/** The X: its line and its target. */
+const CLOSE_ICON = 18;
+/** The heading takes the screen reader once the card is there. */
+const HEADING_MS = 120;
+
+/** Each sacrament's page, as the page itself asks for it (so the copy it kept is the card's). */
+export const sacramentPath = (r: Pick<Received, "key">): string =>
+  `/items/sacrament/${ITEM_SLUG[r.key]}`;
+export const SACRAMENT_PAGE_OPTIONS = { keep: true } as const;
+
+/** Pure and tested: the page's teaching, else its first part (null: the page has none). */
+export function teachingOf(body: ItemBody | undefined): BodySection | null {
+  const sections = body?.sections ?? [];
+  return sections.find((s) => s.id === TEACHING) ?? sections[0] ?? null;
+}
+
+/**
+ * A received sacrament's description in Saved › Sacraments (1.5): a small card with a gold rim
+ * over the dimmed page, a small X at its top left, and only the sacrament page's "What the Church
+ * teaches", in the language it is written in, with the machine-translation note when it is one.
+ * It comes from the copy this phone keeps of the page, else from the website.
+ *
+ * It closes with the X, a tap outside it, Escape, Android's Back and the screen reader's escape
+ * (two-finger Z). The screen reader starts on its heading, the sacrament's name (not drawn: the
+ * medallion under it says it), reads the description, then reaches Close; nothing behind it is
+ * reachable. Closed, the screen reader goes back to the medallion that opened it. With Reduce
+ * Motion it appears and goes without fading.
+ */
+export function SacramentCard({
+  received,
+  onClose,
+  opener,
+}: {
+  /** Null: closed. */
+  received: Received | null;
+  onClose: () => void;
+  opener: RefObject<ViewRef | null>;
+}) {
+  const reduceMotion = useReduceMotion();
+  const open = received !== null;
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (wasOpen.current && !open) focusAfterSheet(opener);
+    wasOpen.current = open;
+  }, [open, opener]);
+  return (
+    <Modal
+      visible={open}
+      transparent
+      animationType={reduceMotion ? "none" : "fade"}
+      onRequestClose={onClose}
+      statusBarTranslucent
+    >
+      {received ? <Card received={received} onClose={onClose} /> : null}
+    </Modal>
+  );
+}
+
+function Card({ received, onClose }: { received: Received; onClose: () => void }) {
+  const t = useT();
+  const { colors, minTarget } = useTheme();
+  const headingRef = useRef<ViewRef>(null);
+  const name = receivedName(received, t);
+  const page = useApiResource<ItemDetail>(sacramentPath(received), SACRAMENT_PAGE_OPTIONS);
+  const d = page.data;
+  const teaching = teachingOf(d?.body as ItemBody | undefined);
+  const lang = pageLang(t.locale, d);
+  const machine = Boolean(d?.language?.machineTranslated);
+  useEffect(() => moveCursor(() => headingRef.current, HEADING_MS), []);
+
+  const body = teaching ? (
+    <>
+      <SectionBody section={teaching} lang={lang} />
+      {machine ? (
+        <Text variant="meta" tone="faint" testID="sacrament-card-machine">
+          {t("item.machineTranslated")}
+        </Text>
+      ) : null}
+    </>
+  ) : page.status === "loading" ? (
+    <View
+      {...loadingA11y(t("site:common.loading"))}
+      style={{ paddingVertical: space.wide }}
+      testID="sacrament-card-loading"
+    >
+      <ActivityIndicator color={colors.link} />
+    </View>
+  ) : (
+    <Text variant="body" tone="soft" testID="sacrament-card-missing">
+      {page.error?.code === "offline" ? t("saved.sacramentOffline") : t("error.generic")}
+    </Text>
+  );
+
+  return (
+    <View style={styles.centre}>
+      {/* A tap outside the card closes it; the screen reader has Close and its escape. */}
+      <Pressable
+        testID="sacrament-card-outside"
+        style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]}
+        onPress={onClose}
+        accessible={false}
+        importantForAccessibility="no"
+        focusable={false}
+      />
+      <View
+        testID="sacrament-card"
+        accessibilityViewIsModal
+        onAccessibilityEscape={onClose}
+        style={{
+          width: "100%",
+          maxWidth: CARD_MAX,
+          maxHeight: "70%",
+          backgroundColor: colors.paperBright,
+          borderColor: liturgical.gold,
+          borderWidth: 1.5,
+          borderRadius: siteRadius.large,
+          overflow: "hidden",
+        }}
+      >
+        {/* First for the screen reader: the name, the card's heading, in the X's row. */}
+        <View
+          ref={headingRef}
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel={name}
+          testID="sacrament-card-heading"
+          style={{ height: minTarget, marginLeft: minTarget }}
+        />
+        <ScrollView
+          contentContainerStyle={{
+            paddingHorizontal: space.gutter,
+            paddingBottom: space.gutter,
+            gap: space.close,
+          }}
+        >
+          {body}
+        </ScrollView>
+        {/* The small X at the top left, last for the screen reader (after the description). */}
+        <Focusable
+          testID="sacrament-card-close"
+          accessibilityRole="button"
+          accessibilityLabel={t("nav.close")}
+          onPress={onClose}
+          style={({ pressed }) => ({
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: minTarget,
+            height: minTarget,
+            alignItems: "center",
+            justifyContent: "center",
+            borderRadius: siteRadius.control,
+            backgroundColor: pressed ? colors.surfacePressed : "transparent",
+          })}
+        >
+          <Icon name="close" size={CLOSE_ICON} color={colors.ink} />
+        </Focusable>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  centre: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: space.gutter,
+  },
+});

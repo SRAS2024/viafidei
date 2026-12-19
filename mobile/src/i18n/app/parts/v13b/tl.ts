@@ -11,7 +11,7 @@ export const v13btl: V13BDict = {
   "saved.readingsHint": "Ang mga pagbasa ng mga araw na in-save mo.",
   "saved.saintsHint":
     "Mga santo, ang Mahal na Birhen, mga papa at mga Doktor ng Simbahan na in-save mo.",
-  "saved.sacramentsHint": "Ang mga sakramentong in-save mo, bawat isa may sariling larawan.",
+  "saved.sacramentsHint": "Ang mga sakramentong natanggap mo.",
   "saved.journalsHint": "Ang iyong mga talaarawan.",
   "saved.all": "Lahat ng naka-save na nilalaman ({count})",
   "saved.allHint": "Lahat ng in-save mo, may mga filter ayon sa uri.",
@@ -41,8 +41,6 @@ export const v13btl: V13BDict = {
   "saved.remindMeDetail":
     "Isang abiso sa oras na ito. Kapag naka-off, mananatili ang dasal sa Mga Panalangin at Debosyon.",
   "saved.addToPrayers": "Idagdag sa Mga Panalangin at Debosyon",
-  "saved.sacramentArt": "{name}: bahagi ng Pitong Sakramento ni Rogier van der Weyden",
-  "saved.sacramentHint": "Binubuksan ang pahina nito.",
   "savedReadings.saveHint":
     "Itinatabi ang mga pagbasang ito sa Mga naka-save na pagbasa, sa Naka-save.",
   "savedReadings.savedHint":

@@ -1,0 +1,25 @@
+import type { V15SDict } from "./en";
+
+export const v15szh: V15SDict = {
+  "sacraments.box.anointing": "已领受病人傅油",
+  "sacraments.addHint": "将其加入您的圣事。它们会显示在“已保存”中和您的名字下方。",
+  "sacraments.receivedHint": "已在您的圣事中。会先询问您，然后移除。",
+  "sacraments.said.added": "已将“{title}”加入您的圣事。",
+  "sacraments.said.removed": "已将“{title}”从您的圣事中移除。",
+  "sacraments.removeQuestion": "从您的圣事中移除“{title}”？",
+  "sacraments.orders.change": "更改圣秩",
+  "sacraments.orders.addHint": "打开三个品级：执事、司铎和主教。",
+  "sacraments.orders.changeHint": "打开三个品级，以更改或移除您的品级。",
+  "sacraments.orders.lede": "您领受了哪一品级？",
+  "sacraments.orders.remove": "移除圣秩",
+  "sacraments.orders.changed": "圣秩已更改：{degree}。",
+  "sacraments.signInTitle": "您的圣事",
+  "sacraments.signIn": "登录后即可将您的圣事保存在账户中。它们会显示在“已保存”中和您的名字下方。",
+  "milestones.preset.holy-orders-deacon": "圣秩：执事",
+  "milestones.preset.holy-orders-priest": "圣秩：司铎",
+  "milestones.preset.holy-orders-bishop": "圣秩：主教",
+  "saved.sacramentTileHint": "显示教会对此的教导。",
+  "saved.sacramentOffline": "联网后即会显示其说明。",
+  "saved.sacramentsHowTo": "请在“圣事”中从各件圣事的页面添加。",
+  "profile.sacraments.spoken": "圣事：{list}",
+};

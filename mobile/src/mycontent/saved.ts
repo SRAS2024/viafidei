@@ -1,12 +1,12 @@
 import { guideOfKind, prayedItemType, type Reminder } from "@/reminders/model";
-import { matchSacrament, SACRAMENT_GROUPS, type SacramentKey } from "@/screens/sections";
 import type { Favorite } from "@/store/favorites";
 import type { PrayingItem } from "./praying";
 
 /**
  * The Saved tab's pages (1.3, T1), pure and tested: which of the member's things each page
  * shows. The tab's first page names five pages, in the owner's order: Prayers & Devotions,
- * Saved Readings, Saints, Sacraments and Journals.
+ * Saved Readings, Saints, Sacraments and Journals. Sacraments (1.5) shows the sacraments received
+ * (src/sacraments/received.ts); a sacrament page saved stays in All saved content only.
  */
 export const SAVED_PAGES = {
   prayers: "/saved/prayers-devotions",
@@ -89,42 +89,32 @@ export function savedSaints(favorites: readonly Favorite[]): Favorite[] {
   return favorites.filter((f) => SAINT_TYPES.includes(f.type));
 }
 
-const SACRAMENT_ORDER: readonly SacramentKey[] = SACRAMENT_GROUPS.flatMap((g) => g.keys);
-
 /**
- * Sacraments: each saved sacrament page with its painting, in the Catechism's order (Baptism,
- * Confirmation, the Eucharist, Penance, the Anointing of the Sick, Holy Orders, Matrimony); a
- * saved sacrament page that is none of the seven (a page about the sacraments) after them, as a
- * plain card.
+ * How many cards each page shows (the first page's quiet counts). Sacraments (1.5) are the ones
+ * the member received (src/sacraments/received.ts), not saved pages: undefined while the phone
+ * does not know them yet, so no number is said.
  */
-export function savedSacraments(favorites: readonly Favorite[]): {
-  painted: { key: SacramentKey; favorite: Favorite }[];
-  plain: Favorite[];
-} {
-  const painted: { key: SacramentKey; favorite: Favorite }[] = [];
-  const plain: Favorite[] = [];
-  for (const f of favorites) {
-    if (f.type !== "sacrament") continue;
-    const key = f.withdrawn ? null : matchSacrament(f.slug, f.title);
-    if (key) painted.push({ key, favorite: f });
-    else plain.push(f);
-  }
-  painted.sort((a, b) => SACRAMENT_ORDER.indexOf(a.key) - SACRAMENT_ORDER.indexOf(b.key));
-  return { painted, plain };
-}
-
-/** How many cards each page shows (the first page's quiet counts). */
 export function savedCounts(
   praying: readonly PrayingItem[],
   favorites: readonly Favorite[],
   readings: number,
-): { prayers: number; readings: number; saints: number; sacraments: number } {
+  sacraments: number | undefined,
+): { prayers: number; readings: number; saints: number; sacraments: number | undefined } {
   return {
     prayers: prayersAndDevotions(praying, favorites).length,
     readings,
     saints: savedSaints(favorites).length,
-    sacraments: favorites.filter((f) => f.type === "sacrament").length,
+    sacraments,
   };
+}
+
+/**
+ * The Sacraments card's quiet count (1.5): the sacraments received, once the member's milestones
+ * have come from the server (or one waits here to go there). Before that the card says no number,
+ * as the Journals card does.
+ */
+export function savedSacramentsCount(received: number, fetched: boolean): number | undefined {
+  return fetched || received > 0 ? received : undefined;
 }
 
 /**

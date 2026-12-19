@@ -11,7 +11,7 @@ export const v13bfr: V13BDict = {
   "saved.readingsHint": "Les lectures des jours que vous avez enregistrées.",
   "saved.saintsHint":
     "Les saints, la Vierge Marie, les papes et les docteurs de l'Église que vous avez enregistrés.",
-  "saved.sacramentsHint": "Les sacrements que vous avez enregistrés, chacun avec sa peinture.",
+  "saved.sacramentsHint": "Les sacrements que vous avez reçus.",
   "saved.journalsHint": "Vos journaux.",
   "saved.all": "Tout le contenu enregistré ({count})",
   "saved.allHint": "Tout ce que vous avez enregistré, avec des filtres par type.",
@@ -40,8 +40,6 @@ export const v13bfr: V13BDict = {
   "saved.remindMeDetail":
     "Une notification à cette heure. Si vous la désactivez, la prière reste dans Prières et dévotions.",
   "saved.addToPrayers": "Ajouter à Prières et dévotions",
-  "saved.sacramentArt": "{name} : un détail des Sept Sacrements de Rogier van der Weyden",
-  "saved.sacramentHint": "Ouvre sa page.",
   "savedReadings.saveHint": "Garde ces lectures dans Lectures enregistrées, dans Enregistrés.",
   "savedReadings.savedHint":
     "Elles sont dans Lectures enregistrées. Les retire, après confirmation.",

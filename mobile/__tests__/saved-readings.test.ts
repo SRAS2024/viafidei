@@ -17,19 +17,17 @@ import {
 import type { ApiClient } from "@/api/client";
 import { ApiError } from "@/api/errors";
 import type { PrayingItem } from "@/mycontent/praying";
-import { SACRAMENT_ART, SACRAMENT_ART_ASPECT } from "@/mycontent/sacramentArt";
 import {
   favoriteKeyOf,
   prayersAndDevotions,
   SAVED_PAGES,
   savedCounts,
   savedJournalsCount,
-  savedSacraments,
+  savedSacramentsCount,
   savedSaints,
 } from "@/mycontent/saved";
 import { savedReadingHref } from "@/mycontent/SavedReadingCard";
 import { addDays, type Reminder } from "@/reminders/model";
-import { SACRAMENT_GROUPS } from "@/screens/sections";
 import { useAccount } from "@/store/account";
 import type { Favorite } from "@/store/favorites";
 import {
@@ -527,7 +525,7 @@ describe("what each Saved page lists", () => {
     expect(prayersAndDevotions([], [])).toEqual([]);
   });
 
-  it("Saints holds the saints, Our Lady, Doctors and popes; Sacraments paints the seven in the Catechism's order", () => {
+  it("Saints holds the saints, Our Lady, Doctors and popes; a saved sacrament page counts for no page of its own (1.5)", () => {
     const favorites = [
       fav("saint", "saint-agnes"),
       fav("prayer", "memorare"),
@@ -548,23 +546,23 @@ describe("what each Saved page lists", () => {
       "saint-teresa-of-avila",
       "saint-john-paul-ii",
     ]);
-    const { painted, plain } = savedSacraments(favorites);
-    expect(painted.map((p) => [p.key, p.favorite.slug])).toEqual([
-      ["BAPTISM", "baptism"],
-      ["RECONCILIATION", "the-sacrament-of-penance"],
-      ["MATRIMONY", "matrimony"],
-    ]);
-    // None of the seven, or no longer listed: a plain card, after the paintings.
-    expect(plain.map((f) => f.slug)).toEqual([
-      "the-sacraments-of-the-church",
-      "anointing-of-the-sick",
-    ]);
-    expect(savedCounts([praying(HAIL)], favorites, 4)).toEqual({
+    // Sacraments counts the sacraments received (src/sacraments/received.ts), whatever is saved:
+    // the five saved sacrament pages stay in All saved content.
+    expect(savedCounts([praying(HAIL)], favorites, 4, 2)).toEqual({
       prayers: 2,
       readings: 4,
       saints: 5,
-      sacraments: 5,
+      sacraments: 2,
     });
+    expect(savedCounts([], favorites, 0, undefined).sacraments).toBeUndefined();
+  });
+
+  it("Sacraments is counted once the milestones have come from the server, or one waits here", () => {
+    expect(savedSacramentsCount(3, true)).toBe(3);
+    expect(savedSacramentsCount(0, true)).toBe(0);
+    // Never asked yet: no number, unless one was added here (it waits to go to the account).
+    expect(savedSacramentsCount(0, false)).toBeUndefined();
+    expect(savedSacramentsCount(1, false)).toBe(1);
   });
 
   it("Journals is counted only once its list has come from the server, and not while it has none", () => {
@@ -580,7 +578,7 @@ describe("what each Saved page lists", () => {
     expect(savedJournalsCount({ entries: two, fetched: true, unavailable: true })).toBeUndefined();
   });
 
-  it("the five pages in the owner's order, and a painting for each of the seven sacraments (4:5)", () => {
+  it("the five pages in the owner's order", () => {
     expect(Object.values(SAVED_PAGES)).toEqual([
       "/saved/prayers-devotions",
       "/saved/readings",
@@ -588,10 +586,5 @@ describe("what each Saved page lists", () => {
       "/saved/sacraments",
       "/saved/journals",
     ]);
-    expect(Object.keys(SACRAMENT_ART).sort()).toEqual(
-      SACRAMENT_GROUPS.flatMap((g) => g.keys).sort(),
-    );
-    for (const source of Object.values(SACRAMENT_ART)) expect(source).toBeTruthy();
-    expect(SACRAMENT_ART_ASPECT).toBe(0.8);
   });
 });

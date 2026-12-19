@@ -10,7 +10,7 @@ export const v13bpl: V13BDict = {
   "saved.prayersHint": "Twoje modlitwy i nabożeństwa wraz z przypomnieniami.",
   "saved.readingsHint": "Zapisane czytania z poszczególnych dni.",
   "saved.saintsHint": "Zapisani święci, Matka Boża, papieże i doktorzy Kościoła.",
-  "saved.sacramentsHint": "Zapisane sakramenty, każdy ze swoim obrazem.",
+  "saved.sacramentsHint": "Przyjęte sakramenty.",
   "saved.journalsHint": "Twoje dzienniki.",
   "saved.all": "Wszystkie zapisane treści ({count})",
   "saved.allHint": "Wszystko, co zapisano, z filtrami według rodzaju.",
@@ -40,8 +40,6 @@ export const v13bpl: V13BDict = {
   "saved.remindMeDetail":
     "Powiadomienie o tej porze. Gdy jest wyłączone, modlitwa zostaje w sekcji „Modlitwy i nabożeństwa”.",
   "saved.addToPrayers": "Dodaj do sekcji „Modlitwy i nabożeństwa”",
-  "saved.sacramentArt": "{name}: fragment obrazu Siedem sakramentów Rogiera van der Weydena",
-  "saved.sacramentHint": "Otwiera jego stronę.",
   "savedReadings.saveHint":
     "Zachowuje te czytania w sekcji „Zapisane czytania” na karcie „Zapisane”.",
   "savedReadings.savedHint": "Są w sekcji „Zapisane czytania”. Usuwa je po potwierdzeniu.",

@@ -44,6 +44,7 @@ const PARTS = [
   "v14forms",
   "v14voice",
   "v14w",
+  "v15s",
 ] as const;
 const LANGS: readonly string[] = SUPPORTED_LOCALES;
 
@@ -246,13 +247,15 @@ describe("the streams' word parts", () => {
   });
 
   it("1.4's rows of Profile and Account management never sound alike, in any language", () => {
-    // A screen reader hears the five rows of one page, and the three of the other, by name alone.
+    // A screen reader hears the six rows of one page (Sources since 1.5), and the three of the
+    // other, by name alone.
     const lists = [
       [
         "site:profile.section.goals",
         "site:profile.tab.milestones",
         "profilePage.settings",
         "profile.accountManagement",
+        "site:sources.title",
         "site:nav.logout",
       ],
       ["site:account.delete.heading", "privacy.title", "terms.title"],
