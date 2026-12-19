@@ -13,6 +13,7 @@ import { SafeAreaInsetsContext, SafeAreaProvider } from "react-native-safe-area-
 import type { ViewRef } from "@/a11y";
 import { hush, hushedNow, useHushed } from "@/a11y/hush";
 import type { ParishSummary } from "@/api/types";
+import { oneLineWidth } from "@/components/Boxes";
 import { bandOf, bandPadding } from "@/components/pageBand";
 import { Screen } from "@/components/Screen";
 import { Sheet } from "@/components/Sheet";
@@ -181,6 +182,9 @@ describe("tablet F11: a parish card's boxes", () => {
     expect(flat("maps-search-aachener-dom-aachen")).toMatchObject({ flexDirection: "row" });
     // Its words came out on two lines beside the pin: the pin goes above them, the sides come in.
     const words = screen.getByText("Look it up in Maps");
+    await fireEvent(maps, "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width: 184, height: 48 } },
+    });
     await act(async () => {
       await fireEvent(words, "textLayout", {
         nativeEvent: {
@@ -198,6 +202,53 @@ describe("tablet F11: a parish card's boxes", () => {
     // Still one stop, by the same name.
     expect(maps.props.accessibilityLabel).toBe("Look it up in Maps: Aachener Dom");
     expect(screen.getByTestId("pin-parish-aachener-dom-aachen")).toBeTruthy();
+  });
+
+  it("round 5 repair: the pin goes back beside the words when the box grows (the window's width came before the card's)", async () => {
+    await card();
+    await room(184);
+    await natural(0, 184);
+    await natural(1, 172);
+    const id = "maps-search-aachener-dom-aachen";
+    const boxIsWide = (width: number) =>
+      fireEvent(screen.getByTestId(id), "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width, height: 48 } },
+      });
+    const laidOut = (lines: { text: string; width: number }[]) =>
+      act(async () => {
+        await fireEvent(screen.getByText("Look it up in Maps"), "textLayout", {
+          nativeEvent: { lines: lines.map((l, i) => ({ ...l, height: 18, x: 0, y: 18 * i })) },
+        });
+      });
+    // 184 wide, beside the pin: two lines; the pin goes above.
+    await boxIsWide(184);
+    await laidOut([
+      { text: "LOOK IT UP IN ", width: 120 },
+      { text: "MAPS", width: 40 },
+    ]);
+    expect(flat(id)).toMatchObject({ flexDirection: "column", paddingHorizontal: 4 });
+    // On one line under the pin (156 wide).
+    await laidOut([{ text: "LOOK IT UP IN MAPS", width: 156 }]);
+    expect(flat(id)).toMatchObject({ flexDirection: "column" });
+    // The card, then the box, grow (the tablet turned back): room beside the pin again.
+    await room(295);
+    await boxIsWide(295);
+    expect(flat(id)).toMatchObject({ flexDirection: "row", paddingHorizontal: 14 });
+    // Narrow again: above again, with no new lines needed.
+    await boxIsWide(184);
+    expect(flat(id)).toMatchObject({ flexDirection: "column" });
+  });
+
+  it("round 5 repair, pure: the words' width on one line, from their lines", () => {
+    expect(oneLineWidth([])).toBeNull();
+    expect(oneLineWidth([{ width: 156, height: 18 }])).toBe(156);
+    // Two lines: both widths and a space's room (half a line's height) for the break.
+    expect(
+      oneLineWidth([
+        { width: 120, height: 18 },
+        { width: 40, height: 18 },
+      ]),
+    ).toBe(169);
   });
 
   it("a wide card: side by side, each half the row", async () => {

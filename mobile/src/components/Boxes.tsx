@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   type AccessibilityActionEvent,
   type AccessibilityActionInfo,
+  type LayoutChangeEvent,
   type TextLayoutEvent,
   useWindowDimensions,
   View,
@@ -115,7 +116,13 @@ export function Box({
   const ink = filled ? colors.onAccent : emphasis ? colors.link : colors.ink;
   const words = drawn ?? label;
   const fit = useWholeWords(words);
-  const line = useOneLine(words, oneLine && Boolean(icon) && !round);
+  // Beside the icon the words have the box less its sides (14 each), its edge (1 each), the icon
+  // and the gap.
+  const line = useOneLine(
+    words,
+    oneLine && Boolean(icon) && !round,
+    2 * 14 + 2 + iconSize + space.tight,
+  );
   /** The icon stands above the words: a word would break, or the words keep to one line. */
   const above = fit.whole || line.above;
   const onTextLayout =
@@ -142,6 +149,7 @@ export function Box({
       onAccessibilityAction={onAccessibilityAction}
       aria-disabled={inactive}
       disabled={inactive}
+      onLayout={line.onLayout}
       onPress={() => {
         if (newPress()) onPress();
       }}
@@ -209,26 +217,56 @@ export function Box({
 }
 
 /**
- * Whether a box's words, which wrapped beside its icon, are drawn under it (Box `oneLine`): from
- * the moment its text is seen on more than one line. It starts over when the words, the text size
- * or the window's width change, as useWholeWords does.
+ * Pure and tested: a text's width on one line, from its lines as laid out: the one line's own
+ * width, or (wrapped) its lines' widths together, with a space's room at least for each break
+ * (half a line's height: a space of the button type, its tracking included, is less).
+ */
+export function oneLineWidth(lines: readonly { width: number; height: number }[]): number | null {
+  if (lines.length === 0) return null;
+  if (lines.length === 1) return lines[0]!.width;
+  return lines.reduce((sum, l, i) => sum + l.width + (i > 0 ? l.height / 2 : 0), 0);
+}
+
+/**
+ * Whether a box's words are drawn under its icon (Box `oneLine`): while they are wider than the
+ * room beside it (`beside`: what the icon, the gap and the sides take of the box's width), so they
+ * keep to one line under it where they can.
+ *
+ * Round 5 repair (tablet F11, the verifier): it was decided once, from the moment the words were
+ * seen on two lines, until the window's width changed. On the tablet the window's new width came
+ * before the card's, the words wrapped once more at the old width, and the box stayed with its
+ * pin above at the new, wider one. Now it is decided again whenever the box's width or the words'
+ * change, from the words' own width on one line (oneLineWidth) and the box's.
  */
 function useOneLine(
   text: string,
   on: boolean,
-): { above: boolean; onTextLayout: ((e: TextLayoutEvent) => void) | undefined } {
-  const { fontScale, width } = useWindowDimensions();
-  const key = `${fontScale}|${width}|${text}`;
-  const [wrappedAt, setWrappedAt] = useState<string | null>(null);
-  const above = on && wrappedAt === key;
+  beside: number,
+): {
+  above: boolean;
+  onTextLayout: ((e: TextLayoutEvent) => void) | undefined;
+  onLayout: ((e: LayoutChangeEvent) => void) | undefined;
+} {
+  const { fontScale } = useWindowDimensions();
+  const key = `${fontScale}|${text}`;
+  const [box, setBox] = useState(0);
+  const [natural, setNatural] = useState<{ key: string; width: number } | null>(null);
+  const words = natural?.key === key ? natural.width : null;
+  const above = on && box > 0 && words !== null && words > box - beside + 0.5;
+  if (!on) return { above: false, onTextLayout: undefined, onLayout: undefined };
   return {
     above,
-    onTextLayout:
-      !on || above
-        ? undefined
-        : (e) => {
-            if (e.nativeEvent.lines.length > 1) setWrappedAt(key);
-          },
+    onTextLayout: (e) => {
+      const width = oneLineWidth(e.nativeEvent.lines);
+      if (width === null) return;
+      setNatural((was) =>
+        was?.key === key && Math.abs(was.width - width) < 0.5 ? was : { key, width },
+      );
+    },
+    onLayout: (e) => {
+      const width = e.nativeEvent.layout.width;
+      setBox((was) => (Math.abs(was - width) < 0.5 ? was : width));
+    },
   };
 }
 
