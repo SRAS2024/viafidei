@@ -46,6 +46,7 @@ import {
   probeSite,
 } from "@/parish/web/probe";
 import { FIRST_LOAD_MAX_MS, FIRST_LOAD_TIMEOUT_MS } from "@/parish/web/config";
+import { DIALOGS_BACK_JS, QUIET_DIALOGS_JS } from "@/parish/web/guard";
 import { prayerHeard, RETRY_GAPS_MS, retryGap, SAME_TRY_MS } from "@/parish/web/recovery";
 import { useSettings, type MyParish } from "@/store/settings";
 import {
@@ -618,6 +619,77 @@ describe("a site that does not answer (W)", () => {
     expect(screen.getByTestId("parish-waiting")).toBeTruthy();
   });
 
+  // 1.5 polish (the verifier's V4b): a try called off because the tab or the app was left was no
+  // try. Back within 2 s, the site is tried at once, as on every return; it was put off until the
+  // next 5-minute gap had passed from when the try was called off (298 s).
+  const away = {
+    tab: {
+      leave: () => fireEvent.press(screen.getByRole("tab", { name: "Explore" })),
+      back: () => fireEvent.press(screen.getByRole("tab", { name: "My Parish" })),
+    },
+    app: { leave: goAway, back: comeBack },
+  } as const;
+  /** The clock runs a second at a time (each try's end drawn before the next), as on a phone. */
+  const stepUntil = async (from: number, ms: number) => {
+    while (Date.now() < from + ms) await settle(Math.min(1_000, from + ms - Date.now()));
+  };
+  const trialView = () =>
+    screen.queryByTestId("parish-webview-trial", { includeHiddenElements: true });
+  it.each([
+    ["the tab", "asks the site", "tab"],
+    ["the app", "asks the site", "app"],
+    ["the tab", "loads it out of sight", "tab"],
+    ["the app", "loads it out of sight", "app"],
+  ] as const)(
+    "%s left for 2 s while the fourth try %s (a 5-minute gap): back, it is tried at once",
+    async (_name, how, which) => {
+      await openMine();
+      const at = await siteFails();
+      await stepUntil(at, 80_010);
+      expect(tries()).toBe(3);
+      answer = how === "asks the site" ? { hangs: true } : { status: 200 };
+      await stepUntil(at, 380_010);
+      expect(tries()).toBe(4);
+      const signal = tried.at(-1)!.init.signal!;
+      // On its way: still asking, or its page still loading where nobody sees it.
+      await stepUntil(at, 400_010);
+      expect(how === "asks the site" ? !signal.aborted : trialView() !== null).toBe(true);
+      quiet();
+      await away[which].leave();
+      await settle(2_000);
+      expect(tries()).toBe(4);
+      expect(trialView()).toBeNull();
+      await away[which].back();
+      await settle();
+      expect(tries()).toBe(5);
+      // Quietly: nothing is said, and the card stays.
+      expect(said()).toEqual([]);
+      expect(screen.getByTestId("parish-waiting")).toBeTruthy();
+    },
+  );
+
+  it("left a second after a try began, back a second later: tried at once all the same", async () => {
+    await openMine();
+    const at = await siteFails();
+    await stepUntil(at, 80_010);
+    answer = { hangs: true };
+    await stepUntil(at, 380_010);
+    expect(tries()).toBe(4);
+    await settle(1_000);
+    await away.tab.leave();
+    await settle(1_000);
+    answer = { fails: true };
+    await away.tab.back();
+    await settle();
+    expect(tries()).toBe(5);
+    // The gaps go on as they were: the next try 5 minutes after the one made at once.
+    const back = Date.now();
+    await stepUntil(back, 290_000);
+    expect(tries()).toBe(5);
+    await stepUntil(back, 305_000);
+    expect(tries()).toBe(6);
+  });
+
   it("the internet back: it is tried at once (twice in a moment is one try)", async () => {
     await openMine();
     const at = await siteFails();
@@ -870,6 +942,62 @@ describe("E and the app's own offline line", () => {
     await settle();
     await siteFails({ code: -1009 });
     await settle(2_000);
+    expect(screen.getByTestId("parish-offline")).toBeTruthy();
+    expect(heardAll()).toEqual([
+      "focus:parish-web-heading",
+      "focus:my-parish-title",
+      `said:${OFFLINE}`,
+    ]);
+  });
+
+  // 1.5 polish (the verifier's V6): Try again was asked while online, and the phone went offline a
+  // second later. The app's line says so while the site's first page is still coming: that is the
+  // answer, heard. When the minute is out, E comes with the one move to the parish's name and stands
+  // to be read; it was said a second time, as Try again's answer.
+  it("W's Try again, then the phone offline a second later: said once, by the app's line; E comes with one move to the parish's name and is not said again", async () => {
+    await openMine();
+    const at = await siteFails();
+    await until(at, 25_000);
+    quiet();
+    await press("parish-retry");
+    await settle(1_000);
+    await internet(false);
+    for (let s = 0; s < 70; s++) await settle(1_000);
+    expect(screen.getByTestId("parish-offline")).toHaveTextContent(OFFLINE, { exact: false });
+    expect(memory().failures.at(-1)).toMatchObject({
+      kind: "offline",
+      why: "nothing from the site in 60 s",
+    });
+    expect(heardAll()).toEqual([
+      "focus:parish-web-heading",
+      `said:${LINE}`,
+      "focus:my-parish-title",
+    ]);
+    // Asked again (E's own Try again), its answer is said: the line has not spoken since.
+    quiet();
+    await press("parish-retry");
+    await settle();
+    expect(said()).toEqual([OFFLINE]);
+  });
+
+  it("…but the line said before Try again, with the phone back online since: E coming as its answer is said, once", async () => {
+    await openMine();
+    const at = await siteFails();
+    await until(at, 25_000);
+    quiet();
+    await internet(false);
+    await settle(5_000);
+    expect(said()).toEqual([LINE]);
+    await internet(true);
+    await settle(5_000);
+    expect(said()).toEqual([LINE, BACK]);
+    quiet();
+    await press("parish-retry");
+    await settle(1_000);
+    // Offline again, and the site's error says so at once: before the line could say it again.
+    await internet(false);
+    await siteFails({ code: -1009 });
+    await settle(5_000);
     expect(screen.getByTestId("parish-offline")).toBeTruthy();
     expect(heardAll()).toEqual([
       "focus:parish-web-heading",
@@ -1534,5 +1662,77 @@ describe("no loop between the card and the site (ten minutes and more)", () => {
     await settle(10_500);
     expect(asked.init.signal!.aborted).toBe(true);
     expect(memory().failures.at(-1)).toMatchObject({ why: "probe: no answer in 60 s" });
+  });
+});
+
+// 1.5 polish: a quiet try loads the site out of sight while the card is shown and the screen reader
+// is on it. A dialog the site opened meanwhile came over the card (with the system's English "Ok")
+// and took VoiceOver into a site nobody sees, at every try. While the view is a quiet try's, the
+// page's own dialogs are answered by nobody (guard.ts, run on a page in parish-guard.test.ts);
+// on screen, they are the page's own again, and the pages it loads from then on are not quieted.
+describe("the site's own dialogs while a quiet try loads it out of sight", () => {
+  const trialView = () =>
+    screen.getByTestId("parish-webview-trial", { includeHiddenElements: true });
+  const before = (view: { props: Record<string, unknown> }) =>
+    String(view.props.injectedJavaScriptBeforeContentLoaded);
+
+  it("are answered by nobody until it comes on screen; then they are the page's own again, and stay so", async () => {
+    await openMine();
+    // On screen from the start: the site's dialogs are its own.
+    expect(before(webview())).not.toContain("__vfDialogs");
+    const at = await siteFails();
+    answer = { status: 200 };
+    await until(at, 5_010);
+    const tried = trialView();
+    // Before the site's own scripts: the quieting, then the guard, whole.
+    expect(before(tried).startsWith(QUIET_DIALOGS_JS)).toBe(true);
+    expect(before(tried).slice(QUIET_DIALOGS_JS.length)).toMatch(
+      /^\(function \(\) \{\n {2}"use strict";\n {2}if \(window\.__vfGuard\)/,
+    );
+    const handle = tried.props.handle as { injectJavaScript: jest.Mock };
+    expect(handle.injectJavaScript).not.toHaveBeenCalled();
+    await drawnOutOfSight();
+    // The same web view on screen: its page's dialogs given back, once, and no page it loads from
+    // now on is quieted.
+    expect(webview().props.handle).toBe(handle);
+    expect(before(webview())).not.toContain("__vfDialogs");
+    expect(handle.injectJavaScript.mock.calls).toEqual([[DIALOGS_BACK_JS]]);
+    // A page that began just as it came on screen: given back at its end too (it does nothing on
+    // a page that was never quieted).
+    await act(async () =>
+      webview().props.onLoadEnd({ nativeEvent: { url: `${SITE}mass-times`, title: "Mass Times" } }),
+    );
+    await settle();
+    expect(handle.injectJavaScript.mock.calls).toEqual([[DIALOGS_BACK_JS], [DIALOGS_BACK_JS]]);
+  });
+
+  it("a try that fails is gone with its quieting; Try again's web view is on screen from the start: nothing quieted, nothing given back", async () => {
+    await openMine();
+    const at = await siteFails();
+    answer = { status: 200 };
+    await until(at, 5_010);
+    const tried = trialView();
+    expect(before(tried).startsWith(QUIET_DIALOGS_JS)).toBe(true);
+    for (let i = 0; i < 2; i++) {
+      const view = trialView();
+      await act(async () =>
+        view.props.onError({ nativeEvent: { url: SITE, domain: "NSURLErrorDomain", code: -1004 } }),
+      );
+    }
+    await settle();
+    expect(
+      screen.queryByTestId("parish-webview-trial", { includeHiddenElements: true }),
+    ).toBeNull();
+    await press("parish-retry");
+    await settle();
+    const view = webview();
+    expect(before(view)).not.toContain("__vfDialogs");
+    await act(async () =>
+      view.props.onLoadEnd({ nativeEvent: { url: SITE, title: "Blessed Trinity" } }),
+    );
+    await settle();
+    expect(
+      (view.props.handle as { injectJavaScript: jest.Mock }).injectJavaScript,
+    ).not.toHaveBeenCalled();
   });
 });

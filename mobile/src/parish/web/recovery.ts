@@ -63,7 +63,8 @@ export async function whenCalm(signal: AbortSignal): Promise<void> {
  * While `waiting` with the tab shown and the app in front, `tryNow` runs by itself: retryGap(n)
  * after the last try (n: the tries made since the wait began), at once when the tab is shown
  * again or the app comes back to the front, and when the internet is back. A try on its way when
- * the tab is hidden or the app goes to the back is called off (its signal), and is not counted.
+ * the tab is hidden or the app goes to the back is called off (its signal), and is not counted:
+ * the return tries at once all the same, however soon it comes.
  * `since` is when the site last failed (that was a try too); 0: the waiting is counted from when
  * it began. The wait is `wait`: the same one, however often the waiting stops and starts again,
  * until it changes (the page shown, another site), when the tries are counted from none again.
@@ -111,14 +112,17 @@ export function useQuietRetries({
     if (going.current || Date.now() - last.current < SAME_TRY_MS) return;
     const now = new AbortController();
     going.current = now;
-    last.current = Date.now();
+    // `last` moves only once a try has ended (`going` keeps a second one off meanwhile): a try
+    // called off because the tab or the app was left was no try, so neither its start nor its
+    // end holds back the try that the return makes at once (1.5 polish: back within 2 s, the
+    // next try was 298 s away), and the gaps go on from the try before it.
     void latest
       .current(now.signal)
       .catch(() => undefined)
       .finally(() => {
         if (going.current === now) going.current = null;
-        last.current = Date.now();
         if (now.signal.aborted) return;
+        last.current = Date.now();
         tries.current += 1;
         setEnded((n) => n + 1);
       });

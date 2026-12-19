@@ -8,7 +8,13 @@
  * React Native preset's setup cannot run under the jsdom test environment.
  */
 import { isGiving } from "@/parish/web/giving";
-import { buildGuardJs, guardNonce, readGuardMessage } from "@/parish/web/guard";
+import {
+  buildGuardJs,
+  DIALOGS_BACK_JS,
+  guardNonce,
+  QUIET_DIALOGS_JS,
+  readGuardMessage,
+} from "@/parish/web/guard";
 import { inScope, type Scope } from "@/parish/web/policy";
 import { parseUrl } from "@/parish/web/url";
 
@@ -362,5 +368,88 @@ describe("messages from the page", () => {
     expect(
       readGuardMessage('{"open":"https://anywhere.example/","outside":true}', nonce),
     ).toBeNull();
+  });
+});
+
+/**
+ * 1.5 polish: while a quiet try loads the parish's site out of sight (the card is what the member
+ * sees and the screen reader is on), a dialog the site opens would come over the card with the
+ * system's English button and take VoiceOver into a site nobody sees. Out of sight, nobody answers
+ * the page's dialogs; on screen they are its own again (ParishWebView, parish-recovery.test.tsx).
+ */
+describe("a quiet try's dialogs", () => {
+  /** The parish's page, with dialogs of its own that note each call (jsdom draws none). */
+  const parishPage = () => {
+    const page = new JSDOM("<!doctype html><html><body></body></html>", {
+      url: "https://holyname.org/",
+      runScripts: "outside-only",
+    }).window;
+    page.ReactNativeWebView = { postMessage: jest.fn() };
+    const own = {
+      alert: jest.fn(),
+      confirm: jest.fn(() => true),
+      prompt: jest.fn(() => "Anna"),
+    };
+    Object.assign(page, own);
+    return { page, own };
+  };
+  const asks = (page: Page) => [
+    page.eval('alert("Mass times have changed for Christmas")'),
+    page.eval('confirm("Go to our new website?")'),
+    page.eval('prompt("Your name")'),
+  ];
+  const calls = (own: Record<string, jest.Mock>) =>
+    Object.values(own).map((dialog) => dialog.mock.calls.length);
+
+  it("out of sight, nobody answers them: alert does nothing, confirm says no, prompt gives nothing", () => {
+    const { page, own } = parishPage();
+    // As the web view injects it before the site's own scripts: in front of the guard.
+    page.eval(QUIET_DIALOGS_JS + buildGuardJs([HOLY], "ios"));
+    expect(asks(page)).toEqual([undefined, false, null]);
+    expect(calls(own)).toEqual([0, 0, 0]);
+    // The guard behind it is whole.
+    expect(page.__vfInScope("https://holyname.org/bulletin")).toBe(true);
+    expect(page.__vfIsGiving("https://holyname.org/donate")).toBe(true);
+  });
+
+  it("on screen, they are the page's own again, also through a reference the site kept meanwhile", () => {
+    const { page, own } = parishPage();
+    page.eval(QUIET_DIALOGS_JS);
+    page.eval("window.keptConfirm = window.confirm; window.keptAlert = window.alert;");
+    expect(page.eval(DIALOGS_BACK_JS)).toBe(true);
+    expect([page.alert, page.confirm, page.prompt]).toEqual([own.alert, own.confirm, own.prompt]);
+    expect(asks(page)).toEqual([undefined, true, "Anna"]);
+    expect(page.eval('keptConfirm("Leave this page?")')).toBe(true);
+    page.eval('keptAlert("Welcome")');
+    expect(calls(own)).toEqual([2, 2, 1]);
+    expect(own.alert).toHaveBeenLastCalledWith("Welcome");
+  });
+
+  it("a dialog the site put in their place meanwhile stays the site's", () => {
+    const { page, own } = parishPage();
+    page.eval(QUIET_DIALOGS_JS);
+    expect(page.eval('confirm("Go to our new website?")')).toBe(false);
+    const sitesOwn = jest.fn();
+    page.eval("window.alert = function (m) { window.shownInPage = m; };");
+    page.confirm = sitesOwn;
+    page.eval(DIALOGS_BACK_JS);
+    page.eval('alert("Parish picnic Sunday")');
+    expect(page.eval("window.shownInPage")).toBe("Parish picnic Sunday");
+    expect(page.confirm).toBe(sitesOwn);
+    expect(page.prompt).toBe(own.prompt);
+    expect(own.alert).not.toHaveBeenCalled();
+  });
+
+  it("given back on a page never quieted (on screen from the start), nothing changes; quieted twice, it is once", () => {
+    const { page, own } = parishPage();
+    expect(page.eval(DIALOGS_BACK_JS)).toBe(true);
+    expect([page.alert, page.confirm, page.prompt]).toEqual([own.alert, own.confirm, own.prompt]);
+    page.eval(QUIET_DIALOGS_JS);
+    const quieted = page.alert;
+    page.eval(QUIET_DIALOGS_JS);
+    expect(page.alert).toBe(quieted);
+    page.eval(DIALOGS_BACK_JS);
+    page.eval(DIALOGS_BACK_JS);
+    expect([page.alert, page.confirm, page.prompt]).toEqual([own.alert, own.confirm, own.prompt]);
   });
 });

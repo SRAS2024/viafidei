@@ -17,7 +17,11 @@ import {
   useScreenHandle,
 } from "@/components";
 import { useT } from "@/i18n";
-import { useOfflineSaidByApp, useSaysOfflineItself } from "@/offline/OfflineLine";
+import {
+  offlineLineSaidAt,
+  useOfflineSaidByApp,
+  useSaysOfflineItself,
+} from "@/offline/OfflineLine";
 import { askChangeOrRemove, MANAGE_PATH, removeMyParish, useParishChange } from "@/parish/manage";
 import { MyParishCard } from "@/parish/MyParishCard";
 import { ParishChooser, WithdrawnNotice } from "@/parish/ParishChooser";
@@ -70,7 +74,8 @@ import { space } from "@/theme/tokens";
  * parish's name once: a new reason (the phone back online and the site still silent) is said once
  * more; the phone going offline while the site is not answering keeps W (the app's own line says
  * it, once: PARISH-2), and E coming by itself after that line was said on this tab is not said
- * again; a site that showed here lately keeps W calmly. E with nothing of the parish's page on
+ * again, nor E as Try again's answer when the line has said it since the press (1.5 polish); a
+ * site that showed here lately keeps W calmly. E with nothing of the parish's page on
  * this phone asks for that page again the same way. Try again loads the site at once (a try out
  * of sight is called off). A site that showed on this phone within 30 days shows before the
  * parish's page has answered. The last failures are kept for Support (support.tsx).
@@ -81,7 +86,10 @@ type Failure = {
   site: string;
   kind: WebFailureKind;
   at: number;
-  /** It is what the member's Try again brought: its notice is that question's answer, said. */
+  /**
+   * It is what the member's Try again brought: its notice is that question's answer, said. Not
+   * when the app's own line has said since the press that the phone is offline (1.5 polish).
+   */
   answer?: boolean;
 };
 
@@ -249,8 +257,11 @@ function MineState({ parish }: { parish: MyParish }) {
   const [view, setView] = useState(0);
   /** How often the site's page has shown on screen here: a wait after one is a new wait. */
   const [shownTimes, setShownTimes] = useState(0);
-  /** Try again was pressed, and what it brings has not come yet: that is its answer. */
-  const answering = useRef(false);
+  /**
+   * When Try again was pressed (Date.now()), while what it brings has not come yet: that is its
+   * answer. 0: nothing is asked.
+   */
+  const answering = useRef(0);
   const body = detail.data?.body ?? null;
   const state = parishWebState({
     body,
@@ -322,8 +333,13 @@ function MineState({ parish }: { parish: MyParish }) {
     // 1.5 review (PARISH-2): the site not answering, and now the phone offline: W stays, and the
     // app's own line says once that the phone is offline (nothing moves, nothing is said twice).
     const shown = kind === "offline" && waited.current ? "unreachable" : kind;
-    const answer = !quiet && answering.current;
-    if (!quiet) answering.current = false;
+    const asked = quiet ? 0 : answering.current;
+    if (!quiet) answering.current = 0;
+    // What Try again brought is its answer, and is said (E: OfflineNotice), unless the app's own
+    // line has said since the press that the phone is offline (1.5 polish): that was the answer,
+    // heard once. E then stands to be read, and the card coming puts the reader on the parish's
+    // name, once.
+    const answer = asked > 0 && offlineLineSaidAt() < asked;
     setFailure({ site: siteKey(scope), kind: shown, at: Date.now(), answer });
     return kind;
   };
@@ -332,7 +348,7 @@ function MineState({ parish }: { parish: MyParish }) {
   const shownOnScreen = (url: string) => {
     noteShown(parish.id, url);
     setShownTimes((n) => n + 1);
-    answering.current = false;
+    answering.current = 0;
   };
 
   /**
@@ -402,7 +418,7 @@ function MineState({ parish }: { parish: MyParish }) {
       // brings is the answer.
       const site = siteKey(scope);
       trialNow.current = null;
-      answering.current = true;
+      answering.current = Date.now();
       setView(++views.current);
       setFailure((was) => (was?.site === site ? null : was));
       return null;
@@ -483,7 +499,7 @@ function MineState({ parish }: { parish: MyParish }) {
    */
   const retry = () => {
     trialNow.current = null;
-    answering.current = true;
+    answering.current = Date.now();
     setView(++views.current);
     setFailure(null);
     return detail.reload();
