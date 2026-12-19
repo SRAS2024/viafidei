@@ -15,14 +15,21 @@ export function Labelled({
   label,
   children,
   testID,
+  readOnBoth = false,
 }: {
   label: string;
   children: ReactNode;
   testID?: string;
+  /**
+   * The drawn name is read on Android too, not only on iPhone and iPad (1.5 round 4): for a chip
+   * group, which is not named on its own then (ChipGroup's `labelShown`), since TalkBack does
+   * not say a radio group's name.
+   */
+  readOnBoth?: boolean;
 }) {
   return (
     <View style={{ gap: space.hair + 2 }} testID={testID}>
-      <FieldLabel hidden="group">{label}</FieldLabel>
+      <FieldLabel hidden={readOnBoth ? false : "group"}>{label}</FieldLabel>
       {children}
     </View>
   );

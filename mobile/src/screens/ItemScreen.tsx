@@ -161,6 +161,9 @@ function Mysteries({
       ) : null}
       <ChipGroup
         label={title}
+        // Right under their heading the sets are not named again (1.5 round 4); after the Pray
+        // along box between them, their name comes again as the screen reader reaches them.
+        labelShown={!target}
         options={sets.map((s) => {
           const label = rosarySetName(t, s);
           return {

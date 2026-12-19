@@ -1,8 +1,15 @@
 import { useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
-import { AppState, TextInput, View } from "react-native";
+import { AppState, Platform, TextInput, View } from "react-native";
 
-import { announceAfterClosing, type ViewRef } from "@/a11y";
+import {
+  AFTER_CLOSING_MS,
+  announceAfterClosing,
+  HEADING_FOCUS_MS,
+  NAMED_AT_ONCE_MS,
+  type ViewRef,
+} from "@/a11y";
+import { namesSoFar, useNamedSince } from "@/a11y/voice";
 import { useApiResource } from "@/api/hooks";
 import type { ItemDetail, ParishBody } from "@/api/types";
 import {
@@ -26,7 +33,7 @@ import { askChangeOrRemove, MANAGE_PATH, removeMyParish, useParishChange } from 
 import { MyParishCard } from "@/parish/MyParishCard";
 import { ParishChooser, WithdrawnNotice } from "@/parish/ParishChooser";
 import { ParishWebView, type CantShow } from "@/parish/ParishWebView";
-import { takeNowYours } from "@/parish/nowYours";
+import { takeNowYours, waitsNowYours } from "@/parish/nowYours";
 import { onlineNow } from "@/parish/online";
 import { useOpenOutside } from "@/parish/openOutside";
 import { parishWebState, siteKey, type ParishWebState } from "@/parish/state";
@@ -480,13 +487,52 @@ function MineState({ parish }: { parish: MyParish }) {
     if (focused && AppState.currentState !== "background") card.focusHeading(250);
   });
 
-  // "{name} is now your parish", said after the parish's name (the heading) is focused.
+  // 1.5 round 4 (Pixel F8): Set as my parish brought the tab in front, and TalkBack lost the box
+  // it stood on with the page it was on. It puts itself on the first thing it finds about 300 ms
+  // later (the web view, which said "Webview", or the header's Back), so on Android the parish's
+  // name is focused before that (Screen `namedAtOnce`). iOS is named as any page is. Round 2: from
+  // the press (this page is made for the parish as it is set, and "… is now your parish" waits)
+  // until the parish's page has been named, whichever of its screens that is. The screen that
+  // stands while the parish's details come is not named on its stand-in (`headingComing` below);
+  // the card that may come in its place is named at once too.
+  const [setNow] = useState(() =>
+    Platform.OS === "android" && waitsNowYours(parish.id) ? namesSoFar() : null,
+  );
+  // Round 3 (verify r4-polish r2): details that took longer than HEADING_WAIT_MAX_MS, the stand-in
+  // named meanwhile. The parish's own page is still to be named at once as it comes (its names
+  // are counted from then): the site's heading (Screen `headingComing`), or the card that takes
+  // the stand-in's place, which was named the usual way, HEADING_FOCUS_MS later.
+  const standing = state.kind === "loading";
+  const [ownFrom, setOwnFrom] = useState(setNow);
+  const [stood, setStood] = useState(standing);
+  // Kept from an earlier render (React's own pattern for it): the stand-in gave way while in front.
+  if (stood !== standing) {
+    setStood(standing);
+    if (!standing && setNow !== null && focused) setOwnFrom(namesSoFar());
+  }
+  const namedSince = useNamedSince(ownFrom);
+  const namedAtOnce = setNow !== null && !namedSince;
+
+  // "{name} is now your parish", said after the parish's name (the heading) is focused. On
+  // Android the name came sooner (namedAtOnce), and so does this, as long after the name as on
+  // iOS: before what the site says of itself ("… loaded"), which waits only for the name. Round 3:
+  // never while the stand-in stands alone (only the parish's own page, named, is followed by it).
   useFocusEffect(
     useCallback(() => {
+      if (standing) return undefined;
       const name = takeNowYours(parish.id);
-      return name ? announceAfterClosing(t("parish.nowYours", { name })) : undefined;
-    }, [parish.id, t]),
+      if (!name) return undefined;
+      const sooner = Platform.OS === "android" ? HEADING_FOCUS_MS - NAMED_AT_ONCE_MS : 0;
+      return announceAfterClosing(t("parish.nowYours", { name }), AFTER_CLOSING_MS - sooner);
+    }, [parish.id, t, standing]),
   );
+  // The tab left before it was said (its details still coming): never said later, as when it was
+  // left before its time came.
+  const onTab = useRef(focused);
+  useEffect(() => {
+    if (onTab.current && !focused) takeNowYours(parish.id);
+    onTab.current = focused;
+  }, [focused, parish.id]);
 
   const openPage = () =>
     router.push(
@@ -526,6 +572,10 @@ function MineState({ parish }: { parish: MyParish }) {
         titleHidden
         scroll="fill"
         headingRef={webHeading}
+        namedAtOnce={namedAtOnce}
+        // While the parish's details come, its heading is a stand-in (below), which the site's own
+        // takes the place of: the page is named on that one, once (1.5 round 4, round 2).
+        headingComing={state.kind === "loading"}
         testID={onScreen ? "screen-parish" : "parish-web-trial"}
       >
         {site && opened ? (
@@ -572,6 +622,7 @@ function MineState({ parish }: { parish: MyParish }) {
           title={parish.title}
           titleHidden
           headingRef={cardHeading}
+          namedAtOnce={namedAtOnce}
           testID="screen-parish"
         >
           <MyParishCard

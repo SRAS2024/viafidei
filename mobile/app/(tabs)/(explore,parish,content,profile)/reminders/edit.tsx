@@ -438,9 +438,11 @@ export default function EditReminderScreen() {
             </Labelled>
           ) : null}
           {!isHour && !isReadings && r.repeat.kind !== "daily" ? (
-            <Labelled label={t("reminders.onDay")}>
+            // The day's drawn name names the chips, read on both platforms (1.5 round 4).
+            <Labelled label={t("reminders.onDay")} readOnBoth>
               <ChipGroup<string>
                 label={t("reminders.onDay")}
+                labelShown
                 value={String(weekday)}
                 options={WEEKDAYS.map((w) => ({ key: String(w), label: weekdayName(w, locale) }))}
                 onChange={(k) => {

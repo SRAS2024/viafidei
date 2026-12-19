@@ -38,6 +38,7 @@ import { v15fixsaces } from "./parts/v15fixsac/es";
 import { v15fixpaes } from "./parts/v15fixpa/es";
 import { v15polishpaes } from "./parts/v15polishpa/es";
 import { v15polishdataes } from "./parts/v15polishdata/es";
+import { v15r4polishes } from "./parts/v15r4polish/es";
 
 const base: BaseDict = {
   "tabs.today": "Hoy",
@@ -356,4 +357,5 @@ export const es: AppDict = {
   ...v15fixpaes,
   ...v15polishpaes,
   ...v15polishdataes,
+  ...v15r4polishes,
 };

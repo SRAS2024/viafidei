@@ -107,8 +107,14 @@ describe("choice controls", () => {
         ]}
       />,
     );
-    // The group is not one stop (its chips are); it names itself for the screen reader.
-    expect(screen.getByLabelText("Filters").props.accessibilityRole).toBe("radiogroup");
+    // The group is not one stop (its chips are); its name is a stop of its own just before them
+    // (1.5 round 4: r4-polish.test.tsx), and the group itself is not named again.
+    const name = screen.getByLabelText("Filters");
+    expect(name.props.accessible).toBe(true);
+    expect(name.props.accessibilityRole).toBeUndefined();
+    const group = screen.root as unknown as { props: Record<string, unknown> };
+    expect(group.props.accessibilityRole).toBe("radiogroup");
+    expect(group.props.accessibilityLabel).toBeUndefined();
     expect(screen.getByRole("button", { name: "Marian" })).toBeSelected();
     const daily = screen.getByRole("button", { name: "Daily, 12" });
     expect(daily).not.toBeSelected();

@@ -81,12 +81,15 @@ export function FavoriteCard({ f }: { f: Favorite }) {
   const line = lineWords(t, f.subtitle ?? "", f.slug) || null;
   const lines = [lineRepeatsTitle(f.title, kind) || saysItsKind(line, kind) ? null : kind, line];
   const path = pathForItem(f);
-  // The website asks before a favorite goes (its ConfirmDialog, in its own words).
+  // Asked first, as the website asks before a favorite goes (its ConfirmDialog), in the words
+  // the rest of the flow uses (1.5 round 4): saved content, as the Save box asks and as is said
+  // once it has gone, never the website's "saved items"; and its yes is the Save box's own
+  // (Vietnamese "Xóa", the question's word, not the card's "Bỏ"; the same word elsewhere).
   const confirm = () =>
     askFirst(t, {
-      title: t("site:profile.saved.removeTitle"),
-      body: t("site:profile.saved.removeBody", { name: f.title }),
-      yes: t("site:profile.saved.remove"),
+      title: t("favorites.removeTitle"),
+      body: t("favorites.removeBody", { title: f.title }),
+      yes: t("site:save.remove"),
       onYes: remove,
     });
   return (
