@@ -326,8 +326,37 @@ def syllables_of(text: str, lang: str) -> list[str]:
     return fold(t, lang).replace("-", " ").split()
 
 
+def _join_key(word: str) -> str:
+    """A word as joined_like compares it: the northern fold turns each syllable's first r or gi
+    into d, which a word written whole keeps inside it (Maria, folded 'ma', 'di', 'a')."""
+    return word.replace("gi", "d").replace("r", "d")
+
+
+def joined_like(words: list[str], other: set[str]) -> list[str]:
+    """`words` with each run of two to four syllables written as one word where the other side
+    writes it so: a name spelled whole on one side and by syllables on the other (the text's
+    "Kitô", Whisper's "Ki-tô" or "Ki tô") is one word heard right, not two words wrong. A run
+    is joined only into a word the other side has, so a wrong or missing syllable still counts."""
+    whole = {_join_key(w): w for w in other}
+    out: list[str] = []
+    i = 0
+    while i < len(words):
+        for n in (4, 3, 2):
+            if i + n <= len(words) and _join_key("".join(words[i:i + n])) in whole:
+                out.append(whole[_join_key("".join(words[i:i + n]))])
+                i += n
+                break
+        else:
+            out.append(words[i])
+            i += 1
+    return out
+
+
 def ser(ref: str, hyp: str, lang: str) -> float:
     r, h = syllables_of(ref, lang), syllables_of(hyp, lang)
+    if lang == "vi":
+        h = joined_like(h, set(r))
+        r = joined_like(r, set(h))
     if not r:
         return 0.0 if not h else 1.0
     return edit_distance(r, h) / len(r)
