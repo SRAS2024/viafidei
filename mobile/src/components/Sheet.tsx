@@ -5,6 +5,7 @@ import {
   Keyboard,
   Modal,
   PanResponder,
+  Platform,
   Pressable,
   ScrollView,
   View,
@@ -18,6 +19,16 @@ import { layout, motion, radius, space } from "@/theme/tokens";
 import { Button } from "./Button";
 import { Text } from "./Text";
 import { useWholeWords, WholeWords } from "./wholeWords";
+
+/**
+ * Android: the sheet window's first text, so the title TalkBack gives the window, a word joiner,
+ * which is not heard (r4 sac, round 3). TalkBack says a window's title as it opens, then starts on
+ * the first thing in the window that does not say that title. The title was the sheet's own title
+ * (the window's first text), so TalkBack passed over the heading and started on Close; with this
+ * one it starts on the heading, which says the title once. Heard on the Pixel (TalkBack 15) at
+ * normal and three times the speed: nothing, then "Holy Orders. Heading".
+ */
+export const SILENT_WINDOW_TITLE = "\u2060";
 
 /** How far the sheet rises as it appears. */
 const RISE = 28;
@@ -45,6 +56,14 @@ export function pullCloses(dy: number, vy: number): boolean {
  *
  * Put the keyboard away (Keyboard.dismiss) in the press that opens a sheet: iOS hands it back
  * to the last text field when the sheet closes. The sheet also puts it away as it opens.
+ *
+ * Both screen readers start on the title, a heading, by themselves, and nothing moves them there.
+ * VoiceOver orders the header's row by place. TalkBack starts on the first thing in a new window
+ * that does not say the window's title (its first text), and the window's title is one it does
+ * not hear (SILENT_WINDOW_TITLE), drawn first and unseen. So the title is said once, as the
+ * heading, then Close, then the choices (r4 sac, round 3; in round 2 TalkBack said the title as
+ * the window's, then started on Close; a move to the heading after that cut "Close" off at faster
+ * speech).
  */
 export function Sheet({
   visible,
@@ -198,12 +217,28 @@ export function Sheet({
                 gap: space.tight,
               }}
             >
+              {Platform.OS === "android" ? (
+                // The window's title for TalkBack, never seen and no stop of its own: first by
+                // place (the row's top left corner) and in the tree, before the title's words.
+                <Text
+                  variant="meta"
+                  numberOfLines={1}
+                  accessible={false}
+                  importantForAccessibility="no"
+                  accessibilityElementsHidden
+                  style={{ position: "absolute", left: 0, top: 0, opacity: 0 }}
+                  testID={testID ? `${testID}-window-title` : undefined}
+                >
+                  {SILENT_WINDOW_TITLE}
+                </Text>
+              ) : null}
               {words.whole ? (
                 <View
                   accessible
                   accessibilityRole="header"
                   accessibilityLabel={title}
                   style={{ alignSelf: "stretch" }}
+                  testID={testID ? `${testID}-heading` : undefined}
                 >
                   <WholeWords text={title} variant="subsection" align="start" />
                 </View>
@@ -213,6 +248,7 @@ export function Sheet({
                   accessibilityRole="header"
                   onTextLayout={words.onTextLayout}
                   style={{ flex: 1 }}
+                  testID={testID ? `${testID}-heading` : undefined}
                 >
                   {title}
                 </Text>

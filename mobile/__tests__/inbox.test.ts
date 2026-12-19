@@ -477,6 +477,8 @@ describe("Complete (the session's button, and My Content's)", () => {
       entry("r:rem-1:2026-12-06@2026-12-06", "rem-1"),
       entry("r:rem-10@2026-12-06", "rem-10"),
     ];
+    // Both reminders are in Saved (1.5 round 4: one removed lets its notifications go).
+    useReminders.setState({ items: [base({ id: "rem-1" }), base({ id: "rem-10" })] });
     useInbox.setState({ entries });
     N.getPresentedNotificationsAsync.mockResolvedValueOnce([
       { request: { identifier: "r:rem-1" } },

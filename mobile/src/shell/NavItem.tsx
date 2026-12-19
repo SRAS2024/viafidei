@@ -128,6 +128,11 @@ export function NavItem({ item, style }: { item: TabItem; style?: object }) {
             variant="label"
             weight="medium"
             maxFontSizeMultiplier={NAV_LABEL_MAX_SCALE}
+            // 1.5 round 4 (Android): the tab's name is its own (accessibilityLabel). A tab that
+            // becomes selected passes "selected" down to its views, and each one that is read
+            // sends "selected" for itself: TalkBack said the drawn words, then the tab's name
+            // ("Explore", "Explore"). Not read, the words send nothing.
+            importantForAccessibility="no"
             style={{ color: tint, textAlign: "center" }}
           >
             {item.label}

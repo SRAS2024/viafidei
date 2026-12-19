@@ -22,7 +22,7 @@ import {
 } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useHours } from "@/hours/availability";
-import { useCompletions } from "@/inbox/completions";
+import { stopPrayingSession } from "@/inbox/session";
 import { useLocale, useT, type MessageKey } from "@/i18n";
 import { contentLang } from "@/i18n/content";
 import { DangerLink } from "@/mycontent/EntryCard";
@@ -133,7 +133,6 @@ export default function EditReminderScreen() {
   const readingsOn = useReminders((s) => s.readings.enabled);
   const save = useReminders((s) => s.save);
   const setReadings = useReminders((s) => s.setReadings);
-  const stopPraying = useReminders((s) => s.stopPraying);
   const hoursServed = useHours((s) => s.available);
   const ensureFavorite = useFavorites((s) => s.ensure);
   const favorites = useFavorites((s) => s.items);
@@ -288,8 +287,8 @@ export default function EditReminderScreen() {
     if (!existing || busy.current) return;
     busy.current = true;
     const title = reminderTitle(existing, t);
-    stopPraying(existing.id);
-    useCompletions.getState().forget(existing.id);
+    // Its notices go with it, prayed or not, and nothing it prayed comes back (1.5 round 4).
+    stopPrayingSession(existing.id);
     router.back();
     announceAfterClosing(t("saved.said.removed", { title }));
   };
@@ -439,9 +438,11 @@ export default function EditReminderScreen() {
             </Labelled>
           ) : null}
           {!isHour && !isReadings && r.repeat.kind !== "daily" ? (
-            <Labelled label={t("reminders.onDay")}>
+            // The day's drawn name names the chips, read on both platforms (1.5 round 4).
+            <Labelled label={t("reminders.onDay")} readOnBoth>
               <ChipGroup<string>
                 label={t("reminders.onDay")}
+                labelShown
                 value={String(weekday)}
                 options={WEEKDAYS.map((w) => ({ key: String(w), label: weekdayName(w, locale) }))}
                 onChange={(k) => {

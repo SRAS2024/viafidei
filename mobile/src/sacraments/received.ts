@@ -5,6 +5,7 @@
  * each sacrament, in the Catechism's order; Holy Orders once, by its highest degree. Pure and
  * tested.
  */
+import { familyEyebrowKind, type EyebrowKind } from "@/components/Eyebrow";
 import type { MessageKey, Translate } from "@/i18n";
 import { MILESTONE_PRESETS, ORDERS_WITHOUT_DEGREE, type MilestonePreset } from "@/milestones/model";
 import type { MilestoneHere } from "@/milestones/unsent";
@@ -20,6 +21,27 @@ export type OneOnly = Exclude<SacramentKey, "HOLY_ORDERS">;
 
 /** The Catechism's order (CCC 1212, 1421, 1534): the Sacraments page's three groups in turn. */
 export const SACRAMENT_ORDER: readonly SacramentKey[] = SACRAMENT_GROUPS.flatMap((g) => g.keys);
+
+/**
+ * The label over a sacrament page's title: its group, one of these (the website's
+ * src/lib/content-shared/detail-labels.ts, translated by the website).
+ */
+export const GROUP_LABELS = [
+  "site:label.sacrament.initiation",
+  "site:label.sacrament.healing",
+  "site:label.sacrament.service",
+  "site:label.sacrament.any",
+] as const satisfies readonly MessageKey[];
+
+/**
+ * Pure and tested (r4 sac, Pixel F11): how every sacrament page's label is drawn in the reader's
+ * language, one kind for all (familyEyebrowKind): in sentence case wherever one of them is too
+ * long for capitals (every language but Korean and Chinese), so "Sacrament of Healing" no longer
+ * stands in capitals beside "Sacrament of Christian Initiation".
+ */
+export function groupLabelKind(t: Translate): EyebrowKind {
+  return familyEyebrowKind(GROUP_LABELS.map((key) => t(key)));
+}
 
 /** Each sacrament's page on the website and in the app (/sacraments/<slug>). */
 export const ITEM_SLUG: Readonly<Record<SacramentKey, string>> = {

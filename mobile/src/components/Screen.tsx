@@ -29,6 +29,7 @@ import {
   focusScreenReaderOn,
   HEADING_FOCUS_MS,
   moveCursor,
+  NAMED_AT_ONCE_MS,
   returnTargetOnLeave,
   ScreenFocusContext,
   useReduceMotion,
@@ -235,6 +236,25 @@ export type ScreenProps<T = unknown> = {
    */
   away?: boolean;
   /**
+   * 1.5 round 4 (Pixel F8): named sooner as it comes (NAMED_AT_ONCE_MS, not HEADING_FOCUS_MS).
+   * For a page that came in another tab because a box was pressed on the page before it (Set as
+   * my parish): the screen reader's cursor went with that page, and TalkBack puts its own on the
+   * first thing it finds (the header's Back) before a page is named the usual way. As it was when
+   * the page came in front: a change while it stays in front names nothing again. Round 3: with
+   * `headingComing`, nothing of the app is in TalkBack's reach until the heading has come
+   * (naming.ts `cursorGone`), so it says nothing while the page waits for it.
+   */
+  namedAtOnce?: boolean;
+  /**
+   * 1.5 round 4, round 2: the heading drawn now only stands in for the page's own, which comes in
+   * another place once what the page shows has come (the Parish tab while its parish's details
+   * load: the site's heading takes the stand-in's place). The page is not named on the stand-in
+   * as it comes: the screen reader is put on the heading once it is there, as soon as it is drawn
+   * (and never sooner than the page would have been named), one move; after HEADING_WAIT_MAX_MS
+   * on the stand-in, and on the heading again when it comes (naming.ts `came`).
+   */
+  headingComing?: boolean;
+  /**
    * A grid of cards (the Prayers hub, a list of novenas): on a wide window the content takes
    * the wide column (1080) instead of the reading column (736).
    */
@@ -297,6 +317,8 @@ export function Screen<T = unknown>({
   onClose,
   handle,
   away = false,
+  namedAtOnce = false,
+  headingComing = false,
   wide = false,
   reading = false,
   offline,
@@ -385,6 +407,13 @@ export function Screen<T = unknown>({
   // While a question of the first entry stands over the page, the question has the screen
   // reader; the page is named once the last one has been answered.
   const asked = useAskedOver(segments);
+  // Read as the page comes in front (kept up to date before the focus effect below runs).
+  const atOnce = useRef(namedAtOnce);
+  const coming = useRef(headingComing);
+  useEffect(() => {
+    atOnce.current = namedAtOnce;
+    coming.current = headingComing;
+  }, [namedAtOnce, headingComing]);
   useFocusEffect(
     useCallback(() => {
       // Out of sight, it is not in front: it is named once it comes (`away` false).
@@ -393,7 +422,14 @@ export function Screen<T = unknown>({
       returnTo.current = null;
       lastPress.current = null;
       const leaves = comesToFront(screenFocus);
-      naming.open(back, focusTarget);
+      naming.open(
+        back,
+        focusTarget,
+        atOnce.current ? NAMED_AT_ONCE_MS : HEADING_FOCUS_MS,
+        coming.current,
+        // The page before it went with the screen reader's cursor (naming.ts `cursorGone`).
+        atOnce.current,
+      );
       return () => {
         leaves();
         naming.leave();
@@ -414,6 +450,13 @@ export function Screen<T = unknown>({
     scrollRef.current?.scrollTo({ y: 0, animated: false });
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
   }, [scrollTopKey]);
+  // The heading the page waited for has come (`headingComing`): it is named now, if it was not.
+  const wasComing = useRef(headingComing);
+  useEffect(() => {
+    if (wasComing.current === headingComing) return;
+    wasComing.current = headingComing;
+    if (!headingComing) naming.came(focusTarget);
+  }, [headingComing, focusTarget, naming]);
   const wasPending = useRef(titlePending);
   useEffect(() => {
     if (wasPending.current === titlePending) return;

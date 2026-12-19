@@ -14,6 +14,7 @@ import { FilterControl } from "@/screens/SectionParts";
 import { M3NavigationBar } from "@/shell/NavigationBar";
 import { NAV_LABEL_MAX_SCALE } from "@/shell/NavItem";
 import { TABS } from "@/shell/tabs";
+import { useReminders } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
 import { type } from "@/theme/tokens";
 
@@ -226,6 +227,12 @@ describe("the session button in the bar", () => {
   it("grows as the bar's other words do, and a long press shows it large (iPhone)", async () => {
     textSize(3.571);
     read("vi");
+    // Its reminder is in Saved (1.5 round 4: one removed offers no Complete).
+    useReminders.setState({
+      items: [
+        { id: "r1", kind: "rosary", enabled: true, hour: 7, minute: 0, repeat: { kind: "daily" } },
+      ],
+    });
     await render(<SessionCompleteButton reminderId="r1" />);
     const button = screen.getByTestId("session-complete");
     const label = within(button).getByText(translate("vi", "myContent.complete"));

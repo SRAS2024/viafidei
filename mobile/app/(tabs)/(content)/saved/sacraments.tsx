@@ -1,4 +1,4 @@
-import { useMemo, useState, type RefObject } from "react";
+import { useCallback, useMemo, useState, type RefObject } from "react";
 import { View } from "react-native";
 
 import type { ViewRef } from "@/a11y";
@@ -8,10 +8,12 @@ import { LoadProblem, Screen, Text, useLoading } from "@/components";
 import { useT } from "@/i18n";
 import { refreshMilestones } from "@/milestones/actions";
 import { CenteredEmpty } from "@/mycontent/SavedParts";
+import { captionFit, captionFloor, withLines, type CaptionLines } from "@/sacraments/captionFit";
 import { SacramentTile } from "@/sacraments/SacramentTile";
 import { SacramentCard, SACRAMENT_PAGE_OPTIONS, sacramentPath } from "@/sacraments/SacramentCard";
-import { receivedSacraments, type Received } from "@/sacraments/received";
+import { receivedName, receivedSacraments, type Received } from "@/sacraments/received";
 import { milestonesHere, useMilestones } from "@/store/milestones";
+import { useTextRoom } from "@/theme/textRoom";
 import { space } from "@/theme/tokens";
 
 /** No medallion opened the card yet. */
@@ -55,6 +57,21 @@ export default function SavedSacraments() {
   const [shown, setShown] = useState<Received | null>(null);
   // The medallion that opened the card: the screen reader goes back to it.
   const [opener, setOpener] = useState<RefObject<ViewRef | null>>(NOBODY);
+  // r4 sac: the captions, one width and one size (captionFit), from what their lines said for
+  // this text size and these names, each at the fit it was drawn with; the row's width bounds
+  // the fit. (The captions are laid out before the row is measured: lines tied to the row were
+  // dropped when it was, and none came again, so every word stayed cut.)
+  const scale = useTextRoom((s) => s.scale);
+  const [room, setRoom] = useState<number | null>(null);
+  const names = received.map((r) => receivedName(r, t)).join("\n");
+  const said = `${scale}|${names}`;
+  const [lines, setLines] = useState<{ said: string; all: CaptionLines[] }>({ said, all: [] });
+  const fit = captionFit(lines.said === said ? lines.all : [], room, captionFloor(scale));
+  const onLines = useCallback(
+    (one: CaptionLines) =>
+      setLines((was) => ({ said, all: withLines(was.said === said ? was.all : [], one) })),
+    [said],
+  );
 
   const none =
     fetched || unavailable ? (
@@ -86,6 +103,7 @@ export default function SavedSacraments() {
         <View
           accessibilityRole="list"
           testID="sacrament-tiles"
+          onLayout={(e) => setRoom(e.nativeEvent.layout.width - 2 * space.gutter)}
           style={{
             flexDirection: "row",
             flexWrap: "wrap",
@@ -100,6 +118,9 @@ export default function SavedSacraments() {
             <SacramentTile
               key={r.key}
               received={r}
+              fit={fit}
+              said={said}
+              onLines={onLines}
               onPress={(tile) => {
                 setOpener(tile);
                 setShown(r);

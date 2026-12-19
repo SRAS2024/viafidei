@@ -39,6 +39,7 @@ import { v15fixpala } from "./parts/v15fixpa/la";
 import { v15polishpala } from "./parts/v15polishpa/la";
 import { v15polishdatala } from "./parts/v15polishdata/la";
 import { v15r4offlinela } from "./parts/v15r4offline/la";
+import { v15r4polishla } from "./parts/v15r4polish/la";
 
 const base: BaseDict = {
   "tabs.today": "Hodie",
@@ -355,4 +356,5 @@ export const la: AppDict = {
   ...v15polishpala,
   ...v15polishdatala,
   ...v15r4offlinela,
+  ...v15r4polishla,
 };

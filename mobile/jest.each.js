@@ -5,6 +5,8 @@
 const forget = () => {
   require("./src/a11y/voice").forgetTheVoice();
   require("./src/a11y/language").forgetTheLanguage();
+  // Nor is the app kept out of TalkBack's reach by what a test left on its way (src/a11y/hush.ts).
+  require("./src/a11y/hush").forgetHushes();
 };
 beforeEach(forget);
 afterEach(forget);

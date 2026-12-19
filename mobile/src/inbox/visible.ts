@@ -12,12 +12,19 @@
  * a notification is prayed once its prayer is marked prayed on the day it came, or after it came
  * (yesterday's reminder, prayed this morning). A notice for several prayers is prayed once all of
  * them are. Anything that is not one of the app's reminders is never hidden.
+ *
+ * 1.5 round 4: a notification of a reminder that is no longer in Saved › Prayers & Devotions (the
+ * member removed it) has nothing left to do either, prayed or not: the bell does not list it,
+ * Notification Center lets it go, and its page offers no Complete. Removing a reminder never
+ * brings back a notice that was prayed (src/inbox/session.ts stopPrayingSession).
  */
 import type { NotificationBehavior } from "expo-notifications";
 import { useMemo } from "react";
 
-import { civil } from "@/reminders/model";
+import { civil, type Reminder } from "@/reminders/model";
 import { deviceTimeZone } from "@/screens/time";
+import { answered } from "@/store/phone";
+import { useReminders } from "@/store/reminders";
 import { READINGS_SESSION, SESSION_ID, useCompletions, type Completion } from "./completions";
 import { parseRequestId } from "./open";
 import { useInbox, type InboxEntry } from "./store";
@@ -49,6 +56,50 @@ export function entryDay(e: Pick<InboxEntry, "id" | "firedAt">, tz?: string): st
   return splitId(e.id).day ?? civil(new Date(e.firedAt), tz);
 }
 
+/**
+ * The sessions still prayed: each reminder in Saved › Prayers & Devotions (an Hour only once it is
+ * chosen) and the readings while they are prayed (src/mycontent/praying.ts prayingList). A notice
+ * of any other session belongs to a reminder the member removed.
+ */
+export type Praying = ReadonlySet<string>;
+
+/** An Hour is kept among the seven while it is not chosen (src/store/reminders.ts stopPraying). */
+const stillIn = (r: Reminder) => r.kind !== "hour" || r.enabled;
+
+/** Pure: is the session `id` still prayed, among these reminders and readings? */
+function inPraying(id: string, reminders: readonly Reminder[], readingsOn: boolean): boolean {
+  if (id === READINGS_SESSION) return readingsOn;
+  return reminders.some((r) => r.id === id && stillIn(r));
+}
+
+/** Pure: the sessions still prayed, among these reminders and readings. */
+function prayingSessions(reminders: readonly Reminder[], readingsOn: boolean): Praying {
+  const out = new Set(reminders.filter(stillIn).map((r) => r.id));
+  if (readingsOn) out.add(READINGS_SESSION);
+  return out;
+}
+
+/**
+ * The sessions prayed now, or null while the phone has not said what its reminders are: until
+ * then no reminder counts as removed (one not read yet is not one gone).
+ */
+export function prayingNow(): Praying | null {
+  if (!answered(useReminders)) return null;
+  const { items, readings } = useReminders.getState();
+  return prayingSessions(items, readings.enabled);
+}
+
+/**
+ * Whether the phone has said what its reminders are. Asked again at each change of the store, so
+ * a page drawn before the answer hears of it as the answer comes.
+ */
+const useRemindersKnown = (): boolean => useReminders(() => answered(useReminders));
+
+/** Whether the session `id` is still prayed; true too while the phone has not said. */
+export function useStillPrayed(id: string): boolean {
+  return useReminders((s) => !answered(useReminders) || inPraying(id, s.items, s.readings.enabled));
+}
+
 /** The Prayed marks by session, so a long list is read once, not once per entry. */
 type Marks = ReadonlyMap<string, readonly Completion[]>;
 
@@ -77,28 +128,42 @@ export function prayedFor(e: InboxEntry, done: readonly Completion[]): boolean {
   return prayedIn(bySession(done), session, splitId(e.id).day, Date.parse(e.firedAt));
 }
 
-/** Pure and tested: the entries still to pray, in their order (the list itself when all are). */
+/**
+ * Pure and tested: the entries still to pray, in their order (the list itself when all are).
+ * Never one whose reminder was removed (gone); nor, with `praying` (when known), one of a session
+ * no longer prayed, prayed or not.
+ */
 export function stillToPray(
   entries: readonly InboxEntry[],
   done: readonly Completion[],
+  praying?: Praying | null,
 ): readonly InboxEntry[] {
-  if (!done.length || !entries.length) return entries;
+  if (!entries.length) return entries;
   const marks = bySession(done);
   const left = entries.filter((e) => {
+    if (e.gone) return false;
     const session = sessionOf(e);
-    return !session || !prayedIn(marks, session, splitId(e.id).day, Date.parse(e.firedAt));
+    if (!session) return true;
+    if (praying && !praying.has(session)) return false;
+    return !prayedIn(marks, session, splitId(e.id).day, Date.parse(e.firedAt));
   });
   return left.length === entries.length ? entries : left;
 }
 
 /**
- * The bell's entries still to pray. Worked out once per change of either list: a selector that
+ * The bell's entries still to pray. Worked out once per change of what it reads: a selector that
  * returned a new array each time would draw the bell again for ever.
  */
 export function useBellEntries(): readonly InboxEntry[] {
   const entries = useInbox((s) => s.entries);
   const done = useCompletions((s) => s.items);
-  return useMemo(() => stillToPray(entries, done), [entries, done]);
+  const reminders = useReminders((s) => s.items);
+  const readingsOn = useReminders((s) => s.readings.enabled);
+  const known = useRemindersKnown();
+  return useMemo(
+    () => stillToPray(entries, done, known ? prayingSessions(reminders, readingsOn) : null),
+    [entries, done, reminders, readingsOn, known],
+  );
 }
 
 /** How many of them the bell has not shown yet: its red dot is any, its value says how many. */
@@ -134,21 +199,26 @@ export function noticeParts(n: NoticeLike): string[] {
 }
 
 /**
- * Pure and tested: has every prayer a notification is for been prayed, on the day it came or
- * since? False for one that is not one of the app's reminders: it is left as it is.
+ * Pure and tested: has a notification done its work: has every prayer it is for been prayed, on
+ * the day it came or since? With `praying` (1.5 round 4), a prayer no longer prayed (its reminder
+ * was removed) waits for nothing: a notice for it alone is done, and one for several waits only
+ * for the others. False for one that is not one of the app's reminders: it is left as it is.
  */
 export function noticePrayed(
   n: NoticeLike,
   done: readonly Completion[],
   tz?: string,
   now = Date.now(),
+  praying?: Praying | null,
 ): boolean {
   const sessions = noticeParts(n).map(sessionOfRequest);
   if (!sessions.length || sessions.some((s) => s === null)) return false;
+  const left = praying ? sessions.filter((s) => praying.has(s!)) : sessions;
+  if (!left.length) return true;
   const when = deliveredAt(n, now);
   const day = civil(new Date(when), tz);
   const marks = bySession(done);
-  return sessions.every((s) => prayedIn(marks, s!, day, when));
+  return left.every((s) => prayedIn(marks, s!, day, when));
 }
 
 const SHOW: NotificationBehavior = {
@@ -166,15 +236,22 @@ const HIDE: NotificationBehavior = {
 
 /**
  * A notification that arrives while the app is open (src/reminders/scheduler.ts gives this to the
- * system): shown, with its sound, unless every prayer it is for has been prayed today already. It
- * never throws and never waits: if anything at all fails, the reminder is shown, as before.
+ * system): shown, with its sound, unless every prayer it is for has been prayed today already, or
+ * is no longer prayed (removed a moment before the system had taken its reminder out). It never
+ * throws and never waits: if anything at all fails, the reminder is shown, as before.
  * (With the app closed the system shows it without asking; the next launch or return clears it,
  * src/inbox/session.ts clearPrayed.)
  */
 export function notificationBehavior(n: unknown): Promise<NotificationBehavior> {
   let prayed = false;
   try {
-    prayed = noticePrayed(n as NoticeLike, useCompletions.getState().items, deviceTimeZone());
+    prayed = noticePrayed(
+      n as NoticeLike,
+      useCompletions.getState().items,
+      deviceTimeZone(),
+      Date.now(),
+      prayingNow(),
+    );
   } catch {
     prayed = false;
   }

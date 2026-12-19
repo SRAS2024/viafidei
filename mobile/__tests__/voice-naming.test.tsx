@@ -12,6 +12,7 @@ import {
   createNaming,
   focusAfterSheet,
   focusScreenReaderOn,
+  HEADING_WAIT_MAX_MS,
   moveCursor,
   spokenTogether,
   type Naming,
@@ -346,6 +347,159 @@ describe.each(SYSTEMS)("one voice (%s)", (os) => {
     pass(1);
     expect(heardAll()).toEqual(["focus:toggle"]);
     expect(ends).toEqual(["gone nowhere", "toggle made", "heading elsewhere"]);
+  });
+
+  // 1.5 round 4, round 2 (Pixel, verify r4-polish r1): the Parish tab named the stand-in heading
+  // that stands while its parish's details come, and the site's own took its place a moment
+  // later: the reader's place went with it, and the name was lost or said twice.
+  describe("a page whose heading is still to come (open's `coming`)", () => {
+    /** The heading's one place: the stand-in, then the page's own (another view) in its place. */
+    const slot = () => node("stand-in");
+    const comes = (ref: RefObject<ViewRef | null>) => {
+      ref.current = { props: { testID: "heading" } } as never;
+    };
+
+    it("is named on its heading once it comes, never on the stand-in: one move", () => {
+      const p = page("Holy Name Cathedral");
+      const at = slot();
+      p.open(null, at, 150, true);
+      pass(300);
+      expect(heardAll()).toEqual([]);
+      comes(at);
+      p.came(at);
+      // As soon as it is drawn (CAME_DRAWN_MS), the time it was due being past.
+      pass(99);
+      expect(heardAll()).toEqual([]);
+      pass(1);
+      expect(heardAll()).toEqual(["focus:heading"]);
+      pass(5000);
+      expect(heardAll()).toEqual(["focus:heading"]);
+    });
+
+    it("come before it was due, when it was due", () => {
+      const p = page("Holy Name Cathedral");
+      const at = slot();
+      p.open(null, at, 450, true);
+      pass(100);
+      comes(at);
+      p.came(at);
+      pass(349);
+      expect(heardAll()).toEqual([]);
+      pass(1);
+      expect(heardAll()).toEqual(["focus:heading"]);
+      pass(5000);
+      expect(heardAll()).toHaveLength(1);
+    });
+
+    it("what was to be said meanwhile waits for the name, and comes after it, whole", () => {
+      const p = page("Holy Name Cathedral");
+      const at = slot();
+      p.open(null, at, 150, true);
+      announceAfterClosing("Holy Name Cathedral is now your parish.", 450);
+      pass(600);
+      expect(heardAll()).toEqual([]);
+      comes(at);
+      p.came(at);
+      pass(100);
+      expect(heardAll()).toEqual(["focus:heading"]);
+      pass(300);
+      expect(heardAll()).toEqual(["focus:heading", "said:Holy Name Cathedral is now your parish."]);
+    });
+
+    it("waits HEADING_WAIT_MAX_MS at most: then the stand-in, and the heading again when it comes", () => {
+      expect(HEADING_WAIT_MAX_MS).toBe(1500);
+      const p = page("Holy Name Cathedral");
+      const at = slot();
+      p.open(null, at, 150, true);
+      pass(1499);
+      expect(heardAll()).toEqual([]);
+      pass(1);
+      expect(heardAll()).toEqual(["focus:stand-in"]);
+      pass(2000);
+      comes(at);
+      p.came(at);
+      pass(100);
+      expect(heardAll()).toEqual(["focus:stand-in", "focus:heading"]);
+      pass(5000);
+      expect(heardAll()).toHaveLength(2);
+    });
+
+    // Round 3 (verify r4-polish r2): how the wait's end decides whether the heading is named when it
+    // comes.
+    it("nothing drawn when the wait ran out: the heading is named as soon as it comes", () => {
+      const p = page("Holy Name Cathedral");
+      const at = createRef<View>() as RefObject<ViewRef | null>;
+      p.open(null, at, 150, true);
+      pass(HEADING_WAIT_MAX_MS);
+      expect(heardAll()).toEqual([]);
+      comes(at);
+      p.came(at);
+      pass(99);
+      expect(heardAll()).toEqual([]);
+      pass(1);
+      expect(heardAll()).toEqual(["focus:heading"]);
+      pass(5000);
+      expect(heardAll()).toHaveLength(1);
+    });
+
+    it("a place asked for meanwhile took the cursor when the wait ran out: the heading that comes is not named over it", () => {
+      const p = page("Holy Name Cathedral");
+      const at = slot();
+      p.open(null, at, 150, true);
+      focusScreenReaderOn(node("field"), 450);
+      pass(HEADING_WAIT_MAX_MS);
+      expect(heardAll()).toEqual(["focus:field"]);
+      comes(at);
+      p.came(at);
+      pass(5000);
+      expect(heardAll()).toEqual(["focus:field"]);
+    });
+
+    it("a place the page itself asks for meanwhile is kept: the heading that comes is not named over it", () => {
+      const p = page("Holy Name Cathedral");
+      const at = slot();
+      p.open(null, at, 150, true);
+      p.focus(node("field"), 200);
+      pass(300);
+      expect(heardAll()).toEqual(["focus:field"]);
+      comes(at);
+      p.came(at);
+      pass(5000);
+      expect(heardAll()).toEqual(["focus:field"]);
+    });
+
+    it("nothing waits with somewhere to go back to, nor for a page left meanwhile", () => {
+      const back = page("Holy Name Cathedral");
+      const at = slot();
+      back.open(node("pressed"), at, 450, true);
+      pass(450);
+      expect(heardAll()).toEqual(["focus:pressed"]);
+      comes(at);
+      back.came(at);
+      pass(5000);
+      expect(heardAll()).toEqual(["focus:pressed"]);
+      back.leave();
+      quiet();
+      const left = page("Holy Name Cathedral");
+      const there = slot();
+      left.open(null, there, 150, true);
+      pass(100);
+      left.leave();
+      comes(there);
+      left.came(there);
+      pass(5000);
+      expect(heardAll()).toEqual([]);
+    });
+
+    it("a heading drawn at once is named as any page's is", () => {
+      const p = page("Holy Name Cathedral");
+      p.open(null, heading, 150);
+      pass(150);
+      expect(heardAll()).toEqual(["focus:heading"]);
+      p.came(heading);
+      pass(5000);
+      expect(heardAll()).toEqual(["focus:heading"]);
+    });
   });
 });
 

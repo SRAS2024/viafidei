@@ -135,6 +135,17 @@ export function moveCursor(to: Move["to"], delayMs: number, over?: Move["over"])
 }
 
 /**
+ * Puts the screen reader on `node` at once, outside the turn of the moves (r4 sac, round 2): for a
+ * window that is closing with a key (Android's Back or Escape), with its Close. TalkBack says
+ * "Close", which stops whatever it was reading in the window; a key does not stop its speech as a
+ * touch does. Nothing waits for it, and it is no page's name: the window goes at once, and TalkBack
+ * goes back by itself to what opened it.
+ */
+export function stopReadingAt(node: Node | null | undefined): void {
+  if (node) AccessibilityInfo.sendAccessibilityEvent(node, "focus");
+}
+
+/**
  * Says `text`, at once when the screen reader stands still, else once it does; `said` is told
  * when it is, and an `answer` goes before what else waits. `stillToSay` is asked as it would be
  * said (1.5: OfflineVoice, which is not to follow a page that has said it for itself), and so is
