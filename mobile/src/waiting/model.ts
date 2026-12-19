@@ -26,6 +26,12 @@ export const WHYS = [
   "invalid",
   /** The same words were changed elsewhere meanwhile. */
   "changed",
+  /**
+   * The account has it, and this phone cannot tell whether it was changed there since it was
+   * written here: kept by 1.4 as gone from the account, without the account's time of what it was
+   * written over (polish lane data, round 3: src/waiting/listed.ts). It goes nowhere by itself.
+   */
+  "unsure",
   /** It is no longer in the account. */
   "missing",
   /** The goal was finished elsewhere: it takes no more changes. */
@@ -53,6 +59,15 @@ export type Waiting<Fields extends object, Thing> = {
   sent: Partial<Fields>[];
   /** Why the account did not take it; null while nothing but the internet was in the way. */
   why: Why | null;
+  /**
+   * For one taken for gone from the account ("missing"): what it was written over, as this phone
+   * had it, and the account's own time of the newest version this phone had (polish lane data).
+   * When the account lists it again, a later time there says that it was changed elsewhere
+   * meanwhile (src/waiting/listed.ts): the phone's clock is never compared with the account's.
+   * 1.4 kept neither: without `seen` it cannot be told ("unsure").
+   */
+  was?: Thing;
+  seen?: string;
 };
 
 /** What a list and a page say of a thing that waits. */
@@ -62,11 +77,25 @@ export type Waits = { is: "new" | "change"; why: Why | null };
  * The reasons that only the member can settle: accept the Terms & Conditions, shorten it, or say
  * what is to become of it. The others pass by themselves, and it is sent again.
  */
-const FOR_THE_MEMBER: readonly Why[] = ["agreement", "invalid", "changed", "missing", "completed"];
+const FOR_THE_MEMBER: readonly Why[] = [
+  "agreement",
+  "invalid",
+  "changed",
+  "unsure",
+  "missing",
+  "completed",
+];
 
 /** Pure and tested: whether it goes no further until the member has looked at it. */
 export const needsMember = (why: Why | null): boolean =>
   why !== null && FOR_THE_MEMBER.includes(why);
+
+/**
+ * Pure and tested: whether the member says which words stand, theirs or the account's: they were
+ * changed elsewhere too, or this phone cannot tell whether they were ("unsure"). The page shows
+ * the account's words meanwhile, and the same ways on.
+ */
+export const isChoice = (why: Why | null): boolean => why === "changed" || why === "unsure";
 
 /**
  * Pure and tested: whether another try as it stands can change nothing, so it is not sent until

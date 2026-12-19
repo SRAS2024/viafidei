@@ -5,6 +5,11 @@
  * once for the whole app, politely, never over a prayer; coming back is said once too. A moment
  * without a network (under two seconds) says nothing. What a page says of a saved copy is not
  * said a second time under the line. The words are in all twelve languages.
+ *
+ * Polish lane data, round 3: where no saved copies are shown (Log in, Create account), the line
+ * drawn says the sign-in pages' own sentence instead. Round 4: the page says which (Screen's
+ * `offline`), not the sign-in: signed out, the Terms & Conditions show this device's copy, and the
+ * line said "Connect to the internet and try again" over it.
  */
 import { render, renderHook, screen as drawn } from "@testing-library/react-native";
 import { router } from "expo-router";
@@ -24,19 +29,47 @@ import {
 } from "@/offline/network";
 import { OfflineLine, prayedOn } from "@/offline/OfflineLine";
 import { signedInForTests } from "@/onboarding/gate";
+import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
 import { landedOn, listen, quiet, said, settle } from "./support/app";
 import { internet } from "./support/network";
 import { routesOn } from "./support/routes";
 
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
-/** The website: nothing comes (the pages say so for themselves; the line is the phone's). */
+/** What the app asks with (its query). */
+type MockOpts = { query?: Record<string, string | number | null | undefined> };
+/**
+ * Whether this phone has saved copies of today (Explore) and of the prayer library's list. Polish
+ * lane data: the line is not said over a page that has nothing saved, which says so for itself
+ * ("this hasn't been saved on this device yet"); where it is said, it is said on pages that show
+ * saved copies.
+ */
+let mockSaved = false;
+/**
+ * The website: nothing comes (the pages say so for themselves; the line is the phone's), but
+ * what this phone has saved (`mockSaved`).
+ */
 jest.mock("@/api/index", () => {
   const { ApiError } = jest.requireActual<typeof import("@/api/errors")>("@/api/errors");
+  const LIBRARY = { items: [], page: { number: 1, size: 0, total: 0, count: 1 } };
+  const copyOf = (path: string, { query = {} }: MockOpts = {}) => {
+    if (!mockSaved) return null;
+    if (path === "/sections/prayers/items") return LIBRARY;
+    if (path !== "/today") return null;
+    return {
+      date: query.date,
+      calendar: { church: query.church, available: true, id: null, name: null },
+      ...{ day: null, readings: null, saints: [], prayerOfTheDay: null },
+    };
+  };
   return {
     getApiClient: () => ({
-      cached: async () => null,
-      get: async () => {
+      cached: async (path: string, opts?: MockOpts) => copyOf(path, opts),
+      get: async (path: string, opts?: MockOpts) => {
+        const copy = copyOf(path, opts);
+        if (copy) {
+          return { data: copy, source: "cache", stale: true, why: new ApiError("offline", 0) };
+        }
         throw new ApiError("offline", 0);
       },
       store: async () => undefined,
@@ -62,6 +95,7 @@ const CHANGE =
 
 beforeEach(() => {
   resetConnection();
+  mockSaved = false;
 });
 
 describe("what the app takes from the network", () => {
@@ -119,10 +153,13 @@ describe("what the app takes from the network", () => {
 describe("the line", () => {
   beforeEach(() => {
     useSettings.setState({ locale: "en" });
+    // Inside the app, where saved copies are shown.
+    signedInForTests();
   });
   afterEach(async () => {
     const window = { width: 390, height: 844, scale: 3, fontScale: 1 };
     await act(async () => Dimensions.set({ window, screen: window }));
+    useAccount.setState({ user: null });
   });
 
   const cloud = () => drawn.getByTestId("offline-line-cloud", { includeHiddenElements: true });
@@ -171,6 +208,39 @@ describe("the line", () => {
       expect(drawn.getByTestId("offline-line").props.accessibilityLabel).toBe(
         translate(locale, "offline.line"),
       );
+      await unmount();
+    }
+  });
+
+  it("on a page that shows no saved copy: what holds there instead, in every language, signed in or out (round 4)", async () => {
+    useConnection.setState({ offline: true });
+    for (const user of [null, { id: "u1" }]) {
+      await act(async () => useAccount.setState({ user: user as never }));
+      for (const locale of SUPPORTED_LOCALES) {
+        useSettings.setState({ locale });
+        const { unmount } = await render(<OfflineLine words="connect" />);
+        const line = drawn.getByTestId("offline-line");
+        expect(line.props).toMatchObject({
+          accessible: true,
+          accessibilityRole: "text",
+          accessibilityLabel: translate(locale, "account.offline"),
+        });
+        expect(translate(locale, "account.offline")).not.toBe(translate(locale, "offline.line"));
+        await unmount();
+      }
+    }
+  });
+
+  it("signed out, a page that shows saved copies says so: the sign-in does not pick the words (round 4)", async () => {
+    useConnection.setState({ offline: true });
+    await act(async () => useAccount.setState({ user: null }));
+    for (const words of [undefined, "saved"] as const) {
+      const { unmount } = await render(<OfflineLine words={words} />);
+      expect(drawn.getByTestId("offline-line").props.accessibilityLabel).toBe(LINE);
+      // Signed in meanwhile: the same page, the same words.
+      await act(async () => signedInForTests());
+      expect(drawn.getByTestId("offline-line").props.accessibilityLabel).toBe(LINE);
+      await act(async () => useAccount.setState({ user: null }));
       await unmount();
     }
   });
@@ -274,6 +344,7 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
   }
 
   it("offline in use: the line under the bar, said once for the whole app, and back once", async () => {
+    mockSaved = true;
     await open();
     expect(lines()).toHaveLength(0);
     await offline();
@@ -291,6 +362,29 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     expect(times(LINE)).toBe(1);
   });
 
+  /**
+   * Round 5: the page for an address the app does not have shows no saved copy, so its line says
+   * what holds there, signed in too; nothing more is said (the app's line was said once, in the
+   * tabs), and back in the tabs the line is the app's own.
+   */
+  it("an address the app does not have: its line says what holds there; back in the tabs, the app's own (round 5)", async () => {
+    mockSaved = true;
+    await open();
+    await offline();
+    expect(said()).toEqual([LINE]);
+    await act(async () => router.navigate("/nowhere-at-all" as never));
+    await settle(3000);
+    expect(screen.getByText(en("notFound.body"))).toBeTruthy();
+    // The line of the page in front (the tabs under it keep their own).
+    expect(lines().at(-1)!.props.accessibilityLabel).toBe(en("account.offline"));
+    expect(said()).toEqual([LINE]);
+    await act(async () => router.back());
+    await settle(3000);
+    expect(screen.queryByText(en("notFound.body"))).toBeNull();
+    expect(lines().at(-1)!.props.accessibilityLabel).toBe(LINE);
+    expect(said()).toEqual([LINE]);
+  });
+
   it("a moment without the network says nothing and shows nothing", async () => {
     await open();
     await internet(false);
@@ -301,7 +395,20 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     expect([times(LINE), times(BACK)]).toEqual([0, 0]);
   });
 
+  it("offline in use on a page with nothing saved: its own words told it; the line is not said", async () => {
+    await open();
+    expect(screen.getByTestId("load-problem")).toHaveTextContent(
+      new RegExp(`^${en("offline.nothingSaved")}`),
+    );
+    await offline();
+    expect(lines()).toHaveLength(1);
+    expect(said()).toEqual([]);
+    await backOnline();
+    expect([times(LINE), times(BACK)]).toEqual([0, 0]);
+  });
+
   it("never over a prayer: the line shows, and it is said once the prayer is left", async () => {
+    mockSaved = true;
     await open("/prayers/our-father");
     await offline();
     expect(lines()).toHaveLength(1);

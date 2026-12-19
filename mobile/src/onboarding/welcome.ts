@@ -1,21 +1,30 @@
 import { AccessibilityInfo, Platform } from "react-native";
 
-import { announce } from "@/a11y";
+import { say as sayInTurn } from "@/a11y/voice";
+import { useAccount } from "@/store/account";
 
 /** The welcome is said after the tabs' heading (focused at 450 ms) has been named. */
 export const WELCOME_SAID_AFTER_MS = 1100;
 /**
  * iOS: the welcome waits behind the main page's heading (it is queued) and VoiceOver reports
- * when it has been said; this is only the most it is waited for.
+ * when it has been said; this is only the most it is waited for. Android: the most it is waited
+ * for while it has not begun (the voice holds it behind a page's name).
  */
 export const WELCOME_HEARD_CAP_MS = 6000;
-/** Android reports nothing: about the phrase at TalkBack's default rate, after it is said. */
+/**
+ * Android reports nothing: about the phrase at TalkBack's default rate, from when it is begun
+ * (polish lane data, round 3: not from when it is given to the voice, which may hold it a moment).
+ */
 export const WELCOME_HEARD_ANDROID_MS = 2500;
 
 export type WelcomeDeps = {
   os: string;
   screenReaderOn: () => Promise<boolean>;
-  say: (text: string) => void;
+  /**
+   * Says `text` in turn (src/a11y/voice.ts); `begun` is told as it is begun. Returns the way to
+   * take it back while it has not been.
+   */
+  say: (text: string, begun: () => void) => () => void;
   /** Listens for the end of announcements; returns the way to stop listening. */
   onFinished: (listener: (announcement: string) => void) => () => void;
   /** Runs `fn` after `ms`; returns the way to cancel it. */
@@ -25,13 +34,21 @@ export type WelcomeDeps = {
 export type Welcome = {
   /** Says `text` after `delayMs` (a later call or cancel() replaces it). */
   say: (text: string, delayMs?: number) => void;
-  /** The welcome will not be said after all (signed out again before the tabs took over). */
+  /**
+   * The welcome will not be said after all, nor go on being waited for: signed out again (the
+   * server refused the new sign-in at once, or the member signed out soon after coming in).
+   */
   cancel: () => void;
   /**
    * Resolves once the welcome has been heard: at once when none is waiting or no screen
    * reader is running (nobody hears it); otherwise when it has been said and spoken through.
    */
   heard: () => Promise<void>;
+  /**
+   * Whether a welcome is on its way, or being said, and has not been heard yet: heard() waits
+   * for it then (polish lane data: the offline line, which TalkBack would cut off for it).
+   */
+  pending: () => boolean;
 };
 
 /**
@@ -42,6 +59,7 @@ export type Welcome = {
 export function createWelcome(deps: WelcomeDeps): Welcome {
   let heard: Promise<void> = Promise.resolve();
   let cancelCurrent: () => void = () => undefined;
+  let pendingNow: () => boolean = () => false;
 
   return {
     say: (text, delayMs = WELCOME_SAID_AFTER_MS) => {
@@ -52,10 +70,14 @@ export function createWelcome(deps: WelcomeDeps): Welcome {
       heard = new Promise<void>((r) => {
         resolve = r;
       });
+      pendingNow = () => !settled;
       let stopListening: () => void = () => undefined;
       let cancelWait: () => void = () => undefined;
+      let unsay: () => void = () => undefined;
       let reader: boolean | null = null;
+      /** Given to the voice; and begun by it (TalkBack's phrase is timed from then). */
       let said = false;
+      let begun = false;
       const settle = () => {
         if (settled) return;
         settled = true;
@@ -64,14 +86,20 @@ export function createWelcome(deps: WelcomeDeps): Welcome {
         resolve();
       };
       const waitForIt = () => {
+        cancelWait();
+        stopListening();
         if (deps.os === "ios") {
           stopListening = deps.onFinished((announcement) => {
             if (announcement === text) settle();
           });
           cancelWait = deps.later(settle, WELCOME_HEARD_CAP_MS);
         } else {
-          cancelWait = deps.later(settle, WELCOME_HEARD_ANDROID_MS);
+          cancelWait = deps.later(settle, begun ? WELCOME_HEARD_ANDROID_MS : WELCOME_HEARD_CAP_MS);
         }
+      };
+      const onBegun = () => {
+        begun = true;
+        if (!settled && reader && deps.os !== "ios") waitForIt();
       };
       void deps
         .screenReaderOn()
@@ -84,15 +112,16 @@ export function createWelcome(deps: WelcomeDeps): Welcome {
       const cancelSay = deps.later(() => {
         said = true;
         if (settled) {
-          deps.say(text);
+          unsay = deps.say(text, onBegun);
           return;
         }
         // Listen before speaking: VoiceOver may report the end at once.
         if (reader) waitForIt();
-        deps.say(text);
+        unsay = deps.say(text, onBegun);
       }, delayMs);
       cancelCurrent = () => {
         cancelSay();
+        unsay();
         settle();
       };
     },
@@ -101,13 +130,17 @@ export function createWelcome(deps: WelcomeDeps): Welcome {
       cancelCurrent = () => undefined;
     },
     heard: () => heard,
+    pending: () => pendingNow(),
   };
 }
 
 const welcome = createWelcome({
-  os: Platform.OS,
+  // Read as the welcome is said (one test file runs as both phones).
+  get os() {
+    return Platform.OS;
+  },
   screenReaderOn: () => AccessibilityInfo.isScreenReaderEnabled(),
-  say: announce,
+  say: (text, begun) => sayInTurn(text, begun),
   onFinished: (listener) => {
     const sub = AccessibilityInfo.addEventListener("announcementFinished", (e) =>
       listener(e.announcement),
@@ -123,3 +156,11 @@ const welcome = createWelcome({
 export const sayWelcome = welcome.say;
 export const cancelWelcome = welcome.cancel;
 export const whenWelcomeHeard = welcome.heard;
+export const welcomePending = welcome.pending;
+
+// Signed out, wherever the member is by then (polish lane data, round 3): a welcome on its way is
+// for nobody. The landing is not there inside the tabs to take it back, and the tabs take over a
+// moment before the welcome is said.
+useAccount.subscribe((s, prev) => {
+  if (prev.user && !s.user) welcome.cancel();
+});

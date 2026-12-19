@@ -17,7 +17,7 @@ import {
 import { useJournals } from "@/store/journals";
 import { sendGoalTicks } from "@/sync/account";
 import { onto } from "@/waiting/compare";
-import { isSettled, type Why } from "@/waiting/model";
+import { isChoice, isSettled, type Why } from "@/waiting/model";
 import { changeOf, savedIn, written, type Saved } from "@/waiting/send";
 import { inTurn } from "./inTurn";
 import {
@@ -178,12 +178,21 @@ function toWait(save: GoalSave): Parameters<ReturnType<typeof store>["wait"]>[0]
  * Only what was changed is sent, so a change made elsewhere to the rest stays. One that the
  * account refuses keeps its words and why (src/waiting/model.ts), so the form, or its page later,
  * says so and goes on from there.
+ *
+ * One that waits as gone from the account ("missing") keeps that reason with the form's words,
+ * and goes as Save as a new goal on its page does (sendGoalAgain): asked for by its id first.
+ * Polish lane data, round 4: the form's Save and Save as a new goal made it a new one, made anew
+ * under its id; the account that has it after all answered with the goal as it stood, and the
+ * words written here were lost (without the internet, by itself later, with no word).
  */
 export async function saveGoal(save: GoalSave): Promise<Saved<GoalHere>> {
   if (!claim()) return SIGNED_OUT;
   const waiting = toWait(save);
-  if (waiting) store().wait(waiting);
+  const gone = waiting !== null && waitingOf(waiting.id)?.why === "missing";
+  if (gone) store().rewrite(waiting.id, waiting.fields);
+  else if (waiting) store().wait(waiting);
   store().setDraft(save.id ?? NEW_GOAL, null);
+  if (gone) return sendGoalAgain(waiting.id);
   if (waiting) return sendSaved(waiting.id);
   return { ok: true, value: findGoal(store(), save.id!) ?? save.goal! };
 }
@@ -213,14 +222,15 @@ async function sendSaved(id: string): Promise<Saved<GoalHere>> {
 
 /**
  * Sends what waits of a goal now, with its steps: Try again. One that has gone from the account
- * goes as a new one.
+ * goes as a new one (Save as a new goal, on its page or its form: saveGoal).
  */
 export async function sendGoalAgain(id: string): Promise<Saved<GoalHere>> {
   if (!claim()) return SIGNED_OUT;
   const own = waitingOf(id);
   if (own?.why === "missing") {
     // 1.5: asked for by its id first, as a journal is (src/journal/actions.ts, sendAgain): the
-    // account that has it after all makes it a change of it again, with its steps.
+    // account that has it after all makes it a change of it again, with its steps; one that 1.4
+    // kept so waits for the member to say which words stand ("unsure": it is not sent).
     const read = await asMember(
       () => getGoalsApi().get(id),
       (goal) => store().keep(goal, "read"),
@@ -228,8 +238,11 @@ export async function sendGoalAgain(id: string): Promise<Saved<GoalHere>> {
     if (!read.ok) {
       if (read.failure === "signed_out") return SIGNED_OUT;
       if (read.failure === "agreement") return { ok: false, failure: "agreement", id };
-      // Not answered (offline, for one): it stays as it was, and the member is told.
-      if (read.failure !== "missing") return { ok: false, failure: "offline", id };
+      // Not answered (offline), or refused for too many at once or a fault of the server: it stays
+      // as it was, and the member is told why (polish lane data: 1.5 said "offline" for all).
+      if (read.failure === "offline") return { ok: false, failure: "offline", id };
+      if (read.failure !== "missing")
+        return { ok: false, failure: read.failure, id, asItWas: true };
       store().wait(own);
     }
   }
@@ -256,7 +269,7 @@ export async function keepMine(id: string): Promise<Saved<GoalHere>> {
 export async function saveMine(save: GoalSave): Promise<Saved<GoalHere>> {
   if (!claim()) return SIGNED_OUT;
   const waiting = toWait(save);
-  if (!waiting || waitingOf(waiting.id)?.why !== "changed") return saveGoal(save);
+  if (!waiting || !isChoice(waitingOf(waiting.id)?.why ?? null)) return saveGoal(save);
   store().wait(waiting);
   store().setDraft(waiting.id, null);
   return keepMine(waiting.id);
@@ -323,7 +336,9 @@ export async function completeGoal(id: string): Promise<Outcome> {
  */
 export async function setArchived(id: string, archived: boolean): Promise<Outcome> {
   const there = await brought(id);
-  const undecided = !there.ok && (there.failure === "changed" || there.failure === "invalid");
+  const undecided =
+    !there.ok &&
+    (there.failure === "changed" || there.failure === "unsure" || there.failure === "invalid");
   if (!there.ok && !(undecided && !newGoalOf(id))) return there;
   const goalId = there.ok ? there.value : id;
   const api = getGoalsApi();

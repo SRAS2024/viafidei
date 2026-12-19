@@ -3,7 +3,7 @@ import { newId } from "@/api/ids";
 import { getJournalApi, journalFailure } from "@/api/journal";
 import { sendGoal } from "@/goals/send";
 import { findJournal, idNow, useJournals } from "@/store/journals";
-import { isSettled, type Why } from "@/waiting/model";
+import { isChoice, isSettled, type Why } from "@/waiting/model";
 import { changeOf, savedIn, written, type Saved } from "@/waiting/send";
 import {
   JOURNAL_WORDS,
@@ -146,25 +146,35 @@ function toWait(save: JournalSave): Parameters<ReturnType<typeof store>["wait"]>
  * the account, unless it has to wait (for the internet, or for its goal, which goes before it).
  * One that the account refuses keeps its words and why (src/waiting/model.ts), so the form, or
  * its page later, says so and goes on from there.
+ *
+ * One that waits as gone from the account ("missing") keeps that reason with the form's words,
+ * and goes as Save as a new journal on its page does (sendAgain): asked for by its id first.
+ * Polish lane data, round 4: the form's Save and Save as a new journal made it a new one, made
+ * anew under its id; the account that has it after all answered with the entry as it stood, and
+ * what was written here was lost (without the internet, by itself later, with no word).
  */
 export async function saveJournal(save: JournalSave): Promise<Saved<JournalHere>> {
   const me = claim();
   if (!me) return SIGNED_OUT;
   const waiting = toWait(save);
-  if (waiting) store().wait(waiting);
+  const gone = waiting !== null && waitingOf(waiting.id)?.why === "missing";
+  if (gone) store().rewrite(waiting.id, waiting.fields);
+  else if (waiting) store().wait(waiting);
   store().setDraft(idNow(store(), save.key), null);
+  if (gone) return sendAgain(waiting.id);
   if (waiting) return sendSaved(waiting.id);
   return { ok: true, value: findJournal(store(), save.id!) ?? save.entry! };
 }
 
 /**
- * Both stay: the entry as it was changed elsewhere, and the form's words as a new journal. Where
- * the two have come together meanwhile, it is saved like any other.
+ * Both stay: the entry as it was changed elsewhere (or as the account has it, where this phone
+ * cannot tell: "unsure"), and the form's words as a new journal. Where the two have come together
+ * meanwhile, it is saved like any other.
  */
 export async function saveAsNew(save: JournalSave): Promise<Saved<JournalHere>> {
   if (!claim()) return SIGNED_OUT;
   const waiting = toWait(save);
-  if (!waiting || waitingOf(waiting.id)?.why !== "changed") return saveJournal(save);
+  if (!waiting || !isChoice(waitingOf(waiting.id)?.why ?? null)) return saveJournal(save);
   store().wait(waiting);
   store().setDraft(idNow(store(), save.key), null);
   return keepAsNew(waiting.id);
@@ -201,12 +211,16 @@ async function sendSaved(id: string): Promise<Saved<JournalHere>> {
 }
 
 /**
- * Sends one that waits now: Try again; one that has gone from the account goes as a new one.
- * 1.5: that one is asked for by its id first. The account that has it after all (1.4 took the
- * host's answer while the website was down for its own) makes it a change of it again
- * (src/waiting/listed.ts), sent as any other: made anew under its id, it would be answered with
- * the entry as it stands, and what was written here would be lost. Not asked (offline, for one),
- * it stays as it was, and the member is told why.
+ * Sends one that waits now: Try again; one that has gone from the account goes as a new one
+ * (Save as a new journal, on its page or its form: saveJournal). 1.5: that one is asked for by its
+ * id first. The account that has it after all (1.4 took the host's answer while the website was
+ * down for its own) makes it a change of it again (src/waiting/listed.ts), sent as any other:
+ * made anew under its id, it would be answered with the entry as it stands, and what was written
+ * here would be lost. One that 1.4 kept so is not
+ * sent at all: the member says which words stand ("unsure", polish lane data round 3). Not
+ * answered (offline), or refused for too many at once or a fault of the server, it stays as it
+ * was, and the member is told why (polish lane data: 1.5 said that it needs the internet for
+ * those too).
  */
 export async function sendAgain(id: string): Promise<Saved<JournalHere>> {
   const me = claim();
@@ -221,7 +235,8 @@ export async function sendAgain(id: string): Promise<Saved<JournalHere>> {
       if (!stillMine(me)) return SIGNED_OUT;
       const failure = journalFailure(e, false);
       if (failure === "agreement") return { ok: false, failure, id };
-      if (failure !== "missing") return { ok: false, failure: "offline", id };
+      if (failure === "offline") return { ok: false, failure, id };
+      if (failure !== "missing") return { ok: false, failure, id, asItWas: true };
       store().wait(own);
     }
   }

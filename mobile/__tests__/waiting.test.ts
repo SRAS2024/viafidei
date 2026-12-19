@@ -16,6 +16,7 @@ import { changedIn, onto, sameWords, toSend } from "@/waiting/compare";
 import { changedSince, change, sendingIn, withThing } from "@/waiting/kept";
 import {
   inOrder,
+  isChoice,
   isSettled,
   needsMember,
   WHYS,
@@ -544,16 +545,21 @@ describe("a round of sending", () => {
 describe("the reasons", () => {
   it("which the member has to look at, and which pass by themselves", () => {
     expect(WHYS.filter((w) => needsMember(w))).toEqual([
-      ...["agreement", "invalid", "changed", "missing", "completed"],
+      ...["agreement", "invalid", "changed", "unsure", "missing", "completed"],
     ]);
     // Accepting the Terms & Conditions sends what waited for them, without another choice.
     expect(WHYS.filter((w) => isSettled(w))).toEqual([
       "invalid",
       "changed",
+      "unsure",
       "missing",
       "completed",
     ]);
     expect(needsMember(null)).toBe(false);
+  });
+
+  it("which ask the member to say whose words stand: changed elsewhere, or not known not to be (polish lane data, round 3)", () => {
+    expect([null, ...WHYS].filter((w) => isChoice(w))).toEqual(["changed", "unsure"]);
   });
 
   it("while the Terms & Conditions wait, they are why nothing goes", () => {

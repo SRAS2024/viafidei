@@ -8,7 +8,8 @@ import { newId } from "@/api/ids";
 import { isText } from "@/store/stored";
 import { sameWords } from "@/waiting/compare";
 import { isoNow, without, withoutThing, withThing } from "@/waiting/kept";
-import { inOrder, type Waiting, type Waits, type Why } from "@/waiting/model";
+import { lastKnown } from "@/waiting/listed";
+import { inOrder, isChoice, type Waiting, type Waits, type Why } from "@/waiting/model";
 import { written } from "@/waiting/send";
 import { raw, waitingFrom, whyFrom } from "@/waiting/stored";
 import {
@@ -260,8 +261,10 @@ export function settled(s: Settling, goal: Goal): Settling {
 /**
  * What is left of a goal that has gone from the account. Without anything of it that was written
  * here and did not arrive, nothing is; else it becomes a goal that waits for the member to say
- * what is to become of it, whole, with its steps. Null for a goal that the account never had: it
- * cannot have gone from there.
+ * what is to become of it, whole, with its steps. It keeps what its words were written over, and
+ * the account's time of the newest version this phone had (lastKnown): should the account list
+ * it again, that says whether it was changed there meanwhile (src/waiting/listed.ts). Null for a
+ * goal that the account never had: it cannot have gone from there.
  */
 export function withoutGoal<S extends GoalLists & UnsentGoals>(
   s: S,
@@ -290,6 +293,8 @@ export function withoutGoal<S extends GoalLists & UnsentGoals>(
   const anew = { id, title: fields.title };
   const ticked = (step: GoalStep) =>
     s.ticks.find((k) => k.stepId === step.id)?.isCompleted ?? step.isCompleted;
+  const over =
+    own?.base ?? (goal && (draft ? GOAL_WORDS.on(goal, storableFields(draft.opened)) : goal));
   return {
     ...left,
     waiting: withThing(s.waiting, {
@@ -301,6 +306,7 @@ export function withoutGoal<S extends GoalLists & UnsentGoals>(
       why: "missing",
       completed: false,
       finishing: false,
+      ...lastKnown(over, goal),
     }),
     waitingSteps: [
       ...s.waitingSteps.filter((w) => w.goalId !== id),
@@ -320,8 +326,11 @@ export function withoutGoal<S extends GoalLists & UnsentGoals>(
 
 // --- The goals as the pages show them -------------------------------------------------------------
 
-/** Changed or finished elsewhere too: the account's words are read, not this phone's. */
-const readThere = (why: Why | null): boolean => why === "changed" || why === "completed";
+/**
+ * Changed or finished elsewhere too, or not known not to be changed there ("unsure"): the
+ * account's words are read, not this phone's.
+ */
+const readThere = (why: Why | null): boolean => isChoice(why) || why === "completed";
 
 const waitsAs = ({ base, why }: WaitingGoal): Waits => ({ is: base ? "change" : "new", why });
 

@@ -51,6 +51,8 @@ export function VerifyEmail({
 }) {
   const t = useT();
   const header = place === "modal" ? "modal" : "stack";
+  // Outside the tabs the page shows no saved copy: the offline line says what holds here (round 4).
+  const offline = place === "tab" ? "saved" : "connect";
   const router = useNav();
   const signedIn = useAccount((s) => s.user);
   const member = useMember();
@@ -142,7 +144,7 @@ export function VerifyEmail({
 
   if (!user) {
     return (
-      <Screen header={header} title={title} testID="screen-verify-email">
+      <Screen header={header} title={title} testID="screen-verify-email" offline={offline}>
         <FormPanel>
           <Notice text={t("site:auth.verify.code.signIn")} testID="verify-sign-in-note" />
           <Button
@@ -159,7 +161,7 @@ export function VerifyEmail({
   if (verified) {
     const text = doneText(verified);
     return (
-      <Screen header={header} title={title} testID="screen-verify-email">
+      <Screen header={header} title={title} testID="screen-verify-email" offline={offline}>
         <View style={{ paddingHorizontal: space.gutter, gap: space.gutter }}>
           <View ref={doneRef} accessible accessibilityLabel={text} testID="verify-done">
             <Notice text={text} />
@@ -185,6 +187,7 @@ export function VerifyEmail({
       lede={lead === "sent" ? t("site:auth.verify.code.sent", { email }) : undefined}
       ledeTestID="verify-lead"
       testID="screen-verify-email"
+      offline={offline}
     >
       {lead !== "sent" ? (
         <View style={{ paddingHorizontal: space.gutter, paddingBottom: space.close }}>

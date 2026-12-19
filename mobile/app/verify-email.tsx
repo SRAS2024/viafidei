@@ -86,7 +86,7 @@ export default function VerifyLinkScreen() {
   const title = t("site:auth.verify.title");
   if (state === "checking") {
     return (
-      <Screen header="stack" title={title} testID="screen-verify-link">
+      <Screen header="stack" title={title} testID="screen-verify-link" offline="connect">
         <View style={{ paddingHorizontal: space.gutter, gap: space.close }}>
           <Notice text={t("site:auth.verify.checking")} live testID="verify-link-checking" />
           <Skeleton what={title} layout="detail" />
@@ -109,7 +109,7 @@ export default function VerifyLinkScreen() {
     else router.replace("/");
   };
   return (
-    <Screen header="stack" title={title} testID="screen-verify-link">
+    <Screen header="stack" title={title} testID="screen-verify-link" offline="connect">
       <View style={{ paddingHorizontal: space.gutter, gap: space.gutter }}>
         <View ref={resultRef} accessible accessibilityLabel={text} testID="verify-link-result">
           <Notice tone={ok ? "info" : "error"} text={text} />

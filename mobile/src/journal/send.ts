@@ -6,7 +6,7 @@ import { newGoalOf } from "@/store/goals";
 import { useJournals } from "@/store/journals";
 import { inOrder, isSettled, type Sent } from "@/waiting/model";
 import { refusal, roundsOf, type Refusal } from "@/waiting/rounds";
-import { ChangedElsewhere, MemberLeft, sendThing, type Side } from "@/waiting/send";
+import { ChangedElsewhere, MemberChooses, MemberLeft, sendThing, type Side } from "@/waiting/send";
 import { takingTurns } from "@/waiting/turns";
 import { JOURNAL_WORDS, type JournalEntry, type JournalFields } from "./model";
 import type { WaitingJournal } from "./unsent";
@@ -56,6 +56,8 @@ function refused(e: unknown, id: string): Refusal {
     store().setWhy(id, "changed");
     return { why: "changed" };
   }
+  // Kept by 1.4, and the account has it: it waits for the member as it is (sendThing).
+  if (e instanceof MemberChooses) return { why: "unsure" };
   const isNew = !waitingOf(id)?.base;
   const why = journalFailure(e, isNew);
   if (why === "missing") store().lost(id);

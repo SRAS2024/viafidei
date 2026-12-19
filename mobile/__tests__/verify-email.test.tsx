@@ -19,6 +19,7 @@ import {
 import { translate, type Locale, type MessageKey, type Translate } from "@/i18n";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { routeForIncoming } from "@/routes/links";
+import { useConnection } from "@/offline/network";
 import { holdVerifyToken, useVerifyLink } from "@/routes/verifyLink";
 import { ACCOUNT_STORAGE_KEY, useAccount } from "@/store/account";
 
@@ -67,6 +68,8 @@ jest.mock("@/api", () => ({
 import VerifyEmailScreen from "../app/account/verify-email";
 // eslint-disable-next-line import/first
 import VerifyLinkScreen from "../app/verify-email";
+// eslint-disable-next-line import/first
+import EmailSettingsScreen from "../app/(tabs)/(profile)/profile/settings/email";
 
 const EMMA = {
   id: "u1",
@@ -748,5 +751,56 @@ describe("the email's Verify email link, opened in the app", () => {
     await act(async () => useAccount.setState({ user: null }));
     await show(<VerifyLinkScreen />);
     expect(screen.getAllByTestId("redirect").at(-1)).toHaveTextContent("/");
+  });
+});
+
+/**
+ * Polish lane data, round 4: offline, the line under the bar says what holds on the page. Outside
+ * the tabs (after Create account, over the tabs, the email's link) the page shows no saved copy:
+ * "Connect to the internet and try again", signed in too. In Settings, inside the tabs, it is the
+ * app's own line, as the app says it there (OfflineVoice).
+ */
+describe("offline, the line under the bar (round 4)", () => {
+  const lines = () =>
+    screen
+      .queryAllByTestId("offline-line", { includeHiddenElements: true })
+      .map((l) => l.props.accessibilityLabel as string);
+  beforeEach(async () => {
+    await act(async () => useConnection.setState({ offline: true }));
+  });
+  afterEach(async () => {
+    await act(async () => useConnection.setState({ offline: false }));
+  });
+
+  it("the code page outside the tabs, signed in: what holds there", async () => {
+    await open(<VerifyEmailScreen />);
+    expect(lines()).toEqual([translate("en", "account.offline")]);
+  });
+
+  it("the code page in Settings, inside the tabs: the app's own line", async () => {
+    await open(<EmailSettingsScreen />);
+    expect(lines()).toEqual([translate("en", "offline.line")]);
+  });
+
+  it("the email's link, checked and answered: what holds there", async () => {
+    mockApi.verifyEmailLink.mockResolvedValueOnce({ user: { ...EMMA, emailVerified: true } });
+    holdVerifyToken(`/verify-email?token=${TOKEN}`);
+    await open(<VerifyLinkScreen />);
+    expect(screen.getByTestId("verify-link-result")).toBeTruthy();
+    expect(lines()).toEqual([translate("en", "account.offline")]);
+  });
+
+  // Round 5: while the link is still being checked too, signed in or out (no test held it).
+  it.each([
+    { who: "signed in", user: { ...EMMA } },
+    { who: "signed out", user: null },
+  ])("the email's link while it is checked, $who: what holds there (round 5)", async ({ user }) => {
+    mockApi.verifyEmailLink.mockImplementationOnce(() => new Promise(() => undefined));
+    await act(async () => useAccount.setState({ user }));
+    holdVerifyToken(`/verify-email?token=${TOKEN}`);
+    await open(<VerifyLinkScreen />);
+    expect(screen.getByTestId("verify-link-checking")).toBeTruthy();
+    expect(screen.queryByTestId("verify-link-result")).toBeNull();
+    expect(lines()).toEqual([translate("en", "account.offline")]);
   });
 });

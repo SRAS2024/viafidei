@@ -83,7 +83,7 @@ import {
 } from "./landingMotion";
 import { ONBOARDING_BUTTON, OnboardingButton } from "./OnboardingButton";
 import { releaseSplashAfterFrames, splashUp, whenSplashGone } from "./splash";
-import { cancelWelcome, sayWelcome } from "./welcome";
+import { sayWelcome } from "./welcome";
 
 /**
  * The website's own logo file (public/crucifix-logo.png, 360 x 491), sharp from the splash's
@@ -664,8 +664,8 @@ export function Landing() {
         for (const k of ENTERING_VALUES) v[k].setValue(0);
         whole();
         left.current = false;
+        // A welcome already on its way is taken back by its own module, wherever the member is.
         welcome.current = "";
-        cancelWelcome();
         // Signed out: the heading again, not the button last pressed.
         returnTo.current = null;
         lastPress.current = null;

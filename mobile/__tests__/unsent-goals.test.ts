@@ -247,6 +247,16 @@ describe("a goal that has gone from the account", () => {
   it("one that the account never had cannot have gone from there", () => {
     expect(withoutGoal({ ...s, waiting: [goalWaits()] }, "g1")).toBeNull();
   });
+
+  it("keeps what its words were written over, and the account's newest time here (polish lane data)", () => {
+    const listed = { ...goal, updatedAt: "2026-12-01T08:05:00.000Z" };
+    const own = goalWaits({ fields: words("Fast well"), base: goal });
+    const left = withoutGoal({ ...s, current: [listed], waiting: [own] }, "g1")!;
+    expect(left.waiting).toMatchObject([{ was: goal, seen: "2026-12-01T08:05:00.000Z" }]);
+    const draft = { g1: { fields: title("Fast well"), opened: title("Fast") } };
+    const typed = withoutGoal({ ...s, drafts: draft }, "g1")!;
+    expect(typed.waiting).toMatchObject([{ was: { id: "g1", title: "Fast" }, seen: AT }]);
+  });
 });
 
 describe("the goals as the pages show them", () => {

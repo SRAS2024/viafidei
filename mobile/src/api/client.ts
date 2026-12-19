@@ -1,6 +1,6 @@
 import { atMost } from "@/sync/atMost";
 import { ApiError, codeForStatus, hostRefusal, hostRefused } from "./errors";
-import type { CachedResponse, ResponseCache } from "./cache";
+import { together, type CachedResponse, type ResponseCache } from "./cache";
 import { exchange, type Answer, type FetchLike } from "./exchange";
 import { itemMoved, movedBody, moveIn, nextPath, pathUnder } from "./moves";
 
@@ -50,7 +50,8 @@ export type GetOptions = {
   /**
    * 1.5: asked ahead of time, for offline reading (src/offline/keep.ts), not by a member who
    * opened the page: `X-VF-Prefetch: 1` says so, and the website files no translation for it (it
-   * does for a page that a member opens). An older website does not read it.
+   * does for a page that a member opens). An older website does not read it. With `keep`, the
+   * copy is the keeper's alone (CachedResponse.keeper), until the member opens it.
    */
   prefetch?: boolean;
   signal?: AbortSignal;
@@ -170,6 +171,19 @@ export function tokenRefusal(reason: string | undefined): boolean {
   return !reason || /token/i.test(reason);
 }
 
+/**
+ * How a copy written now is kept (polish lane data): for good with `keep`, and by the offline
+ * keeper alone when it asked ahead of time (`prefetch`); a page the member opens is theirs.
+ */
+const keeping = (opts: GetOptions): Pick<CachedResponse, "kept" | "keeper"> => ({
+  kept: Boolean(opts.keep),
+  keeper: Boolean(opts.keep && opts.prefetch),
+});
+
+/** Whether a copy, kept as it is, is to be put again as `keep` asks (keeping). */
+const keptOtherwise = (row: CachedResponse, opts: GetOptions): boolean =>
+  Boolean(opts.keep) && (!row.kept || (Boolean(row.keeper) && !opts.prefetch));
+
 export class ApiClient {
   private readonly opts: Required<
     Omit<ClientOptions, "cache" | "getAccessToken" | "refreshTokens" | "login">
@@ -268,7 +282,7 @@ export class ApiClient {
         etag,
         body: JSON.stringify(data),
         fetchedAt: this.opts.now(),
-        kept: Boolean(opts.keep),
+        ...keeping(opts),
       })
       .then(
         () => true,
@@ -286,11 +300,15 @@ export class ApiClient {
     }
   }
 
-  /** The copy this phone has of an answer stays from now on, as that of a page opened does. */
+  /**
+   * The copy this phone has of an answer stays from now on, as that of a page opened does (also
+   * one that the keeper alone kept until now).
+   */
   async keep(path: string, opts: GetOptions = {}): Promise<void> {
-    const hit = await this.copyOf(this.cacheKey(path, opts));
-    if (!hit || hit.row.kept) return;
-    await this.opts.cache?.put({ ...hit.row, kept: true }).catch(() => undefined);
+    const mine = { ...opts, keep: true, prefetch: false };
+    const hit = await this.copyOf(this.cacheKey(path, mine));
+    if (!hit || !keptOtherwise(hit.row, mine)) return;
+    await this.opts.cache?.put({ ...hit.row, ...keeping(mine) }).catch(() => undefined);
   }
 
   /** The keys (cacheKey) of this phone's copies that begin with `prefix`. */
@@ -323,8 +341,8 @@ export class ApiClient {
       // Under nought, the phone's clock was ahead when it was kept: its age is not known.
       if (age >= 0 && age < opts.maxAgeMs) {
         // What is to be kept stays, also when nobody had to be asked for it.
-        if (opts.keep && !hit.row.kept) {
-          await cache?.put({ ...hit.row, kept: true }).catch(() => undefined);
+        if (keptOtherwise(hit.row, opts)) {
+          await cache?.put({ ...hit.row, ...keeping(opts) }).catch(() => undefined);
         }
         return { data: hit.data, source: "recent", stale: false };
       }
@@ -368,8 +386,9 @@ export class ApiClient {
 
       if (res.status === 304 && hit) {
         const { row } = hit;
+        // Put over the copy as it is (together): kept as it was, or as `keep` asks now.
         await cache
-          ?.put({ ...row, fetchedAt: this.opts.now(), kept: row.kept || Boolean(opts.keep) })
+          ?.put({ ...row, fetchedAt: this.opts.now(), ...(opts.keep ? keeping(opts) : null) })
           .catch(() => undefined);
         return { data: hit.data, source: "revalidated", stale: false };
       }
@@ -380,12 +399,7 @@ export class ApiClient {
         const move = moveIn(path, res.json, answeredAt === path ? null : answeredAt);
         const etag = res.headers.get("ETag");
         if (cache) {
-          const row = {
-            etag,
-            body: res.text,
-            fetchedAt: this.opts.now(),
-            kept: Boolean(opts.keep),
-          };
+          const row = { etag, body: res.text, fetchedAt: this.opts.now(), ...keeping(opts) };
           await cache.put({ key, ...row }).catch(() => undefined);
           // The new address has it too: the item's page opens there, offline as well.
           const newPath = move
@@ -394,9 +408,9 @@ export class ApiClient {
               : answeredAt
             : null;
           if (newPath && newPath !== path) {
-            const kept = row.kept || Boolean(hit?.row.kept);
+            // Kept there as the copy at the old address was kept, and as `keep` asks now.
             await cache
-              .put({ key: this.cacheKey(newPath, opts), ...row, kept })
+              .put(together(hit?.row, { key: this.cacheKey(newPath, opts), ...row }))
               .catch(() => undefined);
           }
         }
@@ -471,7 +485,13 @@ export class ApiClient {
     }
 
     const why = lastError ?? new ApiError("offline", 0);
-    if (hit) return { data: hit.data, source: "cache", stale: true, why };
+    if (hit) {
+      // Opened by the member without an answer: a copy the keeper alone kept is theirs now.
+      if (hit.row.kept && keptOtherwise(hit.row, opts)) {
+        await cache?.put({ ...hit.row, ...keeping(opts) }).catch(() => undefined);
+      }
+      return { data: hit.data, source: "cache", stale: true, why };
+    }
     throw why;
   }
 

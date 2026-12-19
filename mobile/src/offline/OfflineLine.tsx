@@ -5,20 +5,25 @@
  * 200 %, and is never a button. Going offline is said once, for the whole app (OfflineVoice), not
  * by every page that shows the line; coming back too. Opened offline, it is said once the first
  * page has been named (1.5 review: the page's own "saved copy" notice gives way to the line, and
- * the line comes before the heading, where the screen reader is not put).
+ * the line comes before the heading, where the screen reader is not put). It is said only where
+ * saved copies are shown: on the pages of the tabs, not on the landing nor on the sign-in pages
+ * (polish lane data). A page that shows no saved copy draws what holds there instead: "You're
+ * offline. Connect to the internet and try again." (OfflineWords: the page says which).
  */
 import { useSegments } from "expo-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import Svg, { Line, Path } from "react-native-svg";
 import { create } from "zustand";
 
 import { announce } from "@/a11y";
-import { say, useNamedOnce } from "@/a11y/voice";
+import { namesSoFar, say, useNamedSince } from "@/a11y/voice";
 import { usePlayer } from "@/audio";
 import { isActiveState } from "@/audio/nowPraying";
 import { Text } from "@/components/Text";
 import { useT } from "@/i18n";
+import { useAskedOver, useOnboarding } from "@/onboarding/plan";
+import { welcomePending, whenWelcomeHeard } from "@/onboarding/welcome";
 import { useTheme } from "@/theme";
 import { border, space } from "@/theme/tokens";
 import { useConnection } from "./network";
@@ -49,14 +54,26 @@ function NoCloud({ size, color }: { size: number; color: string }) {
   );
 }
 
+/**
+ * What the line says, as the page has it (Screen's `offline`). "saved", the app's own line, where
+ * the page shows saved copies: every page of the tabs (as OfflineVoice says it there), and the
+ * Terms & Conditions and Privacy Policy with this device's copy. "connect" where it shows none,
+ * and needs the internet: Log in, Create account, Forgot password and Verify email, outside the
+ * tabs, the Terms & Conditions or Privacy Policy when this device keeps no copy, and the page for
+ * an address the app does not have (round 5). Polish lane data, round 4: chosen by the sign-in
+ * state (round 3), the line said "Connect to the internet and try again" over the Terms' saved
+ * copy, signed out.
+ */
+export type OfflineWords = "saved" | "connect";
+
 /** The line itself, while the phone is offline; nothing otherwise. */
-export function OfflineLine() {
+export function OfflineLine({ words = "saved" }: { words?: OfflineWords }) {
   const t = useT();
   const offline = useConnection((s) => s.offline);
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
   if (!offline) return null;
-  const text = t("offline.line");
+  const text = t(words === "connect" ? "account.offline" : "offline.line");
   return (
     <View
       testID="offline-line"
@@ -142,61 +159,104 @@ export function useOfflineSaidByApp(): boolean {
  * Says, once for the whole app, that the phone is offline, and then that it is back: politely,
  * behind what is being said and never over the name of a page (src/a11y/voice.ts), and never over
  * a prayer: on a prayer's page, or while Pray along prays, it waits, and what is over by then is
- * not said at all. Opened offline, it is said once the first page has been named (useNamedOnce),
- * after the name of the page that is in front by then (1.5 review). Where the page in front has
- * said for itself that the phone is offline (useSaysOfflineItself), that is the telling: nothing
- * more is said of it. What is in front is looked at as the words would be said. Mounted once, in
- * the root layout; it draws nothing.
+ * not said at all. It is said only on a page of the tabs, where saved copies are shown, once one
+ * has been named since the member came in (useNamedSince), after the name of the page that is in
+ * front by then: opened offline (1.5 review), and also signed out, where it waits until the member
+ * is inside (polish lane data: the landing and the sign-in pages have no saved copies; on a sheet
+ * over the tabs it waits until the sheet is closed, and under a question of the first entry until
+ * it is answered). Just signed in, it waits until the welcome has been heard (whenWelcomeHeard).
+ * Where the page in front has said for itself that the phone is offline (useSaysOfflineItself),
+ * that is the telling: nothing more is said of it. What is in front is looked at as the words
+ * would be said. Mounted once, in the root layout; it draws nothing.
  */
 export function OfflineVoice() {
   const t = useT();
   const offline = useConnection((s) => s.offline);
-  const named = useNamedOnce();
   const segments = useSegments() as readonly string[];
+  const front = segments[0];
+  // How often the screen reader had been put on something as the tabs came in front; null while
+  // the member is outside (on the landing, signed out).
+  const [cameIn, setCameIn] = useState<number | null>(null);
+  if (front === "(tabs)" && cameIn === null) setCameIn(namesSoFar());
+  if (front === "landing" && cameIn !== null) setCameIn(null);
+  const namedInside = useNamedSince(cameIn);
+  // A question of the first entry over the tabs (location, notifications) shows no saved copy.
+  const askedOver = useAskedOver(segments);
+  /**
+   * A page of the tabs is in front, with nothing asked over it, and one has been named since the
+   * member came in.
+   */
+  const inside = front === "(tabs)" && namedInside && !askedOver;
   const praying = usePlayer((s) => isActiveState(s.state));
   const overAPrayer = praying || prayedOn(segments);
-  /** Over a prayer now: looked at again as the words would be said. */
+  /** Over a prayer now, inside now: looked at again as the words would be said. */
   const prayerNow = useRef(overAPrayer);
+  const insideNow = useRef(inside);
   useEffect(() => {
     prayerNow.current = overAPrayer;
-  }, [overAPrayer]);
+    insideNow.current = inside;
+  }, [overAPrayer, inside]);
   /** "You're offline" has been said, and not yet that it is back. */
   const told = useRef(false);
   /** A page in front said it for itself, this time the phone is offline. */
   const toldByPage = useRef(false);
   /** "You're offline" is on its way: its cancel. */
   const coming = useRef<(() => void) | null>(null);
+  /** The words in the language of the moment they are said (the welcome may come first). */
+  const tNow = useRef(t);
+  useEffect(() => {
+    tNow.current = t;
+  }, [t]);
   // Nothing has been said yet in this run.
   useEffect(() => appSaidIt.setState({ said: false }), []);
   useEffect(() => {
     if (overAPrayer) return;
     if (offline) {
-      // Opened offline: not before the first page has been named (and then after its name).
-      if (!named || told.current || toldByPage.current || coming.current) return;
-      coming.current = say(
-        t("offline.line"),
-        () => {
-          coming.current = null;
-          told.current = true;
-          // Set as the line is said, not as it is asked for: a page that says it for itself
-          // before then is the telling (below), and its words are then said.
-          appSaidIt.setState({ said: true });
-        },
-        false,
-        () => {
-          // A prayer came in front meanwhile: said once it is left.
-          if (prayerNow.current) {
+      // Not before a page of the tabs has been named (and then after its name).
+      if (!inside || told.current || toldByPage.current || coming.current) return;
+      const line = () =>
+        say(
+          tNow.current("offline.line"),
+          () => {
             coming.current = null;
-            return false;
-          }
-          if (pageSaysOffline()) {
-            coming.current = null;
-            toldByPage.current = true;
-            return false;
-          }
-          return true;
-        },
-      );
+            told.current = true;
+            // Set as the line is said, not as it is asked for: a page that says it for itself
+            // before then is the telling (below), and its words are then said.
+            appSaidIt.setState({ said: true });
+          },
+          false,
+          () => {
+            // A prayer came in front meanwhile, or the tabs were left, or a question of the first
+            // entry came over them (it may come with the end of the welcome): said once that is
+            // over.
+            if (prayerNow.current || !insideNow.current || useOnboarding.getState().step !== null) {
+              coming.current = null;
+              return false;
+            }
+            if (pageSaysOffline()) {
+              coming.current = null;
+              toldByPage.current = true;
+              return false;
+            }
+            return true;
+          },
+        );
+      if (!welcomePending()) {
+        coming.current = line();
+        return;
+      }
+      // Just signed in: "Welcome, Emma. You're logged in." is on its way, by a timer of its own.
+      // The line waits until it has been heard: said on its heels, TalkBack would cut one off
+      // for the other, and the line is said only once (polish lane data).
+      let given = false;
+      let cancel: (() => void) | null = null;
+      coming.current = () => {
+        given = true;
+        cancel?.();
+      };
+      void whenWelcomeHeard().then(() => {
+        if (!given) cancel = line();
+      });
       return;
     }
     coming.current?.();
@@ -208,7 +268,7 @@ export function OfflineVoice() {
     announce(t("offline.backOnline"));
     // Only a change is said: the language changing meanwhile says nothing again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offline, named, overAPrayer]);
+  }, [offline, inside, overAPrayer]);
   useEffect(() => () => coming.current?.(), []);
   return null;
 }

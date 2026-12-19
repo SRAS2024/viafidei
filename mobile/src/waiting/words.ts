@@ -30,6 +30,23 @@ export function waitsText(waits: Waits, afterGoal = false): MessageKey {
 export const toldReason = <W extends NotThere | null>(why: W, unkept: boolean): W | "notKept" =>
   unkept && (!why || why === "server" || why === "rate_limited") ? "notKept" : why;
 
+/**
+ * Pure and tested: what is said of a press that left what waits as it was (leftAsItWas): what had
+ * to be asked first got no answer, or was refused for too many at once or a fault of the server.
+ * Nothing in them says that it goes by itself: it does not, until it is pressed again. The words
+ * of the pages' other presses that changed nothing (deleteFailure, actionFailure).
+ */
+export function pressReason(why: NotThere): MessageKey {
+  switch (why) {
+    case "offline":
+      return "waits.needsInternet";
+    case "rate_limited":
+      return "error.tooManyChanges";
+    default:
+      return "error.generic";
+  }
+}
+
 /** Pure and tested: the reasons that are said alike of everything that is written. */
 export function commonReason(why: NotThere): MessageKey {
   switch (why) {

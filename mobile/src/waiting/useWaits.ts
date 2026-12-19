@@ -4,13 +4,14 @@ import { announce, announceAfterClosing, type ViewRef } from "@/a11y";
 import { useOnePress } from "@/components/onePress";
 import type { ScreenHandle } from "@/components/Screen";
 import { haptics } from "@/feedback/haptics";
+import { useT } from "@/i18n";
 import { useAccount } from "@/store/account";
 import { useNotKept, type NamedStore } from "@/store/phone";
 import { whyNow, type Waits } from "./model";
-import { isUnkept, type Saved } from "./send";
+import { isUnkept, leftAsItWas, type Saved } from "./send";
 import { useOnceAccepted } from "./useOnceAccepted";
 import { useWatched } from "./watched";
-import { toldReason } from "./words";
+import { pressReason, toldReason } from "./words";
 
 /** Why something is not in the account, as its page says it. */
 export type NotThere = Exclude<Saved<never>, { ok: true } | { failure: "signed_out" }>["failure"];
@@ -64,6 +65,7 @@ export function useWaits({
   /** Something else is asked for on the page, which tells what came of it. */
   busy?: boolean;
 }) {
+  const t = useT();
   const newPress = useOnePress();
   const onceAccepted = useOnceAccepted();
   useWatched(id);
@@ -101,19 +103,23 @@ export function useWaits({
     if (!result.ok && result.failure === "signed_out") return;
     if (result.ok) haptics.success();
     else haptics.error();
+    // Nothing was sent (1.5: no answer came; polish lane data: or what was asked first was refused,
+    // too many at once or a fault of the server): what waits is as it was, and so is its notice.
+    const asItWas = leftAsItWas(result);
     const words = result.ok
       ? asked.saved(result.value)
-      : (asked.reason ?? reason)(toldReason(result.failure, isUnkept(store)));
+      : asItWas
+        ? t(pressReason(result.failure))
+        : (asked.reason ?? reason)(toldReason(result.failure, isUnkept(store)));
     if (result.ok && asked.control) {
       announce(words);
       return;
     }
     // The button has gone with its notice; where that stays, it hands the screen reader on
-    // itself, and a new reason says itself too. No answer came (1.5): the notice stays as it was,
-    // and only these words say what became of the press.
+    // itself, and a new reason says itself too. Left as it was, only these words say what became
+    // of the press.
     if (shown.current && !still) page.focusHeading(250);
-    const unanswered = !result.ok && result.failure === "offline";
-    if (result.ok || !still || words === text || unanswered) announceAfterClosing(words);
+    if (result.ok || !still || words === text || asItWas) announceAfterClosing(words);
     if (!result.ok && result.failure === "agreement") {
       // Shown now; once they are accepted, what waits goes on.
       const { id: savedAs } = result;
