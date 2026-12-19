@@ -6,9 +6,13 @@
  * notice that said itself is not said again (Notice's sayKey).
  */
 import { render } from "@testing-library/react-native";
-import { act, screen } from "expo-router/testing-library";
+import { router } from "expo-router";
+import { act, screen, within } from "expo-router/testing-library";
 
 import { resetAgreementPrompt } from "@/account/agreementPrompt";
+import { ApiError } from "@/api/errors";
+import { translate } from "@/i18n";
+import { OFFLINE_AFTER_MS } from "@/offline/network";
 import { signedInForTests } from "@/onboarding/gate";
 import { useAccount } from "@/store/account";
 import { forgetGoals } from "@/store/goals";
@@ -168,6 +172,74 @@ describe("a journal saved while Via Fidei gives no answer (round 4, round 2)", (
       expect(notice()).toHaveTextContent(NOT_KEPT_NO_ANSWER);
       expect(said().filter((s) => s === NOT_KEPT || s === NOT_KEPT_NO_ANSWER)).toEqual([]);
     });
+  });
+});
+
+describe("a form whose words follow the network where they stand (round 4, round 3)", () => {
+  /**
+   * Verifier, nit: the form of one that the account refused for a fault of the server, which the
+   * phone cannot keep either, says what to do as the network is (useSaving draws again as it
+   * changes): "until Via Fidei answers again" online, "until you are online again" offline. The
+   * change alone is drawn, not said.
+   */
+  it("refused by the server on a full phone: online 'until Via Fidei answers again', offline the connection's words, drawn and not said", async () => {
+    await openAt("/saved/journals");
+    await onFullPhone(async () => {
+      server.down = new ApiError("server_error", 500);
+      await write("Gratitude", "Thank you.");
+      await settle(3000);
+      // The form stays, with what to do.
+      expect(screen.getByTestId("journal-title")).toHaveDisplayValue("Gratitude");
+      const notice = () => screen.getByTestId("journal-failure");
+      const notKept = () => said().filter((s) => s === NOT_KEPT || s === NOT_KEPT_NO_ANSWER);
+      expect(notice()).toHaveTextContent(NOT_KEPT_NO_ANSWER, { exact: false });
+      quiet();
+      await internet(false);
+      await settle(3000);
+      expect(notice()).toHaveTextContent(NOT_KEPT, { exact: false });
+      expect(notKept()).toEqual([]);
+      quiet();
+      await internet(true);
+      await settle(3000);
+      expect(notice()).toHaveTextContent(NOT_KEPT_NO_ANSWER, { exact: false });
+      expect(notKept()).toEqual([]);
+    });
+  });
+});
+
+describe("a page that shows what this device saved, with no answer (round 4, round 3)", () => {
+  /**
+   * Verifier, nit: only a part that shows nothing saved gives the app's line its own words. Here
+   * the journals are shown (this device's copy), so going offline says "Showing saved copies",
+   * once, and the line drawn says the same: never "this hasn't been saved on this device yet".
+   */
+  it("offline: the line says 'Showing saved copies', said once and drawn so", async () => {
+    const LINE = translate("en", "offline.line");
+    const NOTHING = translate("en", "offline.nothingSaved");
+    await openAt("/saved/journals");
+    await write("Gratitude");
+    await settle(3000);
+    expect(server.entries).toMatchObject([{ title: "Gratitude" }]);
+    // Shown again with no answer: the journals stay, with why under them.
+    server.down = OFFLINE;
+    await act(async () => router.navigate("/my-content"));
+    await settle();
+    quiet();
+    await act(async () => router.navigate("/saved/journals"));
+    await settle(3000);
+    expect(screen.getByTestId("load-problem")).toHaveTextContent(
+      translate("en", "noAnswer.showingSaved"),
+      { exact: false },
+    );
+    expect(said()).toEqual([translate("en", "noAnswer.showingSaved")]);
+    quiet();
+    await internet(false);
+    await settle(OFFLINE_AFTER_MS + 3000);
+    expect(said()).toEqual([LINE]);
+    expect(said()).not.toContain(NOTHING);
+    // The page in front (the one the screen reader can reach).
+    const page = screen.getByTestId("screen-journals");
+    expect(within(page).getByTestId("offline-line").props.accessibilityLabel).toBe(LINE);
   });
 });
 

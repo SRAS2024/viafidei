@@ -14,7 +14,7 @@
  * put (./support/app): every test also holds that nothing said is cut off and nobody is left
  * nowhere.
  */
-import { act, fireEvent, screen } from "expo-router/testing-library";
+import { act, fireEvent, screen, within } from "expo-router/testing-library";
 
 import type { ParishWebsite } from "@/api/types";
 import { usePlayer } from "@/audio";
@@ -1494,11 +1494,16 @@ describe("nothing of the parish's page on this phone, and no answer (E with no s
     await settle(5_000);
     expect(heardAll()).toEqual([`said:${OFFLINE}`]);
     expect(said()).not.toContain(LINE);
+    // Round 3: the line drawn under the card's bar says the same sentence as the line said.
+    const hidden = { includeHiddenElements: true };
+    const card = screen.getByTestId("screen-parish", hidden);
+    expect(within(card).getByTestId("offline-line", hidden).props.accessibilityLabel).toBe(OFFLINE);
     quiet();
     await internet(true);
     await settle(5_000);
     expect(said()).toEqual([BACK]);
     expect(screen.getByTestId("parish-offline")).toHaveTextContent(NO_ANSWER, { exact: false });
+    expect(within(card).queryByTestId("offline-line", hidden)).toBeNull();
   });
 
   // Round 4, round 2: the same, the line held over Pray along and said as the prayer ends here.

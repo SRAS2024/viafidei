@@ -143,9 +143,17 @@ describe("a page that has something to say as it opens", () => {
       .mockImplementation(() => undefined);
     await onDevice({ os: "android", width: 411 }, async () => {
       await openAt("/sources");
-      const notices = screen.getAllByText(NOTHING_SAVED, { includeHiddenElements: true });
+      const drawn = screen.getAllByText(NOTHING_SAVED, { includeHiddenElements: true });
+      // Round 4, round 3: the line under each page's bar draws the same words (what the app's line
+      // says there); it is read where it stands and never says itself.
+      const inLine = (words: (typeof drawn)[number]) => {
+        for (let n = words.parent; n; n = n.parent)
+          if (n.props.testID === "offline-line") return true;
+        return false;
+      };
+      const notices = drawn.filter((words) => !inLine(words));
       expect(announced.mock.calls).toEqual(notices.map(() => [NOTHING_SAVED]));
-      for (const words of notices) {
+      for (const words of drawn) {
         for (let n = words.parent; n; n = n.parent) {
           expect([undefined, "none"]).toContain(n.props.accessibilityLiveRegion);
         }

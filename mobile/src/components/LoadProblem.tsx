@@ -267,8 +267,9 @@ export function LoadProblem({
   useSaysOfflineItself(problem === "offline" && !appSaidIt, saysOffline);
   // Round 4, round 2: going offline after its words said that Via Fidei was not answering, the
   // app's line says so in this page's offline words, where nothing is saved: never "Showing saved
-  // copies" (polish lane data), and once, by the line.
-  useOfflineWordsHere(problem === "offline" && !saved ? "offline.nothingSaved" : null, inFront);
+  // copies" (polish lane data), and once, by the line. Round 3: the line drawn under the page's
+  // bar says them too, and a prayer's page that shows this shows no prayer to wait for.
+  useOfflineWordsHere(problem === "offline" && !saved ? "offline.nothingSaved" : null);
   /** Its words, with the phone offline (`off`) or online. */
   const words = (off: boolean) =>
     problemWords(t, problem, { saved, server: serverWords, offline: off });

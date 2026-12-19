@@ -48,6 +48,7 @@ import {
   CHANGES_HERE_NO_ANSWER,
   NOTHING_CHANGED,
   onFullPhone,
+  ONLY_HERE,
   ONLY_HERE_NO_ANSWER,
   SAVED_NO_ANSWER,
   TODAY,
@@ -210,6 +211,30 @@ describe("New goal without internet", () => {
     expect(goals().drafts).toEqual({});
     expect(server.rows).toHaveLength(1);
     stayedInTheApp();
+  });
+
+  /**
+   * Round 4, round 3 (verifier, nit): the goal page's own words follow the phone's network where
+   * they stand (useWaits draws again as it changes), and none of it is said: online, it goes once
+   * Via Fidei answers again; offline, when the phone is online again.
+   */
+  it("its page's words follow the network where they stand, said by nobody (round 4, round 3)", async () => {
+    await openList();
+    server.down = OFFLINE;
+    await write("Fast", "On Fridays.");
+    const notice = () => screen.getByTestId("goal-words-waits");
+    const waitsSaid = () => said().filter((s) => s === ONLY_HERE || s === ONLY_HERE_NO_ANSWER);
+    expect(notice()).toHaveTextContent(ONLY_HERE_NO_ANSWER);
+    quiet();
+    await internet(false);
+    await settle(3000);
+    expect(notice()).toHaveTextContent(ONLY_HERE);
+    expect(waitsSaid()).toEqual([]);
+    quiet();
+    await internet(true);
+    await settle(3000);
+    expect(notice()).toHaveTextContent(ONLY_HERE_NO_ANSWER);
+    expect(waitsSaid()).toEqual([]);
   });
 
   it("any number of them, and they go once, in their order, when the internet is back", async () => {

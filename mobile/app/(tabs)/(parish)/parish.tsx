@@ -2,7 +2,7 @@ import { useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router"
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import { AppState, TextInput, View } from "react-native";
 
-import { announceAfterClosing, useInFront, type ViewRef } from "@/a11y";
+import { announceAfterClosing, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import type { ItemDetail, ParishBody } from "@/api/types";
 import {
@@ -634,7 +634,6 @@ function OfflineNotice({
   const t = useT();
   const [told] = useState(said);
   const focused = useIsFocused();
-  const inFront = useInFront();
   const offline = useOfflineNow();
   const words = (off: boolean) => (page ? noAnswerWords(t, off) : t("account.offline"));
   const toldOffline = useRef(false);
@@ -645,8 +644,8 @@ function OfflineNotice({
   useSaysOfflineItself(focused && page, saysOffline);
   // Round 4, round 2: offline after its words said that Via Fidei was not answering, the app's
   // line says so in the card's words, once ("Connect to the internet and try again"), never
-  // "Showing saved copies" over a card that shows no site.
-  useOfflineWordsHere(page ? "account.offline" : null, inFront);
+  // "Showing saved copies" over a card that shows no site. Round 3: the line drawn says them too.
+  useOfflineWordsHere(page ? "account.offline" : null);
   return (
     <View style={{ padding: space.gutter, paddingTop: space.wide }}>
       <TryAgain

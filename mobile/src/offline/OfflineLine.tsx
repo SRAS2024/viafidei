@@ -8,15 +8,17 @@
  * the line comes before the heading, where the screen reader is not put). It is said only where
  * saved copies are shown: on the pages of the tabs, not on the landing nor on the sign-in pages
  * (polish lane data). A page that shows no saved copy draws what holds there instead: "You're
- * offline. Connect to the internet and try again." (OfflineWords: the page says which).
+ * offline. Connect to the internet and try again." (OfflineWords: the page says which). Round 4,
+ * round 3: where a part of the page says that nothing of it is saved, the line drawn says that
+ * part's words, as the line said there does (useOfflineWordsHere): never "Showing saved copies".
  */
 import { useSegments } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import Svg, { Line, Path } from "react-native-svg";
 import { create } from "zustand";
 
-import { announce, useInFront } from "@/a11y";
+import { announce, ScreenFocusContext, useInFront } from "@/a11y";
 import { namesSoFar, say, useNamedSince } from "@/a11y/voice";
 import { usePlayer } from "@/audio";
 import { isActiveState } from "@/audio/nowPraying";
@@ -85,40 +87,75 @@ export const offlineLineKey = (words: OfflineWords) =>
 
 /**
  * The words a part of a page draws for the phone being offline, where the line's would contradict
- * it (round 4, round 2), each with whether its page is in front: "You're offline, and this hasn't
- * been saved on this device yet." where nothing is saved (LoadProblem), "You're offline. Connect to
- * the internet and try again." on My Parish's card with no site yet.
+ * it (round 4, round 2): "You're offline, and this hasn't been saved on this device yet." where
+ * nothing is saved (LoadProblem), "You're offline. Connect to the internet and try again." on My
+ * Parish's card with no site yet. Each with its page (`page`: that page's useInFront, one function
+ * for the whole page) and whether that page is the one in front now (`shown`). Round 3: kept in a
+ * store, so that the line drawn on that page, and OfflineVoice, follow it as it comes and goes.
  */
-const partsWords = new Map<object, { inFront: () => boolean; key: MessageKey }>();
+type PartWords = { page: () => boolean; key: MessageKey; shown: boolean };
+const useParts = create<{ parts: ReadonlyMap<object, PartWords> }>(() => ({ parts: new Map() }));
+
+function setPart(mine: object, part: PartWords | null): void {
+  useParts.setState(({ parts }) => {
+    const next = new Map(parts);
+    if (part) next.set(mine, part);
+    else next.delete(mine);
+    return { parts: next };
+  });
+}
+
+/** The words a part of the page `page` draws for the phone being offline; null where none does. */
+function partKeyOn(parts: ReadonlyMap<object, PartWords>, page: () => boolean): MessageKey | null {
+  for (const part of parts.values()) if (part.page === page) return part.key;
+  return null;
+}
 
 /**
  * While `key` is given, the part that calls it draws the phone's being offline in those words, on
- * its page (`inFront`). Where the app's line is said with that page in front (the part said until
- * then that Via Fidei was not answering, and the phone has gone offline since), it is said in
- * them: never "Showing saved copies" over a page that shows nothing saved (polish lane data,
- * held-line-over-unsaved-page). Pure bookkeeping: nothing is drawn or said here.
+ * its page. The line under that page's bar says them too (round 4, round 3: the line drawn and the
+ * line said are one sentence), and where the app's line is said with that page in front (the part
+ * said until then that Via Fidei was not answering, and the phone has gone offline since), it is
+ * said in them: never "Showing saved copies" over a page that shows nothing saved (polish lane
+ * data, held-line-over-unsaved-page). Bookkeeping: nothing is drawn or said here.
  */
-export function useOfflineWordsHere(key: MessageKey | null, inFront: () => boolean): void {
+export function useOfflineWordsHere(key: MessageKey | null): void {
+  const page = useInFront();
+  const whileShown = use(ScreenFocusContext)?.whileShown;
   const [mine] = useState(() => ({}));
   // As plain text for the effect: TypeScript cannot follow every key of the app through it.
   const words: string | null = key;
   useEffect(() => {
     if (!words) return undefined;
-    partsWords.set(mine, { inFront, key: words as MessageKey });
-    return () => void partsWords.delete(mine);
-  }, [mine, words, inFront]);
+    const now = (shown: boolean) => setPart(mine, { page, key: words as MessageKey, shown });
+    now(false);
+    // Shown while its page is the one in front (Screen's naming), as that page comes and goes. On
+    // no page that is named, never: it gives its words to no other page.
+    const stop = whileShown?.(() => {
+      now(true);
+      return () => now(false);
+    });
+    return () => {
+      stop?.();
+      setPart(mine, null);
+    };
+  }, [mine, words, page, whileShown]);
 }
 
 /**
  * The words the app's line is said in, as the page in front has them when it is said: a part's
- * own (useOfflineWordsHere), else the line that page draws.
+ * own (useOfflineWordsHere: shown, for its page is in front), else the line that page draws.
  */
 function lineKeyInFront(): MessageKey {
-  for (const { inFront, key } of partsWords.values()) if (inFront()) return key;
+  for (const { key, shown } of useParts.getState().parts.values()) if (shown) return key;
   return offlineLineKey(wordsInFront());
 }
 
-/** The line itself, while the phone is offline; nothing otherwise. */
+/**
+ * The line itself, while the phone is offline; nothing otherwise. Its words are those the app's
+ * line is said in on its page (round 4, round 3): a part's own where one of the page draws them
+ * (useOfflineWordsHere), else the page's (`words`).
+ */
 export function OfflineLine({ words = "saved" }: { words?: OfflineWords }) {
   const t = useT();
   const offline = useConnection((s) => s.offline);
@@ -131,8 +168,9 @@ export function OfflineLine({ words = "saved" }: { words?: OfflineWords }) {
     pagesWords.set(mine, { inFront, words });
     return () => void pagesWords.delete(mine);
   }, [mine, inFront, words]);
+  const partKey = useParts((s) => partKeyOn(s.parts, inFront));
   if (!offline) return null;
-  const text = t(offlineLineKey(words));
+  const text = t(partKey ?? offlineLineKey(words));
   return (
     <View
       testID="offline-line"
@@ -228,21 +266,23 @@ export function offlineLineSaidAt(): number {
 
 /**
  * Says, once for the whole app, that the phone is offline, and then that it is back: politely,
- * behind what is being said and never over the name of a page (src/a11y/voice.ts), and never over
- * a prayer: on a prayer's page, or while Pray along prays, it waits, and what is over by then is
- * not said at all. It is said only on a page of the tabs, where saved copies are shown, once one
- * has been named since the member came in (useNamedSince), after the name of the page that is in
- * front by then: opened offline (1.5 review), and also signed out, where it waits until the member
- * is inside (polish lane data: the landing and the sign-in pages have no saved copies; on a sheet
- * over the tabs it waits until the sheet is closed, and under a question of the first entry until
- * it is answered). Just signed in, it waits until the welcome has been heard (whenWelcomeHeard).
- * Where the page in front has said for itself that the phone is offline (useSaysOfflineItself),
- * that is the telling: nothing more is said of it. What is in front is looked at as the words
- * would be said, and the words are those of the line that page draws (round 4: "You're offline.
- * Connect to the internet and try again." where it shows no saved copy, as the Terms & Conditions
- * with none kept, when a prayer that held the line ends there), or a part's own where the line's
- * would contradict it (round 2, useOfflineWordsHere: "You're offline, and this hasn't been saved
- * on this device yet." where nothing is saved). Mounted once, in the root layout; it draws nothing.
+ * behind what is being said and never over the name of a page (src/a11y/voice.ts), and never over a
+ * prayer: on a prayer's page, or while Pray along prays, it waits, and what is over by then is not
+ * said at all (round 4, round 3: a prayer's page that shows no prayer, for nothing of it is saved,
+ * holds nothing back). It is said only on a page of the tabs, where saved copies are shown, once
+ * one has been named since the member came in (useNamedSince), after the name of the page that is
+ * in front by then: opened offline (1.5 review), and also signed out, where it waits until the
+ * member is inside (polish lane data: the landing and the sign-in pages have no saved copies; on a
+ * sheet over the tabs it waits until the sheet is closed, and under a question of the first entry
+ * until it is answered). Just signed in, it waits until the welcome has been heard
+ * (whenWelcomeHeard). Where the page in front has said for itself that the phone is offline
+ * (useSaysOfflineItself), that is the telling: nothing more is said of it. What is in front is
+ * looked at as the words would be said, and the words are those of the line that page draws (round
+ * 4: "You're offline. Connect to the internet and try again." where it shows no saved copy, as the
+ * Terms & Conditions with none kept, when a prayer that held the line ends there), or a part's own
+ * where the line's would contradict it (round 2, useOfflineWordsHere: "You're offline, and this
+ * hasn't been saved on this device yet." where nothing is saved; round 3: the line drawn there says
+ * them too). Mounted once, in the root layout; it draws nothing.
  */
 export function OfflineVoice() {
   const t = useT();
@@ -263,7 +303,11 @@ export function OfflineVoice() {
    */
   const inside = front === "(tabs)" && namedInside && !askedOver;
   const praying = usePlayer((s) => isActiveState(s.state));
-  const overAPrayer = praying || prayedOn(segments);
+  // Round 4, round 3: a prayer's page shows no prayer while a part of it says that nothing is
+  // saved (useOfflineWordsHere, shown with its page): there is nothing to wait for there, and the
+  // line is said on it, in that part's words.
+  const showsNothingSaved = useParts((s) => [...s.parts.values()].some((part) => part.shown));
+  const overAPrayer = praying || (prayedOn(segments) && !showsNothingSaved);
   /** Over a prayer now, inside now: looked at again as the words would be said. */
   const prayerNow = useRef(overAPrayer);
   const insideNow = useRef(inside);
