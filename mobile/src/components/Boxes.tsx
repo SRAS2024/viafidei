@@ -32,7 +32,8 @@ import { useWholeWords, WholeWords } from "./wholeWords";
  * icon goes above the words, and a word wider than the whole box is set just small enough.
  *
  * Pressed twice at once it is pressed once (1.4): what a box does, the same box takes back, or
- * asks whether to (Save, Set as my parish, the megaphone).
+ * asks whether to (Save, Set as my parish, the megaphone). Its "activate" action, where a box
+ * offers one (the Latin and Greek boxes on Android), counts as a press for this too.
  */
 export function Box({
   ref,
@@ -112,7 +113,16 @@ export function Box({
         disabled: inactive,
       }}
       accessibilityActions={accessibilityActions}
-      onAccessibilityAction={onAccessibilityAction}
+      onAccessibilityAction={
+        onAccessibilityAction
+          ? (e) => {
+              // "activate" is a press too (TalkBack's double tap on Android, Switch Access, Voice
+              // Access): pressed twice at once, it is pressed once, as a touch is (1.5, round 4).
+              if (e.nativeEvent.actionName === "activate" && !newPress()) return;
+              onAccessibilityAction(e);
+            }
+          : undefined
+      }
       aria-disabled={inactive}
       disabled={inactive}
       onPress={() => {

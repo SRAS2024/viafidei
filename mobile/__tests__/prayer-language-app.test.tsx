@@ -315,6 +315,51 @@ describe("a chip pressed while the prayer is prayed", () => {
     });
   });
 
+  // 1.5, round 4, round 2 (the round-4 verifier, on the Pixel and probe VG): the activate action went
+  // straight to the chip's press, past Box's rule that a box pressed twice at once is pressed once.
+  // Two double taps 486 ms apart said "Latin", "on", "English", "off", and left Latin off; two
+  // touches so close are one press.
+  it("with TalkBack, two double taps at once are one press, as two touches are", async () => {
+    const follow = following();
+    const activate = (testID: string) =>
+      act(async () =>
+        fireEvent(screen.getByTestId(testID), "accessibilityAction", {
+          nativeEvent: { actionName: "activate" },
+        }),
+      );
+    const later = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
+    await onDevice({ os: "android", width: 412, height: 915 }, async () => {
+      await openAt("/prayers/hail-mary");
+      await praying();
+      await settle();
+      quiet();
+      await activate("language-la");
+      await later(486);
+      await activate("language-la");
+      await settle(HEARD_MS);
+      expect(follow.mock.calls).toEqual([["la"]]);
+      expect(said()).toEqual(["Latin"]);
+      expect(screen.getByTestId("language-la").props.accessibilityState).toMatchObject({
+        checked: true,
+      });
+      // A moment later it is a new press: back to the reader's own.
+      await activate("language-la");
+      await settle(HEARD_MS);
+      expect(follow.mock.calls).toEqual([["la"], [null]]);
+      expect(said()).toEqual(["Latin", "English"]);
+      // A touch and a double tap at once are one press too.
+      await press("language-el");
+      await later(100);
+      await activate("language-el");
+      await settle(HEARD_MS);
+      expect(follow.mock.calls).toEqual([["la"], [null], ["el"]]);
+      expect(said()).toEqual(["Latin", "English", "Greek"]);
+      expect(screen.getByTestId("language-el").props.accessibilityState).toMatchObject({
+        checked: true,
+      });
+    });
+  });
+
   it("in Spanish, in Spanish", async () => {
     following(() => ({ note: note(1, "wait") }));
     await act(async () => useSettings.setState({ locale: "es" }));

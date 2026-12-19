@@ -534,7 +534,8 @@ describe("a change of language while a prayer is prayed", () => {
 
   it.each([
     [{ code: "offline", status: 0 }, "offline la en"],
-    [{ code: "server_error", status: 503 }, "none la en"],
+    [{ code: "unavailable", status: 503 }, "none la en"],
+    [{ code: "server_error", status: 500 }, "none la en"],
     [{ code: "not_found", status: 404 }, "none la en"],
   ])("Latin could not be had (%o): English goes on, and it says why", async (failure, note) => {
     const r = ownThenLatin([failure]);

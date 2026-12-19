@@ -32,6 +32,7 @@ import { deviceLocaleTags, type Translate } from "@/i18n";
 import { resolveLocale } from "@/i18n/locales";
 import { persist } from "@/store/phone";
 import { useSettings } from "@/store/settings";
+import { forgetDownloaded, keepAsDownloaded } from "./asDownloaded";
 import { clearPartFiles, deleteClip, downloadClip } from "./clips";
 
 export type Download = {
@@ -172,26 +173,37 @@ function bundleFile(type: string, slug: string): File {
 /**
  * The cache keys the screens ask for. `atLaunch`, the page is put back only where the phone has no
  * copy of it: one that is there came with the download or after it, perhaps in another language.
- * The playlists always are: theirs are the clips that are on the phone.
+ * The playlists always are: theirs are the clips that are on the phone. They are also kept as they
+ * were downloaded, where the website's answers do not take their place (asDownloaded.ts).
  */
 async function fillCache(b: Bundle, voice: "female" | "male", atLaunch = false): Promise<void> {
   const client = getApiClient();
   const { type, slug } = b.item;
   const path = `/items/${type}/${encodeURIComponent(slug)}`;
-  if (atLaunch && (await client.cached(path))) await client.keep(path);
-  else await client.store(path, { keep: true }, b.item);
+  const playlists: { query: ReturnType<typeof prayAlongQuery>; playlist: Playlist }[] = [];
   for (const a of b.audio ?? []) {
     if (!a.playlist) continue;
-    const target = a.target as PrayAlongTarget;
-    const query = prayAlongQuery(target, voice);
-    await client.store("/pray-along", { query, keep: true }, a.playlist);
+    playlists.push({
+      query: prayAlongQuery(a.target as PrayAlongTarget, voice),
+      playlist: a.playlist,
+    });
   }
   // In the reader's Latin or Greek: under the key Pray along asks with it.
   const chosen = prayerChosen(b.also?.chosen);
   for (const a of (chosen && b.also?.audio) || []) {
     if (!a.playlist) continue;
     const query = prayAlongQuery(withChosen(a.target as PrayAlongTarget, chosen), voice);
-    await client.store("/pray-along", { query, keep: true }, a.playlist);
+    playlists.push({ query, playlist: a.playlist });
+  }
+  const download = downloadKey(type, slug);
+  forgetDownloaded(download);
+  for (const { query, playlist } of playlists) {
+    keepAsDownloaded(download, client.cacheKey("/pray-along", { query }), playlist);
+  }
+  if (atLaunch && (await client.cached(path))) await client.keep(path);
+  else await client.store(path, { keep: true }, b.item);
+  for (const { query, playlist } of playlists) {
+    await client.store("/pray-along", { query, keep: true }, playlist);
   }
 }
 
@@ -366,6 +378,7 @@ export function removeDownload(type: string, slug: string): void {
   } catch {
     // Already gone.
   }
+  forgetDownloaded(downloadKey(type, slug));
   useDownloads.getState().drop(type, slug);
 }
 

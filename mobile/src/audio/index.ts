@@ -7,6 +7,7 @@ import { create } from "zustand";
 
 import { getApiClient } from "@/api";
 import { PAGE_WAITS_MS } from "@/api/again";
+import { asDownloaded } from "@/offline/asDownloaded";
 import { localClipFor } from "@/offline/clips";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
@@ -105,12 +106,18 @@ export function getPlayer(): PrayAlongEngine {
           query: prayAlongQuery(target, otherVoiceOf(useSettings.getState().voice)),
         }),
       // The saved copy in this voice: the prayer as it was downloaded (prayed when the website does
-      // not answer, engine.ts), and in the reader's own language, downloaded before Latin or Greek
-      // was chosen.
-      saved: (target) =>
-        getApiClient().cached<Playlist>("/pray-along", {
-          query: prayAlongQuery(target, useSettings.getState().voice),
-        }),
+      // not answer, or answers that its clips are being made, engine.ts; a change of its language
+      // too), and in the reader's own language, downloaded before Latin or Greek was chosen. As it
+      // was downloaded first: the website's answers are kept in the cache under the same key, and
+      // one that says its clips are being made would hide it there (asDownloaded.ts).
+      saved: (target) => {
+        const client = getApiClient();
+        const opts = { query: prayAlongQuery(target, useSettings.getState().voice) };
+        const downloaded = asDownloaded(client.cacheKey("/pray-along", opts));
+        return downloaded
+          ? Promise.resolve(downloaded)
+          : client.cached<Playlist>("/pray-along", opts);
+      },
     });
     engine.subscribe((s) => usePlayer.setState(s));
     // 1.4: a prayer prayed to its end counts for the prayer streak, also with the phone locked.

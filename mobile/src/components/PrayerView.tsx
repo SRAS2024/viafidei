@@ -17,8 +17,9 @@ const SILENT_ROLES = new Set(["symbol", "separator"]);
  * TalkBack's double tap on a language box (1.5, round 4). Taken as Android's click, it says the
  * state the box had ("off") before the language and its new state ("on") whenever the app is a
  * moment slow: one press, two states. Taken as the "activate" action, it comes to the app alone,
- * and Android says only the new state. VoiceOver has no such click, and an action named on iOS
- * would be offered in VoiceOver's Actions rotor, so this is Android's only.
+ * and Android says only the new state. Box counts it as a press, so two at once are one, as two
+ * touches are. VoiceOver has no such click, and an action named on iOS would be offered in
+ * VoiceOver's Actions rotor, so this is Android's only.
  */
 const ACTIVATE = [{ name: "activate" }];
 
