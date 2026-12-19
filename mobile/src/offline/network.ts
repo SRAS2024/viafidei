@@ -17,7 +17,10 @@ type NetworkLike = {
   isInternetReachable?: boolean | null;
 };
 
-/** Pure and tested: a network state that may reach the internet (unknown counts as yes). */
+/**
+ * Pure and tested: a network state that may reach the internet (unknown counts as yes). The app's
+ * one rule for it: src/parish/online.ts gives it to the 1.4 code as isOnline.
+ */
 export function reachable(state: NetworkLike): boolean {
   return state.isConnected !== false && state.isInternetReachable !== false;
 }
