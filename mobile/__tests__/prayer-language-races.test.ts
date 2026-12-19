@@ -2126,6 +2126,34 @@ describe("round 5: a usable download prays promptly; the note stands as it was s
     expect(r.notes).toEqual([]);
   });
 
+  it("a prayer with no Latin, downloaded with Latin chosen, while the website makes a newer text of it (its own words, lang and all): prayed at once; a novena's own words while it makes its Latin are not", async () => {
+    const r = rig({
+      answers: { la: [list(newer(english()), "en")] },
+      local: new Set(urls(english())),
+      saved: { la: ENGLISH_LIST(), own: ENGLISH_LIST() },
+    });
+    await r.engine.start({ ...OUR_FATHER, chosen: "la" }, "Our Father", 1);
+    expect(r.engine.state).toMatchObject({ state: "playing", chosen: "la", note: null });
+    expect(r.said()).toEqual(["en-sign"]);
+    expect(r.count("la")).toBe(1);
+    // A novena keeps the page's language with Latin chosen, so its lang cannot tell: the copy of
+    // the reader's own words waits for the Latin being made (here made at the third question).
+    const novena = rig({
+      answers: { la: [list(latin(false), "en"), list(latin(false), "en"), list(latin(), "en")] },
+      local: new Set(urls(english())),
+      saved: { la: ENGLISH_LIST(), own: ENGLISH_LIST() },
+    });
+    void novena.engine.start(
+      { kind: "novena", slug: "divine-mercy", day: 1, chosen: "la" },
+      "Day 1",
+      1,
+    );
+    await flush();
+    expect(novena.engine.state.state).toBe("preparing");
+    await novena.advance(2 * POLL_MS);
+    expect(novena.said()).toEqual(["la-sign"]);
+  });
+
   it("PT2: two minutes of the Latin being made: the reader's own language is prayed in its place (its download), says why once, and Latin is asked again later by itself", async () => {
     const r = rig({
       answers: { la: [list(latin(false), "la")], own: ["never"] },

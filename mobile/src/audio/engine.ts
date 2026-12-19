@@ -750,11 +750,15 @@ export class PrayAlongEngine {
     // such download (one made before the prayer gained a text in the reader's language is still the
     // prayer, round 5). Asked in Latin or Greek, only one in the language being made, with words of
     // that language: one asked in Latin before the prayer had Latin holds the prayer's own words,
-    // and the website is making its Latin now (asked again, as before).
+    // and the website is making its Latin now (asked again, as before). The website's `lang` tells
+    // them apart, but a novena's keeps the page's language with Latin chosen: there a copy known to
+    // hold the reader's own words is not taken for its Latin either (round 5). (A prayer that has
+    // no Latin is answered in its own words, `lang` and all: its download is prayed at once.)
     const local = await download;
     const own = await ownWords;
     if (!live()) return;
-    if (local && (!prep.target.chosen || (sameLanguage(local, p) && !own))) {
+    const novenaOwn = prep.target.kind === "novena" && own;
+    if (local && (!prep.target.chosen || (sameLanguage(local, p) && !novenaOwn))) {
       return this.beginAsked(prep, local);
     }
     prep.lock = { title: p.title || prep.title, album: p.album };
@@ -1386,8 +1390,14 @@ export class PrayAlongEngine {
     // the website is making them.)
     // Back to the reader's own language, any download of the prayer goes on (one made before the
     // prayer gained a text in the reader's language too: round 5, probe PT6).
+    // In Latin or Greek, not one holding the words being said, nor (a novena, whose `lang` cannot
+    // tell) the reader's own words.
     const local = await download;
-    const fresh = local !== null && (change.chosen === undefined || !(await noNewWords(local)));
+    const fresh =
+      local !== null &&
+      (change.chosen === undefined ||
+        (scriptSignature(local.items) !== scriptSignature(this.items) &&
+          !(change.target.kind === "novena" && (await this.ownWordsIn(change.target, local)))));
     if (!live()) return;
     if (
       local &&
