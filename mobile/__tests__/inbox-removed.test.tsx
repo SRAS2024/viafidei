@@ -14,7 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
-import { AccessibilityInfo, Platform, ScrollView, View } from "react-native";
+import { AccessibilityInfo, Platform } from "react-native";
 
 import { useHours } from "@/hours/availability";
 import { translate } from "@/i18n";
@@ -45,6 +45,7 @@ import {
   settle,
 } from "./support/app";
 import { reminderResponse, tap } from "./support/outside";
+import { windowPlaces } from "./support/places";
 import { routesOn, type Rendered } from "./support/routes";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -282,11 +283,8 @@ beforeEach(async () => {
     signedInForTests();
   });
 });
-/** Undone after each test (the window's places a test set). */
-const onEnd: (() => void)[] = [];
 afterEach(async () => {
   Object.defineProperty(Platform, "OS", { value: was, configurable: true });
-  onEnd.splice(0).forEach((undo) => undo());
   await act(async () => {
     useInbox.setState({ entries: [], checkedAt: null });
     useReminders.setState({ items: hourReminders(), readings: OFF });
@@ -463,41 +461,6 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
   });
 });
 
-/**
- * Where things stand in the window (round 5 repair, F-bellrow on the tablet): the page's list is a
- * view 560 high under the bar, and `card` stands `cardAt` into the list's content, under the fold
- * at first. The list moves when asked (or stays put, `moves` false); `inView()` says whether the
- * card stands inside the list's view now. jest's own measures answer nothing.
- */
-function windowPlaces(card: string, cardAt = 900, moves = true) {
-  const view = { y: 120, height: 560 };
-  const cardHeight = 140;
-  let offset = 0;
-  const measure = View.prototype.measureInWindow as unknown as jest.Mock;
-  const scrollTo = ScrollView.prototype.scrollTo as unknown as jest.Mock;
-  measure.mockImplementation(function (
-    this: { props?: { testID?: string; scrollEventThrottle?: number } },
-    to: (x: number, y: number, w: number, h: number) => void,
-  ) {
-    if (this.props?.testID === card) to(0, view.y + cardAt - offset, 600, cardHeight);
-    else if (this instanceof ScrollView && this.props?.scrollEventThrottle) {
-      to(0, view.y, 600, view.height);
-    }
-  });
-  scrollTo.mockImplementation((to: { y?: number }) => {
-    if (moves && typeof to?.y === "number") offset = to.y;
-  });
-  const top = () => view.y + cardAt - offset;
-  return {
-    inView: () => top() >= view.y && top() + cardHeight <= view.y + view.height,
-    scrolls: scrollTo,
-    reset: () => {
-      measure.mockReset();
-      scrollTo.mockReset();
-    },
-  };
-}
-
 describe.each(["ios", "android"] as const)("1.5 round 5 (lane bell) on %s", (os) => {
   beforeEach(() => Object.defineProperty(Platform, "OS", { value: os, configurable: true }));
 
@@ -505,8 +468,7 @@ describe.each(["ios", "android"] as const)("1.5 round 5 (lane bell) on %s", (os)
     useReminders.setState({ items: [...hourReminders(), ROSARY, MOMENT] });
     center = [came(ROSARY), came(MOMENT, "A moment of prayer")];
     // The card is in view as the page opens (it is first or near the top).
-    const places = windowPlaces(`praying-${MOMENT.id}-open`, 200);
-    onEnd.push(places.reset);
+    windowPlaces(`praying-${MOMENT.id}-open`, 200);
     const r = await launch(os, time(3, 10));
     // As on the device: Saved's first page was left by its Prayers & Devotions card earlier, and
     // that page was still open in the Saved tab when Explore was chosen.
@@ -541,7 +503,6 @@ describe.each(["ios", "android"] as const)("1.5 round 5 (lane bell) on %s", (os)
     center = [came(ROSARY), came(MOMENT, "A moment of prayer")];
     // As on the tablet: the card stands under the exact-alarms notice and two cards, below the fold.
     const places = windowPlaces(`praying-${MOMENT.id}-open`, 900);
-    onEnd.push(places.reset);
     const r = await launch(os, time(3, 10));
     await go("/my-content");
     await press("saved-prayers");
@@ -570,7 +531,6 @@ describe.each(["ios", "android"] as const)("1.5 round 5 (lane bell) on %s", (os)
     center = [came(ROSARY), came(MOMENT, "A moment of prayer")];
     // The list does not move (still laying out): the card stays out of sight.
     const places = windowPlaces(`praying-${MOMENT.id}-open`, 900, false);
-    onEnd.push(places.reset);
     await launch(os, time(3, 10));
     await go("/my-content");
     await press("saved-prayers");

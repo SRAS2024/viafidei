@@ -18,6 +18,7 @@ import { resetParishChecks } from "@/screens/myParish";
 import { hourReminders, useReminders } from "@/store/reminders";
 import { useSettings, type MyParish } from "@/store/settings";
 import { answer, landedOn, listen, press, quiet, said, settle } from "./support/app";
+import { windowPlaces } from "./support/places";
 import { rootOf, routesOn, stackOf, type Rendered } from "./support/routes";
 
 const parish = (slug: string, title: string) => ({
@@ -174,6 +175,8 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
         },
       ],
     } as never);
+    // The card stands in the list's view (landing.ts measures it there before the move).
+    windowPlaces("praying-moment-open", 200);
     const r = await open();
     await choose("my-content");
     await put("/(tabs)/(content)/favorites");
