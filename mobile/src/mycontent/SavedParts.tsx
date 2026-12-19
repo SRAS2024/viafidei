@@ -93,6 +93,7 @@ export function SavedPage<T>({
         header="stack"
         title={title}
         landOn={landing}
+        landIndex={landId ? ids.indexOf(landId) : undefined}
         lede={lede}
         ledeTestID={ledeTestID}
         testID={testID}

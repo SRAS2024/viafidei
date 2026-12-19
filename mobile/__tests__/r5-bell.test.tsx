@@ -382,8 +382,13 @@ describe("whole targets (tablet F7, F9)", () => {
     async (os, target) => {
       setOs(os);
       const off = { enabled: false, days: [], unavailable: false };
-      const item = prayingList(useReminders.getState().items.slice(-1), off, todayHere())[0]!;
-      await drawn(<PrayingCard item={item} title="The Rosary" today={todayHere()} />);
+      // The card follows the stored reminder, as on the page.
+      function Live() {
+        const items = useReminders((s) => s.items);
+        const item = prayingList(items, off, todayHere()).find((p) => p.id === "rem-1");
+        return item ? <PrayingCard item={item} title="The Rosary" today={todayHere()} /> : null;
+      }
+      await drawn(<Live />);
       const target_ = screen.getByTestId("praying-rem-1-reminder-target");
       const style = flat(target_.props.style) as { minWidth?: number; minHeight?: number };
       expect(style.minWidth).toBeGreaterThanOrEqual(target);
@@ -391,8 +396,14 @@ describe("whole targets (tablet F7, F9)", () => {
       expect(within(target_).getByTestId("praying-rem-1-reminder")).toBeTruthy();
       // Never a stop of its own for the screen reader (the card's actions turn the reminder).
       expect(target_.props.accessible).toBe(false);
+      const notify = () => useReminders.getState().items.find((r) => r.id === "rem-1")?.notify;
+      // Each press turns it, off and back on (round 5 repair: one way only would pass a single press).
       await act(async () => fireEvent.press(target_));
-      expect(useReminders.getState().items.find((r) => r.id === "rem-1")?.notify).toBe(false);
+      expect(notify()).toBe(false);
+      // Turning it on asks for the permission first (granted here), then turns it.
+      await act(async () => fireEvent.press(screen.getByTestId("praying-rem-1-reminder-target")));
+      await act(() => new Promise<void>((done) => setTimeout(done, 10)));
+      expect(notify()).not.toBe(false);
     },
   );
 });

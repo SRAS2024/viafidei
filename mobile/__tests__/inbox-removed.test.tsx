@@ -14,7 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
-import { Platform } from "react-native";
+import { AccessibilityInfo, Platform, ScrollView, View } from "react-native";
 
 import { useHours } from "@/hours/availability";
 import { translate } from "@/i18n";
@@ -282,8 +282,11 @@ beforeEach(async () => {
     signedInForTests();
   });
 });
+/** Undone after each test (the window's places a test set). */
+const onEnd: (() => void)[] = [];
 afterEach(async () => {
   Object.defineProperty(Platform, "OS", { value: was, configurable: true });
+  onEnd.splice(0).forEach((undo) => undo());
   await act(async () => {
     useInbox.setState({ entries: [], checkedAt: null });
     useReminders.setState({ items: hourReminders(), readings: OFF });
@@ -460,12 +463,50 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
   });
 });
 
+/**
+ * Where things stand in the window (round 5 repair, F-bellrow on the tablet): the page's list is a
+ * view 560 high under the bar, and `card` stands `cardAt` into the list's content, under the fold
+ * at first. The list moves when asked (or stays put, `moves` false); `inView()` says whether the
+ * card stands inside the list's view now. jest's own measures answer nothing.
+ */
+function windowPlaces(card: string, cardAt = 900, moves = true) {
+  const view = { y: 120, height: 560 };
+  const cardHeight = 140;
+  let offset = 0;
+  const measure = View.prototype.measureInWindow as unknown as jest.Mock;
+  const scrollTo = ScrollView.prototype.scrollTo as unknown as jest.Mock;
+  measure.mockImplementation(function (
+    this: { props?: { testID?: string; scrollEventThrottle?: number } },
+    to: (x: number, y: number, w: number, h: number) => void,
+  ) {
+    if (this.props?.testID === card) to(0, view.y + cardAt - offset, 600, cardHeight);
+    else if (this instanceof ScrollView && this.props?.scrollEventThrottle) {
+      to(0, view.y, 600, view.height);
+    }
+  });
+  scrollTo.mockImplementation((to: { y?: number }) => {
+    if (moves && typeof to?.y === "number") offset = to.y;
+  });
+  const top = () => view.y + cardAt - offset;
+  return {
+    inView: () => top() >= view.y && top() + cardHeight <= view.y + view.height,
+    scrolls: scrollTo,
+    reset: () => {
+      measure.mockReset();
+      scrollTo.mockReset();
+    },
+  };
+}
+
 describe.each(["ios", "android"] as const)("1.5 round 5 (lane bell) on %s", (os) => {
   beforeEach(() => Object.defineProperty(Platform, "OS", { value: os, configurable: true }));
 
   it("a moment of prayer's bell row opens its own card on Prayers & Devotions: the reader is put on that card, once, never back on Saved's first link (Pixel r2 F-bellrow)", async () => {
     useReminders.setState({ items: [...hourReminders(), ROSARY, MOMENT] });
     center = [came(ROSARY), came(MOMENT, "A moment of prayer")];
+    // The card is in view as the page opens (it is first or near the top).
+    const places = windowPlaces(`praying-${MOMENT.id}-open`, 200);
+    onEnd.push(places.reset);
     const r = await launch(os, time(3, 10));
     // As on the device: Saved's first page was left by its Prayers & Devotions card earlier, and
     // that page was still open in the Saved tab when Explore was chosen.
@@ -493,6 +534,55 @@ describe.each(["ios", "android"] as const)("1.5 round 5 (lane bell) on %s", (os)
     expect(heardAll().filter((h) => h.startsWith("focus:"))).toEqual([
       `focus:praying-${MOMENT.id}-open`,
     ]);
+  });
+
+  it("round 5 repair: the card under the fold is brought into the list's view before the reader is put on it; TalkBack takes no focus out of sight (F-bellrow on the tablet)", async () => {
+    useReminders.setState({ items: [...hourReminders(), ROSARY, MOMENT] });
+    center = [came(ROSARY), came(MOMENT, "A moment of prayer")];
+    // As on the tablet: the card stands under the exact-alarms notice and two cards, below the fold.
+    const places = windowPlaces(`praying-${MOMENT.id}-open`, 900);
+    onEnd.push(places.reset);
+    const r = await launch(os, time(3, 10));
+    await go("/my-content");
+    await press("saved-prayers");
+    await settle();
+    await openBell();
+    quiet();
+    places.scrolls.mockClear();
+    const focusCalls = AccessibilityInfo.sendAccessibilityEvent as unknown as jest.Mock;
+    focusCalls.mockClear();
+    await press(`inbox-r:${MOMENT.id}@${DAY}`);
+    await settle(1500);
+    expect(r.getPathname()).toBe("/saved/prayers-devotions");
+    // One move, onto the card, and the card stood in the view by then: the list moved before it.
+    expect(heardAll().filter((h) => h.startsWith("focus:"))).toEqual([
+      `focus:praying-${MOMENT.id}-open`,
+    ]);
+    expect(places.inView()).toBe(true);
+    const moved = places.scrolls.mock.invocationCallOrder.at(-1) ?? Infinity;
+    const focused = focusCalls.mock.invocationCallOrder.at(-1) ?? -Infinity;
+    expect(moved).toBeLessThan(focused);
+    expect(new Set(said()).size).toBe(said().length);
+  });
+
+  it("round 5 repair: a card that cannot be brought into view by the move leaves the reader on the page's heading, once: the page is always named (F-bellrow on the tablet)", async () => {
+    useReminders.setState({ items: [...hourReminders(), ROSARY, MOMENT] });
+    center = [came(ROSARY), came(MOMENT, "A moment of prayer")];
+    // The list does not move (still laying out): the card stays out of sight.
+    const places = windowPlaces(`praying-${MOMENT.id}-open`, 900, false);
+    onEnd.push(places.reset);
+    await launch(os, time(3, 10));
+    await go("/my-content");
+    await press("saved-prayers");
+    await settle();
+    await openBell();
+    quiet();
+    await press(`inbox-r:${MOMENT.id}@${DAY}`);
+    await settle(1500);
+    expect(places.inView()).toBe(false);
+    expect(heardAll().filter((h) => h.startsWith("focus:"))).toEqual(["focus:screen-title"]);
+    // Asked to move a few times at most, then left alone.
+    expect(places.scrolls.mock.calls.length).toBeLessThanOrEqual(3);
   });
 
   it("a prayer with two reminders stays saved while one of them is left; the question says so, then the last one's says what goes (Pixel r2 F-unsave-with-reminder)", async () => {
