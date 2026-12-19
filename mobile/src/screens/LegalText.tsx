@@ -25,7 +25,7 @@ import { TextLink } from "@/components/TextLink";
 import { usePageNavigation } from "@/explore/navigation";
 import { translatorFor, useT, type Translate } from "@/i18n";
 import { isLocale, LOCALE_LABELS, type Locale } from "@/i18n/locales";
-import { offlineNow, useOfflineNow } from "@/offline/network";
+import { offlineNow, useConnection, useOfflineNow } from "@/offline/network";
 import { useNav } from "@/routes/nav";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
@@ -390,6 +390,9 @@ function LegalPage({
   const { reading, askAgain } = useAgreementText(t.locale);
   const { doc, why, error, loading, kept } = reading;
   const offline = useOfflineNow();
+  // Round 5 (iPhone round-2 F4, Terms signed out): offline, this device's copy is told by the line
+  // under the bar ("You're offline. Showing saved copies."): the notice would say it again under it.
+  const lineShown = useConnection((s) => s.offline);
   const words = noticeWords(t, reading, offline);
   // What makes the notice new: its words offline, as they were before round 4. Words that change
   // only with the network are drawn anew, not said.
@@ -467,6 +470,7 @@ function LegalPage({
             text={words}
             live={!calm}
             sayKey={wordsKey ?? undefined}
+            hidden={why === "saved" && lineShown}
             testID="agreement-notice"
             action={
               calm ? undefined : (

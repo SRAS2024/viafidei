@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentRef } from "react";
+import { use, useEffect, useRef, useState, type ComponentRef } from "react";
 import {
   ActionSheetIOS,
   ActivityIndicator,
@@ -9,12 +9,13 @@ import {
   type AccessibilityActionEvent,
 } from "react-native";
 
-import { announce } from "@/a11y";
+import { announce, ScreenFocusContext } from "@/a11y";
 import { removeProfilePhoto, setProfilePhoto } from "@/account";
 import { phoneOffline } from "@/api/errors";
 import { askFirst, Focusable, ListRow, Notice, Sheet, Text } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT, type MessageKey } from "@/i18n";
+import { useOfflineNow } from "@/offline/network";
 import { Glyph } from "@/parish/glyphs";
 import { onlineNow } from "@/parish/online";
 import { saidElsewhere } from "@/sync/account";
@@ -28,6 +29,12 @@ type Member = {
   /** Undefined: the server does not know photos yet (initials only, no actions). */
   photoUrl?: string | null;
 };
+
+/** The refusals of a phone without the internet (photoErrorKey), which end when it is back. */
+const OFFLINE_KEYS: ReadonlySet<MessageKey> = new Set([
+  "offline.changesNeedInternet",
+  "account.offline",
+]);
 
 /** The picker, the menu or the question has closed by then, and the reader is back on the photo. */
 const BACK_ON_THE_PHOTO_MS = 750;
@@ -43,9 +50,25 @@ export function usePhotoActions() {
   const t = useT();
   const [busy, setBusy] = useState(false);
   // What stopped the last try: its own notice each time, so the same reason is said again.
-  const [problem, setProblem] = useState<{ text: string; of: number } | null>(null);
+  // `offline`: the phone was offline (the change needs the internet).
+  const [problem, setProblem] = useState<{ text: string; of: number; offline: boolean } | null>(
+    null,
+  );
   const tries = useRef(0);
   const underWay = useRef(false);
+  // Round 5 (iPhone round-2 F2): the offline refusal stayed under the photo, and was read there,
+  // long after the phone was back online (Profile's page stays). It goes as soon as the phone is
+  // online again, and when Profile is left (no longer the page in front). Nothing is said of it.
+  const clearOffline = () => setProblem((p) => (p?.offline ? null : p));
+  const offline = useOfflineNow();
+  // Kept from the render before (React's own pattern for it): the network has just come back.
+  const [wasOffline, setWasOffline] = useState(offline);
+  if (wasOffline !== offline) {
+    setWasOffline(offline);
+    if (!offline && problem?.offline) setProblem(null);
+  }
+  const whileShown = use(ScreenFocusContext)?.whileShown;
+  useEffect(() => whileShown?.(() => clearOffline), [whileShown]);
 
   /**
    * One try at a time. `work` gives the words for its end, or null when nothing was done. It tells
@@ -82,7 +105,8 @@ export function usePhotoActions() {
       await back;
       if (saidElsewhere(e)) return;
       haptics.error();
-      setProblem({ text: t(photoErrorKey(e, failed)), of: tries.current });
+      const key = photoErrorKey(e, failed);
+      setProblem({ text: t(key), of: tries.current, offline: OFFLINE_KEYS.has(key) });
     } finally {
       underWay.current = false;
       setBusy(false);

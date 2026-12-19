@@ -344,7 +344,29 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     await internet(true);
     await settle(OFFLINE_AFTER_MS + 500);
   };
-  const lines = () => screen.queryAllByTestId("offline-line");
+  /**
+   * The lines drawn on the page in front (not on a tab or a page out of reach). Round 5: one may be
+   * hidden from the screen reader itself, where a part of its page reads the same sentence
+   * (`lineRead`); it is drawn all the same.
+   */
+  const outOfReach = (el: { parent: unknown; props?: Record<string, unknown> }): boolean => {
+    for (let p = el.parent as typeof el | null; p; p = p.parent as typeof el | null) {
+      const props = p.props ?? {};
+      if (props.accessibilityElementsHidden === true) return true;
+      if (props.importantForAccessibility === "no-hide-descendants") return true;
+      if (props["aria-hidden"] === true) return true;
+    }
+    return false;
+  };
+  const lines = () =>
+    screen
+      .queryAllByTestId("offline-line", { includeHiddenElements: true })
+      .filter((l) => !outOfReach(l as never));
+  /** Whether the screen reader reads the line drawn on the page in front. */
+  const lineRead = () => {
+    const [line] = lines();
+    return line!.props.accessible === true && line!.props.accessibilityElementsHidden !== true;
+  };
   const times = (words: string) => said().filter((s) => s === words).length;
 
   async function open(url = "/") {
@@ -424,6 +446,9 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     );
     await offline();
     expect(lines()).toHaveLength(1);
+    // Round 5 (verify r4-offline r3, nit 3): the notice reads this sentence, with Try again, where
+    // the reader goes; the line drawn in the same words is not read as well.
+    expect(lineRead()).toBe(false);
     expect(said()).toEqual([en("offline.nothingSaved")]);
     expect(screen.getByTestId("load-problem")).toHaveTextContent(
       new RegExp(`^${en("offline.nothingSaved")}`),
@@ -615,6 +640,8 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     await settle(OFFLINE_AFTER_MS + 2000);
     expect(landedOn()).toBeDefined();
     expect(lines()).toHaveLength(1);
+    // Round 5: the page's own notice reads it; the line in the same words is seen, not read.
+    expect(lineRead()).toBe(false);
     expect(times(LINE)).toBe(0);
     await backOnline();
     expect(lines()).toHaveLength(0);

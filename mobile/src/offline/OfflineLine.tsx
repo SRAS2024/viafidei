@@ -27,6 +27,7 @@ import { useT, type MessageKey } from "@/i18n";
 import { useAskedOver, useOnboarding } from "@/onboarding/plan";
 import { welcomePending, whenWelcomeHeard } from "@/onboarding/welcome";
 import { useTheme } from "@/theme";
+import { useSafeInsets } from "@/theme/layout";
 import { border, space } from "@/theme/tokens";
 import { useConnection } from "./network";
 
@@ -161,6 +162,10 @@ export function OfflineLine({ words = "saved" }: { words?: OfflineWords }) {
   const offline = useConnection((s) => s.offline);
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
+  // Round 5 (iPad F4, Android tablet F6): what covers the window's sides (the iPad sidebar in
+  // landscape is the left inset) is kept clear, as the bar and the page's column keep it: the words
+  // stand centred over the page, not over the whole window. The line's colour still runs under it.
+  const insets = useSafeInsets();
   const inFront = useInFront();
   const [mine] = useState(() => ({}));
   // Known also while the phone is online: the line may be said as the page comes, offline.
@@ -171,11 +176,20 @@ export function OfflineLine({ words = "saved" }: { words?: OfflineWords }) {
   const partKey = useParts((s) => partKeyOn(s.parts, inFront));
   if (!offline) return null;
   const text = t(partKey ?? offlineLineKey(words));
+  // Round 5 (verify r4-offline r3, nit 3; one offline sentence a page): where a part of the page
+  // gives the words, its own notice draws the same sentence, with Try again, where the reader goes
+  // next. The line is then seen and not read, so the sentence is not read twice in one swipe.
+  const reader = partKey
+    ? ({
+        accessible: false,
+        accessibilityElementsHidden: true,
+        importantForAccessibility: "no-hide-descendants",
+      } as const)
+    : ({ accessible: true, accessibilityRole: "text" } as const);
   return (
     <View
       testID="offline-line"
-      accessible
-      accessibilityRole="text"
+      {...reader}
       accessibilityLabel={text}
       style={{
         flexDirection: "row",
@@ -183,7 +197,8 @@ export function OfflineLine({ words = "saved" }: { words?: OfflineWords }) {
         justifyContent: "center",
         gap: space.tight,
         paddingVertical: space.tight,
-        paddingHorizontal: space.gutter,
+        paddingLeft: insets.left + space.gutter,
+        paddingRight: insets.right + space.gutter,
         backgroundColor: colors.paperWarm,
         borderBottomWidth: border.hairline,
         borderBottomColor: colors.rule,

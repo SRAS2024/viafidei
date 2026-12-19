@@ -39,17 +39,25 @@ export function announceAfterClosing(text: string, delayMs = AFTER_CLOSING_MS): 
  * the phone went offline or came back ("You're offline" or "Via Fidei isn't answering") are drawn
  * anew and not said again. It says the words as they are when it is said. `onSay` is told as they
  * are given to the screen reader.
+ *
+ * Round 5, lane offline: while `quiet`, what would be said now is taken as said and is not said
+ * (the app's one offline line tells it on that page): it is not said later for the same key either,
+ * when `quiet` has ended (the network back, its words those of Via Fidei not answering).
  */
 export function useAnnounced(
   text: string | null,
   anywhere = false,
-  { key, onSay }: { key?: string; onSay?: (text: string) => void } = {},
+  {
+    key,
+    onSay,
+    quiet = false,
+  }: { key?: string; onSay?: (text: string) => void; quiet?: boolean } = {},
 ): void {
   const whileShown = use(ScreenFocusContext)?.whileShown;
   const said = useRef<string | null>(null);
-  const latest = useRef({ text, onSay });
+  const latest = useRef({ text, onSay, quiet });
   useEffect(() => {
-    latest.current = { text, onSay };
+    latest.current = { text, onSay, quiet };
   });
   const now = text ? (key ?? text) : null;
   useEffect(() => {
@@ -60,6 +68,10 @@ export function useAnnounced(
     const run = () => {
       const words = latest.current.text;
       if (said.current === now || !words) return undefined;
+      if (latest.current.quiet) {
+        said.current = now;
+        return undefined;
+      }
       latest.current.onSay?.(words);
       return say(words, () => (said.current = now));
     };

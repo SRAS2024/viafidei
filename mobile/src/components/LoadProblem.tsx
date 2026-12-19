@@ -99,6 +99,8 @@ export function TryAgain<P extends string>({
   sayKey,
   textNow,
   onSay,
+  quiet,
+  hidden,
 }: {
   problem: P;
   text: string;
@@ -126,6 +128,9 @@ export function TryAgain<P extends string>({
   sayKey?: string;
   textNow?: () => string;
   onSay?: (text: string) => void;
+  /** Round 5: drawn, and not said as it comes (Notice `quiet`); `hidden`: not drawn either. */
+  quiet?: boolean;
+  hidden?: boolean;
 }) {
   const t = useT();
   const screen = useScreenFocus();
@@ -154,6 +159,8 @@ export function TryAgain<P extends string>({
       text={text}
       sayKey={sayKey}
       onSay={onSay}
+      quiet={quiet}
+      hidden={hidden}
       action={
         <Button
           testID={buttonTestID}
@@ -239,10 +246,20 @@ export function LoadProblem({
   onCame,
   serverWords,
   failure = null,
+  part = false,
 }: {
   problem: Problem;
   /** There is a copy on the phone, and it is what the page shows. */
   saved?: boolean;
+  /**
+   * Round 5 (verify r4-offline r3, Explore Home): what is missing is only a part of a page that
+   * shows what this phone keeps besides (the day on Explore, beside its saved featured prayers).
+   * Offline, the page's line says "Showing saved copies", and it is the one that says the phone is
+   * offline there: this notice is drawn, with Try again, and not said as it comes; it gives the
+   * page no words of its own (useOfflineWordsHere) and is no telling of its own
+   * (useSaysOfflineItself).
+   */
+  part?: boolean;
   load: () => Promise<Problem | null | undefined>;
   onLoaded?: () => void;
   onCame?: () => void;
@@ -259,17 +276,25 @@ export function LoadProblem({
   // "Showing saved copies" would be wrong here (polish lane data). Round 4: only once its words
   // have said so (online, no answer came: "Via Fidei isn't answering"), until the phone is back.
   const appSaidIt = useOfflineSaidByApp();
+  // Round 5 (iPad F3, iPhone round-2 F4): offline, a page that shows what was saved on this
+  // device is told so by the app's one line under its bar ("You're offline. Showing saved
+  // copies."). This notice would say it a second time, drawn under it and said after it: it is not
+  // drawn while that line is, and is taken as said (its words online, Via Fidei not answering,
+  // are not said either when the network comes back: the page asks again then, by itself). Try
+  // again could not help offline; it is back with the notice.
+  const lineShown = useConnection((s) => s.offline);
+  const hidden = problem === "offline" && saved && lineShown;
   const toldOffline = useRef(false);
   useEffect(() => {
     if (!offline) toldOffline.current = false;
   }, [offline]);
   const saysOffline = useCallback(() => inFront() && toldOffline.current, [inFront]);
-  useSaysOfflineItself(problem === "offline" && !appSaidIt, saysOffline);
+  useSaysOfflineItself(problem === "offline" && !appSaidIt && !part, saysOffline);
   // Round 4, round 2: going offline after its words said that Via Fidei was not answering, the
   // app's line says so in this page's offline words, where nothing is saved: never "Showing saved
   // copies" (polish lane data), and once, by the line. Round 3: the line drawn under the page's
   // bar says them too, and a prayer's page that shows this shows no prayer to wait for.
-  useOfflineWordsHere(problem === "offline" && !saved ? "offline.nothingSaved" : null);
+  useOfflineWordsHere(problem === "offline" && !saved && !part ? "offline.nothingSaved" : null);
   /** Its words, with the phone offline (`off`) or online. */
   const words = (off: boolean) =>
     problemWords(t, problem, { saved, server: serverWords, offline: off });
@@ -315,6 +340,8 @@ export function LoadProblem({
       sayKey={words(true)}
       textNow={() => words(offlineNow())}
       onSay={(said) => (toldOffline.current = problem === "offline" && said === words(true))}
+      quiet={part && problem === "offline" && offline}
+      hidden={hidden}
       again={() => ask(true)}
       onWorked={onLoaded}
     />
@@ -334,6 +361,7 @@ export function AnswerProblem({
   onLoaded,
   onCame,
   serverWords,
+  part,
 }: {
   answer: Answer;
   /** Where the page knows more than the answer tells (it is not what was asked for). */
@@ -341,6 +369,8 @@ export function AnswerProblem({
   onLoaded?: () => void;
   onCame?: () => void;
   serverWords?: string;
+  /** LoadProblem's `part`. */
+  part?: boolean;
 }) {
   const t = useT();
   const { error, reload } = answer;
@@ -360,6 +390,7 @@ export function AnswerProblem({
       onCame={onCame}
       serverWords={serverWords}
       failure={error}
+      part={part}
     />
   );
 }

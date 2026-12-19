@@ -306,7 +306,11 @@ describe("signed out, offline, and when the server cannot answer", () => {
     mockKept.copy = { doc: DOC, locale: "en" };
     await open(terms());
     expect(screen.getByText("The terms.")).toBeTruthy();
-    expect(screen.getByTestId("agreement-notice")).toHaveTextContent(en("offline.showingSaved"));
+    // Round 5 (iPhone round-2 F4): the line under the bar says it ("Showing saved copies"); the
+    // page's own "Showing what was saved on this device" is not drawn under it as well.
+    expect(screen.getByTestId("offline-line")).toHaveTextContent(en("offline.line"));
+    expect(screen.queryByText(en("offline.showingSaved"))).toBeNull();
+    expect(screen.queryByTestId("agreement-notice")).toBeNull();
     // It asks nothing of the reader: not said over the page's name, and no button.
     expect(saidWords()).toEqual([]);
     expect(screen.queryByTestId("agreement-try-again")).toBeNull();
@@ -392,7 +396,9 @@ describe("signed out, offline, and when the server cannot answer", () => {
     expect(textOf(notice)).not.toMatch(/offline/i);
     expect(saidWords()).toEqual([]);
     await phoneOffline();
-    expect(screen.getByTestId("agreement-notice")).toHaveTextContent(en("offline.showingSaved"));
+    // Round 5: offline, the line says it, and the notice is not drawn under it.
+    expect(screen.queryByTestId("agreement-notice")).toBeNull();
+    expect(screen.getByTestId("offline-line")).toHaveTextContent(en("offline.line"));
     expect(saidWords()).toEqual([]);
   });
 
@@ -599,7 +605,8 @@ describe("the offline line on these pages, signed out (round 4)", () => {
       mockKept.copy = { doc: DOC, locale: "en" };
       await show(page());
       expect(screen.getByText(text)).toBeTruthy();
-      expect(screen.getByTestId("agreement-notice")).toHaveTextContent(en("offline.showingSaved"));
+      // Round 5 (iPhone round-2 F4): one offline sentence, the line's.
+      expect(screen.queryByTestId("agreement-notice")).toBeNull();
       expect(new Set(lines())).toEqual(new Set([en("offline.line")]));
       // Nothing of it is said over the page's name: it asks nothing of the reader.
       expect(saidWords()).toEqual([]);
