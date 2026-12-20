@@ -345,9 +345,9 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     await settle(OFFLINE_AFTER_MS + 500);
   };
   /**
-   * The lines drawn on the page in front (not on a tab or a page out of reach). Round 5: one may be
-   * hidden from the screen reader itself, where a part of its page reads the same sentence
-   * (`lineRead`); it is drawn all the same.
+   * The lines drawn on the page in front (not on a tab or a page out of reach). Round 7 (iOS final
+   * F7): none where a part of the page draws its own offline sentence (until then the line was drawn
+   * there too, hidden from the screen reader).
    */
   const outOfReach = (el: { parent: unknown; props?: Record<string, unknown> }): boolean => {
     for (let p = el.parent as typeof el | null; p; p = p.parent as typeof el | null) {
@@ -362,11 +362,6 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     screen
       .queryAllByTestId("offline-line", { includeHiddenElements: true })
       .filter((l) => !outOfReach(l as never));
-  /** Whether the screen reader reads the line drawn on the page in front. */
-  const lineRead = () => {
-    const [line] = lines();
-    return line!.props.accessible === true && line!.props.accessibilityElementsHidden !== true;
-  };
   const times = (words: string) => said().filter((s) => s === words).length;
 
   async function open(url = "/") {
@@ -445,10 +440,9 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
       new RegExp(`^${en("noAnswer.nothingSaved")}`),
     );
     await offline();
-    expect(lines()).toHaveLength(1);
-    // Round 5 (verify r4-offline r3, nit 3): the notice reads this sentence, with Try again, where
-    // the reader goes; the line drawn in the same words is not read as well.
-    expect(lineRead()).toBe(false);
+    // Round 5 (verify r4-offline r3, nit 3), round 7 (iOS final F7): the notice draws and reads
+    // this sentence, with Try again; no line draws it a second time above it.
+    expect(lines()).toHaveLength(0);
     expect(said()).toEqual([en("offline.nothingSaved")]);
     expect(screen.getByTestId("load-problem")).toHaveTextContent(
       new RegExp(`^${en("offline.nothingSaved")}`),
@@ -479,7 +473,8 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     // Asked again before the line comes: the page's own words say that the phone is offline.
     await press("load-retry");
     await settle(OFFLINE_AFTER_MS + 500);
-    expect(lines()).toHaveLength(1);
+    // Round 7 (iOS final F7): the notice draws the sentence; no line over it.
+    expect(lines()).toHaveLength(0);
     expect(said()).toEqual([en("offline.nothingSaved")]);
     await backOnline();
     expect([times(LINE), times(BACK)]).toEqual([0, 0]);
@@ -524,11 +519,15 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     expect([times(LINE), times(BACK)]).toEqual([0, 0]);
   });
 
-  /** The line under the bar of the page whose screen is `testID` (in front or under another). */
+  /**
+   * The line under the bar of the page whose screen is `testID` (in front or under another); null
+   * where none is drawn (round 7, iOS final F7: a page whose notice draws its own offline sentence).
+   */
   const lineOf = (testID: string) => {
     const hidden = { includeHiddenElements: true };
     const page = screen.getByTestId(testID, hidden);
-    return within(page).getByTestId("offline-line", hidden).props.accessibilityLabel as string;
+    const line = within(page).queryByTestId("offline-line", hidden);
+    return line ? (line.props.accessibilityLabel as string) : null;
   };
   const NOTHING = en("offline.nothingSaved");
 
@@ -550,7 +549,7 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     await offline();
     expect(screen.getByTestId("load-problem")).toHaveTextContent(new RegExp(`^${NOTHING}`));
     expect(said()).toEqual([NOTHING]);
-    expect(lineOf("screen-item-prayers")).toBe(NOTHING);
+    expect(lineOf("screen-item-prayers")).toBeNull();
     // Nothing more on the way back, nor on another page.
     await act(async () => router.back());
     await settle(3000);
@@ -570,27 +569,28 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     await act(async () => usePlayer.setState({ state: "idle" } as never));
     await settle(4000);
     expect(said()).toEqual([NOTHING]);
-    expect(lineOf("screen-item-prayers")).toBe(NOTHING);
+    expect(lineOf("screen-item-prayers")).toBeNull();
   });
 
   /**
    * Round 4, round 3 (verifier, new problem): the line drawn under the bar of a page that shows
    * nothing saved said "Showing saved copies" while the page's notice, and the line said, said
-   * that nothing is saved. It says the page's own words now, as the line said there; a page that
-   * shows saved copies keeps "Showing saved copies".
+   * that nothing is saved. It said the page's own words then, as the line said there; a page that
+   * shows saved copies keeps "Showing saved copies". Round 7 (iOS final F7): the page's notice
+   * draws that sentence, so no line is drawn over it (the sentence is drawn once).
    */
   it.each([
     ["a saint's page never opened", "/saints/zz-never-saved", "screen-item-saints"],
     ["a list never opened", "/explore/saints", "screen-section-saints"],
   ])(
-    "%s, offline: the line drawn says what the line says, the page's own words (round 4, round 3)",
+    "%s, offline: the page's own words, drawn once by its notice and said once; no line over them (round 4, round 3; round 7)",
     async (_what, url, page) => {
       mockSaved = true;
       await open(url);
       await offline();
       expect(screen.getByTestId("load-problem")).toHaveTextContent(new RegExp(`^${NOTHING}`));
       expect(said()).toEqual([NOTHING]);
-      expect(lineOf(page)).toBe(NOTHING);
+      expect(lineOf(page)).toBeNull();
       // Explore, under it, shows its saved day: its own line.
       expect(lineOf("screen-explore")).toBe(LINE);
       await act(async () => router.back());
@@ -630,8 +630,8 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     await offline();
     expect(said()).toEqual([LINE]);
     expect(lineOf("screen-downloads")).toBe(LINE);
-    // The list under it keeps its own words.
-    expect(lineOf("screen-section-prayers")).toBe(NOTHING);
+    // The list under it keeps its own words: its notice draws them, with no line over it (round 7).
+    expect(lineOf("screen-section-prayers")).toBeNull();
   });
 
   it("opened offline: the line shows, and the page says for itself what it has", async () => {
@@ -639,9 +639,8 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     await renderRouter(routesOn(os), { initialUrl: "/" });
     await settle(OFFLINE_AFTER_MS + 2000);
     expect(landedOn()).toBeDefined();
-    expect(lines()).toHaveLength(1);
-    // Round 5: the page's own notice reads it; the line in the same words is seen, not read.
-    expect(lineRead()).toBe(false);
+    // Round 5, round 7 (iOS final F7): the page's own notice draws and reads it; no line over it.
+    expect(lines()).toHaveLength(0);
     expect(times(LINE)).toBe(0);
     await backOnline();
     expect(lines()).toHaveLength(0);

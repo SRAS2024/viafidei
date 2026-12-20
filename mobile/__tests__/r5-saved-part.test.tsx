@@ -213,10 +213,9 @@ describe.each(["ios", "android"] as const)(
       await renderRouter(routesOn(os), { initialUrl: "/" });
       await settle(OFFLINE_AFTER_MS + 3000);
       expect(featured()).toBe(0);
-      expect(lineOf("screen-explore")).toBe(NOTHING);
-      // One offline sentence on the page for the screen reader too (verify r4-offline r3, nit 3):
-      // the day's notice reads it, with Try again; the line, drawn in the same words, is not read.
-      expect(lineRead("screen-explore")).toBe(false);
+      // One offline sentence on the page (verify r4-offline r3, nit 3; round 7, iOS final F7): the
+      // day's notice draws and reads it, with Try again; no line draws it a second time above it.
+      expect(lineOf("screen-explore")).toBeNull();
       expect(day()).toEqual({ words: NOTHING, tryAgain: 1 });
       await settle(8000);
       expect(times(NOTHING)).toBe(1);

@@ -11,6 +11,8 @@
  * offline. Connect to the internet and try again." (OfflineWords: the page says which). Round 4,
  * round 3: where a part of the page says that nothing of it is saved, the line drawn says that
  * part's words, as the line said there does (useOfflineWordsHere): never "Showing saved copies".
+ * Round 7 (iOS final F7): that part's notice draws those very words, so the line is not drawn
+ * there at all: the sentence is drawn once, and read once.
  */
 import { useSegments } from "expo-router";
 import { use, useEffect, useRef, useState } from "react";
@@ -153,11 +155,61 @@ function lineKeyInFront(): MessageKey {
 }
 
 /**
- * The line itself, while the phone is offline; nothing otherwise. Its words are those the app's
- * line is said in on its page (round 4, round 3): a part's own where one of the page draws them
- * (useOfflineWordsHere), else the page's (`words`).
+ * Round 7 (iOS final F4): how long at most the app's line waits for the page in front to show what
+ * it has, while that page still shows only "Loading" (Screen's `titlePending`). Most pages know by
+ * then whether they have a copy (about 2 s offline); one still asking by then is not waited for any
+ * longer, so the line is never held back for long.
  */
-export function OfflineLine({ words = "saved" }: { words?: OfflineWords }) {
+export const PAGE_COMING_MS = 8000;
+
+/**
+ * Round 7 (iOS final F4): the pages in front that still show only "Loading", and how often one of
+ * them has stopped (`settled`), so OfflineVoice looks again even when the two came in one draw.
+ * A page whose answer is still to come may yet say for itself that the phone is offline ("You're
+ * offline, and this hasn't been saved on this device yet."): the line said over its "Loading" would
+ * be followed by that page's own sentence, two offline sentences in a row.
+ */
+const useComing = create<{ pages: ReadonlySet<object>; settled: number }>(() => ({
+  pages: new Set(),
+  settled: 0,
+}));
+const comingTimers = new Map<object, ReturnType<typeof setTimeout>>();
+
+function setComing(mine: object, coming: boolean): void {
+  const timer = comingTimers.get(mine);
+  if (timer) clearTimeout(timer);
+  comingTimers.delete(mine);
+  // Waited for PAGE_COMING_MS at most: then it counts as come.
+  if (coming)
+    comingTimers.set(
+      mine,
+      setTimeout(() => setComing(mine, false), PAGE_COMING_MS),
+    );
+  useComing.setState(({ pages, settled }) => {
+    if (pages.has(mine) === coming) return {};
+    const next = new Set(pages);
+    if (coming) next.add(mine);
+    else next.delete(mine);
+    return { pages: next, settled: coming ? settled : settled + 1 };
+  });
+}
+
+/** Whether the page in front still shows only "Loading" (PAGE_COMING_MS at most). */
+const pageComingNow = (): boolean => useComing.getState().pages.size > 0;
+
+/**
+ * The line itself, while the phone is offline; nothing otherwise. Its words are the page's
+ * (`words`), as the app's line is said there. Where a part of the page draws its own offline words
+ * (useOfflineWordsHere), the line is said in them and not drawn (round 7: that part draws them).
+ */
+export function OfflineLine({
+  words = "saved",
+  pending = false,
+}: {
+  words?: OfflineWords;
+  /** Round 7: the page still shows only "Loading" (Screen's `titlePending`). */
+  pending?: boolean;
+}) {
   const t = useT();
   const offline = useConnection((s) => s.offline);
   const { colors } = useTheme();
@@ -173,23 +225,33 @@ export function OfflineLine({ words = "saved" }: { words?: OfflineWords }) {
     pagesWords.set(mine, { inFront, words });
     return () => void pagesWords.delete(mine);
   }, [mine, inFront, words]);
+  // Round 7 (iOS final F4): while the page shows only "Loading", in front, OfflineVoice waits.
+  const whileShown = use(ScreenFocusContext)?.whileShown;
+  const [coming] = useState(() => ({}));
+  useEffect(() => {
+    if (!pending || !whileShown) return undefined;
+    const stop = whileShown(() => {
+      setComing(coming, true);
+      return () => setComing(coming, false);
+    });
+    return () => {
+      stop();
+      setComing(coming, false);
+    };
+  }, [coming, pending, whileShown]);
   const partKey = useParts((s) => partKeyOn(s.parts, inFront));
   if (!offline) return null;
-  const text = t(partKey ?? offlineLineKey(words));
-  // Round 5 (verify r4-offline r3, nit 3; one offline sentence a page): where a part of the page
-  // gives the words, its own notice draws the same sentence, with Try again, where the reader goes
-  // next. The line is then seen and not read, so the sentence is not read twice in one swipe.
-  const reader = partKey
-    ? ({
-        accessible: false,
-        accessibilityElementsHidden: true,
-        importantForAccessibility: "no-hide-descendants",
-      } as const)
-    : ({ accessible: true, accessibilityRole: "text" } as const);
+  // Round 7 (iOS final F7; round 5, nit 3: one offline sentence a page): where a part of the page
+  // gives the words, its own notice draws that very sentence, with Try again, and the screen
+  // reader reads it there. The line would only draw it a second time just above it: it is not
+  // drawn at all then (until round 7 it was drawn, hidden from the screen reader).
+  if (partKey) return null;
+  const text = t(offlineLineKey(words));
   return (
     <View
       testID="offline-line"
-      {...reader}
+      accessible
+      accessibilityRole="text"
       accessibilityLabel={text}
       style={{
         flexDirection: "row",
@@ -323,6 +385,12 @@ export function OfflineVoice() {
   // line is said on it, in that part's words.
   const showsNothingSaved = useParts((s) => [...s.parts.values()].some((part) => part.shown));
   const overAPrayer = praying || (prayedOn(segments) && !showsNothingSaved);
+  // Round 7 (iOS final F4): the page in front still shows only "Loading". It may yet say for itself
+  // that the phone is offline: the line waits until it shows what it has (PAGE_COMING_MS at most),
+  // and then follows the rules below (not said after that page's own offline sentence). `settled`
+  // counts the pages that stopped: looked at again, even when that came in the same draw.
+  const pageComing = useComing((s) => s.pages.size > 0);
+  const pageSettled = useComing((s) => s.settled);
   /** Over a prayer now, inside now: looked at again as the words would be said. */
   const prayerNow = useRef(overAPrayer);
   const insideNow = useRef(inside);
@@ -344,8 +412,12 @@ export function OfflineVoice() {
   // Nothing has been said yet in this run.
   useEffect(() => appSaidIt.setState({ said: false, at: 0 }), []);
   useEffect(() => {
+    // Over a prayer, nothing is said: going offline, nor coming back (round 7, iOS final F1: both
+    // are said once the prayer is left, as this runs again then, if they still hold; a line that
+    // was said is followed by "You're back online." only then).
     if (overAPrayer) return;
     if (offline) {
+      if (pageComing) return;
       // Not before a page of the tabs has been named (and then after its name).
       if (!inside || told.current || toldByPage.current || coming.current) return;
       // Round 4: in the words of the page in front as it is said (its line's words: "Connect to
@@ -367,6 +439,12 @@ export function OfflineVoice() {
             // entry came over them (it may come with the end of the welcome): said once that is
             // over.
             if (prayerNow.current || !insideNow.current || useOnboarding.getState().step !== null) {
+              coming.current = null;
+              return false;
+            }
+            // Round 7 (iOS final F4): a page came in front meanwhile that still shows only
+            // "Loading": looked at again once it shows what it has (`pageSettled`).
+            if (pageComingNow()) {
               coming.current = null;
               return false;
             }
@@ -405,7 +483,7 @@ export function OfflineVoice() {
     announce(t("offline.backOnline"));
     // Only a change is said: the language changing meanwhile says nothing again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offline, inside, overAPrayer]);
+  }, [offline, inside, overAPrayer, pageComing, pageSettled]);
   useEffect(() => () => coming.current?.(), []);
   return null;
 }

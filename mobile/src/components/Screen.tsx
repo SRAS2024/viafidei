@@ -824,7 +824,7 @@ export function Screen<T = unknown>({
               >
                 {appBar}
                 {/* 1.5: while the phone is offline, one line says so under every page's bar. */}
-                <OfflineLine words={offline} />
+                <OfflineLine words={offline} pending={titlePending} />
               </View>
             ) : null}
             {list ? (
