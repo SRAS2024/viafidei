@@ -164,6 +164,8 @@ afterEach(() => {
 });
 
 const webview = () => screen.getByTestId("parish-webview");
+/** 1.5.1 round 2: the site's screen left under the card that came by itself over a prayer. */
+const underCard = () => screen.queryByTestId("parish-web-behind", { includeHiddenElements: true });
 /**
  * 1.5 review (PARISH-1): a quiet try that finds the site answering loads it out of sight first;
  * its page is there (its load end), and only then does it take the card's place: once what was
@@ -545,15 +547,14 @@ describe("a site that does not answer (W)", () => {
       expect(screen.getByTestId("parish-waiting")).toHaveTextContent(NOT_ANSWERING, {
         exact: false,
       });
-      // The card took the site's place, "Loading" with it (1.5.1).
-      expect(
-        screen.queryByTestId("parish-web-loading", { includeHiddenElements: true }),
-      ).toBeNull();
+      // Round 2 (F1): the site's screen stays under the card until the card has been named.
+      expect(underCard()).toBeTruthy();
       await settle(5000);
       expect(heardAll()).toEqual([]);
       await act(async () => usePlayer.setState({ state: "finished" }));
       await settle(2000);
       expect(heardAll()).toEqual([`focus:${CARD_HEADING}`, `said:${NOT_ANSWERING}`]);
+      expect(underCard()).toBeNull();
     } finally {
       await act(async () => usePlayer.setState({ state: "idle" }));
     }
@@ -2782,17 +2783,76 @@ describe("1.5.1, lane parish: phones, iPad and the Android tablet", () => {
           await settle(9000);
           quiet();
           expect(loading()).toHaveTextContent("Loading");
+          const heading = screen.getByTestId("parish-web-heading");
           await failsTwice();
           await settle(5000);
-          expect(loading()).toBeNull();
+          // Round 2 (F1): the card is drawn over the site's screen, which stays under it as it
+          // was: the heading the reader stood on is the very same, in reach (TalkBack keeps its
+          // place, and says nothing).
+          expect(screen.getByTestId("parish-waiting")).toBeTruthy();
+          expect(screen.getByTestId("parish-web-heading")).toBe(heading);
+          expect(underCard()).toBeTruthy();
           expect(heardAll()).toEqual([]);
           await act(async () => usePlayer.setState({ state: "finished" }));
           await settle(2000);
           expect(heardAll()).toEqual([`focus:${CARD_HEADING}`, `said:${NOT_ANSWERING}`]);
+          // Named, the card stands alone: the site's screen under it, "Loading" with it, has gone.
+          expect(underCard()).toBeNull();
+          expect(loading()).toBeNull();
         } finally {
           await act(async () => usePlayer.setState({ state: "idle" }));
         }
       });
+    },
+  );
+});
+
+// 1.5.1 round 2 (iOS device finding 1): the hold lasts over a long prayer, whatever the quiet
+// tries do meanwhile, and is let go however the prayer ends.
+describe("1.5.1 round 2, lane parish: a long prayer, and every way it ends", () => {
+  /** The card comes by itself (the tab opened 9 s before) while the Litany is prayed aloud. */
+  async function heldOverPrayer() {
+    await openMine();
+    await act(async () => usePlayer.setState({ state: "playing" }));
+    await settle(9000);
+    quiet();
+    await siteFails();
+  }
+
+  it("the quiet tries wait while the site's screen is under the card; the prayer ending by itself names the card, then its words, and the tries go on", async () => {
+    try {
+      await heldOverPrayer();
+      const before = tries();
+      // About 95 s of prayer: tries were due at 5 s, 20 s and 80 s.
+      await settle(95_000);
+      expect([tries(), heardAll()]).toEqual([before, []]);
+      expect(underCard()).toBeTruthy();
+      await act(async () => usePlayer.setState({ state: "finished" }));
+      await settle(2000);
+      expect(heardAll()).toEqual([`focus:${CARD_HEADING}`, `said:${NOT_ANSWERING}`]);
+      expect(underCard()).toBeNull();
+      // The try that waited is made now (the card stays: the site still fails, nothing is said).
+      await settle(1000);
+      expect(tries()).toBeGreaterThan(before);
+      expect(said()).toEqual([NOT_ANSWERING]);
+    } finally {
+      await act(async () => usePlayer.setState({ state: "idle" }));
+    }
+  });
+
+  it.each(["paused", "stopped"] as const)(
+    "the card is named, then its words, as the prayer is %s",
+    async (end) => {
+      try {
+        await heldOverPrayer();
+        await settle(8000);
+        expect(heardAll()).toEqual([]);
+        await act(async () => usePlayer.setState({ state: end }));
+        await settle(2000);
+        expect(heardAll()).toEqual([`focus:${CARD_HEADING}`, `said:${NOT_ANSWERING}`]);
+      } finally {
+        await act(async () => usePlayer.setState({ state: "idle" }));
+      }
     },
   );
 });

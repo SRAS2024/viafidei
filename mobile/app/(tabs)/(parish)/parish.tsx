@@ -10,7 +10,7 @@ import {
   type ViewRef,
 } from "@/a11y";
 import { NAMED_BY_ITSELF_MS } from "@/a11y/naming";
-import { prayerSoundingNow } from "@/a11y/prayerQuiet";
+import { prayerSoundingNow, usePrayerSounding } from "@/a11y/prayerQuiet";
 import { namesSoFar, useNamedSince } from "@/a11y/voice";
 import { useApiResource } from "@/api/hooks";
 import type { ItemDetail, ParishBody } from "@/api/types";
@@ -118,6 +118,13 @@ type Trial = {
 
 /** The parish's details are asked for again (quietly) when the phone's copy is this old. */
 const DETAILS_FRESH_MS = 24 * 60 * 60 * 1000;
+/**
+ * 1.5.1 round 2 (Android device F1): the site's screen left under the card that came in its place
+ * by itself over a prayer goes this long after the card has been named (TalkBack is on the card's
+ * heading by then), or this long at most after the prayer paused or ended with nothing named.
+ */
+const UNDER_NAMED_MS = 500;
+const UNDER_AT_MOST_MS = 8000;
 
 /**
  * True from the first time this page is on screen. iOS mounts every tab at launch (the
@@ -292,6 +299,34 @@ function MineState({ parish }: { parish: MyParish }) {
    * come back to, it is named as any page is).
    */
   const [cardByItself, setCardByItself] = useState(false);
+  /**
+   * 1.5.1 round 2 (Android device F1): the card came in the site's place by itself over a prayer.
+   * The site's screen, with its heading, stays under the card (Screen `behind`), in reach as it
+   * was, until the card has been named once the prayer pauses or ends: TalkBack, whose cursor
+   * stood on that heading, would otherwise put it somewhere by itself as the heading went, and say
+   * it over the prayer ("Via Fidei, Home. Button"). `from`: the names made so far (voice.ts).
+   */
+  const [held, setHeld] = useState<{
+    from: number;
+    site: Extract<ParishWebState, { kind: "web" }>;
+  } | null>(null);
+  const heldNow = useRef(false);
+  /** Quiet tries waiting for the site's screen under the card to go (it keeps its web view). */
+  const heldWaits = useRef(new Set<() => void>());
+  const afterHeld = (signal: AbortSignal) =>
+    new Promise<void>((resolve) => {
+      if (!heldNow.current || signal.aborted) {
+        resolve();
+        return;
+      }
+      const go = () => {
+        heldWaits.current.delete(go);
+        signal.removeEventListener("abort", go);
+        resolve();
+      };
+      heldWaits.current.add(go);
+      signal.addEventListener("abort", go);
+    });
   const body = detail.data?.body ?? null;
   const state = parishWebState({
     body,
@@ -375,7 +410,14 @@ function MineState({ parish }: { parish: MyParish }) {
     const answer = pressed > 0 && offlineLineSaidAt() < pressed;
     if (!quiet) {
       const inFront = tabInFront.current && AppState.currentState !== "background";
-      setCardByItself(inFront && Date.now() - actedAt.current >= NAMED_BY_ITSELF_MS);
+      const byItself = inFront && Date.now() - actedAt.current >= NAMED_BY_ITSELF_MS;
+      setCardByItself(byItself);
+      // Round 2 (F1): over a prayer, the site's screen stays under the card until it is named.
+      setHeld(
+        byItself && prayerSoundingNow() && state.kind === "web"
+          ? { from: namesSoFar(), site: state }
+          : null,
+      );
     }
     setFailure({ site: siteKey(scope), kind: shown, at: Date.now(), answer });
     return kind;
@@ -461,6 +503,7 @@ function MineState({ parish }: { parish: MyParish }) {
       trialNow.current = null;
       answering.current = Date.now();
       actedAt.current = answering.current;
+      setHeld(null);
       setView(++views.current);
       setFailure((was) => (was?.site === site ? null : was));
       return null;
@@ -478,15 +521,25 @@ function MineState({ parish }: { parish: MyParish }) {
   };
 
   const waiting = state.kind === "waiting" || state.kind === "offline";
+  /** The quiet try as things stand now (a try that waited tries what stands when it goes on). */
+  const quietTry = useRef<(signal: AbortSignal) => Promise<unknown>>(async () => undefined);
+  useEffect(() => {
+    quietTry.current = async (signal) => {
+      if (state.kind !== "waiting" && state.kind !== "offline") return;
+      if (state.url === null) await detail.reload();
+      else await ask(state.url, state.scope, { signal });
+    };
+  });
   useQuietRetries({
     waiting,
     since: failure?.at ?? 0,
     // One wait for one site (or for the parish's page), until its page has shown on screen.
     wait: `${!waiting ? "" : state.url === null ? "page" : siteKey(state.scope)}#${shownTimes}`,
     tryNow: async (signal) => {
-      if (state.kind !== "waiting" && state.kind !== "offline") return;
-      if (state.url === null) await detail.reload();
-      else await ask(state.url, state.scope, { signal });
+      // 1.5.1 round 2: while the site's screen is under the card, a try waits for it to go (the
+      // try's own web view would take its place), then tries as things stand by then.
+      await afterHeld(signal);
+      if (!signal.aborted) await quietTry.current(signal);
     },
   });
 
@@ -571,7 +624,22 @@ function MineState({ parish }: { parish: MyParish }) {
     setWasOnScreen(onScreen);
     const inFront = focused && AppState.currentState !== "background";
     setSwapFrom(Platform.OS === "android" && inFront ? namesSoFar() : null);
+    if (onScreen) setHeld(null);
   }
+  // Round 2 (F1): the site's screen under the card goes once the card has been named.
+  const heldNamed = useNamedSince(held?.from ?? null);
+  const sounding = usePrayerSounding((s) => s.sounding);
+  useEffect(() => {
+    heldNow.current = held !== null;
+    if (!held) {
+      for (const go of [...heldWaits.current]) go();
+      return undefined;
+    }
+    const ms = heldNamed ? UNDER_NAMED_MS : sounding ? null : UNDER_AT_MOST_MS;
+    if (ms === null) return undefined;
+    const id = setTimeout(() => setHeld(null), ms);
+    return () => clearTimeout(id);
+  }, [held, heldNamed, sounding]);
   useEffect(() => {
     tabInFront.current = focused;
     if (focused) actedAt.current = Date.now();
@@ -614,6 +682,7 @@ function MineState({ parish }: { parish: MyParish }) {
     trialNow.current = null;
     answering.current = Date.now();
     actedAt.current = answering.current;
+    setHeld(null);
     setView(++views.current);
     setFailure(null);
     return detail.reload();
@@ -624,12 +693,15 @@ function MineState({ parish }: { parish: MyParish }) {
   // is drawn out of sight over the card (Screen `away`: nobody sees it, touches it or reads it);
   // once its page is there it comes in the card's place as it is, with its web view and its page.
   const away = onScreen ? null : trial;
-  const site = state.kind === "web" ? state : away;
+  // 1.5.1 round 2 (F1): under the card that came by itself over a prayer, until it is named.
+  const behind = !onScreen && held !== null;
+  const site = state.kind === "web" ? state : (away ?? (behind && held ? held.site : null));
   const siteScreen =
-    onScreen || away ? (
+    onScreen || away || behind ? (
       <Screen
         key="web"
-        away={!onScreen}
+        away={!onScreen && !behind}
+        behind={behind}
         header="stack"
         backShown
         onBack={manage}
@@ -649,7 +721,7 @@ function MineState({ parish }: { parish: MyParish }) {
         // named once its page is there, or after HEADING_WAIT_MAX_MS at most; a site that fails
         // before then leaves the name to the card, said once.
         settling={onScreen && shownView !== view}
-        testID={onScreen ? "screen-parish" : "parish-web-trial"}
+        testID={onScreen ? "screen-parish" : behind ? "parish-web-behind" : "parish-web-trial"}
       >
         {site && opened ? (
           <ParishWebView
@@ -688,6 +760,8 @@ function MineState({ parish }: { parish: MyParish }) {
     ) : null;
   return (
     <>
+      {/* 1.5.1 round 2: the site's screen first, so that the card is drawn over it (`behind`). */}
+      {siteScreen}
       {onScreen ? null : (
         <Screen
           key="card"
@@ -727,7 +801,6 @@ function MineState({ parish }: { parish: MyParish }) {
           />
         </Screen>
       )}
-      {siteScreen}
     </>
   );
 }
