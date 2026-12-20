@@ -51,6 +51,7 @@ import { useWindowClass } from "@/theme";
 import { useSafeInsets } from "@/theme/layout";
 import { layout, space } from "@/theme/tokens";
 import { AnchorContext, behindKeyboard, type Anchors } from "./anchors";
+import { bringIntoView, LAND_MS } from "./landing";
 import { OfflineLine, type OfflineWords } from "@/offline/OfflineLine";
 import { AppBar, type AppBarMode, type BellState, type HeaderAction } from "./AppBar";
 import { Columns, columnsShown, type ColumnsSpec } from "./Columns";
@@ -255,6 +256,19 @@ export type ScreenProps<T = unknown> = {
    */
   headingComing?: boolean;
   /**
+   * 1.5 round 5 (lane bell): what the screen reader is put on, in the heading's place, as the page
+   * comes in front (a bell row's own card on Saved › Prayers & Devotions, src/inbox/open.ts
+   * `cardHref`): one move, as the heading's would be, once for each `landOn` given (a page shown
+   * again for another ask is given a new one). When it is not there by then (its reminder was
+   * removed), the heading. Back on the page later, as any page. Round 5 repair: the card is
+   * brought into the list's view first (landing.ts), and stands for the heading only once it has
+   * been measured there; out of view by the move (TalkBack takes no focus on a view out of
+   * sight), the heading is the reader's place, so the page is always named.
+   */
+  landOn?: RefObject<ViewRef | null>;
+  /** The row of `list.data` that holds `landOn`'s card (asked of the list while it is not drawn). */
+  landIndex?: number;
+  /**
    * A grid of cards (the Prayers hub, a list of novenas): on a wide window the content takes
    * the wide column (1080) instead of the reading column (736).
    */
@@ -319,6 +333,8 @@ export function Screen<T = unknown>({
   away = false,
   namedAtOnce = false,
   headingComing = false,
+  landOn,
+  landIndex,
   wide = false,
   reading = false,
   offline,
@@ -332,6 +348,8 @@ export function Screen<T = unknown>({
   const titleRef = useRef<ViewRef>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const listRef = useRef<FlatList<T>>(null);
+  /** How far the page is scrolled. */
+  const at = useRef(0);
   const contentRef = useRef<ViewRef>(null);
   const insets = useSafeInsets();
   const router = useNav();
@@ -409,28 +427,66 @@ export function Screen<T = unknown>({
   const asked = useAskedOver(segments);
   // Read as the page comes in front (kept up to date before the focus effect below runs).
   const atOnce = useRef(namedAtOnce);
+  // Put on `landOn` once for each ask (a new `landOn`), as the page comes in front.
+  const landed = useRef<RefObject<ViewRef | null> | undefined>(undefined);
   const coming = useRef(headingComing);
+  const landRow = useRef(landIndex);
   useEffect(() => {
     atOnce.current = namedAtOnce;
     coming.current = headingComing;
-  }, [namedAtOnce, headingComing]);
+    landRow.current = landIndex;
+  }, [namedAtOnce, headingComing, landIndex]);
+  // The card to land on is brought into the view first (landing.ts): the list (or the page's
+  // scroll view) moves by as much as it stands under the view's top, at once (no animation, so it
+  // is in place by the move).
+  const bringCard = useCallback(
+    (card: RefObject<ViewRef | null>) =>
+      bringIntoView({
+        card,
+        margin: space.close,
+        view: () => listRef.current?.getNativeScrollRef() ?? scrollRef.current,
+        by: (points) => {
+          const to = Math.max(0, at.current + points);
+          at.current = to;
+          if (listRef.current) listRef.current.scrollToOffset({ offset: to, animated: false });
+          else scrollRef.current?.scrollTo({ y: to, animated: false });
+        },
+        toIndex: () => {
+          const index = landRow.current;
+          if (index === undefined || index < 0 || !listRef.current) return;
+          listRef.current.scrollToIndex({
+            index,
+            viewPosition: 0,
+            viewOffset: space.close,
+            animated: false,
+          });
+        },
+      }),
+    [],
+  );
   useFocusEffect(
     useCallback(() => {
       // Out of sight, it is not in front: it is named once it comes (`away` false).
       if (asked || away) return undefined;
-      const back = returnFocus ? returnTo.current : null;
+      const firstLanding = landOn && landed.current !== landOn ? landOn : null;
+      landed.current = landOn;
+      const kept = returnFocus ? returnTo.current : null;
+      const landing = !kept && firstLanding ? bringCard(firstLanding) : null;
+      const back = kept ?? landing?.place ?? null;
       returnTo.current = null;
       lastPress.current = null;
       const leaves = comesToFront(screenFocus);
+      const namedIn = atOnce.current ? NAMED_AT_ONCE_MS : HEADING_FOCUS_MS;
       naming.open(
         back,
         focusTarget,
-        atOnce.current ? NAMED_AT_ONCE_MS : HEADING_FOCUS_MS,
+        landing ? Math.max(namedIn, LAND_MS) : namedIn,
         coming.current,
         // The page before it went with the screen reader's cursor (naming.ts `cursorGone`).
         atOnce.current,
       );
       return () => {
+        landing?.stop();
         leaves();
         naming.leave();
         returnTo.current = returnTargetOnLeave(lastPress.current, Date.now());
@@ -441,7 +497,17 @@ export function Screen<T = unknown>({
           markShownRead();
         }
       };
-    }, [asked, away, focusTarget, naming, returnFocus, markShownRead, screenFocus]),
+    }, [
+      asked,
+      away,
+      focusTarget,
+      naming,
+      returnFocus,
+      markShownRead,
+      screenFocus,
+      landOn,
+      bringCard,
+    ]),
   );
   const lastTopKey = useRef(scrollTopKey);
   useEffect(() => {
@@ -464,8 +530,6 @@ export function Screen<T = unknown>({
     if (titlePending) naming.startOver();
     else naming.named(focusTarget);
   }, [titlePending, focusTarget, naming]);
-  /** How far the page is scrolled. */
-  const at = useRef(0);
   const anchors = useMemo<Anchors>(() => {
     const nodes = new Map<string, React.RefObject<ViewRef | null>>();
     return {
@@ -586,6 +650,9 @@ export function Screen<T = unknown>({
     screenWidth > 0
       ? columnFrame(screenWidth, insets, columnMax)
       : ({ width: "100%", maxWidth: columnMax, alignSelf: "center" } as const);
+  // 1.5 round 5 (iPad F1, tablet F5): the bell's panel stands in the page's own column, beside
+  // the iPad sidebar or the Android rail, never under them, as wide as a column to read.
+  const panelColumn = screenWidth > 0 ? columnFrame(screenWidth, insets, layout.column) : null;
   const head = (
     <>
       {hero}
@@ -746,6 +813,13 @@ export function Screen<T = unknown>({
                 ) : undefined
               }
               ItemSeparatorComponent={separator}
+              // A row asked for before it was laid out (landing.ts `toIndex`): near it first.
+              onScrollToIndexFailed={(info) =>
+                listRef.current?.scrollToOffset({
+                  offset: info.averageItemLength * info.index,
+                  animated: false,
+                })
+              }
               // The first page (30 rows) is drawn whole, as before the list was virtualized, so
               // the screen reader finds every row of it; further pages are kept drawn many
               // screens ahead (no clipped subviews: those would hide rows from TalkBack).
@@ -783,6 +857,8 @@ export function Screen<T = unknown>({
             <NotificationsPanel
               open={bellOpen}
               top={barBottom}
+              column={panelColumn}
+              edged={panelColumn !== null && panelColumn.width < screenWidth - 0.5}
               onClose={closeBell}
               onOpenEntry={openEntry}
               onShown={noteShownInBell}

@@ -1175,8 +1175,10 @@ describe("Complete (a prayer opened from its reminder)", () => {
     const button = await screen.findByRole("button", { name: "Complete" });
     expect(button.props.accessibilityHint).toBe("Marks this prayer as prayed today and goes back.");
     expect(button.props.accessibilityState).toMatchObject({ selected: false });
-    // The website's 3-pt control corner, as every 1.2 control (F49).
-    expect(StyleSheet.flatten(button.props.style).borderRadius).toBe(3);
+    // The website's 3-pt control corner, as every 1.2 control (F49): on the drawn box, inside
+    // the whole target (1.5 round 5, tablet F7).
+    const box = within(button).getByTestId("session-complete-box");
+    expect(StyleSheet.flatten(box.props.style).borderRadius).toBe(3);
     await act(async () => fireEvent.press(button));
     expect(isDone(useCompletions.getState().items, "rem-1", todayHere())).toBe(true);
     expect(Haptics.notificationAsync).toHaveBeenCalledWith(

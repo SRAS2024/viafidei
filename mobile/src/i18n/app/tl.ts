@@ -40,6 +40,7 @@ import { v15polishpatl } from "./parts/v15polishpa/tl";
 import { v15polishdatatl } from "./parts/v15polishdata/tl";
 import { v15r4polishtl } from "./parts/v15r4polish/tl";
 import { v15r4offlinetl } from "./parts/v15r4offline/tl";
+import { v15r5belltl } from "./parts/v15r5bell/tl";
 
 const base: BaseDict = {
   "tabs.today": "Ngayon",
@@ -361,4 +362,5 @@ export const tl: AppDict = {
   ...v15polishdatatl,
   ...v15r4polishtl,
   ...v15r4offlinetl,
+  ...v15r5belltl,
 };

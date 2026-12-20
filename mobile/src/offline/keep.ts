@@ -40,6 +40,7 @@ import type { ItemAt } from "@/api/moves";
 import type { Catalog, ItemDetail, ItemSummary, PageInfo } from "@/api/types";
 import { deviceLocaleTags } from "@/i18n";
 import { resolveLocale } from "@/i18n/locales";
+import { learnFromPage } from "@/mycontent/titles";
 import { appIsActive } from "@/onboarding/landingMode";
 import { noteWithdrawn } from "@/screens/myParish";
 import { SECTION_KEYS } from "@/screens/sections";
@@ -394,6 +395,7 @@ async function inTurn<J>(jobs: readonly J[], run: (job: J) => Promise<boolean>):
  * was asked.
  */
 async function keepSaved(thing: SavedThing): Promise<boolean> {
+  const lang = readerLocale();
   // One marked "no longer listed" is asked whatever its copy's age: only the website lists it again.
   const asked = await question<ItemDetail>(
     itemPath(thing),
@@ -401,6 +403,10 @@ async function keepSaved(thing: SavedThing): Promise<boolean> {
   );
   if ("result" in asked) {
     if (thing.withdrawn) useFavorites.getState().clearWithdrawn(thing.type, thing.slug);
+    // 1.5 round 5: Saved names it as its page does in this language (src/mycontent/titles.ts).
+    if (readerLocale() === lang) {
+      learnFromPage(thing, asked.result.data, lang, asked.result.source !== "cache");
+    }
     return wentOut(asked.result);
   }
   // It failed by itself: it rests, and is asked again after that.

@@ -40,15 +40,40 @@ const PartCardsContext = createContext<PartCards | null>(null);
 export function RemovablePart({
   ids,
   heading,
+  cards: given,
   children,
 }: {
   ids: readonly string[];
   heading: RefObject<ViewRef | null>;
+  /** Where the cards' places are kept, when the page itself needs them (cardPlace). */
+  cards?: Map<string, RefObject<ViewRef | null>>;
   children: ReactNode;
 }) {
-  const [cards] = useState(() => new Map<string, RefObject<ViewRef | null>>());
+  const [own] = useState(() => new Map<string, RefObject<ViewRef | null>>());
+  const cards = given ?? own;
   const value = useMemo(() => ({ ids, heading, cards }), [ids, heading, cards]);
   return <PartCardsContext value={value}>{children}</PartCardsContext>;
+}
+
+/**
+ * 1.5 round 5 (lane bell): the place of the card `id` among `cards` (RemovablePart's), as a ref
+ * that reads it when it is asked for: nothing while that card is not drawn.
+ */
+export function cardPlace(
+  cards: Map<string, RefObject<ViewRef | null>>,
+  id: string,
+  /** What asked for it (a new ask is a new place, and the reader is put there again). */
+  asked?: string,
+): RefObject<ViewRef | null> & { asked?: string } {
+  return {
+    asked,
+    get current() {
+      return cards.get(id)?.current ?? null;
+    },
+    set current(_v: ViewRef | null) {
+      // Read only: each card keeps its own place.
+    },
+  };
 }
 
 /**

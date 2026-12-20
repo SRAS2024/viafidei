@@ -32,6 +32,12 @@ export type InboxEntry = {
    * prayed or not, and kept only until it is old enough to leave as any other does.
    */
   gone?: true;
+  /**
+   * When it was marked gone (1.5 round 5): a notification that comes again under its id and fired
+   * after that is a new one (an Hour removed after it rang, then chosen again for later the same
+   * day), and takes its place; the old one listed again (it fired before) stays gone.
+   */
+  goneAt?: string;
 };
 
 export const INBOX_STORAGE_KEY = "viafidei-inbox";
@@ -47,7 +53,10 @@ type InboxState = {
    * those due since then. Null until the first look.
    */
   checkedAt: string | null;
-  /** Adds entries (a known id is left as it is); the list is kept newest first. */
+  /**
+   * Adds entries (a known id is left as it is, unless it was marked gone before the new one fired:
+   * firedSinceGone); the list is kept newest first.
+   */
   add: (...entries: InboxEntry[]) => void;
   /**
    * These entries read now: the ones the bell's panel showed (1.5 review, INBOX-2: one it did not
@@ -62,6 +71,18 @@ type InboxState = {
   /** These entries are not shown again: their reminder was removed (src/inbox/session.ts). */
   markGone: (ids: Iterable<string>) => void;
 };
+
+/**
+ * Pure and tested (1.5 round 5): `e` came under the id of `was`, which was marked gone, and fired
+ * after that: a new notification of the same reminder, chosen again. Marked gone before 1.5 round 5
+ * (no time kept), an entry is never replaced.
+ */
+export function firedSinceGone(was: InboxEntry, e: InboxEntry): boolean {
+  if (!was.gone || was.goneAt === undefined) return false;
+  const gone = Date.parse(was.goneAt);
+  const fired = Date.parse(e.firedAt);
+  return Number.isFinite(gone) && Number.isFinite(fired) && fired > gone;
+}
 
 export function cleanInbox(persisted: unknown): InboxEntry[] {
   const list = (persisted as { entries?: unknown } | null)?.entries;
@@ -84,9 +105,15 @@ export const useInbox = create<InboxState>()(
       checkedAt: null,
       add: (...added) => {
         const all = new Map(get().entries.map((e) => [e.id, e]));
-        const known = all.size;
-        for (const e of added) if (!all.has(e.id)) all.set(e.id, e);
-        if (all.size === known) return;
+        let changed = false;
+        for (const e of added) {
+          const was = all.get(e.id);
+          if (!was || firedSinceGone(was, e)) {
+            all.set(e.id, e);
+            changed = true;
+          }
+        }
+        if (!changed) return;
         const oldest = new Date(Date.now() - INBOX_KEEP_MS).toISOString();
         set({
           entries: [...all.values()]
@@ -118,8 +145,11 @@ export const useInbox = create<InboxState>()(
       markGone: (ids) => {
         const gone = new Set(ids);
         if (!get().entries.some((e) => !e.gone && gone.has(e.id))) return;
+        const goneAt = new Date().toISOString();
         set({
-          entries: get().entries.map((e) => (e.gone || !gone.has(e.id) ? e : { ...e, gone: true })),
+          entries: get().entries.map((e) =>
+            e.gone || !gone.has(e.id) ? e : { ...e, gone: true, goneAt },
+          ),
         });
       },
     }),

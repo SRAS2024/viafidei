@@ -19,6 +19,7 @@ import { useFavorites, type Favorite } from "@/store/favorites";
 import { CardFoot, DangerLink, EntryCard } from "./EntryCard";
 import { kindWords, lineRepeatsTitle } from "./kinds";
 import { useRemovableCard } from "./removal";
+import { useShownTitle } from "./titles";
 
 /** Pure and tested: a size people can picture ("1.2 MB", "350 KB"; "1,2 Mo" in French). */
 export function sizeLabel(bytes: number, locale: Locale): string {
@@ -38,12 +39,21 @@ export const cardKey = (x: { type: string; slug: string }): string => `${x.type}
  * A favorite as the website's favorites card (ContentCard: the name, what kind of page it is,
  * Remove in red at the foot, asked first as the website asks). A withdrawn one stays, says why,
  * opens nothing, and goes at once when removed (as in 1.1).
+ *
+ * 1.5 round 5 (lane bell): named in the language the app is read in now, as its page is named
+ * there (./titles.ts), on the card, in its Remove and in what is asked and said of it; the words
+ * it was saved with only until those are known.
  */
-export function FavoriteCard({ f }: { f: Favorite }) {
+export function FavoriteCard({ f: saved }: { f: Favorite }) {
   const t = useT();
   const nav = useNav();
   const removeFavorite = useFavorites((s) => s.remove);
-  const removal = useRemovableCard(cardKey(f));
+  const removal = useRemovableCard(cardKey(saved));
+  const named = useShownTitle(saved, !saved.withdrawn) ?? saved;
+  const f: Favorite =
+    named.title === saved.title && named.subtitle === saved.subtitle
+      ? saved
+      : { ...saved, title: named.title, subtitle: named.subtitle };
   const remove = () => {
     removeFavorite(f.type, f.slug);
     removal.removed(t("favorites.removed", { title: f.title }));

@@ -40,6 +40,7 @@ import { v15polishpako } from "./parts/v15polishpa/ko";
 import { v15polishdatako } from "./parts/v15polishdata/ko";
 import { v15r4polishko } from "./parts/v15r4polish/ko";
 import { v15r4offlineko } from "./parts/v15r4offline/ko";
+import { v15r5bellko } from "./parts/v15r5bell/ko";
 
 const base: BaseDict = {
   "tabs.today": "오늘",
@@ -353,4 +354,5 @@ export const ko: AppDict = {
   ...v15polishdatako,
   ...v15r4polishko,
   ...v15r4offlineko,
+  ...v15r5bellko,
 };
