@@ -18,6 +18,7 @@ import {
   type Naming,
   type ViewRef,
 } from "@/a11y";
+import { setPrayerSounding } from "@/a11y/prayerQuiet";
 import { say } from "@/a11y/voice";
 import { signedInForTests } from "@/onboarding/gate";
 import { translate } from "@/i18n";
@@ -708,4 +709,86 @@ describe.each(SYSTEMS)("a page that opens with a reason (%s)", (os) => {
       await passing(2000);
       expect(said()).toEqual([NOT_HERE]);
     }));
+});
+
+// 1.5.1 (lane parish): a page that comes by itself (My Parish's card, in the place of a site that
+// failed while nobody touched the tab) is never named over a prayer: drawn only, and named once as
+// the prayer pauses or ends, if it is still in front. Pages the member opens are named as before.
+describe("a page that comes by itself over a prayer (naming.ts `byItself`)", () => {
+  let pages: Naming[] = [];
+  beforeEach(() => {
+    jest.useFakeTimers();
+    pages = [];
+  });
+  afterEach(() => {
+    for (const p of pages) p.leave();
+    setPrayerSounding(false);
+    jest.useRealTimers();
+  });
+  const heading = createRef<View>() as RefObject<ViewRef | null>;
+  heading.current = { props: { testID: "heading" } } as never;
+  const page = (name: string): Naming => {
+    const naming = createNaming();
+    naming.title(name);
+    pages.push(naming);
+    return naming;
+  };
+  const cameByItself = (p: Naming) => p.open(null, heading, undefined, false, false, false, true);
+  const pass = (ms: number) => jest.advanceTimersByTime(ms);
+
+  it("drawn only while the prayer is said aloud (its name coming meanwhile too); named once as it ends", () => {
+    setPrayerSounding(true);
+    const p = page("Blessed Trinity");
+    cameByItself(p);
+    pass(10_000);
+    p.named(heading);
+    pass(2000);
+    expect(heardAll()).toEqual([]);
+    setPrayerSounding(false);
+    pass(449);
+    expect(heardAll()).toEqual([]);
+    pass(1);
+    expect(heardAll()).toEqual(["focus:heading"]);
+    // Once: another prayer said and ended names nothing more.
+    setPrayerSounding(true);
+    setPrayerSounding(false);
+    pass(5000);
+    expect(heardAll()).toEqual(["focus:heading"]);
+  });
+
+  it("left before the prayer ends: never named for it; come back to, named as any page", () => {
+    setPrayerSounding(true);
+    const p = page("Blessed Trinity");
+    cameByItself(p);
+    pass(1000);
+    p.leave();
+    setPrayerSounding(false);
+    pass(5000);
+    expect(heardAll()).toEqual([]);
+    p.open(null, heading);
+    pass(450);
+    expect(heardAll()).toEqual(["focus:heading"]);
+  });
+
+  it("named meanwhile (the page put the reader on its heading): not named again as the prayer ends", () => {
+    setPrayerSounding(true);
+    const p = page("Blessed Trinity");
+    cameByItself(p);
+    p.focus(heading, 0);
+    pass(10);
+    expect(heardAll()).toEqual(["focus:heading"]);
+    setPrayerSounding(false);
+    pass(5000);
+    expect(heardAll()).toEqual(["focus:heading"]);
+  });
+
+  it("with no prayer said aloud it is named as any page; over a prayer, a page the member opens is too", () => {
+    cameByItself(page("Blessed Trinity"));
+    pass(450);
+    expect(heardAll()).toEqual(["focus:heading"]);
+    setPrayerSounding(true);
+    page("Prayers").open(null, heading);
+    pass(450);
+    expect(heardAll()).toEqual(["focus:heading", "focus:heading"]);
+  });
 });

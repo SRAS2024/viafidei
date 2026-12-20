@@ -9,6 +9,7 @@ import {
   NAMED_AT_ONCE_MS,
   type ViewRef,
 } from "@/a11y";
+import { NAMED_BY_ITSELF_MS } from "@/a11y/naming";
 import { prayerSoundingNow } from "@/a11y/prayerQuiet";
 import { namesSoFar, useNamedSince } from "@/a11y/voice";
 import { useApiResource } from "@/api/hooks";
@@ -275,6 +276,22 @@ function MineState({ parish }: { parish: MyParish }) {
    * answer. 0: nothing is asked.
    */
   const answering = useRef(0);
+  /**
+   * 1.5.1 (lane parish): when the member last did something here that what comes may answer
+   * (Date.now()): the tab came in front, Try again, a later page of the site asked for (Android).
+   * The card that comes in the site's place NAMED_BY_ITSELF_MS or more after it came by itself.
+   */
+  const actedAt = useRef(0);
+  /** The tab is in front (kept as it changes, for what comes later to ask). */
+  const tabInFront = useRef(false);
+  /**
+   * 1.5.1 (lane parish): the site that failed last on screen failed by itself, with the tab in
+   * front and nothing done here for NAMED_BY_ITSELF_MS (it hung, the phone went offline): the
+   * card that comes in its place is drawn only over a prayer, and named once the prayer pauses or
+   * ends, if it is still in front (Screen `cameByItself`, as the card first comes in front only:
+   * come back to, it is named as any page is).
+   */
+  const [cardByItself, setCardByItself] = useState(false);
   const body = detail.data?.body ?? null;
   const state = parishWebState({
     body,
@@ -354,7 +371,12 @@ function MineState({ parish }: { parish: MyParish }) {
     // name, once. Round 5 repair: a later page of a site that showed (Android) is the member's own
     // move too, asked for then: the line said before it was not its answer, so E says why.
     const pressed = fail.later ?? asked;
+    if (fail.later) actedAt.current = Math.max(actedAt.current, fail.later);
     const answer = pressed > 0 && offlineLineSaidAt() < pressed;
+    if (!quiet) {
+      const inFront = tabInFront.current && AppState.currentState !== "background";
+      setCardByItself(inFront && Date.now() - actedAt.current >= NAMED_BY_ITSELF_MS);
+    }
     setFailure({ site: siteKey(scope), kind: shown, at: Date.now(), answer });
     return kind;
   };
@@ -438,6 +460,7 @@ function MineState({ parish }: { parish: MyParish }) {
       const site = siteKey(scope);
       trialNow.current = null;
       answering.current = Date.now();
+      actedAt.current = answering.current;
       setView(++views.current);
       setFailure((was) => (was?.site === site ? null : was));
       return null;
@@ -549,6 +572,10 @@ function MineState({ parish }: { parish: MyParish }) {
     const inFront = focused && AppState.currentState !== "background";
     setSwapFrom(Platform.OS === "android" && inFront ? namesSoFar() : null);
   }
+  useEffect(() => {
+    tabInFront.current = focused;
+    if (focused) actedAt.current = Date.now();
+  }, [focused]);
   const swapNamed = useNamedSince(swapFrom);
   const swapped = swapFrom !== null && !swapNamed;
   const namedAtOnce = (setNow !== null && !namedSince) || swapped;
@@ -586,6 +613,7 @@ function MineState({ parish }: { parish: MyParish }) {
   const retry = () => {
     trialNow.current = null;
     answering.current = Date.now();
+    actedAt.current = answering.current;
     setView(++views.current);
     setFailure(null);
     return detail.reload();
@@ -668,6 +696,7 @@ function MineState({ parish }: { parish: MyParish }) {
           titleHidden
           headingRef={cardHeading}
           namedAtOnce={namedAtOnce}
+          cameByItself={cardByItself}
           testID="screen-parish"
         >
           <MyParishCard
@@ -689,6 +718,7 @@ function MineState({ parish }: { parish: MyParish }) {
             retry={retry}
             offlineSaid={offlineSaid}
             askOffline={async () => {
+              actedAt.current = Date.now();
               if (state.kind !== "offline") return undefined;
               if (state.url === null) return askPage();
               const now = await ask(state.url, state.scope);

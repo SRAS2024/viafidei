@@ -273,6 +273,15 @@ export type ScreenProps<T = unknown> = {
    */
   namedAtOnce?: boolean;
   /**
+   * 1.5.1 (lane parish): the page comes in front by itself, not as the member opened it (My
+   * Parish's card, in the place of a site that failed while nobody touched the tab). While a
+   * prayer is said aloud it is drawn only, not named (nothing said, the screen reader not moved),
+   * and it is named once the prayer pauses or ends, if it is still in front (naming.ts
+   * `byItself`). Only as the page first comes in front: come back to later, it is named as any
+   * page is. Pages the member opens never set it.
+   */
+  cameByItself?: boolean;
+  /**
    * 1.5 round 4, round 2: the heading drawn now only stands in for the page's own, which comes in
    * another place once what the page shows has come (the Parish tab while its parish's details
    * load: the site's heading takes the stand-in's place). The page is not named on the stand-in
@@ -369,6 +378,7 @@ export function Screen<T = unknown>({
   handle,
   away = false,
   namedAtOnce = false,
+  cameByItself = false,
   headingComing = false,
   landOn,
   landIndex,
@@ -496,12 +506,14 @@ export function Screen<T = unknown>({
   /** Whether the page has come in front before (round 7: a page that comes new may land late). */
   const cameBefore = useRef(false);
   const unsettled = useRef(settling);
+  const byItself = useRef(cameByItself);
   useEffect(() => {
     atOnce.current = namedAtOnce;
     coming.current = headingComing;
     landRow.current = landIndex;
     unsettled.current = settling;
-  }, [namedAtOnce, headingComing, landIndex, settling]);
+    byItself.current = cameByItself;
+  }, [namedAtOnce, headingComing, landIndex, settling, cameByItself]);
   // The card to land on is brought into the view first (landing.ts): the list (or the page's
   // scroll view) moves by as much as it stands under the view's top, at once (no animation, so it
   // is in place by the move).
@@ -542,6 +554,8 @@ export function Screen<T = unknown>({
       // brought into view: never on the title above it, off screen. The page that holds the
       // player, or a page that comes new (its player may still be drawn). The first page that
       // comes takes the ask, whichever it is.
+      // 1.5.1: `cameByItself` is how it first came in front, never how it is come back to.
+      const itself = byItself.current && !cameBefore.current;
       const player = playerOf(playerLandingAsked(), anchorNodes, !cameBefore.current);
       playerLandingTaken();
       cameBefore.current = true;
@@ -561,6 +575,8 @@ export function Screen<T = unknown>({
         // The page before it went with the screen reader's cursor (naming.ts `cursorGone`).
         atOnce.current,
         unsettled.current,
+        // 1.5.1: came by itself (`cameByItself`): over a prayer, named once it pauses or ends.
+        itself,
       );
       return () => {
         landing?.stop();
