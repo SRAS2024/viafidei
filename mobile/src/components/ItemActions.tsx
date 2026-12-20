@@ -1,14 +1,19 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Platform, Share, View } from "react-native";
 
 import { announce } from "@/a11y";
 import { promptAgreement } from "@/account/agreementPrompt";
-import type { PrayAlongTarget } from "@/audio";
+import { usePlayer, type PrayAlongTarget } from "@/audio";
 import { magicTapProps } from "@/audio/magicTap";
 import type { ItemType } from "@/api/types";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
-import { downloadFailure, downloadItem, useDownloads } from "@/offline/downloads";
+import {
+  completeDownloads,
+  downloadFailure,
+  downloadItem,
+  useDownloads,
+} from "@/offline/downloads";
 import {
   civil,
   hasEnded,
@@ -121,18 +126,55 @@ export function FavoriteBox({ item }: { item: Item }) {
   );
 }
 
-/** Download for offline (pages and their pray-along audio); once downloaded it opens Downloads. */
+/**
+ * Download for offline (pages and their pray-along audio); once downloaded it opens Downloads.
+ *
+ * 1.5 round 7 (iPhone F3): downloaded while a prayer's audio was being made, it says so, "Text
+ * downloaded, audio to follow", and the download is finished by itself (completeDownloads, also as
+ * this page opens). Once the audio is on the phone it says "Downloaded" again, but not while a
+ * prayer is prayed: TalkBack says a focused element's new name at once, over the prayer; the new
+ * name follows once nothing is prayed.
+ */
 export function DownloadBox({ item }: { item: Item }) {
   const t = useT();
   const router = useNav();
   const key = `${item.type}:${item.slug}`;
   const downloaded = useDownloads((s) => s.items.some((d) => `${d.type}:${d.slug}` === key));
+  const later = useDownloads((s) =>
+    s.items.some((d) => `${d.type}:${d.slug}` === key && d.audioLater === true),
+  );
   const working = useDownloads((s) => s.busy.includes(key));
+  const praying = usePlayer((s) => s.state === "playing" || s.state === "waiting");
+  // "Audio to follow" stays while a prayer is prayed after the audio came (see above).
+  const [held, setHeld] = useState(later);
+  if (held !== later && (later || !praying)) setHeld(later);
+  const audioLater = downloaded && (later || held);
+  // The page opened: a download whose audio waits is looked at again, quietly, when online. Only
+  // as it opens: a press of Download that leaves its audio to follow has just downloaded it, and
+  // downloading it again at once would ask twice (1.5 round 7 repair).
+  useEffect(() => {
+    const waits = useDownloads
+      .getState()
+      .items.some((d) => d.type === item.type && d.slug === item.slug && d.audioLater === true);
+    if (waits) void completeDownloads({ type: item.type, slug: item.slug });
+  }, [item.type, item.slug]);
   return (
     <Box
       icon="download"
-      label={downloaded ? t("downloads.saved") : t("downloads.download")}
-      hint={downloaded ? t("downloads.savedHint") : t("downloads.downloadHint")}
+      label={
+        audioLater
+          ? t("downloads.savedAudioLater")
+          : downloaded
+            ? t("downloads.saved")
+            : t("downloads.download")
+      }
+      hint={
+        audioLater
+          ? t("downloads.savedAudioLaterHint")
+          : downloaded
+            ? t("downloads.savedHint")
+            : t("downloads.downloadHint")
+      }
       busy={working}
       testID="download"
       onPress={() => {
@@ -141,9 +183,10 @@ export function DownloadBox({ item }: { item: Item }) {
           return;
         }
         void downloadItem({ type: item.type, slug: item.slug, title: item.title }).then(
-          () => {
+          (d) => {
             haptics.success();
-            announce(t("downloads.done", { title: item.title }));
+            const done = d.audioLater ? "downloads.doneAudioLater" : "downloads.done";
+            announce(t(done, { title: item.title }));
           },
           (e: unknown) => {
             haptics.error();

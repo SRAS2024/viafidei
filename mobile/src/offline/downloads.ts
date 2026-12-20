@@ -13,14 +13,22 @@
  * clips come in it too (/offline with `chosen`), beside the reader's own language. Choosing one
  * downloads each item again (when online); until then, offline, a prayer plays in the reader's
  * own language (the player says so).
+ *
+ * Downloaded while a prayer's audio was still being made (1.5 round 7, iPhone F3), the text is on
+ * the phone and the audio is not (audioLater): the page says so, offline Pray along says it will
+ * come, and the download is finished by itself, quietly, once the phone is online and the audio is
+ * ready (completeDownloads: at launch, back in the app or online again, on the prayer's page, and
+ * when the website answers Pray along with every clip of it ready).
  */
 import { Directory, File, Paths } from "expo-file-system";
+import { AppState } from "react-native";
 import { create } from "zustand";
 
 import { getApiClient } from "@/api";
 import { ApiError } from "@/api/errors";
 import type { ItemDetail } from "@/api/types";
 import {
+  audioBeingMade,
   playlistProblem,
   prayAlongQuery,
   prayerChosen,
@@ -33,9 +41,9 @@ import { deviceLocaleTags, type Translate } from "@/i18n";
 import { resolveLocale } from "@/i18n/locales";
 import { persist } from "@/store/phone";
 import { useSettings } from "@/store/settings";
-import { asDownloaded, forgetDownloaded, keepAsDownloaded } from "./asDownloaded";
+import { asDownloaded, forgetDownloaded, keepAsDownloaded, whenAudioReady } from "./asDownloaded";
 import { clearPartFiles, deleteClip, downloadClip, localClipFor } from "./clips";
-import { offlineNow } from "./network";
+import { offlineNow, useConnection } from "./network";
 
 export type Download = {
   type: string;
@@ -55,6 +63,12 @@ export type Download = {
   voice: "female" | "male";
   /** The Latin or Greek its prayers were downloaded in too (the reader's prayer language then). */
   chosen?: ChosenLanguage;
+  /**
+   * 1.5 round 7: the text is on the phone, and the pray-along audio of one of its prayers is not
+   * (being made when it was downloaded): no copy of it with every clip on the phone. It downloads
+   * by itself once it is ready (completeDownloads). Absent: nothing waits.
+   */
+  audioLater?: true;
 };
 
 /** The language the API is asked in now (the client's own choice: the app's, or the phone's). */
@@ -320,6 +334,7 @@ async function fetchItem(it: Asked, key: string): Promise<Download> {
     // only when the new set is complete (keepPlaylists), as the clips of the set before stay on the
     // phone until then.
     keepPlaylists(downloadKey(b.item.type, b.item.slug), playlistsOf(b, voice), complete);
+    const audioLater = waitsForAudio(b, voice);
     const text = JSON.stringify(b);
     try {
       bundleFile(it.type, it.slug).write(text);
@@ -341,6 +356,7 @@ async function fetchItem(it: Asked, key: string): Promise<Download> {
       complete,
       voice,
       ...(also ? { chosen: also.chosen } : {}),
+      ...(audioLater ? { audioLater: true as const } : {}),
     };
     useDownloads.getState().put(d);
     // Clips this item no longer uses (another voice, a changed text): only once the new set
@@ -353,6 +369,77 @@ async function fetchItem(it: Asked, key: string): Promise<Download> {
   } finally {
     useDownloads.getState().setBusy(key, false);
   }
+}
+
+/**
+ * A prayer of the download has no copy as downloaded with every clip on the phone because its audio
+ * is being made: the bundle's playlists, as kept now (keepPlaylists keeps a whole copy before a
+ * newer one that is not, so a newer text being made with the older audio on the phone waits for
+ * nothing). A line neither voice can say (missing) is not waited for: no audio is coming for it,
+ * and the box would promise it for good, downloading again each minute (1.5 round 7 repair).
+ */
+function waitsForAudio(b: Bundle, voice: "female" | "male"): boolean {
+  const client = getApiClient();
+  return playlistsOf(b, voice).some(({ query }) => {
+    const p = asDownloaded(client.cacheKey("/pray-along", { query }));
+    return !p || audioBeingMade(p, localClipFor);
+  });
+}
+
+/** How long a download whose audio waits is left before it is looked at again by itself. */
+export const COMPLETE_GAP_MS = 60_000;
+/** When each download whose audio waits was last looked at by itself (by downloadKey). */
+const lookedAt = new Map<string, number>();
+
+/**
+ * Downloads whose audio waits (audioLater), downloaded again quietly while the phone is online:
+ * all of them, or `only` that item. Each at most once a minute (COMPLETE_GAP_MS), unless `ready`:
+ * the website has just answered with every clip of its prayer ready. Nothing is said: the page's
+ * Download box says "Downloaded" once the audio is on the phone (1.5 round 7, iPhone F3).
+ */
+export function completeDownloads(
+  only?: { type: string; slug: string },
+  ready = false,
+): Promise<void> {
+  if (offlineNow()) return Promise.resolve();
+  const waits = useDownloads
+    .getState()
+    .items.some(
+      (d) =>
+        d.audioLater &&
+        (!only || downloadKey(d.type, d.slug) === downloadKey(only.type, only.slug)),
+    );
+  if (!waits) return Promise.resolve();
+  return downloadAgain((d) => {
+    const key = downloadKey(d.type, d.slug);
+    if (!d.audioLater || (only && key !== downloadKey(only.type, only.slug))) return false;
+    const now = Date.now();
+    if (!ready && now - (lookedAt.get(key) ?? -Infinity) < COMPLETE_GAP_MS) return false;
+    lookedAt.set(key, now);
+    return true;
+  });
+}
+
+let completing = false;
+
+/**
+ * Once per run (restoreDownloads): a download whose audio waits is finished by itself when the app
+ * is back in front, when the phone is online again, and when the website answers Pray along with
+ * every clip of one of its prayers ready (src/audio/index.ts, asDownloaded.ts audioReady).
+ */
+export function completeByItself(): void {
+  if (completing) return;
+  completing = true;
+  AppState.addEventListener("change", (state) => {
+    if (state === "active") void completeDownloads();
+  });
+  useConnection.subscribe((s, prev) => {
+    if (prev.offline && !s.offline) void completeDownloads();
+  });
+  whenAudioReady((download) => {
+    const d = useDownloads.getState().items.find((x) => downloadKey(x.type, x.slug) === download);
+    if (d?.audioLater) void completeDownloads(d, true);
+  });
 }
 
 /**
@@ -435,6 +522,7 @@ export async function restoreDownloads(): Promise<void> {
   }
   followVoice();
   followPrayerLanguage();
+  completeByItself();
   const week = 7 * 86_400_000;
   // Clips that were not ready yet, another voice or Latin or Greek chosen since, and a weekly
   // look for changes (an unchanged bundle is a 304).

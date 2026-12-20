@@ -60,6 +60,12 @@
  *   not downloaded as asked waits with nothing playing yet: its answer, when it comes, is acted
  *   on behind the lock screen too, but its deadline waits for the phone to wake. Time is read
  *   from a clock that only moves forward, so setting the phone's time changes no pause.
+ * - Asked in Latin or Greek, the reader's own download whose words the website says are in that
+ *   language (the Latin site's Latin, a prayer whose only text is Latin) is that language's
+ *   download where none was kept as such (savedAsAsked, 1.5 round 7).
+ * - Offline, a prayer downloaded while its audio was being made (none of it on the phone) says at
+ *   once, with nothing asked and no "Preparing" first, that its audio comes by itself once the
+ *   phone is online (audioLater, PlaylistSource.audioToFollow; 1.5 round 7).
  * - Offline, a prayer downloaded in the other voice plays in that voice (and says so)
  *   rather than not at all; one downloaded only in the reader's own language, not in the Latin or
  *   Greek asked for, plays in that language (and says so). Online with no answer in two minutes,
@@ -117,9 +123,12 @@ export type PlayerState =
 
 /**
  * Why a prayer cannot be prayed. `noAnswer` (1.5 polish): online, no answer about it came in two
- * minutes, or (round 4) none came at all; `offline` only when the phone is offline.
+ * minutes, or (round 4) none came at all; `offline` only when the phone is offline. `audioLater`
+ * (1.5 round 7): offline, and the prayer is downloaded without its audio, which was being made
+ * then and downloads by itself once the phone is online (PlaylistSource.audioToFollow).
  */
-export type PlayerError = "missing" | "unavailable" | "offline" | "noAnswer" | "busy" | "failed";
+export type PlayerError =
+  "missing" | "unavailable" | "offline" | "audioLater" | "noAnswer" | "busy" | "failed";
 
 /** Why the website's answer could not be had (an ApiError). */
 type NoAnswer = Partial<Pick<ApiError, "code" | "status" | "retryAfter">>;
@@ -188,6 +197,13 @@ export interface PlaylistSource {
    * its answer can be kept where the download was read until then (src/api/client.ts).
    */
   saved?(target: PrayAlongTarget): Promise<Playlist | null>;
+  /**
+   * The prayer is downloaded, and no copy of it that could be prayed from the phone has every clip
+   * there (this voice or the other, as asked or in the reader's own language): its audio was being
+   * made when it was downloaded, and the download finishes by itself once the phone is online
+   * (src/offline/downloads.ts). Read at once, with nothing asked (1.5 round 7).
+   */
+  audioToFollow?(target: PrayAlongTarget): boolean;
 }
 
 export type Clock = {
@@ -248,6 +264,20 @@ export function playlistProblem(
   if (offline) return clips.every((c) => localClip(c.url)) ? null : "offline";
   if (clips.some((c) => !c.ready && !localClip(c.url))) return "notReady";
   return null;
+}
+
+/**
+ * Pure and tested: some clip of the playlist is still being made by the website (not ready, and not
+ * on the phone), and nothing else keeps it from being prayed once it is: no line that cannot be
+ * said (missing), and clips to say (1.5 round 7 repair). Such audio comes by itself; a line that
+ * cannot be said never does.
+ */
+export function audioBeingMade(p: Playlist, localClip: (url: string) => string | null): boolean {
+  const clips = p.items.filter(
+    (i): i is Extract<PlaylistItem, { type: "clip" }> => i.type === "clip",
+  );
+  if (!clips.length || p.missing > 0 || clips.some((c) => c.missing)) return false;
+  return clips.some((c) => !c.ready && !localClip(c.url));
 }
 
 /**
@@ -327,6 +357,12 @@ export type Snapshot = {
   chosen: string | null;
   /** The latest word about the prayer's language, or null (nothing to tell). */
   note: LanguageNote | null;
+  /**
+   * A press answered at once, with nothing prepared (offline, its audio to follow): numbered, so
+   * each press is a new word for the screen reader, the same sentence as the one before included
+   * (1.5 round 7 repair). Unset otherwise.
+   */
+  press?: number;
 };
 
 /** A clip tried again starts this much before where it stopped (the cut word is heard whole). */
@@ -470,6 +506,8 @@ export class PrayAlongEngine {
    * A refusal of an earlier prayer holds nothing of this one: it asks at once, as start() does.
    */
   private refusedThis = false;
+  /** The presses answered at once (Snapshot.press). */
+  private presses = 0;
   /** Counts what the reader is told of the language (LanguageNote.n). */
   private notes = 0;
   private run = 0;
@@ -677,6 +715,27 @@ export class PrayAlongEngine {
     this.target = target;
     // A new prayer: not refused (yet). A refusal of the one before holds nothing of it.
     this.refusedThis = false;
+    // Offline, downloaded without its audio (being made when it was downloaded): nothing on the
+    // phone can be prayed, and nothing is asked. It says so at once, in one sentence the reader can
+    // act on (the audio comes by itself once online), never "Preparing" first (1.5 round 7, F3).
+    if (this.source.isOffline() && this.source.audioToFollow?.(target)) {
+      this.showLock(null);
+      this.set({
+        key: targetKey(target),
+        title,
+        state: "error",
+        error: "audioLater",
+        index: 0,
+        count: 0,
+        rate,
+        otherVoice: false,
+        busy: false,
+        chosen: target.chosen ?? null,
+        note: null,
+        press: ++this.presses,
+      });
+      return Promise.resolve();
+    }
     return new Promise<void>((done) => {
       const prep: Prep = {
         target,
@@ -702,6 +761,7 @@ export class PrayAlongEngine {
         busy: false,
         chosen: target.chosen ?? null,
         note: null,
+        press: undefined,
       });
       // Pressed anew: asked for at once, refused a moment ago or not (the phone's copy of it is
       // prayed at once then, see ask()).
@@ -992,11 +1052,31 @@ export class PrayAlongEngine {
    */
   private async downloadedAsAsked(target: PrayAlongTarget): Promise<Playlist | null> {
     try {
-      const p = (await this.source.saved?.(target)) ?? null;
+      const p = await this.savedAsAsked(target);
       return p && playlistProblem(p, (u) => this.source.localClip(u), true) === null ? p : null;
     } catch {
       return null;
     }
+  }
+
+  /**
+   * The prayer as it was downloaded in the language and voice asked for (saved), or null. Asked in
+   * Latin or Greek with no copy of it whole on the phone, the reader's own download when the
+   * website says its words are in that language (its `lang`): on the Latin site a prayer that has
+   * Latin answers the reader in exactly the Latin, with or without `chosen` (server.ts
+   * readerLanguage), and a prayer whose only text is Latin answers in it on any site. That copy is
+   * the Latin itself. So the Latin is found while the phone has only the reader's own download of
+   * it: the download refreshed in Greek forgot its Latin playlist, whose clips stay on the phone as
+   * the own download's, and the Latin chosen again is downloaded again only seconds later (1.5
+   * round 7, iPhone F2).
+   */
+  private async savedAsAsked(target: PrayAlongTarget): Promise<Playlist | null> {
+    const whole = (p: Playlist | null) =>
+      p !== null && playlistProblem(p, (u) => this.source.localClip(u), true) === null;
+    const p = (await this.source.saved?.(target)) ?? null;
+    if (!target.chosen || whole(p)) return p;
+    const own = (await this.source.saved?.(withChosen(target, undefined))) ?? null;
+    return own && (own.lang || null) === target.chosen && whole(own) ? own : p;
   }
 
   /** Keeps `p`, prayed in the reader's own language, as their own words (ownSig, ownLang). */
@@ -1118,7 +1198,12 @@ export class PrayAlongEngine {
       if (!copyOf || !tried) continue;
       let p: Playlist | null = null;
       try {
-        const copy = otherVoice ? this.source.otherVoice?.(copyOf) : this.source.saved?.(copyOf);
+        // The prayer itself as it is asked for: its own download where that is the Latin (round 7).
+        const copy = otherVoice
+          ? this.source.otherVoice?.(copyOf)
+          : copyOf === target
+            ? this.savedAsAsked(copyOf)
+            : this.source.saved?.(copyOf);
         p = (await copy) ?? null;
       } catch {
         p = null;
@@ -1140,6 +1225,10 @@ export class PrayAlongEngine {
   }
 
   private fail(error: PlayerError) {
+    // Offline, and downloaded without its audio (found offline only once asked): the sentence that
+    // says it comes by itself, not the one that asks the reader to download it (round 7, F3).
+    const target = this.prep?.target ?? this.target;
+    if (error === "offline" && target && this.source.audioToFollow?.(target)) error = "audioLater";
     this.endPrep();
     this.endChange();
     this.retry = null;

@@ -30,3 +30,20 @@ export function forgetDownloaded(download: string): void {
 export function asDownloaded(key: string): Playlist | null {
   return playlists.get(key)?.playlist ?? null;
 }
+
+/** Told when the website gives a downloaded prayer's audio with every clip ready (downloads.ts). */
+let onReady: ((download: string) => void) | null = null;
+
+/** Once per run (downloads.ts completeByItself): `hook` hears of audio ready for a download. */
+export function whenAudioReady(hook: (download: string) => void): void {
+  onReady = hook;
+}
+
+/**
+ * The website answered Pray along under the cache key `key` with every clip ready (src/audio/
+ * index.ts): the download that prayer came with, if any, may finish by itself now (1.5 round 7).
+ */
+export function audioReady(key: string): void {
+  const kept = playlists.get(key);
+  if (kept) onReady?.(kept.download);
+}
