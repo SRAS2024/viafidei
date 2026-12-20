@@ -17,7 +17,7 @@ export const v15r4offlinede: V15R4OfflineDict = {
   "noAnswer.support":
     "Via Fidei antwortet gerade nicht, daher konnte Ihre Anfrage nicht gesendet werden. Bitte versuchen Sie es in Kürze erneut. Ihre Nachricht ist noch da.",
   "noAnswer.downloadFailed":
-    "{title} konnte gerade nicht von Via Fidei geladen werden. Bitte versuchen Sie es in Kürze erneut.",
+    "„{title}“ konnte gerade nicht von Via Fidei geladen werden. Bitte versuchen Sie es in Kürze erneut.",
   "noAnswer.waits.saved":
     "Auf diesem Gerät gespeichert. Es kommt in Ihr Konto, sobald Via Fidei wieder antwortet.",
   "noAnswer.waits.newPage":

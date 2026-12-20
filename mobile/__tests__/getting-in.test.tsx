@@ -244,6 +244,8 @@ afterEach(async () => {
 });
 
 describe.each(["ios", "android"] as const)("on %s", (os) => {
+  // TalkBack adds its own stop after a heading, so Android's label has none (1.5.1).
+  const homeHeard = `on: A quiet place to pray, to learn, and to return${os === "ios" ? "." : ""}`;
   /** A phone whose system has its own question for notifications (Android since 13). */
   const phone = async (run: () => Promise<void>) => {
     const was = Object.getOwnPropertyDescriptor(Platform, "Version");
@@ -383,7 +385,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       await pass(2000);
       await answerTheQuestions(r);
       expect([r.getPathname(), rootOf(r)]).toEqual(["/", ["(tabs)"]]);
-      wasHeard("on: A quiet place to pray, to learn, and to return.");
+      wasHeard(homeHeard);
       expect(shut()).toBe(false);
     }));
 
@@ -398,7 +400,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       await pass(3000);
       expect([r.getPathname(), rootOf(r)]).toEqual(["/", ["(tabs)"]]);
       wasHeard(
-        "on: A quiet place to pray, to learn, and to return.",
+        homeHeard,
         `said: ${translate("en", "site:auth.verify.code.resent", { email: EMAIL })}`,
       );
     }));
@@ -463,7 +465,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       await pass(2000);
       await answerTheQuestions(r);
       expect([r.getPathname(), rootOf(r)]).toEqual(["/", ["(tabs)"]]);
-      wasHeard("on: A quiet place to pray, to learn, and to return.");
+      wasHeard(homeHeard);
     }));
 
   it("the email's link is tapped during a question: its page is not covered, and the question comes back", () =>
@@ -509,7 +511,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
         await pass(9000);
         wasHeard(
           "on: The cathedral doors are opening.",
-          "on: A quiet place to pray, to learn, and to return.",
+          homeHeard,
           WELCOME,
           "on: Find parishes near you",
         );
@@ -556,10 +558,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
       heard = ["on: Find parishes near you"];
       await answerTheQuestions(r);
       expect(server.asked.filter((a) => a === "GET /today")).toHaveLength(3);
-      wasHeard(
-        "on: A quiet place to pray, to learn, and to return.",
-        "said: Something went wrong. Please try again.",
-      );
+      wasHeard(homeHeard, "said: Something went wrong. Please try again.");
     }));
 
   it("a reminder tapped while the code page or a question is open waits for both, then opens its prayer", () =>
@@ -611,12 +610,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
     await press("verify-link-continue");
     await pass(12_000);
     expect([r.getPathname(), rootOf(r)]).toEqual(["/", ["(tabs)"]]);
-    wasHeard(
-      "on: The cathedral doors are opening.",
-      "on: A quiet place to pray, to learn, and to return.",
-      WELCOME,
-      ...then,
-    );
+    wasHeard("on: The cathedral doors are opening.", homeHeard, WELCOME, ...then);
   }
 
   it.each([

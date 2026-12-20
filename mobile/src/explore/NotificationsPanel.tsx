@@ -21,6 +21,7 @@ import { useT, type Translate } from "@/i18n";
 import { comma } from "@/i18n/typography";
 import { inboxHref } from "@/inbox/open";
 import { useInbox, type InboxEntry } from "@/inbox/store";
+import { entryInCurrentWords } from "@/inbox/bodyNow";
 import { useBellEntries } from "@/inbox/visible";
 import { civil, clockAt } from "@/reminders/model";
 import { useToday, useZone } from "@/reminders/useToday";
@@ -323,7 +324,9 @@ function Entries({
       maxToRenderPerBatch={20}
       windowSize={21}
       ListEmptyComponent={<Empty prayed={anyCame} />}
-      renderItem={({ item: entry, index: i }) => {
+      renderItem={({ item: stored, index: i }) => {
+        // The reminder's words in the language the app is in now, not the one it was set in.
+        const entry = entryInCurrentWords(stored, t);
         const when = whenLabel(entry.firedAt, today, t, zone);
         const unread = !entry.readAt;
         // An entry with no page of its own is no link (no chevron); a tap closes.

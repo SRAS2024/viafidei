@@ -239,7 +239,7 @@ export {
 export { loadingA11y, stateInWords } from "./state";
 export { useSpokenLanguage, useVoiceFor } from "./useLanguage";
 export { moveCursor } from "./voice";
-export { spoken, spokenTogether } from "./words";
+export { spoken, spokenHeading, spokenTogether } from "./words";
 export {
   comesToFront,
   createWhileShown,

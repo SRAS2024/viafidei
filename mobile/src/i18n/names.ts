@@ -248,7 +248,11 @@ export function fillIn(
     out = out.replace(WITH_PARTICLE, (whole, name: string, close: string, pair: string) => {
       const v = value(name);
       const particle = v === undefined ? null : particleAfter(v, pair);
-      return v === undefined || particle === null ? whole : mark(`${v}${close}${particle}`);
+      if (v === undefined) return whole;
+      // A name it cannot tell the particle of (Latin script, digits) is said with none: both
+      // forms ("을(를)") would be read out as two. "과(와)" becomes "및" ("X 및 그 알림").
+      if (particle === null) return mark(`${v}${close}${pair === "과(와)" ? " 및" : ""}`);
+      return mark(`${v}${close}${particle}`);
     });
   } else if (JOINING.has(locale)) {
     out = out.replace(BEFORE_NAME, (whole, lead: string, word: string, name: string) => {
