@@ -100,6 +100,15 @@ export function useReaderLocale(): string {
   return useSettings((s) => resolveLocale(s.locale, deviceLocaleTags()));
 }
 
+/**
+ * The language the API client asks in now, as its cache keys carry it: the one a download's
+ * playlists are kept under (in the app, readerLocale; read from the client so the two never part).
+ */
+function askedIn(): string {
+  const lang = /[?&]lang=([^&]*)/.exec(getApiClient().cacheKey("/"))?.[1];
+  return lang ? decodeURIComponent(lang) : readerLocale();
+}
+
 /** Pure: a short language code as it was stored, else none. */
 const cleanLanguage = (v: unknown): string | undefined =>
   typeof v === "string" && /^[a-z]{2,3}$/.test(v) ? v : undefined;
@@ -351,6 +360,8 @@ async function fetchItem(it: Asked, key: string): Promise<Download> {
     const chosen = prayerChosen(useSettings.getState().prayerLanguage);
     // The bundle comes in the reader's language: its title is kept as that language's.
     const lang = readerLocale();
+    // The language it is asked in, the one its playlists are kept under (Download.language, 1.5.1).
+    const asked = askedIn();
     const path = `/items/${it.type}/${encodeURIComponent(it.slug)}/offline`;
     const { data: own, why } = await getApiClient().get<Bundle>(path, {
       query: { voice },
@@ -360,7 +371,7 @@ async function fetchItem(it: Asked, key: string): Promise<Download> {
     const also = chosen ? await bundleIn(path, voice, chosen) : null;
     const b: Bundle = also ? { ...own, also } : own;
     // Under the language it was asked in, also when the app's changed while it came (1.5.1).
-    await fillCache(b, voice, false, lang);
+    await fillCache(b, voice, false, asked);
     let bytes = 0;
     const urls: string[] = [];
     // Not all there while the prayers in the reader's Latin or Greek could not be had.
@@ -385,8 +396,8 @@ async function fetchItem(it: Asked, key: string): Promise<Download> {
     // Kept as downloaded now that its clips are on the phone: in the place of all of the set before
     // only when the new set is complete (keepPlaylists), as the clips of the set before stay on the
     // phone until then.
-    keepPlaylists(downloadKey(b.item.type, b.item.slug), playlistsOf(b, voice), complete, lang);
-    const audioLater = waitsForAudio(b, voice, lang);
+    keepPlaylists(downloadKey(b.item.type, b.item.slug), playlistsOf(b, voice), complete, asked);
+    const audioLater = waitsForAudio(b, voice, asked);
     const text = JSON.stringify(b);
     try {
       bundleFile(it.type, it.slug).write(text);
@@ -407,7 +418,7 @@ async function fetchItem(it: Asked, key: string): Promise<Download> {
       clips: complete || !prev ? urls : [...new Set([...urls, ...prev.clips])],
       complete,
       voice,
-      language: lang,
+      language: asked,
       ...(also ? { chosen: also.chosen } : {}),
       ...(audioLater ? { audioLater: true as const } : {}),
     };
