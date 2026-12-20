@@ -1,6 +1,7 @@
 import { use, useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
 import { AccessibilityInfo, Platform, type View } from "react-native";
 
+import { beingSaid, whenHeard } from "./heard";
 import { hush } from "./hush";
 import { CAME_DRAWN_MS } from "./naming";
 import { usePrayerSounding } from "./prayerQuiet";
@@ -202,24 +203,74 @@ export function focusAfterSheet(
  */
 export const ACTIONS_MENU_ANDROID_MS = SHEET_RETURN_ANDROID_MS;
 
+/** The longest the page is kept out of TalkBack's reach after its actions menu, whatever is said. */
+const MENU_HUSH_MOST_MS = 6000;
+
 /**
- * 1.5.1 (Pixel F2): after an action chosen from TalkBack's actions menu (the Now praying bar's
- * Pause, Resume, Stop), TalkBack, as the menu's window went, put its cursor on the first thing in
- * the window ("Via Fidei, Home", "Back") and said it, after the app's own move: Stop's move to the
- * page's heading came 0.4 s before it, and lost. As a sheet closes (focusAfterSheet), the app is out
- * of TalkBack's reach while the window goes (hush.ts; only while a screen reader is on), so
- * TalkBack's own placement finds nothing and says nothing; in reach again just before, `move` is
- * made once, with the delay it is given. `move` null: nothing is moved to, and TalkBack says
- * nothing of its own either (after Resume: anything said then would be said over the prayer).
- * Android only: the caller asks (VoiceOver keeps its cursor on the element after a rotor action).
- * Returns a cancel.
+ * 1.5.1 (Pixel F2; round 4, R2-3 and R2-4): after an action chosen from TalkBack's actions menu (the
+ * Now praying bar's Pause and Stop), the prayer's own word ("Paused.", "Stopped.") is heard first,
+ * and only then is the cursor put where it belongs (`move`). As the menu's window goes, TalkBack
+ * puts its cursor somewhere and says it ("Via Fidei, Home", "Back"), and an announcement close
+ * behind a window's change is dropped ("Paused." was, behind the move back to the bar). So the page
+ * is out of TalkBack's reach meanwhile (hush.ts; only while a screen reader is on) and its own
+ * placement finds nothing and says nothing; the word waits until the menu has gone (a move to
+ * nothing holds it: words wait for moves on their way) and is said alone; once it has been heard
+ * the page is in reach again, and `move` is made just after (its end makes TalkBack name the window,
+ * then the place: nothing sounds then). Android only: the caller asks (VoiceOver keeps its cursor on
+ * the element after a rotor action). Returns a cancel.
  */
-export function afterActionsMenu(move: ((delayMs: number) => () => void) | null): () => void {
-  const inReach = hush(ACTIONS_MENU_ANDROID_MS - CAME_DRAWN_MS);
-  const cancel = move?.(ACTIONS_MENU_ANDROID_MS) ?? (() => undefined);
+export function wordThenMove(move: (delayMs: number) => () => void): () => void {
+  let left = false;
+  let cancelMove: () => void = () => undefined;
+  const inReach = hush(MENU_HUSH_MOST_MS);
+  const holdWord = moveCursor(() => null, ACTIONS_MENU_ANDROID_MS);
+  const timer = setTimeout(() => {
+    void whenHeard().then(() => {
+      if (left) return;
+      inReach();
+      cancelMove = move(CAME_DRAWN_MS);
+    });
+  }, ACTIONS_MENU_ANDROID_MS + CAME_DRAWN_MS);
   return () => {
+    left = true;
+    clearTimeout(timer);
+    holdWord();
     inReach();
-    cancel();
+    cancelMove();
+  };
+}
+
+/** After an element's name, what TalkBack says of it: its role and place ("Button. Out of list"). */
+const ROLE_SAID_MS = 800;
+
+/**
+ * 1.5.1 round 4 (Pixel R2-2): a prayer chosen to go on from TalkBack's actions menu goes on only
+ * once TalkBack is done. As the menu's window goes TalkBack puts its cursor somewhere and says it,
+ * which would be said over the prayer. Nothing is hidden meanwhile: a hush's end re-parents the page
+ * on Fabric, and TalkBack said the window's name and the element again, over the prayer. Once the
+ * menu has gone the cursor is put back on `where` (F2), and `goOn` is called once what TalkBack says
+ * of it (`named`, then its role) has been heard; at once if it is not drawn. Android only: the caller
+ * asks. Returns a cancel.
+ */
+export function goOnAfterActionsMenu(
+  where: () => ViewRef | null,
+  named: string,
+  goOn: () => void,
+): () => void {
+  let left = false;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const cancelMove = moveCursor(where, ACTIONS_MENU_ANDROID_MS, (end) => {
+    if (left) return;
+    const made = end === "made";
+    if (made) beingSaid(named);
+    void whenHeard().then(() => {
+      if (!left) timer = setTimeout(goOn, made ? ROLE_SAID_MS : 0);
+    });
+  });
+  return () => {
+    left = true;
+    if (timer) clearTimeout(timer);
+    cancelMove();
   };
 }
 

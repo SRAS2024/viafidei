@@ -1,8 +1,15 @@
 import { useRef, type ReactElement } from "react";
 import { Platform, View, type AccessibilityActionEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { create } from "zustand";
 
-import { afterActionsMenu, focusScreenReaderOn, pageInFront, type ViewRef } from "@/a11y";
+import {
+  focusScreenReaderOn,
+  goOnAfterActionsMenu,
+  pageInFront,
+  wordThenMove,
+  type ViewRef,
+} from "@/a11y";
 import { spokenTogether } from "@/a11y/words";
 import { getPlayer, namedNote, usePlayer, type LanguageNote, type PlayerState } from "@/audio";
 import { togglePrayAlong } from "@/audio/magicTap";
@@ -94,6 +101,39 @@ export function accessoryNote(
  * - Android: TalkBack is kept off it; the part keeps its id (uiautomator) and stays focusable for a
  *   hardware keyboard (there `accessible` is the view's focusability too).
  */
+/**
+ * 1.5.1 round 4 (Pixel R2-2): the prayer chosen to go on from TalkBack's actions menu, while it
+ * waits for TalkBack to be done (goOnAfterActionsMenu). The bar is named as praying meanwhile, so
+ * its name does not change as the prayer goes on: TalkBack, resting on it, says a changed name, and
+ * that would be over the prayer. Let go once anything else becomes of the prayer, or another of the
+ * bar's actions is chosen.
+ */
+export const useGoingOn = create<{ key: string | null }>(() => ({ key: null }));
+let letGoOn: (() => void) | null = null;
+const goingOnNow = () => letGoOn !== null;
+function letGo(): void {
+  const off = letGoOn;
+  letGoOn = null;
+  off?.();
+}
+function goOnFromMenu(key: string, where: () => ViewRef | null, named: string): void {
+  letGo();
+  const cancel = goOnAfterActionsMenu(where, named, () => {
+    const s = usePlayer.getState();
+    if (s.state === "paused" && s.key === key) togglePrayAlong();
+    letGo();
+  });
+  const unsubscribe = usePlayer.subscribe((s) => {
+    if (s.state !== "paused" || s.key !== key) letGo();
+  });
+  letGoOn = () => {
+    cancel();
+    unsubscribe();
+    useGoingOn.setState({ key: null });
+  };
+  useGoingOn.setState({ key });
+}
+
 export function nowPrayingPart(id: string, os: string = Platform.OS) {
   const ios = os === "ios";
   return {
@@ -165,7 +205,11 @@ function NowPrayingView({ look }: { look: "bar" | "accessory" | "inline" }) {
         drawn: accessoryNote(words, languageNote, heard).drawn,
         spoken: accessoryNote(namedWords, named, heard).spoken,
       };
-  const paused = state === "paused";
+  // 1.5.1 round 4: named as praying while it waits to go on (useGoingOn).
+  const goingOnKey = useGoingOn((s) => s.key);
+  const shown: PlayerState =
+    goingOnKey !== null && goingOnKey === key && state === "paused" ? "playing" : state;
+  const paused = shown === "paused";
   const openPrayer = () => {
     const path = originFor(key);
     if (!path || !key) return;
@@ -181,24 +225,39 @@ function NowPrayingView({ look }: { look: "bar" | "accessory" | "inline" }) {
   };
   const pauseName = paused ? t("prayAlong.resumeShort") : t("prayAlong.pauseShort");
   const self = useRef<ViewRef>(null);
-  // 1.5.1 round 2 (Pixel F2): on Android only a screen reader's actions reach the element's own
-  // (touch has the drawn parts): chosen from TalkBack's actions menu, whose window goes after it,
-  // and TalkBack's own placement then is kept silent (afterActionsMenu). Stop puts the reader on
-  // the page's heading, Pause back on the bar, where it was. Resume moves it nowhere: the prayer
-  // goes on at once, and nothing is said over a prayer (prayerQuiet; naming: the reader is not
-  // moved while a prayer is said aloud, it would say it over the prayer). VoiceOver keeps its
+  // 1.5.1 round 2 (Pixel F2) and round 4 (R2-2 to R2-4): on Android only a screen reader's actions
+  // reach the element's own (touch has the drawn parts): chosen from TalkBack's actions menu, whose
+  // window goes after it. Pause and Stop: the prayer's word first, alone, then the reader back on
+  // the bar, or on the page's heading (wordThenMove). Resume: the reader back on the bar, and the
+  // prayer goes on once TalkBack has said it (goOnFromMenu): nothing is said over a prayer
+  // (prayerQuiet; naming: the reader is not moved while a prayer is said aloud). VoiceOver keeps its
   // cursor on the bar after a rotor action, and Stop's move to the heading lands: iOS as it was.
   const fromMenu = Platform.OS === "android";
   const onAction = (e: AccessibilityActionEvent) => {
-    switch (e.nativeEvent.actionName) {
+    const name = e.nativeEvent.actionName;
+    // What is chosen while a prayer waits to go on is chosen instead (opening it is not).
+    const waiting = goingOnNow();
+    if (name !== "activate" && name !== "open") letGo();
+    switch (name) {
       case "activate":
       case "open":
         openPrayer();
         break;
       case "toggle": {
-        const resuming = usePlayer.getState().state === "paused";
+        if (!fromMenu) {
+          togglePrayAlong();
+          break;
+        }
+        // Chosen again while it waits to go on (named Pause then): it stays paused.
+        if (waiting) break;
+        const now = usePlayer.getState();
+        if (now.state === "paused" && now.key) {
+          const named = `${nowPrayingLabel(t, title, "playing", spoken)} ${t("player.openPrayer")}`;
+          goOnFromMenu(now.key, () => self.current, named);
+          break;
+        }
         togglePrayAlong();
-        if (fromMenu) afterActionsMenu(resuming ? null : (ms) => focusScreenReaderOn(self, ms));
+        wordThenMove((ms) => focusScreenReaderOn(self, ms));
         break;
       }
       case "magicTap":
@@ -210,7 +269,7 @@ function NowPrayingView({ look }: { look: "bar" | "accessory" | "inline" }) {
           break;
         }
         getPlayer().stop();
-        afterActionsMenu((ms) => pageInFront()?.focusHeading(ms) ?? (() => undefined));
+        wordThenMove((ms) => pageInFront()?.focusHeading(ms) ?? (() => undefined));
         break;
     }
   };
@@ -221,7 +280,7 @@ function NowPrayingView({ look }: { look: "bar" | "accessory" | "inline" }) {
       testID="now-praying"
       accessible
       accessibilityRole="button"
-      accessibilityLabel={nowPrayingLabel(t, title, state, spoken)}
+      accessibilityLabel={nowPrayingLabel(t, title, shown, spoken)}
       accessibilityHint={t("player.openPrayer")}
       accessibilityActions={[
         { name: "activate", label: t("player.openPrayer") },

@@ -652,30 +652,43 @@ describe("its parts are no elements of their own, wherever it is hosted (1.5.1: 
   );
 });
 
-describe("after an action chosen from TalkBack's actions menu (1.5.1 round 2, Pixel F2)", () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
+describe("after an action chosen from TalkBack's actions menu (1.5.1 round 2 F2; round 4 R2-2 to R2-4)", () => {
+  /* eslint-disable @typescript-eslint/no-require-imports */
   const a11y = require("@/a11y") as typeof import("@/a11y");
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const front = require("@/a11y/returnFocus") as typeof import("@/a11y/returnFocus");
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { Platform } = require("react-native") as typeof import("react-native");
+  const voice = require("@/a11y/voice") as typeof import("@/a11y/voice");
+  const heard = require("@/a11y/heard") as typeof import("@/a11y/heard");
+  const magic = require("@/audio/magicTap") as typeof import("@/audio/magicTap");
+  const { CAME_DRAWN_MS } = require("@/a11y/naming") as typeof import("@/a11y/naming");
+  const { AccessibilityInfo, Platform } = require("react-native") as typeof import("react-native");
+  const { useGoingOn } =
+    require("@/components/NowPraying") as typeof import("@/components/NowPraying");
+  /* eslint-enable @typescript-eslint/no-require-imports */
   const was = Platform.OS;
   const setOS = (os: string) =>
     Object.defineProperty(Platform, "OS", { value: os, configurable: true });
-  let menu: jest.SpyInstance;
+  const en = translatorFor("en");
+  let wordFirst: jest.SpyInstance;
+  let goOnLater: jest.SpyInstance;
   let onBar: jest.SpyInstance;
+  let toggled: jest.SpyInstance;
   let focusHeading: jest.Mock;
+  let letGoOn: jest.Mock;
   beforeEach(() => {
+    Object.values(mockPlayer).forEach((f) => f.mockClear());
     focusHeading = jest.fn(() => () => undefined);
+    letGoOn = jest.fn();
     jest.spyOn(front, "pageInFront").mockReturnValue({ focusHeading } as never);
     onBar = jest.spyOn(a11y, "focusScreenReaderOn").mockReturnValue(() => undefined);
-    menu = jest
-      .spyOn(a11y, "afterActionsMenu")
-      .mockImplementation((move) => move?.(a11y.ACTIONS_MENU_ANDROID_MS) ?? (() => undefined));
+    wordFirst = jest.spyOn(a11y, "wordThenMove").mockReturnValue(() => undefined);
+    goOnLater = jest.spyOn(a11y, "goOnAfterActionsMenu").mockReturnValue(letGoOn);
+    toggled = jest.spyOn(magic, "togglePrayAlong").mockReturnValue(true);
   });
   afterEach(() => {
     setOS(was);
     jest.restoreAllMocks();
+    jest.useRealTimers();
+    useGoingOn.setState({ key: null });
   });
   const bar = async (state: PlayerState) => {
     usePlayer.setState({ key: KEY, state, title: "Hail Mary" });
@@ -686,53 +699,161 @@ describe("after an action chosen from TalkBack's actions menu (1.5.1 round 2, Pi
     );
     return screen.getByTestId("now-praying");
   };
+  const choose = async (name: string) =>
+    act(async () => screen.getByTestId("now-praying").props.onAccessibilityAction(action(name)));
+  const named = () => screen.getByTestId("now-praying").props.accessibilityLabel as string;
 
-  it("afterActionsMenu makes its move once the menu's window has gone, after TalkBack's own look", () => {
-    menu.mockRestore();
+  it("wordThenMove: the word waits until the menu has gone and is said alone; the move once it has been heard", async () => {
+    wordFirst.mockRestore();
+    setOS("android");
+    jest.useFakeTimers();
+    heard.forgetWhatWasSaid();
+    const told = jest
+      .spyOn(AccessibilityInfo, "announceForAccessibility")
+      .mockImplementation(() => undefined);
     const cancel = jest.fn();
     const move = jest.fn(() => cancel);
-    a11y.afterActionsMenu(move)();
-    expect(move).toHaveBeenCalledWith(a11y.ACTIONS_MENU_ANDROID_MS);
-    expect(a11y.ACTIONS_MENU_ANDROID_MS).toBeGreaterThan(650);
+    const off = a11y.wordThenMove(move);
+    voice.say("Paused."); // as the prayer's voice does when it is paused
+    await jest.advanceTimersByTimeAsync(a11y.ACTIONS_MENU_ANDROID_MS - 1);
+    expect(told).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(1);
+    expect(told).toHaveBeenCalledWith("Paused.");
+    await jest.advanceTimersByTimeAsync(heard.spokenMs("Paused.") - 1);
+    expect(move).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(2);
+    expect(move).toHaveBeenCalledTimes(1);
+    expect(move).toHaveBeenCalledWith(CAME_DRAWN_MS);
+    off();
     expect(cancel).toHaveBeenCalled();
-    expect(() => a11y.afterActionsMenu(null)()).not.toThrow();
   });
 
-  it("Android, Stop: the page's heading, once the menu has gone (not 250 ms, before TalkBack's own placement)", async () => {
-    setOS("android");
-    const el = await bar("playing");
-    await act(async () => el.props.onAccessibilityAction(action("stop")));
-    expect(menu).toHaveBeenCalledTimes(1);
-    expect(focusHeading).toHaveBeenCalledTimes(1);
-    expect(focusHeading).toHaveBeenCalledWith(a11y.ACTIONS_MENU_ANDROID_MS);
+  it("goOnAfterActionsMenu: back on the element once the menu has gone; on once its name and role are heard; never once given up", async () => {
+    goOnLater.mockRestore();
+    jest.useFakeTimers();
+    heard.forgetWhatWasSaid();
+    const sent = jest
+      .spyOn(AccessibilityInfo, "sendAccessibilityEvent")
+      .mockImplementation(() => undefined);
+    const node = { bar: true } as never;
+    const name = "Now praying, Hail Mary, praying. Open prayer";
+    const goOn = jest.fn();
+    a11y.goOnAfterActionsMenu(() => node, name, goOn);
+    await jest.advanceTimersByTimeAsync(a11y.ACTIONS_MENU_ANDROID_MS - 1);
+    expect(sent).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(1);
+    expect(sent).toHaveBeenCalledWith(node, "focus");
+    await jest.advanceTimersByTimeAsync(heard.spokenMs(name));
+    expect(goOn).not.toHaveBeenCalled(); // its role is said after its name
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(goOn).toHaveBeenCalledTimes(1);
+    const later = jest.fn();
+    a11y.goOnAfterActionsMenu(() => node, name, later)();
+    await jest.advanceTimersByTimeAsync(20_000);
+    expect(later).not.toHaveBeenCalled();
   });
 
-  it("Android, Pause: back on the bar, where the reader was, once the menu has gone", async () => {
+  it("Android, Pause: paused at once; the word first, then back on the bar", async () => {
     setOS("android");
-    const el = await bar("playing");
-    await act(async () => el.props.onAccessibilityAction(action("toggle")));
+    await bar("playing");
+    await choose("toggle");
+    expect(toggled).toHaveBeenCalledTimes(1);
+    expect(goOnLater).not.toHaveBeenCalled();
+    expect(wordFirst).toHaveBeenCalledTimes(1);
+    expect(onBar).not.toHaveBeenCalled();
+    (wordFirst.mock.calls[0][0] as (ms: number) => () => void)(CAME_DRAWN_MS);
     expect(onBar).toHaveBeenCalledWith(
       expect.objectContaining({ current: expect.anything() }),
-      a11y.ACTIONS_MENU_ANDROID_MS,
+      CAME_DRAWN_MS,
     );
     expect(focusHeading).not.toHaveBeenCalled();
   });
 
-  it("Android, Resume: moved nowhere (the prayer goes on at once, nothing is said over it); TalkBack's own placement kept silent", async () => {
+  it('Android, Stop: stopped at once; "Stopped." first, then the page\'s heading', async () => {
     setOS("android");
-    const el = await bar("paused");
-    await act(async () => el.props.onAccessibilityAction(action("toggle")));
-    expect(menu).toHaveBeenCalledWith(null);
-    expect(onBar).not.toHaveBeenCalled();
+    await bar("playing");
+    await choose("stop");
+    expect(mockPlayer.stop).toHaveBeenCalledTimes(1);
+    expect(wordFirst).toHaveBeenCalledTimes(1);
     expect(focusHeading).not.toHaveBeenCalled();
+    (wordFirst.mock.calls[0][0] as (ms: number) => () => void)(CAME_DRAWN_MS);
+    expect(focusHeading).toHaveBeenCalledWith(CAME_DRAWN_MS);
+  });
+
+  it("Android, Resume: not at once; named as praying while TalkBack says the bar; on after it", async () => {
+    setOS("android");
+    await bar("paused");
+    await choose("toggle");
+    expect(toggled).not.toHaveBeenCalled();
+    expect(wordFirst).not.toHaveBeenCalled();
+    expect(goOnLater).toHaveBeenCalledTimes(1);
+    const [where, name, goOn] = goOnLater.mock.calls[0] as [() => unknown, string, () => void];
+    expect(where()).toBeTruthy();
+    expect(name).toContain(nowPrayingLabel(en, "Hail Mary", "playing"));
+    // Its name does not change as the prayer goes on (TalkBack, resting on it, would say it).
+    expect(named()).toBe(nowPrayingLabel(en, "Hail Mary", "playing"));
+    await act(async () => goOn());
+    expect(toggled).toHaveBeenCalledTimes(1);
+    expect(letGoOn).toHaveBeenCalledTimes(1);
+    // (The mock player stays paused: the bar is named as it is again.)
+    expect(named()).toBe(nowPrayingLabel(en, "Hail Mary", "paused"));
+  });
+
+  it("Android, while it waits: anything else becoming of the prayer lets it go; chosen again it stays paused; a magic tap goes on at once", async () => {
+    setOS("android");
+    await bar("paused");
+    await choose("toggle");
+    await act(async () => usePlayer.setState({ state: "playing" }));
+    expect(letGoOn).toHaveBeenCalledTimes(1);
+    await act(async () => usePlayer.setState({ state: "paused" }));
+    expect(named()).toBe(nowPrayingLabel(en, "Hail Mary", "paused"));
+    await choose("toggle");
+    await choose("toggle");
+    expect(letGoOn).toHaveBeenCalledTimes(2);
+    expect(goOnLater).toHaveBeenCalledTimes(2);
+    expect(toggled).not.toHaveBeenCalled();
+    await choose("toggle");
+    await choose("magicTap");
+    expect(letGoOn).toHaveBeenCalledTimes(3);
+    expect(toggled).toHaveBeenCalledTimes(1);
+  });
+
+  it("Android: the bar's props that re-parent it on Fabric stay the same, praying, paused or waiting to go on", async () => {
+    setOS("android");
+    const stacking = () => {
+      const el = screen.getByTestId("now-praying");
+      const style = (StyleSheet.flatten(el.props.style) ?? {}) as Record<string, unknown>;
+      const props = el.props as Record<string, unknown>;
+      const keys = [
+        "pointerEvents",
+        "importantForAccessibility",
+        "accessibilityElementsHidden",
+        "aria-hidden",
+        "collapsable",
+        "accessible",
+        "nativeID",
+        "testID",
+        "accessibilityViewIsModal",
+      ];
+      const looks = ["opacity", "transform", "zIndex", "overflow", "elevation", "position"];
+      return [keys.map((k) => props[k]), looks.map((k) => style[k])];
+    };
+    await bar("playing");
+    const praying = stacking();
+    await act(async () => usePlayer.setState({ state: "paused" }));
+    expect(stacking()).toEqual(praying);
+    await choose("toggle");
+    expect(stacking()).toEqual(praying);
   });
 
   it("iOS as it was: VoiceOver stays on the bar after Pause or Resume; Stop puts it on the heading", async () => {
     setOS("ios");
-    const el = await bar("playing");
-    await act(async () => el.props.onAccessibilityAction(action("toggle")));
-    await act(async () => el.props.onAccessibilityAction(action("stop")));
-    expect(menu).not.toHaveBeenCalled();
+    await bar("playing");
+    await choose("toggle");
+    expect(toggled).toHaveBeenCalledTimes(1);
+    await choose("stop");
+    expect(wordFirst).not.toHaveBeenCalled();
+    expect(goOnLater).not.toHaveBeenCalled();
     expect(onBar).not.toHaveBeenCalled();
     expect(focusHeading).toHaveBeenCalledWith(250);
   });
