@@ -2,6 +2,7 @@ import type { RefObject } from "react";
 
 import { endHandedHush, hush } from "./hush";
 import type { ViewRef } from "./index";
+import { prayerSoundingNow } from "./prayerQuiet";
 import { createWhileShown, type WhileShown } from "./returnFocus";
 import { moveCursor } from "./voice";
 
@@ -26,6 +27,16 @@ export const CAME_DRAWN_MS = 100;
 const NAME_DRAWN_MS = 250;
 /** A page that was named this short a time ago is not named again for the same name. */
 const JUST_NAMED_MS = 2000;
+/**
+ * Round 8, lane quiet (iOS should-fix-1, Android A2): a page's name that comes this long after
+ * the page came in front came by itself (Via Fidei silent, its first answer failed after about
+ * 46 s: "Not saved on this device"), not as the member opened it (an answer comes within about
+ * 2 s, offline too). While a prayer is said aloud such a name is drawn only: the screen reader is
+ * not moved to it (it would say it over the prayer), nor later: the heading is the same element,
+ * where the reader may still stand, and what the page says of it is said once the prayer pauses
+ * or ends (LoadProblem, useAnnounced's `holdForPrayer`).
+ */
+export const NAMED_BY_ITSELF_MS = 8000;
 
 /**
  * How one page is named: the screen reader is put on its heading a moment after it has appeared,
@@ -85,6 +96,8 @@ const nothing = () => undefined;
 export function createNaming(): Naming {
   const shown = createWhileShown();
   let inFront = false;
+  /** When the page came in front last (open). */
+  let openedAt = 0;
   let name = "";
   let due: { targets: Target[]; at: number; cancel: () => void } | null = null;
   /** What the screen reader was put on last: the heading, by this name, or (null) something else. */
@@ -169,6 +182,7 @@ export function createNaming(): Naming {
       settling = false,
     ) => {
       inFront = true;
+      openedAt = Date.now();
       last = null;
       owed = false;
       unsettled = settling;
@@ -238,6 +252,8 @@ export function createNaming(): Naming {
         if (due.at - Date.now() < NAME_DRAWN_MS) move(due.targets, NAME_DRAWN_MS);
         return;
       }
+      // Round 8: it came by itself, while a prayer is said aloud: drawn only (NAMED_BY_ITSELF_MS).
+      if (prayerSoundingNow() && Date.now() - openedAt >= NAMED_BY_ITSELF_MS) return;
       const said = last && Date.now() - last.at < JUST_NAMED_MS ? last : null;
       // The same name, only just said; or the reader has just been put back where they were.
       if (said && (said.name === null || said.name === name)) return;

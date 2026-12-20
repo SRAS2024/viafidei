@@ -9,6 +9,7 @@ import {
   NAMED_AT_ONCE_MS,
   type ViewRef,
 } from "@/a11y";
+import { prayerSoundingNow } from "@/a11y/prayerQuiet";
 import { namesSoFar, useNamedSince } from "@/a11y/voice";
 import { useApiResource } from "@/api/hooks";
 import type { ItemDetail, ParishBody } from "@/api/types";
@@ -500,7 +501,12 @@ function MineState({ parish }: { parish: MyParish }) {
     // 1.5 round 5 (pixel-r2 F-transient): on Android before TalkBack puts itself elsewhere (the
     // notice, or the Try again it stood on, went), as when the card comes (`swapped` below).
     const ms = Platform.OS === "android" ? NAMED_AT_ONCE_MS : 250;
-    if (focused && AppState.currentState !== "background") card.focusHeading(ms);
+    // Round 8, lane quiet: the card changed by itself (the site failed, the phone went offline):
+    // while a prayer is said aloud it is drawn only (its notice says itself once the prayer
+    // pauses or ends, holdForPrayer).
+    if (focused && AppState.currentState !== "background" && !prayerSoundingNow()) {
+      card.focusHeading(ms);
+    }
   });
 
   // 1.5 round 4 (Pixel F8): Set as my parish brought the tab in front, and TalkBack lost the box
@@ -747,6 +753,8 @@ function OfflineNotice({
         buttonTestID="parish-retry"
         again={askOffline}
         told={told}
+        // Round 8: it comes by itself (the site lost with the network); never over a prayer.
+        holdForPrayer
         // What takes its place is named: the site's own screen its heading, on the card the
         // parish's name (MineState).
         onWorked={() => undefined}
@@ -784,6 +792,8 @@ function StateContent({
       return (
         <EmptyState
           live
+          // Round 8: it comes by itself (the site did not answer); never over a prayer.
+          holdForPrayer
           text={t("parish.web.notAnswering")}
           testID="parish-waiting"
           action={

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import { View } from "react-native";
 
 import { announce, announceAfterClosing, useInFront } from "@/a11y";
+import { afterPrayer } from "@/a11y/prayerQuiet";
 import { hasComeByItself } from "@/api/again";
 import { type ApiError, problemIn, type Problem } from "@/api/errors";
 import type { ResourceState } from "@/api/hooks";
@@ -10,6 +11,7 @@ import { useT, type Translate } from "@/i18n";
 import { offlineNow, useConnection, useOfflineNow } from "@/offline/network";
 import {
   useOfflineSaidByApp,
+  useOfflineSaidHere,
   useOfflineWordsHere,
   useSaysOfflineItself,
 } from "@/offline/OfflineLine";
@@ -101,6 +103,7 @@ export function TryAgain<P extends string>({
   onSay,
   quiet,
   hidden,
+  holdForPrayer,
 }: {
   problem: P;
   text: string;
@@ -131,6 +134,8 @@ export function TryAgain<P extends string>({
   /** Round 5: drawn, and not said as it comes (Notice `quiet`); `hidden`: not drawn either. */
   quiet?: boolean;
   hidden?: boolean;
+  /** Round 8: it comes by itself; not said while a prayer is said aloud (Notice). */
+  holdForPrayer?: boolean;
 }) {
   const t = useT();
   const screen = useScreenFocus();
@@ -161,6 +166,7 @@ export function TryAgain<P extends string>({
       onSay={onSay}
       quiet={quiet}
       hidden={hidden}
+      holdForPrayer={holdForPrayer}
       action={
         <Button
           testID={buttonTestID}
@@ -276,6 +282,9 @@ export function LoadProblem({
   // "Showing saved copies" would be wrong here (polish lane data). Round 4: only once its words
   // have said so (online, no answer came: "Via Fidei isn't answering"), until the phone is back.
   const appSaidIt = useOfflineSaidByApp();
+  // Round 8 (Android A1, iOS nit-1): the app's line said this very sentence on this page while it
+  // still showed only "Loading" (OfflineLine `overdue`): drawn here, taken as said, not said again.
+  const lineSaidHere = useOfflineSaidHere(inFront);
   // Round 5 (iPad F3, iPhone round-2 F4): offline, a page that shows what was saved on this
   // device is told so by the app's one line under its bar ("You're offline. Showing saved
   // copies."). This notice would say it a second time, drawn under it and said after it: it is not
@@ -298,11 +307,15 @@ export function LoadProblem({
   /** Its words, with the phone offline (`off`) or online. */
   const words = (off: boolean) =>
     problemWords(t, problem, { saved, server: serverWords, offline: off });
-  const came =
+  const cameNow =
     onCame ??
     (saved
       ? () => announceAfterClosing(t("a11y.upToDate"))
       : (onLoaded ?? (() => screen?.focusHeading(250))));
+  // Round 8, lane quiet (Android A3: "This page is up to date now." over a prayer): nobody pressed
+  // anything, so while a prayer is said aloud nothing is said nor moved; once it pauses or ends,
+  // done once if this page is still in front (prayerQuiet.ts).
+  const came = () => void afterPrayer(cameNow, inFront);
   /** What is asked now; a press while it already asks by itself is answered by that answer. */
   const asking = useRef<{ pressed: boolean; answer: ReturnType<typeof load> } | null>(null);
   const ask = (pressed: boolean) => {
@@ -340,8 +353,11 @@ export function LoadProblem({
       sayKey={words(true)}
       textNow={() => words(offlineNow())}
       onSay={(said) => (toldOffline.current = problem === "offline" && said === words(true))}
-      quiet={part && problem === "offline" && offline}
+      quiet={(part || (!saved && lineSaidHere)) && problem === "offline" && offline}
       hidden={hidden}
+      // Round 8, lane quiet (iOS should-fix-1, Android A2): it comes by itself, when the page's
+      // answer fails (Via Fidei silent: after about 46 s); never said over a prayer.
+      holdForPrayer
       again={() => ask(true)}
       onWorked={onLoaded}
     />
@@ -377,7 +393,7 @@ export function AnswerProblem({
   if (!error && !problem) return null;
   if (!problem) {
     const text = t(error?.code === "withdrawn" ? "error.withdrawn" : "notFound.body");
-    return <Notice live tone="error" text={text} testID="not-found" />;
+    return <Notice live holdForPrayer tone="error" text={text} testID="not-found" />;
   }
   return (
     <LoadProblem
@@ -444,7 +460,7 @@ export function NotHere({
       return gone && wasHere ? screen?.focusHeading(250) : undefined;
     }, [gone, wasHere, screen]),
   );
-  if (gone) return <EmptyState live testID={testID} text={gone} />;
+  if (gone) return <EmptyState live holdForPrayer testID={testID} text={gone} />;
   return (
     <View style={{ paddingHorizontal: space.gutter }}>
       {problem ? (

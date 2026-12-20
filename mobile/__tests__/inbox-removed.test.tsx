@@ -248,7 +248,11 @@ async function removeInEditor(id: string): Promise<void> {
   await settle(1500);
 }
 /** Removed with its card's Remove (or the screen reader's Remove action), once asked. */
-async function removeOnCard(id: string, how: "button" | "action" = "button"): Promise<void> {
+async function removeOnCard(
+  id: string,
+  how: "button" | "action" = "button",
+  title = "Remove from Prayers & Devotions?",
+): Promise<void> {
   if (how === "button") await press(`praying-${id}-remove`);
   else {
     await act(async () =>
@@ -257,11 +261,13 @@ async function removeOnCard(id: string, how: "button" | "action" = "button"): Pr
       }),
     );
   }
-  expect(question().title).toBe("Remove from Prayers & Devotions?");
+  expect(question().title).toBe(title);
   await answer(translate("en", "site:profile.saved.remove"));
   await settle(1500);
 }
 const removedWords = (title: string) => `${title} was removed from Prayers & Devotions.`;
+/** Round 8 (lane quiet): the question when another reminder keeps the prayer in Saved. */
+const ONE_OF_TWO = "Remove this reminder?";
 
 beforeEach(async () => {
   listen();
@@ -369,7 +375,7 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
     expect([bellSays(), dot()]).toEqual([bellWith(2), true]);
 
     await openPrayers();
-    await removeOnCard(MORNING.id);
+    await removeOnCard(MORNING.id, "button", ONE_OF_TWO);
     // 1.5 round 7 (iOS final F6): the evening one keeps Hail Mary in Saved, and that is said.
     expect(said()).toContain("This reminder was removed. “Hail Mary” stays in Saved.");
     expect(useReminders.getState().items.map((r) => r.id)).not.toContain(MORNING.id);
@@ -565,7 +571,7 @@ describe.each(["ios", "android"] as const)("1.5 round 5 (lane bell) on %s", (os)
     );
     await launch(os, time(9));
     await openPrayers();
-    await removeOnCard(MORNING.id);
+    await removeOnCard(MORNING.id, "button", ONE_OF_TWO);
     expect(question().body).toBe("Only this reminder will be removed. “Hail Mary” stays in Saved.");
     expect(useFavorites.getState().items.map((f) => f.slug)).toEqual(["hail-mary"]);
     expect(screen.getByTestId(`praying-${EVENING.id}`)).toBeTruthy();
@@ -738,7 +744,7 @@ describe.each(["ios", "android"] as const)("1.5 round 7 (lane polish) on %s", (o
     await launch(os, time(9));
     await openPrayers();
     quiet();
-    await removeOnCard(MORNING.id);
+    await removeOnCard(MORNING.id, "button", ONE_OF_TWO);
     expect(said()).toEqual([KEPT_WORDS]);
     quiet();
     await removeOnCard(EVENING.id);
@@ -757,6 +763,50 @@ describe.each(["ios", "android"] as const)("1.5 round 7 (lane polish) on %s", (o
     quiet();
     await removeInEditor(EVENING.id);
     expect(said()).toEqual([removedWords("Hail Mary")]);
+  });
+
+  it("round 8 (iOS nit-4, Android A6): one of two reminders: the card's action, its Remove and the editor's button say this reminder; the last one's say Prayers & Devotions", async () => {
+    useReminders.setState({ items: [...hourReminders(), MORNING, EVENING] });
+    await act(async () => useFavorites.setState({ items: [HAIL_MARY_SAVED] }));
+    await launch(os, time(9));
+    await openPrayers();
+    const removeAction = (id: string) =>
+      (
+        screen.getByTestId(`praying-${id}-open`).props.accessibilityActions as {
+          name: string;
+          label: string;
+        }[]
+      ).find((a) => a.name === "remove")?.label;
+    const removeLink = (id: string) =>
+      screen.getByTestId(`praying-${id}-remove`, hidden).props.accessibilityLabel as string;
+    for (const id of [MORNING.id, EVENING.id]) {
+      expect(removeAction(id)).toBe("Remove this reminder");
+      expect(removeLink(id)).toBe("Remove this reminder for Hail Mary");
+    }
+    await press(`praying-${MORNING.id}-edit`);
+    await settle();
+    expect(screen.getByTestId("reminder-delete")).toHaveProp(
+      "accessibilityLabel",
+      "Remove this reminder",
+    );
+    await act(async () => router.back());
+    await settle(1500);
+    quiet();
+    await removeOnCard(MORNING.id, "action", ONE_OF_TWO);
+    expect(said()).toEqual([KEPT_WORDS]);
+    // The last one: the prayer goes with it, and the words say so again.
+    expect(removeAction(EVENING.id)).toBe("Remove from Prayers & Devotions");
+    expect(removeLink(EVENING.id)).toBe("Remove Hail Mary from Prayers & Devotions");
+    await press(`praying-${EVENING.id}-edit`);
+    await settle();
+    expect(screen.getByTestId("reminder-delete")).toHaveProp(
+      "accessibilityLabel",
+      "Remove from Prayers & Devotions",
+    );
+    await act(async () => router.back());
+    await settle(1500);
+    await removeOnCard(EVENING.id);
+    expect(useFavorites.getState().items).toEqual([]);
   });
 
   it("iOS final F6: a reminder added today after its time first comes tomorrow, and its card says so; one added before its time, or on an earlier day, is due today", async () => {

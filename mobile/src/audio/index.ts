@@ -5,6 +5,7 @@
 import * as Network from "expo-network";
 import { create } from "zustand";
 
+import { setPrayerSounding } from "@/a11y/prayerQuiet";
 import { getApiClient } from "@/api";
 import { PAGE_WAITS_MS } from "@/api/again";
 import { asDownloaded, audioReady } from "@/offline/asDownloaded";
@@ -19,6 +20,7 @@ import {
   audioBeingMade,
   playlistProblem,
   type Playlist,
+  type PlayerState,
   type PrayAlongTarget,
   type Snapshot,
 } from "./engine";
@@ -81,6 +83,11 @@ export const usePlayer = create<Snapshot>(() => ({
 }));
 
 let engine: PrayAlongEngine | null = null;
+
+// Round 8, lane quiet: whether a prayer is said aloud now (preparing, praying, waiting within it;
+// not paused), for what the app would say by itself meanwhile (src/a11y/prayerQuiet.ts).
+const SOUNDING: ReadonlySet<PlayerState> = new Set(["preparing", "playing", "waiting"]);
+usePlayer.subscribe((s) => setPrayerSounding(SOUNDING.has(s.state)));
 
 // Signed out (Log out, Delete account, the server ending the session): Pray along stops. The
 // landing has no Now praying control, so nothing may go on praying over it.

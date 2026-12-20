@@ -83,6 +83,12 @@ export function PrayingCard({
   const setReadings = useReminders((s) => s.setReadings);
   const readings = item.id === READINGS_SESSION;
   const removal = useRemovableCard(item.id);
+  // Round 8, lane quiet (iOS nit-4, Android A6): another reminder of the same prayer keeps it in
+  // Saved, so Remove takes only this reminder, and says so.
+  const onlyReminder = useReminders((s) => {
+    const key = favoriteKeyOf(item.reminder);
+    return key !== null && anotherPrays(s.items, item.id, key);
+  });
 
   // 1.5 round 7 (iOS final F6): added today after its time, it first comes tomorrow.
   const state = dayState(item, done, today, madeAfterItsTime(item, today));
@@ -165,7 +171,7 @@ export function PrayingCard({
   };
   const remove = () =>
     askFirst(t, {
-      title: t("saved.removeTitle"),
+      title: t(keptByAnother() ? "saved.removeReminderTitle" : "saved.removeTitle"),
       body: t(removeBodyKey(item, keptByAnother()), { title }),
       yes: t("site:profile.saved.remove"),
       onYes: () => {
@@ -197,7 +203,11 @@ export function PrayingCard({
           onPress: () => void setNotify(true),
         },
     ...(edit ? [{ name: "edit", label: t("myContent.action.edit"), onPress: edit }] : []),
-    { name: "remove", label: t("saved.action.remove"), onPress: remove },
+    {
+      name: "remove",
+      label: t(onlyReminder ? "saved.action.removeReminder" : "saved.action.remove"),
+      onPress: remove,
+    },
   ];
 
   return (
@@ -251,7 +261,9 @@ export function PrayingCard({
           end={
             <DangerLink
               label={t("site:profile.saved.remove")}
-              spokenLabel={t("saved.removeNamed", { title })}
+              spokenLabel={t(onlyReminder ? "saved.removeReminderNamed" : "saved.removeNamed", {
+                title,
+              })}
               testID={`praying-${item.id}-remove`}
               onPress={remove}
             />

@@ -3,6 +3,7 @@ import { AccessibilityInfo, Platform, type View } from "react-native";
 
 import { hush } from "./hush";
 import { CAME_DRAWN_MS } from "./naming";
+import { usePrayerSounding } from "./prayerQuiet";
 import { ScreenFocusContext } from "./returnFocus";
 import { moveCursor, say, stopReadingAt } from "./voice";
 
@@ -15,6 +16,8 @@ export type ViewRef = ComponentRef<typeof View>;
 export function announce(text: string): void {
   say(text);
 }
+
+const always = () => true;
 
 /** Long enough for the page that comes to be named first (HEADING_FOCUS_MS, then its name). */
 export const AFTER_CLOSING_MS = 750;
@@ -45,6 +48,12 @@ export function announceAfterClosing(text: string, delayMs = AFTER_CLOSING_MS): 
  * Round 5, lane offline: while `quiet`, what would be said now is taken as said and is not said
  * (the app's one offline line tells it on that page): it is not said later for the same key either,
  * when `quiet` has ended (the network back, its words those of Via Fidei not answering).
+ *
+ * Round 8, lane quiet: `holdForPrayer`, for words that come by themselves (an answer that came
+ * late, the network back): while a prayer is said aloud (prayerQuiet.ts) they are drawn and not
+ * said, nor taken as said. When the prayer pauses or ends they are said once if they still stand
+ * on the page in front; on a page that is no longer in front by then they are dropped (taken as
+ * said).
  */
 export function useAnnounced(
   text: string | null,
@@ -53,20 +62,42 @@ export function useAnnounced(
     key,
     onSay,
     quiet = false,
-  }: { key?: string; onSay?: (text: string) => void; quiet?: boolean } = {},
+    holdForPrayer = false,
+  }: {
+    key?: string;
+    onSay?: (text: string) => void;
+    quiet?: boolean;
+    holdForPrayer?: boolean;
+  } = {},
 ): void {
-  const whileShown = use(ScreenFocusContext)?.whileShown;
+  const focus = use(ScreenFocusContext);
+  const whileShown = focus?.whileShown;
+  const inFront = focus?.inFront ?? always;
   const said = useRef<string | null>(null);
   const latest = useRef({ text, onSay, quiet });
   useEffect(() => {
     latest.current = { text, onSay, quiet };
   });
   const now = text ? (key ?? text) : null;
+  const sounding = usePrayerSounding((s) => s.sounding);
+  const held = holdForPrayer && sounding;
+  /** What came to stand on the page in front while a prayer was said aloud. */
+  const owed = useRef<string | null>(null);
   useEffect(() => {
     if (!now) {
       said.current = null;
+      owed.current = null;
       return undefined;
     }
+    if (held) {
+      const wait = () => {
+        if (said.current !== now) owed.current = now;
+      };
+      return whileShown && !anywhere ? whileShown(wait) : wait();
+    }
+    // The prayer has paused or ended: what it held is said only on the page still in front.
+    if (owed.current === now && !inFront()) said.current = now;
+    owed.current = null;
     const run = () => {
       const words = latest.current.text;
       if (said.current === now || !words) return undefined;
@@ -78,10 +109,8 @@ export function useAnnounced(
       return say(words, () => (said.current = now));
     };
     return whileShown && !anywhere ? whileShown(run) : run();
-  }, [now, anywhere, whileShown]);
+  }, [now, anywhere, whileShown, held, inFront]);
 }
-
-const always = () => true;
 
 /** Whether the page this stands on is the one in front: asked when an answer comes to it. */
 export function useInFront(): () => boolean {

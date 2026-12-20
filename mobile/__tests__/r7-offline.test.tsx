@@ -335,7 +335,9 @@ describe.each(["ios", "android"] as const)("round 7, lane offline, on %s", (os) 
       await steps(PAGE_COMING_MS - 2000);
       expect(said()).toEqual([]);
       await steps(3000);
-      expect(said()).toEqual([LINE]);
+      // Round 8 (Android A1): in the words of a page that has nothing kept (it would show its copy
+      // by then), never "Showing saved copies".
+      expect(said()).toEqual([NOTHING]);
     });
   });
 
@@ -407,10 +409,11 @@ describe.each(["ios", "android"] as const)("round 7, lane offline, on %s", (os) 
       await net(false);
       await steps(SLOW_ANSWER_MS);
       expect(screen.queryByTestId("slow-answer")).toBeNull();
-      expect(said()).toEqual([LINE]);
+      // Round 8 (Android A1): the line in the words of a page with nothing kept.
+      expect(said()).toEqual([NOTHING]);
       await net(true);
       expect(screen.getByTestId("slow-answer")).toHaveTextContent(SLOW);
-      expect(said()).toEqual([LINE, BACK]);
+      expect(said()).toEqual([NOTHING, BACK]);
     });
   });
 });

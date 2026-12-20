@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 
 import { announce, spoken, useVoiceFor } from "@/a11y";
+import { prayerSoundingNow } from "@/a11y/prayerQuiet";
 import { getAccountApi } from "@/api";
 import {
   englishShownNote,
@@ -428,6 +429,8 @@ function LegalPage({
     const id = setTimeout(() => {
       void askAgain().then((after) => {
         if (!after || after.why || !why || navigation?.isFocused?.() === false) return;
+        // Round 8, lane quiet: it came by itself: the reader is not moved over a prayer.
+        if (prayerSoundingNow()) return;
         handle.focusHeading(250);
       });
     }, ms);

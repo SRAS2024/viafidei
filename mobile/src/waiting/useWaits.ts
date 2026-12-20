@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { announce, announceAfterClosing, type ViewRef } from "@/a11y";
+import { afterPrayer } from "@/a11y/prayerQuiet";
 import { useOnePress } from "@/components/onePress";
 import type { ScreenHandle } from "@/components/Screen";
 import { haptics } from "@/feedback/haptics";
@@ -89,7 +90,14 @@ export function useWaits({
     const gone = waited.current && !here;
     waited.current = Boolean(here);
     if (!gone) return;
-    if (!told.current && !elsewhere && shown.current) announceAfterClosing(went);
+    // Round 8, lane quiet: it went by itself (the network back): never said over a prayer; said
+    // once it pauses or ends, if the page is still shown.
+    if (!told.current && !elsewhere && shown.current) {
+      afterPrayer(
+        () => void announceAfterClosing(went),
+        () => shown.current,
+      );
+    }
     told.current = false;
   }, [here, elsewhere, shown, went]);
 

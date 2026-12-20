@@ -148,10 +148,18 @@ export function useOfflineWordsHere(key: MessageKey | null): void {
 /**
  * The words the app's line is said in, as the page in front has them when it is said: a part's
  * own (useOfflineWordsHere: shown, for its page is in front), else the line that page draws.
+ * Round 8 (Android A1, iOS nit-1): on a page that still shows only "Loading" after
+ * PAGE_COMING_MS (`overdue`), "You're offline, and this hasn't been saved on this device yet.":
+ * a copy kept on this phone would be shown by then, and the page says the same when its question
+ * ends; never "Showing saved copies" there. `page`: that page (useInFront), for which the line has
+ * said its words then (useOfflineSaidHere).
  */
-function lineKeyInFront(): MessageKey {
-  for (const { key, shown } of useParts.getState().parts.values()) if (shown) return key;
-  return offlineLineKey(wordsInFront());
+function lineInFront(): { key: MessageKey; page: (() => boolean) | null } {
+  for (const { key, shown } of useParts.getState().parts.values())
+    if (shown) return { key, page: null };
+  for (const page of useComing.getState().overdue.values())
+    if (page()) return { key: "offline.nothingSaved", page };
+  return { key: offlineLineKey(wordsInFront()), page: null };
 }
 
 /**
@@ -169,28 +177,51 @@ export const PAGE_COMING_MS = 8000;
  * offline, and this hasn't been saved on this device yet."): the line said over its "Loading" would
  * be followed by that page's own sentence, two offline sentences in a row.
  */
-const useComing = create<{ pages: ReadonlySet<object>; settled: number }>(() => ({
+const useComing = create<{
+  pages: ReadonlySet<object>;
+  settled: number;
+  /**
+   * Round 8: the pages in front still showing only "Loading" after PAGE_COMING_MS (no longer
+   * waited for), each with its page (useInFront), until they show what they have or are left.
+   */
+  overdue: ReadonlyMap<object, () => boolean>;
+}>(() => ({
   pages: new Set(),
   settled: 0,
+  overdue: new Map(),
 }));
 const comingTimers = new Map<object, ReturnType<typeof setTimeout>>();
 
-function setComing(mine: object, coming: boolean): void {
+function setComing(mine: object, coming: boolean, page: () => boolean = () => false): void {
   const timer = comingTimers.get(mine);
   if (timer) clearTimeout(timer);
   comingTimers.delete(mine);
-  // Waited for PAGE_COMING_MS at most: then it counts as come.
+  // Waited for PAGE_COMING_MS at most: then it counts as come, and as overdue (round 8).
   if (coming)
     comingTimers.set(
       mine,
-      setTimeout(() => setComing(mine, false), PAGE_COMING_MS),
+      setTimeout(() => overdueNow(mine, page), PAGE_COMING_MS),
     );
-  useComing.setState(({ pages, settled }) => {
-    if (pages.has(mine) === coming) return {};
+  useComing.setState(({ pages, settled, overdue }) => {
+    // Shown again, or gone: no longer overdue.
+    const notOverdue = new Map(overdue);
+    const wasOverdue = notOverdue.delete(mine);
+    if (pages.has(mine) === coming) return wasOverdue ? { overdue: notOverdue } : {};
     const next = new Set(pages);
     if (coming) next.add(mine);
     else next.delete(mine);
-    return { pages: next, settled: coming ? settled : settled + 1 };
+    return { pages: next, settled: coming ? settled : settled + 1, overdue: notOverdue };
+  });
+}
+
+/** PAGE_COMING_MS have passed and the page still shows only "Loading". */
+function overdueNow(mine: object, page: () => boolean): void {
+  comingTimers.delete(mine);
+  useComing.setState(({ pages, settled, overdue }) => {
+    if (!pages.has(mine)) return {};
+    const next = new Set(pages);
+    next.delete(mine);
+    return { pages: next, settled: settled + 1, overdue: new Map(overdue).set(mine, page) };
   });
 }
 
@@ -231,22 +262,24 @@ export function OfflineLine({
   useEffect(() => {
     if (!pending || !whileShown) return undefined;
     const stop = whileShown(() => {
-      setComing(coming, true);
+      setComing(coming, true, inFront);
       return () => setComing(coming, false);
     });
     return () => {
       stop();
       setComing(coming, false);
     };
-  }, [coming, pending, whileShown]);
+  }, [coming, pending, whileShown, inFront]);
   const partKey = useParts((s) => partKeyOn(s.parts, inFront));
+  // Round 8: still only "Loading" after PAGE_COMING_MS, it draws what the line says there.
+  const overdue = useComing((s) => s.overdue.has(coming));
   if (!offline) return null;
   // Round 7 (iOS final F7; round 5, nit 3: one offline sentence a page): where a part of the page
   // gives the words, its own notice draws that very sentence, with Try again, and the screen
   // reader reads it there. The line would only draw it a second time just above it: it is not
   // drawn at all then (until round 7 it was drawn, hidden from the screen reader).
   if (partKey) return null;
-  const text = t(offlineLineKey(words));
+  const text = t(overdue ? "offline.nothingSaved" : offlineLineKey(words));
   return (
     <View
       testID="offline-line"
@@ -321,7 +354,21 @@ const pageSaysOffline = (): boolean => [...sayers].some((inFront) => inFront());
  * The app's own line has said that the phone is offline (`at`: when, by Date.now()), and not yet
  * that it is back.
  */
-const appSaidIt = create<{ said: boolean; at: number }>(() => ({ said: false, at: 0 }));
+const appSaidIt = create<{ said: boolean; at: number; page: (() => boolean) | null }>(() => ({
+  said: false,
+  at: 0,
+  page: null,
+}));
+
+/**
+ * Round 8 (Android A1, iOS nit-1): whether the app's line said "You're offline, and this hasn't
+ * been saved on this device yet." on the page `page` (useInFront) while it still showed only
+ * "Loading", and has not said yet that the phone is back: that page's own notice is that very
+ * sentence, drawn and not said again.
+ */
+export function useOfflineSaidHere(page: () => boolean): boolean {
+  return appSaidIt((s) => s.said && s.page === page);
+}
 
 /**
  * True while the app's own line (OfflineVoice) has said that the phone is offline and not yet that
@@ -410,8 +457,13 @@ export function OfflineVoice() {
     tNow.current = t;
   }, [t]);
   // Nothing has been said yet in this run.
-  useEffect(() => appSaidIt.setState({ said: false, at: 0 }), []);
+  useEffect(() => appSaidIt.setState({ said: false, at: 0, page: null }), []);
   useEffect(() => {
+    // Round 8, lane quiet (iOS should-fix-2, Android A4): a page's own telling holds only for the
+    // time the phone is offline. Back online over a prayer (this returns below until the prayer is
+    // left) it is over all the same: kept, it silenced the next time offline on every page, and
+    // the "You're back online." after it.
+    if (!offline) toldByPage.current = false;
     // Over a prayer, nothing is said: going offline, nor coming back (round 7, iOS final F1: both
     // are said once the prayer is left, as this runs again then, if they still hold; a line that
     // was said is followed by "You're back online." only then).
@@ -423,15 +475,21 @@ export function OfflineVoice() {
       // Round 4: in the words of the page in front as it is said (its line's words: "Connect to
       // the internet and try again" where it shows no saved copy; round 2: a part's own, where
       // nothing is saved), not of the page it was held on.
+      /** The page the line's words were those of, as they were said (round 8). */
+      let saidOn: (() => boolean) | null = null;
       const line = () =>
         say(
-          () => tNow.current(lineKeyInFront()),
+          () => {
+            const { key, page } = lineInFront();
+            saidOn = page;
+            return tNow.current(key);
+          },
           () => {
             coming.current = null;
             told.current = true;
             // Set as the line is said, not as it is asked for: a page that says it for itself
             // before then is the telling (below), and its words are then said.
-            appSaidIt.setState({ said: true, at: Date.now() });
+            appSaidIt.setState({ said: true, at: Date.now(), page: saidOn });
           },
           false,
           () => {
@@ -476,10 +534,9 @@ export function OfflineVoice() {
     }
     coming.current?.();
     coming.current = null;
-    toldByPage.current = false;
     if (!told.current) return;
     told.current = false;
-    appSaidIt.setState({ said: false, at: 0 });
+    appSaidIt.setState({ said: false, at: 0, page: null });
     announce(t("offline.backOnline"));
     // Only a change is said: the language changing meanwhile says nothing again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
