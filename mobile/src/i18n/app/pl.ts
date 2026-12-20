@@ -41,6 +41,7 @@ import { v15polishdatapl } from "./parts/v15polishdata/pl";
 import { v15r4polishpl } from "./parts/v15r4polish/pl";
 import { v15r4offlinepl } from "./parts/v15r4offline/pl";
 import { v15r5bellpl } from "./parts/v15r5bell/pl";
+import { v15r7enginepl } from "./parts/v15r7engine/pl";
 
 const base: BaseDict = {
   "tabs.today": "Dziś",
@@ -365,4 +366,5 @@ export const pl: AppDict = {
   ...v15r4polishpl,
   ...v15r4offlinepl,
   ...v15r5bellpl,
+  ...v15r7enginepl,
 };

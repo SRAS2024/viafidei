@@ -7,6 +7,8 @@ const ERROR_KEY: Record<PlayerError, MessageKey> = {
   missing: "site:prayAlong.status.missing",
   unavailable: "site:prayAlong.status.unavailable",
   offline: "prayAlong.offlineNotDownloaded",
+  // Offline, downloaded while its audio was being made: it comes by itself (1.5 round 7).
+  audioLater: "prayAlong.offlineAudioLater",
   // Online, and no answer in two minutes: never the offline words (1.5 polish).
   noAnswer: "prayAlong.noAnswer",
   busy: "site:auth.error.rateLimited",
