@@ -24,6 +24,8 @@ const net = {
   moved: {} as Record<string, string>,
   /** An item's bundles are answered only once its gate opens (asked slug → gate). */
   gate: {} as Record<string, Promise<void>>,
+  /** The website's answer to Pray along's question (/pray-along), when it gives one. */
+  prayAlong: null as unknown,
 };
 const bundle = {
   item: { id: "p1", type: "prayer", slug: "memorare", title: "Memorare", url: "", body: {} },
@@ -93,6 +95,9 @@ const mockClient = new ApiClient({
       }
       return new Response(JSON.stringify({ ...bundle, item }), { status: 200 });
     }
+    if (url.includes("/pray-along?") && net.prayAlong) {
+      return new Response(JSON.stringify(net.prayAlong), { status: 200 });
+    }
     return new Response("{}", { status: 404 });
   },
 });
@@ -110,7 +115,9 @@ import {
   useDownloads,
 } from "@/offline/downloads";
 // eslint-disable-next-line import/first
-import { prayAlongQuery } from "@/audio";
+import { getPlayer, prayAlongQuery } from "@/audio";
+// eslint-disable-next-line import/first
+import { asDownloaded } from "@/offline/asDownloaded";
 // eslint-disable-next-line import/first
 import { useSettings } from "@/store/settings";
 // eslint-disable-next-line import/first
@@ -588,6 +595,178 @@ describe("downloads for offline", () => {
         delete proto.name;
         files().delete(clip);
       }
+    });
+  });
+
+  // 1.5, round 4, round 2: the website's answers are kept in the cache under the key the download
+  // filled, and one that says the prayer's clips are being made (a newer text) took the download's
+  // place there for the rest of the session: Pray along no longer found the prayer on the phone,
+  // waited two minutes for clips that never came, and said it was unavailable.
+  describe("Pray along finds the prayer as it was downloaded (1.5, round 4)", () => {
+    const MEMORARE = { type: "prayer", slug: "memorare", title: "Memorare" };
+    const TARGET = { kind: "prayer" as const, slug: "memorare" };
+    const OWN = { query: prayAlongQuery(TARGET, "female") };
+    /** The website's answer while it makes the clips of a newer text: none ready, none on the phone. */
+    const beingMade = {
+      ...bundle.audio[0]!.playlist,
+      ready: 0,
+      items: [
+        { type: "clip", url: "https://etviafidei.com/api/pray-along/clip/m?v=2", ready: false },
+      ],
+    };
+    beforeEach(() => {
+      net.offline = net.busy = net.chosenFails = false;
+    });
+    afterEach(() => {
+      getPlayer().stop();
+      net.prayAlong = null;
+      useSettings.setState({ prayerLanguage: null });
+      for (const d of [...useDownloads.getState().items]) removeDownload(d.type, d.slug);
+    });
+
+    it("kept as it was downloaded, under the cache's own key, whatever the website's answer kept there since, until it is downloaded again or removed", async () => {
+      await downloadItem(MEMORARE);
+      const own = mockClient.cacheKey("/pray-along", OWN);
+      expect(asDownloaded(own)).toEqual(bundle.audio[0]!.playlist);
+      net.prayAlong = beingMade;
+      await mockClient.get("/pray-along", { ...OWN, keep: true });
+      expect(await mockClient.cached("/pray-along", OWN)).toEqual(beingMade);
+      expect(asDownloaded(own)).toEqual(bundle.audio[0]!.playlist);
+      // Downloaded again with Latin chosen: its Latin too. Again without: its own alone.
+      const latin = mockClient.cacheKey("/pray-along", {
+        query: prayAlongQuery({ ...TARGET, chosen: "la" }, "female"),
+      });
+      useSettings.setState({ prayerLanguage: "la" });
+      await downloadItem(MEMORARE);
+      expect(asDownloaded(latin)).toMatchObject({ lang: "la" });
+      useSettings.setState({ prayerLanguage: null });
+      await downloadItem(MEMORARE);
+      expect(asDownloaded(latin)).toBeNull();
+      expect(asDownloaded(own)).toEqual(bundle.audio[0]!.playlist);
+      removeDownload("prayer", "memorare");
+      expect(asDownloaded(own)).toBeNull();
+    });
+
+    it("while the website says a newer text is being made, it prays the download at once, and again the next time", async () => {
+      await downloadItem(MEMORARE);
+      net.prayAlong = beingMade;
+      const player = getPlayer();
+      for (const time of ["first", "next"]) {
+        void player.start(TARGET, "Memorare", 1);
+        await waitFor(() =>
+          expect({ time, ...player.state }).toMatchObject({
+            time,
+            state: "playing",
+            count: 1,
+            error: null,
+          }),
+        );
+        player.stop();
+      }
+      // The website's answer is kept: in the cache it took the download's place the first time.
+      expect(await mockClient.cached("/pray-along", OWN)).toEqual(beingMade);
+    });
+
+    // Round 3 (the round-4 verifier, on the Pixel and probe): offline after that, the client gave
+    // the answer it kept last, whose clips are not on the phone, and the prayer said it was not
+    // downloaded.
+    it("offline later in the session, after the website said a newer text was being made: the download as it was is prayed", async () => {
+      await downloadItem(MEMORARE);
+      net.prayAlong = beingMade;
+      const player = getPlayer();
+      void player.start(TARGET, "Memorare", 1);
+      await waitFor(() => expect(player.state).toMatchObject({ state: "playing", count: 1 }));
+      player.stop();
+      expect(await mockClient.cached("/pray-along", OWN)).toEqual(beingMade);
+      net.offline = true;
+      void player.start(TARGET, "Memorare", 1);
+      await waitFor(() =>
+        expect(player.state).toMatchObject({
+          state: "playing",
+          count: 1,
+          error: null,
+          otherVoice: false,
+        }),
+      );
+    });
+
+    // Round 3 (probe SB2): downloaded again while the website made a newer text, the newer playlist
+    // took the place of the one before, whose clip stays on the phone until the newer set is all
+    // there: Pray along waited for the website instead of praying it.
+    describe("downloaded again while the website makes a newer text", () => {
+      const was = bundle.audio[0]!.playlist;
+      const V1 = bundle.clips[0]!.url;
+      const V2 = "https://etviafidei.com/api/pray-along/clip/m?v=2";
+      const before = { audio: bundle.audio, clips: bundle.clips };
+      /** The website's bundle from now on: its Memorare playlist, and its clips. */
+      const website = (playlist: typeof was, clips: typeof bundle.clips) => {
+        bundle.audio = [{ ...before.audio[0]!, playlist }];
+        bundle.clips = clips;
+      };
+      afterEach(() => {
+        bundle.audio = before.audio;
+        bundle.clips = before.clips;
+        net.chosenFails = false;
+      });
+
+      it("the prayer as it was stays, and is prayed, until every clip of the newer one is on the phone", async () => {
+        await downloadItem(MEMORARE);
+        const own = mockClient.cacheKey("/pray-along", OWN);
+        website(beingMade, [{ url: V2, ready: false }]);
+        expect(await downloadItem(MEMORARE)).toMatchObject({ complete: false });
+        expect(localClipFor(V1)).toMatch(/^file:/);
+        expect(asDownloaded(own)).toEqual(was);
+        // Pray along, the website saying the newer text is being made: the download as it was.
+        net.prayAlong = beingMade;
+        const player = getPlayer();
+        void player.start(TARGET, "Memorare", 1);
+        await waitFor(() =>
+          expect(player.state).toMatchObject({ state: "playing", count: 1, error: null }),
+        );
+        player.stop();
+        // The newer text made and downloaded: it takes the place of the one before, whose clip goes.
+        const made = { ...beingMade, ready: 1, items: [{ ...beingMade.items[0]!, ready: true }] };
+        website(made, [{ url: V2, ready: true }]);
+        expect(await downloadItem(MEMORARE)).toMatchObject({ complete: true });
+        expect(asDownloaded(own)).toEqual(made);
+        expect(localClipFor(V1)).toBeNull();
+      });
+
+      it("not complete for want of its Latin: a newer playlist all on the phone takes the place of the one before, and the Latin as it was stays", async () => {
+        useSettings.setState({ prayerLanguage: "la" });
+        await downloadItem(MEMORARE);
+        const own = mockClient.cacheKey("/pray-along", OWN);
+        const latin = mockClient.cacheKey("/pray-along", {
+          query: prayAlongQuery({ ...TARGET, chosen: "la" }, "female"),
+        });
+        const whole = { ...was, items: [{ type: "clip", url: V2, ready: true }] };
+        website(whole, [{ url: V2, ready: true }]);
+        net.chosenFails = true;
+        expect(await downloadItem(MEMORARE)).toMatchObject({ complete: false });
+        expect(asDownloaded(own)).toEqual(whole);
+        // Its Latin clip is still on the phone: the Latin as it was downloaded is prayed.
+        expect(localClipFor(LATIN_CLIP)).toMatch(/^file:/);
+        expect(asDownloaded(latin)).toMatchObject({ lang: "la" });
+      });
+
+      it("the voice changed while the website makes its clips: the clips of the voice before stay until the new set is all on the phone, then go", async () => {
+        const male = "https://etviafidei.com/api/pray-along/clip/m-male?v=1";
+        await downloadItem(MEMORARE);
+        try {
+          website(was, [{ url: male, ready: false }]);
+          useSettings.getState().setVoice("male");
+          expect(await downloadItem(MEMORARE)).toMatchObject({ voice: "male", complete: false });
+          expect(localClipFor(V1)).toMatch(/^file:/);
+          website(was, [{ url: male, ready: true }]);
+          expect(await downloadItem(MEMORARE)).toMatchObject({ voice: "male", complete: true });
+          expect(localClipFor(male)).toMatch(/^file:/);
+          expect(localClipFor(V1)).toBeNull();
+        } finally {
+          // Removed first: back to the voice before, nothing is downloaded again.
+          removeDownload("prayer", "memorare");
+          useSettings.getState().setVoice("female");
+        }
+      });
     });
   });
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View } from "react-native";
+import { Platform, View, type AccessibilityActionEvent } from "react-native";
 
 import { announce, useVoiceFor } from "@/a11y";
 import type { PrayerLine, PrayerText, PrayerVariant } from "@/api/types";
@@ -12,6 +12,16 @@ import { Box, BoxRow } from "./Boxes";
 import { Text } from "./Text";
 
 const SILENT_ROLES = new Set(["symbol", "separator"]);
+
+/**
+ * TalkBack's double tap on a language box (1.5, round 4). Taken as Android's click, it says the
+ * state the box had ("off") before the language and its new state ("on") whenever the app is a
+ * moment slow: one press, two states. Taken as the "activate" action, it comes to the app alone,
+ * and Android says only the new state. Box counts it as a press, so two at once are one, as two
+ * touches are. VoiceOver has no such click, and an action named on iOS would be offered in
+ * VoiceOver's Actions rotor, so this is Android's only.
+ */
+const ACTIVATE = [{ name: "activate" }];
 
 /** The words a line says aloud: drawn symbols (✠, †) and separators are not read. */
 export function spokenLine(line: PrayerLine): string {
@@ -257,6 +267,14 @@ export function PrayerView({
               label={languageName(v)}
               pressed={variant.code === v.code}
               onPress={() => choose(v)}
+              {...(Platform.OS === "android"
+                ? {
+                    accessibilityActions: ACTIVATE,
+                    onAccessibilityAction: (e: AccessibilityActionEvent) => {
+                      if (e.nativeEvent.actionName === "activate") choose(v);
+                    },
+                  }
+                : null)}
               testID={`language-${v.code}`}
             />
           ))}

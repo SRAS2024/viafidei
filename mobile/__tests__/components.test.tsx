@@ -534,7 +534,13 @@ describe("1.2: the website's boxes", () => {
       <Box round icon="megaphone" label="Pray along: Hail Mary" onPress={() => undefined} />,
     );
     const b = screen.getByRole("button", { name: "Pray along: Hail Mary" });
-    expect(StyleSheet.flatten(b.props.style)).toMatchObject({ width: 44, minHeight: 44 });
+    // React Native's test window has a font scale of 2: a box of one line beside it is 18 × 2 + 14
+    // tall, and the round box grows with it (1.5 round 5, iPad F8; never under 44).
+    expect(StyleSheet.flatten(b.props.style)).toMatchObject({
+      width: 50,
+      height: 50,
+      minHeight: 50,
+    });
     expect(screen.queryByText("Pray along: Hail Mary")).toBeNull();
   });
 
