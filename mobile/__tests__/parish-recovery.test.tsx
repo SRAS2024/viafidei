@@ -1596,10 +1596,13 @@ describe("nothing of the parish's page on this phone, and no answer (E with no s
     await settle(5_000);
     expect(heardAll()).toEqual([`said:${OFFLINE}`]);
     expect(said()).not.toContain(LINE);
-    // Round 3: the line drawn under the card's bar says the same sentence as the line said.
+    // Round 3: the line drawn under the card's bar said the same sentence as the line said. Round
+    // 7 (iOS final F7): the card draws that very sentence, so the line is not drawn over it: the
+    // sentence is drawn once, and read once.
     const hidden = { includeHiddenElements: true };
     const card = screen.getByTestId("screen-parish", hidden);
-    expect(within(card).getByTestId("offline-line", hidden).props.accessibilityLabel).toBe(OFFLINE);
+    expect(within(card).queryByTestId("offline-line", hidden)).toBeNull();
+    expect(within(card).getAllByText(OFFLINE, { exact: false, ...hidden })).toHaveLength(1);
     quiet();
     await internet(true);
     await settle(5_000);

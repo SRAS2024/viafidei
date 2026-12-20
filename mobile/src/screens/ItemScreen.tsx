@@ -61,6 +61,7 @@ import { openExternal, pathForItem, SEGMENT_TYPES, TITLE_MAX } from "@/routes/li
 import { useNav } from "@/routes/nav";
 import { CHAPLET_PATH, isDailyItemType, ROSARY_PATH } from "@/reminders/model";
 import { byIdPath, followMove, knownIdOf } from "@/offline/moves";
+import { SlowAnswer } from "@/offline/SlowAnswer";
 import { groupLabelKind } from "@/sacraments/received";
 import { SacramentBox } from "@/sacraments/SacramentBox";
 import { noteWithdrawn } from "@/screens/myParish";
@@ -709,6 +710,8 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
           </>
         ) : null}
       </DetailHeader>
+      {/* Round 7: still waiting for the first answer after a while, online: Via Fidei is slow. */}
+      {(item.status === "loading" || seeking) && !d ? <SlowAnswer /> : null}
       {item.status === "loading" || seeking ? (
         <Skeleton
           what={titlePending ? undefined : title}
