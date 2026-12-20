@@ -35,7 +35,9 @@ import { useT } from "@/i18n";
 import { sectionTitle } from "@/routes/hub";
 import { useNav } from "@/routes/nav";
 import { LIST_SEARCH, sectionSearchHref } from "@/screens/search";
+import { useShellChrome } from "@/shell/chrome";
 import { LOCKUP, noteHeaderLockup } from "@/shell/lockupFrame";
+import { headerTop, useWindowControlsTop } from "@/shell/windowControls";
 import { useLists } from "@/store/lists";
 import { useIsPadRegular, useTheme, windowClassFor, type WindowClass } from "@/theme";
 import { fonts, motion, size, space, type } from "@/theme/tokens";
@@ -688,6 +690,8 @@ export function AppBar({
   const t = useT();
   const router = useNav();
   const insets = useSafeAreaInsets();
+  const chrome = useShellChrome();
+  const windowControlsTop = useWindowControlsTop();
   const reduceMotion = useReduceMotion();
   const reduceTransparency = useA11yFlag("reduceTransparency");
   const highContrast = useA11yFlag("highContrast");
@@ -749,8 +753,15 @@ export function AppBar({
 
   const back = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace("/")));
   // An iOS modal is a sheet that starts below the status bar, so the window's top inset would
-  // leave an empty band above Close (React Navigation's own header drops it there too).
-  const top = mode === "modal" && Platform.OS === "ios" ? space.tight : insets.top;
+  // leave an empty band above Close (React Navigation's own header drops it there too). Outside
+  // the system's tabs, an iPad window's controls are cleared here (src/shell/windowControls).
+  const top = headerTop({
+    insetTop: insets.top,
+    controls: windowControlsTop,
+    modalSheet: mode === "modal" && Platform.OS === "ios",
+    systemTabs: chrome.systemTabs,
+    sheetTop: space.tight,
+  });
 
   let glassView: ReactNode = null;
   if (useGlass) {

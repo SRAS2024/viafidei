@@ -14,9 +14,15 @@ import type { WindowClass } from "@/theme/layout";
 export type ShellChrome = {
   /** iOS 26+: Now praying lives in NativeTabs.BottomAccessory (Screen draws no bar row). */
   tabAccessory: boolean;
+  /**
+   * iOS: the system's tab bar (UITabBarController) is drawn with the page. On an iPad it floats
+   * at the top (or becomes the sidebar) and keeps clear of a window's controls, with the header
+   * below or beside it; a header outside the tabs clears them itself (src/shell/windowControls).
+   */
+  systemTabs: boolean;
 };
 
-export const OUTSIDE_TABS: ShellChrome = { tabAccessory: false };
+export const OUTSIDE_TABS: ShellChrome = { tabAccessory: false, systemTabs: false };
 
 /**
  * Pure and tested: what a tab layout draws. The system's tabs (iOS) hold Now praying in their
@@ -26,8 +32,8 @@ export const OUTSIDE_TABS: ShellChrome = { tabAccessory: false };
 export function shellChromeFor(
   layout: { tabs: "native"; ios26: boolean } | { tabs: "m3"; windowClass: WindowClass },
 ): ShellChrome {
-  if (layout.tabs === "native") return { tabAccessory: layout.ios26 };
-  return { tabAccessory: false };
+  if (layout.tabs === "native") return { tabAccessory: layout.ios26, systemTabs: true };
+  return { tabAccessory: false, systemTabs: false };
 }
 
 export const ShellChromeContext = createContext<ShellChrome>(OUTSIDE_TABS);

@@ -295,6 +295,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "./plugins/withAndroidStorageSize",
     "./plugins/withAndroidTextWidth",
     "./plugins/withoutUnusedAndroidServices",
+    // An iPad window narrower than the screen (iPadOS 26+): its controls stay clear of the header.
+    "./plugins/withIosWindowControls",
     [
       "expo-splash-screen",
       {
