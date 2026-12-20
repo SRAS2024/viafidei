@@ -82,6 +82,35 @@ export function hush(maxMs: number): () => void {
   return end;
 }
 
+/** Holds handed on to the next page that comes in front (`hushUntilNamed`). */
+let handed: (() => void)[] = [];
+
+/**
+ * 1.5 round 7 (Android final N1): out of TalkBack's reach from a press that takes the reader to
+ * a page in another tab (Set as my parish) until that page has taken over (naming.ts `open`,
+ * `endHandedHush`), and `maxMs` at most. The tab bar's own change (the My Parish tab now chosen)
+ * came 70 ms after the press, before the page came in front and held the app out of reach, and
+ * TalkBack said "My Parish" before the parish's name. Android with a screen reader only.
+ */
+export function hushUntilNamed(maxMs: number): void {
+  if (Platform.OS !== "android" || !readerOn) return;
+  handed.push(hush(maxMs));
+}
+
+/**
+ * The page that came in front has taken over the hold a press handed on (naming.ts `open`): it
+ * ends after `afterMs` (at once for 0, the page holding the app out of reach by itself; else just
+ * before the page is named).
+ */
+export function endHandedHush(afterMs: number): void {
+  if (!handed.length) return;
+  const ends = handed;
+  handed = [];
+  const end = () => ends.forEach((one) => one());
+  if (afterMs <= 0) end();
+  else setTimeout(end, afterMs);
+}
+
 /** Whether the app is out of TalkBack's reach now. */
 export function hushedNow(): boolean {
   return holds.size > 0;
@@ -103,6 +132,7 @@ export function useHushed(): boolean {
 
 /** Tests only: nothing holds the app out of reach. */
 export function forgetHushes(): void {
+  handed = [];
   if (!holds.size) return;
   holds.clear();
   told();

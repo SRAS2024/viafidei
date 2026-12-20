@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import { announce, moveCursor, type ViewRef } from "@/a11y";
+import { CARD_STOP_INSET } from "./EntryCard";
 
 /**
  * After a card is removed the cursor moves this much later: the question (an alert) has
@@ -64,9 +65,11 @@ export function cardPlace(
   id: string,
   /** What asked for it (a new ask is a new place, and the reader is put there again). */
   asked?: string,
-): RefObject<ViewRef | null> & { asked?: string } {
+): RefObject<ViewRef | null> & { asked?: string; inset: number } {
   return {
     asked,
+    // Each card's stop is inside its EntryCard (1.5 round 7, Android final N2).
+    inset: CARD_STOP_INSET,
     get current() {
       return cards.get(id)?.current ?? null;
     },

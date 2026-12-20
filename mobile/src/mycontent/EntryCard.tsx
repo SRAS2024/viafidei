@@ -6,6 +6,13 @@ import { Focusable, Icon, pressedLook, Text, useCardFrame } from "@/components";
 import { useTheme } from "@/theme";
 import { space } from "@/theme/tokens";
 
+/**
+ * 1.5 round 7 (Android final N2): how far a card's one stop (its `focusRef`) stands inside the
+ * card's top edge: the card's padding and its 1 pt rule (useCardFrame). A page that lands the
+ * screen reader on a card (Screen `landOn`) brings the card's own edge into view by it.
+ */
+export const CARD_STOP_INSET = space.card + 1;
+
 /** One thing the screen reader can do to a card from the card itself (swipe up or down). */
 export type CardAction = { name: string; label: string; onPress: () => void };
 

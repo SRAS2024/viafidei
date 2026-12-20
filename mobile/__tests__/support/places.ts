@@ -36,5 +36,7 @@ export function windowPlaces(card: string, cardAt = 900, moves = true) {
   return {
     inView: () => top() >= view.y && top() + cardHeight <= view.y + view.height,
     scrolls: scrollTo,
+    /** 1.5 round 7: how far under the list view's top the card stands now. */
+    belowTop: () => top() - view.y,
   };
 }

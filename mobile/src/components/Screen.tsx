@@ -52,6 +52,7 @@ import { useSafeInsets } from "@/theme/layout";
 import { layout, space } from "@/theme/tokens";
 import { AnchorContext, behindKeyboard, type Anchors } from "./anchors";
 import { bringIntoView, LAND_MS } from "./landing";
+import { playerAnchor, playerLandingAsked, playerLandingTaken } from "./playerLanding";
 import { OfflineLine, type OfflineWords } from "@/offline/OfflineLine";
 import { AppBar, type AppBarMode, type BellState, type HeaderAction } from "./AppBar";
 import { Columns, columnsShown, type ColumnsSpec } from "./Columns";
@@ -134,6 +135,29 @@ const OUT_OF_REACH = {
   accessibilityElementsHidden: true,
   importantForAccessibility: "no-hide-descendants",
 } as const;
+
+/**
+ * Round 7 (iOS final F5): the Pray along box of the prayer `key` among a page's anchors, as a
+ * place read when it is asked for (a page that comes new draws its player once its words are
+ * there); null when no player is asked for, or this page holds none and has come before.
+ */
+export function playerOf(
+  key: string | null,
+  anchors: ReadonlyMap<string, RefObject<ViewRef | null>>,
+  comesNew: boolean,
+): RefObject<ViewRef | null> | null {
+  if (key === null) return null;
+  const id = playerAnchor(key);
+  if (!comesNew && !anchors.has(id)) return null;
+  return {
+    get current() {
+      return anchors.get(id)?.current ?? null;
+    },
+    set current(_v: ViewRef | null) {
+      // Read only: the box is its own place.
+    },
+  };
+}
 
 /** The screen's focus helpers, for a component drawn inside a Screen. */
 export function useScreenFocus(): ScreenFocus | null {
@@ -265,9 +289,11 @@ export type ScreenProps<T = unknown> = {
    * removed), the heading. Back on the page later, as any page. Round 5 repair: the card is
    * brought into the list's view first (landing.ts), and stands for the heading only once it has
    * been measured there; out of view by the move (TalkBack takes no focus on a view out of
-   * sight), the heading is the reader's place, so the page is always named.
+   * sight), the heading is the reader's place, so the page is always named. Round 7 (Android
+   * final N2): `inset`, how far the place stands inside its card's top edge (an EntryCard's
+   * padding and rule): the card's own edge is brought to the view's top margin, not the place.
    */
-  landOn?: RefObject<ViewRef | null>;
+  landOn?: RefObject<ViewRef | null> & { inset?: number };
   /** The row of `list.data` that holds `landOn`'s card (asked of the list while it is not drawn). */
   landIndex?: number;
   /**
@@ -465,6 +491,10 @@ export function Screen<T = unknown>({
   const landed = useRef<RefObject<ViewRef | null> | undefined>(undefined);
   const coming = useRef(headingComing);
   const landRow = useRef(landIndex);
+  // The page's anchors (the "On this page" links' targets, each Pray along box: playerLanding.ts).
+  const [anchorNodes] = useState(() => new Map<string, RefObject<ViewRef | null>>());
+  /** Whether the page has come in front before (round 7: a page that comes new may land late). */
+  const cameBefore = useRef(false);
   const unsettled = useRef(settling);
   useEffect(() => {
     atOnce.current = namedAtOnce;
@@ -476,10 +506,12 @@ export function Screen<T = unknown>({
   // scroll view) moves by as much as it stands under the view's top, at once (no animation, so it
   // is in place by the move).
   const bringCard = useCallback(
-    (card: RefObject<ViewRef | null>) =>
+    (card: RefObject<ViewRef | null> & { inset?: number }) =>
       bringIntoView({
         card,
-        margin: space.close,
+        // Round 7 (Android final N2): the card's own top edge stands this far under the bar, as
+        // on every other landing (anchors.jumpTo), not the place inside it.
+        margin: space.close + (card.inset ?? 0),
         view: () => listRef.current?.getNativeScrollRef() ?? scrollRef.current,
         by: (points) => {
           const to = Math.max(0, at.current + points);
@@ -506,8 +538,16 @@ export function Screen<T = unknown>({
       if (asked || away) return undefined;
       const firstLanding = landOn && landed.current !== landOn ? landOn : null;
       landed.current = landOn;
-      const kept = returnFocus ? returnTo.current : null;
-      const landing = !kept && firstLanding ? bringCard(firstLanding) : null;
+      // Round 7 (iOS final F5): opened by the Now praying bar, on that prayer's player, which is
+      // brought into view: never on the title above it, off screen. The page that holds the
+      // player, or a page that comes new (its player may still be drawn). The first page that
+      // comes takes the ask, whichever it is.
+      const player = playerOf(playerLandingAsked(), anchorNodes, !cameBefore.current);
+      playerLandingTaken();
+      cameBefore.current = true;
+      const kept = returnFocus && !player ? returnTo.current : null;
+      const target = player ?? firstLanding;
+      const landing = !kept && target ? bringCard(target) : null;
       const back = kept ?? landing?.place ?? null;
       returnTo.current = null;
       lastPress.current = null;
@@ -544,6 +584,7 @@ export function Screen<T = unknown>({
       screenFocus,
       landOn,
       bringCard,
+      anchorNodes,
     ]),
   );
   const lastTopKey = useRef(scrollTopKey);
@@ -575,7 +616,7 @@ export function Screen<T = unknown>({
     else naming.named(focusTarget);
   }, [titlePending, focusTarget, naming]);
   const anchors = useMemo<Anchors>(() => {
-    const nodes = new Map<string, React.RefObject<ViewRef | null>>();
+    const nodes = anchorNodes;
     return {
       register: (id, ref) => {
         nodes.set(id, ref);
@@ -612,7 +653,7 @@ export function Screen<T = unknown>({
           listRef.current?.scrollToOffset({ offset: to, animated: !reduceMotion });
         }),
     };
-  }, [reduceMotion]);
+  }, [reduceMotion, anchorNodes]);
 
   // The bar's ground and compact title follow the scroll (state changes only when they flip).
   const fill = scroll === "fill";

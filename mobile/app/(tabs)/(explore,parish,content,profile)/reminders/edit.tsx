@@ -27,6 +27,8 @@ import { useLocale, useT, type MessageKey } from "@/i18n";
 import { contentLang } from "@/i18n/content";
 import { DangerLink } from "@/mycontent/EntryCard";
 import { kindWords, lineRepeatsTitle } from "@/mycontent/kinds";
+import { anotherPrays } from "@/mycontent/PrayingCard";
+import { favoriteKeyOf } from "@/mycontent/saved";
 import { useShownTitles } from "@/mycontent/titles";
 import { downloadItem } from "@/offline/downloads";
 import {
@@ -304,10 +306,13 @@ export default function EditReminderScreen() {
     if (!existing || busy.current) return;
     busy.current = true;
     const title = titleOf(existing);
+    // 1.5 round 7 (iOS final F6): another reminder of the same prayer stays, and so does it.
+    const key = favoriteKeyOf(existing);
+    const kept = key !== null && anotherPrays(useReminders.getState().items, existing.id, key);
     // Its notices go with it, prayed or not, and nothing it prayed comes back (1.5 round 4).
     stopPrayingSession(existing.id);
     router.back();
-    announceAfterClosing(t("saved.said.removed", { title }));
+    announceAfterClosing(t(kept ? "saved.said.reminderRemoved" : "saved.said.removed", { title }));
   };
 
   const choices: { key: Choice; label: string }[] = [

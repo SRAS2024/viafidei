@@ -24,6 +24,7 @@ import { clearPrayed } from "@/inbox/session";
 import { useInbox } from "@/inbox/store";
 import { notificationBehavior, useBellEntries } from "@/inbox/visible";
 import { resetMilestonesForTests } from "@/milestones/actions";
+import { CARD_STOP_INSET } from "@/mycontent/EntryCard";
 import { signedInForTests } from "@/onboarding/gate";
 import { at, pathFor, type Reminder } from "@/reminders/model";
 import { deviceTimeZone } from "@/screens/time";
@@ -33,6 +34,7 @@ import { usePrayerDays } from "@/store/prayerDays";
 import { hourReminders, useReminders } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
 import { streakHere } from "@/streak/useStreak";
+import { space } from "@/theme/tokens";
 import {
   answer,
   heardAll,
@@ -368,7 +370,8 @@ describe.each(["ios", "android"] as const)("on %s", (os) => {
 
     await openPrayers();
     await removeOnCard(MORNING.id);
-    expect(said()).toContain(removedWords("Hail Mary"));
+    // 1.5 round 7 (iOS final F6): the evening one keeps Hail Mary in Saved, and that is said.
+    expect(said()).toContain("This reminder was removed. “Hail Mary” stays in Saved.");
     expect(useReminders.getState().items.map((r) => r.id)).not.toContain(MORNING.id);
 
     // Only the morning one goes, from both: the evening one is another reminder.
@@ -693,6 +696,93 @@ describe.each(["ios", "android"] as const)("1.5 round 5 (lane bell) on %s", (os)
     await act(async () => useReminders.getState().save({ ...morning, enabled: true }));
     await settle();
     expect(screen.getByTestId("session-complete")).toBeTruthy();
+  });
+});
+
+describe.each(["ios", "android"] as const)("1.5 round 7 (lane polish) on %s", (os) => {
+  beforeEach(() => Object.defineProperty(Platform, "OS", { value: os, configurable: true }));
+  const HAIL_MARY_SAVED = {
+    id: "hail-mary",
+    type: "prayer" as const,
+    slug: "hail-mary",
+    title: "Hail Mary",
+    savedAt: "2026-12-01T00:00:00.000Z",
+  };
+  const KEPT_WORDS = "This reminder was removed. “Hail Mary” stays in Saved.";
+
+  it("Android final N2: a bell row's card under the fold lands with its own top edge a small margin under the bar, as other landings do, never flush under it", async () => {
+    useReminders.setState({ items: [...hourReminders(), ROSARY, MOMENT] });
+    center = [came(ROSARY), came(MOMENT, "A moment of prayer")];
+    const places = windowPlaces(`praying-${MOMENT.id}-open`, 900);
+    await launch(os, time(3, 10));
+    await go("/my-content");
+    await press("saved-prayers");
+    await settle();
+    await openBell();
+    quiet();
+    await press(`inbox-r:${MOMENT.id}@${DAY}`);
+    await settle(1500);
+    expect(heardAll().filter((h) => h.startsWith("focus:"))).toEqual([
+      `focus:praying-${MOMENT.id}-open`,
+    ]);
+    // The card's stop stands inside its padding and rule: the card's edge is space.close under
+    // the list's top (anchors.jumpTo's margin), so the stop is that and the inset under it.
+    expect(places.belowTop()).toBe(space.close + space.card + 1);
+    expect(CARD_STOP_INSET).toBe(space.card + 1);
+    expect(places.inView()).toBe(true);
+  });
+
+  it("iOS final F6: removing one of two reminders of a prayer says that reminder went and the prayer stays; the last one's says the prayer went", async () => {
+    useReminders.setState({ items: [...hourReminders(), MORNING, EVENING] });
+    await act(async () => useFavorites.setState({ items: [HAIL_MARY_SAVED] }));
+    await launch(os, time(9));
+    await openPrayers();
+    quiet();
+    await removeOnCard(MORNING.id);
+    expect(said()).toEqual([KEPT_WORDS]);
+    quiet();
+    await removeOnCard(EVENING.id);
+    expect(said()).toEqual([removedWords("Hail Mary")]);
+  });
+
+  it("iOS final F6: the same in the reminder's editor (Edit › Remove)", async () => {
+    useReminders.setState({ items: [...hourReminders(), MORNING, EVENING] });
+    await act(async () => useFavorites.setState({ items: [HAIL_MARY_SAVED] }));
+    await launch(os, time(9));
+    await openPrayers();
+    quiet();
+    await removeInEditor(MORNING.id);
+    expect(said()).toEqual([KEPT_WORDS]);
+    expect(useFavorites.getState().items.map((f) => f.slug)).toEqual(["hail-mary"]);
+    quiet();
+    await removeInEditor(EVENING.id);
+    expect(said()).toEqual([removedWords("Hail Mary")]);
+  });
+
+  it("iOS final F6: a reminder added today after its time first comes tomorrow, and its card says so; one added before its time, or on an earlier day, is due today", async () => {
+    const made = (h: number, m = 0) => `rem-${time(h, m).toString(36)}`;
+    const late = prayer(made(9, 5), "hail-mary", "Hail Mary", 8);
+    const early = prayer(made(7, 30), "memorare", "Memorare", 8);
+    // Added yesterday at 9:00, after its time then: today it is due as any.
+    const before = prayer(
+      `rem-${(time(9) - 86_400_000).toString(36)}`,
+      "litany-of-loreto",
+      "Litany of Loreto",
+      8,
+    );
+    useReminders.setState({ items: [...hourReminders(), late, early, before] });
+    await launch(os, time(9, 10));
+    await openPrayers();
+    // What the card's one stop says: its name, then its state and lines (EntryCard's value).
+    const label = (id: string) => {
+      const { accessibilityLabel, accessibilityValue } = screen.getByTestId(`praying-${id}-open`)
+        .props as { accessibilityLabel: string; accessibilityValue?: { text?: string } };
+      return `${accessibilityLabel}. ${accessibilityValue?.text ?? ""}`;
+    };
+    expect(label(late.id)).toContain("Next: tomorrow at 8:00 AM");
+    expect(label(late.id)).not.toContain("Due today");
+    expect(label(early.id)).toContain("Due today at 8:00 AM");
+    expect(label(before.id)).toContain("Due today at 8:00 AM");
   });
 });
 

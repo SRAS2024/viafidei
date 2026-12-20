@@ -1,7 +1,8 @@
 import type { ReactElement } from "react";
 import { View } from "react-native";
 
-import { announce, useVoiceFor } from "@/a11y";
+import { announce, HEADING_WAIT_MAX_MS, useVoiceFor } from "@/a11y";
+import { hushUntilNamed } from "@/a11y/hush";
 import type { ItemDetail, ParishBody } from "@/api/types";
 import { askFirst, Box, Focusable, ItemActions, Text } from "@/components";
 import { haptics } from "@/feedback/haptics";
@@ -33,6 +34,9 @@ export function SetParishBox({ parish, named = false }: { parish: MyParish; name
   const setMyParish = useSettings((s) => s.setMyParish);
   const pinned = myParish?.id === parish.id || myParish?.slug === parish.slug;
   const makeMine = () => {
+    // 1.5 round 7 (Android final N1): nothing of the app in TalkBack's reach until the Parish
+    // tab's page is named, the tab bar's own change included ("My Parish" was said first).
+    hushUntilNamed(HEADING_WAIT_MAX_MS);
     // Noted first: the Parish tab's page for it is made as it is set, and reads it then
     // (app/(tabs)/(parish)/parish.tsx: named at once on Android).
     noteNowYours(parish.id, parish.title);

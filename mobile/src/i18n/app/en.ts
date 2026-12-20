@@ -42,6 +42,7 @@ import { v15r4offlineen } from "./parts/v15r4offline/en";
 import { v15r5bellen } from "./parts/v15r5bell/en";
 import { v15r7offlineen } from "./parts/v15r7offline/en";
 import { v15r7engineen } from "./parts/v15r7engine/en";
+import { v15r7polishen } from "./parts/v15r7polish/en";
 
 /** The 1.0 words. Frozen after M0: a stream changes one by an override in its own part. */
 const base = {
@@ -369,6 +370,7 @@ export const en = {
   ...v15r5bellen,
   ...v15r7offlineen,
   ...v15r7engineen,
+  ...v15r7polishen,
 } as const;
 
 export type AppKey = keyof typeof en;

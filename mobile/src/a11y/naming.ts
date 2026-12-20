@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 
-import { hush } from "./hush";
+import { endHandedHush, hush } from "./hush";
 import type { ViewRef } from "./index";
 import { createWhileShown, type WhileShown } from "./returnFocus";
 import { moveCursor } from "./voice";
@@ -184,6 +184,9 @@ export function createNaming(): Naming {
       move(targets, ms);
       // Out of reach while it waits, and in reach again as soon as the stand-in may be named.
       if (waits && cursorGone) unhush = hush(ms - CAME_DRAWN_MS);
+      // 1.5 round 7: a hold the press that brought it took (Set as my parish, hush.ts) ends
+      // under this page's own, or just before its first move.
+      endHandedHush(waits && cursorGone ? 0 : ms - CAME_DRAWN_MS);
       shown.start();
     },
     came: (heading) => {
