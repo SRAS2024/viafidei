@@ -25,7 +25,8 @@
  *   words being said or the reader's own words (made before the prayer had that language). The
  *   two minutes stand only where no download matches what was asked for (Latin asked, only English
  *   downloaded; a Latin download of the prayer's own words while the website makes its Latin,
- *   told by its `lang`, or for a novena day answered "la" in the reader's own words, by its words):
+ *   told by its `lang`, or for a novena day answered "la" in the reader's own words, by its words,
+ *   unless the reader's own words are the Latin, as on the Latin site):
  *   the website may be making it. A Latin or Greek still being made after them gives way to the
  *   reader's own language, prayed whole with why, as one that cannot be had (round 5). Asked at
  *   the press in Latin or Greek, a download known to hold only the reader's own words (its `lang`
@@ -446,6 +447,12 @@ export class PrayAlongEngine {
    * (ownWordsIn, 1.5 round 5).
    */
   private ownSig: string | null = null;
+  /**
+   * The language those own words are in (their playlist's `lang`; null: not known). When it is the
+   * Latin or Greek asked for (the Latin site's reader, whose own words are the Latin), a copy with
+   * the own words is that language itself (ownWordsAre, 1.5 round 6 repair).
+   */
+  private ownLang: string | null = null;
   /** A change of its language under way, or null. */
   private change: Change | null = null;
   /** A language given up on, to be asked for again by itself (askAgain), or null. */
@@ -743,7 +750,9 @@ export class PrayAlongEngine {
       const own = await ownWords;
       if (!live()) return;
       if (own && prep.target.chosen) {
-        this.begin(answer.downloaded, prep.title, false, undefined);
+        const p = await this.asOwn(prep.target, answer.downloaded);
+        if (!live()) return;
+        this.begin(p, prep.title, false, undefined);
         return this.insteadOf("noAnswer", prep.target.chosen);
       }
       return this.beginAsked(prep, answer.downloaded);
@@ -792,7 +801,11 @@ export class PrayAlongEngine {
     // opensWithSignOfTheCross and closesWithSignOfTheCross take the English words too). So such a
     // day with no Latin text is answered `lang` "la" in the reader's own words, word for word: a
     // download of it that holds exactly the reader's own words is not the prayer in Latin, and
-    // waits for the Latin being made as any prayer without a Latin download does (round 6).
+    // waits for the Latin being made as any prayer without a Latin download does (round 6). Not
+    // when the reader's own words are themselves the Latin (the Latin site: server.ts asks with
+    // readerLanguage = liturgicalReaderLanguage(pageLang), so every prayer that has Latin answers
+    // "la" in exactly their own words, with or without `chosen`): that download is the Latin, and is
+    // prayed at once (ownWordsAsAsked, round 6 repair).
     const local = await download;
     if (!live()) return;
     const ownAsAsked = local !== null && (await this.ownWordsAsAsked(prep.target, local));
@@ -941,7 +954,7 @@ export class PrayAlongEngine {
     this.items = p.items;
     this.itemsIn = itemsIn;
     this.itemsLang = p.lang || null;
-    if (itemsIn === undefined) this.ownSig = scriptSignature(p.items);
+    if (itemsIn === undefined) this.keepOwn(p);
     this.album = p.album;
     this.resumeAt = 0;
     this.set({
@@ -969,20 +982,56 @@ export class PrayAlongEngine {
     }
   }
 
+  /** Keeps `p`, prayed in the reader's own language, as their own words (ownSig, ownLang). */
+  private keepOwn(p: Playlist): void {
+    this.ownSig = scriptSignature(p.items);
+    this.ownLang = p.lang || null;
+  }
+
   /**
-   * The reader's own words of the prayer (scriptSignature): as they were said in this prayer, else
-   * as they were downloaded (null: not known).
+   * `p`, a copy of `target` asked in Latin or Greek and known to hold only the reader's own words
+   * (ownWordsIn), as what it is: their own language. One answered in the language asked, word for
+   * word their own words (a novena day, ownWordsAsAsked), is named by the language of their own
+   * words ("": not known), so the note says the prayer goes on in their language, not in the one
+   * asked, and their own words are kept in their own language (1.5 round 6 repair).
    */
-  private async ownWordsOf(target: PrayAlongTarget): Promise<string | null> {
+  private async asOwn(target: PrayAlongTarget, p: Playlist): Promise<Playlist> {
+    if (!target.chosen || p.lang !== target.chosen) return p;
+    const own = await this.ownWordsOf(target);
+    return { ...p, lang: own?.lang ?? "" };
+  }
+
+  /**
+   * The reader's own words of the prayer (scriptSignature) and the language they are in (null: not
+   * known): as they were said in this prayer, else as they were downloaded (null: not known).
+   */
+  private async ownWordsOf(
+    target: PrayAlongTarget,
+  ): Promise<{ sig: string; lang: string | null } | null> {
     if (this.ownSig !== null && this.target && targetKey(this.target) === targetKey(target)) {
-      return this.ownSig;
+      return { sig: this.ownSig, lang: this.ownLang };
     }
     try {
       const p = (await this.source.saved?.(withChosen(target, undefined))) ?? null;
-      return p ? scriptSignature(p.items) : null;
+      return p ? { sig: scriptSignature(p.items), lang: p.lang || null } : null;
     } catch {
       return null;
     }
+  }
+
+  /**
+   * `p`, a copy of `target` asked in Latin or Greek, holds word for word the reader's own words as
+   * they were said in this prayer or downloaded, and those are not words of that language: the own
+   * words' `lang` is not the one asked (or not known). False when the own words are not known, or
+   * are in the language asked for: the Latin site's reader, whose own words are the Latin (the
+   * website's server.ts asks with readerLanguage = liturgicalReaderLanguage(pageLang), and
+   * resolvePrayerLanguage gives that reader the received Latin text with or without `chosen`), has
+   * a Latin download with the own words that is the Latin itself (1.5 round 6 repair).
+   */
+  private async ownWordsAre(target: PrayAlongTarget, p: Playlist): Promise<boolean> {
+    if (!target.chosen) return false;
+    const own = await this.ownWordsOf(target);
+    return own !== null && own.lang !== target.chosen && own.sig === scriptSignature(p.items);
   }
 
   /**
@@ -992,29 +1041,30 @@ export class PrayAlongEngine {
    * prayer asked in Latin that has no Latin text answers in the language its text is shown in (the
    * website's prayerScript, shown.lang), while whatever has Latin, and every novena, guide, Rosary,
    * plan and sequence asked in Latin, answers "la" (signLang). Or known by its words: the reader's
-   * own words as they were said in this prayer or downloaded (a copy without a `lang`, or a novena
-   * day answered "la" in the reader's own words: ownWordsAsAsked).
+   * own words as they were said in this prayer or downloaded, when those are not in that language
+   * (ownWordsAre: a copy without a `lang`, or one answered "la" in the reader's own words, as a
+   * novena day can be: ownWordsAsAsked).
    */
   private async ownWordsIn(target: PrayAlongTarget, p: Playlist): Promise<boolean> {
     if (!target.chosen) return false;
     if (p.lang && p.lang !== target.chosen) return true;
-    const own = await this.ownWordsOf(target);
-    return own !== null && own === scriptSignature(p.items);
+    return this.ownWordsAre(target, p);
   }
 
   /**
    * As far as the phone knows (1.5 round 6): `p`, a copy of `target` asked in Latin or Greek and
-   * answered in that language (`lang`), holds word for word the reader's own words as they were
-   * said in this prayer or downloaded. The website answers so only a novena day with no text in
-   * that language whose own text writes the Sign of the Cross out at both ends in English
-   * (src/lib/pray-along/script.ts novenaDayScript, wrapInSign): it is no copy of that language, so
-   * while the website makes that language it does not stand in for it. False when the own words
-   * are not known (nothing said or downloaded in them).
+   * answered in that language (`lang`), holds word for word the reader's own words, and those are
+   * in another language (ownWordsAre). A novena day with no text in that language whose own text
+   * writes the Sign of the Cross out at both ends in English is answered so (src/lib/pray-along/
+   * script.ts novenaDayScript, wrapInSign): it is no copy of that language, so while the website
+   * makes that language it does not stand in for it. Not for the Latin site's reader, whose own
+   * words are the Latin: every prayer that has Latin answers them "la" in exactly their own words,
+   * and that copy is the Latin (round 6 repair). False when the own words are not known (nothing
+   * said or downloaded in them).
    */
   private async ownWordsAsAsked(target: PrayAlongTarget, p: Playlist): Promise<boolean> {
     if (!target.chosen || (p.lang || null) !== target.chosen) return false;
-    const own = await this.ownWordsOf(target);
-    return own !== null && own === scriptSignature(p.items);
+    return this.ownWordsAre(target, p);
   }
 
   /**
@@ -1062,6 +1112,8 @@ export class PrayAlongEngine {
       const ownWords = copyOf === target && (await this.ownWordsIn(target, p));
       if (!live()) return false;
       const inOwnLanguage = copyOf === own || ownWords;
+      if (ownWords) p = await this.asOwn(target, p);
+      if (!live()) return false;
       this.begin(p, prep.title, otherVoice, inOwnLanguage ? undefined : target.chosen);
       if (inOwnLanguage && target.chosen) this.insteadOf(why, target.chosen);
       else if (prep.fallback) this.insteadOf("none", prep.fallback);
@@ -1261,6 +1313,7 @@ export class PrayAlongEngine {
     this.itemsIn = undefined;
     this.itemsLang = null;
     this.ownSig = null;
+    this.ownLang = null;
     this.retryUntil = 0;
     this.resumeAt = 0;
     this.reload = false;
@@ -1450,8 +1503,10 @@ export class PrayAlongEngine {
     // prayer gained a text in the reader's language too: round 5, probe PT6).
     // In Latin or Greek, not one holding the words being said, and only one in the language being
     // made (the website's `lang`: a plain prayer's copy of the reader's own words keeps theirs),
-    // nor one in that language that holds word for word the reader's own words (a novena day
-    // answered so before it had that language: ownWordsAsAsked, round 6).
+    // nor one in that language that holds word for word the reader's own words in another language
+    // (a novena day answered so before it had that language: ownWordsAsAsked, round 6; the Latin
+    // site's reader's own words are the Latin, and their Latin download is gone on to: round 6
+    // repair).
     const local = await download;
     const fresh =
       local !== null &&
@@ -1621,7 +1676,7 @@ export class PrayAlongEngine {
     this.items = p.items;
     this.itemsIn = change.chosen;
     this.itemsLang = p.lang || null;
-    if (change.chosen === undefined) this.ownSig = scriptSignature(p.items);
+    if (change.chosen === undefined) this.keepOwn(p);
     const paused = this.snap.state === "paused";
     // Told it was being prepared, or that it could not be had: told it is here (at once, the chip
     // and the voice say it).
