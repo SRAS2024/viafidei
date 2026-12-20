@@ -21,7 +21,12 @@ import { useLanguageNoteHeard } from "@/audio/PrayAlongVoice";
 import { languageNoteWords } from "@/audio/words";
 import { NowPraying, PrayAlongPlayer } from "@/components";
 import { roundSide } from "@/components/Boxes";
-import { accessoryNote, nowPrayingLabel, nowPrayingNote } from "@/components/NowPraying";
+import {
+  accessoryNote,
+  nowPrayingLabel,
+  nowPrayingNote,
+  nowPrayingPart,
+} from "@/components/NowPraying";
 import { translatorFor } from "@/i18n";
 import { useSettings } from "@/store/settings";
 
@@ -166,8 +171,8 @@ describe("the mini-player", () => {
     );
     expect(names).toEqual(["Open prayer", "Pause", "Stop", "Open prayer", "magicTap"]);
     // The drawn buttons are for touch; the screen reader has the element and its actions.
-    expect(screen.queryByTestId("now-praying-toggle")).toBeNull();
-    expect(screen.getByTestId("now-praying-toggle", { includeHiddenElements: true })).toBeTruthy();
+    // (1.5.1 round 2: on iOS they carry no identifier either.)
+    expect(screen.queryByTestId("now-praying-toggle", { includeHiddenElements: true })).toBeNull();
   });
 
   it("its actions pause, resume and stop; a double tap opens the prayer in Explore", async () => {
@@ -193,7 +198,7 @@ describe("the mini-player", () => {
   it("a tap on the drawn title opens the prayer too", async () => {
     usePlayer.setState({ key: KEY, state: "preparing", title: "Hail Mary" });
     await showBar();
-    await fireEvent.press(screen.getByTestId("now-praying-open", { includeHiddenElements: true }));
+    await fireEvent.press(screen.getByText("Hail Mary", { includeHiddenElements: true }));
     expect(mockRouter.navigate).toHaveBeenCalledTimes(1);
   });
 });
@@ -533,63 +538,202 @@ describe("the round boxes grow with the text (1.5, round 5)", () => {
   });
 });
 
-describe("its parts are no elements of their own, wherever it is hosted (1.5.1, iPhone r7 nit 7, r8 finding 2)", () => {
+describe("its parts are no elements of their own, wherever it is hosted (1.5.1: iPhone r7 nit 7, r8 finding 2; round 2, iPhone finding 2)", () => {
   const t = translatorFor("en");
+  const IDS = ["now-praying-open", "now-praying-toggle", "now-praying-stop"];
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Platform } = require("react-native") as typeof import("react-native");
+  const was = Platform.OS;
+  const setOS = (os: string) =>
+    Object.defineProperty(Platform, "OS", { value: os, configurable: true });
   const placed = (placement: "accessory" | "bar") =>
     render(
       <SafeAreaProvider initialMetrics={METRICS}>
         <NowPraying placement={placement} />
       </SafeAreaProvider>,
     );
-  afterEach(() => void (mockPlacement = "regular"));
+  afterEach(() => {
+    mockPlacement = "regular";
+    setOS(was);
+  });
+  /** What a part is given, without what it leaves as it was (undefined). */
+  const defined = (o: object) =>
+    Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+  type Host = { props: Record<string, unknown>; children?: unknown[] };
+  /** The drawn parts (focusable for touch and keyboards), in the order they are drawn. */
+  const drawnParts = () => {
+    const found: Host[] = [];
+    const walk = (n: unknown) => {
+      if (!n || typeof n !== "object") return;
+      const el = n as Host;
+      if (el.props?.focusable === true) found.push(el);
+      for (const c of el.children ?? []) walk(c);
+    };
+    walk(screen.root);
+    return found;
+  };
+
+  it("nowPrayingPart: iOS no element, hidden, no identifier; Android off TalkBack, its id kept", () => {
+    const hidden = {
+      importantForAccessibility: "no-hide-descendants",
+      accessibilityElementsHidden: true,
+    };
+    for (const id of IDS) {
+      expect(nowPrayingPart(id, "ios")).toEqual({
+        ...hidden,
+        testID: undefined,
+        accessible: false,
+      });
+      expect(nowPrayingPart(id, "android")).toEqual({
+        ...hidden,
+        testID: id,
+        accessible: undefined,
+      });
+    }
+  });
 
   it.each([
     ["bar", "regular"],
     ["accessory", "regular"],
     ["accessory", "inline"],
   ] as const)(
-    "%s (%s): one named button with Pause or Resume, Stop and Open prayer; each drawn part hidden on itself",
+    "%s (%s), iOS and Android: one named button with its actions; each drawn part hidden on itself",
     async (placement, look) => {
       mockPlacement = look;
-      for (const state of ["playing", "paused"] as const) {
-        usePlayer.setState({ key: KEY, state, title: "Hail Mary" });
-        const view = await placed(placement);
-        const el = screen.getByTestId("now-praying");
-        expect(el.props).toMatchObject({ accessible: true, accessibilityRole: "button" });
-        expect(el.props.accessibilityLabel).toBe(
-          `Now praying, Hail Mary, ${state === "paused" ? "paused" : "praying"}`,
-        );
-        const named = (el.props.accessibilityActions as { name: string; label?: string }[])
-          .filter((a) => a.label)
-          .map((a) => [a.name, a.label]);
-        expect(named).toEqual([
-          ["activate", t("player.openPrayer")],
-          ["toggle", t(state === "paused" ? "prayAlong.resumeShort" : "prayAlong.pauseShort")],
-          ["stop", t("prayAlong.stopShort")],
-          ["open", t("player.openPrayer")],
-        ]);
-        const parts = ["now-praying-open", "now-praying-toggle"];
-        if (look !== "inline") parts.push("now-praying-stop");
-        for (const id of parts) {
-          // Not an element for the screen reader (no unnamed "Other"), on the part itself too.
-          expect(screen.queryByTestId(id)).toBeNull();
-          expect(screen.getByTestId(id, { includeHiddenElements: true }).props).toMatchObject({
-            accessible: false,
-            importantForAccessibility: "no-hide-descendants",
-            accessibilityElementsHidden: true,
-          });
+      for (const os of ["ios", "android"] as const) {
+        setOS(os);
+        for (const state of ["playing", "paused"] as const) {
+          usePlayer.setState({ key: KEY, state, title: "Hail Mary" });
+          const view = await placed(placement);
+          const el = screen.getByTestId("now-praying");
+          expect(el.props).toMatchObject({ accessible: true, accessibilityRole: "button" });
+          expect(el.props.accessibilityLabel).toBe(
+            `Now praying, Hail Mary, ${state === "paused" ? "paused" : "praying"}`,
+          );
+          const named = (el.props.accessibilityActions as { name: string; label?: string }[])
+            .filter((a) => a.label)
+            .map((a) => [a.name, a.label]);
+          expect(named).toEqual([
+            ["activate", t("player.openPrayer")],
+            ["toggle", t(state === "paused" ? "prayAlong.resumeShort" : "prayAlong.pauseShort")],
+            ["stop", t("prayAlong.stopShort")],
+            ["open", t("player.openPrayer")],
+          ]);
+          // The title, Pause and Stop (the inline copy draws no Stop), each hidden on itself.
+          const parts = drawnParts();
+          expect(parts).toHaveLength(look === "inline" ? 2 : 3);
+          parts.forEach((part, n) =>
+            expect(part.props).toMatchObject({
+              ...defined(nowPrayingPart(IDS[n]!, os)),
+              importantForAccessibility: "no-hide-descendants",
+              accessibilityElementsHidden: true,
+            }),
+          );
+          if (os === "ios") {
+            // No identifier: XCUITest listed every part that had one as an unnamed "Other".
+            for (const part of parts) expect(part.props.accessible).toBe(false);
+            for (const id of IDS) {
+              expect(screen.queryByTestId(id, { includeHiddenElements: true })).toBeNull();
+            }
+          } else {
+            for (const part of parts) expect(IDS).toContain(part.props.testID);
+          }
+          // What is drawn is unchanged: the touch targets keep their 44 pt.
+          const box = StyleSheet.flatten(parts[1]!.props.style as never) as {
+            width?: number;
+            height?: number;
+          };
+          expect(box.width).toBeGreaterThanOrEqual(44);
+          expect(box.height).toBeGreaterThanOrEqual(44);
+          await view.unmount();
         }
-        // What is drawn is unchanged: the touch targets keep their 44 pt.
-        const toggle = screen.getByTestId("now-praying-toggle", { includeHiddenElements: true });
-        const box = StyleSheet.flatten(
-          typeof toggle.props.style === "function"
-            ? toggle.props.style({ pressed: false })
-            : toggle.props.style,
-        );
-        expect(box.width).toBeGreaterThanOrEqual(44);
-        expect(box.height).toBeGreaterThanOrEqual(44);
-        await view.unmount();
       }
     },
   );
+});
+
+describe("after an action chosen from TalkBack's actions menu (1.5.1 round 2, Pixel F2)", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const a11y = require("@/a11y") as typeof import("@/a11y");
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const front = require("@/a11y/returnFocus") as typeof import("@/a11y/returnFocus");
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Platform } = require("react-native") as typeof import("react-native");
+  const was = Platform.OS;
+  const setOS = (os: string) =>
+    Object.defineProperty(Platform, "OS", { value: os, configurable: true });
+  let menu: jest.SpyInstance;
+  let onBar: jest.SpyInstance;
+  let focusHeading: jest.Mock;
+  beforeEach(() => {
+    focusHeading = jest.fn(() => () => undefined);
+    jest.spyOn(front, "pageInFront").mockReturnValue({ focusHeading } as never);
+    onBar = jest.spyOn(a11y, "focusScreenReaderOn").mockReturnValue(() => undefined);
+    menu = jest
+      .spyOn(a11y, "afterActionsMenu")
+      .mockImplementation((move) => move?.(a11y.ACTIONS_MENU_ANDROID_MS) ?? (() => undefined));
+  });
+  afterEach(() => {
+    setOS(was);
+    jest.restoreAllMocks();
+  });
+  const bar = async (state: PlayerState) => {
+    usePlayer.setState({ key: KEY, state, title: "Hail Mary" });
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <NowPraying placement="bar" />
+      </SafeAreaProvider>,
+    );
+    return screen.getByTestId("now-praying");
+  };
+
+  it("afterActionsMenu makes its move once the menu's window has gone, after TalkBack's own look", () => {
+    menu.mockRestore();
+    const cancel = jest.fn();
+    const move = jest.fn(() => cancel);
+    a11y.afterActionsMenu(move)();
+    expect(move).toHaveBeenCalledWith(a11y.ACTIONS_MENU_ANDROID_MS);
+    expect(a11y.ACTIONS_MENU_ANDROID_MS).toBeGreaterThan(650);
+    expect(cancel).toHaveBeenCalled();
+    expect(() => a11y.afterActionsMenu(null)()).not.toThrow();
+  });
+
+  it("Android, Stop: the page's heading, once the menu has gone (not 250 ms, before TalkBack's own placement)", async () => {
+    setOS("android");
+    const el = await bar("playing");
+    await act(async () => el.props.onAccessibilityAction(action("stop")));
+    expect(menu).toHaveBeenCalledTimes(1);
+    expect(focusHeading).toHaveBeenCalledTimes(1);
+    expect(focusHeading).toHaveBeenCalledWith(a11y.ACTIONS_MENU_ANDROID_MS);
+  });
+
+  it("Android, Pause: back on the bar, where the reader was, once the menu has gone", async () => {
+    setOS("android");
+    const el = await bar("playing");
+    await act(async () => el.props.onAccessibilityAction(action("toggle")));
+    expect(onBar).toHaveBeenCalledWith(
+      expect.objectContaining({ current: expect.anything() }),
+      a11y.ACTIONS_MENU_ANDROID_MS,
+    );
+    expect(focusHeading).not.toHaveBeenCalled();
+  });
+
+  it("Android, Resume: moved nowhere (the prayer goes on at once, nothing is said over it); TalkBack's own placement kept silent", async () => {
+    setOS("android");
+    const el = await bar("paused");
+    await act(async () => el.props.onAccessibilityAction(action("toggle")));
+    expect(menu).toHaveBeenCalledWith(null);
+    expect(onBar).not.toHaveBeenCalled();
+    expect(focusHeading).not.toHaveBeenCalled();
+  });
+
+  it("iOS as it was: VoiceOver stays on the bar after Pause or Resume; Stop puts it on the heading", async () => {
+    setOS("ios");
+    const el = await bar("playing");
+    await act(async () => el.props.onAccessibilityAction(action("toggle")));
+    await act(async () => el.props.onAccessibilityAction(action("stop")));
+    expect(menu).not.toHaveBeenCalled();
+    expect(onBar).not.toHaveBeenCalled();
+    expect(focusHeading).toHaveBeenCalledWith(250);
+  });
 });
