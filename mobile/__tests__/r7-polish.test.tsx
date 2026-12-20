@@ -129,7 +129,7 @@ describe("iOS final F5: Now praying opens its prayer at the player", () => {
   }
   const openFromBar = async () => {
     quiet();
-    const bar = screen.getAllByTestId("now-praying-open", { includeHiddenElements: true }).at(-1)!;
+    const bar = screen.getAllByText("Hail Mary", { includeHiddenElements: true }).at(-1)!;
     await act(async () => void fireEvent.press(bar));
     await settle(1500);
   };

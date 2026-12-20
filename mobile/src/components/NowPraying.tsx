@@ -1,8 +1,8 @@
-import type { ReactElement } from "react";
+import { useRef, type ReactElement } from "react";
 import { Platform, View, type AccessibilityActionEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { pageInFront } from "@/a11y";
+import { afterActionsMenu, focusScreenReaderOn, pageInFront, type ViewRef } from "@/a11y";
 import { spokenTogether } from "@/a11y/words";
 import { getPlayer, namedNote, usePlayer, type LanguageNote, type PlayerState } from "@/audio";
 import { togglePrayAlong } from "@/audio/magicTap";
@@ -85,19 +85,24 @@ export function accessoryNote(
 }
 
 /**
- * 1.5.1 (iPhone r7 nit 7, r8 finding 2): each part the eye and the finger use (the title, Pause,
- * Stop) is no element of its own for a screen reader, wherever the bar is hosted (Screen's row, or
- * either copy of the iOS 26 tab accessory): the bar is one named element and these are its actions.
- * Hidden on the part itself too, not only on the row that holds them, so no part is ever left in
- * the tree as an element with no name (seen on Saved as "Other" with no label). Not an element on
- * iOS (VoiceOver, Full Keyboard Access); on Android TalkBack is kept off it, and the part stays
- * focusable for a hardware keyboard (there `accessible` is the view's focusability too).
+ * 1.5.1 (iPhone r7 nit 7, r8 finding 2; round 2, iPhone finding 2): each part the eye and the
+ * finger use (the title, Pause, Stop) is nothing for a screen reader, wherever the bar is hosted
+ * (Screen's row, or either copy of the iOS 26 tab accessory): the bar is one named element and these
+ * are its actions. Hidden on the part itself, not only on the row that holds them.
+ * - iOS: no element, hidden, and no identifier either: XCUITest listed every part that had one as
+ *   an unnamed "Other", hidden or not (the device scripts tap the parts by place).
+ * - Android: TalkBack is kept off it; the part keeps its id (uiautomator) and stays focusable for a
+ *   hardware keyboard (there `accessible` is the view's focusability too).
  */
-export const NOW_PRAYING_PART_HIDDEN = {
-  accessible: Platform.OS === "ios" ? false : undefined,
-  importantForAccessibility: "no-hide-descendants",
-  accessibilityElementsHidden: true,
-} as const;
+export function nowPrayingPart(id: string, os: string = Platform.OS) {
+  const ios = os === "ios";
+  return {
+    testID: ios ? undefined : id,
+    accessible: ios ? false : undefined,
+    importantForAccessibility: "no-hide-descendants",
+    accessibilityElementsHidden: true,
+  } as const;
+}
 
 /**
  * The global "Now praying" mini-player (DESIGN-1.1 §4.7; S3): shown only while a prayer is
@@ -175,24 +180,44 @@ function NowPrayingView({ look }: { look: "bar" | "accessory" | "inline" }) {
     pageInFront()?.focusHeading(250);
   };
   const pauseName = paused ? t("prayAlong.resumeShort") : t("prayAlong.pauseShort");
+  const self = useRef<ViewRef>(null);
+  // 1.5.1 round 2 (Pixel F2): on Android only a screen reader's actions reach the element's own
+  // (touch has the drawn parts): chosen from TalkBack's actions menu, whose window goes after it,
+  // and TalkBack's own placement then is kept silent (afterActionsMenu). Stop puts the reader on
+  // the page's heading, Pause back on the bar, where it was. Resume moves it nowhere: the prayer
+  // goes on at once, and nothing is said over a prayer (prayerQuiet; naming: the reader is not
+  // moved while a prayer is said aloud, it would say it over the prayer). VoiceOver keeps its
+  // cursor on the bar after a rotor action, and Stop's move to the heading lands: iOS as it was.
+  const fromMenu = Platform.OS === "android";
   const onAction = (e: AccessibilityActionEvent) => {
     switch (e.nativeEvent.actionName) {
       case "activate":
       case "open":
         openPrayer();
         break;
-      case "toggle":
+      case "toggle": {
+        const resuming = usePlayer.getState().state === "paused";
+        togglePrayAlong();
+        if (fromMenu) afterActionsMenu(resuming ? null : (ms) => focusScreenReaderOn(self, ms));
+        break;
+      }
       case "magicTap":
         togglePrayAlong();
         break;
       case "stop":
-        stop();
+        if (!fromMenu) {
+          stop();
+          break;
+        }
+        getPlayer().stop();
+        afterActionsMenu((ms) => pageInFront()?.focusHeading(ms) ?? (() => undefined));
         break;
     }
   };
   const icon = Math.round(22);
   return (
     <View
+      ref={self}
       testID="now-praying"
       accessible
       accessibilityRole="button"
@@ -246,8 +271,7 @@ function NowPrayingView({ look }: { look: "bar" | "accessory" | "inline" }) {
         accessibilityElementsHidden
       >
         <Focusable
-          testID="now-praying-open"
-          {...NOW_PRAYING_PART_HIDDEN}
+          {...nowPrayingPart("now-praying-open")}
           onPress={openPrayer}
           style={{
             flex: 1,
@@ -294,8 +318,7 @@ function NowPrayingView({ look }: { look: "bar" | "accessory" | "inline" }) {
           </View>
         </Focusable>
         <Focusable
-          testID="now-praying-toggle"
-          {...NOW_PRAYING_PART_HIDDEN}
+          {...nowPrayingPart("now-praying-toggle")}
           onPress={() => togglePrayAlong()}
           style={({ pressed }) => ({
             width: minTarget,
@@ -310,8 +333,7 @@ function NowPrayingView({ look }: { look: "bar" | "accessory" | "inline" }) {
         </Focusable>
         {!inline ? (
           <Focusable
-            testID="now-praying-stop"
-            {...NOW_PRAYING_PART_HIDDEN}
+            {...nowPrayingPart("now-praying-stop")}
             onPress={stop}
             style={({ pressed }) => ({
               width: minTarget,

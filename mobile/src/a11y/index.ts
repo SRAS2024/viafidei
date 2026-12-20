@@ -196,6 +196,33 @@ export function focusAfterSheet(
   };
 }
 
+/**
+ * Android: TalkBack's actions menu has gone this long after an action chosen from it, and TalkBack
+ * has looked about the window behind it, as after a sheet (SHEET_RETURN_ANDROID_MS).
+ */
+export const ACTIONS_MENU_ANDROID_MS = SHEET_RETURN_ANDROID_MS;
+
+/**
+ * 1.5.1 (Pixel F2): after an action chosen from TalkBack's actions menu (the Now praying bar's
+ * Pause, Resume, Stop), TalkBack, as the menu's window went, put its cursor on the first thing in
+ * the window ("Via Fidei, Home", "Back") and said it, after the app's own move: Stop's move to the
+ * page's heading came 0.4 s before it, and lost. As a sheet closes (focusAfterSheet), the app is out
+ * of TalkBack's reach while the window goes (hush.ts; only while a screen reader is on), so
+ * TalkBack's own placement finds nothing and says nothing; in reach again just before, `move` is
+ * made once, with the delay it is given. `move` null: nothing is moved to, and TalkBack says
+ * nothing of its own either (after Resume: anything said then would be said over the prayer).
+ * Android only: the caller asks (VoiceOver keeps its cursor on the element after a rotor action).
+ * Returns a cancel.
+ */
+export function afterActionsMenu(move: ((delayMs: number) => () => void) | null): () => void {
+  const inReach = hush(ACTIONS_MENU_ANDROID_MS - CAME_DRAWN_MS);
+  const cancel = move?.(ACTIONS_MENU_ANDROID_MS) ?? (() => undefined);
+  return () => {
+    inReach();
+    cancel();
+  };
+}
+
 function useAccessibilityFlag(
   read: () => Promise<boolean>,
   event: "reduceMotionChanged" | "screenReaderChanged" | "boldTextChanged",
