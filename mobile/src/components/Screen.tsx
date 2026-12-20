@@ -128,6 +128,11 @@ const SCROLLED_AT = 2;
 
 /** A screen `away`: over the page in front, the same size, and never drawn. */
 const AWAY = { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, opacity: 0 } as const;
+/**
+ * 1.5.1 round 2: a screen `behind`, under the page in front, the same size: drawn (the page in front
+ * covers it) and in a screen reader's reach as it is, but no touch reaches it.
+ */
+const BEHIND = { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } as const;
 /** …and out of reach: no touch reaches it, and no screen reader (VoiceOver, TalkBack). */
 const OUT_OF_REACH = {
   pointerEvents: "none",
@@ -263,6 +268,15 @@ export type ScreenProps<T = unknown> = {
    */
   away?: boolean;
   /**
+   * 1.5.1 round 2 (Android device F1): left under the page in front (drawn first, the same size)
+   * and in a screen reader's reach as it is, so a cursor that stood on it stays there and says
+   * nothing. TalkBack, whose node goes, puts its cursor somewhere by itself and says it ("Via
+   * Fidei, Home. Button"): over a prayer, while the page that came in its place waits to be
+   * named. Not in front: it names nothing and says nothing, and no touch reaches it. Once it is
+   * no longer `behind`, it comes in front as any screen does (named).
+   */
+  behind?: boolean;
+  /**
    * 1.5 round 4 (Pixel F8): named sooner as it comes (NAMED_AT_ONCE_MS, not HEADING_FOCUS_MS).
    * For a page that came in another tab because a box was pressed on the page before it (Set as
    * my parish): the screen reader's cursor went with that page, and TalkBack puts its own on the
@@ -377,6 +391,7 @@ export function Screen<T = unknown>({
   onClose,
   handle,
   away = false,
+  behind = false,
   namedAtOnce = false,
   cameByItself = false,
   headingComing = false,
@@ -546,8 +561,9 @@ export function Screen<T = unknown>({
   );
   useFocusEffect(
     useCallback(() => {
-      // Out of sight, it is not in front: it is named once it comes (`away` false).
-      if (asked || away) return undefined;
+      // Out of sight, it is not in front: it is named once it comes (`away` false). Nor under the
+      // page in front (`behind`, 1.5.1 round 2).
+      if (asked || away || behind) return undefined;
       const firstLanding = landOn && landed.current !== landOn ? landOn : null;
       landed.current = landOn;
       // Round 7 (iOS final F5): opened by the Now praying bar, on that prayer's player, which is
@@ -593,6 +609,7 @@ export function Screen<T = unknown>({
     }, [
       asked,
       away,
+      behind,
       focusTarget,
       naming,
       returnFocus,
@@ -864,10 +881,11 @@ export function Screen<T = unknown>({
             // Android: what the page shows ends at the keyboard's top, so the page scrolls to all
             // of it (Log in, in a tablet held sideways) and the field being written in stays in
             // sight (1.5 round 5, tablet F4). The window is not made shorter for the keyboard.
-            style={away ? AWAY : { flex: 1, paddingBottom: keyboard.lift }}
+            style={away ? AWAY : behind ? BEHIND : { flex: 1, paddingBottom: keyboard.lift }}
             testID={testID}
-            onAccessibilityEscape={away ? undefined : escape}
+            onAccessibilityEscape={away || behind ? undefined : escape}
             onLayout={onRootLayout}
+            pointerEvents={behind ? "none" : undefined}
             {...(away ? OUT_OF_REACH : null)}
           >
             <Paper />

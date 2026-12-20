@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 
+import { whenHeard } from "./heard";
 import { endHandedHush, hush } from "./hush";
 import type { ViewRef } from "./index";
 import { afterPrayer, prayerSoundingNow } from "./prayerQuiet";
@@ -37,6 +38,13 @@ const JUST_NAMED_MS = 2000;
  * or ends (LoadProblem, useAnnounced's `holdForPrayer`).
  */
 export const NAMED_BY_ITSELF_MS = 8000;
+/**
+ * 1.5.1 round 2 (device F3, both platforms): a page held over a prayer (open's `byItself`) is
+ * named once Pray along's own word as the prayer pauses or ends ("Paused.", "Finished.",
+ * "Stopped.", said by the app's root a moment after) has been said and heard: that word first,
+ * then the page's name, then what the page says.
+ */
+export const PRAYER_WORD_MS = 250;
 
 /**
  * How one page is named: the screen reader is put on its heading a moment after it has appeared,
@@ -69,7 +77,9 @@ export type Naming = {
    * a prayer is said aloud it is drawn only: nothing is said and the screen reader is not moved.
    * Once the prayer pauses or ends it is named once (the same move, `delayMs` later) if it is still
    * in front; a page that was left meanwhile is never named for it, and a page named meanwhile
-   * (focus) is not named again. With no prayer said aloud, it is named as any page is.
+   * (focus) is not named again. With no prayer said aloud, it is named as any page is. Round 2
+   * (F3): Pray along's own word comes first (PRAYER_WORD_MS), and what the page says waits for
+   * its name.
    */
   open: (
     back: RefObject<ViewRef | null> | null,
@@ -124,9 +134,15 @@ export function createNaming(): Naming {
   let owed = false;
   /** 1.5.1: the first move, held while a prayer is said aloud (open's `byItself`): its cancel. */
   let held: (() => void) | null = null;
-  const unhold = () => {
+  /** Round 2 (F3): what the page says waits for its name, held at the prayer's end. */
+  let wordsWait = false;
+  /** Ends the hold; what the page says comes again with `restart`, if the page is in front. */
+  const unhold = (restart: boolean) => {
     held?.();
     held = null;
+    if (!wordsWait) return;
+    wordsWait = false;
+    if (restart && inFront) shown.start();
   };
   /** Ends the hush the first move's wait holds (open's `cursorGone`), if one does. */
   let unhush: () => void = nothing;
@@ -137,7 +153,7 @@ export function createNaming(): Naming {
 
   const move = (targets: Target[], delayMs: number) => {
     // 1.5.1: the page is named now (by what the member did meanwhile): not again after the prayer.
-    unhold();
+    unhold(true);
     due?.cancel();
     // Anywhere else the cursor is put, the heading that came included, is in reach as the move is
     // asked for (CAME_DRAWN_MS at the soonest before it is made).
@@ -205,7 +221,7 @@ export function createNaming(): Naming {
       unsettled = settling;
       // Opened again without having been left: what an earlier opening held ends here.
       inReach();
-      unhold();
+      unhold(false);
       const targets = [
         { ref: back, heading: false },
         { ref: heading, heading: true },
@@ -216,14 +232,31 @@ export function createNaming(): Naming {
         due?.cancel();
         due = null;
         endHandedHush(0);
-        const hold = afterPrayer(
+        let gone = false;
+        let soon: ReturnType<typeof setTimeout> | null = null;
+        const stop = afterPrayer(
           () => {
-            held = null;
-            move(targets, delayMs);
+            // Round 2 (F3): Pray along's own word first; what the page says waits for its name.
+            shown.end();
+            wordsWait = true;
+            soon = setTimeout(() => {
+              soon = null;
+              void whenHeard().then(() => {
+                if (gone) return;
+                held = null;
+                wordsWait = false;
+                move(targets, delayMs);
+                shown.start();
+              });
+            }, PRAYER_WORD_MS);
           },
           () => inFront,
         );
-        held = hold;
+        held = () => {
+          gone = true;
+          stop();
+          if (soon) clearTimeout(soon);
+        };
         shown.start();
         return;
       }
@@ -274,7 +307,7 @@ export function createNaming(): Naming {
       waiting = null;
       unsettled = false;
       inReach();
-      unhold();
+      unhold(false);
       due?.cancel();
       due = null;
       shown.end();

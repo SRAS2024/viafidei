@@ -18,6 +18,7 @@ import {
   type Naming,
   type ViewRef,
 } from "@/a11y";
+import { PRAYER_WORD_MS } from "@/a11y/naming";
 import { setPrayerSounding } from "@/a11y/prayerQuiet";
 import { say } from "@/a11y/voice";
 import { signedInForTests } from "@/onboarding/gate";
@@ -735,8 +736,10 @@ describe("a page that comes by itself over a prayer (naming.ts `byItself`)", () 
   };
   const cameByItself = (p: Naming) => p.open(null, heading, undefined, false, false, false, true);
   const pass = (ms: number) => jest.advanceTimersByTime(ms);
+  /** Round 2: the name waits for what is being said (heard.ts), a promise. */
+  const later = (ms: number) => jest.advanceTimersByTimeAsync(ms);
 
-  it("drawn only while the prayer is said aloud (its name coming meanwhile too); named once as it ends", () => {
+  it("drawn only while the prayer is said aloud (its name coming meanwhile too); named once as it ends", async () => {
     setPrayerSounding(true);
     const p = page("Blessed Trinity");
     cameByItself(p);
@@ -745,15 +748,35 @@ describe("a page that comes by itself over a prayer (naming.ts `byItself`)", () 
     pass(2000);
     expect(heardAll()).toEqual([]);
     setPrayerSounding(false);
-    pass(449);
+    // Round 2 (F3): after Pray along's own word (none here), as any page is named.
+    await later(PRAYER_WORD_MS + 449);
     expect(heardAll()).toEqual([]);
-    pass(1);
+    await later(1);
     expect(heardAll()).toEqual(["focus:heading"]);
     // Once: another prayer said and ended names nothing more.
     setPrayerSounding(true);
     setPrayerSounding(false);
-    pass(5000);
+    await later(5000);
     expect(heardAll()).toEqual(["focus:heading"]);
+  });
+
+  // Round 2 (device F3, iOS nit 3): "Finished." (or "Paused.") first, then the name, then the words.
+  it("as the prayer ends: Pray along's own word first, then the name, then what the page says", async () => {
+    setPrayerSounding(true);
+    const p = page("Blessed Trinity");
+    cameByItself(p);
+    pass(10_000);
+    setPrayerSounding(false);
+    // As the app's root says the player's word, and the page's held words are let go
+    // (useAnnounced's holdForPrayer), in the same moment.
+    p.whileShown(() => say("This parish's website isn't answering right now."));
+    say("Finished.");
+    await later(10_000);
+    expect(heardAll()).toEqual([
+      "said:Finished.",
+      "focus:heading",
+      "said:This parish's website isn't answering right now.",
+    ]);
   });
 
   it("left before the prayer ends: never named for it; come back to, named as any page", () => {
