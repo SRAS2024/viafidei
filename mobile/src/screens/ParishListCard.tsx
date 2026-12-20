@@ -4,6 +4,7 @@ import { useWindowDimensions, View } from "react-native";
 import type { ViewRef } from "@/a11y";
 import type { ParishSummary } from "@/api/types";
 import { Box, Card } from "@/components";
+import { EvenHeight } from "@/components/Boxes";
 import { useT } from "@/i18n";
 import { SetParishBox } from "@/parish/ParishDetailExtras";
 import { openExternal, pathForItem } from "@/routes/links";
@@ -64,6 +65,25 @@ export function boxIs(m: Measure, key: string, i: number, width: number, count: 
 }
 
 /**
+ * The tallest of a card's boxes as last drawn (EvenBoxes): box `i`, `h` tall. It is drawn at its
+ * own height; the others are drawn at least `h` tall.
+ */
+export type Tallest = { i: number; h: number } | null;
+
+/**
+ * Pure and tested (1.5 round 6, tablet F11): box `i` was drawn `h` tall. The tallest box is never
+ * held to a height, so its own height is always seen, smaller as well as larger (its icon moved
+ * beside its words, its words on fewer lines); another box seen taller than it (more than its
+ * height, which they are all given) is the tallest now.
+ */
+export function tallIs(was: Tallest, i: number, h: number): Tallest {
+  if (!(h > 0)) return was;
+  if (was === null) return { i, h };
+  if (was.i === i) return Math.abs(was.h - h) < 0.5 ? was : { i, h };
+  return h > was.h + 0.5 ? { i, h } : was;
+}
+
+/**
  * A card's boxes at one width (1.5 round 5, tablet F11): side by side, each as wide as the widest,
  * where they fit so; else one under another, each the card's width, so each has the most room to
  * keep its words on one line. On the 600 dp tablet the maps box was wrapped on two lines and
@@ -76,6 +96,10 @@ export function boxIs(m: Measure, key: string, i: number, width: number, count: 
  * width, which only decides again; they are measured again only where one may have been held to a
  * narrower card. While measuring, each box is at most a point narrower than the card, so its
  * frame always changes from the stacked one, and its onLayout always comes.
+ *
+ * Round 6 (decided): and at one height. Where the maps words cannot keep to one line (fr, pl, it,
+ * tl in the 184 dp card) they wrap onto two lines, centred under the pin; the box beside or under
+ * it is drawn as tall (tallIs), side by side or one under another.
  */
 function EvenBoxes({ words, children }: { words: string; children: ReactNode }) {
   const { fontScale } = useWindowDimensions();
@@ -83,6 +107,11 @@ function EvenBoxes({ words, children }: { words: string; children: ReactNode }) 
   const count = boxes.length;
   const key = `${fontScale}|${words}|${count}`;
   const [m, setM] = useState<Measure>({ room: 0, key, widths: [], measuredIn: 0 });
+  const [tall, setTall] = useState<{ count: number; tallest: Tallest }>({
+    count,
+    tallest: null,
+  });
+  const tallest = tall.count === count ? tall.tallest : null;
   const room = m.room;
   const widths = m.key === key ? m.widths : [];
   const measured = count > 1 && room > 0 && complete(widths, count);
@@ -117,7 +146,19 @@ function EvenBoxes({ words, children }: { words: string; children: ReactNode }) 
               : { maxWidth: count > 1 && room > 1 ? room - 1 : "100%", flexShrink: 1 }
           }
         >
-          {box}
+          <EvenHeight.Provider
+            value={{
+              minHeight: count > 1 && tallest && tallest.i !== i ? tallest.h : undefined,
+              tell: (h) =>
+                setTall((was) => {
+                  const from = was.count === count ? was.tallest : null;
+                  const next = tallIs(from, i, h);
+                  return next === from && was.count === count ? was : { count, tallest: next };
+                }),
+            }}
+          >
+            {box}
+          </EvenHeight.Provider>
         </View>
       ))}
     </View>

@@ -129,7 +129,19 @@ export function NavItem({
       accessibilityLabel={item.label}
       accessibilityState={{ selected: item.selected }}
       onPress={item.onPress}
-      style={[{ alignItems: "center", justifyContent: "center", gap: 4 }, style]}
+      // Round 6 (the round 5 verifier, tablet rail at 200 % German): the label keeps
+      // NAV_LABEL_SIDE clear of the item's edges as a whole, not only its widest word (which
+      // navLabelScale sizes for). "Meine Pfarrei" ran the rail's width edge to edge on one line;
+      // now it takes a second line between its words, as a label wider than its item does.
+      style={[
+        {
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 4,
+          paddingHorizontal: NAV_LABEL_SIDE,
+        },
+        style,
+      ]}
     >
       {({ pressed }) => (
         <>
