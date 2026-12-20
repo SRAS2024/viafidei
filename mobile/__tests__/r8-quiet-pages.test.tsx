@@ -88,6 +88,33 @@ describe.each(["ios", "android"] as const)("%s", (os) => {
         await passing(1300, 50);
         expect(heardAll()).toEqual(heard);
       }));
+
+    // Round 8 repair (verifier W2; heard on the VF S3 iPhone, Saved > Sacraments): back online
+    // while it prays, offline again before the prayer ends. "This page is up to date now." is no
+    // longer true then: never said. A page that had nothing to show still has the reader put on
+    // its heading.
+    it("back online while it prays, offline again before the end: nothing stale is said", () =>
+      onPhone(async () => {
+        site.failing = "offline";
+        await open();
+        await player("playing");
+        quiet();
+        site.failing = null;
+        await internet(true);
+        await passing(3000, 50);
+        expect(screen.queryByTestId("load-problem")).toBeNull();
+        site.failing = "offline";
+        await internet(false);
+        await passing(6000, 50);
+        expect(heardAll()).toEqual([]);
+        await player("finished");
+        await passing(2500, 50);
+        if (heard === UP_TO_DATE) expect(heardAll()).not.toContain(UP_TO_DATE[0]);
+        else expect(heardAll()).toContain(heard[0]);
+        await player("idle");
+        await passing(1300, 50);
+        expect(heardAll()).not.toContain(UP_TO_DATE[0]);
+      }));
   });
 
   it("another page is in front when the prayer ends: nothing is said or moved", () =>

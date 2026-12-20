@@ -11,6 +11,7 @@ import { ActionSheetIOS } from "react-native";
 
 import { resetAgreementPrompt } from "@/account/agreementPrompt";
 import { ApiError } from "@/api/errors";
+import { usePlayer } from "@/audio";
 import { refreshJournals } from "@/journal/actions";
 import { JOURNAL_BODY_MAX } from "@/journal/model";
 import { signedInForTests } from "@/onboarding/gate";
@@ -295,6 +296,30 @@ describe("Save without internet", () => {
     expect(said()).toEqual(["Journal saved."]);
     expect(screen.queryByTestId("journal-waits")).toBeNull();
     expect(server.entries).toHaveLength(1);
+  });
+
+  // Round 8 repair (lane quiet): it went by itself (the internet back): never said over a prayer.
+  it("one that goes while its page is open and Pray along prays: said once the prayer ends", async () => {
+    await openList();
+    server.down = OFFLINE;
+    await write("Gratitude");
+    await open("Gratitude");
+    await act(async () => usePlayer.setState({ state: "playing" } as never));
+    try {
+      quiet();
+      await online();
+      await settle(2000);
+      expect(screen.queryByTestId("journal-waits")).toBeNull();
+      expect(server.entries).toHaveLength(1);
+      expect(said()).toEqual([]);
+      await act(async () => usePlayer.setState({ state: "finished" } as never));
+      await settle(2000);
+      expect(said()).toEqual(["Journal saved."]);
+    } finally {
+      await act(async () => usePlayer.setState({ state: "idle" } as never));
+    }
+    await settle(2000);
+    expect(said()).toEqual(["Journal saved."]);
   });
 
   it("an older server gives it an id of its own: the page that is open on it goes on", async () => {

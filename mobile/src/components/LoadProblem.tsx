@@ -314,8 +314,12 @@ export function LoadProblem({
       : (onLoaded ?? (() => screen?.focusHeading(250))));
   // Round 8, lane quiet (Android A3: "This page is up to date now." over a prayer): nobody pressed
   // anything, so while a prayer is said aloud nothing is said nor moved; once it pauses or ends,
-  // done once if this page is still in front (prayerQuiet.ts).
-  const came = () => void afterPrayer(cameNow, inFront);
+  // done once if this page is still in front (prayerQuiet.ts). Round 8 repair: "This page is up to
+  // date now." waits for the end of the prayer; the phone gone offline again meanwhile, it is no
+  // longer true then and is dropped (the line says it is offline). Only a page that is up to date
+  // says so: one that had nothing to show still has the reader put on its heading.
+  const upToDate = onCame !== undefined || saved;
+  const came = () => void afterPrayer(cameNow, () => inFront() && !(upToDate && offlineNow()));
   /** What is asked now; a press while it already asks by itself is answered by that answer. */
   const asking = useRef<{ pressed: boolean; answer: ReturnType<typeof load> } | null>(null);
   const ask = (pressed: boolean) => {

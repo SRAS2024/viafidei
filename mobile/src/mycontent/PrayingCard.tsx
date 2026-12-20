@@ -85,7 +85,7 @@ export function PrayingCard({
   const removal = useRemovableCard(item.id);
   // Round 8, lane quiet (iOS nit-4, Android A6): another reminder of the same prayer keeps it in
   // Saved, so Remove takes only this reminder, and says so.
-  const onlyReminder = useReminders((s) => {
+  const keptByAnotherNow = useReminders((s) => {
     const key = favoriteKeyOf(item.reminder);
     return key !== null && anotherPrays(s.items, item.id, key);
   });
@@ -205,7 +205,7 @@ export function PrayingCard({
     ...(edit ? [{ name: "edit", label: t("myContent.action.edit"), onPress: edit }] : []),
     {
       name: "remove",
-      label: t(onlyReminder ? "saved.action.removeReminder" : "saved.action.remove"),
+      label: t(keptByAnotherNow ? "saved.action.removeReminder" : "saved.action.remove"),
       onPress: remove,
     },
   ];
@@ -261,7 +261,7 @@ export function PrayingCard({
           end={
             <DangerLink
               label={t("site:profile.saved.remove")}
-              spokenLabel={t(onlyReminder ? "saved.removeReminderNamed" : "saved.removeNamed", {
+              spokenLabel={t(keptByAnotherNow ? "saved.removeReminderNamed" : "saved.removeNamed", {
                 title,
               })}
               testID={`praying-${item.id}-remove`}

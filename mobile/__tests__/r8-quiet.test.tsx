@@ -135,6 +135,7 @@ const LINE = "You're offline. Showing saved copies.";
 const BACK = "You're back online.";
 const NOTHING = en("offline.nothingSaved");
 const NO_ANSWER = en("noAnswer.nothingSaved");
+const NOT_FOUND = en("notFound.body");
 const hidden = { includeHiddenElements: true };
 const was = Platform.OS;
 
@@ -203,9 +204,9 @@ describe.each(["ios", "android"] as const)("round 8, lane quiet, on %s", (os) =>
 
   describe("1. nothing is said over a prayer: a page's first answer fails while Pray along prays", () => {
     /** Pray along prays; a page never opened is opened, and its first answer fails at 46 s. */
-    const failsWhilePraying = async () => {
+    const failsWhilePraying = async (state = "playing") => {
       await start();
-      await player("playing");
+      await player(state);
       await act(async () => router.push("/saints/zz-fail46" as never));
       await steps(1500);
       // The page is named as it was opened (the member opened it): "Loading".
@@ -238,6 +239,35 @@ describe.each(["ios", "android"] as const)("round 8, lane quiet, on %s", (os) =>
       await player("idle");
       await steps(3000);
       expect(said()).toEqual([NO_ANSWER]);
+    });
+
+    // Round 8 repair: "Preparing the audio" is part of the prayer too (src/audio/index.ts).
+    it("it fails while the prayer is still being prepared: held the same, then once", async () => {
+      await failsWhilePraying("preparing");
+      await player("playing");
+      await steps(3000);
+      expect(heardAll()).toEqual([]);
+      await player("finished");
+      await steps(1500);
+      expect(heardAll()).toEqual([`said:${NO_ANSWER}`]);
+    });
+
+    // Round 8 repair: "This page isn't in Via Fidei" comes with the page's answer: drawn while it
+    // prays, said once when the prayer ends.
+    it("a page not in Via Fidei, opened while it prays: its notice once, when the prayer ends", async () => {
+      await start();
+      await player("playing");
+      await act(async () => router.push("/saints/saint-nobody" as never));
+      await steps(3000);
+      expect(screen.getByTestId("not-found")).toHaveTextContent(NOT_FOUND, { exact: false });
+      expect(times(NOT_FOUND)).toBe(0);
+      quiet();
+      await player("finished");
+      await steps(1500);
+      expect(said()).toEqual([NOT_FOUND]);
+      await player("idle");
+      await steps(3000);
+      expect(said()).toEqual([NOT_FOUND]);
     });
 
     it("another page is in front when the prayer ends: dropped, and not said on coming back", async () => {
