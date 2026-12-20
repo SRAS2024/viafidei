@@ -149,10 +149,15 @@ export function DownloadBox({ item }: { item: Item }) {
   const [held, setHeld] = useState(later);
   if (held !== later && (later || !praying)) setHeld(later);
   const audioLater = downloaded && (later || held);
-  // The page opened: a download whose audio waits is looked at again, quietly, when online.
+  // The page opened: a download whose audio waits is looked at again, quietly, when online. Only
+  // as it opens: a press of Download that leaves its audio to follow has just downloaded it, and
+  // downloading it again at once would ask twice (1.5 round 7 repair).
   useEffect(() => {
-    if (later) void completeDownloads({ type: item.type, slug: item.slug });
-  }, [later, item.type, item.slug]);
+    const waits = useDownloads
+      .getState()
+      .items.some((d) => d.type === item.type && d.slug === item.slug && d.audioLater === true);
+    if (waits) void completeDownloads({ type: item.type, slug: item.slug });
+  }, [item.type, item.slug]);
   return (
     <Box
       icon="download"

@@ -28,6 +28,7 @@ import { getApiClient } from "@/api";
 import { ApiError } from "@/api/errors";
 import type { ItemDetail } from "@/api/types";
 import {
+  audioBeingMade,
   playlistProblem,
   prayAlongQuery,
   prayerChosen,
@@ -371,15 +372,17 @@ async function fetchItem(it: Asked, key: string): Promise<Download> {
 }
 
 /**
- * A prayer of the download has no copy as downloaded with every clip on the phone (its audio was
- * being made): the bundle's playlists, as kept now (keepPlaylists keeps a whole copy before a newer
- * one that is not, so a newer text being made with the older audio on the phone waits for nothing).
+ * A prayer of the download has no copy as downloaded with every clip on the phone because its audio
+ * is being made: the bundle's playlists, as kept now (keepPlaylists keeps a whole copy before a
+ * newer one that is not, so a newer text being made with the older audio on the phone waits for
+ * nothing). A line neither voice can say (missing) is not waited for: no audio is coming for it,
+ * and the box would promise it for good, downloading again each minute (1.5 round 7 repair).
  */
 function waitsForAudio(b: Bundle, voice: "female" | "male"): boolean {
   const client = getApiClient();
   return playlistsOf(b, voice).some(({ query }) => {
     const p = asDownloaded(client.cacheKey("/pray-along", { query }));
-    return !p || playlistProblem(p, localClipFor, true) !== null;
+    return !p || audioBeingMade(p, localClipFor);
   });
 }
 

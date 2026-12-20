@@ -9,12 +9,14 @@ import { getApiClient } from "@/api";
 import { PAGE_WAITS_MS } from "@/api/again";
 import { asDownloaded, audioReady } from "@/offline/asDownloaded";
 import { localClipFor } from "@/offline/clips";
+import { offlineNow } from "@/offline/network";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
 import { watchPrayAlong } from "@/streak/record";
 import { prayerChosen, withChosen } from "./chosen";
 import {
   PrayAlongEngine,
+  audioBeingMade,
   playlistProblem,
   type Playlist,
   type PrayAlongTarget,
@@ -123,10 +125,14 @@ export function getPlayer(): PrayAlongEngine {
         return { playlist: data, why };
       },
       localClip: localClipFor,
-      isOffline: () => offline,
+      // Also as the app has followed the network since launch (src/offline/network.ts): this
+      // player's own watch starts with its first press and hears the phone only after it, so the
+      // first press of a run with the phone offline was asked online (1.5 round 7 repair).
+      isOffline: () => offline || offlineNow(),
       // Downloaded, and its audio not on the phone in any copy it could be prayed from (this voice
       // or the other, as asked or in the reader's own language): it was being made when the prayer
-      // was downloaded, and comes by itself once it is ready (1.5 round 7, iPhone F3).
+      // was downloaded, and comes by itself once it is ready (1.5 round 7, iPhone F3). A line that
+      // cannot be said is not being made, and comes by no waiting (audioBeingMade).
       audioToFollow: (target) => {
         const client = getApiClient();
         const voice = useSettings.getState().voice;
@@ -135,7 +141,9 @@ export function getPlayer(): PrayAlongEngine {
           .map((query) => asDownloaded(client.cacheKey("/pray-along", { query })))
           .filter((p): p is Playlist => p !== null);
         return (
-          copies.length > 0 && copies.every((p) => playlistProblem(p, localClipFor, true) !== null)
+          copies.length > 0 &&
+          copies.every((p) => playlistProblem(p, localClipFor, true) !== null) &&
+          copies.some((p) => audioBeingMade(p, localClipFor))
         );
       },
       // Downloaded before the voice was changed: the saved copy in the other voice, as it was

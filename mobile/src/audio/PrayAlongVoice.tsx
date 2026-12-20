@@ -34,8 +34,9 @@ export const useLanguageNoteHeard = create<{ note: LanguageNote | null }>(() => 
  */
 export function PrayAlongVoice(): null {
   const t = useT();
-  const { key, title, state, error, busy, otherVoice, note } = usePlayer(
+  const { key, title, state, error, busy, otherVoice, note, press } = usePlayer(
     useShallow((s) => ({
+      press: s.press,
       key: s.key,
       title: s.title,
       state: s.state,
@@ -58,11 +59,12 @@ export function PrayAlongVoice(): null {
           ]
             .filter(Boolean)
             .join(" ");
-    const now = [key, state, error, busy, inOtherVoice].join("|");
+    // `press`: a press answered at once is said each time, as the one before it (round 7 repair).
+    const now = [key, state, error, busy, inOtherVoice, press ?? ""].join("|");
     if (!words || said.current === now) return;
     said.current = now;
     announce(words);
-  }, [key, title, state, error, busy, otherVoice, t]);
+  }, [key, title, state, error, busy, otherVoice, press, t]);
 
   const noteSaid = useRef(0);
   useEffect(() => {

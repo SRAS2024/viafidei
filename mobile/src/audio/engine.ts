@@ -267,6 +267,20 @@ export function playlistProblem(
 }
 
 /**
+ * Pure and tested: some clip of the playlist is still being made by the website (not ready, and not
+ * on the phone), and nothing else keeps it from being prayed once it is: no line that cannot be
+ * said (missing), and clips to say (1.5 round 7 repair). Such audio comes by itself; a line that
+ * cannot be said never does.
+ */
+export function audioBeingMade(p: Playlist, localClip: (url: string) => string | null): boolean {
+  const clips = p.items.filter(
+    (i): i is Extract<PlaylistItem, { type: "clip" }> => i.type === "clip",
+  );
+  if (!clips.length || p.missing > 0 || clips.some((c) => c.missing)) return false;
+  return clips.some((c) => !c.ready && !localClip(c.url));
+}
+
+/**
  * Pure: two playlists say their words in the same language (the website's `lang`). A Latin or
  * Greek asked for before the prayer had it was answered in the prayer's own words, in the reader's
  * own language (1.5).
@@ -343,6 +357,12 @@ export type Snapshot = {
   chosen: string | null;
   /** The latest word about the prayer's language, or null (nothing to tell). */
   note: LanguageNote | null;
+  /**
+   * A press answered at once, with nothing prepared (offline, its audio to follow): numbered, so
+   * each press is a new word for the screen reader, the same sentence as the one before included
+   * (1.5 round 7 repair). Unset otherwise.
+   */
+  press?: number;
 };
 
 /** A clip tried again starts this much before where it stopped (the cut word is heard whole). */
@@ -486,6 +506,8 @@ export class PrayAlongEngine {
    * A refusal of an earlier prayer holds nothing of this one: it asks at once, as start() does.
    */
   private refusedThis = false;
+  /** The presses answered at once (Snapshot.press). */
+  private presses = 0;
   /** Counts what the reader is told of the language (LanguageNote.n). */
   private notes = 0;
   private run = 0;
@@ -710,6 +732,7 @@ export class PrayAlongEngine {
         busy: false,
         chosen: target.chosen ?? null,
         note: null,
+        press: ++this.presses,
       });
       return Promise.resolve();
     }
@@ -738,6 +761,7 @@ export class PrayAlongEngine {
         busy: false,
         chosen: target.chosen ?? null,
         note: null,
+        press: undefined,
       });
       // Pressed anew: asked for at once, refused a moment ago or not (the phone's copy of it is
       // prayed at once then, see ask()).
