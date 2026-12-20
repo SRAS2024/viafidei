@@ -81,15 +81,18 @@ export function EmptyState({
   detail,
   action,
   testID,
+  holdForPrayer = false,
 }: {
   text: string;
   live?: boolean;
   detail?: string;
   action?: ReactNode;
   testID?: string;
+  /** Round 8: it comes by itself; not said while a prayer is said aloud (useAnnounced). */
+  holdForPrayer?: boolean;
 }) {
   const { colors } = useTheme();
-  useAnnounced(live ? text : null);
+  useAnnounced(live ? text : null, false, { holdForPrayer });
   return (
     <View
       testID={testID}

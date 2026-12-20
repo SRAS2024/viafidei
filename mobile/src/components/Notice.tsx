@@ -17,7 +17,9 @@ import { Text } from "./Text";
  * drawn and not said; `onSay` is told as it is said (useAnnounced). Round 5, lane offline: `quiet`,
  * drawn and taken as said without being said (the app's offline line says it on that page);
  * `hidden`, the same and not drawn at all (the line says the same words): when it is drawn again,
- * with the same `sayKey`, it is not said then either.
+ * with the same `sayKey`, it is not said then either. Round 8, lane quiet: `holdForPrayer`, for a
+ * notice that comes by itself (an answer that came late): not said while a prayer is said aloud,
+ * and said once when it pauses or ends if it still stands on the page in front (useAnnounced).
  */
 export function Notice({
   text,
@@ -30,6 +32,7 @@ export function Notice({
   onSay,
   quiet = false,
   hidden = false,
+  holdForPrayer = false,
 }: {
   text: string;
   tone?: "info" | "error" | "offline";
@@ -41,12 +44,14 @@ export function Notice({
   onSay?: (text: string) => void;
   quiet?: boolean;
   hidden?: boolean;
+  holdForPrayer?: boolean;
 }) {
   const { colors } = useTheme();
   useAnnounced(live ? (spokenText ?? text) : null, live === "anywhere", {
     key: sayKey,
     onSay,
     quiet: quiet || hidden,
+    holdForPrayer,
   });
   if (hidden) return null;
   // The website's bar: the link colour (light blue in dark, where the blue fill is too dim),

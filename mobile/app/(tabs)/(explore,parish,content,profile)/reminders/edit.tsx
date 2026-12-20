@@ -302,6 +302,13 @@ export default function EditReminderScreen() {
     );
   };
 
+  // Round 8, lane quiet (Android A6): another reminder of the same prayer keeps it in Saved, so
+  // Remove takes only this reminder, and says so.
+  const keepsAnother = useReminders((s) => {
+    const key = existing ? favoriteKeyOf(existing) : null;
+    return existing !== undefined && key !== null && anotherPrays(s.items, existing.id, key);
+  });
+
   const onRemove = () => {
     if (!existing || busy.current) return;
     busy.current = true;
@@ -510,7 +517,7 @@ export default function EditReminderScreen() {
         {existing ? (
           <View style={{ alignItems: "center" }}>
             <DangerLink
-              label={t("saved.action.remove")}
+              label={t(keepsAnother ? "saved.action.removeReminder" : "saved.action.remove")}
               testID="reminder-delete"
               onPress={onRemove}
             />

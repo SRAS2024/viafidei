@@ -531,6 +531,30 @@ describe("a site that does not answer (W)", () => {
     ]);
   });
 
+  // Round 8 repair (lane quiet): its words are never said over a prayer.
+  it("fails while Pray along prays: the card's words are said once, when the prayer ends", async () => {
+    await openMine();
+    await act(async () => usePlayer.setState({ state: "playing" }));
+    try {
+      await settle(9000);
+      quiet();
+      await siteFails();
+      expect(screen.getByTestId("parish-waiting")).toHaveTextContent(NOT_ANSWERING, {
+        exact: false,
+      });
+      // Its words wait for the prayer. (The card, a page of its own, is still named as it comes:
+      // a page that comes in another's place, older than round 8, kept as it was.)
+      expect(said()).toEqual([]);
+      await act(async () => usePlayer.setState({ state: "finished" }));
+      await settle(2000);
+      expect(said()).toEqual([NOT_ANSWERING]);
+    } finally {
+      await act(async () => usePlayer.setState({ state: "idle" }));
+    }
+    await settle(3000);
+    expect(said()).toEqual([NOT_ANSWERING]);
+  });
+
   it("is tried again quietly after 5 s, 15 s, a minute, then every 5 minutes: nothing is said, nothing moves", async () => {
     await openMine();
     const at = await siteFails();

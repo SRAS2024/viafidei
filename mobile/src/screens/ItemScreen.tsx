@@ -616,7 +616,7 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
   const notices = d ? (
     <>
       <SavedCopy answer={item} testID="item-offline" />
-      {movedNote ? <Notice live text={movedNote} testID="item-moved" /> : null}
+      {movedNote ? <Notice live holdForPrayer text={movedNote} testID="item-moved" /> : null}
     </>
   ) : null;
   return (
@@ -728,6 +728,9 @@ export function ItemScreen({ segment }: { segment: keyof typeof SEGMENT_TYPES })
         <View style={{ paddingHorizontal: space.gutter }}>
           <Notice
             live
+            // Round 8, lane quiet: it comes with the page's answer, which may come late: never
+            // said over a prayer.
+            holdForPrayer
             testID="item-withdrawn"
             text={
               type === "parish"
