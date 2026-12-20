@@ -2103,6 +2103,10 @@ describe("Parish tab", () => {
     // the app is in its reach meanwhile; all of it again as the heading is named.
     it("Android: nothing of the app in TalkBack's reach while the tab waits for its heading; all of it as the heading is named", async () => {
       on("android");
+      // TalkBack on (round 5: with no screen reader nothing is out of reach; r5-layout.test.tsx).
+      const reader = AccessibilityInfo.isScreenReaderEnabled as unknown as jest.Mock;
+      reader.mockResolvedValue(true);
+      undo.push(() => reader.mockResolvedValue(false));
       const reach = () =>
         screen.getByTestId("app-in-reach", { includeHiddenElements: true }).props
           .importantForAccessibility as string;
@@ -2134,6 +2138,9 @@ describe("Parish tab", () => {
     // as any page is.
     it("Android: the tab left while it waits (the stand-in named), come back to once its details have come: named as any page is (450 ms), not at once", async () => {
       on("android");
+      const reader = AccessibilityInfo.isScreenReaderEnabled as unknown as jest.Mock;
+      reader.mockResolvedValue(true);
+      undo.push(() => reader.mockResolvedValue(false));
       const slug = "holy-name-cathedral";
       FIXTURES["/parishes"] = () => ({
         items: [

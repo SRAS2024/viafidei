@@ -1,6 +1,8 @@
 import { use, useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
 import { AccessibilityInfo, Platform, type View } from "react-native";
 
+import { hush } from "./hush";
+import { CAME_DRAWN_MS } from "./naming";
 import { ScreenFocusContext } from "./returnFocus";
 import { moveCursor, say, stopReadingAt } from "./voice";
 
@@ -132,17 +134,37 @@ export function stopReadingOnBack(
 
 /** A sheet has faded away by then, and the screen reader has looked about on the page behind it. */
 const SHEET_CLOSED_MS = 650;
+/**
+ * Android: TalkBack is put back on what opened a sheet this long after it closes (1.5 round 5):
+ * its window has gone by then (its fade included), and TalkBack has said the page's window.
+ */
+export const SHEET_RETURN_ANDROID_MS = SHEET_CLOSED_MS + 300;
 
 /**
- * Puts the screen reader back on the field that opened a sheet, as the sheet closes: the field
- * says what was chosen, so nothing is announced besides, and what else there is to say comes after
- * it. On Android it only waits: TalkBack goes back by itself as the sheet's window closes, and
- * asked to as well, it cuts its own sentence short and says it a second time. Returns a cancel.
+ * Puts the screen reader back on the field that opened a sheet, as the sheet closes, however it
+ * closes: the field says what was chosen, and what else there is to say (what came of the choice)
+ * comes after it, whole (voice.ts: words wait for the moves on their way). Returns a cancel.
+ *
+ * Android (1.5 round 5, tablet F3): TalkBack's own return, as the sheet's window goes, is not
+ * sure. It went back to the box 2 times in 4 on the tablet, and the other times to the first thing
+ * in the window, the rail's Explore tab, far from the page: the box changes ("Holy Orders" ↔
+ * "Change Ordination") and is busy while the window goes. Asked to go back besides, TalkBack cut
+ * its own return short and said it a second time (1.4). So the app is out of TalkBack's reach
+ * while the window goes (hush.ts; only while a screen reader is on): TalkBack's own return finds
+ * nothing and says nothing; in reach again just before (CAME_DRAWN_MS), TalkBack is put on the
+ * field, every time, once.
  */
-export function focusAfterSheet(field: RefObject<ViewRef | null>): () => void {
-  return Platform.OS === "ios"
-    ? focusScreenReaderOn(field, SHEET_CLOSED_MS)
-    : moveCursor(() => null, SHEET_CLOSED_MS + 300);
+export function focusAfterSheet(
+  field: RefObject<ViewRef | null>,
+  os: string = Platform.OS,
+): () => void {
+  if (os === "ios") return focusScreenReaderOn(field, SHEET_CLOSED_MS);
+  const inReach = hush(SHEET_RETURN_ANDROID_MS - CAME_DRAWN_MS);
+  const cancel = moveCursor(() => field.current, SHEET_RETURN_ANDROID_MS);
+  return () => {
+    inReach();
+    cancel();
+  };
 }
 
 function useAccessibilityFlag(

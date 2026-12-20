@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useT, type AppKey } from "@/i18n";
 import { Focusable } from "@/components/Focusable";
+import { barLift, KeyboardRoomTaken } from "@/components/keyboardRoom";
 import { Text } from "@/components/Text";
 import { useTheme } from "@/theme";
 import { border, fonts, siteRadius, space } from "@/theme/tokens";
@@ -94,18 +95,8 @@ export function FormatBar({ onFormat }: { onFormat: (format: Format) => void }) 
   );
 }
 
-/**
- * Pure and tested: where the Android bar sits. `shrank` is how much shorter the page is with
- * the keyboard up than without (the window resizes for it on some Androids and not on
- * others): when it shrank by about the keyboard's height the bar is already above the
- * keyboard; else it is lifted by the keyboard's height and `navigationBar`, the system bar
- * under the keyboard, which React Native's keyboard height leaves out (lifted by the keyboard
- * alone, the bar sat that much behind the keyboard, its buttons half hidden).
- */
-export function barLift(keyboard: number, shrank: number, navigationBar = 0): number {
-  if (keyboard <= 0) return 0;
-  return shrank >= keyboard * 0.6 ? 0 : keyboard + navigationBar;
-}
+/** Where the Android bar sits: the keyboard's top (keyboardRoom.ts, shared with every page). */
+export { barLift };
 
 /**
  * Where the bar lives while the text field is being written in: on iOS, the keyboard's own
@@ -167,7 +158,8 @@ export function FormatBarHost({
         testID="journal-format-page"
         style={{ flex: 1, marginBottom: keyboard > 0 ? lift + (shown ? barHeight : 0) : 0 }}
       >
-        {children}
+        {/* The page (a Screen) is lifted here, not by itself as well (1.5 round 5). */}
+        <KeyboardRoomTaken value>{children}</KeyboardRoomTaken>
       </View>
       {shown ? (
         <View

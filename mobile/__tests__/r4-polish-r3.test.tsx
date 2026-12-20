@@ -22,7 +22,7 @@ import { CAME_DRAWN_MS } from "@/a11y/naming";
 import { signedInForTests } from "@/onboarding/gate";
 import { useSettings } from "@/store/settings";
 
-import { heardAll, listen, onDevice, openAt } from "./support/app";
+import { heardAll, listen, onDevice, openAt, quiet } from "./support/app";
 import { all, parse } from "./support/source";
 
 /** No internet, and nothing of the website's on this phone. */
@@ -150,7 +150,10 @@ describe("where Android's input focus rests with TalkBack on (FocusRest)", () =>
 
 describe("out of TalkBack's reach for a moment (hush)", () => {
   it("Android: until each hold has ended, or its time is up; iPhone: never", async () => {
+    // TalkBack on, as the app's root reads it (round 5: only while a screen reader is on).
+    reader.mockResolvedValue(true);
     await onDevice({ os: "android", width: 411 }, async () => {
+      await openAt("/");
       expect(hushedNow()).toBe(false);
       const first = hush(1000);
       const second = hush(400);
@@ -215,8 +218,15 @@ describe("out of TalkBack's reach for a moment (hush)", () => {
       ref.current = { props: { testID } } as never;
       return ref;
     };
-    const android = (test: () => void) =>
-      onDevice({ os: "android", width: 411 }, async () => test());
+    // TalkBack on, as the app's root reads it (round 5: the hush only while a screen reader is on).
+    const android = (test: () => void) => {
+      reader.mockResolvedValue(true);
+      return onDevice({ os: "android", width: 411 }, async () => {
+        await openAt("/");
+        quiet();
+        test();
+      });
+    };
 
     it("Android: out of reach from the moment it opens until its heading comes, and in reach before it is named", () =>
       android(() => {

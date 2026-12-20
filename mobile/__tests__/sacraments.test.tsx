@@ -20,6 +20,7 @@ import { signedInForTests } from "@/onboarding/gate";
 import { captionFloor, captionSize } from "@/sacraments/captionFit";
 import { SACRAMENT_ICONS } from "@/sacraments/icons";
 import { SacramentBox } from "@/sacraments/SacramentBox";
+import { CARD_MAX, cardMaxWidth } from "@/sacraments/SacramentCard";
 import { CAPTION_WIDTH } from "@/sacraments/SacramentTile";
 import { useAccount } from "@/store/account";
 import { SACRAMENT_CARDS } from "@/screens/sections";
@@ -1028,67 +1029,70 @@ describe("Saved › Sacraments", () => {
     });
   });
 
-  it("a medallion opens the gold-rimmed card: its name for the screen reader, the teaching; the X first in the swipe order", async () => {
-    mockServer.add("sacrament", "baptism", "Baptism");
-    await openSaved();
-    await press("sacrament-tile-baptism");
-    await settle();
-    const card = screen.getByTestId("sacrament-card");
-    expect(card.props.accessibilityViewIsModal).toBe(true);
-    expect(StyleSheet.flatten(card.props.style)).toMatchObject({
-      borderColor: "#B68D40",
-      borderWidth: 1.5,
-      maxWidth: 340,
-    });
-    // VoiceOver starts on its heading, the sacrament's name (TalkBack says the name as the
-    // window's title, then starts on the X: sacrament-card-fade.test.tsx).
-    expect(landedOn()).toBe("sacrament-card-heading");
-    const heading = screen.getByTestId("sacrament-card-heading");
-    expect(heading.props).toMatchObject({
-      accessibilityRole: "header",
-      accessibilityLabel: "Baptism",
-    });
-    // Only the description: no other part of the page.
-    expect(within(card).getByText(TEACHES("Baptism"))).toBeTruthy();
-    expect(within(card).queryByText("Grace")).toBeNull();
-    expect(within(card).queryByTestId("sacrament-card-machine")).toBeNull();
-    // The X at the top left. r4 sac (iPhone F5): first in the swipe order, as iOS orders by
-    // place (React Native 0.88 has no working order of its own), before the heading where
-    // VoiceOver starts.
-    const close = within(card).getByRole("button", { name: "Close" });
-    expect(StyleSheet.flatten(close.props.style)).toMatchObject({
-      position: "absolute",
-      top: 0,
-      left: 0,
-    });
-    expect(drawnIcon(close)).toBe("close");
-    const stops = within(card)
-      .getAllByLabelText(/./)
-      .filter((n) => n.props.accessible !== false)
-      .map((n) => n.props.testID as string | undefined);
-    expect(stops).toEqual(["sacrament-card-close", "sacrament-card-heading"]);
-    // r4 sac (Pixel F1): the window's first text is the name, never drawn and no stop of its own
-    // (TalkBack says it as the window's title; it said the whole teaching).
-    const name = within(heading).getByTestId("sacrament-card-title", {
-      includeHiddenElements: true,
-    });
-    expect(name.props).toMatchObject({
-      children: "Baptism",
-      accessible: false,
-      importantForAccessibility: "no",
-      accessibilityElementsHidden: true,
-      numberOfLines: 1,
-    });
-    // Never seen: opacity 0 (TalkBack says it as the window's title all the same, heard on the
-    // Pixel; a "transparent" text colour Android draws black).
-    expect(StyleSheet.flatten(name.props.style)).toMatchObject({ opacity: 0 });
-    expect(within(card).queryAllByText("Baptism")).toEqual([]);
-    // Closed, the screen reader is back on the medallion.
-    await press("sacrament-card-close");
-    await settle();
-    expect(screen.queryByTestId("sacrament-card")).toBeNull();
-    expect(landedOn()).toBe("sacrament-tile-baptism");
-  });
+  it("a medallion opens the gold-rimmed card: its name for the screen reader, the teaching; the X first in the swipe order", () =>
+    // At the ordinary text size, where the card is the website's small dialog (round 5: it grows
+    // only above it).
+    onDevice({ width: 390, height: 844, fontScale: 1 }, async () => {
+      mockServer.add("sacrament", "baptism", "Baptism");
+      await openSaved();
+      await press("sacrament-tile-baptism");
+      await settle();
+      const card = screen.getByTestId("sacrament-card");
+      expect(card.props.accessibilityViewIsModal).toBe(true);
+      expect(StyleSheet.flatten(card.props.style)).toMatchObject({
+        borderColor: "#B68D40",
+        borderWidth: 1.5,
+        maxWidth: 340,
+      });
+      // VoiceOver starts on its heading, the sacrament's name (TalkBack says the name as the
+      // window's title, then starts on the X: sacrament-card-fade.test.tsx).
+      expect(landedOn()).toBe("sacrament-card-heading");
+      const heading = screen.getByTestId("sacrament-card-heading");
+      expect(heading.props).toMatchObject({
+        accessibilityRole: "header",
+        accessibilityLabel: "Baptism",
+      });
+      // Only the description: no other part of the page.
+      expect(within(card).getByText(TEACHES("Baptism"))).toBeTruthy();
+      expect(within(card).queryByText("Grace")).toBeNull();
+      expect(within(card).queryByTestId("sacrament-card-machine")).toBeNull();
+      // The X at the top left. r4 sac (iPhone F5): first in the swipe order, as iOS orders by
+      // place (React Native 0.88 has no working order of its own), before the heading where
+      // VoiceOver starts.
+      const close = within(card).getByRole("button", { name: "Close" });
+      expect(StyleSheet.flatten(close.props.style)).toMatchObject({
+        position: "absolute",
+        top: 0,
+        left: 0,
+      });
+      expect(drawnIcon(close)).toBe("close");
+      const stops = within(card)
+        .getAllByLabelText(/./)
+        .filter((n) => n.props.accessible !== false)
+        .map((n) => n.props.testID as string | undefined);
+      expect(stops).toEqual(["sacrament-card-close", "sacrament-card-heading"]);
+      // r4 sac (Pixel F1): the window's first text is the name, never drawn and no stop of its own
+      // (TalkBack says it as the window's title; it said the whole teaching).
+      const name = within(heading).getByTestId("sacrament-card-title", {
+        includeHiddenElements: true,
+      });
+      expect(name.props).toMatchObject({
+        children: "Baptism",
+        accessible: false,
+        importantForAccessibility: "no",
+        accessibilityElementsHidden: true,
+        numberOfLines: 1,
+      });
+      // Never seen: opacity 0 (TalkBack says it as the window's title all the same, heard on the
+      // Pixel; a "transparent" text colour Android draws black).
+      expect(StyleSheet.flatten(name.props.style)).toMatchObject({ opacity: 0 });
+      expect(within(card).queryAllByText("Baptism")).toEqual([]);
+      // Closed, the screen reader is back on the medallion.
+      await press("sacrament-card-close");
+      await settle();
+      expect(screen.queryByTestId("sacrament-card")).toBeNull();
+      expect(landedOn()).toBe("sacrament-tile-baptism");
+    }));
 
   it("the card closes with a tap outside it, the screen reader's escape and Android's Back", async () => {
     mockServer.add("sacrament", "baptism", "Baptism");
@@ -1472,5 +1476,201 @@ describe("Profile: the sacraments under the name", () => {
     expect(asks()).toBe(before + 1);
     expect(line()?.props.accessibilityLabel).toBe("Sacraments: Anointing of the Sick");
     expect(milestonesHere(useMilestones.getState())).toHaveLength(1);
+  });
+});
+
+/**
+ * 1.5 round 5 (lane r5-layout): the screen reader back on what opened a sheet or the card, on
+ * Android too, every time (tablet F3); the app out of TalkBack's reach meanwhile, and only while a
+ * screen reader is on (polish leftover 3); a key's Back stops TalkBack reading the closing sheet
+ * (Pixel sac nit 1); and the card and the sheets centred on the page beside the rail or the
+ * sidebar (iPad F4, tablet F6), the card wider at the accessibility text sizes (iPad F5).
+ */
+describe("round 5: back on the opener, and centred on the page", () => {
+  const reader = AccessibilityInfo.isScreenReaderEnabled as unknown as jest.Mock;
+  afterEach(() => {
+    reader.mockResolvedValue(false);
+    (View.prototype as unknown as { measureInWindow: jest.Mock }).measureInWindow.mockReset();
+  });
+  const reach = () =>
+    screen.getByTestId("app-in-reach", { includeHiddenElements: true }).props
+      .importantForAccessibility as string;
+  const focusMoves = () => heardAll().filter((h) => h.startsWith("focus:"));
+  /**
+   * Lets `ms` pass in 25 ms steps, noting how the app stood for TalkBack at each, and the last
+   * place the screen reader was put on by then.
+   */
+  async function watch(ms: number): Promise<{ reach: string; on: string | undefined }[]> {
+    const seen: { reach: string; on: string | undefined }[] = [];
+    for (let left = ms; left > 0; left -= 25) {
+      await act(async () => jest.advanceTimersByTimeAsync(25));
+      seen.push({ reach: reach(), on: landedOn() });
+    }
+    return seen;
+  }
+  const tablet = { os: "android" as const, width: 1280, height: 800 };
+
+  it.each([
+    ["chosen", "orders-deacon", "Added to your sacraments: Holy Orders: Deacon."],
+    ["removed", "orders-remove", "Removed from your sacraments: Holy Orders: Bishop."],
+  ])(
+    "tablet F3, Android with TalkBack on: Holy Orders %s, back on the box every time, out of reach while the window goes, then what happened, whole",
+    async (_how, row, words) => {
+      reader.mockResolvedValue(true);
+      if (row === "orders-remove") {
+        mockServer.add("sacrament", "holy-orders-bishop", "Holy Orders (Bishop)");
+      }
+      await onDevice(tablet, async () => {
+        await openAt("/sacraments/holy-orders");
+        await settle();
+        await press("received-holy-orders");
+        await settle();
+        expect(reach()).toBe("auto");
+        quiet();
+        await press(row);
+        if (row === "orders-remove") await answer("Remove");
+        const seen = await watch(2000);
+        // TalkBack's own return finds nothing while the window goes: nothing of the app in reach
+        // from the close until just before the move.
+        const moved = seen.findIndex((s) => s.on === "received-holy-orders");
+        expect(moved).toBeGreaterThan(0);
+        expect(seen[0]!.reach).toBe("no-hide-descendants");
+        expect(seen[moved]!.reach).toBe("auto");
+        expect(seen.slice(moved).every((s) => s.reach === "auto")).toBe(true);
+        // On the box once, then what happened, said after it (and not cut: support/app.ts).
+        expect(focusMoves()).toEqual(["focus:received-holy-orders"]);
+        expect(heardAll()).toEqual(["focus:received-holy-orders", `said:${words}`]);
+      });
+    },
+  );
+
+  it("polish leftover 3, Android with no screen reader: the app stays in reach as the sheet closes (Switch Access, Voice Access)", async () => {
+    reader.mockResolvedValue(false);
+    await onDevice(tablet, async () => {
+      await openAt("/sacraments/holy-orders");
+      await press("received-holy-orders");
+      await settle();
+      quiet();
+      await press("orders-priest");
+      const seen = await watch(2000);
+      expect(new Set(seen.map((s) => s.reach))).toEqual(new Set(["auto"]));
+      expect(said()).toEqual(["Added to your sacraments: Holy Orders: Priest."]);
+    });
+  });
+
+  it("Pixel sac nit 1, Android: Back from the sheet stops TalkBack reading it (Close), then back on the box", async () => {
+    reader.mockResolvedValue(true);
+    await onDevice({ os: "android", width: 411, height: 914 }, async () => {
+      await openAt("/sacraments/holy-orders");
+      await press("received-holy-orders");
+      await settle();
+      quiet();
+      await act(async () => {
+        (windowOf(screen.getByTestId("orders-sheet")).props.onRequestClose as () => void)();
+      });
+      expect(focusMoves()).toEqual(["focus:orders-sheet-close"]);
+      await settle(1500);
+      expect(screen.queryByTestId("orders-sheet")).toBeNull();
+      expect(focusMoves()).toEqual(["focus:orders-sheet-close", "focus:received-holy-orders"]);
+      expect(recorded()).toEqual([]);
+    });
+  });
+
+  /** Saved › Sacraments, with the page laid out where `x` and `width` say across the window. */
+  async function savedAt(page: { x: number; width: number } | null) {
+    const { measureInWindow } = View.prototype as unknown as { measureInWindow: jest.Mock };
+    measureInWindow.mockImplementation(function (
+      this: { props?: { testID?: string } },
+      done: (x: number, y: number, w: number, h: number) => void,
+    ) {
+      if (page && this.props?.testID?.startsWith("screen-")) done(page.x, 0, page.width, 800);
+    });
+    mockServer.add("sacrament", "baptism", "Baptism");
+    await openAt("/my-content");
+    await act(async () => router.push("/saved/sacraments"));
+    await settle();
+    quiet();
+  }
+  const style = (id: string) =>
+    StyleSheet.flatten(screen.getByTestId(id, { includeHiddenElements: true }).props.style);
+
+  it("tablet F6, Android beside the rail: the card centres on the page, the dimming covers the whole window; closed, back on the medallion", async () => {
+    reader.mockResolvedValue(true);
+    await onDevice({ ...tablet, fontScale: 1 }, async () => {
+      // The rail is 96 dp: the page stands from 96 to the window's right edge.
+      await savedAt({ x: 96, width: 1184 });
+      await press("sacrament-tile-baptism");
+      await settle();
+      expect(style("sacrament-card-room")).toMatchObject({
+        paddingLeft: 96 + 16,
+        paddingRight: 16,
+      });
+      expect(style("sacrament-card")).toMatchObject({ maxWidth: CARD_MAX });
+      expect(style("sacrament-card-outside")).toMatchObject({
+        left: 0,
+        right: 0,
+        top: 0,
+        bottom: 0,
+      });
+      await press("sacrament-card-close");
+      await settle(1500);
+      expect(landedOn()).toBe("sacrament-tile-baptism");
+    });
+  });
+
+  it("tablet F6 / iPad F4: the Holy Orders sheet centres on the page beside the rail", async () => {
+    const { measureInWindow } = View.prototype as unknown as { measureInWindow: jest.Mock };
+    measureInWindow.mockImplementation(function (
+      this: { props?: { testID?: string } },
+      done: (x: number, y: number, w: number, h: number) => void,
+    ) {
+      if (this.props?.testID?.startsWith("screen-")) done(96, 0, 1184, 800);
+    });
+    await onDevice({ ...tablet, fontScale: 1 }, async () => {
+      await openAt("/sacraments/holy-orders");
+      await press("received-holy-orders");
+      await settle();
+      expect(style("orders-sheet-room")).toMatchObject({ paddingLeft: 96, paddingRight: 0 });
+      expect(style("orders-sheet")).toMatchObject({ maxWidth: 736, alignSelf: "center" });
+    });
+  });
+
+  it.each([
+    ["iPad, AX5", { os: "ios" as const, width: 1032, height: 1376, fontScale: 3.12 }, 704],
+    [
+      "iPad, Extra Extra Extra Large",
+      { os: "ios" as const, width: 1032, height: 1376, fontScale: 1.353 },
+      CARD_MAX,
+    ],
+    ["iPad, AX1", { os: "ios" as const, width: 1032, height: 1376, fontScale: 1.786 }, 607],
+    [
+      "Android tablet, 200 %",
+      { os: "android" as const, width: 1280, height: 800, fontScale: 2 },
+      680,
+    ],
+    [
+      "Android tablet, 130 %",
+      { os: "android" as const, width: 1280, height: 800, fontScale: 1.3 },
+      CARD_MAX,
+    ],
+  ])("iPad F5: %s, the card is %s wide at most", async (_what, device, width) => {
+    await onDevice(device, async () => {
+      await savedAt(null);
+      await press("sacrament-tile-baptism");
+      await settle();
+      expect(style("sacrament-card")).toMatchObject({ maxWidth: width });
+    });
+  });
+
+  it("iPad F5: the card's width, pure: 340 at the ordinary sizes, growing with the text above them, up to the page's column less its margins", () => {
+    expect(cardMaxWidth(1, 1032)).toBe(340);
+    expect(cardMaxWidth(1.4, 1032)).toBe(340);
+    expect(cardMaxWidth(1.786, 1032)).toBe(607);
+    expect(cardMaxWidth(3.571, 1032)).toBe(736 - 32);
+    // Beside the sidebar the page is narrower than the column.
+    expect(cardMaxWidth(3.571, 600)).toBe(600 - 32);
+    // A phone: never past the room, never under the designed card.
+    expect(cardMaxWidth(3.1, 375)).toBe(375 - 32);
+    expect(cardMaxWidth(3.1, 360)).toBe(340);
   });
 });

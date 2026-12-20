@@ -12,7 +12,8 @@ import { SessionCompleteButton } from "@/inbox/SessionComplete";
 import { useInbox } from "@/inbox/store";
 import { FilterControl } from "@/screens/SectionParts";
 import { M3NavigationBar } from "@/shell/NavigationBar";
-import { NAV_LABEL_MAX_SCALE } from "@/shell/NavItem";
+import { NAV_LABEL_MAX_SCALE, NAV_LABEL_SIDE, navLabelScale } from "@/shell/NavItem";
+import { M3NavigationRail } from "@/shell/NavigationRail";
 import { TABS } from "@/shell/tabs";
 import { useReminders } from "@/store/reminders";
 import { useSettings } from "@/store/settings";
@@ -85,11 +86,16 @@ describe("Android's navigation bar", () => {
     for (const locale of SUPPORTED_LOCALES) {
       read(locale);
       const r = await render(<M3NavigationBar {...props(locale)} />);
+      // One size for the four (round 5 repair, 7c).
+      const scale = navLabelScale(
+        TABS.map((tab) => translate(locale, tab.title)),
+        360 / TABS.length,
+      );
       for (const tab of TABS) {
         const label = screen.getByText(translate(locale, tab.title));
         expect(label.props.numberOfLines).toBeUndefined();
         expect(label.props.adjustsFontSizeToFit).toBeUndefined();
-        expect(label.props.maxFontSizeMultiplier).toBe(NAV_LABEL_MAX_SCALE);
+        expect(label.props.maxFontSizeMultiplier).toBe(scale);
       }
       await r.unmount();
     }
@@ -105,17 +111,60 @@ describe("Android's navigation bar", () => {
     }
   });
 
-  it("one word wider than its tab is drawn just small enough, whole (German, 360 dp)", async () => {
+  it("round 5 repair, Pixel 7c: German at 200 % with the largest Display size (320 dp): the four labels one size, each word whole and clear of the edges", async () => {
+    textSize(2, 320);
+    read("de");
+    await render(<M3NavigationBar {...props("de")} />);
+    const labels = ["Entdecken", "Meine Pfarrei", "Gespeichert", "Profil"];
+    const scales = labels.map((w) => screen.getByText(w).props.maxFontSizeMultiplier as number);
+    expect(new Set(scales).size).toBe(1);
+    const scale = scales[0]!;
+    expect(scale).toBeLessThan(NAV_LABEL_MAX_SCALE);
+    expect(scale).toBeGreaterThanOrEqual(1);
+    // Gespeichert, the widest word, 69.9 dp in Inter Medium at 12 dp: whole in its 80 dp item.
+    expect(69.9 * scale).toBeLessThanOrEqual(80 - 2 * NAV_LABEL_SIDE + 0.5);
+    // English keeps the whole 1.3 at the same size.
+    await cleanup();
+    read("en");
+    await render(<M3NavigationBar {...props("en")} />);
+    expect(screen.getByText("Explore").props.maxFontSizeMultiplier).toBe(NAV_LABEL_MAX_SCALE);
+  });
+
+  it("round 5 repair, Pixel 7c, the tablet's rail (96 dp): German labels one size, each word whole", async () => {
+    textSize(2, 1280);
+    read("de");
+    await render(<M3NavigationRail {...props("de")} />);
+    const labels = ["Entdecken", "Meine Pfarrei", "Gespeichert", "Profil"];
+    const scales = labels.map((w) => screen.getByText(w).props.maxFontSizeMultiplier as number);
+    expect(new Set(scales).size).toBe(1);
+    expect(69.9 * scales[0]!).toBeLessThanOrEqual(96 - 2 * NAV_LABEL_SIDE + 0.5);
+  });
+
+  it("round 5 repair, pure: the label scale", () => {
+    expect(navLabelScale(["Explore", "My Parish", "Saved", "Profile"], 80)).toBe(1.3);
+    const de = ["Entdecken", "Meine Pfarrei", "Gespeichert", "Profil"];
+    expect(navLabelScale(de, 80)).toBe(1);
+    expect(navLabelScale(de, 90)).toBeGreaterThan(1);
+    expect(navLabelScale(de, 90)).toBeLessThan(1.3);
+    expect(navLabelScale(de, 200)).toBe(1.3);
+    // Never under the usual size: Text keeps a word whole there itself.
+    expect(navLabelScale(de, 40)).toBe(1);
+    expect(navLabelScale(de, 0)).toBe(NAV_LABEL_MAX_SCALE);
+  });
+
+  it("German, 360 dp: Gespeichert is no longer drawn smaller than its neighbours (round 5 repair, 7c; in 1.4 it was, to stay whole)", async () => {
     textSize(2, 360);
     read("de");
     await render(<M3NavigationBar {...props("de")} />);
     const label = screen.getByText("Gespeichert");
+    // As the Pixel laid it out at 1.3 (1.4): broken. At the bar's one size it is not
+    // watched for that, and it stays the size of the others.
     await fireEvent(label, "textLayout", laidOut(["Gespeicher", 87], ["t", 6]));
-    const size = flat(screen.getByText("Gespeichert")).fontSize as number;
-    expect(size).toBeLessThan(type.label.size);
-    expect(size).toBeGreaterThan(type.label.size * 0.85);
-    // Its neighbours keep theirs.
+    expect(flat(screen.getByText("Gespeichert")).fontSize).toBe(type.label.size);
     expect(flat(screen.getByText("Entdecken")).fontSize).toBe(type.label.size);
+    expect(screen.getByText("Gespeichert").props.maxFontSizeMultiplier).toBe(
+      screen.getByText("Entdecken").props.maxFontSizeMultiplier,
+    );
   });
 });
 

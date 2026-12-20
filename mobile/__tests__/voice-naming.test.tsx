@@ -321,11 +321,16 @@ describe.each(SYSTEMS)("one voice (%s)", (os) => {
     const field = node("date");
     focusAfterSheet(field);
     say("You're offline.");
-    pass(649);
+    // VoiceOver once the sheet has gone (650 ms); TalkBack once its window has gone too (950 ms):
+    // its own return found nothing 2 times in 4 on the tablet (1.5 round 5, tablet F3).
+    const at = os === "ios" ? 650 : 950;
+    pass(at - 1);
     expect(heardAll()).toEqual([]);
-    pass(300);
-    // TalkBack goes back to the field by itself, and is not asked to as well.
-    expect(heardAll()).toEqual(os === "ios" ? ["focus:date"] : []);
+    pass(1);
+    expect(heardAll()).toEqual(["focus:date"]);
+    // What there is to say comes after the field is named, and does not cut it off.
+    pass(299);
+    expect(said()).toEqual([]);
     pass(1);
     expect(said()).toEqual(["You're offline."]);
   });

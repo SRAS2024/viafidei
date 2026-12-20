@@ -84,7 +84,17 @@ export function TimeStepper({
         }
         style={{ flex: 1, minHeight: minTarget, justifyContent: "center" }}
       >
-        <Text variant="rowTitle">{names[which]}</Text>
+        {/* Drawn only (1.5 round 5, Pixel F-timestepper): the part's stop says its name, and
+            read for itself TalkBack gave it a second stop ("Hour") after the slider's. */}
+        <Text
+          variant="rowTitle"
+          accessible={false}
+          importantForAccessibility="no"
+          accessibilityElementsHidden
+          testID={testID ? `${testID}-${which}-words` : undefined}
+        >
+          {names[which]}
+        </Text>
       </Focusable>
       <View
         aria-hidden

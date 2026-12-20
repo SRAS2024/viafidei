@@ -56,6 +56,8 @@ import { OfflineLine, type OfflineWords } from "@/offline/OfflineLine";
 import { AppBar, type AppBarMode, type BellState, type HeaderAction } from "./AppBar";
 import { Columns, columnsShown, type ColumnsSpec } from "./Columns";
 import { NowPraying, useNowPrayingVisible } from "./NowPraying";
+import { useKeyboardLift } from "./keyboardRoom";
+import { bandOf, PageBandContext, type PageBand } from "./pageBand";
 import { Paper } from "./Paper";
 import { Text } from "./Text";
 
@@ -360,10 +362,32 @@ export function Screen<T = unknown>({
   // The screen's own width (an Android tablet's screen stands beside the rail); until it is
   // measured, the column is placed by percentages as before.
   const [screenWidth, setScreenWidth] = useState(0);
-  const onRootLayout = useCallback((e: LayoutChangeEvent) => {
-    const w = e.nativeEvent.layout.width;
-    setScreenWidth((v) => (Math.abs(v - w) < 0.5 ? v : w));
-  }, []);
+  // Android: the page ends at the keyboard's top while it is up (1.5 round 5, tablet F4).
+  const keyboard = useKeyboardLift(insets.bottom);
+  const noteHeight = keyboard.noteHeight;
+  const onRootLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      const { width: w, height } = e.nativeEvent.layout;
+      setScreenWidth((v) => (Math.abs(v - w) < 0.5 ? v : w));
+      noteHeight(height);
+    },
+    [noteHeight],
+  );
+  // 1.5 round 5: where the page's room stands across the window, for the sheets and cards it
+  // opens over the whole window to centre on (pageBand.tsx).
+  const rootRef = useRef<ViewRef>(null);
+  const pageBand = useCallback<PageBand>(
+    (then) => {
+      try {
+        rootRef.current?.measureInWindow((x, _y, width) => {
+          if (width > 0) then(bandOf({ x, width }, insets));
+        });
+      } catch {
+        // Not measurable now (a layout in flight): the window's middle, as before.
+      }
+    },
+    [insets],
+  );
   const nowPraying = useNowPrayingVisible();
   const segments = useSegments() as readonly string[];
   const params = usePageParams();
@@ -757,114 +781,120 @@ export function Screen<T = unknown>({
   return (
     <ScreenFocusContext value={screenFocus}>
       <AnchorContext value={anchors}>
-        <View
-          style={away ? AWAY : { flex: 1 }}
-          testID={testID}
-          onAccessibilityEscape={away ? undefined : escape}
-          onLayout={onRootLayout}
-          {...(away ? OUT_OF_REACH : null)}
-        >
-          <Paper />
-          {appBar ? (
-            <View
-              {...behindPanel}
-              onLayout={(e) => {
-                const { y, height } = e.nativeEvent.layout;
-                setBarBottom(y + height);
-              }}
-            >
-              {appBar}
-              {/* 1.5: while the phone is offline, one line says so under every page's bar. */}
-              <OfflineLine words={offline} />
-            </View>
-          ) : null}
-          {list ? (
-            <FlatList
-              {...behindPanel}
-              key={`columns-${numColumns}`}
-              ref={listRef}
-              {...scrollProps}
-              data={list.data}
-              keyExtractor={list.keyExtractor}
-              numColumns={numColumns}
-              columnWrapperStyle={
-                numColumns > 1 ? { gap: space.close, paddingHorizontal: space.gutter } : undefined
-              }
-              renderItem={({ item, index }) =>
-                numColumns > 1 ? (
-                  <View style={{ flex: 1 / numColumns, minWidth: 0 }}>
-                    {list.renderItem(item, index)}
+        <PageBandContext value={pageBand}>
+          <View
+            ref={rootRef}
+            // Android: what the page shows ends at the keyboard's top, so the page scrolls to all
+            // of it (Log in, in a tablet held sideways) and the field being written in stays in
+            // sight (1.5 round 5, tablet F4). The window is not made shorter for the keyboard.
+            style={away ? AWAY : { flex: 1, paddingBottom: keyboard.lift }}
+            testID={testID}
+            onAccessibilityEscape={away ? undefined : escape}
+            onLayout={onRootLayout}
+            {...(away ? OUT_OF_REACH : null)}
+          >
+            <Paper />
+            {appBar ? (
+              <View
+                {...behindPanel}
+                onLayout={(e) => {
+                  const { y, height } = e.nativeEvent.layout;
+                  setBarBottom(y + height);
+                }}
+              >
+                {appBar}
+                {/* 1.5: while the phone is offline, one line says so under every page's bar. */}
+                <OfflineLine words={offline} />
+              </View>
+            ) : null}
+            {list ? (
+              <FlatList
+                {...behindPanel}
+                key={`columns-${numColumns}`}
+                ref={listRef}
+                {...scrollProps}
+                data={list.data}
+                keyExtractor={list.keyExtractor}
+                numColumns={numColumns}
+                columnWrapperStyle={
+                  numColumns > 1 ? { gap: space.close, paddingHorizontal: space.gutter } : undefined
+                }
+                renderItem={({ item, index }) =>
+                  numColumns > 1 ? (
+                    <View style={{ flex: 1 / numColumns, minWidth: 0 }}>
+                      {list.renderItem(item, index)}
+                    </View>
+                  ) : (
+                    list.renderItem(item, index)
+                  )
+                }
+                ListHeaderComponent={
+                  <View ref={contentRef} collapsable={false}>
+                    {head}
                   </View>
-                ) : (
-                  list.renderItem(item, index)
-                )
-              }
-              ListHeaderComponent={
-                <View ref={contentRef} collapsable={false}>
-                  {head}
-                </View>
-              }
-              ListFooterComponent={
-                list.footer || footer ? (
-                  <>
-                    {list.footer}
-                    {footer}
-                  </>
-                ) : undefined
-              }
-              ItemSeparatorComponent={separator}
-              // A row asked for before it was laid out (landing.ts `toIndex`): near it first.
-              onScrollToIndexFailed={(info) =>
-                listRef.current?.scrollToOffset({
-                  offset: info.averageItemLength * info.index,
-                  animated: false,
-                })
-              }
-              // The first page (30 rows) is drawn whole, as before the list was virtualized, so
-              // the screen reader finds every row of it; further pages are kept drawn many
-              // screens ahead (no clipped subviews: those would hide rows from TalkBack).
-              initialNumToRender={30}
-              maxToRenderPerBatch={20}
-              windowSize={21}
-            />
-          ) : fill ? (
-            <View
-              {...behindPanel}
-              style={{ flex: 1, paddingLeft: insets.left, paddingRight: insets.right }}
-            >
-              {head}
-              {footer}
-            </View>
-          ) : scroll ? (
-            <ScrollView ref={scrollRef} {...scrollProps} {...behindPanel}>
-              <View ref={contentRef} collapsable={false}>
+                }
+                ListFooterComponent={
+                  list.footer || footer ? (
+                    <>
+                      {list.footer}
+                      {footer}
+                    </>
+                  ) : undefined
+                }
+                ItemSeparatorComponent={separator}
+                // A row asked for before it was laid out (landing.ts `toIndex`): near it first.
+                onScrollToIndexFailed={(info) =>
+                  listRef.current?.scrollToOffset({
+                    offset: info.averageItemLength * info.index,
+                    animated: false,
+                  })
+                }
+                // The first page (30 rows) is drawn whole, as before the list was virtualized, so
+                // the screen reader finds every row of it; further pages are kept drawn many
+                // screens ahead (no clipped subviews: those would hide rows from TalkBack).
+                initialNumToRender={30}
+                maxToRenderPerBatch={20}
+                windowSize={21}
+              />
+            ) : fill ? (
+              <View
+                {...behindPanel}
+                style={{ flex: 1, paddingLeft: insets.left, paddingRight: insets.right }}
+              >
                 {head}
                 {footer}
               </View>
-            </ScrollView>
-          ) : (
-            <View {...behindPanel} style={[{ flex: 1 }, column]}>
-              {head}
-              {footer}
-            </View>
-          )}
-          {showNowPraying ? (
-            <View {...behindPanel}>
-              <NowPraying placement="bar" />
-            </View>
-          ) : null}
-          {bellShown ? (
-            <NotificationsPanel
-              open={bellOpen}
-              top={barBottom}
-              column={panelColumn}
-              edged={panelColumn !== null && panelColumn.width < screenWidth - 0.5}
-              onClose={closeBell}
-              onOpenEntry={openEntry}
-              onShown={noteShownInBell}
-            />
-          ) : null}
-        </View>
+            ) : scroll ? (
+              <ScrollView ref={scrollRef} {...scrollProps} {...behindPanel}>
+                <View ref={contentRef} collapsable={false}>
+                  {head}
+                  {footer}
+                </View>
+              </ScrollView>
+            ) : (
+              <View {...behindPanel} style={[{ flex: 1 }, column]}>
+                {head}
+                {footer}
+              </View>
+            )}
+            {showNowPraying ? (
+              <View {...behindPanel}>
+                <NowPraying placement="bar" />
+              </View>
+            ) : null}
+            {bellShown ? (
+              <NotificationsPanel
+                open={bellOpen}
+                top={barBottom}
+                column={panelColumn}
+                edged={panelColumn !== null && panelColumn.width < screenWidth - 0.5}
+                onClose={closeBell}
+                onOpenEntry={openEntry}
+                onShown={noteShownInBell}
+              />
+            ) : null}
+          </View>
+        </PageBandContext>
       </AnchorContext>
     </ScreenFocusContext>
   );
