@@ -734,6 +734,8 @@ function MineState({ parish }: { parish: MyParish }) {
             scope={site.scope}
             headingRef={webHeading}
             onManage={manage}
+            // 1.5.1 round 4: a page that ends over a prayer long after the member's last act waits.
+            actedAt={actedAt}
             // On screen: the wait is over, and the next one starts from the first gap.
             onShown={away ? away.shown : () => shownOnScreen(site.url, view)}
             onCantShow={away ? away.failed : (why) => void failedNow(site.url, site.scope, why)}

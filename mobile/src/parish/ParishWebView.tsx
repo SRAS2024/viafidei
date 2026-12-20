@@ -31,6 +31,9 @@ import type {
 import { announce, useReduceMotion, useScreenReaderOn, type ViewRef } from "@/a11y";
 import { Text } from "@/components/Text";
 import { namesSoFar, useNamedSince } from "@/a11y/voice";
+import { whenHeard } from "@/a11y/heard";
+import { NAMED_BY_ITSELF_MS, PRAYER_WORD_MS } from "@/a11y/naming";
+import { afterPrayer, prayerSoundingNow } from "@/a11y/prayerQuiet";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { restoreStatusBar } from "@/shell/statusBar";
@@ -185,6 +188,7 @@ export function ParishWebView({
   headingRef,
   onManage,
   trial = false,
+  actedAt,
 }: {
   parishName: string;
   /**
@@ -211,6 +215,11 @@ export function ParishWebView({
    * on screen with the page it has.
    */
   trial?: boolean;
+  /**
+   * 1.5.1 round 4: when the member last did something on this tab (opened it, Try again, …), for
+   * a page that ends over a prayer (see `sayLoaded`). What they do in the page counts as well.
+   */
+  actedAt?: { readonly current: number };
 }) {
   const t = useT();
   const { colors } = useTheme();
@@ -236,6 +245,14 @@ export function ParishWebView({
   const focused = useIsFocused();
   const inFront = useAppInFront();
   const lastGestureAt = useRef(0);
+  // 1.5.1 round 4: the member's own acts here (the heading's actions, pull to reload), and the
+  // "{title} loaded" that waits for a prayer, with the page it is for still in front.
+  const actedHere = useRef(0);
+  const heldLoaded = useRef<(() => void) | null>(null);
+  const frontNow = useRef(false);
+  useEffect(() => {
+    frontNow.current = focused && inFront && !trial;
+  }, [focused, inFront, trial]);
   /** The load a person started (a tapped link) and the redirects it went through. */
   const tapped = useRef<{ urls: string[]; at: number } | null>(null);
   const upgraded = useRef(new Set<string>());
@@ -381,6 +398,7 @@ export function ParishWebView({
       if (sayTimer.current) clearTimeout(sayTimer.current);
       if (pullTimer.current) clearTimeout(pullTimer.current);
       if (shownTimer.current) clearTimeout(shownTimer.current);
+      heldLoaded.current?.();
     },
     [],
   );
@@ -392,6 +410,7 @@ export function ParishWebView({
     setPulled(false);
   };
   const pullToReload = () => {
+    actedHere.current = Date.now();
     haptics.light();
     setPulled(true);
     if (pullTimer.current) clearTimeout(pullTimer.current);
@@ -588,19 +607,57 @@ export function ParishWebView({
     // "block", and a page's own wish to widen the site: nothing.
   };
 
+  /**
+   * 1.5.1 round 4 (Android device): the words of a page that came by itself over a prayer wait for
+   * it to pause or end, the prayer's own word first ("Finished.", "Paused."); then they are said
+   * once, if this page is still the one in front (as the card that comes by itself, naming.ts).
+   */
+  const holdLoaded = (url: string, words: string) => {
+    heldLoaded.current?.();
+    const still = () => frontNow.current && !failed.current && announced.current === url;
+    let gone = false;
+    let soon: ReturnType<typeof setTimeout> | null = null;
+    const stop = afterPrayer(() => {
+      soon = setTimeout(() => {
+        soon = null;
+        void whenHeard().then(() => {
+          if (gone || !still()) return;
+          heldLoaded.current = null;
+          announce(words);
+        });
+      }, PRAYER_WORD_MS);
+    }, still);
+    heldLoaded.current = () => {
+      gone = true;
+      stop();
+      if (soon) clearTimeout(soon);
+    };
+  };
+
   /** "{title} loaded", once for a page, once it has not failed (after its heading is named). */
   const sayLoaded = (url: string, title: string) => {
     if (announced.current === url) return;
     if (sayTimer.current) clearTimeout(sayTimer.current);
+    const endedAt = Date.now();
     sayTimer.current = setTimeout(() => {
       sayTimer.current = null;
       if (failed.current || announced.current === url) return;
       announced.current = url;
-      announce(
+      const words =
         title && !/^https?:/i.test(title)
           ? t("parish.web.loaded", { title })
-          : t("parish.web.loadedNoTitle"),
-      );
+          : t("parish.web.loadedNoTitle");
+      const acted = Math.max(actedAt?.current ?? 0, lastGestureAt.current, actedHere.current);
+      // 1.5.1 round 4: a page that ended NAMED_BY_ITSELF_MS or more after the member last did
+      // something, while a prayer is said aloud, came by itself (it was said 9 s after Try again,
+      // over the prayer): it waits. Sooner, it answers the member: said as now.
+      if (prayerSoundingNow() && endedAt - acted >= NAMED_BY_ITSELF_MS) {
+        holdLoaded(url, words);
+        return;
+      }
+      heldLoaded.current?.();
+      heldLoaded.current = null;
+      announce(words);
     }, LOADED_SAY_DELAY_MS);
   };
 
@@ -711,6 +768,7 @@ export function ParishWebView({
     ...(onManage ? [{ name: "manage" as const, label: t("myParish.manage") }] : []),
   ];
   const onAction = (e: AccessibilityActionEvent) => {
+    actedHere.current = Date.now();
     switch (e.nativeEvent.actionName as WebAction) {
       case "back":
         return web.current?.goBack();

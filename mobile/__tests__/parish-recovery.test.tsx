@@ -2919,3 +2919,78 @@ describe("1.5.1 round 2, lane parish: a long prayer, and every way it ends", () 
     },
   );
 });
+
+// 1.5.1 round 4 (Android device, re-check of 511b9a17): after Try again on the held card, over a
+// prayer, the site came back and "… loaded" was said 9 s after the press, over the prayer. A page
+// that ends NAMED_BY_ITSELF_MS or more after the member's last act came by itself: its words wait
+// for the prayer to pause or end, then are said once, the page still in front. Sooner: as now.
+describe("1.5.1 round 4, lane parish: the site that comes back after Try again, over a prayer", () => {
+  const LOADED = "Blessed Trinity loaded";
+  async function triedAgainOverAPrayer() {
+    await openMine();
+    await act(async () => usePlayer.setState({ state: "playing" }));
+    await settle(9000);
+    quiet();
+    await siteFails();
+    expect(underCard()).toBeTruthy();
+    await press("parish-retry");
+    await settle(300);
+    expect(webview().props.source).toEqual({ uri: SITE });
+    quiet();
+  }
+  const loadEnds = () =>
+    act(async () =>
+      webview().props.onLoadEnd({ nativeEvent: { url: SITE, title: "Blessed Trinity" } }),
+    );
+
+  it.each(["finished", "paused"] as const)(
+    "its page ends 9 s after Try again: '… loaded' waits for the prayer, then is said once as it is %s",
+    async (end) => {
+      try {
+        await triedAgainOverAPrayer();
+        await settle(8_700);
+        await loadEnds();
+        await settle(5000);
+        expect(said()).toEqual([]);
+        await act(async () => usePlayer.setState({ state: end }));
+        await settle(2000);
+        expect(said()).toEqual([LOADED]);
+        await settle(15_000);
+        expect(said()).toEqual([LOADED]);
+      } finally {
+        await act(async () => usePlayer.setState({ state: "idle" }));
+      }
+    },
+  );
+
+  it("its page ends 3 s after Try again: '… loaded' is said as now (it answers the member)", async () => {
+    try {
+      await triedAgainOverAPrayer();
+      await settle(2_700);
+      await loadEnds();
+      await settle(1000);
+      expect(said()).toEqual([LOADED]);
+      await act(async () => usePlayer.setState({ state: "finished" }));
+      await settle(3000);
+      expect(said()).toEqual([LOADED]);
+    } finally {
+      await act(async () => usePlayer.setState({ state: "idle" }));
+    }
+  });
+
+  it("its page ends 9 s after Try again and the member leaves the tab before the prayer ends: never said", async () => {
+    try {
+      await triedAgainOverAPrayer();
+      await settle(8_700);
+      await loadEnds();
+      await settle(1000);
+      await fireEvent.press(screen.getByRole("tab", { name: "Explore" }));
+      await settle(1000);
+      await act(async () => usePlayer.setState({ state: "finished" }));
+      await settle(3000);
+      expect(said()).not.toContain(LOADED);
+    } finally {
+      await act(async () => usePlayer.setState({ state: "idle" }));
+    }
+  });
+});
