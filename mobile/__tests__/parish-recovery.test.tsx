@@ -15,6 +15,7 @@
  * nowhere.
  */
 import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
+import { AccessibilityInfo } from "react-native";
 
 import type { ParishWebsite } from "@/api/types";
 import { usePlayer } from "@/audio";
@@ -61,6 +62,7 @@ import {
   heardAll,
   landedOn,
   listen,
+  onDevice,
   openAt,
   press,
   quiet,
@@ -585,8 +587,14 @@ describe("a site that does not answer (W)", () => {
     await siteFails();
     quiet();
     await press("parish-retry");
-    await settle();
+    await settle(300);
     expect(webview().props.source).toEqual({ uri: SITE });
+    // 1.5 round 6: named once its first page is there (a site that fails at once again leaves the
+    // name to the card).
+    await act(async () =>
+      webview().props.onLoadEnd({ nativeEvent: { url: SITE, title: "Blessed Trinity" } }),
+    );
+    await settle();
     expect(landedOn()).toBe("parish-web-heading");
     expect(tries()).toBe(0);
   });
@@ -1116,14 +1124,13 @@ describe("offline (E)", () => {
     // here after My Parish's name. E, coming by itself after it on this tab, then stands to be
     // read and is not said again (PARISH-2): "You're offline" is heard once, and the cursor is put
     // on the parish's name.
-    expect(heardAll()).toEqual([
-      "focus:parish-web-heading",
-      "said:You're offline. Showing saved copies.",
-    ]);
-    quiet();
+    // 1.5 round 6: the site's first page still coming, its name (and the line behind it) waits;
+    // the site fails at once (not connected), and the card is named in its place: the name once,
+    // and E says why (the line, never said here, is not said over it).
+    expect(heardAll()).toEqual([]);
     await siteFails({ code: -1009 });
     expect(screen.getByTestId("parish-offline")).toHaveTextContent(OFFLINE, { exact: false });
-    expect(heardAll()).toEqual(["focus:my-parish-title"]);
+    expect(heardAll()).toEqual(["focus:my-parish-title", `said:${OFFLINE}`]);
     expect(memory().failures[0]).toMatchObject({ kind: "offline" });
     quiet();
     await press("parish-retry");
@@ -1225,7 +1232,12 @@ describe("E and the app's own offline line", () => {
       kind: "offline",
       why: "nothing from the site in 60 s",
     });
-    expect(heardAll()).toEqual([`said:${LINE}`, "focus:my-parish-title"]);
+    // 1.5 round 6: the site still coming, its page is named after HEADING_WAIT_MAX_MS (1.5 s).
+    expect(heardAll()).toEqual([
+      "focus:parish-web-heading",
+      `said:${LINE}`,
+      "focus:my-parish-title",
+    ]);
     // Try again is the member's own question: its answer is said.
     quiet();
     await press("parish-retry");
@@ -1236,15 +1248,13 @@ describe("E and the app's own offline line", () => {
     quiet();
     await press("parish-retry");
     await settle();
-    expect(landedOn()).toBe("parish-web-heading");
+    expect(webview().props.source).toEqual({ uri: SITE });
     await siteFails({ code: -1009 });
     await settle(2_000);
     expect(screen.getByTestId("parish-offline")).toBeTruthy();
-    expect(heardAll()).toEqual([
-      "focus:parish-web-heading",
-      "focus:my-parish-title",
-      `said:${OFFLINE}`,
-    ]);
+    // 1.5 round 6: the site failed before its page was there, within HEADING_WAIT_MAX_MS: it was
+    // never named, and the card's name is the one heard (never begun and cut off).
+    expect(heardAll()).toEqual(["focus:my-parish-title", `said:${OFFLINE}`]);
   });
 
   it("the same with an error that does not name the connection (a time-out) half a minute in", async () => {
@@ -1261,7 +1271,12 @@ describe("E and the app's own offline line", () => {
     }
     await settle(5_000);
     expect(screen.getByTestId("parish-offline")).toBeTruthy();
-    expect(heardAll()).toEqual([`said:${LINE}`, "focus:my-parish-title"]);
+    // 1.5 round 6: the site still coming, its page is named after HEADING_WAIT_MAX_MS (1.5 s).
+    expect(heardAll()).toEqual([
+      "focus:parish-web-heading",
+      `said:${LINE}`,
+      "focus:my-parish-title",
+    ]);
   });
 
   it("but the line said on another tab is not said here: E coming on this tab says it, once", async () => {
@@ -1313,11 +1328,9 @@ describe("E and the app's own offline line", () => {
     await siteFails({ code: -1009 });
     await settle(2_000);
     expect(screen.getByTestId("parish-offline")).toBeTruthy();
-    expect(heardAll()).toEqual([
-      "focus:parish-web-heading",
-      "focus:my-parish-title",
-      `said:${OFFLINE}`,
-    ]);
+    // 1.5 round 6: the site failed before its page was there, within HEADING_WAIT_MAX_MS: it was
+    // never named, and the card's name is the one heard (never begun and cut off).
+    expect(heardAll()).toEqual(["focus:my-parish-title", `said:${OFFLINE}`]);
   });
 
   // 1.5 polish (the verifier's V6): Try again was asked while online, and the phone went offline a
@@ -1369,11 +1382,9 @@ describe("E and the app's own offline line", () => {
     await siteFails({ code: -1009 });
     await settle(5_000);
     expect(screen.getByTestId("parish-offline")).toBeTruthy();
-    expect(heardAll()).toEqual([
-      "focus:parish-web-heading",
-      "focus:my-parish-title",
-      `said:${OFFLINE}`,
-    ]);
+    // 1.5 round 6: the site failed before its page was there, within HEADING_WAIT_MAX_MS: it was
+    // never named, and the card's name is the one heard (never begun and cut off).
+    expect(heardAll()).toEqual(["focus:my-parish-title", `said:${OFFLINE}`]);
   });
 
   it("with the parish's website shown, going offline is said once by the app, as on any page, and so is its return", async () => {
@@ -1417,10 +1428,12 @@ describe("refused by the app's own rules (D)", () => {
       kind: "blocked",
       why: "a start redirect to www.facebook.com stays outside",
     });
-    // Try again loads it at once.
+    // Try again loads it at once (named once its page is there, or after 1.5 s at most).
     await press("parish-retry");
     await settle();
     expect(webview()).toBeTruthy();
+    await settle(600);
+    expect(landedOn()).toBe("parish-web-heading");
   });
 
   it("a refused first page is kept for Support by its host alone: never its query or fragment (PARISH-6)", async () => {
@@ -1626,8 +1639,13 @@ describe("nothing of the parish's page on this phone, and no answer (E with no s
     await until(at, 5_010);
     await settle();
     expect(webview().props.source).toEqual({ uri: SITE });
+    // 1.5 round 6: named once its first page is there.
+    await act(async () =>
+      webview().props.onLoadEnd({ nativeEvent: { url: SITE, title: "Blessed Trinity" } }),
+    );
+    await settle();
     expect(landedOn()).toBe("parish-web-heading");
-    expect(said()).toEqual([]);
+    expect(said()).toEqual(["Blessed Trinity loaded"]);
   });
 
   it("it comes with no website: the notice goes, and the reader is put on the parish's name", async () => {
@@ -1749,7 +1767,8 @@ describe("no loop between the card and the site (ten minutes and more)", () => {
     near(r.tried, [65, 140, 260, 620]);
     expect(tries()).toBe(4);
     expect(r.said).toEqual([NOT_ANSWERING]);
-    expect(r.moves).toEqual(["my-parish-title"]);
+    // 1.5 round 6: its page never there, the site is named after HEADING_WAIT_MAX_MS (1.5 s).
+    expect(r.moves).toEqual(["parish-web-heading", "my-parish-title"]);
     expect(screen.getByTestId("parish-waiting")).toBeTruthy();
     expect(memory().failures).toEqual([
       expect.objectContaining({
@@ -1909,6 +1928,9 @@ describe("no loop between the card and the site (ten minutes and more)", () => {
     expect(trial()).toBeNull();
     expect(webview().props.handle).not.toBe(out.props.handle);
     expect(webview().props.source).toEqual({ uri: SITE });
+    // 1.5 round 6: named once its first page is there.
+    await draws(webview());
+    await settle();
     expect(landedOn()).toBe("parish-web-heading");
   });
 
@@ -1999,9 +2021,9 @@ describe("no loop between the card and the site (ten minutes and more)", () => {
       await settle(50_000);
       await act(async () => webview().props.onLoadProgress({ nativeEvent: { progress: i / 10 } }));
     }
-    // 200 s: never cut off while it came.
+    // 200 s: never cut off while it came (named after HEADING_WAIT_MAX_MS, 1.5 s: round 6).
     expect(screen.queryByTestId("parish-waiting")).toBeNull();
-    expect([landedOn(), said()]).toEqual([undefined, []]);
+    expect([landedOn(), said()]).toEqual(["parish-web-heading", []]);
     await settle(59_000);
     expect(screen.queryByTestId("parish-waiting")).toBeNull();
     await settle(1_000);
@@ -2160,6 +2182,448 @@ describe("the site's own dialogs while a quiet try loads it out of sight", () =>
     expect(
       (view.props.handle as { injectJavaScript: jest.Mock }).injectJavaScript,
     ).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * 1.5 round 5, lane parish (pixel-r2 F-errorpage, F-transient). On Android, from a failure on, the
+ * site is never seen or reached (Chromium draws its own error page; r5-parish.test.tsx holds the
+ * cover itself), and the screen that comes as the card and the site take each other's place is
+ * named at once (NAMED_AT_ONCE_MS): the one the reader stood on went with TalkBack's cursor, and
+ * TalkBack said the first thing it found ("Via Fidei, Home. Button"; the header's Back) about
+ * 250 ms later, before the usual naming at 450 ms. iPhone and iPad are named as before.
+ */
+describe("round 5: the card and the site taking each other's place", () => {
+  const PHONE = { os: "android" as const, width: 411, height: 914 };
+  /** The web view on screen as it is drawn, reached by the screen reader or not. */
+  const drawnView = () => screen.getByTestId("parish-webview", { includeHiddenElements: true });
+  const fails = (nativeEvent: Record<string, unknown>) =>
+    act(async () => drawnView().props.onError({ nativeEvent: { url: SITE, ...nativeEvent } }));
+  const TIMED_OUT = { code: -8, description: "net::ERR_TIMED_OUT" };
+  /**
+   * The clock in steps of 25 ms, each drawn before the next (as on a phone): what is heard, with
+   * when (ms from the start), and when `came()` first held.
+   */
+  async function timeline(ms: number, came: () => boolean, act0?: () => Promise<unknown>) {
+    const from = Date.now();
+    let seen = heardAll().length;
+    let at: number | null = null;
+    const log: string[] = [];
+    const look = () => {
+      const all = heardAll();
+      for (const h of all.slice(seen)) log.push(`${Date.now() - from} ${h}`);
+      seen = all.length;
+      if (at === null && came()) at = Date.now() - from;
+    };
+    if (act0) await act0();
+    look();
+    for (let t = 0; t < ms; t += 25) {
+      await act(async () => jest.advanceTimersByTimeAsync(25));
+      look();
+    }
+    return { log, at: at as number | null };
+  }
+  const moves = (log: string[]) => log.filter((e) => e.includes(" focus:"));
+  const when = (entry: string | undefined) => Number(entry?.split(" ")[0]);
+  const card = () => screen.queryByTestId("parish-waiting") !== null;
+  const offlineCard = () => screen.queryByTestId("parish-offline") !== null;
+  const siteBack = () =>
+    screen.queryByTestId("parish-waiting", { includeHiddenElements: true }) === null;
+
+  it("Android, the site fails twice: never reached from the first failure on; the card's name at once as it comes (the only move), then W once", async () => {
+    await onDevice(PHONE, async () => {
+      await openMine();
+      quiet();
+      await fails(TIMED_OUT);
+      // Tried once more by itself: what the web view draws is out of reach (and of sight).
+      expect(screen.queryByTestId("parish-webview")).toBeNull();
+      expect(drawnView()).toBeTruthy();
+      const { log, at } = await timeline(1_500, card, () => fails(TIMED_OUT));
+      expect(screen.queryByTestId("parish-webview")).toBeNull();
+      expect(at).not.toBeNull();
+      expect(moves(log).map((e) => e.replace(/^\d+ /, ""))).toEqual(["focus:my-parish-title"]);
+      expect(when(moves(log)[0]) - at!).toBeLessThanOrEqual(200);
+      const w = log.filter((e) => e.endsWith(`said:${NOT_ANSWERING}`));
+      expect(w).toHaveLength(1);
+      expect(log.indexOf(w[0]!)).toBeGreaterThan(log.indexOf(moves(log)[0]!));
+    });
+  });
+
+  it("Android, offline (E): the card's name at once as it comes, the only move; E's words once", async () => {
+    await onDevice(PHONE, async () => {
+      await openMine();
+      quiet();
+      const offline = { code: -2, description: "net::ERR_INTERNET_DISCONNECTED" };
+      await fails(offline);
+      expect(screen.queryByTestId("parish-webview")).toBeNull();
+      const { log, at } = await timeline(1_500, offlineCard, () => fails(offline));
+      expect(at).not.toBeNull();
+      expect(moves(log).map((e) => e.replace(/^\d+ /, ""))).toEqual(["focus:my-parish-title"]);
+      expect(when(moves(log)[0]) - at!).toBeLessThanOrEqual(200);
+      expect(log.filter((e) => e.endsWith(`said:${OFFLINE}`))).toHaveLength(1);
+    });
+  });
+
+  // Round 6: the site's screen is named once its first page is there (a site that fails at once
+  // again leaves the name to the card); meanwhile nothing of the app is in TalkBack's reach, so it
+  // says nothing of its own.
+  it("Android, W's Try again: the site's name as its page comes (the only move), nothing before it", async () => {
+    // TalkBack on (round 5 layout: with no screen reader nothing is out of reach; r5-layout).
+    const reader = AccessibilityInfo.isScreenReaderEnabled as unknown as jest.Mock;
+    reader.mockResolvedValue(true);
+    try {
+      await wPressedAgain();
+    } finally {
+      reader.mockResolvedValue(false);
+    }
+  });
+
+  async function wPressedAgain() {
+    await onDevice(PHONE, async () => {
+      await openMine();
+      await fails(TIMED_OUT);
+      await fails(TIMED_OUT);
+      await settle();
+      expect(card()).toBe(true);
+      quiet();
+      const reach = () =>
+        screen.getByTestId("app-in-reach", { includeHiddenElements: true }).props
+          .importantForAccessibility as string;
+      const { log, at } = await timeline(500, siteBack, () => press("parish-retry"));
+      expect(at).not.toBeNull();
+      expect(moves(log)).toEqual([]);
+      expect(reach()).toBe("no-hide-descendants");
+      const drew = await timeline(
+        1_000,
+        () => true,
+        () =>
+          act(async () =>
+            drawnView().props.onLoadEnd({ nativeEvent: { url: SITE, title: "Blessed Trinity" } }),
+          ),
+      );
+      expect(moves(drew.log).map((e) => e.replace(/^\d+ /, ""))).toEqual([
+        "focus:parish-web-heading",
+      ]);
+      // Its load end counts once nothing has failed after it (300 ms), then drawn (100 ms).
+      expect(when(moves(drew.log)[0])).toBeLessThanOrEqual(450);
+      expect(reach()).toBe("auto");
+    });
+  }
+
+  it("Android, a quiet try's page comes on screen by itself: its name at once (the only move)", async () => {
+    await onDevice(PHONE, async () => {
+      answer = { status: 200 };
+      await openMine();
+      await fails(TIMED_OUT);
+      await fails(TIMED_OUT);
+      const at0 = Date.now();
+      await settle();
+      await until(at0, 5_010);
+      const tried = screen.getByTestId("parish-webview-trial", { includeHiddenElements: true });
+      quiet();
+      const { log, at } = await timeline(2_000, siteBack, () =>
+        act(async () =>
+          tried.props.onLoadEnd({ nativeEvent: { url: SITE, title: "Blessed Trinity" } }),
+        ),
+      );
+      expect(at).not.toBeNull();
+      expect(moves(log).map((e) => e.replace(/^\d+ /, ""))).toEqual(["focus:parish-web-heading"]);
+      expect(when(moves(log)[0]) - at!).toBeLessThanOrEqual(200);
+    });
+  });
+
+  it("Android, E's Try again answered by W (online, the site still silent): the reader on the parish's name by 200 ms, before TalkBack moves itself", async () => {
+    await onDevice(PHONE, async () => {
+      await openMine();
+      const offline = { code: -2, description: "net::ERR_INTERNET_DISCONNECTED" };
+      await fails(offline);
+      await fails(offline);
+      await settle();
+      expect(offlineCard()).toBe(true);
+      quiet();
+      const { log, at } = await timeline(1_500, card, () => press("parish-retry"));
+      expect(at).not.toBeNull();
+      expect(moves(log).map((e) => e.replace(/^\d+ /, ""))).toEqual(["focus:my-parish-title"]);
+      expect(when(moves(log)[0]) - at!).toBeLessThanOrEqual(200);
+      expect(log.filter((e) => e.endsWith(`said:${NOT_ANSWERING}`))).toHaveLength(1);
+    });
+  });
+
+  it("Android: the tab left as the card came, before it was named; come back to, it is named as any page is (450 ms)", async () => {
+    await onDevice(PHONE, async () => {
+      await openMine();
+      await fails(TIMED_OUT);
+      await fails(TIMED_OUT);
+      await act(async () => jest.advanceTimersByTimeAsync(50));
+      await fireEvent.press(screen.getByTestId("tab-my-content"));
+      await settle(2_000);
+      quiet();
+      const { log } = await timeline(1_000, card, () =>
+        fireEvent.press(screen.getByTestId("tab-parish")),
+      );
+      expect(moves(log).map((e) => e.replace(/^\d+ /, ""))).toEqual(["focus:my-parish-title"]);
+      expect(when(moves(log)[0])).toBeGreaterThanOrEqual(400);
+    });
+  });
+
+  it("iPhone: as before, the card named 450 ms after it comes", async () => {
+    await openMine();
+    quiet();
+    await act(async () =>
+      drawnView().props.onError({
+        nativeEvent: { url: SITE, code: -1001, domain: "NSURLErrorDomain" },
+      }),
+    );
+    const { log, at } = await timeline(1_500, card, () =>
+      act(async () =>
+        drawnView().props.onError({
+          nativeEvent: { url: SITE, code: -1001, domain: "NSURLErrorDomain" },
+        }),
+      ),
+    );
+    expect(moves(log).map((e) => e.replace(/^\d+ /, ""))).toEqual(["focus:my-parish-title"]);
+    expect(when(moves(log)[0]) - at!).toBeGreaterThanOrEqual(400);
+  });
+
+  // Round 5 repair (verify r5-parish): a later page of a site that showed fails on Android (a
+  // link, offline). Its E card is what the member's own move brought: before the repair, the app's
+  // line having said earlier that the phone was offline (PARISH-2's rule, meant for a first page
+  // still coming) kept E's words unsaid, and the member was moved off the page with no reason.
+  const LINE = "You're offline. Showing saved copies.";
+  const LINK = "https://btccjax.org/bulletin";
+  async function siteShown() {
+    // No prayer paused (a test before left Pray along paused: the app's line waits over a prayer).
+    await act(async () => usePlayer.setState({ key: null, title: "", state: "idle" }));
+    await openMine();
+    await act(async () =>
+      drawnView().props.onLoadEnd({ nativeEvent: { url: SITE, title: "Blessed Trinity" } }),
+    );
+    await settle(2_000);
+    expect(screen.queryByTestId("parish-webview")).not.toBeNull();
+  }
+  const linkStarts = () =>
+    act(async () => drawnView().props.onLoadStart({ nativeEvent: { url: LINK } }));
+  /** Android's order: the failed load's end, then its error. */
+  const linkFails = () =>
+    act(async () => {
+      drawnView().props.onLoadEnd({ nativeEvent: { url: LINK, title: "" } });
+      drawnView().props.onError({
+        nativeEvent: { url: LINK, code: -106, description: "net::ERR_INTERNET_DISCONNECTED" },
+      });
+    });
+  /** The phone goes offline while the site is read: the app's own line says so (once). */
+  async function lineSaysOffline() {
+    quiet();
+    await internet(false);
+    await settle(3_000);
+    expect(heardAll()).toEqual([`said:${LINE}`]);
+    quiet();
+  }
+  const heard = (log: string[]) => log.map((e) => e.replace(/^\d+ /, ""));
+
+  it("Android, the app's line said the phone is offline, then a link is tapped and fails: E, the name at once, then E's words once", async () => {
+    await onDevice(PHONE, async () => {
+      await siteShown();
+      await lineSaysOffline();
+      await act(async () => jest.advanceTimersByTimeAsync(1_000));
+      const { log, at } = await timeline(3_000, offlineCard, async () => {
+        await linkStarts();
+        await linkFails();
+      });
+      expect(at).not.toBeNull();
+      expect(screen.queryByTestId("parish-webview")).toBeNull();
+      expect(heard(log)).toEqual(["focus:my-parish-title", `said:${OFFLINE}`]);
+      expect(when(moves(log)[0]) - at!).toBeLessThanOrEqual(200);
+    });
+  });
+
+  it("Android, the same with the link's start never seen: E's words still said once, after the name", async () => {
+    await onDevice(PHONE, async () => {
+      await siteShown();
+      await lineSaysOffline();
+      const { log, at } = await timeline(3_000, offlineCard, linkFails);
+      expect(at).not.toBeNull();
+      expect(heard(log)).toEqual(["focus:my-parish-title", `said:${OFFLINE}`]);
+    });
+  });
+
+  it("Android, the link tapped first, the line said meanwhile, then the link fails: the line was its answer, E stands to be read", async () => {
+    await onDevice(PHONE, async () => {
+      await siteShown();
+      await linkStarts();
+      await lineSaysOffline();
+      const { log, at } = await timeline(3_000, offlineCard, linkFails);
+      expect(at).not.toBeNull();
+      expect(heard(log)).toEqual(["focus:my-parish-title"]);
+    });
+  });
+
+  it("Android, nothing said before it (online as far as the app knows): E's words once, after the name", async () => {
+    await onDevice(PHONE, async () => {
+      await siteShown();
+      quiet();
+      const { log, at } = await timeline(2_000, offlineCard, async () => {
+        await linkStarts();
+        await linkFails();
+      });
+      expect(at).not.toBeNull();
+      expect(heard(log)).toEqual(["focus:my-parish-title", `said:${OFFLINE}`]);
+    });
+  });
+
+  // Verify r5-parish (nit, mutant M13): `&& !settled()` in onHttpError was untested. Without it a
+  // later page answered with an HTTP 500 covered the site for good: blank, unreachable, no card.
+  for (const os of ["ios", "android"] as const) {
+    it(`${os}: a later page answered with an HTTP 500 leaves the site seen and reachable, and no card comes`, async () => {
+      await onDevice({ ...PHONE, os }, async () => {
+        await siteShown();
+        quiet();
+        await act(async () => {
+          drawnView().props.onLoadStart({ nativeEvent: { url: LINK } });
+          drawnView().props.onHttpError({ nativeEvent: { url: LINK, statusCode: 500 } });
+          drawnView().props.onLoadEnd({ nativeEvent: { url: LINK, title: "Error" } });
+        });
+        await settle(2_000);
+        expect(screen.queryByTestId("parish-webview")).not.toBeNull();
+        expect(screen.queryByTestId("parish-waiting")).toBeNull();
+        expect(screen.queryByTestId("parish-offline")).toBeNull();
+        const cover = screen.getByTestId("parish-webview-cover", { includeHiddenElements: true });
+        expect(cover.props.pointerEvents).toBe("auto");
+        expect(cover.props.importantForAccessibility).not.toBe("no-hide-descendants");
+        expect(heardAll().filter((h) => h.startsWith("focus:"))).toEqual([]);
+      });
+    });
+  }
+});
+
+/**
+ * 1.5 round 6 (verify r5-parish, heard on the Pixel with 0cb84f32): the site failed at once
+ * (twice, the card 80 ms later), after the site's screen had been named. TalkBack began "Blessed
+ * Trinity Catholic Church, btccjax.org. Heading" and was cut off after "Blessed Trinity" by the
+ * card's own name. Now the site's screen is named once its first page is there (Screen
+ * `settling`), or after HEADING_WAIT_MAX_MS at most: a site that fails before then is never named,
+ * and the card's name is the one heard, once and whole, then why.
+ */
+describe("round 6: a site that fails at once is not named before the card", () => {
+  const PHONE = { os: "android" as const, width: 411, height: 914 };
+  const view = () => screen.getByTestId("parish-webview", { includeHiddenElements: true });
+  const ERROR = {
+    android: { code: -1, description: "net::ERR_TUNNEL_CONNECTION_FAILED" },
+    ios: { code: -1004, domain: "NSURLErrorDomain" },
+  } as const;
+  const fails = (os: "ios" | "android") =>
+    act(async () => view().props.onError({ nativeEvent: { url: SITE, ...ERROR[os] } }));
+  const loads = () =>
+    act(async () =>
+      view().props.onLoadEnd({ nativeEvent: { url: SITE, title: "Blessed Trinity" } }),
+    );
+  /**
+   * The app on Explore, then My Parish's tab pressed (the screen reader stays on the tab): from
+   * the press, every 25 ms for `ms`, what is heard with when, and `then[t]` done at `t` ms.
+   */
+  async function fromTheTab(ms: number, then: Record<number, () => Promise<unknown>> = {}) {
+    await act(async () => usePlayer.setState({ key: null, title: "", state: "idle" }));
+    await act(async () => useSettings.setState({ myParish: MINE }));
+    await openAt("/");
+    await settle(1_000);
+    quiet();
+    const from = Date.now();
+    await act(async () => fireEvent.press(screen.getByRole("tab", { name: "My Parish" })));
+    const log: string[] = [];
+    let seen = 0;
+    for (let t = 0; t < ms; t += 25) {
+      const due = then[t];
+      if (due) await due();
+      await act(async () => jest.advanceTimersByTimeAsync(25));
+      for (const h of heardAll().slice(seen)) log.push(`${Date.now() - from} ${h}`);
+      seen = heardAll().length;
+    }
+    return log;
+  }
+  const moves = (log: string[]) =>
+    log.filter((e) => e.includes(" focus:")).map((e) => e.replace(/^\d+ /, ""));
+  const when = (log: string[], entry: string) =>
+    Number(log.find((e) => e.endsWith(entry))?.split(" ")[0]);
+
+  for (const os of ["android", "ios"] as const) {
+    it(`${os}: the site fails at once, twice: the card's name is the only move (said once, never cut off), then W once`, async () => {
+      await onDevice({ ...PHONE, os }, async () => {
+        // As on the Pixel: the first failure before the name was due (450 ms), the second after.
+        const log = await fromTheTab(3_000, { 300: () => fails(os), 700: () => fails(os) });
+        expect(screen.getByTestId("parish-waiting")).toBeTruthy();
+        expect(moves(log)).toEqual(["focus:my-parish-title"]);
+        const w = log.filter((e) => e.endsWith(`said:${NOT_ANSWERING}`));
+        expect(w).toHaveLength(1);
+        expect(log.indexOf(w[0]!)).toBeGreaterThan(
+          log.indexOf(log.find((e) => e.includes(" focus:"))!),
+        );
+      });
+    });
+
+    it(`${os}: a site whose first page comes at 800 ms is named then (not at 450 ms), once, then "… loaded" once`, async () => {
+      await onDevice({ ...PHONE, os }, async () => {
+        const log = await fromTheTab(3_000, { 800: loads });
+        expect(moves(log)).toEqual(["focus:parish-web-heading"]);
+        const named = when(log, "focus:parish-web-heading");
+        // Its load end counts once no error follows (300 ms), and it is then drawn (100 ms).
+        expect(named).toBeGreaterThanOrEqual(800);
+        expect(named).toBeLessThanOrEqual(1_250);
+        expect(log.filter((e) => e.endsWith("said:Blessed Trinity loaded"))).toHaveLength(1);
+        expect(when(log, "said:Blessed Trinity loaded")).toBeGreaterThan(named);
+      });
+    });
+
+    it(`${os}: a site still coming is named after HEADING_WAIT_MAX_MS (1.5 s), once; when it fails long after, the card is named then`, async () => {
+      await onDevice({ ...PHONE, os }, async () => {
+        const log = await fromTheTab(1_600);
+        expect(moves(log)).toEqual(["focus:parish-web-heading"]);
+        expect(when(log, "focus:parish-web-heading")).toBeGreaterThanOrEqual(1_500);
+        quiet();
+        await settle(20_000);
+        await fails(os);
+        await fails(os);
+        await settle(2_000);
+        expect(screen.getByTestId("parish-waiting")).toBeTruthy();
+        expect(heardAll()).toEqual(["focus:my-parish-title", `said:${NOT_ANSWERING}`]);
+      });
+    });
+
+    it(`${os}: a site that has shown is named as any page is when its tab is come back to (450 ms)`, async () => {
+      await onDevice({ ...PHONE, os }, async () => {
+        await fromTheTab(1_500, { 100: loads });
+        await fireEvent.press(screen.getByRole("tab", { name: "Explore" }));
+        await settle(2_000);
+        quiet();
+        await act(async () => fireEvent.press(screen.getByRole("tab", { name: "My Parish" })));
+        await act(async () => jest.advanceTimersByTimeAsync(400));
+        expect(heardAll().filter((h) => h.startsWith("focus:"))).toEqual([]);
+        await act(async () => jest.advanceTimersByTimeAsync(100));
+        expect(heardAll().filter((h) => h.startsWith("focus:"))).toEqual([
+          "focus:parish-web-heading",
+        ]);
+      });
+    });
+  }
+
+  // Round 6 (verify r5-parish, mutant I2-swap-ignores-front): the at-once naming of a swap is only
+  // for a swap seen in front. The card that came while another tab was in front is named as any
+  // page is when the tab is come back to (TalkBack is on the tab then, and says it).
+  it("android: the card came while another tab was in front: come back to, it is named at 450 ms, not at once", async () => {
+    await onDevice(PHONE, async () => {
+      await fromTheTab(1_600);
+      await fireEvent.press(screen.getByRole("tab", { name: "Explore" }));
+      await settle(2_000);
+      await fails("android");
+      await fails("android");
+      await settle(2_000);
+      expect(screen.getByTestId("parish-waiting", { includeHiddenElements: true })).toBeTruthy();
+      quiet();
+      await act(async () => fireEvent.press(screen.getByRole("tab", { name: "My Parish" })));
+      await act(async () => jest.advanceTimersByTimeAsync(400));
+      expect(heardAll().filter((h) => h.startsWith("focus:"))).toEqual([]);
+      await act(async () => jest.advanceTimersByTimeAsync(100));
+      expect(heardAll().filter((h) => h.startsWith("focus:"))).toEqual(["focus:my-parish-title"]);
+    });
   });
 });
 

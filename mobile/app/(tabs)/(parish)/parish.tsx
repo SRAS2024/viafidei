@@ -267,6 +267,8 @@ function MineState({ parish }: { parish: MyParish }) {
   const [view, setView] = useState(0);
   /** How often the site's page has shown on screen here: a wait after one is a new wait. */
   const [shownTimes, setShownTimes] = useState(0);
+  /** The web view (`view`) whose site's first page has shown on screen, if one has (round 6). */
+  const [shownView, setShownView] = useState<number | null>(null);
   /**
    * When Try again was pressed (Date.now()), while what it brings has not come yet: that is its
    * answer. 0: nothing is asked.
@@ -331,7 +333,7 @@ function MineState({ parish }: { parish: MyParish }) {
   const failedNow = async (
     url: string,
     scope: Scope,
-    fail: Pick<CantShow, "kind" | "why" | "answered" | "notConnected">,
+    fail: Pick<CantShow, "kind" | "why" | "answered" | "notConnected" | "later">,
     still: () => boolean = () => true,
     quiet = false,
   ): Promise<WebFailureKind> => {
@@ -348,16 +350,22 @@ function MineState({ parish }: { parish: MyParish }) {
     // What Try again brought is its answer, and is said (E: OfflineNotice), unless the app's own
     // line has said since the press that the phone is offline (1.5 polish): that was the answer,
     // heard once. E then stands to be read, and the card coming puts the reader on the parish's
-    // name, once.
-    const answer = asked > 0 && offlineLineSaidAt() < asked;
+    // name, once. Round 5 repair: a later page of a site that showed (Android) is the member's own
+    // move too, asked for then: the line said before it was not its answer, so E says why.
+    const pressed = fail.later ?? asked;
+    const answer = pressed > 0 && offlineLineSaidAt() < pressed;
     setFailure({ site: siteKey(scope), kind: shown, at: Date.now(), answer });
     return kind;
   };
 
-  /** The site's page is on screen: trusted from now, and the wait is over (the next starts anew). */
-  const shownOnScreen = (url: string) => {
+  /**
+   * The site's page is on screen (its load `n`, `view`): trusted from now, and the wait is over
+   * (the next starts anew).
+   */
+  const shownOnScreen = (url: string, n: number) => {
     noteShown(parish.id, url);
-    setShownTimes((n) => n + 1);
+    setShownTimes((k) => k + 1);
+    setShownView(n);
     answering.current = 0;
   };
 
@@ -386,7 +394,7 @@ function MineState({ parish }: { parish: MyParish }) {
         const current = trialNow.current === n;
         if (current) trialNow.current = null;
         if (shown && current) {
-          shownOnScreen(url);
+          shownOnScreen(url, n);
           const site = siteKey(scope);
           setFailure((was) => (was?.site === site ? null : was));
         }
@@ -470,7 +478,8 @@ function MineState({ parish }: { parish: MyParish }) {
   useSaysOfflineItself(focused && state.kind === "offline" && state.url !== null);
   // 1.5 review (PARISH-2): the other way round, the app's own line has said it already, on this
   // tab, this time the phone is offline (the site's first page was still coming): E, coming by
-  // itself after it, stands to be read and is not said again. As the answer to Try again it is.
+  // itself after it, stands to be read and is not said again. As the answer to Try again it is,
+  // and as what a later page of a site that showed brought (round 5 repair, `later`).
   const saidByApp = useOfflineSaidByApp();
   const [saidHere, setSaidHere] = useState(false);
   const [saidSeen, setSaidSeen] = useState(saidByApp);
@@ -488,7 +497,10 @@ function MineState({ parish }: { parish: MyParish }) {
     const same =
       was.kind === state.kind && (was.kind !== "offline" || (was.url === null) === alone);
     if (same || !onCard(was) || !onCard(state)) return;
-    if (focused && AppState.currentState !== "background") card.focusHeading(250);
+    // 1.5 round 5 (pixel-r2 F-transient): on Android before TalkBack puts itself elsewhere (the
+    // notice, or the Try again it stood on, went), as when the card comes (`swapped` below).
+    const ms = Platform.OS === "android" ? NAMED_AT_ONCE_MS : 250;
+    if (focused && AppState.currentState !== "background") card.focusHeading(ms);
   });
 
   // 1.5 round 4 (Pixel F8): Set as my parish brought the tab in front, and TalkBack lost the box
@@ -515,7 +527,25 @@ function MineState({ parish }: { parish: MyParish }) {
     if (!standing && setNow !== null && focused) setOwnFrom(namesSoFar());
   }
   const namedSince = useNamedSince(ownFrom);
-  const namedAtOnce = setNow !== null && !namedSince;
+  // 1.5 round 5 (pixel-r2 F-transient): the card and the site's screen take each other's place
+  // with the tab in front (the site failed: W, E; Try again or a quiet try brought it back). The
+  // screen the reader stood on goes with TalkBack's cursor, and TalkBack put its own on the first
+  // thing it found about 250 ms later ("Via Fidei, Home. Button", or the header's Back) before
+  // the page was named the usual way. On Android the screen that comes is named at once too, from
+  // the swap until it has been named (by then or elsewhere: the tab left meanwhile, the page that
+  // comes is named, and this one is named as any page is when it is come back to).
+  const onScreen = state.kind === "web" || state.kind === "loading";
+  const [wasOnScreen, setWasOnScreen] = useState(onScreen);
+  const [swapFrom, setSwapFrom] = useState<number | null>(null);
+  // Kept from an earlier render (React's own pattern for it): the screens swapped while in front.
+  if (wasOnScreen !== onScreen) {
+    setWasOnScreen(onScreen);
+    const inFront = focused && AppState.currentState !== "background";
+    setSwapFrom(Platform.OS === "android" && inFront ? namesSoFar() : null);
+  }
+  const swapNamed = useNamedSince(swapFrom);
+  const swapped = swapFrom !== null && !swapNamed;
+  const namedAtOnce = (setNow !== null && !namedSince) || swapped;
 
   // "{name} is now your parish", said after the parish's name (the heading) is focused. On
   // Android the name came sooner (namedAtOnce), and so does this, as long after the name as on
@@ -559,7 +589,6 @@ function MineState({ parish }: { parish: MyParish }) {
   // under the slim bar. 1.5 review (PARISH-1): while a quiet try loads the site, this same screen
   // is drawn out of sight over the card (Screen `away`: nobody sees it, touches it or reads it);
   // once its page is there it comes in the card's place as it is, with its web view and its page.
-  const onScreen = state.kind === "web" || state.kind === "loading";
   const away = onScreen ? null : trial;
   const site = state.kind === "web" ? state : away;
   const siteScreen =
@@ -580,6 +609,12 @@ function MineState({ parish }: { parish: MyParish }) {
         // While the parish's details come, its heading is a stand-in (below), which the site's own
         // takes the place of: the page is named on that one, once (1.5 round 4, round 2).
         headingComing={state.kind === "loading"}
+        // 1.5 round 6 (verify r5-parish): until this web view's first page is on screen, the
+        // site may fail at once, twice, and the card comes in its place (named, at once on
+        // Android). Named before then, its name was begun and cut off by the card's: so it is
+        // named once its page is there, or after HEADING_WAIT_MAX_MS at most; a site that fails
+        // before then leaves the name to the card, said once.
+        settling={onScreen && shownView !== view}
         testID={onScreen ? "screen-parish" : "parish-web-trial"}
       >
         {site && opened ? (
@@ -594,7 +629,7 @@ function MineState({ parish }: { parish: MyParish }) {
             headingRef={webHeading}
             onManage={manage}
             // On screen: the wait is over, and the next one starts from the first gap.
-            onShown={away ? away.shown : () => shownOnScreen(site.url)}
+            onShown={away ? away.shown : () => shownOnScreen(site.url, view)}
             onCantShow={away ? away.failed : (why) => void failedNow(site.url, site.scope, why)}
           />
         ) : (

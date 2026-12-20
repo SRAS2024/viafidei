@@ -271,6 +271,15 @@ export type ScreenProps<T = unknown> = {
   /** The row of `list.data` that holds `landOn`'s card (asked of the list while it is not drawn). */
   landIndex?: number;
   /**
+   * 1.5 round 6: what the page shows may still give way at once to another page in its place (the
+   * Parish tab's site, until its first page is on screen: a site that fails at once is followed by
+   * the card, which is named). The page is named once it has settled (false again), as soon as
+   * its heading is drawn and never sooner than it would have been named; after
+   * HEADING_WAIT_MAX_MS at most (naming.ts `settling`). A page that goes before then is never
+   * named, so its name is never cut off by the next page's.
+   */
+  settling?: boolean;
+  /**
    * A grid of cards (the Prayers hub, a list of novenas): on a wide window the content takes
    * the wide column (1080) instead of the reading column (736).
    */
@@ -337,6 +346,7 @@ export function Screen<T = unknown>({
   headingComing = false,
   landOn,
   landIndex,
+  settling = false,
   wide = false,
   reading = false,
   offline,
@@ -455,11 +465,13 @@ export function Screen<T = unknown>({
   const landed = useRef<RefObject<ViewRef | null> | undefined>(undefined);
   const coming = useRef(headingComing);
   const landRow = useRef(landIndex);
+  const unsettled = useRef(settling);
   useEffect(() => {
     atOnce.current = namedAtOnce;
     coming.current = headingComing;
     landRow.current = landIndex;
-  }, [namedAtOnce, headingComing, landIndex]);
+    unsettled.current = settling;
+  }, [namedAtOnce, headingComing, landIndex, settling]);
   // The card to land on is brought into the view first (landing.ts): the list (or the page's
   // scroll view) moves by as much as it stands under the view's top, at once (no animation, so it
   // is in place by the move).
@@ -508,6 +520,7 @@ export function Screen<T = unknown>({
         coming.current,
         // The page before it went with the screen reader's cursor (naming.ts `cursorGone`).
         atOnce.current,
+        unsettled.current,
       );
       return () => {
         landing?.stop();
@@ -547,6 +560,13 @@ export function Screen<T = unknown>({
     wasComing.current = headingComing;
     if (!headingComing) naming.came(focusTarget);
   }, [headingComing, focusTarget, naming]);
+  // What the page shows has settled (`settling`): it is named now, if it was not.
+  const wasSettling = useRef(settling);
+  useEffect(() => {
+    if (wasSettling.current === settling) return;
+    wasSettling.current = settling;
+    if (!settling) naming.settled();
+  }, [settling, naming]);
   const wasPending = useRef(titlePending);
   useEffect(() => {
     if (wasPending.current === titlePending) return;
