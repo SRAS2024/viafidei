@@ -14,7 +14,7 @@
  * put (./support/app): every test also holds that nothing said is cut off and nobody is left
  * nowhere.
  */
-import { act, fireEvent, renderRouter, screen } from "expo-router/testing-library";
+import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
 
 import type { ParishWebsite } from "@/api/types";
 import { usePlayer } from "@/audio";
@@ -85,6 +85,11 @@ const DAY = 24 * 60 * 60 * 1000;
 const NOT_ANSWERING =
   "This parish's website isn't answering right now. The app will try again by itself.";
 const OFFLINE = "You're offline. Connect to the internet and try again.";
+/**
+ * Round 4: no answer while the phone is online, and nothing of the parish's page here (E with no
+ * site yet): Via Fidei is not answering, never "You're offline".
+ */
+const NO_ANSWER = "Via Fidei isn't answering right now. Please try again in a little while.";
 const CANT_SHOW = "This parish's website can't be shown in the app.";
 
 /** Blessed Trinity, as the API sends its page, with its website (or `website` in its place). */
@@ -1519,7 +1524,7 @@ describe("a site that showed on this phone in the last 30 days", () => {
     website.failing = "offline";
     await openMine();
     expect(screen.queryByTestId("parish-webview")).toBeNull();
-    expect(screen.getByTestId("parish-offline")).toHaveTextContent(OFFLINE, { exact: false });
+    expect(screen.getByTestId("parish-offline")).toHaveTextContent(NO_ANSWER, { exact: false });
   });
 });
 
@@ -1530,9 +1535,9 @@ describe("nothing of the parish's page on this phone, and no answer (E with no s
     const at = Date.now();
     await openMine();
     await settle();
-    expect(screen.getByTestId("parish-offline")).toHaveTextContent(OFFLINE, { exact: false });
+    expect(screen.getByTestId("parish-offline")).toHaveTextContent(NO_ANSWER, { exact: false });
     expect(landedOn()).toBe("my-parish-title");
-    expect(said()).toEqual([OFFLINE]);
+    expect(said()).toEqual([NO_ANSWER]);
     const first = asked(DETAILS);
     quiet();
     const expected: [number, number][] = [
@@ -1553,6 +1558,62 @@ describe("nothing of the parish's page on this phone, and no answer (E with no s
     expect([landedOn(), said()]).toEqual([undefined, []]);
     // Nothing of the site is tried: there is none yet.
     expect(tries()).toBe(0);
+  });
+
+  /**
+   * Round 4: Via Fidei not answering while the phone is online; then the phone goes offline.
+   * Round 2 (verifier, new problem 1): the app's line is said in the card's own offline words,
+   * never "Showing saved copies" over a card that shows no site.
+   */
+  it("Via Fidei not answering, then the phone offline: the card's words of now where they stand, not said; the app's line says the card's words once, and its return (round 4)", async () => {
+    const LINE = "You're offline. Showing saved copies.";
+    const BACK = "You're back online.";
+    website.failing = "offline";
+    await openMine();
+    await settle();
+    expect(said()).toEqual([NO_ANSWER]);
+    expect(screen.getByTestId("parish-offline")).not.toHaveTextContent(/offline/i);
+    quiet();
+    await internet(false);
+    await settle(500);
+    // At once, the words of now, and nothing is said for that.
+    expect(screen.getByTestId("parish-offline")).toHaveTextContent(OFFLINE, { exact: false });
+    expect(heardAll()).toEqual([]);
+    // Taken as offline: the app's line, once, in the card's words (it never said them itself).
+    await settle(5_000);
+    expect(heardAll()).toEqual([`said:${OFFLINE}`]);
+    expect(said()).not.toContain(LINE);
+    // Round 3: the line drawn under the card's bar says the same sentence as the line said.
+    const hidden = { includeHiddenElements: true };
+    const card = screen.getByTestId("screen-parish", hidden);
+    expect(within(card).getByTestId("offline-line", hidden).props.accessibilityLabel).toBe(OFFLINE);
+    quiet();
+    await internet(true);
+    await settle(5_000);
+    expect(said()).toEqual([BACK]);
+    expect(screen.getByTestId("parish-offline")).toHaveTextContent(NO_ANSWER, { exact: false });
+    expect(within(card).queryByTestId("offline-line", hidden)).toBeNull();
+  });
+
+  // Round 4, round 2: the same, the line held over Pray along and said as the prayer ends here.
+  it("Via Fidei not answering, the phone offline while Pray along prays: said in the card's words as the prayer ends, never 'Showing saved copies' (round 4)", async () => {
+    const LINE = "You're offline. Showing saved copies.";
+    website.failing = "offline";
+    await openMine();
+    await settle();
+    expect(said()).toEqual([NO_ANSWER]);
+    quiet();
+    // Prayed aloud (the player's own words are not this test's: no prayer is named).
+    await act(async () => usePlayer.setState({ state: "playing" }));
+    await internet(false);
+    await settle(5_000);
+    expect(screen.getByTestId("parish-offline")).toHaveTextContent(OFFLINE, { exact: false });
+    // Held over the prayer.
+    expect(said()).toEqual([]);
+    await act(async () => usePlayer.setState({ state: "idle" }));
+    await settle(4_000);
+    expect(said()).toEqual([OFFLINE]);
+    expect(said()).not.toContain(LINE);
   });
 
   it("the page comes by itself with its website: the site shows, and the reader is put on its name", async () => {
@@ -1591,7 +1652,7 @@ describe("nothing of the parish's page on this phone, and no answer (E with no s
     quiet();
     await press("parish-retry");
     await settle();
-    expect([landedOn(), said()]).toEqual([undefined, [OFFLINE]]);
+    expect([landedOn(), said()]).toEqual([undefined, [NO_ANSWER]]);
     quiet();
     website.failing = "server_error";
     await press("parish-retry");

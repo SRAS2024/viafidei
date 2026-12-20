@@ -21,6 +21,7 @@ export function FailureNotice({
   failure,
   text,
   live = false,
+  sayKey,
   busy = false,
   disabled = false,
   again,
@@ -31,6 +32,8 @@ export function FailureNotice({
   failure: string;
   text: string;
   live?: boolean;
+  /** What makes its words new, where they also change with the network alone (Notice). */
+  sayKey?: string;
   /** It is being asked for again. */
   busy?: boolean;
   /** Something else is under way. */
@@ -43,6 +46,7 @@ export function FailureNotice({
   return (
     <Notice
       live={live}
+      sayKey={sayKey}
       testID={`${testID}-failure`}
       tone={failure === "offline" ? "offline" : "error"}
       text={text}

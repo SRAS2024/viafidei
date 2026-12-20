@@ -5,13 +5,14 @@ import { useOnePress } from "@/components/onePress";
 import type { ScreenHandle } from "@/components/Screen";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
+import { useOfflineNow } from "@/offline/network";
 import { useAccount } from "@/store/account";
 import { useNotKept, type NamedStore } from "@/store/phone";
 import { whyNow, type Waits } from "./model";
 import { isUnkept, leftAsItWas, type Saved } from "./send";
 import { useOnceAccepted } from "./useOnceAccepted";
 import { useWatched } from "./watched";
-import { pressReason, toldReason } from "./words";
+import { networkReason, pressReason, toldReason } from "./words";
 
 /** Why something is not in the account, as its page says it. */
 export type NotThere = Exclude<Saved<never>, { ok: true } | { failure: "signed_out" }>["failure"];
@@ -71,6 +72,8 @@ export function useWaits({
   useWatched(id);
   const held = useAccount((s) => s.agreementRequired);
   const unkept = useNotKept(store);
+  // Its words follow the network (round 4, round 2: src/waiting/words.ts asNetworkIs).
+  useOfflineNow();
   // What is asked for is under way: the notice stays as it was, with the button that was pressed.
   const [doing, setDoing] = useState<{ of: string; waits: Waits | null } | null>(null);
   const waits = doing ? doing.waits : (here ?? null);
@@ -135,6 +138,8 @@ export function useWaits({
     text: text ?? "",
     /** Why it is not there is said as it comes to stand on the page. */
     live: because !== null,
+    /** What makes those words new: a change of the network alone is drawn, not said again. */
+    sayKey: networkReason(because) ? because : undefined,
     /** The button whose answer is on its way. */
     doing: doing?.of ?? null,
     go,

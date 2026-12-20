@@ -283,17 +283,20 @@ describe("an account change while the phone is offline", () => {
   const NOTHING_CHANGED =
     "You're offline. This change needs the internet, so nothing was changed. Connect to the internet and try again.";
 
+  /** The phone is offline (src/offline/network.ts): round 4, only then the offline words. */
+  const offline = true;
+
   it("never sent: nothing was changed, and the page says so", () => {
     const e = new ApiError("offline", 0, { notSent: true });
-    expect(accountChangeErrorText(t, e)).toBe(NOTHING_CHANGED);
-    expect(t(photoErrorKey(e))).toBe(NOTHING_CHANGED);
+    expect(accountChangeErrorText(t, e, offline)).toBe(NOTHING_CHANGED);
+    expect(t(photoErrorKey(e, undefined, offline))).toBe(NOTHING_CHANGED);
   });
 
   it("sent without an answer: it may have been made, so not that", () => {
     const e = new ApiError("offline", 0);
-    expect(accountChangeErrorText(t, e)).toBe(accountErrorText(t, e));
-    expect(accountChangeErrorText(t, e)).not.toBe(NOTHING_CHANGED);
-    expect(photoErrorKey(e)).toBe("account.offline");
+    expect(accountChangeErrorText(t, e, offline)).toBe(accountErrorText(t, e, offline));
+    expect(accountChangeErrorText(t, e, offline)).not.toBe(NOTHING_CHANGED);
+    expect(photoErrorKey(e, undefined, offline)).toBe("account.offline");
   });
 
   it("in every language the app speaks", () => {
@@ -301,6 +304,7 @@ describe("an account change while the phone is offline", () => {
       const words = accountChangeErrorText(
         translatorFor(locale as never),
         new ApiError("offline", 0, { notSent: true }),
+        offline,
       );
       expect(words).not.toBe(NOTHING_CHANGED);
       expect(words.length).toBeGreaterThan(20);

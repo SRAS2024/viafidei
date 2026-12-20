@@ -12,6 +12,7 @@ import { Button, FormPanel, Notice, Screen, Skeleton, Text, TextActions } from "
 import { TermsCheck } from "@/components/TermsCheck";
 import { haptics } from "@/feedback/haptics";
 import { useT, type MessageKey } from "@/i18n";
+import { offlineNow, useOfflineNow } from "@/offline/network";
 import { useAccountHeader } from "@/onboarding/gate";
 import { useNav } from "@/routes/nav";
 import { useOnceLinkIsLeft, usePageNow } from "@/routes/usePageNow";
@@ -35,12 +36,24 @@ export function whatIsAsked(
   return { updated: earlier || changes.length > 0, changes };
 }
 
-/** Why the acceptance could not be saved, in the member's words. */
+/**
+ * Why the acceptance could not be saved, in the member's words. No answer came: offline only while
+ * the phone is (round 4); online, Via Fidei is not answering.
+ */
 function refusalKey(e: unknown): MessageKey {
-  if (e instanceof ApiError && e.code === "offline") return "account.offline";
+  if (e instanceof ApiError && e.code === "offline") {
+    return offlineNow() ? "account.offline" : "noAnswer.tryAgain";
+  }
   if (e instanceof ApiError && e.code === "rate_limited") return "site:auth.error.rateLimited";
   return "site:agreement.failed";
 }
+
+/**
+ * The text could not be had: "Check your connection" only while the phone is offline (`offline`,
+ * src/offline/network.ts); online it could not be had from Via Fidei (round 4, round 2).
+ */
+const notLoadedKey = (offline: boolean): MessageKey =>
+  offline ? "terms.notLoaded" : "noAnswer.termsNotLoaded";
 
 /**
  * The page for a member who must agree to the Terms & Conditions (1.4, design D7): after a new
@@ -78,6 +91,7 @@ export default function AgreementScreen() {
   const outdated = useRef<string | null>(null);
   const pageNow = usePageNow();
   const onceLinkIsLeft = useOnceLinkIsLeft();
+  const offline = useOfflineNow();
   useEffect(() => agreementPageOpened(), []);
 
   const { updated, changes } = doc
@@ -139,7 +153,7 @@ export default function AgreementScreen() {
     // The server has a newer text. It is shown first, and agreed to by the member, not by us.
     const { doc: now } = await reload();
     if (now && now.sha256 !== text.sha256) refuse(t("account.agreementChanged"));
-    else fail(t("terms.notLoaded"));
+    else fail(t(notLoadedKey(offlineNow())));
     return false;
   };
   const submit = async () => {
@@ -171,7 +185,7 @@ export default function AgreementScreen() {
     const { doc: now } = await reload().finally(() => setAsking(false));
     // Here at last, the page is named again (its title waited for it). Not yet: a notice that
     // says the same words again is not heard by itself, so they are said.
-    if (!now && pageNow() === "open") announce(t("terms.notLoaded"));
+    if (!now && pageNow() === "open") announce(t(notLoadedKey(offlineNow())));
   };
 
   return (
@@ -244,7 +258,9 @@ export default function AgreementScreen() {
           <Notice
             live
             tone="error"
-            text={t("terms.notLoaded")}
+            text={t(notLoadedKey(offline))}
+            // Said once as it comes; a change of the network alone is drawn, not said.
+            sayKey={t(notLoadedKey(true))}
             testID="agreement-not-loaded"
             action={
               <Button

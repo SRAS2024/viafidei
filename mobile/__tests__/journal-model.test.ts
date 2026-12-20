@@ -205,7 +205,9 @@ describe("failures", () => {
     expect(saveFailure("agreement")).toBe("agreement.notSaved");
     expect(saveFailure("rate_limited")).toBe("waits.tooMany");
     expect(saveFailure("server")).toBe("waits.server");
-    expect(saveFailure("notKept")).toBe("waits.notKept");
+    expect(saveFailure("notKept", true)).toBe("waits.notKept");
+    // Round 4, round 2: online, it waits for Via Fidei to answer, not for the internet.
+    expect(saveFailure("notKept", false)).toBe("noAnswer.waits.notKept");
     expect(saveFailure("unavailable")).toBe("journals.unavailable");
     expect(saveFailure("changed")).toBe("waits.changed.journal");
     expect(saveFailure("missing")).toBe("waits.missing.journal");
@@ -213,7 +215,8 @@ describe("failures", () => {
   });
 
   it("a journal that was not deleted: nothing was being saved, so nothing is said of saving", () => {
-    expect(deleteFailure("offline")).toBe("waits.needsInternet");
+    expect(deleteFailure("offline", true)).toBe("waits.needsInternet");
+    expect(deleteFailure("offline", false)).toBe("noAnswer.nothingChanged");
     expect(deleteFailure("rate_limited")).toBe("error.tooManyChanges");
     expect(deleteFailure("server")).toBe("error.generic");
   });

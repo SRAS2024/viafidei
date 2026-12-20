@@ -586,7 +586,8 @@ describe("the journal in Saved", () => {
   });
 
   it.each([
-    ["offline", OFFLINE, translate("en", "waits.needsInternet")],
+    // The phone stays online: Via Fidei gives no answer (round 4, round 2).
+    ["offline", OFFLINE, translate("en", "noAnswer.nothingChanged")],
     ["too many changes", TOO_MANY, translate("en", "error.tooManyChanges")],
     ["a server error", new ApiError("server_error", 500), translate("en", "error.generic")],
   ] as const)(

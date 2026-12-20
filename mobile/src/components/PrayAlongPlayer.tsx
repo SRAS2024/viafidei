@@ -18,6 +18,7 @@ import { haptics } from "@/feedback/haptics";
 import { useT, type Translate } from "@/i18n";
 import { formatNumber } from "@/i18n/format";
 import { comma } from "@/i18n/typography";
+import { useOfflineNow } from "@/offline/network";
 import { useSettings, type Rate, type Voice } from "@/store/settings";
 import { space } from "@/theme/tokens";
 import { AnchorHeading } from "./anchors";
@@ -105,7 +106,9 @@ function usePrayAlong(target: PrayAlongTarget, title: string, path: string | und
   const mine = snap.key === key;
   const state = mine ? snap.state : "idle";
   const rate = useSettings((s) => s.rate);
-  const status = prayAlongWords(t, { state, error: snap.error, busy: snap.busy });
+  // Its words follow the network, drawn (round 4, round 2: prayAlongWords).
+  const offline = useOfflineNow();
+  const status = prayAlongWords(t, { state, error: snap.error, busy: snap.busy }, offline);
   // Offline with only the other voice downloaded: it plays in that voice, and says so.
   const voiceNote =
     mine && snap.otherVoice && state !== "error" ? t("prayAlong.otherVoiceOffline") : "";

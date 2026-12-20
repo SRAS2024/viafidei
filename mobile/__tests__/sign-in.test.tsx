@@ -12,6 +12,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { carryEmail, useCarriedEmail } from "@/account/typedEmail";
 import { ApiError } from "@/api/errors";
 import { translate, type MessageKey } from "@/i18n";
+import { resetConnection, useConnection } from "@/offline/network";
 
 import { pressOf } from "./support/app";
 
@@ -285,11 +286,21 @@ describe("what the server answers", () => {
   });
 
   it("offline is said, and the next press sends it again", async () => {
+    // The phone is offline (src/offline/network.ts): round 4, only then the offline words.
+    useConnection.setState({ offline: true });
     await signInWith(new ApiError("offline", 0));
     expect(heard()).toEqual([en("account.offline")]);
     await press("sign-in-submit");
     expect(mockSignIn).toHaveBeenCalledTimes(2);
     expect(mockRouter.dismissTo).toHaveBeenCalledWith("/landing");
+    resetConnection();
+  });
+
+  it("no answer while the phone is online: Via Fidei is not answering, never the offline words (round 4)", async () => {
+    await signInWith(new ApiError("offline", 0));
+    expect(heard()).toEqual([en("noAnswer.tryAgain")]);
+    await press("sign-in-submit");
+    expect(mockSignIn).toHaveBeenCalledTimes(2);
   });
 });
 

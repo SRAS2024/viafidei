@@ -28,9 +28,15 @@ let naming: ReturnType<typeof setTimeout> | null = null;
 
 /**
  * `answer`: it tells what came of what the member did. `stillToSay`: asked as the words would be
- * said; false lets them go unsaid (what they say is no longer to be said then).
+ * said; false lets them go unsaid (what they say is no longer to be said then). `text` may be
+ * asked for then too (round 4: the offline line, in the words of the page in front by then).
  */
-type Words = { text: string; said?: () => void; answer: boolean; stillToSay?: () => boolean };
+type Words = {
+  text: string | (() => string);
+  said?: () => void;
+  answer: boolean;
+  stillToSay?: () => boolean;
+};
 let waiting: Words[] = [];
 
 /**
@@ -86,7 +92,10 @@ function speak(): void {
   // What came of what the member did is heard before what the page says of itself.
   const all = [...waiting.filter((w) => w.answer), ...waiting.filter((w) => !w.answer)];
   waiting = [];
-  const words = all.filter((w) => w.stillToSay?.() ?? true);
+  const words = all
+    .filter((w) => w.stillToSay?.() ?? true)
+    .map((w) => ({ ...w, text: typeof w.text === "function" ? w.text() : w.text }))
+    .filter((w) => w.text);
   if (!words.length) return;
   if (Platform.OS === "ios" && "announceForAccessibilityWithOptions" in AccessibilityInfo) {
     // Each behind what is being said, and in the app's language where it is not the phone's.
@@ -98,7 +107,10 @@ function speak(): void {
     // In one: TalkBack may cut off the first for the second.
     AccessibilityInfo.announceForAccessibility(words.map((w) => w.text).reduce(spokenTogether));
   }
-  for (const { said } of words) said?.();
+  for (const { text, said } of words) {
+    beingSaid(text);
+    said?.();
+  }
 }
 
 /**
@@ -136,25 +148,18 @@ export function stopReadingAt(node: Node | null | undefined): void {
 /**
  * Says `text`, at once when the screen reader stands still, else once it does; `said` is told
  * when it is, and an `answer` goes before what else waits. `stillToSay` is asked as it would be
- * said (1.5: OfflineVoice, which is not to follow a page that has said it for itself). Returns a
- * cancel, for words that are no longer true before they were said.
+ * said (1.5: OfflineVoice, which is not to follow a page that has said it for itself), and so is
+ * a `text` that is a function (round 4: words that depend on where the member is by then).
+ * Returns a cancel, for words that are no longer true before they were said.
  */
 export function say(
-  text: string,
+  text: string | (() => string),
   said?: () => void,
   answer = false,
   stillToSay?: () => boolean,
 ): () => void {
   if (!text) return () => undefined;
-  const words: Words = {
-    text,
-    said: () => {
-      beingSaid(text);
-      said?.();
-    },
-    answer,
-    stillToSay,
-  };
+  const words: Words = { text, said, answer, stillToSay };
   waiting.push(words);
   // What is asked for together with the words may be a move.
   setTimeout(speak, 0);

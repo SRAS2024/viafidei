@@ -420,6 +420,52 @@ describe("offline after the voice was changed", () => {
   });
 });
 
+/**
+ * Round 4 (lane offline): the client's "offline" is only that no answer came. While the phone is
+ * online that is the website not answering: the prayer never says the phone is offline then, nor
+ * prays a copy that it would say is prayed offline. Offline, as before.
+ */
+describe("no answer while the phone is online (round 4)", () => {
+  const pl = list([clip(1), clip(2)]);
+  const noAnswer = { code: "offline", status: 0 };
+
+  it("no answer at all, online: it says no answer came; offline, that the phone is offline", async () => {
+    const online = rig([pl], { loadError: noAnswer });
+    await online.engine.start({ kind: "prayer", slug: "x" }, "X", 1);
+    expect(online.engine.state).toMatchObject({ state: "error", error: "noAnswer" });
+    const offline = rig([pl], { loadError: noAnswer, offline: true });
+    await offline.engine.start({ kind: "prayer", slug: "x" }, "X", 1);
+    expect(offline.engine.state).toMatchObject({ state: "error", error: "offline" });
+  });
+
+  it("the phone's copy without every clip, online: no answer came, never offline", async () => {
+    const r = rig([pl]);
+    r.net.refusal = noAnswer as never;
+    r.net.copy = true;
+    await r.engine.start({ kind: "prayer", slug: "x" }, "X", 1);
+    expect(r.engine.state).toMatchObject({ state: "error", error: "noAnswer" });
+    expect(r.log.filter((l) => l.startsWith("clip"))).toEqual([]);
+  });
+
+  it("online, a copy downloaded in the other voice is not prayed: it would be said to be offline", async () => {
+    const male = list([clip(11), clip(12)], { voice: "male" });
+    const female = list([clip(21), clip(22)]);
+    const local = new Set(female.items.map((i) => (i as { url: string }).url));
+    const online = rig([male], { local, otherVoice: female, loadError: noAnswer });
+    await online.engine.start({ kind: "prayer", slug: "x" }, "X", 1);
+    expect(online.engine.state).toMatchObject({
+      state: "error",
+      error: "noAnswer",
+      otherVoice: false,
+    });
+    expect(online.log.filter((l) => l.startsWith("clip"))).toEqual([]);
+    // Offline, that copy is prayed, and the player says why.
+    const offline = rig([male], { local, otherVoice: female, loadError: noAnswer, offline: true });
+    await offline.engine.start({ kind: "prayer", slug: "x" }, "X", 1);
+    expect(offline.engine.state).toMatchObject({ state: "playing", otherVoice: true });
+  });
+});
+
 // A parish hall that prays together: all ask the website from one internet address.
 describe("refused because too many ask at once", () => {
   const whole = list([clip(1), clip(2)]);

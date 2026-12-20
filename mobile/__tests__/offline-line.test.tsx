@@ -13,10 +13,11 @@
  */
 import { render, renderHook, screen as drawn } from "@testing-library/react-native";
 import { router } from "expo-router";
-import { act, renderRouter, screen } from "expo-router/testing-library";
+import { act, renderRouter, screen, within } from "expo-router/testing-library";
 import { AccessibilityInfo, Dimensions, Platform } from "react-native";
 
 import type { Problem } from "@/api/errors";
+import { usePlayer } from "@/audio";
 import { useCopyShown } from "@/components/LoadProblem";
 import { SUPPORTED_LOCALES, translate } from "@/i18n";
 import {
@@ -31,7 +32,7 @@ import { OfflineLine, prayedOn } from "@/offline/OfflineLine";
 import { signedInForTests } from "@/onboarding/gate";
 import { useAccount } from "@/store/account";
 import { useSettings } from "@/store/settings";
-import { landedOn, listen, quiet, said, settle } from "./support/app";
+import { landedOn, listen, press, quiet, said, settle } from "./support/app";
 import { internet } from "./support/network";
 import { routesOn } from "./support/routes";
 
@@ -39,20 +40,32 @@ jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetw
 /** What the app asks with (its query). */
 type MockOpts = { query?: Record<string, string | number | null | undefined> };
 /**
- * Whether this phone has saved copies of today (Explore) and of the prayer library's list. Polish
- * lane data: the line is not said over a page that has nothing saved, which says so for itself
- * ("this hasn't been saved on this device yet"); where it is said, it is said on pages that show
- * saved copies.
+ * Whether this phone has saved copies of today (Explore), of the prayer library's list and of the
+ * Our Father. Polish lane data: the line is not said over a page that has nothing saved, which
+ * says so for itself ("this hasn't been saved on this device yet"); where it is said, it is said
+ * on pages that show saved copies.
  */
 let mockSaved = false;
+/** Whether it has the Our Father saved, whatever else it has (round 4, round 3). */
+let mockPrayerSaved = false;
 /**
  * The website: nothing comes (the pages say so for themselves; the line is the phone's), but
- * what this phone has saved (`mockSaved`).
+ * what this phone has saved (`mockSaved`, `mockPrayerSaved`).
  */
 jest.mock("@/api/index", () => {
   const { ApiError } = jest.requireActual<typeof import("@/api/errors")>("@/api/errors");
   const LIBRARY = { items: [], page: { number: 1, size: 0, total: 0, count: 1 } };
+  const language = { requested: "en", shown: "en", machineTranslated: false, pending: 0 };
+  const text = "Our Father, who art in heaven.";
+  const variants = [{ code: "en", label: "English", lang: "en", status: "received", text }];
+  // Round 4, round 3: a prayer's page that shows its prayer, as "never over a prayer" means.
+  const OUR_FATHER = {
+    ...{ id: "p1", type: "prayer", slug: "our-father", title: "Our Father" },
+    ...{ subtitle: null, url: "https://etviafidei.com/prayers/our-father", related: [], language },
+    body: { prayer: { slug: "our-father", title: "Our Father", url: "", shown: "en", variants } },
+  };
   const copyOf = (path: string, { query = {} }: MockOpts = {}) => {
+    if (path === "/items/prayer/our-father" && (mockSaved || mockPrayerSaved)) return OUR_FATHER;
     if (!mockSaved) return null;
     if (path === "/sections/prayers/items") return LIBRARY;
     if (path !== "/today") return null;
@@ -96,6 +109,7 @@ const CHANGE =
 beforeEach(() => {
   resetConnection();
   mockSaved = false;
+  mockPrayerSaved = false;
 });
 
 describe("what the app takes from the network", () => {
@@ -315,6 +329,7 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     });
   });
   afterEach(async () => {
+    await act(async () => usePlayer.setState({ state: "idle" } as never));
     await internet(true);
     await settle(5000);
     Object.defineProperty(Platform, "OS", { value: was, configurable: true });
@@ -329,7 +344,29 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     await internet(true);
     await settle(OFFLINE_AFTER_MS + 500);
   };
-  const lines = () => screen.queryAllByTestId("offline-line");
+  /**
+   * The lines drawn on the page in front (not on a tab or a page out of reach). Round 5: one may be
+   * hidden from the screen reader itself, where a part of its page reads the same sentence
+   * (`lineRead`); it is drawn all the same.
+   */
+  const outOfReach = (el: { parent: unknown; props?: Record<string, unknown> }): boolean => {
+    for (let p = el.parent as typeof el | null; p; p = p.parent as typeof el | null) {
+      const props = p.props ?? {};
+      if (props.accessibilityElementsHidden === true) return true;
+      if (props.importantForAccessibility === "no-hide-descendants") return true;
+      if (props["aria-hidden"] === true) return true;
+    }
+    return false;
+  };
+  const lines = () =>
+    screen
+      .queryAllByTestId("offline-line", { includeHiddenElements: true })
+      .filter((l) => !outOfReach(l as never));
+  /** Whether the screen reader reads the line drawn on the page in front. */
+  const lineRead = () => {
+    const [line] = lines();
+    return line!.props.accessible === true && line!.props.accessibilityElementsHidden !== true;
+  };
   const times = (words: string) => said().filter((s) => s === words).length;
 
   async function open(url = "/") {
@@ -395,14 +432,55 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     expect([times(LINE), times(BACK)]).toEqual([0, 0]);
   });
 
-  it("offline in use on a page with nothing saved: its own words told it; the line is not said", async () => {
+  /**
+   * Round 4: online, the page's own words said that Via Fidei was not answering (no answer came),
+   * never that the phone was offline. Going offline then is said once, by the line; the page's
+   * words now say so where they stand, and are not said again. Round 2 (verifier, new problem 1):
+   * the line is said in the page's own offline words, never "Showing saved copies" over a page
+   * that shows nothing saved (polish lane data, held-line-over-unsaved-page).
+   */
+  it("offline in use on a page with nothing saved: online, Via Fidei is not answering; offline, the line says the page's own words once (round 4)", async () => {
     await open();
     expect(screen.getByTestId("load-problem")).toHaveTextContent(
-      new RegExp(`^${en("offline.nothingSaved")}`),
+      new RegExp(`^${en("noAnswer.nothingSaved")}`),
     );
     await offline();
     expect(lines()).toHaveLength(1);
+    // Round 5 (verify r4-offline r3, nit 3): the notice reads this sentence, with Try again, where
+    // the reader goes; the line drawn in the same words is not read as well.
+    expect(lineRead()).toBe(false);
+    expect(said()).toEqual([en("offline.nothingSaved")]);
+    expect(screen.getByTestId("load-problem")).toHaveTextContent(
+      new RegExp(`^${en("offline.nothingSaved")}`),
+    );
+    await backOnline();
+    expect([times(LINE), times(en("offline.nothingSaved")), times(BACK)]).toEqual([0, 1, 1]);
+  });
+
+  // Round 4, round 2: the same page, the line held over Pray along and said when the prayer ends.
+  it("offline in use on a page with nothing saved, held over Pray along: said in the page's own words as the prayer ends, never 'Showing saved copies' (round 4)", async () => {
+    await open();
+    await act(async () => usePlayer.setState({ state: "playing" } as never));
+    await offline();
+    expect(screen.getByTestId("load-problem")).toHaveTextContent(
+      new RegExp(`^${en("offline.nothingSaved")}`),
+    );
+    // Never over a prayer.
     expect(said()).toEqual([]);
+    await act(async () => usePlayer.setState({ state: "idle" } as never));
+    await settle(4000);
+    expect(said()).toEqual([en("offline.nothingSaved")]);
+    expect(times(LINE)).toBe(0);
+  });
+
+  it("offline in use on a page with nothing saved: its own words told it; the line is not said", async () => {
+    await open();
+    await internet(false);
+    // Asked again before the line comes: the page's own words say that the phone is offline.
+    await press("load-retry");
+    await settle(OFFLINE_AFTER_MS + 500);
+    expect(lines()).toHaveLength(1);
+    expect(said()).toEqual([en("offline.nothingSaved")]);
     await backOnline();
     expect([times(LINE), times(BACK)]).toEqual([0, 0]);
   });
@@ -410,6 +488,8 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
   it("never over a prayer: the line shows, and it is said once the prayer is left", async () => {
     mockSaved = true;
     await open("/prayers/our-father");
+    // The prayer is shown (this phone's copy).
+    expect(screen.getByTestId("prayer-text")).toBeTruthy();
     await offline();
     expect(lines()).toHaveLength(1);
     expect(said()).toEqual([]);
@@ -420,8 +500,22 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     expect(times(BACK)).toBe(1);
   });
 
-  it("over by the time the prayer is left: nothing is said at all", async () => {
+  // Round 4, round 3: a page with nothing saved under it (Explore) does not end the wait.
+  it("never over a prayer, with a page that shows nothing saved under it: said once the prayer is left, in that page's words (round 4, round 3)", async () => {
+    mockPrayerSaved = true;
     await open("/prayers/our-father");
+    expect(screen.getByTestId("prayer-text")).toBeTruthy();
+    await offline();
+    expect(said()).toEqual([]);
+    await act(async () => router.back());
+    await settle(3000);
+    expect(said()).toEqual([en("offline.nothingSaved")]);
+  });
+
+  it("over by the time the prayer is left: nothing is said at all", async () => {
+    mockSaved = true;
+    await open("/prayers/our-father");
+    expect(screen.getByTestId("prayer-text")).toBeTruthy();
     await offline();
     await backOnline();
     expect(lines()).toHaveLength(0);
@@ -430,12 +524,124 @@ describe.each(["ios", "android"] as const)("the whole app on %s", (os) => {
     expect([times(LINE), times(BACK)]).toEqual([0, 0]);
   });
 
+  /** The line under the bar of the page whose screen is `testID` (in front or under another). */
+  const lineOf = (testID: string) => {
+    const hidden = { includeHiddenElements: true };
+    const page = screen.getByTestId(testID, hidden);
+    return within(page).getByTestId("offline-line", hidden).props.accessibilityLabel as string;
+  };
+  const NOTHING = en("offline.nothingSaved");
+
+  /**
+   * Round 4, round 3 (verifier, nit): a prayer's page that shows no prayer, for nothing of it is
+   * saved, has no prayer to wait for. Going offline there, the line is said on it, once, in the
+   * page's own words (the page said until then that Via Fidei was not answering). Until now it was
+   * held there as over a prayer, and said only once the page was left. Its return is said too.
+   */
+  it("a prayer's page that shows no prayer (nothing saved): the line is said there, in the page's words, once (round 4, round 3)", async () => {
+    mockSaved = true;
+    await renderRouter(routesOn(os), { initialUrl: "/" });
+    await settle();
+    quiet();
+    await act(async () => router.navigate("/prayers/zz-never-saved" as never));
+    await settle(3000);
+    expect(said()).toEqual([en("noAnswer.nothingSaved")]);
+    quiet();
+    await offline();
+    expect(screen.getByTestId("load-problem")).toHaveTextContent(new RegExp(`^${NOTHING}`));
+    expect(said()).toEqual([NOTHING]);
+    expect(lineOf("screen-item-prayers")).toBe(NOTHING);
+    // Nothing more on the way back, nor on another page.
+    await act(async () => router.back());
+    await settle(3000);
+    expect(said()).toEqual([NOTHING]);
+    expect(lineOf("screen-explore")).toBe(LINE);
+    await backOnline();
+    expect([times(LINE), times(NOTHING), times(BACK)]).toEqual([0, 1, 1]);
+  });
+
+  // The same page while Pray along prays (another prayer): held until it ends, then said there.
+  it("a prayer's page that shows no prayer, while Pray along prays: said there in its words as the prayer ends (round 4, round 3)", async () => {
+    mockSaved = true;
+    await open("/prayers/zz-never-saved");
+    await act(async () => usePlayer.setState({ state: "playing" } as never));
+    await offline();
+    expect(said()).toEqual([]);
+    await act(async () => usePlayer.setState({ state: "idle" } as never));
+    await settle(4000);
+    expect(said()).toEqual([NOTHING]);
+    expect(lineOf("screen-item-prayers")).toBe(NOTHING);
+  });
+
+  /**
+   * Round 4, round 3 (verifier, new problem): the line drawn under the bar of a page that shows
+   * nothing saved said "Showing saved copies" while the page's notice, and the line said, said
+   * that nothing is saved. It says the page's own words now, as the line said there; a page that
+   * shows saved copies keeps "Showing saved copies".
+   */
+  it.each([
+    ["a saint's page never opened", "/saints/zz-never-saved", "screen-item-saints"],
+    ["a list never opened", "/explore/saints", "screen-section-saints"],
+  ])(
+    "%s, offline: the line drawn says what the line says, the page's own words (round 4, round 3)",
+    async (_what, url, page) => {
+      mockSaved = true;
+      await open(url);
+      await offline();
+      expect(screen.getByTestId("load-problem")).toHaveTextContent(new RegExp(`^${NOTHING}`));
+      expect(said()).toEqual([NOTHING]);
+      expect(lineOf(page)).toBe(NOTHING);
+      // Explore, under it, shows its saved day: its own line.
+      expect(lineOf("screen-explore")).toBe(LINE);
+      await act(async () => router.back());
+      await settle(3000);
+      expect(lineOf("screen-explore")).toBe(LINE);
+      expect(said()).toEqual([NOTHING]);
+      await backOnline();
+      expect(lines()).toHaveLength(0);
+      expect(said()).toEqual([NOTHING, BACK]);
+    },
+  );
+
+  /**
+   * Round 4, round 3 (verifier, nit): a page's own words are said only with that page in front. The
+   * line held over a prayer on a page with nothing saved, and said on another page that shows
+   * saved copies, is that page's line; and a page with nothing saved under another page of its
+   * tab gives its words to nothing above it.
+   */
+  it("held over a prayer on a page with nothing saved, said on Saved: Saved's line, never the other page's words (round 4, round 3)", async () => {
+    await open();
+    await act(async () => usePlayer.setState({ state: "playing" } as never));
+    await offline();
+    await act(async () => router.navigate("/favorites"));
+    await settle(3000);
+    expect(said()).toEqual([]);
+    await act(async () => usePlayer.setState({ state: "idle" } as never));
+    await settle(4000);
+    expect(said()).toEqual([LINE]);
+    expect(lineOf("screen-favorites")).toBe(LINE);
+  });
+
+  it("a page pushed over a list with nothing saved (Downloads): the line said and drawn there is its own (round 4, round 3)", async () => {
+    await open("/explore/prayers");
+    await act(async () => router.push("/downloads"));
+    await settle(3000);
+    quiet();
+    await offline();
+    expect(said()).toEqual([LINE]);
+    expect(lineOf("screen-downloads")).toBe(LINE);
+    // The list under it keeps its own words.
+    expect(lineOf("screen-section-prayers")).toBe(NOTHING);
+  });
+
   it("opened offline: the line shows, and the page says for itself what it has", async () => {
     await internet(false);
     await renderRouter(routesOn(os), { initialUrl: "/" });
     await settle(OFFLINE_AFTER_MS + 2000);
     expect(landedOn()).toBeDefined();
     expect(lines()).toHaveLength(1);
+    // Round 5: the page's own notice reads it; the line in the same words is seen, not read.
+    expect(lineRead()).toBe(false);
     expect(times(LINE)).toBe(0);
     await backOnline();
     expect(lines()).toHaveLength(0);

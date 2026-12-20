@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { announceAfterClosing } from "@/a11y";
 import { formOpened } from "@/account/lastWords";
 import { useT, type MessageKey } from "@/i18n";
+import { useOfflineNow } from "@/offline/network";
 import { useNotKept, type NamedStore } from "@/store/phone";
+import { asNetworkIs } from "@/waiting/words";
 import { Button } from "./Button";
 import { Notice } from "./Notice";
 import type { ScreenHandle } from "./Screen";
@@ -54,9 +56,20 @@ export function NotKeptNotice({
   const t = useT();
   const now = useNotKept(store) ? text : null;
   const [shown, setShown] = useState(now);
+  // Round 4, round 2: "…until you are online again" only while the phone is offline; online it
+  // waits for Via Fidei to answer (src/waiting/words.ts asNetworkIs). That change alone is drawn.
+  const offline = useOfflineNow();
   if (!saving && shown !== now) setShown(now);
   if (!shown) return null;
-  return <Notice live tone="error" testID="draft-not-kept" text={t(shown)} />;
+  return (
+    <Notice
+      live
+      tone="error"
+      testID="draft-not-kept"
+      text={t(asNetworkIs(shown, offline))}
+      sayKey={t(shown)}
+    />
+  );
 }
 
 /**

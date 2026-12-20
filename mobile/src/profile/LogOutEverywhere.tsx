@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { announce } from "@/a11y";
 import { signOutEverywhere } from "@/account";
 import { everywhereErrorText } from "@/account/messages";
-import { ApiError } from "@/api/errors";
+import { phoneOffline } from "@/api/errors";
 import { askFirst, Notice } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
@@ -52,7 +52,7 @@ export function LogOutEverywhere() {
       if (!answered) announce(t("account.everywhere.busy"));
     });
     try {
-      if (!(await onlineNow())) throw new ApiError("offline", 0, { notSent: true });
+      if (!(await onlineNow())) throw phoneOffline();
       const done = await signOutEverywhere();
       answered = true;
       if (done) haptics.success();

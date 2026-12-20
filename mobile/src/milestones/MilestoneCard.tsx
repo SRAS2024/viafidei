@@ -6,6 +6,7 @@ import { askFirst, Button, FailureNotice } from "@/components";
 import { useT } from "@/i18n";
 import { CardFoot, DangerLink, EntryCard, type CardAction } from "@/mycontent/EntryCard";
 import { useRemovableCard } from "@/mycontent/removal";
+import { useOfflineNow } from "@/offline/network";
 import { useNav } from "@/routes/nav";
 import { useMilestones } from "@/store/milestones";
 import { useNotKept } from "@/store/phone";
@@ -49,6 +50,8 @@ export function MilestoneCard({
   const nav = useNav();
   const { ref, removed } = useRemovableCard(milestone.slug);
   const unkept = useNotKept(useMilestones);
+  // Its words follow the network, drawn (round 4, round 2: src/waiting/words.ts asNetworkIs).
+  const offline = useOfflineNow();
   const { waits, tier, slug } = milestone;
   const unsaved = useWhileSignedIn(useMilestones((s) => slug in s.drafts));
   const name = milestoneName(milestone, t);
@@ -120,7 +123,7 @@ export function MilestoneCard({
         <FailureNotice
           testID={testID}
           failure={failure}
-          text={t(removeFailure(failure))}
+          text={t(removeFailure(failure, offline))}
           busy={removing}
           again={go}
         />
@@ -128,7 +131,7 @@ export function MilestoneCard({
         <FailureNotice
           testID={testID}
           failure={why}
-          text={t(whyNotThere(tier, toldReason(why, unkept)))}
+          text={t(whyNotThere(tier, toldReason(why, unkept), offline))}
           busy={sending}
           again={() => onAgain(milestone, ref)}
         />

@@ -30,14 +30,29 @@ it("the problem behind a failure: the phone's, too many requests, the website's,
 
 it("says whether what is shown is the phone's copy, and a part's own words for the website's trouble", () => {
   const t = translatorFor("en");
-  expect(problemWords(t, "offline")).toBe(en("offline.nothingSaved"));
-  expect(problemWords(t, "offline", { saved: true })).toBe(en("offline.showingSaved"));
-  expect(problemWords(t, "server")).toBe(en("error.notLoaded"));
-  expect(problemWords(t, "server", { server: "Only this part." })).toBe("Only this part.");
-  expect(problemWords(t, "server", { saved: true, server: "Only this part." })).toBe(
+  const offline = true;
+  expect(problemWords(t, "offline", { offline })).toBe(en("offline.nothingSaved"));
+  expect(problemWords(t, "offline", { saved: true, offline })).toBe(en("offline.showingSaved"));
+  expect(problemWords(t, "server", { offline })).toBe(en("error.notLoaded"));
+  expect(problemWords(t, "server", { server: "Only this part.", offline })).toBe("Only this part.");
+  expect(problemWords(t, "server", { saved: true, server: "Only this part.", offline })).toBe(
     en("error.notUpdated"),
   );
-  expect(problemWords(t, "busy", { saved: true })).toBe(en("site:auth.error.rateLimited"));
+  expect(problemWords(t, "busy", { saved: true, offline })).toBe(en("site:auth.error.rateLimited"));
+});
+
+it("no answer while the phone is online: Via Fidei is not answering, never the offline words (round 4)", () => {
+  const t = translatorFor("en");
+  const offline = false;
+  expect(problemWords(t, "offline", { offline })).toBe(
+    "Via Fidei isn't answering right now, and this hasn't been saved on this device yet.",
+  );
+  expect(problemWords(t, "offline", { saved: true, offline })).toBe(
+    "Via Fidei isn't answering right now. Showing what was saved on this device.",
+  );
+  // The website's own trouble is told as before, whatever the network.
+  expect(problemWords(t, "server", { offline })).toBe(en("error.notLoaded"));
+  expect(problemWords(t, "busy", { saved: true, offline })).toBe(en("site:auth.error.rateLimited"));
 });
 
 it("an item's page that could not be opened is named by why", () => {
@@ -68,8 +83,10 @@ describe.each(SUPPORTED_LOCALES)("in %s", (locale) => {
 
   it("every problem is told", () => {
     for (const problem of PROBLEMS) {
-      told((t) => problemWords(t, problem));
-      told((t) => problemWords(t, problem, { saved: true }));
+      for (const offline of [true, false]) {
+        told((t) => problemWords(t, problem, { offline }));
+        told((t) => problemWords(t, problem, { saved: true, offline }));
+      }
     }
     for (const problem of NEAR) told((t) => nearProblemWords(t, problem));
     for (const n of [0, 1, 2, 5, 22]) {

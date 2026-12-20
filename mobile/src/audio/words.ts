@@ -1,5 +1,6 @@
 import type { AppKey, MessageKey, Translate } from "@/i18n";
 import { LOCALE_LABELS, type Locale } from "@/i18n/locales";
+import { offlineNow } from "@/offline/network";
 import type { LanguageNote, LanguageNoteKind, PlayerError, Snapshot } from "./engine";
 
 const ERROR_KEY: Record<PlayerError, MessageKey> = {
@@ -12,10 +13,15 @@ const ERROR_KEY: Record<PlayerError, MessageKey> = {
   failed: "site:prayAlong.status.error",
 };
 
-/** Pure and tested: how a pray-along stands, in words ("" while nothing has been prayed). */
+/**
+ * Pure and tested: how a pray-along stands, in words ("" while nothing has been prayed). A line's
+ * audio that did not come ("waiting") was lost with the connection only while the phone is offline
+ * (`offline`, src/offline/network.ts); online no answer came for it (round 4, round 2).
+ */
 export function prayAlongWords(
   t: Translate,
   snap: Pick<Snapshot, "state" | "error"> & Partial<Pick<Snapshot, "busy">>,
+  offline = offlineNow(),
 ): string {
   switch (snap.state) {
     case "preparing":
@@ -25,7 +31,7 @@ export function prayAlongWords(
     case "paused":
       return t("site:prayAlong.status.paused");
     case "waiting":
-      return t("prayAlong.waitingNetwork");
+      return t(offline ? "prayAlong.waitingNetwork" : "prayAlong.waitingNoAnswer");
     case "finished":
       return t("site:prayAlong.status.finished");
     case "stopped":

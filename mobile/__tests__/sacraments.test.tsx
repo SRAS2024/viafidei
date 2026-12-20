@@ -8,13 +8,14 @@
 import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import { useEffect, useRef } from "react";
-import { AccessibilityInfo, Image, StyleSheet, Text as RNText, View } from "react-native";
+import { AccessibilityInfo, Image, Platform, StyleSheet, Text as RNText, View } from "react-native";
 
 import { focusScreenReaderOn, type ViewRef } from "@/a11y";
 import { resetAgreementPrompt } from "@/account/agreementPrompt";
 import { Icon } from "@/components/Icon";
 import { translate, type MessageKey } from "@/i18n";
 import { resetMilestonesForTests } from "@/milestones/actions";
+import { OFFLINE_AFTER_MS } from "@/offline/network";
 import { signedInForTests } from "@/onboarding/gate";
 import { captionFloor, captionSize } from "@/sacraments/captionFit";
 import { SACRAMENT_ICONS } from "@/sacraments/icons";
@@ -43,7 +44,10 @@ import {
 } from "./support/app";
 import { internet } from "./support/network";
 import { choicesIn, readIn, stands } from "./support/reader";
-import { SAVED } from "./support/waits";
+import { routesOn } from "./support/routes";
+// The phone stays online where only the website is down: Via Fidei gives no answer (round 4,
+// round 2), and the words say so.
+import { SAVED_NO_ANSWER as SAVED } from "./support/waits";
 
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
 let mockServer: MilestonesServer;
@@ -657,7 +661,9 @@ describe("Holy Orders: one of the three orders", () => {
     await settle();
     // The new order stands here at once; the one before could not be removed yet.
     expect(box("holy-orders").props.accessibilityValue).toEqual({ text: "Priest" });
-    expect(said()).toEqual([`Ordination changed: Priest. ${SAVED} ${en("waits.needsInternet")}`]);
+    expect(said()).toEqual([
+      `Ordination changed: Priest. ${SAVED} ${en("noAnswer.nothingChanged")}`,
+    ]);
     mockServer.down = null;
     await internet(true);
     await settle(3000);
@@ -1262,6 +1268,8 @@ describe("Saved › Sacraments", () => {
     expect(mockSite.kept.has("/items/sacrament/baptism")).toBe(true);
     mockSite.kept.delete("/items/sacrament/confirmation");
     mockSite.offline = true;
+    // The phone is offline (src/offline/network.ts): round 4, only then the offline words.
+    await internet(false);
     await press("sacrament-tile-baptism");
     await settle();
     expect(screen.getByText(TEACHES("Baptism"))).toBeTruthy();
@@ -1272,6 +1280,25 @@ describe("Saved › Sacraments", () => {
     expect(screen.getByTestId("sacrament-card-missing")).toHaveTextContent(
       en("saved.sacramentOffline"),
     );
+    await internet(true);
+  });
+
+  it("no answer while the phone is online: the card says Via Fidei is not answering, never that it comes once online (round 4)", async () => {
+    mockServer.add("sacrament", "confirmation", "Confirmation");
+    await openSaved();
+    mockSite.kept.delete("/items/sacrament/confirmation");
+    mockSite.offline = true;
+    await press("sacrament-tile-confirmation");
+    await settle();
+    const missing = screen.getByTestId("sacrament-card-missing");
+    expect(missing).toHaveTextContent(en("noAnswer.tryAgain"));
+    expect(missing).not.toHaveTextContent(en("saved.sacramentOffline"));
+    // The phone goes offline meanwhile: the words of now, where they stand.
+    await internet(false);
+    expect(screen.getByTestId("sacrament-card-missing")).toHaveTextContent(
+      en("saved.sacramentOffline"),
+    );
+    await internet(true);
   });
 
   it("with none received: No Sacraments, and how to add one", async () => {
@@ -1296,6 +1323,75 @@ describe("Saved › Sacraments", () => {
     expect(card.props.accessibilityHint).toBe("The sacraments you received.");
   });
 });
+
+describe.each(["ios", "android"] as const)(
+  "Saved › Sacraments with what was saved, offline: one offline sentence (round 5, iPad F3), on %s",
+  (os) => {
+    const was = Platform.OS;
+    beforeEach(() => Object.defineProperty(Platform, "OS", { value: os, configurable: true }));
+    afterEach(async () => {
+      await internet(true);
+      await settle(3000);
+      Object.defineProperty(Platform, "OS", { value: was, configurable: true });
+    });
+    const LINE = en("offline.line");
+    const NO_ANSWER = en("noAnswer.showingSaved");
+    const BACK = en("offline.backOnline");
+    const hidden = { includeHiddenElements: true };
+    const page = () => screen.getByTestId("screen-saved-sacraments", hidden);
+    const lineHere = () =>
+      within(page()).queryByTestId("offline-line", hidden)?.props.accessibilityLabel ?? null;
+    const notice = () => within(page()).queryByTestId("load-problem", hidden);
+    /** The app open on Saved, with Baptism received and known here. */
+    async function onSaved() {
+      mockServer.add("sacrament", "baptism", "Baptism");
+      await renderRouter(routesOn(os), { initialUrl: "/" });
+      await settle();
+      await act(async () => router.navigate("/my-content"));
+      await settle(2000);
+    }
+
+    it("opened offline: the medallions, and the line alone says it; nothing said on entering", async () => {
+      await onSaved();
+      mockServer.down = OFFLINE;
+      mockSite.offline = true;
+      await internet(false);
+      await settle(OFFLINE_AFTER_MS + 3000);
+      quiet();
+      await act(async () => router.push("/saved/sacraments"));
+      await settle(4000);
+      expect(screen.getByTestId("sacrament-tile-baptism")).toBeTruthy();
+      expect(lineHere()).toBe(LINE);
+      // Not "You're offline. Showing what was saved on this device." under it, nor said.
+      expect(notice()).toBeNull();
+      expect(screen.queryByText(en("offline.showingSaved"), hidden)).toBeNull();
+      expect(said()).toEqual([]);
+    });
+
+    it("Via Fidei silent, then offline, then back: one sentence each time; Try again while it can help", async () => {
+      await onSaved();
+      mockServer.down = OFFLINE;
+      mockSite.offline = true;
+      quiet();
+      await act(async () => router.push("/saved/sacraments"));
+      await settle(4000);
+      expect(within(notice()!).getByText(NO_ANSWER)).toBeTruthy();
+      expect(within(notice()!).getByTestId("load-retry")).toBeTruthy();
+      expect(said()).toEqual([NO_ANSWER]);
+      await internet(false);
+      await settle(OFFLINE_AFTER_MS + 3000);
+      expect(notice()).toBeNull();
+      expect(lineHere()).toBe(LINE);
+      expect(said()).toEqual([NO_ANSWER, LINE]);
+      // Back online, Via Fidei still silent: the notice and its Try again are back, not said again.
+      await internet(true);
+      await settle(OFFLINE_AFTER_MS + 3000);
+      expect(within(notice()!).getByText(NO_ANSWER)).toBeTruthy();
+      expect(within(notice()!).getByTestId("load-retry")).toBeTruthy();
+      expect(said()).toEqual([NO_ANSWER, LINE, BACK]);
+    });
+  },
+);
 
 describe("Profile: the sacraments under the name", () => {
   const line = () => screen.queryByTestId("profile-sacraments");

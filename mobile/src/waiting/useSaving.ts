@@ -7,6 +7,7 @@ import { useWhileSignedIn } from "@/account/useMember";
 import type { ScreenHandle } from "@/components/Screen";
 import { haptics } from "@/feedback/haptics";
 import { useT, type MessageKey } from "@/i18n";
+import { useOfflineNow } from "@/offline/network";
 import { useAccount } from "@/store/account";
 import { useNotKept, type NamedStore } from "@/store/phone";
 import { sameWords } from "./compare";
@@ -89,6 +90,8 @@ export function useSaving<F extends object, T>({
 
   const own = useWhileSignedIn(useStore(store, (s) => s.waiting.find((w) => w.id === id)));
   const held = useAccount((s) => s.agreementRequired);
+  // Its words follow the network (round 4, round 2: src/waiting/words.ts asNetworkIs).
+  useOfflineNow();
   // Why what was saved is not in the account. It stays while it is sent again, with the button.
   const because = own ? whyNow(own.why, held) : null;
   const [why, setWhy] = useState(because);

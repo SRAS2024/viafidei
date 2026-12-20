@@ -231,9 +231,11 @@ describe.each(["ios", "android"] as const)("%s", (os) => {
       quiet();
       await press(to);
       await passing(2500, 50);
+      // Round 4: the website out of reach while the phone tells of its network: Via Fidei is
+      // not answering, never "You're offline".
       expect(heardAll()).toEqual([
         ...back(field),
-        `said:${translate("en", "offline.nothingSaved")}`,
+        `said:${translate("en", "noAnswer.nothingSaved")}`,
       ]);
     }),
   );

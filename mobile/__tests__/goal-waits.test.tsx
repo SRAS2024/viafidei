@@ -43,7 +43,16 @@ import { boxesIn } from "./support/reader";
 import { routesOn } from "./support/routes";
 import { GoalsServer, OFFLINE, TOO_MANY } from "./support/goals-server";
 import { internet } from "./support/network";
-import { back, CHANGES_HERE, onFullPhone, ONLY_HERE, SAVED, TODAY } from "./support/waits";
+import {
+  back,
+  CHANGES_HERE_NO_ANSWER,
+  NOTHING_CHANGED,
+  onFullPhone,
+  ONLY_HERE,
+  ONLY_HERE_NO_ANSWER,
+  SAVED_NO_ANSWER,
+  TODAY,
+} from "./support/waits";
 
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
 const mockSend = jest.fn();
@@ -191,9 +200,9 @@ describe("New goal without internet", () => {
     await write("Fast", "On Fridays.");
     const { id } = shown().current[0]!;
     expect(app.getPathname()).toBe(`${LIST}/${id}`);
-    expect(said()).toEqual([SAVED]);
+    expect(said()).toEqual([SAVED_NO_ANSWER]);
     expect(screen.getByRole("header", { name: "Fast" })).toBeTruthy();
-    expect(screen.getByTestId("goal-words-waits")).toHaveTextContent(ONLY_HERE);
+    expect(screen.getByTestId("goal-words-waits")).toHaveTextContent(ONLY_HERE_NO_ANSWER);
     expect(screen.queryByTestId("goal-words-retry")).toBeNull();
     await back();
     expect(rows()).toEqual(["Fast. Not in your account yet", "Read Scripture"]);
@@ -202,6 +211,30 @@ describe("New goal without internet", () => {
     expect(goals().drafts).toEqual({});
     expect(server.rows).toHaveLength(1);
     stayedInTheApp();
+  });
+
+  /**
+   * Round 4, round 3 (verifier, nit): the goal page's own words follow the phone's network where
+   * they stand (useWaits draws again as it changes), and none of it is said: online, it goes once
+   * Via Fidei answers again; offline, when the phone is online again.
+   */
+  it("its page's words follow the network where they stand, said by nobody (round 4, round 3)", async () => {
+    await openList();
+    server.down = OFFLINE;
+    await write("Fast", "On Fridays.");
+    const notice = () => screen.getByTestId("goal-words-waits");
+    const waitsSaid = () => said().filter((s) => s === ONLY_HERE || s === ONLY_HERE_NO_ANSWER);
+    expect(notice()).toHaveTextContent(ONLY_HERE_NO_ANSWER);
+    quiet();
+    await internet(false);
+    await settle(3000);
+    expect(notice()).toHaveTextContent(ONLY_HERE);
+    expect(waitsSaid()).toEqual([]);
+    quiet();
+    await internet(true);
+    await settle(3000);
+    expect(notice()).toHaveTextContent(ONLY_HERE_NO_ANSWER);
+    expect(waitsSaid()).toEqual([]);
   });
 
   it("any number of them, and they go once, in their order, when the internet is back", async () => {
@@ -234,7 +267,7 @@ describe("New goal without internet", () => {
     quiet();
     await press("goal-save");
     await settle();
-    expect(said()).toEqual([SAVED]);
+    expect(said()).toEqual([SAVED_NO_ANSWER]);
     await online();
     expect(server.rows).toMatchObject([{ title: "Fast well" }]);
     expect(goals().waiting).toEqual([]);
@@ -246,7 +279,7 @@ describe("New goal without internet", () => {
     await write("Fast");
     const id = app.getPathname().split("/").at(-1)!;
     await addStep("Fish");
-    expect(said().at(-1)).toBe(`Step added: Fish. ${SAVED}`);
+    expect(said().at(-1)).toBe(`Step added: Fish. ${SAVED_NO_ANSWER}`);
     await addStep("Bread");
     await fireEvent.press(box("Fish"));
     await press("goal-journal-new");
@@ -298,7 +331,7 @@ describe("New goal without internet", () => {
     await write("Novena", "", "goal-already");
     expect(app.getPathname()).toBe(LIST);
     // Not that it is in the milestones: that is not so yet.
-    expect(said()[0]).toBe(SAVED);
+    expect(said()[0]).toBe(SAVED_NO_ANSWER);
     expect(rows()).toEqual([]);
     await press("goals-list-completed");
     await settle();
@@ -347,7 +380,7 @@ describe("New goal without internet", () => {
     await press("goal-complete");
     await answer("Mark complete");
     await settle();
-    expect(said()).toEqual([translate("en", "waits.needsInternet")]);
+    expect(said()).toEqual([NOTHING_CHANGED]);
     expect(shown().current).toHaveLength(1);
     server.down = null;
     quiet();
@@ -379,7 +412,7 @@ describe("New goal without internet", () => {
   });
 
   it("when the phone cannot keep it either, the form stays and says what to do", async () => {
-    const words = translate("en", "waits.notKept");
+    const words = translate("en", "noAnswer.waits.notKept");
     const app = await openList();
     await onFullPhone(async () => {
       server.down = OFFLINE;
@@ -415,10 +448,10 @@ describe("a goal that the account has", () => {
     await press("goal-save");
     await settle();
     expect(app.getPathname()).toBe(`${LIST}/${G}`);
-    expect(said()).toEqual([SAVED]);
+    expect(said()).toEqual([SAVED_NO_ANSWER]);
     expect(landedOn()).toBe("goal-edit");
     expect(screen.getByRole("header", { name: "Fast well" })).toBeTruthy();
-    expect(screen.getByTestId("goal-words-waits")).toHaveTextContent(CHANGES_HERE);
+    expect(screen.getByTestId("goal-words-waits")).toHaveTextContent(CHANGES_HERE_NO_ANSWER);
     await back();
     expect(rows()).toEqual([
       "Fast well. 0 of 1 step done. Your changes are not in your account yet",
@@ -445,7 +478,7 @@ describe("a goal that the account has", () => {
     if (yes) await answer(yes);
     await settle();
     expect(app.getPathname()).toBe(`${LIST}/${G}`);
-    expect(said()).toEqual([translate("en", "waits.needsInternet")]);
+    expect(said()).toEqual([NOTHING_CHANGED]);
     expect(screen.getByTestId("goal-retry")).toBeTruthy();
     await online();
     expect(server.goal(G)).toMatchObject({ title: "Fast", status: "active" });
@@ -994,9 +1027,7 @@ describe("a goal that has gone from the account, or was finished there", () => {
         quiet();
         await press(button);
         await settle(3000);
-        expect(said()).toEqual([
-          "This needs the internet, and no answer came back. Check your connection, then try again.",
-        ]);
+        expect(said()).toEqual([NOTHING_CHANGED]);
         expect(screen.getByTestId("goal-form-waits")).toHaveTextContent(
           `${MISSING}Save as a new goal`,
         );

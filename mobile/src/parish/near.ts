@@ -7,6 +7,8 @@ import { PAGE_WAITS_MS } from "@/api/again";
 import { ApiError } from "@/api/errors";
 import type { NearPage, ParishSummary } from "@/api/types";
 import { counted, deviceLocaleTags, useT, type Translate } from "@/i18n";
+import { offlineNow } from "@/offline/network";
+import { noAnswerWords } from "@/offline/words";
 import { usesMiles, widenedLine } from "@/screens/distance";
 
 /** Why the parishes near the phone could not be listed. */
@@ -132,8 +134,15 @@ export function nearLine(t: Translate, list: NearList, miles: boolean): string {
   return spokenTogether(found, widenedLine(t, list, miles));
 }
 
-/** Pure and tested: why there is no list. */
-export function nearProblemWords(t: Translate, problem: NearProblem): string {
+/**
+ * Pure and tested: why there is no list. No answer came: offline only while the phone is
+ * (`offline`, src/offline/network.ts); online, Via Fidei is not answering (round 4).
+ */
+export function nearProblemWords(
+  t: Translate,
+  problem: NearProblem,
+  offline = offlineNow(),
+): string {
   switch (problem) {
     case "denied":
     case "denied-final":
@@ -141,7 +150,7 @@ export function nearProblemWords(t: Translate, problem: NearProblem): string {
     case "unplaced":
       return t("site:parishes.locate.unavailable");
     case "offline":
-      return t("account.offline");
+      return noAnswerWords(t, offline);
     case "busy":
       return t("site:auth.error.rateLimited");
     case "failed":

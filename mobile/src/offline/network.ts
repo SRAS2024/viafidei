@@ -56,6 +56,29 @@ export const useConnection = create<ConnectionState>()(() => ({
   sinceLaunch: false,
 }));
 
+/**
+ * Round 4: the network as it said last, at once, before it has lasted OFFLINE_AFTER_MS: a question
+ * that got no answer just as the network went is the phone's, not the website's (offlineNow).
+ */
+const useHeardOffline = create<{ heardOffline: boolean }>()(() => ({ heardOffline: false }));
+
+/**
+ * Whether the phone is offline now, for the words of a question that got no answer (round 4): taken
+ * so (useConnection's `offline`), or the network has just said that it is gone. Otherwise no answer
+ * came while it is online: Via Fidei is not answering, and nothing says "You're offline". Asked as
+ * the words are chosen; useOfflineNow draws them again when it changes.
+ */
+export function offlineNow(): boolean {
+  return useConnection.getState().offline || useHeardOffline.getState().heardOffline;
+}
+
+/** offlineNow, for a component: it draws again when that changes. */
+export function useOfflineNow(): boolean {
+  const taken = useConnection((s) => s.offline);
+  const heardGone = useHeardOffline((s) => s.heardOffline);
+  return taken || heardGone;
+}
+
 let timer: ReturnType<typeof setTimeout> | undefined;
 /** What the network said last, before it has lasted long enough to be taken. */
 let heard: boolean | null = null;
@@ -66,6 +89,7 @@ let wasOnline = false;
 export function heardNetwork(online: boolean): void {
   if (heard === online) return;
   heard = online;
+  useHeardOffline.setState({ heardOffline: !online });
   clearTimeout(timer);
   if (online) wasOnline = true;
   if (useConnection.getState().offline === !online) return;
@@ -108,5 +132,6 @@ export function resetConnection(): void {
   heard = null;
   wasOnline = false;
   useConnection.setState({ offline: false, sinceLaunch: false });
+  useHeardOffline.setState({ heardOffline: false });
   useNetworkKind.setState({ unmetered: false });
 }

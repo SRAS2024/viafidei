@@ -73,10 +73,13 @@ export function DayNotices({
   shown,
   onLoaded,
   inset = space.gutter,
+  part,
 }: {
   day: ResourceState<Today>;
   failed: Problem | null;
   shown: Today | null;
+  /** The page shows what this phone keeps besides the day (LoadProblem's `part`). */
+  part?: boolean;
   /** Trying again worked: puts the screen reader on the day's heading. */
   onLoaded: () => void;
   /** The side margins (none inside the calendar's panel, which has its own). */
@@ -95,6 +98,7 @@ export function DayNotices({
             // The day is one part of its page, and the reader may be in another by then.
             onCame={() => announceAfterClosing(t("a11y.upToDate"))}
             serverWords={t("error.generic")}
+            part={part}
           />
         </View>
       ) : null}

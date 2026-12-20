@@ -26,9 +26,9 @@ export const v14wla: V14WDict = {
   "waits.needsInternet":
     "Hoc interrete requirit, et nullum responsum venit. Conexum tuum inspice, deinde iterum conare.",
   "waits.changed.journal":
-    "Hic commentarius alibi quoque mutatus est. Quod scripsisti adhuc hic manet, neque textus recentior mutatus est.",
+    "Hic commentarius alibi quoque mutatus est. Quod scripsisti adhuc hic manet, neque textui recentiori alius suffectus est.",
   "waits.changed.goal":
-    "Hoc propositum alibi quoque mutatum est. Quod scripsisti adhuc hic manet, neque textus recentior mutatus est.",
+    "Hoc propositum alibi quoque mutatum est. Quod scripsisti adhuc hic manet, neque textui recentiori alius suffectus est.",
   "waits.missing.journal":
     "Hic commentarius non iam in ratione tua est. Quod scripsisti adhuc hic manet, et ut novum commentarium servare potes.",
   "waits.missing.goal":

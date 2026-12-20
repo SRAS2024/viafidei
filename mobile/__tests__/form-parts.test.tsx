@@ -251,12 +251,15 @@ describe("a page that could not be read", () => {
     answers = [offline, offline];
     await show(<Page saved here />);
     await settle();
-    const notice = /You're offline\. Showing what was saved/;
+    // Round 4: the phone is online, and no answer came: Via Fidei is not answering.
+    const notice = /Via Fidei isn't answering right now\. Showing what was saved/;
     expect(screen.getByTestId("load-problem")).toHaveTextContent(notice);
     heard = [];
     await fireEvent.press(screen.getByTestId("load-retry"));
     await settle();
-    expect(heard).toEqual([expect.stringMatching(/^said:You're offline\. Showing/)]);
+    expect(heard).toEqual([
+      expect.stringMatching(/^said:Via Fidei isn't answering right now\. Showing/),
+    ]);
   });
 
   it("a double press on Try again tries once, though the answer is there at once", async () => {

@@ -110,6 +110,10 @@ export default function ExploreHome() {
               failed={failed}
               shown={shown}
               onLoaded={() => focusScreenReaderOn(dayRef, 250)}
+              // Round 5 (verify r4-offline r3, H1/H2): the featured prayers come from the prayer
+              // library this phone keeps; while it is there, the page shows saved copies, and its
+              // line says so offline, not the day's "this hasn't been saved…".
+              part={library.items !== null}
             />
           }
         />

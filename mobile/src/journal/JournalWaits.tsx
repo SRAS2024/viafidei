@@ -38,7 +38,7 @@ export function JournalWaits({
   const nav = useNav();
   const { id, goalId = null } = entry;
   const behind = useGoals((s) => s.waiting.some((w) => w.id === goalId && !w.base));
-  const { waits, why, text, live, doing, pressed, letGo } = useWaits({
+  const { waits, why, text, live, sayKey, doing, pressed, letGo } = useWaits({
     id,
     waits: entry.waits,
     stillWaits: () => Boolean(findJournal(useJournals.getState(), id)?.waits),
@@ -97,6 +97,7 @@ export function JournalWaits({
       why={why}
       text={text}
       live={live}
+      sayKey={sayKey}
       ways={why ? ways[why] : undefined}
       doing={doing}
       again={press("retry", () => sendAgain(id))}

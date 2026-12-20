@@ -35,6 +35,8 @@ import { type MessageKey, type Translate, useT } from "@/i18n";
 import { contentLang, filterWords, historyLinkWords, historyWords } from "@/i18n/content";
 import { formatNumber } from "@/i18n/format";
 import { comma } from "@/i18n/typography";
+import { offlineNow, useOfflineNow } from "@/offline/network";
+import { noAnswerWords } from "@/offline/words";
 import { openExternal, pageForLink, pathForItem } from "@/routes/links";
 import { useNav } from "@/routes/nav";
 import { useWhenShown } from "@/routes/whenShown";
@@ -218,9 +220,13 @@ const REFRESH_MAX_MS = 10_000;
 /**
  * Pull to refresh (DESIGN-1.1 §4): the light tick when it triggers; the spinner stays until the
  * page has its answer. What stands in the way is said, in the words of the page's own notice (which
- * is not new then, and does not speak): `words` as problemWords takes them.
+ * is not new then, and does not speak): `words` as problemWords takes them, offline or not as the
+ * phone is when they are said (round 4).
  */
-export function usePullToRefresh(reload: Reload, words: Parameters<typeof problemWords>[2]) {
+export function usePullToRefresh(
+  reload: Reload,
+  words: Omit<Parameters<typeof problemWords>[2], "offline">,
+) {
   const t = useT();
   const { colors } = useTheme();
   const shown = useWhenShown();
@@ -233,7 +239,9 @@ export function usePullToRefresh(reload: Reload, words: Parameters<typeof proble
     clearTimeout(id);
     setRefreshing(false);
     const problem = failure && problemIn(failure);
-    if (problem && shown.current) announce(problemWords(t, problem, words));
+    if (problem && shown.current) {
+      announce(problemWords(t, problem, { ...words, offline: offlineNow() }));
+    }
   };
   return (
     <RefreshControl
@@ -264,6 +272,7 @@ export function MoreFooter({
 }) {
   const t = useT();
   const page = useWhenShown();
+  const offline = useOfflineNow();
   const countRef = useRef<ViewRef>(null);
   const { key, hasMore, loadingMore, moreError } = list;
   const shown = list.items.length;
@@ -278,6 +287,15 @@ export function MoreFooter({
   /** The list that Show more was pressed under, and how many there were then. */
   const from = useRef<{ key: string; shown: number } | null>(null);
   const problem = moreError && problemIn(moreError);
+  /** Why the next ones did not come; no answer: offline or not as the phone is now (round 4). */
+  const moreFailed = (off: boolean) =>
+    problem === "offline"
+      ? noAnswerWords(t, off)
+      : t(
+          problem === "busy" || problem === "soon"
+            ? "site:auth.error.rateLimited"
+            : "list.moreFailed",
+        );
   useEffect(() => {
     if (from.current === null || loadingMore) return;
     const before = from.current;
@@ -303,13 +321,9 @@ export function MoreFooter({
           live
           testID="more-failed"
           tone="error"
-          text={t(
-            problem === "offline"
-              ? "account.offline"
-              : problem === "busy" || problem === "soon"
-                ? "site:auth.error.rateLimited"
-                : "list.moreFailed",
-          )}
+          text={moreFailed(offline)}
+          // Said as before round 4 (the words offline are what they were), in the words of now.
+          sayKey={moreFailed(true)}
         />
       ) : null}
       {hasMore ? (

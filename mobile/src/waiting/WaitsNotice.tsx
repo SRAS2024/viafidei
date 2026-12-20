@@ -31,6 +31,7 @@ export function WaitsNotice({
   why,
   text,
   live = false,
+  sayKey,
   written,
   ways = [],
   doing = null,
@@ -43,6 +44,8 @@ export function WaitsNotice({
   text: string;
   /** It says itself when it comes to stand there. */
   live?: boolean;
+  /** What makes its words new, where they also change with the network alone (Notice). */
+  sayKey?: string;
   /** What was written, where no other page shows it. */
   written?: string | null;
   ways?: readonly Way[];
@@ -58,6 +61,7 @@ export function WaitsNotice({
     return (
       <FailureNotice
         live={live}
+        sayKey={sayKey}
         testID={testID}
         failure={why}
         text={text}
@@ -70,6 +74,7 @@ export function WaitsNotice({
   return (
     <Notice
       live={live}
+      sayKey={sayKey}
       testID={`${testID}-waits`}
       tone={why ? "info" : "offline"}
       text={text}

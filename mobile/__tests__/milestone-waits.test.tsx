@@ -29,7 +29,7 @@ import {
   type,
 } from "./support/app";
 import { internet } from "./support/network";
-import { back, onFullPhone, SAVED } from "./support/waits";
+import { back, onFullPhone, SAVED_NO_ANSWER as SAVED } from "./support/waits";
 
 jest.mock("expo-network", () => jest.requireActual("./support/network").expoNetwork);
 let mockServer: MilestonesServer;
@@ -39,10 +39,11 @@ jest.setTimeout(60_000);
 
 const NOT_THERE = "Not in your account yet";
 const NOT_YET = "Milestones aren't available yet.";
+/** The phone stays online in these tests: Via Fidei gives no answer (round 4, round 2). */
 const NOT_KEPT =
-  "This is not in your account yet, and this device cannot keep it right now. Its storage may be full. Leave the app open until you are online again, or free some space.";
-const NEEDS_INTERNET =
-  "This needs the internet, and no answer came back. Check your connection, then try again.";
+  "This is not in your account yet, and this device cannot keep it right now. Its storage may be full. Leave the app open until Via Fidei answers again, or free some space.";
+const NOTHING_CHANGED =
+  "Via Fidei isn't answering right now, so nothing was changed. Please try again in a little while.";
 const BY_US =
   "This is not in your account yet because of a problem on our side. It is kept on this device and sent again by itself.";
 
@@ -284,9 +285,9 @@ describe("recorded without internet", () => {
     await press("milestone-m1-remove");
     await answer("Remove");
     await settle();
-    expect(said()).toEqual([NEEDS_INTERNET]);
+    expect(said()).toEqual([NOTHING_CHANGED]);
     expect(screen.getByTestId("milestone-m1-failure")).toHaveTextContent(
-      `${NEEDS_INTERNET}Try again`,
+      `${NOTHING_CHANGED}Try again`,
     );
     expect(cards()).toEqual(["My wedding"]);
   });

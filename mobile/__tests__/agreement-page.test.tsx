@@ -19,6 +19,7 @@ import type {
 } from "@/api/account";
 import { ApiError } from "@/api/errors";
 import { translate, type MessageKey } from "@/i18n";
+import { resetConnection, useConnection } from "@/offline/network";
 import { useFarewell } from "@/onboarding/farewell";
 import { resetGate, useGate } from "@/onboarding/gate";
 import { useAccount } from "@/store/account";
@@ -249,6 +250,7 @@ beforeEach(async () => {
 afterEach(() => {
   jest.restoreAllMocks();
   jest.useRealTimers();
+  resetConnection();
 });
 
 describe("what the page says first", () => {
@@ -524,13 +526,17 @@ describe("Continue", () => {
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
-  it.each<[string, ApiError, string]>([
-    ["offline", offline(), "account.offline"],
+  it.each<[string, ApiError, string, boolean?]>([
+    ["offline", offline(), "account.offline", true],
+    // Round 4: no answer while the phone is online: Via Fidei is not answering.
+    ["no answer, online", offline(), "noAnswer.tryAgain"],
     ["too many requests", new ApiError("rate_limited", 429), "site:auth.error.rateLimited"],
     ["a server error", new ApiError("server_error", 503), "site:agreement.failed"],
   ])(
     "%s: said once above the button, the box as it was, and the next press goes through",
-    async (_name, error, key) => {
+    async (_name, error, key, phoneOffline = false) => {
+      resetConnection();
+      if (phoneOffline) useConnection.setState({ offline: true });
       mockServer.acceptErrors = [error];
       await open();
       await press("check-agreement");
@@ -575,7 +581,8 @@ describe("Continue", () => {
     mockServer.agreementErrors = [offline()];
     await press("agreement-submit");
     expect(screen.getByTestId("agreement-not-loaded")).toBeTruthy();
-    expect(heard()).toEqual([en("terms.notLoaded")]);
+    // Round 4, round 2: the phone is online, so they could not be had from Via Fidei.
+    expect(heard()).toEqual([en("noAnswer.termsNotLoaded")]);
     await press("agreement-try-again");
     // Another text: its box is the member's to check.
     expect(screen.getByTestId("agreement-changes")).toHaveTextContent("Journals are named.");
@@ -591,8 +598,8 @@ describe("Continue", () => {
     await press("check-agreement");
     mockServer.acceptErrors = [new ApiError("conflict", 409, { reason: "agreement_outdated" })];
     await press("agreement-submit");
-    expect(screen.getByTestId("agreement-error")).toHaveTextContent(en("terms.notLoaded"));
-    expect(heard()).toEqual([en("terms.notLoaded")]);
+    expect(screen.getByTestId("agreement-error")).toHaveTextContent(en("noAnswer.termsNotLoaded"));
+    expect(heard()).toEqual([en("noAnswer.termsNotLoaded")]);
     mockServer.doc = NEWER;
     await press("agreement-submit");
     expect(mockServer.accepted).toHaveLength(1);
@@ -660,8 +667,9 @@ describe("the text cannot be loaded", () => {
     mockServer.agreementErrors = [offline(), offline()];
     await open();
     expect(headers()).toEqual([TITLE.plain]);
+    // Round 4, round 2: the phone is online; "Check your connection" only while it is offline.
     const words =
-      "The Terms & Conditions could not be loaded. Check your connection and try again.";
+      "The Terms & Conditions could not be loaded from Via Fidei right now. Please try again in a little while.";
     expect(heard()).toEqual([words]);
     expect(controls().slice(1)).toEqual([
       "agreement-try-again",
@@ -678,6 +686,27 @@ describe("the text cannot be loaded", () => {
     expect(headers()).toEqual([TITLE.updated, "What changed"]);
     expect(heard()).toHaveLength(2);
     expect(stateOf("check-agreement").checked).toBe(false);
+  });
+
+  it("the phone goes offline meanwhile: the connection's words where they stand, drawn and not said again (round 4, round 2)", async () => {
+    mockServer.agreementErrors = [offline(), offline()];
+    await open();
+    const notice = () => screen.getByTestId("agreement-not-loaded");
+    expect(notice()).toHaveTextContent(`${en("noAnswer.termsNotLoaded")}Try again`);
+    expect(notice()).not.toHaveTextContent(/connection/);
+    expect(heard()).toEqual([en("noAnswer.termsNotLoaded")]);
+    await act(async () => useConnection.setState({ offline: true }));
+    await pass(2000);
+    expect(notice()).toHaveTextContent(`${en("terms.notLoaded")}Try again`);
+    expect(heard()).toEqual([en("noAnswer.termsNotLoaded")]);
+    // Asked again while offline: the words of now, said.
+    await press("agreement-try-again");
+    expect(heard()).toEqual([en("noAnswer.termsNotLoaded"), en("terms.notLoaded")]);
+    // Online again: drawn again, not said.
+    await act(async () => useConnection.setState({ offline: false }));
+    await pass(2000);
+    expect(notice()).toHaveTextContent(`${en("noAnswer.termsNotLoaded")}Try again`);
+    expect(heard()).toHaveLength(2);
   });
 
   it("the button waits in its place while it asks: two presses ask once", async () => {
@@ -704,7 +733,8 @@ describe("the text cannot be loaded", () => {
     await open();
     await press("check-agreement");
     await press("agreement-submit");
-    expect(heard()).toEqual([en("account.offline")]);
+    // Round 4: the phone is online, and no answer came: Via Fidei is not answering.
+    expect(heard()).toEqual([en("noAnswer.tryAgain")]);
   });
 });
 

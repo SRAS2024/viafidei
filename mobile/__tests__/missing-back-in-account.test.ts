@@ -1204,13 +1204,20 @@ describe("a goal that waited as gone while the website was down", () => {
 
 describe("words for what was pressed without an answer", () => {
   it("say that it needs the internet, in the words there are (waits.needsInternet)", () => {
-    expect(commonReason("offline")).toBe("waits.needsInternet");
-    expect(journalSaveFailure("offline")).toBe("waits.needsInternet");
-    expect(goalSaveFailure("offline")).toBe("waits.needsInternet");
+    expect(commonReason("offline", true)).toBe("waits.needsInternet");
+    expect(journalSaveFailure("offline", true)).toBe("waits.needsInternet");
+    expect(goalSaveFailure("offline", true)).toBe("waits.needsInternet");
+  });
+
+  it("while the phone is online, that Via Fidei is not answering, never the internet (round 4, round 2)", () => {
+    expect(commonReason("offline", false)).toBe("noAnswer.nothingChanged");
+    expect(journalSaveFailure("offline", false)).toBe("noAnswer.nothingChanged");
+    expect(goalSaveFailure("offline", false)).toBe("noAnswer.nothingChanged");
+    expect(pressReason("offline", false)).toBe("noAnswer.nothingChanged");
   });
 
   it("pressReason: the internet only for no answer; the words there are for the refusals", () => {
-    expect(pressReason("offline")).toBe("waits.needsInternet");
+    expect(pressReason("offline", true)).toBe("waits.needsInternet");
     expect(pressReason("rate_limited")).toBe("error.tooManyChanges");
     expect(pressReason("server")).toBe("error.generic");
     expect(pressReason("invalid")).toBe("error.generic");

@@ -14,7 +14,18 @@ import { counted, pluralMessage, translate, translatorFor } from "@/i18n";
 import { signedInForTests } from "@/onboarding/gate";
 import { useShowMore } from "@/screens/showMore";
 import { useSettings } from "@/store/settings";
-import { APP, comeBack, landedOn, listen, openAt, press, quiet, said, settle } from "./support/app";
+import {
+  APP,
+  comeBack,
+  heardAll,
+  landedOn,
+  listen,
+  openAt,
+  press,
+  quiet,
+  said,
+  settle,
+} from "./support/app";
 import { internet } from "./support/network";
 import { stands } from "./support/reader";
 import { asked, hold, item, newSite, site } from "./support/site";
@@ -114,9 +125,12 @@ describe.each(PAGES)("%s", (_name, url, path, place, server = en("error.notLoade
   it("offline: it comes by itself once the internet is back", async () => {
     site.failing = "offline";
     await open();
-    expect(notice()).toHaveTextContent(new RegExp(`^${en("offline.nothingSaved")}`));
+    // Round 4: the phone is online, and no answer came: Via Fidei is not answering.
+    expect(notice()).toHaveTextContent(new RegExp(`^${en("noAnswer.nothingSaved")}`));
     const before = asked(path);
     await internet(false);
+    // Now the phone is offline: the same notice says so.
+    expect(notice()).toHaveTextContent(new RegExp(`^${en("offline.nothingSaved")}`));
     expect(asked(path)).toBe(before);
     site.failing = null;
     quiet();
@@ -132,10 +146,11 @@ describe("what a page knows of its answer", () => {
   const open = () => openAt("/prayers/hail-mary");
   const copy = () => screen.queryByTestId("item-offline");
 
-  it("the phone's copy is called that, and why: no internet, or the website's own trouble", async () => {
+  it("the phone's copy is called that, and why: no answer, or the website's own trouble", async () => {
     Object.assign(site, { failing: "offline", copies: true });
     await open();
-    expect(copy()).toHaveTextContent(en("offline.showingSaved"));
+    // Round 4: online, no answer came: Via Fidei is not answering (never "You're offline").
+    expect(copy()).toHaveTextContent(en("noAnswer.showingSaved"));
     expect(notice()).toBeNull();
     // The internet is back, and the website is not.
     site.failing = "server_error";
@@ -161,8 +176,8 @@ describe("what a page knows of its answer", () => {
     site.failing = "offline";
     await press("load-retry");
     await settle();
-    expect(notice()).toHaveTextContent(new RegExp(`^${en("offline.nothingSaved")}`));
-    expect(said()).toEqual([en("offline.nothingSaved")]);
+    expect(notice()).toHaveTextContent(new RegExp(`^${en("noAnswer.nothingSaved")}`));
+    expect(said()).toEqual([en("noAnswer.nothingSaved")]);
   });
 
   it.each([
@@ -257,9 +272,9 @@ describe("pull to refresh", () => {
     quiet();
     await answered();
     expect(spinner().refreshing).toBe(false);
-    expect(screen.getByTestId("list-offline")).toHaveTextContent(en("offline.showingSaved"));
+    expect(screen.getByTestId("list-offline")).toHaveTextContent(en("noAnswer.showingSaved"));
     expect(screen.getByText("Prayer 1")).toBeTruthy();
-    expect(said()).toEqual([en("offline.showingSaved")]);
+    expect(said()).toEqual([en("noAnswer.showingSaved")]);
     site.failing = null;
     quiet();
     await pull();
@@ -352,7 +367,8 @@ describe("Show more", () => {
       site.failing = "offline";
       await press("show-more");
       await settle();
-      expect([landedOn(), said()]).toEqual([undefined, [en("account.offline")]]);
+      // Round 4: the phone is online: Via Fidei is not answering.
+      expect([landedOn(), said()]).toEqual([undefined, [en("noAnswer.tryAgain")]]);
       quiet();
       site.failing = null;
       await press("show-more");
@@ -362,6 +378,28 @@ describe("Show more", () => {
       expect(screen.getByTestId("list-count")).toHaveProp("accessibilityLabel", "6 of 6");
     },
   );
+
+  it("no answer, then the phone goes offline: its words change where they stand, and only the app's line is heard (round 4, round 2)", async () => {
+    site.pages = 3;
+    await openAt("/explore/prayers");
+    site.failing = "offline";
+    quiet();
+    await press("show-more");
+    await settle();
+    expect(said()).toEqual([en("noAnswer.tryAgain")]);
+    const failed = () => screen.getByTestId("more-failed");
+    expect(failed()).toHaveTextContent(en("noAnswer.tryAgain"));
+    quiet();
+    await internet(false);
+    await settle(3000);
+    expect(failed()).toHaveTextContent(en("account.offline"));
+    expect(heardAll()).toEqual([`said:${en("offline.line")}`]);
+    quiet();
+    await internet(true);
+    await settle(3000);
+    expect(failed()).toHaveTextContent(en("noAnswer.tryAgain"));
+    expect(said().filter((s) => s.includes("try again"))).toEqual([]);
+  });
 
   it("nothing moves once the member has gone on to another page", async () => {
     site.pages = 2;
@@ -470,7 +508,8 @@ describe("the parishes near the phone", () => {
     looking: en("site:parishes.locate.locating"),
     denied: en("parish.locationDenied"),
     unplaced: en("site:parishes.locate.unavailable"),
-    offline: en("account.offline"),
+    // Round 4: the phone is online, and no answer came: Via Fidei is not answering.
+    offline: en("noAnswer.tryAgain"),
     failed: en("site:parishes.locate.lookupFailed"),
   };
   const PLACES: [string, string, string][] = [
@@ -523,6 +562,29 @@ describe("the parishes near the phone", () => {
         expect(said()).toEqual([words.looking, "2 parishes near you."]);
       },
     );
+
+    it("no answer, then the phone goes offline: the words change where they stand, and only the app's line is heard (round 4, round 2)", async () => {
+      await openAt(url);
+      quiet();
+      site.failing = "offline";
+      await press(button);
+      await settle();
+      expect(said()).toEqual([words.looking, words.offline]);
+      const startsWith = (text: string) => new RegExp(`^${text.replace(/[().?]/g, ".")}`);
+      expect(reason()).toHaveTextContent(startsWith(words.offline));
+      quiet();
+      await internet(false);
+      await settle(3000);
+      expect(reason()).toHaveTextContent(startsWith(en("account.offline")));
+      // The page's own line says the phone is offline, once; the notice says nothing more.
+      const line = screen.getByTestId("offline-line").props.accessibilityLabel as string;
+      expect(heardAll()).toEqual([`said:${line}`]);
+      quiet();
+      await internet(true);
+      await settle(3000);
+      expect(reason()).toHaveTextContent(startsWith(words.offline));
+      expect(said().filter((s) => s === words.offline || s === en("account.offline"))).toEqual([]);
+    });
 
     it("refused for good: Settings, which moves nothing here; allowed there, they are looked for", async () => {
       const refused = { status: "denied", canAskAgain: false };

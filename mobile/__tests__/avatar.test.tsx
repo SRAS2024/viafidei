@@ -9,8 +9,10 @@ import { ImageManipulator } from "expo-image-manipulator";
 import { AccessibilityInfo, ActionSheetIOS, Alert, type AlertButton } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { ScreenFocusContext, type ScreenFocus } from "@/a11y/returnFocus";
 import { ApiError } from "@/api/errors";
 import { SUPPORTED_LOCALES, translate } from "@/i18n";
+import { heardNetwork, resetConnection } from "@/offline/network";
 import {
   PICKER_OPTIONS,
   initialsOf,
@@ -160,13 +162,28 @@ describe("the server's refusals, in the website's words", () => {
     [new ApiError("unavailable", 503, { reason: "busy" }), "Could not save photo"],
     [new Error("decoder"), "Could not save photo"],
   ])("%s", (e, words) => {
-    expect(translate("en", photoErrorKey(e))).toBe(words);
+    // The phone offline (src/offline/network.ts): round 4, only then the offline words.
+    expect(translate("en", photoErrorKey(e, undefined, true))).toBe(words);
+  });
+
+  it("no answer while the phone is online: Via Fidei is not answering, never the offline words (round 4)", () => {
+    expect(translate("en", photoErrorKey(new ApiError("offline", 0), undefined, false))).toBe(
+      "Via Fidei isn't answering right now. Please try again in a little while.",
+    );
+    expect(
+      translate(
+        "en",
+        photoErrorKey(new ApiError("offline", 0, { notSent: true }), undefined, false),
+      ),
+    ).toBe(
+      "Via Fidei isn't answering right now, so nothing was changed. Please try again in a little while.",
+    );
   });
 
   it("one that could not be removed is not told as one that could not be saved", () => {
     const failed = "profile.photo.removeFailed";
     expect(translate("en", photoErrorKey(new Error("x"), failed))).toBe("Could not remove photo");
-    expect(photoErrorKey(new ApiError("offline", 0), failed)).toBe("account.offline");
+    expect(photoErrorKey(new ApiError("offline", 0), failed, true)).toBe("account.offline");
     expect(photoErrorKey(new ApiError("rate_limited", 429), failed)).toBe(
       "site:account.rateLimited",
     );
@@ -337,6 +354,72 @@ describe("the avatar", () => {
     await flush();
     expect(launch).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("photo-error")).toBeNull();
+  });
+
+  describe("round 5 (iPhone round-2 F2): the offline refusal goes with what made it", () => {
+    const offline = { isConnected: false, isInternetReachable: false };
+    const WHY = translate("en", "offline.changesNeedInternet");
+    /** Profile's page: in front until `leave` is called (Screen's whileShown). */
+    let leave: () => void = () => undefined;
+    const page: ScreenFocus = {
+      notePress: () => undefined,
+      focusHeading: () => () => undefined,
+      whileShown: (run) => {
+        const end = run();
+        leave = () => (typeof end === "function" ? end() : undefined);
+        return () => undefined;
+      },
+      inFront: () => true,
+    };
+    const onProfile = () => (
+      <ScreenFocusContext value={page}>
+        <Avatar member={{ ...EMMA, photoUrl: "https://x.org/p" }} size={112} />
+      </ScreenFocusContext>
+    );
+    beforeEach(() => resetConnection());
+    afterEach(() => resetConnection());
+    /** The phone offline, as the system says it, and a try refused for it. */
+    async function refusedOffline() {
+      await act(async () => heardNetwork(false));
+      Network.getNetworkStateAsync.mockResolvedValueOnce(offline);
+      await ask("choose");
+      await flush();
+      expect(screen.getByTestId("photo-error")).toHaveTextContent(WHY);
+      expect(words()).toEqual([WHY]);
+    }
+
+    it("back online: the notice goes at once, and nothing more is said", async () => {
+      await ui(onProfile());
+      await refusedOffline();
+      await act(async () => heardNetwork(true));
+      expect(screen.queryByTestId("photo-error")).toBeNull();
+      await flush(3000);
+      expect(screen.queryByTestId("photo-error")).toBeNull();
+      expect(words()).toEqual([WHY]);
+    });
+
+    it("Profile left while still offline: the notice is gone when it is shown again", async () => {
+      await ui(onProfile());
+      await refusedOffline();
+      await act(async () => leave());
+      expect(screen.queryByTestId("photo-error")).toBeNull();
+      expect(words()).toEqual([WHY]);
+    });
+
+    it("a refusal of the website's stays when the network comes and goes (it is not about it)", async () => {
+      mockSet.mockRejectedValueOnce(new ApiError("invalid_request", 413, { reason: "too_large" }));
+      launch.mockResolvedValueOnce({
+        canceled: false,
+        assets: [{ uri: "file:///big.jpg", width: 4000, height: 4000 }],
+      });
+      await ui(onProfile());
+      await ask("choose");
+      await flush();
+      expect(screen.getByTestId("photo-error")).toHaveTextContent("Image is too large to save");
+      await act(async () => heardNetwork(false));
+      await act(async () => heardNetwork(true));
+      expect(screen.getByTestId("photo-error")).toHaveTextContent("Image is too large to save");
+    });
   });
 
   it("a removal that fails says so in its own words, each time", async () => {

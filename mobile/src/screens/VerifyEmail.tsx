@@ -14,6 +14,7 @@ import {
 import { Button, FormPanel, Notice, Screen, TextActions, TextField } from "@/components";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
+import { useOfflineNow } from "@/offline/network";
 import { useNav } from "@/routes/nav";
 import { usePageNow } from "@/routes/usePageNow";
 import { VerifyResend } from "@/screens/VerifyResend";
@@ -50,6 +51,7 @@ export function VerifyEmail({
   emailSent?: boolean;
 }) {
   const t = useT();
+  const phoneOffline = useOfflineNow();
   const header = place === "modal" ? "modal" : "stack";
   // Outside the tabs the page shows no saved copy: the offline line says what holds here (round 4).
   const offline = place === "tab" ? "saved" : "connect";
@@ -178,7 +180,9 @@ export function VerifyEmail({
   }
 
   const email = shownEmail ?? user.email;
-  const error = refusal ? codeRefusalText(t, refusal.kind, refusal.triesLeft) : null;
+  // No answer came: offline or not as the phone is now (round 4); said as before, once.
+  const error = refusal ? codeRefusalText(t, refusal.kind, refusal.triesLeft, phoneOffline) : null;
+  const errorKey = refusal ? codeRefusalText(t, refusal.kind, refusal.triesLeft, true) : undefined;
   const ofTheCode = refusal !== null && aboutTheCode(refusal.kind);
   return (
     <Screen
@@ -223,7 +227,13 @@ export function VerifyEmail({
           onSubmitEditing={() => void submit()}
         />
         {error && !ofTheCode ? (
-          <Notice live="anywhere" tone="error" text={error} testID="verify-error" />
+          <Notice
+            live="anywhere"
+            tone="error"
+            text={error}
+            sayKey={errorKey}
+            testID="verify-error"
+          />
         ) : null}
         <Button
           label={t("site:auth.verify.code.submit")}

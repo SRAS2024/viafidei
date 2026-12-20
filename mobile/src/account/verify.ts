@@ -6,6 +6,8 @@
  */
 import { ApiError } from "@/api/errors";
 import { pluralMessage, type Translate } from "@/i18n";
+import { offlineNow } from "@/offline/network";
+import { noAnswerWords } from "@/offline/words";
 
 /** Exactly six digits. */
 export const EMAIL_CODE_LENGTH = 6;
@@ -61,10 +63,15 @@ export function codeRefusalOf(e: unknown): CodeRefusal {
 const wrongLeft = (t: Translate, count: number): string =>
   pluralMessage(t.locale, "site:auth.verify.code.wrongLeft", count);
 
+/**
+ * `offline` (each of these words): the phone is offline now (src/offline/network.ts). No answer
+ * came while it is online: Via Fidei is not answering (round 4), never "You're offline".
+ */
 export function codeRefusalText(
   t: Translate,
   kind: CodeRefusal,
   triesLeft: number | null = null,
+  offline = offlineNow(),
 ): string {
   switch (kind) {
     case "format":
@@ -82,7 +89,7 @@ export function codeRefusalText(
     case "signed_out":
       return t("site:auth.verify.code.signIn");
     case "offline":
-      return t("account.offline");
+      return noAnswerWords(t, offline);
     default:
       return t("site:auth.verify.code.error");
   }
@@ -101,7 +108,11 @@ export function resendRefusalOf(e: unknown): ResendRefusal {
   return "error";
 }
 
-export function resendRefusalText(t: Translate, kind: ResendRefusal): string {
+export function resendRefusalText(
+  t: Translate,
+  kind: ResendRefusal,
+  offline = offlineNow(),
+): string {
   switch (kind) {
     case "already_verified":
       return t("site:auth.verify.alreadyVerified");
@@ -112,7 +123,7 @@ export function resendRefusalText(t: Translate, kind: ResendRefusal): string {
     case "signed_out":
       return t("site:auth.verify.code.signIn");
     case "offline":
-      return t("account.offline");
+      return noAnswerWords(t, offline);
     default:
       return t("site:auth.verify.resendError");
   }
@@ -136,7 +147,12 @@ export function linkRefusalOf(e: unknown): LinkRefusal {
  * `resendHere`: the page draws "Resend verification email" under the sentence (logged in). Then an
  * expired link is told by that button's name, not sent to the profile.
  */
-export function linkRefusalText(t: Translate, kind: LinkRefusal, resendHere = false): string {
+export function linkRefusalText(
+  t: Translate,
+  kind: LinkRefusal,
+  resendHere = false,
+  offline = offlineNow(),
+): string {
   switch (kind) {
     case "invalid_link":
       return t("site:auth.verify.invalidToken");
@@ -149,7 +165,7 @@ export function linkRefusalText(t: Translate, kind: LinkRefusal, resendHere = fa
     case "rate_limited":
       return t("site:auth.verify.code.rateLimited");
     case "offline":
-      return t("account.offline");
+      return noAnswerWords(t, offline);
     default:
       return t("site:auth.verify.code.error");
   }

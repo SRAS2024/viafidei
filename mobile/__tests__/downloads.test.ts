@@ -197,21 +197,35 @@ describe("downloads for offline", () => {
     removeDownload("prayer", "memorare");
   });
 
-  it.each<[string, "offline" | "busy", string]>([
+  it.each<[string, "offline" | "busy", boolean, string]>([
     [
       "without internet",
       "offline",
+      true,
       "Memorare could not be downloaded. Check your connection and try again.",
     ],
-    ["when too many ask at once", "busy", "Too many requests. Please wait a moment and try again."],
-  ])("Update %s: it says so, and what was downloaded stays as it is", async (_how, why, words) => {
+    // Round 4, round 2: no answer while the phone is online: never "Check your connection".
+    [
+      "without an answer, the phone online",
+      "offline",
+      false,
+      "Memorare could not be downloaded from Via Fidei right now. Please try again in a little while.",
+    ],
+    [
+      "when too many ask at once",
+      "busy",
+      false,
+      "Too many requests. Please wait a moment and try again.",
+    ],
+  ])("Update %s: it says so, and what was downloaded stays as it is", async (...row) => {
+    const [, why, phoneOffline, words] = row;
     net.offline = net.busy = false;
     const was = await downloadItem({ type: "prayer", slug: "memorare", title: "Memorare" });
     net[why] = true;
     const t = translatorFor("en");
     const failed = await downloadItem(was).then(
       () => "up to date",
-      (e: unknown) => downloadFailure(t, was.title, e),
+      (e: unknown) => downloadFailure(t, was.title, e, phoneOffline),
     );
     expect(failed).toBe(words);
     expect(useDownloads.getState()).toMatchObject({ items: [was], busy: [] });

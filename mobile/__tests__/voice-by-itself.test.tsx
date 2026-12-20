@@ -52,6 +52,10 @@ jest.setTimeout(60_000);
 const GOALS = "/profile/goals";
 const JOURNALS = "/saved/journals";
 const en = (key: Parameters<typeof translate>[1]) => translate("en", key);
+/*
+ * Round 4: the server is out of reach while the phone tells of its network (`internet`): Via
+ * Fidei is not answering, never "You're offline".
+ */
 
 let server: GoalsServer;
 beforeEach(async () => {
@@ -89,7 +93,7 @@ describe.each(["ios", "android"] as const)("%s", (os) => {
       server.add({ id: "g1", title: "Fast" });
       server.down = OFFLINE;
       await openAt(GOALS);
-      expect(said()).toEqual([en("offline.nothingSaved")]);
+      expect(said()).toEqual([en("noAnswer.nothingSaved")]);
       quiet();
       server.down = null;
       server.log = [];
@@ -130,7 +134,7 @@ describe.each(["ios", "android"] as const)("%s", (os) => {
         server.down = OFFLINE;
         await comeBack();
         await passing(1300, 50);
-        expect(said()).toEqual([en("offline.showingSaved")]);
+        expect(said()).toEqual([en("noAnswer.showingSaved")]);
         quiet();
         server.down = null;
         await internet(true);
@@ -166,7 +170,7 @@ describe.each(["ios", "android"] as const)("%s", (os) => {
       expect(server.asked("GET")).toHaveLength(2);
       await act(async () => go());
       await passing(1300, 50);
-      expect(heardAll()).toEqual([`said:${en("offline.nothingSaved")}`]);
+      expect(heardAll()).toEqual([`said:${en("noAnswer.nothingSaved")}`]);
     }));
 
   it("another page is in front by the time it comes: nothing is said or moved there", () =>

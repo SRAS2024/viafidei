@@ -19,7 +19,7 @@ import {
 import { translate, type Locale, type MessageKey, type Translate } from "@/i18n";
 import { SUPPORTED_LOCALES } from "@/i18n/locales";
 import { routeForIncoming } from "@/routes/links";
-import { useConnection } from "@/offline/network";
+import { resetConnection, useConnection } from "@/offline/network";
 import { holdVerifyToken, useVerifyLink } from "@/routes/verifyLink";
 import { ACCOUNT_STORAGE_KEY, useAccount } from "@/store/account";
 
@@ -150,7 +150,10 @@ beforeEach(() => {
     .mockImplementation(() => undefined);
   jest.spyOn(AccessibilityInfo, "sendAccessibilityEvent").mockImplementation(() => undefined);
 });
-afterEach(() => jest.useRealTimers());
+afterEach(() => {
+  jest.useRealTimers();
+  resetConnection();
+});
 
 describe("the code as typed", () => {
   it("is read as the server reads it: spaced as the email shows it, dashed, full-width", () => {
@@ -276,10 +279,14 @@ describe("the code screen", () => {
     ],
     ["asked too often", new ApiError("rate_limited", 429), "site:auth.verify.code.rateLimited"],
     ["offline", new ApiError("offline", 0), "account.offline"],
+    // Round 4: no answer while the phone is online: Via Fidei is not answering.
+    ["not answered, online", new ApiError("offline", 0), "noAnswer.tryAgain"],
     ["a server error", new ApiError("server_error", 500), "site:auth.verify.code.error"],
   ])(
     "%s: typing again does not help, so it is said once, directly above Verify",
-    async (_name, error, key) => {
+    async (name, error, key) => {
+      // The phone is offline (src/offline/network.ts): round 4, only then the offline words.
+      if (name === "offline") useConnection.setState({ offline: true });
       mockApi.verifyEmail.mockRejectedValueOnce(error);
       await show(<VerifyEmailScreen />);
       await typeCode("123456");
@@ -299,6 +306,26 @@ describe("the code screen", () => {
       expect(screen.queryByTestId("verify-error")).toBeNull();
     },
   );
+
+  it("not answered, online, then the phone goes offline: the words change where they stand, and nothing more is said (round 4, round 2)", async () => {
+    mockApi.verifyEmail.mockRejectedValueOnce(new ApiError("offline", 0));
+    await show(<VerifyEmailScreen />);
+    await typeCode("123456");
+    await pressVerify();
+    await wait(80);
+    const online = translate("en", "noAnswer.tryAgain");
+    const offline = translate("en", "account.offline");
+    expect(screen.getByTestId("verify-error")).toHaveTextContent(online);
+    expect(said()).toEqual([online]);
+    await act(async () => useConnection.setState({ offline: true }));
+    await wait(2000);
+    expect(screen.getByTestId("verify-error")).toHaveTextContent(offline);
+    expect(said()).toEqual([online]);
+    await act(async () => useConnection.setState({ offline: false }));
+    await wait(2000);
+    expect(screen.getByTestId("verify-error")).toHaveTextContent(online);
+    expect(said()).toEqual([online]);
+  });
 
   it("answered under another page: the refusal is said there, and the cursor stays where the person is", async () => {
     let refuse: (e: ApiError) => void = () => undefined;
@@ -375,7 +402,8 @@ describe("the code screen", () => {
       new ApiError("invalid_request", 400, { reason: "invalid_code", triesLeft: 4 }),
       "site:auth.verify.code.wrong",
     ],
-    ["not answered", new ApiError("offline", 0), "account.offline"],
+    // Round 4: the phone is online: Via Fidei is not answering.
+    ["not answered", new ApiError("offline", 0), "noAnswer.tryAgain"],
   ])(
     "Not now while the code was on its way, and it is %s: said, once the page in front has been named",
     async (_name, error, key) => {
@@ -714,6 +742,8 @@ describe("the email's Verify email link, opened in the app", () => {
   );
 
   it("offline: says so, and Try again sends the same link again", async () => {
+    // The phone is offline (src/offline/network.ts): round 4, only then the offline words.
+    useConnection.setState({ offline: true });
     mockApi.verifyEmailLink
       .mockRejectedValueOnce(new ApiError("offline", 0))
       .mockResolvedValueOnce({ user: null });
