@@ -130,7 +130,13 @@ const SCROLLED_AT = 2;
 const AWAY = { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, opacity: 0 } as const;
 /**
  * 1.5.1 round 2: a screen `behind`, under the page in front, the same size: drawn (the page in front
- * covers it) and in a screen reader's reach as it is, but no touch reaches it.
+ * covers it, and takes every touch) and in a screen reader's reach as it is.
+ *
+ * Round 3 (Android device R2-1): only its place changes, nothing else on its root. A prop that
+ * makes a view hold its own children on Android (no touches, hidden, see-through, a z-index…:
+ * what React Native's new renderer calls a stacking context) takes every view under it out and
+ * puts it back in that view. TalkBack's cursor, on the heading under the card, went with it for a
+ * moment: TalkBack put it back by itself and said the heading again, over a prayer.
  */
 const BEHIND = { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } as const;
 /** …and out of reach: no touch reaches it, and no screen reader (VoiceOver, TalkBack). */
@@ -272,8 +278,9 @@ export type ScreenProps<T = unknown> = {
    * and in a screen reader's reach as it is, so a cursor that stood on it stays there and says
    * nothing. TalkBack, whose node goes, puts its cursor somewhere by itself and says it ("Via
    * Fidei, Home. Button"): over a prayer, while the page that came in its place waits to be
-   * named. Not in front: it names nothing and says nothing, and no touch reaches it. Once it is
-   * no longer `behind`, it comes in front as any screen does (named).
+   * named. Not in front: it names nothing and says nothing, and the page in front takes every
+   * touch; it has no Back (round 3). Once it is no longer `behind`, it comes in front as any
+   * screen does (named).
    */
   behind?: boolean;
   /**
@@ -457,7 +464,11 @@ export function Screen<T = unknown>({
     typeof sessionParam === "string" && SESSION_ID.test(sessionParam) ? sessionParam : null;
   const mode = barModeFor(header, { session: session !== null, tab: currentTab(segments) });
   const tabRoot = isTabRoot(segments);
-  const showBack = backShown ?? !tabRoot;
+  // 1.5.1 round 3 (Android device R2-5): a screen `behind` has no Back, which a screen reader
+  // reached from its heading (double-tapped, the parish's asked to change or remove it, over a
+  // prayer). Left out, not hidden: hiding the bar would take its views out and put them back (see
+  // BEHIND), next to the heading TalkBack stands on.
+  const showBack = (backShown ?? !tabRoot) && !behind;
   // The bell's panel (Explore's main page only, E6).
   const bellShown = mode === "explore" && home;
   // 1.5: its red dot counts only what is still to pray (a prayer marked prayed leaves the bell).
@@ -885,7 +896,6 @@ export function Screen<T = unknown>({
             testID={testID}
             onAccessibilityEscape={away || behind ? undefined : escape}
             onLayout={onRootLayout}
-            pointerEvents={behind ? "none" : undefined}
             {...(away ? OUT_OF_REACH : null)}
           >
             <Paper />

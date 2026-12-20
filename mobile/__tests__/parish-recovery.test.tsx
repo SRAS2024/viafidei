@@ -15,7 +15,7 @@
  * nowhere.
  */
 import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 
 import type { ParishWebsite } from "@/api/types";
 import { usePlayer } from "@/audio";
@@ -166,6 +166,40 @@ afterEach(() => {
 const webview = () => screen.getByTestId("parish-webview");
 /** 1.5.1 round 2: the site's screen left under the card that came by itself over a prayer. */
 const underCard = () => screen.queryByTestId("parish-web-behind", { includeHiddenElements: true });
+/**
+ * 1.5.1 round 3 (Android device R2-1): what makes a view hold its own children on Android (React
+ * Native's new renderer: a stacking context), for a view and every view around it. One of these
+ * changing takes the views under it out and puts them back, and TalkBack's cursor with them.
+ */
+const HOLDS = [
+  "pointerEvents",
+  "collapsable",
+  "importantForAccessibility",
+  "accessibilityElementsHidden",
+  "aria-hidden",
+  "accessible",
+  "nativeID",
+  "accessibilityViewIsModal",
+  "aria-modal",
+  "removeClippedSubviews",
+] as const;
+const STYLE_HOLDS = ["opacity", "transform", "zIndex", "overflow", "display", "elevation"] as const;
+type Held = { type: unknown; props: { [key: string]: unknown }; parent: Held | null };
+function holders(node: Held) {
+  const out: Record<string, unknown>[] = [];
+  for (let n: Held | null = node; n; n = n.parent) {
+    if (typeof n.type !== "string") continue;
+    const style = (StyleSheet.flatten(n.props.style as StyleProp<ViewStyle>) ?? {}) as Record<
+      string,
+      unknown
+    >;
+    const held: Record<string, unknown> = { view: n.type };
+    for (const k of HOLDS) if (n.props[k] !== undefined) held[k] = n.props[k];
+    for (const k of STYLE_HOLDS) if (style[k] !== undefined) held[k] = style[k];
+    out.push(held);
+  }
+  return out;
+}
 /**
  * 1.5 review (PARISH-1): a quiet try that finds the site answering loads it out of sight first;
  * its page is there (its load end), and only then does it take the card's place: once what was
@@ -560,6 +594,35 @@ describe("a site that does not answer (W)", () => {
     }
     await settle(3000);
     expect(said()).toEqual([NOT_ANSWERING]);
+  });
+
+  // 1.5.1 round 3 (Android device R2-1, R2-5): TalkBack's cursor stays on the site's heading as the
+  // card comes over it, so nothing is said: the heading and every view around it keep what they
+  // hold (only the screen's place changes). And the kept screen has no Back meanwhile.
+  it("fails by itself while Pray along prays: the site's heading and every view around it hold what they held (TalkBack keeps its cursor), and the screen under the card has no Back", async () => {
+    await openMine();
+    await act(async () => usePlayer.setState({ state: "playing" }));
+    try {
+      await settle(9000);
+      quiet();
+      const heading = screen.getByTestId("parish-web-heading", { includeHiddenElements: true });
+      const before = holders(heading);
+      expect(before.length).toBeGreaterThan(3);
+      expect(within(screen.getByTestId("screen-parish")).getByTestId("header-back")).toBeTruthy();
+      await siteFails();
+      expect(underCard()).toBeTruthy();
+      expect(screen.getByTestId("parish-web-heading", { includeHiddenElements: true })).toBe(
+        heading,
+      );
+      expect(holders(heading)).toEqual(before);
+      expect(
+        within(underCard()!).queryByTestId("header-back", { includeHiddenElements: true }),
+      ).toBeNull();
+      await settle(5000);
+      expect(heardAll()).toEqual([]);
+    } finally {
+      await act(async () => usePlayer.setState({ state: "idle" }));
+    }
   });
 
   // 1.5.1 (lane parish): what the member opened is named as before, a prayer or not.
