@@ -10,6 +10,7 @@ import {
   type RefObject,
 } from "react";
 import {
+  ActivityIndicator,
   AppState,
   BackHandler,
   Platform,
@@ -27,12 +28,14 @@ import type {
   WebViewNavigation,
 } from "react-native-webview/lib/WebViewTypes";
 
-import { announce, useScreenReaderOn, type ViewRef } from "@/a11y";
+import { announce, useReduceMotion, useScreenReaderOn, type ViewRef } from "@/a11y";
+import { Text } from "@/components/Text";
 import { namesSoFar, useNamedSince } from "@/a11y/voice";
 import { haptics } from "@/feedback/haptics";
 import { useT } from "@/i18n";
 import { restoreStatusBar } from "@/shell/statusBar";
 import { useTheme } from "@/theme";
+import { space } from "@/theme/tokens";
 import { useOpenOutside } from "./openOutside";
 import { FIRST_LOAD_MAX_MS, FIRST_LOAD_TIMEOUT_MS } from "./web/config";
 import {
@@ -860,6 +863,11 @@ export function ParishWebView({
             {webView}
           </PullToReload>
         </View>
+        {/*
+          1.5.1 (lane parish, Android tablet A5): never a blank page while the site's first page
+          is still to come; out of sight (a quiet try), nobody would see it.
+        */}
+        {!drawn && !trial ? <SiteLoading /> : null}
         {page.loading ? (
           <View
             testID="parish-web-progress"
@@ -877,6 +885,48 @@ export function ParishWebView({
           />
         ) : null}
       </View>
+    </View>
+  );
+}
+
+/**
+ * 1.5.1 (lane parish, Android tablet A5): what stands in the site's place until its first page is
+ * on screen (a site that hangs, a 502 tried once more), where a blank page stood for up to 20 s:
+ * "Loading", under a turning circle unless Reduce Motion is on, in the middle of the page on a
+ * phone, an iPad or a tablet alike. It goes as the page shows, or with the site's screen when the
+ * card comes in its place. Drawn only: never said (the heading has named the page, and no retry is
+ * ever announced), never stood on by a screen reader, and every touch goes through to the site.
+ */
+function SiteLoading() {
+  const t = useT();
+  const { colors } = useTheme();
+  const reduceMotion = useReduceMotion();
+  return (
+    <View
+      testID="parish-web-loading"
+      pointerEvents="none"
+      aria-hidden
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+      style={{
+        position: "absolute",
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: space.close,
+        padding: space.gutter,
+        backgroundColor: colors.paper,
+      }}
+    >
+      {reduceMotion ? null : (
+        <ActivityIndicator testID="parish-web-loading-circle" size="large" color={colors.link} />
+      )}
+      <Text variant="body" tone="soft" style={{ textAlign: "center" }}>
+        {t("site:common.loading")}
+      </Text>
     </View>
   );
 }

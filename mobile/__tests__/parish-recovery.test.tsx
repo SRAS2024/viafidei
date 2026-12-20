@@ -93,6 +93,8 @@ const OFFLINE = "You're offline. Connect to the internet and try again.";
  */
 const NO_ANSWER = "Via Fidei isn't answering right now. Please try again in a little while.";
 const CANT_SHOW = "This parish's website can't be shown in the app.";
+/** The card's heading: the parish's name (1.5.1: named, or held over a prayer). */
+const CARD_HEADING = "my-parish-title";
 
 /** Blessed Trinity, as the API sends its page, with its website (or `website` in its place). */
 const details = (
@@ -531,8 +533,9 @@ describe("a site that does not answer (W)", () => {
     ]);
   });
 
-  // Round 8 repair (lane quiet): its words are never said over a prayer.
-  it("fails while Pray along prays: the card's words are said once, when the prayer ends", async () => {
+  // Round 8 repair (lane quiet): its words are never said over a prayer. 1.5.1 (lane parish): nor
+  // its name: the card, a page of its own that came by itself, is drawn only until the prayer ends.
+  it("fails by itself while Pray along prays: nothing said, the reader not moved; as the prayer ends, the card's name, then its words, once", async () => {
     await openMine();
     await act(async () => usePlayer.setState({ state: "playing" }));
     try {
@@ -542,17 +545,81 @@ describe("a site that does not answer (W)", () => {
       expect(screen.getByTestId("parish-waiting")).toHaveTextContent(NOT_ANSWERING, {
         exact: false,
       });
-      // Its words wait for the prayer. (The card, a page of its own, is still named as it comes:
-      // a page that comes in another's place, older than round 8, kept as it was.)
-      expect(said()).toEqual([]);
+      // The card took the site's place, "Loading" with it (1.5.1).
+      expect(
+        screen.queryByTestId("parish-web-loading", { includeHiddenElements: true }),
+      ).toBeNull();
+      await settle(5000);
+      expect(heardAll()).toEqual([]);
       await act(async () => usePlayer.setState({ state: "finished" }));
       await settle(2000);
-      expect(said()).toEqual([NOT_ANSWERING]);
+      expect(heardAll()).toEqual([`focus:${CARD_HEADING}`, `said:${NOT_ANSWERING}`]);
     } finally {
       await act(async () => usePlayer.setState({ state: "idle" }));
     }
     await settle(3000);
     expect(said()).toEqual([NOT_ANSWERING]);
+  });
+
+  // 1.5.1 (lane parish): what the member opened is named as before, a prayer or not.
+  it("opened while Pray along prays, the site failing at once: the card is named as it comes (the member opened the tab)", async () => {
+    await act(async () => usePlayer.setState({ state: "playing" }));
+    try {
+      await openMine();
+      quiet();
+      await siteFails();
+      await settle(1000);
+      expect(landedOn()).toBe(CARD_HEADING);
+      // Its words still wait for the prayer (round 8).
+      expect(said()).toEqual([]);
+    } finally {
+      await act(async () => usePlayer.setState({ state: "idle" }));
+    }
+  });
+
+  // 1.5.1 (lane parish, Android tablet A5): never a blank page while the site's first page comes.
+  it("while the site's first page comes: 'Loading' under a turning circle, drawn only (never said, never stood on), until the page shows", async () => {
+    await openMine();
+    quiet();
+    const loading = () =>
+      screen.queryByTestId("parish-web-loading", { includeHiddenElements: true });
+    expect(loading()!.props).toEqual(
+      expect.objectContaining({
+        pointerEvents: "none",
+        importantForAccessibility: "no-hide-descendants",
+        accessibilityElementsHidden: true,
+      }),
+    );
+    expect(loading()).toHaveTextContent("Loading");
+    expect(
+      screen.queryByTestId("parish-web-loading-circle", { includeHiddenElements: true }),
+    ).toBeTruthy();
+    // Out of every screen reader's reach.
+    expect(screen.queryByTestId("parish-web-loading")).toBeNull();
+    // Its first try failed, and it is tried once more (a 502, a site that hangs): still there.
+    const error = { url: SITE, domain: "NSURLErrorDomain", code: -1004 };
+    await act(async () => webview().props.onError({ nativeEvent: error }));
+    await settle(3000);
+    expect(loading()).toBeTruthy();
+    expect(said()).toEqual([]);
+    // Its page shows: gone.
+    await act(async () =>
+      webview().props.onLoadEnd({ nativeEvent: { url: SITE, title: "Blessed Trinity" } }),
+    );
+    await settle(1000);
+    expect(loading()).toBeNull();
+  });
+
+  it("with Reduce Motion: 'Loading' without the turning circle (1.5.1)", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+    await openMine();
+    await settle();
+    expect(
+      screen.queryByTestId("parish-web-loading", { includeHiddenElements: true }),
+    ).toHaveTextContent("Loading");
+    expect(
+      screen.queryByTestId("parish-web-loading-circle", { includeHiddenElements: true }),
+    ).toBeNull();
   });
 
   it("is tried again quietly after 5 s, 15 s, a minute, then every 5 minutes: nothing is said, nothing moves", async () => {
@@ -2685,4 +2752,47 @@ describe("the scheduler itself (useQuietRetries)", () => {
     expect(begun).toBe(1);
     expect(turns - then).toBeLessThanOrEqual(1);
   });
+});
+
+// 1.5.1 (lane parish): the same on a phone, an iPad and the Android tablet of finding A5.
+describe("1.5.1, lane parish: phones, iPad and the Android tablet", () => {
+  const DEVICES = [
+    { os: "ios" as const, width: 390, height: 844 },
+    { os: "ios" as const, width: 1024, height: 1366 },
+    { os: "android" as const, width: 411, height: 914 },
+    { os: "android" as const, width: 1280, height: 800 },
+  ];
+  const loading = () => screen.queryByTestId("parish-web-loading", { includeHiddenElements: true });
+  /** As siteFails, with the web view out of reach as it is on Android until its page is drawn. */
+  async function failsTwice() {
+    const error = { url: SITE, domain: "NSURLErrorDomain", code: -1004 };
+    const view = () => screen.getByTestId("parish-webview", { includeHiddenElements: true });
+    await act(async () => view().props.onError({ nativeEvent: error }));
+    await act(async () => view().props.onError({ nativeEvent: error }));
+    await settle();
+  }
+
+  it.each(DEVICES)(
+    "%o: 'Loading' stands in the hanging site's place until the card comes; a prayer said aloud, the card is named only as it ends",
+    async (device) => {
+      await onDevice(device, async () => {
+        await openMine();
+        await act(async () => usePlayer.setState({ state: "playing" }));
+        try {
+          await settle(9000);
+          quiet();
+          expect(loading()).toHaveTextContent("Loading");
+          await failsTwice();
+          await settle(5000);
+          expect(loading()).toBeNull();
+          expect(heardAll()).toEqual([]);
+          await act(async () => usePlayer.setState({ state: "finished" }));
+          await settle(2000);
+          expect(heardAll()).toEqual([`focus:${CARD_HEADING}`, `said:${NOT_ANSWERING}`]);
+        } finally {
+          await act(async () => usePlayer.setState({ state: "idle" }));
+        }
+      });
+    },
+  );
 });

@@ -2,7 +2,7 @@ import type { RefObject } from "react";
 
 import { endHandedHush, hush } from "./hush";
 import type { ViewRef } from "./index";
-import { prayerSoundingNow } from "./prayerQuiet";
+import { afterPrayer, prayerSoundingNow } from "./prayerQuiet";
 import { createWhileShown, type WhileShown } from "./returnFocus";
 import { moveCursor } from "./voice";
 
@@ -63,6 +63,13 @@ export type Naming = {
    * go back to, the move waits for it to settle (`settled`) as it waits for a heading that is
    * coming, HEADING_WAIT_MAX_MS at most: a page that goes before that is never named, so its name
    * is never begun only to be cut off by the next page's.
+   *
+   * `byItself` (1.5.1, lane parish): the page came in front by itself, not as the member opened
+   * it (My Parish's card, in the place of a site that failed while nobody touched the tab). While
+   * a prayer is said aloud it is drawn only: nothing is said and the screen reader is not moved.
+   * Once the prayer pauses or ends it is named once (the same move, `delayMs` later) if it is still
+   * in front; a page that was left meanwhile is never named for it, and a page named meanwhile
+   * (focus) is not named again. With no prayer said aloud, it is named as any page is.
    */
   open: (
     back: RefObject<ViewRef | null> | null,
@@ -71,6 +78,7 @@ export type Naming = {
     coming?: boolean,
     cursorGone?: boolean,
     settling?: boolean,
+    byItself?: boolean,
   ) => void;
   /** The heading the page was waiting for (open's `coming`) has come in its stand-in's place. */
   came: (heading: RefObject<ViewRef | null>) => void;
@@ -114,6 +122,12 @@ export function createNaming(): Naming {
    * heading is named when it comes.
    */
   let owed = false;
+  /** 1.5.1: the first move, held while a prayer is said aloud (open's `byItself`): its cancel. */
+  let held: (() => void) | null = null;
+  const unhold = () => {
+    held?.();
+    held = null;
+  };
   /** Ends the hush the first move's wait holds (open's `cursorGone`), if one does. */
   let unhush: () => void = nothing;
   const inReach = () => {
@@ -122,6 +136,8 @@ export function createNaming(): Naming {
   };
 
   const move = (targets: Target[], delayMs: number) => {
+    // 1.5.1: the page is named now (by what the member did meanwhile): not again after the prayer.
+    unhold();
     due?.cancel();
     // Anywhere else the cursor is put, the heading that came included, is in reach as the move is
     // asked for (CAME_DRAWN_MS at the soonest before it is made).
@@ -180,6 +196,7 @@ export function createNaming(): Naming {
       coming = false,
       cursorGone = false,
       settling = false,
+      byItself = false,
     ) => {
       inFront = true;
       openedAt = Date.now();
@@ -188,10 +205,28 @@ export function createNaming(): Naming {
       unsettled = settling;
       // Opened again without having been left: what an earlier opening held ends here.
       inReach();
+      unhold();
       const targets = [
         { ref: back, heading: false },
         { ref: heading, heading: true },
       ];
+      if (byItself && prayerSoundingNow()) {
+        // 1.5.1: came by itself over a prayer: drawn only, named once the prayer pauses or ends.
+        waiting = null;
+        due?.cancel();
+        due = null;
+        endHandedHush(0);
+        const hold = afterPrayer(
+          () => {
+            held = null;
+            move(targets, delayMs);
+          },
+          () => inFront,
+        );
+        held = hold;
+        shown.start();
+        return;
+      }
       const waits = (coming || settling) && !back;
       waiting = waits ? { targets, at: Date.now() + delayMs, coming, settling } : null;
       const ms = waits ? Math.max(delayMs, HEADING_WAIT_MAX_MS) : delayMs;
@@ -239,6 +274,7 @@ export function createNaming(): Naming {
       waiting = null;
       unsettled = false;
       inReach();
+      unhold();
       due?.cancel();
       due = null;
       shown.end();
@@ -247,6 +283,8 @@ export function createNaming(): Naming {
     focus: (ref, delayMs) => (inFront ? move([{ ref, heading: true }], delayMs) : nothing),
     named: (ref) => {
       if (!inFront) return;
+      // 1.5.1: held over a prayer (open's `byItself`): that move says the name it has by then.
+      if (held) return;
       if (due) {
         // The first move is still to come, and says the new name: once that is drawn.
         if (due.at - Date.now() < NAME_DRAWN_MS) move(due.targets, NAME_DRAWN_MS);
