@@ -532,3 +532,64 @@ describe("the round boxes grow with the text (1.5, round 5)", () => {
     expect(roundSide(minTarget, fontScale)).toBe(side);
   });
 });
+
+describe("its parts are no elements of their own, wherever it is hosted (1.5.1, iPhone r7 nit 7, r8 finding 2)", () => {
+  const t = translatorFor("en");
+  const placed = (placement: "accessory" | "bar") =>
+    render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <NowPraying placement={placement} />
+      </SafeAreaProvider>,
+    );
+  afterEach(() => void (mockPlacement = "regular"));
+
+  it.each([
+    ["bar", "regular"],
+    ["accessory", "regular"],
+    ["accessory", "inline"],
+  ] as const)(
+    "%s (%s): one named button with Pause or Resume, Stop and Open prayer; each drawn part hidden on itself",
+    async (placement, look) => {
+      mockPlacement = look;
+      for (const state of ["playing", "paused"] as const) {
+        usePlayer.setState({ key: KEY, state, title: "Hail Mary" });
+        const view = await placed(placement);
+        const el = screen.getByTestId("now-praying");
+        expect(el.props).toMatchObject({ accessible: true, accessibilityRole: "button" });
+        expect(el.props.accessibilityLabel).toBe(
+          `Now praying, Hail Mary, ${state === "paused" ? "paused" : "praying"}`,
+        );
+        const named = (el.props.accessibilityActions as { name: string; label?: string }[])
+          .filter((a) => a.label)
+          .map((a) => [a.name, a.label]);
+        expect(named).toEqual([
+          ["activate", t("player.openPrayer")],
+          ["toggle", t(state === "paused" ? "prayAlong.resumeShort" : "prayAlong.pauseShort")],
+          ["stop", t("prayAlong.stopShort")],
+          ["open", t("player.openPrayer")],
+        ]);
+        const parts = ["now-praying-open", "now-praying-toggle"];
+        if (look !== "inline") parts.push("now-praying-stop");
+        for (const id of parts) {
+          // Not an element for the screen reader (no unnamed "Other"), on the part itself too.
+          expect(screen.queryByTestId(id)).toBeNull();
+          expect(screen.getByTestId(id, { includeHiddenElements: true }).props).toMatchObject({
+            accessible: false,
+            importantForAccessibility: "no-hide-descendants",
+            accessibilityElementsHidden: true,
+          });
+        }
+        // What is drawn is unchanged: the touch targets keep their 44 pt.
+        const toggle = screen.getByTestId("now-praying-toggle", { includeHiddenElements: true });
+        const box = StyleSheet.flatten(
+          typeof toggle.props.style === "function"
+            ? toggle.props.style({ pressed: false })
+            : toggle.props.style,
+        );
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        await view.unmount();
+      }
+    },
+  );
+});

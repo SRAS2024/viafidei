@@ -151,11 +151,14 @@ describe("a guide downloaded", () => {
     expect(mockCopies.size()).toBe(3);
   });
 
-  it("is put back at launch where the phone has lost it, in the language the app is in", async () => {
+  it("is put back at launch where the phone has lost it: the page in the language the app is in, its playlist under the language it was downloaded in (1.5.1)", async () => {
     await mockCopies.clear();
     mockLanguage = "es";
     await restoreDownloads();
     expect(await titleHere()).toBe("The Rosary");
+    // Downloaded in English: never prayed as the Spanish one (its box offers Download in Spanish).
+    expect(await playlist()).toBeNull();
+    mockLanguage = "en";
     expect(await playlist()).toEqual({ title: "Joyful", items: [] });
   });
 

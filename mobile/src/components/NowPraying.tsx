@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { View, type AccessibilityActionEvent } from "react-native";
+import { Platform, View, type AccessibilityActionEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { pageInFront } from "@/a11y";
@@ -83,6 +83,21 @@ export function accessoryNote(
   if (!words || note?.kind !== "now") return { drawn: words, spoken: words };
   return { drawn: "", spoken: heard ? "" : words };
 }
+
+/**
+ * 1.5.1 (iPhone r7 nit 7, r8 finding 2): each part the eye and the finger use (the title, Pause,
+ * Stop) is no element of its own for a screen reader, wherever the bar is hosted (Screen's row, or
+ * either copy of the iOS 26 tab accessory): the bar is one named element and these are its actions.
+ * Hidden on the part itself too, not only on the row that holds them, so no part is ever left in
+ * the tree as an element with no name (seen on Saved as "Other" with no label). Not an element on
+ * iOS (VoiceOver, Full Keyboard Access); on Android TalkBack is kept off it, and the part stays
+ * focusable for a hardware keyboard (there `accessible` is the view's focusability too).
+ */
+export const NOW_PRAYING_PART_HIDDEN = {
+  accessible: Platform.OS === "ios" ? false : undefined,
+  importantForAccessibility: "no-hide-descendants",
+  accessibilityElementsHidden: true,
+} as const;
 
 /**
  * The global "Now praying" mini-player (DESIGN-1.1 §4.7; S3): shown only while a prayer is
@@ -232,6 +247,7 @@ function NowPrayingView({ look }: { look: "bar" | "accessory" | "inline" }) {
       >
         <Focusable
           testID="now-praying-open"
+          {...NOW_PRAYING_PART_HIDDEN}
           onPress={openPrayer}
           style={{
             flex: 1,
@@ -279,6 +295,7 @@ function NowPrayingView({ look }: { look: "bar" | "accessory" | "inline" }) {
         </Focusable>
         <Focusable
           testID="now-praying-toggle"
+          {...NOW_PRAYING_PART_HIDDEN}
           onPress={() => togglePrayAlong()}
           style={({ pressed }) => ({
             width: minTarget,
@@ -294,6 +311,7 @@ function NowPrayingView({ look }: { look: "bar" | "accessory" | "inline" }) {
         {!inline ? (
           <Focusable
             testID="now-praying-stop"
+            {...NOW_PRAYING_PART_HIDDEN}
             onPress={stop}
             style={({ pressed }) => ({
               width: minTarget,

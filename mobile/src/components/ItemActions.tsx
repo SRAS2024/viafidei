@@ -12,7 +12,9 @@ import {
   completeDownloads,
   downloadFailure,
   downloadItem,
+  downloadedHere,
   useDownloads,
+  useReaderLocale,
 } from "@/offline/downloads";
 import {
   civil,
@@ -139,10 +141,12 @@ export function DownloadBox({ item }: { item: Item }) {
   const t = useT();
   const router = useNav();
   const key = `${item.type}:${item.slug}`;
-  const downloaded = useDownloads((s) => s.items.some((d) => `${d.type}:${d.slug}` === key));
-  const later = useDownloads((s) =>
-    s.items.some((d) => `${d.type}:${d.slug}` === key && d.audioLater === true),
-  );
+  // 1.5.1: downloaded for the language the app is in now, the only one Pray along finds it in; a
+  // download in another language offers Download again, in this one (downloadedHere).
+  const locale = useReaderLocale();
+  const mine = useDownloads((s) => s.items.find((d) => `${d.type}:${d.slug}` === key));
+  const downloaded = mine !== undefined && downloadedHere(mine, locale);
+  const later = downloaded && mine.audioLater === true;
   const working = useDownloads((s) => s.busy.includes(key));
   const praying = usePlayer((s) => s.state === "playing" || s.state === "waiting");
   // "Audio to follow" stays while a prayer is prayed after the audio came (see above).
