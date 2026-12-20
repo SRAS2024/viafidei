@@ -1,7 +1,7 @@
 import { type ReactNode, type RefObject, useState } from "react";
-import { type TextLayoutEvent, useWindowDimensions, View } from "react-native";
+import { Platform, type TextLayoutEvent, useWindowDimensions, View } from "react-native";
 
-import { mainLanguage, spoken, useVoiceFor, type ViewRef } from "@/a11y";
+import { mainLanguage, spoken, spokenHeading, useVoiceFor, type ViewRef } from "@/a11y";
 import { useApiResource } from "@/api/hooks";
 import type {
   ItemDetail,
@@ -129,7 +129,7 @@ export function HomeHero({ headingRef }: { headingRef: RefObject<ViewRef | null>
         ref={headingRef}
         accessible
         accessibilityRole="header"
-        accessibilityLabel={t("site:home.title")}
+        accessibilityLabel={spokenHeading(t("site:home.title"), Platform.OS)}
         testID="home-title"
       >
         <Text

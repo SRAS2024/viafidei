@@ -17,3 +17,12 @@ export function spokenTogether(first: string, second: string | null | undefined)
   if (/[.!?…:][\s»”’"')\]]*$/u.test(first)) return `${first} ${second}`;
   return /\p{Script=Han}$/u.test(first) ? `${first}。${second}` : `${first}. ${second}`;
 }
+
+/**
+ * Pure and tested: a heading's spoken label. TalkBack puts its own stop after a heading that ends
+ * in one ("return.. Heading"), so on Android the closing full stop is left off the label; on iOS
+ * the words are unchanged.
+ */
+export function spokenHeading(text: string, os: string): string {
+  return os === "android" ? text.replace(/\s*[.。]+\s*$/u, "") : text;
+}

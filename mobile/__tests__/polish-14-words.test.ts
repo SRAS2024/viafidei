@@ -335,7 +335,11 @@ describe("a name joined to its sentence", () => {
     expect(particleAfter("기도문”", "을(를)")).toBe("을");
     expect(particleAfter("Angelus", "을(를)")).toBeNull();
     expect(fillIn("ko", "{title}을(를) 삭제", { title: "주님의 기도" })).toBe("주님의 기도를 삭제");
-    expect(fillIn("ko", "{title}을(를) 삭제", { title: "Angelus" })).toBe("Angelus을(를) 삭제");
+    expect(fillIn("ko", "{title}을(를) 삭제", { title: "Angelus" })).toBe("Angelus 삭제");
+    expect(fillIn("ko", "“{title}”과(와) 그 알림", { title: "Regina Caeli" })).toBe(
+      "“Regina Caeli” 및 그 알림",
+    );
+    expect(fillIn("ko", "{name}은(는) 이제", { name: "St. Mary" })).not.toMatch(/\(.\)/u);
     // In quotation marks, too: the sentence asks for the name, not for the mark.
     expect(translate("ko", "journals.deleteTitle", { title: "감사 일기" })).toBe(
       "“감사 일기”를 삭제할까요?",

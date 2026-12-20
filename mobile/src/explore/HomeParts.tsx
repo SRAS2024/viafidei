@@ -1,7 +1,14 @@
 import { Children, type ReactNode, type RefObject } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 
-import { mainLanguage, spoken, useReduceMotion, useVoiceFor, type ViewRef } from "@/a11y";
+import {
+  mainLanguage,
+  spoken,
+  spokenHeading,
+  useReduceMotion,
+  useVoiceFor,
+  type ViewRef,
+} from "@/a11y";
 import { Focusable, pressedLook } from "@/components/Focusable";
 import { Text } from "@/components/Text";
 import { useCardFrame } from "@/components/Card";
@@ -86,7 +93,7 @@ export function SectionHead({
       ref={headingRef}
       accessible
       accessibilityRole="header"
-      accessibilityLabel={`${n}. ${title}`}
+      accessibilityLabel={`${n}. ${spokenHeading(title, Platform.OS)}`}
       testID={testID}
       style={{ alignItems: "center", gap: 6, marginBottom: space.related }}
     >
@@ -189,7 +196,7 @@ export function Subhead({
       ref={headingRef}
       accessible
       accessibilityRole="header"
-      accessibilityLabel={children}
+      accessibilityLabel={spokenHeading(children, Platform.OS)}
       testID={testID}
       style={
         ruled
