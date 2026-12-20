@@ -18,6 +18,7 @@ import {
   useNowPrayingStore,
 } from "@/audio/nowPraying";
 import { useLanguageNoteHeard } from "@/audio/PrayAlongVoice";
+import { languageNoteWords } from "@/audio/words";
 import { NowPraying, PrayAlongPlayer } from "@/components";
 import { roundSide } from "@/components/Boxes";
 import { accessoryNote, nowPrayingLabel, nowPrayingNote } from "@/components/NowPraying";
@@ -338,6 +339,43 @@ describe("what became of the prayer's language, in the mini-player (PA-8)", () =
     expect(nowPrayingLabel(ko, "Hail Mary", "playing", koWords)).toBe(
       `${nowPrayingLabel(ko, "Hail Mary", "playing")}. ${koWords}`,
     );
+  });
+
+  // 1.5 round 6 (the round-5 verifier, Pixel): a note put right while the prayer plays (offline,
+  // then the website answers that its Latin is being made) changed the bar's name, and TalkBack
+  // resting on it said the whole new name over the prayer.
+  const OFFLINE = { kind: "offline" as const, language: "la", current: "en" };
+  const NONE = { n: 1, kind: "none" as const, language: "la", current: "en" };
+  const OFFLINE_WORDS = languageNoteWords(t, OFFLINE);
+  const NONE_WORDS = languageNoteWords(t, NONE);
+
+  it("a note put right while the prayer plays: the bar draws the words put right, its name keeps the words told until it pauses (1.5 round 6)", async () => {
+    usePlayer.setState({
+      key: KEY,
+      state: "playing",
+      title: "Hail Mary",
+      note: { ...OFFLINE, n: 1 },
+    });
+    await placed("bar");
+    const name = () => screen.getByTestId("now-praying").props.accessibilityLabel;
+    expect(name()).toBe(`Now praying, Hail Mary, praying. ${OFFLINE_WORDS}`);
+    await act(async () => usePlayer.setState({ note: { ...NONE, named: OFFLINE } }));
+    // The eye reads the words put right; the one element's name is as it was (nothing new to say).
+    expect(
+      screen.getByTestId("now-praying-note", { includeHiddenElements: true }),
+    ).toHaveTextContent(NONE_WORDS);
+    expect(name()).toBe(`Now praying, Hail Mary, praying. ${OFFLINE_WORDS}`);
+    // Paused (the engine drops `named` then): the name follows, nothing is prayed over.
+    await act(async () => usePlayer.setState({ state: "paused", note: NONE }));
+    expect(name()).toBe(`Now praying, Hail Mary, paused. ${NONE_WORDS}`);
+    // In the iOS 26 accessory too.
+    await screen.unmount();
+    usePlayer.setState({ state: "playing", note: { ...NONE, named: OFFLINE } });
+    await placed("accessory");
+    expect(
+      screen.getByTestId("now-praying-note", { includeHiddenElements: true }),
+    ).toHaveTextContent(NONE_WORDS);
+    expect(name()).toBe(`Now praying, Hail Mary, praying. ${OFFLINE_WORDS}`);
   });
 });
 

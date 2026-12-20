@@ -2126,7 +2126,7 @@ describe("round 5: a usable download prays promptly; the note stands as it was s
     expect(r.notes).toEqual([]);
   });
 
-  it("a prayer with no Latin, downloaded with Latin chosen, while the website makes a newer text of it (its own words, lang and all): prayed at once; so is a novena's Latin download (lang 'la', as the website always answers a novena asked in Latin)", async () => {
+  it("a prayer with no Latin, downloaded with Latin chosen, while the website makes a newer text of it (its own words, lang and all): prayed at once; so is a novena's Latin download with words of its own (lang 'la', its Sign of the Cross added in Latin)", async () => {
     const r = rig({
       answers: { la: [list(newer(english()), "en")] },
       local: new Set(urls(english())),
@@ -2136,9 +2136,10 @@ describe("round 5: a usable download prays promptly; the note stands as it was s
     expect(r.engine.state).toMatchObject({ state: "playing", chosen: "la", note: null });
     expect(r.said()).toEqual(["en-sign"]);
     expect(r.count("la")).toBe(1);
-    // A novena asked in Latin always answers lang "la", its Sign of the Cross in Latin
-    // (src/lib/pray-along/script.ts signLang), so its Latin download is in the language being made
-    // and is prayed at once (round 5 repair: the novena's own guard could never act).
+    // A novena asked in Latin always answers lang "la" (src/lib/pray-along/script.ts signLang), and
+    // its Sign of the Cross is added in Latin unless the day's text writes it out itself
+    // (wrapInSign). A download with that Latin Sign is not the reader's own words: it is prayed at
+    // once. One that holds the own words word for word is not (round 6, RV1 below).
     const day = (items: PlaylistItem[]) => list([...latin().slice(0, 2), ...items.slice(2)], "la");
     const novena = rig({
       answers: { la: [day(newer(english()))] },
@@ -2471,6 +2472,81 @@ describe("round 5 repair: own words told apart, and an offline note put right (1
     await linesSaid(toGreek, lines(POLL_MAX_MS + ANSWER_MAX_MS));
     expect(toGreek.said().every((l) => l.startsWith("la-"))).toBe(true);
     expect(toGreek.notes).toEqual(["noAnswer el la"]);
+  });
+});
+
+describe("round 6: a note put right says nothing over the prayer; a novena's own words are no Latin (1.5, round 6)", () => {
+  /** Lines enough to cover `ms` of praying. */
+  const lines = (ms: number) => Math.ceil(ms / (1000 + PRAYER)) + 2;
+  const NOVENA_DAY: PrayAlongTarget = { kind: "novena", slug: "st-joseph", day: 1 };
+
+  it("VR1 heard: the offline note put right while the prayer plays keeps, for the screen reader, the words told; paused, they are put right too, and nothing is said", async () => {
+    const own = list(longList(300), "en");
+    const r = rig({
+      answers: { own: [own], la: [list(longList(300, "la", false), "la")] },
+      local: new Set(urls(own.items)),
+    });
+    await r.engine.start(OUR_FATHER, "Our Father", 1);
+    r.net.offline = true;
+    await r.follow("la");
+    const n = r.engine.state.note!.n;
+    expect(r.engine.state.note!.named).toBeUndefined();
+    r.net.offline = false;
+    await linesSaid(r, 3);
+    expect(r.engine.state.state).toBe("playing");
+    expect(r.engine.state.note).toEqual({
+      n,
+      kind: "none",
+      language: "la",
+      current: "en",
+      named: { kind: "offline", language: "la", current: "en" },
+    });
+    r.engine.pause();
+    await flush();
+    expect(r.engine.state.state).toBe("paused");
+    expect(r.engine.state.note).toEqual({ n, kind: "none", language: "la", current: "en" });
+    r.engine.resume();
+    await flush();
+    await linesSaid(r, lines(LANGUAGE_RETRY_MS + ANSWER_MAX_MS));
+    expect(r.engine.state.note).toEqual({ n, kind: "none", language: "la", current: "en" });
+    expect(r.notes).toEqual(["offline la en"]);
+  });
+
+  it("RV1: a novena day asked in Latin whose Latin download holds word for word the own words (lang 'la', as the website answers a day with no Latin that writes the Sign of the Cross out in English), the website now making its Latin: not prayed at once; the Latin once made", async () => {
+    const r = rig({
+      answers: { la: [list(latin(false), "la"), list(latin(), "la")] },
+      local: new Set(urls(english())),
+      saved: { la: list(english(), "la"), own: list(english(), "en") },
+    });
+    void r.engine.start({ ...NOVENA_DAY, chosen: "la" }, "Day 1", 1);
+    await flush();
+    expect(r.engine.state.state).toBe("preparing");
+    expect(r.said()).toEqual([]);
+    await r.advance(POLL_MS);
+    expect(r.engine.state).toMatchObject({ state: "playing", chosen: "la", note: null });
+    expect(r.said()).toEqual(["la-sign"]);
+    expect(r.count("la")).toBe(2);
+  });
+
+  it("RV1 change: praying the novena day in Greek, a change to Latin while the website makes its Latin, the Latin download the own words word for word: not gone on to; the Latin once made", async () => {
+    const el = list(greek(), "el");
+    const r = rig({
+      answers: { el: [el], la: [list(latin(false), "la"), list(latin(), "la")] },
+      local: new Set([...urls(english()), ...urls(greek())]),
+      saved: { la: list(english(), "la"), own: list(english(), "en") },
+    });
+    await r.engine.start({ ...NOVENA_DAY, chosen: "el" }, "Day 1", 1);
+    expect(r.said()).toEqual(["el-sign"]);
+    await r.follow("la");
+    expect(r.notes).toEqual(["wait la el"]);
+    for (let i = 0; i < 4 && r.engine.state.state === "playing"; i++) {
+      await r.advance(POLL_MS);
+      await r.lineEnds();
+      await r.advance(PRAYER);
+    }
+    expect(r.said().some((l) => l.startsWith("en-"))).toBe(false);
+    expect(r.said().at(-1)).toMatch(/^la-/);
+    expect(r.notes).toEqual(["wait la el", "now la la"]);
   });
 });
 

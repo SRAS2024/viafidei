@@ -5,6 +5,7 @@ import { View } from "react-native";
 import { focusScreenReaderOn, type ViewRef } from "@/a11y";
 import {
   getPlayer,
+  namedNote,
   prayerChosen,
   targetKey,
   usePlayer,
@@ -116,6 +117,11 @@ function usePrayAlong(target: PrayAlongTarget, title: string, path: string | und
   // the new language comes, and only the words change.
   const note = mine && (active || state === "paused") ? snap.note : null;
   const languageNote = note ? languageNoteWords(t, note) : "";
+  // What the screen reader is told it says: a note put right while the prayer plays keeps the
+  // words it was told in until the prayer pauses (LanguageNote.named), so a screen reader resting
+  // on it says nothing over the prayer (1.5 round 6).
+  const named = namedNote(note);
+  const languageNoteNamed = named ? languageNoteWords(t, named) : "";
   const start = () => {
     haptics.light();
     noteOrigin(key, path ?? pathForTarget(target));
@@ -160,6 +166,7 @@ function usePrayAlong(target: PrayAlongTarget, title: string, path: string | und
     status,
     voiceNote,
     languageNote,
+    languageNoteNamed,
     main,
     underWay: mine && isActiveState(state),
     withStop: mine && (active || state === "paused"),
@@ -213,14 +220,26 @@ export function PrayAlongNote({
         </View>
       ) : null}
       {p.languageNote ? (
-        <Text
-          variant="meta"
-          tone="faint"
+        // One element named by what the screen reader was told, its drawn words hidden from it (as
+        // the Now praying bar): TalkBack says a focused element's new name at once, but not a
+        // change of words hidden under it, so words put right while the prayer plays are seen,
+        // not said over the prayer; once it pauses the name follows (LanguageNote.named).
+        <View
+          accessible
+          accessibilityRole="text"
+          accessibilityLabel={p.languageNoteNamed}
           testID={`${testID}-language-note`}
-          style={{ fontSize: 13, lineHeight: 18 }}
         >
-          {p.languageNote}
-        </Text>
+          <Text
+            variant="meta"
+            tone="faint"
+            aria-hidden
+            testID={`${testID}-language-note-words`}
+            style={{ fontSize: 13, lineHeight: 18 }}
+          >
+            {p.languageNote}
+          </Text>
+        </View>
       ) : null}
     </View>
   );

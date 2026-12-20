@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { pageInFront } from "@/a11y";
 import { spokenTogether } from "@/a11y/words";
-import { getPlayer, usePlayer, type LanguageNote, type PlayerState } from "@/audio";
+import { getPlayer, namedNote, usePlayer, type LanguageNote, type PlayerState } from "@/audio";
 import { togglePrayAlong } from "@/audio/magicTap";
 import { nowPrayingVisible, originFor, useNowPrayingStore } from "@/audio/nowPraying";
 import { useLanguageNoteHeard } from "@/audio/PrayAlongVoice";
@@ -130,12 +130,20 @@ function NowPrayingView({ look }: { look: "bar" | "accessory" | "inline" }) {
   const languageNote = usePlayer((s) => s.note);
   const heard = useLanguageNoteHeard((s) => s.note !== null && s.note === languageNote);
   const words = nowPrayingNote(t, state, languageNote);
+  // A note put right while the prayer plays: the element's name keeps the words it was told in
+  // (LanguageNote.named), so TalkBack resting on the bar says nothing over the prayer; the eye
+  // reads the words put right (the drawn line is hidden from the screen reader: no word either).
+  const named = namedNote(languageNote);
+  const namedWords = nowPrayingNote(t, state, named);
   const bar = look === "bar";
   const inline = look === "inline";
   // The bar keeps its note line; the accessory's one row draws the state again once it is "now".
   const { drawn: note, spoken } = bar
-    ? { drawn: words, spoken: words }
-    : accessoryNote(words, languageNote, heard);
+    ? { drawn: words, spoken: namedWords }
+    : {
+        drawn: accessoryNote(words, languageNote, heard).drawn,
+        spoken: accessoryNote(namedWords, named, heard).spoken,
+      };
   const paused = state === "paused";
   const openPrayer = () => {
     const path = originFor(key);

@@ -246,6 +246,42 @@ describe("a chip pressed while the prayer is prayed", () => {
     expect(screen.getByTestId("pray-along-language-note")).toHaveTextContent(none);
   });
 
+  it("a note put right while the prayer plays: drawn put right, its name and the voice unchanged until the prayer pauses (1.5 round 6)", async () => {
+    following(() => ({ note: note(1, "offline") }));
+    await openAt("/prayers/hail-mary");
+    await praying();
+    await settle();
+    quiet();
+    await press("language-la");
+    await settle(HEARD_MS);
+    const offline = t("prayAlong.languageOffline", { language: "Latin", current: "English" });
+    const none = t("prayAlong.languageNone", { language: "Latin", current: "English" });
+    expect(said()).toEqual(["Latin", offline]);
+    const line = screen.getByTestId("pray-along-language-note");
+    expect(line.props.accessibilityLabel).toBe(offline);
+    // The website answers that the Latin is being made: the engine puts the words right where
+    // they stand (the same number), keeping what the screen reader was told while it plays.
+    const put = {
+      ...note(1, "none"),
+      named: { kind: "offline" as const, language: "la", current: "en" },
+    };
+    await act(async () => usePlayer.setState({ note: put }));
+    await settle(HEARD_MS);
+    expect(screen.getByTestId("pray-along-language-note")).toBe(line);
+    expect(
+      screen.getByTestId("pray-along-language-note-words", { includeHiddenElements: true }),
+    ).toHaveTextContent(none);
+    expect(line.props.accessibilityLabel).toBe(offline);
+    expect(said()).toEqual(["Latin", offline]);
+    // Paused (the engine drops `named` then): its name is the words put right; nothing is said.
+    await act(async () => usePlayer.setState({ state: "paused", note: note(1, "none") }));
+    await settle(HEARD_MS);
+    expect(screen.getByTestId("pray-along-language-note").props.accessibilityLabel).toBe(none);
+    // Only the pause itself is said ("Paused."), never the note again.
+    expect(said()).toHaveLength(3);
+    expect(said()).not.toContain(none);
+  });
+
   it("with TalkBack, the chip's word and the note are heard one after the other", async () => {
     await onDevice({ os: "android", width: 412, height: 915 }, async () => {
       following(() => ({ note: note(1, "wait") }));
