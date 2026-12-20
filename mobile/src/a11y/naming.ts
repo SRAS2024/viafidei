@@ -46,7 +46,12 @@ export type Naming = {
    * came because a box was pressed on the page before it, which went with the screen reader's
    * cursor (Screen `namedAtOnce`); on Android nothing of the app can be stood on while the move
    * waits for the heading (hush.ts), so TalkBack, which has nowhere to be, puts itself on nothing
-   * and says nothing meanwhile. In reach again just before the move.
+   * and says nothing meanwhile. In reach again just before the move. `settling` (1.5 round 6):
+   * what the page shows may still give way at once to another page in its place (the Parish
+   * tab's site, whose first page may fail at once: the card comes, and is named). With nowhere to
+   * go back to, the move waits for it to settle (`settled`) as it waits for a heading that is
+   * coming, HEADING_WAIT_MAX_MS at most: a page that goes before that is never named, so its name
+   * is never begun only to be cut off by the next page's.
    */
   open: (
     back: RefObject<ViewRef | null> | null,
@@ -54,9 +59,12 @@ export type Naming = {
     delayMs?: number,
     coming?: boolean,
     cursorGone?: boolean,
+    settling?: boolean,
   ) => void;
   /** The heading the page was waiting for (open's `coming`) has come in its stand-in's place. */
   came: (heading: RefObject<ViewRef | null>) => void;
+  /** What the page shows has settled (open's `settling`): it stays, and is named. */
+  settled: () => void;
   /** Another page is in front now. */
   leave: () => void;
   inFront: () => boolean;
@@ -81,8 +89,13 @@ export function createNaming(): Naming {
   let due: { targets: Target[]; at: number; cancel: () => void } | null = null;
   /** What the screen reader was put on last: the heading, by this name, or (null) something else. */
   let last: { name: string | null; at: number } | null = null;
-  /** The first move, waiting for the heading (open's `coming`): its places, and when it was due. */
-  let waiting: { targets: Target[]; at: number } | null = null;
+  /**
+   * The first move, waiting for the heading (open's `coming`) or for what the page shows to
+   * settle (open's `settling`): its places, when it was due, and what it still waits for.
+   */
+  let waiting: { targets: Target[]; at: number; coming: boolean; settling: boolean } | null = null;
+  /** What the page shows has not settled yet (open's `settling`, until `settled`). */
+  let unsettled = false;
   /**
    * The wait ran out with the page not named on its heading (but on the stand-in, or nowhere): the
    * heading is named when it comes.
@@ -115,10 +128,11 @@ export function createNaming(): Naming {
           // Put somewhere else on purpose, it is not taken away for the name either.
           const heading = end === "made" && on?.heading;
           if (end !== "nowhere") last = { name: heading ? name : null, at: Date.now() };
-          // Its time ran out while the heading was still to come.
+          // Its time ran out while it waited: the heading is owed a name if it was still to come.
           if (waiting?.targets === targets) {
+            const stoodIn = waiting.coming;
             waiting = null;
-            owed = end === "nowhere" || Boolean(heading);
+            owed = stoodIn && (end === "nowhere" || Boolean(heading));
           }
         },
       ),
@@ -131,22 +145,41 @@ export function createNaming(): Naming {
     };
   };
 
+  /**
+   * What the first move waited for is here: made as soon as the heading is drawn, and never
+   * sooner than it was due, with nothing else asked for meanwhile.
+   */
+  const release = (wait: NonNullable<typeof waiting>) => {
+    waiting = null;
+    if (due?.targets === wait.targets) {
+      move(wait.targets, Math.max(wait.at - Date.now(), CAME_DRAWN_MS));
+    }
+  };
+
   return {
     title: (now) => {
       name = now;
     },
-    open: (back, heading, delayMs = HEADING_FOCUS_MS, coming = false, cursorGone = false) => {
+    open: (
+      back,
+      heading,
+      delayMs = HEADING_FOCUS_MS,
+      coming = false,
+      cursorGone = false,
+      settling = false,
+    ) => {
       inFront = true;
       last = null;
       owed = false;
+      unsettled = settling;
       // Opened again without having been left: what an earlier opening held ends here.
       inReach();
       const targets = [
         { ref: back, heading: false },
         { ref: heading, heading: true },
       ];
-      const waits = coming && !back;
-      waiting = waits ? { targets, at: Date.now() + delayMs } : null;
+      const waits = (coming || settling) && !back;
+      waiting = waits ? { targets, at: Date.now() + delayMs, coming, settling } : null;
       const ms = waits ? Math.max(delayMs, HEADING_WAIT_MAX_MS) : delayMs;
       move(targets, ms);
       // Out of reach while it waits, and in reach again as soon as the stand-in may be named.
@@ -155,23 +188,39 @@ export function createNaming(): Naming {
     },
     came: (heading) => {
       const wait = waiting;
-      waiting = null;
-      if (!inFront) return;
+      if (!inFront) {
+        waiting = null;
+        return;
+      }
       if (wait) {
-        // Still waiting for it, with nothing else asked for meanwhile: on it once it is drawn.
-        if (due?.targets === wait.targets) {
-          move(wait.targets, Math.max(wait.at - Date.now(), CAME_DRAWN_MS));
-        }
+        // Still waiting for it: on it once it is drawn, unless the page has still to settle.
+        wait.coming = false;
+        if (!wait.settling) release(wait);
         return;
       }
       if (!owed) return;
       owed = false;
       // The stand-in, named, has gone with the screen reader's place (or nothing was named).
-      move([{ ref: heading, heading: true }], CAME_DRAWN_MS);
+      const targets = [{ ref: heading, heading: true }];
+      if (!unsettled) {
+        move(targets, CAME_DRAWN_MS);
+        return;
+      }
+      // What the page shows may still give way (round 6): this name waits for that too.
+      waiting = { targets, at: Date.now() + CAME_DRAWN_MS, coming: false, settling: true };
+      move(targets, HEADING_WAIT_MAX_MS);
+    },
+    settled: () => {
+      unsettled = false;
+      const wait = waiting;
+      if (!wait || !inFront) return;
+      wait.settling = false;
+      if (!wait.coming) release(wait);
     },
     leave: () => {
       inFront = false;
       waiting = null;
+      unsettled = false;
       inReach();
       due?.cancel();
       due = null;

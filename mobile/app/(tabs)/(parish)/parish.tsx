@@ -264,6 +264,8 @@ function MineState({ parish }: { parish: MyParish }) {
   const [view, setView] = useState(0);
   /** How often the site's page has shown on screen here: a wait after one is a new wait. */
   const [shownTimes, setShownTimes] = useState(0);
+  /** The web view (`view`) whose site's first page has shown on screen, if one has (round 6). */
+  const [shownView, setShownView] = useState<number | null>(null);
   /**
    * When Try again was pressed (Date.now()), while what it brings has not come yet: that is its
    * answer. 0: nothing is asked.
@@ -353,10 +355,14 @@ function MineState({ parish }: { parish: MyParish }) {
     return kind;
   };
 
-  /** The site's page is on screen: trusted from now, and the wait is over (the next starts anew). */
-  const shownOnScreen = (url: string) => {
+  /**
+   * The site's page is on screen (its load `n`, `view`): trusted from now, and the wait is over
+   * (the next starts anew).
+   */
+  const shownOnScreen = (url: string, n: number) => {
     noteShown(parish.id, url);
-    setShownTimes((n) => n + 1);
+    setShownTimes((k) => k + 1);
+    setShownView(n);
     answering.current = 0;
   };
 
@@ -385,7 +391,7 @@ function MineState({ parish }: { parish: MyParish }) {
         const current = trialNow.current === n;
         if (current) trialNow.current = null;
         if (shown && current) {
-          shownOnScreen(url);
+          shownOnScreen(url, n);
           const site = siteKey(scope);
           setFailure((was) => (was?.site === site ? null : was));
         }
@@ -599,6 +605,12 @@ function MineState({ parish }: { parish: MyParish }) {
         // While the parish's details come, its heading is a stand-in (below), which the site's own
         // takes the place of: the page is named on that one, once (1.5 round 4, round 2).
         headingComing={state.kind === "loading"}
+        // 1.5 round 6 (verify r5-parish): until this web view's first page is on screen, the
+        // site may fail at once, twice, and the card comes in its place (named, at once on
+        // Android). Named before then, its name was begun and cut off by the card's: so it is
+        // named once its page is there, or after HEADING_WAIT_MAX_MS at most; a site that fails
+        // before then leaves the name to the card, said once.
+        settling={onScreen && shownView !== view}
         testID={onScreen ? "screen-parish" : "parish-web-trial"}
       >
         {site && opened ? (
@@ -613,7 +625,7 @@ function MineState({ parish }: { parish: MyParish }) {
             headingRef={webHeading}
             onManage={manage}
             // On screen: the wait is over, and the next one starts from the first gap.
-            onShown={away ? away.shown : () => shownOnScreen(site.url)}
+            onShown={away ? away.shown : () => shownOnScreen(site.url, view)}
             onCantShow={away ? away.failed : (why) => void failedNow(site.url, site.scope, why)}
           />
         ) : (

@@ -1746,6 +1746,8 @@ describe("Parish tab", () => {
     await renderRouter(APP, { initialUrl: "/parishes/holy-name-cathedral" });
     await fireEvent.press(await screen.findByRole("togglebutton", { name: "Set as my parish" }));
     expect(await screen.findByRole("header", { name: "Holy Name Cathedral" })).toBeTruthy();
+    // 1.5 round 6: its first page there (the page is named once it is).
+    await fromGuard({ shown: 1 });
     await act(async () => {
       jest.advanceTimersByTime(900);
     });
@@ -1775,6 +1777,8 @@ describe("Parish tab", () => {
       });
       await fireEvent.press(await screen.findByRole("togglebutton", { name: "Set as my parish" }));
       const before = log.length;
+      // 1.5 round 6: its first page there at once (the page is named once it is).
+      await fromGuard({ shown: 1 });
       await act(async () => {
         jest.advanceTimersByTime(300);
       });
@@ -1818,6 +1822,10 @@ describe("Parish tab", () => {
       expect(box().props.importantForAccessibility).toBe("no-hide-descendants");
       expect(screen.queryByTestId("parish-webview")).toBeNull();
       const before = log.length;
+      // 1.5 round 6: its first page there at once (the page is named once it is); still out of
+      // TalkBack's reach until the name.
+      await fromGuard({ shown: 1 });
+      expect(screen.queryByTestId("parish-webview")).toBeNull();
       // The name before TalkBack takes anything itself: NAMED_AT_ONCE_MS (150 ms), not 450 ms.
       await act(async () => {
         jest.advanceTimersByTime(200);
@@ -1869,6 +1877,8 @@ describe("Parish tab", () => {
       await renderRouter(APP, { initialUrl: "/parishes/holy-name-cathedral" });
       await fireEvent.press(await screen.findByRole("togglebutton", { name: "Set as my parish" }));
       await screen.findByTestId("parish-webview", { includeHiddenElements: true });
+      // 1.5 round 6: its first page there at once (the page is named once it is).
+      await fromGuard({ shown: 1 });
       await act(async () => {
         jest.advanceTimersByTime(900);
       });
@@ -1949,11 +1959,18 @@ describe("Parish tab", () => {
       });
       from = Date.now();
       await fireEvent.press(box);
+      let drawn = false;
       for (let t = 0; t < 4000; t += 25) {
         await act(async () => {
           jest.advanceTimersByTime(25);
         });
         every?.(when());
+        // 1.5 round 6: a site that answers at once, its first page there as its web view comes
+        // (the page is named once it is: Screen `settling`).
+        if (!drawn && screen.queryByTestId("parish-webview", { includeHiddenElements: true })) {
+          drawn = true;
+          await fromGuard({ shown: 1 });
+        }
       }
       return log;
     };
@@ -2204,6 +2221,8 @@ describe("Parish tab", () => {
       expect(
         screen.queryByTestId("parish-webview", { includeHiddenElements: true }),
       ).not.toBeNull();
+      // 1.5 round 6: its first page came meanwhile (a page still coming is named once it is).
+      await fromGuard({ shown: 1 });
       log.splice(0);
       await fireEvent.press(screen.getByTestId("tab-parish"));
       await act(async () => {
@@ -2293,6 +2312,8 @@ describe("Parish tab", () => {
           jest.advanceTimersByTime(25);
         });
       }
+      // 1.5 round 6: its first page came meanwhile (a page still coming is named once it is).
+      await fromGuard({ shown: 1 });
       log.splice(0);
       await fireEvent.press(screen.getByTestId("tab-parish"));
       await act(async () => {

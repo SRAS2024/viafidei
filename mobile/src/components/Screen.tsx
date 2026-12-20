@@ -255,6 +255,15 @@ export type ScreenProps<T = unknown> = {
    */
   headingComing?: boolean;
   /**
+   * 1.5 round 6: what the page shows may still give way at once to another page in its place (the
+   * Parish tab's site, until its first page is on screen: a site that fails at once is followed by
+   * the card, which is named). The page is named once it has settled (false again), as soon as
+   * its heading is drawn and never sooner than it would have been named; after
+   * HEADING_WAIT_MAX_MS at most (naming.ts `settling`). A page that goes before then is never
+   * named, so its name is never cut off by the next page's.
+   */
+  settling?: boolean;
+  /**
    * A grid of cards (the Prayers hub, a list of novenas): on a wide window the content takes
    * the wide column (1080) instead of the reading column (736).
    */
@@ -319,6 +328,7 @@ export function Screen<T = unknown>({
   away = false,
   namedAtOnce = false,
   headingComing = false,
+  settling = false,
   wide = false,
   reading = false,
   offline,
@@ -410,10 +420,12 @@ export function Screen<T = unknown>({
   // Read as the page comes in front (kept up to date before the focus effect below runs).
   const atOnce = useRef(namedAtOnce);
   const coming = useRef(headingComing);
+  const unsettled = useRef(settling);
   useEffect(() => {
     atOnce.current = namedAtOnce;
     coming.current = headingComing;
-  }, [namedAtOnce, headingComing]);
+    unsettled.current = settling;
+  }, [namedAtOnce, headingComing, settling]);
   useFocusEffect(
     useCallback(() => {
       // Out of sight, it is not in front: it is named once it comes (`away` false).
@@ -429,6 +441,7 @@ export function Screen<T = unknown>({
         coming.current,
         // The page before it went with the screen reader's cursor (naming.ts `cursorGone`).
         atOnce.current,
+        unsettled.current,
       );
       return () => {
         leaves();
@@ -457,6 +470,13 @@ export function Screen<T = unknown>({
     wasComing.current = headingComing;
     if (!headingComing) naming.came(focusTarget);
   }, [headingComing, focusTarget, naming]);
+  // What the page shows has settled (`settling`): it is named now, if it was not.
+  const wasSettling = useRef(settling);
+  useEffect(() => {
+    if (wasSettling.current === settling) return;
+    wasSettling.current = settling;
+    if (!settling) naming.settled();
+  }, [settling, naming]);
   const wasPending = useRef(titlePending);
   useEffect(() => {
     if (wasPending.current === titlePending) return;

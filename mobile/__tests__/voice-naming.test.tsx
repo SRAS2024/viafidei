@@ -501,6 +501,112 @@ describe.each(SYSTEMS)("one voice (%s)", (os) => {
       expect(heardAll()).toEqual(["focus:heading"]);
     });
   });
+
+  // 1.5 round 6 (verify r5-parish): the Parish tab's site, until its first page is there, may give
+  // way at once to the card, which is named; named before then, its name was cut off by the card's.
+  describe("a page that may still give way to another (open's `settling`)", () => {
+    const slot = () => node("stand-in");
+    const comes = (ref: RefObject<ViewRef | null>) => {
+      ref.current = { props: { testID: "heading" } } as never;
+    };
+
+    it("is named once it has settled, when it was due", () => {
+      const p = page("Blessed Trinity Catholic Church");
+      p.open(null, heading, 450, false, false, true);
+      pass(300);
+      p.settled();
+      pass(149);
+      expect(heardAll()).toEqual([]);
+      pass(1);
+      expect(heardAll()).toEqual(["focus:heading"]);
+      pass(5000);
+      expect(heardAll()).toHaveLength(1);
+    });
+
+    it("settled after it was due: as soon as it is drawn (CAME_DRAWN_MS)", () => {
+      const p = page("Blessed Trinity Catholic Church");
+      p.open(null, heading, 150, false, false, true);
+      pass(800);
+      expect(heardAll()).toEqual([]);
+      p.settled();
+      pass(99);
+      expect(heardAll()).toEqual([]);
+      pass(1);
+      expect(heardAll()).toEqual(["focus:heading"]);
+    });
+
+    it("gone before it settled: never named, and the next page's name is the only one", () => {
+      const p = page("Blessed Trinity Catholic Church");
+      p.open(null, heading, 450, false, false, true);
+      pass(800);
+      p.leave();
+      const card = page("Blessed Trinity Catholic Church");
+      card.open(null, node("my-parish-title"), 150);
+      pass(5000);
+      expect(heardAll()).toEqual(["focus:my-parish-title"]);
+    });
+
+    it("waits HEADING_WAIT_MAX_MS at most, then is named once (settling later names nothing)", () => {
+      const p = page("Blessed Trinity Catholic Church");
+      p.open(null, heading, 450, false, false, true);
+      pass(1499);
+      expect(heardAll()).toEqual([]);
+      pass(1);
+      expect(heardAll()).toEqual(["focus:heading"]);
+      p.settled();
+      pass(5000);
+      expect(heardAll()).toEqual(["focus:heading"]);
+    });
+
+    it("its heading coming as well: named only once both are there", () => {
+      const p = page("Blessed Trinity Catholic Church");
+      const at = slot();
+      p.open(null, at, 150, true, false, true);
+      pass(300);
+      comes(at);
+      p.came(at);
+      pass(600);
+      expect(heardAll()).toEqual([]);
+      p.settled();
+      pass(100);
+      expect(heardAll()).toEqual(["focus:heading"]);
+      pass(5000);
+      expect(heardAll()).toHaveLength(1);
+    });
+
+    it("the stand-in named when the wait ran out: the heading that comes waits to settle too, and is never named if the page goes first", () => {
+      const p = page("Blessed Trinity Catholic Church");
+      const at = slot();
+      p.open(null, at, 150, true, false, true);
+      pass(1500);
+      expect(heardAll()).toEqual(["focus:stand-in"]);
+      comes(at);
+      p.came(at);
+      pass(600);
+      expect(heardAll()).toEqual(["focus:stand-in"]);
+      p.settled();
+      pass(100);
+      expect(heardAll()).toEqual(["focus:stand-in", "focus:heading"]);
+      quiet();
+      const q = page("Blessed Trinity Catholic Church");
+      const there = slot();
+      q.open(null, there, 150, true, false, true);
+      pass(1500);
+      comes(there);
+      q.came(there);
+      pass(400);
+      q.leave();
+      pass(5000);
+      expect(heardAll()).toEqual(["focus:stand-in"]);
+    });
+
+    it("nothing waits with somewhere to go back to", () => {
+      const p = page("Blessed Trinity Catholic Church");
+      p.open(node("pressed"), heading, 450, false, false, true);
+      pass(450);
+      expect(heardAll()).toEqual(["focus:pressed"]);
+    });
+  });
 });
 
 describe("every page and part of the app uses the one voice", () => {
