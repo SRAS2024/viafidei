@@ -34,8 +34,9 @@ export const useLanguageNoteHeard = create<{ note: LanguageNote | null }>(() => 
  */
 export function PrayAlongVoice(): null {
   const t = useT();
-  const { key, title, state, error, busy, otherVoice, note, press } = usePlayer(
+  const { key, title, state, error, busy, otherVoice, note, press, fromPhone } = usePlayer(
     useShallow((s) => ({
+      fromPhone: s.fromPhone === true,
       press: s.press,
       key: s.key,
       title: s.title,
@@ -50,9 +51,13 @@ export function PrayAlongVoice(): null {
   useEffect(() => {
     if (!key || !useAccount.getState().user) return;
     const inOtherVoice = state === "playing" && otherVoice;
+    // Offline as it was pressed (1.5.1): nothing is fetched, so no "Preparing"; the prayer from
+    // the phone ("Praying along.") or why it cannot is the first word said.
     const words =
       state === "preparing" && !busy
-        ? t("site:prayAlong.preparing", { title })
+        ? fromPhone
+          ? ""
+          : t("site:prayAlong.preparing", { title })
         : [
             prayAlongWords(t, { state, error, busy }),
             inOtherVoice && t("prayAlong.otherVoiceOffline"),
@@ -64,7 +69,7 @@ export function PrayAlongVoice(): null {
     if (!words || said.current === now) return;
     said.current = now;
     announce(words);
-  }, [key, title, state, error, busy, otherVoice, press, t]);
+  }, [key, title, state, error, busy, otherVoice, press, fromPhone, t]);
 
   const noteSaid = useRef(0);
   useEffect(() => {

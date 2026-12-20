@@ -64,6 +64,13 @@ export type Download = {
   /** The Latin or Greek its prayers were downloaded in too (the reader's prayer language then). */
   chosen?: ChosenLanguage;
   /**
+   * 1.5.1: the language it was downloaded in (the app's then, the API's `lang`). Its playlists are
+   * kept under that language's keys only, so Pray along finds it while the app is in it, and its box
+   * says "Downloaded" only then (downloadedHere). Absent: downloaded before 1.5.1, read from its
+   * bundle at the next launch.
+   */
+  language?: string;
+  /**
    * 1.5 round 7: the text is on the phone, and the pray-along audio of one of its prayers is not
    * (being made when it was downloaded): no copy of it with every clip on the phone. It downloads
    * by itself once it is ready (completeDownloads). Absent: nothing waits.
@@ -75,6 +82,27 @@ export type Download = {
 function readerLocale(): string {
   return resolveLocale(useSettings.getState().locale, deviceLocaleTags());
 }
+
+/**
+ * Pure and tested (1.5.1, iPhone r7 nit 4, Pixel r7 O5): the download is one for `locale`, the
+ * language the app is in now. Pray along finds its prayers only then (they are kept under the keys
+ * of the language they were downloaded in, also after a relaunch), so only then does its box say
+ * "Downloaded"; in another language the box offers Download again, in this one, and offline Pray
+ * along says that it is not downloaded: the two agree, with no relaunch, and agree again as soon
+ * as the app is back in the download's language. Unknown (before 1.5.1, not read yet): this one's.
+ */
+export function downloadedHere(d: Pick<Download, "language">, locale: string): boolean {
+  return !d.language || d.language === locale;
+}
+
+/** readerLocale, for a component: it draws again when the app's language changes. */
+export function useReaderLocale(): string {
+  return useSettings((s) => resolveLocale(s.locale, deviceLocaleTags()));
+}
+
+/** Pure: a short language code as it was stored, else none. */
+const cleanLanguage = (v: unknown): string | undefined =>
+  typeof v === "string" && /^[a-z]{2,3}$/.test(v) ? v : undefined;
 
 /** Pure and tested: a download's title in `locale`, as its page shows it; else the one it came with. */
 export function downloadTitle(d: Pick<Download, "title" | "titles">, locale: string): string {
@@ -173,6 +201,7 @@ export const useDownloads = create<DownloadsState>()(
             clips: Array.isArray(d.clips) ? d.clips : [],
             titles: cleanTitles(d.titles),
             chosen: prayerChosen(d.chosen),
+            language: cleanLanguage(d.language),
           })),
         };
       },
@@ -187,6 +216,14 @@ function bundleFile(type: string, slug: string): File {
 }
 
 type BundlePlaylists = { query: ReturnType<typeof prayAlongQuery>; playlist: Playlist }[];
+
+/**
+ * 1.5.1: the cache's options for a download's playlist under the language it was downloaded in
+ * (`lang`), whatever the app's language is now; none known: the app's, as before.
+ */
+function inLanguage(query: ReturnType<typeof prayAlongQuery>, lang?: string) {
+  return lang ? { query: { ...query, lang }, noLang: true } : { query };
+}
 
 /** A bundle's pray-along playlists, each with the query Pray along asks for it with. */
 function playlistsOf(b: Bundle, voice: "female" | "male"): BundlePlaylists {
@@ -217,11 +254,16 @@ function playlistsOf(b: Bundle, voice: "female" | "male"): BundlePlaylists {
  * on the phone. So a refresh while the website makes a newer text leaves the prayer as it was
  * downloaded, which Pray along prays meanwhile (1.5, round 4).
  */
-function keepPlaylists(download: string, playlists: BundlePlaylists, complete: boolean): void {
+function keepPlaylists(
+  download: string,
+  playlists: BundlePlaylists,
+  complete: boolean,
+  lang?: string,
+): void {
   const client = getApiClient();
   if (complete) forgetDownloaded(download);
   for (const { query, playlist } of playlists) {
-    const key = client.cacheKey("/pray-along", { query });
+    const key = client.cacheKey("/pray-along", inLanguage(query, lang));
     const whole = playlistProblem(playlist, localClipFor, true) === null;
     if (complete || whole || !asDownloaded(key)) keepAsDownloaded(download, key, playlist);
   }
@@ -233,17 +275,26 @@ function keepPlaylists(download: string, playlists: BundlePlaylists, complete: b
  * The playlists always are: theirs are the clips that are on the phone. At launch they are also
  * kept as they were downloaded (keepPlaylists); a download keeps them once its clips are on the
  * phone (fetchItem).
+ *
+ * 1.5.1: the playlists go under the keys of the language they were downloaded in (`lang`), at
+ * launch too: a relaunch in another language no longer prays them as that language's (the box says
+ * they are not downloaded in it, downloadedHere). The page is put back as before.
  */
-async function fillCache(b: Bundle, voice: "female" | "male", atLaunch = false): Promise<void> {
+async function fillCache(
+  b: Bundle,
+  voice: "female" | "male",
+  atLaunch = false,
+  lang?: string,
+): Promise<void> {
   const client = getApiClient();
   const { type, slug } = b.item;
   const path = `/items/${type}/${encodeURIComponent(slug)}`;
   const playlists = playlistsOf(b, voice);
-  if (atLaunch) keepPlaylists(downloadKey(type, slug), playlists, false);
+  if (atLaunch) keepPlaylists(downloadKey(type, slug), playlists, false, lang);
   if (atLaunch && (await client.cached(path))) await client.keep(path);
   else await client.store(path, { keep: true }, b.item);
   for (const { query, playlist } of playlists) {
-    await client.store("/pray-along", { query, keep: true }, playlist);
+    await client.store("/pray-along", { ...inLanguage(query, lang), keep: true }, playlist);
   }
 }
 
@@ -308,7 +359,8 @@ async function fetchItem(it: Asked, key: string): Promise<Download> {
     if (why) throw why;
     const also = chosen ? await bundleIn(path, voice, chosen) : null;
     const b: Bundle = also ? { ...own, also } : own;
-    await fillCache(b, voice);
+    // Under the language it was asked in, also when the app's changed while it came (1.5.1).
+    await fillCache(b, voice, false, lang);
     let bytes = 0;
     const urls: string[] = [];
     // Not all there while the prayers in the reader's Latin or Greek could not be had.
@@ -333,8 +385,8 @@ async function fetchItem(it: Asked, key: string): Promise<Download> {
     // Kept as downloaded now that its clips are on the phone: in the place of all of the set before
     // only when the new set is complete (keepPlaylists), as the clips of the set before stay on the
     // phone until then.
-    keepPlaylists(downloadKey(b.item.type, b.item.slug), playlistsOf(b, voice), complete);
-    const audioLater = waitsForAudio(b, voice);
+    keepPlaylists(downloadKey(b.item.type, b.item.slug), playlistsOf(b, voice), complete, lang);
+    const audioLater = waitsForAudio(b, voice, lang);
     const text = JSON.stringify(b);
     try {
       bundleFile(it.type, it.slug).write(text);
@@ -355,6 +407,7 @@ async function fetchItem(it: Asked, key: string): Promise<Download> {
       clips: complete || !prev ? urls : [...new Set([...urls, ...prev.clips])],
       complete,
       voice,
+      language: lang,
       ...(also ? { chosen: also.chosen } : {}),
       ...(audioLater ? { audioLater: true as const } : {}),
     };
@@ -378,10 +431,10 @@ async function fetchItem(it: Asked, key: string): Promise<Download> {
  * nothing). A line neither voice can say (missing) is not waited for: no audio is coming for it,
  * and the box would promise it for good, downloading again each minute (1.5 round 7 repair).
  */
-function waitsForAudio(b: Bundle, voice: "female" | "male"): boolean {
+function waitsForAudio(b: Bundle, voice: "female" | "male", lang?: string): boolean {
   const client = getApiClient();
   return playlistsOf(b, voice).some(({ query }) => {
-    const p = asDownloaded(client.cacheKey("/pray-along", { query }));
+    const p = asDownloaded(client.cacheKey("/pray-along", inLanguage(query, lang)));
     return !p || audioBeingMade(p, localClipFor);
   });
 }
@@ -515,7 +568,13 @@ export async function restoreDownloads(): Promise<void> {
   for (const d of useDownloads.getState().items) {
     try {
       const f = bundleFile(d.type, d.slug);
-      if (f.exists) await fillCache(JSON.parse(await f.text()) as Bundle, d.voice, true);
+      if (!f.exists) continue;
+      const b = JSON.parse(await f.text()) as Bundle;
+      // 1.5.1: put back under the language it was downloaded in, not the app's now (downloadedHere);
+      // one from before 1.5.1 learns it from its bundle (the language the API was asked in).
+      const lang = d.language ?? cleanLanguage(b.item.language?.requested);
+      if (lang && !d.language) knowLanguage(d, lang);
+      await fillCache(b, d.voice, true, lang);
     } catch {
       // A damaged file is replaced by the next refresh.
     }
@@ -533,6 +592,14 @@ export async function restoreDownloads(): Promise<void> {
       lacksPrayerLanguage(d) ||
       Date.now() - Date.parse(d.savedAt) > week,
   );
+}
+
+/** A download from before 1.5.1 learns its language, in its place in the list (1.5.1). */
+function knowLanguage(d: Download, language: string): void {
+  const key = downloadKey(d.type, d.slug);
+  useDownloads.setState((s) => ({
+    items: s.items.map((x) => (downloadKey(x.type, x.slug) === key ? { ...x, language } : x)),
+  }));
 }
 
 const inOtherVoice = (d: Download) => d.voice !== useSettings.getState().voice;

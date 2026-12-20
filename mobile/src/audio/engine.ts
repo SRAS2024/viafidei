@@ -363,6 +363,12 @@ export type Snapshot = {
    * (1.5 round 7 repair). Unset otherwise.
    */
   press?: number;
+  /**
+   * 1.5.1 (iPhone r7 nit 5): preparing with the phone offline as it was pressed. Nothing can be
+   * fetched: what is on the phone is prayed, or it says why it cannot, and nothing says
+   * "Preparing" first (PrayAlongVoice). Only while preparing; unset otherwise.
+   */
+  fromPhone?: true;
 };
 
 /** A clip tried again starts this much before where it stopped (the cut word is heard whole). */
@@ -554,6 +560,9 @@ export class PrayAlongEngine {
 
   private set(patch: Partial<Snapshot>) {
     const next = { ...this.snap, ...patch };
+    // Offline as it was pressed: told only while that press prepares (Snapshot.fromPhone). Unset
+    // as undefined, not deleted: usePlayer merges each snapshot into what it had.
+    if (next.fromPhone && next.state !== "preparing") next.fromPhone = undefined;
     // The words a note put right kept for the screen reader while the prayer played (tell) are put
     // right too once it no longer plays (paused): nothing is prayed over then (1.5 round 6).
     const note = next.note;
@@ -762,6 +771,8 @@ export class PrayAlongEngine {
         chosen: target.chosen ?? null,
         note: null,
         press: undefined,
+        // Offline: no "Preparing" is said, the phone's copy or why it cannot comes next (1.5.1).
+        fromPhone: this.source.isOffline() ? true : undefined,
       });
       // Pressed anew: asked for at once, refused a moment ago or not (the phone's copy of it is
       // prayed at once then, see ask()).
