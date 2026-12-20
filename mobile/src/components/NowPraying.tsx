@@ -15,6 +15,7 @@ import { useTheme } from "@/theme";
 import { radius, size, space } from "@/theme/tokens";
 import { Focusable } from "./Focusable";
 import { Icon } from "./Icon";
+import { askToLandOnPlayer } from "./playerLanding";
 import { Text } from "./Text";
 
 /** True while the mini-player should be shown (DESIGN-1.1 §4.7). */
@@ -147,7 +148,9 @@ function NowPrayingView({ look }: { look: "bar" | "accessory" | "inline" }) {
   const paused = state === "paused";
   const openPrayer = () => {
     const path = originFor(key);
-    if (!path) return;
+    if (!path || !key) return;
+    // Round 7 (iOS final F5): at its player, where the screen reader is put (Screen).
+    askToLandOnPlayer(key);
     // The prayer opens in the Prayers tab, with that tab's first page under it (Back).
     router.navigate(inTab(path, "(explore)") as never, { withAnchor: true });
   };

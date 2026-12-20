@@ -11,7 +11,7 @@ export const v15savela: V15SaveDict = {
   "favorites.synced":
     "Cum ratione tua custodiuntur: res tuae servatae te in aliis instrumentis et in situ sequuntur.",
   "favorites.removeFromFavorites": "Ex rebus servatis remove",
-  "favorites.removeNamed": "Remove ex rebus servatis: {title}",
+  "favorites.removeNamed": "Tolle ex rebus servatis: {title}",
   "favorites.removed": "Ex rebus servatis remotum: {title}.",
   "reminders.savedPrayer":
     "Monitum servatum. Oratio in Servatis est et ad usum sine conexu depromitur.",

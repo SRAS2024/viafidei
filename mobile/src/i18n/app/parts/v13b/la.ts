@@ -28,7 +28,7 @@ export const v13bla: V13BDict = {
     "Novem dies eius Orationibus et devotionibus in Servatis addit, cum monito cotidiano.",
   "saved.prayNovenaAdded":
     "Nunc est in Orationibus et devotionibus, in Servatis, per novem dies, usque ad {date}. Monitum cotidie hora {time} veniet.",
-  "saved.removeNamed": "Remove {title} ex Orationibus et devotionibus",
+  "saved.removeNamed": "Tolle {title} ex Orationibus et devotionibus",
   "saved.action.remove": "Remove ex Orationibus et devotionibus",
   "saved.said.reminderOff": "Monitum pro {title} exstinctum. In Orationibus et devotionibus manet.",
   "saved.said.removed": "Ex Orationibus et devotionibus remotum: {title}.",
@@ -44,7 +44,7 @@ export const v13bla: V13BDict = {
   "savedReadings.removed": "Lectiones remotae: {title}.",
   "savedReadings.removeAsk": "Visne has lectiones ex Lectionibus servatis removere?",
   "savedReadings.openHint": "Lectiones illius diei in Calendario aperit.",
-  "savedReadings.removeNamed": "Remove {title} ex Lectionibus servatis",
+  "savedReadings.removeNamed": "Tolle {title} ex Lectionibus servatis",
   "savedReadings.action.remove": "Remove ex Lectionibus servatis",
   "profilePage.downloadsGroup": "Res depromptae",
 };

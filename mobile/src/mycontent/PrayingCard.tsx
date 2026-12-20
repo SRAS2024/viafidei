@@ -10,7 +10,7 @@ import { contentLang } from "@/i18n/content";
 import { askToRemind } from "@/reminders/ask";
 import { prayedItemType, type Reminder } from "@/reminders/model";
 import { useScheduleText } from "@/reminders/text";
-import { dayState } from "@/reminders/today";
+import { dayState, madeAfterItsTime } from "@/reminders/today";
 import { useNav } from "@/routes/nav";
 import { formatDate } from "@/screens/time";
 import { useFavorites, type Favorite } from "@/store/favorites";
@@ -84,29 +84,36 @@ export function PrayingCard({
   const readings = item.id === READINGS_SESSION;
   const removal = useRemovableCard(item.id);
 
-  const state = dayState(item, done, today);
+  // 1.5 round 7 (iOS final F6): added today after its time, it first comes tomorrow.
+  const state = dayState(item, done, today, madeAfterItsTime(item, today));
   const status =
     state.kind === "done"
       ? { text: t("myContent.state.done"), done: true }
       : state.kind === "due"
         ? { text: t("myContent.state.due", { time: formatTime(state.hour, state.minute, locale) }) }
-        : state.kind === "later"
+        : state.kind === "tomorrow"
           ? {
-              text: t("myContent.state.later", {
-                date: formatDate(state.date, locale, {
-                  weekday: "long",
-                  month: "long",
-                  day: "numeric",
-                }),
+              text: t("myContent.state.tomorrow", {
+                time: formatTime(state.hour, state.minute, locale),
               }),
             }
-          : state.kind === "ended"
+          : state.kind === "later"
             ? {
-                text: t("myContent.state.ended", {
-                  date: formatDate(state.date, locale, { month: "long", day: "numeric" }),
+                text: t("myContent.state.later", {
+                  date: formatDate(state.date, locale, {
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
+                  }),
                 }),
               }
-            : undefined;
+            : state.kind === "ended"
+              ? {
+                  text: t("myContent.state.ended", {
+                    date: formatDate(state.date, locale, { month: "long", day: "numeric" }),
+                  }),
+                }
+              : undefined;
   // A novena's nine days and their last, while they last (F47).
   const untilLine =
     item.until !== undefined && state.kind !== "ended"
@@ -162,13 +169,15 @@ export function PrayingCard({
       body: t(removeBodyKey(item, keptByAnother()), { title }),
       yes: t("site:profile.saved.remove"),
       onYes: () => {
+        const kept = keptByAnother();
         // Its notices go with it, prayed or not, and nothing it prayed comes back (1.5 round 4).
         stopPrayingSession(item.id);
         // The prayer leaves Saved only with its last reminder (1.5 round 5).
-        if (favorite && !keptByAnother()) {
+        if (favorite && !kept) {
           useFavorites.getState().remove(favorite.type, favorite.slug);
         }
-        removal.removed(t("saved.said.removed", { title }));
+        // Round 7 (iOS final F6): another reminder of it stays, and so does the prayer.
+        removal.removed(t(kept ? "saved.said.reminderRemoved" : "saved.said.removed", { title }));
       },
     });
 

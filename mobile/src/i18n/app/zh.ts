@@ -41,6 +41,7 @@ import { v15polishdatazh } from "./parts/v15polishdata/zh";
 import { v15r4polishzh } from "./parts/v15r4polish/zh";
 import { v15r4offlinezh } from "./parts/v15r4offline/zh";
 import { v15r5bellzh } from "./parts/v15r5bell/zh";
+import { v15r7polishzh } from "./parts/v15r7polish/zh";
 
 const base: BaseDict = {
   "tabs.today": "今日",
@@ -344,4 +345,5 @@ export const zh: AppDict = {
   ...v15r4polishzh,
   ...v15r4offlinezh,
   ...v15r5bellzh,
+  ...v15r7polishzh,
 };

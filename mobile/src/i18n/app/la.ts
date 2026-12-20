@@ -41,6 +41,7 @@ import { v15polishdatala } from "./parts/v15polishdata/la";
 import { v15r4polishla } from "./parts/v15r4polish/la";
 import { v15r4offlinela } from "./parts/v15r4offline/la";
 import { v15r5bellla } from "./parts/v15r5bell/la";
+import { v15r7polishla } from "./parts/v15r7polish/la";
 
 const base: BaseDict = {
   "tabs.today": "Hodie",
@@ -252,7 +253,7 @@ const base: BaseDict = {
   "downloads.withAudio": "Cum sono",
   "downloads.audioPending": "Sonus adhuc paratur",
   "downloads.update": "Renova {title}",
-  "downloads.remove": "Remove {title}",
+  "downloads.remove": "Tolle ex hoc instrumento: {title}",
   "downloads.removed": "Ex hoc instrumento remotum: {title}.",
   "downloads.updated": "Renovatum: {title}.",
   "downloads.failed": "Deprompi non potuit: {title}. Conexum inspice et iterum conare.",
@@ -279,7 +280,7 @@ const base: BaseDict = {
     "Cum ratione tua servata: dilecta tua te in aliis instrumentis et in situ sequuntur.",
   "favorites.withdrawn": "Iam non praesto est.",
   "favorites.removeFromFavorites": "E dilectis remove",
-  "favorites.removeShort": "Remove",
+  "favorites.removeShort": "Tolle",
   "favorites.removeNamed": "Remove ex dilectis: {title}",
   "favorites.removed": "Ex dilectis remotum: {title}.",
   "a11y.collapsed": "contractum",
@@ -312,7 +313,7 @@ const base: BaseDict = {
   "prayAlong.resumeShort": "Resume",
   "prayAlong.stopShort": "Siste",
   "downloads.updateShort": "Renova",
-  "downloads.removeShort": "Remove",
+  "downloads.removeShort": "Tolle",
 };
 
 export const la: AppDict = {
@@ -359,4 +360,5 @@ export const la: AppDict = {
   ...v15r4polishla,
   ...v15r4offlinela,
   ...v15r5bellla,
+  ...v15r7polishla,
 };

@@ -1,5 +1,5 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { View } from "react-native";
 
 import { focusScreenReaderOn, type ViewRef } from "@/a11y";
@@ -22,9 +22,10 @@ import { comma } from "@/i18n/typography";
 import { useOfflineNow } from "@/offline/network";
 import { useSettings, type Rate, type Voice } from "@/store/settings";
 import { space } from "@/theme/tokens";
-import { AnchorHeading } from "./anchors";
+import { AnchorHeading, useAnchors } from "./anchors";
 import { Box, BoxRow } from "./Boxes";
 import { Labelled } from "./Layout";
+import { playerAnchor } from "./playerLanding";
 import { SegmentedControl } from "./SegmentedControl";
 import { Sheet } from "./Sheet";
 import { Text } from "./Text";
@@ -284,6 +285,9 @@ export function PrayAlongBox({
 
   const main = useRef<ViewRef>(null);
   const voiceAndSpeed = useRef<ViewRef>(null);
+  // Round 7 (iOS final F5): the Now praying bar opens this page at this box (playerLanding.ts).
+  const anchors = useAnchors();
+  useEffect(() => anchors.register(playerAnchor(p.key), main), [anchors, p.key]);
   const speed = speedLabel(t, p.rate);
   return (
     <>
