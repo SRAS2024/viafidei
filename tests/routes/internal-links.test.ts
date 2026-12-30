@@ -56,7 +56,7 @@ function walk(dir: string, out: string[]): void {
 const HREF_RE = /href=(?:"|\{`)(\/[A-Za-z0-9/_$.{}#?=-]*)/g;
 
 /** Console pages the sidebar and Dashboard already link to, built with the support desk and finances. */
-const BUILT_ELSEWHERE = ["/admin/support", "/admin/finance", "/admin/accounts/sign-ins"];
+const BUILT_ELSEWHERE = ["/admin/support", "/admin/finance"];
 
 describe("internal links resolve to real routes", () => {
   it("has no href pointing at a nonexistent page or API route", () => {

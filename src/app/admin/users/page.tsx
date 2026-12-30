@@ -1,7 +1,11 @@
-import AdminAccountsPage from "../accounts/page";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "All accounts" };
+import { requireAdminPage } from "@/lib/admin/guard";
+
 export const dynamic = "force-dynamic";
 
 /** The older address of /admin/accounts, kept working. */
-export default AdminAccountsPage;
+export default async function AdminUsersPage(): Promise<never> {
+  await requireAdminPage("accounts.read");
+  redirect("/admin/accounts");
+}

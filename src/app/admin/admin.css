@@ -628,6 +628,28 @@ html[data-theme="dark"] .admin .admin__crucifix--light {
   white-space: nowrap;
 }
 
+/* A member's account: a note in a table cell, the box that says yes, a block under another. */
+.admin .admin-accounts__note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.admin .admin-accounts__check {
+  min-height: 2.75rem;
+  align-items: center;
+  margin-top: 0.75rem;
+}
+
+.admin .admin-accounts__check input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+}
+
+.admin .admin-accounts__under {
+  margin-top: 1rem;
+}
+
 /* ---- lists -------------------------------------------------------------- */
 
 /* A wide table scrolls inside itself; the page never scrolls sideways. */
