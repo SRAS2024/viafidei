@@ -44,8 +44,11 @@ import ModerationPage, {
 import AccountsPage, { generateMetadata as accountsTitle } from "@/app/admin/accounts/page";
 import SearchPage, { generateMetadata as searchTitle } from "@/app/admin/accounts/search/page";
 import SignInsPage, { generateMetadata as signInsTitle } from "@/app/admin/accounts/sign-ins/page";
+import AdminUserPage from "@/app/admin/admins/[id]/page";
+import MePage from "@/app/admin/me/page";
 import Dashboard from "@/app/admin/page";
 import UsersPage from "@/app/admin/users/page";
+import { POST as login } from "@/app/api/admin/login/route";
 import { POST as searchForm } from "@/app/api/admin/accounts/search/route";
 import { holdMember, liftMemberHold } from "@/lib/accounts/holds";
 import { countMembersByShow, listMembers, type MemberShow } from "@/lib/accounts/members";
@@ -665,5 +668,27 @@ describe("who may open the pages", () => {
       expect((await visit(page)).html, name).toContain("<h1");
     }
     expect((await visit(() => UsersPage())).to).toBe("/admin/accounts");
+  });
+
+  it("the Sign-in history of an admin to that admin, and to the Super Admin on their page", async () => {
+    const email = await addAdmin(mail, "SUPPORT");
+    const owner = jar;
+    jar = createCookieJar();
+    await login(
+      post("/api/admin/login", { email: email.toUpperCase(), password: "wrong password" }),
+    );
+    await signInToConsole(mail, email, ADMIN_PASSWORD);
+    const tries = [
+      "Signed in",
+      "Password accepted, code asked for",
+      "Refused: wrong password or address",
+    ];
+    const history = (page: Document) =>
+      rowsOf(page, '[aria-labelledby="sign-in-history"] table').map((row) => row[1]);
+    expect(history(await open(() => MePage(asked())))).toEqual(tries);
+    const { id } = await prisma.adminUser.findFirstOrThrow({ where: { email } });
+    jar = owner;
+    const params = { params: Promise.resolve({ id }), ...asked() };
+    expect(history(await open(() => AdminUserPage(params)))).toEqual(tries);
   });
 });

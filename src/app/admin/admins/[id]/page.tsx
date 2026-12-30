@@ -6,6 +6,7 @@ import { AdminStatusText } from "@/components/admin/AdminStatusText";
 import { DetailsFields, RoleFields } from "@/components/admin/AdminUserForms";
 import { PageMessage } from "@/components/admin/PageMessage";
 import { SessionTable } from "@/components/admin/SessionTable";
+import { SignInHistory } from "@/components/admin/SignInHistory";
 import { When } from "@/components/admin/When";
 import { adminStatus, findAdmin, refusalSentence } from "@/lib/admin/directory";
 import { requireAdminPage } from "@/lib/admin/guard";
@@ -157,6 +158,8 @@ export default async function AdminUserPage({
           </p>
         )}
       </section>
+
+      <SignInHistory names={[user.email]} now={now} />
 
       <section className="admin__section" aria-labelledby="admin-delete">
         <h2 id="admin-delete">Delete</h2>
