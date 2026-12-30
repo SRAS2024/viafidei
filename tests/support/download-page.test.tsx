@@ -2,9 +2,9 @@
  * @vitest-environment jsdom
  */
 /**
- * The page at /download as it ships, with Google Play live and the App Store not yet, in
- * every site language: what can be had now, what is coming, and one store link, so nobody is
- * sent to a listing that does not exist.
+ * The page at /download as it ships, with both stores live, in every site language; and what
+ * it says and links to when a store has no listing, so nobody is sent to one that does not
+ * exist.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -34,37 +34,37 @@ const links = () =>
   [...document.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]);
 
 describe("the download page", () => {
-  it.each(SUPPORTED_LOCALES)("%s: offers Google Play and says the rest is coming", async (l) => {
+  it.each(SUPPORTED_LOCALES)("%s: offers both stores, the App Store first", async (l) => {
     locale = l;
     const words = DICTIONARIES[l]!;
     render(await DownloadPage());
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(words["download.title"]!);
-    expect(screen.getByText(words["download.googlePlayOnly"]!)).toBeInTheDocument();
+    expect(screen.getByText(words["download.description"]!)).toBeInTheDocument();
     expect(links()).toEqual([
+      [words["download.appStore"], "https://apps.apple.com/app/id6843226456"],
       [
         words["download.googlePlay"],
         "https://play.google.com/store/apps/details?id=com.averentium.viafidei",
       ],
       [words["download.continue"], "/"],
     ]);
-    expect((await generateMetadata()).description).toBe(words["download.googlePlayOnly"]);
+    expect((await generateMetadata()).description).toBe(words["download.description"]);
   });
 
-  it("offers both stores once the App Store link is filled in, and promises nothing more", async () => {
+  it("links to Google Play alone while the App Store has no listing", async () => {
     locale = "en";
-    STORE_LINKS.appStore = "https://apps.apple.com/app/id1";
+    STORE_LINKS.appStore = "";
     render(await DownloadPage());
-    expect(screen.getByText("The Via Fidei app for iPhone, iPad and Android.")).toBeInTheDocument();
+    expect(screen.getByText(DICTIONARIES.en!["download.googlePlayOnly"]!)).toBeInTheDocument();
     expect(links()).toEqual([
-      ["Download Via Fidei on the App Store", "https://apps.apple.com/app/id1"],
       ["Get Via Fidei on Google Play", shipped.googlePlay],
       ["Go to Via Fidei", "/"],
     ]);
-    expect(screen.queryByText(/coming soon/)).toBeNull();
   });
 
   it("shows no store link at all while there is no listing", async () => {
     locale = "en";
+    STORE_LINKS.appStore = "";
     STORE_LINKS.googlePlay = "";
     render(await DownloadPage());
     expect(screen.getByText(DICTIONARIES.en!["download.comingSoon"]!)).toBeInTheDocument();

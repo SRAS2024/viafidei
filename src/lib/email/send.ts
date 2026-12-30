@@ -1,5 +1,6 @@
 import { isProduction } from "@/lib/env";
 import { logger } from "@/lib/observability";
+import { showAppBadges } from "./app-badges";
 import { buildEmailVerificationLink, buildPasswordResetLink, getAppBaseUrl } from "./links";
 import { isEmailConfigured, sendTransactionalEmail, type SendEmailResult } from "./resend";
 import {
@@ -81,6 +82,7 @@ export async function sendWelcomeEmail(params: {
     fullName: fullNameOf(params.user),
     siteUrl: getAppBaseUrl(),
     locale: localeOf(params.user),
+    appBadges: await showAppBadges({ userId: params.user.id }),
     verifyUrl: link,
     code: params.code,
     expiresAt: params.expiresAt,
@@ -110,6 +112,7 @@ export async function sendPasswordResetEmail(params: {
     expiresAt: params.expiresAt,
     siteUrl: getAppBaseUrl(),
     locale: localeOf(params.user),
+    appBadges: await showAppBadges({ userId: params.user.id }),
   });
   if (!isProduction() && !isEmailConfigured()) {
     // Dev-only convenience so local QA can click the link from the console.
@@ -143,6 +146,7 @@ export async function sendEmailVerificationEmail(params: {
     expiresAt: params.expiresAt,
     siteUrl: getAppBaseUrl(),
     locale: localeOf(params.user),
+    appBadges: await showAppBadges({ userId: params.user.id }),
   });
   if (!isProduction() && !isEmailConfigured()) {
     // Dev-only convenience so local QA can click the link from the console.

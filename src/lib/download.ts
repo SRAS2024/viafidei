@@ -4,14 +4,17 @@
  * Ported from Help's averentium.com/help/download (web/src/lib/download.ts there).
  * Opened on a phone it goes straight to that phone's store: the App Store on an iPhone
  * or iPad, Google Play on Android. Opened anywhere else it is a page (app/download).
- * Sent in a message it unfurls as the app icon and "Download Via Fidei", which works
- * only if the fetcher that draws the preview is shown the page rather than sent on, so
- * a link-preview fetcher is never redirected, even when it says it is a phone.
+ * Sent in a message it unfurls as the share card, the crucifix beside "Via Fidei, The Way
+ * of Faith", which works only if the fetcher that draws the preview is shown the page
+ * rather than sent on, so a link-preview fetcher is never redirected, even when it says it
+ * is a phone.
  *
- * Until a store's listing exists its link below is empty, and a phone of that kind gets
- * the page too, which says what can be had now and what is coming soon, and links only to
- * the store that has it. Filling a link in is the whole of the change when the listing goes
- * live.
+ * /download/ios and /download/android are where the App Store and Google Play badges lead:
+ * every browser is sent to that store whatever it runs on, and a fetcher gets the same
+ * card, so a badge's link copied into a message unfurls as Via Fidei too.
+ *
+ * A store without a listing has an empty link below, and its visitors get the page, which
+ * says what can be had now and links only to the store that has it.
  *
  * The middleware decides per request, from User-Agent alone, and nothing keeps the
  * answer: the redirect says `Vary: User-Agent` and `Cache-Control: private, no-store`,
@@ -22,12 +25,18 @@
 
 export const DOWNLOAD_PATH = "/download";
 
-/**
- * The store listings. Google Play's has been live since December 2026. The App Store's is
- * empty until its listing is (fill in the exact URL, https://apps.apple.com/app/id<number>).
- */
+/** Where the badges lead: the address of each store's own link (app/download/[store]). */
+export const STORE_PATHS = {
+  ios: `${DOWNLOAD_PATH}/ios`,
+  android: `${DOWNLOAD_PATH}/android`,
+} as const;
+
+/** The app's number in the App Store, also what Safari's own app banner asks for. */
+export const APP_STORE_ID = "6843226456";
+
+/** The store listings, both live since December 2026. */
 export const STORE_LINKS: { appStore: string; googlePlay: string } = {
-  appStore: "",
+  appStore: `https://apps.apple.com/app/id${APP_STORE_ID}`,
   googlePlay: "https://play.google.com/store/apps/details?id=com.averentium.viafidei",
 };
 
@@ -79,6 +88,30 @@ export function storeLinkFor(
   if (!userAgent || isLinkPreview(userAgent)) return null;
   if (/iphone|ipad|ipod/i.test(userAgent)) return links.appStore || null;
   if (/android/i.test(userAgent)) return links.googlePlay || null;
+  return null;
+}
+
+/** Whether this is /download or one of the badges' addresses under it. */
+export function isDownloadPath(pathname: string): boolean {
+  return (
+    pathname === DOWNLOAD_PATH || pathname === STORE_PATHS.ios || pathname === STORE_PATHS.android
+  );
+}
+
+/**
+ * Where this address sends this visitor, or null for the page. /download asks what the
+ * visitor's device is; a badge's address names its store, so a desktop goes there too. An
+ * empty user agent is no browser, and gets the page as a fetcher does.
+ */
+export function storeRedirectFor(
+  pathname: string,
+  userAgent: string | null | undefined,
+  links: { appStore: string; googlePlay: string } = STORE_LINKS,
+): string | null {
+  if (pathname === DOWNLOAD_PATH) return storeLinkFor(userAgent, links);
+  if (!userAgent || isLinkPreview(userAgent)) return null;
+  if (pathname === STORE_PATHS.ios) return links.appStore || null;
+  if (pathname === STORE_PATHS.android) return links.googlePlay || null;
   return null;
 }
 

@@ -7044,6 +7044,74 @@
     justify-content: center;
     gap: 0.75rem;
   }
+
+  /* The store badges (components/apps/AppBadges): an ink outline on the page's own paper,
+     no colour, side by side on a phone too and one above the other at enlarged text,
+     where the padding gives way before a word is broken. */
+  .vf-app-badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .vf-app-badges > li {
+    max-width: 100%;
+  }
+
+  .vf-app-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: min(0.55rem, 3vw);
+    min-width: min(9rem, 100%);
+    max-width: 100%;
+    min-height: 3rem;
+    padding: 0.35rem min(0.8rem, 4vw) 0.4rem min(0.7rem, 3.5vw);
+    border: 1px solid var(--ink);
+    border-radius: 0.5rem;
+    color: var(--ink);
+    text-decoration: none;
+    transition: background-color 150ms ease;
+  }
+
+  .vf-app-badge:hover {
+    background: var(--surface-hover);
+  }
+
+  .vf-app-badge-mark {
+    flex: none;
+    width: min(1.25rem, 10vw);
+    height: min(1.35rem, 11vw);
+  }
+
+  .vf-app-badge-words {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    text-align: left;
+  }
+
+  .vf-app-badge-lead {
+    font-size: 0.82rem;
+    line-height: 1.1;
+  }
+
+  .vf-app-badge-store {
+    font-family: var(--font-serif);
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.05;
+  }
+
+  .vf-profile-apps {
+    margin-top: var(--space-section);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vf-app-badge {
+      transition: none;
+    }
+  }
 }
 
 @layer components {

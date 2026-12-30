@@ -527,6 +527,8 @@ export function renderThankYouEmail(params: {
   language: string | null | undefined;
   counts: SiteContentCounts;
   siteUrl: string;
+  /** Whether the store badges close it (showAppBadges in ./app-badges.ts). */
+  appBadges?: boolean;
 }): RenderedEmail & { locale: EmailLocale } {
   const requested = resolveEmailLocale(params.language);
   // A language without its own letter goes out, and is labelled, as English:
@@ -579,6 +581,7 @@ export function renderThankYouEmail(params: {
     ],
     footer: { copyright: copyrightNotice(locale) },
     siteUrl,
+    appBadges: params.appBadges,
   });
 
   return { subject: t.subject, htmlBody, textBody, locale };

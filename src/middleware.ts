@@ -3,7 +3,7 @@ import { REQUEST_ID_HEADER, ensureRequestId } from "@/lib/observability";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/session";
 import { appConfig } from "@/lib/config";
 import { memberOriginRefusal } from "@/lib/security/member-origin";
-import { DOWNLOAD_PATH, storeLinkFor } from "@/lib/download";
+import { isDownloadPath, storeRedirectFor } from "@/lib/download";
 import { GIVE_PATHS, isGivePath } from "@/lib/give/paths";
 
 /**
@@ -231,15 +231,15 @@ export function buildCsp(nonce: string, options: { stripe?: boolean } = {}): str
 }
 
 /**
- * /download sends a phone straight to its store once that store's listing exists
- * (@/lib/download). Only GET and HEAD, and never a link-preview fetcher, which must be
- * shown the page so the link unfurls as Via Fidei's own card. Nothing may keep the
- * answer: it depends on the User-Agent alone.
+ * /download sends a phone straight to its store, and /download/ios and /download/android
+ * (the badges' links) send every browser to theirs (@/lib/download). Only GET and HEAD,
+ * and never a link-preview fetcher, which must be shown the page so the link unfurls as
+ * Via Fidei's own card. Nothing may keep the answer: it depends on the User-Agent alone.
  */
 function sendToStore(req: NextRequest): NextResponse | null {
-  if (req.nextUrl.pathname !== DOWNLOAD_PATH) return null;
+  if (!isDownloadPath(req.nextUrl.pathname)) return null;
   if (req.method !== "GET" && req.method !== "HEAD") return null;
-  const store = storeLinkFor(req.headers.get("user-agent"));
+  const store = storeRedirectFor(req.nextUrl.pathname, req.headers.get("user-agent"));
   if (store === null) return null;
   const redirect = NextResponse.redirect(store, 302);
   redirect.headers.set("Cache-Control", "private, no-store");
@@ -321,9 +321,9 @@ export function middleware(req: NextRequest) {
   // Next writes the title and the og: and twitter: tags into <head> only for an agent
   // it knows; with no User-Agent at all they are streamed after the body, where a
   // fetcher that reads only <head> never finds them, and /download exists to be
-  // unfurled. sendToStore has already judged the agent that really arrived. This path
-  // and no other (as on Help's /help/download).
-  if (pathname === DOWNLOAD_PATH && !req.headers.get("user-agent")) {
+  // unfurled. sendToStore has already judged the agent that really arrived. These paths
+  // and no others (as on Help's /help/download).
+  if (isDownloadPath(pathname) && !req.headers.get("user-agent")) {
     requestHeaders.set("user-agent", "unknown");
   }
 

@@ -1,3 +1,4 @@
+import { countMemberSignIns } from "../accounts/sign-ins";
 import { readExecutionStatus, type ExecutionState } from "../admin-worker/execution-host";
 import { prisma } from "../db/client";
 import { listDonations } from "../give/console";
@@ -18,12 +19,15 @@ export type AccountCounts = {
 };
 
 export async function readAccountCounts(now: Date = new Date()): Promise<AccountCounts> {
-  const since = { createdAt: { gte: new Date(now.getTime() - WEEK_MS) } };
+  const from = new Date(now.getTime() - WEEK_MS);
   const [total, newThisWeek, websiteSignIns, appSignIns] = await Promise.all([
     withinTime("accounts.total", prisma.user.count()),
-    withinTime("accounts.new", prisma.user.count({ where: since })),
-    withinTime("accounts.website_sign_ins", prisma.session.count({ where: since })),
-    withinTime("accounts.app_sign_ins", prisma.appSession.count({ where: since })),
+    withinTime("accounts.new", prisma.user.count({ where: { createdAt: { gte: from } } })),
+    withinTime(
+      "accounts.website_sign_ins",
+      countMemberSignIns({ kind: "sign-in", door: "website", from }),
+    ),
+    withinTime("accounts.app_sign_ins", countMemberSignIns({ kind: "sign-in", door: "app", from })),
   ]);
   return { total, newThisWeek, websiteSignIns, appSignIns };
 }

@@ -7,6 +7,7 @@
  */
 import { prisma } from "../db/client";
 import { pruneExpiredAppSessions } from "../auth/app-session";
+import { pruneOldSignIns } from "../accounts/sign-ins";
 import { KNOWN_DEVICE_TTL_MS } from "../auth/login-guard";
 import { purgeExpiredAgreementRecords } from "../legal/acceptance";
 import { purgeExpiredOptOuts } from "../legal/opt-out";
@@ -135,6 +136,7 @@ export async function runRetentionSweep(now: Date = new Date()) {
     expiredSessions,
     expiredAppSessions,
     forgottenSignInDevices,
+    oldMemberSignIns,
     expiredRateLimitBuckets,
     staleBuildJobs,
     oldErrorLogs,
@@ -155,6 +157,8 @@ export async function runRetentionSweep(now: Date = new Date()) {
     prisma.knownSignInDevice.deleteMany({
       where: { lastSignInAt: { lt: new Date(now.getTime() - KNOWN_DEVICE_TTL_MS) } },
     }),
+    // The console's log of sign-ins, for as long as the devices they were made on.
+    pruneOldSignIns(now),
     prisma.rateLimitBucket.deleteMany({ where: { resetAt: { lt: now } } }),
     prisma.workerBuildJob.deleteMany({
       where: {
@@ -191,6 +195,7 @@ export async function runRetentionSweep(now: Date = new Date()) {
     expiredSessions: expiredSessions.count,
     expiredAppSessions,
     forgottenSignInDevices: forgottenSignInDevices.count,
+    oldMemberSignIns,
     expiredRateLimitBuckets: expiredRateLimitBuckets.count,
     staleBuildJobs: staleBuildJobs.count,
     oldErrorLogs: oldErrorLogs.count,

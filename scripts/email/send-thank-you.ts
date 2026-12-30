@@ -24,6 +24,7 @@ import { PrismaClient } from "@prisma/client";
 
 import { CHURCH_HISTORY_EVENTS } from "../../src/lib/content-shared/church-history-events";
 import { SAINT_DUPLICATE_OF } from "../../src/lib/content-shared/saints";
+import { showAppBadges } from "../../src/lib/email/app-badges";
 import { sendTransactionalEmail } from "../../src/lib/email/resend";
 import {
   renderThankYouEmail,
@@ -232,7 +233,12 @@ async function main(): Promise<void> {
     let sent = 0;
     let failed = 0;
     for (const user of pending) {
-      const email = renderThankYouEmail({ language: user.language, counts, siteUrl: SITE_URL });
+      const email = renderThankYouEmail({
+        language: user.language,
+        counts,
+        siteUrl: SITE_URL,
+        appBadges: await showAppBadges({ userId: user.id }, prisma),
+      });
       let result = await sendTransactionalEmail({
         to: user.email,
         subject: email.subject,

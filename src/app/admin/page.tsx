@@ -71,13 +71,13 @@ export default async function AdminHome() {
               label="Website sign-ins"
               value={accounts.websiteSignIns}
               href="/admin/accounts/sign-ins"
-              note={caption(accounts.websiteSignIns, "in the last 7 days, still signed in")}
+              note={caption(accounts.websiteSignIns, "in the last 7 days")}
             />
             <Stat
               label="App sign-ins"
               value={accounts.appSignIns}
               href="/admin/accounts/sign-ins"
-              note={caption(accounts.appSignIns, "in the last 7 days, still signed in")}
+              note={caption(accounts.appSignIns, "in the last 7 days")}
             />
           </div>
         </section>

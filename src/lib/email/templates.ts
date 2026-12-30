@@ -33,6 +33,7 @@ type AccountEmailParts = {
   /** One line of small print, or several, each its own paragraph. */
   fineprint: string | string[];
   siteUrl: string;
+  appBadges: boolean | undefined;
 };
 
 /**
@@ -66,6 +67,7 @@ function renderAccountEmail(parts: AccountEmailParts): RenderedEmail {
       copyright: copyrightNotice(parts.locale),
     },
     siteUrl: parts.siteUrl,
+    appBadges: parts.appBadges,
   });
   return { subject: parts.subject, htmlBody, textBody };
 }
@@ -100,6 +102,8 @@ export type WelcomeEmailParams = {
   code: string;
   /** When the link and the code stop working (24 hours after sign-up). */
   expiresAt: Date;
+  /** Whether the store badges close it (showAppBadges in ./app-badges.ts). */
+  appBadges?: boolean;
 };
 
 export function renderWelcomeEmail(params: WelcomeEmailParams): RenderedEmail {
@@ -128,6 +132,7 @@ export function renderWelcomeEmail(params: WelcomeEmailParams): RenderedEmail {
       t.welcome_fineprint,
     ],
     siteUrl: params.siteUrl,
+    appBadges: params.appBadges,
   });
 }
 
@@ -138,6 +143,8 @@ export type PasswordResetParams = {
   expiresAt: Date;
   siteUrl: string;
   locale: EmailLocale;
+  /** Whether the store badges close it (showAppBadges in ./app-badges.ts). */
+  appBadges?: boolean;
 };
 
 export function renderPasswordResetEmail(params: PasswordResetParams): RenderedEmail {
@@ -156,6 +163,7 @@ export function renderPasswordResetEmail(params: PasswordResetParams): RenderedE
     },
     fineprint: t.reset_fineprint,
     siteUrl: params.siteUrl,
+    appBadges: params.appBadges,
   });
 }
 
@@ -168,6 +176,8 @@ export type EmailVerificationParams = {
   expiresAt: Date;
   siteUrl: string;
   locale: EmailLocale;
+  /** Whether the store badges close it (showAppBadges in ./app-badges.ts). */
+  appBadges?: boolean;
 };
 
 export function renderEmailVerificationEmail(params: EmailVerificationParams): RenderedEmail {
@@ -186,5 +196,6 @@ export function renderEmailVerificationEmail(params: EmailVerificationParams): R
       params.locale,
     ),
     siteUrl: params.siteUrl,
+    appBadges: params.appBadges,
   });
 }

@@ -2,11 +2,13 @@ import { type NextRequest } from "next/server";
 import { agreementStatusFor } from "@/lib/legal/acceptance";
 import { agreementAcceptPath } from "@/lib/legal/web-gate";
 import { cookies } from "next/headers";
+import { recordMemberSignIn } from "@/lib/accounts/sign-ins";
 import { authenticate, loginSchema, getSession } from "@/lib/auth";
 import { clearKeptFields, keepFormFields } from "@/lib/auth/form-flash";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import { recordUserSignIn } from "@/lib/auth/session";
 import { createWebSession } from "@/lib/auth/web-session";
+import { deviceLabelFor } from "@/lib/auth/device-label";
 import {
   recordSignInFailure,
   recordSignInSuccess,
@@ -177,6 +179,12 @@ export async function POST(req: NextRequest) {
       session.locale = user.language;
     }
     await session.save();
+    await recordMemberSignIn({
+      userId: user.id,
+      kind: "sign-in",
+      door: "website",
+      deviceLabel: deviceLabelFor(userAgent),
+    });
 
     // The signed-in user's saved language overrides any device-language guess.
     const cookieStore = await cookies();
