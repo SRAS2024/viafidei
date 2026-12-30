@@ -1,0 +1,19 @@
+import type { Metadata } from "next";
+
+import { SUPPORT_LIST_INFO } from "@/lib/support/list-names";
+
+export const metadata: Metadata = { title: "Ticket not found · Support" };
+
+/** An address no ticket answers to. The Support sidebar and the search stay around it. */
+export default function TicketNotFound() {
+  return (
+    <div className="admin__page">
+      <h1 className="admin__title">Ticket not found</h1>
+      <p>
+        No ticket has that number. A ticket moved to Spam loses its number, and the next new one
+        gets it. Search for the person or the subject, or look in{" "}
+        <a href={SUPPORT_LIST_INFO.history.path}>History</a>, which lists every ticket.
+      </p>
+    </div>
+  );
+}
