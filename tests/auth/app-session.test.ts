@@ -15,6 +15,8 @@ const table = vi.hoisted(() => ({
   writes: [] as Array<Record<string, unknown>>,
   /** Runs once, between a look at the table and the next write to it. */
   between: null as null | (() => Promise<unknown>),
+  /** Every account here: when an admin put it on hold. */
+  heldAt: null as Date | null,
 }));
 
 vi.mock("@/lib/db/client", () => {
@@ -24,7 +26,9 @@ vi.mock("@/lib/db/client", () => {
     Object.entries(where).every(([key, want]) =>
       key === "OR"
         ? (want as Array<Record<string, unknown>>).some((one) => matches(row, one))
-        : same(row[key], want),
+        : key === "user"
+          ? same(table.heldAt, (want as { heldAt: Date | null }).heldAt)
+          : same(row[key], want),
     );
   const meanwhile = async () => {
     const work = table.between;
@@ -48,7 +52,9 @@ vi.mock("@/lib/db/client", () => {
         },
         findUnique: async ({ where }: { where: Record<string, unknown> }) => {
           const row = table.rows.find((r) => matches(r, where));
-          return row ? { ...row, user: { id: row.userId, role: "USER" } } : null;
+          return row
+            ? { ...row, user: { id: row.userId, role: "USER", heldAt: table.heldAt } }
+            : null;
         },
         findFirst: async ({ where }: { where: Record<string, unknown> }) => {
           const row = table.rows.find((r) => matches(r, where));
@@ -111,6 +117,7 @@ beforeEach(() => {
   table.rows = [];
   table.writes = [];
   table.between = null;
+  table.heldAt = null;
 });
 
 describe("a renewal whose answer was lost", () => {
@@ -262,5 +269,18 @@ describe("requests that meet", () => {
     await vi.waitFor(() => expect(table.between).toBeNull());
     await Promise.resolve();
     expect(await refusal(old.refreshToken, MINUTE)).toBe("granted");
+  });
+});
+
+describe("an account an admin has put on hold", () => {
+  it("is let in by neither token, and the refresh answers as for a login that is over", async () => {
+    const tokens = await phone();
+    const pair = await renew(tokens.refreshToken, 0);
+    expect(await isIn(pair, 10)).toBe(true);
+    table.heldAt = at(20);
+    expect(await isIn(pair, 30)).toBe(false);
+    expect(await refusal(pair.refreshToken, 40)).toBe("invalid");
+    // No new pair was written for it.
+    expect(table.rows).toHaveLength(1);
   });
 });

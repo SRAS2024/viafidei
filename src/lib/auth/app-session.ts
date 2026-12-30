@@ -31,7 +31,8 @@ import { hashOpaqueToken, isOpaqueToken, issueOpaqueToken, sameDigest } from "./
  * answered (`authenticateAccessToken`).
  *
  * Signing out deletes the row; "sign out everywhere", a password change or reset and
- * deleting the account delete them all.
+ * deleting the account delete them all. While an admin has the account on hold
+ * (src/lib/accounts/holds.ts) neither token opens anything, whatever rows there are.
  */
 export const ACCESS_TOKEN_TTL_MS = 60 * 60_000;
 export const REFRESH_TOKEN_TTL_MS = 60 * 24 * 60 * 60_000;
@@ -132,7 +133,7 @@ export async function authenticateAccessToken(
   if (!row || !sameDigest(row.accessTokenHash, hash)) return null;
   if (row.accessExpiresAt.getTime() <= now.getTime()) return null;
   if (row.refreshExpiresAt.getTime() <= now.getTime()) return null;
-  if (row.user.role !== "USER") return null;
+  if (row.user.role !== "USER" || row.user.heldAt) return null;
   // Only ever on this pair: a refresh that comes in between has granted another, and that one
   // has not been used.
   const thisPair = { id: row.id, accessTokenHash: hash };
@@ -176,6 +177,8 @@ export async function refreshAppSession(
           { previousRefreshHash: hash },
           { supersededRefreshHash: hash },
         ],
+        // On hold: as if the row had gone, which is what the hold did to those it found.
+        user: { heldAt: null },
       },
     });
     const is = (stored: string | null) => stored !== null && sameDigest(stored, hash);

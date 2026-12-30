@@ -107,6 +107,9 @@ model User {
   /// The first time the member signed up or signed in with an app (migration 0201). While
   /// it is NULL the emails offer the apps (src/lib/email/app-badges.ts).
   firstAppSignInAt        DateTime?
+  /// When an admin put the account on hold (migration 0203): until it is lifted no sign-in
+  /// works, on the website or in the apps (src/lib/accounts/holds.ts). NULL for all others.
+  heldAt                  DateTime?
   createdAt               DateTime                 @default(now())
   updatedAt               DateTime                 @updatedAt
   profile                 Profile?
@@ -259,6 +262,27 @@ model MemberSignIn {
   deviceLabel String?
   appVersion  String?
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, at])
+  @@index([at])
+}
+
+/// What an admin did to a member's account, and why (migration 0203). Add-only: a trigger
+/// refuses a delete, and any change but clearing the note. It names the account by its id
+/// alone and stays when the account is deleted, without its note
+/// (src/lib/accounts/member-actions.ts).
+model MemberAction {
+  id        String   @id @default(cuid())
+  at        DateTime @default(now())
+  userId    String
+  /// held | lifted | signed-out | session-ended | reset-link | note | deleted
+  kind      String
+  /// Of a hold or a deletion: one of a short list.
+  reason    String?
+  note      String?
+  /// "super" for the Super Admin, else the AdminUser's id.
+  adminId   String
+  adminName String
 
   @@index([userId, at])
   @@index([at])

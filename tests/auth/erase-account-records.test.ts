@@ -18,6 +18,7 @@ function fakeTx(counts: { profile?: number; linked?: number } = {}) {
   const tx = {
     adminAuditLog: { updateMany: fn("audit.scrub") },
     user: { delete: fn("user.delete", {}) },
+    memberAction: { updateMany: fn("notes.clear") },
     agreementAcceptance: { updateMany: fn("agreement.mark") },
     legalOptOut: { updateMany: fn("optOut.mark") },
     profile: { count: fn("profile.count", counts.profile ?? 0) },
@@ -36,6 +37,7 @@ describe("eraseAccountRecords (shared by the member's and the admin's deletion)"
     expect(calls).toEqual([
       "audit.scrub",
       "user.delete",
+      "notes.clear",
       "agreement.mark",
       "optOut.mark",
       "support.withdraw",
@@ -57,6 +59,11 @@ describe("eraseAccountRecords (shared by the member's and the admin's deletion)"
         previousValue: Prisma.DbNull,
         newValue: Prisma.DbNull,
       },
+    });
+    // What admins did to the account stays, by its id alone: their notes may name somebody.
+    expect(raw.memberAction.updateMany).toHaveBeenCalledWith({
+      where: { userId: "u1", note: { not: null } },
+      data: { note: null },
     });
     // After the account, so a request being filed at that moment is either found or never filed.
     expect(raw.supportTicket.deleteMany).toHaveBeenCalledWith({ where: { memberId: "u1" } });
