@@ -11,6 +11,7 @@ import {
   cleanSubject,
   messageIdOf,
   messageIdsOf,
+  normaliseAddress,
   parseMailbox,
   subjectForNewTicket,
 } from "./headers";
@@ -112,6 +113,22 @@ async function ticketAnswered(ids: readonly string[]) {
   return item?.ticket ?? null;
 }
 
+/**
+ * The ticket whose number the subject carries ("Re: A question [#V12]"), for an answer that names
+ * no email of the desk's because a mail service put a Message-ID of its own on it. Only when it
+ * comes from the ticket's own address: a number is easy to guess, and may be another ticket's by
+ * now (a move to Spam sets it free).
+ */
+async function ticketNamed(subject: string, address: string) {
+  const match = /(?:^|[^\p{L}\p{N}])#V(\d{1,9})(?![\p{L}\p{N}])/iu.exec(subject.slice(0, 1_000));
+  if (match === null) return null;
+  const ticket = await prisma.supportTicket.findUnique({
+    where: { number: Number(match[1]) },
+    select: { id: true, memberId: true, requesterEmail: true },
+  });
+  return ticket !== null && normaliseAddress(ticket.requesterEmail) === address ? ticket : null;
+}
+
 /** The language of the member whose address it is, if one's: a new ticket's emails are written in it. */
 async function localeOfAddress(address: string): Promise<string> {
   const member = await prisma.user.findFirst({
@@ -130,9 +147,10 @@ export async function fileEmail(email: InboundEmail, now: Date): Promise<Inbound
   if (isAutomatic(headers, from.address)) return "automatic";
 
   const named = `${headers["references"] ?? ""} ${headers["in-reply-to"] ?? ""}`;
-  const ticket = await ticketAnswered(
-    messageIdsOf(`${headers["in-reply-to"] ?? ""} ${headers["references"] ?? ""}`),
-  );
+  const ticket =
+    (await ticketAnswered(
+      messageIdsOf(`${headers["in-reply-to"] ?? ""} ${headers["references"] ?? ""}`),
+    )) ?? (await ticketNamed(email.subject, from.address));
   if (await isBlocked({ email: from.address, member: ticket?.memberId ?? null })) {
     return "dropped_blocked";
   }

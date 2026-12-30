@@ -35,7 +35,9 @@ describe("the inbound contract", () => {
 
   it("the document shows the vectors as they are", () => {
     const doc = fs.readFileSync(path.join(process.cwd(), "docs/support-inbound.md"), "utf8");
-    expect(doc).toContain("tests/support/fixtures/inbound-vectors.json");
+    for (const { id, timestamp, body, signature } of Object.values(fixture.vectors)) {
+      for (const shown of [id, timestamp, signature, `\n${body}\n`]) expect(doc).toContain(shown);
+    }
   });
 
   it("refuses a wrong, an old and an altered signature, and one with no headers", async () => {

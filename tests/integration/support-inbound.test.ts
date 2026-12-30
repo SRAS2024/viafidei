@@ -158,6 +158,15 @@ describe("an answer", () => {
     expect(await prisma.supportTicket.findFirstOrThrow()).toMatchObject({ status: "escalated" });
   });
 
+  it("that names no email of ours joins by the number in its subject, from the ticket's address only", async () => {
+    await ticket();
+    const subject = "Re: A question [#V1]";
+    expect(await receive({ subject })).toBe("answer_added");
+    expect(await receive({ subject, from: "somebody@example.com" })).toBe("filed");
+    expect(await receive({ subject: "Re: A question [#V9]" })).toBe("filed");
+    expect(await prisma.supportTicket.count()).toBe(3);
+  });
+
   it("to a ticket that is gone becomes a new one", async () => {
     const { id, messageId } = await answeredTicket();
     await prisma.supportTicket.delete({ where: { id } });

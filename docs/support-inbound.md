@@ -11,7 +11,9 @@ A received email is Via Fidei's when, in this order:
 
 1. `In-Reply-To` or `References` names a Message-ID the desk wrote: `<viafidei.<24 base64url>@host>`,
    or `<console.<24 base64url>@host>` for what the Averentium Console sent before 2026-12-29;
-2. or it is new, it is addressed to the support inbox, and its subject, after any `Re:` or `Fwd:`,
+2. or it is addressed to the support inbox and its subject carries one of Via Fidei's ticket numbers
+   (`#V12`), since a mail service may have put a Message-ID of its own in place of the desk's;
+3. or it is new, it is addressed to the support inbox, and its subject, after any `Re:` or `Fwd:`,
    starts with `Via Fidei:`.
 
 Everything else is Help's, byte for byte, as before. The mail room never passes on mail from
@@ -90,25 +92,9 @@ webhook-timestamp: 1798588800
 webhook-signature: v1,nUmyuV77QQoM1VysRIlYYi7S7E1SQXU9PMj3a5qKSb8=
 ```
 
+<!-- prettier-ignore -->
 ```json
-{
-  "v": 1,
-  "email": {
-    "id": "4ef9a417-02e9-4d39-ad75-9611e0fcc33c",
-    "from": "Emma Dawson <emma@example.com>",
-    "to": ["support@averentium.com"],
-    "cc": [],
-    "subject": "Re: We received your request #V5",
-    "text": "Thank you, that helped.\n\nOn Tue, Dec 29, 2026 Via Fidei Support wrote:\n> Hello",
-    "html": "",
-    "headers": {
-      "in-reply-to": "<viafidei.AAAAAAAAAAAAAAAAAAAAAAAA@etviafidei.com>",
-      "references": "<viafidei.AAAAAAAAAAAAAAAAAAAAAAAA@etviafidei.com>"
-    },
-    "messageId": "<answer-1@example.com>",
-    "attachments": []
-  }
-}
+{"v":1,"email":{"id":"4ef9a417-02e9-4d39-ad75-9611e0fcc33c","from":"Emma Dawson <emma@example.com>","to":["support@averentium.com"],"cc":[],"subject":"Re: We received your request #V5","text":"Thank you, that helped.\n\nOn Tue, Dec 29, 2026 Via Fidei Support wrote:\n> Hello","html":"","headers":{"in-reply-to":"<viafidei.AAAAAAAAAAAAAAAAAAAAAAAA@etviafidei.com>","references":"<viafidei.AAAAAAAAAAAAAAAAAAAAAAAA@etviafidei.com>"},"messageId":"<answer-1@example.com>","attachments":[]}}
 ```
 
 ### A new request
@@ -119,20 +105,7 @@ webhook-timestamp: 1798588800
 webhook-signature: v1,SNf089P/kIVoP4IGqRvEhLemp4wLRylEa4/B1tu9FAQ=
 ```
 
+<!-- prettier-ignore -->
 ```json
-{
-  "v": 1,
-  "email": {
-    "id": "9c1fd6a2-6d6a-4a0a-8c7a-0a2c0f7b1111",
-    "from": "marcus@example.com",
-    "to": ["support@averentium.com"],
-    "cc": [],
-    "subject": "Via Fidei: The rosary page – ¡gracias!",
-    "text": "",
-    "html": "<p>Good morning.</p><p>A question about the rosary.</p>",
-    "headers": {},
-    "messageId": "<new-1@example.com>",
-    "attachments": [{ "name": "photo.jpg", "type": "image/jpeg", "size": 48213 }]
-  }
-}
+{"v":1,"email":{"id":"9c1fd6a2-6d6a-4a0a-8c7a-0a2c0f7b1111","from":"marcus@example.com","to":["support@averentium.com"],"cc":[],"subject":"Via Fidei: The rosary page – ¡gracias!","text":"","html":"<p>Good morning.</p><p>A question about the rosary.</p>","headers":{},"messageId":"<new-1@example.com>","attachments":[{"name":"photo.jpg","type":"image/jpeg","size":48213}]}}
 ```

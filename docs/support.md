@@ -89,7 +89,8 @@ moved into or out of Spam in the console between the two runs is not moved here.
 From `Via Fidei Support <support@etviafidei.com>`, answers to `support@averentium.com`, in Via
 Fidei's email design and the person's language (`email-strings.ts`, 12 languages). Every email has
 a Message-ID of the desk's own, `<viafidei.<24 base64url>@etviafidei.com>`, which an answer names
-and so joins its ticket. A reply is written down before it is sent; one that fails stays in the
+and so joins its ticket. An answer that names none joins by the number in its subject, when it comes
+from the ticket's own address. A reply is written down before it is sent; one that fails stays in the
 conversation as not sent and can be sent again, with the same Message-ID and idempotency key.
 
 Files: an admin can attach five to a reply or note, 10 MB each and 25 MB together (pictures, PDF,
