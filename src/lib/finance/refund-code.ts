@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import type { PrismaClient } from "@prisma/client";
+import type { PrismaClient, RefundCode } from "@prisma/client";
 
 import type { AdminPrincipal } from "@/lib/auth";
 import { storedAdminSessionId } from "@/lib/auth/admin-session";
@@ -16,9 +16,9 @@ import { easternWhen } from "./periods";
 /**
  * The code a refund needs, on top of being signed in: six digits emailed to the admin's own
  * address, for one gift, in the browser that asked. It lives ten minutes, takes five tries,
- * makes one refund, and ends when another is asked for. Only its keyed digest is kept. It is
- * not the sign-in's code (lib/auth/admin-2fa.ts), nor in its table: neither can stand for
- * the other.
+ * makes one refund (whose key is this code's id), and ends when another is asked for. Only
+ * its keyed digest is kept. It is not the sign-in's code (lib/auth/admin-2fa.ts), nor in its
+ * table: neither can stand for the other.
  */
 
 export const REFUND_CODE_MINUTES = 10;
@@ -92,19 +92,19 @@ export async function sendRefundCode(
 }
 
 /**
- * The id of the code a typed one matches, or null. Each look counts as a try, in the same
- * statement that finds the code, so tries sent together cannot share one. The code still has
- * to be used (below) for anything to come of it.
+ * The code a typed one matches, or null. Each look counts as a try, in the same statement that
+ * finds the code, so tries sent together cannot share one. One already used is still known:
+ * its refund is the one being asked about again.
  */
-export async function checkRefundCode(
+export async function matchRefundCode(
   admin: CodeAdmin,
   donationId: string,
   typed: string,
   now: Date = new Date(),
-): Promise<string | null> {
+): Promise<RefundCode | null> {
   const sessionHash = sessionOf(admin);
   if (!sessionHash) return null;
-  const live = { sessionHash, donationId, usedAt: null, expiresAt: { gt: now } };
+  const live = { sessionHash, donationId, expiresAt: { gt: now } };
   const counted = await prisma.refundCode.updateMany({
     where: { ...live, tries: { lt: REFUND_CODE_TRIES } },
     data: { tries: { increment: 1 } },
@@ -113,10 +113,10 @@ export async function checkRefundCode(
   const row = await prisma.refundCode.findFirst({ where: live });
   const code = typed.replace(/[\s-]/g, "");
   if (!row || !/^\d{6}$/.test(code)) return null;
-  return constantTimeEquals(digest(row.id, donationId, code), row.codeHash) ? row.id : null;
+  return constantTimeEquals(digest(row.id, donationId, code), row.codeHash) ? row : null;
 }
 
-/** Spend a code: true for the first to ask, and never again. */
+/** Use a code up: true for the first to ask, and never again. */
 export async function spendRefundCode(
   db: Pick<PrismaClient, "refundCode">,
   id: string,

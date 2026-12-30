@@ -16,19 +16,20 @@ import {
 } from "@/lib/give/stripe";
 import { logger } from "@/lib/observability/logger";
 import { type FinanceActor, recordFinance } from "./audit";
-import { checkRefundCode, type CodeAdmin, spendRefundCode } from "./refund-code";
+import { type CodeAdmin, matchRefundCode, spendRefundCode } from "./refund-code";
 
 /**
  * Refunding a gift, all that remains of it or a part, and never twice.
  *
- * Each refund has one key, made with the form and stored with its amount before anything is
- * sent; it is Stripe's idempotency key and is written on the refund there. Sending it again
- * can only repeat that refund. When Stripe gives no final answer (none at all, a 5xx, a key it
- * is still working on, a reply that cannot be read) the same request goes once more at once;
- * without an answer to that one either, the refund stays waiting and the page says so, never
- * that nothing was refunded. "Check again" first looks for the key among the gift's refunds at
- * Stripe, because Stripe forgets idempotency keys after a day, and only sends again when it is
- * not there. A gift has one waiting refund at most, settled before another is made.
+ * Each refund has one key, the id of the code that confirmed it, stored with the amount before
+ * anything is sent; it is Stripe's idempotency key and is written on the refund there. Sending
+ * it again can only repeat that refund, and so can the button pressed twice, because a code
+ * confirms one refund. When Stripe gives no final answer (none at all, a 5xx, a key it is still
+ * working on, a reply that cannot be read) the same request goes once more at once; without an
+ * answer to that one either, the refund stays waiting and the page says so, never that nothing
+ * was refunded. "Check again" first looks for the key among the gift's refunds at Stripe,
+ * because Stripe forgets idempotency keys after a day, and only sends again when it is not
+ * there. A gift has one waiting refund at most, settled before another is made.
  */
 
 /** Refunds are for mistakes and fraud only (the Agreement, section 51). Stripe's own words for them. */
@@ -44,6 +45,8 @@ export type RefundState =
   | "refunded"
   /** An earlier one with no answer until now had gone through, so nothing more was refunded. */
   | "earlier"
+  /** The waiting one was not made. */
+  | "not_made"
   | "unknown"
   | "failed"
   | "not_refundable"
@@ -269,9 +272,10 @@ async function settle(
   const made = held.find(
     (refund) => str(obj(refund, "metadata"), "requestKey") === waiting.requestKey,
   );
-  return made
-    ? recordMade(waiting, made, actor, clock(deps))
-    : send(config, waiting, intent, actor, deps);
+  const state = made
+    ? await recordMade(waiting, made, actor, clock(deps))
+    : await send(config, waiting, intent, actor, deps);
+  return state === "refunded" || state === "unknown" ? state : "not_made";
 }
 
 /**
@@ -293,22 +297,23 @@ export async function checkRefund(
 
 export type RefundAsk = {
   donationId: string;
-  /** Made with the form, so the same press sent twice is one refund. */
-  requestKey: string;
   /** Null: everything that can still be refunded. */
   amountCents: number | null;
   reason: RefundReason;
   code: string;
 };
 
-/** What became of a press already taken, waiting a while for an answer that is on its way. */
-async function sameAsk(ask: RefundAsk, deps: RefundDeps): Promise<RefundState | null> {
+/**
+ * The same press sent twice, or the page sent again with a code already used: what became of
+ * that code's refund, waiting a while for an answer that is on its way. A used code stands for
+ * no other refund.
+ */
+async function askedBefore(codeId: string, ask: RefundAsk, deps: RefundDeps): Promise<RefundState> {
   const until = Date.now() + (deps.waitMs ?? 20_000);
   for (;;) {
-    const refund = await prisma.donationRefund.findUnique({
-      where: { requestKey: ask.requestKey },
-    });
-    if (!refund) return null;
+    const refund = await prisma.donationRefund.findUnique({ where: { requestKey: codeId } });
+    const amount = ask.amountCents ?? refund?.amountCents;
+    if (!refund || refund.amountCents !== amount || refund.reason !== ask.reason) return "code";
     const state = stateOf(refund);
     const fresh = Date.now() - refund.createdAt.getTime() < 60_000;
     if (state !== "unknown" || !fresh || Date.now() >= until) return state;
@@ -324,7 +329,7 @@ async function open(
   codeId: string,
   admin: RefundAdmin,
   now: Date,
-): Promise<Opened | "again" | "code" | "not_refundable" | "amount"> {
+): Promise<Opened | "again" | "not_refundable" | "amount" | "unknown"> {
   try {
     return await prisma.$transaction(async (tx) => {
       // The row's lock: refunds of one gift are opened one after another.
@@ -333,16 +338,16 @@ async function open(
         where: { id: ask.donationId },
         include: { refunds: true },
       });
-      if (gift.refunds.some((refund) => refund.requestKey === ask.requestKey)) return "again";
+      if (gift.refunds.some((refund) => refund.requestKey === codeId)) return "again";
       const remaining = refundable(gift);
       if (remaining === 0) return "not_refundable";
       if (ask.amountCents !== null && ask.amountCents > remaining) return "amount";
-      if (!(await spendRefundCode(tx, codeId, now))) return "code";
+      if (!(await spendRefundCode(tx, codeId, now))) return "again";
       const refund = await tx.donationRefund.create({
         data: {
           id: crypto.randomUUID(),
           donationId: gift.id,
-          requestKey: ask.requestKey,
+          requestKey: codeId,
           amountCents: ask.amountCents ?? remaining,
           status: "pending",
           reason: ask.reason,
@@ -357,7 +362,7 @@ async function open(
   } catch (error) {
     // Another refund of this gift began waiting in between; nothing here was kept.
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      return "again";
+      return "unknown";
     }
     throw error;
   }
@@ -370,9 +375,6 @@ export async function refundGift(
   deps: RefundDeps = {},
 ): Promise<RefundState> {
   const now = clock(deps);
-  const already = await sameAsk(ask, deps);
-  if (already) return already;
-
   const gift = await prisma.donation.findUnique({
     where: { id: ask.donationId },
     include: { refunds: true },
@@ -381,29 +383,26 @@ export async function refundGift(
   const config = deps.stripe === undefined ? readStripeConfig() : deps.stripe;
   if (!config) return "failed";
 
-  const codeId = await checkRefundCode(admin, gift.id, ask.code, now);
-  if (!codeId) {
-    // The first of two presses may have used it a moment ago.
-    const other = await sameAsk(ask, deps);
-    if (other) return other;
+  const code = await matchRefundCode(admin, gift.id, ask.code, now);
+  if (!code) {
     await recordFinance(prisma, admin, { action: "refund.code_refused", donationId: gift.id });
     return "code";
   }
+  if (code.usedAt) return askedBefore(code.id, ask, deps);
 
+  // Only a page left open from before can ask while another refund waits: that one comes first.
   const waiting = gift.refunds.find(isWaiting);
   if (waiting && gift.stripePaymentIntentId) {
+    if (!(await spendRefundCode(prisma, code.id, now))) return askedBefore(code.id, ask, deps);
     const state = await settle(config, waiting, gift.stripePaymentIntentId, admin, deps);
-    if (state === "unknown") return "unknown";
-    if (state === "refunded") {
-      const asked = ask.amountCents ?? waiting.amountCents;
-      const same = asked === waiting.amountCents && ask.reason === waiting.reason;
-      return same ? "refunded" : "earlier";
-    }
+    const same =
+      waiting.amountCents === (ask.amountCents ?? waiting.amountCents) &&
+      waiting.reason === ask.reason;
+    return state === "refunded" && !same ? "earlier" : state;
   }
 
-  const opened = await open(ask, codeId, admin, now);
-  if (opened === "again") return (await sameAsk(ask, deps)) ?? "unknown";
-  if (opened === "code") return (await sameAsk(ask, deps)) ?? "code";
+  const opened = await open(ask, code.id, admin, now);
+  if (opened === "again") return askedBefore(code.id, ask, deps);
   if (typeof opened === "string") return opened;
   return send(config, opened.refund, opened.intent, admin, deps);
 }

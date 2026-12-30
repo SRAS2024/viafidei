@@ -196,6 +196,74 @@ export async function* everyGift(where: Prisma.DonationWhereInput): AsyncGenerat
   }
 }
 
+export type RefundRow = DonationRefund & { donation: Donation };
+
+export const REFUNDS_PER_PAGE = 25;
+
+/** Every refund, newest first, whichever way it was made. */
+export async function listRefunds(
+  page: number,
+): Promise<{ refunds: RefundRow[]; pages: PageWindow }> {
+  const pages = pageWindow(page, await prisma.donationRefund.count(), REFUNDS_PER_PAGE);
+  const refunds = await prisma.donationRefund.findMany({
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: pages.offset,
+    take: pages.perPage,
+    include: { donation: true },
+  });
+  return { refunds, pages };
+}
+
+/** Refunds with no answer from Stripe yet, the oldest first. */
+export function waitingRefunds(): Promise<RefundRow[]> {
+  return prisma.donationRefund.findMany({
+    where: { status: "pending", stripeRefundId: null },
+    orderBy: { createdAt: "asc" },
+    include: { donation: true },
+  });
+}
+
+/** The gifts behind payments at Stripe, by the PaymentIntent's id. */
+export async function giftsByIntent(
+  intents: readonly (string | null)[],
+): Promise<Map<string, Donation>> {
+  const ids = [...new Set(intents.flatMap((id) => id ?? []))];
+  if (ids.length === 0) return new Map();
+  const gifts = await prisma.donation.findMany({ where: { stripePaymentIntentId: { in: ids } } });
+  return new Map(gifts.map((gift) => [gift.stripePaymentIntentId!, gift]));
+}
+
+/** Gifts the site has seen disputed, newest first, for when Stripe cannot be asked. */
+export function disputedGifts(): Promise<Donation[]> {
+  return prisma.donation.findMany({
+    where: { disputed: true },
+    orderBy: NEWEST_FIRST,
+    take: 300,
+  });
+}
+
+/** The gift behind each line of a deposit, by the charge or refund the line stands for. */
+export async function giftsBySource(
+  sources: readonly (string | null)[],
+): Promise<Map<string, string>> {
+  const ids = [...new Set(sources.flatMap((id) => id ?? []))];
+  if (ids.length === 0) return new Map();
+  const [gifts, refunds] = await Promise.all([
+    prisma.donation.findMany({
+      where: { stripeChargeId: { in: ids } },
+      select: { id: true, stripeChargeId: true },
+    }),
+    prisma.donationRefund.findMany({
+      where: { stripeRefundId: { in: ids } },
+      select: { donationId: true, stripeRefundId: true },
+    }),
+  ]);
+  return new Map([
+    ...gifts.map((gift): [string, string] => [gift.stripeChargeId!, gift.id]),
+    ...refunds.map((refund): [string, string] => [refund.stripeRefundId!, refund.donationId]),
+  ]);
+}
+
 /** One gift, or null when there is none by that id. */
 export async function findGift(id: string): Promise<Gift | null> {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return null;

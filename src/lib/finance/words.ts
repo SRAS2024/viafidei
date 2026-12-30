@@ -15,6 +15,7 @@ export const DEPOSITED_TO =
   "Donations are deposited to Averentium LLC’s business bank account for now.";
 /** How Finances counts, said wherever sums are. */
 export const COUNTED_IN = "Days, months and years are counted in Eastern time.";
+export const NET_IS = "Net is what donors were charged, less Stripe’s fees, refunds and disputes.";
 
 /** "needs_response" as "Needs response": Stripe's own word, for one without a sentence here. */
 export function humanize(value: string): string {
@@ -22,13 +23,13 @@ export function humanize(value: string): string {
   return words === "" ? "Not known" : words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-type Said = { label: string; tone: Tone };
-const said = (table: Record<string, Said>, value: string): Said =>
+type Labelled = { label: string; tone: Tone };
+const labelled = (table: Record<string, Labelled>, value: string): Labelled =>
   Object.hasOwn(table, value) ? table[value]! : { label: humanize(value), tone: "firm" };
 
 /* ---- Donations --------------------------------------------------------------------------- */
 
-const DONATION_STATUS: Record<string, Said> = {
+const DONATION_STATUS: Record<string, Labelled> = {
   created: { label: "Started", tone: "quiet" },
   unknown: { label: "Checking with Stripe", tone: "firm" },
   requires_action: { label: "Waiting for the donor", tone: "firm" },
@@ -38,7 +39,7 @@ const DONATION_STATUS: Record<string, Said> = {
   canceled: { label: "Canceled", tone: "quiet" },
 };
 
-export const donationStatus = (status: string): Said => said(DONATION_STATUS, status);
+export const donationStatus = (status: string): Labelled => labelled(DONATION_STATUS, status);
 
 const METHOD: Record<string, string> = {
   card: "Card",
@@ -86,7 +87,7 @@ export function refundReason(reason: string | null): string {
     : humanize(reason);
 }
 
-const REFUND_STATUS: Record<string, Said> = {
+const REFUND_STATUS: Record<string, Labelled> = {
   pending: { label: "On its way", tone: "firm" },
   requires_action: { label: "Needs you in Stripe", tone: "filled" },
   succeeded: { label: "Refunded", tone: "done" },
@@ -94,16 +95,16 @@ const REFUND_STATUS: Record<string, Said> = {
   canceled: { label: "Canceled", tone: "quiet" },
 };
 
-export function refundStatus(refund: { status: string; stripeRefundId: string | null }): Said {
+export function refundStatus(refund: { status: string; stripeRefundId: string | null }): Labelled {
   if (refund.status === "pending" && refund.stripeRefundId === null) {
     return { label: "Waiting for Stripe", tone: "filled" };
   }
-  return said(REFUND_STATUS, refund.status);
+  return labelled(REFUND_STATUS, refund.status);
 }
 
 /* ---- Card disputes ------------------------------------------------------------------------ */
 
-const DISPUTE_STATUS: Record<string, Said & { note: string }> = {
+const DISPUTE_STATUS: Record<string, Labelled & { note: string }> = {
   warning_needs_response: {
     label: "Question to answer",
     tone: "filled",
@@ -129,8 +130,8 @@ const DISPUTE_STATUS: Record<string, Said & { note: string }> = {
   lost: { label: "Lost", tone: "quiet", note: "The cardholder has the money." },
 };
 
-export function disputeStatus(status: string): Said & { note: string } {
-  return { note: "", ...said(DISPUTE_STATUS, status) };
+export function disputeStatus(status: string): Labelled & { note: string } {
+  return { note: "", ...labelled(DISPUTE_STATUS, status) };
 }
 
 export const needsAnswer = (status: string | null) =>
@@ -158,7 +159,7 @@ export function disputeReason(reason: string): string {
 
 /* ---- Deposits ----------------------------------------------------------------------------- */
 
-const DEPOSIT_STATUS: Record<string, Said> = {
+const DEPOSIT_STATUS: Record<string, Labelled> = {
   pending: { label: "Scheduled", tone: "firm" },
   in_transit: { label: "On its way to the bank", tone: "firm" },
   paid: { label: "Deposited", tone: "done" },
@@ -166,7 +167,7 @@ const DEPOSIT_STATUS: Record<string, Said> = {
   canceled: { label: "Canceled", tone: "quiet" },
 };
 
-export const depositStatus = (status: string): Said => said(DEPOSIT_STATUS, status);
+export const depositStatus = (status: string): Labelled => labelled(DEPOSIT_STATUS, status);
 
 export function bankWords(deposit: { bank: string | null; last4: string | null }): string {
   if (!deposit.last4) return "Not known";
@@ -196,7 +197,6 @@ export function lineWords(line: { type: string; category: string }): string {
 export type OutcomeCode =
   | Exclude<RefundState, "not_found">
   | "code_sent"
-  | "not_made"
   | "rate"
   | "email"
   | "reason"
@@ -205,15 +205,15 @@ export type OutcomeCode =
 export type Outcome = {
   tone: "done" | "problem";
   text: string;
-  /** Said beside the refund form, where the next step is, instead of at the top of the page. */
-  beside?: boolean;
+  /** The step of the refund it is said in, one move before what to do next; else at the top. */
+  step?: 1 | 2;
 };
 
 const OUTCOMES: Record<OutcomeCode, Outcome> = {
   code_sent: {
     tone: "done",
     text: "A 6-digit code is on its way to your email. Enter it below to confirm the refund.",
-    beside: true,
+    step: 2,
   },
   refunded: {
     tone: "done",
@@ -234,32 +234,32 @@ const OUTCOMES: Record<OutcomeCode, Outcome> = {
   rate: {
     tone: "problem",
     text: "That is too many codes. Wait 15 minutes, then ask for another.",
-    beside: true,
+    step: 1,
   },
   email: {
     tone: "problem",
     text: "The code could not be emailed just now. Try again in a minute.",
-    beside: true,
+    step: 1,
   },
   code: {
     tone: "problem",
-    text: "The code is missing or not right. Ask for a new code and try again.",
-    beside: true,
+    text: "The code is missing, not right or no longer good. Check the email, or ask for a new code, and try again.",
+    step: 2,
   },
   reason: {
     tone: "problem",
     text: "Choose why this donation is being refunded: a mistake or fraud.",
-    beside: true,
+    step: 2,
   },
   amount: {
     tone: "problem",
     text: "Enter an amount no larger than what can still be refunded, or choose everything.",
-    beside: true,
+    step: 2,
   },
   confirm: {
     tone: "problem",
     text: "Tick the confirmation box to refund.",
-    beside: true,
+    step: 2,
   },
   not_refundable: {
     tone: "problem",
@@ -275,11 +275,24 @@ const OUTCOMES: Record<OutcomeCode, Outcome> = {
   },
 };
 
-export function outcomeOf(
-  code: string | string[] | undefined,
-): { code: OutcomeCode; said: Outcome } | null {
+export type Said = { code: OutcomeCode } & Outcome;
+
+/** What an address says a form came to. A code of anybody else's making says nothing. */
+export function outcomeOf(query: Record<string, string | string[] | undefined>): Said | null {
+  const code = query.problem ?? query.done;
   if (typeof code !== "string" || !Object.hasOwn(OUTCOMES, code)) return null;
-  return { code: code as OutcomeCode, said: OUTCOMES[code as OutcomeCode] };
+  return { code: code as OutcomeCode, ...OUTCOMES[code as OutcomeCode] };
+}
+
+/** The address of a donation's page saying how a form went, with what to keep in its fields. */
+export function outcomePath(
+  donationId: string,
+  code: OutcomeCode,
+  keep: Record<string, string> = {},
+): string {
+  const query = new URLSearchParams({ [OUTCOMES[code].tone]: code });
+  for (const [name, value] of Object.entries(keep)) if (value !== "") query.set(name, value);
+  return `/admin/finance/donations/${encodeURIComponent(donationId)}?${query}`;
 }
 
 /** What the refund form held, as the address carries it back when there is something to correct. */

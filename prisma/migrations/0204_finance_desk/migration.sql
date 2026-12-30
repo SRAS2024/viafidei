@@ -70,7 +70,8 @@ BEGIN
     CREATE OR REPLACE FUNCTION "finance_audit_add_only"() RETURNS trigger
     LANGUAGE plpgsql AS $body$
     BEGIN
-      IF TG_OP = 'DELETE' AND OLD."createdAt" < (CURRENT_TIMESTAMP - INTERVAL '7 years') THEN
+      IF TG_OP = 'DELETE'
+         AND OLD."createdAt" < (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') - INTERVAL '7 years' THEN
         RETURN OLD;
       END IF;
       RAISE EXCEPTION 'FinanceAuditEvent rows are only added, and kept for 7 years';
