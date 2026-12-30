@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { recordFinance, THE_SITE } from "@/lib/finance/audit";
 import { logger } from "@/lib/observability";
 import { alertDeclineSpikeOnce } from "./alerts";
 import { GIFT_PRODUCT } from "./config";
@@ -33,15 +34,15 @@ import {
  * it cancels it at once, whatever its age, and a 3-D Secure step left for 30 minutes too;
  * the row says failed or canceled only after Stripe confirms the cancel, so a cancel that
  * did not go through is tried again on the next pass.
- * Then it prunes the guard's old rows and the console's spent request ids, and emails
- * the owner once a day when failures spike. Never throws.
+ * Then it prunes the guard's old rows, and emails the owner once a day when failures spike.
+ * Never throws.
  */
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 const LIST_PAGES = 5;
 
-type Db = RiskDb & Pick<typeof prisma, "donation" | "donationRefund" | "consoleRequestNonce">;
+type Db = RiskDb & Pick<typeof prisma, "donation" | "donationRefund" | "financeAuditEvent">;
 
 export type ReconcileReport = {
   refreshed: number;
@@ -322,9 +323,6 @@ export async function reconcileGifts(deps: Deps = {}): Promise<ReconcileReport> 
 
   // 5. Housekeeping and the spike alert.
   report.pruned = await pruneRiskEvents(db, now).catch(() => 0);
-  await db.consoleRequestNonce
-    .deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - 60 * MINUTE) } } })
-    .catch(() => undefined);
   await alertDeclineSpikeOnce(now, db);
   return report;
 }
@@ -343,10 +341,29 @@ export async function applyRefund(db: Db, refund: StripeObject, now: Date): Prom
     (await db.donationRefund.findUnique({ where: { stripeRefundId: refundId } })) ??
     (requestKey ? await db.donationRefund.findUnique({ where: { requestKey } }) : null);
   if (existing) {
-    await db.donationRefund.update({
-      where: { id: existing.id },
+    // Changed only from what was read, so a refund the console settles at the same moment is
+    // written down in the finance audit log once.
+    const { count: changed } = await db.donationRefund.updateMany({
+      where: {
+        id: existing.id,
+        status: existing.status,
+        stripeRefundId: existing.stripeRefundId,
+      },
       data: { status, stripeRefundId: refundId, amountCents: amount },
     });
+    const undone = status === "failed" || status === "canceled";
+    const news = existing.stripeRefundId === null || (undone && existing.status !== status);
+    if (changed === 1 && news) {
+      await recordFinance(db, THE_SITE, {
+        action: undone ? "refund.failed" : "refund.done",
+        donationId: row.id,
+        refundId: existing.id,
+        stripeRefundId: refundId,
+        amountCents: amount,
+        reason: existing.reason,
+        detail: { status },
+      });
+    }
   } else {
     await db.donationRefund.create({
       data: {
