@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db/client";
 import { recordError } from "@/lib/data/error-log";
 import { appConfig } from "@/lib/config";
 import { readAdminEmail, renderAdminEmail, sendTransactionalEmail } from "@/lib/email";
+import { showAppBadges } from "@/lib/email/app-badges";
 import { logger } from "@/lib/observability";
 import type { SupportActor } from "./actor";
 import { SUPPORT_FROM, SUPPORT_SENDER } from "./addresses";
@@ -102,6 +103,10 @@ async function takeForSending(itemId: string, now: Date, evenFailed: boolean): P
   return count === 1;
 }
 
+/** The store badges close Support's emails too, for somebody who has never used an app. */
+const badgesFor = (ticket: Pick<SupportTicket, "memberId">, email: string) =>
+  showAppBadges(ticket.memberId === null ? { email } : { userId: ticket.memberId });
+
 async function deliver(
   actor: SupportActor,
   ticket: SupportTicket,
@@ -113,17 +118,19 @@ async function deliver(
     select: { filename: true, contentType: true, data: true },
     orderBy: { createdAt: "asc" },
   });
+  // The address it was written for, whatever the ticket says since.
+  const to = item.toAddress ?? ticket.requesterEmail;
   const email = renderSupportReply({
     code: ticketCode(ticket),
     subject: ticket.subject,
     body: item.body,
     locale: ticket.locale,
     now,
+    appBadges: await badgesFor(ticket, to),
   });
   const result = await send({
     from: SUPPORT_FROM,
-    // The address it was written for, whatever the ticket says since.
-    to: item.toAddress ?? ticket.requesterEmail,
+    to,
     ...email,
     headers: threadHeaders(item.messageId, messageIdsOf(item.references)),
     idempotencyKey: replyIdempotencyKey(item.id),
@@ -329,6 +336,7 @@ export async function sendConfirmation(
         locale: ticket.locale,
         memberName,
         now,
+        appBadges: await badgesFor(ticket, ticket.requesterEmail),
       }),
       headers: {
         ...threadHeaders(messageId, []),

@@ -13,7 +13,7 @@ import { eraseSupportConversations } from "@/lib/auth/erase-hooks";
 import { drainSupportOutbox, submitSupportRequest, supportRequestId } from "@/lib/support/outbox";
 import { listSpam, listTickets, queueCount, searchTickets } from "@/lib/support/lists";
 import { addNote, deleteNote, editNote } from "@/lib/support/notes";
-import { retryReply, sendReply, STALE_SENDING_MS } from "@/lib/support/outgoing";
+import { retryReply, sendReply, STALE_SENDING_MS, sendConfirmation } from "@/lib/support/outgoing";
 import { sweepSupport, TICKET_YEARS } from "@/lib/support/retention";
 import {
   assignTicket,
@@ -517,5 +517,29 @@ describe("what is kept", () => {
     expect(await sweepSupport(now)).toMatchObject({ supportTickets: 2 });
     expect((await prisma.supportTicket.findMany()).map((row) => row.id)).toEqual([kept!.id]);
     expect(await prisma.supportBlockedContact.count()).toBe(0);
+  });
+});
+
+describe("the store badges on Support's emails", () => {
+  it("close a reply and a confirmation, but never to somebody who has used an app", async () => {
+    const never = await newMember();
+    const uses = await newMember({ firstAppSignInAt: new Date() });
+    const cases = [
+      { memberId: never.id, requesterEmail: never.email, badges: true },
+      { memberId: uses.id, requesterEmail: uses.email, badges: false },
+      // By email or signed out: the account with that address decides, if there is one.
+      { memberId: null, requesterEmail: uses.email, badges: false },
+      { memberId: null, requesterEmail: "visitor@example.com", badges: true },
+    ];
+    for (const { badges, ...who } of cases) {
+      const row = await ticket(who);
+      sent.length = 0;
+      await sendReply(superAdmin, row.id, "Here it is.");
+      await sendConfirmation(row, null);
+      expect(sent).toHaveLength(2);
+      for (const { textBody } of sent) {
+        expect(textBody.includes("/download/ios"), who.requesterEmail).toBe(badges);
+      }
+    }
   });
 });
