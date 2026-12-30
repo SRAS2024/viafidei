@@ -309,6 +309,15 @@ describe("a draft", () => {
     expect(statusLine()).toHaveTextContent("Reply draft saved.");
   });
 
+  it("with nothing left in it is not spoken of", () => {
+    desk({ reply: { body: " ", attachments: [] }, note: { body: "Ask Marcus.", attachments: [] } });
+    expect(screen.getByRole("button", { name: "Reply" })).not.toHaveAccessibleDescription();
+    expect(screen.queryByText("You have a saved reply draft.")).toBeNull();
+    expect(screen.getByRole("button", { name: "Add note" })).toHaveAccessibleDescription(
+      "You have a saved note draft.",
+    );
+  });
+
   it("is thrown away only when that is confirmed", async () => {
     desk(draft);
     const user = userEvent.setup();

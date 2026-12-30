@@ -169,6 +169,8 @@ export function TicketComposer({ ticketId, personName, drafts }: TicketComposerP
   const attached = mode === null ? [] : files[mode];
   const ready = mode !== null && !isBlankMarkup(body) && !uploading;
   const unsaved = unsavedKinds(bodies, savedBodies).length > 0 || uploading;
+  // A draft emptied again (its text cleared, its one file removed) is not worth a word.
+  const kept = (kind: ComposerKind) => savedBodies[kind].trim() !== "" || files[kind].length > 0;
 
   useEffect(() => {
     latest.current = { ticketId, bodies, savedBodies };
@@ -548,7 +550,7 @@ export function TicketComposer({ ticketId, personName, drafts }: TicketComposerP
               type="button"
               className="btn btn--quiet"
               aria-keyshortcuts="n"
-              aria-describedby={saved.note ? `${draftNoteId}-note` : undefined}
+              aria-describedby={kept("note") ? `${draftNoteId}-note` : undefined}
               onClick={() => openComposer("note")}
             >
               Add note
@@ -558,19 +560,21 @@ export function TicketComposer({ ticketId, personName, drafts }: TicketComposerP
               type="button"
               className="btn"
               aria-keyshortcuts="r"
-              aria-describedby={saved.reply ? `${draftNoteId}-reply` : undefined}
+              aria-describedby={kept("reply") ? `${draftNoteId}-reply` : undefined}
               onClick={() => openComposer("reply")}
             >
               Reply
             </button>
           </div>
-          {saved.reply || saved.note ? (
+          {kept("reply") || kept("note") ? (
             <p className="small ticket-compose__drafts">
-              {saved.reply ? (
+              {kept("reply") ? (
                 <span id={`${draftNoteId}-reply`}>{draftSentence("reply")}</span>
               ) : null}
-              {saved.reply && saved.note ? " " : null}
-              {saved.note ? <span id={`${draftNoteId}-note`}>{draftSentence("note")}</span> : null}
+              {kept("reply") && kept("note") ? " " : null}
+              {kept("note") ? (
+                <span id={`${draftNoteId}-note`}>{draftSentence("note")}</span>
+              ) : null}
             </p>
           ) : null}
         </>
