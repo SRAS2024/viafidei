@@ -17,6 +17,7 @@ import {
 import { logger } from "@/lib/observability/logger";
 import { type FinanceActor, recordFinance } from "./audit";
 import { type CodeAdmin, matchRefundCode, spendRefundCode } from "./refund-code";
+import { LIVE_TIMEOUT_MS } from "./stripe-live";
 
 /**
  * Refunding a gift, all that remains of it or a part, and never twice.
@@ -64,6 +65,7 @@ export type RefundDeps = {
   waitMs?: number;
 };
 
+/** For the refund itself. Looking one up changes nothing, so it waits no longer than any read. */
 const SEND_TIMEOUT_MS = 15_000;
 const clock = (deps: RefundDeps) => (deps.now ?? (() => new Date()))();
 
@@ -131,7 +133,7 @@ async function refundsAtStripe(
     "GET",
     "/v1/refunds",
     { payment_intent: intent, limit: 100 },
-    { fetchImpl: deps.fetchImpl, timeoutMs: SEND_TIMEOUT_MS },
+    { fetchImpl: deps.fetchImpl, timeoutMs: LIVE_TIMEOUT_MS },
   );
   return answer.ok && Array.isArray(answer.body.data) ? (answer.body.data as StripeObject[]) : null;
 }
@@ -183,7 +185,7 @@ async function refreshGift(config: StripeConfig, intent: string, deps: RefundDep
       "GET",
       "/v1/disputes",
       { payment_intent: intent },
-      { fetchImpl: deps.fetchImpl, timeoutMs: SEND_TIMEOUT_MS },
+      { fetchImpl: deps.fetchImpl, timeoutMs: LIVE_TIMEOUT_MS },
     );
     if (disputes.ok && Array.isArray(disputes.body.data)) {
       for (const dispute of disputes.body.data as StripeObject[]) {

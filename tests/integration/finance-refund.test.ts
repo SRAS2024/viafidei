@@ -6,7 +6,7 @@
 // isolated test database (see tests/setup.integration.ts).
 
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
   const url = new URL(process.env.DATABASE_URL!);
@@ -29,6 +29,7 @@ import { prisma } from "@/lib/db/client";
 import { GIFT_RECORD_RETENTION_DAYS, pruneOldGiftRecords } from "@/lib/data/retention";
 import { checkRefund, refundGift, type RefundAdmin, type RefundAsk } from "@/lib/finance/refund";
 import { sendRefundCode } from "@/lib/finance/refund-code";
+import { LIVE_TIMEOUT_MS } from "@/lib/finance/stripe-live";
 import { applyRefund } from "@/lib/give/reconcile";
 import { admin, clearGifts, gift, refundsAt } from "./finance-helpers";
 
@@ -40,6 +41,7 @@ beforeEach(async () => {
   mailWorks = true;
   await clearGifts();
 });
+afterEach(() => vi.useRealTimers());
 afterAll(async () => {
   vi.unstubAllEnvs();
   await clearGifts();
@@ -372,6 +374,24 @@ describe("Check the refund again", () => {
     const { given, me, stripe } = await waiting({ turns: ["down", "down"] });
     stripe.state.silent = true;
     expect(await checkRefund(given.id, me, stripe.deps)).toBe("unknown");
+    expect(stripe.posts()).toHaveLength(2);
+  });
+
+  it("waits six seconds for Stripe to say whether it has it, like any other read", async () => {
+    const { given, me, stripe } = await waiting({ turns: ["down", "down"] });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let hang!: typeof fetch;
+    const asked = new Promise<unknown>((resolve) => {
+      hang = ((_url: string, init: RequestInit) =>
+        new Promise((_, reject) => {
+          init.signal!.addEventListener("abort", () => reject(new Error("aborted")));
+          resolve(init.method);
+        })) as unknown as typeof fetch;
+    });
+    const checking = checkRefund(given.id, me, { ...stripe.deps, fetchImpl: hang });
+    expect(await asked).toBe("GET");
+    await vi.advanceTimersByTimeAsync(LIVE_TIMEOUT_MS);
+    expect(await checking).toBe("unknown");
     expect(stripe.posts()).toHaveLength(2);
   });
 
