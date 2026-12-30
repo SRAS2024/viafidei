@@ -21,7 +21,7 @@ export function EditorActions({ saving, message, onSave }: Props) {
           {saving ? "Saving…" : "Save page"}
         </button>
       </div>
-      {message ? <p className="text-right text-sm text-ink-faint">{message}</p> : null}
+      {message ? <p className="text-right text-sm text-ink-soft">{message}</p> : null}
     </>
   );
 }

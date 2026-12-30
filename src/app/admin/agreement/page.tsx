@@ -1,12 +1,11 @@
-import { redirect } from "next/navigation";
-
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminPage } from "@/lib/admin/guard";
 import { prisma } from "@/lib/db";
 import { AGREEMENT_VERSION, englishAgreement } from "@/lib/legal/agreement";
 import { optOutInTime } from "@/lib/legal/opt-out";
 
 import { AdminSection } from "../_sections/AdminSection";
 
+export const metadata = { title: "Agreement records" };
 export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 100;
@@ -24,8 +23,7 @@ export default async function AgreementRecordsPage({
 }: {
   searchParams: Promise<{ email?: string | string[]; optout?: string | string[] }>;
 }) {
-  const admin = await requireAdmin();
-  if (!admin) redirect("/admin/login");
+  await requireAdminPage("legal.read");
   const { email: rawEmail, optout: rawOptOut } = await searchParams;
   const optOutResult = typeof rawOptOut === "string" ? rawOptOut : "";
   const email = typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : "";
@@ -88,14 +86,12 @@ export default async function AgreementRecordsPage({
 
   return (
     <AdminSection
-      titleKey="admin.agreement.title"
+      title="Agreement records"
       subtitle="Versions of the Via Fidei Agreement, each member's acceptance and the arbitration opt-outs. Evidence: nothing here can be edited or deleted."
     >
-      <div className="mx-auto max-w-6xl space-y-10 rounded-2xl border border-ink/10 bg-paper p-6 font-serif">
+      <div className="mx-auto max-w-6xl space-y-10 rounded-2xl border border-ink/10 bg-paper p-6">
         <section aria-labelledby="agreement-versions">
-          <h2 id="agreement-versions" className="font-display text-2xl text-ink">
-            Versions
-          </h2>
+          <h2 id="agreement-versions">Versions</h2>
           <p className="mt-2 text-ink-soft">
             Current version {AGREEMENT_VERSION}, English SHA-256{" "}
             <code className="break-all">{current.sha256}</code>.{" "}
@@ -108,10 +104,10 @@ export default async function AgreementRecordsPage({
               No version is stored yet; the first acceptance stores it.
             </p>
           ) : (
-            <table className="mt-4 w-full border-collapse text-sm">
+            <table className="admin__table">
               <caption className="sr-only">Stored versions</caption>
               <thead>
-                <tr className="border-b border-ink/10 text-left text-ink-faint">
+                <tr>
                   <th scope="col" className="py-2 pr-3">
                     Version
                   </th>
@@ -128,15 +124,15 @@ export default async function AgreementRecordsPage({
               </thead>
               <tbody>
                 {versions.map((v) => (
-                  <tr key={`${v.version}-${v.locale}`} className="border-b border-ink/5">
+                  <tr key={`${v.version}-${v.locale}`}>
                     <th scope="row" className="py-2 pr-3 text-left font-normal">
                       <a href={`/agreement/${v.version}`} className="vf-link">
                         {v.version}
                       </a>
                     </th>
-                    <td className="py-2 pr-3">{v.locale}</td>
-                    <td className="py-2 pr-3">{v.effectiveAt.toISOString().slice(0, 10)}</td>
-                    <td className="break-all py-2 pr-3">
+                    <td>{v.locale}</td>
+                    <td>{v.effectiveAt.toISOString().slice(0, 10)}</td>
+                    <td className="break-all">
                       <code>{v.sha256}</code>
                     </td>
                   </tr>
@@ -147,9 +143,7 @@ export default async function AgreementRecordsPage({
         </section>
 
         <section aria-labelledby="agreement-acceptances">
-          <h2 id="agreement-acceptances" className="font-display text-2xl text-ink">
-            Acceptances
-          </h2>
+          <h2 id="agreement-acceptances">Acceptances</h2>
           <form method="get" className="mt-4 flex flex-wrap items-end gap-3">
             <div>
               <label htmlFor="agreement-email" className="vf-label">
@@ -181,10 +175,10 @@ export default async function AgreementRecordsPage({
                 }.`}
           </p>
           {rows.length ? (
-            <table className="mt-4 w-full border-collapse text-sm" data-testid="agreement-records">
+            <table className="admin__table" data-testid="agreement-records">
               <caption className="sr-only">Acceptance records, newest first</caption>
               <thead>
-                <tr className="border-b border-ink/10 text-left text-ink-faint">
+                <tr>
                   <th scope="col" className="py-2 pr-3">
                     Accepted
                   </th>
@@ -215,30 +209,30 @@ export default async function AgreementRecordsPage({
                 {rows.map((r) => {
                   const consents = (r.consents ?? {}) as Record<string, unknown>;
                   return (
-                    <tr key={r.id} className="border-b border-ink/5 align-top">
+                    <tr key={r.id}>
                       <th scope="row" className="py-2 pr-3 text-left font-normal">
                         {r.acceptedAt.toISOString().replace("T", " ").slice(0, 19)} UTC
                       </th>
-                      <td className="break-all py-2 pr-3">
+                      <td className="break-all">
                         {emailOf.get(r.userId) ??
                           (r.accountDeletedAt
                             ? `Deleted account ${r.userId} (deleted ${r.accountDeletedAt.toISOString().slice(0, 10)})`
                             : r.userId)}
                       </td>
-                      <td className="py-2 pr-3">
+                      <td>
                         {r.version}
                         <br />
-                        <code className="break-all text-xs">{r.sha256.slice(0, 16)}…</code>
+                        <code className="break-all text-[0.85rem]">{r.sha256.slice(0, 16)}…</code>
                       </td>
-                      <td className="py-2 pr-3">{r.method}</td>
-                      <td className="py-2 pr-3">
+                      <td>{r.method}</td>
+                      <td>
                         {r.platform}
                         {r.appVersion ? ` ${r.appVersion}` : ""}
                       </td>
-                      <td className="py-2 pr-3">
+                      <td>
                         {r.shownLocale} (screen {r.locale})
                       </td>
-                      <td className="py-2 pr-3">
+                      <td>
                         {[
                           consents.agreement === true ? "Agreement" : null,
                           consents.faith === true ? "Faith items" : null,
@@ -246,8 +240,8 @@ export default async function AgreementRecordsPage({
                           .filter(Boolean)
                           .join(", ") || "None"}
                       </td>
-                      <td className="py-2 pr-3">
-                        <code className="break-all text-xs">
+                      <td>
+                        <code className="break-all text-[0.85rem]">
                           {r.ipHmac ? `${r.ipHmac.slice(0, 12)}…` : "None"}
                         </code>
                       </td>
@@ -259,9 +253,7 @@ export default async function AgreementRecordsPage({
           ) : null}
         </section>
         <section aria-labelledby="opt-outs">
-          <h2 id="opt-outs" className="font-display text-2xl text-ink">
-            Arbitration opt-outs
-          </h2>
+          <h2 id="opt-outs">Arbitration opt-outs</h2>
           <p className="mt-2 text-ink-soft">
             Record each opt-out email (section 21(l)) from its support ticket. The ticket is deleted
             after 3 years; this record is kept while the account exists and 5 years after it is
@@ -324,10 +316,10 @@ export default async function AgreementRecordsPage({
             </button>
           </form>
           {optOuts.length ? (
-            <table className="mt-4 w-full border-collapse text-sm" data-testid="opt-out-records">
+            <table className="admin__table" data-testid="opt-out-records">
               <caption className="sr-only">Arbitration opt-outs, newest first</caption>
               <thead>
-                <tr className="border-b border-ink/10 text-left text-ink-faint">
+                <tr>
                   <th scope="col" className="py-2 pr-3">
                     Received
                   </th>
@@ -352,11 +344,11 @@ export default async function AgreementRecordsPage({
                 {optOuts.map((o) => {
                   const inTime = optOutInTime(o.firstAcceptedAt, o.receivedAt);
                   return (
-                    <tr key={o.id} className="border-b border-ink/5 align-top">
+                    <tr key={o.id}>
                       <th scope="row" className="py-2 pr-3 text-left font-normal">
                         {o.receivedAt.toISOString().slice(0, 10)}
                       </th>
-                      <td className="break-all py-2 pr-3">
+                      <td className="break-all">
                         {o.userId
                           ? (emailOf.get(o.userId) ??
                             (o.accountDeletedAt
@@ -364,8 +356,8 @@ export default async function AgreementRecordsPage({
                               : o.userId))
                           : "No account (kept by address fingerprint)"}
                       </td>
-                      <td className="py-2 pr-3">{o.version}</td>
-                      <td className="py-2 pr-3">
+                      <td>{o.version}</td>
+                      <td>
                         {inTime === null
                           ? o.userId
                             ? "Yes (no acceptance yet)"
@@ -374,8 +366,8 @@ export default async function AgreementRecordsPage({
                             ? "Yes"
                             : "No, more than 30 days after the first acceptance"}
                       </td>
-                      <td className="py-2 pr-3">{o.ticketRef ?? "None"}</td>
-                      <td className="py-2 pr-3">{o.recordedBy}</td>
+                      <td>{o.ticketRef ?? "None"}</td>
+                      <td>{o.recordedBy}</td>
                     </tr>
                   );
                 })}

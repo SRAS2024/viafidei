@@ -1,8 +1,8 @@
-import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminPage } from "@/lib/admin/guard";
 import { listBannedDevicesWithDetail } from "@/lib/security/security-event-store";
 import { AdminSection } from "../_sections/AdminSection";
 
+export const metadata = { title: "Banned devices" };
 export const dynamic = "force-dynamic";
 
 /**
@@ -17,10 +17,7 @@ export const dynamic = "force-dynamic";
  * the ban context without leaving the page.
  */
 export default async function BannedDevicesPage() {
-  const admin = await requireAdmin();
-  if (!admin) {
-    redirect("/admin/login");
-  }
+  await requireAdminPage("system.read");
   const rows = await listBannedDevicesWithDetail(200).catch(() => []);
 
   function userAgentSummary(ua: string | null): string {
@@ -30,71 +27,53 @@ export default async function BannedDevicesPage() {
 
   return (
     <AdminSection
-      titleKey="admin.bannedDevices.title"
+      title="Banned devices"
       subtitle="Devices banned by signed ban links from Security Breach emails. There is no admin UI to unban — bans are permanent by design."
     >
       <div className="mx-auto max-w-6xl rounded-2xl border border-ink/10 bg-paper p-6">
         {rows.length === 0 ? (
-          <p className="font-serif text-ink-soft" data-testid="banned-devices-empty">
+          <p className="text-ink-soft" data-testid="banned-devices-empty">
             No banned devices.
           </p>
         ) : (
-          <table
-            className="w-full border-collapse font-serif text-sm"
-            data-testid="banned-devices-table"
-          >
+          <table className="admin__table" data-testid="banned-devices-table">
             <thead>
-              <tr className="border-b border-ink/10 text-left text-ink-faint">
-                <th className="py-2 pr-3">Device credential ID</th>
-                <th className="py-2 pr-3">Ban reason</th>
-                <th className="py-2 pr-3">First seen</th>
-                <th className="py-2 pr-3">Last seen</th>
-                <th className="py-2 pr-3">City</th>
-                <th className="py-2 pr-3">Region</th>
-                <th className="py-2 pr-3">Country</th>
-                <th className="py-2 pr-3">User agent</th>
-                <th className="py-2 pr-3">Security event</th>
+              <tr>
+                <th scope="col">Device credential ID</th>
+                <th scope="col">Ban reason</th>
+                <th scope="col">First seen</th>
+                <th scope="col">Last seen</th>
+                <th scope="col">City</th>
+                <th scope="col">Region</th>
+                <th scope="col">Country</th>
+                <th scope="col">User agent</th>
+                <th scope="col">Security event</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr
-                  key={row.id}
-                  className="border-b border-ink/5"
-                  data-testid={`banned-device-row-${row.id}`}
-                >
-                  <td className="py-2 pr-3 font-mono text-xs">
-                    {row.deviceCredentialHash.slice(0, 12)}…
-                  </td>
-                  <td className="py-2 pr-3">{row.banReason}</td>
-                  <td className="py-2 pr-3 text-ink-soft">{row.firstSeenAt.toISOString()}</td>
-                  <td className="py-2 pr-3 text-ink-soft">{row.lastSeenAt.toISOString()}</td>
-                  <td className="py-2 pr-3 text-ink-soft" data-testid="banned-device-city">
-                    {row.originatingCity ?? "—"}
-                  </td>
-                  <td className="py-2 pr-3 text-ink-soft" data-testid="banned-device-region">
-                    {row.originatingRegion ?? "—"}
-                  </td>
-                  <td className="py-2 pr-3 text-ink-soft" data-testid="banned-device-country">
-                    {row.originatingCountry ?? "—"}
-                  </td>
+                <tr key={row.id} data-testid={`banned-device-row-${row.id}`}>
+                  <td>{row.deviceCredentialHash.slice(0, 12)}…</td>
+                  <td>{row.banReason}</td>
+                  <td>{row.firstSeenAt.toISOString()}</td>
+                  <td>{row.lastSeenAt.toISOString()}</td>
+                  <td data-testid="banned-device-city">{row.originatingCity ?? "—"}</td>
+                  <td data-testid="banned-device-region">{row.originatingRegion ?? "—"}</td>
+                  <td data-testid="banned-device-country">{row.originatingCountry ?? "—"}</td>
                   <td
-                    className="py-2 pr-3 text-ink-soft"
                     data-testid="banned-device-user-agent"
                     title={row.originatingUserAgent ?? undefined}
                   >
                     {userAgentSummary(row.originatingUserAgent)}
                   </td>
-                  <td className="py-2 pr-3 font-mono text-xs">
-                    {row.securityEventId ? row.securityEventId.slice(0, 12) + "…" : "—"}
-                  </td>
+                  <td>{row.securityEventId ? row.securityEventId.slice(0, 12) + "…" : "—"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
         <p
-          className="mt-6 font-serif text-xs text-ink-faint"
+          className="mt-6 text-[0.85rem] text-ink-soft"
           data-testid="banned-devices-permanent-notice"
         >
           Bans are permanent. There is no unban button. To re-enable access for a device the only

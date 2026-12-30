@@ -120,7 +120,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           id="main-content"
           className={
             isAdminRoute
-              ? "mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6"
+              ? // The console draws its own width, bar and sidebar (src/app/admin/layout.tsx).
+                "w-full flex-1"
               : // The gutter gives way at enlarged text on a phone, where the words need the room.
                 "mx-auto w-full max-w-6xl flex-1 px-[min(1rem,5vw)] pb-8 pt-6 sm:px-6 sm:pt-8"
           }

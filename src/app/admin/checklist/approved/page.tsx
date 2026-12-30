@@ -1,14 +1,13 @@
-import { redirect } from "next/navigation";
 import Link from "next/link";
 
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireAdminPage } from "@/lib/admin/guard";
 import { prisma } from "@/lib/db/client";
 
+export const metadata = { title: "Approved for build" };
 export const dynamic = "force-dynamic";
 
 export default async function ApprovedForBuild() {
-  const admin = await requireAdmin();
-  if (!admin) redirect("/admin/login");
+  await requireAdminPage("content.read");
 
   const items = await prisma.checklistItem.findMany({
     where: { approvalStatus: "APPROVED_FOR_BUILD" },
@@ -26,45 +25,45 @@ export default async function ApprovedForBuild() {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-baseline justify-between">
+      <header className="admin__page-head">
         <div>
-          <h1 className="font-display text-3xl text-ink">Approved for build</h1>
-          <p className="mt-1 font-serif text-ink-soft">
+          <h1 className="admin__title">Approved for build</h1>
+          <p className="mt-1 text-ink-soft">
             {items.length} item(s) waiting for the worker. The worker drains in priority order.
           </p>
         </div>
-        <Link className="text-sm text-indigo-600 underline" href="/admin/checklist">
-          ← dashboard
+        <Link className="text-sm text-ink underline" href="/admin/checklist">
+          Back to Checklist
         </Link>
       </header>
 
-      <div className="overflow-x-auto">
-        <table className="w-full table-auto border-collapse text-sm">
+      <div className="admin__scroll">
+        <table className="admin__table">
           <thead>
-            <tr className="bg-slate-50 text-left">
-              <th className="border-b px-3 py-2">Item</th>
-              <th className="border-b px-3 py-2">Type</th>
-              <th className="border-b px-3 py-2">Citations</th>
-              <th className="border-b px-3 py-2">Last attempt</th>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col">Type</th>
+              <th scope="col">Citations</th>
+              <th scope="col">Last attempt</th>
             </tr>
           </thead>
           <tbody>
             {items.map((item) => {
               const last = item.buildJobs[0];
               return (
-                <tr key={item.id} className="border-b">
-                  <td className="px-3 py-2">
+                <tr key={item.id}>
+                  <td>
                     <Link
                       href={`/admin/checklist/item/${item.id}`}
                       className="font-medium text-ink underline"
                     >
                       {item.canonicalName}
                     </Link>
-                    <div className="text-xs text-ink-soft">{item.canonicalSlug}</div>
+                    <div className="text-[0.85rem] text-ink-soft">{item.canonicalSlug}</div>
                   </td>
-                  <td className="px-3 py-2 text-ink-soft">{item.contentType}</td>
-                  <td className="px-3 py-2 text-ink-soft">{item.citations.length}</td>
-                  <td className="px-3 py-2 text-ink-soft">
+                  <td>{item.contentType}</td>
+                  <td>{item.citations.length}</td>
+                  <td>
                     {last ? `${last.status} (attempt ${last.attempt}/${last.maxAttempts})` : "—"}
                   </td>
                 </tr>

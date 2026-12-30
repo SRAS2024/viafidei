@@ -45,13 +45,13 @@ export function BulkActions({ verifyCount }: Props) {
   };
 
   return (
-    <section className="rounded border border-slate-200 bg-white p-4">
+    <section className="rounded border border-ink/15 bg-paper p-4">
       <h2 className="font-display text-lg text-ink">Bulk source curation</h2>
-      <p className="mt-1 text-xs text-ink-soft">
+      <p className="mt-1 text-[0.85rem] text-ink-soft">
         These actions curate checklist sources — they mark rows, they do not run worker computation.
         Building, QA, and publishing are handled autonomously by the Admin Worker, which runs on the
         operator&apos;s MacBook under the native Via Fidei application; its{" "}
-        <Link className="text-indigo-600 underline" href="/admin/logs/worker">
+        <Link className="text-ink underline" href="/admin/logs/worker">
           logs
         </Link>{" "}
         stay readable here.
@@ -68,7 +68,9 @@ export function BulkActions({ verifyCount }: Props) {
           }`}
         >
           Verify all
-          <span className="ml-2 rounded bg-white/20 px-1.5 py-0.5 text-xs">{verifyCount}</span>
+          <span className="ml-2 rounded bg-white/20 px-1.5 py-0.5 text-[0.85rem]">
+            {verifyCount}
+          </span>
         </button>
         <button
           type="button"
@@ -99,7 +101,9 @@ export function BulkActions({ verifyCount }: Props) {
           {lastResult.result.errors.length > 0 && (
             <>
               <br />
-              <span className="text-xs">{lastResult.result.errors.slice(0, 3).join("; ")}</span>
+              <span className="text-[0.85rem]">
+                {lastResult.result.errors.slice(0, 3).join("; ")}
+              </span>
             </>
           )}
         </p>

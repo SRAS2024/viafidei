@@ -41,7 +41,7 @@ export function JanitorActions({ itemId, action }: Props) {
         type="button"
         disabled={pending}
         onClick={() => run("accept")}
-        className={`rounded px-2 py-1 text-xs text-white disabled:opacity-50 ${
+        className={`rounded px-2 py-1 text-[0.85rem] text-white disabled:opacity-50 ${
           action === "delete" ? "bg-rose-600" : "bg-emerald-600"
         }`}
       >
@@ -51,12 +51,12 @@ export function JanitorActions({ itemId, action }: Props) {
         type="button"
         disabled={pending}
         onClick={() => run("dismiss")}
-        className="rounded bg-slate-200 px-2 py-1 text-xs text-slate-700 disabled:opacity-50"
+        className="rounded bg-slate-200 px-2 py-1 text-[0.85rem] text-slate-700 disabled:opacity-50"
       >
         Dismiss
       </button>
       {error && (
-        <span className="ml-2 text-xs text-rose-700" title={error}>
+        <span className="ml-2 text-[0.85rem] text-[color:var(--error-ink)]" title={error}>
           ⚠
         </span>
       )}

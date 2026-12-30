@@ -173,6 +173,8 @@ describe("only a signed-in administrator may report", () => {
     await callRoute({ kind: "client_devtools_open", summary: "s", route: "/admin" });
     expect(evaluateAdminTrustMock).toHaveBeenCalledWith(expect.anything(), {
       slideIdleWindow: false,
+      // Every role: a Support Admin's own report is not an intruder's.
+      permission: "me.manage",
     });
   });
 

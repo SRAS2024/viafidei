@@ -1,0 +1,118 @@
+/*
+ * Admin Users: the Add admin card, the Role radio group, and the list's caption. Nothing
+ * here moves, so there is nothing for Reduce Motion to stop.
+ */
+
+.admin .admin-users__card {
+  max-width: 34rem;
+  margin-block: 1rem 1.5rem;
+  padding: 1.5rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.admin .admin-users__card h3 {
+  margin: 0 0 1rem;
+  font-size: var(--step-1);
+}
+
+.admin .admin-users__form label {
+  display: block;
+  margin: 1rem 0 0.35rem;
+  font-weight: 500;
+}
+
+.admin .admin-users__form label:first-of-type {
+  margin-top: 0;
+}
+
+.admin .admin-users__roles {
+  margin: 1.25rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.admin .admin-users__roles legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+}
+
+.admin .admin-users__choice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.65rem;
+  align-items: start;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+.admin .admin-users__choice + .admin-users__choice {
+  margin-top: 0.5rem;
+}
+
+.admin .admin-users__choice input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0.2rem 0 0;
+  accent-color: var(--charcoal);
+}
+
+/* The label of a choice is the radio's own; the one-line description is read with it. */
+.admin .admin-users__form .admin-users__choice label {
+  margin: 0;
+}
+
+.admin .admin-users__choice p {
+  grid-column: 2;
+  margin: 0.15rem 0 0;
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+}
+
+/* An invalid group or field says so in words (role="alert"); the border repeats it. */
+.admin .admin-users__roles[data-invalid="true"] .admin-users__choice,
+.admin .admin-users__form .field[aria-invalid="true"] {
+  border-color: var(--charcoal);
+  border-width: 2px;
+}
+
+.admin .admin-users__form .admin__actions {
+  margin-top: 1.5rem;
+}
+
+.admin .admin-users__table caption {
+  caption-side: top;
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+}
+
+/* A row's header is the admin's name, a link: read as a name, not as a column label. */
+.admin .admin-users__table th[scope="row"] {
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--ink);
+  white-space: normal;
+}
+
+.admin .admin-users__table tbody tr:last-child th[scope="row"] {
+  border-bottom: 0;
+}
+
+.admin .admin-users__full {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--wash);
+}
+
+.admin .admin-users__outcome:focus,
+.admin .admin-users__question:focus {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

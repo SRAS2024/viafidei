@@ -46,7 +46,7 @@ const deleteSchema = z.object({
  */
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const gate = await gateAdminApiCall(req);
+  const gate = await gateAdminApiCall(req, { permission: "accounts.delete" });
   if (!gate.ok) return gate.response;
   const { admin } = gate;
 

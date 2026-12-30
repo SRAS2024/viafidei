@@ -1,5 +1,7 @@
 import { type NextRequest } from "next/server";
 
+import { recordAdminSignIn } from "@/lib/admin/directory";
+import { auditIdFor } from "@/lib/admin/identity";
 import { writeAudit } from "@/lib/audit";
 import { abandonAdminTwoFactorChallenges, verifyAdminTwoFactorCode } from "@/lib/auth/admin-2fa";
 import {
@@ -64,6 +66,7 @@ export async function POST(req: NextRequest) {
   const actor = {
     adminSessionId: pending.adminSessionId,
     username: pending.username,
+    adminId: pending.adminId,
     ipAddress: ip,
     userAgent,
     deviceCredential,
@@ -102,11 +105,13 @@ export async function POST(req: NextRequest) {
   await writeAudit({
     action: "admin.login.success",
     entityType: "Session",
-    entityId: "admin",
+    entityId: auditIdFor(completed.adminId),
     actorUsername: completed.username,
     ipAddress: ip,
     userAgent,
   });
+
+  await recordAdminSignIn(completed.adminId);
 
   // Only now is this a completed admin sign-in: SecurityEvent
   // (admin_login_success), AdminActionLog row and the Admin Log In email.

@@ -162,10 +162,12 @@ describe("no admin API route bypasses the central gate outside the pinned set", 
     expect(unexpected).toEqual([]);
   });
 
-  it("only login and logout are exempt from needing a principal", () => {
+  it("only signing in, signing out and setting a password by link are exempt from needing a principal", () => {
     expect([...ADMIN_GATE_EXEMPT_ROUTES].sort()).toEqual([
       "src/app/api/admin/login/route.ts",
       "src/app/api/admin/logout/route.ts",
+      "src/app/api/admin/password/forgot/route.ts",
+      "src/app/api/admin/password/set/route.ts",
     ]);
   });
 

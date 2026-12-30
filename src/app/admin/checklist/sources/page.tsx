@@ -1,15 +1,14 @@
-import { redirect } from "next/navigation";
 import Link from "next/link";
 
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireAdminPage } from "@/lib/admin/guard";
 import { prisma } from "@/lib/db/client";
 import { AUTHORITY_SOURCES } from "@/lib/checklist";
 
+export const metadata = { title: "Sources" };
 export const dynamic = "force-dynamic";
 
 export default async function AuthoritySources() {
-  const admin = await requireAdmin();
-  if (!admin) redirect("/admin/login");
+  await requireAdminPage("content.read");
 
   const stored = await prisma.authoritySource.findMany({
     orderBy: [{ authorityLevel: "asc" }, { name: "asc" }],
@@ -17,56 +16,55 @@ export default async function AuthoritySources() {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-baseline justify-between">
+      <header className="admin__page-head">
         <div>
-          <h1 className="font-display text-3xl text-ink">Authority source registry</h1>
-          <p className="mt-1 font-serif text-ink-soft">
+          <h1 className="admin__title">Sources</h1>
+          <p className="mt-1 text-ink-soft">
             {stored.length} approved Catholic sources. The worker physically refuses to fetch any
             URL whose host is not in this registry.
           </p>
         </div>
-        <Link className="text-sm text-indigo-600 underline" href="/admin/checklist">
-          ← dashboard
+        <Link className="text-sm text-ink underline" href="/admin/checklist">
+          Back to Checklist
         </Link>
       </header>
 
-      <p className="text-xs text-ink-soft">
+      <p className="text-[0.85rem] text-ink-soft">
         Bootstrapped list ({AUTHORITY_SOURCES.length} entries) lives in{" "}
-        <code className="px-1 py-0.5 bg-slate-100 rounded">
+        <code className="px-1 py-0.5 bg-ink/5 rounded">
           src/lib/checklist/sources/authority-registry.ts
         </code>
-        . Run <code className="px-1 py-0.5 bg-slate-100 rounded">npm run seed:checklist</code> to
-        sync.
+        . Run <code className="px-1 py-0.5 bg-ink/5 rounded">npm run seed:checklist</code> to sync.
       </p>
 
-      <div className="overflow-x-auto">
-        <table className="w-full table-auto border-collapse text-sm">
+      <div className="admin__scroll">
+        <table className="admin__table">
           <thead>
-            <tr className="bg-slate-50 text-left">
-              <th className="border-b px-3 py-2">Source</th>
-              <th className="border-b px-3 py-2">Host</th>
-              <th className="border-b px-3 py-2">Authority</th>
-              <th className="border-b px-3 py-2">Active</th>
-              <th className="border-b px-3 py-2">Content types</th>
+            <tr>
+              <th scope="col">Source</th>
+              <th scope="col">Host</th>
+              <th scope="col">Authority</th>
+              <th scope="col">Active</th>
+              <th scope="col">Content types</th>
             </tr>
           </thead>
           <tbody>
             {stored.map((src) => (
-              <tr key={src.id} className="border-b">
-                <td className="px-3 py-2">
+              <tr key={src.id}>
+                <td>
                   <div className="font-medium text-ink">{src.name}</div>
                   {src.description && (
-                    <div className="text-xs text-ink-soft">{src.description}</div>
+                    <div className="text-[0.85rem] text-ink-soft">{src.description}</div>
                   )}
                 </td>
-                <td className="px-3 py-2 text-ink-soft">{src.host}</td>
-                <td className="px-3 py-2">
-                  <span className="rounded bg-indigo-100 px-2 py-0.5 text-xs text-indigo-800">
+                <td>{src.host}</td>
+                <td>
+                  <span className="rounded bg-indigo-100 px-2 py-0.5 text-[0.85rem] text-indigo-800">
                     {src.authorityLevel}
                   </span>
                 </td>
-                <td className="px-3 py-2 text-ink-soft">{src.isActive ? "✓" : "—"}</td>
-                <td className="px-3 py-2 text-xs text-ink-soft">{src.contentTypes.join(", ")}</td>
+                <td>{src.isActive ? "✓" : "—"}</td>
+                <td>{src.contentTypes.join(", ")}</td>
               </tr>
             ))}
           </tbody>

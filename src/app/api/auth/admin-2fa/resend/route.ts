@@ -36,6 +36,7 @@ export async function POST(req: NextRequest) {
   const issued = await issueAdminTwoFactorChallenge({
     adminSessionId: pending.adminSessionId,
     username: pending.username,
+    adminId: pending.adminId,
     ipAddress: getClientIp(req),
     userAgent: getUserAgent(req),
     deviceCredential: req.cookies.get(DEVICE_CREDENTIAL_COOKIE)?.value ?? null,

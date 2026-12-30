@@ -46,13 +46,13 @@ function ConditionRow({ condition }: { condition: SelfMaintenanceCondition }) {
       data-severity={condition.severity}
     >
       <div className="flex items-center gap-3">
-        <span className={`rounded px-2 py-0.5 text-xs uppercase ${badge}`}>
+        <span className={`rounded px-2 py-0.5 text-[0.85rem] uppercase ${badge}`}>
           {condition.severity}
         </span>
         <span className="font-display text-lg">{condition.name}</span>
       </div>
-      {condition.detail && <p className="mt-1 font-serif text-sm">{condition.detail}</p>}
-      <p className="mt-2 text-xs italic">→ remedy: {condition.remedy}</p>
+      {condition.detail && <p className="mt-1 text-sm">{condition.detail}</p>}
+      <p className="mt-2 text-[0.85rem] italic">→ remedy: {condition.remedy}</p>
     </div>
   );
 }
@@ -73,8 +73,8 @@ export function SelfMaintenanceSection({ summary }: { summary: SelfMaintenanceSu
 
   return (
     <section data-self-maintenance={state}>
-      <h2 className="font-display text-2xl text-ink">Self-maintenance</h2>
-      <p className="mb-2 text-xs italic text-ink-soft">
+      <h2>Self-maintenance</h2>
+      <p className="mb-2 text-[0.85rem] italic text-ink-soft">
         The maintenance the worker performs on itself: what its last sweep found, what it repaired,
         and whether the repair actually moved the signal. It sweeps from the maint-self-heal lane,
         so it runs only while the Admin Worker is on.
@@ -89,9 +89,9 @@ export function SelfMaintenanceSection({ summary }: { summary: SelfMaintenanceSu
               : "border-amber-500 bg-amber-50 text-amber-900"
         }`}
       >
-        <p className="font-serif text-sm">{headline}</p>
+        <p className="text-sm">{headline}</p>
         {size && (
-          <p className="mt-1 text-xs">
+          <p className="mt-1 text-[0.85rem]">
             Database {formatBytes(size.databaseBytes)}
             {size.databaseThresholdBytes > 0
               ? ` of a ${formatBytes(size.databaseThresholdBytes)} trim threshold`
@@ -118,7 +118,7 @@ export function SelfMaintenanceSection({ summary }: { summary: SelfMaintenanceSu
       {backedOff.length > 0 && (
         <div className="mt-3 rounded border-l-4 border-rose-600 bg-rose-100 px-4 py-3 text-black">
           <p className="font-display text-lg">Repairs the worker gave up on</p>
-          <ul className="mt-1 list-disc pl-6 text-xs">
+          <ul className="mt-1 list-disc pl-6 text-[0.85rem]">
             {backedOff.map((b) => (
               <li key={b.condition}>
                 {b.condition} — {b.failures} repair(s) in a row moved nothing; left alone until{" "}
@@ -126,8 +126,8 @@ export function SelfMaintenanceSection({ summary }: { summary: SelfMaintenanceSu
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs italic">
-            → the worker stopped retrying on purpose; a person needs to fix the underlying cause.
+          <p className="mt-2 text-[0.85rem] italic">
+            the worker stopped retrying on purpose; a person needs to fix the underlying cause.
           </p>
         </div>
       )}
@@ -137,7 +137,7 @@ export function SelfMaintenanceSection({ summary }: { summary: SelfMaintenanceSu
           <p className="font-display text-lg">
             Escalated to a person ({escalations.length} in 24 h)
           </p>
-          <ul className="mt-1 list-disc pl-6 text-xs">
+          <ul className="mt-1 list-disc pl-6 text-[0.85rem]">
             {escalations.map((e) => (
               <li key={`${e.condition}-${e.at.toISOString()}`}>
                 <span className="font-mono">{e.at.toISOString().slice(0, 16)}Z</span> {e.condition}:{" "}
@@ -151,34 +151,34 @@ export function SelfMaintenanceSection({ summary }: { summary: SelfMaintenanceSu
       {repairs.length > 0 ? (
         <div className="mt-3">
           <h3 className="font-display text-lg text-ink">Repairs applied in the last 24 hours</h3>
-          <table className="mt-1 w-full text-xs">
+          <table className="admin__table">
             <thead>
               <tr className="text-left uppercase text-ink-soft">
-                <th className="py-1">Condition</th>
-                <th>Repair</th>
-                <th className="text-right">Tried</th>
-                <th className="text-right">OK</th>
-                <th>What it moved</th>
-                <th>Verified</th>
-                <th>Last</th>
+                <th scope="col">Condition</th>
+                <th scope="col">Repair</th>
+                <th scope="col">Tried</th>
+                <th scope="col">OK</th>
+                <th scope="col">What it moved</th>
+                <th scope="col">Verified</th>
+                <th scope="col">Last</th>
               </tr>
             </thead>
             <tbody>
               {repairs.map((r) => (
                 <tr key={`${r.condition}-${r.repair}`} className="border-t" data-repair={r.repair}>
-                  <td className="py-1">{r.condition}</td>
-                  <td className="font-mono">{r.repair}</td>
-                  <td className="text-right">{r.attempts}</td>
-                  <td className="text-right">{r.succeeded}</td>
+                  <td>{r.condition}</td>
+                  <td>{r.repair}</td>
+                  <td>{r.attempts}</td>
+                  <td>{r.succeeded}</td>
                   <td>{formatCounts(r.counts)}</td>
                   <td>{r.verified ? "yes" : "no change"}</td>
-                  <td className="font-mono">{r.lastAt.toISOString().slice(0, 16)}Z</td>
+                  <td>{r.lastAt.toISOString().slice(0, 16)}Z</td>
                 </tr>
               ))}
             </tbody>
           </table>
           {contentRestored24h > 0 && (
-            <p className="mt-1 text-xs text-ink-soft">
+            <p className="mt-1 text-[0.85rem] text-ink-soft">
               {contentRestored24h} content row(s) re-published after the gate that blocked them
               passed again.
             </p>
@@ -187,7 +187,7 @@ export function SelfMaintenanceSection({ summary }: { summary: SelfMaintenanceSu
       ) : (
         // No alarming empty state: nothing to repair is the good outcome.
         everRan && (
-          <p className="mt-3 text-xs italic text-ink-soft">
+          <p className="mt-3 text-[0.85rem] italic text-ink-soft">
             No repairs were needed in the last 24 hours.
           </p>
         )

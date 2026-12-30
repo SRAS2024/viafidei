@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminPage } from "@/lib/admin/guard";
 import { prisma } from "@/lib/db/client";
 import { AdminSection } from "../_sections/AdminSection";
 
+export const metadata = { title: "Logs" };
 export const dynamic = "force-dynamic";
 
 const LOG_AREAS = [
@@ -30,8 +30,7 @@ const LOG_AREAS = [
 ];
 
 export default async function AdminLogsHub() {
-  const admin = await requireAdmin();
-  if (!admin) redirect("/admin/login");
+  await requireAdminPage("system.read");
   const [accountLogCount, adminActionCount, buildLogCount] = await Promise.all([
     prisma.adminAuditLog.count().catch(() => 0),
     prisma.adminActionLog.count().catch(() => 0),
@@ -40,7 +39,7 @@ export default async function AdminLogsHub() {
 
   return (
     <AdminSection
-      titleKey="admin.card.logs"
+      title="Logs"
       subtitle="One hub for every log the Via Fidei admin can review. Each section opens its own dedicated page with consistent formatting and filtering."
     >
       <div className="grid gap-4 sm:grid-cols-2">
@@ -58,11 +57,9 @@ export default async function AdminLogsHub() {
             >
               <p className="vf-eyebrow">{area.eyebrow}</p>
               <h2 className="mt-2 font-display text-2xl">{area.title}</h2>
-              <p className="mt-3 font-serif text-sm leading-relaxed text-ink-soft">
-                {area.description}
-              </p>
+              <p className="mt-3 text-sm leading-relaxed text-ink-soft">{area.description}</p>
               <p className="vf-nav-link mt-4 text-sm">
-                {count > 0 ? `Open · ${count.toLocaleString()} entries →` : "Open →"}
+                {count > 0 ? `Open · ${count.toLocaleString()} entries` : "Open"}
               </p>
             </Link>
           );

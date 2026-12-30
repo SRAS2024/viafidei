@@ -61,8 +61,9 @@ describe("admin layout — banned device gate", () => {
     expect(screen.queryByRole("main")).not.toBeInTheDocument();
   });
 
-  it("leaves the site's name in its title to the root layout", () => {
-    expect(metadata.title).toBe("Administrator");
+  // A layout's own template replaces the root's, so this one carries the site's name once.
+  it("names the console and the site once in every title", () => {
+    expect(metadata.title).toEqual({ default: "Admin", template: "%s · Admin · Via Fidei" });
   });
 
   it("the banned block names bans as permanent (no unban affordance)", async () => {

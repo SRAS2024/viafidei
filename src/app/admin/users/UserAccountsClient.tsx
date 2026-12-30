@@ -47,7 +47,7 @@ function formatDate(iso: string): string {
   }
 }
 
-export function UserAccountsClient() {
+export function UserAccountsClient({ canDelete = true }: { canDelete?: boolean } = {}) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -111,7 +111,7 @@ export function UserAccountsClient() {
           className="vf-input max-w-xs"
         />
         {state.kind === "ready" ? (
-          <span className="font-serif text-sm text-ink-faint" data-testid="users-total">
+          <span className="text-sm text-ink-soft" data-testid="users-total">
             {state.total} users
           </span>
         ) : null}
@@ -121,7 +121,7 @@ export function UserAccountsClient() {
         <p
           role="status"
           aria-live="polite"
-          className="mt-8 text-center font-serif text-sm text-ink-soft"
+          className="mt-8 text-center text-sm text-ink-soft"
           data-testid="users-loading"
         >
           Loading users…
@@ -142,7 +142,7 @@ export function UserAccountsClient() {
       {state.kind === "ready" && state.users.length === 0 ? (
         <p
           role="status"
-          className="mt-8 text-center font-serif text-sm text-ink-soft"
+          className="mt-8 text-center text-sm text-ink-soft"
           data-testid="users-empty"
         >
           No users found.
@@ -160,22 +160,25 @@ export function UserAccountsClient() {
               <span className="font-display text-base text-ink">
                 {u.firstName} {u.lastName}{" "}
                 <span
-                  className="ml-1 font-sans text-[11px] uppercase tracking-[0.2em] text-ink-faint"
+                  className="ml-1 font-sans text-[0.85rem] uppercase tracking-[0.2em] text-ink-soft"
                   data-testid="user-language"
                 >
                   {u.language}
                 </span>
               </span>
-              <span className="font-serif text-ink-soft" data-testid="user-email">
+              <span className="text-ink-soft" data-testid="user-email">
                 {u.email}
               </span>
-              <span className="ml-auto font-sans text-xs text-ink-faint" data-testid="user-created">
+              <span
+                className="ml-auto font-sans text-[0.85rem] text-ink-soft"
+                data-testid="user-created"
+              >
                 {formatDate(u.createdAt)}
               </span>
-              {u.role !== "ADMIN" ? (
+              {canDelete && u.role !== "ADMIN" ? (
                 <button
                   type="button"
-                  className="font-sans text-xs underline decoration-1 underline-offset-4 hover:opacity-80"
+                  className="font-sans text-[0.85rem] underline decoration-1 underline-offset-4 hover:opacity-80"
                   style={{ color: DANGER_COLOR }}
                   onClick={() => setConfirmTarget(u)}
                   data-testid="user-delete-link"
@@ -191,7 +194,7 @@ export function UserAccountsClient() {
       {state.kind === "ready" && state.pageCount > 1 ? (
         <nav
           aria-label="Pagination"
-          className="mt-6 flex items-center justify-between gap-3 font-serif text-sm text-ink-soft"
+          className="mt-6 flex items-center justify-between gap-3 text-sm text-ink-soft"
         >
           <button
             type="button"
@@ -307,10 +310,10 @@ function DeleteUserDialog({
         className="w-full max-w-md rounded-sm border border-ink/15 bg-paper p-6 shadow-xl"
         data-testid="delete-user-dialog"
       >
-        <h2 id="delete-user-title" className="font-display text-2xl text-ink">
+        <h2 id="delete-user-title">
           Are you sure you want to delete {user.firstName} {user.lastName}&apos;s account?
         </h2>
-        <p className="mt-3 font-serif text-sm text-ink-soft">
+        <p className="mt-3 text-sm text-ink-soft">
           This permanently erases the account and every piece of saved content (journal entries,
           goals, saved prayers, saints, devotions, parishes, apparitions). This cannot be undone.
         </p>
@@ -339,19 +342,19 @@ function DeleteUserDialog({
           <p
             id="admin-password-error"
             role="alert"
-            className="mt-1 font-serif text-xs"
+            className="mt-1 text-[0.85rem]"
             style={{ color: DANGER_COLOR }}
           >
             That password is not correct.
           </p>
         ) : null}
         {status.kind === "rate_limited" ? (
-          <p role="alert" className="mt-3 font-serif text-xs" style={{ color: DANGER_COLOR }}>
+          <p role="alert" className="mt-3 text-[0.85rem]" style={{ color: DANGER_COLOR }}>
             Too many attempts. Wait a moment and try again.
           </p>
         ) : null}
         {status.kind === "error" ? (
-          <p role="alert" className="mt-3 font-serif text-xs" style={{ color: DANGER_COLOR }}>
+          <p role="alert" className="mt-3 text-[0.85rem]" style={{ color: DANGER_COLOR }}>
             {status.message === "not_found"
               ? "Account already deleted."
               : "Could not delete the account. Try again."}

@@ -8,7 +8,7 @@ import { listAdminUsers } from "@/lib/data/admin-users";
 export async function GET(req: NextRequest) {
   // Read-only, but still through the central gate: CSRF is a no-op on a safe
   // method while banned-device and admin-session enforcement still apply.
-  const gate = await gateAdminApiCall(req);
+  const gate = await gateAdminApiCall(req, { permission: "accounts.read" });
   if (!gate.ok) return gate.response;
 
   const url = new URL(req.url);

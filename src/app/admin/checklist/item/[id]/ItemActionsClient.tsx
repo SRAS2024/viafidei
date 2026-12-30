@@ -48,7 +48,7 @@ export function ItemActionsClient({ itemId, status }: Props) {
   };
 
   return (
-    <section className="rounded border border-slate-200 bg-white p-4">
+    <section className="rounded border border-ink/15 bg-paper p-4">
       <h2 className="font-display text-lg text-ink">Actions</h2>
       <div className="mt-3 flex flex-wrap gap-2">
         <button
@@ -99,10 +99,10 @@ export function ItemActionsClient({ itemId, status }: Props) {
 
       <div className="mt-4 flex gap-2 items-end">
         <label className="flex-1 text-sm">
-          <span className="block text-xs text-ink-soft">Add citation URL</span>
+          <span className="block text-[0.85rem] text-ink-soft">Add citation URL</span>
           <input
             type="url"
-            className="mt-1 w-full rounded border border-slate-300 px-2 py-1 text-sm"
+            className="mt-1 w-full rounded border border-ink/30 px-2 py-1 text-sm"
             placeholder="https://www.vatican.va/..."
             value={citationUrl}
             onChange={(e) => setCitationUrl(e.target.value)}

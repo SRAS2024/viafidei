@@ -63,12 +63,10 @@ export function ParishWebsiteMatchSection({ summary }: { summary: ParishWebsiteM
   return (
     <section
       aria-labelledby="parish-websites-heading"
-      className="rounded-sm border border-slate-300 p-4"
+      className="rounded-sm border border-ink/30 p-4"
     >
-      <h2 id="parish-websites-heading" className="font-display text-2xl text-ink">
-        Parish websites
-      </h2>
-      <p className="mt-1 font-serif text-sm text-ink-soft">
+      <h2 id="parish-websites-heading">Parish websites</h2>
+      <p className="mt-1 text-sm text-ink-soft">
         A scheduled job on Railway reads each parish&apos;s website and confirms it when a page
         shows the parish&apos;s own address and something that tells this parish from its neighbours
         agrees too (its phone number, its name in the page&apos;s headings, or a map pin within 200
@@ -147,7 +145,7 @@ export function ParishWebsiteMatchSection({ summary }: { summary: ParishWebsiteM
       </dl>
 
       {outcomes.length > 0 && (
-        <table className="mt-4 w-full text-xs">
+        <table className="admin__table">
           <caption className="text-left font-display text-base text-ink">
             Why websites are not confirmed yet
           </caption>
@@ -167,7 +165,7 @@ export function ParishWebsiteMatchSection({ summary }: { summary: ParishWebsiteM
                 <th scope="row" className="py-1 text-left font-normal">
                   {OUTCOME_LABELS[outcome] ?? outcome}
                 </th>
-                <td className="text-right font-mono">{n(count)}</td>
+                <td>{n(count)}</td>
               </tr>
             ))}
           </tbody>
@@ -175,7 +173,7 @@ export function ParishWebsiteMatchSection({ summary }: { summary: ParishWebsiteM
       )}
 
       {summary.suspect.length > 0 && (
-        <table className="mt-4 w-full text-xs">
+        <table className="admin__table">
           <caption className="text-left font-display text-base text-ink">
             Websites one check found taken over, parked or moved away (still shown; hidden only if a
             second check a day or more later finds the same)
@@ -199,8 +197,8 @@ export function ParishWebsiteMatchSection({ summary }: { summary: ParishWebsiteM
                 </th>
                 <td className="break-all">{row.website}</td>
                 <td>{row.detail || (OUTCOME_LABELS[row.verdict] ?? row.verdict)}</td>
-                <td className="font-mono">{when(row.since)}</td>
-                <td className="font-mono">{when(row.checkedAt)}</td>
+                <td>{when(row.since)}</td>
+                <td>{when(row.checkedAt)}</td>
               </tr>
             ))}
           </tbody>
@@ -208,7 +206,7 @@ export function ParishWebsiteMatchSection({ summary }: { summary: ParishWebsiteM
       )}
 
       {summary.hidden.length > 0 && (
-        <table className="mt-4 w-full text-xs">
+        <table className="admin__table">
           <caption className="text-left font-display text-base text-ink">
             Websites hidden because the site was taken over, parked or moved away (the website is
             kept and shown again when the site is healthy)
@@ -231,7 +229,7 @@ export function ParishWebsiteMatchSection({ summary }: { summary: ParishWebsiteM
                 </th>
                 <td className="break-all">{row.website}</td>
                 <td>{row.detail || (OUTCOME_LABELS[row.verdict] ?? row.verdict)}</td>
-                <td className="font-mono">{when(row.checkedAt)}</td>
+                <td>{when(row.checkedAt)}</td>
               </tr>
             ))}
           </tbody>
@@ -239,7 +237,7 @@ export function ParishWebsiteMatchSection({ summary }: { summary: ParishWebsiteM
       )}
 
       {summary.stale.length > 0 && (
-        <table className="mt-4 w-full text-xs">
+        <table className="admin__table">
           <caption className="text-left font-display text-base text-ink">
             Confirmed websites that no longer show the address (still shown until you decide)
           </caption>
@@ -260,7 +258,7 @@ export function ParishWebsiteMatchSection({ summary }: { summary: ParishWebsiteM
                   {row.title}
                 </th>
                 <td className="break-all">{row.website}</td>
-                <td className="font-mono">{when(row.checkedAt)}</td>
+                <td>{when(row.checkedAt)}</td>
                 <td>{OUTCOME_LABELS[row.outcome] ?? row.outcome}</td>
               </tr>
             ))}
@@ -269,7 +267,7 @@ export function ParishWebsiteMatchSection({ summary }: { summary: ParishWebsiteM
       )}
 
       {summary.recent.length > 0 && (
-        <table className="mt-4 w-full text-xs">
+        <table className="admin__table">
           <caption className="text-left font-display text-base text-ink">
             Recently confirmed
           </caption>
@@ -289,7 +287,7 @@ export function ParishWebsiteMatchSection({ summary }: { summary: ParishWebsiteM
                   {row.title}
                 </th>
                 <td className="break-all">{row.page}</td>
-                <td className="font-mono">{when(row.checkedAt)}</td>
+                <td>{when(row.checkedAt)}</td>
               </tr>
             ))}
           </tbody>

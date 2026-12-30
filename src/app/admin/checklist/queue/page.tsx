@@ -1,14 +1,13 @@
-import { redirect } from "next/navigation";
 import Link from "next/link";
 
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireAdminPage } from "@/lib/admin/guard";
 import { prisma } from "@/lib/db/client";
 
+export const metadata = { title: "Build queue" };
 export const dynamic = "force-dynamic";
 
 export default async function WorkerQueuePage() {
-  const admin = await requireAdmin();
-  if (!admin) redirect("/admin/login");
+  await requireAdminPage("content.read");
 
   const jobs = await prisma.workerBuildJob.findMany({
     where: { status: { in: ["pending", "running", "retrying", "partial"] } },
@@ -23,50 +22,52 @@ export default async function WorkerQueuePage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-baseline justify-between">
+      <header className="admin__page-head">
         <div>
-          <h1 className="font-display text-3xl text-ink">Admin Worker build queue</h1>
-          <p className="mt-1 font-serif text-ink-soft">
+          <h1 className="admin__title">Build queue</h1>
+          <p className="mt-1 text-ink-soft">
             {jobs.length} live build job(s). Failed jobs surface in{" "}
-            <Link href="/admin/checklist/failed" className="underline text-indigo-600">
+            <Link href="/admin/checklist/failed" className="underline text-ink">
               Failed builds
             </Link>
             .
           </p>
         </div>
-        <Link className="text-sm text-indigo-600 underline" href="/admin/checklist">
-          ← dashboard
+        <Link className="text-sm text-ink underline" href="/admin/checklist">
+          Back to Checklist
         </Link>
       </header>
 
-      <div className="overflow-x-auto">
-        <table className="w-full table-auto border-collapse text-sm">
+      <div className="admin__scroll">
+        <table className="admin__table">
           <thead>
-            <tr className="bg-slate-50 text-left">
-              <th className="border-b px-3 py-2">Item</th>
-              <th className="border-b px-3 py-2">Type</th>
-              <th className="border-b px-3 py-2">Status</th>
-              <th className="border-b px-3 py-2">Attempt</th>
-              <th className="border-b px-3 py-2">Run at</th>
-              <th className="border-b px-3 py-2">Error</th>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col">Type</th>
+              <th scope="col">Status</th>
+              <th scope="col">Attempt</th>
+              <th scope="col">Run at</th>
+              <th scope="col">Error</th>
             </tr>
           </thead>
           <tbody>
             {jobs.map((job) => (
-              <tr key={job.id} className="border-b">
-                <td className="px-3 py-2">
+              <tr key={job.id}>
+                <td>
                   <Link
                     href={`/admin/checklist/item/${job.checklistItemId}`}
                     className="underline text-ink"
                   >
                     {job.checklistItem.canonicalName}
                   </Link>
-                  <div className="text-xs text-ink-soft">{job.checklistItem.canonicalSlug}</div>
+                  <div className="text-[0.85rem] text-ink-soft">
+                    {job.checklistItem.canonicalSlug}
+                  </div>
                 </td>
-                <td className="px-3 py-2 text-ink-soft">{job.checklistItem.contentType}</td>
-                <td className="px-3 py-2">
+                <td>{job.checklistItem.contentType}</td>
+                <td>
                   <span
-                    className={`rounded px-2 py-0.5 text-xs ${
+                    className={`rounded px-2 py-0.5 text-[0.85rem] ${
                       job.status === "running"
                         ? "bg-blue-100 text-blue-800"
                         : job.status === "retrying"
@@ -79,13 +80,11 @@ export default async function WorkerQueuePage() {
                     {job.status}
                   </span>
                 </td>
-                <td className="px-3 py-2 text-ink-soft">
+                <td>
                   {job.attempt}/{job.maxAttempts}
                 </td>
-                <td className="px-3 py-2 text-xs text-ink-soft">{job.runAt.toISOString()}</td>
-                <td className="px-3 py-2 text-xs text-rose-700 max-w-xs truncate">
-                  {job.errorMessage ?? "—"}
-                </td>
+                <td>{job.runAt.toISOString()}</td>
+                <td className="text-[color:var(--error-ink)]">{job.errorMessage ?? "—"}</td>
               </tr>
             ))}
           </tbody>

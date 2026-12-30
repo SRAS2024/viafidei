@@ -118,7 +118,7 @@ describe("GET /api/admin/email/admin-test", () => {
   }
 
   it("returns 401 when not admin", async () => {
-    requireAdminMock.mockResolvedValueOnce(null);
+    requireAdminMock.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
     const res = await GET(getRequest());
     expect(res.status).toBe(401);
   });
@@ -140,7 +140,7 @@ describe("GET /api/admin/email/admin-test", () => {
 
 describe("POST /api/admin/email/admin-test", () => {
   it("returns 401 when not admin", async () => {
-    requireAdminMock.mockResolvedValueOnce(null);
+    requireAdminMock.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
     const res = await POST(makeRequest({ flow: "biweekly_report" }));
     expect(res.status).toBe(401);
   });

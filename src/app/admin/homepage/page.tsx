@@ -1,17 +1,16 @@
-import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireAdminPage } from "@/lib/admin/guard";
 import { getOrCreateHomepage } from "@/lib/data/homepage";
 import { AdminSection } from "../_sections/AdminSection";
 import { HomepageMirrorEditor } from "./HomepageMirrorEditor";
 
+export const metadata = { title: "Homepage" };
 export default async function AdminHomepage() {
-  const admin = await requireAdmin();
-  if (!admin) redirect("/admin/login");
+  await requireAdminPage("content.write");
 
   const page = await getOrCreateHomepage();
 
   return (
-    <AdminSection titleKey="admin.card.homepage">
+    <AdminSection title="Homepage">
       <HomepageMirrorEditor
         pageId={page.id}
         initialBlocks={page.blocks.map((b) => ({

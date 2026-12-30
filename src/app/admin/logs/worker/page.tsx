@@ -1,10 +1,10 @@
-import { redirect } from "next/navigation";
 import Link from "next/link";
 import type { Prisma, AdminWorkerLogSeverity } from "@prisma/client";
 
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminPage } from "@/lib/admin/guard";
 import { prisma } from "@/lib/db/client";
 
+export const metadata = { title: "Worker log" };
 export const dynamic = "force-dynamic";
 
 const LEVEL_COLORS: Record<string, string> = {
@@ -20,8 +20,7 @@ export default async function AdminWorkerLogPage({
 }: {
   searchParams: Promise<{ level?: string; step?: string; passId?: string }>;
 }) {
-  const admin = await requireAdmin();
-  if (!admin) redirect("/admin/login");
+  await requireAdminPage("system.read");
 
   const { level, step, passId } = await searchParams;
 
@@ -39,59 +38,58 @@ export default async function AdminWorkerLogPage({
 
   return (
     <div className="space-y-6">
-      <header className="flex items-baseline justify-between">
+      <header className="admin__page-head">
         <div>
-          <h1 className="font-display text-3xl text-ink">Admin Worker log</h1>
-          <p className="mt-1 font-serif text-ink-soft">
+          <h1 className="admin__title">Worker log</h1>
+          <p className="mt-1 text-ink-soft">
             Last {logs.length} entries. Filter via{" "}
-            <code className="px-1 py-0.5 bg-slate-100 rounded">?level=warn</code>,{" "}
-            <code className="px-1 py-0.5 bg-slate-100 rounded">?step=publish</code> or{" "}
-            <code className="px-1 py-0.5 bg-slate-100 rounded">?passId=…</code>. Each row records
-            the runtime that executed it — the Admin Worker itself runs on the operator&apos;s
-            MacBook.
+            <code className="px-1 py-0.5 bg-ink/5 rounded">?level=warn</code>,{" "}
+            <code className="px-1 py-0.5 bg-ink/5 rounded">?step=publish</code> or{" "}
+            <code className="px-1 py-0.5 bg-ink/5 rounded">?passId=…</code>. Each row records the
+            runtime that executed it — the Admin Worker itself runs on the operator&apos;s MacBook.
           </p>
         </div>
-        <Link className="text-sm text-indigo-600 underline" href="/admin/logs">
-          ← logs
+        <Link className="text-sm text-ink underline" href="/admin/logs">
+          All logs
         </Link>
       </header>
 
       <div className="space-y-1">
         {logs.length === 0 ? (
-          <p className="rounded border border-slate-200 bg-white p-6 text-center font-serif text-ink-faint">
+          <p className="rounded border border-ink/15 bg-paper p-6 text-center text-ink-soft">
             No Admin Worker logs match the current filter.
           </p>
         ) : (
           logs.map((log) => (
             <div
               key={log.id}
-              className="rounded border border-slate-200 bg-white p-3 text-sm"
+              className="rounded border border-ink/15 bg-paper p-3 text-sm"
               data-level={log.severity}
             >
               <div className="flex items-baseline gap-3">
                 <span
-                  className={`rounded px-2 py-0.5 text-xs ${LEVEL_COLORS[log.severity] ?? "bg-slate-100"}`}
+                  className={`rounded px-2 py-0.5 text-[0.85rem] ${LEVEL_COLORS[log.severity] ?? "bg-ink/5"}`}
                 >
                   {log.severity}
                 </span>
                 <span className="font-medium text-ink">{log.eventName}</span>
-                <span className="font-serif text-ink-soft">
+                <span className="text-ink-soft">
                   {log.category}
                   {log.contentType ? ` · ${log.contentType}` : ""}
                 </span>
-                <span className="ml-auto text-xs text-ink-faint">
+                <span className="ml-auto text-[0.85rem] text-ink-soft">
                   {log.createdAt.toISOString()}
                 </span>
               </div>
-              <p className="mt-1 font-serif text-ink">{log.message}</p>
-              <div className="mt-1 flex flex-wrap gap-3 text-xs text-ink-soft">
+              <p className="mt-1 text-ink">{log.message}</p>
+              <div className="mt-1 flex flex-wrap gap-3 text-[0.85rem] text-ink-soft">
                 <span>
                   executed by:{" "}
                   {(log.safeMetadata as { executedBy?: string } | null)?.executedBy ?? "unrecorded"}
                 </span>
                 {log.sourceHost && <span>host: {log.sourceHost}</span>}
                 {log.sourceUrl && (
-                  <a className="text-indigo-600 underline break-all" href={log.sourceUrl}>
+                  <a className="text-ink underline break-all" href={log.sourceUrl}>
                     {log.sourceUrl}
                   </a>
                 )}

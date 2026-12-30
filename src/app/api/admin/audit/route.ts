@@ -8,7 +8,7 @@ export async function GET(req: NextRequest) {
   // The centralized gate is the one admin authorization path. On a GET its
   // CSRF stage is a no-op (safe method), so this read still gets exactly what
   // it needs: banned-device enforcement plus a completed-2FA admin session.
-  const gate = await gateAdminApiCall(req);
+  const gate = await gateAdminApiCall(req, { permission: "audit.read" });
   if (!gate.ok) return gate.response;
 
   const url = new URL(req.url);

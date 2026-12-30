@@ -30,7 +30,10 @@ vi.mock("@/lib/auth", () => ({
         ? { success: true, data: v }
         : { success: false },
   },
-  verifyAdminCredentials: (...a: unknown[]) => verifyAdminCredentialsMock(...a),
+  authenticateAdmin: async (...args: unknown[]) =>
+    verifyAdminCredentialsMock(...args)
+      ? { id: "super", username: "admin", email: null, name: "Super Admin", role: "SUPER_ADMIN" }
+      : null,
   getSession: vi.fn().mockResolvedValue({ save: sessionSaveMock }),
 }));
 vi.mock("@/lib/audit", () => ({ writeAudit: vi.fn().mockResolvedValue(undefined) }));

@@ -1,7 +1,6 @@
-import { redirect } from "next/navigation";
 import Link from "next/link";
 
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireAdminPage } from "@/lib/admin/guard";
 import { runAllDiagnostics } from "@/lib/diagnostics";
 // Deep module imports, deliberately NOT the `@/lib/admin-worker` barrel.
 // The barrel re-exports the whole ~150-module worker tree (dispatcher, Python
@@ -18,11 +17,11 @@ import { ParishWebsiteMatchSection } from "@/app/admin/_sections/ParishWebsiteMa
 import { SelfMaintenanceSection } from "@/app/admin/_sections/SelfMaintenanceSection";
 import { prisma } from "@/lib/db/client";
 
+export const metadata = { title: "Operations" };
 export const dynamic = "force-dynamic";
 
 export default async function DiagnosticsPage() {
-  const admin = await requireAdmin();
-  if (!admin) redirect("/admin/login");
+  await requireAdminPage("system.read");
 
   const [
     results,
@@ -68,23 +67,26 @@ export default async function DiagnosticsPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-baseline justify-between">
+      <header className="admin__page-head">
         <div>
-          <h1 className="font-display text-3xl text-ink">System diagnostics</h1>
-          <p className="mt-1 font-serif text-ink-soft">
+          <h1 className="admin__title">Operations</h1>
+          <p className="mt-1 text-ink-soft">
             Live health of the Admin Worker and the checklist-first system.{" "}
             <span className="font-medium text-green-700">{counts.pass + awSummary.pass} pass</span>{" "}
             ·{" "}
             <span className="font-medium text-amber-700">{counts.warn + awSummary.warn} warn</span>{" "}
-            · <span className="font-medium text-rose-700">{counts.fail + awSummary.fail} fail</span>
+            ·{" "}
+            <span className="font-medium text-[color:var(--error-ink)]">
+              {counts.fail + awSummary.fail} fail
+            </span>
           </p>
         </div>
         <div className="flex items-center gap-3 text-sm">
-          <Link className="text-indigo-600 underline" href="/admin/logs/worker">
-            Worker logs →
+          <Link className="text-ink underline" href="/admin/logs/worker">
+            Worker logs
           </Link>
-          <Link className="text-indigo-600 underline" href="/admin/checklist">
-            ← dashboard
+          <Link className="text-ink underline" href="/admin/checklist">
+            Back to Checklist
           </Link>
         </div>
       </header>
@@ -104,15 +106,15 @@ export default async function DiagnosticsPage() {
           backgroundColor: execution.state === "LOCAL_ACTIVE" ? "#f0f7f1" : "#f4f3f0",
         }}
       >
-        <h2 className="font-display text-xl text-ink">Admin Worker execution</h2>
-        <p className="mt-1 font-serif text-sm text-ink-soft">{execution.label}</p>
-        <p className="mt-1 text-xs text-ink-soft">
+        <h2>Admin Worker execution</h2>
+        <p className="mt-1 text-sm text-ink-soft">{execution.label}</p>
+        <p className="mt-1 text-[0.85rem] text-ink-soft">
           Heartbeat {heartbeatAgo} ·{" "}
           {workerLive ? "local runtime healthy" : "no active local runtime"}
           {execution.lease ? ` · host ${execution.lease.host.label}` : ""}
           {state.paused ? " · paused" : ""}
         </p>
-        <p className="mt-2 text-xs italic text-ink-soft">
+        <p className="mt-2 text-[0.85rem] italic text-ink-soft">
           The Admin Worker runs on the operator&apos;s MacBook, under the native Via Fidei
           application. Turning it off means no worker runs anywhere — the production service never
           takes the work over.
@@ -120,8 +122,8 @@ export default async function DiagnosticsPage() {
       </section>
 
       <section>
-        <h2 className="font-display text-2xl text-ink">Admin Worker health</h2>
-        <p className="mb-2 text-xs italic text-ink-soft">
+        <h2>Admin Worker health</h2>
+        <p className="mb-2 text-[0.85rem] italic text-ink-soft">
           {/* Counted, not hard-coded: the list grows (self-maintenance added two). */}
           {adminWorkerRatings.length} ratings covering every Admin Worker subsystem. Each rating
           links to the underlying data source.
@@ -148,53 +150,50 @@ export default async function DiagnosticsPage() {
       {parishWebsites && <ParishWebsiteMatchSection summary={parishWebsites} />}
 
       <section>
-        <h2 className="font-display text-2xl text-ink">Admin Worker pass breakdown</h2>
-        <p className="mb-2 text-xs italic text-ink-soft">
+        <h2>Admin Worker pass breakdown</h2>
+        <p className="mb-2 text-[0.85rem] italic text-ink-soft">
           Most recent passes. Each row records what the worker decided, what it ran, and what the
           outcome was.
         </p>
         {recentPasses.length === 0 ? (
-          <p className="rounded border border-dashed border-slate-300 p-4 text-sm italic text-ink-soft">
+          <p className="rounded border border-dashed border-ink/30 p-4 text-sm italic text-ink-soft">
             No passes recorded yet. Switch the Admin Worker on in the native Via Fidei application
             to populate this list.
           </p>
         ) : (
-          <table className="w-full text-xs">
+          <table className="admin__table">
             <thead>
               <tr className="text-left uppercase text-ink-soft">
-                <th className="py-1">Pass ID</th>
-                <th>Started</th>
-                <th>Completed</th>
-                <th>Status</th>
-                <th className="text-right">Planned</th>
-                <th className="text-right">Done</th>
-                <th className="text-right">Failed</th>
-                <th className="text-right">Built</th>
-                <th className="text-right">Pub</th>
-                <th className="text-right">Rej</th>
-                <th className="text-right">Sec</th>
-                <th>Logs</th>
+                <th scope="col">Pass ID</th>
+                <th scope="col">Started</th>
+                <th scope="col">Completed</th>
+                <th scope="col">Status</th>
+                <th scope="col">Planned</th>
+                <th scope="col">Done</th>
+                <th scope="col">Failed</th>
+                <th scope="col">Built</th>
+                <th scope="col">Pub</th>
+                <th scope="col">Rej</th>
+                <th scope="col">Sec</th>
+                <th scope="col">Logs</th>
               </tr>
             </thead>
             <tbody>
               {recentPasses.map((p) => (
                 <tr key={p.id} className="border-t">
-                  <td className="py-1 font-mono">{p.id.slice(0, 8)}</td>
-                  <td className="font-mono">{p.startedAt.toISOString()}</td>
-                  <td className="font-mono">{p.completedAt?.toISOString() ?? "—"}</td>
+                  <td>{p.id.slice(0, 8)}</td>
+                  <td>{p.startedAt.toISOString()}</td>
+                  <td>{p.completedAt?.toISOString() ?? "—"}</td>
                   <td>{p.status}</td>
-                  <td className="text-right">{p.tasksPlanned}</td>
-                  <td className="text-right">{p.tasksCompleted}</td>
-                  <td className="text-right">{p.tasksFailed}</td>
-                  <td className="text-right">{p.contentBuilt}</td>
-                  <td className="text-right">{p.contentPublished}</td>
-                  <td className="text-right">{p.contentRejected}</td>
-                  <td className="text-right">{p.securityActions}</td>
+                  <td>{p.tasksPlanned}</td>
+                  <td>{p.tasksCompleted}</td>
+                  <td>{p.tasksFailed}</td>
+                  <td>{p.contentBuilt}</td>
+                  <td>{p.contentPublished}</td>
+                  <td>{p.contentRejected}</td>
+                  <td>{p.securityActions}</td>
                   <td>
-                    <Link
-                      className="text-indigo-600 underline"
-                      href={`/admin/logs/worker?passId=${p.id}`}
-                    >
+                    <Link className="text-ink underline" href={`/admin/logs/worker?passId=${p.id}`}>
                       view
                     </Link>
                   </td>
@@ -206,7 +205,7 @@ export default async function DiagnosticsPage() {
       </section>
 
       <section>
-        <h2 className="font-display text-2xl text-ink">Checklist-first system</h2>
+        <h2>Checklist-first system</h2>
         <div className="space-y-2">
           {results.map((r) => (
             <DiagnosticRow
@@ -257,29 +256,31 @@ function DiagnosticRow(props: {
     <div className={`rounded border-l-4 ${tone} px-4 py-3`} data-status={props.status}>
       <div className="flex items-baseline justify-between gap-4">
         <div className="flex items-center gap-3">
-          <span className={`rounded px-2 py-0.5 text-xs uppercase ${badge}`}>{props.status}</span>
+          <span className={`rounded px-2 py-0.5 text-[0.85rem] uppercase ${badge}`}>{props.status}</span>
           <span className="font-display text-lg">{props.label}</span>
         </div>
         {(props.metric != null || props.score != null) && (
-          <span className="font-mono text-xs">{(props.metric ?? props.score ?? 0).toFixed(2)}</span>
+          <span className="font-mono text-[0.85rem]">
+            {(props.metric ?? props.score ?? 0).toFixed(2)}
+          </span>
         )}
       </div>
-      <p className="mt-1 font-serif text-sm">{props.summary}</p>
+      <p className="mt-1 text-sm">{props.summary}</p>
       {props.details && props.details.length > 0 && (
-        <ul className="mt-2 list-disc pl-6 text-xs">
+        <ul className="mt-2 list-disc pl-6 text-[0.85rem]">
           {props.details.map((d, i) => (
             <li key={i}>{d}</li>
           ))}
         </ul>
       )}
       {props.dataSource && (
-        <p className="mt-1 text-[10px] uppercase tracking-wide text-ink-soft">
+        <p className="mt-1 text-[0.85rem] uppercase tracking-wide text-ink-soft">
           source: {props.dataSource}
         </p>
       )}
-      {props.blocker && <p className="mt-1 text-xs">Blocker: {props.blocker}</p>}
+      {props.blocker && <p className="mt-1 text-[0.85rem]">Blocker: {props.blocker}</p>}
       {props.automaticRepairStatus && (
-        <p className="mt-1 text-[10px] uppercase tracking-wide text-ink-soft">
+        <p className="mt-1 text-[0.85rem] uppercase tracking-wide text-ink-soft">
           auto-repair:{" "}
           {props.automaticRepairStatus === "in_progress"
             ? "in progress"
@@ -288,7 +289,7 @@ function DiagnosticRow(props: {
               : "manual"}
         </p>
       )}
-      {props.recommended && <p className="mt-2 text-xs italic">→ {props.recommended}</p>}
+      {props.recommended && <p className="mt-2 text-[0.85rem] italic">→ {props.recommended}</p>}
     </div>
   );
 }

@@ -1,0 +1,1257 @@
+/*
+ * The admin console's look, ported from averentium.com/admin and drawn with Via Fidei's own
+ * paper, ink and typefaces. Every rule is scoped under .admin, the element the admin layout
+ * draws, so nothing here can reach a public page.
+ *
+ * It is a tool, so it is denser and plainer than the site. A state is told apart by weight,
+ * border and fill, always with its name in words, and never by hue alone. The one red is for
+ * an error or an action that cannot be taken back.
+ *
+ * The tokens below give Averentium's names Via Fidei's values, so a rule or a page ported
+ * from there keeps its own names, and light and dark both come from the site's theme.
+ */
+
+.admin {
+  --serif: var(--font-display), Georgia, "Times New Roman", serif;
+  --sans: var(--font-sans), system-ui, sans-serif;
+  --charcoal: var(--ink);
+  --on-ink: var(--paper);
+  --cream-sunk: rgb(var(--ink-rgb) / 0.05);
+  --ink-muted: rgb(var(--ink-rgb) / 0.72);
+  --ink-faint: rgb(var(--ink-rgb) / 0.5);
+  --ink-ghost: rgb(var(--ink-rgb) / 0.3);
+  --hairline: rgb(var(--ink-rgb) / 0.14);
+  --hairline-strong: rgb(var(--ink-rgb) / 0.28);
+  --control: rgb(var(--ink-rgb) / 0.5);
+  --wash: rgb(var(--ink-rgb) / 0.04);
+  --wash-strong: rgb(var(--ink-rgb) / 0.08);
+  --step--1: clamp(0.85rem, 0.83rem + 0.1vw, 0.92rem);
+  --step-0: clamp(0.95rem, 0.92rem + 0.15vw, 1.05rem);
+  --step-1: clamp(1.1rem, 1.03rem + 0.35vw, 1.3rem);
+  --step-2: clamp(1.4rem, 1.2rem + 0.9vw, 1.9rem);
+  --step-3: clamp(1.8rem, 1.4rem + 1.6vw, 2.7rem);
+  --gutter: clamp(1.25rem, 0.9rem + 1.8vw, 2.5rem);
+  --radius: 14px;
+  --radius-sm: 8px;
+  --radius-pill: 999px;
+  --quick: 160ms ease;
+  /* Wider than the site's reading column: a table of accounts needs the room. */
+  --admin-width: 84rem;
+
+  min-height: 100vh;
+  padding-bottom: clamp(2.5rem, 2rem + 3vw, 4.5rem);
+  font-family: var(--sans);
+  font-size: var(--step-0);
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+/* ---- the site's controls, as the console draws them ---------------------- */
+
+.admin h1,
+.admin h2,
+.admin h3 {
+  font-family: var(--serif);
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.admin .small {
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+}
+
+.admin .serif {
+  font-family: var(--serif);
+}
+
+.admin a:not([class]) {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.admin .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 1.2rem;
+  border: 1px solid var(--charcoal);
+  border-radius: var(--radius-sm);
+  background: var(--charcoal);
+  color: var(--on-ink);
+  font-family: inherit;
+  font-size: var(--step-0);
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background var(--quick),
+    border-color var(--quick);
+}
+
+.admin .btn:hover {
+  background: rgb(var(--ink-rgb) / 0.86);
+}
+
+.admin .btn--quiet {
+  background: transparent;
+  border-color: var(--control);
+  color: var(--ink);
+}
+
+.admin .btn--quiet:hover {
+  background: var(--wash-strong);
+}
+
+.admin .btn--block {
+  display: flex;
+  width: 100%;
+}
+
+.admin .btn:disabled,
+.admin .btn[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.admin .field {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--control);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: inherit;
+  /* 1rem: Safari on iPhone zooms the page into any smaller field. */
+  font-size: 1rem;
+}
+
+.admin .btn:focus-visible,
+.admin .field:focus-visible,
+.admin summary:focus-visible,
+.admin a:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* The first stop on every signed-in page; off the page until it has the focus. */
+.admin .skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 50;
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--charcoal);
+  color: var(--on-ink);
+  transform: translateY(-200%);
+}
+
+.admin .skip-link:focus {
+  transform: none;
+}
+
+/* ---- the bar ------------------------------------------------------------ */
+
+.admin .admin__bar {
+  padding-block: 1.1rem;
+  border-bottom: 1px solid var(--hairline);
+  margin-bottom: clamp(1.5rem, 1.2rem + 1.2vw, 2.5rem);
+}
+
+.admin .admin__bar-inner,
+.admin .admin__shell {
+  width: 100%;
+  max-width: var(--admin-width);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.admin .admin__bar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+/* The crucifix and the site's name, on the signed-out pages too. */
+.admin .admin__mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 2.75rem;
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.admin .admin__mark img {
+  height: 2.6rem;
+  width: auto;
+}
+
+.admin .admin__crucifix--dark {
+  display: none;
+}
+
+html[data-theme="dark"] .admin .admin__crucifix--dark {
+  display: block;
+}
+
+html[data-theme="dark"] .admin .admin__crucifix--light {
+  display: none;
+}
+
+/* The word "Admin" is the part that says which building you are in. */
+.admin .admin__mark span {
+  font-family: var(--sans);
+  font-size: var(--step--1);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.admin .admin__who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.admin .admin__who-name {
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Signing out is not the reason anybody came here, so the control is plain. */
+.admin .admin__signout {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.9rem;
+  font-size: var(--step--1);
+  border-radius: var(--radius-sm);
+}
+
+/* ---- the shell ---------------------------------------------------------- */
+
+.admin .admin__shell {
+  display: grid;
+  /* minmax(0, …) rather than 1fr: a wide table must not stretch the column. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.admin .admin__main {
+  min-width: 0;
+}
+
+/*
+ * Pages in here are written with the site's `.container`, which is the right
+ * habit everywhere else. Inside the console the column is already the
+ * container, so a nested one would indent the content twice and cap it at the
+ * marketing width; it is flattened rather than forbidden.
+ */
+.admin .admin__main > .container {
+  max-width: none;
+  padding-inline: 0;
+}
+
+@media (min-width: 48em) {
+  .admin .admin__shell {
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: clamp(1.75rem, 1rem + 2.5vw, 3rem);
+  }
+}
+
+/* ---- a page inside the console ------------------------------------------ */
+
+/* The root of every page in here. It carries no width of its own: the column
+   it sits in is already the right width, and a page that set one would only be
+   able to get it wrong. */
+.admin .admin__page {
+  min-width: 0;
+}
+
+.admin .admin__page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.admin .admin__title {
+  font-family: var(--serif);
+  font-size: var(--step-2);
+  line-height: 1.1;
+}
+
+/* The way back up from a detail page: "Accounts / Jane Doe". */
+.admin .admin__crumb {
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+  margin-bottom: 0.5rem;
+}
+
+.admin .admin__crumb a {
+  text-decoration: none;
+}
+
+.admin .admin__crumb a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--ink-ghost);
+}
+
+/* One honest line where a number or a list cannot be shown. */
+.admin .admin__notice {
+  padding: 0.85rem 1rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--wash);
+  font-size: var(--step--1);
+}
+
+/* Kept for pages that still head themselves rather than using the bar. */
+.admin .admin__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.admin .admin__section {
+  margin-top: 2.5rem;
+}
+
+/* A section that opens a page needs no space above it — the page head or the
+   notice above it has already left some. */
+.admin .admin__section:first-child,
+.admin .admin__page-head + .admin__section,
+.admin .admin__notice + .admin__section {
+  margin-top: 0;
+}
+
+.admin .admin__section h2 {
+  font-size: var(--step-2);
+  margin-bottom: 1rem;
+}
+
+/* ---- numbers ------------------------------------------------------------ */
+
+.admin .admin__grid,
+.admin .admin__stats {
+  display: grid;
+  /* min(100%, …) so four tiles line up on a desk and stack cleanly at 320px. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+}
+
+.admin .admin__grid {
+  margin-top: 2rem;
+}
+
+.admin .admin__stat {
+  display: block;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: inherit;
+  text-decoration: none;
+}
+
+/* A tile that leads somewhere is a target the size of the card. */
+.admin .admin__stat--link {
+  transition:
+    border-color var(--quick),
+    background var(--quick);
+}
+
+.admin .admin__stat--link:hover {
+  border-color: var(--hairline-strong);
+  background: var(--wash);
+}
+
+.admin .admin__stat dt,
+.admin .admin__stat-label {
+  display: block;
+  font-size: var(--step--1);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+.admin .admin__stat dd,
+.admin .admin__stat-value {
+  display: block;
+  margin: 0.35rem 0 0;
+  font-family: var(--serif);
+  font-size: var(--step-3);
+  line-height: 1;
+}
+
+/*
+ * A number that could not be read. The dash is decoration — the caption below
+ * it says "not available" in words — so it is allowed to sit below the contrast
+ * floor that text has to clear.
+ */
+.admin .admin__stat-value--unknown {
+  color: var(--ink-faint);
+}
+
+/* Small print, but still print somebody reads: muted, not faint. */
+.admin .admin__stat-note {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: var(--step--1);
+  line-height: 1.35;
+  color: var(--ink-muted);
+}
+
+/* ---- tabs --------------------------------------------------------------- */
+
+/*
+ * The filter across the top of a list — Active, Warned, Suspended, Banned. They
+ * are links rather than buttons, so each tab is a URL somebody can keep.
+ */
+.admin .admin__tabs {
+  display: flex;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0 0 1.25rem;
+  padding: 0 0 0.4rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.admin .admin__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill, 999px);
+  font-size: var(--step--1);
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink-muted);
+  text-decoration: none;
+  transition:
+    color var(--quick),
+    background var(--quick),
+    border-color var(--quick);
+}
+
+.admin .admin__tab:hover {
+  color: var(--ink);
+  background: var(--wash);
+}
+
+.admin .admin__tab[aria-current="page"],
+.admin .admin__tab[data-current="true"] {
+  color: var(--on-ink);
+  background: var(--charcoal);
+  border-color: var(--charcoal);
+}
+
+/* The count riding alongside a tab label. */
+.admin .admin__tab-count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- status pills ------------------------------------------------------- */
+
+/*
+ * No colour: see the note at the top of this file. States are told
+ * apart by how much ink each one spends — an outline for a state that needs
+ * nothing, a filled pill for the state that ends an account.
+ */
+.admin .admin__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill, 999px);
+  font-size: var(--step--1);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink-muted);
+}
+
+.admin .admin__pill[data-status="active"] {
+  color: var(--ink-muted);
+}
+
+.admin .admin__pill[data-status="inactive"] {
+  color: var(--ink-muted);
+  border-style: dashed;
+}
+
+.admin .admin__pill[data-status="warned"] {
+  color: var(--ink);
+  border-color: var(--hairline-strong);
+}
+
+.admin .admin__pill[data-status="suspended"] {
+  color: var(--ink);
+  font-weight: 600;
+  border-color: var(--charcoal);
+  background: var(--wash-strong);
+}
+
+.admin .admin__pill[data-status="banned"] {
+  color: var(--on-ink);
+  font-weight: 600;
+  border-color: var(--charcoal);
+  background: var(--charcoal);
+}
+
+/* A suspension or ban that has been lifted: over, and still on the record. */
+.admin .admin__pill[data-status="lifted"] {
+  color: var(--ink-muted);
+  border-style: dashed;
+  border-color: var(--hairline-strong);
+}
+
+/* ---- a detail page ------------------------------------------------------ */
+
+/*
+ * One account, one escalation, one ticket: the thing itself on the left and
+ * what is known about it on the right, stacked into one column on a phone.
+ */
+.admin .admin__detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (min-width: 62em) {
+  .admin .admin__detail {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    gap: 2rem;
+  }
+}
+
+.admin .admin__panel {
+  padding: 1.25rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.admin .admin__panel + .admin__panel {
+  margin-top: 1rem;
+}
+
+.admin .admin__panel h3 {
+  font-size: var(--step-1);
+  margin-bottom: 0.75rem;
+}
+
+/*
+ * Label above value rather than beside it. A legal name, an email address and a
+ * twelve-digit User ID have nothing in common in length, and a two-column
+ * version of this either wraps badly or is mostly empty space at 320px.
+ */
+.admin .admin__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+
+.admin .admin__facts dt {
+  font-size: var(--step--1);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+.admin .admin__facts dd {
+  margin: 0.25rem 0 0;
+  /* A User ID and an address both run long and neither may push the page wide. */
+  overflow-wrap: anywhere;
+}
+
+/* The row of things an administrator can do to what they are looking at. */
+.admin .admin__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+/* What somebody wrote when they did it. Quoted, not paraphrased. */
+.admin .admin__note {
+  padding: 0.85rem 1rem;
+  border-left: 2px solid var(--hairline-strong);
+  background: var(--wash);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: var(--step--1);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A date, always shown wherever a report or an action appears. */
+.admin .admin__when {
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---- lists -------------------------------------------------------------- */
+
+/* A wide table scrolls inside itself; the page never scrolls sideways. */
+.admin .admin__scroll {
+  overflow-x: auto;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.admin .admin__table {
+  width: 100%;
+  min-width: 40rem;
+  border-collapse: collapse;
+  font-size: var(--step--1);
+}
+
+.admin .admin__table th,
+.admin .admin__table td {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.admin .admin__table th {
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+/* An operations table's row header (an objective, a route) names the row: read as a name, not as a column label. */
+.admin .admin__table th.admin__row-header {
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--ink);
+  white-space: normal;
+}
+
+.admin .admin__table tr:last-child td,
+.admin .admin__table tr:last-child th.admin__row-header {
+  border-bottom: 0;
+}
+
+/* The name in a row is the way into the record behind it. */
+.admin .admin__table a {
+  text-decoration: none;
+}
+
+.admin .admin__table a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--ink-ghost);
+}
+
+.admin .admin__empty {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--ink-muted);
+}
+
+.admin .admin__flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin .admin__flag {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-pill, 999px);
+  font-size: var(--step--1);
+}
+
+.admin .admin__flag[data-on="true"] {
+  background: var(--charcoal);
+  color: var(--on-ink);
+  border-color: var(--charcoal);
+}
+
+/* ---- sign in ------------------------------------------------------------ */
+
+.admin .admin-signin {
+  max-width: 22rem;
+  margin: clamp(3rem, 2rem + 5vw, 6rem) auto;
+}
+
+.admin .admin-signin h1 {
+  font-size: var(--step-2);
+  margin-bottom: 1.5rem;
+}
+
+.admin .admin-signin label {
+  display: block;
+  font-size: var(--step--1);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 0.4rem;
+}
+
+.admin .admin-signin .field + label {
+  margin-top: 1rem;
+}
+
+.admin .admin-signin .btn {
+  margin-top: 1.5rem;
+}
+
+/*
+ * The message comes between the heading and the form, so a screen reader
+ * reading down the page reaches it before the fields it is about, and it is
+ * where the focus lands as the page loads.
+ */
+.admin .admin-signin__error,
+.admin .admin-signin__notice {
+  margin: 0 0 1.5rem;
+  scroll-margin-top: 6rem;
+}
+
+.admin .admin-signin__error {
+  font-size: var(--step--1);
+  color: var(--ink);
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--wash);
+}
+
+/* ---- financials --------------------------------------------------------- */
+
+/*
+ * The money pages reuse everything above and add only what a ledger needs:
+ * figures that line up on the decimal point, a scale
+ * of status pills told apart by weight, a banner for what needs a person, and
+ * the small forms that move money. Still no third colour.
+ */
+
+/* ---- figures ---- */
+
+/* Every amount: right-aligned, tabular figures, never wrapped. */
+.admin .admin__money {
+  display: inline-block;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.admin .admin__table th.admin__money,
+.admin .admin__table td.admin__money {
+  text-align: right;
+}
+
+/* A reversed balance. Told by the minus sign and a firmer weight, not a hue. */
+.admin .admin__money--negative {
+  font-weight: 600;
+}
+
+/* A figure that could not be read. The caption says so in words. */
+.admin .admin__money--unknown {
+  color: var(--ink-faint);
+}
+
+/* A money tile: the same card, a smaller numeral so $1,234,567.89 fits. */
+.admin .admin__stat-value--money {
+  font-size: var(--step-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A money table is wider than an account table. */
+.admin .admin__table--money {
+  min-width: 56rem;
+}
+
+/* A journal's entries inside a card need no minimum width of their own. */
+.admin .admin__table--nested {
+  min-width: 0;
+}
+
+/* Facts that are figures line up the same way a column does. */
+.admin .admin__facts--money dd {
+  font-variant-numeric: tabular-nums;
+}
+
+/* One fact under another, for a panel that reads like a statement. */
+.admin .admin__facts--stack {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+}
+
+.admin .admin__facts--stack div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.admin .admin__facts--stack dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* An id from Stripe or the ledger. Monospace, allowed to break anywhere. */
+.admin .admin__code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: max(0.82rem, 0.92em);
+  overflow-wrap: anywhere;
+}
+
+/* The line under a table that says it was cut, or under a section that explains it. */
+.admin .admin__truncated,
+.admin .admin__fineprint {
+  margin-top: 0.75rem;
+  max-width: 60rem;
+}
+
+/* ---- status pills by weight ---- */
+
+/*
+ * Named by tone rather than by state, so payments, deposits, disputes and the worker share
+ * one scale. Quiet needs nothing; firm is in progress; strong wants
+ * a look; filled has left the normal path; done is over and on the record.
+ */
+.admin .admin__pill[data-tone="quiet"] {
+  color: var(--ink-muted);
+}
+
+.admin .admin__pill[data-tone="firm"] {
+  color: var(--ink);
+  border-color: var(--hairline-strong);
+}
+
+.admin .admin__pill[data-tone="strong"] {
+  color: var(--ink);
+  font-weight: 600;
+  border-color: var(--charcoal);
+  background: var(--wash-strong);
+}
+
+.admin .admin__pill[data-tone="filled"] {
+  color: var(--on-ink);
+  font-weight: 600;
+  border-color: var(--charcoal);
+  background: var(--charcoal);
+}
+
+.admin .admin__pill[data-tone="done"] {
+  color: var(--ink-muted);
+  border-style: dashed;
+  border-color: var(--hairline-strong);
+}
+
+/* ---- the banner ---- */
+
+/* What needs a person, at the top of the landing. Heavier than a notice. */
+.admin .admin__banner {
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--charcoal);
+  border-left-width: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--wash);
+}
+
+/* Nothing open: the same place, one quiet line. */
+.admin .admin__banner--clear {
+  border-color: var(--hairline-strong);
+  border-left-width: 1px;
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+}
+
+.admin .admin__banner-title {
+  font-size: var(--step-1);
+  margin-bottom: 0.35rem;
+}
+
+.admin .admin__banner-list {
+  list-style: none;
+  margin: 0.75rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+  font-size: var(--step--1);
+}
+
+.admin .admin__banner-message {
+  overflow-wrap: anywhere;
+}
+
+.admin .admin__banner + .admin__section {
+  margin-top: 0;
+}
+
+/* Open exceptions on the reconciliation page: one card each, form inside. */
+.admin .admin__exceptions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.admin .admin__exceptions .admin__note {
+  margin: 0.5rem 0 0.75rem;
+}
+
+/* ---- forms that move money ---- */
+
+.admin .admin__form {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 34rem;
+}
+
+.admin .admin__form label + .field,
+.admin .admin__form-row label + .field {
+  margin-top: 0.1rem;
+}
+
+.admin .admin__form .field + label,
+.admin .admin__form p + label,
+.admin .admin__form .admin__form-row + label {
+  margin-top: 0.75rem;
+}
+
+.admin .admin__form .admin__actions {
+  margin-top: 0.75rem;
+}
+
+.admin .admin__form--inline {
+  max-width: none;
+}
+
+/* Two or four short fields on one line where there is room. */
+.admin .admin__form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.75rem;
+}
+
+/* The ceiling on the withdraw form, said before the field. */
+.admin .admin__form-ceiling {
+  font-size: var(--step-0);
+}
+
+.admin .admin__form-ceiling strong {
+  font-family: var(--serif);
+  font-size: var(--step-1);
+}
+
+.admin .admin__check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  line-height: 1.4;
+}
+
+.admin .admin__check input {
+  margin-top: 0.3em;
+  flex: none;
+  accent-color: var(--charcoal);
+}
+
+/* A panel that holds a form under a table. */
+.admin .admin__panel--form {
+  margin-top: 1rem;
+}
+
+/* A slot's Generate button and a Resolve button: smaller than a page button. */
+.admin .admin__slot-action {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.9rem;
+  font-size: var(--step--1);
+  border-radius: var(--radius-sm);
+}
+
+/* ---- reports ---- */
+
+.admin .admin__year {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.admin .admin__year-select {
+  width: auto;
+  min-width: 8rem;
+}
+
+/* Seventeen slots: twelve, four and one, each a card. */
+.admin .admin__slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem;
+}
+
+.admin .admin__slot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.admin .admin__slot h3 {
+  font-size: var(--step-1);
+  margin: 0;
+}
+
+.admin .admin__slot .admin__facts--stack {
+  margin: 0.25rem 0;
+}
+
+.admin .admin__slot p {
+  margin: 0;
+}
+
+.admin .admin__slot p:last-child {
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+
+/* Two rows of tiles, one under the other. */
+.admin .admin__stats + .admin__stats {
+  margin-top: 0.75rem;
+}
+
+.admin .admin__copy {
+  min-height: 2.75rem;
+  padding: 0.2rem 0.65rem;
+  font-size: var(--step--1);
+  border-radius: var(--radius-sm);
+}
+
+/* ---- Messages: reports, holds and an audited thread ---------------------- */
+
+.admin .admin__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.admin .admin__list > li {
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.admin .admin__list > li p {
+  margin: 0.25rem 0;
+}
+
+.admin .admin__thread > li {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/*
+ * A confirmation asked in place (Delete an admin, Withdraw): set apart from
+ * the form it interrupts so it reads as a question, not as more fields.
+ */
+.admin .admin__confirm {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--wash);
+}
+
+/*
+ * Outcome lines and confirmations take focus from script (tabIndex -1) so a
+ * screen reader reads them at once; the ring shows a sighted reader where
+ * focus went.
+ */
+.admin .admin__outcome:focus,
+.admin .admin__confirm [tabindex="-1"]:focus,
+.admin .admin__notice[tabindex="-1"]:focus {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* A refusal line, the red button for a decision that cannot be taken back, a standing badge. */
+.admin .admin__error {
+  color: var(--error-ink);
+  font-weight: 600;
+}
+
+.admin .btn--danger {
+  background: transparent;
+  border-color: var(--error-ink);
+  color: var(--error-ink);
+}
+
+.admin .admin__badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.admin .admin__badge[data-tone="legal"] {
+  color: var(--error-ink);
+}
+
+/* ---- fields and choices --------------------------------------------------- */
+
+.admin .admin__form label {
+  font-weight: 500;
+}
+
+.admin .admin__hint {
+  margin: 0;
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+}
+
+/* A disclosure in a page: "Delete this admin", and its question inside. */
+.admin .admin__disclosure > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  cursor: pointer;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* A password and its Show button on one line. */
+.admin .admin__password-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.admin .admin__password-row .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin .admin-signin .admin__password-row .btn {
+  margin-top: 0;
+}
+
+.admin .admin-signin .admin__password {
+  margin-top: 1rem;
+}
+
+/* The banner of a signed-out page: the same mark, in the middle, over the form. */
+.admin .admin__bar--signed-out {
+  border-bottom: 0;
+  margin-bottom: 0;
+}
+
+.admin .admin__bar--signed-out .admin__bar-inner {
+  justify-content: center;
+}
+
+.admin .admin__bar--signed-out + .admin-signin {
+  margin-top: 1.5rem;
+}
+
+.admin .admin-signin form + form .btn {
+  margin-top: 0.75rem;
+}
+
+.admin .admin-signin__more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.admin .admin-signin__more {
+  margin-top: 0.75rem;
+}
+
+.admin .admin__lede {
+  flex-basis: 100%;
+  max-width: 60rem;
+  color: var(--ink-muted);
+}
+
+/* ---- the content tools ---------------------------------------------------- */
+
+/*
+ * The checklist, homepage, media, log and operations pages are older than this console and
+ * keep their own markup; these rules give them its type, controls and sizes.
+ */
+
+.admin h2 {
+  font-size: var(--step-1);
+}
+
+.admin .admin__page-head > div > p {
+  max-width: 60rem;
+  color: var(--ink-muted);
+}
+
+.admin .vf-btn {
+  min-height: 2.75rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--sans);
+}
+
+.admin .vf-nav-link,
+.admin .vf-label,
+.admin .vf-eyebrow {
+  font-size: var(--step--1);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.admin .vf-card {
+  border-radius: var(--radius);
+}

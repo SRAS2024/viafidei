@@ -1,72 +1,69 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireAdminPage } from "@/lib/admin/guard";
 import { prisma } from "@/lib/db/client";
 import { scanForJanitorFindings, filterByAction } from "@/lib/checklist";
 import { JanitorActions } from "../JanitorActions";
 
+export const metadata = { title: "Suggested edits" };
 export const dynamic = "force-dynamic";
 
 export default async function JanitorEditsPage() {
-  const admin = await requireAdmin();
-  if (!admin) redirect("/admin/login");
+  await requireAdminPage("content.read");
 
   const findings = filterByAction(await scanForJanitorFindings(prisma), "edit");
 
   return (
     <div className="space-y-6">
-      <header className="flex items-baseline justify-between">
+      <header className="admin__page-head">
         <div>
-          <h1 className="font-display text-3xl text-ink">Janitor: edits</h1>
-          <p className="mt-1 font-serif text-ink-soft">
+          <h1 className="admin__title">Suggested edits</h1>
+          <p className="mt-1 text-ink-soft">
             {findings.length} published item(s) the worker recommends rebuilding.
           </p>
         </div>
         <div className="space-x-4 text-sm">
-          <Link className="text-indigo-600 underline" href="/admin/checklist/janitor/deletes">
-            view deletes →
+          <Link className="text-ink underline" href="/admin/checklist/janitor/deletes">
+            view deletes
           </Link>
-          <Link className="text-indigo-600 underline" href="/admin/checklist">
-            ← dashboard
+          <Link className="text-ink underline" href="/admin/checklist">
+            Back to Checklist
           </Link>
         </div>
       </header>
 
-      <div className="overflow-x-auto">
-        <table className="w-full table-auto border-collapse text-sm">
+      <div className="admin__scroll">
+        <table className="admin__table">
           <thead>
-            <tr className="bg-slate-50 text-left">
-              <th className="border-b px-3 py-2">Item</th>
-              <th className="border-b px-3 py-2">Type</th>
-              <th className="border-b px-3 py-2">Severity</th>
-              <th className="border-b px-3 py-2">Reason</th>
-              <th className="border-b px-3 py-2">Actions</th>
+            <tr>
+              <th scope="col">Item</th>
+              <th scope="col">Type</th>
+              <th scope="col">Severity</th>
+              <th scope="col">Reason</th>
+              <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody>
             {findings.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-3 py-6 text-center text-ink-faint">
-                  Nothing to edit — the janitor is happy.
-                </td>
+                <td colSpan={5}>Nothing to edit — the janitor is happy.</td>
               </tr>
             ) : (
               findings.map((f) => (
-                <tr key={f.checklistItemId} className="border-b">
-                  <td className="px-3 py-2">
+                <tr key={f.checklistItemId}>
+                  <td>
                     <Link
                       href={`/admin/checklist/item/${f.checklistItemId}`}
                       className="underline text-ink"
                     >
                       {f.title}
                     </Link>
-                    <div className="text-xs text-ink-soft">{f.slug}</div>
+                    <div className="text-[0.85rem] text-ink-soft">{f.slug}</div>
                   </td>
-                  <td className="px-3 py-2 text-ink-soft">{f.contentType}</td>
-                  <td className="px-3 py-2">
+                  <td>{f.contentType}</td>
+                  <td>
                     <span
-                      className={`rounded px-2 py-0.5 text-xs ${
+                      className={`rounded px-2 py-0.5 text-[0.85rem] ${
                         f.severity === "high"
                           ? "bg-rose-100 text-rose-800"
                           : f.severity === "medium"
@@ -77,7 +74,7 @@ export default async function JanitorEditsPage() {
                       {f.severity}
                     </span>
                   </td>
-                  <td className="px-3 py-2 text-xs text-ink-soft max-w-md">
+                  <td className="max-w-md">
                     <div className="font-medium text-ink">{f.reason}</div>
                     {f.details.length > 0 && (
                       <div className="mt-0.5">{f.details.slice(0, 2).join("; ")}</div>
@@ -86,7 +83,7 @@ export default async function JanitorEditsPage() {
                       <div className="mt-0.5">QA score: {f.lastQaScore.toFixed(2)}</div>
                     )}
                   </td>
-                  <td className="px-3 py-2">
+                  <td>
                     <JanitorActions itemId={f.checklistItemId} action="edit" />
                   </td>
                 </tr>

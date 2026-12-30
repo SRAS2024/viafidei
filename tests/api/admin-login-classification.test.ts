@@ -33,7 +33,10 @@ vi.mock("@/lib/auth", () => ({
       return { success: false };
     },
   },
-  verifyAdminCredentials: (...args: unknown[]) => verifyAdminCredentialsMock(...args),
+  authenticateAdmin: async (...args: unknown[]) =>
+    verifyAdminCredentialsMock(...args)
+      ? { id: "super", username: "admin", email: null, name: "Super Admin", role: "SUPER_ADMIN" }
+      : null,
   getSession: (...args: unknown[]) => getSessionMock(...args),
 }));
 

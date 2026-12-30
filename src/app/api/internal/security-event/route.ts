@@ -85,7 +85,10 @@ export async function POST(req: NextRequest) {
   // A signed-in administrator only; nobody else's report is read, recorded or mailed.
   // The detector reports on its own (every minute while devtools look open), so a report
   // is not the administrator's activity: it never keeps an idle session alive.
-  const trust = await evaluateAdminTrust(req, { slideIdleWindow: false });
+  const trust = await evaluateAdminTrust(req, {
+    slideIdleWindow: false,
+    permission: "me.manage",
+  });
   if (!trust.trusted) {
     return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }

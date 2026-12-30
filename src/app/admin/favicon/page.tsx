@@ -1,16 +1,15 @@
-import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdminPage } from "@/lib/admin/guard";
 import { getFaviconSetting } from "@/lib/data/site-settings";
 import { AdminSection } from "../_sections/AdminSection";
 
+export const metadata = { title: "Favicon" };
 export default async function AdminFavicon() {
-  const admin = await requireAdmin();
-  if (!admin) redirect("/admin/login");
+  await requireAdminPage("content.write");
 
   const { value: current } = await getFaviconSetting();
 
   return (
-    <AdminSection titleKey="admin.card.favicon">
+    <AdminSection title="Favicon">
       <div className="vf-card rounded-sm p-8">
         <form method="post" action="/api/admin/favicon" className="flex flex-col gap-5">
           <div>
@@ -26,7 +25,7 @@ export default async function AdminFavicon() {
               className="vf-input"
               placeholder="https://…"
             />
-            <p className="mt-2 text-xs text-ink-faint">
+            <p className="mt-2 text-[0.85rem] text-ink-soft">
               Stored in the database on SiteSetting and propagated through the platform.
             </p>
           </div>

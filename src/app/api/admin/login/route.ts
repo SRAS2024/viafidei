@@ -1,5 +1,12 @@
 import { type NextRequest } from "next/server";
-import { adminLoginSchema, verifyAdminCredentials } from "@/lib/auth";
+import {
+  auditIdFor,
+  isSuperAdminName,
+  normaliseAdminEmail,
+  superAdminUsername,
+} from "@/lib/admin/identity";
+import { reportRepeatedAdminGuessing } from "@/lib/admin/sign-in-alarm";
+import { adminLoginSchema, authenticateAdmin } from "@/lib/auth";
 import { beginAdminSession } from "@/lib/auth/admin-session";
 import { issueAdminTwoFactorChallenge } from "@/lib/auth/admin-2fa";
 import { writeAudit } from "@/lib/audit";
@@ -41,7 +48,7 @@ const LOGIN_CODE_UNDELIVERED = "/admin/login?stage=code&notice=undelivered";
  *
  * A correct username and password no longer produce an administrator. They
  * produce a PENDING `AdminSession` — which carries no authority at all — plus
- * a six-digit code mailed to the configured admin address. Stage two lives at
+ * a six-digit code mailed to that administrator's own address on file. Stage two lives at
  * /api/auth/admin-2fa/verify; it is the only place that promotes the session,
  * assigns the ADMIN role, records `admin_login_success` and finally redirects
  * the administrator to /admin?welcome=1.
@@ -63,7 +70,8 @@ export async function POST(req: NextRequest) {
     return redirectTo(req, LOGIN_INVALID);
   }
   const parsed = adminLoginSchema.safeParse({
-    username: form.get("username"),
+    // The page sends an email address. A username still works for the Super Admin.
+    username: form.get("email") ?? form.get("username"),
     password: form.get("password"),
   });
 
@@ -93,8 +101,15 @@ export async function POST(req: NextRequest) {
     return redirectTo(req, LOGIN_INVALID);
   }
 
-  const ok = await verifyAdminCredentials(parsed.data.username, parsed.data.password);
-  if (!ok) {
+  // One name for the counters however it was typed, so a change of case or using the
+  // username for the email cannot start a fresh streak.
+  const account = isSuperAdminName(parsed.data.username)
+    ? (superAdminUsername() ?? "admin")
+    : normaliseAdminEmail(parsed.data.username);
+
+  const identity = await authenticateAdmin(parsed.data.username, parsed.data.password);
+  if (!identity) {
+    void reportRepeatedAdminGuessing({ account, ipAddress: ip });
     await writeAudit({
       action: "admin.login.failed",
       entityType: "Session",
@@ -118,7 +133,7 @@ export async function POST(req: NextRequest) {
     // (account, IP, device) tuple, so a success elsewhere cannot erase
     // attack evidence here.
     const failure = recordAdminPasswordFailure({
-      account: parsed.data.username,
+      account,
       ipAddress: ip,
       deviceCredential,
     });
@@ -198,7 +213,7 @@ export async function POST(req: NextRequest) {
 
   // Reset the consecutive-failure counter on a successful login.
   resetAdminPasswordFailureCounter({
-    account: parsed.data.username,
+    account,
     ipAddress: ip,
     deviceCredential,
   });
@@ -209,7 +224,9 @@ export async function POST(req: NextRequest) {
   // lands. A store failure refuses the sign-in rather than falling back to a
   // cookie-only admin session.
   const started = await beginAdminSession({
-    username: parsed.data.username,
+    username: identity.username,
+    adminId: identity.id,
+    credentialTag: identity.credentialTag,
     ipAddress: ip,
     userAgent,
     deviceCredential,
@@ -224,15 +241,16 @@ export async function POST(req: NextRequest) {
   await writeAudit({
     action: "admin.login.password_verified",
     entityType: "Session",
-    entityId: "admin",
-    actorUsername: parsed.data.username,
+    entityId: auditIdFor(identity.id),
+    actorUsername: identity.username,
     ipAddress: ip,
     userAgent,
   });
 
   const challenge = await issueAdminTwoFactorChallenge({
     adminSessionId: started.adminSessionId,
-    username: parsed.data.username,
+    username: identity.username,
+    adminId: identity.id,
     ipAddress: ip,
     userAgent,
     deviceCredential,

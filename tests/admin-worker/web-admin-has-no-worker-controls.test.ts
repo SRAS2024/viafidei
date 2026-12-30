@@ -11,7 +11,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { DASHBOARD_CARDS } from "@/app/admin/_dashboard/cards";
+import { NAV_TREE } from "@/lib/admin/nav-tree";
 import { sampleLocalResources, recommendedConcurrency } from "@/lib/admin-worker/local-resources";
 
 const ROOT = process.cwd();
@@ -34,17 +34,17 @@ describe("browser admin surface", () => {
   });
 
   it("keeps user management, diagnostics and logs in the browser", () => {
-    const hrefs = DASHBOARD_CARDS.map((c) => c.href);
-    expect(hrefs).toContain("/admin/users");
+    const hrefs = NAV_TREE.flatMap((group) => group.links.map((link) => link.href));
+    expect(hrefs).toContain("/admin/accounts");
     expect(hrefs).toContain("/admin/diagnostics");
-    expect(hrefs).toContain("/admin/logs");
+    expect(hrefs).toContain("/admin/audit");
     expect(hrefs).toContain("/admin/logs/worker");
     expect(existsSync(path.join(ROOT, "src/app/admin/login/page.tsx"))).toBe(true);
     expect(existsSync(path.join(ROOT, "src/app/api/admin/logout/route.ts"))).toBe(true);
   });
 
-  it("offers no dashboard card that starts Admin Worker work", () => {
-    for (const card of DASHBOARD_CARDS) {
+  it("offers no sidebar link that starts Admin Worker work", () => {
+    for (const card of NAV_TREE.flatMap((group) => group.links)) {
       expect(card.href.startsWith("/admin/admin-worker")).toBe(false);
       expect(card.href).not.toBe("/admin/intelligence");
       expect(card.href).not.toBe("/admin/skills");

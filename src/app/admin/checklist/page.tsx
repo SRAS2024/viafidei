@@ -1,11 +1,11 @@
-import { redirect } from "next/navigation";
 import Link from "next/link";
 
-import { requireAdmin } from "@/lib/auth/admin";
+import { requireAdminPage } from "@/lib/admin/guard";
 import { prisma } from "@/lib/db/client";
 import { bulkActionCounts } from "@/lib/checklist";
 import { BulkActions } from "./BulkActions";
 
+export const metadata = { title: "Checklist" };
 export const dynamic = "force-dynamic";
 
 interface ChecklistStats {
@@ -65,8 +65,7 @@ async function fetchStats(): Promise<ChecklistStats> {
 }
 
 export default async function ChecklistDashboard() {
-  const admin = await requireAdmin();
-  if (!admin) redirect("/admin/login");
+  await requireAdminPage("content.read");
 
   const [stats, bulkCounts] = await Promise.all([fetchStats(), bulkActionCounts(prisma)]);
 
@@ -123,9 +122,9 @@ export default async function ChecklistDashboard() {
 
   return (
     <div className="space-y-8">
-      <header>
-        <h1 className="font-display text-3xl text-ink">Checklist dashboard</h1>
-        <p className="mt-2 font-serif text-ink-soft">
+      <header className="admin__page-head">
+        <h1 className="admin__title">Checklist</h1>
+        <p className="mt-2 text-ink-soft">
           The checklist-first content pipeline. Every published item came from a curated checklist,
           verified Catholic sources, and a QA-passed worker build.
         </p>
@@ -140,7 +139,7 @@ export default async function ChecklistDashboard() {
             href={card.href}
             className={`block rounded-lg border-2 ${card.tone} bg-white px-5 py-4 hover:shadow-md transition`}
           >
-            <p className="text-xs font-medium uppercase tracking-wide text-ink-soft">
+            <p className="text-[0.85rem] font-medium uppercase tracking-wide text-ink-soft">
               {card.label}
             </p>
             <p className="mt-1 text-3xl font-semibold text-ink">{card.value}</p>
@@ -149,7 +148,7 @@ export default async function ChecklistDashboard() {
       </section>
 
       <section>
-        <h2 className="font-display text-xl text-ink">By content type</h2>
+        <h2>By content type</h2>
         <p className="mt-1 text-sm text-ink-soft">
           Every content type the worker manages. Click a type to filter the published-content view
           to just those items.
@@ -161,7 +160,7 @@ export default async function ChecklistDashboard() {
               <Link
                 key={type}
                 href={`/admin/checklist/published?contentType=${type}`}
-                className="flex items-center justify-between rounded border border-slate-200 bg-white px-3 py-2 text-sm transition hover:border-indigo-300 hover:shadow-sm"
+                className="flex items-center justify-between rounded border border-ink/15 bg-paper px-3 py-2 text-sm transition hover:border-ink/30 hover:shadow-sm"
               >
                 <span className="text-ink-soft">{type}</span>
                 <span className="font-semibold text-ink">{count}</span>
@@ -171,40 +170,40 @@ export default async function ChecklistDashboard() {
       </section>
 
       <section>
-        <h2 className="font-display text-xl text-ink">Quick links</h2>
+        <h2>Quick links</h2>
         <ul className="mt-2 space-y-1 text-sm text-ink">
           <li>
-            <Link className="text-indigo-600 underline" href="/admin/checklist/sources">
+            <Link className="text-ink underline" href="/admin/checklist/sources">
               Authority source registry
             </Link>
           </li>
           <li>
-            <Link className="text-indigo-600 underline" href="/admin/checklist/queue">
+            <Link className="text-ink underline" href="/admin/checklist/queue">
               Worker build queue
             </Link>
           </li>
           <li>
-            <Link className="text-indigo-600 underline" href="/admin/checklist/qa">
+            <Link className="text-ink underline" href="/admin/checklist/qa">
               QA reports
             </Link>
           </li>
           <li>
-            <Link className="text-indigo-600 underline" href="/admin/checklist/published">
+            <Link className="text-ink underline" href="/admin/checklist/published">
               Published content
             </Link>
           </li>
           <li>
-            <Link className="text-indigo-600 underline" href="/admin/checklist/janitor/edits">
+            <Link className="text-ink underline" href="/admin/checklist/janitor/edits">
               Janitor: edits
             </Link>
           </li>
           <li>
-            <Link className="text-indigo-600 underline" href="/admin/checklist/janitor/deletes">
+            <Link className="text-ink underline" href="/admin/checklist/janitor/deletes">
               Janitor: deletes
             </Link>
           </li>
           <li>
-            <Link className="text-indigo-600 underline" href="/admin/diagnostics">
+            <Link className="text-ink underline" href="/admin/diagnostics">
               System diagnostics
             </Link>
           </li>

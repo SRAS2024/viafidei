@@ -23,18 +23,18 @@ export function HomepagePreview({ hero, mission }: Props) {
             <p className="vf-eyebrow">{String(hero.configJson.eyebrow ?? "")}</p>
             <div className="vf-rule mx-auto my-5" />
             <h1 className="font-display text-4xl">{String(hero.configJson.title ?? "")}</h1>
-            <p className="mt-4 font-serif text-ink-soft">{String(hero.configJson.lede ?? "")}</p>
+            <p className="mt-4 text-ink-soft">{String(hero.configJson.lede ?? "")}</p>
           </div>
         ) : null}
         {mission ? (
           <div className="mt-10 grid gap-6 md:grid-cols-2">
             <article>
               <h2 className="font-display text-2xl">{String(left.title ?? "")}</h2>
-              <p className="mt-3 font-serif text-ink-soft">{String(left.body ?? "")}</p>
+              <p className="mt-3 text-ink-soft">{String(left.body ?? "")}</p>
             </article>
             <article>
               <h2 className="font-display text-2xl">{String(right.title ?? "")}</h2>
-              <p className="mt-3 font-serif text-ink-soft">{String(right.body ?? "")}</p>
+              <p className="mt-3 text-ink-soft">{String(right.body ?? "")}</p>
             </article>
           </div>
         ) : null}

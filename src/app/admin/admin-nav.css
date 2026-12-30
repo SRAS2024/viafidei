@@ -1,0 +1,281 @@
+/*
+ * The console's sidebar (src/components/admin/AdminNav.tsx, tree in src/lib/admin/nav-tree.ts),
+ * the "My sign-in" link in the bar, the shell without a sidebar inside the Support area, and
+ * the ticket status pill.
+ *
+ * State is never colour alone: the current page is heavier, at full ink and barred, and says
+ * so in aria-current; a count is a number in words for VoiceOver; a status pill carries its
+ * name. The only motion is a chevron turning, which the site's Reduce Motion rule stops.
+ */
+
+/* Text for a screen reader only. */
+.admin .admin-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- the bar ------------------------------------------------------------ */
+
+.admin .admin-bar__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  white-space: nowrap;
+}
+
+.admin .admin-bar__link:hover,
+.admin .admin-bar__link[aria-current="page"] {
+  color: var(--ink);
+}
+
+.admin .admin-bar__link[aria-current="page"] {
+  font-weight: 600;
+}
+
+/* ---- the shell ---------------------------------------------------------- */
+
+/*
+ * Inside the Support area the admin sidebar is not drawn (`AdminShell`) and
+ * the page takes the whole width for the Support layout's own sidebar.
+ * These out-rank admin.css's two-column rule by specificity, whatever order
+ * the two files load in.
+ */
+.admin .admin__shell[data-sidebar="none"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 48em) {
+  .admin .admin__shell[data-sidebar="admin"] {
+    grid-template-columns: 13rem minmax(0, 1fr);
+  }
+
+  .admin .admin__shell[data-sidebar="none"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/*
+ * The page column takes the focus from "Skip to page content" (admin
+ * layout) and from a click anywhere in it, which would otherwise draw a ring
+ * round the whole page. VoiceOver draws its own cursor where the focus went.
+ */
+.admin .admin__main:focus {
+  outline: none;
+}
+
+/* ---- the sidebar -------------------------------------------------------- */
+
+/*
+ * On a phone the sections wrap across the top as short pills, and an open
+ * group takes a line of its own so its links wrap beneath it. From the
+ * breakpoint up it is a column down the side that stays in view, and
+ * scrolls on its own when Content is open on a short screen.
+ */
+.admin .admin-nav {
+  min-width: 0;
+}
+
+.admin .admin-nav__list,
+.admin .admin-nav__sub {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.35rem;
+}
+
+.admin .admin-nav__list {
+  padding-bottom: 0.5rem;
+}
+
+.admin .admin-nav__item--group:has(> details[open]) {
+  flex-basis: 100%;
+}
+
+.admin .admin-nav__sub {
+  padding: 0.25rem 0 0.35rem 0.75rem;
+}
+
+.admin .admin-nav__link,
+.admin .admin-nav__summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--step--1);
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--ink-muted);
+  text-decoration: none;
+  transition:
+    color var(--quick),
+    background var(--quick);
+}
+
+/* The top level reads as the console's sections; the links inside a group as plain names. */
+.admin .admin-nav__link--top,
+.admin .admin-nav__summary {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.admin .admin-nav__summary {
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.admin .admin-nav__summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The chevron: pointing right while closed, down while open. */
+.admin .admin-nav__summary::after {
+  content: "";
+  flex: none;
+  width: 0.42em;
+  height: 0.42em;
+  margin-left: auto;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--quick);
+}
+
+.admin .admin-nav__group[open] > .admin-nav__summary::after {
+  transform: rotate(45deg);
+}
+
+.admin .admin-nav__link:hover,
+.admin .admin-nav__summary:hover {
+  color: var(--ink);
+  background: var(--wash);
+}
+
+/* The group holding the page you are on, and the page itself: full ink, heavier. */
+.admin .admin-nav__summary[data-current="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.admin .admin-nav__link[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 650;
+  background: var(--wash-strong);
+  box-shadow: inset 2px 0 0 var(--charcoal);
+}
+
+.admin .admin-nav__link:focus-visible,
+.admin .admin-nav__summary:focus-visible {
+  outline: 2px solid var(--charcoal);
+  outline-offset: 2px;
+}
+
+/*
+ * A count: a short pill beside the name; VoiceOver hears the phrase instead
+ * (`.admin-sr`). The pill's words are drawn here, not written in the page,
+ * so the count is in the page's text once; the "/ ''" gives the drawn words
+ * empty alternative text (a browser without it keeps the first line).
+ */
+.admin .admin-nav__count::before {
+  content: attr(data-count);
+  content: attr(data-count) / "";
+}
+
+.admin .admin-nav__count {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0.05em 0.5em;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.admin .admin-nav__count[data-tone="info"] {
+  border: 1px solid var(--hairline-strong);
+  background: var(--cream-sunk);
+  color: var(--ink);
+}
+
+.admin .admin-nav__count[data-tone="alert"] {
+  border: 1px solid var(--error-ink);
+  background: var(--error-ink);
+  color: var(--paper);
+}
+
+@media (min-width: 48em) {
+  .admin .admin-nav {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Room for the focus ring inside the scrolling column. */
+    padding: 2px;
+  }
+
+  .admin .admin-nav__list,
+  .admin .admin-nav__sub {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0.15rem;
+  }
+
+  .admin .admin-nav__link,
+  .admin .admin-nav__summary {
+    min-height: 2.75rem;
+  }
+}
+
+/* ---- a ticket's status, by name ------------------------------------------ */
+
+/*
+ * The Support desk's three statuses as the owner described the pills:
+ * Active a light-green pill with black text, Escalated yellow, Closed grey.
+ * The name is always written in the pill, so the colour is never the only
+ * way to tell them apart (and in forced-colours mode, where backgrounds are
+ * dropped, the name is what remains).
+ */
+.admin .admin-ticket-status {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  border-radius: 999px;
+  font-size: var(--step--1);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: #000000;
+}
+
+.admin .admin-ticket-status[data-status="active"] {
+  background: #c8f2cc;
+}
+
+.admin .admin-ticket-status[data-status="escalated"] {
+  background: #ffd84a;
+}
+
+.admin .admin-ticket-status[data-status="closed"] {
+  background: #d6d6d6;
+}
