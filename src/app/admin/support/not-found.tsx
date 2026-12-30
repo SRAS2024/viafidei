@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { SUPPORT_LIST_INFO } from "@/lib/support/list-names";
+import { SPAM_PAGE, SUPPORT_LIST_INFO } from "@/lib/support/list-names";
 
 export const metadata: Metadata = { title: "Ticket not found · Support" };
 
@@ -12,7 +12,7 @@ export default function TicketNotFound() {
       <p className="desk-list__about">
         No ticket has that number. A ticket moved to Spam loses its number, and the next new one
         gets it. Search for the person or the subject, or look in{" "}
-        <a href={SUPPORT_LIST_INFO.history.path}>History</a>, which lists every ticket.
+        <a href={SUPPORT_LIST_INFO.history.path}>History</a> or <a href={SPAM_PAGE.path}>Spam</a>.
       </p>
     </div>
   );
