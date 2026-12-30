@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { When } from "@/components/admin/When";
 import { GIFTS_SHOWN, giftsFrom } from "@/lib/accounts/members";
 import { formatUsd } from "@/lib/give/fee";
@@ -10,8 +12,9 @@ const METHODS: Record<string, string> = {
 };
 
 /**
- * Donations made with an account's email address. A donation is not tied to an account: it
- * keeps a fingerprint of the address given for its receipt, and that is what is compared.
+ * Donations made with an account's email address, each leading to its own page in Finances. A
+ * donation is not tied to an account: it keeps a fingerprint of the address given for its
+ * receipt, and that is what is compared.
  */
 export async function Gifts({ email, now }: { email: string; now: Date }) {
   const found = await giftsFrom(email);
@@ -45,7 +48,12 @@ export async function Gifts({ email, now }: { email: string; now: Date }) {
             {gifts.map((gift) => (
               <tr key={gift.id}>
                 <th scope="row" className="admin__row-header admin__when">
-                  <When at={gift.succeededAt ?? gift.createdAt} now={now} />
+                  <Link
+                    href={`/admin/finance/donations/${gift.id}`}
+                    className="admin-accounts__link"
+                  >
+                    <When at={gift.succeededAt ?? gift.createdAt} now={now} />
+                  </Link>
                 </th>
                 <td>{usd(gift.giftCents)}</td>
                 <td>{usd(gift.totalCents)}</td>

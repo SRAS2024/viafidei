@@ -105,7 +105,7 @@ export default async function AdminSignInsPage({ searchParams }: Props) {
       <div className="admin__page-head">
         <h1 className="admin__title">Sign-ins</h1>
         <p className="admin__lede">
-          Every sign-up and sign-in on the website and in the apps. A sign-in is kept for{" "}
+          Every sign-up and sign-in on the website and in the apps. A sign-in is kept for up to{" "}
           {SIGN_IN_LOG_DAYS} days, and a sign-up for as long as the account.
         </p>
       </div>

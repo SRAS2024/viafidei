@@ -421,7 +421,7 @@ describe("one account's page", () => {
 
   it("shows the Super Admin all of it, under headings", async () => {
     await cleanDesk();
-    await gift({ refundedCents: 1000 });
+    const given = await gift({ refundedCents: 1000 });
     await gift({ status: "failed" });
     await gift({ emailHash: riskHash("email", emailForRisk("somebody@else.example")) });
     const filed = await ticket({ memberId: emma.id, subject: "My saved prayers" });
@@ -477,9 +477,13 @@ describe("one account's page", () => {
       /^Ticket V\d+: My saved prayers$/,
     );
     expect(filed.memberId).toBe(emma.id);
-    expect(rowsOf(section(page, "Donations")).map((row) => row.slice(1))).toEqual([
+    const gifts = section(page, "Donations");
+    expect(rowsOf(gifts).map((row) => row.slice(1))).toEqual([
       ["$25.00", "$25.00", "$10.00", "Apple Pay"],
     ]);
+    expect(gifts.querySelector("tbody a")!.getAttribute("href")).toBe(
+      `/admin/finance/donations/${given.id}`,
+    );
     // Nothing the member keeps is named, and no secret is anywhere on it.
     expect(page.body.textContent).not.toMatch(/passwordHash|tokenHash/);
   });
