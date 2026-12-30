@@ -1,4 +1,5 @@
 import { logger } from "@/lib/observability";
+import { getAppBaseUrl } from "./links";
 import { isEmailConfigured, sendTransactionalEmail, type SendEmailResult } from "./resend";
 import {
   CONTENT_TYPE_ROWS,
@@ -1417,8 +1418,12 @@ export async function sendGiveProtectionAlert(params: {
       {
         title: "What to do",
         paragraphs: [
-          "Open the Averentium Console's Via Fidei donations view and the Stripe Dashboard (Payments, filtered to failed). Refund any gift flagged as possible card testing as fraud. The Radar rules in docs/give.md stop most of this at Stripe.",
+          "Open the donations flagged as risky, and refund as fraud any that is card testing. The Stripe Dashboard shows the cards that failed (Payments, filtered to failed). The Radar rules in docs/give.md stop most of this at Stripe.",
         ],
+        link: {
+          label: "Open the flagged donations",
+          url: `${getAppBaseUrl()}/admin/finance/donations?status=flagged`,
+        },
       },
     ],
     signoff: "This alert is sent at most once a day.",

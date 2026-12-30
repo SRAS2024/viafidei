@@ -170,9 +170,11 @@ export const PAGE_PERMISSIONS: Record<string, AdminPermission> = {
 
   "/admin/finance": "finance.read",
   "/admin/finance/donations": "finance.read",
+  "/admin/finance/donations/[id]": "finance.read",
   "/admin/finance/refunds": "finance.read",
   "/admin/finance/disputes": "finance.read",
   "/admin/finance/deposits": "finance.read",
+  "/admin/finance/deposits/[id]": "finance.read",
   "/admin/finance/reports": "finance.read",
   "/admin/finance/audit": "finance.read",
 

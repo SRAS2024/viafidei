@@ -863,6 +863,8 @@ html[data-theme="dark"] .admin .admin__crucifix--light {
 
 .admin .admin__table th.admin__money,
 .admin .admin__table td.admin__money {
+  /* Still a cell: as an inline block it leaves its column, and a screen reader its header. */
+  display: table-cell;
   text-align: right;
 }
 
@@ -873,7 +875,7 @@ html[data-theme="dark"] .admin .admin__crucifix--light {
 
 /* A figure that could not be read. The caption says so in words. */
 .admin .admin__money--unknown {
-  color: var(--ink-faint);
+  color: var(--ink-muted);
 }
 
 /* A money tile: the same card, a smaller numeral so $1,234,567.89 fits. */

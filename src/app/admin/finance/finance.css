@@ -1,0 +1,79 @@
+/*
+ * Finances, over the console's own styles (../admin.css): the gap between a line and the table
+ * under it, headers and facts that fit, and the two steps of a refund.
+ */
+
+.admin .finance__line {
+  margin-bottom: 0.75rem;
+}
+
+/* A date or a period stays on one line. */
+.admin .finance__table time,
+.admin .finance__table .finance__whole {
+  white-space: nowrap;
+}
+
+/* The sums under the figures. */
+.admin .finance__table tfoot th.admin__row-header,
+.admin .finance__table tfoot td {
+  border-top: 1px solid var(--charcoal);
+  font-weight: 600;
+}
+
+/* A long header takes a second line before the table has to scroll. */
+.admin .admin__table--money thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+/* Wide enough for an email address, or one of Stripe's ids, on one line. */
+.admin .finance__facts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr));
+}
+
+/* What needs somebody: each line a link as tall as a button. */
+.admin .finance__todo {
+  gap: 0;
+  margin: 0.25rem 0 0;
+}
+
+.admin .finance__todo a {
+  display: inline-block;
+  padding-block: 0.75rem;
+}
+
+.admin .finance__pager {
+  align-items: center;
+}
+
+/* ---- a refund ---- */
+
+.admin .finance__step {
+  margin: 1.75rem 0 0.5rem;
+  font-size: var(--step-1);
+}
+
+.admin .finance__choices {
+  min-width: 0;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+}
+
+.admin .finance__choices legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+/* A choice is pressed anywhere on its line, not only on its dot. */
+.admin .finance__refund .admin__check {
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 400;
+}
+
+.admin .finance__refund .admin__check input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0;
+}

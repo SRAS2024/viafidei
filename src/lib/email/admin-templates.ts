@@ -13,7 +13,8 @@ import { copyrightNotice } from "./translations";
  *   • The body can carry a structured table (Content Management Report,
  *     Monthly Archive Cleanup) rendered in HTML with a plaintext
  *     fallback that also lays the same numbers out as a column table.
- *   • There is no CTA button — admin emails are pure status reports.
+ *   • There is no CTA button — admin emails are pure status reports, but for
+ *     a section that names the console page to act on.
  *
  * Subjects are passed in by the caller because the requirements pin
  * them exactly:
@@ -43,6 +44,8 @@ export type AdminEmailSection = {
     columns: AdminTableColumn[];
     rows: AdminTableRow[];
   };
+  /** Optional: the console page to go to, as a button after the section. */
+  link?: { label: string; url: string };
 };
 
 export type AdminEmailParams = {
@@ -104,6 +107,7 @@ export function renderAdminEmail(params: AdminEmailParams): RenderedEmail {
     if (section.table) {
       blocks.push({ type: "table", columns: section.table.columns, rows: section.table.rows });
     }
+    if (section.link) blocks.push({ type: "button", ...section.link });
   }
   blocks.push({ type: "fineprint", text: signoff });
 

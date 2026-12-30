@@ -74,8 +74,8 @@ donationId}`, Idempotency-Key `viafidei-give:<donationId>`.
    A list or search Stripe refuses (a restricted key missing a permission: 403) is logged as
    `give.reconcile.stripe_list_failed {path, status}`.
 
-Tables (migration `0181_donations`): `Donation`, `DonationRefund`, `GiftRiskEvent`,
-`ConsoleRequestNonce`. Never a card number, an address or an email: Stripe's ids, amounts,
+Tables (migration `0181_donations`): `Donation`, `DonationRefund`, `GiftRiskEvent`
+(`ConsoleRequestNonce` is unused since 0204). Never a card number, an address or an email: Stripe's ids, amounts,
 statuses, the method and brand, and HMAC digests (HKDF "give-risk" key from SESSION_SECRET).
 
 ## Card-testing protection
@@ -143,54 +143,9 @@ registers etviafidei.com and www.etviafidei.com as payment method domains.
 - Every Via Fidei email (`src/lib/email/layout.ts`, all templates, HTML and text) ends with "Support
   our mission" → https://etviafidei.com/give in the email's language.
 
-## Averentium Console API (contract)
+## The admin console
 
-Base: Via Fidei's origin (console env `VIAFIDEI_ADMIN_URL`, e.g. `https://etviafidei.com`).
-Secret: `VIAFIDEI_CONSOLE_SECRET` on both sides, `whsec_` + base64 of ≥24 random bytes (32
-recommended); Via Fidei also accepts `VIAFIDEI_CONSOLE_SECRET_PREVIOUS` during a rotation.
-Without the secret both routes answer 404.
-
-Headers (Standard Webhooks, the console's `signedHeaders(secret, signed)`):
-`webhook-id` `[A-Za-z0-9_.:-]{1,128}` (same on a retry), `webhook-timestamp` unix seconds (±5 min),
-`webhook-signature` `v1,<base64 HMAC-SHA256(keyBytes, "<id>.<timestamp>.<signed>")>` (several
-space-separated entries allowed). `signed` = the raw body for POST; for GET the exact path and query
-as requested, e.g. `/api/averentium/donations?from=2026-11-01T00:00:00Z&limit=50`.
-Replay guard: an id is kept one hour with the SHA-256 of `signed`; same id + same content = a retry
-(answered again), same id + other content = 409 `{error:"replayed"}`. 401 `{error:"unauthorized"}`
-for a bad, missing or stale signature.
-
-`GET /api/averentium/donations?from=&to=&cursor=&limit=&status=`
-
-- `from` (inclusive) / `to` (exclusive): ISO dates or date-times; `limit` 1-100 (default 50);
-  `status` one of created, unknown, requires_action, processing, succeeded, failed, canceled;
-  `cursor` from the previous page. 400 `{error:"invalid", field}`.
-- 200 `{v:1, donations:[…], nextCursor: string|null, totals}` newest first. Each donation:
-  `{id, createdAt, succeededAt, status, currency:"usd", giftCents, feeCents, totalCents, coverFee,
-method: card|apple_pay|google_pay|link|other|null, cardBrand, stripeFeeCents, netCents,
-refundedCents, refundStatus: none|partial|full, disputed, disputeStatus, disputedCents, riskFlag,
-receiptRequested, locale, stripePaymentIntentId, stripeChargeId, refunds:[{id, amountCents,
-status, reason, source: console|stripe, stripeRefundId, createdAt}]}`.
-- `totals` over the whole range (not the page): `{attempts, succeeded, giftCents, feeCents,
-totalCents, refundedCents, stripeFeeCents, netCents, disputedCents, flagged}` (sums of succeeded
-  gifts; `attempts` counts every row).
-- `stripeFeeCents` / `netCents` are Stripe's balance-transaction fee and net for the charge. They
-  do **not** include Radar for Fraud Teams ($0.07 per screened attempt, declined ones too), which
-  Stripe bills apart from the charge; the console should say so beside "Net". (The covered fee
-  on the page does include Radar's 7¢ for the gift's own charge, so a gift with the line on
-  shows a net 7¢ above the gift.)
-
-`POST /api/averentium/donations/<id>/refund` body ≤ 2 KB, strict:
-`{v:1, donationId:"<id, same as the path>", requestKey:"[A-Za-z0-9_.:-]{8,100}", amountCents?: int ≥1
-| null (null/omitted = everything not yet refunded), reason: "requested_by_customer"|"duplicate"|
-"fraudulent"}`.
-
-- 201 `{ok:true, refund, donation}`; 200 the same + `duplicate:true` for a repeated requestKey;
-  400 `{error:"invalid", field}` (including more than remains); 404 `{error:"not_found"}`;
-  409 `{error:"not_refundable"}` (not succeeded or fully refunded) / `{error:"conflict"}` (same key,
-  other gift or amount); 413 `too_large`; 502 `{error:"stripe_failed"}` (Stripe refused; the refund
-  row is marked failed); 503 `{error:"unavailable"}` (retry with the same requestKey: Stripe's
-  Idempotency-Key is `viafidei-refund:<requestKey>`). `fraudulent` also adds the card to Stripe's
-  block list.
+Donations are read, and refunded, at https://etviafidei.com/admin/finance (docs/finance.md).
 
 ## Environment (Railway service `viafidei`)
 
@@ -198,9 +153,6 @@ totalCents, refundedCents, stripeFeeCents, netCents, disputedCents, flagged}` (s
 account's restricted key ("Via Fidei website (Railway viafidei)", One-time payments template) and
 its pk_live: never replace them, and never with Averentium LLC's (Help's) keys. The code needs
 these permissions on that restricted key: PaymentIntents read + write (create, confirm, cancel,
-search), PaymentMethods read, Charges read, Refunds read + write, Disputes read; and, only for
-`scripts/stripe-register-domain.mjs`, Payment method domains write. Then
-
-`VIAFIDEI_CONSOLE_SECRET` (+ `_PREVIOUS` only while rotating; add it to `.railway/railway.ts` as
-`preserve()` for the rotation's apply), plus the existing `ADMIN_EMAIL`, `RESEND_API_KEY` and
-`SESSION_SECRET`.
+search), PaymentMethods read, Charges read, Refunds read + write, Disputes read; for Finances also
+Balance, Payouts and Balance transactions read; and, only for `scripts/stripe-register-domain.mjs`,
+Payment method domains write. Then the existing `ADMIN_EMAIL`, `RESEND_API_KEY` and `SESSION_SECRET`.

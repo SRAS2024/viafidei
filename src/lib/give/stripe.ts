@@ -76,7 +76,7 @@ export async function stripeRequest(
   method: "GET" | "POST",
   path: string,
   params: Params = {},
-  options: { idempotencyKey?: string; fetchImpl?: StripeFetch } = {},
+  options: { idempotencyKey?: string; fetchImpl?: StripeFetch; timeoutMs?: number } = {},
 ): Promise<StripeResult> {
   const encoded = encodeStripeParams(params);
   const url =
@@ -89,7 +89,7 @@ export async function stripeRequest(
   if (method === "POST") headers["content-type"] = "application/x-www-form-urlencoded";
   if (options.idempotencyKey) headers["idempotency-key"] = options.idempotencyKey;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? TIMEOUT_MS);
   try {
     const response = await (options.fetchImpl ?? fetch)(url, {
       method,

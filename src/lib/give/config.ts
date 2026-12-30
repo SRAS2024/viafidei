@@ -27,6 +27,9 @@ export const DEFAULT_GIFT_CENTS = 2_500;
  */
 export const CARD_FEE = { rateThousandths: 29, fixedCents: 30, radarCents: 7 } as const;
 
+/** The "Via Fidei" Stripe account, for links into its Dashboard: the owner has another one too. */
+export const GIFT_STRIPE_ACCOUNT = "acct_1Ugx0bGwJl4vCVuJ";
+
 /** What every gift's PaymentIntent carries in its metadata. */
 export const GIFT_PRODUCT = "viafidei";
 export const GIFT_KIND = "donation";

@@ -45,7 +45,11 @@ export async function pruneUnfinishedGifts(now: Date = new Date()): Promise<numb
   return result.count;
 }
 
-/** Gifts (and their refunds) made more than 7 years ago. */
+/**
+ * Gifts (and their refunds) made more than 7 years ago, and the finance audit log's rows of
+ * that age: a day later than the gifts, so the database, which refuses to delete a younger
+ * row (migration 0204), never disagrees about the day.
+ */
 export async function pruneOldGiftRecords(now: Date = new Date()): Promise<number> {
   const cutoff = new Date(now.getTime() - GIFT_RECORD_RETENTION_DAYS * DAY_MS);
   const old = {
@@ -54,6 +58,9 @@ export async function pruneOldGiftRecords(now: Date = new Date()): Promise<numbe
   const [, gifts] = await prisma.$transaction([
     prisma.donationRefund.deleteMany({ where: { donation: old } }),
     prisma.donation.deleteMany({ where: old }),
+    prisma.financeAuditEvent.deleteMany({
+      where: { createdAt: { lt: new Date(cutoff.getTime() - DAY_MS) } },
+    }),
   ]);
   return gifts.count;
 }

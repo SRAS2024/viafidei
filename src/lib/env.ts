@@ -58,10 +58,6 @@ const baseSchema = z.object({
   // server; the publishable key is handed to the Give page.
   STRIPE_SECRET_KEY: optionalString(z.string().min(1)),
   STRIPE_PUBLISHABLE_KEY: optionalString(z.string().min(1)),
-  // "whsec_" + base64: signs the Averentium Console's calls to /api/averentium/* (and
-  // _PREVIOUS while a new secret is rolled out).
-  VIAFIDEI_CONSOLE_SECRET: optionalString(z.string().min(1)),
-  VIAFIDEI_CONSOLE_SECRET_PREVIOUS: optionalString(z.string().min(1)),
 });
 
 const productionSchema = baseSchema.superRefine((env, ctx) => {

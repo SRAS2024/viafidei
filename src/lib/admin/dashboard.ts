@@ -1,7 +1,7 @@
 import { countMemberSignIns } from "../accounts/sign-ins";
 import { readExecutionStatus, type ExecutionState } from "../admin-worker/execution-host";
 import { prisma } from "../db/client";
-import { listDonations } from "../give/console";
+import { type GiftTotals, thisMonth, totalsIn } from "../finance/totals";
 import { withinTime } from "./counts";
 
 /**
@@ -37,18 +37,9 @@ export async function readAccountCounts(now: Date = new Date()): Promise<Account
   return { total, newThisWeek, websiteSignIns, appSignIns, held };
 }
 
-export type MonthGifts = { count: number; giftCents: number; refundedCents: number };
-
-/** Gifts that went through since the first of this month (UTC, as the donations list counts). */
-export async function readMonthGifts(now: Date = new Date()): Promise<MonthGifts | null> {
-  const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  const found = await withinTime(
-    "donations.month",
-    listDonations({ from, to: null, cursor: null, limit: 1, status: null }),
-  );
-  if (!found) return null;
-  const { succeeded, giftCents, refundedCents } = found.totals;
-  return { count: succeeded, giftCents, refundedCents };
+/** Gifts that went through since the first of this month, as Finances counts them. */
+export function readMonthGifts(now: Date = new Date()): Promise<GiftTotals | null> {
+  return withinTime("donations.month", totalsIn(thisMonth(now)));
 }
 
 export type WorkerSummary = {

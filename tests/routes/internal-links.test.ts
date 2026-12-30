@@ -55,9 +55,6 @@ function walk(dir: string, out: string[]): void {
 
 const HREF_RE = /href=(?:"|\{`)(\/[A-Za-z0-9/_$.{}#?=-]*)/g;
 
-/** Console pages the sidebar and Dashboard already link to, built with the support desk and finances. */
-const BUILT_ELSEWHERE = ["/admin/support", "/admin/finance"];
-
 describe("internal links resolve to real routes", () => {
   it("has no href pointing at a nonexistent page or API route", () => {
     const files: string[] = [];
@@ -73,7 +70,6 @@ describe("internal links resolve to real routes", () => {
         // Strip any template-expression tail, hash, query, and trailing slash.
         let href = raw.split("${")[0]!.split("#")[0]!.split("?")[0]!;
         href = href.replace(/\/$/, "") || "/";
-        if (BUILT_ELSEWHERE.some((path) => href === path || href.startsWith(`${path}/`))) continue;
         if (!resolves(href, hadTemplate)) broken.add(`${href} (${file.replace(ROOT, "")})`);
       }
     }

@@ -1,9 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { fakeGiveDb } from "./fake-db";
 
-// The routes' doors: what a refusal answers, and that the console's routes need the
-// signature (and are not there at all until the secret is set).
+// The routes' doors: what a refusal answers.
 
 const db = fakeGiveDb();
 vi.mock("@/lib/db", () => ({ prisma: db }));
@@ -16,13 +15,9 @@ vi.mock("@/lib/give/intent", async (importOriginal) => ({
 
 const { POST: intent } = await import("@/app/api/give/intent/route");
 const { POST: confirm } = await import("@/app/api/give/confirm/route");
-const { GET: list } = await import("@/app/api/averentium/donations/route");
-const { POST: refund } = await import("@/app/api/averentium/donations/[id]/refund/route");
-const { consoleSignature } = await import("@/lib/give/console-auth");
 const { issueGiveFormToken, giveFormProof } = await import("@/lib/give/form-guard");
 
 const ORIGIN = "http://localhost:3000";
-const KEY = Buffer.alloc(32, 5);
 
 function post(path: string, body: unknown, headers: Record<string, string> = {}) {
   return new NextRequest(
@@ -143,60 +138,5 @@ describe("a gift that comes too soon after others", () => {
     expect(res.status).toBe(429);
     expect(Number(res.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
     expect(Number(res.headers.get("retry-after"))).toBeLessThanOrEqual(60);
-  });
-});
-
-describe("the console's routes", () => {
-  afterEach(() => {
-    delete process.env.VIAFIDEI_CONSOLE_SECRET;
-  });
-
-  function signed(id: string, content: string) {
-    const ts = String(Math.floor(Date.now() / 1000));
-    return {
-      "webhook-id": id,
-      "webhook-timestamp": ts,
-      "webhook-signature": `v1,${consoleSignature(KEY, id, ts, content)}`,
-    };
-  }
-
-  it("are not there until the secret is set, and refuse an unsigned call once it is", async () => {
-    const unsigned = new NextRequest(new Request(`${ORIGIN}/api/averentium/donations`));
-    expect((await list(unsigned)).status).toBe(404);
-    process.env.VIAFIDEI_CONSOLE_SECRET = `whsec_${KEY.toString("base64")}`;
-    expect((await list(unsigned)).status).toBe(401);
-  });
-
-  it("lists gifts for a signed call", async () => {
-    process.env.VIAFIDEI_CONSOLE_SECRET = `whsec_${KEY.toString("base64")}`;
-    const target = "/api/averentium/donations?limit=10";
-    const res = await list(
-      new NextRequest(new Request(`${ORIGIN}${target}`, { headers: signed("list-1", target) })),
-    );
-    expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({
-      v: 1,
-      donations: [],
-      nextCursor: null,
-      totals: { attempts: 0 },
-    });
-  });
-
-  it("refuses a refund whose body names another gift than its path", async () => {
-    process.env.VIAFIDEI_CONSOLE_SECRET = `whsec_${KEY.toString("base64")}`;
-    const body = JSON.stringify({
-      v: 1,
-      donationId: "other",
-      requestKey: "refund-0001",
-      reason: "duplicate",
-    });
-    const res = await refund(
-      post("/api/averentium/donations/g1/refund", body, signed("rf-1", body)),
-      {
-        params: Promise.resolve({ id: "g1" }),
-      },
-    );
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "invalid", field: "donationId" });
   });
 });

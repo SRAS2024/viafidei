@@ -13,6 +13,7 @@ vi.mock("@/lib/email/resend", () => ({
 import {
   sendBiweeklyAdminReport,
   sendCriticalFailureAlert,
+  sendGiveProtectionAlert,
   sendMonthlyArchiveCleanupReport,
   sendMonthlyErrorReport,
   sendSecurityBreachAlert,
@@ -154,6 +155,21 @@ describe("sendMonthlyErrorReport", () => {
     expect(call.attachments).toHaveLength(1);
     expect(call.attachments[0].filename).toBe("error-report-2026-04.pdf");
     expect(call.attachments[0].contentType).toBe("application/pdf");
+  });
+});
+
+describe("sendGiveProtectionAlert", () => {
+  it("leads to the flagged donations in this site's own console", async () => {
+    await sendGiveProtectionAlert({ kind: "declines", count: 12, windowLabel: "one hour" });
+    const call = sendTransactionalMock.mock.calls[0][0];
+    const page = "/admin/finance/donations?status=flagged";
+    expect(call.subject).toBe("Failed Gifts Spike");
+    expect(call.htmlBody).toMatch(
+      /<a href="https:\/\/[^"/]+\/admin\/finance\/donations\?status=flagged"[^>]*>/,
+    );
+    expect(call.textBody).toContain(`Open the flagged donations`);
+    expect(call.textBody).toContain(page);
+    expect(call.htmlBody + call.textBody).not.toMatch(/Averentium Console/);
   });
 });
 

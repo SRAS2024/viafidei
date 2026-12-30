@@ -2,7 +2,7 @@
  * An in-memory stand-in for the four tables gifts use, with just the Prisma calls the
  * give modules make (where: equality, in, not, gt/gte/lt/lte, OR; data: increment;
  * createMany skipDuplicates on the unique key). Enough to run the guard, the intent
- * flow, the reconciliation and the console API without a database.
+ * flow and the reconciliation without a database.
  */
 
 type Row = Record<string, unknown>;
@@ -221,11 +221,11 @@ export function fakeGiveDb() {
     unique: ["eventKey"],
     defaults: () => ({ id: `ev${(seq += 1)}`, createdAt: new Date(), giftCents: null }),
   });
-  const consoleRequestNonce = table({
+  const financeAuditEvent = table({
     unique: ["id"],
-    defaults: () => ({ createdAt: new Date() }),
+    defaults: () => ({ id: `audit${(seq += 1)}`, createdAt: new Date() }),
   });
-  return { donation, donationRefund, giftRiskEvent, consoleRequestNonce };
+  return { donation, donationRefund, giftRiskEvent, financeAuditEvent };
 }
 
 export type FakeGiveDb = ReturnType<typeof fakeGiveDb>;

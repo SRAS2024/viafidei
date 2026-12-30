@@ -13,6 +13,7 @@ import { requireAdminPage } from "@/lib/admin/guard";
 import { can } from "@/lib/admin/permissions";
 import { readAdminEmail } from "@/lib/email/admin-send";
 import { readResendApiKey } from "@/lib/email/resend";
+import { counted, usd } from "@/lib/finance/money";
 import { readStripeConfig } from "@/lib/give/stripe";
 import { EmailNotConfiguredBanner } from "./_dashboard/EmailNotConfiguredBanner";
 
@@ -21,8 +22,6 @@ export const metadata: Metadata = { title: { absolute: "Dashboard · Admin · Vi
 // The page reads settings such as RESEND_API_KEY. Without `force-dynamic`, Next.js could
 // render it once at build time and serve that snapshot after the operator sets the key.
 export const dynamic = "force-dynamic";
-
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 /** The numbers an admin wants first, each a link to where it is acted on. */
 export default async function AdminHome() {
@@ -110,14 +109,12 @@ export default async function AdminHome() {
               <Link href="/admin/finance/donations" className="admin__stat admin__stat--link">
                 <span className="admin__stat-label">Donations this month</span>
                 <span className="admin__stat-value admin__stat-value--money">
-                  {gifts ? usd.format(gifts.giftCents / 100) : "—"}
+                  {gifts ? usd(gifts.givenCents) : "—"}
                 </span>
                 <span className="admin__stat-note">
                   {gifts
-                    ? `${gifts.count} ${gifts.count === 1 ? "gift" : "gifts"}${
-                        gifts.refundedCents > 0
-                          ? `, ${usd.format(gifts.refundedCents / 100)} refunded`
-                          : ""
+                    ? `${counted(gifts.gifts, "donation")}${
+                        gifts.refundedCents > 0 ? `, ${usd(gifts.refundedCents)} refunded` : ""
                       }`
                     : "not available"}
                 </span>
