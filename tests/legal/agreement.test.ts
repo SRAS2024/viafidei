@@ -20,6 +20,7 @@ vi.mock("@/lib/db/client", () => ({
   },
 }));
 
+import { SIGN_IN_LOG_AGREEMENT } from "@/lib/accounts/sign-ins";
 import { AGREEMENT_SOURCES } from "@/lib/legal/agreement-text.generated";
 import {
   AGREEMENT_CHANGE_SUMMARIES,
@@ -126,9 +127,13 @@ describe("what changed in this version", () => {
       expect(currentAgreement(locale).changeSummary).toBe(summaries[locale]);
     }
     expect(summaries.en).toMatch(
-      /^Agreeing to the Terms & Conditions is now also agreeing to the Privacy Policy, at sign-up and when either is updated, and members are notified of every update\./,
+      /^Via Fidei now keeps a history of your sign-up and logins: when each was, whether it was on the website or in an app,/,
     );
-    expect(summaries.en).toMatch(/age question at sign-up, saved readings and the prayer streak/);
+    expect(summaries.en).toContain("for 400 days, even after you log out.");
+    // Section 23(a): why they are asked, and not only told.
+    expect(summaries.en).toMatch(
+      /You are asked again because your logins are now kept longer and used for more than before\.$/,
+    );
   });
 
   it("goes with the text shown: in English for a language with no text of its own", () => {
@@ -276,14 +281,14 @@ describe("acceptances", () => {
     expect((await agreementStatusFor("u1", "ios")).required).toBe(false);
   });
 
-  it("this version is material: whoever accepted 2026-12-06 or 2026-12-04 is asked again, once, everywhere", async () => {
-    // 2026-12-12 makes agreeing to the Terms & Conditions agreeing to the Privacy Policy too,
-    // and the Privacy Policy names information it did not name before.
-    expect(AGREEMENT_VERSION).toBe("2026-12-12");
+  it("this version is material: whoever accepted an earlier one is asked again, once, everywhere", async () => {
+    // 2026-12-30 keeps each login for 400 days, which went when the member logged out, and
+    // uses it for more than before.
+    expect(AGREEMENT_VERSION).toBe("2026-12-30");
     expect(AGREEMENT_MATERIAL).toBe(true);
     // Production's English rows: the hash the acceptances of each version name (2026-12-04 and
     // 2026-12-06 as GET /api/v1/agreement served them). 2026-12-06 was a correction of
-    // 2026-12-04, so either acceptance held until this version.
+    // 2026-12-04, so either acceptance held until 2026-12-12, which was material too.
     const v1204 = {
       version: "2026-12-04",
       sha256: "547f33541765649c7ba22719326bb2238bb1203b450d47cafddd1c6942bb279d",
@@ -292,14 +297,20 @@ describe("acceptances", () => {
       version: "2026-12-06",
       sha256: "073a678bf037b1e3a27b85aa58d9cd51a8c3c2815c3ed5c5a5fdd647e46a103d",
     };
+    const v1212 = {
+      version: "2026-12-12",
+      sha256: "4f075bf71d28180ecd2e199ea5d7f71e29b9848dad1211a21219fe3ef1849d1f",
+    };
     versionFindMany.mockResolvedValue([
       { ...v1204, material: true },
       { ...v1206, material: false },
+      { ...v1212, material: true },
       { ...current, material: true },
     ]);
     expect(await versionsStillAccepted()).toEqual([current]);
     for (const platform of ["web", "ios", "android"] as const) {
       const before = [
+        { ...v1212, platform, acceptedAt: new Date("2026-12-13T10:00:00Z") },
         { ...v1206, platform, acceptedAt: new Date("2026-12-07T10:00:00Z") },
         { ...v1204, platform, acceptedAt: new Date("2026-12-05T10:00:00Z") },
       ];
@@ -313,12 +324,12 @@ describe("acceptances", () => {
       expect(findMany.mock.lastCall![0]).toMatchObject({ where: { userId: "u1", OR: [current] } });
       // Accepting it there once is enough, whatever was accepted before.
       findMany.mockResolvedValueOnce([
-        accepted(platform, new Date("2026-12-12T10:00:00Z")),
+        accepted(platform, new Date("2026-12-30T10:00:00Z")),
         ...before,
       ]);
       expect(await agreementStatusFor("u1", platform)).toMatchObject({
         required: false,
-        accepted: { version: AGREEMENT_VERSION, platform, at: "2026-12-12T10:00:00.000Z" },
+        accepted: { version: AGREEMENT_VERSION, platform, at: "2026-12-30T10:00:00.000Z" },
       });
       // Someone who never accepted anything is asked as well.
       findMany.mockResolvedValueOnce([]);
@@ -336,6 +347,14 @@ describe("acceptances", () => {
     }
     expect(AGREEMENT_EARLIER_VERSIONS.at(-1)).toEqual({ version: "2026-12-04", material: true });
     expect(AGREEMENT_EARLIER_VERSIONS.at(-2)).toEqual({ version: "2026-12-06", material: false });
+    expect(AGREEMENT_EARLIER_VERSIONS.at(-3)).toEqual({ version: "2026-12-12", material: true });
+  });
+
+  // An acceptance counts from this version on, so a date that no version has would keep
+  // members' logins for 400 days before they agreed to it, or never.
+  it("keeps logins for 400 days from the version that says so", () => {
+    const versions = [AGREEMENT_VERSION, ...AGREEMENT_EARLIER_VERSIONS.map((v) => v.version)];
+    expect(versions).toContain(SIGN_IN_LOG_AGREEMENT);
   });
 
   it("purges records only 5 years and more after the account was deleted", async () => {

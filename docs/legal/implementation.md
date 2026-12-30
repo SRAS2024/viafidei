@@ -1,6 +1,6 @@
 # Via Fidei Agreement: how it is versioned, shown, accepted, translated and re-accepted
 
-> **What runs (version 2026-12-12, with the apps 1.4).** One document, one version, one hash per
+> **What runs (version 2026-12-30, with the apps from 1.4).** One document, one version, one hash per
 > language; members meet it as two pages and agree to it with one control.
 >
 > - Text: `docs/legal/via-fidei-agreement.<locale>.md`, English governing. Code:
@@ -15,7 +15,10 @@
 >   exact path to delete an account in sections 16 and 38), `2026-12-12` (material: agreeing to the
 >   Terms & Conditions is agreeing to the Privacy Policy, members are told of every update, and the
 >   Privacy Policy names the age question, saved readings, the prayer streak, what the apps keep on the
->   device and the mailbox that emails to support stay in).
+>   device and the mailbox that emails to support stay in), `2026-12-30` (material: a history of
+>   sign-ups and logins, each login kept 400 days even after logging out, with new uses; Via Fidei's own
+>   support desk; the record of what Averentium did to an account; and, not in the summary because the
+>   apps show it, what Averentium can look up at Stripe about a gift).
 > - Pages: `/terms` (the opening, Part 1 and Part 3), `/privacy` (Part 2), `/agreement` (the complete
 >   text), `/agreement/{version}` (every published version). Footer: "Terms" and "Privacy".
 > - The one control, "I Agree with Terms & Conditions", on `/register` (the acceptance is recorded in
@@ -47,8 +50,11 @@ what it says is true, or the text changes first.
 1. **Retention sweeps, every day**, by the web server itself (`src/lib/data/retention-timer.ts`,
    rules in `retention.ts`), as section 37 says: error logs 90 days, security records 1 year, request
    counters, expired sign-ins and links, agreement records and opt-outs 5 years after the account is
-   deleted, unfinished gifts 30 days, gift records 7 years, and the days of a prayer streak 60 days
-   after it ended.
+   deleted, unfinished gifts 30 days, gift records 7 years, the days of a prayer streak 60 days
+   after it ended, support conversations 3 years after their last activity, and the history of logins
+   400 days, but only for a member who has accepted 2026-12-30 or a later version. Of everyone else a
+   login leaves the history when it ends: when they log out, or after 14 days on the website and 60 in
+   an app, as the versions before it say (`pruneOldSignIns` in `src/lib/accounts/sign-ins.ts`).
 2. **Location rounding.** The website and both apps round latitude and longitude to 2 decimals before
    they ask for the nearest parishes ("Use my location", and "Parishes near me" in the apps), and the
    apps send no Authorization header on those public calls (section 31(l)).
@@ -64,7 +70,8 @@ what it says is true, or the text changes first.
    Resend and Google Workspace are signed or accepted, and that each provider's Data Privacy Framework
    status is recorded.
 7. **Gift records** hold only the fields in section 31(i): the card's brand, never its last four
-   digits.
+   digits. The admin console reads those, and the name and email address given with the payment, from
+   Stripe while it draws a page, and stores none of them.
 8. **Footer and pages.** The footer shows "© {year} Averentium LLC" and links Give, Support, Sources,
    Terms and Privacy. `/terms` shows the opening, Part 1 and Part 3, and `/privacy` shows Part 2; each
    links to the other in the line under its title. `/agreement` shows the complete text, and
@@ -78,8 +85,15 @@ what it says is true, or the text changes first.
 11. **The mailbox of support@averentium.com** (Google Workspace; sections 31(h), 35(a) and 37) receives
     every email written to that address. What is no longer needed to answer it, or as a record, is
     deleted there too, by a retention rule of the mailbox or by hand.
+12. **Via Fidei's own support desk** (sections 14, 31(h), 35(b) and 37) is open (docs/support.md), the
+    mail room sorts the emails to support@averentium.com between it and the desk for Averentium's other
+    services (docs/support-inbound.md), and the tickets the Averentium Console had for Via Fidei are
+    copied over and removed there. An email that never mentions Via Fidei reaches the other desk, and
+    what it asks counts all the same: an arbitration opt-out is recorded at /admin/agreement with the
+    day it came in, and a Notice of Dispute or a request about an account, its data or a gift is dealt
+    with from there.
 
-What version 2026-12-12 says that has to be live with it:
+What the text says that has to be live with it:
 
 | Agreement         | What makes it true                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -90,8 +104,11 @@ What version 2026-12-12 says that has to be live with it:
 | 31(a), 33(a), 40  | The age question at sign-up is used once and neither stored nor logged (§4, "Age").                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | 31(c), 37, 38, 39 | The days prayed: `UserPrayerDay` (migration 0197) keeps the date and nothing else; the daily sweep deletes the days of a streak 60 days after it ended; **Erase prayer streak** is in the apps under Profile, then Profile settings; deletion takes them along.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | 31(d)             | A photo is drawn anew before it is kept: on the website by the browser (`src/lib/media/image-optimizer.ts`), in the apps on the device and once more by the server (`src/lib/media/profile-photo.ts`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| 31(e), 33(g), 37  | Since 2026-12-30: the history of sign-ups and logins is `MemberSignIn` (migration 0201), without a network address, and goes with the account; `User.firstAppSignInAt` is the time of the first login in an app. The emails leave out the links to the apps for whoever has one (`src/lib/email/app-badges.ts`). How long: above, 1.                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | 31(f), 37         | The request counters hold the network address, the account's identifier and a fingerprint of a typed email address, never the address itself (`privateKeyPart` in `src/lib/security/rate-limit.ts`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| 31(h), 35(a), 37  | An email written to support@averentium.com goes to Averentium's support desk and stays in the mailbox (above, 11).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| 31(f), 37, 38     | Since 2026-12-30: what admins do to an account (put it on hold, log it out, delete it), with the reason and the note, is `MemberAction` (migration 0203). It names the account by its id alone, stays when the account is deleted, and loses its note then. The right to do it is in 5(d), 13 and 16(b).                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 31(h), 35(a), 37  | An email written to support@averentium.com stays in the mailbox (above, 11) and goes to one of the two desks (above, 12).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 31(i), 47(a)      | Since 2026-12-30: the console finds the gifts made with a receipt address by its keyed fingerprint (`riskHash` in `src/lib/give/risk.ts`), and reads the donor's name and email address and the card's last four digits at Stripe (above, 7).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 31(j)             | An account's emails are the welcome, the confirmation and the password reset (`src/lib/email/send.ts`), and no other. Replying is one of the ways to stop announcements, so a reply to any email reaches support@averentium.com (`replyToAddress` in `src/lib/config.ts`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | 31(n)             | The apps from 1.4: what a member wrote, changed or prayed and the account does not have yet stays on the device when the login ends, out of sight of whoever logs in there next. When the member logs in there again, it is sent, and what was typed and not saved is back in its form, unsent. When another member logs in, the favorites, the reminders, the marks of prayed prayers, the list of past notifications and the settings about the person (the Church, My Parish, the prayer language, the voice and speed) are put away in the same way, and come back; the app's language, its look and the downloads stay. Deleting the account in the app removes it all. Apps 1.0 to 1.3.1 do not do this, so the paragraph says itself that it applies from version 1.4. |
 | 32                | Every cookie and every item of browser storage the website uses is named there (§8, the storage test).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -99,7 +116,9 @@ What version 2026-12-12 says that has to be live with it:
 ## 2. Versions and storage
 
 - `AGREEMENT_VERSION` is an ISO date, the day the version goes live, and `AGREEMENT_EFFECTIVE_DATE` is
-  the same day. If a deploy slips to another day, both move before any server starts with them. The
+  the same day. If a deploy slips to another day, both move before any server starts with them (for
+  2026-12-30 also `SIGN_IN_LOG_AGREEMENT` in `src/lib/accounts/sign-ins.ts`; a test holds it to a
+  version that exists), and the 12 hashes in `published-versions.test.ts` with them. The
   Markdown carries `{{VERSION}}` and `{{EFFECTIVE_DATE}}`; the code fills them in, the date in the
   text's own language.
 - Canonical text: the Markdown with both filled in, normalised to Unicode NFC with LF line endings and
@@ -130,9 +149,9 @@ method ("web-signup" | "web-signin" | "app-signup" | "app-signin"), platform ("w
   stored), version, receivedAt, firstAcceptedAt?, ticketRef?, recordedBy, createdAt,
 accountDeletedAt? }`. Append-only except `accountDeletedAt`; purged 5 years after the account is
   deleted (or after receipt with no account). An opt-out arrives by email to support@averentium.com
-  and becomes an Averentium Console ticket; an admin records it from the ticket at /admin/agreement
-  (form "Record opt-out"), which says whether it came within 30 days of the first acceptance, and
-  confirms it to the member by email from the desk.
+  and becomes a ticket at Via Fidei's desk or, when it does not mention Via Fidei, at the other one
+  (§1, 12); an admin records it at /admin/agreement (form "Record opt-out"), which says whether it
+  came within 30 days of the first acceptance, and confirms it to the member by email from that desk.
 - Admin console: the versions (read-only, each linked to its page), acceptances per member, opt-outs.
 
 ## 3. Where it is shown
@@ -238,10 +257,11 @@ exactly this; a change here changes the text first.
   links are all that the website and the installed apps can read. Two underscores at the start of a
   word become bold, so Stripe's cookies are named `stripe_mid` and `stripe_sid` without the two that
   stand before them.
-- The translations of 2026-12-12 were read a second time sentence by sentence as a critical native
-  reader would. No person has reviewed them; a fluent lawyer in each jurisdiction should. English
-  governs to the extent the law allows (section 26). For a language without a text of its own (none
-  today) the pages and the API show the English and say that it is shown in English.
+- The translations of 2026-12-12, and the passages that changed in 2026-12-30, were read a second time
+  sentence by sentence as a critical native reader would. No person has reviewed them; a fluent lawyer
+  in each jurisdiction should. English governs to the extent the law allows (section 26). For a
+  language without a text of its own (none today) the pages and the API show the English and say that
+  it is shown in English.
 - Pages: /terms, /privacy, /agreement and /agreement/{version} show the reader's own text; `?text=en`
   shows the governing English, and each view links to the other. `GET /api/v1/agreement?locale=`
   returns that locale's `body`, `shownSha256`, outline and `changeSummary`, with `sha256` always the
@@ -338,4 +358,5 @@ always agrees).
   `AgreementAcceptForm.test.tsx`, `RegisterForm.test.tsx`, `TermsAndPrivacyPages.test.tsx`,
   `TermsUpdateNotice.test.tsx`, `tests/legal/pages.test.ts`, `terms-changes.test.ts`,
   `terms-notice-store.test.ts`, and in a browser `e2e/agreement.spec.ts`.
-- The sweep: `tests/integration/agreement-retention.test.ts` and the retention tests.
+- The sweep: `tests/integration/agreement-retention.test.ts`, `member-sign-ins.test.ts` (the 400
+  days of a login, and the shorter time of whoever has not accepted them) and the retention tests.

@@ -168,7 +168,8 @@ export async function runRetentionSweep(now: Date = new Date()) {
     prisma.knownSignInDevice.deleteMany({
       where: { lastSignInAt: { lt: new Date(now.getTime() - KNOWN_DEVICE_TTL_MS) } },
     }),
-    // The console's log of sign-ins, for as long as the devices they were made on.
+    // The console's log of sign-ins, for as long as the devices they were made on; of a member
+    // who has not accepted the version that names it, only while each login lasts.
     pruneOldSignIns(now),
     prisma.rateLimitBucket.deleteMany({ where: { resetAt: { lt: now } } }),
     prisma.workerBuildJob.deleteMany({

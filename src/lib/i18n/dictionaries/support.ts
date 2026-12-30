@@ -45,7 +45,7 @@ const en: Dict = {
     "Sending this form needs JavaScript, which is turned off in this browser. You can write to us by email instead.",
   "support.emailInstead": "Prefer to write from your own email?",
   "support.privacy.before":
-    "Requests are answered by Averentium's support desk, which keeps a conversation for three years after its last activity. Read our ",
+    "Requests are answered by Via Fidei Support, which keeps a conversation for three years after its last activity. Read our ",
   "support.privacy.link": "privacy policy",
   "support.privacy.after": ".",
   "footer.links": "Site information",
@@ -107,7 +107,7 @@ const es: Dict = {
     "Para enviar este formulario hace falta JavaScript, que está desactivado en este navegador. Puedes escribirnos por correo electrónico.",
   "support.emailInstead": "¿Prefieres escribir desde tu propio correo?",
   "support.privacy.before":
-    "Las solicitudes las atiende el servicio de soporte de Averentium, que conserva cada conversación durante tres años después de su última actividad. Lee nuestra ",
+    "Las solicitudes las atiende el equipo de soporte de Via Fidei, que conserva cada conversación durante tres años después de su última actividad. Lee nuestra ",
   "support.privacy.link": "política de privacidad",
   "support.privacy.after": ".",
   "footer.links": "Información del sitio",
@@ -170,7 +170,7 @@ const fr: Dict = {
     "L’envoi de ce formulaire nécessite JavaScript, qui est désactivé dans ce navigateur. Vous pouvez plutôt nous écrire par e-mail.",
   "support.emailInstead": "Vous préférez écrire depuis votre propre messagerie ?",
   "support.privacy.before":
-    "Les demandes sont traitées par le service d’assistance d’Averentium, qui conserve chaque conversation pendant trois ans après sa dernière activité. Consultez notre ",
+    "Les demandes sont traitées par l’équipe d’assistance de Via Fidei, qui conserve chaque conversation pendant trois ans après sa dernière activité. Consultez notre ",
   "support.privacy.link": "politique de confidentialité",
   "support.privacy.after": ".",
   "footer.links": "Informations sur le site",
@@ -232,7 +232,7 @@ const it: Dict = {
     "Per inviare questo modulo serve JavaScript, che in questo browser è disattivato. Puoi invece scriverci via email.",
   "support.emailInstead": "Preferisci scrivere dal tuo programma di posta?",
   "support.privacy.before":
-    "Le richieste vengono gestite dal servizio di assistenza di Averentium, che conserva ogni conversazione per tre anni dalla sua ultima attività. Leggi la nostra ",
+    "Le richieste vengono gestite dal team di assistenza di Via Fidei, che conserva ogni conversazione per tre anni dalla sua ultima attività. Leggi la nostra ",
   "support.privacy.link": "informativa sulla privacy",
   "support.privacy.after": ".",
   "footer.links": "Informazioni sul sito",
@@ -296,7 +296,7 @@ const de: Dict = {
     "Zum Senden dieses Formulars wird JavaScript benötigt, das in diesem Browser ausgeschaltet ist. Sie können uns stattdessen eine E-Mail schreiben.",
   "support.emailInstead": "Möchten Sie lieber aus Ihrem eigenen E-Mail-Programm schreiben?",
   "support.privacy.before":
-    "Anfragen beantwortet der Support von Averentium, der jede Unterhaltung nach ihrer letzten Aktivität drei Jahre lang aufbewahrt. Lesen Sie unsere ",
+    "Anfragen beantwortet das Support-Team von Via Fidei, das jede Unterhaltung nach ihrer letzten Aktivität drei Jahre lang aufbewahrt. Lesen Sie unsere ",
   "support.privacy.link": "Datenschutzerklärung",
   "support.privacy.after": ".",
   "footer.links": "Informationen zur Website",
@@ -357,7 +357,7 @@ const pt: Dict = {
     "Para enviar este formulário é preciso JavaScript, que está desativado neste navegador. Você pode nos escrever por e-mail.",
   "support.emailInstead": "Prefere escrever do seu próprio e-mail?",
   "support.privacy.before":
-    "Os pedidos são atendidos pelo serviço de suporte da Averentium, que guarda cada conversa por três anos após a sua última atividade. Leia nossa ",
+    "Os pedidos são atendidos pela equipe de suporte do Via Fidei, que guarda cada conversa por três anos após a sua última atividade. Leia nossa ",
   "support.privacy.link": "política de privacidade",
   "support.privacy.after": ".",
   "footer.links": "Informações do site",
@@ -416,7 +416,7 @@ const pl: Dict = {
     "Do wysłania tego formularza potrzebny jest JavaScript, który jest wyłączony w tej przeglądarce. Zamiast tego możesz napisać do nas e-mail.",
   "support.emailInstead": "Wolisz napisać z własnej poczty?",
   "support.privacy.before":
-    "Zgłoszenia obsługuje dział pomocy Averentium, który przechowuje każdą rozmowę przez trzy lata od ostatniej aktywności. Przeczytaj naszą ",
+    "Zgłoszenia obsługuje zespół pomocy Via Fidei, który przechowuje każdą rozmowę przez trzy lata od ostatniej aktywności. Przeczytaj naszą ",
   "support.privacy.link": "politykę prywatności",
   "support.privacy.after": ".",
   "footer.links": "Informacje o witrynie",
@@ -477,7 +477,7 @@ const la: Dict = {
     "Ad hanc formulam mittendam JavaScript necessarium est, quod in hoc navigatro exstinctum est. Nobis per epistulam electronicam scribere potes.",
   "support.emailInstead": "Mavisne ex tuo programmate epistularum scribere?",
   "support.privacy.before":
-    "Petitionibus respondet officium auxilii Averentium, quod quodque colloquium per tres annos post postremam eius actionem servat. Lege nostram ",
+    "Petitionibus respondet coetus auxilii Via Fidei, qui quodque colloquium per tres annos post postremam eius actionem servat. Lege nostram ",
   "support.privacy.link": "rationem secreti tuendi",
   "support.privacy.after": ".",
   "footer.links": "De hoc situ",
@@ -539,7 +539,7 @@ const tl: Dict = {
     "Kailangan ang JavaScript para maipadala ang form na ito, at naka-off ito sa browser na ito. Maaari kang sumulat sa amin sa email sa halip.",
   "support.emailInstead": "Mas gusto mo bang sumulat mula sa sarili mong email?",
   "support.privacy.before":
-    "Ang support desk ng Averentium ang sumasagot sa mga kahilingan at itinatago nito ang bawat usapan nang tatlong taon pagkatapos ng huling aktibidad nito. Basahin ang aming ",
+    "Ang koponan ng suporta ng Via Fidei ang sumasagot sa mga kahilingan at itinatago nito ang bawat usapan nang tatlong taon pagkatapos ng huling aktibidad nito. Basahin ang aming ",
   "support.privacy.link": "patakaran sa privacy",
   "support.privacy.after": ".",
   "footer.links": "Impormasyon tungkol sa site",
@@ -601,7 +601,7 @@ const vi: Dict = {
     "Cần có JavaScript để gửi biểu mẫu này, nhưng JavaScript đang bị tắt trong trình duyệt này. Bạn có thể viết email cho chúng tôi.",
   "support.emailInstead": "Bạn muốn viết từ email của riêng mình?",
   "support.privacy.before":
-    "Các yêu cầu do bộ phận hỗ trợ của Averentium trả lời; bộ phận này lưu giữ mỗi cuộc trao đổi trong ba năm sau hoạt động gần nhất. Hãy đọc ",
+    "Các yêu cầu do đội ngũ hỗ trợ Via Fidei trả lời; đội ngũ này lưu giữ mỗi cuộc trao đổi trong ba năm sau hoạt động gần nhất. Hãy đọc ",
   "support.privacy.link": "chính sách quyền riêng tư",
   "support.privacy.after": " của chúng tôi.",
   "footer.links": "Thông tin về trang",
@@ -659,7 +659,7 @@ const ko: Dict = {
     "이 양식을 보내려면 JavaScript가 필요하지만 이 브라우저에서 꺼져 있습니다. 대신 이메일로 문의하실 수 있습니다.",
   "support.emailInstead": "사용하시는 이메일로 직접 보내시겠어요?",
   "support.privacy.before":
-    "요청에는 Averentium 지원 데스크가 답변하며, 대화는 마지막 활동 후 3년 동안 보관합니다. 자세한 내용은 ",
+    "요청에는 Via Fidei 지원팀이 답변하며, 대화는 마지막 활동 후 3년 동안 보관합니다. 자세한 내용은 ",
   "support.privacy.link": "개인정보 처리방침",
   "support.privacy.after": "을 참고하세요.",
   "footer.links": "사이트 정보",
@@ -714,7 +714,7 @@ const zh: Dict = {
     "发送此表单需要 JavaScript，但此浏览器已将其关闭。您也可以通过电子邮件联系我们。",
   "support.emailInstead": "想用您自己的电子邮件发送吗？",
   "support.privacy.before":
-    "请求由 Averentium 支持服务台答复，每次对话在最后一次活动后保存三年。请阅读我们的",
+    "请求由 Via Fidei 支持团队答复，每次对话在最后一次活动后保存三年。请阅读我们的",
   "support.privacy.link": "隐私政策",
   "support.privacy.after": "。",
   "footer.links": "网站信息",

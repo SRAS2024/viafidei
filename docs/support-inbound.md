@@ -12,12 +12,15 @@ A received email is Via Fidei's when, in this order:
 1. `In-Reply-To` or `References` names a Message-ID the desk wrote: `<viafidei.<24 base64url>@host>`,
    or `<console.<24 base64url>@host>` for what the Averentium Console sent before 2026-12-29;
 2. or it is addressed to the support inbox and its subject carries one of Via Fidei's ticket numbers
-   (`#V12`), since a mail service may have put a Message-ID of its own in place of the desk's;
-3. or it is new, it is addressed to the support inbox, and its subject, after any `Re:` or `Fwd:`,
-   starts with `Via Fidei:`.
+   (`#V12`), since a mail service may have put a Message-ID of its own in place of the desk's, or
+   starts, after any `Re:` or `Fwd:`, with `Via Fidei:`;
+3. or it is addressed to the support inbox and names Via Fidei anywhere in its subject or text, or one
+   of its addresses, and is no answer to Help's desk.
 
 Everything else is Help's, byte for byte, as before. The mail room never passes on mail from
 support@etviafidei.com, notifications@etviafidei.com or its own addresses (they are dropped here too).
+The rule itself is `docs/mail-room.md` in the Averentium Console's repository, and section 31(h) of
+the Agreement tells members of it: change them together.
 
 ## Request
 

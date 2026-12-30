@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/db/client";
 import { logger } from "@/lib/observability";
@@ -93,7 +93,7 @@ export async function recordMemberSignIn(input: {
 export const SIGN_IN_LOG_DAYS = 400;
 
 /**
- * The first version of the Agreement that says this history is kept (section 36(e) and the
+ * The first version of the Agreement that says this history is kept (section 31(e) and the
  * table of section 37). It asks each member to accept it, and holds for them once they have.
  */
 export const SIGN_IN_LOG_AGREEMENT = "2026-12-30";
@@ -102,9 +102,10 @@ export const SIGN_IN_LOG_AGREEMENT = "2026-12-30";
  * Sign-ins past that age. The sign-up stays with the account: it says no more than the
  * account's own date, and where it was made.
  *
- * Until a member accepts that version, the terms they did accept hold: a record of a login
- * ends with the login itself. So a sign-in of theirs is kept only while a login through the
- * same door is still open.
+ * Until a member accepts that version, the terms they did accept hold: what is kept about a
+ * login ends with the login itself (logged out, 14 days on the website, 60 days without use in
+ * an app). So a sign-in of theirs is kept only while its own login is open, and so is the
+ * device of their sign-up.
  */
 export async function pruneOldSignIns(now: Date = new Date()): Promise<number> {
   const past = await prisma.memberSignIn.deleteMany({
@@ -113,20 +114,27 @@ export async function pruneOldSignIns(now: Date = new Date()): Promise<number> {
       at: { lt: new Date(now.getTime() - SIGN_IN_LOG_DAYS * 24 * 60 * 60_000) },
     },
   });
-  const notAgreedTo = await prisma.$executeRaw`
-    DELETE FROM "MemberSignIn" s
-    WHERE s."kind" = 'sign-in'
-      AND NOT EXISTS (
-        SELECT 1 FROM "AgreementAcceptance" a
-        WHERE a."userId" = s."userId" AND a."version" >= ${SIGN_IN_LOG_AGREEMENT})
-      AND CASE WHEN s."door" = 'website'
-        THEN NOT EXISTS (
-          SELECT 1 FROM "Session" w WHERE w."userId" = s."userId" AND w."expiresAt" > ${now})
-        ELSE NOT EXISTS (
-          SELECT 1 FROM "AppSession" p
-          WHERE p."userId" = s."userId" AND p."platform" = s."door" AND p."refreshExpiresAt" > ${now})
-      END`;
-  return past.count + notAgreedTo;
+  // The columns hold UTC without a zone.
+  const utcNow = Prisma.sql`(${now}::timestamptz AT TIME ZONE 'UTC')`;
+  // No row names its login: it is the one made within minutes of it at the same door.
+  const overAndNotAgreedTo = Prisma.sql`NOT EXISTS (
+      SELECT 1 FROM "AgreementAcceptance" a
+      WHERE a."userId" = m."userId" AND a."version" >= ${SIGN_IN_LOG_AGREEMENT})
+    AND NOT EXISTS (
+      SELECT 1 FROM "Session" w
+      WHERE m."door" = 'website' AND w."userId" = m."userId" AND w."expiresAt" > ${utcNow}
+        AND w."createdAt" BETWEEN m."at" - INTERVAL '5 minutes' AND m."at" + INTERVAL '5 minutes')
+    AND NOT EXISTS (
+      SELECT 1 FROM "AppSession" p
+      WHERE p."platform" = m."door" AND p."userId" = m."userId"
+        AND p."refreshExpiresAt" > ${utcNow}
+        AND p."createdAt" BETWEEN m."at" - INTERVAL '5 minutes' AND m."at" + INTERVAL '5 minutes')`;
+  const over = await prisma.$executeRaw`
+    DELETE FROM "MemberSignIn" m WHERE m."kind" = 'sign-in' AND ${overAndNotAgreedTo}`;
+  await prisma.$executeRaw`
+    UPDATE "MemberSignIn" m SET "deviceLabel" = NULL
+    WHERE m."kind" = 'sign-up' AND m."deviceLabel" IS NOT NULL AND ${overAndNotAgreedTo}`;
+  return past.count + over;
 }
 
 /** Which doors an account has come through, and when it was last seen to sign in. */
