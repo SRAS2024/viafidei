@@ -44,21 +44,16 @@ export default defineRailway(() => {
       ADMIN_PASSWORD: preserve(),
       ADMIN_USERNAME: preserve(),
       ADMIN_WORKER_OPEN_INTERNET: preserve(),
-      // The Averentium Console's support desk URL (src/lib/support/desk.ts), read before
-      // the old HELP_SUPPORT_URL. Set on Railway BEFORE an apply, like every name here.
-      AVERENTIUM_SUPPORT_URL: preserve(),
       DATABASE_URL: preserve(),
-      // The old name of the desk's URL, read only while AVERENTIUM_SUPPORT_URL is unset.
-      HELP_SUPPORT_URL: preserve(),
+      // Checks the signature on the support emails that Averentium's mail room passes on
+      // (docs/support-inbound.md). Set on Railway BEFORE an apply, like every name here.
+      MAILROOM_SECRET: preserve(),
       RESEND_API_KEY: preserve(),
       SESSION_SECRET: preserve(),
       // Gifts on /give: the separate "Via Fidei" Stripe account, already set on Railway;
       // never replace them with Averentium LLC's (Help's) keys (src/lib/give/stripe.ts).
       STRIPE_PUBLISHABLE_KEY: preserve(),
       STRIPE_SECRET_KEY: preserve(),
-      // Signs the Averentium Console's calls to /api/averentium/* (src/lib/give/console-auth.ts).
-      VIAFIDEI_CONSOLE_SECRET: preserve(),
-      VIAFIDEI_SUPPORT_SECRET: preserve(),
     },
   });
 
