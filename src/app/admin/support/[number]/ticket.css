@@ -259,7 +259,7 @@
   text-align: center;
 }
 
-/* The outcome lines: always in the page (so they are heard), boxed only when they say something. */
+/* The outcome lines: the live ones are always in the page (so they are heard), boxed only when they say something. */
 .admin .ticket-outcome {
   margin-top: 0.75rem;
 }
@@ -283,6 +283,10 @@
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+.admin .ticket-outcome__line .admin__outcome {
+  margin: 0;
 }
 
 /* ---- the layout ---------------------------------------------------------- */

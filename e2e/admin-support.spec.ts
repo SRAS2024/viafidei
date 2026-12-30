@@ -132,8 +132,9 @@ test("works a ticket from the Queue to Spam and back with the keyboard alone", a
   await signIn(context, baseURL!);
   const webkit = browserName === "webkit";
   const press = (key: string) => page.keyboard.press(key);
-  const said = page.locator(".ticket-outcome__line[data-tone='status']");
-  const refused = page.locator(".ticket-outcome__line[data-tone='alert']");
+  // Heard while the focus stays where it is, or where it lands when the control has gone.
+  const said = page.locator(".ticket-outcome [role=status]");
+  const landed = page.locator(".ticket-outcome [tabindex='-1']");
   const conversation = page.getByRole("list", { name: /^Conversation, / });
 
   // The Queue: past the sidebar with the skip link, and into the ticket.
@@ -182,8 +183,9 @@ test("works a ticket from the Queue to Spam and back with the keyboard alone", a
   await expect(box).toHaveValue("she uses an iPhone");
   await tabTo(page, page.getByRole("button", { name: "Add note" }));
   await press("Enter");
-  await expect(said).toHaveText("Note added.");
-  await expect(said).toBeFocused();
+  await expect(landed).toHaveText("Note added.");
+  await expect(landed).toBeFocused();
+  await expect(said).toBeEmpty();
   await expect(conversation.getByRole("heading", { name: `Note by ${adminName}` })).toHaveCount(1);
   const dots = page.getByRole("button", { name: "Note actions" });
   await tabTo(page, dots);
@@ -201,7 +203,7 @@ test("works a ticket from the Queue to Spam and back with the keyboard alone", a
   await page.keyboard.type("She uses an iPhone 16.");
   await tabTo(page, page.getByRole("button", { name: "Save", exact: true }));
   await press("Enter");
-  await expect(said).toHaveText("Note saved.");
+  await expect(landed).toHaveText("Note saved.");
   await expect(conversation.getByText("She uses an iPhone 16.")).toBeVisible();
 
   // A reply, with its first line in bold from the toolbar, which is one stop of the Tab key.
@@ -227,13 +229,12 @@ test("works a ticket from the Queue to Spam and back with the keyboard alone", a
   const answer = page.waitForResponse((response) => response.url().endsWith("/reply"));
   await press("Enter");
   const { delivery } = (await (await answer).json()) as { delivery: string };
-  const outcome = delivery === "sent" ? said : refused;
-  await expect(outcome).toContainText(
+  await expect(landed).toHaveText(
     delivery === "sent"
       ? /^Reply sent to e•••@example\.test\. The ticket stays Escalated\.$/
       : /^The reply was saved but could not be emailed to e•••@example\.test\./,
   );
-  await expect(outcome).toBeFocused();
+  await expect(landed).toBeFocused();
   const reply = conversation.getByRole("heading", { name: `Reply from ${adminName}` });
   await expect(reply).toHaveCount(1);
   await page.reload();
@@ -255,8 +256,10 @@ test("works a ticket from the Queue to Spam and back with the keyboard alone", a
   await tab(page);
   await press("Enter");
   await expect(page).toHaveURL(/\/admin\/support\/S\d+\b/);
-  await expect(said).toHaveText(new RegExp(`^Moved to Spam as #S\\d+\\. ${sender} is blocked\\.$`));
-  await expect(said).toBeFocused();
+  await expect(landed).toHaveText(
+    new RegExp(`^Moved to Spam as #S\\d+\\. ${sender} is blocked\\.$`),
+  );
+  await expect(landed).toBeFocused();
   await expect(page.getByRole("button", { name: "Reply" })).toHaveCount(0);
   await noViolations(page, "ticket in Spam");
   await page.goto("/admin/support/spam");
@@ -267,7 +270,7 @@ test("works a ticket from the Queue to Spam and back with the keyboard alone", a
   await tabTo(page, page.getByRole("button", { name: "Not spam" }));
   await press("Enter");
   await expect(page).toHaveURL(/\/admin\/support\/V\d+\b/);
-  await expect(said).toHaveText(
+  await expect(landed).toHaveText(
     new RegExp(`^Taken out of Spam\\. It is #V\\d+ now\\. ${sender} is no longer blocked\\.$`),
   );
 });
@@ -312,10 +315,13 @@ test("lets a Support Admin into the desk and nowhere else", async ({ context, pa
   await page.goto("/admin/support");
   await tabTo(page, page.getByRole("link", { name: "Back to admin" }));
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("navigation").getByRole("link", { name: /^Support/ })).toBeVisible();
-  for (const closed of ["Accounts", "Admin Users", "Audit log"]) {
-    await expect(page.getByRole("navigation").getByRole("link", { name: closed })).toHaveCount(0);
+  const sections = page.getByRole("navigation").filter({ hasText: "Dashboard" });
+  await expect(sections.getByRole("link", { name: /^Support/ })).toBeVisible();
+  for (const closed of ["Finances", "Content", "Legal", "System", "Admin Users"]) {
+    await expect(sections.getByText(closed, { exact: true })).toHaveCount(0);
   }
+  await page.goto("/admin/audit");
+  await expect(page).toHaveURL(/\/admin\/forbidden\b/);
   const answer = await page.request.post("/api/admin/admins", {
     headers: { origin: baseURL! },
     form: { firstName: "A", lastName: "B", email: "a@example.test", role: "ADMIN" },

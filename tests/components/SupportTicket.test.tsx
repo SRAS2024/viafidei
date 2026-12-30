@@ -85,8 +85,18 @@ const desk = (drafts: Parameters<typeof TicketComposer>[0]["drafts"] = none) =>
       <TicketComposer ticketId={TICKET} personName="Emma Dawson" drafts={drafts} />
     </main>,
   );
-const statusLine = () => document.querySelector<HTMLElement>("[data-tone=status].admin__outcome")!;
-const alertLine = () => document.querySelector<HTMLElement>("[data-tone=alert].admin__outcome")!;
+/** The two lines that are heard while the focus stays where it is. */
+const statusLine = () => document.querySelector<HTMLElement>(".ticket-outcome [role=status]")!;
+const alertLine = () => document.querySelector<HTMLElement>(".ticket-outcome [role=alert]")!;
+/** What the focus lands on when the control that acted has gone: read by that, so never live too. */
+async function landedOn(words: string | RegExp): Promise<HTMLElement> {
+  const line = await screen.findByText(words);
+  await waitFor(() => expect(line).toHaveFocus());
+  expect(line.closest("[role=status], [role=alert], [aria-live]")).toBeNull();
+  expect(statusLine()).toBeEmptyDOMElement();
+  expect(alertLine()).toBeEmptyDOMElement();
+  return line;
+}
 
 describe("the status and Assign pills", () => {
   it("change by keyboard alone, and say what happened in the desk's words", async () => {
@@ -210,10 +220,7 @@ describe("a reply", () => {
       body: "It is under Litanies.",
       requestKey: expect.stringMatching(/^[0-9a-f-]{36}$/),
     });
-    await waitFor(() => expect(statusLine()).toHaveFocus());
-    expect(statusLine()).toHaveTextContent(
-      "Reply sent to e•••@example.com. The ticket is now Closed.",
-    );
+    await landedOn("Reply sent to e•••@example.com. The ticket is now Closed.");
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(refreshed).toHaveBeenCalledTimes(1);
   });
@@ -262,18 +269,17 @@ describe("a reply", () => {
     const kept = { ok: true, done: "reply_saved_not_sent", itemId: "i1", status: "active" };
     answer(kept);
     await user.click(send());
-    await waitFor(() => expect(alertLine()).toHaveFocus());
-    expect(alertLine()).toHaveTextContent(/^The reply was saved but could not be emailed/);
+    const line = await landedOn(/^The reply was saved but could not be emailed/);
     // It counts as unsaved work, so the page is never loaded again over it.
-    expect(alertLine()).toHaveAttribute("data-unsaved");
+    expect(line.parentElement).toHaveAttribute("data-unsaved");
     refuse("rate", 429);
-    await user.click(within(alertLine()).getByRole("button", { name: "Send again" }));
+    await user.click(screen.getByRole("button", { name: "Send again" }));
     expect(asked().address).toBe(`${API}/replies/i1/retry`);
-    expect(alertLine()).toHaveTextContent(SUPPORT_ERRORS.rate);
+    await landedOn(SUPPORT_ERRORS.rate);
     answer({ ok: true, done: "replied", status: "closed", statusChanged: true });
-    await user.click(within(alertLine()).getByRole("button", { name: "Send again" }));
-    await waitFor(() => expect(statusLine()).toHaveFocus());
-    expect(alertLine()).toBeEmptyDOMElement();
+    await user.click(screen.getByRole("button", { name: "Send again" }));
+    await landedOn("Reply sent. The ticket is now Closed.");
+    expect(screen.queryByRole("button", { name: "Send again" })).toBeNull();
   });
 });
 
@@ -669,8 +675,7 @@ describe("a note", () => {
     expect(box).toHaveAccessibleDescription(SUPPORT_ERRORS.changed);
     answer({ ok: true, done: "note_edited" });
     await user.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(statusLine()).toHaveFocus());
-    expect(statusLine()).toHaveTextContent("Note saved.");
+    await landedOn("Note saved.");
   });
 
   it("is deleted only when that is confirmed", async () => {
@@ -688,7 +693,7 @@ describe("a note", () => {
     answer({ ok: true, done: "note_deleted" });
     await user.click(screen.getByRole("button", { name: "Delete note" }));
     expect(asked().body).toEqual({ action: "delete" });
-    await waitFor(() => expect(statusLine()).toHaveTextContent("Note deleted."));
+    await landedOn("Note deleted.");
   });
 });
 
@@ -730,8 +735,7 @@ describe("Move to Spam", () => {
       within(screen.getByRole("alertdialog")).getByRole("button", { name: "Move to Spam" }),
     );
     expect(asked()).toMatchObject({ address: `${API}/spam`, body: { action: "spam" } });
-    await waitFor(() => expect(alertLine()).toHaveFocus());
-    expect(alertLine()).toHaveTextContent(SUPPORT_ERRORS.rate);
+    await landedOn(SUPPORT_ERRORS.rate);
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
@@ -754,13 +758,23 @@ describe("the line that says what happened", () => {
     expect(screen.getAllByText("Note added.")).toHaveLength(1);
   });
 
+  it("keeps the focus when its sentence is replaced by another", () => {
+    render(<DeskOutcome initial={null} />);
+    act(() => announce("Note added.", "status", { focus: true }));
+    expect(screen.getByText("Note added.")).toHaveFocus();
+    act(() => announce("1 file attached.", "status"));
+    expect(screen.getByText("1 file attached.")).toHaveFocus();
+  });
+
   it("starts on what a plain form did, and says when the page is behind", () => {
     render(<DeskOutcome initial={{ message: "Taken out of Spam.", tone: "status" }} />);
-    expect(statusLine()).toHaveFocus();
+    const line = screen.getByText("Taken out of Spam.");
+    expect(line).toHaveFocus();
     act(() => emitDesk({ type: "stale" }));
     expect(statusLine()).toHaveTextContent(
-      "Taken out of Spam. This page could not show the latest change. Reload the page to see it.",
+      "This page could not show the latest change. Reload the page to see it.",
     );
+    expect(line).toHaveFocus();
   });
 });
 

@@ -10,6 +10,8 @@ import { RetryReply } from "./RetryReply";
 interface Shown {
   message: string;
   tone: "status" | "alert";
+  /** The control that acted has gone, so the focus comes here. */
+  focus: boolean;
   retry?: { ticketId: string; itemId: string };
   /** Bumped for every outcome, so the same sentence twice is still read twice. */
   seq: number;
@@ -25,22 +27,23 @@ interface Stale {
 /**
  * The one outcome line under the ticket's title: what the last action did
  * ("Status changed to Closed.", "Reply sent to s•••@gmail.com. The ticket is now
- * Closed.") in a `role="status"` line, or why it did not in a `role="alert"`
- * line. Both are always in the page, so VoiceOver hears every change; when
- * the control that acted has gone (a sent composer, a deleted note) the
- * focus moves here too, so it is never left nowhere.
+ * Closed."), or why it did not.
  *
- * A reply that was saved but could not be emailed is an alert with Send
- * again beside it; while it is shown the line counts as unsaved work
- * (`data-unsaved`), so the console never reloads the page out from under
- * it. `initial` is a plain form's answer (`?done=` / `?error=` from the
- * closed sets), drawn by the server and focused on arrival.
+ * Said once. While the focus stays on the control that acted, the sentence goes into a
+ * `role="status"` or `role="alert"` line, both always in the page so that every change is
+ * heard. When that control has gone (a sent composer, a deleted note) the sentence is drawn
+ * in a line that is no live region and the focus moves to it, which reads it; in a live one
+ * it would be read a second time.
  *
- * When a change could not be shown because the page would not refresh
- * (`stale`), the status line also says so, until the next outcome. The page
- * is never loaded again by itself — that would send VoiceOver back to the
- * top with nothing said — so the sentence asks for the reload, and first for
- * the save when something on the page is unsaved.
+ * A reply that was saved but could not be emailed is a refusal with Send again after it;
+ * while it is shown it counts as unsaved work (`data-unsaved`), so the console never reloads
+ * the page out from under it. `initial` is a plain form's answer (`?done=` / `?error=` from
+ * the closed sets), drawn by the server and focused on arrival.
+ *
+ * When a change could not be shown because the page would not refresh (`stale`), the status
+ * line also says so, until the next outcome. The page is never loaded again by itself — that
+ * would send VoiceOver back to the top with nothing said — so the sentence asks for the
+ * reload, and first for the save when something on the page is unsaved.
  */
 
 /** Said when the page could not show a change and was not reloaded over unsaved work. */
@@ -56,12 +59,10 @@ export function DeskOutcome({
   initial: { message: string; tone: "status" | "alert" } | null;
 }) {
   const [shown, setShown] = useState<Shown | null>(
-    initial === null ? null : { ...initial, seq: 0 },
+    initial === null ? null : { ...initial, focus: true, seq: 0 },
   );
   const [stale, setStale] = useState<Stale>({ count: 0, unsaved: false });
-  const statusLine = useRef<HTMLParagraphElement>(null);
-  const alertLine = useRef<HTMLDivElement>(null);
-  const focusNext = useRef(initial !== null);
+  const landing = useRef<HTMLParagraphElement>(null);
 
   useEffect(
     () =>
@@ -72,11 +73,13 @@ export function DeskOutcome({
           return;
         }
         if (event.type !== "outcome") return;
+        // The focus stays here when this sentence takes the place of the one it is on.
+        const here = landing.current !== null && landing.current === document.activeElement;
         setStale({ count: 0, unsaved: false });
-        focusNext.current = event.focus;
         setShown((previous) => ({
           message: event.message,
           tone: event.tone,
+          focus: event.focus || here || event.retry !== undefined,
           ...(event.retry === undefined ? {} : { retry: event.retry }),
           seq: (previous?.seq ?? 0) + 1,
         }));
@@ -85,50 +88,38 @@ export function DeskOutcome({
   );
 
   useEffect(() => {
-    if (shown === null || !focusNext.current) return;
-    focusNext.current = false;
-    (shown.tone === "alert" ? alertLine.current : statusLine.current)?.focus();
+    if (shown?.focus) landing.current?.focus();
   }, [shown]);
 
+  const live = shown === null || shown.focus ? null : shown;
   return (
     <div className="ticket-outcome">
-      <p
-        ref={statusLine}
-        className="admin__outcome ticket-outcome__line"
-        role="status"
-        tabIndex={-1}
-        data-tone="status"
-      >
-        {shown?.tone === "status" ? <span key={shown.seq}>{shown.message}</span> : null}
+      {shown?.focus ? (
+        <div
+          className="ticket-outcome__line"
+          data-tone={shown.tone}
+          {...(shown.retry === undefined ? {} : { [UNSAVED_ATTRIBUTE]: "" })}
+        >
+          <p ref={landing} key={shown.seq} className="admin__outcome" tabIndex={-1}>
+            {shown.message}
+          </p>
+          {shown.retry === undefined ? null : (
+            <RetryReply ticketId={shown.retry.ticketId} itemId={shown.retry.itemId} />
+          )}
+        </div>
+      ) : null}
+      <p className="ticket-outcome__line" role="status" data-tone="status">
+        {live?.tone === "status" ? <span key={live.seq}>{live.message}</span> : null}
         {stale.count > 0 ? (
           <span key={`stale-${stale.count}`}>
-            {shown?.tone === "status" ? " " : null}
+            {live?.tone === "status" ? " " : null}
             {stale.unsaved ? STALE_SENTENCE : STALE_RELOAD_SENTENCE}
           </span>
         ) : null}
       </p>
-      <div
-        ref={alertLine}
-        className="admin__outcome ticket-outcome__line"
-        role="alert"
-        tabIndex={-1}
-        data-tone="alert"
-        {...(shown?.tone === "alert" && shown.retry !== undefined
-          ? { [UNSAVED_ATTRIBUTE]: "" }
-          : {})}
-      >
-        {shown?.tone === "alert" ? (
-          <>
-            <span key={shown.seq}>{shown.message}</span>
-            {shown.retry === undefined ? null : (
-              <>
-                {" "}
-                <RetryReply ticketId={shown.retry.ticketId} itemId={shown.retry.itemId} />
-              </>
-            )}
-          </>
-        ) : null}
-      </div>
+      <p className="ticket-outcome__line" role="alert" data-tone="alert">
+        {live?.tone === "alert" ? <span key={live.seq}>{live.message}</span> : null}
+      </p>
     </div>
   );
 }
