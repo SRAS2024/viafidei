@@ -37,7 +37,7 @@ export default async function AuthoritySources() {
         . Run <code className="px-1 py-0.5 bg-ink/5 rounded">npm run seed:checklist</code> to sync.
       </p>
 
-      <div className="admin__scroll">
+      <div className="admin__scroll" tabIndex={0} role="group" aria-label="Sources table">
         <table className="admin__table">
           <thead>
             <tr>

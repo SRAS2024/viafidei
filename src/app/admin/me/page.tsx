@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { PageMessage } from "@/components/admin/PageMessage";
 import { PasswordField } from "@/components/admin/PasswordField";
 import { SessionTable } from "@/components/admin/SessionTable";
+import { SignInHistory } from "@/components/admin/SignInHistory";
 import { refusalSentence } from "@/lib/admin/directory";
 import { MIN_ADMIN_PASSWORD_LENGTH } from "@/lib/admin/directory-rules";
 import { requireAdminPage } from "@/lib/admin/guard";
@@ -121,6 +122,8 @@ export default async function AdminMePage({
           </form>
         ) : null}
       </section>
+
+      <SignInHistory names={[admin.email, admin.username]} now={now} />
     </div>
   );
 }
