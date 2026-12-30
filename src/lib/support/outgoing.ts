@@ -7,7 +7,7 @@ import { logger } from "@/lib/observability";
 import type { SupportActor } from "./actor";
 import { SUPPORT_FROM, SUPPORT_SENDER } from "./addresses";
 import { renderSupportConfirmation, renderSupportReply } from "./emails";
-import { messageIdsOf, newMessageId, replyThreading } from "./headers";
+import { maskAddress, messageIdsOf, newMessageId, replyThreading } from "./headers";
 import { ticketCode, ticketHref, ticketLabel } from "./labels";
 import { checkedBody, moveDraftFiles } from "./notes";
 import { refusal, type SupportDone, type SupportRefusal } from "./outcomes";
@@ -74,7 +74,11 @@ export type ReplyResult =
       itemId: string;
       /** "sent", "failed", or "sending" when another press is sending it at this moment. */
       delivery: string;
+      /** Who it was written for, masked: what the console says aloud. */
+      recipient: string;
       status: TicketStatus;
+      /** Sending it closed the ticket. */
+      statusChanged: boolean;
     }
   | SupportRefusal;
 
@@ -150,10 +154,26 @@ async function deliver(
       severity: "error",
       context: { ticket: ticketCode(ticket), itemId: item.id },
     });
-    return { ok: true, itemId: item.id, delivery: FAILED, status: await statusNow(ticket.id) };
+    return answered(ticket, item, FAILED);
   }
-  const status = await closeAfterReply(actor, ticket.id, sentAt);
-  return { ok: true, itemId: item.id, delivery: "sent", status };
+  return answered(ticket, item, "sent", await closeAfterReply(actor, ticket.id, sentAt));
+}
+
+/** What became of a reply; the ticket's status is as it is now when sending it changed nothing. */
+async function answered(
+  ticket: Pick<SupportTicket, "id" | "requesterEmail">,
+  item: Pick<SupportItem, "id" | "toAddress">,
+  delivery: string,
+  after?: { status: TicketStatus; changed: boolean },
+): Promise<Extract<ReplyResult, { ok: true }>> {
+  return {
+    ok: true,
+    itemId: item.id,
+    delivery,
+    recipient: maskAddress(item.toAddress ?? ticket.requesterEmail),
+    status: after?.status ?? (await statusNow(ticket.id)),
+    statusChanged: after?.changed ?? false,
+  };
 }
 
 async function statusNow(ticketId: string): Promise<TicketStatus> {
@@ -170,7 +190,8 @@ async function statusNow(ticketId: string): Promise<TicketStatus> {
  * again. Once the email has gone an Active ticket is closed; an Escalated one stays Escalated.
  *
  * `key` (a uuid the console made for this press) becomes the item's id, so the same press sent
- * twice emails once: the second hears what became of the first.
+ * twice emails once: the second hears what became of the first. When the words have changed in
+ * between, it is told that the earlier ones went, and these did not.
  */
 export async function sendReply(
   actor: SupportActor,
@@ -190,9 +211,9 @@ export async function sendReply(
     if (options.key !== undefined) {
       const item = await tx.supportItem.findUnique({ where: { id: options.key } });
       if (item !== null) {
-        return item.ticketId === ticketId && item.kind === "reply"
-          ? { ok: true, ticket, item, earlier: true }
-          : refusal("invalid");
+        if (item.ticketId !== ticketId || item.kind !== "reply") return refusal("invalid");
+        if (item.body !== checked.source) return refusal("sent_before");
+        return { ok: true, ticket, item, earlier: true };
       }
     }
     if (ticket.spamAt !== null) return refusal("in_spam");
@@ -229,7 +250,7 @@ export async function sendReply(
       delivery === "sending" &&
       ticket.spamAt === null &&
       (await takeForSending(item.id, now, false));
-    if (!resend) return { ok: true, itemId: item.id, delivery, status: await statusNow(ticketId) };
+    if (!resend) return answered(ticket, item, delivery);
   }
   return deliver(actor, ticket, item, now);
 }
