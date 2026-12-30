@@ -31,6 +31,24 @@ interface PublishedVersion {
 /** Newest first. */
 const VERSIONS: readonly PublishedVersion[] = [
   {
+    version: "2026-12-30",
+    material: true,
+    sha256: {
+      en: "055dd95fc5bbd9013c9f5caa9f3ade6522ebda4fedae91df7a0295e88670a265",
+      es: "e3f8e8647c46998891389747c60a21e2f7bd7fe6f2f20bfdbda7f86a8a06d062",
+      fr: "61b9b33af526eaae1e7102d3a34f4f2a48093fe162d6f64756bf8613be9586f5",
+      it: "9c9276de29ef83ce69b1ab64632f8c2b348925e9a23d6221cae7d3099e5d8b99",
+      de: "01f672cdeca182d590e0b89c2bd4ae5f016dd69fe8b0e9e8c4d2a5f2dd9e84ae",
+      pt: "6b596b699e10f3fcb57fcce477acdd736e93abcab6f6efa70d3443b751e6ddf4",
+      pl: "4943e16655dc2a3aaa0bdb6471716635566b55808762ea114e5bcde263053557",
+      la: "98b20e1b0d2c5887f6b73371537326bb5f69cda92f31a439ad045b18982270c7",
+      tl: "a1d9553d7fc4aabe8cd5de0e6e5d2ad67694cbde55cff1a52594cb6a1756d977",
+      vi: "9098737a00db83dc0f68f7a2b379c4fd65caf48062d441ec747dfd4d2c6568f9",
+      ko: "ec627794dd5c98ebaf8dfdba9479279a5d089634b3ec8de0318334414dfd4433",
+      zh: "ea889a473962a991efe0cd3c9f289728e2cfe7b3ae2aaada450a95889ff8f616",
+    },
+  },
+  {
     version: "2026-12-12",
     material: true,
     sha256: {

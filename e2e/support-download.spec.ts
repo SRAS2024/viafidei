@@ -28,7 +28,7 @@ test.describe("Support", () => {
       - paragraph: Prefer to write from your own email?
       - link "support@averentium.com"
       - paragraph:
-        - text: /Requests are answered by Averentium's support desk/
+        - text: /Requests are answered by Via Fidei Support/
         - link "privacy policy"
         - text: .
     `);

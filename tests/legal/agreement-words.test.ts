@@ -12,6 +12,7 @@ import { DICTIONARIES } from "@/lib/i18n/dictionaries";
 import { SUPPORTED_LOCALES, type Locale } from "@/lib/i18n/locales";
 import { AGREEMENT_CHANGE_SUMMARIES, agreementDocument } from "@/lib/legal/agreement";
 import { plainText, type AgreementBlock, type AgreementDocument } from "@/lib/legal/markdown";
+import { SUPPORT_STRINGS } from "@/lib/support/email-strings";
 
 interface Words {
   /** What the website and the apps call the Agreement, quoted as this language quotes. */
@@ -52,6 +53,12 @@ interface Words {
   security: RegExp;
   /** What someone says who takes note of a policy without agreeing to it. */
   noted: RegExp;
+  /** The log of sign-ups and logins. */
+  history: RegExp;
+  /** The team that answers members. */
+  support: RegExp;
+  /** What an account on hold is. */
+  suspended: RegExp;
 }
 
 const WORDS: Record<Locale, Words> = {
@@ -78,6 +85,9 @@ const WORDS: Record<Locale, Words> = {
     fingerprint: /fingerprint/,
     security: /security/i,
     noted: /acknowledg/i,
+    history: /history of your sign-up and logins/i,
+    support: /Via Fidei Support/,
+    suspended: /suspend/i,
   },
   es: {
     called: '"Términos y condiciones"',
@@ -102,6 +112,9 @@ const WORDS: Record<Locale, Words> = {
     fingerprint: /huella/,
     security: /seguridad/i,
     noted: /reconozco/i,
+    history: /historial de la creación de tu cuenta y de tus inicios de sesión/i,
+    support: /equipo de soporte de Via Fidei/,
+    suspended: /suspend/i,
   },
   fr: {
     called: "« Conditions générales »",
@@ -126,6 +139,9 @@ const WORDS: Record<Locale, Words> = {
     fingerprint: /empreinte/,
     security: /sécurité/i,
     noted: /prends acte/i,
+    history: /historique de votre inscription et de vos connexions/i,
+    support: /équipe d’assistance de Via Fidei/,
+    suspended: /suspen[ds]/i,
   },
   it: {
     called: "“Termini e condizioni”",
@@ -150,6 +166,9 @@ const WORDS: Record<Locale, Words> = {
     fingerprint: /impronta/,
     security: /sicurezza/i,
     noted: /prendo atto/i,
+    history: /cronologia della tua registrazione e dei tuoi accessi/i,
+    support: /team di assistenza di Via Fidei/,
+    suspended: /sospen[ds]/i,
   },
   de: {
     called: "„Allgemeine Geschäftsbedingungen“",
@@ -177,6 +196,9 @@ const WORDS: Record<Locale, Words> = {
     fingerprint: /Fingerabdr[uü]ck/,
     security: /Sicherheit/i,
     noted: /zur Kenntnis/i,
+    history: /Verlauf Ihrer Registrierung und Ihrer Anmeldungen/,
+    support: /Support-Teams? von Via Fidei/,
+    suspended: /sperr/i,
   },
   pt: {
     called: '"Termos e Condições"',
@@ -201,6 +223,9 @@ const WORDS: Record<Locale, Words> = {
     fingerprint: /impressão digital/,
     security: /segurança/i,
     noted: /reconheço/i,
+    history: /histórico do seu cadastro e das suas entradas na conta/i,
+    support: /equipe de suporte (do )?Via Fidei/i,
+    suspended: /suspend/i,
   },
   pl: {
     called: "„Regulaminem”",
@@ -225,6 +250,9 @@ const WORDS: Record<Locale, Words> = {
     fingerprint: /odcisk/,
     security: /bezpiecze/i,
     noted: /do wiadomości/i,
+    history: /histori[aę] Twojej rejestracji i Twoich logowań/i,
+    support: /zesp(ół|ołu) pomocy Via Fidei/i,
+    suspended: /zawie[sś]/i,
   },
   la: {
     called: '"Leges et condiciones"',
@@ -254,6 +282,9 @@ const WORDS: Record<Locale, Words> = {
     fingerprint: /vestigium/,
     security: /securitas/i,
     noted: /agnosco/i,
+    history: /historiam? creationis rationis tuae et introituum tuorum/i,
+    support: /coet(us|u|um) auxilii Via Fidei/i,
+    suspended: /suspen[ds]/i,
   },
   tl: {
     called: '"Mga Tuntunin at Kundisyon"',
@@ -278,6 +309,9 @@ const WORDS: Record<Locale, Words> = {
     fingerprint: /fingerprint/,
     security: /seguridad/i,
     noted: /kinikilala/i,
+    history: /kasaysayan ng iyong pag-sign up at mga pag-log in/i,
+    support: /koponan ng suporta ng Via Fidei/i,
+    suspended: /suspin/i,
   },
   vi: {
     called: '"Điều khoản và Điều kiện"',
@@ -302,6 +336,9 @@ const WORDS: Record<Locale, Words> = {
     fingerprint: /dấu vân tay/,
     security: /bảo mật/i,
     noted: /xác nhận/i,
+    history: /lịch sử đăng ký và đăng nhập của bạn/i,
+    support: /đội ngũ hỗ trợ Via Fidei/i,
+    suspended: /tạm ngưng/i,
   },
   ko: {
     called: '"약관"',
@@ -329,6 +366,9 @@ const WORDS: Record<Locale, Words> = {
     fingerprint: /지문/,
     security: /보안/i,
     noted: /확인했/i,
+    history: /가입 및 로그인 이력/,
+    support: /Via Fidei 지원팀/,
+    suspended: /정지/,
   },
   zh: {
     called: '"条款和条件"',
@@ -353,6 +393,9 @@ const WORDS: Record<Locale, Words> = {
     fingerprint: /指纹/,
     security: /安全/i,
     noted: /知悉/i,
+    history: /注册和登录历史/,
+    support: /Via Fidei 支持团队/,
+    suspended: /暂停/,
   },
 };
 
@@ -551,13 +594,39 @@ describe.each(SUPPORTED_LOCALES)("the Agreement in %s", (locale) => {
     );
   });
 
-  it("sums up what changed with both pages' names, and never a word about giving", () => {
+  it("has one name for the history of logins, and one time for it", () => {
+    for (const place of [line(31, "(e) "), line(37, "History of your sign-up")]) {
+      expect(place).toMatch(words.history);
+      expect(place).toContain("400");
+    }
+  });
+
+  it("has one name for Via Fidei Support: the one under its emails and on its page", () => {
+    expect(SUPPORT_STRINGS[locale].signoffTeam).toMatch(words.support);
+    expect(shown("support.privacy.before")).toMatch(words.support);
+    const requests = line(37, "Support requests");
+    for (const place of [section(14), line(31, "(h) "), line(35, "(b) "), requests]) {
+      expect(place).toMatch(words.support);
+    }
+  });
+
+  it("calls a suspended account that wherever it says what can be done to one", () => {
+    for (const place of [line(16, "(b) "), line(31, "a record of changes"), section(38)]) {
+      expect(place).toMatch(words.suspended);
+    }
+  });
+
+  it("says in Part 3 where to read what Averentium sees of a card: in 31(i)", () => {
+    expect(line(47, "(a) ")).toMatch(/31\D{0,3}\(i\)/);
+  });
+
+  it("sums up what changed, and never says a word about giving", () => {
     const summary = AGREEMENT_CHANGE_SUMMARIES![locale]!;
-    expect(summary).toMatch(words.terms);
-    expect(summary).toMatch(words.privacy);
-    expect(summary).toMatch(words.streak);
-    expect(summary).toMatch(words.savedReadings);
-    expect(summary).toMatch(words.device);
+    for (const said of [words.privacy, words.history, words.device, words.support]) {
+      expect(summary).toMatch(said);
+    }
+    expect(summary).toMatch(words.suspended);
+    expect(summary).toContain("400");
     expect(summary).not.toMatch(words.giving);
     expect(summary).toBe(summary.trim());
     expect(summary).not.toContain("\n");
