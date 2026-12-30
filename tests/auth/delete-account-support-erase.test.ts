@@ -50,49 +50,37 @@ vi.mock("@/lib/auth/password", () => ({
   hashPassword: vi.fn(),
 }));
 
-const queueSupportErasure = vi.fn();
-const sendSupportErasure = vi.fn();
+const eraseSupportConversations = vi.fn();
 vi.mock("@/lib/auth/erase-hooks", () => ({
-  queueSupportErasure: (...args: unknown[]) => queueSupportErasure(...args),
-  sendSupportErasure: (...args: unknown[]) => sendSupportErasure(...args),
+  eraseSupportConversations: (...args: unknown[]) => eraseSupportConversations(...args),
 }));
 
 import { deleteAccount } from "@/lib/auth/account";
 
 beforeEach(() => {
   events.length = 0;
-  queueSupportErasure.mockReset();
-  sendSupportErasure.mockReset();
-  queueSupportErasure.mockImplementation(async () => {
-    events.push("support.queue");
-    return "erase-9";
-  });
-  sendSupportErasure.mockImplementation(async () => {
-    events.push("support.send");
-    return "erased";
+  eraseSupportConversations.mockReset().mockImplementation(async () => {
+    events.push("support.erase");
+    return 2;
   });
 });
 
 describe("deleting one's own account", () => {
-  it("queues the support erase in the deletion's transaction and sends it after the commit", async () => {
+  it("erases the member's support tickets in the deletion's transaction, after the account", async () => {
     await expect(deleteAccount({ userId: "u1", currentPassword: "right" })).resolves.toEqual({
       ok: true,
-      support: "erased",
     });
-    expect(queueSupportErasure).toHaveBeenCalledWith(tx, "u1");
-    expect(sendSupportErasure).toHaveBeenCalledWith("erase-9", "u1");
+    expect(eraseSupportConversations).toHaveBeenCalledWith(tx, "u1");
     const at = (name: string) => events.indexOf(name);
-    expect(at("support.queue")).toBeGreaterThan(at("user.delete"));
-    expect(at("support.queue")).toBeLessThan(at("tx.commit"));
-    expect(at("support.send")).toBeGreaterThan(at("tx.commit"));
+    expect(at("support.erase")).toBeGreaterThan(at("user.delete"));
+    expect(at("support.erase")).toBeLessThan(at("tx.commit"));
   });
 
-  it("is not reported done, and sends nothing, when the erase cannot be queued", async () => {
-    queueSupportErasure.mockRejectedValue(new Error("SupportOutbox unavailable"));
+  it("is not done when the tickets cannot be erased", async () => {
+    eraseSupportConversations.mockRejectedValue(new Error("SupportTicket unavailable"));
     await expect(deleteAccount({ userId: "u1", currentPassword: "right" })).rejects.toThrow(
-      "SupportOutbox unavailable",
+      "SupportTicket unavailable",
     );
-    expect(sendSupportErasure).not.toHaveBeenCalled();
     expect(events).not.toContain("tx.commit");
   });
 });

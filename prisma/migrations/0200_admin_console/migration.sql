@@ -8,8 +8,6 @@
 --                             a row here.
 --   AdminAccessToken          an invitation or a password reset: one use, 24 hours, and
 --                             only the SHA-256 of the link's secret.
---   AdminSupportAvailability  who is taking support tickets, by admin id ('super' for the
---                             Super Admin, who has no row in AdminUser).
 --   AdminSession              gains whose session it is, a tag of the credential it was
 --                             opened with (so a changed password ends it), and a short
 --                             device name for "Where you are signed in".
@@ -61,14 +59,6 @@ CREATE TABLE IF NOT EXISTS "AdminAccessToken" (
 
 CREATE UNIQUE INDEX IF NOT EXISTS "AdminAccessToken_tokenHash_key" ON "AdminAccessToken"("tokenHash");
 CREATE INDEX IF NOT EXISTS "AdminAccessToken_adminId_idx" ON "AdminAccessToken"("adminId");
-
-CREATE TABLE IF NOT EXISTS "AdminSupportAvailability" (
-    "adminId" TEXT NOT NULL,
-    "available" BOOLEAN NOT NULL DEFAULT true,
-    "changedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT "AdminSupportAvailability_pkey" PRIMARY KEY ("adminId")
-);
 
 ALTER TABLE "AdminSession" ADD COLUMN IF NOT EXISTS "adminId" TEXT;
 ALTER TABLE "AdminSession" ADD COLUMN IF NOT EXISTS "credentialTag" TEXT;

@@ -1,10 +1,9 @@
 /**
  * The support form's fields and limits, as far as the browser needs to know them. Kept
- * apart from ./form-guard and ./desk, which sign with node:crypto and so cannot reach a
+ * apart from ./form-guard, which signs with node:crypto and so cannot reach a
  * client component.
  *
- * The lengths are the ones Averentium's support desk accepts (Help's
- * POST /api/support/viafidei), so nothing the form lets a person type is refused there.
+ * The lengths are the ones every support form of Averentium's has.
  */
 
 /** The address people may write to instead, shown under the form. */
@@ -49,7 +48,7 @@ export type SupportChannel = "site" | "ios" | "android";
  */
 export type SupportOutcome =
   | "filed" // the desk has it and gave a number
-  | "queued" // stored here; it reaches the desk as soon as the desk can be reached
+  | "queued" // stored; it is filed as soon as the desk can take it
   | "invalid" // a field is missing or too long (with `field`)
   | "retry" // the form's guards turned it away; send it again
   | "rate" // too many requests from this connection or address for now

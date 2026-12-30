@@ -1682,7 +1682,7 @@ milestones, the days prayed (the prayer streak, §7.10), favorites, saved readin
 profile photo, set on the website or in an app (unless another account uses the same image),
 every app and website session, outstanding reset and verification links, the member's name,
 address and connection details in the audit log, and the member's Via Fidei support
-conversations (on the Averentium support desk). Only a record that an account was deleted, by
+conversations. Only a record that an account was deleted, by
 its id, is kept. The public explanation, required by Google
 Play, is `https://etviafidei.com/account-deletion`; apps lead there as that page and the
 Agreement (sections 16(a) and 38) say: Profile, Account management, Delete account, confirm,
@@ -2310,7 +2310,7 @@ The limits and the errors are a goal's, with a count of their own (`goalWrite`, 
 
 ### 7.13 Support requests
 
-`POST /support` hands a message to Averentium's support desk, with or without an account
+`POST /support` files a message with Via Fidei's support desk, with or without an account
 (docs/support.md says what becomes of it):
 
 ```json

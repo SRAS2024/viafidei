@@ -48,10 +48,12 @@ import { POST as forgot } from "@/app/api/admin/password/forgot/route";
 import { POST as setPassword } from "@/app/api/admin/password/set/route";
 import { GET as readAccounts } from "@/app/api/admin/users/route";
 import { POST as verify } from "@/app/api/auth/admin-2fa/verify/route";
-import { availableAdminIds, setAvailable } from "@/lib/admin/availability";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db/client";
 import { gateAdminApiCall } from "@/lib/security/admin-gate";
+import { activeSupportAdmins } from "@/lib/support/actor";
+import { assignTicket, routeTicket, setAvailability } from "@/lib/support/routing";
+import { cleanDesk, superAdmin, ticket } from "./support-helpers";
 
 const ORIGIN = "http://localhost:3000";
 const OWNER_EMAIL = "owner@example.com";
@@ -127,7 +129,6 @@ beforeEach(async () => {
   defend.mockClear();
   newBrowser();
   await prisma.adminUser.deleteMany();
-  await prisma.adminSupportAvailability.deleteMany();
   await prisma.rateLimitBucket.deleteMany();
   await prisma.$executeRaw`DELETE FROM "AdminSession"`;
 });
@@ -421,14 +422,38 @@ describe("guessing", () => {
   });
 });
 
-describe("support availability", () => {
-  it("counts everybody who can sign in, and drops who turned it off", async () => {
+describe("support tickets", () => {
+  const holder = async (id: string) =>
+    (await prisma.supportTicket.findUniqueOrThrow({ where: { id } })).assigneeName;
+
+  it("can be given to everybody who can sign in, and to nobody else", async () => {
+    await signIn("owner", OWNER_PASSWORD, OWNER_EMAIL);
+    const names = async () => (await activeSupportAdmins(prisma)).map((admin) => admin.name);
+    const emma = await invite("Emma", "SUPPORT");
+    expect(await names()).toEqual(["Super Admin"]);
+    await accept(emma.email);
+    expect(await names()).toEqual(["Super Admin", "Emma Dawson"]);
+    expect(place(await act(emma.id, { action: "disable" }))).toMatch(/done=disabled$/);
+    expect(await names()).toEqual(["Super Admin"]);
+  });
+
+  it("are handed on when the admin who has them is disabled or deleted", async () => {
+    await cleanDesk();
     await signIn("owner", OWNER_PASSWORD, OWNER_EMAIL);
     const emma = await invite("Emma", "SUPPORT");
-    expect(await availableAdminIds()).toEqual(["super"]);
     await accept(emma.email);
-    expect(await availableAdminIds()).toEqual(["super", emma.id]);
-    await setAvailable("super", false);
-    expect(await availableAdminIds()).toEqual([emma.id]);
+    await setAvailability(superAdmin, false);
+    const row = await ticket();
+    await routeTicket(row.id);
+    expect(await holder(row.id)).toBe("Emma Dawson");
+    // Nobody else is available: back to the Queue.
+    await act(emma.id, { action: "disable" });
+    expect(await holder(row.id)).toBeNull();
+    await act(emma.id, { action: "enable" });
+    await assignTicket(superAdmin, row.id, emma.id);
+    expect(await holder(row.id)).toBe("Emma Dawson");
+    await setAvailability(superAdmin, true);
+    expect(place(await act(emma.id, { action: "delete" }))).toBe("/admin/admins?done=deleted");
+    expect(await holder(row.id)).toBe("Super Admin");
   });
 });

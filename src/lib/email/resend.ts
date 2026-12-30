@@ -27,10 +27,18 @@ export type SendEmailInput = {
    * it twice.
    */
   idempotencyKey?: string;
+  /** The whole From, when it is not the account mail's: "Via Fidei Support <support@…>". */
+  from?: string;
+  /**
+   * Instead of the two headers that say a machine wrote it: Support's own mail is a person's
+   * answer, and carries the ids that keep it in one conversation. Fixed names and checked
+   * values only (src/lib/support/outgoing.ts).
+   */
+  headers?: Record<string, string>;
 };
 
 export type SendEmailResult =
-  | { ok: true; delivery: "sent" }
+  | { ok: true; delivery: "sent"; id?: string }
   | { ok: true; delivery: "skipped"; reason: "not_configured" }
   | {
       ok: false;
@@ -185,6 +193,16 @@ async function describeResendError(res: Response): Promise<{
   };
 }
 
+/** Resend's id for an email it took, when its answer says one. */
+async function sentId(res: Response): Promise<string | null> {
+  try {
+    const { id } = (await res.json()) as { id?: unknown };
+    return typeof id === "string" && id.length > 0 ? id.slice(0, 100) : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Best-effort transactional email delivery via Resend.
  *
@@ -225,7 +243,7 @@ export async function sendTransactionalEmail(input: SendEmailInput): Promise<Sen
   // far more often when the From column shows a bare email; a
   // friendly display name is one of the strongest single-knob
   // deliverability improvements available.
-  const fromHeader = `${appConfig.email.fromName} <${config.from}>`;
+  const fromHeader = input.from ?? `${appConfig.email.fromName} <${config.from}>`;
   // Built once: every try sends the same bytes, as the idempotency key asks.
   const body = JSON.stringify({
     from: fromHeader,
@@ -273,7 +291,7 @@ export async function sendTransactionalEmail(input: SendEmailInput): Promise<Sen
     //   3. ADD `X-Auto-Response-Suppress: All` (Microsoft) to stop
     //      Exchange / Outlook from generating auto-replies, which
     //      would land in Support's mailbox.
-    headers: {
+    headers: input.headers ?? {
       "Auto-Submitted": "auto-generated",
       "X-Auto-Response-Suppress": "All",
     },
@@ -301,7 +319,10 @@ export async function sendTransactionalEmail(input: SendEmailInput): Promise<Sen
         body,
         signal: controller.signal,
       });
-      if (res.ok) return { ok: true, delivery: "sent" };
+      if (res.ok) {
+        const id = await sentId(res);
+        return { ok: true, delivery: "sent", ...(id ? { id } : {}) };
+      }
       const detail = await describeResendError(res);
       again = worthAnotherTry(res.status, detail.name);
       retryAfter = res.headers.get("retry-after");

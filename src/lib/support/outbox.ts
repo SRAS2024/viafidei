@@ -1,5 +1,4 @@
 import crypto from "node:crypto";
-import { isIP } from "node:net";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
 import { isUniqueViolation } from "@/lib/db/errors";
@@ -9,35 +8,23 @@ import { logger } from "@/lib/observability";
 import { decryptAtRest, encryptAtRest } from "@/lib/security/crypto";
 import { getPurposeKey } from "@/lib/security/keys";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
-import { postToDesk, readDeskConfig, type DeskAnswer, type DeskConfig } from "./desk";
+import { isDeskOpen } from "./desk";
 import type { SupportChannel } from "./fields";
+import { announce, fileRequest, type SupportRequest } from "./intake";
 
 /**
- * Every support request is written here BEFORE it is sent, then sent at once; when the
- * desk accepts it the row is deleted. So a person is told "received" only once their
- * request is stored, and a desk that is down, or not yet set up, loses nothing: the
- * rows are sent again by drainSupportOutbox, which the server runs every minute
- * (see ./outbox-timer) and the cleanup cron also runs.
+ * A support request goes straight into the desk (./intake.ts). When it cannot be filed at that
+ * moment, because the desk is not open yet (./desk.ts) or the filing failed, it waits here,
+ * encrypted, and the person is told it was received; the server files what waits every minute
+ * (./outbox-timer) and the cleanup cron does too. A request keeps its id, so it is filed once
+ * however often it is tried.
  *
- * Retries keep the row's id (the webhook-id) and its body byte for byte, so the desk
- * files a request once however many times it arrives. A request that has not gone
- * through after MAX_AGE_MS is given up, deleted, recorded in the error log and emailed to
- * the administrator (a Critical Failure email, at most RATE_POLICIES.supportLostAlerts a
- * day), so no message stays here indefinitely and none is lost unseen. An erase is never
- * given up (it holds only an account id, and the Agreement promises it): see
- * queueSupportErase; one that is stuck is emailed to the administrator once per member.
+ * What cannot be read any more, or could not be filed for 30 days, is removed, recorded in the
+ * error log and emailed to the administrator (at most RATE_POLICIES.supportLostAlerts a day),
+ * so no message stays here indefinitely and none is lost unseen.
  */
 
 export const MAX_AGE_MS = 30 * 24 * 60 * 60_000;
-/**
- * A second erase follows the first this much later, to catch a request that was already
- * on its way to the desk when the account was deleted (it could be filed after the first).
- */
-export const ERASE_FOLLOW_UP_MS = 10 * 60_000;
-/** An erase still not delivered this long after the deletion is reported (once). */
-export const ERASE_OVERDUE_MS = 24 * 60 * 60_000;
-/** Marks an erase row whose problem has been reported, so it is reported only once. */
-const REPORTED = "reported:";
 const LEASE_MS = 2 * 60_000;
 const MAX_BACKOFF_MS = 60 * 60_000;
 const DRAIN_BATCH = 20;
@@ -49,12 +36,9 @@ export type TicketInput = {
   message: string;
   locale: string;
   userId: string | null;
-  visitorIp: string | null;
-  /** The visitor's browser or app as it named itself, for the desk's abuse checks. */
-  userAgent?: string | null;
   channel: SupportChannel;
   /**
-   * The id to keep and deliver it under, when its sender can hand the same request in again
+   * The id to keep and file it under, when its sender can hand the same request in again
    * (supportRequestId); without one it gets an id of its own.
    */
   id?: string | null;
@@ -64,8 +48,7 @@ export type TicketInput = {
  * The id of a request an app may send a second time because the first answer never reached
  * it. The app gives each request a `clientId` of its own and repeats it with the same words;
  * the id made from them is then the same, so a request still waiting here is not kept twice,
- * and the desk, which tells a request by its id, answers with the number it gave the first
- * time. Every word is in it: the same `clientId` with changed words is a new request, never
+ * and one already filed is answered with the number it was given the first time. Every word is in it: the same `clientId` with changed words is a new request, never
  * one that is silently dropped. Keyed, so nobody can work out the id of another person's.
  */
 export function supportRequestId(input: {
@@ -91,8 +74,7 @@ export function supportRequestId(input: {
     )
     .digest()
     .subarray(0, 16);
-  // Written as a UUID (version 8, the one for ids made in a way of one's own), which is what
-  // the desk's contract says a request's id is.
+  // Written as a UUID (version 8, the one for ids made in a way of one's own).
   bytes[6] = (bytes[6]! & 0x0f) | 0x80;
   bytes[8] = (bytes[8]! & 0x3f) | 0x80;
   const hex = bytes.toString("hex");
@@ -105,22 +87,7 @@ export function supportRequestId(input: {
   ].join("-");
 }
 
-/** Help refuses an address that is not one; an unusable value goes as null. */
-function deskIp(ip: string | null): string | null {
-  return ip && ip.length <= 45 && isIP(ip) !== 0 ? ip : null;
-}
-
-function deskUserAgent(userAgent: string | null | undefined): string | null {
-  const value = userAgent?.trim();
-  return value ? value.slice(0, 512) : null;
-}
-
-/**
- * The ticket body exactly as the desk receives it. Help's schema is strict (an unknown
- * key is refused), so these keys and no others: see the contract in docs/support.md,
- * pinned by tests/support/contract.test.ts here and by the same JSON in Help's
- * tests/support-viafidei-contract.test.ts. Change both together.
- */
+/** A waiting request as it is stored, the same words a release before 2026-12-29 wrote. */
 export function ticketBody(input: TicketInput): string {
   return JSON.stringify({
     v: 1,
@@ -131,13 +98,38 @@ export function ticketBody(input: TicketInput): string {
     message: input.message,
     locale: input.locale,
     member: input.userId ? { id: input.userId } : null,
-    client: { ip: deskIp(input.visitorIp), userAgent: deskUserAgent(input.userAgent) },
   });
 }
 
-/** The erase body exactly as the desk receives it (strict, like the ticket body). */
-export function eraseBody(userId: string): string {
-  return JSON.stringify({ v: 1, member: { id: userId } });
+/** A stored request read back, or null when it is not one. */
+export function readTicketBody(body: string): Omit<SupportRequest, "id" | "sentAt"> | null {
+  let json: Record<string, unknown>;
+  try {
+    const parsed: unknown = JSON.parse(body);
+    if (parsed === null || typeof parsed !== "object") return null;
+    json = parsed as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  const { channel, name, email, subject, message, locale, member } = json;
+  if (
+    typeof name !== "string" ||
+    typeof email !== "string" ||
+    typeof subject !== "string" ||
+    typeof message !== "string"
+  ) {
+    return null;
+  }
+  const memberId = (member as { id?: unknown } | null | undefined)?.id;
+  return {
+    name,
+    email,
+    subject,
+    message,
+    locale: typeof locale === "string" ? locale : "en",
+    memberId: typeof memberId === "string" ? memberId : null,
+    channel: channel === "ios" || channel === "android" ? channel : "site",
+  };
 }
 
 /** Wait before the attempt after `attempts` failures: 1, 2, 4 … minutes, at most an hour. */
@@ -145,195 +137,82 @@ export function backoffMs(attempts: number): number {
   return Math.min(MAX_BACKOFF_MS, 60_000 * 2 ** Math.max(0, attempts - 1));
 }
 
-type OutboxKind = "ticket" | "erase";
-
-async function store(kind: OutboxKind, id: string, body: string, userId: string | null) {
-  await prisma.supportOutbox.create({
-    data: {
-      id,
-      kind,
-      payload: encryptAtRest(body),
-      userId,
-      // Held for the attempt about to be made, so the minute's drain leaves it alone.
-      lockedUntil: new Date(Date.now() + LEASE_MS),
-    },
-  });
-}
-
-async function forget(id: string): Promise<void> {
-  await prisma.supportOutbox.deleteMany({ where: { id } });
-}
-
-async function postpone(id: string, attempts: number, outcome: string): Promise<void> {
-  await prisma.supportOutbox.updateMany({
-    where: { id },
-    data: {
-      attempts,
-      lastOutcome: outcome.slice(0, 64),
-      nextAttemptAt: new Date(Date.now() + backoffMs(attempts)),
-      lockedUntil: null,
-    },
-  });
-}
-
 /** What happened to one request handed in by a person. */
 export type SubmitResult =
   | { outcome: "filed"; number: string | null }
   | { outcome: "queued" }
-  | { outcome: "invalid"; field: string | null }
-  | { outcome: "rate"; retryAfterSeconds?: number }
   | { outcome: "server" };
 
+/** Its name and code alone: a database error's text can quote what somebody wrote. */
+const errorText = (error: unknown) =>
+  error instanceof Error
+    ? [error.name, (error as { code?: unknown }).code].filter(Boolean).join(" ")
+    : "unknown";
+
 /**
- * Stores the request, then sends it. "queued" means it is stored and will reach the
- * desk later; the person is told it was received. "server" means it could not even be
- * stored, so the person is asked to send it again.
+ * Keeps a request for later. The member's row is held while it is written, as in fileRequest,
+ * so a deletion of the account at that moment never leaves it behind.
  */
-export async function submitSupportRequest(
+async function keepForLater(
+  id: string,
   input: TicketInput,
-  options: { config?: DeskConfig | null; fetchImpl?: typeof fetch; now?: Date } = {},
-): Promise<SubmitResult> {
-  const id = input.id ?? crypto.randomUUID();
-  const body = ticketBody(input);
+  reason: string,
+): Promise<"kept" | "again" | "member_gone"> {
   try {
-    await store("ticket", id, body, input.userId);
-  } catch (error) {
-    if (input.id && isUniqueViolation(error)) {
-      // The same request, handed in before, is still here: on its way to the desk, or waiting
-      // for it. It is kept once, and this answer says so.
-      logger.info("support.request.again", { id });
-      return { outcome: "queued" };
-    }
-    logger.error("support.outbox.store_failed", {
-      error: error instanceof Error ? error.message : String(error),
+    return await prisma.$transaction(async (tx) => {
+      if (input.userId !== null) {
+        const member = await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT "id" FROM "User" WHERE "id" = ${input.userId} FOR KEY SHARE`;
+        if (member.length === 0) return "member_gone" as const;
+      }
+      await tx.supportOutbox.create({
+        data: {
+          id,
+          kind: "ticket",
+          payload: encryptAtRest(ticketBody(input)),
+          userId: input.userId,
+          lastOutcome: reason,
+        },
+      });
+      return "kept" as const;
     });
+  } catch (error) {
+    // The same request, handed in before, is still waiting. It is kept once.
+    if (input.id && isUniqueViolation(error)) return "again";
+    throw error;
+  }
+}
+
+/**
+ * Files the request, or keeps it to be filed shortly. "queued" means it is stored and will be a
+ * ticket; the person is told it was received. "server" means it could not even be stored, so
+ * the person is asked to send it again.
+ */
+export async function submitSupportRequest(input: TicketInput): Promise<SubmitResult> {
+  const id = input.id ?? crypto.randomUUID();
+  let reason = "not_open";
+  try {
+    const { userId, id: _own, ...fields } = input;
+    const filed = await fileRequest({ ...fields, id, memberId: userId, sentAt: new Date() });
+    if (filed.outcome === "member_gone") return { outcome: "server" };
+    if (filed.outcome === "filed") {
+      logger.info("support.request.filed", { id, number: filed.number });
+      if (filed.ticket !== null) await announce(filed.ticket);
+      return { outcome: "filed", number: filed.number };
+    }
+  } catch (error) {
+    reason = "failed";
+    logger.error("support.request.not_filed", { id, error: errorText(error) });
+  }
+  try {
+    const kept = await keepForLater(id, input, reason);
+    if (kept === "member_gone") return { outcome: "server" };
+    logger.warn("support.request.queued", { id, reason, again: kept === "again" });
+    return { outcome: "queued" };
+  } catch (error) {
+    logger.error("support.outbox.store_failed", { id, error: errorText(error) });
     return { outcome: "server" };
   }
-
-  const config = options.config === undefined ? readDeskConfig() : options.config;
-  if (!config) {
-    await postpone(id, 0, "not_configured").catch(() => {});
-    logger.warn("support.request.queued", { id, reason: "not_configured" });
-    return { outcome: "queued" };
-  }
-
-  const answer = await postToDesk(config, "ticket", id, body, options.fetchImpl);
-  try {
-    if (answer.kind === "accepted") {
-      await forget(id);
-      logger.info("support.request.filed", { id, number: answer.number });
-      return { outcome: "filed", number: answer.number };
-    }
-    if (answer.kind === "invalid" || answer.kind === "rate") {
-      // The person is still on the page and is told; nothing is kept.
-      await forget(id);
-      logger.warn("support.request.refused", { id, reason: answer.kind });
-      return answer.kind === "rate"
-        ? { outcome: "rate", retryAfterSeconds: answer.retryAfterSeconds }
-        : { outcome: "invalid", field: answer.field };
-    }
-    await postpone(id, 1, answer.reason);
-  } catch (error) {
-    logger.error("support.outbox.update_failed", {
-      id,
-      error: error instanceof Error ? error.message : String(error),
-    });
-  }
-  logger.warn("support.request.queued", {
-    id,
-    reason: answer.kind === "later" ? answer.reason : "",
-  });
-  return { outcome: "queued" };
-}
-
-/**
- * Queues the erase of a member's support conversations at the desk, INSIDE the account
- * deletion's own transaction (eraseAccountRecords in src/lib/auth/account.ts), so it
- * commits with the deletion or not at all: a restart right after the deletion, or a
- * failed insert after it, used to lose the erase while the member was told their
- * conversations were gone. Their requests still waiting here are withdrawn, so none
- * reaches the desk after the erase. Two erases are queued: one sent at once after the
- * commit (sendQueuedSupportErase), and one ERASE_FOLLOW_UP_MS later by the drain, for a
- * request that was already on its way. Returns the id of the first.
- */
-export async function queueSupportErase(
-  tx: Prisma.TransactionClient,
-  userId: string,
-  now: Date = new Date(),
-): Promise<string> {
-  const id = crypto.randomUUID();
-  await tx.supportOutbox.deleteMany({ where: { userId, kind: "ticket" } });
-  await tx.supportOutbox.create({
-    data: {
-      id,
-      kind: "erase",
-      payload: encryptAtRest(eraseBody(userId)),
-      userId,
-      // Held for the attempt made right after the commit, so the drain leaves it alone.
-      lockedUntil: new Date(now.getTime() + LEASE_MS),
-    },
-  });
-  await tx.supportOutbox.create({
-    data: {
-      id: crypto.randomUUID(),
-      kind: "erase",
-      payload: encryptAtRest(eraseBody(userId)),
-      userId,
-      nextAttemptAt: new Date(now.getTime() + ERASE_FOLLOW_UP_MS),
-    },
-  });
-  return id;
-}
-
-/**
- * Sends an erase queued by queueSupportErase, once the deletion has committed. When the
- * desk cannot be reached it waits in the outbox and the drain retries it. Never throws.
- */
-export async function sendQueuedSupportErase(
-  id: string,
-  userId: string,
-  options: { config?: DeskConfig | null; fetchImpl?: typeof fetch } = {},
-): Promise<{ outcome: "erased" | "queued"; erased?: number }> {
-  const config = options.config === undefined ? readDeskConfig() : options.config;
-  if (!config) {
-    await postpone(id, 0, "not_configured").catch(() => {});
-    return { outcome: "queued" };
-  }
-  const answer = await postToDesk(config, "erase", id, eraseBody(userId), options.fetchImpl);
-  if (answer.kind === "accepted") {
-    await forget(id).catch(() => {});
-    return { outcome: "erased", erased: answer.erased };
-  }
-  await postpone(id, 1, answer.kind === "later" ? answer.reason : answer.kind).catch(() => {});
-  return { outcome: "queued" };
-}
-
-/**
- * Erases a member's support conversations at the desk outside an account deletion's
- * transaction: queues the erase in a transaction of its own, then sends it. Never
- * throws; "failed" means it could not even be queued, which is recorded.
- */
-export async function eraseSupportConversations(
-  userId: string,
-  options: { config?: DeskConfig | null; fetchImpl?: typeof fetch; now?: Date } = {},
-): Promise<{ outcome: "erased" | "queued" | "failed"; erased?: number }> {
-  let id: string;
-  try {
-    id = await prisma.$transaction((tx) => queueSupportErase(tx, userId, options.now));
-  } catch (error) {
-    logger.error("support.erase.store_failed", {
-      error: error instanceof Error ? error.message : String(error),
-    });
-    await recordError({
-      source: "api",
-      kind: "support_erase_not_stored",
-      message: "A member's support conversations could not be queued for erasure.",
-      severity: "error",
-      context: { userId },
-    });
-    return { outcome: "failed" };
-  }
-  return sendQueuedSupportErase(id, userId, options);
 }
 
 type OutboxRow = {
@@ -374,70 +253,89 @@ export type DrainReport = {
   sent: number;
   waiting: number;
   dropped: number;
-  skipped?: "not_configured";
+  skipped?: "not_open";
 };
 
-/** Sends what is waiting. Safe to run from several places at once. */
-export async function drainSupportOutbox(
-  options: { config?: DeskConfig | null; fetchImpl?: typeof fetch; now?: Date } = {},
-): Promise<DrainReport> {
+async function forget(id: string): Promise<void> {
+  await prisma.supportOutbox.deleteMany({ where: { id } });
+}
+
+/** Files what is waiting. Safe to run from several places at once. */
+export async function drainSupportOutbox(options: { now?: Date } = {}): Promise<DrainReport> {
   const report: DrainReport = { sent: 0, waiting: 0, dropped: 0 };
-  const config = options.config === undefined ? readDeskConfig() : options.config;
-  if (!config) return { ...report, skipped: "not_configured" };
+  if (!(await isDeskOpen())) return { ...report, skipped: "not_open" };
   const now = options.now ?? new Date();
   const rows = await claimDue(now, DRAIN_BATCH);
-  // Oldest first, so an erase queued after a member's request is sent after it.
   rows.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
   for (const row of rows) {
-    const erase = row.kind === "erase";
-    let body: string;
-    if (erase && row.userId) {
-      // An erase's body is only the account id, so it is rebuilt rather than decrypted
-      // (the same bytes): a changed server secret cannot strand it.
-      body = eraseBody(row.userId);
-    } else {
-      try {
-        body = decryptAtRest(row.payload);
-      } catch {
-        // Unreadable (the server's secret changed): it can never be sent.
-        await giveUp(row, "unreadable");
-        report.dropped += 1;
+    if (row.kind === "erase") {
+      // Written before 2026-12-29, for a member whose account was deleted then: their tickets
+      // may have been copied here since.
+      if (row.userId !== null) {
+        await prisma.supportTicket.deleteMany({ where: { memberId: row.userId } });
+      }
+      await forget(row.id);
+      report.sent += 1;
+      continue;
+    }
+    let request: ReturnType<typeof readTicketBody> = null;
+    try {
+      request = readTicketBody(decryptAtRest(row.payload));
+    } catch {
+      // The server's secret changed.
+    }
+    if (request === null) {
+      await giveUp(row, "unreadable");
+      report.dropped += 1;
+      continue;
+    }
+    try {
+      const filed = await fileRequest({
+        ...request,
+        id: row.id,
+        memberId: row.userId ?? request.memberId,
+        sentAt: row.createdAt,
+      });
+      if (filed.outcome === "not_open") {
+        await postpone(row, now, "not_open");
+        report.waiting += 1;
         continue;
       }
-    }
-    const target = erase ? "erase" : "ticket";
-    const answer: DeskAnswer = await postToDesk(config, target, row.id, body, options.fetchImpl);
-    if (answer.kind === "accepted") {
       await forget(row.id);
-      logger.info("support.outbox.sent", { id: row.id, kind: target, number: answer.number });
       report.sent += 1;
-    } else if (erase) {
-      // Never given up, however long or whatever the desk says: reported once instead.
-      const reason =
-        answer.kind === "invalid"
-          ? `invalid:${answer.field ?? ""}`
-          : answer.kind === "rate"
-            ? "rate"
-            : answer.reason;
-      await keepErase(row, now, reason);
-      report.waiting += 1;
-    } else if (answer.kind === "invalid") {
-      // The desk will never take it; nobody is on the page to fix it.
-      await giveUp(row, `invalid:${answer.field ?? ""}`);
-      report.dropped += 1;
-    } else if (now.getTime() - row.createdAt.getTime() > MAX_AGE_MS) {
-      await giveUp(row, "too_old");
-      report.dropped += 1;
-    } else {
-      await postpone(row.id, row.attempts + 1, answer.kind === "rate" ? "rate" : answer.reason);
-      report.waiting += 1;
+      if (filed.outcome === "filed") {
+        logger.info("support.outbox.filed", { id: row.id, number: filed.number });
+        if (filed.ticket !== null) await announce(filed.ticket);
+      }
+    } catch (error) {
+      logger.error("support.outbox.not_filed", { id: row.id, error: errorText(error) });
+      if (now.getTime() - row.createdAt.getTime() > MAX_AGE_MS) {
+        await giveUp(row, "too_old");
+        report.dropped += 1;
+      } else {
+        await postpone(row, now, "failed");
+        report.waiting += 1;
+      }
     }
   }
   return report;
 }
 
+async function postpone(row: OutboxRow, now: Date, outcome: string): Promise<void> {
+  const attempts = row.attempts + 1;
+  await prisma.supportOutbox.updateMany({
+    where: { id: row.id },
+    data: {
+      attempts,
+      lastOutcome: outcome,
+      nextAttemptAt: new Date(now.getTime() + backoffMs(attempts)),
+      lockedUntil: null,
+    },
+  });
+}
+
 /**
- * Emails the administrator about a request that will not reach the desk (a Critical
+ * Emails the administrator about a request that will never be a ticket (a Critical
  * Failure email; nothing else sends one for these: the error log is read only in the
  * monthly report). Answers whether the email was handed over, or there is nowhere to send
  * it (no ADMIN_EMAIL or email service on this server): only a failed send is worth trying
@@ -461,110 +359,25 @@ async function emailAdministrator(alert: {
 }
 
 /**
- * Whether another of this member's erase rows has already been reported: a deletion
- * writes two (queueSupportErase), and the administrator is told about a member once.
+ * A request that will never be a ticket: deleted, recorded in the error log, and emailed to the
+ * administrator. Its content is never copied anywhere. The emails share a daily allowance, so
+ * a burst (a changed secret strands every waiting request at once) cannot flood the inbox.
  */
-async function eraseAlreadyReported(userId: string, exceptId: string): Promise<boolean> {
-  try {
-    const reported = await prisma.supportOutbox.count({
-      where: {
-        kind: "erase",
-        userId,
-        id: { not: exceptId },
-        lastOutcome: { startsWith: REPORTED },
-      },
-    });
-    return reported > 0;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * An erase the desk did not take: tried again later, always. The first time it is a day
- * overdue, or the desk refuses it outright, the administrator is emailed (a Critical
- * Failure email, with the account id to erase by hand at the desk) and a critical error is
- * recorded; the row is then marked, so this happens once per member. An email that could
- * not be sent is tried again with the row's next attempt.
- */
-async function keepErase(row: OutboxRow, now: Date, reason: string): Promise<void> {
-  let reported = row.lastOutcome?.startsWith(REPORTED) ?? false;
-  const overdue = now.getTime() - row.createdAt.getTime() > ERASE_OVERDUE_MS;
-  const refused = reason.startsWith("invalid");
-  if (!reported && (overdue || refused)) {
-    if (row.userId && (await eraseAlreadyReported(row.userId, row.id))) {
-      reported = true;
-    } else {
-      const message = refused
-        ? "The support desk refuses a request to erase the support conversations of a deleted Via Fidei account (it answers that the request is invalid). Via Fidei keeps the request and sends it again at least once an hour, and never gives it up. Check the support desk's settings, or erase that account's conversations at the desk by hand."
-        : "The support conversations of a deleted Via Fidei account have still not been erased at the support desk, a day after the deletion. Via Fidei keeps the request and sends it again at least once an hour, and never gives it up. If the desk stays unreachable, erase that account's conversations at the desk by hand.";
-      logger.error("support.erase.overdue", { id: row.id, reason, attempts: row.attempts });
-      await recordError({
-        source: "scheduler",
-        kind: "support_erase_overdue",
-        message,
-        severity: "critical",
-        context: { id: row.id, reason, attempts: row.attempts },
-      });
-      reported = await emailAdministrator({
-        kind: refused
-          ? "The support desk refuses to erase a deleted account's conversations"
-          : "A deleted account's support conversations are not yet erased",
-        message,
-        context: {
-          "Deleted account id": row.userId ?? "unknown",
-          "Deleted at": row.createdAt.toISOString(),
-          "The desk's last answer": reason,
-          "Attempts so far": String(row.attempts + 1),
-        },
-      });
-    }
-  }
-  await postpone(row.id, row.attempts + 1, `${reported ? REPORTED : ""}${reason}`);
-}
-
-/** Why a request was given up, in words for the administrator. */
-function givenUpWords(reason: string): string {
-  if (reason === "too_old") return "it could not reach the support desk for 30 days";
-  if (reason === "unreadable") {
-    return "it could no longer be read after the server's secret key changed";
-  }
-  return "the support desk refused it as invalid";
-}
-
-/**
- * A request the desk will never take: deleted, recorded in the error log, and emailed to
- * the administrator. Its content is never copied anywhere. Emails about lost requests
- * share a daily allowance (RATE_POLICIES.supportLostAlerts), so a burst (a changed secret
- * strands every waiting request at once) cannot flood the inbox; an erase is always mailed.
- */
-async function giveUp(row: OutboxRow, reason: string): Promise<void> {
+async function giveUp(row: OutboxRow, reason: "unreadable" | "too_old"): Promise<void> {
   await forget(row.id);
-  logger.error("support.outbox.given_up", { id: row.id, kind: row.kind, reason });
-  const erase = row.kind === "erase";
-  const message = erase
-    ? `A request to erase a deleted account's support conversations never reached the support desk: ${givenUpWords(reason)}. Erase that account's conversations at the desk by hand.`
-    : `A support request was removed without reaching the support desk: ${givenUpWords(reason)}. The person who sent it was told it was received, so they may still be waiting for an answer.`;
+  logger.error("support.outbox.given_up", { id: row.id, reason });
+  const why =
+    reason === "too_old"
+      ? "it could not be filed for 30 days"
+      : "it could no longer be read after the server's secret key changed";
+  const message = `A support request was removed without becoming a ticket: ${why}. The person who sent it was told it was received, so they may still be waiting for an answer.`;
   await recordError({
     source: "scheduler",
     kind: "support_request_not_delivered",
     message,
     severity: "error",
-    context: { id: row.id, kind: row.kind, reason, attempts: row.attempts },
+    context: { id: row.id, reason, attempts: row.attempts },
   });
-  if (erase) {
-    await emailAdministrator({
-      kind: "A support erase never reached the desk",
-      message,
-      context: {
-        "Deleted account id": row.userId ?? "unknown",
-        "Deleted at": row.createdAt.toISOString(),
-        Reason: reason,
-        Attempts: String(row.attempts),
-      },
-    });
-    return;
-  }
   if (!(await mayEmailLostRequest())) return;
   await emailAdministrator({
     kind: "A support request was lost",

@@ -12,9 +12,26 @@ import {
 import { sendLinkEmail } from "@/lib/admin/emails";
 import { auditAdminChange, field, openAdminForm } from "@/lib/admin/form-routes";
 import { revokeAdminSessionsFor } from "@/lib/auth/admin-session";
+import { logger } from "@/lib/observability/logger";
 import { redirectTo } from "@/lib/security/request";
+import { rerouteTicketsOf } from "@/lib/support/routing";
 
 export const runtime = "nodejs";
+
+/**
+ * The open tickets of somebody who can no longer sign in go to whoever is available, or back
+ * to the Queue. The change to the admin stands whether or not this could be done.
+ */
+async function handOnTickets(adminId: string): Promise<void> {
+  try {
+    await rerouteTicketsOf(adminId);
+  } catch (error) {
+    logger.error("admin.user.tickets_not_handed_on", {
+      adminId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
 
 /**
  * Everything the Super Admin does to one admin, by the form's `action`: details, role, link
@@ -78,6 +95,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       const disable = field(form, "action") === "disable";
       const result = await setAdminDisabled(id, disable);
       if (!result.ok) return refused(result.code);
+      if (disable) await handOnTickets(id);
       await audit(disable ? "admin.user.disabled" : "admin.user.enabled");
       return done(disable ? "disabled" : "enabled");
     }
@@ -90,6 +108,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     case "delete": {
       const result = await deleteAdmin(id);
       if (!result.ok) return refused(result.code);
+      await handOnTickets(id);
       await audit("admin.user.deleted", {
         name: `${result.value.firstName} ${result.value.lastName}`,
         role: result.value.role,

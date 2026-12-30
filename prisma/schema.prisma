@@ -3440,13 +3440,6 @@ model AdminAccessToken {
   @@index([adminId])
 }
 
-/// Who is taking support tickets, by admin id ("super" for the Super Admin). No row: available.
-model AdminSupportAvailability {
-  adminId   String   @id
-  available Boolean  @default(true)
-  changedAt DateTime @default(now())
-}
-
 /// Pending second-factor challenge for an interactive admin sign-in
 /// (migration 0061_admin_two_factor_challenge).
 ///
@@ -3566,11 +3559,9 @@ model PrayerAudioClip {
   @@index([status, priority])
 }
 
-/// Support requests (and support-erase requests) on their way to Averentium's support
-/// desk (src/lib/support/outbox.ts). A row exists only until the desk accepts it: it is
-/// deleted the moment the desk answers, so no name, address or message stays here once
-/// the desk has it. `payload` is the exact JSON body that is signed, encrypted at rest.
-/// No foreign key to User: an erase request must outlive the account it erases.
+/// Support requests waiting for Via Fidei's own desk to open (src/lib/support/outbox.ts), and
+/// what was still waiting for Averentium's before 2026-12-29. A row goes the moment the desk
+/// has it. `payload` is the request as JSON, encrypted at rest. No foreign key to User.
 model SupportOutbox {
   /// The request's nonce, sent as webhook-id; the same on every retry.
   id            String    @id
@@ -3589,6 +3580,204 @@ model SupportOutbox {
 
   @@index([nextAttemptAt])
   @@index([userId])
+}
+
+/// Via Fidei's own support desk (src/lib/support, docs/support.md): one support request and
+/// its conversation. Numbers are given out by src/lib/support/numbers.ts (#V5, or #S2 in Spam).
+model SupportTicket {
+  id             String    @id @default(cuid())
+  /// The count people see as #V5; null while the ticket is in Spam.
+  number         Int?      @unique
+  /// "active", "escalated" or "closed".
+  status         String    @default("active")
+  /// "site", "ios", "android" or "email".
+  channel        String
+  subject        String
+  requesterName  String
+  requesterEmail String
+  /// The site language its emails are written in.
+  locale         String    @default("en")
+  /// The member who wrote it, signed in; null for a visitor or an email. No foreign key: the
+  /// account's deletion erases its tickets itself (src/lib/support/erase.ts).
+  memberId       String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  lastCustomerAt DateTime  @default(now())
+  lastReplyAt    DateTime?
+  escalatedAt    DateTime?
+  escalatedBy    String?
+  closedAt       DateTime?
+  closedBy       String?
+  /// The admin who has it ("super" or the invited admin's id) and the name they had then.
+  assigneeId     String?
+  assigneeName   String?
+  assignedAt     DateTime?
+  assignedById   String?
+  assignedByName String?
+  /// In Spam since then, by whom, and under which Spam number.
+  spamAt         DateTime?
+  spamBy         String?
+  spamNumber     Int?      @unique
+
+  items       SupportItem[]
+  drafts      SupportDraft[]
+  attachments SupportAttachment[]
+  blocks      SupportBlockedContact[]
+
+  @@index([status, lastCustomerAt])
+  @@index([assigneeId, status])
+  @@index([memberId])
+  @@index([updatedAt])
+  @@index([spamAt])
+}
+
+/// One entry of a ticket's conversation, oldest first.
+model SupportItem {
+  id            String    @id @default(cuid())
+  ticketId      String
+  /// "message" (the person), "reply", "note" (never sent) or "event".
+  kind          String
+  /// Events: "confirmation", "status", "assigned", "unassigned", "spam", "unspam" or "said".
+  eventKind     String?
+  eventFrom     String?
+  eventTo       String?
+  /// The admin who wrote it; null for the person and for the desk itself.
+  authorId      String?
+  authorName    String
+  body          String    @default("")
+  /// Email threading: the Message-ID it left under (the desk) or arrived under (the person).
+  messageId     String?
+  references    String?
+  /// The Message-ID the mail service reported instead of ours (tickets from the old console).
+  sentMessageId String?
+  fromAddress   String?
+  toAddress     String?
+  /// Outgoing only: "sending", "sent", "failed", "delivered", "bounced" or "complained".
+  delivery      String?
+  deliveryAt    DateTime?
+  resendId      String?
+  /// The files an email brought, by name, type and size: [{name, type, size}]. Never the bytes.
+  receivedFiles Json?
+  createdAt     DateTime  @default(now())
+  editedAt      DateTime?
+  editedByName  String?
+  deletedAt     DateTime?
+  deletedByName String?
+
+  ticket      SupportTicket         @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  revisions   SupportItemRevision[]
+  attachments SupportAttachment[]
+
+  @@index([ticketId, createdAt])
+  @@index([messageId])
+  @@index([sentMessageId])
+}
+
+/// What a note said before each edit.
+model SupportItemRevision {
+  id           String   @id @default(cuid())
+  itemId       String
+  body         String
+  editedAt     DateTime
+  editedById   String
+  editedByName String
+
+  item SupportItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId])
+}
+
+/// An admin's unsent reply or note on a ticket: one per ticket, admin and kind.
+model SupportDraft {
+  id        String   @id @default(cuid())
+  ticketId  String
+  adminId   String
+  /// "reply" or "note".
+  kind      String
+  body      String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ticket      SupportTicket       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  attachments SupportAttachment[]
+
+  @@unique([ticketId, adminId, kind])
+}
+
+/// A file an admin attached: on a draft first, then on the reply or note it went with. Read
+/// `data` only to serve or send it; lists select every column but that one.
+model SupportAttachment {
+  id             String   @id @default(cuid())
+  ticketId       String
+  draftId        String?
+  itemId         String?
+  filename       String
+  contentType    String
+  size           Int
+  sha256         String
+  data           Bytes
+  uploadedById   String
+  uploadedByName String
+  createdAt      DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  draft  SupportDraft? @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  item   SupportItem?  @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+  @@index([draftId])
+  @@index([itemId])
+}
+
+/// Numbers a move to Spam set free: the next new ticket takes the lowest.
+model SupportFreedNumber {
+  number  Int      @id
+  freedAt DateTime @default(now())
+}
+
+/// Who may not write to Support: one row for each key of each ticket in Spam. A contact is
+/// blocked while any row names it.
+model SupportBlockedContact {
+  ticketId  String
+  /// "email" or "member".
+  kind      String
+  value     String
+  blockedAt DateTime @default(now())
+  blockedBy String
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@id([ticketId, kind])
+  @@index([kind, value])
+}
+
+/// A request or a received email that has been acted on, by its sender's id for it, so a
+/// second delivery changes nothing. No content.
+model SupportClaim {
+  id          String    @id
+  type        String
+  receivedAt  DateTime  @default(now())
+  claimedAt   DateTime  @default(now())
+  processedAt DateTime?
+  outcome     String?
+
+  @@index([receivedAt])
+}
+
+/// Whether an admin is given new tickets automatically (no row: they are), and when they last
+/// were given one.
+model SupportAvailability {
+  adminId        String    @id
+  available      Boolean   @default(true)
+  lastAssignedAt DateTime?
+  updatedAt      DateTime  @updatedAt
+}
+
+/// One row, once the desk takes requests: written by the copy of the old console's tickets
+/// (scripts/support/import-console-tickets.ts), which sets where the numbers go on from.
+model SupportDesk {
+  id       String   @id @default("desk")
+  openedAt DateTime @default(now())
 }
 
 /// One gift on /give (src/lib/give), from the moment its PaymentIntent is asked for.

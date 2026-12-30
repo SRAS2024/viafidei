@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { prisma } from "@/lib/db";
-import { deskKeyFrom } from "@/lib/support/desk";
+import { signingKeyFrom } from "@/lib/support/signatures";
 
 /**
  * The Averentium Console's signed door into Via Fidei's gifts (/api/averentium/*).
@@ -26,7 +26,7 @@ const ID_PATTERN = /^[A-Za-z0-9_.:-]{1,128}$/;
 
 export function consoleKeys(env: NodeJS.ProcessEnv = process.env): Buffer[] {
   return [env.VIAFIDEI_CONSOLE_SECRET, env.VIAFIDEI_CONSOLE_SECRET_PREVIOUS]
-    .map((secret) => deskKeyFrom(secret))
+    .map((secret) => signingKeyFrom(secret))
     .filter((key): key is Buffer => key !== null);
 }
 

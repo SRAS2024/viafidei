@@ -16,8 +16,8 @@ export async function POST(req: NextRequest) {
     const now = new Date();
     const result = await runRetentionSweep(now);
     const total = Object.values(result).reduce((a, b) => a + b, 0);
-    // Support requests waiting for Averentium's desk go now too (the web server also
-    // sends them every minute; see @/lib/support/outbox-timer).
+    // Support requests waiting to be filed become tickets now too (the web server also
+    // files them every minute; see @/lib/support/outbox-timer).
     const supportOutbox = await drainSupportOutbox().catch((error: unknown) => ({
       error: error instanceof Error ? error.message : "unknown",
     }));

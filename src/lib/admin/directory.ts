@@ -313,7 +313,7 @@ export async function deleteAdmin(
       data: { deletedAt: now, email: null, formerEmail: before.email, passwordHash: null },
     });
     await tx.adminAccessToken.deleteMany({ where: { adminId: id } });
-    await tx.adminSupportAvailability.deleteMany({ where: { adminId: id } });
+    await tx.supportAvailability.deleteMany({ where: { adminId: id } });
     await revokeAdminSessionsFor(id, "admin_deleted", { client: tx, now });
     return { ok: true, value: user };
   });

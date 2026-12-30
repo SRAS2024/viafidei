@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isSupportedLocale, type Locale } from "@/lib/i18n/locales";
 import { negotiateLocale } from "@/lib/i18n/negotiate";
 import { logger, REQUEST_ID_HEADER } from "@/lib/observability";
-import { getClientIp, getClientIpOrNull } from "@/lib/security/request";
+import { getClientIp } from "@/lib/security/request";
 import type { SupportChannel } from "@/lib/support/fields";
 import { headersFor, processSupportRequest, statusFor } from "@/lib/support/handle";
 import { memberFromBearer } from "@/lib/support/member";
@@ -107,8 +107,6 @@ export async function POST(req: NextRequest) {
       raw: { name: body.name, email: body.email, subject: body.subject, message: body.message },
       member,
       ip: getClientIp(req),
-      visitorIp: getClientIpOrNull(req),
-      userAgent: req.headers.get("user-agent"),
       channel,
       locale,
       clientId:

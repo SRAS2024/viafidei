@@ -94,14 +94,13 @@ describe("POST /api/support (the Support page)", () => {
       expect.objectContaining({
         ...FIELDS,
         userId: null,
-        visitorIp: "203.0.113.5",
         channel: "site",
         locale: "es",
       }),
     );
   });
 
-  it("says 'queued' when the desk will get it later", async () => {
+  it("says 'queued' when it will be filed later", async () => {
     submit.mockResolvedValue({ outcome: "queued" });
     const res = await sitePost(siteRequest());
     expect(res.status).toBe(202);
@@ -163,19 +162,11 @@ describe("POST /api/support (the Support page)", () => {
   });
 
   it("hands out a fresh note with every refusal after the note was spent", async () => {
-    // The desk's limit, a desk refusal it cannot map, and a failure: the next press
-    // must be a new copy, never "retry".
-    for (const result of [
-      { outcome: "rate" },
-      { outcome: "invalid", field: "client" },
-      { outcome: "server" },
-    ]) {
-      submit.mockResolvedValueOnce(result);
-      const res = await sitePost(siteRequest());
-      const body = await res.json();
-      expect(body.ok).toBe(false);
-      expect(body.formToken).toMatch(/^v1\./);
-    }
+    // The next press must be a new copy, never "retry".
+    submit.mockResolvedValueOnce({ outcome: "server" });
+    const body = await (await sitePost(siteRequest())).json();
+    expect(body.ok).toBe(false);
+    expect(body.formToken).toMatch(/^v1\./);
     submit.mockResolvedValueOnce({ outcome: "filed", number: "7" });
     const filed = await (await sitePost(siteRequest())).json();
     expect(filed.formToken).toBeUndefined();
@@ -234,15 +225,6 @@ describe("POST /api/support (the Support page)", () => {
     }
     expect(submit).not.toHaveBeenCalled();
   });
-
-  it("passes on how long the desk itself wants to be left alone", async () => {
-    submit.mockResolvedValueOnce({ outcome: "rate", retryAfterSeconds: 240 });
-    expect((await sitePost(siteRequest())).headers.get("retry-after")).toBe("240");
-    submit.mockResolvedValueOnce({ outcome: "rate" });
-    const unsaid = await appPost(appRequest({ ...FIELDS, channel: "ios" }));
-    expect(unsaid.status).toBe(429);
-    expect(unsaid.headers.get("retry-after")).toBe("60");
-  });
 });
 
 describe("POST /api/v1/support (the apps)", () => {
@@ -256,7 +238,7 @@ describe("POST /api/v1/support (the apps)", () => {
     );
   });
 
-  it("gives a number that is not one as it is, and none when the desk gave none", async () => {
+  it("gives a number that is not one as it is, and none when there is none", async () => {
     submit.mockResolvedValueOnce({ outcome: "filed", number: "VF-42" });
     expect(await (await appPost(appRequest(FIELDS))).json()).toMatchObject({ number: "VF-42" });
     submit.mockResolvedValueOnce({ outcome: "filed", number: null });
@@ -301,7 +283,6 @@ describe("POST /api/v1/support (the apps)", () => {
       expect.objectContaining({
         userId: null,
         email: "emma@example.com",
-        userAgent: "ViaFidei/1.0 (iPhone)",
       }),
     );
   });

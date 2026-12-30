@@ -1,10 +1,10 @@
 import { logger } from "../observability/logger";
 
 /**
- * Sends waiting support requests every minute from the web server itself, so a request
- * stored while Averentium's desk was unreachable goes as soon as it is back, with no
- * cron service to set up. The cleanup cron (/api/internal/cleanup) drains the same
- * outbox too; rows are claimed with a lease, so the two never send one twice.
+ * Files waiting support requests every minute from the web server itself, so one that could
+ * not be filed when it was sent is a ticket as soon as it can be, with no cron service to
+ * set up. The cleanup cron (/api/internal/cleanup) drains the same outbox too; rows are
+ * claimed with a lease, and each is filed once whoever takes it.
  *
  * The outbox module is loaded only when the timer fires, keeping node:crypto and the
  * Prisma client out of the instrumentation bundle (see src/instrumentation.ts).

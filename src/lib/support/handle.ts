@@ -10,12 +10,12 @@ import {
   type SupportOutcome,
 } from "./fields";
 import { takeSupportAllowance } from "./limits";
-import { submitSupportRequest, supportRequestId, type SubmitResult } from "./outbox";
+import { submitSupportRequest, supportRequestId } from "./outbox";
 
 /**
  * One support request, from whichever door it came in (the Support page, or the apps'
  * /api/v1/support), once that door's own checks have passed: the fields are checked,
- * the allowances taken, and the request stored and sent.
+ * the allowances taken, and the request filed in the desk (./outbox, ./intake).
  *
  * A signed-in member's name, address and language come from their account, never from
  * what was typed, so a reply always goes to the account's own address.
@@ -82,36 +82,11 @@ export function checkSupportFields(
   return { ok: false, field };
 }
 
-function deskFieldToOurs(field: string | null): SupportField | undefined {
-  return FIELD_ORDER.find((name) => name === field);
-}
-
-function answerFrom(result: SubmitResult): SupportAnswer {
-  switch (result.outcome) {
-    case "filed":
-      return { outcome: "filed", number: result.number };
-    case "queued":
-      return { outcome: "queued" };
-    case "rate":
-      return { outcome: "rate", retryAfterSeconds: result.retryAfterSeconds };
-    case "invalid": {
-      const field = deskFieldToOurs(result.field);
-      return field ? { outcome: "invalid", field } : { outcome: "server" };
-    }
-    default:
-      return { outcome: "server" };
-  }
-}
-
 export async function processSupportRequest(input: {
   raw: Record<SupportField, unknown>;
   member: SupportMember | null;
   /** The connection's address for the limits ("unknown" when it cannot be told). */
   ip: string;
-  /** The same, as it goes to the desk: null when it cannot be told. */
-  visitorIp: string | null;
-  /** The browser's or app's User-Agent, passed to the desk for its abuse checks. */
-  userAgent?: string | null;
   channel: SupportChannel;
   locale: Locale;
   formNonce?: string | null;
@@ -148,27 +123,24 @@ export async function processSupportRequest(input: {
 
   const locale =
     member && isSupportedLocale(member.language) ? (member.language as Locale) : input.locale;
-  const result = await submitSupportRequest({
+  return submitSupportRequest({
     ...checked.fields,
     locale,
     userId: member?.id ?? null,
-    visitorIp: input.visitorIp,
-    userAgent: input.userAgent ?? null,
     channel: input.channel,
     id,
   });
-  return answerFrom(result);
 }
 
-/** How long the desk is left alone when it refused a request without saying for how long. */
-const DESK_WAIT_SECONDS = 60;
+/** The wait a refusal names when the limit cannot say when it starts again. */
+const DEFAULT_WAIT_SECONDS = 60;
 
 /** The headers of an answer, for both doors: never stored, and a 429 says when to come back. */
 export function headersFor(answer: SupportAnswer): Record<string, string> {
   return statusFor(answer.outcome) === 429
     ? {
         "Cache-Control": "no-store",
-        "Retry-After": String(answer.retryAfterSeconds ?? DESK_WAIT_SECONDS),
+        "Retry-After": String(answer.retryAfterSeconds ?? DEFAULT_WAIT_SECONDS),
       }
     : { "Cache-Control": "no-store" };
 }

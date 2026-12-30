@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getLocale } from "@/lib/i18n/server";
 import { logger, REQUEST_ID_HEADER } from "@/lib/observability";
 import { evaluateCsrf } from "@/lib/security/csrf";
-import { getClientIp, getClientIpOrNull, redirectTo } from "@/lib/security/request";
+import { getClientIp, redirectTo } from "@/lib/security/request";
 import {
   SUPPORT_FORM_PROOF_FIELD,
   SUPPORT_FORM_TOKEN_FIELD,
@@ -102,8 +102,6 @@ export async function POST(req: NextRequest) {
       },
       member: await memberFromSession(),
       ip: getClientIp(req),
-      visitorIp: getClientIpOrNull(req),
-      userAgent: req.headers.get("user-agent"),
       channel: "site",
       locale: await getLocale(),
       formNonce: check.nonce,

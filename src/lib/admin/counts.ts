@@ -2,6 +2,7 @@ import * as React from "react";
 
 import { logger } from "../observability/logger";
 import type { AdminPrincipal } from "../auth/admin";
+import { queueCount } from "../support/lists";
 import type { NavCounts } from "./nav-tree";
 
 /**
@@ -15,8 +16,8 @@ import type { NavCounts } from "./nav-tree";
 type CountReader = (admin: Pick<AdminPrincipal, "id" | "role">) => Promise<number | null>;
 
 export const READERS: Record<keyof NavCounts, CountReader | null> = {
-  /** Tickets waiting in the support queue. Set by the support desk. */
-  supportQueue: null,
+  /** Tickets waiting in the support queue. */
+  supportQueue: () => queueCount(),
 };
 
 export const COUNT_TIMEOUT_MS = 2_000;

@@ -6,6 +6,7 @@
  * does no harm.
  */
 import { prisma } from "../db/client";
+import { sweepSupport } from "../support/retention";
 import { pruneExpiredAppSessions } from "../auth/app-session";
 import { pruneOldSignIns } from "../accounts/sign-ins";
 import { KNOWN_DEVICE_TTL_MS } from "../auth/login-guard";
@@ -147,6 +148,7 @@ export async function runRetentionSweep(now: Date = new Date()) {
     oldGiftRecords,
     unusedMemberPhotos,
     endedPrayerStreakDays,
+    support,
   ] = await Promise.all([
     prisma.passwordResetToken.deleteMany({ where: { expiresAt: { lt: now } } }),
     prisma.emailVerificationToken.deleteMany({ where: { expiresAt: { lt: now } } }),
@@ -184,6 +186,8 @@ export async function runRetentionSweep(now: Date = new Date()) {
     pruneUnusedMemberPhotos(now),
     // The days of prayer streaks whose last day is more than 60 days ago.
     pruneEndedPrayerStreaks(now),
+    // Support tickets three years after the last thing that happened on them.
+    sweepSupport(now),
   ]);
 
   return {
@@ -206,5 +210,6 @@ export async function runRetentionSweep(now: Date = new Date()) {
     oldGiftRecords,
     unusedMemberPhotos,
     endedPrayerStreakDays,
+    ...support,
   };
 }

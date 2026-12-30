@@ -72,7 +72,7 @@ export async function register() {
     });
   });
 
-  // Sends waiting support requests every minute (lib/support/outbox-timer). Inside an
+  // Files waiting support requests every minute (lib/support/outbox-timer). Inside an
   // `if` on NEXT_RUNTIME, not after the early return above: webpack drops a constant
   // branch while it builds the edge bundle, so node:crypto never reaches that bundle,
   // and it does not drop code after a return.

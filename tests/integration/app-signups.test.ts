@@ -226,9 +226,6 @@ async function fill(key: string, policy: RatePolicyName, value: number): Promise
   await prisma.rateLimitBucket.update({ where: { bucketKey: key }, data: { count: value } });
 }
 
-/** Members whose account a case deletes: what that queues for the support desk outlives them. */
-const deleted: string[] = [];
-
 const people = (where: object = {}) =>
   prisma.user.count({ where: { email: { startsWith: PREFIX }, ...where } });
 
@@ -240,8 +237,6 @@ async function emptyCounts(): Promise<void> {
 
 async function cleanup(): Promise<void> {
   await prisma.user.deleteMany({ where: { email: { startsWith: PREFIX } } });
-  // Left there, they would fill the batch that support-accounts.test.ts sends.
-  await prisma.supportOutbox.deleteMany({ where: { userId: { in: deleted.splice(0) } } });
   await prisma.securityEvent.deleteMany({ where: { eventType: "many_new_accounts_in_a_day" } });
   await emptyCounts();
 }
@@ -664,7 +659,6 @@ describe("what a script can send to strangers (real DB)", () => {
       if (!again) continue;
       const { tokens, user } = await res.json();
       const token = tokens.accessToken as string;
-      deleted.push(user.id);
       const gone = await meDelete(
         call("/api/v1/me", { method: "DELETE", ip, token, body: { currentPassword: PASSWORD } }),
       );
