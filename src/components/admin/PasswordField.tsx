@@ -11,6 +11,7 @@ export function PasswordField({
   minLength,
   describedBy,
   invalid,
+  shows = label.toLowerCase(),
 }: {
   id: string;
   name: string;
@@ -20,6 +21,8 @@ export function PasswordField({
   describedBy?: string;
   /** The password was refused, and `describedBy` says so. */
   invalid?: boolean;
+  /** What the Show button shows, when the label is a sentence and no name for it. */
+  shows?: string;
 }) {
   const [shown, setShown] = useState(false);
   return (
@@ -43,7 +46,7 @@ export function PasswordField({
         <button
           type="button"
           className="btn btn--quiet"
-          aria-label={`${shown ? "Hide" : "Show"} ${label.toLowerCase()}`}
+          aria-label={`${shown ? "Hide" : "Show"} ${shows}`}
           onClick={() => setShown((value) => !value)}
         >
           {shown ? "Hide" : "Show"}

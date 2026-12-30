@@ -164,6 +164,7 @@ describe("Delete account", () => {
     const password = screen.getByLabelText("Retype the admin password to confirm");
     expect(password).toHaveAttribute("type", "password");
     expect(password).toBeRequired();
+    expect(screen.getByRole("button", { name: "Show password" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Cancel" })).toHaveAttribute(
       "href",
       "/admin/accounts/u1",

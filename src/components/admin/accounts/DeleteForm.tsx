@@ -56,6 +56,7 @@ export function DeleteForm({
             id="delete-password"
             name="password"
             label="Retype the admin password to confirm"
+            shows="password"
             autoComplete="current-password"
             describedBy={refusal?.code === "password" ? refused : undefined}
             invalid={refusal?.code === "password"}
