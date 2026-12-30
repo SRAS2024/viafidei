@@ -344,6 +344,8 @@ export function NoteControls({
             value={text}
             aria-describedby={error === null ? undefined : errorId}
             aria-invalid={error === null ? undefined : true}
+            // The editor closes once the note is saved, and words typed meanwhile would go with it.
+            readOnly={pending}
             onChange={(event) => setText(event.target.value)}
           />
           {error === null ? null : (

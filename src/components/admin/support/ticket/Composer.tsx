@@ -523,8 +523,11 @@ export function TicketComposer({ ticketId, personName, drafts }: TicketComposerP
           data-tool={item.key}
           tabIndex={index === tool ? 0 : -1}
           aria-haspopup={item.key === "link" || item.key === "attach" ? "dialog" : undefined}
+          aria-disabled={busy !== null || undefined}
           onFocus={() => setTool(index)}
-          onClick={() => runTool(item.key)}
+          onClick={() => {
+            if (busy === null) runTool(item.key);
+          }}
         >
           {item.label}
           {item.key === "attach" && attached.length > 0 ? (
@@ -650,6 +653,8 @@ export function TicketComposer({ ticketId, personName, drafts }: TicketComposerP
             aria-labelledby={titleId}
             aria-describedby={error === null ? hintId : `${hintId} ${errorId}`}
             aria-invalid={error === null ? undefined : true}
+            // The box closes once the reply has gone, and words typed meanwhile would go with it.
+            readOnly={busy !== null}
             value={body}
             onChange={(event) => {
               if (mode !== null) setBody(mode, event.target.value);

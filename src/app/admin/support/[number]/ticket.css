@@ -609,7 +609,8 @@
   cursor: pointer;
 }
 
-.admin .ticket-icon[aria-disabled="true"] {
+.admin .ticket-icon[aria-disabled="true"],
+.admin .ticket-toolbar__button[aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;
 }

@@ -260,6 +260,10 @@ describe("a reply", () => {
     await waitFor(() => expect(button).toHaveTextContent("Sending…"));
     fireEvent.click(button);
     expect(fetched).toHaveBeenCalledTimes(1);
+    // Nothing more goes into a box that closes when the reply has gone.
+    await user.type(screen.getByRole("textbox"), " and more");
+    await user.click(screen.getByRole("button", { name: "Bold" }));
+    expect(screen.getByRole("textbox")).toHaveValue(" Hello");
     await act(async () => arrive(new Response(JSON.stringify({ ok: true, done: "replied" }))));
   });
 
@@ -673,8 +677,11 @@ describe("a note", () => {
       },
     });
     expect(box).toHaveAccessibleDescription(SUPPORT_ERRORS.changed);
-    answer({ ok: true, done: "note_edited" });
+    let arrive: (value: Response) => void = () => undefined;
+    fetched.mockReturnValueOnce(new Promise<Response>((resolve) => (arrive = resolve)));
     await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(box).toHaveAttribute("readonly");
+    await act(async () => arrive(new Response(JSON.stringify({ ok: true, done: "note_edited" }))));
     await landedOn("Note saved.");
   });
 
