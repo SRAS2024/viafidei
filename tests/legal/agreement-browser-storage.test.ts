@@ -42,6 +42,12 @@ const STORAGE: Readonly<Record<string, RegExp>> = {
   "src/lib/legal/terms-notice-store.ts": /which update notices you have closed/,
 };
 
+/**
+ * The admin console is opened by Averentium's own admins only, never by the visitors and members
+ * the section speaks to. One support page there remembers whether single-letter shortcuts are on.
+ */
+const CONSOLE = /^src\/(app|components)\/admin\//;
+
 describe("section 32, cookies and browser storage", () => {
   it("names every cookie the website sets, and no other of its own", () => {
     const set = new Set(
@@ -91,7 +97,10 @@ describe("section 32, cookies and browser storage", () => {
       .filter(({ code }) => /\b(local|session)Storage\b\s*[.[]/.test(code))
       .map(({ path }) => path);
     expect(using.length).toBeGreaterThan(4);
-    expect(using.filter((path) => !(path in STORAGE))).toEqual([]);
+    expect(using.filter((path) => !CONSOLE.test(path) && !(path in STORAGE))).toEqual([]);
+    expect(using.filter((path) => CONSOLE.test(path))).toEqual([
+      "src/components/admin/support/ticket/Shortcuts.tsx",
+    ]);
     for (const [path, words] of Object.entries(STORAGE)) expect(said, path).toMatch(words);
     // Nothing is kept in any other kind of browser storage.
     expect(
