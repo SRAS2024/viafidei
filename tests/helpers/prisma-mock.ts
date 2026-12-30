@@ -103,6 +103,7 @@ export type PrismaMock = {
   supportAvailability: Crud;
   $transaction: Mock;
   $queryRaw: Mock;
+  $executeRaw: Mock;
   $queryRawUnsafe: Mock;
 };
 
@@ -175,6 +176,7 @@ export function createPrismaMock(): PrismaMock {
       return ops;
     }),
     $queryRaw: vi.fn(),
+    $executeRaw: vi.fn(),
     $queryRawUnsafe: vi.fn(),
   };
 }

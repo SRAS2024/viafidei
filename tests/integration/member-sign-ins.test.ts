@@ -12,7 +12,13 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { POST as login } from "@/app/api/v1/auth/login/route";
 import { POST as refresh } from "@/app/api/v1/auth/refresh/route";
-import { doorsForMembers, doorsInWords, listMemberSignIns } from "@/lib/accounts/sign-ins";
+import {
+  doorsForMembers,
+  doorsInWords,
+  listMemberSignIns,
+  pruneOldSignIns,
+  SIGN_IN_LOG_AGREEMENT,
+} from "@/lib/accounts/sign-ins";
 import { hashPassword } from "@/lib/auth/password";
 import { prisma } from "@/lib/db/client";
 import { showAppBadges } from "@/lib/email/app-badges";
@@ -46,14 +52,20 @@ const member = (name: string, passwordHash = "not-a-hash") =>
     },
   });
 
-const accepted = (userId: string, method: string, platform: string, acceptedAt: Date) =>
+const accepted = (
+  userId: string,
+  method: string,
+  platform: string,
+  acceptedAt: Date,
+  version = "2026-12-12",
+) =>
   prisma.agreementAcceptance.create({
     data: {
       userId,
       method,
       platform,
       acceptedAt,
-      version: "sign-ins-test",
+      version,
       sha256: "x",
       shownLocale: "en",
       shownSha256: "x",
@@ -188,5 +200,57 @@ describe("from then on", () => {
 
     await prisma.user.delete({ where: { id: user.id } });
     expect(await prisma.memberSignIn.count({ where: { userId: user.id } })).toBe(0);
+  });
+});
+
+describe("how long a sign-in is kept", () => {
+  it("a member's history begins when they accept the version that says so; before that, a sign-in ends with its login", async () => {
+    const now = new Date("2027-02-01T03:00:00.000Z");
+    const [agreed, earlier] = [await member("agreed"), await member("earlier")];
+    await accepted(agreed.id, "web-signin", "web", MADE, SIGN_IN_LOG_AGREEMENT);
+    await accepted(earlier.id, "web-signup", "web", MADE);
+    const day = (n: number) => new Date(now.getTime() - n * 24 * 60 * 60_000);
+    const row = (userId: string, door: string, at: Date, kind = "sign-in") =>
+      prisma.memberSignIn.create({ data: { userId, door, at, kind } });
+    // Accepted: kept for 400 days, logged out or not.
+    await row(agreed.id, "website", day(399));
+    await row(agreed.id, "ios", day(401));
+    // Not accepted: one website login and one iPhone login are still open; one Android login has
+    // run out, and one was logged out of.
+    await row(earlier.id, "website", MADE, "sign-up");
+    await row(earlier.id, "website", day(3));
+    await row(earlier.id, "ios", day(30));
+    await row(earlier.id, "android", day(61));
+    await webSession(earlier.id, day(3));
+    await prisma.appSession.createMany({
+      data: (["ios", "android"] as const).map((platform) => ({
+        userId: earlier.id,
+        platform,
+        accessTokenHash: `a-${platform}-${earlier.id}`,
+        accessExpiresAt: day(0),
+        refreshTokenHash: `r-${platform}-${earlier.id}`,
+        refreshExpiresAt: platform === "ios" ? day(-30) : day(1),
+        deviceName: "A phone",
+      })),
+    });
+    const kept = async (userId: string) =>
+      (await prisma.memberSignIn.findMany({ where: { userId } }))
+        .map((entry) => `${entry.kind} ${entry.door}`)
+        .sort();
+
+    expect(await pruneOldSignIns(now)).toBe(2);
+    expect(await kept(agreed.id)).toEqual(["sign-in website"]);
+    expect(await kept(earlier.id)).toEqual(["sign-in ios", "sign-in website", "sign-up website"]);
+
+    // Logged out of the website: its sign-in goes with it, the sign-up stays with the account.
+    await prisma.session.deleteMany({ where: { userId: earlier.id } });
+    expect(await pruneOldSignIns(now)).toBe(1);
+    expect(await kept(earlier.id)).toEqual(["sign-in ios", "sign-up website"]);
+
+    // And once they accept, what they do from then on is kept like anybody's.
+    await accepted(earlier.id, "app-signin", "ios", now, SIGN_IN_LOG_AGREEMENT);
+    await prisma.appSession.deleteMany({ where: { userId: earlier.id } });
+    expect(await pruneOldSignIns(now)).toBe(0);
+    expect(await kept(earlier.id)).toEqual(["sign-in ios", "sign-up website"]);
   });
 });

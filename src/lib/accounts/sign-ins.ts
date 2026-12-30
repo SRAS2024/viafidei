@@ -93,17 +93,40 @@ export async function recordMemberSignIn(input: {
 export const SIGN_IN_LOG_DAYS = 400;
 
 /**
+ * The first version of the Agreement that says this history is kept (section 36(e) and the
+ * table of section 37). It asks each member to accept it, and holds for them once they have.
+ */
+export const SIGN_IN_LOG_AGREEMENT = "2026-12-30";
+
+/**
  * Sign-ins past that age. The sign-up stays with the account: it says no more than the
  * account's own date, and where it was made.
+ *
+ * Until a member accepts that version, the terms they did accept hold: a record of a login
+ * ends with the login itself. So a sign-in of theirs is kept only while a login through the
+ * same door is still open.
  */
 export async function pruneOldSignIns(now: Date = new Date()): Promise<number> {
-  const result = await prisma.memberSignIn.deleteMany({
+  const past = await prisma.memberSignIn.deleteMany({
     where: {
       kind: "sign-in",
       at: { lt: new Date(now.getTime() - SIGN_IN_LOG_DAYS * 24 * 60 * 60_000) },
     },
   });
-  return result.count;
+  const notAgreedTo = await prisma.$executeRaw`
+    DELETE FROM "MemberSignIn" s
+    WHERE s."kind" = 'sign-in'
+      AND NOT EXISTS (
+        SELECT 1 FROM "AgreementAcceptance" a
+        WHERE a."userId" = s."userId" AND a."version" >= ${SIGN_IN_LOG_AGREEMENT})
+      AND CASE WHEN s."door" = 'website'
+        THEN NOT EXISTS (
+          SELECT 1 FROM "Session" w WHERE w."userId" = s."userId" AND w."expiresAt" > ${now})
+        ELSE NOT EXISTS (
+          SELECT 1 FROM "AppSession" p
+          WHERE p."userId" = s."userId" AND p."platform" = s."door" AND p."refreshExpiresAt" > ${now})
+      END`;
+  return past.count + notAgreedTo;
 }
 
 /** Which doors an account has come through, and when it was last seen to sign in. */
