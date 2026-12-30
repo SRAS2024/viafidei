@@ -594,8 +594,9 @@ describe.each(SUPPORTED_LOCALES)("the Agreement in %s", (locale) => {
     );
   });
 
+  // In 31(e) it is a paragraph of its own, so that it is one stop for a screen reader.
   it("has one name for the history of logins, and one time for it", () => {
-    for (const place of [line(31, "(e) "), line(37, "History of your sign-up")]) {
+    for (const place of [line(31, "(e) ", 1), line(37, "History of your sign-up")]) {
       expect(place).toMatch(words.history);
       expect(place).toContain("400");
     }
