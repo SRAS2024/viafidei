@@ -70,9 +70,7 @@ test.describe("Support", () => {
     await expect(page.getByLabel("Your email address")).toHaveAttribute("aria-invalid", "true");
   });
 
-  test("a real request is stored, and answered 'queued' while the desk is not set up", async ({
-    page,
-  }, info) => {
+  test("a real request opens a ticket at Via Fidei's own desk at once", async ({ page }, info) => {
     // One real request per run: the connection's allowance is five an hour.
     test.skip(info.project.name !== "chromium", "sent once per run");
     // The server runs as production, which trusts only etviafidei.com as an Origin, and a
@@ -92,14 +90,18 @@ test.describe("Support", () => {
         name: "Emma Dawson",
         email: "emma@example.com",
         subject: "End-to-end check",
-        message: "Sent by the browser tests; the desk is not set up here.",
+        message: "Sent by the browser tests.",
         formToken,
         formProof,
         homepage: "",
       },
     });
-    expect(response.status()).toBe(202);
-    expect(await response.json()).toEqual({ ok: true, outcome: "queued" });
+    expect(response.status()).toBe(201);
+    expect(await response.json()).toEqual({
+      ok: true,
+      outcome: "filed",
+      number: expect.stringMatching(/^V\d+$/),
+    });
   });
 });
 
