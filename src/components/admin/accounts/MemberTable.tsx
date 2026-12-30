@@ -25,8 +25,12 @@ export function MemberTable({
             <th scope="col">Joined</th>
             <th scope="col">Signed up on</th>
             <th scope="col">Uses</th>
-            <th scope="col">Last sign-in</th>
-            <th scope="col">Last sign-in on</th>
+            <th scope="col">
+              Last <span className="admin-accounts__short">sign-in</span>
+            </th>
+            <th scope="col">
+              Last <span className="admin-accounts__short">sign-in</span> on
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -44,7 +48,7 @@ export function MemberTable({
               </td>
               <td>{row.signedUpOn}</td>
               <td>{row.uses}</td>
-              <td className="admin__when">
+              <td className="admin__when admin-accounts__last">
                 {row.lastSignInAt ? <When at={row.lastSignInAt} now={now} /> : "Not known"}
               </td>
               <td>{row.lastSignInOn ?? "Not known"}</td>

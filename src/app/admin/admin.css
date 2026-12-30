@@ -669,11 +669,16 @@ html[data-theme="dark"] .admin .admin__crucifix--light {
 /* Seven columns on a desk: headings and times take two lines, and an address breaks anywhere. */
 .admin .admin__table.admin-accounts__table th,
 .admin .admin__table.admin-accounts__table td {
+  padding-inline: 0.7rem;
   white-space: normal;
 }
 
+.admin .admin-accounts__table td.admin-accounts__last {
+  min-width: 6rem;
+}
+
 .admin .admin-accounts__table td.admin-accounts__email {
-  min-width: 15.5rem;
+  min-width: 15rem;
   max-width: 17rem;
   overflow-wrap: anywhere;
 }

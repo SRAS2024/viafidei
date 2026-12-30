@@ -22,7 +22,7 @@ export function DeleteForm({
   return (
     <details className="admin__disclosure" open={refusal !== null}>
       <summary>Delete {name}</summary>
-      <div className="admin__confirm">
+      <div className="admin__confirm admin-accounts__stack">
         <Refused id={refused} refusal={refusal} />
         <p>Are you sure you want to delete {name}&rsquo;s account?</p>
         <p>
