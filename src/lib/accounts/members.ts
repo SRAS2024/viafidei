@@ -70,9 +70,14 @@ export function memberSearchWords(value: unknown): string | null {
   return words.length >= 2 && words.length <= 120 ? words : null;
 }
 
-/** Every word is in the name or the address ("emma dawson"), or it is the account's own id. */
+/**
+ * Every word is in the name or the address ("emma dawson"), or it is the account's own id.
+ * Prisma hands `contains` to LIKE as it is, where % and _ stand for any letters: an address
+ * with an underscore in it is looked for as it was typed.
+ */
 function matching(words: string): Prisma.UserWhereInput {
-  const has = (word: string) => ({ contains: word, mode: "insensitive" }) as const;
+  const has = (word: string) =>
+    ({ contains: word.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" }) as const;
   return {
     OR: [
       { id: words },

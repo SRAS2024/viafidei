@@ -23,8 +23,12 @@ export async function POST(req: NextRequest) {
 
   const typed = field(form, "q");
   const words = memberSearchWords(typed);
-  if (words) query.set("find", sealSearch(words));
-  // An empty box on the list is a wish to see everybody again.
-  else if (typed || !onList) query.set("problem", "search");
+  if (words) {
+    query.set("find", sealSearch(words));
+    query.set("fresh", "1");
+  } else if (typed || !onList) {
+    // An empty box on the list is a wish to see everybody again.
+    query.set("problem", "search");
+  }
   return redirectTo(req, query.size > 0 ? `${page}?${query}` : page);
 }

@@ -26,6 +26,8 @@ export type MemberListQuery = {
   page?: One;
   /** What was searched for, sealed (src/lib/admin/search-token.ts). */
   find?: One;
+  /** Straight from the search box: say what was found. Links to the filters leave it out. */
+  fresh?: One;
   done?: One;
   problem?: One;
 };
@@ -70,8 +72,12 @@ function heading(show: MemberShow, words: string | null): string {
   return show === "all" ? `F${found}` : `${MEMBER_SHOW_LABELS[show]}, f${found}`;
 }
 
-function accounts(count: number): string {
-  return `${count.toLocaleString("en-US")} ${count === 1 ? "account" : "accounts"}`;
+function foundSentence(show: MemberShow, words: string, count: number): string {
+  const found =
+    count === 0
+      ? `no account matches “${words}”.`
+      : `${count.toLocaleString("en-US")} ${count === 1 ? "account" : "accounts"} found for “${words}”.`;
+  return show === "all" ? found.replace(/^n/, "N") : `${MEMBER_SHOW_LABELS[show]}: ${found}`;
 }
 
 export async function MemberList({ path, query }: { path: ListPage; query: MemberListQuery }) {
@@ -100,12 +106,8 @@ export async function MemberList({ path, query }: { path: ListPage; query: Membe
         <PageMessage tone="problem">{problem}</PageMessage>
       ) : done ? (
         <PageMessage>{done}</PageMessage>
-      ) : words !== null && show === "all" && page === 1 && counts ? (
-        <PageMessage>
-          {counts.all === 0
-            ? `No account matches “${words}”.`
-            : `${accounts(counts.all)} found for “${words}”.`}
-        </PageMessage>
+      ) : words !== null && counts && query.fresh === "1" ? (
+        <PageMessage>{foundSentence(show, words, counts[show])}</PageMessage>
       ) : null}
 
       <form method="post" action="/api/admin/accounts/search" role="search" className="admin__form">
