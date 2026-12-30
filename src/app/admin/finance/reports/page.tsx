@@ -31,13 +31,13 @@ export default async function ReportsPage({
     <div className="admin__page">
       <div className="admin__page-head">
         <h1 className="admin__title">Reports</h1>
+        <p className="admin__lede">
+          {COUNTED_IN} {NET_IS}
+          {all.feesUnknown > 0
+            ? ` Stripe’s fee for ${counted(all.feesUnknown, "donation")} is not known yet, so it is not taken off.`
+            : ""}
+        </p>
       </div>
-      <p>
-        {COUNTED_IN} {NET_IS}
-        {all.feesUnknown > 0
-          ? ` Stripe’s fee for ${counted(all.feesUnknown, "donation")} is not known yet, so it is not taken off.`
-          : ""}
-      </p>
 
       <section className="admin__section" aria-labelledby="report-years">
         <h2 id="report-years">By year</h2>
@@ -47,7 +47,7 @@ export default async function ReportsPage({
           total={years.length > 1 ? { key: "total", label: "All years", totals: all } : undefined}
         />
         {canSave ? (
-          <p>
+          <p className="admin__actions">
             <a href="/api/admin/finance/reports/csv" className="btn btn--quiet">
               Download the years as a CSV file
             </a>

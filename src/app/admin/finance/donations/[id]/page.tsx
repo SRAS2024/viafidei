@@ -138,9 +138,9 @@ export default async function DonationPage({
         </p>
       ) : null}
 
-      <section aria-labelledby="donation-donor">
+      <section className="admin__section" aria-labelledby="donation-donor">
         <h2 id="donation-donor">Donor</h2>
-        <dl className="admin__facts">
+        <dl className="admin__facts finance__facts">
           <Fact name="Name">{facts?.name ?? unread}</Fact>
           <Fact name="Email address">{facts?.email ?? unread}</Fact>
           <Fact name="Paid with">{methodWords(gift, facts?.last4)}</Fact>
@@ -212,7 +212,7 @@ export default async function DonationPage({
             ) : null}
           </dl>
           {intent && needsAnswer(dispute?.status ?? gift.disputeStatus) ? (
-            <p>
+            <p className="admin__actions">
               <a href={stripePage(`payments/${intent}`)} className="btn">
                 Answer in Stripe
               </a>
@@ -264,8 +264,10 @@ export default async function DonationPage({
               {facts?.receiptNumber ? ` Its number is ${facts.receiptNumber}.` : ""}
             </p>
             {facts?.receiptUrl ? (
-              <p>
-                <a href={facts.receiptUrl}>Open the receipt at Stripe</a>
+              <p className="admin__actions">
+                <a href={facts.receiptUrl} className="btn btn--quiet">
+                  Open the receipt at Stripe
+                </a>
               </p>
             ) : null}
           </>
@@ -276,7 +278,7 @@ export default async function DonationPage({
         <h2 id="donation-stripe">In Stripe</h2>
         {intent ? (
           <>
-            <dl className="admin__facts">
+            <dl className="admin__facts finance__facts">
               <Fact name="Payment">
                 <span className="admin__code">{intent}</span>
               </Fact>
@@ -285,9 +287,18 @@ export default async function DonationPage({
                   <span className="admin__code">{gift.stripeChargeId}</span>
                 </Fact>
               ) : null}
+              {gift.refunds.map((refund) =>
+                refund.stripeRefundId ? (
+                  <Fact key={refund.id} name={`Refund of ${usd(refund.amountCents)}`}>
+                    <span className="admin__code">{refund.stripeRefundId}</span>
+                  </Fact>
+                ) : null,
+              )}
             </dl>
-            <p>
-              <a href={stripePage(`payments/${intent}`)}>Open this payment in Stripe</a>
+            <p className="admin__actions">
+              <a href={stripePage(`payments/${intent}`)} className="btn btn--quiet">
+                Open this payment in Stripe
+              </a>
             </p>
           </>
         ) : (

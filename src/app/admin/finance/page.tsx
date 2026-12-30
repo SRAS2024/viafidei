@@ -58,15 +58,15 @@ export default async function FinancePage() {
     <div className="admin__page">
       <div className="admin__page-head">
         <h1 className="admin__title">Finances</h1>
+        <p className="admin__lede">{DEPOSITED_TO}</p>
       </div>
-      <p>{DEPOSITED_TO}</p>
 
       {work.disputes + work.refunds > 0 ? (
         <section className="admin__banner" aria-labelledby="finance-needs">
           <h2 id="finance-needs" className="admin__banner-title">
             Needs you
           </h2>
-          <ul className="admin__banner-list">
+          <ul className="admin__banner-list finance__todo" role="list">
             {work.disputes > 0 ? (
               <li>
                 <Link href="/admin/finance/disputes">
@@ -134,8 +134,10 @@ export default async function FinancePage() {
           empty="No donation has been received yet."
         />
         {newest.gifts.length > 0 ? (
-          <p>
-            <Link href="/admin/finance/donations">All donations</Link>
+          <p className="admin__actions">
+            <Link href="/admin/finance/donations" className="btn btn--quiet">
+              All donations
+            </Link>
           </p>
         ) : null}
       </section>

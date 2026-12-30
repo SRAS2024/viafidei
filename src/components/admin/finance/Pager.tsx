@@ -15,7 +15,7 @@ export function Pager({
 }) {
   if (pages.pageCount <= 1) return null;
   return (
-    <nav className="admin__actions" aria-label={`Pages of ${what}`}>
+    <nav className="admin__actions finance__pager" aria-label={`Pages of ${what}`}>
       {pages.page > 1 ? (
         <Link href={href(pages.page - 1)} className="btn btn--quiet">
           Newer {what}

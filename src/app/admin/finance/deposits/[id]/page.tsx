@@ -104,7 +104,7 @@ export default async function DepositPage({ params }: { params: Promise<{ id: st
       </div>
       {deposit.failure ? <p className="admin__notice">Stripe says: {deposit.failure}</p> : null}
 
-      <dl className="admin__facts">
+      <dl className="admin__facts finance__facts">
         <div>
           <dt>{arrived ? "Day in the bank" : "Due in the bank"}</dt>
           <dd>{deposit.arrivesOn ? bankDay(deposit.arrivesOn, now) : "Not known yet"}</dd>
@@ -133,8 +133,10 @@ export default async function DepositPage({ params }: { params: Promise<{ id: st
           </dd>
         </div>
       </dl>
-      <p>
-        <a href={stripePage(`payouts/${deposit.id}`)}>Open this deposit in Stripe</a>
+      <p className="admin__actions">
+        <a href={stripePage(`payouts/${deposit.id}`)} className="btn btn--quiet">
+          Open this deposit in Stripe
+        </a>
       </p>
 
       <section className="admin__section" aria-labelledby="deposit-lines">

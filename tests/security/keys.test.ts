@@ -40,6 +40,7 @@ describe("getPurposeKey", () => {
         "legal-email",
         "legal-ip",
         "profile-photo-url",
+        "refund-code",
         "security-fingerprint",
         "session",
         "signup-form",

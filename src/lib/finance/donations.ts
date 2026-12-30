@@ -233,6 +233,14 @@ export async function giftsByIntent(
   return new Map(gifts.map((gift) => [gift.stripePaymentIntentId!, gift]));
 }
 
+/** The gifts that rows of the audit log are about, by their own ids. */
+export async function giftsById(ids: readonly (string | null)[]): Promise<Map<string, Donation>> {
+  const wanted = [...new Set(ids.flatMap((id) => id ?? []))];
+  if (wanted.length === 0) return new Map();
+  const gifts = await prisma.donation.findMany({ where: { id: { in: wanted } } });
+  return new Map(gifts.map((gift) => [gift.id, gift]));
+}
+
 /** Gifts the site has seen disputed, newest first, for when Stripe cannot be asked. */
 export function disputedGifts(): Promise<Donation[]> {
   return prisma.donation.findMany({

@@ -56,8 +56,8 @@ export default async function DepositsPage({
     <div className="admin__page">
       <div className="admin__page-head">
         <h1 className="admin__title">Deposits</h1>
+        <p className="admin__lede">{DEPOSITED_TO}</p>
       </div>
-      <p>{DEPOSITED_TO}</p>
       <section className="admin__section" aria-labelledby="deposits-list">
         <h2 id="deposits-list">{from ? "Older deposits" : "Newest deposits"}</h2>
         {read.ok ? (

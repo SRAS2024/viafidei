@@ -15,7 +15,8 @@ export const DEPOSITED_TO =
   "Donations are deposited to Averentium LLC’s business bank account for now.";
 /** How Finances counts, said wherever sums are. */
 export const COUNTED_IN = "Days, months and years are counted in Eastern time.";
-export const NET_IS = "Net is what donors were charged, less Stripe’s fees, refunds and disputes.";
+export const NET_IS =
+  "Net is what donors were charged, less Stripe’s fees, refunds and disputes. Stripe bills fraud screening and dispute fees apart, so they are not taken off.";
 
 /** "needs_response" as "Needs response": Stripe's own word, for one without a sentence here. */
 export function humanize(value: string): string {

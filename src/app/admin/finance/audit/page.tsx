@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Eastern } from "@/components/admin/finance/Eastern";
+import { GiftLink } from "@/components/admin/finance/GiftLink";
 import { Money } from "@/components/admin/finance/Money";
 import { MoneyTable, type MoneyColumn } from "@/components/admin/finance/MoneyTable";
 import { Pager } from "@/components/admin/finance/Pager";
@@ -13,6 +14,7 @@ import {
   isFinanceAction,
   listFinanceAudit,
 } from "@/lib/finance/audit";
+import { giftsById } from "@/lib/finance/donations";
 import { counted } from "@/lib/finance/money";
 import { refundReason } from "@/lib/finance/words";
 import { pageParam } from "@/lib/support/pagination";
@@ -40,6 +42,7 @@ export default async function FinanceAuditPage({
   const action = isFinanceAction(query.action) ? query.action : null;
   const now = new Date();
   const { events, pages } = await listFinanceAudit(action, pageParam(query.page));
+  const gifts = await giftsById(events.map((event) => event.donationId));
 
   const columns: MoneyColumn<FinanceAuditEvent>[] = [
     {
@@ -61,14 +64,11 @@ export default async function FinanceAuditPage({
     {
       key: "donation",
       header: "Donation",
-      render: (event) =>
-        event.donationId ? (
-          <Link href={`/admin/finance/donations/${event.donationId}`}>
-            Open <span className="admin__code">{event.donationId.slice(0, 8)}</span>
-          </Link>
-        ) : (
-          "None"
-        ),
+      render: (event) => {
+        const gift = gifts.get(event.donationId ?? "");
+        if (gift) return <GiftLink gift={gift} now={now} />;
+        return event.donationId ? "No longer kept" : "None";
+      },
     },
   ];
 
@@ -76,26 +76,22 @@ export default async function FinanceAuditPage({
     <div className="admin__page">
       <div className="admin__page-head">
         <h1 className="admin__title">Finance audit log</h1>
+        <p className="admin__lede">
+          Everything admins did with money, and what the site settled by itself. A row is never
+          changed, and is kept for seven years. Times are Eastern.
+        </p>
       </div>
-      <p>
-        Everything admins did with money, and what the site settled by itself. A row is never
-        changed, and is kept for seven years. Times are Eastern.
-      </p>
 
-      <form method="get" className="admin__form admin__form--inline" role="search">
-        <div className="admin__form-row">
-          <div>
-            <label htmlFor="finance-action">What was done</label>
-            <select id="finance-action" name="action" className="field" defaultValue={action ?? ""}>
-              <option value="">Anything</option>
-              {Object.entries(FINANCE_ACTIONS).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+      <form method="get" className="admin__form" role="search">
+        <label htmlFor="finance-action">What was done</label>
+        <select id="finance-action" name="action" className="field" defaultValue={action ?? ""}>
+          <option value="">Anything</option>
+          {Object.entries(FINANCE_ACTIONS).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
         <div className="admin__actions">
           <button type="submit" className="btn">
             Show
@@ -111,7 +107,7 @@ export default async function FinanceAuditPage({
       <section className="admin__section" aria-labelledby="finance-events">
         <h2 id="finance-events">{action ? actionLabel(action) : "Everything"}</h2>
         {events.length > 0 ? (
-          <p>{counted(pages.total, "entry", "entries")}, newest first.</p>
+          <p className="finance__line">{counted(pages.total, "entry", "entries")}, newest first.</p>
         ) : null}
         <MoneyTable
           caption={
@@ -123,7 +119,7 @@ export default async function FinanceAuditPage({
           rows={events}
           rowKey={(event) => event.id}
           empty={action ? "Nothing matches." : "Nothing has been done with money yet."}
-          links={events.some((event) => event.donationId !== null)}
+          links={gifts.size > 0}
         />
         <Pager
           pages={pages}

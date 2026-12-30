@@ -63,7 +63,10 @@ export function RefundSection({
   if (waiting || refused) {
     return (
       <section className="admin__section" aria-labelledby="refund">
-        <h2 id="refund">{waiting ? "A refund is waiting for Stripe’s answer" : "Refund"}</h2>
+        {/* The links to a waiting refund lead here, and the focus with them. */}
+        <h2 id="refund" tabIndex={-1}>
+          {waiting ? "A refund is waiting for Stripe’s answer" : "Refund"}
+        </h2>
         {message(1) ?? message(2)}
         {waiting ? (
           <>
@@ -99,7 +102,7 @@ export function RefundSection({
       <h2 id="refund">Refund</h2>
       <p>For mistakes and fraud only. {remaining} can still be refunded. Stripe keeps its fee.</p>
 
-      <h3>Step 1: get a code</h3>
+      <h3 className="finance__step">Step 1: get a code</h3>
       <p>
         A refund needs a fresh 6-digit code, emailed to you now, even though you are signed in. It
         works once, for {REFUND_CODE_MINUTES} minutes.
@@ -111,10 +114,10 @@ export function RefundSection({
         </button>
       </form>
 
-      <h3>Step 2: confirm the refund</h3>
+      <h3 className="finance__step">Step 2: confirm the refund</h3>
       {message(2)}
       <form method="post" action={`${action}/refund`} className="admin__form finance__refund">
-        <fieldset {...about("reason")}>
+        <fieldset className="finance__choices" {...about("reason")}>
           <legend>Why is it being refunded?</legend>
           {REASONS.map(({ value, label }) => (
             <label key={value} className="admin__check">
@@ -129,7 +132,7 @@ export function RefundSection({
             </label>
           ))}
         </fieldset>
-        <fieldset>
+        <fieldset className="finance__choices">
           <legend>How much?</legend>
           <label className="admin__check">
             <input type="radio" name="amount" value="full" defaultChecked={!typed.part} />

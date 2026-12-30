@@ -323,7 +323,7 @@ describe("the donations", () => {
 
     const all = await open(DonationsPage);
     expect(all.text).toContain("3 donations, newest first.");
-    expect(all.text).toMatch(/Emma Dawson \$25\.00 \$1\.13 \$1\.06 \$25\.07 Card, Visa Received/);
+    expect(all.text).toMatch(/Emma Dawson Received \$25\.00 \$1\.13 \$1\.06 \$25\.07 Card, Visa/);
     expect(all.text).toContain("Received $5.00 refunded, flagged as risky");
     expect(all.html).toContain(`href="/admin/finance/donations/${failed.id}"`);
 
@@ -533,10 +533,13 @@ describe("a refund from its button", () => {
       "Refund of $5.00: Refunded. Reason: Made twice. Asked for by Marcus Bryan.",
     );
     expect(refunded.text).toContain("$21.13 can still be refunded.");
+    expect(refunded.text).toContain("Refund of $5.00 re_1");
     const list = await open(RefundsPage);
-    expect(list.text).toMatch(/\$5\.00 \$26\.13 Made twice Refunded Marcus Bryan re_1/);
+    expect(list.text).toMatch(/\$5\.00 \$26\.13 Made twice Refunded Marcus Bryan/);
     const audit = await open(AuditPage, { action: "refund.done" });
-    expect(audit.text).toMatch(/Marcus Bryan Refund accepted by Stripe \$5\.00 Made twice Open/);
+    expect(audit.text).toMatch(
+      /Marcus Bryan Refund accepted by Stripe \$5\.00 Made twice \$25\.00, \w{3} \d/,
+    );
     // The site's general audit trail has it too, with where it was asked from.
     expect(
       await prisma.adminAuditLog.count({
@@ -564,7 +567,11 @@ describe("a refund from its button", () => {
     expect(page.text).toContain("Stripe has not said yet whether the refund went through.");
     expect(page.text).toContain("A refund is waiting for Stripe’s answer A refund of $26.13");
     expect(page.html).not.toContain("Email me a code");
-    expect((await open(RefundsPage)).text).toContain("Waiting for Stripe’s answer $26.13");
+    const list = await open(RefundsPage);
+    expect(list.text).toContain("Waiting for Stripe’s answer $26.13");
+    // The link leads to the waiting refund itself, not to the top of its donation.
+    expect(list.html).toContain(`href="/admin/finance/donations/${given.id}#refund"`);
+    expect(page.html).toContain('<h2 id="refund" tabindex="-1">');
     expect((await open(FinancePage)).text).toContain(
       "Needs you 1 refund waiting for Stripe’s answer",
     );

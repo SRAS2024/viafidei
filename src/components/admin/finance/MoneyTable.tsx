@@ -67,7 +67,7 @@ export function MoneyTable<Row>({
       className="admin__scroll"
       {...(links ? {} : { tabIndex: 0, role: "group", "aria-label": `${caption}, table` })}
     >
-      <table className={narrow ? "admin__table" : "admin__table admin__table--money"}>
+      <table className={`admin__table finance__table${narrow ? "" : " admin__table--money"}`}>
         <caption className="admin-sr">{caption}</caption>
         <thead>
           <tr>

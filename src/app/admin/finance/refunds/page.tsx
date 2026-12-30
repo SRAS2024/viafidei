@@ -49,7 +49,7 @@ export default async function RefundsPage({
     },
     {
       key: "charged",
-      header: "Of a charge of",
+      header: "Charged",
       align: "money",
       render: (refund) => <Money cents={refund.donation.totalCents} />,
     },
@@ -70,37 +70,27 @@ export default async function RefundsPage({
           ? "Somebody in Stripe"
           : (names.get(refund.requestedBy ?? "") ?? "An admin"),
     },
-    {
-      key: "stripe",
-      header: "Stripe reference",
-      render: (refund) =>
-        refund.stripeRefundId ? (
-          <span className="admin__code">{refund.stripeRefundId}</span>
-        ) : (
-          "None"
-        ),
-    },
   ];
 
   return (
     <div className="admin__page">
       <div className="admin__page-head">
         <h1 className="admin__title">Refunds</h1>
+        <p className="admin__lede">
+          A refund is made on the page of its donation.{" "}
+          <Link href="/admin/finance/donations">Donations</Link>
+        </p>
       </div>
-      <p>
-        A refund is made on the page of its donation.{" "}
-        <Link href="/admin/finance/donations">Donations</Link>
-      </p>
 
       {waiting.length > 0 ? (
         <section className="admin__banner" aria-labelledby="refunds-waiting">
           <h2 id="refunds-waiting" className="admin__banner-title">
             Waiting for Stripe’s answer
           </h2>
-          <ul className="admin__banner-list" role="list">
+          <ul className="admin__banner-list finance__todo" role="list">
             {waiting.map((refund) => (
               <li key={refund.id}>
-                <Link href={`/admin/finance/donations/${refund.donationId}`}>
+                <Link href={`/admin/finance/donations/${refund.donationId}#refund`}>
                   {usd(refund.amountCents)}, asked for <Eastern at={refund.createdAt} now={now} />
                 </Link>
               </li>
@@ -113,7 +103,7 @@ export default async function RefundsPage({
       <section className="admin__section" aria-labelledby="refunds-all">
         <h2 id="refunds-all">All refunds</h2>
         {refunds.length > 0 ? (
-          <p>
+          <p className="finance__line">
             {counted(pages.total, "refund")}, newest first. {COUNTED_IN}
           </p>
         ) : null}

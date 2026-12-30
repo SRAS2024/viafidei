@@ -3,12 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Eastern } from "@/components/admin/finance/Eastern";
+import { GiftLink } from "@/components/admin/finance/GiftLink";
 import { Money } from "@/components/admin/finance/Money";
 import { MoneyTable, type MoneyColumn } from "@/components/admin/finance/MoneyTable";
 import { Pill } from "@/components/admin/finance/Pill";
 import { requireAdminPage } from "@/lib/admin/guard";
 import { disputedGifts, giftsByIntent } from "@/lib/finance/donations";
-import { counted, usd } from "@/lib/finance/money";
+import { counted } from "@/lib/finance/money";
 import { type Dispute, LIVE_PROBLEM, readDisputes, stripePage } from "@/lib/finance/stripe-live";
 import {
   COUNTED_IN,
@@ -70,14 +71,7 @@ export default async function DisputesPage({
       key: "donation",
       header: "Donation",
       names: true,
-      render: ({ gift }) =>
-        gift ? (
-          <Link href={`/admin/finance/donations/${gift.id}`}>
-            {usd(gift.giftCents)}, <Eastern at={gift.succeededAt ?? gift.createdAt} now={now} />
-          </Link>
-        ) : (
-          "Not one of the site’s"
-        ),
+      render: ({ gift }) => (gift ? <GiftLink gift={gift} now={now} /> : "Not one of the site’s"),
     },
     {
       key: "status",
@@ -138,7 +132,7 @@ export default async function DisputesPage({
     {
       key: "opened",
       header: "Opened",
-      render: (row) => (row.openedAt ? <Eastern at={row.openedAt} now={now} /> : "Not known"),
+      render: (row) => (row.openedAt ? <Eastern day at={row.openedAt} now={now} /> : "Not known"),
     },
   ];
 
@@ -146,11 +140,11 @@ export default async function DisputesPage({
     <div className="admin__page">
       <div className="admin__page-head">
         <h1 className="admin__title">Card disputes</h1>
+        <p className="admin__lede">
+          A dispute is a cardholder telling their bank that a donation was not right. It is answered
+          in Stripe, once, before its deadline; one that is not answered is lost.
+        </p>
       </div>
-      <p>
-        A dispute is a cardholder telling their bank that a donation was not right. It is answered
-        in Stripe, once, before its deadline; one that is not answered is lost.
-      </p>
       {live.ok ? null : (
         <p className="admin__notice">
           {LIVE_PROBLEM[live.problem]} Below is what the site knew at its last check, without the
@@ -158,33 +152,32 @@ export default async function DisputesPage({
         </p>
       )}
 
-      <nav aria-label="Which disputes">
-        <ul className="admin__tabs" role="list">
-          <li>
-            <Link
-              href="/admin/finance/disputes"
-              className="admin__tab"
-              aria-current={everything ? undefined : "page"}
-            >
-              Open
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/admin/finance/disputes?show=all"
-              className="admin__tab"
-              aria-current={everything ? "page" : undefined}
-            >
-              All
-            </Link>
-          </li>
-        </ul>
-      </nav>
-
-      <section aria-labelledby="disputes-list">
+      <section className="admin__section" aria-labelledby="disputes-list">
         <h2 id="disputes-list">{everything ? "All disputes" : "Open disputes"}</h2>
+        <nav aria-label="Which disputes">
+          <ul className="admin__tabs" role="list">
+            <li>
+              <Link
+                href="/admin/finance/disputes"
+                className="admin__tab"
+                aria-current={everything ? undefined : "page"}
+              >
+                Open
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/admin/finance/disputes?show=all"
+                className="admin__tab"
+                aria-current={everything ? "page" : undefined}
+              >
+                All
+              </Link>
+            </li>
+          </ul>
+        </nav>
         {rows.length > 0 ? (
-          <p>
+          <p className="finance__line">
             {counted(rows.length, "dispute")}
             {live.ok && live.value.more ? ", the newest; Stripe has more" : ""}. {COUNTED_IN}
           </p>

@@ -139,7 +139,7 @@ export default async function DonationsPage({
           </p>
         ) : null}
         {gifts.length > 0 ? (
-          <p>
+          <p className="finance__line">
             {counted(pages.total, "donation")}, newest first. {COUNTED_IN}
           </p>
         ) : null}
@@ -156,7 +156,7 @@ export default async function DonationsPage({
         />
         <Pager pages={pages} href={href} what="donations" />
         {gifts.length > 0 && can(admin.role, "finance.report") ? (
-          <p>
+          <p className="admin__actions">
             <a
               href={`/api/admin/finance/donations/csv${filtered ? `?${chosen}` : ""}`}
               className="btn btn--quiet"

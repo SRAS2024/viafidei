@@ -14,7 +14,12 @@ const money = (key: keyof GiftTotals, header: string): MoneyColumn<TotalsRow> =>
 });
 
 const COLUMNS: MoneyColumn<TotalsRow>[] = [
-  { key: "period", header: "Period", names: true, render: (row) => row.label },
+  {
+    key: "period",
+    header: "Period",
+    names: true,
+    render: (row) => <span className="finance__whole">{row.label}</span>,
+  },
   { key: "gifts", header: "Donations", align: "money", render: (row) => row.totals.gifts },
   money("givenCents", "Given"),
   money("feeCoveredCents", "Card fees covered"),

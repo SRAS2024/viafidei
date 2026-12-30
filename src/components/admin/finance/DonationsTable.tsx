@@ -53,6 +53,25 @@ export function DonationsTable({
       render: (gift) => donors.get(gift.id)?.name ?? donors.get(gift.id)?.email ?? "Not known",
     },
     {
+      key: "status",
+      header: "Status",
+      render: (gift) => {
+        const { label, tone } = donationStatus(gift.status);
+        const more = remarks(gift);
+        return (
+          <>
+            <Pill tone={tone}>{label}</Pill>
+            {more.length > 0 ? (
+              <>
+                <br />
+                <span className="small">{more.join(", ")}</span>
+              </>
+            ) : null}
+          </>
+        );
+      },
+    },
+    {
       key: "given",
       header: "Given",
       align: "money",
@@ -86,25 +105,6 @@ export function DonationsTable({
       : ([
           { key: "method", header: "Method", render: (gift) => methodWords(gift) },
         ] satisfies MoneyColumn<Gift>[])),
-    {
-      key: "status",
-      header: "Status",
-      render: (gift) => {
-        const { label, tone } = donationStatus(gift.status);
-        const more = remarks(gift);
-        return (
-          <>
-            <Pill tone={tone}>{label}</Pill>
-            {more.length > 0 ? (
-              <>
-                <br />
-                <span className="small">{more.join(", ")}</span>
-              </>
-            ) : null}
-          </>
-        );
-      },
-    },
   ];
   return (
     <MoneyTable
