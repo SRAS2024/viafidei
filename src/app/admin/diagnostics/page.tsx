@@ -99,12 +99,8 @@ export default async function DiagnosticsPage() {
         the production web service.
       */}
       <section
-        className="rounded-sm border p-4"
+        className="rounded-sm border border-ink/20 bg-paper p-4"
         data-execution-state={execution.state}
-        style={{
-          borderColor: execution.state === "LOCAL_ACTIVE" ? "#185c2a" : "#94908a",
-          backgroundColor: execution.state === "LOCAL_ACTIVE" ? "#f0f7f1" : "#f4f3f0",
-        }}
       >
         <h2>Admin Worker execution</h2>
         <p className="mt-1 text-sm text-ink-soft">{execution.label}</p>
@@ -246,17 +242,19 @@ function DiagnosticRow(props: {
           : "border-slate-400 bg-slate-50 text-slate-900";
   const badge =
     props.status === "pass"
-      ? "bg-green-600 text-white"
+      ? "bg-green-800 text-white"
       : props.status === "warn"
         ? "bg-amber-500 text-black"
         : props.status === "fail"
-          ? "bg-rose-600 text-white"
+          ? "bg-rose-800 text-white"
           : "bg-slate-500 text-white";
   return (
     <div className={`rounded border-l-4 ${tone} px-4 py-3`} data-status={props.status}>
       <div className="flex items-baseline justify-between gap-4">
         <div className="flex items-center gap-3">
-          <span className={`rounded px-2 py-0.5 text-[0.85rem] uppercase ${badge}`}>{props.status}</span>
+          <span className={`rounded px-2 py-0.5 text-[0.85rem] uppercase ${badge}`}>
+            {props.status}
+          </span>
           <span className="font-display text-lg">{props.label}</span>
         </div>
         {(props.metric != null || props.score != null) && (

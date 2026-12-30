@@ -22,7 +22,7 @@ export function MissionBlockEditor({ block, onChange }: Props) {
   const rightBodyId = useId();
   return (
     <div className="vf-card rounded-sm p-6">
-      <h3 className="font-display text-2xl">Mission / Overview</h3>
+      <h2>Mission / Overview</h2>
       <label className="vf-label mt-4" htmlFor={leftTitleId}>
         Left title
       </label>

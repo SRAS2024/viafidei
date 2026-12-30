@@ -38,7 +38,7 @@ function ConditionRow({ condition }: { condition: SelfMaintenanceCondition }) {
   const tone = critical
     ? "border-rose-600 bg-rose-100 text-black"
     : "border-amber-500 bg-amber-50 text-amber-900";
-  const badge = critical ? "bg-rose-600 text-white" : "bg-amber-500 text-black";
+  const badge = critical ? "bg-rose-800 text-white" : "bg-amber-500 text-black";
   return (
     <div
       className={`rounded border-l-4 ${tone} px-4 py-3`}

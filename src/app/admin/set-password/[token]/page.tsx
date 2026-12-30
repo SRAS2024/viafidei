@@ -46,7 +46,8 @@ export default async function AdminSetPassword({
         <input
           id="email"
           name="email"
-          type="email"
+          type="text"
+          inputMode="email"
           autoCapitalize="none"
           autoCorrect="off"
           autoComplete="username"

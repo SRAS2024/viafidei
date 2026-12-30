@@ -15,7 +15,7 @@ export function SessionTable({
 }) {
   if (sessions.length === 0) return <p>Not signed in on any browser.</p>;
   return (
-    <div className="admin__scroll">
+    <div className="admin__scroll" tabIndex={0} role="group" aria-label="Sessions table">
       <table className="admin__table">
         <caption className="admin-sr">Browsers signed in, newest first</caption>
         <thead>

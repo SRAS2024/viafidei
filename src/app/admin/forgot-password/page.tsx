@@ -33,7 +33,7 @@ export default async function AdminForgotPassword({
           type="email"
           autoCapitalize="none"
           autoCorrect="off"
-          autoComplete="username"
+          autoComplete="email"
           required
           aria-describedby="forgot-help"
           className="field"

@@ -36,14 +36,12 @@ export function JanitorActions({ itemId, action }: Props) {
   };
 
   return (
-    <div className="flex gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <button
         type="button"
         disabled={pending}
         onClick={() => run("accept")}
-        className={`rounded px-2 py-1 text-[0.85rem] text-white disabled:opacity-50 ${
-          action === "delete" ? "bg-rose-600" : "bg-emerald-600"
-        }`}
+        className={action === "delete" ? "btn btn--danger" : "btn"}
       >
         {action === "delete" ? "Unpublish" : "Rebuild"}
       </button>
@@ -51,14 +49,14 @@ export function JanitorActions({ itemId, action }: Props) {
         type="button"
         disabled={pending}
         onClick={() => run("dismiss")}
-        className="rounded bg-slate-200 px-2 py-1 text-[0.85rem] text-slate-700 disabled:opacity-50"
+        className="btn btn--quiet"
       >
         Dismiss
       </button>
       {error && (
-        <span className="ml-2 text-[0.85rem] text-[color:var(--error-ink)]" title={error}>
-          ⚠
-        </span>
+        <p role="alert" className="text-[0.85rem] text-[color:var(--error-ink)]">
+          Not saved. {error}
+        </p>
       )}
     </div>
   );

@@ -13,7 +13,7 @@ import { adminUserName } from "@/lib/admin/identity";
 import { isAdminRole, ROLE_LABEL } from "@/lib/admin/permissions";
 import { listAdminSessions } from "@/lib/auth/admin-session";
 
-export const metadata: Metadata = { title: "Admin" };
+export const metadata: Metadata = { title: "Admin details" };
 export const dynamic = "force-dynamic";
 
 const DONE: Record<string, string> = {

@@ -15,7 +15,7 @@ export function HeroBlockEditor({ block, onChange }: Props) {
   const ledeId = useId();
   return (
     <div className="vf-card rounded-sm p-6">
-      <h3 className="font-display text-2xl">Hero</h3>
+      <h2>Hero</h2>
       <label className="vf-label mt-4" htmlFor={eyebrowId}>
         Eyebrow
       </label>

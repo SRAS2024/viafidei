@@ -371,10 +371,9 @@ async function deliverCode(params: {
         },
       },
     ],
-    signoff:
-      added
-        ? "If you did not just enter your admin password, do not use this code. Use Forgot password on the admin sign-in page to choose a new one, and tell the Super Admin."
-        : "If you did not just enter the administrator password, do not use this code — change the admin password and review the security log.",
+    signoff: added
+      ? "If you did not just enter your admin password, do not use this code. Use Forgot password on the admin sign-in page to choose a new one, and tell the Super Admin."
+      : "If you did not just enter the administrator password, do not use this code — change the admin password and review the security log.",
   });
   const result = await sendTransactionalEmail({
     to,

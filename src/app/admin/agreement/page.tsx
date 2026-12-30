@@ -104,41 +104,48 @@ export default async function AgreementRecordsPage({
               No version is stored yet; the first acceptance stores it.
             </p>
           ) : (
-            <table className="admin__table">
-              <caption className="sr-only">Stored versions</caption>
-              <thead>
-                <tr>
-                  <th scope="col" className="py-2 pr-3">
-                    Version
-                  </th>
-                  <th scope="col" className="py-2 pr-3">
-                    Language
-                  </th>
-                  <th scope="col" className="py-2 pr-3">
-                    Effective
-                  </th>
-                  <th scope="col" className="py-2 pr-3">
-                    SHA-256
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {versions.map((v) => (
-                  <tr key={`${v.version}-${v.locale}`}>
-                    <th scope="row" className="py-2 pr-3 text-left font-normal">
-                      <a href={`/agreement/${v.version}`} className="vf-link">
-                        {v.version}
-                      </a>
+            <div
+              className="admin__scroll"
+              tabIndex={0}
+              role="group"
+              aria-label="Stored versions table"
+            >
+              <table className="admin__table">
+                <caption className="sr-only">Stored versions</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className="py-2 pr-3">
+                      Version
                     </th>
-                    <td>{v.locale}</td>
-                    <td>{v.effectiveAt.toISOString().slice(0, 10)}</td>
-                    <td className="break-all">
-                      <code>{v.sha256}</code>
-                    </td>
+                    <th scope="col" className="py-2 pr-3">
+                      Language
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Effective
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      SHA-256
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {versions.map((v) => (
+                    <tr key={`${v.version}-${v.locale}`}>
+                      <th scope="row" className="py-2 pr-3 text-left font-normal">
+                        <a href={`/agreement/${v.version}`} className="vf-link">
+                          {v.version}
+                        </a>
+                      </th>
+                      <td>{v.locale}</td>
+                      <td>{v.effectiveAt.toISOString().slice(0, 10)}</td>
+                      <td className="break-all">
+                        <code>{v.sha256}</code>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
 
@@ -175,81 +182,88 @@ export default async function AgreementRecordsPage({
                 }.`}
           </p>
           {rows.length ? (
-            <table className="admin__table" data-testid="agreement-records">
-              <caption className="sr-only">Acceptance records, newest first</caption>
-              <thead>
-                <tr>
-                  <th scope="col" className="py-2 pr-3">
-                    Accepted
-                  </th>
-                  <th scope="col" className="py-2 pr-3">
-                    Member
-                  </th>
-                  <th scope="col" className="py-2 pr-3">
-                    Version
-                  </th>
-                  <th scope="col" className="py-2 pr-3">
-                    How
-                  </th>
-                  <th scope="col" className="py-2 pr-3">
-                    Platform
-                  </th>
-                  <th scope="col" className="py-2 pr-3">
-                    Text shown
-                  </th>
-                  <th scope="col" className="py-2 pr-3">
-                    Consents
-                  </th>
-                  <th scope="col" className="py-2 pr-3">
-                    Network fingerprint
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => {
-                  const consents = (r.consents ?? {}) as Record<string, unknown>;
-                  return (
-                    <tr key={r.id}>
-                      <th scope="row" className="py-2 pr-3 text-left font-normal">
-                        {r.acceptedAt.toISOString().replace("T", " ").slice(0, 19)} UTC
-                      </th>
-                      <td className="break-all">
-                        {emailOf.get(r.userId) ??
-                          (r.accountDeletedAt
-                            ? `Deleted account ${r.userId} (deleted ${r.accountDeletedAt.toISOString().slice(0, 10)})`
-                            : r.userId)}
-                      </td>
-                      <td>
-                        {r.version}
-                        <br />
-                        <code className="break-all text-[0.85rem]">{r.sha256.slice(0, 16)}…</code>
-                      </td>
-                      <td>{r.method}</td>
-                      <td>
-                        {r.platform}
-                        {r.appVersion ? ` ${r.appVersion}` : ""}
-                      </td>
-                      <td>
-                        {r.shownLocale} (screen {r.locale})
-                      </td>
-                      <td>
-                        {[
-                          consents.agreement === true ? "Agreement" : null,
-                          consents.faith === true ? "Faith items" : null,
-                        ]
-                          .filter(Boolean)
-                          .join(", ") || "None"}
-                      </td>
-                      <td>
-                        <code className="break-all text-[0.85rem]">
-                          {r.ipHmac ? `${r.ipHmac.slice(0, 12)}…` : "None"}
-                        </code>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <div
+              className="admin__scroll"
+              tabIndex={0}
+              role="group"
+              aria-label="Acceptance records table"
+            >
+              <table className="admin__table" data-testid="agreement-records">
+                <caption className="sr-only">Acceptance records, newest first</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className="py-2 pr-3">
+                      Accepted
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Member
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Version
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      How
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Platform
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Text shown
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Consents
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Network fingerprint
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => {
+                    const consents = (r.consents ?? {}) as Record<string, unknown>;
+                    return (
+                      <tr key={r.id}>
+                        <th scope="row" className="py-2 pr-3 text-left font-normal">
+                          {r.acceptedAt.toISOString().replace("T", " ").slice(0, 19)} UTC
+                        </th>
+                        <td className="break-all">
+                          {emailOf.get(r.userId) ??
+                            (r.accountDeletedAt
+                              ? `Deleted account ${r.userId} (deleted ${r.accountDeletedAt.toISOString().slice(0, 10)})`
+                              : r.userId)}
+                        </td>
+                        <td>
+                          {r.version}
+                          <br />
+                          <code className="break-all text-[0.85rem]">{r.sha256.slice(0, 16)}…</code>
+                        </td>
+                        <td>{r.method}</td>
+                        <td>
+                          {r.platform}
+                          {r.appVersion ? ` ${r.appVersion}` : ""}
+                        </td>
+                        <td>
+                          {r.shownLocale} (screen {r.locale})
+                        </td>
+                        <td>
+                          {[
+                            consents.agreement === true ? "Agreement" : null,
+                            consents.faith === true ? "Faith items" : null,
+                          ]
+                            .filter(Boolean)
+                            .join(", ") || "None"}
+                        </td>
+                        <td>
+                          <code className="break-all text-[0.85rem]">
+                            {r.ipHmac ? `${r.ipHmac.slice(0, 12)}…` : "None"}
+                          </code>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           ) : null}
         </section>
         <section aria-labelledby="opt-outs">
@@ -316,63 +330,70 @@ export default async function AgreementRecordsPage({
             </button>
           </form>
           {optOuts.length ? (
-            <table className="admin__table" data-testid="opt-out-records">
-              <caption className="sr-only">Arbitration opt-outs, newest first</caption>
-              <thead>
-                <tr>
-                  <th scope="col" className="py-2 pr-3">
-                    Received
-                  </th>
-                  <th scope="col" className="py-2 pr-3">
-                    Member
-                  </th>
-                  <th scope="col" className="py-2 pr-3">
-                    Version
-                  </th>
-                  <th scope="col" className="py-2 pr-3">
-                    In time
-                  </th>
-                  <th scope="col" className="py-2 pr-3">
-                    Ticket
-                  </th>
-                  <th scope="col" className="py-2 pr-3">
-                    Recorded by
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {optOuts.map((o) => {
-                  const inTime = optOutInTime(o.firstAcceptedAt, o.receivedAt);
-                  return (
-                    <tr key={o.id}>
-                      <th scope="row" className="py-2 pr-3 text-left font-normal">
-                        {o.receivedAt.toISOString().slice(0, 10)}
-                      </th>
-                      <td className="break-all">
-                        {o.userId
-                          ? (emailOf.get(o.userId) ??
-                            (o.accountDeletedAt
-                              ? `Deleted account ${o.userId} (deleted ${o.accountDeletedAt.toISOString().slice(0, 10)})`
-                              : o.userId))
-                          : "No account (kept by address fingerprint)"}
-                      </td>
-                      <td>{o.version}</td>
-                      <td>
-                        {inTime === null
-                          ? o.userId
-                            ? "Yes (no acceptance yet)"
-                            : "Unknown (no account)"
-                          : inTime
-                            ? "Yes"
-                            : "No, more than 30 days after the first acceptance"}
-                      </td>
-                      <td>{o.ticketRef ?? "None"}</td>
-                      <td>{o.recordedBy}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <div
+              className="admin__scroll"
+              tabIndex={0}
+              role="group"
+              aria-label="Opt-out records table"
+            >
+              <table className="admin__table" data-testid="opt-out-records">
+                <caption className="sr-only">Arbitration opt-outs, newest first</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className="py-2 pr-3">
+                      Received
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Member
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Version
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      In time
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Ticket
+                    </th>
+                    <th scope="col" className="py-2 pr-3">
+                      Recorded by
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {optOuts.map((o) => {
+                    const inTime = optOutInTime(o.firstAcceptedAt, o.receivedAt);
+                    return (
+                      <tr key={o.id}>
+                        <th scope="row" className="py-2 pr-3 text-left font-normal">
+                          {o.receivedAt.toISOString().slice(0, 10)}
+                        </th>
+                        <td className="break-all">
+                          {o.userId
+                            ? (emailOf.get(o.userId) ??
+                              (o.accountDeletedAt
+                                ? `Deleted account ${o.userId} (deleted ${o.accountDeletedAt.toISOString().slice(0, 10)})`
+                                : o.userId))
+                            : "No account (kept by address fingerprint)"}
+                        </td>
+                        <td>{o.version}</td>
+                        <td>
+                          {inTime === null
+                            ? o.userId
+                              ? "Yes (no acceptance yet)"
+                              : "Unknown (no account)"
+                            : inTime
+                              ? "Yes"
+                              : "No, more than 30 days after the first acceptance"}
+                        </td>
+                        <td>{o.ticketRef ?? "None"}</td>
+                        <td>{o.recordedBy}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           ) : (
             <p className="mt-4 text-ink-soft">No opt-out is recorded.</p>
           )}

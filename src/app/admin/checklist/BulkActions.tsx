@@ -61,16 +61,10 @@ export function BulkActions({ verifyCount }: Props) {
           type="button"
           disabled={pending}
           onClick={() => call("verify-all", "/api/admin/checklist/bulk/verify-all")}
-          className={`rounded px-4 py-2 text-sm text-white disabled:opacity-50 ${
-            verifyCount > 0
-              ? "bg-indigo-600 hover:bg-indigo-700"
-              : "bg-indigo-400 hover:bg-indigo-500"
-          }`}
+          className="btn"
         >
           Verify all
-          <span className="ml-2 rounded bg-white/20 px-1.5 py-0.5 text-[0.85rem]">
-            {verifyCount}
-          </span>
+          <span className="ml-2 text-[0.85rem]">{verifyCount}</span>
         </button>
         <button
           type="button"
@@ -86,15 +80,19 @@ export function BulkActions({ verifyCount }: Props) {
               reason,
             });
           }}
-          className="rounded bg-rose-600 px-4 py-2 text-sm text-white hover:bg-rose-700 disabled:opacity-50"
+          className="btn btn--danger"
         >
           Reject all discovered
         </button>
       </div>
 
-      {error && <p className="mt-3 rounded bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p>}
+      {error && (
+        <p role="alert" className="admin__notice admin__error mt-3">
+          {error}
+        </p>
+      )}
       {lastResult && (
-        <p className="mt-3 rounded bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+        <p role="status" className="admin__notice mt-3">
           <span className="font-medium">{lastResult.kind}</span>: attempted{" "}
           {lastResult.result.attempted}, succeeded {lastResult.result.succeeded}, failed{" "}
           {lastResult.result.failed}.

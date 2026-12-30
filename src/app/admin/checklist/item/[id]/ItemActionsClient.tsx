@@ -49,11 +49,11 @@ export function ItemActionsClient({ itemId, status }: Props) {
 
   return (
     <section className="rounded border border-ink/15 bg-paper p-4">
-      <h2 className="font-display text-lg text-ink">Actions</h2>
+      <h2>Actions</h2>
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
-          className="rounded bg-indigo-600 px-3 py-1 text-sm text-white disabled:opacity-50"
+          className="btn btn--quiet"
           disabled={pending || (status !== "DISCOVERED" && status !== "SOURCE_VERIFIED")}
           onClick={() => run("verify-sources")}
         >
@@ -61,7 +61,7 @@ export function ItemActionsClient({ itemId, status }: Props) {
         </button>
         <button
           type="button"
-          className="rounded bg-emerald-600 px-3 py-1 text-sm text-white disabled:opacity-50"
+          className="btn"
           disabled={pending || status !== "SOURCE_VERIFIED"}
           onClick={() => run("approve")}
         >
@@ -69,7 +69,7 @@ export function ItemActionsClient({ itemId, status }: Props) {
         </button>
         <button
           type="button"
-          className="rounded bg-amber-600 px-3 py-1 text-sm text-white disabled:opacity-50"
+          className="btn btn--quiet"
           disabled={pending}
           onClick={() => run("rebuild")}
         >
@@ -77,7 +77,7 @@ export function ItemActionsClient({ itemId, status }: Props) {
         </button>
         <button
           type="button"
-          className="rounded bg-slate-600 px-3 py-1 text-sm text-white disabled:opacity-50"
+          className="btn btn--quiet"
           disabled={pending || status !== "PUBLISHED"}
           onClick={() => run("unpublish")}
         >
@@ -85,7 +85,7 @@ export function ItemActionsClient({ itemId, status }: Props) {
         </button>
         <button
           type="button"
-          className="rounded bg-rose-600 px-3 py-1 text-sm text-white disabled:opacity-50"
+          className="btn btn--danger"
           disabled={pending}
           onClick={() => {
             const reason = window.prompt("Reject reason?");
@@ -102,7 +102,7 @@ export function ItemActionsClient({ itemId, status }: Props) {
           <span className="block text-[0.85rem] text-ink-soft">Add citation URL</span>
           <input
             type="url"
-            className="mt-1 w-full rounded border border-ink/30 px-2 py-1 text-sm"
+            className="field"
             placeholder="https://www.vatican.va/..."
             value={citationUrl}
             onChange={(e) => setCitationUrl(e.target.value)}
@@ -110,7 +110,7 @@ export function ItemActionsClient({ itemId, status }: Props) {
         </label>
         <button
           type="button"
-          className="rounded bg-blue-600 px-3 py-1 text-sm text-white disabled:opacity-50"
+          className="btn"
           disabled={pending || !citationUrl}
           onClick={() => {
             run("add-citation", { sourceUrl: citationUrl });
@@ -121,7 +121,11 @@ export function ItemActionsClient({ itemId, status }: Props) {
         </button>
       </div>
 
-      {error && <p className="mt-3 rounded bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p>}
+      {error && (
+        <p role="alert" className="admin__notice admin__error mt-3">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

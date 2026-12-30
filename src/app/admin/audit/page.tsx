@@ -93,7 +93,7 @@ export default async function AdminAuditPage({
         {items.length === 0 ? (
           <p>Nothing matches.</p>
         ) : (
-          <div className="admin__scroll">
+          <div className="admin__scroll" tabIndex={0} role="group" aria-label="Audit trail table">
             <table className="admin__table">
               <caption className="admin-sr">Audit entries, newest first</caption>
               <thead>

@@ -16,7 +16,7 @@ import { readResendApiKey } from "@/lib/email/resend";
 import { readStripeConfig } from "@/lib/give/stripe";
 import { EmailNotConfiguredBanner } from "./_dashboard/EmailNotConfiguredBanner";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: { absolute: "Dashboard · Admin · Via Fidei" } };
 
 // The page reads settings such as RESEND_API_KEY. Without `force-dynamic`, Next.js could
 // render it once at build time and serve that snapshot after the operator sets the key.

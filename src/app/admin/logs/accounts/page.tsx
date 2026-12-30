@@ -35,7 +35,7 @@ export default async function AccountAuditLogPage() {
         </Link>
       </div>
 
-      <div className="admin__scroll">
+      <div className="admin__scroll" tabIndex={0} role="group" aria-label="Log table">
         <table className="admin__table">
           <thead>
             <tr>
