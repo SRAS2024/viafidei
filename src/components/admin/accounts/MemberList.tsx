@@ -175,5 +175,5 @@ const EMPTY: Record<MemberShow, string> = {
   website: "No account has been used on the website alone.",
   app: "No account has been used in the apps alone.",
   both: "No account has been used both on the website and in the apps.",
-  held: "Nothing is held.",
+  held: "No account is on hold.",
 };

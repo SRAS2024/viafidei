@@ -52,11 +52,11 @@ export default async function AdminHeldAccountsPage({
     <div className="admin__page">
       <div className="admin__page-head">
         <h1 className="admin__title">Held accounts</h1>
-        <p className="admin__lede">
-          {held.length === 0
-            ? "Nothing is held."
-            : `${held.length.toLocaleString("en-US")} on hold, the one held longest first.`}
-        </p>
+        {held.length > 0 ? (
+          <p className="admin__lede">
+            {held.length.toLocaleString("en-US")} on hold, the one held longest first.
+          </p>
+        ) : null}
       </div>
       {problem && !about ? (
         <PageMessage tone="problem">{problem}</PageMessage>
@@ -67,7 +67,7 @@ export default async function AdminHeldAccountsPage({
       <section className="admin__section" aria-labelledby="held-now">
         <h2 id="held-now">On hold now</h2>
         {held.length === 0 ? (
-          <p className="admin__empty">Nothing is held.</p>
+          <p className="admin__empty">No account is on hold.</p>
         ) : (
           held.map((member) => {
             const hold = holds.get(member.id);
@@ -129,7 +129,7 @@ export default async function AdminHeldAccountsPage({
       <section className="admin__section" aria-labelledby="held-lifted">
         <h2 id="held-lifted">Lifted</h2>
         {lifts.rows.length === 0 ? (
-          <p className="admin__empty">Nothing has been lifted.</p>
+          <p className="admin__empty">No hold has been lifted.</p>
         ) : (
           <ActionTable rows={lifts.rows} caption="Holds lifted, the newest first" now={now} />
         )}

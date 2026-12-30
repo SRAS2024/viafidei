@@ -29,6 +29,7 @@ export default async function AdminHome() {
   const admin = await requireAdminPage("overview.read");
   const show = {
     accounts: can(admin.role, "accounts.read"),
+    held: can(admin.role, "moderation.read"),
     support: can(admin.role, "support.read"),
     finance: can(admin.role, "finance.read"),
     system: can(admin.role, "system.read"),
@@ -79,6 +80,14 @@ export default async function AdminHome() {
               href="/admin/accounts/sign-ins?door=app&kind=sign-in"
               note={caption(accounts.appSignIns, "in the last 7 days")}
             />
+            {show.held ? (
+              <Stat
+                label="Held accounts"
+                value={accounts.held}
+                href="/admin/accounts/held"
+                note={caption(accounts.held, "on hold now")}
+              />
+            ) : null}
           </div>
         </section>
       ) : null}

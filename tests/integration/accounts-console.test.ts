@@ -44,6 +44,7 @@ import ModerationPage, {
 import AccountsPage, { generateMetadata as accountsTitle } from "@/app/admin/accounts/page";
 import SearchPage, { generateMetadata as searchTitle } from "@/app/admin/accounts/search/page";
 import SignInsPage, { generateMetadata as signInsTitle } from "@/app/admin/accounts/sign-ins/page";
+import Dashboard from "@/app/admin/page";
 import UsersPage from "@/app/admin/users/page";
 import { POST as searchForm } from "@/app/api/admin/accounts/search/route";
 import { holdMember, liftMemberHold } from "@/lib/accounts/holds";
@@ -559,10 +560,11 @@ describe("one account's page", () => {
 describe("Held accounts and the Moderation log", () => {
   it("say so when nothing is held, lifted or recorded", async () => {
     const held = await open(() => HeldPage(asked()));
-    expect(text(held.querySelector(".admin__lede"))).toBe("Nothing is held.");
+    // Said once, in its own place, and not over the page as well.
+    expect(held.querySelector(".admin__lede")).toBeNull();
     expect([...held.querySelectorAll(".admin__empty")].map(text)).toEqual([
-      "Nothing is held.",
-      "Nothing has been lifted.",
+      "No account is on hold.",
+      "No hold has been lifted.",
     ]);
     const log = await open(() => ModerationPage(asked({ kind: "held" })));
     expect(headings(log)).toEqual(["Moderation log", "Everything: 0"]);
@@ -579,7 +581,7 @@ describe("Held accounts and the Moderation log", () => {
     await prisma.user.delete({ where: { id: gone.id } });
 
     const held = await open(() => HeldPage(asked()));
-    // The one held longest first.
+    expect(text(held.querySelector(".admin__lede"))).toBe("2 on hold, the one held longest first.");
     expect([...held.querySelectorAll("article h3")].map(text)).toEqual([
       `Dominic ${FAMILY} On hold`,
       `Emma ${FAMILY} On hold`,
@@ -615,6 +617,22 @@ describe("Held accounts and the Moderation log", () => {
     );
     // Read only: there is nothing on it to press.
     expect(log.querySelector("form, button")).toBeNull();
+  });
+});
+
+describe("the Dashboard", () => {
+  it("counts the members, and those on hold, and leads to each", async () => {
+    await holdMember({ userId: emma.id, reason: "harassment", note: NOTE, by });
+    const { all, held } = await countMembersByShow(null);
+    const page = await open(() => Dashboard());
+    const tile = (label: string) => {
+      const one = [...page.querySelectorAll("a.admin__stat")].find(
+        (link) => text(link.querySelector(".admin__stat-label")) === label,
+      )!;
+      return [text(one.querySelector(".admin__stat-value")), one.getAttribute("href")];
+    };
+    expect(tile("Accounts")).toEqual([all.toLocaleString("en-US"), "/admin/accounts"]);
+    expect(tile("Held accounts")).toEqual([held.toLocaleString("en-US"), "/admin/accounts/held"]);
   });
 });
 

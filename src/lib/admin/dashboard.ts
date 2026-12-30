@@ -16,20 +16,25 @@ export type AccountCounts = {
   newThisWeek: number | null;
   websiteSignIns: number | null;
   appSignIns: number | null;
+  /** On hold now. */
+  held: number | null;
 };
 
+/** Of accounts, members' alone, as All accounts lists them. */
 export async function readAccountCounts(now: Date = new Date()): Promise<AccountCounts> {
   const from = new Date(now.getTime() - WEEK_MS);
-  const [total, newThisWeek, websiteSignIns, appSignIns] = await Promise.all([
-    withinTime("accounts.total", prisma.user.count()),
-    withinTime("accounts.new", prisma.user.count({ where: { createdAt: { gte: from } } })),
+  const role = "USER";
+  const [total, newThisWeek, held, websiteSignIns, appSignIns] = await Promise.all([
+    withinTime("accounts.total", prisma.user.count({ where: { role } })),
+    withinTime("accounts.new", prisma.user.count({ where: { role, createdAt: { gte: from } } })),
+    withinTime("accounts.held", prisma.user.count({ where: { role, heldAt: { not: null } } })),
     withinTime(
       "accounts.website_sign_ins",
       countMemberSignIns({ kind: "sign-in", door: "website", from }),
     ),
     withinTime("accounts.app_sign_ins", countMemberSignIns({ kind: "sign-in", door: "app", from })),
   ]);
-  return { total, newThisWeek, websiteSignIns, appSignIns };
+  return { total, newThisWeek, websiteSignIns, appSignIns, held };
 }
 
 export type MonthGifts = { count: number; giftCents: number; refundedCents: number };
