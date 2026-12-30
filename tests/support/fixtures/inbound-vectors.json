@@ -1,0 +1,17 @@
+{
+  "secret": "whsec_dmlhLWZpZGVpLW1haWwtcm9vbS10ZXN0LWtleS0zMmI=",
+  "vectors": {
+    "answer": {
+      "id": "msg_2testAnswerToTicket",
+      "timestamp": "1798588800",
+      "body": "{\"v\":1,\"email\":{\"id\":\"4ef9a417-02e9-4d39-ad75-9611e0fcc33c\",\"from\":\"Emma Dawson <emma@example.com>\",\"to\":[\"support@averentium.com\"],\"cc\":[],\"subject\":\"Re: We received your request #V5\",\"text\":\"Thank you, that helped.\\n\\nOn Tue, Dec 29, 2026 Via Fidei Support wrote:\\n> Hello\",\"html\":\"\",\"headers\":{\"in-reply-to\":\"<viafidei.AAAAAAAAAAAAAAAAAAAAAAAA@etviafidei.com>\",\"references\":\"<viafidei.AAAAAAAAAAAAAAAAAAAAAAAA@etviafidei.com>\"},\"messageId\":\"<answer-1@example.com>\",\"attachments\":[]}}",
+      "signature": "v1,nUmyuV77QQoM1VysRIlYYi7S7E1SQXU9PMj3a5qKSb8="
+    },
+    "fresh": {
+      "id": "msg_2testNewRequest",
+      "timestamp": "1798588800",
+      "body": "{\"v\":1,\"email\":{\"id\":\"9c1fd6a2-6d6a-4a0a-8c7a-0a2c0f7b1111\",\"from\":\"marcus@example.com\",\"to\":[\"support@averentium.com\"],\"cc\":[],\"subject\":\"Via Fidei: The rosary page – ¡gracias!\",\"text\":\"\",\"html\":\"<p>Good morning.</p><p>A question about the rosary.</p>\",\"headers\":{},\"messageId\":\"<new-1@example.com>\",\"attachments\":[{\"name\":\"photo.jpg\",\"type\":\"image/jpeg\",\"size\":48213}]}}",
+      "signature": "v1,SNf089P/kIVoP4IGqRvEhLemp4wLRylEa4/B1tu9FAQ="
+    }
+  }
+}
