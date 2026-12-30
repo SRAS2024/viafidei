@@ -9,7 +9,7 @@ import { logger } from "../observability";
 import { markAgreementRecordsAccountDeleted } from "../legal/acceptance";
 import { markOptOutsAccountDeleted } from "../legal/opt-out";
 import { removeUnusedMemberPhoto } from "../media/member-photo";
-import { queueSupportErasure, sendSupportErasure, type SupportErasure } from "./erase-hooks";
+import { eraseSupportConversations } from "./erase-hooks";
 import { hashPassword, verifyPassword } from "./password";
 
 /**
@@ -91,13 +91,12 @@ export async function endEverySignIn(userId: string): Promise<void> {
  * it removed); the User row goes with everything that cascades from it; the account's
  * Agreement records and arbitration opt-outs are marked deleted, by id alone, so the
  * retention sweep purges them 5 years later; a profile photo nobody else uses is removed;
- * and the erase of their support conversations is queued, so it commits with the
- * deletion. The caller sends it after the commit with sendSupportErasure(supportEraseId).
+ * and their support conversations are erased. Returns how many of those there were.
  */
 export async function eraseAccountRecords(
   tx: Prisma.TransactionClient,
   user: { id: string; email: string; avatarMediaId: string | null },
-): Promise<{ supportEraseId: string }> {
+): Promise<{ supportTickets: number }> {
   // The audit log keeps that something happened, never who it was. The recorded values
   // go too: an admin's deletion wrote the member's name and email there until 2026-12-04.
   await tx.adminAuditLog.updateMany({
@@ -121,12 +120,11 @@ export async function eraseAccountRecords(
   await markAgreementRecordsAccountDeleted(user.id, tx);
   await markOptOutsAccountDeleted(user.id, tx);
   if (user.avatarMediaId) await removeUnusedMemberPhoto(tx, user.avatarMediaId);
-  return { supportEraseId: await queueSupportErasure(tx, user.id) };
+  // After the User row: a request being filed at this moment waits for it, or is found here.
+  return { supportTickets: await eraseSupportConversations(tx, user.id) };
 }
 
-export type DeleteAccountOutcome =
-  | { ok: true; support: SupportErasure }
-  | { ok: false; reason: "wrong_password" };
+export type DeleteAccountOutcome = { ok: true } | { ok: false; reason: "wrong_password" };
 
 /**
  * Delete a member's account and everything that is theirs, at once: the profile and
@@ -134,9 +132,8 @@ export type DeleteAccountOutcome =
  * prayed (their prayer streak), favorites, saved readings, every website and app sign-in,
  * reset and verification links (all `onDelete: Cascade` from User), a profile photo nobody
  * else uses, the member's name, address and connection details in the audit log, and their
- * Via Fidei support conversations (queued with the deletion, then sent). A record that an
- * account was deleted, by its id alone, is kept, and so are the account's Agreement
- * records, marked deleted so they are purged 5 years later (Agreement section 37).
+ * Via Fidei support conversations. A record that an account was deleted, by its id alone,
+ * is kept, and so are the account's Agreement records, marked deleted so they are purged 5 years later (Agreement section 37).
  *
  * Asked twice at once (a double press, or an app asking again because the answer did not
  * come), the second finds the account gone and answers as the first: it is deleted.
@@ -161,9 +158,9 @@ export async function deleteAccount(input: {
   }
   const avatarId = user.profile?.avatarMediaId ?? null;
 
-  let supportEraseId: string;
+  let supportTickets: number;
   try {
-    ({ supportEraseId } = await prisma.$transaction(async (tx) => {
+    ({ supportTickets } = await prisma.$transaction(async (tx) => {
       const erased = await eraseAccountRecords(tx, {
         id: user.id,
         email: user.email,
@@ -175,12 +172,11 @@ export async function deleteAccount(input: {
       return erased;
     }));
   } catch (error) {
-    // The other one has recorded the deletion and asked the support desk to erase.
-    if (isRowGone(error)) return { ok: true, support: "queued" };
+    // The other one has recorded the deletion.
+    if (isRowGone(error)) return { ok: true };
     throw error;
   }
 
-  const support = await sendSupportErasure(supportEraseId, user.id);
-  logger.info("account.deleted", { userId: user.id, support });
-  return { ok: true, support };
+  logger.info("account.deleted", { userId: user.id, supportTickets });
+  return { ok: true };
 }

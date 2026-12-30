@@ -1,5 +1,3 @@
-// Copied into the Averentium Console (src/lib/email/viafidei/layout.ts in github.com/SRAS2024/averentium, plus one rendered block); change both together.
-
 /**
  * The one design every Via Fidei email shares: the site's paper and ink, the
  * crucifix logo top-left beside the VIA FIDEI wordmark, one reading column.
@@ -88,7 +86,13 @@ export type EmailBlock =
   | { type: "code"; label: string; code: string }
   /** Closing lines, e.g. ["Blessings,", "The Via Fidei Team"], then the site's address as a link. */
   | { type: "signature"; lines: string[]; link?: { url: string; label: string } }
-  | { type: "fineprint"; text: string };
+  | { type: "fineprint"; text: string }
+  /**
+   * HTML another renderer already wrote and escaped, with its plain-text twin: an answer from
+   * Support (renderMarkupHtml in src/lib/support/markup.ts, whose only tags are p, br,
+   * strong, em, ul, ol, li and a).
+   */
+  | { type: "rendered"; html: string; text: string };
 
 export type EmailDocument = {
   /** The site locale the message is written in (en, es, …, zh). */
@@ -334,6 +338,8 @@ function renderBlock(block: EmailBlock, locale: string): string {
         : "";
       return row(`<p style="margin:0;${BODY_TEXT}">${opening}${tail}${link}</p>`, 6, 8);
     }
+    case "rendered":
+      return row(block.html, 0, 8);
     case "fineprint":
       return row(
         `<p class="vf-sans" style="margin:0;font-family:${SANS};font-size:14px;line-height:21px;color:${C.inkFaint};${WRAP}">${multiline(block.text)}</p>`,
@@ -523,6 +529,7 @@ export function renderEmailText(doc: EmailDocument): string {
         if (block.link) out.push(block.link.url);
         out.push("");
         break;
+      case "rendered":
       case "fineprint":
         out.push(block.text, "");
         break;

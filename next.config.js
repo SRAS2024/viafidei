@@ -5,6 +5,11 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   output: "standalone",
+  // The middleware runs before every route and keeps a copy of the body, 10 MB of it unless
+  // told otherwise: past that a route is handed a body cut off in the middle. A file attached
+  // in Support may be 10 MB, and comes in a form that is a little longer (12 MB at most,
+  // MAX_UPLOAD_REQUEST_BYTES in src/lib/support/attachment-rules.ts).
+  experimental: { middlewareClientMaxBodySize: "13mb" },
   // Send every page's <title> with its first bytes, not streamed in after them. A
   // screen reader says the title first, and Next's route announcer reads it on every
   // client navigation: with streamed metadata the title was blank for a moment on

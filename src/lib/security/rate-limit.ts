@@ -198,7 +198,7 @@ export const RATE_POLICIES = {
   // Support requests (@/lib/support/limits). The desk may write to the address a request
   // gives, so these bound what a bot could make it send: a few an hour from one
   // connection and to one address, a few dozen a day from the whole site (many times
-  // the requests a site of this size gets). Averentium's desk keeps its own limits too.
+  // the requests a site of this size gets).
   supportRequest: { windowMs: 60 * 60_000, max: 5 },
   supportAddress: { windowMs: 60 * 60_000, max: 5 },
   supportSiteDaily: { windowMs: 24 * 60 * 60_000, max: 200 },
@@ -209,10 +209,20 @@ export const RATE_POLICIES = {
   // finds the one already kept, so this only stops a program that repeats it for ever.
   supportCounted: { windowMs: 24 * 60 * 60_000, max: 1 },
   supportAgain: { windowMs: 60 * 60_000, max: 30 },
-  // Emails telling the administrator that a support request never reached the desk and
-  // was removed (src/lib/support/outbox.ts), on the whole site. Past these it is still
-  // recorded in the error log. A stuck erase is always mailed, once per member.
+  // Emails telling the administrator that a support request was removed without becoming a
+  // ticket (src/lib/support/outbox.ts), on the whole site. Past these it is still recorded in
+  // the error log.
   supportLostAlerts: { windowMs: 24 * 60 * 60_000, max: 10 },
+  // Emails to Support (src/lib/support/inbound.ts), from one address and in all: a flood is
+  // taken from the mail room and dropped.
+  supportInboundSender: { windowMs: 60 * 60_000, max: 20 },
+  supportInboundAll: { windowMs: 60 * 60_000, max: 300 },
+  // The console's Support desk, for one admin: what they change and send, the files they
+  // attach, and the drafts the page saves while they type.
+  supportWrite: { windowMs: 60_000, max: 60 },
+  supportUpload: { windowMs: 60_000, max: 20 },
+  supportDraft: { windowMs: 60_000, max: 120 },
+  supportSearch: { windowMs: 60_000, max: 60 },
 } as const satisfies Record<string, RatePolicy>;
 
 export type RatePolicyName = keyof typeof RATE_POLICIES;

@@ -47,17 +47,12 @@ const baseSchema = z.object({
   // Default is `true`; setting this to "false" or "0" reverts to scanning
   // only PUBLISHED / publicRenderReady=true rows (the old behavior).
   CONTENT_QA_SCAN_ALL_CATALOG_ROWS: optionalString(z.enum(["true", "false", "1", "0"])),
-  // Optional: Averentium's support desk, which answers Via Fidei's support requests
-  // (src/lib/support/desk.ts). VIAFIDEI_SUPPORT_SECRET is "whsec_" + base64, the same
-  // value Help holds under the same name; HELP_SUPPORT_URL is the desk's full
-  // POST /api/support/viafidei URL. Until both are set, requests wait in the
-  // SupportOutbox table and are sent as soon as they are. Checked where they are used,
-  // so a mistyped value never stops the site from starting.
-  VIAFIDEI_SUPPORT_SECRET: optionalString(z.string().min(1)),
-  HELP_SUPPORT_URL: optionalString(z.string().min(1)),
-  // The Averentium Console's support desk URL (https://<console>/api/support/viafidei);
-  // read before HELP_SUPPORT_URL, which is kept only as the old name.
-  AVERENTIUM_SUPPORT_URL: optionalString(z.string().min(1)),
+  // Signs the support emails Averentium's mail room passes to POST /api/support/inbound
+  // (docs/support-inbound.md): "whsec_" + base64, the same value on both services, and
+  // _PREVIOUS while a new one is rolled out. Unset, that address answers 404. Checked where
+  // they are used, so a mistyped value never stops the site from starting.
+  MAILROOM_SECRET: optionalString(z.string().min(1)),
+  MAILROOM_SECRET_PREVIOUS: optionalString(z.string().min(1)),
   // Gifts on /give (src/lib/give): the separate "Via Fidei" Stripe account (never
   // Averentium LLC's, which is Help's). The secret key (a restricted key) stays on the
   // server; the publishable key is handed to the Give page.

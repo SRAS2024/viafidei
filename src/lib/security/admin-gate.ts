@@ -86,7 +86,14 @@ async function resolveBanState(credential: string | undefined): Promise<BanState
   }
 }
 
-export async function gateAdminApiCall(req: NextRequest): Promise<AdminGateOutcome> {
+/**
+ * `permission`: what the route needs. Today every administrator is the Super Admin, who has
+ * them all; the console's roles decide it once they are here.
+ */
+export async function gateAdminApiCall(
+  req: NextRequest,
+  _options: { permission?: string } = {},
+): Promise<AdminGateOutcome> {
   const deviceCredential = req.cookies.get(DEVICE_CREDENTIAL_COOKIE)?.value;
 
   // 1. CSRF — mutations only. A failed check is a Security Breach, and the
