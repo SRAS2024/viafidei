@@ -14,6 +14,7 @@ import {
   latestAssignmentSentence,
   matchesName,
   matchesStatus,
+  otherAddressSentence,
   receivedFileText,
   receivedFilesSentence,
   replySentence,
@@ -353,6 +354,28 @@ describe("what only this desk says", () => {
     assert.equal(
       eventSentence({ kind: "said", from: null, to: "closed the request" }, jane),
       "Jane Doe closed the request",
+    );
+  });
+
+  it("says what became of the confirmation email, never that one went when it did not", () => {
+    const desk = { key: null, name: "Via Fidei" };
+    const said = (state: string | null) =>
+      eventSentence(
+        { kind: "confirmation", from: null, to: null },
+        desk,
+        state === null ? null : { state },
+      );
+    assert.equal(said("sent"), "The confirmation email was sent to them");
+    assert.equal(said("delivered"), said("sent"));
+    assert.equal(said("failed"), "The confirmation email could not be sent to them");
+    assert.equal(said("bounced"), "The confirmation email to them bounced");
+    assert.match(said("sending"), /^It is not known yet/);
+  });
+
+  it("says when an email came from another address than the one replies go to", () => {
+    assert.equal(
+      otherAddressSentence("emma@work.example.com", "emma@example.com"),
+      "Emailed from emma@work.example.com. Replies still go to emma@example.com.",
     );
   });
 

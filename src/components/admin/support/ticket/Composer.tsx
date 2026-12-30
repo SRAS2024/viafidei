@@ -815,6 +815,8 @@ function AttachDialog({
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const busy = useRef(false);
+  /** Files being taken off, so a second press on one is not a second request for it. */
+  const leaving = useRef(new Set<string>());
   /** After Remove: which row's button takes the focus once the list has redrawn. */
   const focusRow = useRef<number | null>(null);
 
@@ -921,10 +923,13 @@ function AttachDialog({
       showProblems(["Wait for the upload to finish, then remove files."]);
       return;
     }
+    if (leaving.current.has(file.id)) return;
+    leaving.current.add(file.id);
     const reply = await deskRequest(
       `/api/admin/support/attachments/${encodeURIComponent(file.id)}`,
       { method: "DELETE" },
     );
+    leaving.current.delete(file.id);
     // Closed while the request ran: said on the outcome line and left nowhere
     // in the dialog, the same as an upload that ends after it closed.
     const open = dialogRef.current?.open === true;
