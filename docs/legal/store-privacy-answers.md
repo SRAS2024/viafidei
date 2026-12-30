@@ -207,3 +207,34 @@ days prayed, can be erased by the member.
 
 Target audience and content: 13-15, 16-17 and 18 and over. Content rating (IARC): no objectionable
 content.
+
+## What the Agreement of 2026-12-30 changes in these answers
+
+Sent to neither store yet. An answer can be changed without a new app, and publishing one is an
+attestation, so it waits for the owner's yes.
+
+What changed is on the server, not in the apps: they send what they sent before (the login, the app's
+version, the kind of device). Since 2026-12-30 the website keeps a history of it (`MemberSignIn`,
+Agreement 31(e), 33(g) and 37): the sign-up and the first login in an app while the account exists, and
+each login for 400 days once the member has accepted that version. It is used to help members with their
+account (already covered: customer support is part of Apple's App Functionality), to see whether the
+website and the apps are used (new: Analytics), and to leave the links to the apps out of an email to
+somebody who already has one.
+
+- **No data type is added, in either store.** A login is data about activity in the app, which both
+  declare already.
+- **Apple: one answer.** Usage Data: Other Usage Data, which is linked to the user, gains the purpose
+  **Analytics** beside App Functionality. It stays "not used for tracking". The app's privacy manifest
+  (`PrivacyInfo.xcprivacy`, from `mobile/app.config.ts`) gives App Functionality alone for that type and
+  gets `NSPrivacyCollectedDataTypePurposeAnalytics` in the next build.
+- **Google: one answer.** App activity: App interactions, which is required, gains the purposes
+  **Analytics** and **Account management** beside the two it has.
+- Not Product Interaction (Apple): that is launches, taps and what was viewed. The history says only that
+  the member logged in; opening the app while logged in adds nothing to it.
+- Not Product Personalization (Apple) or Personalization (Google): nothing in the apps or on the website
+  is chosen by it. Only the badges of the two stores at the end of an email are.
+- Support requests stay Customer Support (Apple) and Other in-app messages (Google): Via Fidei keeps them
+  itself now, with the names, types and sizes of files and never the files. The record of what
+  Averentium did to an account is not collected from the member or the app, so it is no answer here.
+- The apps' own tables (`mobile/store/app-store-privacy.md`, `mobile/store/play-data-safety.md`) say the
+  same after both changes, and only then.
