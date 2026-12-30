@@ -20,6 +20,7 @@
  * must never break a valid request.
  */
 
+import { ADMIN_ACTION } from "@/lib/audit/admin-action-log";
 import type { PrismaClient } from "@prisma/client";
 
 import { defend, type DefendOutcome } from "./security-defender";
@@ -109,13 +110,37 @@ export async function defendConfirmedBruteForce(
 export async function defendUnauthorizedMutation(
   input: RequestDefenderInput,
 ): Promise<DefendOutcome | null> {
+  const stalePage = await adminSignedInHere(input);
   return run(input, {
     eventType: "unauthorized_mutation_attempt",
-    classification: "Breach",
-    severity: input.deviceFingerprintHash ? "critical" : "warning",
-    reason: "Anonymous mutation request hit a protected admin route.",
-    confidence: input.deviceFingerprintHash ? 0.92 : 0.55,
+    classification: stalePage ? "Suspicious" : "Breach",
+    severity: input.deviceFingerprintHash && !stalePage ? "critical" : "warning",
+    reason: stalePage
+      ? "A console page left open past its sign-in was used."
+      : "Anonymous mutation request hit a protected admin route.",
+    confidence: input.deviceFingerprintHash && !stalePage ? 0.92 : 0.55,
   });
+}
+
+/**
+ * Whether an administrator has completed a sign-in from this browser before. A page of theirs
+ * left open past its session (a button pressed, a draft saving itself) looks like an anonymous
+ * mutation, and a ban is permanent and shuts the sign-in page too, so it is never one.
+ */
+async function adminSignedInHere(input: RequestDefenderInput): Promise<boolean> {
+  if (!input.deviceFingerprintHash) return false;
+  try {
+    const before = await input.prisma.adminActionLog.findFirst({
+      where: {
+        deviceFingerprint: input.deviceFingerprintHash,
+        actionType: ADMIN_ACTION.loginSuccess,
+      },
+      select: { id: true },
+    });
+    return before !== null && before !== undefined;
+  } catch {
+    return false;
+  }
 }
 
 /**

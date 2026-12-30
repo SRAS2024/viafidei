@@ -86,8 +86,10 @@ export type AdminActionLogRecord = {
 const RATE_WINDOW_MS = 60 * 1000;
 let recentWrites = new Map<string, number>();
 
+/** The browser counts too: a sign-in on the phone a moment after the Mac's is another one. */
 function rateKey(input: AdminActionInput): string {
-  return `${input.adminUsername}|${input.actionType}|${input.route ?? ""}|${input.result}`;
+  const { adminUsername, actionType, route, result, deviceCredential } = input;
+  return `${adminUsername}|${actionType}|${route ?? ""}|${result}|${deviceCredential ?? ""}`;
 }
 
 /** Test helper — clear the in-memory rate window. */
