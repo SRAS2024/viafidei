@@ -49,6 +49,14 @@ export function receivedFilesSentence(count: number): string {
     : `The email had ${count} files with it. Only their names are kept.`;
 }
 
+/**
+ * Under a message that came from another address than the ticket's: anybody who was sent a copy
+ * can answer into it, and a reply never goes to them.
+ */
+export function otherAddressSentence(from: string, contact: string): string {
+  return `Emailed from ${from}. Replies still go to ${contact}.`;
+}
+
 /** "photo.jpg, 48 KB". */
 export function receivedFileText(file: { name: string; size: number }): string {
   return file.size > 0 ? `${file.name}, ${formatBytes(file.size)}` : file.name;
@@ -86,14 +94,30 @@ export function initialsOf(name: string): string {
 /* The conversation                                                         */
 /* ---------------------------------------------------------------------- */
 
+/** What became of the email that tells a person their request arrived; one copied from the old console has no record of it. */
+function confirmationSentence(state: string | null): string {
+  switch (state) {
+    case "failed":
+      return "The confirmation email could not be sent to them";
+    case "bounced":
+      return "The confirmation email to them bounced";
+    case "sending":
+      return "It is not known yet whether the confirmation email was sent to them";
+    default:
+      return "The confirmation email was sent to them";
+  }
+}
+
 /**
  * A status or assignment change, as one line of the conversation (without
  * its time, which the page adds). `author.key` is null for the desk itself —
- * routing, or the person reopening a ticket by writing again.
+ * routing, or the person reopening a ticket by writing again. `delivery` is
+ * what became of the email, for the one event that is an email.
  */
 export function eventSentence(
   event: { kind: string; from: string | null; to: string | null },
   author: { key: string | null; name: string },
+  delivery: { state: string } | null = null,
 ): string {
   const system = author.key === null;
   const who = author.name;
@@ -122,7 +146,7 @@ export function eventSentence(
     case "unspam":
       return `${who} took the ticket out of Spam${event.to === null ? "" : `; it is ${event.to} now`}`;
     case "confirmation":
-      return "The confirmation email was sent to them";
+      return confirmationSentence(delivery?.state ?? null);
     case "said":
       // Copied from the old console, which wrote its events in words: "closed the request".
       return `${who} ${event.to ?? "updated the ticket"}`;

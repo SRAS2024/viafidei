@@ -166,6 +166,7 @@ export const PAGE_PERMISSIONS: Record<string, AdminPermission> = {
   "/admin/support/closed": "support.read",
   "/admin/support/history": "support.read",
   "/admin/support/spam": "support.read",
+  "/admin/support/[number]": "support.read",
 
   "/admin/finance": "finance.read",
   "/admin/finance/donations": "finance.read",

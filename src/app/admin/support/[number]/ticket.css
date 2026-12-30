@@ -1,0 +1,874 @@
+/*
+ * One support ticket (/admin/support/V12), scoped under .admin like the rest of the console.
+ * Every class here starts with "ticket".
+ *
+ * The console's ink and paper, with a few colours and only where they carry a meaning that is
+ * also said in words: the status pill (light green for Active, yellow for Escalated, grey for
+ * Closed, black text on each in both themes) and star yellow for internal notes (the outline
+ * and the small "Note" pill). The one red is the console's own, on Delete and on a failure.
+ *
+ * Sizes are in rem and the layout wraps, so it holds at phone width and with large text. The
+ * sidebar sits beside the conversation only when the ticket column is wide enough (a container
+ * query), and below it otherwise. No transitions or animations.
+ */
+
+.admin .ticket {
+  --ticket-ink: #000;
+  --ticket-active: #c8f2cc;
+  --ticket-active-edge: #7fc47f;
+  --ticket-escalated: #ffd84a;
+  --ticket-escalated-edge: #d4ad00;
+  --ticket-closed: #d6d6d6;
+  --ticket-closed-edge: #9e9e9e;
+  --ticket-assign: #ebebeb;
+  --ticket-assign-edge: #b4b4b4;
+  --ticket-star: #f5c518;
+  --ticket-danger: var(--error-ink);
+
+  container-type: inline-size;
+  container-name: ticket;
+  min-width: 0;
+}
+
+/* ---- the head: title, pills, shortcuts, outcome ------------------------- */
+
+.admin .ticket__head {
+  margin-bottom: 1.25rem;
+}
+
+.admin .ticket__title {
+  overflow-wrap: anywhere;
+}
+
+.admin .ticket__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-top: 0.9rem;
+}
+
+.admin .ticket-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.admin .ticket-picker {
+  position: relative;
+}
+
+.admin .ticket-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0.3rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ticket-ink);
+  overflow-wrap: anywhere;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin .ticket-pill[data-static] {
+  cursor: default;
+}
+
+.admin .ticket-pill[data-tone="assign"] {
+  background: var(--ticket-assign);
+  border-color: var(--ticket-assign-edge);
+}
+
+.admin .ticket-pill[data-tone="active"] {
+  background: var(--ticket-active);
+  border-color: var(--ticket-active-edge);
+}
+
+.admin .ticket-pill[data-tone="escalated"] {
+  background: var(--ticket-escalated);
+  border-color: var(--ticket-escalated-edge);
+}
+
+.admin .ticket-pill[data-tone="closed"] {
+  background: var(--ticket-closed);
+  border-color: var(--ticket-closed-edge);
+}
+
+/* While its picker is open the pill stays highlighted — also when nothing typed matches. */
+.admin .ticket-pill[aria-expanded="true"] {
+  outline: 3px solid var(--charcoal);
+  outline-offset: 2px;
+}
+
+.admin .ticket-pill__busy {
+  font-weight: 400;
+}
+
+.admin .ticket-picker__popup {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 0.45rem);
+  left: 0;
+  width: min(20rem, calc(100vw - 2.5rem));
+  padding: 0.75rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.22);
+}
+
+/*
+ * A narrow ticket column (a phone, or a desktop window zoomed to 200-400%):
+ * the status pill can sit well to the right of the Assign pill, and a popup
+ * hung from it would run past the right edge, where the page cannot scroll
+ * to it. So the popup hangs from the start of the pills row instead and is
+ * never wider than the column. It stays inside its own picker in the DOM,
+ * so the outside-click check and aria-controls are unchanged.
+ */
+@container ticket (max-width: 40rem) {
+  .admin .ticket-pills {
+    position: relative;
+  }
+
+  .admin .ticket-picker {
+    position: static;
+  }
+
+  .admin .ticket-picker__popup {
+    left: 0;
+    width: min(20rem, 100cqi);
+  }
+}
+
+.admin .ticket-picker__label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.admin .ticket-picker__input {
+  min-height: 2.75rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: var(--radius-sm);
+}
+
+.admin .ticket-picker__hint {
+  margin-top: 0.35rem;
+}
+
+.admin .ticket-picker__list {
+  max-height: 15rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.admin .ticket-picker__option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.35em;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.admin .ticket-picker__option:hover {
+  background: var(--wash-strong);
+}
+
+.admin .ticket-picker__option[aria-selected="true"] {
+  background: var(--charcoal);
+  color: var(--on-ink);
+}
+
+.admin .ticket-picker__current {
+  font-size: max(0.82rem, 0.9em);
+}
+
+.admin .ticket-picker__status:empty {
+  margin: 0;
+}
+
+.admin .ticket-picker__status {
+  margin-top: 0.35rem;
+}
+
+/* The shortcuts list. */
+.admin .ticket-keys {
+  font-size: var(--step--1);
+  max-width: 100%;
+}
+
+.admin .ticket-keys__summary {
+  min-height: 2.75rem;
+  padding: 0.7rem 0.2rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin .ticket-keys__body {
+  max-width: 34rem;
+  padding: 0.5rem 0.25rem 0.25rem;
+}
+
+/* The switch that turns the single letters off, set apart from the line above it. */
+.admin .ticket-keys__switch {
+  margin-top: 0.5rem;
+}
+
+.admin .ticket-keys__list {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0;
+}
+
+.admin .ticket-keys__list div {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.admin .ticket-keys__list dd {
+  margin: 0;
+}
+
+.admin .ticket kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 0.35rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 4px;
+  background: var(--paper);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1em;
+  text-align: center;
+}
+
+/* The outcome lines: always in the page (so they are heard), boxed only when they say something. */
+.admin .ticket-outcome {
+  margin-top: 0.75rem;
+}
+
+.admin .ticket-outcome__line {
+  margin: 0 0 0.5rem;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--wash);
+  font-size: var(--step--1);
+}
+
+.admin .ticket-outcome__line[data-tone="alert"] {
+  border-color: var(--ticket-danger);
+  color: var(--ticket-danger);
+  font-weight: 600;
+}
+
+.admin .ticket-outcome__line:empty {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* ---- the layout ---------------------------------------------------------- */
+
+.admin .ticket__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@container ticket (min-width: 52rem) {
+  .admin .ticket__layout {
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem);
+  }
+}
+
+.admin .ticket__main {
+  min-width: 0;
+}
+
+/* ---- the conversation ---------------------------------------------------- */
+
+.admin .ticket-thread {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Above a conversation too long to draw whole. */
+.admin .ticket-thread__older {
+  margin: 0 0 1rem;
+}
+
+.admin .ticket-msg,
+.admin .ticket-note {
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+}
+
+/* What the person wrote has no border, a reply a grey one. */
+.admin .ticket-msg--person {
+  border: 1px solid transparent;
+  background: var(--wash);
+}
+
+.admin .ticket-msg--reply {
+  border: 1px solid var(--hairline-strong);
+}
+
+.admin .ticket-msg__heading {
+  margin: 0 0 0.6rem;
+  font-family: var(--sans);
+  font-size: var(--step-0);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin .ticket-msg__meta {
+  margin-top: 0.6rem;
+}
+
+.admin .ticket-markup {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.admin .ticket-markup p + p,
+.admin .ticket-markup p + ul,
+.admin .ticket-markup p + ol,
+.admin .ticket-markup ul + p,
+.admin .ticket-markup ol + p,
+.admin .ticket-markup ul + ul,
+.admin .ticket-markup ol + ol,
+.admin .ticket-markup ul + ol,
+.admin .ticket-markup ol + ul {
+  margin-top: 0.65rem;
+}
+
+.admin .ticket-markup ul,
+.admin .ticket-markup ol {
+  margin: 0;
+  padding-left: 1.4rem;
+}
+
+.admin .ticket-markup a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* A note: a star-yellow outline, a yellow "Note" pill at its top left, its menu at its top right. */
+.admin .ticket-note {
+  position: relative;
+  border: 2px solid var(--ticket-star);
+}
+
+.admin .ticket-note__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.6rem;
+  padding-right: 3rem;
+}
+
+.admin .ticket-note__top .ticket-msg__heading {
+  flex: 1 1 12rem;
+}
+
+.admin .ticket-note__pill {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--ticket-star);
+  color: var(--ticket-ink);
+  font-size: var(--step--1);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.admin .ticket-note__actions {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+}
+
+.admin .ticket-note__dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--charcoal);
+  border-radius: 999px;
+  background: var(--charcoal);
+  color: var(--on-ink);
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.admin .ticket-menu {
+  position: absolute;
+  z-index: 25;
+  top: calc(100% + 0.3rem);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 9rem;
+  padding: 0.3rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.22);
+}
+
+.admin .ticket-menu__item {
+  min-height: 2.75rem;
+  padding: 0.6rem 0.8rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--charcoal);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin .ticket-menu__item:hover,
+.admin .ticket-menu__item:focus {
+  background: var(--wash-strong);
+}
+
+.admin .ticket-menu__item--danger {
+  color: var(--ticket-danger);
+}
+
+.admin .ticket-note__edit {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.admin .ticket-note__edit label {
+  font-weight: 600;
+}
+
+.admin .ticket-note__editor {
+  min-height: 7rem;
+  border-radius: var(--radius-sm);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.admin .ticket-note__save {
+  min-height: 2.75rem;
+}
+
+.admin .ticket-note__confirm {
+  margin-top: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+/* A status or assignment change: a quiet line between messages. */
+.admin .ticket-event {
+  margin: 0;
+  padding: 0.2rem 0.5rem;
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.admin .ticket-files {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  font-size: var(--step--1);
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.admin .ticket-files__link {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.admin .ticket-retry {
+  margin-top: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 1rem;
+}
+
+/* ---- the composer -------------------------------------------------------- */
+
+.admin .ticket-compose {
+  margin-top: 1.25rem;
+}
+
+.admin .ticket-compose__bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* "You have a saved reply draft." under Reply and Add note, which it describes. */
+.admin .ticket-compose__drafts {
+  margin: 0.4rem 0 0;
+  text-align: right;
+}
+
+.admin .ticket-composer {
+  padding: 1rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+}
+
+.admin .ticket-composer[data-kind="note"] {
+  border: 2px solid var(--ticket-star);
+}
+
+.admin .ticket-composer__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.admin .ticket-composer__title {
+  font-family: var(--sans);
+  font-size: var(--step-0);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.admin .ticket-composer__draft {
+  display: flex;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+
+.admin .ticket-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--charcoal);
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.admin .ticket-icon[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin .ticket-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.75rem 0 0.5rem;
+  padding: 0.3rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--wash);
+}
+
+.admin .ticket-toolbar__button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--charcoal);
+  font: inherit;
+  font-size: var(--step--1);
+  cursor: pointer;
+}
+
+.admin .ticket-toolbar__button:hover {
+  background: var(--wash-strong);
+}
+
+.admin .ticket-toolbar__button[data-tool="bold"] {
+  font-weight: 700;
+}
+
+.admin .ticket-toolbar__button[data-tool="italic"] {
+  font-style: italic;
+}
+
+.admin .ticket-toolbar__button[aria-pressed="true"] {
+  background: var(--charcoal);
+  color: var(--on-ink);
+}
+
+.admin .ticket-composer__box {
+  min-height: 11rem;
+  border-radius: var(--radius-sm);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.admin .ticket-composer__hint,
+.admin .ticket-composer__files {
+  margin-top: 0.4rem;
+  overflow-wrap: anywhere;
+}
+
+.admin .ticket-composer .admin__error {
+  margin-top: 0.5rem;
+}
+
+.admin .ticket-composer__foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.75rem;
+}
+
+/* Send: grey with black text while there is nothing to send, filled once there is. */
+.admin .ticket-send {
+  min-height: 2.75rem;
+  padding: 0.6rem 1.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin .ticket-send[data-ready="true"] {
+  background: var(--charcoal);
+  color: var(--on-ink);
+}
+
+.admin .ticket-send[data-ready="false"] {
+  border-color: #c2c2c2;
+  background: #d9d9d9;
+  color: var(--ticket-ink);
+  cursor: not-allowed;
+}
+
+/* ---- the Attach and Link dialogs ---------------------------------------- */
+
+.admin .ticket-dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  padding: 1.25rem;
+  overflow: auto;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.admin .ticket-dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.admin .ticket-dialog__title {
+  margin-bottom: 0.5rem;
+  font-family: var(--sans);
+  font-size: var(--step-1);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.admin .ticket-dialog__subtitle {
+  margin: 1rem 0 0.4rem;
+  font-family: var(--sans);
+  font-size: var(--step-0);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.admin .ticket-dialog__label {
+  display: block;
+  margin: 0.9rem 0 0.35rem;
+  font-weight: 600;
+}
+
+.admin .ticket-dialog__input {
+  max-width: 100%;
+}
+
+.admin .ticket-dialog__status {
+  margin-top: 0.5rem;
+}
+
+.admin .ticket-dialog__progress {
+  width: 100%;
+  margin-top: 0.4rem;
+}
+
+.admin .ticket-dialog__problems ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.admin .ticket-dialog__files {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin .ticket-dialog__files li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.admin .ticket-dialog__remove {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.9rem;
+}
+
+/* ---- the sidebar --------------------------------------------------------- */
+
+.admin .ticket-aside {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+
+.admin .ticket-aside h2 {
+  margin: 0 0 0.5rem;
+  font-family: var(--sans);
+  font-size: var(--step-0);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+.admin .ticket-person__who {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.admin .ticket-aside .ticket-person__name {
+  margin: 0;
+  font-size: var(--step-1);
+}
+
+.admin .ticket-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: var(--charcoal);
+  color: var(--on-ink);
+  font-weight: 600;
+}
+
+.admin .ticket-facts {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.75rem 0 0;
+  font-size: var(--step--1);
+}
+
+.admin .ticket-facts div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.5rem;
+}
+
+.admin .ticket-facts dt {
+  font-weight: 600;
+}
+
+.admin .ticket-facts dd {
+  margin: 0;
+}
+
+.admin .ticket-person__caution {
+  margin-top: 0.6rem;
+}
+
+.admin .ticket-aside__list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+/* The links of this column are targets of their own, not words inside a sentence. */
+.admin .ticket-aside__list a,
+.admin .ticket-aside__account {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.admin .ticket-aside__account {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* ---- Spam ---------------------------------------------------------------- */
+
+.admin .ticket-spam__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+/* The question drawn in the page, without JavaScript. */
+.admin .ticket-spam {
+  max-width: 34rem;
+  padding: 1.25rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+}

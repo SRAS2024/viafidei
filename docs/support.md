@@ -118,9 +118,28 @@ All under `/api/admin/support`, through `gateAdminApiCall` with `support.read` o
 | `POST tickets/[number]/attachments`            | multipart: `kind`, `file`                                        |
 | `GET`, `DELETE attachments/[id]`               | the file; taking one off a draft                                 |
 | `POST availability`                            | `{ available: true \| false }`                                   |
-| `GET search?q=`                                | name, address, subject or number                                 |
+| `POST search`                                  | `{ q }`: a name, an address, a subject or a number               |
+
+A reply and a retry also answer `data: { itemId, delivery, recipient, status, statusChanged }`, so
+the page can say what became of the email (`recipient` is masked). The same `requestKey` with the
+same words is answered with what was already sent; with other words it is refused (`sent_before`).
 
 Pages read with `loadTicket`, `listTickets`, `listSpam`, `listCounts` and `ticketsForMember`.
+
+## The console's pages
+
+`/admin/support` is the Queue; `/mine`, `/escalated`, `/closed`, `/history` and `/spam` under it are
+the other lists, and `/admin/support/V12` (or `S2` in Spam) is a ticket. All of them ask for
+`support.read`. The area has its own sidebar with the count of each list, the search and the
+Availability switch (`src/components/admin/support/shell/`); the ticket page is
+`src/components/admin/support/ticket/`.
+
+- The links between these pages load a whole page, so the counts are never behind.
+- On a ticket, `r` replies, `n` adds a note, `a` assigns and `s` sets the status. The keys are off
+  while typing, and each admin can turn them off under "Keyboard shortcuts".
+- Drafts are saved as they are typed. Reply, note, status, assignment, spam and Availability also
+  work as plain forms without JavaScript; search and attaching files need it.
+- Move to Spam blocks the sender, and Not spam lets them write again.
 
 ## What is kept, and what is erased
 
