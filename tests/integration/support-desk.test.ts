@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { AdminPrincipal } from "@/lib/auth/admin";
 import { prisma } from "@/lib/db/client";
 import { eraseSupportConversations } from "@/lib/auth/erase-hooks";
 import { drainSupportOutbox, submitSupportRequest, supportRequestId } from "@/lib/support/outbox";
@@ -46,8 +47,16 @@ vi.mock("@/lib/email", async (importOriginal) => ({
   }),
 }));
 
-// A second admin, whose row the console's directory holds.
-let signedIn: Record<string, unknown> = {};
+/** Who is signed in to the console: the Super Admin, unless a test says otherwise. */
+const owner: AdminPrincipal = {
+  id: superAdmin.id,
+  email: superAdmin.handle,
+  name: superAdmin.name,
+  role: "SUPER_ADMIN",
+  username: superAdmin.handle,
+  signedInAt: Date.now(),
+};
+let signedIn: AdminPrincipal = owner;
 vi.mock("@/lib/auth/admin", () => ({ requireAdmin: async () => signedIn }));
 
 import { POST as assignRoute } from "@/app/api/admin/support/tickets/[number]/assign/route";
@@ -102,7 +111,7 @@ beforeEach(async () => {
   await cleanDesk();
   sent.length = 0;
   mailWorks = true;
-  signedIn = { username: "owner@example.com", signedInAt: Date.now() };
+  signedIn = owner;
 });
 afterAll(async () => {
   await prisma.user.deleteMany({ where: { email: { startsWith: "int-desk-" } } });
@@ -383,10 +392,17 @@ describe("drafts and files", () => {
     const [attachment] = added.body.attachments;
     expect(attachment).toMatchObject({ filename: "photo.png", contentType: "image/png" });
 
-    signedIn = { username: marcus.handle, id: marcus.id, name: marcus.name, role: "SUPPORT" };
+    signedIn = {
+      id: marcus.id,
+      email: marcus.handle,
+      name: marcus.name,
+      role: "SUPPORT",
+      username: marcus.handle,
+      signedInAt: Date.now(),
+    };
     expect((await file(readFile, attachment.id)).status).toBe(404);
     expect((await file(removeFile, attachment.id, "DELETE")).status).toBe(404);
-    signedIn = { username: "owner@example.com" };
+    signedIn = owner;
 
     await call(replyRoute, "V1", { body: "Here it is." });
     expect(sent[0]!.attachments).toEqual([
