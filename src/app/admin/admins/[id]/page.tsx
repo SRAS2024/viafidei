@@ -23,7 +23,8 @@ const DONE: Record<string, string> = {
   role: "Saved. They are signed out, and have the new role when they sign in again.",
   invited: "A new invitation was emailed to them. Its link works once, for 24 hours.",
   reset: "A password reset link was emailed to them. It works once, for 24 hours.",
-  disabled: "Disabled. They are signed out everywhere and cannot sign in.",
+  disabled:
+    "Disabled. They are signed out everywhere and cannot sign in. Their open support tickets go to another available admin, or back to the Queue.",
   enabled: "Their sign-in is on again, with the password they had.",
   signed_out: "They are signed out everywhere.",
 };
@@ -140,11 +141,21 @@ export default async function AdminUserPage({
           ) : null}
           <form method="post" action={action}>
             <input type="hidden" name="action" value={user.disabledAt ? "enable" : "disable"} />
-            <button type="submit" className="btn btn--quiet">
+            <button
+              type="submit"
+              className="btn btn--quiet"
+              aria-describedby={user.disabledAt ? undefined : "admin-disable-tickets"}
+            >
               {user.disabledAt ? "Turn their sign-in back on" : "Disable their sign-in"}
             </button>
           </form>
         </div>
+        {user.disabledAt ? null : (
+          <p id="admin-disable-tickets" className="admin__hint">
+            Disabling hands their open support tickets to another available admin, or back to the
+            Queue.
+          </p>
+        )}
       </section>
 
       <section className="admin__section" aria-labelledby="admin-delete">
@@ -154,8 +165,9 @@ export default async function AdminUserPage({
           <form method="post" action={action} className="admin__confirm">
             <input type="hidden" name="action" value="delete" />
             <p>
-              They are signed out everywhere and can never sign in as this admin again. What they
-              worked on stays, with their name. This cannot be undone.
+              They are signed out everywhere and can never sign in as this admin again. Their open
+              support tickets go to another available admin, or back to the Queue. What they worked
+              on stays, with their name. This cannot be undone.
             </p>
             <div className="admin__actions">
               <button type="submit" className="btn btn--danger">

@@ -39,7 +39,8 @@ export default async function AdminUsersPage({
         <PageMessage tone="problem">{refusal}</PageMessage>
       ) : done === "deleted" ? (
         <PageMessage>
-          Deleted. They are signed out everywhere and can no longer sign in.
+          Deleted. They are signed out everywhere and can no longer sign in. Their open support
+          tickets go to another available admin, or back to the Queue.
         </PageMessage>
       ) : null}
 
