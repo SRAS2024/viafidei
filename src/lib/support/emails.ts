@@ -38,6 +38,8 @@ export function renderSupportReply(input: {
   body: string;
   locale: string;
   now: Date;
+  /** Whether the store badges close it (showAppBadges in src/lib/email/app-badges.ts). */
+  appBadges?: boolean;
 }): RenderedSupportEmail {
   const locale = localeOf(input.locale);
   const words = supportStrings(locale);
@@ -57,6 +59,7 @@ export function renderSupportReply(input: {
       blocks: body,
       footer: footerFor(words, input.code, input.now),
       siteUrl: appConfig.canonicalUrl,
+      appBadges: input.appBadges,
     }),
   };
 }
@@ -66,6 +69,8 @@ export function renderSupportConfirmation(input: {
   locale: string;
   memberName: string | null;
   now: Date;
+  /** Whether the store badges close it (showAppBadges in src/lib/email/app-badges.ts). */
+  appBadges?: boolean;
 }): RenderedSupportEmail {
   const locale = localeOf(input.locale);
   const words = supportStrings(locale);
@@ -91,6 +96,7 @@ export function renderSupportConfirmation(input: {
       ],
       footer: footerFor(words, input.code, input.now),
       siteUrl: appConfig.canonicalUrl,
+      appBadges: input.appBadges,
     }),
   };
 }

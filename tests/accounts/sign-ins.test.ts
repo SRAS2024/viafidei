@@ -66,6 +66,24 @@ describe("writing a sign-in down", () => {
   });
 });
 
+describe("a log that does not answer", () => {
+  it("lets the member in after a moment, and still takes the row when it can", async () => {
+    vi.useFakeTimers();
+    try {
+      prismaMock.memberSignIn.create.mockReturnValue(new Promise(() => undefined));
+      let signedIn = false;
+      const recorded = recordMemberSignIn({ userId: "u1", kind: "sign-in", door: "ios" }).then(
+        () => (signedIn = true),
+      );
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(signedIn).toBe(true);
+      await recorded;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("how long it is kept", () => {
   it("lets go of sign-ins after 400 days, and never of a sign-up", async () => {
     prismaMock.memberSignIn.deleteMany.mockResolvedValue({ count: 3 });
