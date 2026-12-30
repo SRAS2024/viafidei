@@ -1,5 +1,6 @@
 import { type NextRequest } from "next/server";
 import { consumePasswordResetToken, resetPasswordSchema } from "@/lib/auth";
+import { ACCOUNT_HELD_PATH } from "@/lib/auth/account-held";
 import { rememberResetDevice } from "@/lib/auth/login-guard";
 import { rateLimit, RATE_POLICIES } from "@/lib/security/rate-limit";
 import { getClientIp, redirectTo } from "@/lib/security/request";
@@ -97,6 +98,9 @@ export async function POST(req: NextRequest) {
     kind: "web",
     credential: req.cookies?.get(DEVICE_CREDENTIAL_COOKIE)?.value ?? null,
   });
-  if (plainPost) return redirectTo(req, "/login?notice=password_reset");
-  return jsonOk({ reset: true });
+  // On hold, a new password opens nothing: say that, not "you can log in now".
+  if (plainPost) {
+    return redirectTo(req, result.held ? ACCOUNT_HELD_PATH : "/login?notice=password_reset");
+  }
+  return jsonOk({ reset: true, ...(result.held ? { held: true } : {}) });
 }

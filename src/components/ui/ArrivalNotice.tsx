@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 /**
  * What happened just before this page opened: above the log-in form, logged out of every
@@ -15,7 +15,7 @@ export function ArrivalNotice({
   failed = false,
   id,
 }: {
-  text: string;
+  text: ReactNode;
   failed?: boolean;
   id?: string;
 }) {

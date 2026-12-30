@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { AccountPage } from "@/components/profile/AccountPage";
 import { ArrivalNotice } from "@/components/ui/ArrivalNotice";
+import { ACCOUNT_HELD_ERROR, accountHeldMessage } from "@/lib/auth/account-held";
 import { readKeptFields } from "@/lib/auth/form-flash";
 import { NETWORK_HELD_ERROR, networkHeldMinutesFromQuery } from "@/lib/auth/network-held";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import { tPlural } from "@/lib/i18n/plural";
 import { getTranslator } from "@/lib/i18n/server";
 import type { Translator } from "@/lib/i18n/translator";
+import { SUPPORT_ADDRESS } from "@/lib/support/fields";
 import { LoginForm } from "./LoginForm";
 
 export async function generateMetadata() {
@@ -39,6 +41,20 @@ function networkHeldMessage(t: Translator, locale: string, minutes: number): str
   });
 }
 
+/** An account an admin has put on hold: the sentence, with support's address as a link. */
+function HeldWords({ t }: { t: Translator }) {
+  const [before, after] = accountHeldMessage(t).split(SUPPORT_ADDRESS);
+  return (
+    <>
+      {before}
+      <a href={`mailto:${SUPPORT_ADDRESS}`} className="vf-link">
+        {SUPPORT_ADDRESS}
+      </a>
+      {after}
+    </>
+  );
+}
+
 export default async function LoginPage({
   searchParams,
 }: {
@@ -59,7 +75,9 @@ export default async function LoginPage({
     sp.error === "rate_limited" ||
     sp.error === "account_locked" ||
     sp.error === NETWORK_HELD_ERROR;
-  const kept = failed ? await readKeptFields() : {};
+  // Nothing typed was wrong, so it is no refusal of a field.
+  const held = sp.error === ACCOUNT_HELD_ERROR;
+  const kept = failed || held ? await readKeptFields() : {};
   const notice = arrivalNotice(sp);
   return (
     <AccountPage
@@ -82,7 +100,11 @@ export default async function LoginPage({
       }
       note={t("auth.adminNotice")}
     >
-      {notice ? <ArrivalNotice text={t(notice)} /> : null}
+      {held ? (
+        <ArrivalNotice failed text={<HeldWords t={t} />} />
+      ) : notice ? (
+        <ArrivalNotice text={t(notice)} />
+      ) : null}
       <LoginForm
         labels={{
           email: t("auth.email"),

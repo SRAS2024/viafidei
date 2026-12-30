@@ -84,6 +84,20 @@ describe("ResetPasswordForm", () => {
     expect(screen.getByRole("link", { name: "Back to log in" })).toHaveAttribute("href", "/login");
   });
 
+  it("goes to the log in page for an account on hold, never claiming it can log in", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ ok: true, held: true }), { status: 200 })),
+    );
+    render(<ResetPasswordForm token="t" labels={labels} />);
+    fill(STRONG, STRONG);
+    fireEvent.click(screen.getByRole("button", { name: "Update Password" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/login?error=account_held"));
+    expect(screen.queryByTestId("reset-success-heading")).toBeNull();
+  });
+
   it("announces an expired link", async () => {
     vi.stubGlobal(
       "fetch",

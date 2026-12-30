@@ -75,6 +75,14 @@ describe("POST /api/auth/reset-password, as a plain form post", () => {
     expect(consumePasswordResetTokenMock).toHaveBeenCalledWith(VALID_TOKEN, VALID_PASSWORD);
   });
 
+  // The new password opens nothing while an admin has the account on hold.
+  it("goes to log in, which says the account is on hold, for one that is", async () => {
+    consumePasswordResetTokenMock.mockResolvedValue({ ok: true, userId: "u1", held: true });
+    const res = await POST(buildFormPost(FIELDS));
+    expect(landing(res).pathname).toBe("/login");
+    expect(landing(res).search).toBe("?error=account_held");
+  });
+
   it.each([
     ["weak", { ...FIELDS, password: "Aa1", passwordConfirm: "Aa1" }],
     ["mismatch", { ...FIELDS, passwordConfirm: `${VALID_PASSWORD}X` }],

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { ACCOUNT_HELD_PATH } from "@/lib/auth/account-held";
 import { checkPasswordStrength, PASSWORD_MIN_LENGTH } from "@/lib/auth/schemas";
 
 type Labels = {
@@ -127,7 +128,13 @@ export function ResetPasswordForm({ token, labels, failure }: Props) {
         ok?: boolean;
         error?: string;
         message?: string;
+        held?: boolean;
       };
+      if (data.ok && data.held) {
+        // The log-in page says why the new password does not open the account.
+        window.location.assign(ACCOUNT_HELD_PATH);
+        return;
+      }
       if (data.ok) {
         setStatus({ kind: "success" });
         return;
