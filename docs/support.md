@@ -56,11 +56,15 @@ scripts/support/import-console-tickets.ts --open`.
 ## Copying the console's tickets
 
 ```sh
-CONSOLE_DATABASE_URL=... DATABASE_URL=... npx tsx scripts/support/import-console-tickets.ts
+CONSOLE_HANDOVER_URL=https://<the console>/api/handover/v1 MAILROOM_SECRET=... DATABASE_URL=... \
+  npx tsx scripts/support/import-console-tickets.ts
 ```
 
-It shows counts and changes nothing; `--apply` copies. The console's database is only read (one
-read-only transaction), and the copy is one transaction here. Tickets, their messages, replies,
+It shows counts and changes nothing; `--apply` copies. The console's own server hands the tickets
+over (signed with `MAILROOM_SECRET`; its `docs/mail-room.md`, "The tickets move"), so its database
+is never opened to the internet; `CONSOLE_DATABASE_URL` in place of the first two reads the
+database itself, where it can be reached. Either way it is only read, in one read-only
+transaction, and the copy is one transaction here. Tickets, their messages, replies,
 notes and events keep their ids, numbers, Message-IDs and times; tickets in Spam, who they block
 and the numbers they freed come too, and the count goes on after the console's last number. A
 ticket of a member whose account no longer exists is left behind. If a number is another ticket's

@@ -2,7 +2,9 @@
  * Copies Via Fidei's support tickets from the Averentium Console's database into Via Fidei's,
  * and opens Via Fidei's own desk (src/lib/support/import-console.ts, docs/support.md).
  *
- *   CONSOLE_DATABASE_URL=... DATABASE_URL=... npx tsx scripts/support/import-console-tickets.ts
+ *   CONSOLE_HANDOVER_URL=https://.../api/handover/v1 MAILROOM_SECRET=... DATABASE_URL=... \
+ *     npx tsx scripts/support/import-console-tickets.ts
+ *   CONSOLE_DATABASE_URL=... in their place, where the console's database can be reached
  *   ... --apply     really copy (without it nothing is changed and the same counts are shown)
  *   ... --open      only open the desk, copying nothing: for a database whose tickets were never
  *                   in the console (a developer's own)
@@ -12,6 +14,7 @@
 import { PrismaClient } from "@prisma/client";
 import {
   applyImport,
+  askConsole,
   previewImport,
   readConsole,
   type ImportReport,
@@ -55,9 +58,12 @@ async function main(): Promise<number> {
       await db.$disconnect();
     }
   }
+  const handover = process.env.CONSOLE_HANDOVER_URL;
   const url = process.env.CONSOLE_DATABASE_URL;
-  if (!url || !process.env.DATABASE_URL) {
-    console.error("Set CONSOLE_DATABASE_URL (the console's) and DATABASE_URL (Via Fidei's).");
+  if ((!url && !(handover && process.env.MAILROOM_SECRET)) || !process.env.DATABASE_URL) {
+    console.error(
+      "Set DATABASE_URL (Via Fidei's), and CONSOLE_HANDOVER_URL with MAILROOM_SECRET or CONSOLE_DATABASE_URL.",
+    );
     return 2;
   }
   if (url === process.env.DATABASE_URL) {
@@ -65,9 +71,12 @@ async function main(): Promise<number> {
     return 2;
   }
   const apply = flags.includes("--apply");
-  const source = new PrismaClient({ datasourceUrl: url });
+  const source = url ? new PrismaClient({ datasourceUrl: url }) : null;
   try {
-    const data = await readConsole(source);
+    const data =
+      source === null
+        ? await askConsole(handover!, process.env.MAILROOM_SECRET!)
+        : await readConsole(source);
     const report = apply ? await applyImport(db, data) : await previewImport(db, data);
     console.log(apply ? "Copied." : "Dry run: nothing was changed. This is what --apply would do.");
     for (const [key, label] of Object.entries(LABELS)) {
@@ -81,7 +90,7 @@ async function main(): Promise<number> {
     console.error(`Nothing was copied: ${kindOf(error)}`);
     return 1;
   } finally {
-    await Promise.all([source.$disconnect(), db.$disconnect()]);
+    await Promise.all([source?.$disconnect(), db.$disconnect()]);
   }
 }
 
