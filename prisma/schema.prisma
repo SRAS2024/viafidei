@@ -3783,7 +3783,7 @@ model SupportDesk {
 /// One gift on /give (src/lib/give), from the moment its PaymentIntent is asked for.
 /// Never a card number, an address or an email: only Stripe's ids and keyed digests.
 model Donation {
-  /// Random UUID; the thank-you page and the Averentium Console use it.
+  /// Random UUID; the thank-you page and the admin console use it.
   id                    String    @id
   stripePaymentIntentId String?   @unique
   stripeChargeId        String?
@@ -3829,7 +3829,9 @@ model Donation {
   @@index([deviceHash, createdAt])
 }
 
-/// A refund of a gift, made from the Averentium Console or seen in Stripe.
+/// A refund of a gift, made in the admin console or seen in Stripe. A pending one with no
+/// Stripe id is waiting for Stripe's answer, and a gift has one of those at most (a partial
+/// unique index, migration 0204, that Prisma cannot name).
 model DonationRefund {
   id             String   @id
   donationId     String
@@ -3844,10 +3846,13 @@ model DonationRefund {
   reason         String?
   /// console | stripe
   source         String
+  /// The admin who asked: "super" or an AdminUser id. Null for one made in Stripe.
+  requestedBy    String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   @@index([donationId])
+  @@index([createdAt])
 }
 
 /// The card-testing guard's memory (src/lib/give/risk.ts): failed payments and blocks
@@ -3869,7 +3874,8 @@ model GiftRiskEvent {
   @@index([createdAt])
 }
 
-/// The Averentium Console's signed requests seen in the last minutes (replay guard).
+/// Unused since migration 0204: the ids of the signed requests another console once read
+/// gifts with. Kept because the release before that one still writes it while it serves.
 model ConsoleRequestNonce {
   /// The request's webhook-id.
   id        String   @id
@@ -3878,6 +3884,42 @@ model ConsoleRequestNonce {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+/// The code emailed to an admin before a refund (src/lib/finance/refund-code.ts): one at a
+/// time for a signed-in browser, for one gift. Never a sign-in code, and never the code itself.
+model RefundCode {
+  id          String    @id
+  /// The admin session it was asked for in, as AdminSession keeps it (a keyed digest).
+  sessionHash String    @unique
+  adminId     String
+  donationId  String
+  codeHash    String
+  tries       Int       @default(0)
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+/// What admins did with money at /admin/finance (src/lib/finance/audit.ts): refunds asked
+/// for and what became of them, codes sent, files downloaded. Rows are only added: a
+/// database trigger refuses every change, and a deletion before 7 years.
+model FinanceAuditEvent {
+  id             String   @id @default(cuid())
+  /// "super" or an AdminUser id, with no relation so the row outlives them; null for the site.
+  adminId        String?
+  adminName      String
+  action         String
+  donationId     String?
+  refundId       String?
+  stripeRefundId String?
+  amountCents    Int?
+  reason         String?
+  detail         Json?
+  createdAt      DateTime @default(now())
+
+  @@index([createdAt, id])
+  @@index([donationId, createdAt])
 }
 
 // --- calendars lane (migration 0100): the member's Church and region -------------
