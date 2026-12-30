@@ -19,6 +19,9 @@ import { assignmentNotice, initialsOf, latestAssignmentSentence } from "./ticket
  * one does not belong); every part under its own level-2 heading. A Server Component.
  */
 
+/** How many of their other tickets are listed. */
+export const OTHER_TICKETS = 5;
+
 export interface PersonSidebarProps {
   name: string;
   ticket: Pick<
@@ -33,7 +36,10 @@ export interface PersonSidebarProps {
     | "assignedToYou"
     | "supportingAdmins"
   >;
-  /** The member's other tickets, the latest first; null when they could not be read or nobody signed in wrote. */
+  /**
+   * The member's other tickets, the latest first, one more than are listed when there are more;
+   * null when they could not be read or nobody signed in wrote.
+   */
   others: readonly TicketRow[] | null;
   /** The latest ticket assigned to this admin, when it is not this one. */
   latestElsewhere: AssignmentNotice | null;
@@ -114,7 +120,7 @@ export function PersonSidebar({
             <p className="small">None</p>
           ) : (
             <ul className="ticket-aside__list" role="list">
-              {others.map((row) => (
+              {others.slice(0, OTHER_TICKETS).map((row) => (
                 <li key={row.id}>
                   <a href={row.href} aria-label={ticketLinkName(row.label, row.subject)}>
                     {row.label} {subjectText(row.subject)}
@@ -126,6 +132,9 @@ export function PersonSidebar({
               ))}
             </ul>
           )}
+          {others.length > OTHER_TICKETS ? (
+            <p className="small">Only the latest {OTHER_TICKETS} are listed here.</p>
+          ) : null}
         </section>
       )}
 

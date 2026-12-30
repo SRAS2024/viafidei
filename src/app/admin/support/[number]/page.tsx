@@ -7,7 +7,7 @@ import { TicketComposer } from "@/components/admin/support/ticket/Composer";
 import { DeskOutcome } from "@/components/admin/support/ticket/DeskOutcome";
 import { TicketPills } from "@/components/admin/support/ticket/Pills";
 import { ShortcutList } from "@/components/admin/support/ticket/Shortcuts";
-import { PersonSidebar } from "@/components/admin/support/ticket/Sidebar";
+import { OTHER_TICKETS, PersonSidebar } from "@/components/admin/support/ticket/Sidebar";
 import { SpamControl } from "@/components/admin/support/ticket/SpamControl";
 import { TicketThread } from "@/components/admin/support/ticket/Thread";
 import { TicketHotkeys } from "@/components/admin/support/ticket/TicketHotkeys";
@@ -57,8 +57,6 @@ import "./ticket.css";
  */
 
 export const dynamic = "force-dynamic";
-
-const OTHERS = 5;
 
 type Params = Promise<{ number: string }>;
 type Search = Promise<Record<string, string | string[] | undefined>>;
@@ -117,9 +115,10 @@ export default async function SupportTicketPage({
     canChange ? activeSupportAdmins(prisma) : [],
     customer.memberId === null
       ? null
-      : ticketsForMember(customer.memberId, { excluding: ticket.id, limit: OTHERS }).catch(
-          aside("other tickets"),
-        ),
+      : ticketsForMember(customer.memberId, {
+          excluding: ticket.id,
+          limit: OTHER_TICKETS + 1,
+        }).catch(aside("other tickets")),
     latestAssignmentTo(actor.id).catch(aside("assignment notice")),
     inSpam ? true : isBlocked({ email: customer.contact, member: customer.memberId }),
   ]);

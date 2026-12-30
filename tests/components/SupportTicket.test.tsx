@@ -861,6 +861,26 @@ describe("who wrote", () => {
     expect(screen.queryByRole("heading", { name: "Their other tickets" })).toBeNull();
   });
 
+  it("lists the latest five of their other tickets, and says when there are more", () => {
+    const others = [30, 29, 28, 27, 26, 25].map((number) => ({
+      id: `t${number}`,
+      href: `/admin/support/V${number}`,
+      label: `#V${number}`,
+      subject: "The calendar",
+      statusLabel: "Closed",
+      lastActivityAt: AT,
+    })) as unknown as NonNullable<PersonSidebarProps["others"]>;
+    const { unmount } = sidebar({}, { others });
+    const links = screen.getAllByRole("link", { name: /^Ticket V\d+: The calendar$/ });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(
+      [30, 29, 28, 27, 26].map((number) => `/admin/support/V${number}`),
+    );
+    expect(screen.getByText("Only the latest 5 are listed here.")).toBeInTheDocument();
+    unmount();
+    sidebar({}, { others: others.slice(0, 5) });
+    expect(screen.queryByText(/^Only the latest/)).toBeNull();
+  });
+
   it("has no link to accounts for a role that cannot open them", () => {
     sidebar({}, { canOpenAccount: false });
     expect(screen.queryByRole("link", { name: "Open account" })).toBeNull();
