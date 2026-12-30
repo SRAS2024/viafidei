@@ -72,10 +72,16 @@ export type AdminRouteGateReport = {
  * pending 2FA); refusing to let such a session sign out would strand it.
  * Both do their own CSRF-equivalent handling as form POSTs with SameSite
  * cookies, and both are covered by the admin-login rate limit.
+ *
+ * `password/forgot` and `password/set` are for somebody who cannot sign in yet:
+ * a forgotten password, and the password an emailed single-use link sets. Both
+ * check the origin first and have rate limits of their own.
  */
 export const ADMIN_GATE_EXEMPT_ROUTES: ReadonlySet<string> = new Set([
   "src/app/api/admin/login/route.ts",
   "src/app/api/admin/logout/route.ts",
+  "src/app/api/admin/password/forgot/route.ts",
+  "src/app/api/admin/password/set/route.ts",
 ]);
 
 const HTTP_HANDLERS = ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"] as const;
@@ -110,7 +116,9 @@ function detectHandlers(code: string): string[] {
 }
 
 function detectGuard(code: string): AdminRouteGuardKind {
-  if (/\bgateAdminApiCall\s*\(/.test(code)) return "gate";
+  // openAdminForm() (src/lib/admin/form-routes.ts) is the gate for the console's form posts:
+  // it calls gateAdminApiCall first and returns its refusal.
+  if (/\b(?:gateAdminApiCall|openAdminForm)\s*\(/.test(code)) return "gate";
   if (/\bmakeAdminCatalog(?:Index|Item)\s*\(/.test(code)) return "catalog-factory";
   if (/\brequireAdmin(?:WithDefender)?\s*\(/.test(code)) return "require-admin";
   if (/\bverifyAdminCredentials\s*\(/.test(code)) return "verify-credentials";

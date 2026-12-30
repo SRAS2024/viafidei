@@ -159,6 +159,16 @@ export const RATE_POLICIES = {
   // once and enter it again within the same quarter-hour, as people in one hall do.
   emailCodeNetwork: { windowMs: 15 * 60_000, max: 600 },
   adminLogin: { windowMs: 15 * 60_000, max: 10 },
+  // Wrong passwords at one admin from every connection together: at `max` the Super Admin is
+  // emailed, once a window. Nobody is locked out by it (src/lib/admin/sign-in-alarm.ts).
+  adminLoginAlarm: { windowMs: 60 * 60_000, max: 12 },
+  // "Forgot password" on the admin sign-in page, from one connection, and to one address.
+  adminForgot: { windowMs: 60 * 60_000, max: 10 },
+  adminForgotAddress: { windowMs: 60 * 60_000, max: 3 },
+  // Passwords sent with an invitation or reset link, from one connection.
+  adminSetPassword: { windowMs: 60 * 60_000, max: 20 },
+  // Tries at one's own current password on My sign-in.
+  adminOwnPassword: { windowMs: 15 * 60_000, max: 8 },
   userWrite: { windowMs: 60_000, max: 30 },
   savedItem: { windowMs: 60_000, max: 60 },
   goalWrite: { windowMs: 60_000, max: 60 },

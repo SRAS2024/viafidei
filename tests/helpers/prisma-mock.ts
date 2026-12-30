@@ -97,6 +97,9 @@ export type PrismaMock = {
   // Added in 0021_developer_audit.
   diagnosticSnapshot: Crud;
   adminActionLog: Crud;
+  adminUser: Crud;
+  adminAccessToken: Crud;
+  adminSupportAvailability: Crud;
   $transaction: Mock;
   $queryRaw: Mock;
   $queryRawUnsafe: Mock;
@@ -159,6 +162,9 @@ export function createPrismaMock(): PrismaMock {
     bannedDevice: createCrud(),
     diagnosticSnapshot: createCrud(),
     adminActionLog: createCrud(),
+    adminUser: createCrud(),
+    adminAccessToken: createCrud(),
+    adminSupportAvailability: createCrud(),
     // Default $transaction implementation just resolves the array of
     // promises so tests that don't override it still get sane behavior.
     $transaction: vi.fn(async (ops: unknown) => {

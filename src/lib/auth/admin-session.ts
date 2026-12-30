@@ -48,6 +48,7 @@ import { Prisma } from "@prisma/client";
 
 import { prisma } from "../db/client";
 import { logger } from "../observability/logger";
+import { describeDevice } from "../security/device-info";
 import { getPurposeKey } from "../security/keys";
 import { deviceCredentialFingerprint, ipFingerprint, userAgentFingerprint } from "../security/hash";
 import { getSession } from "./session";
@@ -105,6 +106,10 @@ export type AdminSessionRecord = {
   absoluteExpiresAt: Date;
   idleExpiresAt: Date;
   revokedAt: Date | null;
+  /** Whose: "super", an AdminUser id, or null on a row opened before migration 0200. */
+  adminId: string | null;
+  /** The credential the session was opened with (src/lib/admin/identity.ts). */
+  credentialTag: string | null;
 };
 
 export type AdminSessionResolution =
@@ -115,6 +120,13 @@ type SessionActor = {
   ipAddress?: string | null;
   userAgent?: string | null;
   deviceCredential?: string | null;
+};
+
+/** Who is signing in, as the password step established it. */
+export type AdminSessionOwner = {
+  username: string;
+  adminId?: string | null;
+  credentialTag?: string | null;
 };
 
 /**
@@ -134,6 +146,8 @@ type RawRow = {
   absoluteExpiresAt: Date;
   idleExpiresAt: Date;
   revokedAt: Date | null;
+  adminId?: string | null;
+  credentialTag?: string | null;
 };
 
 /**
@@ -190,6 +204,8 @@ function toRecord(row: RawRow | undefined): AdminSessionRecord | null {
     absoluteExpiresAt,
     idleExpiresAt,
     revokedAt: toDate(row.revokedAt),
+    adminId: typeof row.adminId === "string" ? row.adminId : null,
+    credentialTag: typeof row.credentialTag === "string" ? row.credentialTag : null,
   };
 }
 
@@ -234,7 +250,7 @@ function asRows(value: unknown): RawRow[] | null {
  * the sign-in rather than fall back to a cookie-only session.
  */
 export async function createPendingAdminSession(
-  input: { username: string } & SessionActor,
+  input: AdminSessionOwner & SessionActor,
 ): Promise<{ sessionId: string; authenticatedAt: Date } | null> {
   const sessionId = newSessionId();
   const now = new Date();
@@ -245,12 +261,15 @@ export async function createPendingAdminSession(
         INSERT INTO "AdminSession" (
           "id", "adminUsername", "stage", "authenticatedAt", "twoFactorVerifiedAt",
           "lastActivityAt", "absoluteExpiresAt", "idleExpiresAt",
-          "ipHash", "userAgentHash", "deviceCredentialHash", "createdAt", "updatedAt"
+          "ipHash", "userAgentHash", "deviceCredentialHash", "createdAt", "updatedAt",
+          "adminId", "credentialTag", "deviceLabel"
         ) VALUES (
           ${storedIdFor(sessionId)}, ${input.username}, 'PENDING', ${now}, NULL,
           ${now}, ${pendingExpiry}, ${pendingExpiry},
           ${ipFingerprint(input.ipAddress)}, ${userAgentFingerprint(input.userAgent)},
-          ${deviceCredentialFingerprint(input.deviceCredential)}, ${now}, ${now}
+          ${deviceCredentialFingerprint(input.deviceCredential)}, ${now}, ${now},
+          ${input.adminId ?? null}, ${input.credentialTag ?? null},
+          ${input.userAgent ? describeDevice(input.userAgent).summary.slice(0, 120) : null}
         )
         RETURNING "id"
       `),
@@ -295,7 +314,8 @@ export async function resolveAdminSession(
     rows = asRows(
       await prisma.$queryRaw(Prisma.sql`
         SELECT "id", "adminUsername", "stage", "authenticatedAt", "twoFactorVerifiedAt",
-               "lastActivityAt", "absoluteExpiresAt", "idleExpiresAt", "revokedAt"
+               "lastActivityAt", "absoluteExpiresAt", "idleExpiresAt", "revokedAt",
+               "adminId", "credentialTag"
         FROM "AdminSession"
         WHERE "id" = ${storedId}
         LIMIT 1
@@ -366,6 +386,7 @@ export type PromoteAdminSessionResult =
       /** The ROTATED session id — replaces the pending one in the cookie. */
       sessionId: string;
       username: string;
+      adminId: string | null;
       authenticatedAt: Date;
       twoFactorVerifiedAt: Date;
     }
@@ -419,21 +440,22 @@ export async function promoteAdminSession(
              AND "revokedAt" IS NULL
              AND "absoluteExpiresAt" > ${now}
           RETURNING "adminUsername", "authenticatedAt", "ipHash", "userAgentHash",
-                    "deviceCredentialHash"
+                    "deviceCredentialHash", "adminId", "credentialTag", "deviceLabel"
         )
         INSERT INTO "AdminSession" (
           "id", "adminUsername", "stage", "authenticatedAt", "twoFactorVerifiedAt",
           "lastActivityAt", "absoluteExpiresAt", "idleExpiresAt", "rotatedFromId",
-          "ipHash", "userAgentHash", "deviceCredentialHash", "createdAt", "updatedAt"
+          "ipHash", "userAgentHash", "deviceCredentialHash", "createdAt", "updatedAt",
+          "adminId", "credentialTag", "deviceLabel"
         )
         SELECT ${newStoredId}, p."adminUsername", 'AUTHENTICATED', p."authenticatedAt", ${now},
                ${now}, ${absoluteExpiresAt}, ${idleExpiresAt}, ${oldStoredId},
                COALESCE(${ipFingerprint(actor.ipAddress)}, p."ipHash"),
                COALESCE(${userAgentFingerprint(actor.userAgent)}, p."userAgentHash"),
                COALESCE(${deviceCredentialFingerprint(actor.deviceCredential)}, p."deviceCredentialHash"),
-               ${now}, ${now}
+               ${now}, ${now}, p."adminId", p."credentialTag", p."deviceLabel"
           FROM promoted p
-        RETURNING "adminUsername", "authenticatedAt"
+        RETURNING "adminUsername", "authenticatedAt", "adminId"
       `),
     );
     if (!rows) return { ok: false, reason: "indeterminate" };
@@ -445,6 +467,7 @@ export async function promoteAdminSession(
       ok: true,
       sessionId: newSid,
       username: typeof row.adminUsername === "string" ? row.adminUsername : "",
+      adminId: typeof row.adminId === "string" ? row.adminId : null,
       authenticatedAt: toDate(row.authenticatedAt) ?? now,
       twoFactorVerifiedAt: now,
     };
@@ -523,6 +546,85 @@ export async function revokeAllAdminSessions(
   }
 }
 
+/** A stored session as its owner sees it in "Where you are signed in". */
+export type AdminSessionListing = {
+  /** The stored id. An HMAC of the cookie's own, so it names a session but cannot open one. */
+  id: string;
+  deviceLabel: string | null;
+  authenticatedAt: Date;
+  lastActivityAt: Date;
+  idleExpiresAt: Date;
+  revokedAt: Date | null;
+  live: boolean;
+};
+
+/** Which rows are one admin's. The Super Admin's include those with no owner written. */
+function ownedBy(adminId: string): Prisma.Sql {
+  return adminId === "super"
+    ? Prisma.sql`("adminId" = 'super' OR "adminId" IS NULL)`
+    : Prisma.sql`"adminId" = ${adminId}`;
+}
+
+/** The signed-in sessions of one admin, newest first. Password-only rows are left out. */
+export async function listAdminSessions(
+  adminId: string,
+  options: { now?: Date; take?: number } = {},
+): Promise<AdminSessionListing[]> {
+  const now = options.now ?? new Date();
+  const rows = await prisma.$queryRaw<Omit<AdminSessionListing, "live">[]>(Prisma.sql`
+    SELECT "id", "deviceLabel", "authenticatedAt", "lastActivityAt", "idleExpiresAt", "revokedAt"
+      FROM "AdminSession"
+     WHERE ${ownedBy(adminId)} AND "stage" = 'AUTHENTICATED'
+     ORDER BY "authenticatedAt" DESC
+     LIMIT ${Math.min(options.take ?? 20, 100)}
+  `);
+  return rows.map((row) => ({
+    ...row,
+    live: row.revokedAt === null && row.idleExpiresAt.getTime() > now.getTime(),
+  }));
+}
+
+/** The stored id of the raw id in a cookie, to tell "This browser" in a list. */
+export function storedAdminSessionId(sessionId: string): string {
+  return storedIdFor(sessionId);
+}
+
+/**
+ * End one admin's sessions: all of them, all but one (`except`), or one (`only`), by stored
+ * id. Throws when the store cannot be written, so a change that must end sessions fails as a
+ * whole (`client`: the transaction making it) rather than leaving them open.
+ */
+export async function revokeAdminSessionsFor(
+  adminId: string,
+  reason: string,
+  options: { now?: Date; except?: string; only?: string; client?: RawQueryClient } = {},
+): Promise<number> {
+  const now = options.now ?? new Date();
+  const narrowed = options.only
+    ? Prisma.sql`AND "id" = ${options.only}`
+    : options.except
+      ? Prisma.sql`AND "id" <> ${options.except}`
+      : Prisma.empty;
+  const rows = asRows(
+    await (options.client ?? prisma).$queryRaw(Prisma.sql`
+      UPDATE "AdminSession"
+         SET "revokedAt" = ${now}, "revokedReason" = ${reason}, "updatedAt" = ${now}
+       WHERE "revokedAt" IS NULL AND ${ownedBy(adminId)} ${narrowed}
+      RETURNING "id"
+    `),
+  );
+  return rows?.length ?? 0;
+}
+
+/** Give a live session the tag of a credential its owner has just changed in that browser. */
+export async function retagAdminSession(sessionId: string, credentialTag: string): Promise<void> {
+  await prisma.$queryRaw(Prisma.sql`
+    UPDATE "AdminSession" SET "credentialTag" = ${credentialTag}, "updatedAt" = ${new Date()}
+     WHERE "id" = ${storedIdFor(sessionId)} AND "revokedAt" IS NULL AND "stage" = 'AUTHENTICATED'
+    RETURNING "id"
+  `);
+}
+
 /**
  * Delete dead rows. Called by the Admin Worker's existing cleanup lane — the
  * worker maintains this table, it never authenticates against it.
@@ -579,7 +681,7 @@ export type BeginAdminSessionResult =
  * authority at all.
  */
 export async function beginAdminSession(
-  input: { username: string } & SessionActor,
+  input: AdminSessionOwner & SessionActor,
 ): Promise<BeginAdminSessionResult> {
   const created = await createPendingAdminSession(input);
   if (!created) return { ok: false, reason: "store_unavailable" };
@@ -601,6 +703,7 @@ export async function beginAdminSession(
 export type PendingAdminSession = {
   adminSessionId: string;
   username: string;
+  adminId: string | null;
   authenticatedAt: Date;
   expiresAt: Date;
 };
@@ -628,7 +731,8 @@ export async function getPendingAdminSession(
     const rows = asRows(
       await prisma.$queryRaw(Prisma.sql`
         SELECT "id", "adminUsername", "stage", "authenticatedAt", "twoFactorVerifiedAt",
-               "lastActivityAt", "absoluteExpiresAt", "idleExpiresAt", "revokedAt"
+               "lastActivityAt", "absoluteExpiresAt", "idleExpiresAt", "revokedAt",
+               "adminId", "credentialTag"
         FROM "AdminSession"
         WHERE "id" = ${storedIdFor(sessionId)}
         LIMIT 1
@@ -642,6 +746,7 @@ export async function getPendingAdminSession(
     return {
       adminSessionId: sessionId,
       username: record.adminUsername,
+      adminId: record.adminId,
       authenticatedAt: record.authenticatedAt,
       expiresAt: record.absoluteExpiresAt,
     };
@@ -656,6 +761,7 @@ export type CompleteAdminTwoFactorResult =
       ok: true;
       adminSessionId: string;
       username: string;
+      adminId: string | null;
       authenticatedAt: Date;
       twoFactorVerifiedAt: Date;
     }
@@ -700,6 +806,7 @@ export async function completeAdminTwoFactor(
     ok: true,
     adminSessionId: promoted.sessionId,
     username: promoted.username,
+    adminId: promoted.adminId,
     authenticatedAt: promoted.authenticatedAt,
     twoFactorVerifiedAt: promoted.twoFactorVerifiedAt,
   };

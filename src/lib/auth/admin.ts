@@ -1,5 +1,5 @@
-import { constantTimeEquals } from "../security/hash";
-import { verifyAdminPassword } from "./password";
+import { authenticateAdmin, identityForSession } from "../admin/identity";
+import { allows, type AdminPermission, type AdminRole } from "../admin/permissions";
 import { logger } from "../observability/logger";
 import { getSession } from "./session";
 import {
@@ -9,6 +9,13 @@ import {
 } from "./admin-session";
 
 export type AdminPrincipal = {
+  /** "super" for the Super Admin, else the AdminUser row's id. */
+  id: string;
+  /** Null only for a Super Admin with no ADMIN_EMAIL set. */
+  email: string | null;
+  name: string;
+  role: AdminRole;
+  /** What audit rows and limits name the admin by. */
   username: string;
   signedInAt: number;
   /** Opaque id of the server-side session backing this principal. */
@@ -29,24 +36,22 @@ export type AdminDenyReason =
   | "revoked"
   | "expired_absolute"
   | "expired_idle"
+  | "not_permitted"
   | "indeterminate";
 
 export type AdminAuthOutcome =
   | { ok: true; admin: AdminPrincipal }
   | { ok: false; reason: AdminDenyReason };
 
+/**
+ * `permission`: what the page or action needs. Naming none refuses a Support Admin, so a
+ * caller that forgets is closed to them (src/lib/admin/permissions.ts).
+ */
+export type AdminAuthOptions = { touch?: boolean; permission?: AdminPermission };
+
+/** Whether an address or username and a password are an admin's who may sign in. */
 export async function verifyAdminCredentials(username: string, password: string): Promise<boolean> {
-  const expectedUser = process.env.ADMIN_USERNAME;
-  const expectedPass = process.env.ADMIN_PASSWORD;
-  // Missing credential configuration disables admin sign-in entirely rather
-  // than accepting anything — fail closed.
-  if (!expectedUser || !expectedPass) return false;
-  // Both checks run before they are combined so a wrong username and a wrong
-  // password cost the same. The password goes through Argon2id rather than a
-  // plaintext comparison — see verifyAdminPassword.
-  const userOk = constantTimeEquals(username, expectedUser);
-  const passOk = await verifyAdminPassword(expectedPass, password);
-  return userOk && passOk;
+  return (await authenticateAdmin(username, password)) !== null;
 }
 
 const SESSION_REASONS: Record<AdminSessionDenyReason, AdminDenyReason> = {
@@ -97,7 +102,7 @@ function isFrameworkControlFlow(error: unknown): boolean {
  * request the administrator did not make themselves (resolveAdminSession).
  */
 export async function resolveAdminPrincipal(
-  options: { touch?: boolean } = {},
+  options: AdminAuthOptions = {},
 ): Promise<AdminAuthOutcome> {
   let session: Awaited<ReturnType<typeof getSession>>;
   try {
@@ -139,24 +144,27 @@ export async function resolveAdminPrincipal(
   }
 
   const { record } = resolved;
-  // The authentication state behind the session can go invalid without the
-  // session itself changing: rotate ADMIN_USERNAME and every session minted
-  // for the previous identity must die, not keep acting as that admin. Revoke
-  // it server-side so the next request cannot re-litigate the same question.
-  const configuredUsername = process.env.ADMIN_USERNAME;
-  if (
-    configuredUsername &&
-    record.adminUsername &&
-    !constantTimeEquals(record.adminUsername, configuredUsername)
-  ) {
+  // Whoever the session is for can stop being an administrator without the session itself
+  // changing: ADMIN_EMAIL, ADMIN_USERNAME or ADMIN_PASSWORD rotated, an added admin disabled,
+  // deleted, or given a new password. Revoke it server-side so the next request cannot
+  // re-litigate the same question.
+  const whose = await identityForSession(record);
+  if (!whose.ok) {
+    if (whose.reason === "indeterminate") return { ok: false, reason: "indeterminate" };
     void revokeAdminSession(sessionId, "admin_identity_changed");
     return { ok: false, reason: "revoked" };
   }
+  const { identity } = whose;
+  if (!allows(identity.role, options.permission)) return { ok: false, reason: "not_permitted" };
 
   return {
     ok: true,
     admin: {
-      username: record.adminUsername || session.userEmail || process.env.ADMIN_USERNAME || "admin",
+      id: identity.id,
+      email: identity.email,
+      name: identity.name,
+      role: identity.role,
+      username: record.adminUsername || session.userEmail || identity.username,
       signedInAt: record.authenticatedAt.getTime(),
       adminSessionId: sessionId,
       twoFactorVerifiedAt: record.twoFactorVerifiedAt?.getTime(),
@@ -167,7 +175,9 @@ export async function resolveAdminPrincipal(
 /**
  * The single admin authorization check used by every admin page and API
  * route. Returns the principal, or null when the request is not a fully
- * authenticated (password + second factor) administrator.
+ * authenticated (password + second factor) administrator, or is one whose role does not
+ * hold `permission`. Pages call `requireAdminPage` (src/lib/admin/guard.ts), which sends
+ * those two to different places.
  *
  * Never throws — a thrown guard is a guard that callers forget to handle, and
  * `catch`-less callers would then serve admin pages on an error boundary.
@@ -175,9 +185,7 @@ export async function resolveAdminPrincipal(
  * `touch: false`: the request is not the administrator's own activity, so the
  * session's idle window does not slide (see resolveAdminSession).
  */
-export async function requireAdmin(
-  options: { touch?: boolean } = {},
-): Promise<AdminPrincipal | null> {
+export async function requireAdmin(options: AdminAuthOptions = {}): Promise<AdminPrincipal | null> {
   const outcome = await resolveAdminPrincipal(options);
   return outcome.ok ? outcome.admin : null;
 }

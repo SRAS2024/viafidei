@@ -33,6 +33,8 @@
 
 import { type NextRequest } from "next/server";
 import { type AdminPrincipal } from "@/lib/auth";
+import type { AdminPermission } from "@/lib/admin/permissions";
+import { writeAudit } from "@/lib/audit";
 import { jsonError } from "@/lib/http";
 import { logger } from "@/lib/observability/logger";
 import { isDeviceBanned, recordBannedDeviceHit } from "./security-event-store";
@@ -86,7 +88,14 @@ async function resolveBanState(credential: string | undefined): Promise<BanState
   }
 }
 
-export async function gateAdminApiCall(req: NextRequest): Promise<AdminGateOutcome> {
+/**
+ * `permission`: what the route needs (src/lib/admin/permissions.ts). A route that names none
+ * is open to the Super Admin and Admins, and refuses a Support Admin.
+ */
+export async function gateAdminApiCall(
+  req: NextRequest,
+  options: { permission?: AdminPermission } = {},
+): Promise<AdminGateOutcome> {
   const deviceCredential = req.cookies.get(DEVICE_CREDENTIAL_COOKIE)?.value;
 
   // 1. CSRF — mutations only. A failed check is a Security Breach, and the
@@ -135,9 +144,24 @@ export async function gateAdminApiCall(req: NextRequest): Promise<AdminGateOutco
   //    without any suspicious-activity classification. "Valid" means
   //    both sign-in stages completed — a password-verified PENDING
   //    session is refused here exactly like an anonymous caller.
-  const trust = await evaluateAdminTrust(req);
+  const trust = await evaluateAdminTrust(req, options);
   if (trust.trusted) {
     return { ok: true, admin: trust.admin };
+  }
+
+  // Signed in, but their role does not include this. Refused and written down; never
+  // treated as probing, which could end in a colleague's device being banned.
+  if (trust.reason === "forbidden") {
+    await writeAudit({
+      action: "admin.permission.denied",
+      entityType: "Route",
+      entityId: `${req.method} ${req.nextUrl.pathname}`,
+      actorUsername: trust.admin?.username,
+      ipAddress: getClientIpOrNull(req),
+      userAgent: getUserAgent(req),
+      newValue: { permission: options.permission ?? null, role: trust.admin?.role ?? null },
+    });
+    return { ok: false, response: jsonError("forbidden", { message: "not_permitted" }) };
   }
 
   // No valid admin session — unauthenticated access of a protected

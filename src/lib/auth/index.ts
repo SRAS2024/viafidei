@@ -28,7 +28,13 @@ export {
   sessionCredentialsCurrent,
   type CreateUserInput,
 } from "./user";
-export { verifyAdminCredentials, requireAdmin, type AdminPrincipal } from "./admin";
+export {
+  verifyAdminCredentials,
+  requireAdmin,
+  type AdminAuthOptions,
+  type AdminPrincipal,
+} from "./admin";
+export { authenticateAdmin } from "../admin/identity";
 export {
   issuePasswordResetToken,
   hasWorkingPasswordResetLink,

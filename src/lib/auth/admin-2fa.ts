@@ -59,6 +59,7 @@ import { Prisma } from "@prisma/client";
 
 import { prisma } from "../db/client";
 import { logger } from "../observability/logger";
+import { codeAddressFor, SUPER_ADMIN_ID } from "../admin/identity";
 import { readAdminEmail } from "../email/admin-send";
 import { renderAdminEmail } from "../email/admin-templates";
 import { isEmailConfigured, sendTransactionalEmail } from "../email/resend";
@@ -132,6 +133,8 @@ export type TwoFactorActor = {
   /** The PENDING admin session id from the encrypted cookie. Never persisted raw. */
   adminSessionId: string;
   username: string;
+  /** Whose sign-in: "super" or an AdminUser id. The code goes to their own address. */
+  adminId?: string | null;
   ipAddress?: string | null;
   userAgent?: string | null;
   deviceCredential?: string | null;
@@ -312,10 +315,9 @@ async function withinRateLimits(
 /* ------------------------------------------------------------------ */
 
 /**
- * Mail the code to the admin address that is already configured for
- * operational alerts (ADMIN_EMAIL, read through the existing email module —
- * no new environment variable, and no address is ever accepted from the
- * request). Uses the project's existing Resend transport and admin template.
+ * Mail the code to the address on file for whoever is signing in: ADMIN_EMAIL for the
+ * Super Admin, the AdminUser row's for anybody else. No address is ever accepted from the
+ * request. Uses the project's existing Resend transport and admin template.
  *
  * The code appears here and nowhere else. The structured log records only
  * whether delivery happened.
@@ -325,7 +327,8 @@ async function deliverCode(params: {
   expiresAt: Date;
   actor: TwoFactorActor;
 }): Promise<"sent" | "skipped" | "failed"> {
-  const to = readAdminEmail();
+  const added = params.actor.adminId && params.actor.adminId !== SUPER_ADMIN_ID;
+  const to = added ? await codeAddressFor(params.actor.adminId) : readAdminEmail();
   if (!to || !isEmailConfigured()) {
     // No mailbox or no provider: the challenge still exists and still has to
     // be answered. Failing open here would mean "email down => no second
@@ -369,7 +372,9 @@ async function deliverCode(params: {
       },
     ],
     signoff:
-      "If you did not just enter the administrator password, do not use this code — change the admin password and review the security log.",
+      added
+        ? "If you did not just enter your admin password, do not use this code. Use Forgot password on the admin sign-in page to choose a new one, and tell the Super Admin."
+        : "If you did not just enter the administrator password, do not use this code — change the admin password and review the security log.",
   });
   const result = await sendTransactionalEmail({
     to,

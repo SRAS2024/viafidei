@@ -37,11 +37,20 @@ function ensureDeviceCredentialCookie(req: NextRequest, res: NextResponse): void
 
 // Paths under /admin that should NOT require an admin session — the login page
 // itself, and the login/logout API endpoints that the form posts to.
-const ADMIN_PUBLIC_PATHS = new Set(["/admin/login", "/api/admin/login", "/api/admin/logout"]);
+const ADMIN_PUBLIC_PATHS = new Set([
+  "/admin/login",
+  "/admin/forgot-password",
+  "/api/admin/login",
+  "/api/admin/logout",
+  "/api/admin/password/forgot",
+  "/api/admin/password/set",
+]);
+/** An emailed link: /admin/set-password/<token>. The token is the proof, and there is no session yet. */
+const ADMIN_SET_PASSWORD_PATH = /^\/admin\/set-password\/[^/]+$/;
 
 function isProtectedAdminPath(pathname: string): boolean {
   if (!pathname.startsWith("/admin") && !pathname.startsWith("/api/admin")) return false;
-  if (ADMIN_PUBLIC_PATHS.has(pathname)) return false;
+  if (ADMIN_PUBLIC_PATHS.has(pathname) || ADMIN_SET_PASSWORD_PATH.test(pathname)) return false;
   return true;
 }
 

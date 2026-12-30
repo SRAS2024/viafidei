@@ -3357,12 +3357,69 @@ model AdminSession {
   userAgentHash        String?
   deviceCredentialHash String?
 
+  /// Whose session (migration 0200): "super" for the Super Admin, else AdminUser.id. Null on
+  /// rows opened before that migration, which are the Super Admin's.
+  adminId       String?
+  /// Keyed tag of the credential the session was opened with; a changed one ends it.
+  credentialTag String?
+  /// "Safari on macOS", for the admin's own list of where they are signed in.
+  deviceLabel   String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
 
   @@index([absoluteExpiresAt])
   @@index([revokedAt])
   @@index([adminUsername, stage])
+  @@index([adminId])
+}
+
+/// An admin the Super Admin added (migration 0200_admin_console). The Super Admin is the
+/// environment credential (ADMIN_EMAIL, ADMIN_PASSWORD) and never a row here.
+/// `email` is lower case, and null once the admin is deleted, which frees the address.
+model AdminUser {
+  id                String    @id @default(cuid())
+  firstName         String
+  lastName          String
+  email             String?   @unique
+  formerEmail       String?
+  /// ADMIN | SUPPORT (src/lib/admin/permissions.ts)
+  role              String
+  /// Argon2id. Null until the invitation is accepted.
+  passwordHash      String?
+  passwordChangedAt DateTime?
+  acceptedAt        DateTime?
+  disabledAt        DateTime?
+  deletedAt         DateTime?
+  lastSignInAt      DateTime?
+  createdBy         String
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @default(now()) @updatedAt
+
+  accessTokens AdminAccessToken[]
+}
+
+/// An invitation or password reset link: one use, 24 hours, the SHA-256 of its secret only.
+model AdminAccessToken {
+  id        String    @id @default(cuid())
+  adminId   String
+  /// INVITE | RESET
+  kind      String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  admin AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+}
+
+/// Who is taking support tickets, by admin id ("super" for the Super Admin). No row: available.
+model AdminSupportAvailability {
+  adminId   String   @id
+  available Boolean  @default(true)
+  changedAt DateTime @default(now())
 }
 
 /// Pending second-factor challenge for an interactive admin sign-in

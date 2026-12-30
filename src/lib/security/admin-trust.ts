@@ -23,9 +23,10 @@
  *      this rule is itself an admin route handler / the admin API
  *      gate, and `isAdminRoute()` is exported for any caller that
  *      needs to confirm a path independently;
- *   7. the action is allowed for the authenticated admin — the app has
- *      a single admin identity, so every admin action is permitted
- *      once checks 1–6 hold.
+ *   7. the action is allowed for the admin's role: `permission` names what the
+ *      route needs, and a route that names none refuses a Support Admin. A
+ *      signed-in admin refused here is `forbidden`, not an intruder: the API
+ *      gate answers 403 and never counts it as a scan or an attack.
  *
  * When the rule returns `trusted`, the caller treats the request as
  * authenticated admin activity: it logs the important action and does
@@ -40,13 +41,15 @@
 
 import { type NextRequest } from "next/server";
 import { requireAdmin, type AdminPrincipal } from "@/lib/auth";
+import type { AdminPermission } from "@/lib/admin/permissions";
 import { logger } from "@/lib/observability/logger";
 
-export type AdminTrustDenyReason = "no_admin_session" | "indeterminate";
+export type AdminTrustDenyReason = "no_admin_session" | "indeterminate" | "forbidden";
 
 export type AdminTrustResult =
   | { trusted: true; admin: AdminPrincipal }
-  | { trusted: false; reason: AdminTrustDenyReason };
+  /** `admin` is there when the reason is `forbidden`. */
+  | { trusted: false; reason: AdminTrustDenyReason; admin?: AdminPrincipal };
 
 /** Is `pathname` an admin page or admin API route? */
 export function isAdminRoute(pathname: string): boolean {
@@ -73,11 +76,20 @@ export function isAdminRoute(pathname: string): boolean {
  */
 export async function evaluateAdminTrust(
   _req: NextRequest,
-  options: { slideIdleWindow?: boolean } = {},
+  options: { slideIdleWindow?: boolean; permission?: AdminPermission } = {},
 ): Promise<AdminTrustResult> {
   let admin: AdminPrincipal | null;
   try {
-    admin = await requireAdmin(options.slideIdleWindow === false ? { touch: false } : {});
+    admin = await requireAdmin({
+      ...(options.slideIdleWindow === false ? { touch: false } : {}),
+      ...(options.permission ? { permission: options.permission } : {}),
+    });
+    if (!admin && options.permission !== "me.manage") {
+      // Every role may manage its own sign-in, so this tells a signed-in admin whose role is
+      // not enough from somebody who is not signed in at all.
+      const signedIn = await requireAdmin({ touch: false, permission: "me.manage" });
+      if (signedIn) return { trusted: false, reason: "forbidden", admin: signedIn };
+    }
   } catch (error) {
     // requireAdmin() is written not to throw; if it ever does, an unknown
     // authorization state must deny, not fall through to the caller.

@@ -148,6 +148,10 @@ describe("requireAdmin", () => {
 
     const principal = await requireAdmin();
     expect(principal).toEqual({
+      id: "super",
+      email: null,
+      name: "Super Admin",
+      role: "SUPER_ADMIN",
       username: "admin@example.com",
       // Taken from the server-side record, not the client-visible cookie.
       signedInAt: 1_700_000_000_000,

@@ -30,6 +30,8 @@ export const MEMBER_WRITE_PREFIXES = [
   "/api/settings/",
   "/api/internal/security-event",
   "/api/admin/login",
+  // Signed-out admin forms: a forgotten password, and the password an emailed link sets.
+  "/api/admin/password/",
   // The Give page's gift requests (src/app/api/give): only this site's own pages start one.
   "/api/give/",
 ] as const;

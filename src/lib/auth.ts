@@ -14,6 +14,7 @@ export {
   requireUser,
   sessionCredentialsCurrent,
   verifyAdminCredentials,
+  authenticateAdmin,
   requireAdmin,
   getSession,
   sessionOptions,

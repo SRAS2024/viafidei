@@ -78,11 +78,11 @@ const productionSchema = baseSchema.superRefine((env, ctx) => {
       message: "SESSION_SECRET must be set to a 32+ char value in production.",
     });
   }
-  if (!env.ADMIN_USERNAME || !env.ADMIN_PASSWORD) {
+  if ((!env.ADMIN_USERNAME && !env.ADMIN_EMAIL) || !env.ADMIN_PASSWORD) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["ADMIN_USERNAME"],
-      message: "ADMIN_USERNAME and ADMIN_PASSWORD must be set in production.",
+      message: "ADMIN_EMAIL (or ADMIN_USERNAME) and ADMIN_PASSWORD must be set in production.",
     });
   }
 });
