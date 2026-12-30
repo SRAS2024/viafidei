@@ -27,6 +27,17 @@ export default async function ReportsPage({
   const all = addTotals(years.map((row) => row.totals));
   const canSave = can(admin.role, "finance.report");
 
+  if (all.gifts === 0) {
+    return (
+      <div className="admin__page">
+        <div className="admin__page-head">
+          <h1 className="admin__title">Reports</h1>
+        </div>
+        <p>No donation has been received yet, so there is nothing to report.</p>
+      </div>
+    );
+  }
+
   return (
     <div className="admin__page">
       <div className="admin__page-head">

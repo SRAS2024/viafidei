@@ -17,7 +17,7 @@ import {
   readDepositLines,
   stripePage,
 } from "@/lib/finance/stripe-live";
-import { bankWords, COUNTED_IN, depositStatus, lineWords } from "@/lib/finance/words";
+import { bankWords, depositStatus, lineWords, TIMES_ARE } from "@/lib/finance/words";
 
 export const metadata: Metadata = { title: "Deposit" };
 export const dynamic = "force-dynamic";
@@ -161,7 +161,7 @@ export default async function DepositPage({ params }: { params: Promise<{ id: st
                 These are the newest {lines.value.lines.length}. Stripe has the rest.
               </p>
             ) : null}
-            <p className="small admin__fineprint">{COUNTED_IN}</p>
+            <p className="small admin__fineprint">{TIMES_ARE}</p>
           </>
         ) : (
           <p className="admin__notice">{LIVE_PROBLEM[lines.problem]}</p>

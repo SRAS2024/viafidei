@@ -13,6 +13,7 @@ import { requireAdminPage } from "@/lib/admin/guard";
 import { can } from "@/lib/admin/permissions";
 import { findGift, type Gift } from "@/lib/finance/donations";
 import { usd } from "@/lib/finance/money";
+import { isWaiting } from "@/lib/finance/refund";
 import {
   type ChargeFacts,
   type Dispute,
@@ -35,6 +36,7 @@ import {
   refundFields,
   refundReason,
   refundStatus,
+  TIMES_ARE,
 } from "@/lib/finance/words";
 import { readStripeConfig } from "@/lib/give/stripe";
 
@@ -110,7 +112,9 @@ export default async function DonationPage({
   const problem: LiveProblem | null =
     charge && !charge.ok ? charge.problem : disputes && !disputes.ok ? disputes.problem : null;
 
-  const outcome = outcomeOf(query);
+  const said = outcomeOf(query);
+  // Opened again after the ten-minute check had Stripe's answer: it is no longer unknown.
+  const outcome = said?.code === "unknown" && !gift.refunds.some(isWaiting) ? null : said;
   const canRefund = can(admin.role, "finance.refund");
   const status = donationStatus(gift.status);
   const received = gift.status === "succeeded";
@@ -236,7 +240,7 @@ export default async function DonationPage({
             </li>
           ))}
         </ol>
-        <p className="small admin__fineprint">Times are Eastern.</p>
+        <p className="small admin__fineprint">{TIMES_ARE}</p>
       </section>
 
       <section className="admin__section" aria-labelledby="donation-risk">

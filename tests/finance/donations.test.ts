@@ -193,7 +193,7 @@ describe("what a refund form comes back with", () => {
   it("never says that nothing was refunded while that is not known", () => {
     const { text } = outcomeOf({ problem: "unknown" })!;
     expect(text).toMatch(/^Stripe has not said yet whether the refund went through\. Do not start/);
-    expect(text).not.toMatch(/nothing was charged back/i);
+    expect(text).not.toMatch(/no money moved|not made|nothing/i);
   });
 
   it("keeps what was typed when it could have been typed there", () => {

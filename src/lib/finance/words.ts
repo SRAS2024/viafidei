@@ -13,6 +13,8 @@ import { DISPUTE_MONEY_OUT, DISPUTE_TO_ANSWER } from "./totals";
 /** Where the money goes, said wherever deposits are. */
 export const DEPOSITED_TO =
   "Donations are deposited to Averentium LLC’s business bank account for now.";
+/** Said wherever a time is, because the rest of the console gives the reader's own. */
+export const TIMES_ARE = "Times are Eastern.";
 /** How Finances counts, said wherever sums are. */
 export const COUNTED_IN = "Days, months and years are counted in Eastern time.";
 export const NET_IS =
@@ -226,7 +228,7 @@ const OUTCOMES: Record<OutcomeCode, Outcome> = {
   },
   not_made: {
     tone: "done",
-    text: "The waiting refund was not made. Nothing was charged back. You can start a new refund.",
+    text: "The waiting refund was not made, and no money moved. You can start a new refund.",
   },
   none_waiting: {
     tone: "done",
@@ -268,11 +270,12 @@ const OUTCOMES: Record<OutcomeCode, Outcome> = {
   },
   failed: {
     tone: "problem",
-    text: "Stripe did not make the refund. Nothing was charged back. Try again later.",
+    text: "Stripe did not make the refund, and no money moved. Try again later.",
   },
   unknown: {
     tone: "problem",
-    text: "Stripe has not said yet whether the refund went through. Do not start another one: in a few minutes, use Check the refund again. The console only ever sends that same refund again, so the donor cannot be refunded twice.",
+    text: "Stripe has not said yet whether the refund went through. Do not start another one: in a few minutes, use Check the refund again, below.",
+    step: 2,
   },
 };
 

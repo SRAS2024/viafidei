@@ -16,7 +16,7 @@ import {
 } from "@/lib/finance/donations";
 import { counted } from "@/lib/finance/money";
 import { LIVE_PROBLEM } from "@/lib/finance/stripe-live";
-import { COUNTED_IN } from "@/lib/finance/words";
+import { TIMES_ARE } from "@/lib/finance/words";
 import { pageParam } from "@/lib/support/pagination";
 
 export const metadata: Metadata = { title: "Donations" };
@@ -140,7 +140,7 @@ export default async function DonationsPage({
         ) : null}
         {gifts.length > 0 ? (
           <p className="finance__line">
-            {counted(pages.total, "donation")}, newest first. {COUNTED_IN}
+            {counted(pages.total, "donation")}, newest first. {TIMES_ARE}
           </p>
         ) : null}
         <DonationsTable

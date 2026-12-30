@@ -10,7 +10,7 @@ import { adminNames } from "@/lib/admin/directory";
 import { requireAdminPage } from "@/lib/admin/guard";
 import { listRefunds, type RefundRow, waitingRefunds } from "@/lib/finance/donations";
 import { counted, usd } from "@/lib/finance/money";
-import { COUNTED_IN, refundReason, refundStatus } from "@/lib/finance/words";
+import { refundReason, refundStatus, TIMES_ARE } from "@/lib/finance/words";
 import { pageParam } from "@/lib/support/pagination";
 
 export const metadata: Metadata = { title: "Refunds" };
@@ -104,7 +104,7 @@ export default async function RefundsPage({
         <h2 id="refunds-all">All refunds</h2>
         {refunds.length > 0 ? (
           <p className="finance__line">
-            {counted(pages.total, "refund")}, newest first. {COUNTED_IN}
+            {counted(pages.total, "refund")}, newest first. {TIMES_ARE}
           </p>
         ) : null}
         <MoneyTable

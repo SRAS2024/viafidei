@@ -273,6 +273,10 @@ describe("when there is nothing yet", () => {
     );
     expect(overview).toContain("No donation has been received yet.");
     expect(overview).toContain("None yet Nothing is waiting to be deposited");
+    expect(overview).not.toContain("$0.00 $0.00");
+    expect(await said(ReportsPage)).toContain(
+      "No donation has been received yet, so there is nothing to report.",
+    );
     expect(await said(DonationsPage)).toContain("There are no donations yet.");
     expect(await said(DonationsPage, { q: "Emma" })).toContain("No donation matches.");
     expect(await said(RefundsPage)).toContain("Nothing has been refunded.");
@@ -564,8 +568,10 @@ describe("a refund from its button", () => {
       `/admin/finance/donations/${given.id}?problem=unknown`,
     );
     const page = await open(DonationPage, { problem: "unknown" }, given.id);
-    expect(page.text).toContain("Stripe has not said yet whether the refund went through.");
-    expect(page.text).toContain("A refund is waiting for Stripe’s answer A refund of $26.13");
+    // Beside the button to press next, not at the top of the page.
+    expect(page.text).toMatch(
+      /A refund is waiting for Stripe’s answer Stripe has not said yet whether the refund went through\. .* below\. A refund of \$26\.13/,
+    );
     expect(page.html).not.toContain("Email me a code");
     const list = await open(RefundsPage);
     expect(list.text).toContain("Waiting for Stripe’s answer $26.13");
@@ -583,6 +589,10 @@ describe("a refund from its button", () => {
     down = false;
     expect(place(await press(given.id, { intent: "check" }))).toBe(
       `/admin/finance/donations/${given.id}?done=refunded`,
+    );
+    // The same address opened again later does not still say so.
+    expect((await open(DonationPage, { problem: "unknown" }, given.id)).text).not.toContain(
+      "has not said yet",
     );
     const keys = stripe.calls
       .filter((call) => call.method === "POST")

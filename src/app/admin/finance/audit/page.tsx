@@ -16,7 +16,7 @@ import {
 } from "@/lib/finance/audit";
 import { giftsById } from "@/lib/finance/donations";
 import { counted } from "@/lib/finance/money";
-import { refundReason } from "@/lib/finance/words";
+import { refundReason, TIMES_ARE } from "@/lib/finance/words";
 import { pageParam } from "@/lib/support/pagination";
 
 export const metadata: Metadata = { title: "Finance audit log" };
@@ -78,7 +78,7 @@ export default async function FinanceAuditPage({
         <h1 className="admin__title">Finance audit log</h1>
         <p className="admin__lede">
           Everything admins did with money, and what the site settled by itself. A row is never
-          changed, and is kept for seven years. Times are Eastern.
+          changed, and is kept for seven years. {TIMES_ARE}
         </p>
       </div>
 

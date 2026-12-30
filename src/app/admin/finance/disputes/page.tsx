@@ -12,11 +12,11 @@ import { disputedGifts, giftsByIntent } from "@/lib/finance/donations";
 import { counted } from "@/lib/finance/money";
 import { type Dispute, LIVE_PROBLEM, readDisputes, stripePage } from "@/lib/finance/stripe-live";
 import {
-  COUNTED_IN,
   disputeReason,
   disputeStatus,
   isOpenDispute,
   needsAnswer,
+  TIMES_ARE,
 } from "@/lib/finance/words";
 
 export const metadata: Metadata = { title: "Card disputes" };
@@ -179,7 +179,7 @@ export default async function DisputesPage({
         {rows.length > 0 ? (
           <p className="finance__line">
             {counted(rows.length, "dispute")}
-            {live.ok && live.value.more ? ", the newest; Stripe has more" : ""}. {COUNTED_IN}
+            {live.ok && live.value.more ? ", the newest; Stripe has more" : ""}. {TIMES_ARE}
           </p>
         ) : null}
         <MoneyTable

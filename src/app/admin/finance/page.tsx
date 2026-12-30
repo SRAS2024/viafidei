@@ -87,20 +87,26 @@ export default async function FinancePage() {
 
       <section className="admin__section" aria-labelledby="finance-totals">
         <h2 id="finance-totals">Received</h2>
-        <TotalsTable
-          caption="Donations received, by period"
-          rows={[
-            { key: "month", label: "This month", totals: month },
-            { key: "year", label: "This year", totals: year },
-            { key: "all", label: "All time", totals: all },
-          ]}
-        />
-        <p className="small admin__fineprint">
-          {COUNTED_IN} {NET_IS}
-          {all.feesUnknown > 0
-            ? ` Stripe’s fee for ${counted(all.feesUnknown, "donation")} is not known yet, so it is not taken off.`
-            : ""}
-        </p>
+        {all.gifts === 0 ? (
+          <p>No donation has been received yet.</p>
+        ) : (
+          <>
+            <TotalsTable
+              caption="Donations received, by period"
+              rows={[
+                { key: "month", label: "This month", totals: month },
+                { key: "year", label: "This year", totals: year },
+                { key: "all", label: "All time", totals: all },
+              ]}
+            />
+            <p className="small admin__fineprint">
+              {COUNTED_IN} {NET_IS}
+              {all.feesUnknown > 0
+                ? ` Stripe’s fee for ${counted(all.feesUnknown, "donation")} is not known yet, so it is not taken off.`
+                : ""}
+            </p>
+          </>
+        )}
       </section>
 
       <section className="admin__section" aria-labelledby="finance-balance">
@@ -123,24 +129,24 @@ export default async function FinancePage() {
         />
       </section>
 
-      <section className="admin__section" aria-labelledby="finance-newest">
-        <h2 id="finance-newest">Newest donations</h2>
-        <DonationsTable
-          brief
-          gifts={newest.gifts}
-          donors={newest.donors}
-          now={now}
-          caption="The five newest donations"
-          empty="No donation has been received yet."
-        />
-        {newest.gifts.length > 0 ? (
+      {newest.gifts.length > 0 ? (
+        <section className="admin__section" aria-labelledby="finance-newest">
+          <h2 id="finance-newest">Newest donations</h2>
+          <DonationsTable
+            brief
+            gifts={newest.gifts}
+            donors={newest.donors}
+            now={now}
+            caption="The five newest donations"
+            empty=""
+          />
           <p className="admin__actions">
             <Link href="/admin/finance/donations" className="btn btn--quiet">
               All donations
             </Link>
           </p>
-        ) : null}
-      </section>
+        </section>
+      ) : null}
     </div>
   );
 }
