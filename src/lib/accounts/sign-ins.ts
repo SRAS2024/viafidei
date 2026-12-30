@@ -41,10 +41,13 @@ export function isSignInKind(value: unknown): value is SignInKind {
 
 const APP_DOORS: SignInDoor[] = ["ios", "android"];
 
+/** How long a member's sign-in waits for the log. Past it the writes go on without them. */
+export const SIGN_IN_LOG_PATIENCE_MS = 2_000;
+
 /**
- * Writes one down. Never throws: a member signs in whether or not the log takes it. An app
- * sign-in also marks the account as one that has used an app, whichever of the two writes
- * fails.
+ * Writes one down. Never throws, and never holds a member up for longer than
+ * SIGN_IN_LOG_PATIENCE_MS: they sign in whether or not the log takes it. An app sign-in also
+ * marks the account as one that has used an app, whichever of the two writes fails.
  */
 export async function recordMemberSignIn(input: {
   userId: string;
@@ -54,6 +57,18 @@ export async function recordMemberSignIn(input: {
   appVersion?: string | null;
   at?: Date;
 }): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const patience = new Promise<void>((resolve) => {
+    timer = setTimeout(() => {
+      logger.warn("accounts.sign_in.slow", { userId: input.userId, door: input.door });
+      resolve();
+    }, SIGN_IN_LOG_PATIENCE_MS);
+  });
+  await Promise.race([writeSignIn(input), patience]);
+  clearTimeout(timer);
+}
+
+async function writeSignIn(input: Parameters<typeof recordMemberSignIn>[0]): Promise<void> {
   const at = input.at ?? new Date();
   const wrote = await Promise.allSettled([
     // Wrapped, so that a throw before the promise is refused the same way.
