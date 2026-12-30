@@ -107,12 +107,16 @@
   },
   "overrides": {
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "^11.0.5"
+      "minimatch": "^11.0.25"
     },
-    "glob": "^14.0.4",
+    "glob": {
+      ".": "^14.0.4",
+      "minimatch": "^11.0.25"
+    },
     "next": {
       "postcss": "$postcss"
     },
-    "postcss-selector-parser": "^7.1.7"
+    "parse5": "^8.1.1",
+    "postcss-selector-parser": "^7.1.8"
   }
 }

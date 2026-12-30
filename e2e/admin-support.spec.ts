@@ -70,7 +70,29 @@ test.afterAll(async () => {
   await prisma.$disconnect();
 });
 
+/**
+ * The server runs as production, which takes a write only from etviafidei.com itself, while a
+ * browser opened on 127.0.0.1 names that address. So each write the desk makes is passed on
+ * with the Origin it has in production. A development server takes only the address it was
+ * opened on, and is given that one second.
+ */
+const origins = (baseURL: string) => ["https://etviafidei.com", new URL(baseURL).origin];
+async function writeAsTheSite(context: BrowserContext, baseURL: string): Promise<void> {
+  await context.route("**/api/admin/**", async (route) => {
+    const request = route.request();
+    if (request.method() === "GET") return route.continue();
+    const headers = await request.allHeaders();
+    const [site, own] = origins(baseURL);
+    let response = await route.fetch({ headers: { ...headers, origin: site! } });
+    if (response.status() === 403) {
+      response = await route.fetch({ headers: { ...headers, origin: own! } });
+    }
+    await route.fulfill({ response });
+  });
+}
+
 async function signIn(context: BrowserContext, baseURL: string): Promise<void> {
+  await writeAsTheSite(context, baseURL);
   const { username, credentialTag } = identityOf(
     await prisma.adminUser.findUniqueOrThrow({ where: { id: adminId } }),
   )!;
@@ -322,9 +344,12 @@ test("lets a Support Admin into the desk and nowhere else", async ({ context, pa
   }
   await page.goto("/admin/audit");
   await expect(page).toHaveURL(/\/admin\/forbidden\b/);
-  const answer = await page.request.post("/api/admin/admins", {
-    headers: { origin: baseURL! },
-    form: { firstName: "A", lastName: "B", email: "a@example.test", role: "ADMIN" },
-  });
-  expect(answer.ok()).toBe(false);
+  // Refused for the role, so from the site's own address too.
+  for (const origin of origins(baseURL!)) {
+    const answer = await page.request.post("/api/admin/admins", {
+      headers: { origin },
+      form: { firstName: "A", lastName: "B", email: "a@example.test", role: "ADMIN" },
+    });
+    expect(answer.status(), origin).toBe(403);
+  }
 });
