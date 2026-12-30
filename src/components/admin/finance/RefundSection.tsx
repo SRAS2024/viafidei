@@ -14,7 +14,10 @@ const REASONS = [
     value: "requested_by_customer",
     label: "Another mistake the donor asked us to correct (such as a wrong amount)",
   },
-  { value: "fraudulent", label: "Fraud (a stolen card or card testing)" },
+  {
+    value: "fraudulent",
+    label: "Fraud (a stolen card or card testing). Stripe will also block the card.",
+  },
 ] as const;
 
 const MESSAGE = "refund-message";

@@ -72,7 +72,7 @@ export function methodWords(
 ): string {
   const card = [cardBrand(gift.cardBrand), last4 && `ending ${last4}`].filter(Boolean).join(" ");
   const method = gift.method ? (METHOD[gift.method] ?? humanize(gift.method)) : null;
-  return [method, card].filter(Boolean).join(", ") || "Not known yet";
+  return [method, card].filter(Boolean).join(", ") || "Not known";
 }
 
 /* ---- Refunds ----------------------------------------------------------------------------- */

@@ -173,7 +173,7 @@ describe("the words", () => {
       "Apple Pay, Visa ending 4242",
     );
     expect(methodWords({ method: "card", cardBrand: null })).toBe("Card");
-    expect(methodWords({ method: null, cardBrand: null })).toBe("Not known yet");
+    expect(methodWords({ method: null, cardBrand: null })).toBe("Not known");
   });
 });
 
