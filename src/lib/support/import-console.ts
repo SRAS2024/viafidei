@@ -1,8 +1,10 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { z } from "zod";
 import { DESK_NAME } from "./actor";
 import { requestClaimId } from "./intake";
 import { ticketLabel } from "./labels";
 import { takeSpamNumber, takeTicketNumber } from "./numbers";
+import { signedHeaders, signingKeyFrom } from "./signatures";
 
 /**
  * Copies Via Fidei's tickets out of the Averentium Console's database into this one, and opens
@@ -10,7 +12,8 @@ import { takeSpamNumber, takeTicketNumber } from "./numbers";
  *
  * A ticket keeps its id, number, times and whole conversation, and each email its Message-ID,
  * so an answer to one sent before the copy still joins its ticket. The count goes on from the
- * console's. The console's database is only read.
+ * console's. The console is only read: through its own server (askConsole), or its database
+ * where that can be reached (readConsole).
  *
  * Safe to run again: what is here already is left alone, except that anything that has arrived
  * in the console since (an answer to an old email, before its mail room was switched) is added.
@@ -110,6 +113,124 @@ export async function readConsole(source: PrismaClient): Promise<ConsoleData> {
     },
     { isolationLevel: "RepeatableRead", maxWait: 20_000, timeout: 60_000 },
   );
+}
+
+const at = z
+  .string()
+  .datetime()
+  .transform((value) => new Date(value));
+const words = z.string().nullable();
+const count = z.number().int();
+
+/** What the console's POST /api/handover/v1 answers: the rows readConsole() reads, as JSON. */
+const handoverSchema = z
+  .object({
+    ok: z.literal(true),
+    v: z.literal(1),
+    tickets: z.array(
+      z
+        .object({
+          id: z.string().min(1),
+          number: count.nullable(),
+          status: z.string(),
+          channel: z.string(),
+          subject: z.string(),
+          requesterName: z.string(),
+          requesterEmail: z.string(),
+          locale: z.string(),
+          memberId: words,
+          createdAt: at,
+          updatedAt: at,
+          lastCustomerAt: at,
+          lastReplyAt: at.nullable(),
+          closedAt: at.nullable(),
+          spamAt: at.nullable(),
+          spamNumber: count.nullable(),
+        })
+        .strict(),
+    ),
+    items: z.array(
+      z
+        .object({
+          id: z.string().min(1),
+          ticketId: z.string().min(1),
+          kind: z.string(),
+          eventKind: words,
+          authorName: z.string(),
+          body: z.string(),
+          messageId: words,
+          references: words,
+          sentMessageId: words,
+          toAddress: words,
+          delivery: words,
+          deliveryAt: at.nullable(),
+          resendId: words,
+          createdAt: at,
+        })
+        .strict(),
+    ),
+    blocks: z.array(
+      z
+        .object({
+          ticketId: z.string(),
+          kind: z.string(),
+          value: z.string(),
+          blockedAt: at,
+          blockedBy: z.string(),
+        })
+        .strict(),
+    ),
+    freed: z.array(z.object({ number: count, freedAt: at }).strict()),
+    claims: z.array(
+      z
+        .object({
+          id: z.string().startsWith("viafidei:"),
+          receivedAt: at,
+          processedAt: at,
+          outcome: words,
+        })
+        .strict(),
+    ),
+    lastNumber: count.nonnegative(),
+  })
+  .strict();
+
+/** Why the console handed nothing over: a word of ours, never one of the console's answer. */
+export class HandoverError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+    this.name = "HandoverError";
+  }
+}
+
+/**
+ * The same data, asked of the console's own server and signed with MAILROOM_SECRET, so that its
+ * database is never opened to the internet. An answer that is not exactly what was agreed is
+ * refused whole: nothing is ever copied from half of one.
+ */
+export async function askConsole(
+  address: string,
+  secret: string,
+  deps: { fetch?: typeof fetch } = {},
+): Promise<ConsoleData> {
+  const key = signingKeyFrom(secret);
+  if (key === null) throw new HandoverError("secret_not_usable");
+  if (!/^(?:https:\/\/|http:\/\/(?:127\.0\.0\.1|localhost)[:/])/.test(address)) {
+    throw new HandoverError("address_not_https");
+  }
+  const body = JSON.stringify({ v: 1, op: "handover", product: "viafidei" });
+  const response = await (deps.fetch ?? fetch)(address, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...signedHeaders(key, body) },
+    body,
+    redirect: "error",
+    signal: AbortSignal.timeout(90_000),
+  });
+  if (response.status !== 200) throw new HandoverError(`status_${response.status}`);
+  const parsed = handoverSchema.safeParse(await response.json());
+  if (!parsed.success) throw new HandoverError("answer_not_as_agreed");
+  const { tickets, items, blocks, freed, claims, lastNumber } = parsed.data;
+  return { tickets, items, blocks, freed, claims, lastNumber };
 }
 
 export type ImportReport = {

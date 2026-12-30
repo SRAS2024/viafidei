@@ -20,7 +20,7 @@ vi.mock("@/lib/db/client", () => ({
   },
 }));
 
-import { SIGN_IN_LOG_AGREED_SINCE } from "@/lib/accounts/sign-ins";
+import { SIGN_IN_LOG_AGREEMENT } from "@/lib/accounts/sign-ins";
 import { AGREEMENT_SOURCES } from "@/lib/legal/agreement-text.generated";
 import {
   AGREEMENT_CHANGE_SUMMARIES,
@@ -354,7 +354,7 @@ describe("acceptances", () => {
   // members' logins for 400 days before they agreed to it, or never.
   it("keeps logins for 400 days from the version that says so", () => {
     const versions = [AGREEMENT_VERSION, ...AGREEMENT_EARLIER_VERSIONS.map((v) => v.version)];
-    expect(versions).toContain(SIGN_IN_LOG_AGREED_SINCE);
+    expect(versions).toContain(SIGN_IN_LOG_AGREEMENT);
   });
 
   it("purges records only 5 years and more after the account was deleted", async () => {

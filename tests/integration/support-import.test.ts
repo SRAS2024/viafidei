@@ -6,7 +6,8 @@ import { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "@/lib/db/client";
-import { applyImport, previewImport, readConsole } from "@/lib/support/import-console";
+import { applyImport, askConsole, previewImport, readConsole } from "@/lib/support/import-console";
+import { signingKeyFrom, verifyDelivery } from "@/lib/support/signatures";
 import { fileRequest } from "@/lib/support/intake";
 import { isDeskOpen } from "@/lib/support/desk";
 import { listSpam, listTickets } from "@/lib/support/lists";
@@ -138,6 +139,59 @@ const everything = async () => ({
   freed: await prisma.supportFreedNumber.findMany(),
   claims: await prisma.supportClaim.findMany({ orderBy: { id: "asc" } }),
   open: await isDeskOpen(),
+});
+
+describe("asking the console's own server for them", () => {
+  const SECRET = `whsec_${Buffer.alloc(32, 7).toString("base64")}`;
+  const ADDRESS = "https://console.test/api/handover/v1";
+  const answering =
+    (status: number, body: unknown, seen: Request[] = []): typeof fetch =>
+    async (input, init) => {
+      seen.push(new Request(input as string, init));
+      return new Response(JSON.stringify(body), { status });
+    };
+
+  it("gives exactly what its database gives, for one signed request that names Via Fidei", async () => {
+    const direct = await readConsole(source);
+    const seen: Request[] = [];
+    const asked = await askConsole(ADDRESS, SECRET, {
+      fetch: answering(200, { ok: true, v: 1, ...direct }, seen),
+    });
+    expect(asked).toEqual(direct);
+    expect(asked.tickets.length).toBeGreaterThan(2);
+    expect(seen).toHaveLength(1);
+    const body = new Uint8Array(await seen[0]!.clone().arrayBuffer());
+    expect(seen[0]!.method).toBe("POST");
+    expect(Buffer.from(body).toString()).toBe('{"v":1,"op":"handover","product":"viafidei"}');
+    expect(verifyDelivery([signingKeyFrom(SECRET)!], seen[0]!.headers, body).ok).toBe(true);
+    // And a copy made from it is the copy made from the database.
+    await applyImport(prisma, asked);
+    const copied = await everything();
+    expect(copied.tickets.map((row) => row.id).sort()).toEqual(["spam", "t3", "t5"]);
+    expect(copied.open).toBe(true);
+  });
+
+  it("refuses an answer that is not whole, a refusal, plain http and a secret that is not one", async () => {
+    const direct = await readConsole(source);
+    const code = (promise: Promise<unknown>) =>
+      promise.then(
+        () => "copied",
+        (error: { code?: string }) => error.code,
+      );
+    const { items: _items, ...half } = direct;
+    expect(
+      await code(
+        askConsole(ADDRESS, SECRET, { fetch: answering(200, { ok: true, v: 1, ...half }) }),
+      ),
+    ).toBe("answer_not_as_agreed");
+    expect(await code(askConsole(ADDRESS, SECRET, { fetch: answering(401, { ok: false }) }))).toBe(
+      "status_401",
+    );
+    expect(await code(askConsole("http://console.test/api/handover/v1", SECRET))).toBe(
+      "address_not_https",
+    );
+    expect(await code(askConsole(ADDRESS, "not a secret"))).toBe("secret_not_usable");
+  });
 });
 
 describe("copying the console's Via Fidei tickets", () => {

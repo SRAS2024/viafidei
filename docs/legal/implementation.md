@@ -117,7 +117,7 @@ What the text says that has to be live with it:
 
 - `AGREEMENT_VERSION` is an ISO date, the day the version goes live, and `AGREEMENT_EFFECTIVE_DATE` is
   the same day. If a deploy slips to another day, both move before any server starts with them (for
-  2026-12-30 also `SIGN_IN_LOG_AGREED_SINCE` in `src/lib/accounts/sign-ins.ts`; a test holds it to a
+  2026-12-30 also `SIGN_IN_LOG_AGREEMENT` in `src/lib/accounts/sign-ins.ts`; a test holds it to a
   version that exists), and the 12 hashes in `published-versions.test.ts` with them. The
   Markdown carries `{{VERSION}}` and `{{EFFECTIVE_DATE}}`; the code fills them in, the date in the
   text's own language.
@@ -358,5 +358,5 @@ always agrees).
   `AgreementAcceptForm.test.tsx`, `RegisterForm.test.tsx`, `TermsAndPrivacyPages.test.tsx`,
   `TermsUpdateNotice.test.tsx`, `tests/legal/pages.test.ts`, `terms-changes.test.ts`,
   `terms-notice-store.test.ts`, and in a browser `e2e/agreement.spec.ts`.
-- The sweep: `tests/integration/agreement-retention.test.ts`, `sign-in-log-retention.test.ts` (the
-  400 days, and the shorter time of whoever has not accepted them) and the retention tests.
+- The sweep: `tests/integration/agreement-retention.test.ts`, `member-sign-ins.test.ts` (the 400
+  days of a login, and the shorter time of whoever has not accepted them) and the retention tests.

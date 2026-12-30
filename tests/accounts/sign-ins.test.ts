@@ -69,8 +69,8 @@ describe("writing a sign-in down", () => {
 describe("how long it is kept", () => {
   it("lets go of sign-ins after 400 days, and never of a sign-up", async () => {
     prismaMock.memberSignIn.deleteMany.mockResolvedValue({ count: 3 });
-    // Those of members who have not accepted the version of the Agreement that names the log
-    // go sooner: tests/integration/sign-in-log-retention.test.ts, on Postgres.
+    // Two more of members who have not accepted the version that says so: on a real database,
+    // tests/integration/member-sign-ins.test.ts.
     prismaMock.$executeRaw.mockResolvedValue(2);
     expect(await pruneOldSignIns(new Date("2027-12-31T00:00:00Z"))).toBe(5);
     expect(prismaMock.memberSignIn.deleteMany).toHaveBeenCalledWith({

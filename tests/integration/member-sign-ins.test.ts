@@ -12,7 +12,13 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { POST as login } from "@/app/api/v1/auth/login/route";
 import { POST as refresh } from "@/app/api/v1/auth/refresh/route";
-import { doorsForMembers, doorsInWords, listMemberSignIns } from "@/lib/accounts/sign-ins";
+import {
+  doorsForMembers,
+  doorsInWords,
+  listMemberSignIns,
+  pruneOldSignIns,
+  SIGN_IN_LOG_AGREEMENT,
+} from "@/lib/accounts/sign-ins";
 import { hashPassword } from "@/lib/auth/password";
 import { prisma } from "@/lib/db/client";
 import { showAppBadges } from "@/lib/email/app-badges";
@@ -46,14 +52,20 @@ const member = (name: string, passwordHash = "not-a-hash") =>
     },
   });
 
-const accepted = (userId: string, method: string, platform: string, acceptedAt: Date) =>
+const accepted = (
+  userId: string,
+  method: string,
+  platform: string,
+  acceptedAt: Date,
+  version = "2026-12-12",
+) =>
   prisma.agreementAcceptance.create({
     data: {
       userId,
       method,
       platform,
       acceptedAt,
-      version: "sign-ins-test",
+      version,
       sha256: "x",
       shownLocale: "en",
       shownSha256: "x",
@@ -63,18 +75,23 @@ const accepted = (userId: string, method: string, platform: string, acceptedAt: 
     },
   });
 
-const webSession = (userId: string, createdAt: Date) =>
+const webSession = (userId: string, createdAt: Date, expiresAt = minutes(createdAt, 20_000)) =>
   prisma.session.create({
     data: {
       userId,
       createdAt,
       tokenHash: `t-${userId}-${createdAt.getTime()}`,
-      expiresAt: minutes(createdAt, 20_000),
+      expiresAt,
       deviceLabel: "Safari on Mac",
     },
   });
 
-const appSession = (userId: string, platform: string, createdAt: Date) =>
+const appSession = (
+  userId: string,
+  platform: string,
+  createdAt: Date,
+  refreshExpiresAt = minutes(createdAt, 20_000),
+) =>
   prisma.appSession.create({
     data: {
       userId,
@@ -84,7 +101,7 @@ const appSession = (userId: string, platform: string, createdAt: Date) =>
       accessTokenHash: `a-${userId}-${createdAt.getTime()}`,
       refreshTokenHash: `r-${userId}-${createdAt.getTime()}`,
       accessExpiresAt: minutes(createdAt, 60),
-      refreshExpiresAt: minutes(createdAt, 20_000),
+      refreshExpiresAt,
     },
   });
 
@@ -188,5 +205,61 @@ describe("from then on", () => {
 
     await prisma.user.delete({ where: { id: user.id } });
     expect(await prisma.memberSignIn.count({ where: { userId: user.id } })).toBe(0);
+  });
+});
+
+describe("how long a sign-in is kept", () => {
+  it("a member's history begins when they accept the version that says so; before that, a sign-in ends with its login", async () => {
+    const now = new Date("2027-02-01T03:00:00.000Z");
+    const [agreed, earlier] = [await member("agreed"), await member("earlier")];
+    await accepted(agreed.id, "web-signin", "web", MADE, SIGN_IN_LOG_AGREEMENT);
+    await accepted(earlier.id, "web-signup", "web", MADE);
+    const day = (n: number) => minutes(now, -n * 24 * 60);
+    // An hour either way: a clock read in another time zone would be hours out.
+    const [open, runOut] = [minutes(now, 60), minutes(now, -60)];
+    const row = (userId: string, door: string, at: Date, kind = "sign-in") =>
+      prisma.memberSignIn.create({ data: { userId, door, at, kind, deviceLabel: "A device" } });
+    // Accepted: kept for 400 days, logged out or not.
+    await row(agreed.id, "website", MADE, "sign-up");
+    await row(agreed.id, "website", day(399));
+    await row(agreed.id, "ios", day(401));
+    // Not accepted: a website login and an iPhone in use since long ago are still open.
+    await row(earlier.id, "website", MADE, "sign-up");
+    await row(earlier.id, "website", day(13));
+    await webSession(earlier.id, day(13), open);
+    await row(earlier.id, "ios", day(90));
+    await appSession(earlier.id, "ios", day(90), open);
+    // One of each has run out, and another website login was logged out of.
+    await row(earlier.id, "website", day(14));
+    await webSession(earlier.id, day(14), runOut);
+    await row(earlier.id, "android", day(61));
+    await appSession(earlier.id, "android", day(61), runOut);
+    await row(earlier.id, "website", day(5));
+    // A login of the same moment at another door does not keep this one.
+    await row(earlier.id, "android", day(2));
+    await appSession(earlier.id, "ios", day(2), open);
+    const kept = async (userId: string) =>
+      (await prisma.memberSignIn.findMany({ where: { userId } }))
+        .map((entry) => `${entry.kind} ${entry.door}${entry.deviceLabel ? "" : ", no device"}`)
+        .sort();
+
+    expect(await pruneOldSignIns(now)).toBe(5);
+    expect(await kept(agreed.id)).toEqual(["sign-in website", "sign-up website"]);
+    expect(await kept(earlier.id)).toEqual([
+      "sign-in ios",
+      "sign-in website",
+      "sign-up website, no device",
+    ]);
+
+    // Logged out of the website: its sign-in goes with it, the sign-up stays with the account.
+    await prisma.session.deleteMany({ where: { userId: earlier.id } });
+    expect(await pruneOldSignIns(now)).toBe(1);
+    expect(await kept(earlier.id)).toEqual(["sign-in ios", "sign-up website, no device"]);
+
+    // And once they accept, what they do from then on is kept like anybody's.
+    await accepted(earlier.id, "app-signin", "ios", now, SIGN_IN_LOG_AGREEMENT);
+    await prisma.appSession.deleteMany({ where: { userId: earlier.id } });
+    expect(await pruneOldSignIns(now)).toBe(0);
+    expect(await kept(earlier.id)).toEqual(["sign-in ios", "sign-up website, no device"]);
   });
 });
