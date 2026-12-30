@@ -166,8 +166,7 @@ vi.mock("@/lib/legal/opt-out", async (importOriginal) => {
   return { ...actual, markOptOutsAccountDeleted: vi.fn(async () => 0) };
 });
 vi.mock("@/lib/auth/erase-hooks", () => ({
-  queueSupportErasure: vi.fn(async () => "erase-1"),
-  sendSupportErasure: vi.fn(async () => "erased"),
+  eraseSupportConversations: vi.fn(async () => 0),
 }));
 vi.mock("@/lib/auth/password", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/auth/password")>();

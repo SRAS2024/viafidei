@@ -202,6 +202,5 @@ search), PaymentMethods read, Charges read, Refunds read + write, Disputes read;
 `scripts/stripe-register-domain.mjs`, Payment method domains write. Then
 
 `VIAFIDEI_CONSOLE_SECRET` (+ `_PREVIOUS` only while rotating; add it to `.railway/railway.ts` as
-`preserve()` for the rotation's apply), `AVERENTIUM_SUPPORT_URL` (the console's
-`https://<console>/api/support/viafidei`; `HELP_SUPPORT_URL` is read only while it is unset), plus
-the existing `VIAFIDEI_SUPPORT_SECRET`, `ADMIN_EMAIL`, `RESEND_API_KEY`, `SESSION_SECRET`.
+`preserve()` for the rotation's apply), plus the existing `ADMIN_EMAIL`, `RESEND_API_KEY` and
+`SESSION_SECRET`.

@@ -205,6 +205,18 @@ export async function closeAfterReply(
       where: { id: ticketId },
       data: { status: "closed", closedAt: now, closedBy: actor.name },
     });
+    await tx.supportItem.create({
+      data: {
+        ticketId,
+        kind: "event",
+        eventKind: "status",
+        eventFrom: STATUS_LABEL.active,
+        eventTo: STATUS_LABEL.closed,
+        authorId: actor.id,
+        authorName: actor.name,
+        createdAt: new Date(now.getTime() + 1),
+      },
+    });
     return "closed";
   });
 }

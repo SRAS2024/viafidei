@@ -165,7 +165,8 @@ export async function fileEmail(email: InboundEmail, now: Date): Promise<Inbound
     });
     if (added.outcome === "duplicate") return "duplicate";
     if (added.outcome === "added") {
-      if (added.reopened) await routeQuietly(ticket.id, now);
+      // Dated after the change of status, so it is read after it.
+      if (added.reopened) await routeQuietly(ticket.id, new Date(now.getTime() + 2));
       return "answer_added";
     }
     // Its ticket went in this very moment: a new one below.
@@ -272,8 +273,9 @@ export async function handleInboundEmail(
     return answer(200, { ok: true, outcome });
   } catch (error) {
     for (const id of held) await releaseClaim(id);
+    // Its name alone: a database error's text can quote what somebody wrote.
     logger.error("support.inbound.failed", {
-      error: error instanceof Error ? error.message : String(error),
+      error: error instanceof Error ? error.name : "unknown",
     });
     return answer(503, { error: "unavailable" });
   }

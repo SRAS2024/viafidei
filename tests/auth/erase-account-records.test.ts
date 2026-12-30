@@ -23,16 +23,14 @@ function fakeTx(counts: { profile?: number; linked?: number } = {}) {
     profile: { count: fn("profile.count", counts.profile ?? 0) },
     entityMediaLink: { count: fn("link.count", counts.linked ?? 0) },
     mediaAsset: { deleteMany: fn("media.delete") },
-    supportOutbox: {
-      deleteMany: fn("support.withdraw"),
-      create: fn("support.queue", {}),
-    },
+    supportOutbox: { deleteMany: fn("support.withdraw") },
+    supportTicket: { deleteMany: fn("support.erase", { count: 3 }) },
   };
   return { tx: tx as unknown as Prisma.TransactionClient, raw: tx, calls };
 }
 
 describe("eraseAccountRecords (shared by the member's and the admin's deletion)", () => {
-  it("scrubs the audit log, deletes the user, marks Agreement records and opt-outs, and queues the support erase", async () => {
+  it("scrubs the audit log, deletes the user, marks Agreement records and opt-outs, and erases the support tickets", async () => {
     const { tx, raw, calls } = fakeTx();
     const result = await eraseAccountRecords(tx, { id: "u1", email: "a@b.c", avatarMediaId: null });
     expect(calls).toEqual([
@@ -41,8 +39,7 @@ describe("eraseAccountRecords (shared by the member's and the admin's deletion)"
       "agreement.mark",
       "optOut.mark",
       "support.withdraw",
-      "support.queue",
-      "support.queue",
+      "support.erase",
     ]);
     expect(raw.adminAuditLog.updateMany).toHaveBeenCalledWith({
       where: {
@@ -61,18 +58,9 @@ describe("eraseAccountRecords (shared by the member's and the admin's deletion)"
         newValue: Prisma.DbNull,
       },
     });
-    // The erase commits with the deletion; the caller sends it after the commit.
-    expect(raw.supportOutbox.deleteMany).toHaveBeenCalledWith({
-      where: { userId: "u1", kind: "ticket" },
-    });
-    const queued = raw.supportOutbox.create.mock.calls as unknown as Array<
-      [{ data: { id: string; kind: string; userId: string } }]
-    >;
-    expect(queued.map(([q]) => [q.data.kind, q.data.userId])).toEqual([
-      ["erase", "u1"],
-      ["erase", "u1"],
-    ]);
-    expect(result.supportEraseId).toBe(queued[0]![0].data.id);
+    // After the account, so a request being filed at that moment is either found or never filed.
+    expect(raw.supportTicket.deleteMany).toHaveBeenCalledWith({ where: { memberId: "u1" } });
+    expect(result.supportTickets).toBe(3);
     expect(raw.agreementAcceptance.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { userId: "u1", accountDeletedAt: null } }),
     );

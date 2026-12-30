@@ -77,8 +77,6 @@ type Member = {
 };
 
 let passwordHash = "";
-/** Every member made here: what a deletion queues for the support desk outlives them. */
-const made: string[] = [];
 
 /** A member logged in on an iPhone and in a browser, the Agreement accepted on both. */
 async function member({ accepts = true } = {}): Promise<Member> {
@@ -96,7 +94,6 @@ async function member({ accepts = true } = {}): Promise<Member> {
     },
     include: { goals: { include: { checklist: true } }, journalEntries: true },
   });
-  made.push(user.id);
   for (const platform of accepts ? (["ios", "web"] as const) : []) {
     await recordAgreementAcceptance({
       ...accepted,
@@ -146,8 +143,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await prisma.publishedContent.deleteMany({ where: { checklistItemId: PRAYER } });
   await prisma.user.deleteMany({ where: { email: { startsWith: PREFIX } } });
-  // Left there, they would fill the batch that support-accounts.test.ts sends.
-  await prisma.supportOutbox.deleteMany({ where: { userId: { in: made } } });
 });
 
 /** How many connections to this database wait for a lock that another one holds. */

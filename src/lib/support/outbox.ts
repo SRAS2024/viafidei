@@ -143,7 +143,11 @@ export type SubmitResult =
   | { outcome: "queued" }
   | { outcome: "server" };
 
-const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
+/** Its name and code alone: a database error's text can quote what somebody wrote. */
+const errorText = (error: unknown) =>
+  error instanceof Error
+    ? [error.name, (error as { code?: unknown }).code].filter(Boolean).join(" ")
+    : "unknown";
 
 /**
  * Keeps a request for later. The member's row is held while it is written, as in fileRequest,

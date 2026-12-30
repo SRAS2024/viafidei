@@ -25,11 +25,11 @@ Signed the Standard Webhooks way with `MAILROOM_SECRET` (`whsec_` + base64 of at
 bytes, the same value on both services; `MAILROOM_SECRET_PREVIOUS` is also accepted here while a new
 one is rolled out):
 
-| Header | Value |
-| --- | --- |
-| `webhook-id` | 1 to 128 of `A-Z a-z 0-9 _ . : -`. The id of Resend's own delivery (`svix-id`), the same on every retry |
-| `webhook-timestamp` | Unix seconds when this attempt was signed; within 5 minutes of now |
-| `webhook-signature` | `v1,` + base64(HMAC-SHA256(key, `<id>.<timestamp>.<raw body>`)), key = the bytes after `whsec_` |
+| Header              | Value                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------- |
+| `webhook-id`        | 1 to 128 of `A-Z a-z 0-9 _ . : -`. The id of Resend's own delivery (`svix-id`), the same on every retry |
+| `webhook-timestamp` | Unix seconds when this attempt was signed; within 5 minutes of now                                      |
+| `webhook-signature` | `v1,` + base64(HMAC-SHA256(key, `<id>.<timestamp>.<raw body>`)), key = the bytes after `whsec_`         |
 
 The body has exactly these keys; an unknown or missing one is refused with 400:
 
@@ -59,16 +59,16 @@ them: `in-reply-to`, `references`, `auto-submitted`, `x-autoreply`, `x-autorespo
 
 ## Answers
 
-| Status | Body | What the mail room does |
-| --- | --- | --- |
-| 200 | `{ ok: true, outcome }` | Done. Never send it again |
-| 400 | `{ error: "invalid" }` | Final: the message itself is wrong. Log it and tell the owner |
-| 401 | `{ error: "unauthorized" }` | The secrets or the clocks differ. Release the claim, answer Resend 503 |
-| 404 | none | `MAILROOM_SECRET` is not set here. Release the claim, answer Resend 503 |
-| 409 | `{ error: "busy" }` | The same message is being filed now. Release the claim, answer Resend 503 |
-| 413 | `{ error: "too_large" }` | Final, as 400 |
-| 503 | `{ error: "not_open" }` or `{ error: "unavailable" }` | Release the claim, answer Resend 503 |
-| any other 5xx, or no answer in 15 seconds | | Release the claim, answer Resend 503 |
+| Status                                    | Body                                                  | What the mail room does                                                   |
+| ----------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------- |
+| 200                                       | `{ ok: true, outcome }`                               | Done. Never send it again                                                 |
+| 400                                       | `{ error: "invalid" }`                                | Final: the message itself is wrong. Log it and tell the owner             |
+| 401                                       | `{ error: "unauthorized" }`                           | The secrets or the clocks differ. Release the claim, answer Resend 503    |
+| 404                                       | none                                                  | `MAILROOM_SECRET` is not set here. Release the claim, answer Resend 503   |
+| 409                                       | `{ error: "busy" }`                                   | The same message is being filed now. Release the claim, answer Resend 503 |
+| 413                                       | `{ error: "too_large" }`                              | Final, as 400                                                             |
+| 503                                       | `{ error: "not_open" }` or `{ error: "unavailable" }` | Release the claim, answer Resend 503                                      |
+| any other 5xx, or no answer in 15 seconds |                                                       | Release the claim, answer Resend 503                                      |
 
 `outcome` is one of `filed` (a new ticket), `answer_added` (joined its ticket), `duplicate`,
 `automatic`, `own`, `no_sender`, `dropped_blocked`, `rate_sender` and `rate_all`. The last six are
@@ -91,7 +91,24 @@ webhook-signature: v1,nUmyuV77QQoM1VysRIlYYi7S7E1SQXU9PMj3a5qKSb8=
 ```
 
 ```json
-{"v":1,"email":{"id":"4ef9a417-02e9-4d39-ad75-9611e0fcc33c","from":"Emma Dawson <emma@example.com>","to":["support@averentium.com"],"cc":[],"subject":"Re: We received your request #V5","text":"Thank you, that helped.\n\nOn Tue, Dec 29, 2026 Via Fidei Support wrote:\n> Hello","html":"","headers":{"in-reply-to":"<viafidei.AAAAAAAAAAAAAAAAAAAAAAAA@etviafidei.com>","references":"<viafidei.AAAAAAAAAAAAAAAAAAAAAAAA@etviafidei.com>"},"messageId":"<answer-1@example.com>","attachments":[]}}
+{
+  "v": 1,
+  "email": {
+    "id": "4ef9a417-02e9-4d39-ad75-9611e0fcc33c",
+    "from": "Emma Dawson <emma@example.com>",
+    "to": ["support@averentium.com"],
+    "cc": [],
+    "subject": "Re: We received your request #V5",
+    "text": "Thank you, that helped.\n\nOn Tue, Dec 29, 2026 Via Fidei Support wrote:\n> Hello",
+    "html": "",
+    "headers": {
+      "in-reply-to": "<viafidei.AAAAAAAAAAAAAAAAAAAAAAAA@etviafidei.com>",
+      "references": "<viafidei.AAAAAAAAAAAAAAAAAAAAAAAA@etviafidei.com>"
+    },
+    "messageId": "<answer-1@example.com>",
+    "attachments": []
+  }
+}
 ```
 
 ### A new request
@@ -103,5 +120,19 @@ webhook-signature: v1,SNf089P/kIVoP4IGqRvEhLemp4wLRylEa4/B1tu9FAQ=
 ```
 
 ```json
-{"v":1,"email":{"id":"9c1fd6a2-6d6a-4a0a-8c7a-0a2c0f7b1111","from":"marcus@example.com","to":["support@averentium.com"],"cc":[],"subject":"Via Fidei: The rosary page – ¡gracias!","text":"","html":"<p>Good morning.</p><p>A question about the rosary.</p>","headers":{},"messageId":"<new-1@example.com>","attachments":[{"name":"photo.jpg","type":"image/jpeg","size":48213}]}}
+{
+  "v": 1,
+  "email": {
+    "id": "9c1fd6a2-6d6a-4a0a-8c7a-0a2c0f7b1111",
+    "from": "marcus@example.com",
+    "to": ["support@averentium.com"],
+    "cc": [],
+    "subject": "Via Fidei: The rosary page – ¡gracias!",
+    "text": "",
+    "html": "<p>Good morning.</p><p>A question about the rosary.</p>",
+    "headers": {},
+    "messageId": "<new-1@example.com>",
+    "attachments": [{ "name": "photo.jpg", "type": "image/jpeg", "size": 48213 }]
+  }
+}
 ```

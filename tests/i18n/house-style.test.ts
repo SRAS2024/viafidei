@@ -219,14 +219,17 @@ describe("each language's own marks", () => {
 
   it("are the colon that the code sets between two words: colon(locale), not one typed there", () => {
     // Files in which the words on both sides are English in every language: what the timeline
-    // says without a translator, the description a search engine reads, and the mysteries.
+    // says without a translator, the description a search engine reads, the mysteries, and the
+    // console's names for its lists and tickets.
     const ENGLISH = [
       "src/app/history/historyView.ts",
       "src/app/liturgy/readings/page.tsx",
       "src/components/ui/RosaryMysteries.tsx",
+      "src/lib/support/list-names.ts",
     ];
     const found = inReadersCode(
-      (name) => !ENGLISH.includes(name) && !/^src\/app\/(?:admin|api)\//.test(name),
+      (name) =>
+        !ENGLISH.includes(name) && !/^src\/(?:app\/(?:admin|api)|components\/admin)\//.test(name),
       (node) =>
         ts.isTemplateSpan(node) && /^: /.test(node.literal.text) ? node.parent.getText() : null,
     );
