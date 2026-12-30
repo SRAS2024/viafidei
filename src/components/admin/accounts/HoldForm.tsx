@@ -23,7 +23,7 @@ export function HoldForm({
   const about = (code: string) => (refusal?.code === code ? refused : undefined);
   return (
     <>
-      <p className="small" id="hold-effect">
+      <p className="small">
         A hold signs {name} out everywhere, on the website and in the apps. Until it is lifted they
         cannot sign in, and are told to write to {SUPPORT_ADDRESS}. Nothing they saved is removed,
         and they can still ask support for what the account holds or for its deletion.

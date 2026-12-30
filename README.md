@@ -1483,7 +1483,7 @@ one comes back.
 
 | Card                   | Route                           | Purpose                                                                                                                          |
 | ---------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| User Accounts          | `/admin/users`                  | User management                                                                                                                  |
+| Accounts               | `/admin/accounts/**`            | Members, their sign-ins by door (website, iPhone or iPad app, Android app), search, holds, and the log of what admins did        |
 | System diagnostics     | `/admin/diagnostics`            | Subsystem ratings, the **Self-maintenance** panel, and a **read-only** Admin Worker execution panel (local / off / disconnected) |
 | Logs                   | `/admin/logs`                   | Account, admin and worker logs                                                                                                   |
 | Admin Worker logs      | `/admin/logs/worker`            | Read-only worker log, filterable by severity / step / pass, showing which runtime executed each operation                        |
@@ -1539,10 +1539,10 @@ publishing are handled autonomously by the Admin Worker.
 
 **Admin operations:**
 
-| Card          | Route          | Purpose                                                         |
-| ------------- | -------------- | --------------------------------------------------------------- |
-| Logs          | `/admin/logs`  | Logs hub — account, **admin-action audit**, and worker sub-logs |
-| User accounts | `/admin/users` | Registered users                                                |
+| Card     | Route             | Purpose                                                         |
+| -------- | ----------------- | --------------------------------------------------------------- |
+| Logs     | `/admin/logs`     | Logs hub — account, **admin-action audit**, and worker sub-logs |
+| Accounts | `/admin/accounts` | Members, sign-ins, holds and the moderation log                 |
 
 **Console formatting + wiring.** The admin console is responsive and
 overflow-safe on phone / tablet / laptop / desktop. The shared key-value

@@ -24,7 +24,7 @@ async function warnOfManyNewAccounts(dayEndsAt: number): Promise<void> {
     summary: `At least ${max} new accounts were made within ${hours} hours, on the website and in the apps together. It may be a good day (the app was announced somewhere), or it may be a bot.`,
     attemptedAction: "create_account",
     recommendedAction:
-      "Nobody was blocked, and people can go on signing up. Look at the newest accounts in User Accounts on the admin page (/admin/users): the same name again and again, or names and addresses of random letters, point to a bot. Then look in the request logs at how they came: a bot makes one account after another at an even pace, day and night, often from a few connections; people come in a wave, after a Mass, an announcement or a post. This warning is emailed at most once a day.",
+      "Nobody was blocked, and people can go on signing up. Look at the newest accounts in All accounts on the admin page (/admin/accounts): the same name again and again, or names and addresses of random letters, point to a bot. Then look in the request logs at how they came: a bot makes one account after another at an even pace, day and night, often from a few connections; people come in a wave, after a Mass, an announcement or a post. This warning is emailed at most once a day.",
     emailAllowance: { key: emailKey(dayEndsAt), policy: "newAccountsAlarmEmails" },
   });
 }

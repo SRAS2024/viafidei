@@ -178,6 +178,7 @@ describe("Delete account", () => {
     expect(
       screen.getByLabelText("Retype the admin password to confirm"),
     ).toHaveAccessibleDescription("That password is not correct.");
+    expect(screen.getByLabelText("Retype the admin password to confirm")).toBeInvalid();
     expect(screen.getByText(/leave the account on hold instead/)).toBeVisible();
   });
 });

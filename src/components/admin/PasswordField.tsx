@@ -10,6 +10,7 @@ export function PasswordField({
   autoComplete,
   minLength,
   describedBy,
+  invalid,
 }: {
   id: string;
   name: string;
@@ -17,6 +18,8 @@ export function PasswordField({
   autoComplete: "current-password" | "new-password";
   minLength?: number;
   describedBy?: string;
+  /** The password was refused, and `describedBy` says so. */
+  invalid?: boolean;
 }) {
   const [shown, setShown] = useState(false);
   return (
@@ -33,6 +36,7 @@ export function PasswordField({
           autoComplete={autoComplete}
           minLength={minLength}
           aria-describedby={describedBy}
+          aria-invalid={invalid ? true : undefined}
           required
           className="field"
         />

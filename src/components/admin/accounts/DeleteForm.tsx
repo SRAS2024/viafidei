@@ -58,6 +58,7 @@ export function DeleteForm({
             label="Retype the admin password to confirm"
             autoComplete="current-password"
             describedBy={refusal?.code === "password" ? refused : undefined}
+            invalid={refusal?.code === "password"}
           />
           <div className="admin__actions">
             <Link href={memberPath(userId)} className="btn btn--quiet">

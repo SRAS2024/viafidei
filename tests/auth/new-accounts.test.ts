@@ -68,7 +68,7 @@ describe("countNewAccount", () => {
     expect(summary).toContain("on the website and in the apps together");
     expect(summary).toMatch(/good day .* or it may be a bot/);
     expect(recommendedAction).toContain("Nobody was blocked");
-    expect(recommendedAction).toContain("/admin/users");
+    expect(recommendedAction).toContain("/admin/accounts");
     expect(recommendedAction).toContain("request logs");
     // Nothing of any member: no address, no connection, no id.
     expect(Object.keys(report.mock.calls[0]![0] as object).sort()).toEqual([
