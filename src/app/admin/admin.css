@@ -1242,6 +1242,11 @@ html[data-theme="dark"] .admin .admin__crucifix--light {
   color: var(--ink-muted);
 }
 
+/* One about the buttons above it. */
+.admin .admin__actions + .admin__hint {
+  margin-top: 0.6rem;
+}
+
 /* A disclosure in a page: "Delete this admin", and its question inside. */
 .admin .admin__disclosure > summary {
   display: inline-flex;

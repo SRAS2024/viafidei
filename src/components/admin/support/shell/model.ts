@@ -10,6 +10,7 @@ import {
   SUPPORT_ERRORS,
   isSupportDone,
   isSupportError,
+  statedRefusal,
 } from "@/lib/support/outcomes";
 import { PAGE_WINDOW, type PageWindow } from "@/lib/support/pagination";
 
@@ -193,8 +194,8 @@ export function availabilityFailure(
   reply: { status: number; data: Record<string, unknown> | null } | null,
 ): string {
   if (reply === null) return "No connection. Availability was not changed.";
-  const stated = reply.data?.["error"];
-  if (typeof stated === "string" && stated.length > 0) return stated;
+  const stated = statedRefusal(reply.data);
+  if (stated !== null) return stated;
   if (reply.status === 401) return "Your admin session has ended. Sign in again.";
   if (reply.status === 403) return SUPPORT_ERRORS.forbidden;
   if (reply.status === 429) return SUPPORT_ERRORS.rate;
@@ -232,7 +233,10 @@ export const EMPTY_LIST: Record<SupportList, string> = {
   history: "No tickets yet.",
 };
 
-/** The tab title (the admin layout's template adds "· Admin"): "Queue · Support", "Closed, page 2 · Support". */
+/** What a list says when it could not be read. */
+export const LIST_PROBLEM = "The tickets could not be read just now. Reload the page to try again.";
+
+/** The tab title (the admin layout's template adds the rest): "Queue · Support", "Closed, page 2 · Support". */
 export function listTitle(list: SupportList, page = 1): string {
   const info = SUPPORT_LIST_INFO[list];
   const paged = info.paginated && Number.isSafeInteger(page) && page > 1 ? `, page ${page}` : "";

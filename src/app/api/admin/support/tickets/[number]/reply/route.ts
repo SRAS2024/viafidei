@@ -22,13 +22,15 @@ export async function POST(req: NextRequest, { params }: Params) {
     if (fields === null || !press?.ok) return call.failed("invalid");
     const result = await sendReply(call.actor, ticket.id, fields["body"], { key: press.key });
     if (!result.ok) return call.failed(result.error);
-    const { itemId, delivery, status } = result;
+    const { itemId, delivery, recipient, status, statusChanged } = result;
     await call.record("support.reply.send", ticket.id, {
       ticket: ticket.code,
       itemId,
       delivery,
       status,
     });
-    return call.done(replyDone(result), { data: { itemId, delivery, status } });
+    return call.done(replyDone(result), {
+      data: { itemId, delivery, recipient, status, statusChanged },
+    });
   });
 }

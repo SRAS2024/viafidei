@@ -48,7 +48,8 @@ export async function moveDraftFiles(
 
 /**
  * Add a note, with the files on the admin's note draft. `key` (a uuid the console made for this
- * press) becomes the note's id, so the same press sent twice adds one note.
+ * press) becomes the note's id, so the same press sent twice adds one note; when the words have
+ * changed in between, it is told that the earlier ones were added, and these were not.
  */
 export async function addNote(
   actor: SupportActor,
@@ -65,9 +66,9 @@ export async function addNote(
     if (options.key !== undefined) {
       const earlier = await tx.supportItem.findUnique({ where: { id: options.key } });
       if (earlier !== null) {
-        return earlier.ticketId === ticketId && earlier.kind === "note"
-          ? { ok: true, itemId: earlier.id }
-          : refusal("invalid");
+        if (earlier.ticketId !== ticketId || earlier.kind !== "note") return refusal("invalid");
+        if (earlier.body !== checked.source) return refusal("sent_before");
+        return { ok: true, itemId: earlier.id };
       }
     }
     if (ticket.spamAt !== null) return refusal("in_spam");

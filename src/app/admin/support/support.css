@@ -1,0 +1,535 @@
+/*
+ * The Support area's frame and lists (components/admin/support/shell/), scoped under .admin like
+ * the rest of the console. Every class here starts with "desk".
+ *
+ * Ink and paper as everywhere in the console, with the three status colours of the ticket pills:
+ * light green for Active, yellow for Escalated, grey for Closed. Each has black text and its
+ * word in both themes, so the colour is never the only thing that tells them apart. The only
+ * motion is the switch's thumb, and the site's reduced-motion rule (globals.css) stills it.
+ */
+
+/* ---- the frame: sidebar, switch, page ------------------------------------ */
+
+.admin .desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "nav"
+    "bar"
+    "main";
+  gap: 1rem clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  align-items: start;
+}
+
+.admin .desk__nav {
+  grid-area: nav;
+}
+
+.admin .desk__bar {
+  grid-area: bar;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.admin .desk__bar-note {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.admin .desk__main {
+  grid-area: main;
+  min-width: 0;
+}
+
+/* The page column takes the focus from "Skip to page content"; VoiceOver draws its own cursor there, so no ring round the whole page. */
+.admin .desk__main:focus {
+  outline: none;
+}
+
+@media (min-width: 48em) {
+  .admin .desk {
+    grid-template-columns: 11rem minmax(0, 1fr);
+    grid-template-areas:
+      "nav bar"
+      "nav main";
+    /* A short page leaves the spare height below it, not above its title. */
+    grid-template-rows: auto 1fr;
+  }
+
+  .admin .desk__nav {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+  }
+}
+
+/* ---- the Support sidebar ------------------------------------------------- */
+
+.admin .desk__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.admin .desk__back:hover {
+  background: var(--wash-strong);
+}
+
+.admin .desk__lists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin .desk__link {
+  /* Holds the hidden count text, so it never sits anywhere but here. */
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.admin .desk__link:hover {
+  color: var(--ink);
+  background: var(--wash);
+}
+
+.admin .desk__link[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+  background: var(--wash-strong);
+  box-shadow: inset 2px 0 0 var(--charcoal);
+}
+
+/*
+ * A list's count badge: its number is drawn here from `data-count`, with
+ * empty alternative text, and the span is aria-hidden — the words ", 4
+ * tickets" beside it are the count's only text, read once.
+ */
+.admin .desk__count::before {
+  content: attr(data-count);
+  content: attr(data-count) / "";
+}
+
+.admin .desk__count {
+  min-width: 1.75em;
+  padding: 0.05em 0.45em;
+  border-radius: 999px;
+  background: var(--charcoal);
+  color: var(--on-ink);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+@media (min-width: 48em) {
+  .admin .desk__lists {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0.15rem;
+  }
+}
+
+/* ---- the Availability switch --------------------------------------------- */
+
+.admin .desk-switch {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+  max-width: 24rem;
+}
+
+.admin .desk-switch__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin .desk-switch__button:hover {
+  background: var(--wash-strong);
+}
+
+.admin .desk-switch__track {
+  position: relative;
+  flex: none;
+  width: 2.75rem;
+  height: 1.5rem;
+  border: 2px solid var(--charcoal);
+  border-radius: 999px;
+  background: var(--paper);
+}
+
+.admin .desk-switch__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc(1.5rem - 8px);
+  height: calc(1.5rem - 8px);
+  border-radius: 50%;
+  background: var(--charcoal);
+  transition: transform var(--quick);
+}
+
+.admin .desk-switch__button[aria-checked="true"] .desk-switch__track {
+  background: var(--charcoal);
+}
+
+.admin .desk-switch__button[aria-checked="true"] .desk-switch__thumb {
+  background: var(--on-ink);
+  transform: translateX(1.25rem);
+}
+
+.admin .desk-switch__state {
+  min-width: 2.25em;
+  text-align: left;
+}
+
+/* Empty until the switch moves, and never display: none — a live region
+   taken out of the page is not announced when it is filled. */
+.admin .desk-switch__said {
+  margin: 0;
+  font-size: var(--step--1);
+  text-align: right;
+}
+
+.admin .desk-switch__said--error {
+  color: var(--error-ink);
+  font-weight: 600;
+}
+
+@media (forced-colors: active) {
+  .admin .desk-switch__track {
+    border-color: ButtonText;
+  }
+
+  .admin .desk-switch__thumb,
+  .admin .desk-switch__button[aria-checked="true"] .desk-switch__track {
+    background: ButtonText;
+  }
+
+  .admin .desk-switch__button[aria-checked="true"] .desk-switch__thumb {
+    background: ButtonFace;
+  }
+}
+
+/* ---- a list page ---------------------------------------------------------- */
+
+.admin .desk-list__head {
+  margin-bottom: 1.5rem;
+}
+
+.admin .desk-list__about {
+  margin-top: 0.4rem;
+  color: var(--ink-muted);
+}
+
+.admin .desk-notice {
+  margin-bottom: 1.25rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--hairline-strong);
+  border-left: 3px solid var(--charcoal);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  font-size: var(--step--1);
+}
+
+/* ---- the ticket table ---------------------------------------------------- */
+
+.admin .desk-table {
+  min-width: 60rem;
+}
+
+.admin .desk-table caption {
+  caption-side: top;
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--hairline);
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+  text-align: left;
+}
+
+.admin .desk-table th,
+.admin .desk-table td {
+  padding-inline: 0.75rem;
+}
+
+.admin .desk-table thead th {
+  vertical-align: bottom;
+  white-space: normal;
+}
+
+/* The row's header is the ticket itself, not a column label. */
+.admin .desk-table tbody th[scope="row"] {
+  min-width: 11rem;
+  color: var(--ink);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+}
+
+.admin .desk-table tr:last-child th[scope="row"] {
+  border-bottom: 0;
+}
+
+/* The whole cell is the way into the ticket. */
+.admin .desk-table__ticket {
+  display: block;
+  margin: -0.75rem;
+  padding: 0.75rem;
+  color: var(--ink);
+}
+
+/* Inside the cell, or the edge of the table would cut the ring. */
+.admin .desk-table__ticket:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Spam and what a search found: the first column holds the number alone. */
+.admin .desk-table--mixed tbody th[scope="row"] {
+  min-width: 5rem;
+}
+
+.admin .desk-table--mixed .desk-table__preview {
+  max-width: 20rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.admin .desk-table__number {
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin .desk-table__customer,
+.admin .desk-table__standing {
+  display: block;
+}
+
+.admin .desk-table__standing {
+  color: var(--ink-muted);
+}
+
+/* One line, cut with an ellipsis; the whole of it is still read aloud. */
+.admin .desk-table__preview {
+  display: block;
+  max-width: 12rem;
+  overflow: hidden;
+  color: var(--ink-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- the status pill ------------------------------------------------------ */
+
+.admin .desk-status {
+  display: inline-block;
+  padding: 0.15rem 0.7rem;
+  border: 1px solid rgba(0, 0, 0, 0.28);
+  border-radius: 999px;
+  color: #000;
+  font-size: var(--step--1);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin .desk-status[data-status="active"] {
+  background: #c8f2cc;
+}
+
+.admin .desk-status[data-status="escalated"] {
+  background: #ffd84a;
+}
+
+.admin .desk-status[data-status="closed"] {
+  background: #d6d6d6;
+}
+
+@media (forced-colors: active) {
+  .admin .desk-status {
+    border-color: CanvasText;
+  }
+}
+
+/* ---- page buttons -------------------------------------------------------- */
+
+.admin .desk-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+.admin .desk-more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.admin .desk-pages ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin .desk-pages a,
+.admin .desk-pages button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+
+.admin .desk-pages a:hover {
+  background: var(--wash-strong);
+}
+
+.admin .desk-pages a[aria-current="page"] {
+  border-color: var(--charcoal);
+  background: var(--charcoal);
+  color: var(--on-ink);
+}
+
+.admin .desk-pages button:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+  .admin .desk-pages button:disabled {
+    color: GrayText;
+    border-color: GrayText;
+  }
+}
+
+/* ---- the search ---------------------------------------------------------- */
+
+.admin .desk-search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Open, it has the bar to itself, and Availability goes below it. */
+.admin .desk-search:has([aria-expanded="true"]) {
+  flex-basis: 100%;
+}
+
+.admin .desk-search__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.admin .desk-search__button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.admin .desk-search__button:hover,
+.admin .desk-search__button[aria-expanded="true"] {
+  background: var(--wash-strong);
+}
+
+.admin .desk-search__bar {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.admin .desk-search__bar[hidden],
+.admin .desk-search__results[hidden] {
+  display: none;
+}
+
+.admin .desk-search__bar label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-weight: 500;
+}
+
+.admin .desk-search__fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.admin .desk-search__fields input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.admin .desk-search__results {
+  margin-top: 0.75rem;
+}
+
+.admin .desk-search__said {
+  margin: 0 0 0.5rem;
+}
+
+.admin .desk-table__contact {
+  min-width: 14rem;
+  overflow-wrap: anywhere;
+}

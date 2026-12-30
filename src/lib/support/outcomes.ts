@@ -36,6 +36,8 @@ export const SUPPORT_ERRORS = {
   not_found: "That ticket was not found.",
   item_not_found: "That message was not found on this ticket.",
   changed: "Somebody changed this ticket a moment ago. Reload the page and try again.",
+  sent_before:
+    "What you sent before the connection dropped was received, without your later changes. Reload the page to see it before you send this.",
   empty: "Write something first.",
   too_long: "That is too long. Shorten it and try again.",
   invalid: "That request could not be read.",
@@ -69,6 +71,7 @@ export const SUPPORT_ERROR_STATUS: Record<SupportError, number> = {
   not_found: 404,
   item_not_found: 404,
   changed: 409,
+  sent_before: 409,
   empty: 400,
   too_long: 400,
   invalid: 400,
@@ -99,6 +102,18 @@ export function isSupportDone(value: unknown): value is SupportDone {
 
 export function isSupportError(value: unknown): value is SupportError {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(SUPPORT_ERRORS, value);
+}
+
+/**
+ * The sentence a Support route refused with, or null. Only an answer that also carries its
+ * `code` has one: the console's gate, which answers before the route runs, puts a bare word
+ * such as "unauthorized" in `error`, and that is never read out to anybody.
+ */
+export function statedRefusal(data: Record<string, unknown> | null | undefined): string | null {
+  const stated = data?.["error"];
+  return typeof data?.["code"] === "string" && typeof stated === "string" && stated !== ""
+    ? stated
+    : null;
 }
 
 /** A refusal from a `lib/support` function: its code, which says everything. */

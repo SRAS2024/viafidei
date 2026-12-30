@@ -15,13 +15,15 @@ export async function POST(req: NextRequest, { params }: Params) {
   return answerTicket(req, gate.admin, params, "supportWrite", async (call, ticket) => {
     const result = await retryReply(call.actor, ticket.id, (await params).itemId);
     if (!result.ok) return call.failed(result.error);
-    const { itemId, delivery, status } = result;
+    const { itemId, delivery, recipient, status, statusChanged } = result;
     await call.record("support.reply.retry", ticket.id, {
       ticket: ticket.code,
       itemId,
       delivery,
       status,
     });
-    return call.done(replyDone(result), { data: { itemId, delivery, status } });
+    return call.done(replyDone(result), {
+      data: { itemId, delivery, recipient, status, statusChanged },
+    });
   });
 }

@@ -191,16 +191,19 @@ export async function changeStatus(
 /**
  * After a reply has gone: an Active ticket is closed, an Escalated one stays as it is. The
  * status is read again under the lock, since somebody may have changed it while the email went.
+ * `changed`: this is what closed it.
  */
 export async function closeAfterReply(
   actor: SupportActor,
   ticketId: string,
   now: Date,
-): Promise<TicketStatus> {
+): Promise<{ status: TicketStatus; changed: boolean }> {
   return prisma.$transaction(async (tx) => {
     const ticket = await lockTicket(tx, ticketId);
     const status = statusOf(ticket?.status ?? "closed");
-    if (ticket === null || ticket.spamAt !== null || status !== "active") return status;
+    if (ticket === null || ticket.spamAt !== null || status !== "active") {
+      return { status, changed: false };
+    }
     await tx.supportTicket.update({
       where: { id: ticketId },
       data: { status: "closed", closedAt: now, closedBy: actor.name },
@@ -217,7 +220,7 @@ export async function closeAfterReply(
         createdAt: new Date(now.getTime() + 1),
       },
     });
-    return "closed";
+    return { status: "closed", changed: true };
   });
 }
 
