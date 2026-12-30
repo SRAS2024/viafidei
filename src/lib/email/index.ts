@@ -4,6 +4,7 @@ export {
   type SendEmailInput,
   type SendEmailResult,
 } from "./resend";
+export { showAppBadges } from "./app-badges";
 export { buildPasswordResetLink, buildEmailVerificationLink, getAppBaseUrl } from "./links";
 export {
   renderPasswordResetEmail,

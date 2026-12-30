@@ -1,5 +1,7 @@
 import { type NextRequest } from "next/server";
 import { DEVICE_CREDENTIAL_COOKIE } from "@/middleware";
+import { recordMemberSignIn } from "@/lib/accounts/sign-ins";
+import { deviceLabelFor } from "@/lib/auth/device-label";
 import { recordSignInSuccess } from "@/lib/auth/login-guard";
 import { countNewAccount } from "@/lib/auth/new-accounts";
 import { cookies } from "next/headers";
@@ -380,6 +382,12 @@ export async function POST(req: NextRequest) {
     // The administrator hears of a day with many new accounts, this form's and the apps'
     // together (@/lib/auth/new-accounts). It refuses nobody and never fails a sign-up.
     await countNewAccount();
+    await recordMemberSignIn({
+      userId: user.id,
+      kind: "sign-up",
+      door: "website",
+      deviceLabel: deviceLabelFor(req.headers.get("user-agent")),
+    });
 
     // One onboarding email that welcomes the user AND carries the
     // email-verification link as its CTA, with the link's six-digit code

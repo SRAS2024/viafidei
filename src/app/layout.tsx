@@ -12,13 +12,14 @@ import { PrayerLanguageProvider } from "@/components/ui/PrayerLanguageChips";
 import { ShareLabelsProvider } from "@/components/ui/ShareButton";
 import { PrayAlongLabelsProvider } from "@/components/pray-along/PrayAlongButton";
 import { appConfig } from "@/lib/config";
+import { APP_STORE_ID, DOWNLOAD_PATH } from "@/lib/download";
 import { requireUser } from "@/lib/auth/user";
 import { prisma } from "@/lib/db/client";
 import { PRAYER_LANGUAGE_CHOICES } from "@/lib/content-shared/prayer-language-choices";
 import { getLocale, getTranslator } from "@/lib/i18n/server";
 import { getThemeCookieValue } from "@/lib/i18n/theme-cookie";
 
-export const metadata: Metadata = {
+const SITE_METADATA: Metadata = {
   metadataBase: new URL(appConfig.canonicalUrl),
   title: {
     default: "Via Fidei · The Way of Faith",
@@ -67,6 +68,19 @@ export const metadata: Metadata = {
   manifest: "/site.webmanifest",
   robots: { index: true, follow: true },
 };
+
+/**
+ * Safari's own banner for the app, at the top of the website's pages on an iPhone or iPad.
+ * Not in the admin console, not on /download (which is about nothing else), and not on a
+ * page the app itself opened (middleware's `x-vf-app`).
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const requested = await headers();
+  const pathname = requested.get("x-pathname") ?? "";
+  const under = (root: string) => pathname === root || pathname.startsWith(`${root}/`);
+  const withBanner = !under("/admin") && !under(DOWNLOAD_PATH) && requested.get("x-vf-app") !== "1";
+  return withBanner ? { ...SITE_METADATA, itunes: { appId: APP_STORE_ID } } : SITE_METADATA;
+}
 
 // Match the mobile browser chrome (iOS status-bar / address-bar area) to the
 // resolved theme's page background, so dark mode doesn't leave a light "strip"

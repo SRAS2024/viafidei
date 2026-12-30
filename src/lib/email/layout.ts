@@ -1,5 +1,11 @@
 // Copied into the Averentium Console (src/lib/email/viafidei/layout.ts in github.com/SRAS2024/averentium, plus one rendered block); change both together.
 
+import { STORE_PATHS } from "@/lib/download";
+import { DICTIONARIES } from "@/lib/i18n/dictionaries";
+import { isSupportedLocale } from "@/lib/i18n/locales";
+
+import { APP_BADGE_WIDTHS } from "./app-badge-widths";
+
 /**
  * The one design every Via Fidei email shares: the site's paper and ink, the
  * crucifix logo top-left beside the VIA FIDEI wordmark, one reading column.
@@ -107,6 +113,11 @@ export type EmailDocument = {
   siteUrl: string;
   /** Shown after the wordmark, e.g. "Admin" on operational mail. */
   brandNote?: string;
+  /**
+   * The App Store and Google Play badges at the end of the letter: showAppBadges'
+   * answer (./app-badges.ts) on an email to a member, never set on an admin email.
+   */
+  appBadges?: boolean;
 };
 
 export const BRAND_NAME = "Via Fidei";
@@ -134,6 +145,32 @@ export const SUPPORT_LINK_LABELS: Record<string, string> = {
 
 export function supportLinkLabel(locale: string): string {
   return SUPPORT_LINK_LABELS[locale] ?? SUPPORT_LINK_LABELS.en!;
+}
+
+/**
+ * The two store badges, App Store first: the website's own (components/apps/AppBadges) as
+ * pictures, since an inbox draws no inline <svg>, one pair for each language, drawn by
+ * scripts/apps/draw-app-artwork.ts at three times this size. They lead to /download/ios and
+ * /download/android, so a link copied from one unfurls as Via Fidei.
+ */
+export const APP_BADGE_SIZES = {
+  height: 46,
+  /** Every picture is as wide as its language's words need. */
+  widths: APP_BADGE_WIDTHS,
+} as const;
+
+export function appBadgesFor(locale: string, siteUrl: string) {
+  const language = isSupportedLocale(locale) ? locale : "en";
+  const words = DICTIONARIES[language]!;
+  const site = siteUrl.replace(/\/+$/, "");
+  return (["ios", "android"] as const).map((store) => ({
+    store,
+    label: words[store === "ios" ? "appBadges.appStore" : "appBadges.googlePlay"]!,
+    url: `${site}${STORE_PATHS[store]}`,
+    image: emailAssetUrl(site, `badges/${store}.${language}.png`),
+    width: APP_BADGE_SIZES.widths[language][store],
+    height: APP_BADGE_SIZES.height,
+  }));
 }
 
 /** BCP 47 tag for the html lang attribute: Simplified Chinese is the site's zh. */
@@ -343,6 +380,21 @@ function renderBlock(block: EmailBlock, locale: string): string {
   }
 }
 
+/**
+ * The badges' row: two linked pictures, centered, wrapping onto two lines where the sheet is
+ * narrow. Each picture's alt text is its link's name, and what a client that blocks
+ * pictures shows in its place.
+ */
+function appBadgesHtml(locale: string, siteUrl: string): string {
+  const badges = appBadgesFor(locale, siteUrl)
+    .map(
+      (b) =>
+        `<a href="${escapeHtml(b.url)}" target="_blank" style="display:inline-block;margin:0 5px 10px 5px;color:${C.ink};text-decoration:none;"><img src="${escapeHtml(b.image)}" width="${b.width}" height="${b.height}" alt="${escapeHtml(b.label)}" style="display:block;width:${b.width}px;height:${b.height}px;border:0;outline:none;font-family:${SANS};font-size:14px;line-height:20px;color:${C.ink};"></a>`,
+    )
+    .join(" ");
+  return row(badges, 14, 12, "text-align:center;font-size:0;line-height:0;");
+}
+
 /** Invisible preview text, followed by spacers so the body never leaks into the preview. */
 function preheaderHtml(text: string): string {
   const spacer = "&#847;&zwnj;&nbsp;".repeat(60);
@@ -375,7 +427,10 @@ export function renderEmailHtml(doc: EmailDocument): string {
       0,
     ) + row(rule(C.edge), 22, 30);
 
-  const body = doc.blocks.map((block) => renderBlock(block, doc.locale)).join("\n");
+  const body = [
+    ...doc.blocks.map((block) => renderBlock(block, doc.locale)),
+    ...(doc.appBadges ? [appBadgesHtml(doc.locale, doc.siteUrl)] : []),
+  ].join("\n");
 
   // The foot of the sheet is centered: the site's address and any lines, the
   // "Support our mission" link, then the copyright notice last.
@@ -527,6 +582,12 @@ export function renderEmailText(doc: EmailDocument): string {
         out.push(block.text, "");
         break;
     }
+  }
+  if (doc.appBadges) {
+    for (const badge of appBadgesFor(doc.locale, doc.siteUrl)) {
+      out.push(`${badge.label}: ${badge.url}`);
+    }
+    out.push("");
   }
   out.push("--");
   if (doc.footer.link) out.push(doc.footer.link.url);

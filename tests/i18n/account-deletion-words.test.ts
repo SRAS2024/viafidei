@@ -75,6 +75,8 @@ describe("the words that say what deleting an account erases", () => {
       Session: "every device you are logged in on",
       AppSession: "every device you are logged in on",
       KnownSignInDevice: "every device you are logged in on",
+      // The log of the same sign-ins: when, by which door, on which device.
+      MemberSignIn: "every device you are logged in on",
       // Links already sent by email: they stop working, and hold nothing of the member's.
       PasswordResetToken: "your account",
       EmailVerificationToken: "your account",

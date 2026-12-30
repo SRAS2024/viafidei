@@ -3,6 +3,7 @@ import { LOGIN_BODY } from "@/lib/api-v1/auth-schemas";
 import { ok, readBody, V1Error, v1Route } from "@/lib/api-v1/http";
 import { takeOrRefuse } from "@/lib/api-v1/limits";
 import { photoOrigin, photoUrlFor } from "@/lib/api-v1/photo";
+import { recordMemberSignIn } from "@/lib/accounts/sign-ins";
 import { authenticate } from "@/lib/auth";
 import { createAppSession } from "@/lib/auth/app-session";
 import { agreementForMe } from "@/lib/api-v1/agreement";
@@ -77,6 +78,13 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
   const { tokens, session } = await createAppSession(user.id, body.device).catch((error) => {
     // Deleted since the password was read: the address is nobody's now.
     throw error instanceof AccountGoneError ? notRight() : error;
+  });
+  await recordMemberSignIn({
+    userId: user.id,
+    kind: "sign-in",
+    door: body.device.platform,
+    deviceLabel: session.deviceName,
+    appVersion: body.device.appVersion,
   });
   // The app shows the Agreement screen when `agreement.required` (once per platform).
   const agreement = await agreementForMe(user, session).catch(() => null);

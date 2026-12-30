@@ -104,6 +104,9 @@ model User {
   /// sign-in. A cookie carrying any other value no longer counts as signed in. NULL
   /// (no reset since the column arrived) accepts every cookie.
   credentialVersion       String?
+  /// The first time the member signed up or signed in with an app (migration 0201). While
+  /// it is NULL the emails offer the apps (src/lib/email/app-badges.ts).
+  firstAppSignInAt        DateTime?
   createdAt               DateTime                 @default(now())
   updatedAt               DateTime                 @updatedAt
   profile                 Profile?
@@ -113,6 +116,8 @@ model User {
   appSessions             AppSession[]
   /// Browsers and app installs that have signed in to this account (migration 0093).
   knownSignInDevices      KnownSignInDevice[]
+  /// Every sign-up and sign-in, and the door it came through (migration 0201).
+  signIns                 MemberSignIn[]
   journalEntries          JournalEntry[]
   savedReadings           UserSavedReading[]
   prayerDays              UserPrayerDay[]
@@ -237,6 +242,26 @@ model KnownSignInDevice {
 
   @@unique([userId, deviceHash])
   @@index([lastSignInAt])
+}
+
+/// One sign-up or sign-in of a member, for the admin console (migration 0201): when, and
+/// through which door. Written by recordMemberSignIn (src/lib/accounts/sign-ins.ts), never
+/// for a token refresh. No network address and no user agent. Goes with the account.
+model MemberSignIn {
+  id          String   @id @default(cuid())
+  userId      String
+  at          DateTime @default(now())
+  /// sign-up | sign-in
+  kind        String
+  /// website | ios | android
+  door        String
+  /// "Safari on Mac", "Emma's iPhone"
+  deviceLabel String?
+  appVersion  String?
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, at])
+  @@index([at])
 }
 
 model Profile {

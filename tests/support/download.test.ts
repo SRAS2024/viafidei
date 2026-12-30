@@ -3,13 +3,19 @@ import { NextRequest } from "next/server";
 
 /**
  * etviafidei.com/download (owner's item 32, after Help's /help/download): a phone goes
- * to its store once that listing exists; fetchers and desktops get the page, which
- * unfurls as the app icon and "Download Via Fidei". Google Play's listing is live; the App
- * Store's is not yet.
+ * to its store; fetchers and desktops get the page, which unfurls as the share card.
+ * /download/ios and /download/android, the badges' links, send every browser to their
+ * store and unfurl the same. Both listings are live.
  */
 
 import { middleware } from "@/middleware";
-import { downloadWords, isLinkPreview, storeLinkFor, STORE_LINKS } from "@/lib/download";
+import {
+  downloadWords,
+  isLinkPreview,
+  storeLinkFor,
+  STORE_LINKS,
+  STORE_PATHS,
+} from "@/lib/download";
 import { downloadMetadata } from "@/app/download/_metadata";
 import { createTranslator } from "@/lib/i18n/translator";
 
@@ -29,6 +35,7 @@ const WINDOWS =
 const GOOGLEBOT =
   "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
 const WHATSAPP = "WhatsApp/2.24.25.78 A";
+const APPLE = "https://apps.apple.com/app/id6843226456";
 const PLAY = "https://play.google.com/store/apps/details?id=com.averentium.viafidei";
 const LIVE = { appStore: "https://apps.apple.com/app/id1", googlePlay: PLAY };
 
@@ -38,10 +45,10 @@ afterEach(() => {
   Object.assign(STORE_LINKS, shipped);
 });
 
-const visit = (ua?: string, method = "GET") =>
+const visit = (ua?: string, method = "GET", path = "/download") =>
   middleware(
     new NextRequest(
-      new Request("https://etviafidei.com/download", {
+      new Request(`https://etviafidei.com${path}`, {
         method,
         headers: ua ? { "user-agent": ua } : {},
       }),
@@ -49,10 +56,11 @@ const visit = (ua?: string, method = "GET") =>
   );
 
 describe("which visitor goes to a store", () => {
-  it("ships with Google Play's listing, and without the App Store's until that is live", () => {
-    expect(STORE_LINKS).toEqual({ appStore: "", googlePlay: PLAY });
+  it("ships with both listings", () => {
+    expect(STORE_LINKS).toEqual({ appStore: APPLE, googlePlay: PLAY });
+    expect(storeLinkFor(IPHONE)).toBe(APPLE);
     for (const ua of [ANDROID, ANDROID_TABLET]) expect(storeLinkFor(ua)).toBe(PLAY);
-    for (const ua of [IPHONE, MAC, WINDOWS, "", GOOGLEBOT, WHATSAPP, IMESSAGE]) {
+    for (const ua of [MAC, WINDOWS, "", GOOGLEBOT, WHATSAPP, IMESSAGE]) {
       expect(storeLinkFor(ua), ua).toBeNull();
     }
   });
@@ -73,21 +81,22 @@ describe("which visitor goes to a store", () => {
 
 describe("the words for what can be had now", () => {
   it("promise only what a store has", () => {
-    expect(downloadWords()).toBe("download.googlePlayOnly");
-    expect(downloadWords(LIVE)).toBe("download.description");
+    expect(downloadWords()).toBe("download.description");
+    expect(downloadWords({ ...LIVE, appStore: "" })).toBe("download.googlePlayOnly");
     expect(downloadWords({ ...LIVE, googlePlay: "" })).toBe("download.appStoreOnly");
     expect(downloadWords({ appStore: "", googlePlay: "" })).toBe("download.comingSoon");
   });
 });
 
 describe("the middleware on /download", () => {
-  it("as it ships: an Android phone goes to Google Play, and everyone else gets the page", () => {
+  it("as it ships: a phone goes to its store, and everyone else gets the page", () => {
     const res = visit(ANDROID);
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe(PLAY);
     expect(res.headers.get("cache-control")).toBe("private, no-store");
     expect(res.headers.get("vary")).toBe("User-Agent");
-    for (const ua of [IPHONE, MAC, WINDOWS, GOOGLEBOT, WHATSAPP, IMESSAGE, undefined]) {
+    expect(visit(IPHONE).headers.get("location")).toBe(APPLE);
+    for (const ua of [MAC, WINDOWS, GOOGLEBOT, WHATSAPP, IMESSAGE, undefined]) {
       const page = visit(ua);
       expect(page.status, ua).toBe(200);
       expect(page.headers.get("location"), ua).toBeNull();
@@ -111,37 +120,77 @@ describe("the middleware on /download", () => {
   });
 });
 
+describe("the badges' links", () => {
+  it("send every browser to the store they name, whatever it runs on", () => {
+    for (const ua of [IPHONE, ANDROID, ANDROID_TABLET, MAC, WINDOWS]) {
+      for (const [path, store] of [
+        [STORE_PATHS.ios, APPLE],
+        [STORE_PATHS.android, PLAY],
+      ] as const) {
+        const res = visit(ua, "GET", path);
+        expect(res.status, `${path} ${ua}`).toBe(302);
+        expect(res.headers.get("location"), `${path} ${ua}`).toBe(store);
+        expect(res.headers.get("cache-control")).toBe("private, no-store");
+        expect(res.headers.get("vary")).toBe("User-Agent");
+      }
+    }
+  });
+
+  it("show the page, and so the card, to a preview fetcher or an agent without a name", () => {
+    for (const ua of [IMESSAGE, WHATSAPP, GOOGLEBOT, undefined]) {
+      for (const path of Object.values(STORE_PATHS)) {
+        expect(visit(ua, "GET", path).headers.get("location"), `${path} ${ua}`).toBeNull();
+      }
+    }
+  });
+
+  it("are the only addresses under /download that go anywhere", () => {
+    expect(visit(IPHONE, "GET", "/download/windows").headers.get("location")).toBeNull();
+    expect(visit(MAC, "POST", STORE_PATHS.ios).headers.get("location")).toBeNull();
+  });
+});
+
 describe("how /download unfurls", () => {
-  it("says 'Download Via Fidei' everywhere, with the app icon alone as a square card", () => {
+  it("is the share card alone, captioned Via Fidei and The Way of Faith", () => {
+    for (const path of ["/download", STORE_PATHS.ios, STORE_PATHS.android]) {
+      const meta = downloadMetadata(createTranslator("en"), path);
+      const caption = { title: "Via Fidei", description: "The Way of Faith" };
+      expect(meta.openGraph).toMatchObject({
+        ...caption,
+        url: path,
+        images: [
+          {
+            url: "/download/via-fidei-share-card.png",
+            width: 1200,
+            height: 630,
+            type: "image/png",
+            alt: "A crucifix beside the words Via Fidei, The Way of Faith",
+          },
+        ],
+      });
+      expect(meta.twitter).toMatchObject({ card: "summary_large_image", ...caption });
+      expect(JSON.stringify(meta)).not.toMatch(/averentium/i);
+    }
+  });
+
+  it("keeps the page's own title and words for the tab and a search", () => {
     const meta = downloadMetadata(createTranslator("en"));
     expect(meta.title).toEqual({ absolute: "Download Via Fidei" });
-    const og = meta.openGraph as {
-      title: string;
-      images: Array<{ url: string; width: number; height: number; alt: string }>;
-    };
-    expect(og.title).toBe("Download Via Fidei");
-    expect(og.images).toEqual([
-      expect.objectContaining({
-        url: "/download/via-fidei-app-icon.png",
-        width: 1024,
-        height: 1024,
-      }),
-    ]);
-    expect(og.images[0]!.alt).toBeTruthy();
-    const twitter = meta.twitter as { card: string; title: string };
-    expect(twitter).toMatchObject({ card: "summary", title: "Download Via Fidei" });
+    expect(meta.description).toBe("The Via Fidei app for iPhone, iPad and Android.");
+    expect(meta.robots).toEqual({ index: true, follow: true });
+    expect(downloadMetadata(createTranslator("en"), STORE_PATHS.ios)).toMatchObject({
+      alternates: { canonical: "/download" },
+      robots: { index: false },
+    });
   });
 
-  it("describes itself in the words the page shows", () => {
-    const meta = downloadMetadata(createTranslator("en"));
-    const words =
-      "Via Fidei is now on Google Play, for Android phones and tablets. The app for iPhone and iPad is coming soon. Until then, all of Via Fidei is here on the website.";
-    expect(meta.description).toBe(words);
-    expect(meta.openGraph?.description).toBe(words);
-    expect(meta.twitter?.description).toBe(words);
+  it("draws the card at the size it is declared", async () => {
+    const { readFileSync } = await import("node:fs");
+    const png = readFileSync("public/download/via-fidei-share-card.png");
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
   });
 
-  it("is the app icon itself, byte for byte", async () => {
+  it("has the app icon itself on the page, byte for byte", async () => {
     const { readFileSync } = await import("node:fs");
     const shipped = readFileSync("public/download/via-fidei-app-icon.png");
     const icon = readFileSync(

@@ -18,10 +18,11 @@ import {
   takeAppSignupTry,
   takeAppWelcomeAllowance,
 } from "@/lib/auth/app-registration";
-import { createAppSession } from "@/lib/auth/app-session";
+import { cleanDeviceName, createAppSession } from "@/lib/auth/app-session";
 import { recordSignInSuccess } from "@/lib/auth/login-guard";
 import { countNewAccount } from "@/lib/auth/new-accounts";
 import { checkPasswordStrength, isPlaceholderName } from "@/lib/auth/schemas";
+import { recordMemberSignIn } from "@/lib/accounts/sign-ins";
 import { sendWelcomeEmail } from "@/lib/email";
 import { logger } from "@/lib/observability";
 import { getEdgeClientIp } from "@/lib/security/request";
@@ -244,6 +245,14 @@ export const POST = v1Route({ policy: null, cache: "none" }, async (ctx) => {
   await hourly.giveBack();
   // The administrator hears of a day with many new accounts (new-accounts.ts).
   await countNewAccount();
+  // Before the welcome email, which offers the apps only to a member who has never used one.
+  await recordMemberSignIn({
+    userId: user.id,
+    kind: "sign-up",
+    door: body.device.platform,
+    deviceLabel: cleanDeviceName(body.device.name, body.device.platform),
+    appVersion: body.device.appVersion,
+  });
   // The app then shows "We have sent a verification email to …" with the code field, or,
   // when this is false, says it could not be sent and offers Resend.
   const verificationEmailSent = await sendVerificationWelcome(user, ip);

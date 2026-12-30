@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { AppBadges } from "@/components/apps/AppBadges";
 import { getSession } from "@/lib/auth/session";
 import { sessionCredentialsCurrent } from "@/lib/auth/user";
 import {
@@ -68,6 +69,7 @@ export default async function HomePage() {
       <HomeTodaySection t={t} locale={locale} />
       <HomeFeatured t={t} items={featuredPrayers} locale={locale} />
       <HomeMission t={t} />
+      <AppBadges t={t} />
     </div>
   );
 }

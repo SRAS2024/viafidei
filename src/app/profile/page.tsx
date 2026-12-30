@@ -10,6 +10,7 @@ import {
   listBadgesForUser,
   type ProfileCounts,
 } from "@/lib/data/profile";
+import { AppBadges } from "@/components/apps/AppBadges";
 import { loggedOutLabels } from "@/components/profile/logged-out-labels";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { ProfileBadgeStrip } from "@/components/profile/ProfileBadgeStrip";
@@ -239,6 +240,10 @@ export default async function ProfilePage() {
             </section>
           ))}
         </div>
+      </div>
+
+      <div className="vf-profile-apps">
+        <AppBadges t={t} />
       </div>
     </div>
   );
