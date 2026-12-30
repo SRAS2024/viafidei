@@ -122,6 +122,7 @@ const { state, prismaStub } = vi.hoisted(() => {
       updateMany: vi.fn(async () => ({ count: 0 })),
       create: vi.fn(async () => ({})),
     },
+    memberAction: { updateMany: vi.fn(async () => ({ count: 0 })) },
   };
   const prismaStub = {
     ...stub,

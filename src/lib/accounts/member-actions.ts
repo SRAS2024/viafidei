@@ -203,3 +203,21 @@ export async function listMemberActions(
   const names = new Map(users.map((user) => [user.id, memberName(user) || user.email]));
   return { rows: rows.map((row) => rowOf(row, names)), total };
 }
+
+/** The kinds the log has a row of, in the order above: what it can be filtered by. */
+export async function recordedKinds(): Promise<MemberActionKind[]> {
+  const rows = await prisma.memberAction.findMany({ distinct: ["kind"], select: { kind: true } });
+  const found = new Set(rows.map((row) => row.kind));
+  return MEMBER_ACTION_KINDS.filter((kind) => found.has(kind));
+}
+
+/** Of accounts on hold: who held each last, when and why. */
+export async function latestHolds(userIds: string[]): Promise<Map<string, MemberActionRow>> {
+  if (userIds.length === 0) return new Map();
+  const rows = await prisma.memberAction.findMany({
+    where: { kind: "held", userId: { in: userIds } },
+    orderBy: [{ at: "desc" }, { id: "desc" }],
+    distinct: ["userId"],
+  });
+  return new Map(rows.map((row) => [row.userId, rowOf(row, new Map())]));
+}
