@@ -155,6 +155,7 @@ export default async function AdminAccountPage({
         <h2 id="account-sessions">Open sessions: {sessions.length}</h2>
         <OpenSessions
           userId={member.id}
+          name={member.name}
           sessions={sessions}
           refusal={refusal("sessions")}
           canEnd={mayHold}

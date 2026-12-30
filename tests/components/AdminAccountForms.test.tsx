@@ -113,7 +113,7 @@ describe("Lift the hold", () => {
 describe("Open sessions", () => {
   it("asks why once, before the list, and each button says which session it ends", async () => {
     const { container } = render(
-      <OpenSessions userId="u1" sessions={sessions} refusal={null} canEnd now={NOW} />,
+      <OpenSessions {...emma} sessions={sessions} refusal={null} canEnd now={NOW} />,
     );
     const why = screen.getByRole("textbox", { name: /^To end a session, first write why\./ });
     const table = screen.getByRole("table", { name: "Open sessions, the last used first" });
@@ -123,7 +123,9 @@ describe("Open sessions", () => {
     });
     expect(end).toHaveAttribute("name", "session");
     expect(end).toHaveValue("website:w1");
-    expect(screen.getByRole("button", { name: "Sign out everywhere" })).toHaveValue("all");
+    expect(screen.getByRole("button", { name: "Sign out everywhere for Emma Dawson" })).toHaveValue(
+      "all",
+    );
     expect(
       within(table)
         .getAllByRole("rowheader")
@@ -137,11 +139,11 @@ describe("Open sessions", () => {
 
   it("offers nothing to a reader who may not end them, and says when there are none", () => {
     const { rerender } = render(
-      <OpenSessions userId="u1" sessions={sessions} refusal={null} canEnd={false} now={NOW} />,
+      <OpenSessions {...emma} sessions={sessions} refusal={null} canEnd={false} now={NOW} />,
     );
     expect(screen.getByRole("table")).toBeVisible();
     expect(screen.queryByRole("button")).toBeNull();
-    rerender(<OpenSessions userId="u1" sessions={[]} refusal={null} canEnd now={NOW} />);
+    rerender(<OpenSessions {...emma} sessions={[]} refusal={null} canEnd now={NOW} />);
     expect(screen.getByText(/^Not signed in anywhere/)).toBeVisible();
     expect(screen.queryByRole("textbox")).toBeNull();
   });

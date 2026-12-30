@@ -8,15 +8,18 @@ import { Refused } from "./Refused";
 /**
  * Where a member is signed in now, and the way to end one of those sessions or all of them.
  * The reason comes before the list, because one reason serves whichever button is pressed.
+ * Each button says by ear whose session it ends: the console has a "Sign out" of its own.
  */
 export function OpenSessions({
   userId,
+  name,
   sessions,
   refusal,
   canEnd,
   now,
 }: {
   userId: string;
+  name: string;
   sessions: OpenSession[];
   refusal: Refusal | null;
   canEnd: boolean;
@@ -94,7 +97,7 @@ export function OpenSessions({
       <div className="admin-accounts__under">{table}</div>
       <div className="admin__actions">
         <button type="submit" name="session" value="all" className="btn">
-          Sign out everywhere
+          Sign out everywhere<span className="admin-sr"> for {name}</span>
         </button>
       </div>
     </form>
