@@ -417,7 +417,8 @@ html[data-theme="dark"] .admin .admin__crucifix--light {
  * floor that text has to clear.
  */
 .admin .admin__stat-value--unknown {
-  color: var(--ink-faint);
+  font-size: 1.35rem;
+  color: var(--ink-soft);
 }
 
 /* Small print, but still print somebody reads: muted, not faint. */

@@ -28,9 +28,6 @@ const FORMAT = new Intl.NumberFormat("en-US");
  */
 export function Stat({ label, value, href, note }: StatProps) {
   const unknown = value === null;
-  // An em dash carries nothing to a screen reader, so when the number is
-  // missing the caption says so in words and the dash is left as decoration.
-  const caption = note ?? (unknown ? "not available" : undefined);
 
   const body = (
     <>
@@ -38,9 +35,9 @@ export function Stat({ label, value, href, note }: StatProps) {
       <span
         className={unknown ? "admin__stat-value admin__stat-value--unknown" : "admin__stat-value"}
       >
-        {value === null ? "—" : FORMAT.format(value)}
+        {value === null ? "Not available" : FORMAT.format(value)}
       </span>
-      {caption ? <span className="admin__stat-note">{caption}</span> : null}
+      {note ? <span className="admin__stat-note">{note}</span> : null}
     </>
   );
 
