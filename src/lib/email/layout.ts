@@ -154,7 +154,7 @@ export function supportLinkLabel(locale: string): string {
  * /download/android, so a link copied from one unfurls as Via Fidei.
  */
 export const APP_BADGE_SIZES = {
-  height: 46,
+  height: 40,
   /** Every picture is as wide as its language's words need. */
   widths: APP_BADGE_WIDTHS,
 } as const;
@@ -389,7 +389,7 @@ function appBadgesHtml(locale: string, siteUrl: string): string {
   const badges = appBadgesFor(locale, siteUrl)
     .map(
       (b) =>
-        `<a href="${escapeHtml(b.url)}" target="_blank" style="display:inline-block;margin:0 5px 10px 5px;color:${C.ink};text-decoration:none;"><img src="${escapeHtml(b.image)}" width="${b.width}" height="${b.height}" alt="${escapeHtml(b.label)}" style="display:block;width:${b.width}px;height:${b.height}px;border:0;outline:none;font-family:${SANS};font-size:14px;line-height:20px;color:${C.ink};"></a>`,
+        `<a href="${escapeHtml(b.url)}" target="_blank" style="display:inline-block;margin:0 3px 8px 3px;color:${C.ink};text-decoration:none;"><img src="${escapeHtml(b.image)}" width="${b.width}" height="${b.height}" alt="${escapeHtml(b.label)}" style="display:block;width:${b.width}px;height:${b.height}px;border:0;outline:none;font-family:${SANS};font-size:14px;line-height:20px;color:${C.ink};"></a>`,
     )
     .join(" ");
   return row(badges, 14, 12, "text-align:center;font-size:0;line-height:0;");

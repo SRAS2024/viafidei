@@ -60,7 +60,10 @@ const STORES = [
   { store: "android", name: "Google Play", lead: "appBadges.googlePlayLead" },
 ] as const;
 
-/** Every badge on one page; the sizes are the website's (globals.css, .vf-app-badge). */
+/**
+ * Every badge on one page, a little smaller than the website's (globals.css, .vf-app-badge),
+ * so that the two stand side by side on a phone in an email's narrower column.
+ */
 function badgesHtml(): string {
   const badges = SUPPORTED_LOCALES.flatMap((locale) =>
     STORES.map(
@@ -71,12 +74,12 @@ function badgesHtml(): string {
   return `<!doctype html><meta charset="utf-8"><style>${fontFaces()}
   *{margin:0;box-sizing:border-box}
   p{margin:4px}
-  .badge{display:inline-flex;align-items:center;gap:10px;min-width:152px;height:46px;padding:0 15px 1px 13px;
-    border:1px solid ${INK};border-radius:8px;background:${PAPER};color:${INK};-webkit-font-smoothing:antialiased}
-  svg{flex:none;width:20px;height:21px}
+  .badge{display:inline-flex;align-items:center;gap:8px;min-width:132px;height:40px;padding:0 12px 1px 11px;
+    border:1px solid ${INK};border-radius:7px;background:${PAPER};color:${INK};-webkit-font-smoothing:antialiased}
+  svg{flex:none;width:18px;height:19px}
   span span{display:flex;flex-direction:column}
-  i{font:400 13px/14px ${SANS},"Apple SD Gothic Neo","PingFang SC",sans-serif;white-space:nowrap}
-  b{font:600 22px/21px "Via Serif";white-space:nowrap}
+  i{font:400 12px/13px ${SANS},"Apple SD Gothic Neo","PingFang SC",sans-serif;white-space:nowrap}
+  b{font:600 20px/19px "Via Serif";white-space:nowrap}
   </style>${badges.join("\n")}`;
 }
 

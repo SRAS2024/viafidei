@@ -5,16 +5,16 @@ import type { Locale } from "@/lib/i18n/locales";
  * scripts/apps/draw-app-artwork.ts with the pictures; do not edit by hand.
  */
 export const APP_BADGE_WIDTHS: Record<Locale, { ios: number; android: number }> = {
-  en: { ios: 164, android: 164 },
-  es: { ios: 163, android: 164 },
-  fr: { ios: 177, android: 164 },
-  it: { ios: 152, android: 164 },
-  de: { ios: 152, android: 164 },
-  pt: { ios: 152, android: 164 },
-  pl: { ios: 152, android: 164 },
-  la: { ios: 152, android: 164 },
-  tl: { ios: 152, android: 164 },
-  vi: { ios: 152, android: 164 },
-  ko: { ios: 152, android: 164 },
-  zh: { ios: 152, android: 164 },
+  en: { ios: 147, android: 146 },
+  es: { ios: 146, android: 146 },
+  fr: { ios: 159, android: 146 },
+  it: { ios: 133, android: 146 },
+  de: { ios: 133, android: 146 },
+  pt: { ios: 133, android: 146 },
+  pl: { ios: 133, android: 146 },
+  la: { ios: 133, android: 146 },
+  tl: { ios: 133, android: 146 },
+  vi: { ios: 133, android: 146 },
+  ko: { ios: 133, android: 146 },
+  zh: { ios: 133, android: 146 },
 };

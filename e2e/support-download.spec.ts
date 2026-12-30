@@ -4,6 +4,7 @@ import { devices, expect, test, type APIRequestContext } from "@playwright/test"
 // the way VoiceOver reads them: through the accessibility tree. Run in Chromium and, by
 // name, in WebKit (E2E_WEBKIT=1 ... --project=webkit).
 
+const APP_STORE = "https://apps.apple.com/app/id6843226456";
 const GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=com.averentium.viafidei";
 const ANDROID_PHONE = devices["Pixel 5"].userAgent;
 
@@ -135,24 +136,69 @@ test.describe("Download", () => {
     await page.goto("/download");
     await expect(page).toHaveTitle("Download Via Fidei");
     const meta = (selector: string) => page.locator(selector).first().getAttribute("content");
-    expect(await meta('meta[property="og:title"]')).toBe("Download Via Fidei");
-    expect(await meta('meta[name="twitter:title"]')).toBe("Download Via Fidei");
-    expect(await meta('meta[name="twitter:card"]')).toBe("summary");
-    expect(await meta('meta[property="og:image"]')).toMatch(/\/download\/via-fidei-app-icon\.png$/);
-    expect(await meta('meta[property="og:image:width"]')).toBe("1024");
+    expect(await meta('meta[property="og:title"]')).toBe("Via Fidei");
+    expect(await meta('meta[property="og:description"]')).toBe("The Way of Faith");
+    expect(await meta('meta[name="twitter:title"]')).toBe("Via Fidei");
+    expect(await meta('meta[name="twitter:card"]')).toBe("summary_large_image");
+    expect(await meta('meta[property="og:image"]')).toMatch(
+      /\/download\/via-fidei-share-card\.png$/,
+    );
+    expect(await meta('meta[property="og:image:width"]')).toBe("1200");
+    // Safari's banner is on the other pages, not on the one that is about the app.
+    await expect(page.locator('meta[name="apple-itunes-app"]')).toHaveCount(0);
+    await page.goto("/support");
+    expect(await meta('meta[name="apple-itunes-app"]')).toBe("app-id=6843226456");
   });
 
-  test("offers Google Play, and says the iPhone and iPad app is coming soon", async ({ page }) => {
+  test("offers both stores, the App Store first", async ({ page }) => {
     await page.goto("/download");
     await expect(page.locator("main")).toMatchAriaSnapshot(`
       - heading "Download Via Fidei" [level=1]
-      - paragraph: /now on Google Play.*iPhone and iPad is coming soon/
+      - paragraph: The Via Fidei app for iPhone, iPad and Android.
+      - link "Download Via Fidei on the App Store":
+        - /url: ${APP_STORE}
       - link "Get Via Fidei on Google Play":
         - /url: ${GOOGLE_PLAY}
       - link "Go to Via Fidei":
         - /url: /
     `);
-    await expect(page.getByRole("link", { name: /App Store/ })).toHaveCount(0);
+  });
+});
+
+test.describe("The app badges", () => {
+  test("are the last thing on the Home page, two links named in whole", async ({ page }) => {
+    await page.goto("/");
+    const badges = page.locator("main .vf-app-badge");
+    await expect(badges).toHaveCount(2);
+    await expect(badges.nth(0)).toHaveAccessibleName("Download on the App Store");
+    await expect(badges.nth(1)).toHaveAccessibleName("Get it on Google Play");
+    await expect(page.locator("main a").last()).toHaveAccessibleName("Get it on Google Play");
+    for (const badge of await badges.all()) {
+      const box = (await badge.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test("lead a desktop to the store they name, and a preview to the card", async ({ request }) => {
+    for (const [path, store] of [
+      ["/download/ios", APP_STORE],
+      ["/download/android", GOOGLE_PLAY],
+    ] as const) {
+      const desktop = await request.get(path, {
+        headers: { "user-agent": devices["Desktop Safari"].userAgent },
+        maxRedirects: 0,
+      });
+      expect(desktop.status()).toBe(302);
+      expect(desktop.headers()["location"]).toBe(store);
+      const preview = await request.get(path, {
+        headers: { "user-agent": "facebookexternalhit/1.1 Facebot Twitterbot/1.0" },
+      });
+      expect(preview.status()).toBe(200);
+      const html = await preview.text();
+      expect(html).toContain('property="og:title" content="Via Fidei"');
+      expect(html).toContain("/download/via-fidei-share-card.png");
+    }
+    expect((await request.get("/download/windows")).status()).toBe(404);
   });
 });
 
@@ -175,21 +221,13 @@ test.describe("Download on a phone", () => {
     for (const agent of [`${ANDROID_PHONE} (compatible; Googlebot/2.1)`, "WhatsApp/2.24 A"]) {
       const answer = await ask(request, agent);
       expect(answer.status()).toBe(200);
-      expect(await answer.text()).toContain('property="og:title" content="Download Via Fidei"');
+      expect(await answer.text()).toContain('property="og:title" content="Via Fidei"');
     }
   });
 
-  test.describe("iPhone", () => {
-    test.use({
-      userAgent:
-        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
-    });
-
-    test("an iPhone gets the page until the App Store listing exists", async ({ page }) => {
-      const response = await page.goto("/download");
-      expect(response?.status()).toBe(200);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Download Via Fidei");
-      await expect(page.locator("main")).toContainText("iPhone and iPad is coming soon");
-    });
+  test("an iPhone goes straight to the App Store", async ({ request }) => {
+    const answer = await ask(request, devices["iPhone 13"].userAgent);
+    expect(answer.status()).toBe(302);
+    expect(answer.headers()["location"]).toBe(APP_STORE);
   });
 });
